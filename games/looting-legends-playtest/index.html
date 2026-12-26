@@ -21395,6 +21395,7 @@ __M["app/view/cull.js"] = (() => {
 const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find everything asks for all layers (layers.enableAll)
 // a copy far away is drawn with fewer triangles (view/lite-models.js): a step does when it has at least as many as the copy's radius on the
 // screen, in pixels, times itself (then one you see covers about six pixels). One more thing to draw costs as much as LITE_WORTH triangles.
+const BODY_LEAST = 20000, BODY_SHARES = [1 / 9, 1 / 27, 1 / 81, 1 / 243];      // people
 const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200;
 /** the step (0: the whole one) for a copy whose radius is px pixels; is: its step now. counts: the triangles of each step, most first */
 function liteStep(counts, px, is) { let k = 0; while (k + 1 < counts.length && counts[k + 1] >= px * px * (k < is ? 0.8 : 1)) k++; return k; }
@@ -21413,7 +21414,7 @@ function liteGood(list) {
   };
   const all = seen(list[0]), most = Math.max(...all), good = [list[0]];
   for (const g of list.slice(1)) {
-    if (seen(g).some((q, k) => Math.abs(q - all[k]) > LITE_LOSS * Math.max(all[k], most * 0.3))) break;
+    if (seen(g).some((q, k) => Math.abs(q - all[k]) > (list.loss || LITE_LOSS) * Math.max(all[k], most * 0.3))) break;
     if (g.index.count < good[good.length - 1].index.count * 0.7) good.push(g);
   }
   return (list.good = good);
@@ -21688,7 +21689,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null;
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = [];
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** part of the scene and drawn? */
@@ -21721,7 +21722,8 @@ class ViewCull {
     if (this.job && !this.job.ready && !this.job.none) return;
     this.job = null; const t = this.todo.shift(); if (!t || t[1].gone) return;
     const g = t[0].geometry, n = g.index.count / 3;
-    this.job = t[1].lite = __M["app/view/lite-models.js"].liteLists(g, LITE_SHARES.filter((q) => n * q >= LITE_LEAST));
+    const { liteLists, leafLists } = __M["app/view/lite-models.js"];
+    this.job = t[1].lite = (!t[3] && leafLists(g)) || liteLists(g, (t[3] || LITE_SHARES).filter((q) => n * q >= LITE_LEAST));
   }
   /** the size of the biggest copy */
   _bit(o) {
@@ -21769,6 +21771,19 @@ class ViewCull {
     }
     s.version = o.instanceMatrix.version; s.colors = o.instanceColor ? o.instanceColor.version : 0; s.at = e.slice(); s.sig = null; for (const m of s.more) if (m) m.sig = null;
   }
+  /** A person's body has 115,000 triangles. Far away it is drawn with fewer: the lighter shape is only there while the picture is drawn, everything else always finds the whole one (`back`) */
+  _body(o, r, px, cx, cy, cz) {
+    const g = o.geometry; if (!g.index || g.index.count < BODY_LEAST * 3) return;
+    const w = o.matrixWorld.elements, far = Math.hypot(w[12] - cx, w[13] - cy, w[14] - cz) - 1, size = r * o.matrixWorld.getMaxScaleOnAxis() * px / Math.max(0.2, far) * 1.5;      // faces show more than a stone does
+    let b = this.bodies.get(g); if (!b) this.bodies.set(g, (b = { lite: null }));
+    if (!b.lite) { if (size * size < g.index.count / 3 * BODY_SHARES[0]) { b.lite = []; this.todo.unshift([o, b, 1e9, BODY_SHARES]); } return; }
+    if (!b.lite.ready) return;
+    const good = liteGood(b.lite); b.counts ||= good.map((q) => q.index.count / 3);
+    const k = liteStep(b.counts, size, this.steps.get(o) || 0); this.steps.set(o, k);
+    if (k) { this.out.push([o, g]); o.geometry = good[k]; }
+  }
+  /** call right after drawing */
+  back() { for (const [o, g] of this.out) o.geometry = g; this.out.length = 0; }
   /** call just before drawing. sun: the light with the shadows (it shines at sun.target) */
   frame(camera, sun, now, tall = 1080) {
     if (!this.on) return;
@@ -21803,6 +21818,7 @@ class ViewCull {
       const B = s.ball, N = s.counts ? s.counts.length : 1, near = new Uint8Array(s.n); let lists = Array.from({ length: N }, () => []);
       for (let i = 0; i < s.n; i++) {
         const x = B[i * 4], y = B[i * 4 + 1], z = B[i * 4 + 2], r = B[i * 4 + 3], q = need(x, y, z, r); if (!q) continue;
+        if (o.userData.fine) { const far = Math.hypot(x - cx, y - cy, z - cz); if (!r || (far > 40 && r * camera.projectionMatrix.elements[5] * 700 < far)) continue; }      // the berries on the bushes: less than a pixel each
         near[i] = q; if (N > 1) s.step[i] = liteStep(s.counts, r * px / Math.max(0.2, Math.hypot(x - cx, y - cy, z - cz) - r), s.step[i]);
         lists[s.step[i]].push(i);
       }
@@ -21822,6 +21838,8 @@ class ViewCull {
       }
     }
     // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
+    this.back();
+    for (const [o, r] of this.skins) this._body(o, r, px, cx, cy, cz);
     for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; this._hide(o, !need(w[12], w[13], w[14], Math.max(3, r * o.matrixWorld.getMaxScaleOnAxis() * 3))); }
     if (now > this.nextSmall) {
       this.nextSmall = now + 400;
@@ -27179,13 +27197,57 @@ function liteLists(geo, shares) {
   } catch (e) { q.none = true; console.warn('lighter models', e); }
   return q;
 }
+/**
+ * A lighter copy of a shape that is mostly loose leaves (trees, bushes, grass). Leaving points out makes a crown thin, so here every leaf
+ * becomes two triangles that cover as much as it did. (Leaving out every other leaf and making the rest bigger was visible.) Null: it isn't made of leaves.
+ */
+const leafy = new WeakMap(), LEAF_MOST = 24;
+function leafLists(geo) {
+  if (leafy.has(geo)) return leafy.get(geo);
+  const done = (q) => { leafy.set(geo, q); return q; }, A = geo.attributes, P = A.position, I = geo.index && geo.index.array;
+  if (!I || !A.normal || A.skinIndex || Object.keys(geo.morphAttributes).length || Object.values(A).some((a) => a.isInterleavedBufferAttribute)) return done(null);
+  const up = Int32Array.from({ length: P.count }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, at = new Map();
+  for (const i of new Set(I)) { const k = P.getX(i) + ',' + P.getY(i) + ',' + P.getZ(i); if (at.has(k)) up[top(i)] = top(at.get(k)); else at.set(k, i); }
+  for (let i = 0; i < I.length; i += 3) { up[top(I[i])] = top(I[i + 1]); up[top(I[i + 1])] = top(I[i + 2]); }
+  const pieces = new Map(); for (let i = 0; i < I.length; i += 3) { const k = top(I[i]); if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(I[i], I[i + 1], I[i + 2]); }
+  const v = (i) => new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)), rest = [], leaves = []; let inLeaves = 0;
+  for (const T of pieces.values()) {
+    const n = T.length / 3, whole = new THREE.Vector3(), L = [...new Set(T)], V = new Map(L.map((i) => [i, v(i)])); let area = 0;
+    if (n > 2 && n <= LEAF_MOST) for (let i = 0; i < T.length; i += 3) { const c = V.get(T[i + 1]).clone().sub(V.get(T[i])).cross(V.get(T[i + 2]).clone().sub(V.get(T[i]))); area += c.length(); whole.add(c); }
+    if (!area || whole.length() < area * 0.8) { for (const i of T) rest.push(i); continue; }      // a ball or a twig
+    // its two ends, and what sticks out most on each side of the line between them
+    let a = L[0], b = L[0], most = -1; for (const i of L) for (const j of L) { const d = V.get(i).distanceToSquared(V.get(j)); if (d > most) { most = d; a = i; b = j; } }
+    const N = whole.clone().normalize(), side = V.get(b).clone().sub(V.get(a)).cross(N).normalize(); let c = -1, d = -1, lo = 0, hi = 0;
+    for (const i of L) { const q = V.get(i).clone().sub(V.get(a)).dot(side); if (q < lo) { lo = q; c = i; } if (q > hi) { hi = q; d = i; } }
+    const four = [a, d, b, c].filter((i) => i >= 0), mid = new THREE.Vector3(); for (const i of four) mid.addScaledVector(V.get(i), 1 / four.length);
+    const now = new THREE.Vector3(); for (let k = 2; k < four.length; k++) now.add(V.get(four[k - 1]).clone().sub(V.get(four[0])).cross(V.get(four[k]).clone().sub(V.get(four[0]))));
+    const grow = Math.sqrt(area / (Math.abs(now.dot(N)) || 1e-9)); if (four.length < 3 || grow > 1.6) { for (const i of T) rest.push(i); continue; }
+    if (now.dot(N) < 0) four.reverse();
+    leaves.push({ four, V, mid, grow }); inLeaves += n;
+  }
+  if (inLeaves < I.length / 3 * 0.5) return done(null);
+  const make = () => {
+    const from = [], move = [], idx = [], seen = new Map();
+    for (const i of rest) { if (!seen.has(i)) { seen.set(i, from.length); from.push(i); move.push(null); } idx.push(seen.get(i)); }
+    for (const l of leaves) { const s = from.length; for (const i of l.four) { from.push(i); move.push(l.V.get(i).clone().sub(l.mid).multiplyScalar(l.grow).add(l.mid)); } for (let k = 2; k < l.four.length; k++) idx.push(s, s + k - 1, s + k); }
+    const g = new THREE.BufferGeometry();
+    for (const k in A) {
+      const o = A[k], w = o.itemSize, own = k === 'position' ? new Float32Array(from.length * w) : new o.array.constructor(from.length * w);
+      from.forEach((i, j) => { if (k === 'position') { const q = move[j]; own[j * 3] = q ? q.x : P.getX(i); own[j * 3 + 1] = q ? q.y : P.getY(i); own[j * 3 + 2] = q ? q.z : P.getZ(i); } else for (let c = 0; c < w; c++) own[j * w + c] = o.array[i * w + c]; });
+      g.setAttribute(k, new THREE.BufferAttribute(own, w, k !== 'position' && o.normalized));
+    }
+    g.setIndex(idx); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; return g;
+  };
+  const q = [geo, make()]; q.ready = true; q.loss = 0.15;      // (a bent leaf is flat now)
+  return done(q);
+}
 /** Which step to draw `far` away (steps: [[from metres, ...] ...], 0: the whole one), when step `is` is drawn now: it changes back a little nearer than it changed, so it doesn't flicker on the line. */
 function liteLevel(steps, is, far) {
   let n = 0; while (n < steps.length && far >= steps[n][0] * (n < is ? 0.9 : 1)) n++;
   return n;
 }
 
-return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get liteLevel() { return liteLevel; } };
+return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get leafLists() { return leafLists; }, get liteLevel() { return liteLevel; } };
 })();
 
 // ===== app/view/creatures.js
@@ -31932,7 +31994,14 @@ function berryBushBerries(rnd) {
   }
   return out;
 }
-const berryGeo = new THREE.IcosahedronGeometry(1, 2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
+/** a ball whose triangles share their corners (then it can have lighter copies, view/lite-models.js) */
+function roundBall(detail) {
+  const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, at = new Map(), pos = [], idx = [];
+  for (let i = 0; i < P.count; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)], k = q.map((v) => v.toFixed(4)).join(); if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(...q); } idx.push(at.get(k)); }
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(pos, 3)); b.setIndex(idx); g.dispose();
+  return b;
+}
+const berryGeo = roundBall(2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
 /** A Tibia blueberry bush (2785), about 1 m tall. picked = the bare bush (2786): the berries are hidden. */
 function makeBerryBush(rnd, picked = false) {
   const group = new THREE.Group();
@@ -31977,9 +32046,32 @@ function addBerryBox(world, x, y, z, s) {
   box.shape = () => shape;
   return box;
 }
+/** The bushes of a map drawn together, in one go for each kind of part instead of six for each bush. Each bush stays in its place, unseen, and still says whether it's picked. */
+function layBushes(group, bushes) {
+  if (bushes.length < 2) return;
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert(), M = new THREE.Matrix4(), one = new THREE.Matrix4(), C = new THREE.Color(), kinds = new Map();
+  for (const b of bushes) b.traverse((o) => {
+    if (!o.isMesh) return;
+    const k = o.geometry.uuid + o.material.uuid; if (!kinds.has(k)) kinds.set(k, []);
+    M.multiplyMatrices(inv, o.matrixWorld);
+    for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { const m = M.clone(); if (o.isInstancedMesh) { o.getMatrixAt(i, one); m.multiply(one); } kinds.get(k).push({ o, b, m, color: o.instanceColor ? (o.getColorAt(i, C), C.getHex()) : null }); }
+  });
+  const none = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const L of kinds.values()) {
+    const o = L[0].o, im = new THREE.InstancedMesh(o.geometry, o.material, L.length), berry = o.isInstancedMesh;
+    im.name = berry ? 'bush berries' : 'bushes'; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.raycast = () => {}; im.userData.sharedMapItem = true; im.userData.fine = berry;
+    L.forEach((e, i) => { im.setMatrixAt(i, e.m); if (e.color !== null) im.setColorAt(i, C.setHex(e.color)); });
+    im.computeBoundingSphere(); group.add(im);
+    if (!berry) continue;
+    for (const b of bushes) (b.userData.laid ||= []).push((picked) => { L.forEach((e, i) => { if (e.b === b) im.setMatrixAt(i, picked ? none : e.m); }); im.instanceMatrix.needsUpdate = true; });
+  }
+  for (const b of bushes) { b.parent.visible = false; b.parent.userData.together = true; if (!b.userData.berries.visible) for (const f of b.userData.laid) f(true); }
+}
 /** Picked (2786): berries gone. Not picked (2785): berries back. Keeps the server id on the model. */
 function setBerryBushPicked(group, picked) {
   if (group.userData.berries) group.userData.berries.visible = !picked;
+  for (const f of group.userData.laid || []) f(picked);
   group.userData.tibiaServerId = picked ? 2786 : 2785;
   group.name = picked ? 'Bush' : 'Blueberry bush';
 }
@@ -32011,7 +32103,7 @@ function makeBlueberryCluster() {
   return g;
 }
 
-return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get addBerryBox() { return addBerryBox; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
+return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get layBushes() { return layBushes; }, get addBerryBox() { return addBerryBox; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
 })();
 
 // ===== app/view/map-items.js
@@ -32019,7 +32111,7 @@ __M["app/view/map-items.js"] = (() => {
 
 const { makeArt } = __M["app/view/item-art.js"];
 const { BERRY_BUSH_IDS, BUSH_PICKED } = __M["app/data/shared-item-ids.js"];
-const { makeBerryBush, addBerryBox } = __M["app/view/resource-props.js"];
+const { makeBerryBush, layBushes, addBerryBox } = __M["app/view/resource-props.js"];
 const { LANDMARKS, makeLandmark } = __M["app/view/landmarks.js"];
 
 const markerGeometry = new THREE.BoxGeometry(0.28, 0.28, 0.28).translate(0, 0.14, 0);
@@ -32043,6 +32135,7 @@ function attachMapItems(world, group, requestModel) {
 
   function refresh(id) {
     if (BERRY_BUSH_IDS.has(id)) {
+      const fresh = [];
       for (const ref of byId.get(id) || []) {
         if (ref.bush) continue;
         const { anchor, item } = ref, [x, y, z] = item.position, s = Math.abs(item.scale[1]) || 1;
@@ -32052,8 +32145,9 @@ function attachMapItems(world, group, requestModel) {
         ref.bush.traverse((node) => { node.userData.sharedMapItem = true; if (node.isMesh) node.receiveShadow = true; });
         anchor.add(ref.bush);
         ref.box = addBerryBox(world, x, y, z, s);
-        world.berryBushes.push({ x, y, z, s, mesh: ref.bush, box: ref.box });
+        world.berryBushes.push({ x, y, z, s, mesh: ref.bush, box: ref.box }); fresh.push(ref.bush);
       }
+      layBushes(group, fresh);
       return;
     }
     for (const ref of byId.get(id) || []) {
@@ -72588,7 +72682,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
   if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
