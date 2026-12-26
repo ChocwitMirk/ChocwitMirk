@@ -1,4 +1,4 @@
-## 2026-12-26 16:35 ET · Claude · GCA V1 v1.0.167: Web Slingers, Rocket Gloves and the Rage Potion
+## 2026-12-26 16:35 ET · Claude · GCA V1 v1.0.168: Web Slingers, Rocket Gloves and the Rage Potion
 CM: "Can we add in some special power-up items like Spider-Man web slingers and some Iron Man gloves that make you fly around? ? Also add a potion that turns you into something like the Hulk where you can jump around and stuff and smash things."
 - **Web Slingers**: jump and hold Jump to swing between the buildings on a web; hold it on and you keep swinging. Attack shoots a web that pulls people and cars to you.
 - **Rocket Gloves**: hold Jump to fly, Run to go fast where you look, C (Roll on a phone, B on a controller) to land. Attack shoots blasts that knock people down, damage cars and break buildings.
