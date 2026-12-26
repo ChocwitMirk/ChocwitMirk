@@ -1,11 +1,37 @@
 ## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
 3: "add this to the songs on the radio"
-- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The title and the station are placeholders until the owner picks.
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
 - Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
 - The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
 - Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
 - Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
 - Rollback revision: `c0e2842baf49`. Branch `claude/gca-radio-nov-5-recording`.
+## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
+3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
+- **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
+- **Landing never hurts now.** You are only hurt when you come off: mid-flip, truly sideways, into a wall at speed, or a drop of more than 9 m (15 m is still fatal).
+- **Air:** one steady gravity in place of the walking one, which pulled you down 1.5 times faster than you rose. A tap pops about 0.9 m, a full crouch and a quick flick about 1.3 m. The left stick spins you, a nudge does nothing, and the board lines itself up before it lands. Flips fit the air you have left, with your feet clear of the board.
+- **Ground:** you lean in and out of turns, pushes swell and ease, back to one side is a powerslide, a glancing wall turns you along it, and landing backwards or running out of speed on a hill rolls you on fakie without snapping round.
+- **Ramps and hills:** the board lies along the ground, and you fly off the top of a ramp or a crest at speed. Knees soak up a big landing.
+- **Camera:** follows the way you roll, eased, and widens a little at speed. With a mouse or touch it swings in behind you a second after you stop looking around.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaFall, Controller, CameraRig), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 60 random ollies and flips, ollies off ledges, drops from 6 to 20 m, 20 street rides, hills up and down, the Foster Park quarter pipe, funbox and rail, a wall. Not tested: a real controller, a phone, play by hand.
+- Rollback revision: `51f9dd706578`. Branch `claude/gca-v1.0.153-skate`.
+
+## 2026-12-25 19:55 ET · Claude · GCA V1 v1.0.152: RB fires in vehicles, the right trigger only drives
+3: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the throttle button so RB on xbox controll works for firing and right trigger still does throttle"
+- **RB fires** in the battle tank (cannon), the fire truck (water), the cement mixer (cement) and the excavator (bucket smash). The right trigger is only the throttle there. Before, one pull did both.
+- **The horn** was on RB. In those four vehicles it is now a click of the left stick (L3). Every other vehicle keeps the horn or siren on RB.
+- The excavator's RB goes straight from driving to smashing once you've stopped, like a mouse click does.
+- Holding RB while you climb out does nothing: no horn and no burp. Mouse and keyboard controls are the same. On-screen hints say RB, and the fire truck has one now.
+- Files: `games/gca-v1/index.html` (gcaCarFires = the list of vehicles that fire), `CHANGELOG.md`.
+- Checked headless with a simulated Xbox controller: throttle alone, throttle with RB, RB alone, L3, getting out and the mouse, in all four vehicles, and a pickup truck that is unchanged. No page errors. Not tested: a real controller, a phone, a real online match.
+- Rollback revision: `2aaa7b3ae303`. Branch `claude/gca-v1.0.152-vehicle-fire`.
+
+## 2026-12-25 20:15 ET · Claude · Plushie Punch-Out: one shared version and its own changelog
+3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
+- `games/plushie-punch-out/` now has its own `CHANGELOG.md`, with a list of who is working on what, and an `AGENTS.md` with the working rules. `tools/plushie-punch-out/claude_version.py` makes the claude.ai copy from the website copy, so the two stay the same. The game itself did not change.
+- Rollback revision: `51f9dd70`
 
 ## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
 3: "the falling / parachuting in needs too look better and be smoother"
