@@ -9,7 +9,17 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| 3's Claude | Better looking Plushality props and attack props for the whole roster (frog tongue first) | `claude/plushie-props` | 2026-12-25 |
+| (nobody) | | | |
+
+## 2026-12-26 00:05 ET · Claude (3) · Detailed props for Plushalities and attacks
+3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
+- New file `js/props3.js`: about 45 props modelled again (top hat, cymbals, cocoons, giant egg, yarn ball, sock, tentacles, castle, bucket, broom, rug, saucer, geese, goslings, carrot, slime, honey, bananas, ice, webs, feathers and more). `makeProp` looks there first, then in `stage.js`, then in `props2.js`; the old versions of those props are no longer used.
+- Lines between fighters (`G.rope`) are real shapes now: both frogs' tongues, the octopus arm, yarn, silk and the tractor beam. The kind is picked from the colour (`LINEKIND`), so give a new line its own colour there.
+- Lines start at the paw or the mouth. Thrown globs point where they fly. Trails behind thrown things are tapered. The unicorn's Plushality uses the real rainbow beam instead of a white bar.
+- Damage, timing and reach did not change. Online, a line now travels as its two ends, so both players need the same version of the page.
+- Checked headless: every Plushality, thrown specials, computer matches, a two-player online match (the guest sees the tongue), a four-player online brawl. Not tested: a real phone.
+- Files: js/props3.js (new), stage.js, fight.js, specials2.js, main.js, net.js, index.html
+- Rollback revision: `b8339348`
 
 ## 2026-12-25 20:38 ET · Claude (3) · Warlord Ramhorn: half plush, half brushed metal
 3: "warlord ramithorn should have 1 plush leg and 1 plush arm on the same side and the texture should look more metal like. his alternate skins can change the blue to red. He also needs a little better detail on the robot parts"
