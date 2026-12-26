@@ -1,3 +1,15 @@
+## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.157: shields you have to find, pickups that say what they are
+3: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to be more apparent on what they are. Shields should work like fornite where you have to find something on the map to recharge your shield, health should stay the way it is where is slowly regenerattes if youre not taking damage"
+- **The yellow circles were grenade pickups.** Their new look comes with the three grenade types, in a separate update.
+- **Shields no longer refill by themselves** in Slayer, Team Deathmatch and Oddball, for you and for the bots. Blue shields lie around the map: walk over one for up to 50 shield. It is back 25 seconds later. You still start each life with the shield set in the match options.
+- **Health is as it was**: it comes back slowly in those modes once you haven't been hit for 8 seconds.
+- **Pickups say what they are**: a blue shield with a SHIELD sign, and in Battle Royale a white first-aid case with a red cross and a HEALTH sign. The signs face you and stay readable from far away.
+- **The shield bar** has a name and a number, and tells you to find a blue shield when it is empty. Shields to pick up show on the radar, and the nearest one stays on its rim when yours is low.
+- Bots go and get shields when theirs is low. The match option is now called "Starting shield"; with "No shields" there are none on the map.
+- Files: `games/gca-v1/index.html` (gcaBR: lootSign, lootMesh, makeLoot, lootTick, radar), `CHANGELOG.md`.
+- Checked headless: Slayer Downtown and on Nuketown, Team Deathmatch with shields off, Battle Royale, a phone-sized screen, and four and a half minutes of game time with bots fighting. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `56e69b13ef94`. Branch `claude/gca-v1.0.156-shields`.
+
 ## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
 CM: "why would you make "mic off" the button to turn the mic on?"
 - Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
