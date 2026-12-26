@@ -368,7 +368,7 @@ As of 2026-12-26.
 |---|---|
 | `main` | game v0.7.511, server 0.0.202 |
 | CM's server | game v0.7.507, server 0.0.199, since 6:32 PM Eastern on December 25. Open to friends since 3:22 AM that day, with a join password |
-| Newest finished build | server 0.0.200, not installed yet |
+| Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked and not installed yet. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
