@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.201 (2026-12-25)
+
+- Whoever puts something down is told what, and so are the members of their party within 10 m (M35).
+- With game v0.7.510. Its page no longer takes a player in the deepest caves of the old Mainland for fallen out of the world (M32).
+
 ## 0.0.200 (2026-12-25)
 
 - Gravestones in the graveyard are solid, the iron fence lets shots through between its bars, and berry bushes stop shots by their leaves (L130).
