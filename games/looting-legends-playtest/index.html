@@ -12852,34 +12852,6 @@ const CHEEK_MESHES = {"L": {"p": "TBXVPUKUJz/D0z6+TBXVPZUqHj93emS+TBXVPTDeET/l2n
 return { get CHEEK_MESHES() { return CHEEK_MESHES; } };
 })();
 
-// ===== app/game/freeze-marks.js
-__M["app/game/freeze-marks.js"] = (() => {
-// The freeze finder (v0.7.20) told its background worker about every step the game took, 70 times or more for every picture.
-// Telling it takes longer than most of the steps do. So the many short ones are told a few at a time, with the first one's name.
-// Once a game has frozen on this computer, every step is told again, so the next freeze is named to the step.
-const EACH = 8;
-// always told by name: where the graphics card, a model or another player's message can really hold the game up
-const ALWAYS = new Set(['frame start', 'net.update', 'creatures.update', 'renderFrame', 'drawing the frame', 'between frames (loading or async work)']);
-const LOADS = /^(reading|preparing|copying|animations for|measuring|map spawn|graphics card)/;
-
-class FreezeMarks {
-  /** tell(text): to the worker. fine: every step */
-  constructor(tell, fine = false) { this.tell = tell; this.fine = fine; this.last = ''; this.left = 0; this.inFrame = false; this.names = new Map(); }
-  step(s) {
-    if (s === this.last) return;
-    this.last = s;
-    if (s === 'frame start') this.inFrame = true; else if (s.startsWith('between frames')) this.inFrame = false;
-    if (this.fine || !this.inFrame || ALWAYS.has(s) || LOADS.test(s)) { this.left = 0; this.tell(s); return; }
-    if (this.left-- > 0) return;
-    this.left = EACH - 1;
-    let n = this.names.get(s); if (!n) this.names.set(s, (n = `${s} (or one of the ${EACH - 1} steps after it)`));
-    this.tell(n);
-  }
-}
-
-return { get FreezeMarks() { return FreezeMarks; } };
-})();
-
 // ===== app/view/cheeks.js
 __M["app/view/cheeks.js"] = (() => {
 // v0.7.160 (owner, with BasichHumanBooty.glb): "Can you cut out the model i sents butt and then place it on the model we already
@@ -55058,6 +55030,34 @@ class OnlineLogin {
 }
 
 return { get OnlineLogin() { return OnlineLogin; } };
+})();
+
+// ===== app/game/freeze-marks.js
+__M["app/game/freeze-marks.js"] = (() => {
+// The freeze finder (v0.7.20) told its background worker about every step the game took, 70 times or more for every picture.
+// Telling it takes longer than most of the steps do. So the many short ones are told a few at a time, with the first one's name.
+// Once a game has frozen on this computer, every step is told again, so the next freeze is named to the step.
+const EACH = 8;
+// always told by name: where the graphics card, a model or another player's message can really hold the game up
+const ALWAYS = new Set(['frame start', 'net.update', 'creatures.update', 'renderFrame', 'drawing the frame', 'between frames (loading or async work)']);
+const LOADS = /^(reading|preparing|copying|animations for|measuring|map spawn|graphics card)/;
+
+class FreezeMarks {
+  /** tell(text): to the worker. fine: every step */
+  constructor(tell, fine = false) { this.tell = tell; this.fine = fine; this.last = ''; this.left = 0; this.inFrame = false; this.names = new Map(); }
+  step(s) {
+    if (s === this.last) return;
+    this.last = s;
+    if (s === 'frame start') this.inFrame = true; else if (s.startsWith('between frames')) this.inFrame = false;
+    if (this.fine || !this.inFrame || ALWAYS.has(s) || LOADS.test(s)) { this.left = 0; this.tell(s); return; }
+    if (this.left-- > 0) return;
+    this.left = EACH - 1;
+    let n = this.names.get(s); if (!n) this.names.set(s, (n = `${s} (or one of the ${EACH - 1} steps after it)`));
+    this.tell(n);
+  }
+}
+
+return { get FreezeMarks() { return FreezeMarks; } };
 })();
 
 // ===== app/main.js
