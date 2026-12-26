@@ -1,3 +1,18 @@
+## 2026-12-25 23:10 ET · Tim · Looting Legends v0.7.510, server 0.0.201: Freddy's eleven, with new looks for the Orc, the Pig and the Snake
+- **The Orc, the Pig and the Snake** have a new look (F140). They hit and are hit as before.
+- **The Skeleton, the Orc and the Minotaurs** run on the ground instead of above it (F137), and the Trolls have a new run. The skin at the hips of the Trolls, the Orc, the Ghouls and the Cyclops no longer stretches into flaps (F138).
+- **Riding:** the rider stays in the saddle on hills and on a friend's screen, and stairs no longer make you dip, on foot too (M34).
+- **Giving things to a friend:** a stack has "Drop some". Online you read what you put down, and party friends within 10 m read it too (M35).
+- **The deepest caves of the old Mainland** no longer throw you out of the world (M32).
+- **Farming:** the square that shows where you dig is seen through your own body, and the button takes the one plot beside you (F142).
+- **With a controller** the right stick scrolls the open chat, which stands above the letters (F141).
+- **Your faded body** comes back little by little when you step away from a wall (M33). The first rabbit no longer makes the page stand still (F139).
+- M36 is a report only: a Druid and a Knight of level 8, one hour together.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, tests and reports in server/
+- Checked by Tim on the eleven together: 978 of 986 server tests pass. The other 8 need the 3D library's model loader, which isn't on Tim's computer; the same 8 fail there on v0.7.509 too. Freddy ran every test and all 41 odd saves on the changes one by one.
+- Not checked by Tim: `npm run saves`, `npm run first-visit`, `unknown-names.mjs`, and how the eleven look together in the running game. Nobody tried a real phone or a real controller.
+- Rollback revision: `6fa8c2ab`.
+
 ## 2026-12-25 21:20 ET · Claude · Rippin' Racin': highway animals squish, cruise autopilot
 CM: "The endless highway seems to have invisible animals or something that I'm hitting. The animals also don't need to make a noise like you're hitting an object ... kind of like a squish ... The animals should get squished flat underneath your car and just slow you down a little bit ... The cruise control needs to automatically drive around cars for you."
 - Animals (deer too, for now) get squished flat under the car with the quiet squish sound, slow you a little, no damage. The splat fades after a few seconds. Old deer-totals-car rule is one switch (HWY_DEER_TOTAL) if wanted back.
