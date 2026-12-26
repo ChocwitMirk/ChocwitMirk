@@ -1,3 +1,12 @@
+## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
+CM: "add option to turn on microphone to talk to the people youre playing against."
+- Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
+- Each player's name shows when their mic is on, and a friend's voice can be muted. Game sounds get quieter while someone talks.
+- Voice goes to the friend in the current game only, over the existing PeerJS connection.
+- Undo and Hint are hidden in online games, where they never worked.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `51a56202`
+
 ## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
 - Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
 - Reused the offline reference tools and candidate remote codes from the owner's Service Station HQ Android project. Added owner-supplied December 17 Roku/Xfinity candidates (not independently verified), manual RSSI guide, Windows local account/password management reference, Defender scans, SHA-256 fingerprint, and official scanner links. No browser-level antivirus or live Wi-Fi scan is claimed.
