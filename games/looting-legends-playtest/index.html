@@ -12773,6 +12773,7 @@ class CameraRig {
     if (allowed < this.colDist) this.colDist += (allowed - this.colDist) * (1 - Math.exp(-40 * dt));
     else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-4.5 * dt));
     this.colDist = Math.min(this.colDist, allowed + 0.0); // never sit inside geometry
+    this.pushed = this.obstructed || (this.pushed && this.colDist < wantDist - 0.05);   // M33: past the wall, but the camera is still on its way back out
     const tp = origin.clone().addScaledVector(back, this.colDist);
     const caveCam = !!(this.world.isUnder && this.world.isUnder(origin.x, origin.z, origin.y - 1));   // in a cave: the ground is above you
     if (this.world.terrain && !caveCam) {
@@ -66196,6 +66197,8 @@ function fpHideOwn(hide) {
 const OWN_FADE = { full: 1.15, gone: 0.55, k: { value: 1 }, mats: new WeakMap(), swapped: [], ready: null }, _of = new THREE.Vector3();
 /** how much of your own body is drawn: 1 all of it, 0 nothing. d: from the camera to the body's middle line, want: how far off the camera would like to be */
 const ownFade = (d, want) => { const full = Math.min(OWN_FADE.full, want - 0.1); const k = full <= OWN_FADE.gone ? 1 : THREE.MathUtils.smoothstep(d, OWN_FADE.gone, full); return k < 0.06 ? 0 : k > 0.94 ? 1 : k; };      // a few last dots only look like dust
+/** M33: from what was drawn (k) towards what should be (to), dt seconds later. A hit shakes the camera, and the dots danced with it; a camera that jumps in still takes the body away at once */
+const ownFadeEase = (k, to, dt) => { if (to < k - 0.25 || !(dt < 0.25)) return to; const n = k + (to - k) * (1 - Math.exp(-dt * 16)); return Math.abs(to - n) < 0.03 ? to : n; };
 /** the stand-in: the same material with its colours and pictures, also when they change later, that leaves out dots */
 function ownFadeMat(m) {
   let f = OWN_FADE.mats.get(m); if (f) return f;
@@ -66215,16 +66218,18 @@ function ownFadeSwap(on) {
 }
 function fadeOwn(on) {
   if (!on) { ownFadeSwap(false); return; }
-  if (rig.blend > 0.55 || !hero.loaded || !rig.obstructed || (menu.open && menu.docked)) return;      // not in first person, and not while you look at your clothes
+  const before = OWN_FADE.at; OWN_FADE.at = 0;
+  if (rig.blend > 0.55 || !hero.loaded || !rig.pushed || (menu.open && menu.docked)) return;      // not in first person, and not while you look at your clothes
   camera.getWorldPosition(_of); const p = hero.root.position, d = Math.hypot(_of.x - p.x, _of.z - p.z, _of.y - THREE.MathUtils.clamp(_of.y, p.y, p.y + 1.6));
-  if (d > OWN_FADE.full + 1) return;
+  if (d > OWN_FADE.full + 1 && !(before && OWN_FADE.k.value < 1)) return;
   if (OWN_FADE.ready !== hero.root.children.length && !OWN_FADE.wait) {      // the graphics card gets ready before the first dot has to go, or the picture stood still for a moment
     OWN_FADE.wait = true; const done = () => { OWN_FADE.wait = false; OWN_FADE.ready = hero.root.children.length; };
     ownFadeSwap(true); let go; try { go = renderer.compileAsync(hero.root, camera, scene); } catch (e) { go = null; } finally { ownFadeSwap(false); }
     Promise.race([Promise.resolve(go).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))]).then(done);
   }
   if (OWN_FADE.ready == null) return;
-  const k = OWN_FADE.k.value = ownFade(d, rig.wantDist); if (k < 1) ownFadeSwap(true);
+  OWN_FADE.at = performance.now();
+  const k = OWN_FADE.k.value = ownFadeEase(OWN_FADE.k.value, ownFade(d, rig.wantDist), before ? (OWN_FADE.at - before) / 1000 : 1); if (k < 1) ownFadeSwap(true);
 }
 // F67 (Freddy: a spear thrown from close up stands in your face): in first person a spear, arrow or bolt in a creature that points at
 // your eyes is drawn shorter, so it ends FP_STUCK.near from them. What points past you stays whole. Like fpHideOwn only for the drawing:
@@ -70326,7 +70331,7 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { OWN_FADE, ownFade, fadeOwn, fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
+window.__distance = { OWN_FADE, ownFade, ownFadeEase, fadeOwn, fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
