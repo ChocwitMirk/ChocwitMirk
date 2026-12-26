@@ -1,4 +1,4 @@
-## 2026-12-26 00:00 ET · Claude · GCA V1 v1.0.161: Battle Royale squads, with revives
+## 2026-12-25 23:58 ET · Claude · GCA V1 v1.0.161: Battle Royale squads, with revives
 3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
 - **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
 - **Revives in Battle Royale**, with the same going down and getting up as in Team Deathmatch (v1.0.159). You bleed out after 30 seconds instead of 15, because nobody drops back in. A squad with nobody left standing is out. The darkness kills outright.
