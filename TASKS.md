@@ -575,6 +575,12 @@ the rest to Tim.
   - What I expected: they lie along the hill
   - Class, level and place: any, Settler's Isle, single player and two players on a server
 
+- **Bug: the page stands still for a moment when the first rabbit of a visit appears** · fixed, waits for CM · Freddy (made by Claude), 2026-12-26
+  - What I did: opened the page and let the first Rabbit and the first Silver Rabbit appear, three times each
+  - What happened: nothing moved for 0.10 to 0.16 seconds on a slow computer
+  - What I expected: no hitch. Now the longest is 0.01 to 0.03 seconds
+  - Class, level and place: any, everywhere
+
 - **Bug: in first person no arrow hits a Seagull or a Parrot** · fixed, v0.7.507 · Freddy (played by Claude), 2026-12-25
   - What I did: shot at a Seagull 6 and 14 metres away in first person, ten times, aimed at the bird
   - What happened: every arrow flew through it. A shot only counted on the ground under the bird
