@@ -46,10 +46,19 @@ The land itself, and the leaves of tall jungle trees and pines, which are too bi
 - Three new tests in `smooth.test.mjs`: leaves cover as much, bushes stand where they stood and picked ones are bare, and a body is whole again after the picture.
 - All 999 tests pass, no unknown names, and all 41 saved games open.
 
+## Two players picking
+
+On a local server with two pages, after each step both pages were asked what they hold and draw for the bush. Both always showed the same:
+
+- both pick the same bush at the same moment: one gets the 3 berries, and it is bare for both
+- each picks their own bush at the same moment, bushes 2.5 m apart: both bare for both, the others untouched
+- one watches from 63 m away, then walks up: bare for them too
+- one goes to another map and back, or logs in again: still bare
+- berries back on the server (the 5 minutes were cut short): only on that bush, for both, near by and from 60 m away. The server looks every 5 seconds
+
 ## Not checked
 
 - Pictures a second on a real graphics card or a phone.
-- Picking berries online with a second player. The picking was tried in the page and in a test.
 - Other players far away: they go the same way as townspeople, but only townspeople were pictured.
 
 Scripts are in Freddy's project files, `far-shapes/src/`.
