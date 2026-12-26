@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.151</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.152</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1200,7 +1200,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
 
 <dialog id="city-armory" style="background:#252525;color:#fff4d2;border:2px solid #edb834;border-radius:10px;padding:20px">
 <h2 style="margin:0 0 12px">City loadout</h2><label>Weapon <select id="city-weapon"></select></label>
-<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
+<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car; in a vehicle that fires, RB fires and L3 is the horn) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
@@ -3607,7 +3607,7 @@ class Input {
     f.aim = this.held('aim');
     f.crouch = this.held('crouch') || this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.keys.has('ControlRight');
     f.jumpHeld = this.held('jump');
-    f.attackHeld = this.held('attack');
+    f.attackHeld = f.attackKey = this.held('attack');   // attackKey: the key or mouse button alone, without the pad's trigger
     f.heavyHeld = (this.bindings.heavy||[]).some(k=>k!=='KeyH'&&this.keys.has(k));
     f.wheelHeld = this.held('wheel');
     f.dpadHeld = '';
@@ -34352,7 +34352,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.151';   // v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))
+const VERSION = '1.0.152';   // v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38845,11 +38845,14 @@ const streetSound=(()=>{
     a.onended=a.onerror=()=>voices.delete(a);a.play().catch(()=>voices.delete(a));
     return a;
   }
-  let pressed=false, vocalArmed=false, nextBurp=true, previousClip='';
+  let pressed=false, vocalArmed=false, nextBurp=true, previousClip='', rbFired=false;
   function tick(c,f){
     // v1.0.19 (owner: "A different button needs to be the horn / fart / burp"): H (Keys: vocal) or RB on the controller, or the
     // touch Burp button. L3 is sprint only now. Not while building (RB turns the piece there).
-    const padVocal=padLayout().vocal;
+    // v1.0.152: in a vehicle that fires, RB is the fire button and the horn is a click of L3
+    const fires=gcaCarFires(c),rb=!!f.padDown?.has('RB');
+    if(fires&&rb)rbFired=true;else if(!rb)rbFired=false;   // still holding RB as you climb out: no horn, no burp
+    const padVocal=fires?'L3':rbFired?null:padLayout().vocal;
     const held=!build.active&&(input.held('vocal')||input.keys.has('KeyH')||!!(padVocal&&f.padDown?.has(padVocal))||!!input.touchVocal);
     const down=held&&!pressed,up=!held&&pressed;pressed=held;
     const blocked=document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead||
@@ -38890,6 +38893,10 @@ const streetSound=(()=>{
   }
   return {tick,play,stopEngine};
 })();
+// v1.0.152 (owner: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the
+// throttle button so RB on xbox controll works for firing and right trigger still does throttle"): the vehicles whose attack button
+// does something. In these RB fires, RT only drives, and the horn is on L3. A new vehicle with a weapon goes in this list.
+function gcaCarFires(c){return !!c&&(c.meshy==='tank'||c.meshy==='cement_mixer'||c.workKind==='fire'||c.workKind==='digger');}
 const vehicles = new Vehicles({startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),startBoarding:c=>{try{return cityPedestrians.boardCar(c);}catch(e){console.warn('GCA get in:',e);return false;}},copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
 vehicleSink.add = (c) => vehicles.add(c);
 // v1.0.23 (Atlas, owner: "cars should run out of gas ... blow up if being shot ... or wrecked ... a damage meter and a fuel gauge"): see work\vehicles\
@@ -46455,7 +46462,7 @@ function frameBody(now) {
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
-  lastInput = f; f.attackRaw = !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
+  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) ? !!(f.attackKey || f.padDown.has('RB')) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -46560,7 +46567,8 @@ function frameBody(now) {
   if (wheel.isOpen && input.takeUiEdge('dodge')) { closeWheel(false); wheelHold = -2; }   // B backs out without changing anything
   if (wheel.isOpen) { for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // the wheel owns the hands
   if (vehicles.driving && vehicles.driving.workKind === 'digger' && !wheel.isOpen) {   // v1.0.128: attack smashes with the excavator's bucket (it used to be thrown away with the rest)
-    if (input.takeUiEdge('attack')) gcaWork.smash();
+    const rb = input.takeUiEdge('pad:RB'), rt = input.takeUiEdge('pad:RT'), hit = input.takeUiEdge('attack');
+    if (rb || (hit && !rt)) gcaWork.smash();   // v1.0.152: RB, a click or the touch button; never the throttle
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
   if (vehicles.driving) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
@@ -56405,7 +56413,7 @@ const gcaMeshy=(()=>{
     if(s.loading)return;s.loading=true;const y=world.surfaceAt(s.x,s.z,o.y+2).h;
     make(s.k,s.x,Number.isFinite(y)?y:o.y,s.z,o.face).then(c=>{s.loading=false;s.gone=0;if(c)s.veh=c;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
   // ---------- v1.0.89 (owner: "i want it to shoot missiles like the halo 3 tank"): the battle tank's cannon ----------
-  // Click / RT / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
+  // Click / RB / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
   // the barrel and flies straight, with a smoke trail). It blows up on the first thing it meets: the ground, a building, a car,
   // a person, or after 240 m. The blast (7 m) wrecks cars, throws people, and is loud: the police hear it. Reloads in 1.5 s.
   const TK={reload:0,told:false,held:false,R:7,DMG:240,RANGE:240,SPEED:70};
@@ -56459,12 +56467,12 @@ const gcaMeshy=(()=>{
   function cannon(dt){
     TK.reload=Math.max(0,TK.reload-dt);const c=vehicles.driving;
     if(!c||c.meshy!=='tank'||c.wrecked){TK.held=false;return;}
-    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RT':'click')+' fires the cannon where you look',3);}catch(_){}}
+    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RB':'click')+' fires the cannon where you look'+(input.device==='gamepad'?' · RT drives · click L3: horn':''),3);}catch(_){}}
     const on=!!(lastInput&&lastInput.attackRaw);
     if(on&&TK.reload<=0){TK.reload=1.5;fire(c);}
   }
   // ---------- v1.0.89 (owner: "cement truck you should be able to dump cement on people which turns them into grey statues") ----------
-  // Hold click / RT / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
+  // Hold click / RB / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
   // ground (the puddles set and fade after half a minute). Anyone it pours on turns into a grey stone statue in the pose they
   // were in. That's assault, so the police care. The last 30 statues stay standing.
   const CM={drops:[],puddles:[],statues:[],acc:0,told:false,geo:null,mat:null,stone:null,pud:null};
@@ -56491,7 +56499,7 @@ const gcaMeshy=(()=>{
     if(CM.puddles.length>40){const o=CM.puddles.shift();o.m.removeFromParent();o.m.material.dispose();}}
   function cementTick(dt){
     const c=vehicles.driving,mixer=c&&c.meshy==='cement_mixer'&&!c.wrecked?c:null;
-    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RT':'click')+' to pour cement out the back. It sets people in stone.',3.5);}catch(_){}}
+    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RB':'click')+' to pour cement out the back. It sets people in stone.'+(input.device==='gamepad'?' Horn: click L3':''),3.5);}catch(_){}}
     if(mixer&&lastInput&&lastInput.attackRaw&&mixer.meshyM){cmInit();CM.acc+=dt*45;
       const M=mixer.meshyM;mixer.obj.updateMatrixWorld(true);
       const bx=-Math.sin(mixer.heading),bz=-Math.cos(mixer.heading);
@@ -57103,7 +57111,7 @@ const gcaWork=(()=>{
     try{if(gcaBR.on)gcaBR.bucket(tp,sp);}catch(_){}}
   // attack: straight from driving to the arm, and smash. With a car in the bucket it lets go of it (throws it if you're swinging)
   function smash(){const c=vehicles.driving;if(!c||c.workKind!=='digger')return;
-    if(!W.armMode){if(input.device==='gamepad')return;if(Math.abs(c.speed)>1.5){hud.toast('Stop first, then smash',1);return;}armOn(c);}
+    if(!W.armMode){if(Math.abs(c.speed)>1.5){hud.toast('Stop first, then smash',1);return;}armOn(c);}
     const A=armOf(c);if(A.held){bucket();return;}
     if(!A.slam)A.slam={t:0,down:false};}
   function armOn(c){W.armMode=true;c.speed=c.vx=c.vz=0;}
@@ -57113,7 +57121,7 @@ const gcaWork=(()=>{
     if(!help){help=document.createElement('div');help.id='gca-dig';document.body.appendChild(help);}
     help.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:8;display:'+(on?'flex':'none')+';gap:8px;font:700 13px/1.3 var(--f-body,sans-serif);color:#fff;'+(dev==='touch'?'top:calc(env(safe-area-inset-top,0px) + 64px);':'bottom:46px;padding:7px 14px;border-radius:12px;background:rgba(14,16,20,.72);pointer-events:none;white-space:nowrap;');
     help.textContent='';if(!on)return;
-    if(dev!=='touch'){const k=dev==='gamepad'?['Right trigger','smash','Left stick','swing and reach','Right stick','tilt bucket','A','grab / drop a car','D-pad down','drive']:['Click','smash','A D','swing','W S','lower / raise','R F','tilt bucket','Space','grab / drop a car','C','drive'];
+    if(dev!=='touch'){const k=dev==='gamepad'?['RB','smash','Left stick','swing and reach','Right stick','tilt bucket','A','grab / drop a car','D-pad down','drive']:['Click','smash','A D','swing','W S','lower / raise','R F','tilt bucket','Space','grab / drop a car','C','drive'];
       for(let i=0;i<k.length;i+=2){const s=document.createElement('span'),b=document.createElement('b');b.textContent=k[i]+' ';b.style.color='#ffc53d';s.append(b,k[i+1]);help.append(s);}return;}
     const B=(t,down,up)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:12px 14px;border-radius:12px;border:2px solid rgba(255,197,61,.7);background:rgba(14,16,20,.7);color:#fff;font:inherit;touch-action:none;user-select:none;-webkit-user-select:none';
       b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down();});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>up&&up());b.addEventListener('contextmenu',e=>e.preventDefault());help.append(b);};
@@ -57244,7 +57252,8 @@ const gcaWork=(()=>{
     tagBuildings();
     const d=vehicles.driving;
     if(d&&d.work)cPressed(d);else W.cKey=false;
-    if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast(input.device==='gamepad'?'Excavator: stop and press D-pad down to work the bucket and smash things':input.device==='touch'?'Excavator: stop and tap the attack button to smash with the bucket':'Excavator: stop and click to smash with the bucket (C works the arm too)',4.5);}else if(!d)W.hint=null;   // v1.0.96
+    if(d&&d.workKind==='fire'&&W.hint!==d){W.hint=d;hud.toast('Fire truck: hold '+(input.device==='gamepad'?'RB':'attack')+' to spray water where you look'+(input.device==='gamepad'?'. Horn: click L3':''),4);}
+    else if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast(input.device==='gamepad'?'Excavator: stop and press RB to smash with the bucket (D-pad down works the arm too). Horn: click L3':input.device==='touch'?'Excavator: stop and tap the attack button to smash with the bucket':'Excavator: stop and click to smash with the bucket (C works the arm too)',4.5);}else if(!d)W.hint=null;   // v1.0.96
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     helpTick();
     for(const e of W.list){const c=e.c;
