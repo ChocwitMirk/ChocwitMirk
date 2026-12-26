@@ -8657,11 +8657,13 @@ function loadPeerJs() {
 // v0.7.132: how browsers find a way to each other. STUN servers (free, no account) work for most home networks;
 // a TURN relay carries the game when two networks won't connect directly. A relay needs an account (Open Relay by
 // Metered gives 20 GB a month free), so its address and login are typed into Menu → Multiplayer and kept in this browser.
+// v1.0.164: PeerJS's own free relays (its defaults, which our list used to replace): for two networks that won't connect directly
+const RELAY = { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' };
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.relay.metered.ca:80' }];
 function relaySettings() { try { return JSON.parse(localStorage.getItem('ll.net.turn') || 'null'); } catch (_) { return null; } }
 function setRelaySettings(v) { try { if (v && v.url) localStorage.setItem('ll.net.turn', JSON.stringify(v)); else localStorage.removeItem('ll.net.turn'); } catch (_) { /* storage off */ } }
 function peerOptions() {
-  const t = relaySettings(), ice = STUN.slice();
+  const t = relaySettings(), ice = [...STUN, RELAY];
   if (t && t.url) ice.push({ urls: String(t.url).split(/[\s,]+/).filter(Boolean), username: t.user || '', credential: t.pass || '' });
   return { debug: 1, config: { iceServers: ice } };
 }
@@ -8716,13 +8718,16 @@ class Net {
   async joinPublic(mode) {
     if (this.on || this.mode === 'connecting') return 'fail';
     const base = 'PUB' + String(this.ctx.version || '').replace(/\D/g, '') + String(mode).toUpperCase();
+    this.skipped = false;   // v1.0.164: true when somebody's match was open but we couldn't get to it
     for (let n = 0; n < 6; n++) {
-      for (let k = 0; k < 2; k++) {
-        const r = await this.join(base + n, { wait: 9000, quiet: true });
+      let slow = 0;
+      for (let k = 0; k < 4; k++) {
+        const r = await this.join(base + n, { wait: slow ? 16000 : 9000, quiet: true });
         if (r === true) { this.public = true; return 'joined'; }
         if (r === 'full') break;
-        if (r !== 'peer-unavailable' && r !== 'timeout') return 'fail';
-        if (r === 'timeout') break;            // a room that is closing: the next one
+        if (r === 'timeout' && !slow++) continue;   // v1.0.164: whoever opened it may still be loading the map: ask once more before opening another room
+        if (r === 'timeout' || r === 'negotiation-failed') { this.skipped = true; break; }   // a room that is closing, or a network in the way: the next one
+        if (r !== 'peer-unavailable') return 'fail';
         const h = await this.host(base + n);
         if (h === true) return 'host';
         if (h !== 'taken') return 'fail';       // 'taken': somebody opened it a moment ago: join them
@@ -8791,7 +8796,7 @@ class Net {
       this.code = code; this.mode = 'client';
       this.conns.set('host', c);
       for (const m of early.splice(0)) this._recv('host', m);
-      c.on('close', () => { if (this.isClient) { this._chatLine(null, 'The host left the game.'); this.leave(); } });
+      c.on('close', () => { if (!this.isClient || this.conns.get('host') !== c) return; const party = !this.public; this._chatLine(null, party ? 'Lost the connection to the host.' : 'The host left the game.'); this.leave(); if (party && this.ctx.onLost) this.ctx.onLost(code); });
       this._send(c, { t: 'hello', ...this._me() });
       this._setStatus(this.public ? 'Online' : `Joined room ${code}`, 'client');
       return true;
@@ -8800,11 +8805,13 @@ class Net {
 
   leave() {
     const was = this.mode;
-    for (const c of this.conns.values()) { try { c.close(); } catch (_) { /* gone */ } }
+    // v1.0.164: the host says goodbye first (and has a moment to send it), so friends can tell it from a lost connection
+    const cs = [...this.conns.values()], p = this.peer, bye = was === 'host' && cs.length > 0; if (bye) this._broadcast({ t: 'end' });
+    const shut = () => { for (const c of cs) { try { c.close(); } catch (_) { /* gone */ } } try { p && p.destroy(); } catch (_) { /* gone */ } };
     this.conns.clear();
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
-    try { this.peer && this.peer.destroy(); } catch (_) { /* gone */ }
-    this.peer = null; this.mode = 'off'; this.code = '';
+    this.peer = null;
+    if (bye) { try { p.disconnect(); } catch (_) { /* gone */ } setTimeout(shut, 400); } else shut(); this.mode = 'off'; this.code = '';
     if (was === 'client') this._endMirror(true);
     this.welcomed = false;
     this.hostArea = null;
@@ -8818,17 +8825,19 @@ class Net {
     try { this.peer && this.peer.destroy(); } catch (_) { /* gone */ }
     this.peer = null; this.mode = 'off';
     const t = e && e.type;
-    this._setStatus(quiet ? '' : t === 'full' ? 'That party is full' : t === 'timeout' ? 'No answer. The code may be old, or a network is in the way' : t === 'peer-unavailable' ? 'No game with that room code' : t === 'network' || t === 'server-error' ? 'Can\'t reach the matchmaking server' : 'Could not connect: ' + (e && e.message || e));
+    this._setStatus(quiet ? '' : t === 'full' ? 'That party is full' : t === 'timeout' || t === 'negotiation-failed' ? 'No answer. The code may be old, or a network is in the way' : t === 'peer-unavailable' ? 'No game with that room code' : t === 'network' || t === 'server-error' ? 'Can\'t reach the matchmaking server' : 'Could not connect: ' + (e && e.message || e));
   }
   _peerError(e) { console.warn('net peer', e); if (e && e.type === 'peer-unavailable' && this.isHost) return; }
   _setStatus(s, mode) { this.status = s; if (mode) this.mode = mode; this._renderUi(); if (this.onChange) this.onChange(); }
 
   // host: a new player
   _hostAccept(c) {
+    const p = this.peer;
     c.on('open', () => {
+      if (!this.isHost || this.peer !== p) { try { c.close(); } catch (_) { /* gone */ } return; }   // v1.0.164: we've left
       if (this.ctx.full && this.ctx.full()) { this._send(c, { t: 'full' }); setTimeout(() => { try { c.close(); } catch (_) { /* gone */ } }, 1500); return; }   // v1.0.121
       this.conns.set(c.peer, c);
-      c.on('data', (m) => this._recv(c.peer, m));
+      c.on('data', (m) => { if (this.conns.get(c.peer) === c) this._recv(c.peer, m); });
       c.on('close', () => { this.conns.delete(c.peer); const rp = this.remotes.get(c.peer); this._dropRemote(c.peer); this._relay(c.peer, { t: 'bye', id: c.peer }); if (rp) this._chatLine(null, `${rp.name} left.`); this._renderUi(); });
       // welcome: who's here, the buildings of every area, the host's area
       const players = [{ id: 'h', ...this._me() }, ...[...this.remotes.values()].map((r) => ({ id: r.id, ...r.info }))];
@@ -8864,6 +8873,7 @@ class Net {
         this.myId = m.you; this.hostArea = m.hostArea; this.welcomed = true;
         for (const p of m.players || []) if (p.id !== this.myId) { const rp = this._remote(p.id); rp.info = p; rp.name = p.name; rp.applyLook = true; }
         this._startMirror(m.build);
+        this.otherVersion = !!(m.players && m.players[0] && m.players[0].v !== this.ctx.version);   // v1.0.164
         this._chatLine(null, `Joined ${m.players && m.players[0] ? m.players[0].name : 'the host'}'s game.`);
         this._renderUi();
         break;
@@ -8892,6 +8902,7 @@ class Net {
         break;
       }
       case 'bye': this._dropRemote(m.id); this._renderUi(); break;
+      case 'end': if (this.isClient) { const party = !this.public; this._chatLine(null, 'The host left the game.'); this.leave(); if (party && this.ctx.onLost) this.ctx.onLost(''); } break;   // v1.0.164
       case 'cs': if (!this.isHost) this._applyCreatures(m); break;
       case 'hit': if (this.isHost) this._hostHit(from, m); break;
       case 'hitres': if (!this.isHost) this._clientHitResult(m); break;
@@ -8919,7 +8930,7 @@ class Net {
   // ------------------------------------------------------------------ players
   _me() {
     const c = this.ctx;
-    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, ...(c.dd ? c.dd() : null) };
+    return { v: c.version, name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, ...(c.dd ? c.dd() : null) };
   }
   _remote(id) {
     let rp = this.remotes.get(id);
@@ -8972,7 +8983,7 @@ class Net {
     if (this.sendT <= 0) {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
-      this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
+      this._broadcast({ t: 'st', id: this.myId, a: this.isClient && c.atHome && c.atHome() ? 'home' : c.areaKey(), d: c.dead() ? 1 : 0,
         s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, c.low ? c.low() : 0] });
     }
     // GCA V1 v1.0.45: our car, board, jet ski and ball, 10 times a second
@@ -8981,7 +8992,7 @@ class Net {
     const area = c.areaKey();
     for (const rp of this.remotes.values()) {
       const v = rp.view;
-      const here = rp.area === area && rp.buf.length > 0 && v.loaded;
+      const here = (rp.area === area || rp.area === 'home' && c.atHome && c.atHome()) && rp.buf.length > 0 && v.loaded;   // v1.0.164: 'home': on the home screen, so not standing about in the match
       v.root.visible = here;
       if (!here) continue;
       if (rp.applyLook && rp.look && rp.info) {
@@ -34394,7 +34405,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.159';   // v1.0.159: Boss Battle (the three Plushie Punch-Out bosses at monster-movie size), knock-downs and revives in every team mode, face paint in the Locker, a grenade that looks and reads like one, and online scores that reach everybody (was 1.0.157). v1.0.157: shields only come back from blue shield pickups on the map, shield and health pickups say what they are (was 1.0.156: v1.0.156: the city opens in the World Editor, and changes made there show up in the game (was 1.0.154: v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))))))
+const VERSION = '1.0.164';   // v1.0.164: a party stays together: Home screen no longer drops you out of it, Rejoin, lost connections come back, a relay for networks that block each other
+//   // v1.0.159: Boss Battle (the three Plushie Punch-Out bosses at monster-movie size), knock-downs and revives in every team mode, face paint in the Locker, a grenade that looks and reads like one, and online scores that reach everybody (was 1.0.157). v1.0.157: shields only come back from blue shield pickups on the map, shield and health pickups say what they are (was 1.0.156: v1.0.156: the city opens in the World Editor, and changes made there show up in the game (was 1.0.154: v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -45474,7 +45486,7 @@ net = new Net({
   dressGear: (rig, g) => dressGear(rig, g),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
   gx: () => gcaNet.mine(), gxShow: (rp, here, dt) => { gcaNet.show(rp, here, dt); gcaBR.remote(rp, here); }, gxEvent: (m) => gcaNet.onEvent(m), gxDrop: (rp) => { gcaNet.drop(rp); gcaBR.dropRemote(rp); },
-  full: () => gcaBR.full(), onPlayer: (id) => gcaBR.onPlayer(id), onLeave: (id) => gcaBR.onLeave(id), onEnd: () => gcaBR.onNetEnd(), onHost: () => gcaHome.tellParty(),   // GCA V1 v1.0.45
+  full: () => gcaBR.full(), onPlayer: (id) => gcaBR.onPlayer(id), onLeave: (id) => gcaBR.onLeave(id), onEnd: () => gcaBR.onNetEnd(), onHost: () => gcaHome.tellParty(), atHome: () => gcaHome.on, onLost: (code) => gcaHome.lost(code),   // GCA V1 v1.0.45
 });
 net.installFx(spellFx, runeFx);
 creatures.net = net;
@@ -61115,11 +61127,11 @@ const gcaBR = (() => {
   const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; return out; };
   function start(cfg) {   // you (alone with bots) or the host
     if (online() && !net.isHost) { hud.toast('Only the host can start a match.', 2); return false; }
-    const token = ++S.token; let tries = 0;
+    const token = ++S.token; let tries = 0; S.getting = { token, cfg: cleanCfg(cfg || S.cfg || { mode: 'br' }) };   // v1.0.164: a match is on its way
     const go = () => {
       if (token !== S.token || !hud.started) return;
       if (!world || !world.gcaRoads || !world.gcaRoads.length || !hero.loaded || !gcaWallsReady() && tries++ < 40) { if (tries === 1 || !tries) hud.toast('Getting the city ready…', 2); try { gcaPolice.prepareFigure(); } catch (_) {} setTimeout(go, 300); return; }
-      if (window.gcaJail && gcaJail.inside) { hud.toast('You\'re in jail. Serve your time or break out first.', 3); return; }
+      if (window.gcaJail && gcaJail.inside) { S.getting = null; hud.toast('You\'re in jail. Serve your time or break out first.', 3); return; }
       const C = cleanCfg(cfg || S.cfg || { mode: 'br' }), own = ownMap(C);
       if (C.mode === 'boss' && !giantList(C).every(gcaGiant.ready)) { getGiants(C, token, go); return; }   // v1.0.159
       if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.134: fetch the map first, then come back here
@@ -61141,7 +61153,7 @@ const gcaBR = (() => {
   const ownMap = c => { const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
   function getMap(C, token, then) {
     const id = ownMap(C); if (id) gcaHome.cover(GCA_MAPS[id].n, 'Loading the map…');
-    gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); if (S.on) stop(false); if (online()) net.leave(); gcaHome.open('Couldn\'t load ' + GCA_MAPS[id].n + '. Check your internet and try again.'); });
+    gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load ' + GCA_MAPS[id].n + '. Check your internet and try again.'); });
   }
   function makeLoot(C, Z) {
     const out = [], add = (kind, id, r) => { const p = landSpot(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
@@ -61914,7 +61926,7 @@ const gcaBR = (() => {
     return false;
   }
   function getGiants(C, token, then) {
-    gcaHome.cover(GCA_MODES.boss.n, 'Waking the giants…'); Promise.all(giantList(C).map(gcaGiant.load)).then(() => { if (token === S.token) then(); }, e => { console.warn('GCA giants:', e); if (token !== S.token) return; gcaHome.coverOff(); if (S.on) stop(false); if (online()) net.leave(); gcaHome.open('Couldn\'t load the giants. Check your internet and try again.'); });
+    gcaHome.cover(GCA_MODES.boss.n, 'Waking the giants…'); Promise.all(giantList(C).map(gcaGiant.load)).then(() => { if (token === S.token) then(); }, e => { console.warn('GCA giants:', e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load the giants. Check your internet and try again.'); });
   }
 
   // ---------- online ----------
@@ -61925,10 +61937,13 @@ const gcaBR = (() => {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) hurtBoss(Math.max(1, Math.min(400, fin(m.n, 1))), from); return true; }   // v1.0.159
     if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h); return true; }
-    if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'down' || m.o === 'help' || m.o === 'rev') onHostMsg(m, from); return true; }
+    if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'down' || m.o === 'help' || m.o === 'rev') onHostMsg(m, from); else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); return true; }
     if (!fromHost) return true;
-    if (m.o === 'start') { S.token++; if (!hud.started) gcaHome.enter(); begin(m); }
-    else if (m.o === 'roam') { if (S.on) stop(false); if (!hud.started) gcaHome.enter(); }
+    if (m.o === 'start') {
+      S.token++; gcaHome.live(m.cfg && m.cfg.mode, m.cfg); if (!hud.started) gcaHome.enter();
+      try { begin(m); } catch (e) { console.warn('GCA match start:', e); gcaHome.open('Couldn\'t start the match. Press Rejoin to try again.'); }   // v1.0.164: not left alone in the city
+    }
+    else if (m.o === 'roam') { S.token++; gcaHome.live('roam'); if (S.on) stop(false); if (!hud.started) gcaHome.enter(); }
     else if (m.o === 'lobby') gcaHome.party(m);
     else if (!S.on) return true;
     else if (m.o === 'kill') onKill(m);
@@ -61948,14 +61963,17 @@ const gcaBR = (() => {
   }
   function onPlayer(id) {   // host: somebody came in: into the match, in a bot's place if it is full
     if (!isHost()) return; const rp = net.remotes.get(id); if (!rp) return;
-    if (!S.on) { if (hud.started) sendTo(id, { o: 'roam' }); else gcaHome.tellParty(); return; }
-    if (S.ents.has(id)) { S.ents.get(id).name = rp.name; return; }
-    if (S.ended) return;
+    if (!S.on) {   // v1.0.164: while the host's match loads you wait for it (you were put in free roam)
+      const G = S.getting; if (hud.started && G && G.token === S.token) sendTo(id, { o: 'lobby', mode: G.cfg.mode, cfg: G.cfg }); else if (hud.started) sendTo(id, { o: 'roam' }); else gcaHome.tellParty(); return; }
+    if (S.ended) { sendTo(id, { o: 'lobby', mode: S.cfg.mode, cfg: S.cfg }); return; }
+    if (S.ents.has(id)) { S.ents.get(id).name = rp.name; sendTo(id, { o: 'start', ...packStart() }); return; }
     const bots = [...S.ents.values()].filter(e => e.bot && !(S.ball && S.ball.by === e.pid)), full = S.ents.size >= S.cfg.size && bots.length, count = t => [...S.ents.values()].filter(e => e.team === t).length;
     const out = full ? bots.sort((a, b) => a.s - b.s)[0] : null, team = isBoss() ? 0 : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
     const e = addEnt({ pid: id, name: rp.name, team, s: out && teams() ? 0 : 0 }); if (isBr() && S.clock > 60) { e.dead = true; e.place = S.ents.size; }
     send({ o: 'join', p: { pid: id, name: rp.name, team } }); sendTo(id, { o: 'start', ...packStart() }); feed(e, null, 'dropped in');
   }
+  // v1.0.164: a friend went to the home screen: out of the match, still in the party
+  function wentHome(id) { const e = S.on && !S.ended && S.ents.get(id); if (!e) return; feed(e, null, 'left'); gone(id); check(); }
   function gone(pid) { const e = S.ents.get(pid); if (!e) return; if (S.ball && S.ball.by === pid) looseBall([e.x, e.y, e.z]); dropEnt(e); S.ents.delete(pid); send({ o: 'gone', pid }); }
   function onLeave(id) { if (S.on && isHost()) { const e = S.ents.get(id); if (e) feed(e, null, 'left'); gone(id); check(); } if (!hud.started) gcaHome.refresh(); }
   function onNetEnd() { if (S.on && S.wasClient) { stop(false); gcaHome.open('The host left, so the match is over.'); } S.wasClient = false; }
@@ -62302,7 +62320,7 @@ const gcaHome = (() => {
   const art = m => 'assets/modes/' + m + '.webp', setArt = (e, m) => { if (e.dataset.art !== m) { e.dataset.art = m; e.style.setProperty('--art', 'url("' + art(m) + '")'); } };
   const save = () => { const D = settings.data, S = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); if (!MODES.includes(S.mode)) S.mode = 'roam'; if (S.who !== 'online') S.who = 'bots'; if (!S.rules || typeof S.rules !== 'object') S.rules = {}; return S; };
   const rules = m => m === 'roam' ? null : { mode: m, ...GCA_MODES[m].d, ...(save().rules[m] || {}) };
-  const client = () => net.on && !net.isHost;
+  const client = () => net.on && !net.isHost, ready = () => !!world && !!(hero.loaded || hero.error);
   const keep = () => { try { settings.save(); } catch (_) {} };
 
   // ---------- the stage ----------
@@ -62350,8 +62368,8 @@ const gcaHome = (() => {
   function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'br') return R('bmap') + ', ' + R('size') + ', one life each'; if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'three bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R('map') + ', ' + (m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
-    setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? 'Your party leader picks the mode' : pub ? 'Online with other players' : short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
-    const ready = !!world && !!(hero.loaded || hero.error); pb.disabled = !ready || H.busy || client() || net.mode === 'connecting'; if (ready && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ready ? 'Loading the city…' : client() ? 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
+    setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
+    const ok = ready(); if (ok && H.want) { const w = H.want; H.want = null; H.msg = ''; act(w.a, w.code); return; } pb.disabled = !ok || H.busy || H.lost || client() && !H.live || net.mode === 'connecting'; if (ok && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ok ? 'Loading the city…' : H.lost ? 'Reconnecting…' : client() ? H.live ? 'Rejoin' : 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
     $('hm-bucks').textContent = '$' + Number(inv.gold || 0).toLocaleString('en-US');
     party();
     for (const b of el.querySelectorAll('.hm-nav [data-tab]')) { b.classList.toggle('on', b.dataset.tab === H.tab); b.setAttribute('aria-current', String(b.dataset.tab === H.tab)); }
@@ -62359,13 +62377,22 @@ const gcaHome = (() => {
   }
   let partyKey = '';
   function party() {
-    const P = $('hm-party'), busy = net.mode === 'connecting', list = net.on ? net.players() : [], key = JSON.stringify([net.mode, net.code, net.status, list, H.busy]); if (key === partyKey) return; partyKey = key;
+    const P = $('hm-party'), busy = net.mode === 'connecting', list = net.on ? net.players() : [], key = JSON.stringify([net.mode, net.code, net.status, list, H.busy, H.lost]); if (key === partyKey) return; partyKey = key;
     const typed = $('hm-joincode') ? $('hm-joincode').value : ''; P.classList.toggle('none', !net.on);
-    P.innerHTML = net.on ? '<h2>Party</h2>' + (net.isHost ? '<p>Friends join with this code:</p><b class="hm-code">' + esc(net.code) + '</b>' : '') + '<ul>' + list.map((p, i) => '<li>' + esc(p.name) + (net.isHost ? i === 0 : p.id === 'h') + '</li>').join('').replace(/true<\/li>/g, '<small>leader</small></li>').replace(/false<\/li>/g, '</li>') + '</ul><button type="button" class="hm-b wide" data-do="leave">Leave party</button>'
-      : '<h2>Play with friends</h2><p>' + (busy ? esc(net.status) : net.status && net.status !== 'Left the game' ? esc(net.status) : 'Make a party and send them the code, or type theirs.') + '</p><button type="button" class="hm-b wide" data-do="host"' + (busy || H.busy ? ' disabled' : '') + '>Make a party</button><div class="hm-join"><input id="hm-joincode" maxlength="8" autocomplete="off" spellcheck="false" placeholder="Friend\'s code" aria-label="Friend\'s party code"><button type="button" class="hm-b" data-do="join"' + (busy || H.busy ? ' disabled' : '') + '>Join</button></div>';
+    P.innerHTML = net.on ? '<h2>Party</h2>' + (net.isHost ? '<p>Friends join with this code:</p><b class="hm-code">' + esc(net.code) + '</b>' + (list.length < 2 ? '<p>Nobody has joined yet. Wait until you see your friends here, then press Play.</p>' : '') : '') + '<ul>' + list.map((p, i) => '<li>' + esc(p.name) + (net.isHost ? i === 0 : p.id === 'h') + '</li>').join('').replace(/true<\/li>/g, '<small>leader</small></li>').replace(/false<\/li>/g, '</li>') + '</ul><button type="button" class="hm-b wide" data-do="leave">Leave party</button>'
+      : '<h2>Play with friends</h2><p>' + (busy ? esc(net.status) : net.status && net.status !== 'Left the game' ? esc(net.status) : 'Make a party and send them the code, or type theirs.') + '</p><button type="button" class="hm-b wide" data-do="host"' + (busy || H.busy || H.lost ? ' disabled' : '') + '>Make a party</button><div class="hm-join"><input id="hm-joincode" maxlength="8" autocomplete="off" spellcheck="false" placeholder="Friend\'s code" aria-label="Friend\'s party code"><button type="button" class="hm-b" data-do="join"' + (busy || H.busy || H.lost ? ' disabled' : '') + '>Join</button></div>';
     const I = $('hm-joincode'); if (I) { I.value = typed; I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('join'); }; }
   }
-  function act(a) { if (a === 'leave') { net.leave(); H.lobby = null; refresh(); return; } if (!nameReady()) return; const S = save(); if (S.who === 'online') { S.who = 'bots'; keep(); } H.msg = ''; if (a === 'host') net.host(); else if (a === 'join') net.join($('hm-joincode').value); }
+  function act(a, code) { if (a === 'leave') { net.leave(); H.lobby = null; H.live = false; H.msg = ''; refresh(); return; } if (!nameReady()) return; const S = save(); if (S.who === 'online') { S.who = 'bots'; keep(); } H.msg = ''; if (a === 'join' && code == null) code = $('hm-joincode').value;
+    if (!ready()) { H.want = { a, code }; H.msg = 'The city is still loading. Your party opens right after.'; refresh(); return; }   // v1.0.164: the leader's match came before there was a city to play it in
+    H.lobby = null; H.live = false; if (a === 'host') net.host(); else if (a === 'join') net.join(code).then(r => { if (r === true && net.otherVersion) { H.msg = 'You and your party leader have different versions of the game. If something goes wrong, both reload the page.'; refresh(); } }); }
+  // v1.0.164: the connection to a party dropped: try to get back in. What the leader is doing decides where you land
+  async function lost(code) {
+    if (H.lost) return; H.lobby = null; H.live = false; if (!code) { H.msg = 'The party leader left, so the party is over.'; if (!H.on) hud.toast(H.msg, 5); refresh(); return; }
+    H.lost = true; H.msg = 'Lost the connection to your party. Trying to get back in…'; if (!H.on) hud.toast(H.msg, 4); refresh();
+    let r = ''; for (const s of [600, 4000]) { await new Promise(ok => setTimeout(ok, s)); if (net.on || net.mode === 'connecting') { r = true; break; } r = await net.join(code, { quiet: true, wait: 12000 }); if (r === true || r === 'full') break; }
+    H.lost = false; H.msg = r === true ? '' : r === 'peer-unavailable' ? 'The party leader left, so the party is over.' : 'Couldn\'t get back into the party. Ask for the code and join again.'; if (r !== true && !H.on) hud.toast(H.msg, 5); refresh();
+  }
   $('hm-party').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act(b.dataset.do); });
   // every map with its picture: the owner's own maps first, then the places in Glitch City
   const maps = (m, C) => { const k = mapKey(m), c = C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">Map <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
@@ -62431,8 +62458,10 @@ const gcaHome = (() => {
   }
   function open(msg) {   // back to this screen: a match ends, whoever hosts keeps the party
     if (H.on) { if (msg) { H.msg = msg; refresh(); } return; }
-    const host = net.on && net.isHost && !net.public; try { if (vehicles.driving) vehicles.exit(true); if (vehicles.takeover) gcaCarjack.abort(); } catch (_) {}   // v1.0.122: not half way into a car
-    H.on = true; hud.started = false; H.msg = msg || ''; if (menu.open) menu.show(false); if (gcaBR.on) gcaBR.stop(false); if (net.on && !host && !H.stay) net.leave(); H.stay = false; coverOff();
+    const over = gcaBR.on && gcaBR.S.ended; try { if (vehicles.driving) vehicles.exit(true); if (vehicles.takeover) gcaCarjack.abort(); } catch (_) {}   // v1.0.122: not half way into a car
+    H.on = true; hud.started = false; H.msg = msg || ''; if (menu.open) menu.show(false); gcaBR.stop(false);   // a match still loading too
+    if (net.on && net.public) net.leave(); else if (client() && !H.stay) { gcaBR.send({ o: 'away' }); if (over) H.live = false; }   // v1.0.164: home, but still in the party (it used to drop you out of it, and Play then started a game on your own)
+    H.stay = false; coverOff();
     health.dead = false; health.hp = health.max; health.stunUntil = 0; clearTimeout(deathTimer); try { hero.stopPreview(); gcaPolice.setWanted(0); } catch (_) {}
     el.hidden = false; document.body.classList.add('at-home'); touchEl.hidden = true; try { input.releaseLock(); } catch (_) {} H.tab = 'play'; H.spin = .25; refresh(); tellParty(); const p = $('play-btn'); if (p) p.focus({ preventScroll: true });
   }
@@ -62444,19 +62473,21 @@ const gcaHome = (() => {
     coverOn(GCA_MODES[m].n, GCA_MODES[m].s); setTimeout(() => { if (!gcaBR.start(C)) coverOff(); }, 60);
   }
   async function play() {
-    if (H.busy || client() || !world || !hero.loaded || !nameReady()) return; const S = save(), m = S.mode; H.msg = '';
+    if (H.busy || H.lost || !world || !hero.loaded || !nameReady()) return; const S = save(), m = S.mode; H.msg = '';
+    if (client()) { if (H.live) { gcaBR.send({ o: 'back' }); H.msg = 'Getting you back in…'; refresh(); } return; }   // v1.0.164
     if (S.who !== 'online' || net.on) { go(m, rules(m)); return; }
     H.busy = true; refresh(); let r = 'fail'; try { r = await net.joinPublic(m); } catch (e) { console.warn('GCA online:', e); }
     H.busy = false; if (!H.on) return;
-    if (r === 'host') go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
+    if (r === 'host') { if (net.skipped) setTimeout(() => hud.toast('Couldn\'t connect to the match that was open, so this is a new one.', 5), 4000); go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); } else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
   }
   function tellParty(id) { if (!net.on || !net.isHost || net.public || !H.on) return; const S = save(), m = { o: 'lobby', mode: S.mode, cfg: rules(S.mode) }; if (id) net._to(id, { t: 'gev', id: 'h', k: 'gm', ...m }); else gcaBR.send(m); }
-  function lobby(m) { H.lobby = { mode: MODES.includes(m.mode) ? m.mode : 'roam', cfg: m.mode !== 'roam' && GCA_MODES[m.mode] ? { ...GCA_MODES[m.mode].d, ...m.cfg } : null }; if (!H.on) { H.stay = true; open('Your party leader went back to the home screen.'); } else refresh(); }
+  function live(mode, cfg) { H.live = true; H.msg = ''; H.lobby = { mode: MODES.includes(mode) ? mode : 'roam', cfg: GCA_MODES[mode] ? { ...GCA_MODES[mode].d, ...cfg } : null }; if (H.on) refresh(); }   // v1.0.164: the leader is in the city or a match
+  function lobby(m) { H.live = false; H.msg = ''; H.lobby = { mode: MODES.includes(m.mode) ? m.mode : 'roam', cfg: m.mode !== 'roam' && GCA_MODES[m.mode] ? { ...GCA_MODES[m.mode].d, ...m.cfg } : null }; if (!H.on) { H.stay = true; open('Your party leader went back to the home screen.'); } else refresh(); }
   $('play-btn').addEventListener('click', play);
   document.body.classList.add('at-home');
   $('intro-ver').textContent = 'GCA V1 · v' + VERSION;
   refresh();
-  return { get on() { return H.on; }, get public() { return save().who === 'online'; }, render, frame, endFrame, enter, open, refresh, tellParty, party: lobby, cover: coverOn, coverOff, tab, modes, play, S: H };
+  return { get on() { return H.on; }, get public() { return save().who === 'online'; }, render, frame, endFrame, enter, open, refresh, tellParty, party: lobby, live, lost, cover: coverOn, coverOff, tab, modes, play, S: H };
 })();
 window.gcaHome = gcaHome;
 requestAnimationFrame(frame);
