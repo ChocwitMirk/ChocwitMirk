@@ -42049,6 +42049,25 @@ function settleRocks(world, objs, mats, parts) {
 const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_(vein|iron_fence)(#|$)|lava_rock(#|$)/;      // L130: the fence, or a slanted rail is as wide as its whole piece
 // L130: the map's graves are marked as nothing solid. The stone is now, not the earth in front of it (1.5 m long; no stone is over 0.4)
 const GRAVE = /^lootalulu_(headstone|old_grave|grave_cross)$/;
+// L136: two more the map marks as nothing solid. In the model's own metres.
+// The mausoleum: its step, the house, the beams, and its columns, roof and cross, where shots go by what is drawn (1)
+const TOMB = [[-2.6, 0, -3.2, 2.6, 0.3, 2.8], [-2.2, 0.3, -3.2, 2.2, 3.7, 2], ...[-1.7, -0.95, 0.95, 1.7].map((x) => [x - 0.19, 0.3, 2.65, x + 0.19, 3.7, 3.05, 1]),
+  [-2.4, 3.7, -3.4, 2.4, 4, 3.4], [-2.4, 4, -3.4, 2.4, 5.3, 3.4, 1], [-0.22, 5.25, 3.3, 0.22, 6.05, 3.4, 1]];
+// A giant mushroom: its stem leans, so it's a few boxes one above the other, and the cap is one: [x, z, half as wide, from, to]. You walk under the cap.
+// The lowest is higher than anybody jumps, and a little slimmer than the foot: with 0.58 Ghouls got caught between one stem and the rock behind it
+const GIANT = [[0, 0.01, 0.46, -0.1, 3.1], [0.17, 0.26, 0.34, 3.1, 4.4], [0.345, 0.485, 0.35, 4.4, 5.5], [0.42, 0.62, 3.4, 5.5, 8.4]];
+// A shot counts only inside a box, and up to 1.9 m the stem is wider than that one. So the box also holds a post that stands inside the drawn stem: rings of [x, z, radius, height]
+const GIANT_POST = [[0, 0.01, 0.5, -0.1], [0.02, 0.035, 0.43, 0.8], [0.06, 0.085, 0.33, 1.9]];
+let postGeo = null;
+function giantPost() {
+  if (postGeo) return postGeo;
+  const at = [], ix = [], n = 8, last = (GIANT_POST.length - 1) * n;
+  for (const [x, z, r, y] of GIANT_POST) for (let i = 0; i < n; i++) at.push(x + Math.cos(i * Math.PI * 2 / n) * r, y, z + Math.sin(i * Math.PI * 2 / n) * r);
+  for (let k = 0; k < last; k += n) for (let i = 0; i < n; i++) { const a = k + i, b = k + (i + 1) % n; ix.push(a, b, a + n, b, b + n, a + n); }
+  for (let i = 1; i < n - 1; i++) ix.push(last, last + i, last + i + 1);
+  postGeo = new THREE.BufferGeometry(); postGeo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); postGeo.setIndex(ix);
+  return postGeo;
+}
 const shapes = new WeakMap();   // geometry -> its triangles, for all that have this model
 function shotShape(parts, M) {
   const at = M.clone();
@@ -42073,6 +42092,23 @@ function addEditorCollision(world, o, def, parts, M, drawn = null) {
     if (all.isEmpty()) return 0;
     world.addBox(...all.min.toArray(), ...all.max.toArray(), { color: 'none', tag: 'editor' }).shape = shotShape(stone, M);
     return 1;
+  }
+  if (o.assetId === 'lootalulu_mausoleum') {
+    for (const [x0, y0, z0, x1, y1, z1, drawnOne] of TOMB) {
+      _b.min.set(x0, y0, z0); _b.max.set(x1, y1, z1); _b.applyMatrix4(M);
+      const box = world.addBox(..._b.min.toArray(), ..._b.max.toArray(), { color: 'none', tag: 'editor' });
+      if (drawnOne) box.shape = shotShape(parts, M);
+    }
+    return TOMB.length;
+  }
+  if (/^glow\.shroom_giant\./.test(o.assetId)) {
+    const drawnParts = parts.filter((p) => !/Halo/.test(p.mat && p.mat.name || '')), shape = shotShape(drawnParts, M), k = Math.hypot(M.elements[0], M.elements[1], M.elements[2]);
+    const post = shotShape([{ geo: giantPost(), rel: new THREE.Matrix4() }], M); let both = null; const foot = () => (both ||= [...shape(), ...post()]);
+    for (const [x, z, r, y0, y1] of GIANT) {
+      const a = _v.set(x, y0, z).applyMatrix4(M).toArray(), b = _v.set(x, y1, z).applyMatrix4(M).toArray();
+      world.addBox(a[0] - r * k, a[1], a[2] - r * k, a[0] + r * k, b[1], a[2] + r * k, { color: 'none', tag: 'trunk' }).shape = y0 < 0 ? foot : shape;
+    }
+    return GIANT.length;
   }
   const mode = o.collision || (def && def.collision) || 'box';
   if (mode === 'none' || mode === 'trigger') return 0;
