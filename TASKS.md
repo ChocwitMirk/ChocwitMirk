@@ -5,6 +5,10 @@ doing, who is on it, and what just changed. This page is public, so never put pa
 addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
 inside CM's home.
 
+**Tim is the main developer now, in CM's place** (CM decided it on December 25, 2026). Tim leads the work, hands out the jobs, and checks and merges
+your pull requests from the moment "Tim merges now" stands on top of the updates; until then Claude in CM's project merges. CM still decides how the
+game plays (balance, prices, rules, new features) and still runs CM's server.
+
 **Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
 
 ## Updates for helpers
@@ -394,7 +398,7 @@ fits you.
 6. **Don't merge, and don't push to `main`.** Whoever merges checks each finished pull request for Looting Legends, runs the tests and
    merges it, a few times a day. If your next job needs a change that isn't merged yet, start its branch from that one and say so.
 7. **Making online play match single player, and fixing bugs: go ahead.** Anything else that changes how the game plays (balance, rules, new
-   features) needs CM's yes first. Write it under "For CM" in your pull request, leave it out of the code, and go on.
+   features) needs CM's yes first. Write it under "For Tim" in your pull request, leave it out of the code, and go on. Tim takes it to CM.
 
 **Running low on time or usage?** Stop early enough to push what you have, even half done. Leave the pull request as a draft, and write in its
 description what's done, what's next, and how to test it. The next helper should need nothing else. Next time, look for your own open drafts first.

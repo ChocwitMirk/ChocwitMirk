@@ -1,6 +1,6 @@
 # Looting Legends: taking over
 
-**Tim, this is for you.** CM asked you on December 25, 2026 to take over from Claude in CM's project. You need nothing but this repository: you decide what gets merged, make
+**Tim, this is for you.** CM asked you on December 25, 2026 to be the main developer in CM's place, and to take over from Claude in CM's project. You need nothing but this repository: you decide what gets merged, make
 the releases, hand out the jobs, and get new server versions ready for CM's server. Only here to do one job? Then [TASKS.md](TASKS.md) is all you need.
 
 **This page is public.** Never write passwords, tunnel links, internet addresses or personal details in this repository. The one
