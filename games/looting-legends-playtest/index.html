@@ -18992,7 +18992,7 @@ class ServerItems {
     inv.toChest = bag('move', { to: 'chest:0' });
     inv.fromChest = (i) => (inv.data.chest[i] == null ? null : this._ask('move', 'chest:' + i, inv.data.chest[i], { to: 'bag:0' }));
     inv.unequip = (slot) => (inv.L.equip[slot] == null ? null : this._ask('unequip', 'slot:' + slot, inv.L.equip[slot]));
-    invUI.onDrop = (i) => (inv.L.bag[i] == null ? 'That slot is empty.' : bag('drop')(i));
+    invUI.onDrop = (i, count) => (inv.L.bag[i] == null ? 'That slot is empty.' : bag('drop', count && { count })(i));
     invUI.onDropPack = (sure) => {
       const { bag: inside, equip } = inv.L, pk = itemById(equip.pack), n = inside.length;
       if (!pk) return 'You aren\'t wearing a backpack. (The pack you start with can\'t come off.)';
@@ -45773,10 +45773,13 @@ class InventoryUI {
   // v0.7.320: what the options box offers for backpack slot i
   itemOptions(i) {
     const id = this.inv.L.bag[i], it = itemById(id); if (!it) return [];
+    const n = this.inv.slotCount(i);
+    if (this.ask.some) return [...[1, 5, 10, 25, 50].filter((k) => k < n).map((k) => ['some' + k, String(k)]), ['drop', `All ${n}`], ['no', 'Cancel']];   // M35: part of a stack, for a friend
     const o = [[it.kind ? 'use' : 'equip', it.kind ? 'Use' : 'Equip']];
     if (!isHundreds(id)) o.push(['safe', 'Move to safe pocket']);
     if (this.lootList && !isCoin(id)) o.push(['loot', this.lootList.has(id) ? 'Remove from loot list' : 'Add to loot list']);
-    o.push(['drop', 'Drop'], ['no', 'Cancel']);
+    if (n > 1) o.push(['some', 'Drop some']);
+    o.push(['drop', n > 1 ? `Drop all ${n}` : 'Drop'], ['no', 'Cancel']);
     return o;
   }
   itemOption(v) {
@@ -45787,6 +45790,7 @@ class InventoryUI {
     if (v === 'equip') return inv.equipFromBag(i);
     if (v === 'safe') { inv.toSafe(i); return null; }
     if (v === 'drop') return this.onDrop(i);
+    if (v.startsWith('some')) return this.onDrop(i, +v.slice(4));
     if (v === 'loot' && this.lootList) return this.lootList.toggle(id);
     return null;
   }
@@ -45851,6 +45855,7 @@ class InventoryUI {
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
     // v0.7.320: the item options box (right-click / X on a backpack item)
+    if (a === 'ask' && v === 'some' && this.ask) { this.ask.some = true; this.pi = 0; this.render(); return; }
     if (a === 'ask' && this.ask && this.ask.item != null) { msg = this.itemOption(v); this.ask = null; if (msg) this.toast(msg); this.render(); return; }
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
     if (this.ask) return;
@@ -46079,10 +46084,11 @@ class InventoryUI {
         <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit</button>
         ${this.cardHtml ? this.cardHtml() : ''}
     `}
-      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}</p>
+      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}${this.ask.some ? '<br><small>How many do you put down?</small>' : ''}</p>
         <div class="inv-opts">${this.itemOptions(this.ask.item).map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div></div></div>`
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
+    { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }   // M35: where you scrolled to, not at the top
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
@@ -58459,12 +58465,12 @@ const invUI = new InventoryUI(inv, {
   onClose: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
   onLegend: (k) => setOutfit(k),
   onDropPack: (sure) => dropPack(sure),   // v0.7.156
-  onDrop: (index) => {
+  onDrop: (index, count) => {
     const id=inv.L.bag[index],it=itemById(id);
     if(!it)return 'That slot is empty.';
     const P=ctrl.pos,x=P.x+1.1*Math.sin(ctrl.facing),z=P.z+1.1*Math.cos(ctrl.facing),y=world.surfaceAt(x,z,P.y+1).h;
     if(!Number.isFinite(y)||Math.abs(P.y-y)>1.2||carry._blocked(x,z,y))return 'Make room in front of you to drop this item.';
-    const n=inv.slotCount(index);   // v0.7.140: a coin slot drops its own stack
+    const all=inv.slotCount(index),n=Math.min(count||all,all);   // v0.7.140: a coin slot drops its own stack
     const pile=it.stack && !isCoin(id) && carry.objs.find(o=>o!==carry.held && o.item===id && Math.hypot(o.x-x,o.y-y,o.z-z)<0.6);
     if(pile){pile.n+=n;pile.weight=Math.max(.2,(it.weight||1)*pile.n/35);pile.name=pile.n+' x '+it.name;carry.reshape(pile);carry.save();}
     else {
@@ -58477,7 +58483,8 @@ const invUI = new InventoryUI(inv, {
       if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
       if(crumbled)hud.toast('The oldest item lying here crumbled away.',1.6);
     }
-    inv.dropFromBag(index);return 'Dropped '+(n>1?n+' × ':'')+it.name+'.';
+    if(n<all)for(let k=0;k<n;k++)inv.takeOne(index);else inv.dropFromBag(index);
+    return 'Dropped '+(n>1?n+' × ':'')+it.name+'.';
   },
   canUseClass: allowedClass,
   completedMissions: () => Math.min(kitno.s.m, kitno.missionCount),

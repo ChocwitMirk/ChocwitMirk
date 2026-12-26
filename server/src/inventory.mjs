@@ -378,7 +378,12 @@ function act(session, msg, ctx) {
   if (what === 'drop:bag') {
     const at = inFront(ctx, session);
     if (!at) throw new Refuse('There is no room in front of you to drop this. Turn to a free spot.');
-    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at, { who: session.character.id }))();
+    let thing = ctx.game['app/game/inventory.js'].itemById(id).name;
+    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => { if (n > 1) thing = `${n} × ${thing}`; return dropAt(ctx, session.area, id, n, at, { who: session.character.id }); })();
+    // M35: there is no trade window. A friend beside you reads what you put down for them
+    const tell = (to, text) => to.send({ t: 'sys', kind: 'note', text }), { x, z } = session.pos;
+    tell(session, `You put down ${thing}.`);
+    for (const s of ctx.players.values()) if (s !== session && s.area === session.area && ctx.party?.same(s.character.id, session.character.id) && Math.hypot(s.pos.x - x, s.pos.z - z) < 10) tell(s, `${session.character.name} puts down ${thing}.`);
     return;
   }
   if (what === 'drop:slot' && rest === 'pack') { dropPack(ctx, session, inv, id); return; }
