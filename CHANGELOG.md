@@ -1,4 +1,4 @@
-## 2026-12-26 01:00 ET · Claude · GCA V1 v1.0.165: matches start in cannons round the map
+## 2026-12-26 16:40 ET · Claude · GCA V1 v1.0.167: matches start in cannons round the map
 CM: "at the beginning of the matches, like the Battle Royale and stuff, instead of spawning in and just randomly dropping in the sky, there should be little cannons that are all the way around the map that shoot you into the air ... you kind of aim your cannon at the map, and then you shoot yourself out of the cannon onto the maps, and then parachute in."
 - **Every match starts in a cannon**: Battle Royale, Slayer, Team Deathmatch, Oddball and Giant Bosses, in the city and on the match maps. 12 or more red and cream cannons stand on posts round the edge, one for each player and bot, teams side by side.
 - **You aim it**: left and right turn the cannon, up and down set how far. A dotted line shows the way you'll fly and a ring where you come down (red over water). Click, Space, RT, A or Jump fires. After 10 seconds it fires by itself. If you don't aim, it is already pointed at a good spot.
@@ -9,7 +9,25 @@ CM: "at the beginning of the matches, like the Battle Royale and stuff, instead 
 - The cannons drop away once everybody is out.
 - Files: `games/gca-v1/index.html` (new gcaCannon; gcaBR, gcaDrop), `CHANGELOG.md`.
 - Checked headless: Battle Royale in town and on Town 2, Team Deathmatch and Slayer Downtown, Giant Bosses, Oddball and 11 match maps; shots land within 1 metre of the ring, bots all come down; two game windows in one online match; a phone-sized screen. No page errors. Not tested: real phones, controllers, a real internet connection, frame rate on a real graphics card (Battle Royale draws about 45% more while you aim and fly), play by hand.
-- Rollback revision: `f9bd6496`. Branch `claude/project-thread-ryuvsc`.
+- Rollback revision: `12c1ed9`. Branch `claude/project-thread-ryuvsc`.
+
+## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
+L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
+- **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
+- **Big matches arrive whole.** The connection drops any message over about 16 KB without a word. The start of a 16-player Battle Royale measured 15 KB, so longer names, rejoining or a third friend could push it over and leave a friend in the city. Long messages now go in parts.
+- **Cars are the same for everyone**: damage, wrecks, and where a pushed car ends up. Each player used to have their own.
+- **Rockets, grenades and tank shells** can be seen and heard by the others, not only by whoever fired.
+- **A pickup goes to one player.** Two people on the same one both got it.
+- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot. It happened in 8 of 9 deaths in a test of v1.0.164, and in 0 of 10 now.
+- **Joining a Battle Royale after its first minute** makes you a spectator until the next one. You used to run around alone while everybody else had you down as out.
+- **The time of day** is the host's for everyone in the game.
+- **The host's tab in the background** no longer relies on the page's own timer, which browsers slow down.
+- Files: `games/gca-v1/index.html` (Net, gcaNet, gcaBR, gcaRides, gcaLob, gcaCars), `CHANGELOG.md`.
+- Checked with two game windows (three for the late joiner) over real browser connections on one machine, in all five match modes: same bots, looks, guns, loot, vehicles, scores and clock; same boss, health and damage scores to the end; Play again, Home and Rejoin; a slow friend. v1.0.164 failed the slow friend, long message, cars, blasts, pickup, time of day and late joiner checks. Bots are about 0.2 seconds behind on a friend's screen.
+- Not tested: two homes over the internet, phones, a real graphics card, more than three players, a background tab in a browser that really slows it.
+- Still different per player: people, traffic and police in Free Roam, and in a match when "People and traffic" is on (it is off by default).
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `f9bd6496`.
 
 ## 2026-12-26 01:15 ET · Claude · GCA V1 v1.0.164: parties stay together online
 L: "I started a Slayer match, and then it didn't have him join, and then he clicked play, and it just had him start playing a free roam game. Can you please fix whatever's going on with the multiplayer online?"
