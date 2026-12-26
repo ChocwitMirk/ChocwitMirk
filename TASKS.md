@@ -569,6 +569,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Look: riding fast you sat behind the saddle, and at every step you dipped** · fixed, waits for CM · Freddy (played by Claude), 2026-12-26
+  - What I did: rode all seven mounts at full speed over hills, a beach, stairs and a drawbridge, with a friend beside me
+  - What happened: on the friend's screen the rider trailed 13 cm behind the saddle. On a slope the rider hovered over it. Going up a stair you dipped about 10 cm and jumped up again, also on foot. Beside a wall on a hill the mount went level
+  - What I expected: the rider sits in the saddle on both screens, and stairs are smooth
+  - Class, level and place: any, Settler's Isle and the old Mainland, two players on a server
+
 - **Look: animals on four legs stood level on a slope** · fixed, v0.7.509 · Freddy (made by Claude), 2026-12-25
   - What I did: let a Wolf, a Deer, a Bear, a Horse, a Sheep and ten more walk up, down and across a steep hill, some with a rider
   - What happened: uphill the front went into the hill, downhill the front feet hung in the air
