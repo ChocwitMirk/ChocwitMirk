@@ -1,3 +1,9 @@
+## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
+CM: "why would you make "mic off" the button to turn the mic on?"
+- Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `39059c41`
+
 ## 2026-12-25 20:25 ET · Claude · GCA V1 v1.0.156, World Editor v0.74.0: Glitch City opens in the World Editor
 3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
 3: "work on getting the main city free roam map in there first because I want to make manual chagnes"

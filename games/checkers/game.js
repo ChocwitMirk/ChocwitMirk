@@ -806,7 +806,7 @@ $('play').onclick=$('again').onclick=()=>{if(S.online)return rematch();S.opp=opp
 $('resume').onclick=()=>{audio();if(S.online&&!room&&link!=='joining')connect();show(false);reset();sync();turn()};
 $('menuB').onclick=$('endMenu').onclick=()=>{if(aiming){reset();sync()}if(busy)return;const o=over;reset();over=o;selected=-1;marks=new Map();opp=S.opp;drawOpp();show(true)};
 $('undoB').onclick=undo;$('hintB').onclick=hint;$('viewB').onclick=resetView;
-const snd=()=>{$('sndB').textContent=S.sound?'Sound on':'Sound off';$('sndB').setAttribute('aria-pressed',S.sound)};snd();
+const snd=()=>{$('sndB').textContent=S.sound?'Mute sound':'Unmute sound'};snd();
 $('sndB').onclick=()=>{S.sound=!S.sound;if(S.sound)audio();else AC?.suspend();snd();save()};
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 function hitSq(e){mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);
@@ -921,8 +921,8 @@ const canTalk=!onClaude&&!!navigator.mediaDevices?.getUserMedia, ear=new Audio()
 let mic=null, asking=false, earOff=false;
 const hearing=()=>!!S.online&&!!friend?.mic;
 function micUI(){const show=canTalk&&!!S.online&&(!!friend||!!mic),talk=hearing();
-  for(const b of document.querySelectorAll('.mic')){b.hidden=!show;b.disabled=asking;b.setAttribute('aria-pressed',!!mic);b.textContent=asking?'Mic...':mic?'Mic on':'Mic off'}
-  $('undoB').hidden=$('hintB').hidden=!!S.online;$('earB').hidden=!talk||!canTalk;$('earB').textContent=earOff?'Unmute friend':'Mute friend';$('earB').setAttribute('aria-pressed',earOff);
+  for(const b of document.querySelectorAll('.mic')){b.hidden=!show;b.disabled=asking;b.classList.toggle('live',!!mic);b.textContent=asking?'Starting mic':mic?'Turn mic off':'Turn mic on'}
+  $('undoB').hidden=$('hintB').hidden=!!S.online;$('earB').hidden=!talk||!canTalk;$('earB').textContent=earOff?'Unmute friend':'Mute friend';
   ear.muted=earOff||!talk;if(master)master.gain.value=talk&&!earOff||mic?.35:.7} // the game gets quieter while someone talks
 function micStop(){const m=mic;mic=null;for(const t of m?.getTracks()||[])t.stop();room?.speak?.(null)}
 async function micToggle(){if(asking||!S.online)return;if(mic){micStop();publish();return hud()}
