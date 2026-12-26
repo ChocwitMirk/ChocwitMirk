@@ -1,12 +1,21 @@
-## 2026-12-26 19:05 ET · Claude · GCA V1 v1.0.178: nine updates in one
-L said yes to uploading all nine. They were made apart from each other as v1.0.167 to v1.0.175 and go live together as v1.0.178, on top of the World Editor maps (v1.0.176) and Battle Royale squads (v1.0.177). Each has its own entry below:
+## 2026-12-26 19:05 ET · Claude · GCA V1 v1.0.179: nine updates in one
+L said yes to uploading all nine. They were made apart from each other as v1.0.167 to v1.0.175 and go live together as v1.0.179, on top of the World Editor maps (v1.0.176), Battle Royale squads (v1.0.177) and the two new giants (v1.0.178). Each has its own entry below:
 - Cannons at the start of a match (1.0.167, PR 1102), Web Slingers, Rocket Gloves and Rage Potion (1.0.168, PR 1098), no labels over pickups (1.0.169, PR 1109), weapon crates (1.0.170, PR 1111), doors on the match maps (1.0.171, PR 1115), directional gunfire (1.0.172, PR 1110), crawling when down (1.0.173, PR 1113), the match announcer (1.0.174, PR 1112), a parachute on any high fall (1.0.175, PR 1114).
 - **Where they met:** with a power on, Jump swings, flies or leaps and never opens the parachute; picking a power up under the parachute folds it. Crates no longer stand against doors. Where both are in reach, Use opens the crate first, then the door. A Battle Royale squad has its cannons side by side.
 - **Fixed on the way:** the web pull and the glove blast didn't show their beam, turn you to the target or make their sound (a comment had swallowed that code), and a web could be thrown through a low ceiling.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`, and those of the entries below.
 - Not tested: phones, controllers, a real graphics card, two homes over the internet, sounds by ear.
 - Everybody in a party needs this version: reload the page.
-- Rollback revision: `cf37b59`.
+- Rollback revision: `55da05e`.
+
+## 2026-12-26 18:55 ET · Claude · GCA V1 v1.0.178: Stitchasaurus, a giant baby, and shields you have to break
+3: "there should be a boss battle mode where you fight giant creatures like king kong or godzilla type monsters. The boss battles should work like destiny where you and freinds are trying to kill one massive boss together. ... We can just pull the boss creatures from plushy punchy and one of the babies from baby battle central and just make them giants."
+- **Two more giants in Giant Bosses**: Stitchasaurus from Plushie Punch-Out, who whips its tail and breathes a burning beam down the street, and Big Baby from Baby Battle Central, who throws toy blocks and has a tantrum that sends out three shockwaves to jump over. The bosses option now has "All five" or one of your choice.
+- **A shield phase, like a raid boss**: at two thirds and one third of its health every giant puts up a shield and turns blue. Nothing hurts it until your team has shot the blue cores (3 to 5, marked by beams of light and on the radar). Break them all and the giant is stunned for 7 seconds and takes half as much damage again. If nobody breaks them, the shield drops after 75 seconds. Bots go for the cores too.
+- The boss bar is blue while the shield is up and yellow during the stun, with marks where the shields come. A match now defaults to 30 minutes, for five giants.
+- Files: `games/gca-v1/index.html` (gcaGiant, gcaBR), `games/gca-v1/assets/bosses/` (dino, baby), `tools/gca-bosses/` (moves.js, bake.mjs, baby.mjs), `games/gca-v1/CITY_PACKS_CREDITS.md`, `CHANGELOG.md`.
+- Checked headless: whole fights with three bots against both new giants (won in about 4 minutes each), a lost fight, two game windows playing together (joining while the shield is up, breaking cores from either side, all five giants in a row), a phone-sized screen, and Team Deathmatch, Slayer and Battle Royale still starting. No page errors. Not tested: a real online match, a real phone or controller, frame rate on a real graphics card, how the roars sound, play by hand.
+- Rollback revision: `cf37b59b`. Branch `claude/gca-v1.0.160-godzilla-and-baby`.
 
 ## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
 3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
