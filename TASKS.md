@@ -569,6 +569,11 @@ the rest to Tim.
   - What happened: every arrow flew through it. A shot only counted on the ground under the bird
   - What I expected: it hits the bird I aim at
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Look: a spear hung in the air under a Wasp, and some numbers showed on the ground under it** · fixed in M27, waits for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: fought the Wasp, Bonelord, Energy Elemental, Seagull and Parrot with sword, fist, spear, wand, rune and net
+  - What happened: hits were right on both screens, but a spear that stuck, burning damage and some words were as low as if the creature stood on the ground
+  - What I expected: they are on the creature, or right above it
+  - Class, level and place: Knight, Ranger and Sorcerer, level 40, Settler's Isle, two players on a server
 - **Bug: a dead animal beside a fence hangs halfway up it** · fixed, v0.7.507 · Freddy (played by Claude), 2026-12-25
   - What I did: shot Chickens and Turkeys that stood beside a fence
   - What happened: the body lay tilted in the air, half a metre up

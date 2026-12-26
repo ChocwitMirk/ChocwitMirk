@@ -85,3 +85,17 @@ test('M23: a body beside a fence lies on the ground, not halfway up the fence', 
   for (let i = 0; i < 60; i++) settle.call(sim, r, 0.05);
   assert.ok(Math.abs(r.y) < 0.01, `y ${r.y}`); assert.ok(Math.abs(r.root.rotation.z) < 0.01);
 });
+
+test('M27: what is written over a creature is written over where it hovers, not over the ground under it', () => {
+  const low = page.split('\n').filter((l) => /spellFx\.text\(\{[^}]*\by: (\w+)\.y \+ \(\1\.height/.test(l)).map((l) => l.trim().slice(0, 140));
+  assert.deepEqual(low, [], 'add hovers(c) to the height');
+});
+
+test('M27: a spear stays in the body of a Wasp in the air, and lower in one on the ground', () => {
+  class V { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } }
+  const code = cut('stickSpear'), line = code.split('\n').filter((l) => /const dir = |const P = /.test(l)).join('\n').replace('S.v.clone().normalize()', '0');
+  const at = (c, y) => vm.runInNewContext(`${cut('hovers')}\n(() => { ${line}\n return P.y; })()`, { c, S: { p: { y } , v: 0 }, THREE: { Vector3: V }, Math });
+  const wasp = { x: 0, y: 2, z: 0, height: 0.8, type: { float: 0.9 } };
+  assert.ok(Math.abs(at(wasp, 3.3) - 3.3) < 1e-9, 'where it hit'); assert.ok(at(wasp, 2) >= 2.9 + 0.2 - 1e-9, 'never under it');
+  assert.ok(at({ ...wasp, type: {} }, 3.3) <= 2.8, 'one that walks');
+});
