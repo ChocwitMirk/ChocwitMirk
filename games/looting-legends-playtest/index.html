@@ -24278,7 +24278,7 @@ const stalk = (S) => (q, w) => {
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
   dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625, run: 0.8 / 0.44 }, skeleton: { walk: 0.55, run: 0.98 / 0.5 }, ghoul: { walk: 0.48 / 1.1, run: 1.12 / 0.55 },
-  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 2.2, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
+  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 0.98 / 0.62, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
   minotaur: { run: 0.98 / 0.6 }, minotaur_guard: { run: 0.98 / 0.6 }, minotaur_archer: { run: 0.98 / 0.6 }, minotaur_mage: { run: 0.98 / 0.6 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
@@ -24951,7 +24951,7 @@ const STRIDE = {
     roll: [['spine', 'z', 6], ['spine001', 'z', -9], ['spine005', 'z', 4]] },
   // F131: the same for the cyclops and for everybody in the troll's body
   cyclops: { secs: 1.5, stride: 0.56, down: 0.64, lift: 0.055, sit: 0.085, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.065, ball: 0.205, sole: 0.046, tip: 0.75,   // heavy: long, slow steps, and the shoulders roll over the leg it stands on
-    hold: [['spine001', 'x', 5], ['spine002', 'x', 4], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', 4], ['upper_armR', 'z', -4], ['forearmL', 'x', -14], ['forearmR', 'x', -14]],
+    hold: [['spine001', 'x', 5], ['spine002', 'x', 4], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', 9], ['upper_armR', 'z', -9], ['forearmL', 'x', -14], ['forearmR', 'x', -14]],
     sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 10], ['spine005', 'y', -8], ['upper_armL', 'x', 21], ['upper_armR', 'x', -21], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],
     roll: [['spine', 'z', 4], ['spine001', 'z', -5], ['spine003', 'z', -4], ['spine005', 'z', 4]] },
   troll: { secs: 1, stride: 0.52, down: 0.62, lift: 0.045, sit: 0.07, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.045, ball: 0.19, sole: 0.013, tip: 0.75,   // slouching: a round back, the head pushed forward, long arms that dangle
@@ -24991,10 +24991,47 @@ const DASH = {
     sway: [['spine', 'y', -9], ['spine001', 'y', 8], ['spine003', 'y', 11], ['spine005', 'y', -10], ['upper_armL', 'x', 30], ['upper_armR', 'x', -30], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
     roll: [['spine', 'z', 3], ['spine001', 'z', -6], ['spine005', 'z', 4]] },
 };
+// F138: the troll's own run swung its forearms through its belly and thighs. It lopes now: bent forward, long arms swinging beside it
+DASH.troll = { secs: 0.62, stride: 0.98, down: 0.42, lift: 0.1, sit: 0.06, bob: -0.02, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.045, ball: 0.19, sole: 0.013, tip: 0.9,
+  hold: [['spine', 'x', 9], ['spine001', 'x', 9], ['spine002', 'x', 6], ['spine003', 'x', 6], ['spine005', 'x', -24], ['upper_armL', 'x', -14], ['upper_armR', 'x', -14], ['upper_armL', 'z', -4], ['upper_armR', 'z', 4], ['forearmL', 'x', -26], ['forearmR', 'x', -26]],
+  sway: [['spine', 'y', -9], ['spine001', 'y', 8], ['spine003', 'y', 13], ['spine005', 'y', -11], ['upper_armL', 'x', 34], ['upper_armR', 'x', -34], ['forearmL', 'x', 14], ['forearmR', 'x', -14]],
+  roll: [['spine', 'z', 5], ['spine001', 'z', -9], ['spine005', 'z', 6]] };
 DASH.minotaur_mage = DASH.minotaur;   // the same body
 /** the same run with something in its right hand: that arm is held lower and swings less, so the weapon stays out of its face */
 const armed = (S, bend, swing) => ({ ...S, hold: S.hold.map((x) => (x[0] === 'forearmR' ? [x[0], x[1], bend] : x)), sway: S.sway.map((x) => (/armR$/.test(x[0]) ? [x[0], x[1], x[2] * swing] : x)) });
 DASH.minotaur_guard = armed(DASH.minotaur, -24, 0.4); DASH.minotaur_archer = armed(DASH.minotaur, -30, 0.3);
+/** F138: on these models the skin at the hips hangs on an arm at one corner of a triangle and on a leg at the next (or on both legs), so it was pulled out into flaps at every step. The value: how many corners
+    around such a place share the pull */
+const SEAMS = { troll: 4, orc: 3, ghoul: 3, cyclops: 6 };
+/** spreads that pull evenly: done once for each model file, on the weights that all its creatures share */
+function mendSeams(root, rings) {
+  root.traverse((o) => {
+    const G = o.isSkinnedMesh && o.geometry; if (!G || !G.index || G.userData.mended) return; G.userData.mended = true;
+    const P = G.attributes.position, I = G.attributes.skinIndex, W = G.attributes.skinWeight, ix = G.index.array, bones = o.skeleton.bones, nb = bones.length;
+    const limb = bones.map((b) => { for (; b && b.isBone; b = b.parent) { const m = /^(shoulder|thigh)([LR])$/.exec(b.name); if (m) return (m[1] === 'thigh' ? 2 : 0) + (m[2] === 'L' ? 0 : 1); } return -1; });
+    const at = new Map(), own = new Int32Array(P.count), many = [];   // corners in the same place count as one
+    for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e4) + ' ' + Math.round(P.getY(i) * 1e4) + ' ' + Math.round(P.getZ(i) * 1e4); let c = at.get(k); if (c === undefined) { at.set(k, c = many.length); many.push([]); } own[i] = c; many[c].push(i); }
+    const w = many.map(([i]) => { const a = new Float32Array(nb); for (let k = 0; k < 4; k++) a[I.getComponent(i, k)] += W.getComponent(i, k); return a; }), near = many.map(() => new Set());
+    for (let i = 0; i < ix.length; i += 3) for (let k = 0; k < 3; k++) { const a = own[ix[i + k]], c = own[ix[i + (k + 1) % 3]]; if (a !== c) { near[a].add(c); near[c].add(a); } }
+    const pull = w.map((a) => { const l = [0, 0, 0, 0]; for (let b = 0; b < nb; b++) if (limb[b] >= 0) l[limb[b]] += a[b]; return l; });
+    const apart = (a, c) => { let hi = 0, lo = 0; for (let k = 0; k < 4; k++) { const d = pull[a][k] - pull[c][k]; hi = Math.max(hi, d); lo = Math.min(lo, d); } return Math.min(hi, -lo); };
+    let area = new Set(); near.forEach((n, a) => { for (const c of n) if (apart(a, c) > 0.12) { area.add(a); area.add(c); } });
+    if (!area.size) return;
+    const belly = bones.findIndex((b) => b.name === 'spine001');   // where arm meets leg it's the belly that should hold the skin
+    if (belly >= 0) for (const a of new Set([...area].flatMap((a) => [a, ...near[a]]))) if (pull[a][0] + pull[a][1] < 0.9) for (let b = 0; b < nb; b++) if (limb[b] === 0 || limb[b] === 1) { w[a][belly] += w[a][b]; w[a][b] = 0; }
+    for (let k = 0; k < rings; k++) { const more = new Set(area); for (const a of area) for (const c of near[a]) more.add(c); area = more; }
+    const used = bones.map((_, b) => b).filter((b) => { for (const a of area) if (w[a][b] > 0) return true; return false; });
+    for (let k = 0; k < rings * 3; k++) {
+      const next = [...area].map((a) => { const m = new Float32Array(nb), n = near[a]; for (const c of n) for (const b of used) m[b] += w[c][b]; for (const b of used) m[b] = m[b] / n.size * 0.6 + w[a][b] * 0.4; return [a, m]; });
+      for (const [a, m] of next) w[a] = m;
+    }
+    for (const a of area) {
+      const four = [...used].sort((x, y) => w[a][y] - w[a][x]).slice(0, 4), sum = four.reduce((t, b) => t + w[a][b], 0);
+      for (const i of many[a]) { I.setXYZW(i, ...four); W.setXYZW(i, ...four.map((b) => w[a][b] / sum)); }
+    }
+    I.needsUpdate = W.needsUpdate = true;
+  });
+}
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
 /** makes a clip out of the pose a model was built in. S: how; h: its height; root: the model, already scaled; draw(K, t): sets one moment (t 0 to 1) with the tools in K */
@@ -25169,6 +25206,7 @@ async function makeModelFromType(T) {
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
   if (T.rabbit) __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
+  if (SEAMS[T.file]) mendSeams(model, SEAMS[T.file]);   // F138
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
