@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.156</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.158</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29939,7 +29939,8 @@ async function attachLibraryObjects(world, group) {
   const byLib = new Map();
   for (const o of list) { if (o.gcaOpen) continue; if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
   let boxes = 0;
-  try { if (window.gcaOpenHouses) boxes += window.gcaOpenHouses.build(list, holder); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142: the houses you can walk into
+  const plain = !!M.plain;   // v1.0.158: things added to a match map (gcaArena): not the city's, so no houses to walk into, no bulldozer records, no far list
+  try { if (window.gcaOpenHouses && !plain) boxes += window.gcaOpenHouses.build(list, holder); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142: the houses you can walk into
   await Promise.all([...byLib].map(async ([lib, objs]) => {
     let info = null;
     try { info = await libraryInfo(recs.get(lib) || { id: lib }); } catch (e) { console.warn('World Editor model library', lib, e.message); }
@@ -30000,7 +30001,7 @@ async function attachLibraryObjects(world, group) {
         (world.gcaRoads||(world.gcaRoads=[])).push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y:b.max.y});
       }
       // v1.0.85: every placed object is remembered with its meshes / instances and collision boxes, so a bulldozer can knock it down
-      const rec = (i) => { const o = os[i]; let r = gcaPlacedMap.get(o); if (!r) { r = { name: String(o.name || ''), lib: id, pos: { x: o.position[0], y: o.position[1], z: o.position[2] }, parts: [], boxes: [] }; gcaPlacedMap.set(o, r); (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push(r); } return r; };
+      const rec = (i) => { const o = os[i]; let r = gcaPlacedMap.get(o); if (!r) { r = { name: String(o.name || ''), lib: id, pos: { x: o.position[0], y: o.position[1], z: o.position[2] }, parts: [], boxes: [] }; gcaPlacedMap.set(o, r); if (!plain) (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push(r); } return r; };
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts = []; let odd = false;
       tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
       if (odd || !parts.length) {
@@ -30017,7 +30018,7 @@ async function attachLibraryObjects(world, group) {
             const mat = Array.isArray(p.mat) ? p.mat.map(one) : one(p.mat);
             for (let i = 0; i < os.length; i++) {
               const m = new THREE.Mesh(p.geo, mat); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(mats[i], p.rel);
-              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); rec(i).parts.push({ mesh: m, base: m.matrix.clone() });
+              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); if (!plain) (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); rec(i).parts.push({ mesh: m, base: m.matrix.clone() });
             }
             continue;
           }
@@ -34385,7 +34386,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.156';   // v1.0.156: the city opens in the World Editor, and changes made there show up in the game (was 1.0.154: v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))))
+const VERSION = '1.0.158';   // v1.0.158: the match maps open in the World Editor too, and changes made there show up in matches (was 1.0.156: v1.0.156: the city opens in the World Editor, and changes made there show up in the game (was 1.0.154: v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38858,7 +38859,7 @@ window.gcaOpenHouses = gcaOpenHouses;
 const gcaCityEdits = (() => {
   const LIVE = 'assets/areas/city_edits.json', hash = new URLSearchParams(location.hash.slice(1)), token = hash.get('city-export'), test = hash.get('editor');
   const LISTS = ['trees', 'firs', 'dead', 'bushes', 'rocks', 'crops', 'plants', 'lamps', 'props', 'posts', 'slabs', 'walls', 'itemProps', 'editorObjects', 'libraryObjects'];
-  const S = { testing: false, at: null, done: null };
+  const S = { testing: false, at: null, done: null, map: null };
   const asset = (o) => o.lib + (o.part >= 0 ? '#' + o.part : '');
   /** every object's key: its model and where the game put it; the second one on the same spot gets ~2 */
   function keys(L) {
@@ -38868,7 +38869,7 @@ const gcaCityEdits = (() => {
   }
   const bytes = (b64) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   const live = () => fetch(LIVE, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const ok = (E) => E && E.format === 'gca-city-edits' && E.version === 1;
+  const ok = (E) => E && E.format === 'gca-city-edits' && E.version === 1, isMap = (E) => E && E.format === 'gca-map-edits' && E.version === 1 && Object.hasOwn(GCA_MAPS, E.map);   // v1.0.158: a match map's changes (gcaArena)
   const vec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
   const near = (a, b) => Math.abs(a - b) < .01;
   /** the editor's turn tool can write a half turn as (180, y, 180); the game reads only the middle number */
@@ -38894,7 +38895,7 @@ const gcaCityEdits = (() => {
   // ---------- editor -> game ----------
   const fromEditor = () => new Promise((done) => {
     const ed = window.opener; if (!ed) { done(null); return; }
-    const hear = (e) => { if (e.source !== ed || !e.data || e.data.token !== test) return; window.removeEventListener('message', hear); done(ok(e.data.edits) ? e.data.edits : null); };
+    const hear = (e) => { if (e.source !== ed || !e.data || e.data.token !== test) return; window.removeEventListener('message', hear); done(e.data.edits && typeof e.data.edits === 'object' ? e.data.edits : null); };
     window.addEventListener('message', hear); setTimeout(() => done(null), 20000);
     ed.postMessage({ ready: test }, location.origin === 'null' ? '*' : location.origin);
   });
@@ -38935,7 +38936,7 @@ const gcaCityEdits = (() => {
   async function run(data) {
     if (token && window.parent !== window) { try { await send(data); } catch (e) { parent.postMessage({ cityExport: token, error: String(e && e.message || e) }, location.origin === 'null' ? '*' : location.origin); } await new Promise(() => {}); }
     let E = null;
-    if (test) { cityMapStatus.textContent = 'Getting your changes from the World Editor…'; E = await fromEditor(); S.testing = !!E; if (E) S.at = E.at; }
+    if (test) { cityMapStatus.textContent = 'Getting your changes from the World Editor…'; E = await fromEditor(); if (E && E.format === 'gca-map-edits') { S.map = E; E = null; } if (!ok(E)) E = null; S.testing = !!E; if (E) S.at = E.at; }
     if (!E) E = await live();
     if (!ok(E)) return;
     try { S.done = apply(data, E); if (S.done.skipped) console.warn('GCA city changes: ' + S.done.skipped + ' skipped, their objects are not in the city any more'); } catch (e) { console.warn('GCA city changes:', e); }
@@ -38947,7 +38948,15 @@ const gcaCityEdits = (() => {
     const d = S.done || {}, tag = document.createElement('div'); tag.id = 'gca-city-test'; tag.setAttribute('role', 'status'); tag.style.cssText = cityMapStatus.style.cssText + ';width:auto;pointer-events:none';
     tag.textContent = 'Testing your city changes: ' + (d.moved || 0) + ' moved, ' + (d.added || 0) + ' added, ' + (d.removed || 0) + ' removed' + (d.ground ? ', ground changed' : '') + '. Only you can see them.'; document.getElementById('home').appendChild(tag);
   }
-  return { run, start, apply, keys, S };
+  /** the same for a match map (called once GCA_MAPS is there) */
+  function startMap() {
+    if (S.map && !isMap(S.map)) S.map = null;
+    if (S.map) {   // a match map: Slayer on it is picked, press Play
+      const D = settings.data, m = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); m.mode = 'slayer'; m.who = 'bots'; if (!m.rules || typeof m.rules !== 'object') m.rules = {}; m.rules.slayer = { ...(m.rules.slayer || {}), map: S.map.map };
+      const tag = document.createElement('div'); tag.id = 'gca-city-test'; tag.setAttribute('role', 'status'); tag.style.cssText = cityMapStatus.style.cssText + ';width:auto;pointer-events:none'; tag.textContent = 'Testing your changes to ' + GCA_MAPS[S.map.map].n + '. Press Play. Only you can see them.'; document.getElementById('home').appendChild(tag);
+    }
+  }
+  return { run, start, startMap, apply, keys, turn, S };
 })();
 window.gcaCityEdits = gcaCityEdits;
 const cityData = await loadCityOnly();
@@ -60272,16 +60281,55 @@ const gcaArena = (() => {
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
     if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.spots = []; g.removeFromParent();
-    const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  }
+  // ---------- v1.0.158: changes made by hand in the World Editor ----------
+  // (owner: "make a way to open the maps in the chocwitmrik world editor"). assets/maps/map_edits.json lists the maps that have changes;
+  // each one's are in assets/maps/<id>.edits.json (the editor's "Save map changes" makes it):
+  //   pieces  parts cut out of the map's meshes: t = { mesh: [first triangle, how many, ...] }, c = the point they turn about, at = where they stand now (none: deleted)
+  //   added   new things, like the city's (gcaCityEdits)
+  let listed = null;
+  async function editsOf(id) {
+    const T = gcaCityEdits.S.map; if (T && T.map === id) return T;
+    try { listed = listed || fetch('assets/maps/map_edits.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); const L = await listed; if (!L || !Array.isArray(L.maps) || !L.maps.includes(id)) return null;
+      const E = await fetch('assets/maps/' + id + '.edits.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); return E && E.format === 'gca-map-edits' && E.version === 1 && E.map === id ? E : null; } catch (e) { listed = null; console.warn('GCA map changes:', e); return null; }
+  }
+  async function change(root, g, E) {   // root: the map as loaded, g: its group, still at the world's origin
+    root.updateMatrixWorld(true); const by = new Map(), cut = new Map(), three = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    root.traverse(o => { if (o.isMesh) by.set(o.userData.name || o.name, o); });
+    const pose = (p, r, s) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s));
+    for (const p of E.pieces || []) {
+      if (!three(p.c) || !p.t) continue; const back = new THREE.Matrix4().makeTranslation(-p.c[0], -p.c[1], -p.c[2]);
+      for (const [name, runs] of Object.entries(p.t)) {
+        const o = by.get(name), I = o && o.geometry.index; if (!I) continue; let gone = cut.get(o); if (!gone) cut.set(o, gone = new Uint8Array(I.count / 3)); const list = [];
+        for (let i = 0; i + 1 < runs.length; i += 2) for (let t = runs[i], e = Math.min(gone.length, runs[i] + runs[i + 1]); t < e; t++) { gone[t] = 1; list.push(I.getX(t * 3), I.getX(t * 3 + 1), I.getX(t * 3 + 2)); }
+        for (const a of p.at || []) { if (!three(a.p) || !three(a.r) || !three(a.s)) continue;
+          const geo = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) geo.setAttribute(k, o.geometry.attributes[k]); geo.setIndex(list); const m = new THREE.Mesh(geo, o.material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.copy(pose(a.p, a.r, a.s)).multiply(back).multiply(o.matrixWorld); g.add(m); }
+      }
+    }
+    for (const [o, gone] of cut) { const I = o.geometry.index, left = []; for (let t = 0; t < gone.length; t++) if (!gone[t]) left.push(I.getX(t * 3), I.getX(t * 3 + 1), I.getX(t * 3 + 2)); o.geometry.setIndex(left); if (!left.length) o.visible = false; }
+    // new things: drawn by the city's own code, then made part of the map's walls
+    const add = (E.added || []).filter(a => a && a.a && three(a.p)); if (!add.length) return;
+    for (const hard of [true, false]) {
+      const some = add.filter(a => (a.c !== 'none' && a.c !== 'trigger') === hard); if (!some.length) continue;
+      const M = convertCmworld({ format: 'cmworld', terrain: { cells: 1, cellSize: 1 }, customAssets: E.assets || [], objects: some.map(a => ({ assetId: a.a, name: a.n, position: a.p, rotation: gcaCityEdits.turn(a.r), scale: a.s, collision: 'none', metadata: a.m || {}, visible: true, snapToGround: false })) }, { hasAsset: hasEditorAsset }).meta;
+      M.plain = true; for (const o of M.libraryObjects) o.vehicle = false; const h = new THREE.Group(), w = { rook: { meta: M }, boxes: [], addBox() {} }; g.add(h); attachEditorObjects(w, h); await attachLibraryObjects(w, h);
+      h.updateMatrixWorld(true); const flat = []; h.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { const geo = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) geo.setAttribute(k, o.geometry.attributes[k]); for (const q of o.geometry.groups) geo.addGroup(q.start, q.count, q.materialIndex); const I = o.geometry.index; geo.setIndex(I ? I : Array.from({ length: o.geometry.attributes.position.count }, (_, k) => k));
+        const m = new THREE.Mesh(geo, o.material); m.name = hard ? 's added' : 'g added'; m.userData.added = true; m.matrixAutoUpdate = false; if (o.isInstancedMesh) { o.getMatrixAt(i, m.matrix); m.matrix.premultiply(o.matrixWorld); } else m.matrix.copy(o.matrixWorld); flat.push(m); } });
+      h.removeFromParent(); for (const m of flat) g.add(m);
+    }
   }
   async function load(id) {
-    const M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
+    const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
     drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
+    const mine = await E; if (mine) { try { await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
     S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
-    let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
+    let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial && !o.userData.added) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
     const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
-    S.solid = new GcaMapSolid(T); S.spots = ex.spots; S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
+    S.solid = new GcaMapSolid(T); S.spots = ex.spots;
+    if (mine) { const free = ex.spots.filter(s => { const p = spot(s), f = S.solid.floor(p.x, p.z, p.y + .6); return f && f.h > p.y - .6 && S.solid.clear(p.x, p.z, .4, f.h + .35, f.h + 1.7); }); if (free.length >= 8) S.spots = free; }   // nobody starts inside something you put there
+    S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
     return true;
   }
   // get a map ready ('' = none: back to the city). Resolves to true when it is standing there, false when something else was asked for meanwhile.
@@ -60294,6 +60342,7 @@ const gcaArena = (() => {
   return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && GCA_MAPS[S.id].indoor); }, get S() { return S; } };
 })();
 window.gcaArena = gcaArena;
+gcaCityEdits.startMap();
 // ===================== v1.0.144: the match bots' bodies =====================
 // (owner: "They also look like the old models instead of the updated models. Give them all random faces, skin colors, and body
 // builds"): bots used to be a police officer painted in one colour, with the new eyes, face and hands switched off. Now each is
