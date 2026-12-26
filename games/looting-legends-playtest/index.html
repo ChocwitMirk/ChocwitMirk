@@ -12852,6 +12852,44 @@ const CHEEK_MESHES = {"L": {"p": "TBXVPUKUJz/D0z6+TBXVPZUqHj93emS+TBXVPTDeET/l2n
 return { get CHEEK_MESHES() { return CHEEK_MESHES; } };
 })();
 
+// ===== app/view/same-body.js
+__M["app/view/same-body.js"] = (() => {
+// Every player has the same body, and their clothes are cut from it. That took a second or more for each player who came into
+// view, and the game stood still for it. Now it's worked out the first time a body like it is seen, and kept for the next one.
+
+const kept = new Map(), MOST = 24, PARTS = ['position', 'normal', 'skinIndex', 'skinWeight'];
+const keys = new WeakMap();   // geometry -> its key, for as long as nothing in it changed
+
+/** the same words for two bodies whose points, bones and triangles are all the same */
+function bodyKey(body) {
+  const g = body.geometry, full = body.userData.fullIndex || g.index, now = [...PARTS.map((k) => g.attributes[k]), full], was = keys.get(g);
+  if (was && now.every((A, i) => A === was.now[i] && (!A || A.version === was.version[i]))) return was.key;
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  const add = (A) => {
+    const arr = A.array, u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), odd = u.byteOffset & 3 ? u.slice() : u;
+    const n = odd.length >> 2, w = new Uint32Array(odd.buffer, odd.byteOffset, n);
+    for (let i = 0; i < n; i++) { a = Math.imul(a ^ w[i], 0x01000193); a ^= a >>> 15; b = Math.imul(b + w[i], 0x85ebca6b); b ^= b >>> 13; }
+    for (let i = n * 4; i < odd.length; i++) { a = Math.imul(a ^ odd[i], 0x01000193); b = Math.imul(b + odd[i], 0x85ebca6b); }
+    return `${arr.constructor.name}${arr.length}/${A.offset || 0}/${A.normalized ? 1 : 0}`;
+  };
+  const sizes = now.map((A) => (A ? add(A) : '-')), key = [...sizes, a >>> 0, b >>> 0, body.skeleton.bones.map((x) => x.name).join()].join('|');
+  keys.set(g, { now, version: now.map((A) => A && A.version), key });
+  return key;
+}
+
+/** what make() gives for this body, worked out once for all bodies like it. It's shared: copy what will be changed or drawn. */
+function onceForBody(body, what, make) {
+  const key = what + '|' + bodyKey(body);
+  if (kept.has(key)) return kept.get(key);
+  const r = make();
+  if (kept.size >= MOST) kept.delete(kept.keys().next().value);
+  kept.set(key, r);
+  return r;
+}
+
+return { get onceForBody() { return onceForBody; } };
+})();
+
 // ===== app/view/cheeks.js
 __M["app/view/cheeks.js"] = (() => {
 // v0.7.160 (owner, with BasichHumanBooty.glb): "Can you cut out the model i sents butt and then place it on the model we already
@@ -12866,6 +12904,7 @@ __M["app/view/cheeks.js"] = (() => {
 //     10 mm off the skin as the trousers), a class outfit in the outfit's colour at that spot of its texture.
 
 const { CHEEK_MESHES } = __M["app/data/cheeks-mesh.js"];
+const { onceForBody } = __M["app/view/same-body.js"];
 
 // the body texture's own skin colour (linear; view/appearance.js SKIN_CHROMA × SKIN_LUM): the cheeks match it exactly
 const SKIN_TEX = new THREE.Color(0.9937, 0.5925, 0.3150);
@@ -12913,14 +12952,24 @@ function seatGeometry() {
   g.userData = { nb: nb.map((s) => [...s]) };   // each point's neighbors
   return g;
 }
+/** for each point of g, the nearest of these body points */
+function nearestOf(g, BP, cand) {
+  const P = g.attributes.position, near = new Int32Array(P.count), m = cand.length, X = new Float64Array(m), Y = new Float64Array(m), Z = new Float64Array(m);
+  for (let i = 0; i < m; i++) { X[i] = BP.getX(cand[i]); Y[i] = BP.getY(cand[i]); Z[i] = BP.getZ(cand[i]); }
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < m; i++) { const dx = X[i] - x, dy = Y[i] - y, dz = Z[i] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
+    near[v] = best < 0 ? 0 : cand[best];
+  }
+  return near;
+}
 /** the seat moves with the hips and thighs: the nearest body point's bones, softened over the cloth */
 function seatSkin(g, body, cand) {
   const BP = body.geometry.attributes.position, BN = body.geometry.attributes.normal, SI = body.geometry.attributes.skinIndex, SW = body.geometry.attributes.skinWeight, P = g.attributes.position, N = g.attributes.normal, n = P.count, { nb } = g.userData;
-  const near = new Int32Array(n); let W = [];
+  const near = nearestOf(g, BP, cand); let W = [];
   for (let v = 0; v < n; v++) {
-    let best = 0, bd = 1e9; const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
-    for (const i of cand) { const dx = BP.getX(i) - x, dy = BP.getY(i) - y, dz = BP.getZ(i) - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
-    near[v] = best; const m = new Map(); for (let k = 0; k < 4; k++) { const w = SW.getComponent(best, k); if (w > 0) m.set(SI.getComponent(best, k), (m.get(SI.getComponent(best, k)) || 0) + w); } W.push(m);
+    const best = near[v], m = new Map(); for (let k = 0; k < 4; k++) { const w = SW.getComponent(best, k); if (w > 0) m.set(SI.getComponent(best, k), (m.get(SI.getComponent(best, k)) || 0) + w); } W.push(m);
   }
   // at the edges its shading turns into the trousers' (their faces' own directions, evened out), so they read as one cloth
   const full = (body.userData.fullIndex || body.geometry.index).array, key = (i) => Math.round(BP.getX(i) * 2000) + ',' + Math.round(BP.getY(i) * 2000) + ',' + Math.round(BP.getZ(i) * 2000), sum = new Map(), want = new Set(cand), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Vector3();
@@ -12944,21 +12993,14 @@ function seatSkin(g, body, cand) {
   return near;
 }
 
-function addCheeks(body) {
-  if (!body || !body.isSkinnedMesh || body.userData.cheeks) return body && body.userData.cheeks;
+/** the cheeks' three shapes for this body, and the body point nearest each of their points */
+function cheekShapes(body) {
   const geo = cheekGeometry(0), cov = seatGeometry(), out = cheekGeometry(OUTFIT_GAP);
   // each cheek point takes the bones of the nearest body point (bind pose; only the hips' part of the body is searched)
-  const BP = body.geometry.attributes.position, near = new Int32Array(geo.attributes.position.count);
-  const cand = [];
+  const BP = body.geometry.attributes.position, cand = [];
   for (let i = 0; i < BP.count; i++) { const y = BP.getY(i), z = BP.getZ(i); if (y > 0.3 && y < 0.8 && z < 0.06 && Math.abs(BP.getX(i)) < 0.3) cand.push(i); }
   if (cand.length < 50) return null;   // not the base character's body (a different model): no cheeks
-  const GP = geo.attributes.position;
-  for (let v = 0; v < GP.count; v++) {
-    const x = GP.getX(v), y = GP.getY(v), z = GP.getZ(v);
-    let best = 0, bd = 1e9;
-    for (const i of cand) { const dx = BP.getX(i) - x, dy = BP.getY(i) - y, dz = BP.getZ(i) - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
-    near[v] = best;
-  }
+  const near = nearestOf(geo, BP, cand);
   const copy = (name, g) => {
     const A = body.geometry.attributes[name]; if (!A) return false;
     const arr = new A.array.constructor(near.length * A.itemSize);
@@ -12988,6 +13030,14 @@ function addCheeks(body) {
     }
     Ng.needsUpdate = true;
   }
+  return { geo, cov, out, near, seatNear };
+}
+
+function addCheeks(body) {
+  if (!body || !body.isSkinnedMesh || body.userData.cheeks) return body && body.userData.cheeks;
+  const made = onceForBody(body, 'cheeks', () => cheekShapes(body));
+  if (!made) return null;
+  const { near, seatNear } = made, [geo, cov, out] = [made.geo, made.cov, made.out].map((g) => g.clone());   // they bounce: each character their own
   const bm = Array.isArray(body.material) ? body.material[0] : body.material;
   const skinMat = new THREE.MeshStandardMaterial({ color: SKIN_TEX.clone(), roughness: bm && bm.roughness != null ? bm.roughness : 0.8, metalness: 0, envMapIntensity: bm && bm.envMapIntensity != null ? bm.envMapIntensity : 1 });
   const mk = (g, mat, name) => {
@@ -14903,6 +14953,7 @@ __M["app/view/clothes.js"] = (() => {
 // build slider. A hand-modelled version can replace a piece later without changing how it's worn.
 
 const { GROIN_LEAF, PANTS_CAP, maskFor } = __M["app/data/body-masks.js"];
+const { onceForBody } = __M["app/view/same-body.js"];
 
 // Tibia's outfit colour idea: a fixed palette (here 24 colours), one pick per part. Stored as hex so a server can check it.
 const CLOTH_COLORS = [
@@ -15165,7 +15216,7 @@ class Clothes {
       if (!c || !visible) { if (sm) sm.visible = false; continue; }
       if (!sm) {
         const full = body.userData.fullIndex || body.geometry.index;
-        if (!this.geo[part]) this.geo[part] = cutPiece(body, part, full);
+        if (!this.geo[part]) { const cut = onceForBody(body, part, () => cutPiece(body, part, full)); this.geo[part] = cut && cut.clone(); }
         if (!this.geo[part]) continue;
         const mat = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0, vertexColors: true });
         sm = new THREE.SkinnedMesh(this.geo[part], mat);
@@ -15187,7 +15238,7 @@ class Clothes {
       const key = on.join(',');
       if (key !== (this.bodyKey || '')) {
         this.keeps = this.keeps || {};
-        const keep = on.length ? (this.keeps[key] || (this.keeps[key] = bodyTris(body, on))) : null;
+        const keep = on.length ? (this.keeps[key] || (this.keeps[key] = onceForBody(body, 'skin under ' + key, () => bodyTris(body, on)))) : null;
         if (keep) body.geometry.setIndex(keep);
         else if (body.userData.fullIndex) body.geometry.setIndex(body.userData.fullIndex.clone());
         this.bodyKey = keep ? key : '';
@@ -15361,22 +15412,27 @@ function shoulderWeights(pts, bones) {
 function blurWeights(pts, R) {
   const cell = new Map(), key = (x, y, z) => `${x},${y},${z}`, c = (v) => Math.floor(v / R);
   pts.forEach((q, i) => { const k = key(c(q.p[0]), c(q.p[1]), c(q.p[2])); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i); });
-  const s2 = (R * 0.5) ** 2, out = new Array(pts.length);
+  const s2 = (R * 0.5) ** 2, out = new Array(pts.length), m = pts.length;
+  // the same points in plain lists, and one list to add up in: a page full of small Maps took a second
+  const X = new Float64Array(m), Y = new Float64Array(m), Z = new Float64Array(m), J = new Int32Array(m * 4), W = new Float64Array(m * 4);
+  let most = 0;
+  pts.forEach((q, i) => { [X[i], Y[i], Z[i]] = q.p; for (let k = 0; k < 4; k++) { J[i * 4 + k] = q.j[k]; W[i * 4 + k] = q.w[k]; most = Math.max(most, q.j[k]); } });
+  const sum = new Float64Array(most + 1), has = new Uint8Array(most + 1);
   for (let i = 0; i < pts.length; i++) {
     const q = pts[i], keep = Math.max(1 - Math.min(1, Math.max(0, (q.g - 0.01) / 0.05)), 1 - Math.min(1, Math.max(0, (q.p[1] - BELT - 0.02) / 0.06)));
     if (keep >= 1) { out[i] = null; continue; }
-    const cx = c(q.p[0]), cy = c(q.p[1]), cz = c(q.p[2]), w = new Map(); let tot = 0;
+    const cx = c(q.p[0]), cy = c(q.p[1]), cz = c(q.p[2]), used = [], x0 = X[i], y0 = Y[i], z0 = Z[i]; let tot = 0;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       const l = cell.get(key(cx + dx, cy + dy, cz + dz)); if (!l) continue;
       for (const o of l) {
-        const p = pts[o].p, d2 = (p[0] - q.p[0]) ** 2 + (p[1] - q.p[1]) ** 2 + (p[2] - q.p[2]) ** 2;
-        if (d2 > R * R || (p[0] > 0) !== (q.p[0] > 0) && Math.abs(p[0] - q.p[0]) > 0.05) continue;
+        const ex = X[o] - x0, ey = Y[o] - y0, ez = Z[o] - z0, d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 > R * R || (X[o] > 0) !== (x0 > 0) && Math.abs(ex) > 0.05) continue;
         const f = Math.exp(-d2 / (2 * s2)); tot += f;
-        for (let k = 0; k < 4; k++) if (pts[o].w[k] > 0) w.set(pts[o].j[k], (w.get(pts[o].j[k]) || 0) + pts[o].w[k] * f);
+        for (let k = o * 4; k < o * 4 + 4; k++) if (W[k] > 0) { const j = J[k]; if (!has[j]) { has[j] = 1; used.push(j); } sum[j] += W[k] * f; }
       }
     }
     const mix = new Map();
-    for (const [j, x] of w) mix.set(j, (x / tot) * (1 - keep));
+    for (const j of used) { mix.set(j, (sum[j] / tot) * (1 - keep)); sum[j] = 0; has[j] = 0; }
     for (let k = 0; k < 4; k++) if (q.w[k] > 0) mix.set(q.j[k], (mix.get(q.j[k]) || 0) + q.w[k] * keep);
     out[i] = mix;
   }
