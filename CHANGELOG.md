@@ -1,3 +1,16 @@
+## 2026-12-26 18:30 ET · Claude · GCA V1 v1.0.174: the match announcer
+L: "do we not have the voice files for the "double kill" etc? i thought i sent those already"
+- **Your kills are called out loud in matches**, from L's recordings. The words on screen are the ones you hear.
+- **Kills in a row:** Double trouble, Triple homicide, then Collateral damage or Certified madness, Absolute carnage or Population control, and from six on Crime against humanity, Criminally insane, Unhinged or Certified psychopath.
+- **Kills in one life:** 5 is Felony frenzy or Public nuisance; 10 is Neighborhood nightmare, Walking lawsuit or Domestic disturbance; 15 is Somebody call the cops, Somebody call your mother or Most wanted; 20, and every 5 after it, is Straight to jail or Professional asshole.
+- Only the player who got the kills hears it. Lines never talk over each other, and the two takes of each line take turns.
+- **Settings: "Match announcer"** has its own volume.
+- Shooting your own team no longer counts toward a call.
+- Four recorded lines (11, 15, 20 and 24) are in the folder but not used yet: the words have to be confirmed by L first.
+- Files: `games/gca-v1/index.html` (gcaCaller, gcaBR, Menu), `games/gca-v1/assets/voice/call-line-*.mp3`, `tools/gca-announcer/cut.py`, `CHANGELOG.md`.
+- Checked in Slayer with two connected game windows on one machine: every clip loads, host and friend both get calls, one at a time, and volume 0 is silent. The words of each clip were worked out with speech recognition, not by ear. Not tested: phones, and how loud it is next to gunfire.
+- Rollback revision: `12c1ed9c`.
+
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
 - **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
