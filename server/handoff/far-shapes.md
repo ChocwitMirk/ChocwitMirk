@@ -32,6 +32,7 @@ Triangles in one picture with its shadows, 1280 x 720, main (v0.7.510) against t
 
 - `ViewCull` (view/cull.js) draws each copy of a repeated thing with a third, a ninth or a twenty-seventh of its triangles when it is small enough on the screen (`liteStep`). It changes back a little nearer than it changed, so it doesn't flicker on the line.
 - The lighter shapes come from the page's own `liteLists` (made for the creatures), one after the other in the background. After you arrive that took about 10 s on the old Mainland and 20 s on Lootalulu on a computer without a graphics card. Until then everything is drawn whole, as before.
+- That work waits until the pictures have come smoothly for 4 seconds in a new place (or 15 seconds, on a computer where they never do). Done right away it slowed the first seconds after entering by one to two seconds (found by "Playtest online server for bugs").
 - `liteLists` can now also read the old Mainland's shapes, which are stored in small whole numbers. Creatures are unchanged.
 - A lighter shape is only used when it covers the same from 14 sides (`liteGood`). Trees, bushes, grass and ferns got thin and some of Kyra's town houses lost part of the roof, so those stay whole.
 - A lighter shape is left out when it saves less than one more thing to draw costs (`liteJoin`, a guess of 6,000 triangles).
