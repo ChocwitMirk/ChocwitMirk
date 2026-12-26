@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.510 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.511 — 12/26/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -18211,9 +18211,18 @@ class ServerNet extends Net {
       if (++ticks % PING_S === 0 || quiet > 1) this._ping();
     }, 1000);
   }
+  /** L135: in a tab nobody has looked at for a minute the browser runs a page's clocks once a minute (Chrome, Edge), and the server takes
+   *  30 seconds without a word for a lost connection. What the server says still comes in at once, and one short wait after that is let through:
+   *  so its answer brings on the next question */
+  _nod(m) {
+    if (!away() || !this.ws) return;
+    if (m.t === 'pong') { clearTimeout(this.nodT); this.nodT = setTimeout(() => { if (away()) this._ping(); }, PING_S * 1000); }
+    else if (performance.now() - (this.pingAt || 0) > 2 * PING_S * 1000) this._ping();
+  }
   /** the phone woke up, you came back from another app, or the network changed: is the connection still good? Without one, try now */
   _wake() {
-    if (this.closing || away()) return;
+    if (this.closing) return;
+    if (away()) { if (this.welcomed) this._ping(); return; }
     if (this.ws) { if (this.welcomed) { this.probe = { n: this._ping(), secs: 0 }; } return; }
     if (!this.tries) return;
     this.tries = 1;
@@ -18387,7 +18396,7 @@ class ServerNet extends Net {
 
   // ------------------------------------------------------------------ in
   _message(m) {
-    this.heard = performance.now();
+    this.heard = performance.now(); this._nod(m);
     if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
     if (m.t === 'pong') { if (this.probe && m.n === this.probe.n) this.probe = null; this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
@@ -18843,12 +18852,12 @@ function serverBuild({ build, trees, net, toast }) {
     }
     net.request({ t: 'build', kind: p.kind, tier: p.tier, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(Math.sin(p.a), Math.cos(p.a)) });
   };
-  /** M31: the ghost was green beside a stranger's house, and only the server said no. Which of their pieces are a friend's the page doesn't
-   *  know, so in a party the server still decides */
+  /** M31: the ghost was green beside a stranger's house, and only the server said no. L137: which pieces are a friend's the server says. An
+   *  older one doesn't, and still decides by itself when you're in a party */
   const check = build.check;
   build.check = function (p, pos) {
     const P = net.party && net.party.parties[0], alone = !P || P.members.length < 2;
-    if (alone && this.pieces.some((q) => q.owner === OTHERS && Math.hypot(q.x - p.x, q.z - p.z) < STAY_OFF)) return "Too close to someone else's building: join their party first";
+    if (this.pieces.some((q) => q.owner === OTHERS && (q.friend === undefined ? alone : !q.friend) && Math.hypot(q.x - p.x, q.z - p.z) < STAY_OFF)) return "Too close to someone else's building: join their party first";
     return check.call(this, p, pos);
   };
   const ask = (op, q) => {
@@ -18895,28 +18904,28 @@ function serverBuild({ build, trees, net, toast }) {
         if (d) build.fx.text({ x: q.x, y: q.y + 1.8, z: q.z }, String(d), '#d8c7a8', { h: 0.18, life: 0.9 }); else build.breakFx(q);
       }
       for (const id of m.gone || []) { const q = build.pieces.find((p) => p.id === id); if (q) build.removePiece(q); }
-      for (const [id, kind, tier, x, y, z, a, pct, open, mine, fire, burnt] of m.add || []) {
+      for (const [id, kind, tier, x, y, z, a, pct, open, mine, fire, burnt, friend] of m.add || []) {
         let q = build.pieces.find((p) => p.id === id);
         if (!q) {
           try { q = build.addPiece({ id, kind, tier, x, y, z, a, open: !!open, owner: mine ? MINE : OTHERS }, false); } catch (e) { console.warn('server building', kind, tier, e); continue; }
           if (mine) q.t = performance.now() / 1000 - (performance.now() / 1000 - since < ARRIVING_S ? 1e6 : 0);      // just placed: G picks it straight up
         } else if (!!q.open !== !!open) swing(q, !!open);
         const look = build.matFor(q);
-        q.hp = q.maxHp * pct / 100; q.burnt = !!burnt;
+        q.hp = q.maxHp * pct / 100; q.burnt = !!burnt; q.friend = friend;
         q.fire = fire ? q.fire || { emit: 0 } : null;
         if (look !== build.matFor(q)) build.restyle(q);
       }
       trees.recover();
       if (build.active) build.renderCost();
     },
-    /** decorations: [id, decor, x, y, z, yaw, item, hpPct, mine, fire, burnt]; gone ones are in `pieces` */
+    /** decorations: [id, decor, x, y, z, yaw, item, hpPct, mine, fire, burnt, friend]; gone ones are in `pieces` */
     decor(m) {
-      for (const [id, d, x, y, z, a, it, pct, mine, fire, burnt] of m.add || []) {
+      for (const [id, d, x, y, z, a, it, pct, mine, fire, burnt, friend] of m.add || []) {
         let q = build.pieces.find((p) => p.id === id);
         if (!q) {
           try { q = build.addPiece({ id, kind: 'decor', tier: 'wood', d, x, y, z, a, it: it || undefined, owner: mine ? MINE : OTHERS }, false); } catch (e) { console.warn('server decoration', d, e); continue; }
         }
-        const look = build.matFor(q); q.hp = q.maxHp * pct / 100; q.burnt = !!burnt;
+        const look = build.matFor(q); q.hp = q.maxHp * pct / 100; q.burnt = !!burnt; q.friend = friend;
         q.fire = fire ? q.fire || { emit: 0 } : null;      // L60: it burns and is charred for all to see, as a wall does
         if (look !== build.matFor(q)) build.restyle(q);   // L54: a battered one shows it, as in single player
       }
@@ -42410,6 +42419,25 @@ function settleRocks(world, objs, mats, parts) {
 const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_(vein|iron_fence)(#|$)|lava_rock(#|$)/;      // L130: the fence, or a slanted rail is as wide as its whole piece
 // L130: the map's graves are marked as nothing solid. The stone is now, not the earth in front of it (1.5 m long; no stone is over 0.4)
 const GRAVE = /^lootalulu_(headstone|old_grave|grave_cross)$/;
+// L136: two more the map marks as nothing solid. In the model's own metres.
+// The mausoleum: its step, the house, the beams, and its columns, roof and cross, where shots go by what is drawn (1)
+const TOMB = [[-2.6, 0, -3.2, 2.6, 0.3, 2.8], [-2.2, 0.3, -3.2, 2.2, 3.7, 2], ...[-1.7, -0.95, 0.95, 1.7].map((x) => [x - 0.19, 0.3, 2.65, x + 0.19, 3.7, 3.05, 1]),
+  [-2.4, 3.7, -3.4, 2.4, 4, 3.4], [-2.4, 4, -3.4, 2.4, 5.3, 3.4, 1], [-0.22, 5.25, 3.3, 0.22, 6.05, 3.4, 1]];
+// A giant mushroom: its stem leans, so it's a few boxes one above the other, and the cap is one: [x, z, half as wide, from, to]. You walk under the cap.
+// The lowest is higher than anybody jumps, and a little slimmer than the foot: with 0.58 Ghouls got caught between one stem and the rock behind it
+const GIANT = [[0, 0.01, 0.46, -0.1, 3.1], [0.17, 0.26, 0.34, 3.1, 4.4], [0.345, 0.485, 0.35, 4.4, 5.5], [0.42, 0.62, 3.4, 5.5, 8.4]];
+// A shot counts only inside a box, and up to 1.9 m the stem is wider than that one. So the box also holds a post that stands inside the drawn stem: rings of [x, z, radius, height]
+const GIANT_POST = [[0, 0.01, 0.5, -0.1], [0.02, 0.035, 0.43, 0.8], [0.06, 0.085, 0.33, 1.9]];
+let postGeo = null;
+function giantPost() {
+  if (postGeo) return postGeo;
+  const at = [], ix = [], n = 8, last = (GIANT_POST.length - 1) * n;
+  for (const [x, z, r, y] of GIANT_POST) for (let i = 0; i < n; i++) at.push(x + Math.cos(i * Math.PI * 2 / n) * r, y, z + Math.sin(i * Math.PI * 2 / n) * r);
+  for (let k = 0; k < last; k += n) for (let i = 0; i < n; i++) { const a = k + i, b = k + (i + 1) % n; ix.push(a, b, a + n, b, b + n, a + n); }
+  for (let i = 1; i < n - 1; i++) ix.push(last, last + i, last + i + 1);
+  postGeo = new THREE.BufferGeometry(); postGeo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); postGeo.setIndex(ix);
+  return postGeo;
+}
 const shapes = new WeakMap();   // geometry -> its triangles, for all that have this model
 function shotShape(parts, M) {
   const at = M.clone();
@@ -42434,6 +42462,23 @@ function addEditorCollision(world, o, def, parts, M, drawn = null) {
     if (all.isEmpty()) return 0;
     world.addBox(...all.min.toArray(), ...all.max.toArray(), { color: 'none', tag: 'editor' }).shape = shotShape(stone, M);
     return 1;
+  }
+  if (o.assetId === 'lootalulu_mausoleum') {
+    for (const [x0, y0, z0, x1, y1, z1, drawnOne] of TOMB) {
+      _b.min.set(x0, y0, z0); _b.max.set(x1, y1, z1); _b.applyMatrix4(M);
+      const box = world.addBox(..._b.min.toArray(), ..._b.max.toArray(), { color: 'none', tag: 'editor' });
+      if (drawnOne) box.shape = shotShape(parts, M);
+    }
+    return TOMB.length;
+  }
+  if (/^glow\.shroom_giant\./.test(o.assetId)) {
+    const drawnParts = parts.filter((p) => !/Halo/.test(p.mat && p.mat.name || '')), shape = shotShape(drawnParts, M), k = Math.hypot(M.elements[0], M.elements[1], M.elements[2]);
+    const post = shotShape([{ geo: giantPost(), rel: new THREE.Matrix4() }], M); let both = null; const foot = () => (both ||= [...shape(), ...post()]);
+    for (const [x, z, r, y0, y1] of GIANT) {
+      const a = _v.set(x, y0, z).applyMatrix4(M).toArray(), b = _v.set(x, y1, z).applyMatrix4(M).toArray();
+      world.addBox(a[0] - r * k, a[1], a[2] - r * k, a[0] + r * k, b[1], a[2] + r * k, { color: 'none', tag: 'trunk' }).shape = y0 < 0 ? foot : shape;
+    }
+    return GIANT.length;
   }
   const mode = o.collision || (def && def.collision) || 'box';
   if (mode === 'none' || mode === 'trigger') return 0;
@@ -49917,12 +49962,12 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.510';   // v0.7.510: new looks for the Orc, Pig and Snake, runs on the ground, riders in the saddle, drop part of a stack
+const VERSION = '0.7.511';   // v0.7.511: another tab or a covered window no longer takes you out of the online world, a solid mausoleum and giant mushrooms, red beside a stranger's house in a party too, smaller files of moves
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/25/26';     // mm/dd/yy
+const BUILD_DATE = '12/26/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();

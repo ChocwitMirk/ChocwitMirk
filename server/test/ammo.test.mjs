@@ -37,6 +37,9 @@ test('special arrows and bolts: venom, blast, ember, rime, storm, bodkin and hea
   const { ctx } = server, session = [...ctx.players.values()][0], inv = inventoryOf(ctx, session), C = ctx.creatures.get(welcome.area), P = session.pos;
   const { AMMO_BY_ID, FX, poisonTotal } = ctx.game['app/data/ammo.js'], { expForLevel } = ctx.game['app/game/inventory.js'];
   C.sim._behave = () => {};                       // everybody stands still
+  // nobody but the creatures of this test: now and then one of the island's Deer stood beside the target, and the storm's arrow jumped to that one (L134)
+  for (const r of [...C.all]) C.remove(r);
+  for (const s of C.slots) s.due.length = 0;
   change(ctx, [session], () => { inv.L.exp = expForLevel(60); inv.changed(); });
   /** a strong creature `x` metres off, so nothing here dies unless it should */
   const bear = (x, z = 0, hp = 5000) => { const r = C.add('Bear', P.x + x, P.z + z, 0, P.y); r.hp = r.maxHp = hp; return r; };

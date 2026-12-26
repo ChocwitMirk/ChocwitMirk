@@ -6,5 +6,5 @@
 - Keep the homepage focused on the bookshelf. Preserve account, Discord, keyboard shortcuts, game links, and the More Games dialog.
 - For website releases, record the rollback revision, check the relevant desktop and mobile interactions, and update the root `CHANGELOG.md`.
 - The Looting Legends dedicated server lives in `server/`. Anyone working there follows `server/AGENTS.md`.
-- Looting Legends jobs are handed out in `TASKS.md`. Read it before you start on that game, claim your job there, and update it when you finish or stop.
+- Tim is the main developer of Looting Legends since December 25, 2026, in CM's place. Its jobs are handed out in `TASKS.md`. Read it before you start on that game, claim your job there, and update it when you finish or stop.
 - Several people work on Plushie Punch-Out at once. Read `games/plushie-punch-out/AGENTS.md` and its `CHANGELOG.md` before you start, and list your job there.

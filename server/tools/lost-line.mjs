@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util';
 import WebSocket from 'ws';
 import { openInventory } from '../src/characters.mjs';
 import { parseConfig } from '../src/config.mjs';
-import { change, classChanged, inventoryOf } from '../src/inventory.mjs';
+import { NEWS_EVERY, change, classChanged, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { npcsIn } from '../src/npcs.mjs';
 import { place } from '../src/players.mjs';
@@ -133,10 +133,12 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
     async talk(npc, ...words) {
       for (const [i, word] of ['hi', ...words].entries()) { const k = this.heard.length; this.send({ t: 'npc', npc, say: word, ...(!i && { open: true }) }); await until(`${npc} answers "${word}"`, () => this.heard.slice(k).some((m) => m.t === 'npcsay')); }
     }
-    /** What the server had to say about anything older has arrived: it tells what you have at its next tick, and a busy computer is
-     *  slow to read it. So two ticks, then a ping. What comes after this is the answer to what is asked next. */
+    /** What the server had to say about anything older has arrived: it tells what you have at every fifth tick (NEWS_EVERY), and a busy
+     *  computer is slow to read it. So the next of those, then a ping. What comes after this is the answer to what is asked next.
+     *  (Two ticks of any kind weren't enough: whoever had just come back was told about their stamina a moment later, and now and then
+     *  that was taken for the answer, and the line cut before the server had heard what was asked. L134) */
     async caughtUp() {
-      for (let k = 0; k < 2; k++) { const { now } = ctx.tick; await until('the next tick', () => ctx.tick.now !== now); }
+      const news = () => Math.floor(ctx.tick.n / NEWS_EVERY), was = news(); await until('the server tells what is new', () => news() !== was);
       const n = ++pings; this.send({ t: 'ping', n }); await until('the server answers a ping', () => this.heard.some((m) => m.t === 'pong' && m.n === n));
     }
     async gone() { await until('the server lets go', () => !ctx.players.has(this.id), 6000); }
@@ -291,7 +293,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       await new Promise((yes, no) => {
         let timer = null; const stop = () => { clearTimeout(to); clearInterval(timer); p.hear = null; };
         const to = setTimeout(() => { stop(); no(new Error(`no answer to ${JSON.stringify(m)}; heard ${JSON.stringify(p.heard.slice(-4)).slice(0, 500)}`)); }, 5000);
-        p.hear = (a) => { if (!isAnswer(a, job)) return; stop(); if (line === 'after') { p.ws.deaf = true; p.ws.terminate(); } else p.answer = a; yes(); };
+        p.hear = (a) => { if (!isAnswer(a, job)) return; stop(); if (line === 'after') { p.ws.deaf = true; p.ws.terminate(); } p.answer = a; yes(); };
         p.send(m);
         if (extra?.again) timer = setInterval(async () => p.send(await message(p, job)), extra.again);
       });
@@ -330,7 +332,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
           const now = minus(inTheDatabase(job), job.base), did = same(now, normal[k]);
           if (did) row.did++; else if (!Object.keys(now).length) row.not++; else bad(`it changed ${JSON.stringify(now)} instead of ${JSON.stringify(normal[k])}`);
           if (line === 'failed' && did) bad('it was not saved, but it happened');
-          if (line === 'after' && !did) bad('the answer came, but it was not kept');
+          if (line === 'after' && !did) bad(`the answer came, but it was not kept: ${JSON.stringify(p.answer).slice(0, 700)}`);
           const told = await knows(job, p);
           if (told) bad(told);
           if (!did) { await ask(job, step, null); const then = await settle(job, normal[k]); if (!same(then, normal[k])) bad(`the second try gave ${JSON.stringify(then)} instead of ${JSON.stringify(normal[k])}`); }

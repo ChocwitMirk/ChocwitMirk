@@ -1,12 +1,57 @@
-## 2026-12-25 23:58 ET · Claude · GCA V1 v1.0.161: Battle Royale squads, with revives
+## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
 3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
 - **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
 - **Revives in Battle Royale**, with the same going down and getting up as in Team Deathmatch (v1.0.159). You bleed out after 30 seconds instead of 15, because nobody drops back in. A squad with nobody left standing is out. The darkness kills outright.
 - **Squads stick together**: they land in the same place, the bots follow you, fight with you and get you and each other back up. Names float over your squad, and they show on the radar and the big map.
 - Places are counted by squad. When you are out you watch your squad, and the match goes on until they are out too or win.
+- Somebody who joins after the first minute watches the players' squad until the next match (v1.0.166 made late joiners spectators).
 - Files: `games/gca-v1/index.html` (gcaBR: squads, sided, leader, nameTick, check), `CHANGELOG.md`.
-- Checked headless: going down and being revived both ways, a squad wiped out, a squad win, whole matches between bots, solo, Team Deathmatch, somebody joining, and the messages a second player gets and sends. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
-- Rollback revision: `b8339348`. Branch `claude/gca-v1.0.161-br-squads`.
+- Checked headless, again on top of v1.0.166: going down and being revived both ways, a squad wiped out, a squad win, whole matches between bots, solo, Team Deathmatch, somebody joining, and the messages a second player gets and sends. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `12c1ed96`. Branch `claude/gca-v1.0.161-br-squads`.
+
+## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
+L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
+- **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
+- **Big matches arrive whole.** The connection drops any message over about 16 KB without a word. The start of a 16-player Battle Royale measured 15 KB, so longer names, rejoining or a third friend could push it over and leave a friend in the city. Long messages now go in parts.
+- **Cars are the same for everyone**: damage, wrecks, and where a pushed car ends up. Each player used to have their own.
+- **Rockets, grenades and tank shells** can be seen and heard by the others, not only by whoever fired.
+- **A pickup goes to one player.** Two people on the same one both got it.
+- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot. It happened in 8 of 9 deaths in a test of v1.0.164, and in 0 of 10 now.
+- **Joining a Battle Royale after its first minute** makes you a spectator until the next one. You used to run around alone while everybody else had you down as out.
+- **The time of day** is the host's for everyone in the game.
+- **The host's tab in the background** no longer relies on the page's own timer, which browsers slow down.
+- Files: `games/gca-v1/index.html` (Net, gcaNet, gcaBR, gcaRides, gcaLob, gcaCars), `CHANGELOG.md`.
+- Checked with two game windows (three for the late joiner) over real browser connections on one machine, in all five match modes: same bots, looks, guns, loot, vehicles, scores and clock; same boss, health and damage scores to the end; Play again, Home and Rejoin; a slow friend. v1.0.164 failed the slow friend, long message, cars, blasts, pickup, time of day and late joiner checks. Bots are about 0.2 seconds behind on a friend's screen.
+- Not tested: two homes over the internet, phones, a real graphics card, more than three players, a background tab in a browser that really slows it.
+- Still different per player: people, traffic and police in Free Roam, and in a match when "People and traffic" is on (it is off by default).
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `f9bd6496`.
+
+## 2026-12-26 01:15 ET · Claude · GCA V1 v1.0.164: parties stay together online
+L: "I started a Slayer match, and then it didn't have him join, and then he clicked play, and it just had him start playing a free roam game. Can you please fix whatever's going on with the multiplayer online?"
+- **Going to the Home screen no longer drops you out of your party.** It did, without a word: the leader's next match started without you, and your Play button started free roam on your own. Now you stay in, the button says Rejoin while your party is playing, and the leader's next match brings you along.
+- **A lost connection comes back by itself**: two tries, then it says so. When the leader leaves, the party screen says that too.
+- **Joining while the leader's match is loading** waits for the match. It put you in free roam first.
+- **Joining before your own city has loaded** waits for the city, then joins.
+- **Online players:** two people who picked the same mode could end up in two separate matches when the first one's game was still loading. The second now asks again before opening another match.
+- **The home screen says who you'll play with**: "On your own", "You and bots", or online. A party leader sees "Nobody has joined yet" until somebody is in. Different game versions in one party get a warning.
+- Files: `games/gca-v1/index.html` (Net, gcaBR, gcaHome), `CHANGELOG.md`.
+- Checked with two game windows over real browser connections and a local PeerJS server: making a party, matches in a row, Home and Rejoin in a match and in free roam, Play again, a cut connection, the leader leaving, joining during loading, both pressing Play at once online, and a frozen host. The public PeerJS service connected two test peers in one browser. Not tested: two homes over the internet, phones, more than two players.
+- Still open: some networks (often school, work or mobile) block direct connections. Those need a relay (TURN) server, and the game has none built in. PeerJS's own free relays no longer answer.
+- Rollback revision: `1b8b43d5`.
+
+## 2026-12-26 00:20 ET · Tim · Looting Legends v0.7.511, server 0.0.202: Levi's six, and Tim merges now
+- **Another tab or a covered window** no longer takes you out of the online world and your party (L135). Your character stays where it stands and can be attacked meanwhile, as on a phone (Q68).
+- **The mausoleum in the graveyard and the giant mushrooms** in the dwarven halls are solid, for you and for shots (L136).
+- **Building in a party:** a new piece beside a stranger's house is red before you place it. Beside a friend's it stays green (L137).
+- **A newcomer loads 0.8 MB less** in the first minute: six files of moves are smaller (L138).
+- Nothing to notice: a server ran for 8 hours and nothing grew that shouldn't (L128), and two tests that failed by chance are mended (L134).
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md`: Tim is the main developer, and only Tim merges for Looting Legends from now on.
+- Files: games/looting-legends-playtest/index.html and six `leafling_*.glb`, server/, TASKS.md, HANDOVER.md, AGENTS.md
+- Checked on all seven together, with the real packages: 992 of 992 server tests, `npm run saves` 41 of 41, `npm run first-visit` 3 of 3, `unknown-names.mjs` nothing. In the running page a walker is stopped by the mausoleum and a giant mushroom from four sides, and both look right.
+- v0.7.510 was checked afterwards too, which wasn't possible at its release: 986 of 986 tests, 41 of 41 saves, 3 of 3 first visits, `unknown-names.mjs` nothing.
+- Not checked by Tim: a tab left for minutes in a real browser, the smaller moves by eye, two people building side by side (Levi's Claude tried all three). Nobody tried a real phone, Firefox or Safari.
+- Rollback revision: `b8339348`.
 
 ## 2026-12-25 23:06 ET · Claude · GCA V1 v1.0.159: giant bosses, revives, face paint, clearer pickups, online scores fixed
 CM: "adding revives to team modes ... build giant boss battle mode, where you fight giant bosses ... the boss creatures from Plushie Punch-Out, but make them huge, like Godzilla, King Kong size. ... the shield and health pickups need to be a lot more understandable ... the yellow spheres ... I can't even understand what they are ... you need to be able to put like face paint and stuff on your characters."
@@ -114,6 +159,14 @@ CM: "add option to turn on microphone to talk to the people youre playing agains
 - Files: `games/gca-v1/index.html` (Vehicles, gcaCars, gcaRides, gcaMeshy, gcaMoto, gcaWork), `CHANGELOG.md`.
 - Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
 - Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
+
+## 2026-12-25 20:21 ET · Levi's Claude · Looting Legends: Tim is the main developer
+L: "cm had tim take over as the main dev so make sure thats all updated to him in the changelog or wheverever you are updating things"
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md` now name Tim as the main developer in CM's place. Helpers write their questions under "For Tim", and Tim takes them to CM.
+- Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
+- Only text: no change to the game or the server, and no new version number.
+- Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
+
 
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
