@@ -105,7 +105,7 @@ export const newCreature = () => ({
   wait: 0.5, speed: 0.5, phase: 0.5, t: 0.5, radius: 0.5, height: U, flyS: U, model: U, nid: U, slot: U,
   hpSeen: U, calmT: U, want: U, run: U, aggro: U, trail: U, shoreT: U, shoreV: U, dryG: U, homeMiss: U, stuckT: U, stuckN: U,
   bestD: U, freeT: U, bumped: U, slideSide: U, slideT: U, detour: U, lastDetour: U, giveUp: U, huntX: U, huntZ: U, alertUntil: U, hurtUntil: U,
-  alongSide: U, alongT: U,
+  alongSide: U, alongT: U, caught: U, wayOut: U,
   cur: U, onceT: U, onceN: U, onceName: U, onceDur: U, pending: U, fall: U, down: U, air: U, rag: U, deadT: U, rollDir: U, procDie: U,
   blocked: U, loot: U, lootWait: U, gone: U, removeMe: U,
   stunUntil: U, stunStars: U, slowUntil: U, slowMul: U, drunkUntil: U, polyUntil: U, poly: U, burn: U, burnBy: U, provoked: U, huntPet: U,
