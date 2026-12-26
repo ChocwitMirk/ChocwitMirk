@@ -53,7 +53,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 1. Read "What runs where" and the newest five updates in `TASKS.md`, then [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md).
 2. In `server/`: `npm ci`, `npm test` (about 4 minutes, all must pass), then `node src/main.mjs`, and open the address it prints.
 3. Look through the open pull requests that begin with a job number, such as `[L100]` or `[F90]`. Those are waiting for you.
-4. **Put "Tim merges now" on top of the updates in `TASKS.md`, and merge that before anything else.** Until that line is there, Claude in CM's project goes on merging, so that nobody waits. From then on it's only you.
+4. **"Tim merges now" stands on top of the updates in `TASKS.md` since December 26, 2026.** From then on only Tim merges.
    Look at the newest entries in `CHANGELOG.md` first: some of what is listed as waiting above may be merged by then.
 
 ## What CM decides, and what you decide
