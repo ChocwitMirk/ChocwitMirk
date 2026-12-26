@@ -1,3 +1,9 @@
+## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
+3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
+- About 45 props modelled again, and proper tongues, tentacles, yarn, webs and beams between fighters. Moves and numbers did not change. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/` (`js/props3.js` new), `CHANGELOG.md`
+- Rollback revision: `12c1ed96`. Branch `claude/plushie-props`.
+
 ## 2026-12-26 18:22 ET · Claude · GCA V1 v1.0.175: a parachute for every high jump
 L: "you should be able to pull your parachute off anything you jump off of thats high enough to damage you just like fortnite"
 - **Press Jump again in the air** (Space, A, or the Jump button on a phone) and your parachute opens, whenever the fall is high enough to hurt: 6 m and up. It works off roofs, cliffs and bridges, in Free Roam and in matches.
@@ -9,7 +15,7 @@ L: "you should be able to pull your parachute off anything you jump off of thats
 - Files: `games/gca-v1/index.html` (new `gcaPara`; gcaDrop, Net), `CHANGELOG.md`.
 - Checked in the running game: roofs of 7 to 23 m, pulled early and 1.5 m above the ground, into a wall, into water, off a skateboard, a double jump on flat ground (nothing opens), a 4.5 m fall (nothing opens), falls without it, the drop into a match, and a friend's screen in an online match.
 - Not tested: a controller, a phone, jumping out of a plane or helicopter, a bike. Bots don't use it.
-- Rollback revision: `12c1ed96`.
+- Rollback revision: `1905003b`.
 
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
