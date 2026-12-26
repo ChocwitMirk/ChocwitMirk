@@ -1,3 +1,11 @@
+## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
+- Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
+- Reused the offline reference tools and candidate remote codes from the owner's Service Station HQ Android project. Added owner-supplied December 17 Roku/Xfinity candidates (not independently verified), manual RSSI guide, Windows local account/password management reference, Defender scans, SHA-256 fingerprint, and official scanner links. No browser-level antivirus or live Wi-Fi scan is claimed.
+- Front-camera recording requires explicit consent, permissions and an active visible page; red ready / green recording status, timer, no preview, and local download after stop. No uploads. Private customer data, fake orders, and the simulated phone-call shortcut were excluded from this public reference portal; the native Android project is unchanged.
+- Toolkit caches its own reference files for offline use after first visit. Orange-book codes are shortcuts, not authentication.
+- Checked Node JS syntax plus all 20 tool templates, Roku code count, RSSI classification, recorder consent markup and homepage route. Desktop/mobile Chromium run blocked by missing Chromium executable; actual phone camera, download and offline behavior not yet verified.
+- Rollback revision: `e804eee5607a`. Revert only this commit to preserve unrelated developers' changes.
+
 ## 2026-12-25 20:07 ET · Claude · GCA V1 v1.0.154: cars bog down in water, then die
 3: "cars need to slow down a lot and then eventually not work in water like gta 4"
 - **Water drags vehicles down** (`Vehicles._water`): a sedan going in at about 45 mph is at walking pace some three seconds later. The engine is weak in water and boost doesn't work.
