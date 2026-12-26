@@ -1200,7 +1200,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
 
 <dialog id="city-armory" style="background:#252525;color:#fff4d2;border:2px solid #edb834;border-radius:10px;padding:20px">
 <h2 style="margin:0 0 12px">City loadout</h2><label>Weapon <select id="city-weapon"></select></label>
-<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
+<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car; in a vehicle that fires, RB fires and L3 is the horn) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
@@ -2196,6 +2196,7 @@ class Controller {
       // a medium (water) scales gravity and caps how fast you sink
       const M = this.medium;
       if (M) { g = (this.vel.y > 0 ? t.gravityUp : t.gravityDown) * M.gravity; }
+      else if (this.skateStep && this.skateG) g = this.skateG;   // v1.0.153: a skateboard rises and falls at one steady rate
       this.vel.y = Math.max(-(M ? M.maxFall : t.maxFallSpeed), this.vel.y - g * dt);
     }
 
@@ -2245,7 +2246,7 @@ class Controller {
     const wasGrounded = this.grounded;
     const stepAllow = wasGrounded ? t.stepHeight : t.airStepHeight;
     const g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
-    const snap = wasGrounded && !this.jumping ? t.groundSnap : 0;
+    const snap = wasGrounded && !this.jumping ? (this.skateStep && this.skateSnap) || t.groundSnap : 0;
     // in the water or on its bank you don't slide back: you can always wade back out up a steep shore (v0.7.14)
     const wl = this.waterHere();
     const shoreLip = wl !== undefined && g.h < wl + 0.8 && g.slope < (52 * Math.PI) / 180 && g.src && g.src.kind === 'terrain';   // the bank of the sea or a pond
@@ -3607,7 +3608,7 @@ class Input {
     f.aim = this.held('aim');
     f.crouch = this.held('crouch') || this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.keys.has('ControlRight');
     f.jumpHeld = this.held('jump');
-    f.attackHeld = this.held('attack');
+    f.attackHeld = f.attackKey = this.held('attack');   // attackKey: the key or mouse button alone, without the pad's trigger
     f.heavyHeld = (this.bindings.heavy||[]).some(k=>k!=='KeyH'&&this.keys.has(k));
     f.wheelHeld = this.held('wheel');
     f.dpadHeld = '';
@@ -4401,6 +4402,7 @@ class CameraRig {
     let fov = s.fovThird + (s.fovFirst - s.fovThird) * b - (gun ? 14 : 8) * this.aim * (1 - b);
     fov += sprinting ? 4.2 : 0;
     fov += 5.4 * (this.slideDip || 0);
+    fov += this.skateFov || 0;   // v1.0.153: a little wider at speed on a skateboard
     fov -= 2.2 * (this.crouchDip || 0) * (1 - (this.slideDip || 0));
     // GCA V1 1.0.28: a phone held upright sees a narrow slice of the world at the normal field of view; open it up (up to 1.38x)
     if (this.cam.aspect < 1) fov = Math.min(100, fov * Math.min(1.38, Math.pow(1 / Math.max(.3, this.cam.aspect), .4)));
@@ -34383,7 +34385,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.154';   // v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))
+const VERSION = '1.0.154';   // v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38876,11 +38878,14 @@ const streetSound=(()=>{
     a.onended=a.onerror=()=>voices.delete(a);a.play().catch(()=>voices.delete(a));
     return a;
   }
-  let pressed=false, vocalArmed=false, nextBurp=true, previousClip='';
+  let pressed=false, vocalArmed=false, nextBurp=true, previousClip='', rbFired=false;
   function tick(c,f){
     // v1.0.19 (owner: "A different button needs to be the horn / fart / burp"): H (Keys: vocal) or RB on the controller, or the
     // touch Burp button. L3 is sprint only now. Not while building (RB turns the piece there).
-    const padVocal=padLayout().vocal;
+    // v1.0.152: in a vehicle that fires, RB is the fire button and the horn is a click of L3
+    const fires=gcaCarFires(c),rb=!!f.padDown?.has('RB');
+    if(fires&&rb)rbFired=true;else if(!rb)rbFired=false;   // still holding RB as you climb out: no horn, no burp
+    const padVocal=fires?'L3':rbFired?null:padLayout().vocal;
     const held=!build.active&&(input.held('vocal')||input.keys.has('KeyH')||!!(padVocal&&f.padDown?.has(padVocal))||!!input.touchVocal);
     const down=held&&!pressed,up=!held&&pressed;pressed=held;
     const blocked=document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead||
@@ -38921,6 +38926,10 @@ const streetSound=(()=>{
   }
   return {tick,play,stopEngine};
 })();
+// v1.0.152 (owner: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the
+// throttle button so RB on xbox controll works for firing and right trigger still does throttle"): the vehicles whose attack button
+// does something. In these RB fires, RT only drives, and the horn is on L3. A new vehicle with a weapon goes in this list.
+function gcaCarFires(c){return !!c&&(c.meshy==='tank'||c.meshy==='cement_mixer'||c.workKind==='fire'||c.workKind==='digger');}
 const vehicles = new Vehicles({floodSound:k=>{try{gcaCars?._SND[k]?.();}catch(_){}},startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),startBoarding:c=>{try{return cityPedestrians.boardCar(c);}catch(e){console.warn('GCA get in:',e);return false;}},copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
 vehicleSink.add = (c) => vehicles.add(c);
 // v1.0.23 (Atlas, owner: "cars should run out of gas ... blow up if being shot ... or wrecked ... a damage meter and a fuel gauge"): see work\vehicles\
@@ -46486,7 +46495,7 @@ function frameBody(now) {
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
-  lastInput = f; f.attackRaw = !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
+  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) ? !!(f.attackKey || f.padDown.has('RB')) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -46591,7 +46600,8 @@ function frameBody(now) {
   if (wheel.isOpen && input.takeUiEdge('dodge')) { closeWheel(false); wheelHold = -2; }   // B backs out without changing anything
   if (wheel.isOpen) { for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // the wheel owns the hands
   if (vehicles.driving && vehicles.driving.workKind === 'digger' && !wheel.isOpen) {   // v1.0.128: attack smashes with the excavator's bucket (it used to be thrown away with the rest)
-    if (input.takeUiEdge('attack')) gcaWork.smash();
+    const rb = input.takeUiEdge('pad:RB'), rt = input.takeUiEdge('pad:RT'), hit = input.takeUiEdge('attack');
+    if (rb || (hit && !rt)) gcaWork.smash();   // v1.0.152: RB, a click or the touch button; never the throttle
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
   if (vehicles.driving) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
@@ -51571,10 +51581,10 @@ window.gcaLegIK=gcaLegIK;
 const gcaSkate=(()=>{
   const SC=1.9, DESIGNS=['classic','graffiti','neon','skull','shepherd','donut','dizzy'];
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
-  const TR={kickflip:{name:'Kickflip',pts:100,dur:.3,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.3,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.28,shove:1},
-    fsshove:{name:'Frontside Shove-It',pts:75,dur:.28,shove:-1},varial:{name:'Varial Kickflip',pts:150,dur:.36,flip:1,shove:1},
-    tre:{name:'360 Flip',pts:200,dur:.42,flip:1,shove:2},hardflip:{name:'Hardflip',pts:175,dur:.38,flip:-1,shove:-1}};
-  const S={crouch:0,crouchWant:0,popT:9,landT:9,stroke:null,turnRate:0,lean:0,grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
+  const TR={kickflip:{name:'Kickflip',pts:100,dur:.4,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.4,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.36,shove:1},
+    fsshove:{name:'Frontside Shove-It',pts:75,dur:.36,shove:-1},varial:{name:'Varial Kickflip',pts:150,dur:.46,flip:1,shove:1},
+    tre:{name:'360 Flip',pts:200,dur:.54,flip:1,shove:2},hardflip:{name:'Hardflip',pts:175,dur:.48,flip:-1,shove:-1}};
+  const S={yo:0,base:0,turn:0,slide:0,spinV:0,ttl:9,absorb:.4,gP:0,gR:0,pushCd:0,lookT:9,crouch:0,crouchWant:0,popT:9,landT:9,stroke:null,turnRate:0,lean:0,grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
   const deckH=()=>(S.model?S.model.deckHeight:.074)*SC+.02;
   function build(){
     const d=settings.data.gcaBoard||'classic';
@@ -51598,52 +51608,85 @@ const gcaSkate=(()=>{
     if(window.gcaGear&&!gcaGear.needs('skate'))return;   // v1.0.50: you need a board
     const why=blocked();if(why){hud.toast(why,1.2);return;}
     try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
+    S.yo=S.base=S.turn=S.slide=S.spinV=S.gP=S.gR=0;S.stroke=null;S.crouchWant=0;ctrl.skateG=GRAV;ctrl.skateSnap=.24;ctrl.slideMove=null;
     ctrl.skateStep=step;S.grp.visible=true;
     if(!settings.data.gcaSkateHelp2||(input.device==='gamepad'&&!settings.data.gcaStickHelp)){settings.data.gcaSkateHelp=1;settings.data.gcaSkateHelp2=1;if(input.device==='gamepad')settings.data.gcaStickHelp=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: A or the left stick pushes. Right stick: hold down to crouch, flick up to Ollie (up-left Kickflip, up-right Heelflip, sweep sideways Shove-It)':'Skateboard: hold forward to push, Shift to push harder, back to brake. Hold Jump to crouch, let go to ollie. Jump in the air = kickflip, Q = shove-it',6);}
     else hud.toast('🛹 Skating',.9);
   }
   function off(msg){
     S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;S.grind=null;S.grinds=[];S.auto=0;if(S.grp)S.grp.visible=false;
+    ctrl.skateG=ctrl.skateSnap=0;S.slide=0;try{rig.skateFov=0;hero.root.rotation.z=0;}catch(_){}
     if(msg)hud.toast(msg,1);
   }
   function toggle(){S.on?off('Board away'):on();}
   function cycleDesign(){const i=DESIGNS.indexOf(settings.data.gcaBoard||'classic');settings.data.gcaBoard=DESIGNS[(i+1)%DESIGNS.length];try{settings.save();}catch(_){}build();if(S.on)S.grp.visible=true;hud.toast('Board: '+ddBoard.BOARD_DESIGNS[settings.data.gcaBoard].name,1.2);}
+  // v1.0.153 (owner: "The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"): the way you roll
+  // (S.dir) and the way the board points (S.dir + S.yo) are two things now. Steering leans you in and out of a carve instead of
+  // switching a turn on and off, pulling back to one side powerslides, landing backwards rolls on fakie, landing a bit crooked swings the board
+  // straight, and the nose follows the ground. One steady gravity (GRAV) gives an ollie hang time: it used to fall 1.5 times faster than it rose.
+  const GRAV=15;
+  const hAt=(x,z,y)=>world.surfaceAt(x,z,y).h;
+  function setBase(fakie){S.base=fakie?(S.yo>=0?Math.PI:-Math.PI):0;}
+  // out of speed on a slope: roll back the other way without turning round (fakie)
+  function rev(){S.dir=wrap(S.dir+Math.PI);S.yo=wrap(S.yo+Math.PI);setBase(Math.abs(S.yo)>Math.PI/2);S.turn=0;}
+  function yawBoard(dt,rate){S.yo+=(S.base+S.slide-S.yo)*(1-Math.exp(-rate*dt));ctrl.facing=wrap(S.dir+S.yo);}
+  // seconds until the wheels touch down, from where the board is heading
+  function timeToLand(){
+    const P=ctrl.pos,vy=ctrl.vel.y,top=P.y+Math.max(0,vy*vy/(2*GRAV))+.1;let t=0;
+    for(let i=0;i<3;i++){const h=hAt(P.x+ctrl.vel.x*t,P.z+ctrl.vel.z*t,top);if(!Number.isFinite(h))return 9;
+      t=(vy+Math.sqrt(Math.max(0,vy*vy+2*GRAV*(P.y-h))))/GRAV;}
+    return Math.max(0,t);
+  }
   // runs inside Controller.step in place of walking
   function step(input,mx,mz,mag,dt){
     const c=ctrl;
-    if(S.grind){c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
+    if(S.grind){yawBoard(dt,14);c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
     if(c.grounded){
-      const fx=Math.sin(c.facing),fz=Math.cos(c.facing),along=mag>.1?(mx*fx+mz*fz)/mag:0;
-      S.braking=false;S.pushing=false;const f0=c.facing;
-      if(mag>.1&&along<-.55&&S.speed>.3){S.speed=Math.max(0,S.speed-9*dt);S.braking=true;S.stroke=null;}
+      const d=mag>.1?wrap(Math.atan2(mx,mz)-S.dir):0,ad=Math.abs(d);
+      S.braking=false;S.pushing=false;S.pushCd=Math.max(0,S.pushCd-dt);let turn=0,slide=0;
+      if(mag>.1&&ad>2.5&&S.speed>.3){S.speed=Math.max(0,S.speed-8.5*dt);S.braking=true;S.stroke=null;}
+      else if(mag>.4&&ad>1.8&&S.speed>(S.slide?2:3.5)){   // powerslide: the board goes sideways and scrubs speed while you keep rolling
+        slide=Math.sign(d)*1.25;turn=Math.sign(d)*.95;S.speed=Math.max(0,S.speed-6.5*dt);S.stroke=null;S.braking=true;}
       else if(mag>.1){
-        const d=wrap(Math.atan2(mx,mz)-c.facing),rate=S.speed<1.2?5:2.6-Math.min(1.2,S.speed*.08);
-        c.facing=wrap(c.facing+cl(d*5*dt,-rate*dt,rate*dt));
+        turn=cl(d/1.05,-1,1)*(S.speed<1.2?4.6:3.1-Math.min(1.35,S.speed*.115));
         // v1.0.93 (owner: "the pushing looks terrible"): holding forward kicks the board along in strokes, like Skate 3: the back
         // foot steps off, plants beside the front truck, kicks back past the tail and comes back up. Speed comes in on the kick.
-        if(along>.25&&!S.stroke&&S.crouch<.2){const hard=input.gait==='sprint';if(S.speed<(hard?11.5:8.5)-.3)startStroke(hard);}
+        if(ad<1.3&&!S.stroke&&S.pushCd<=0&&S.crouch<.2){const hard=input.gait==='sprint';if(S.speed<(hard?11.5:8.5)-.3)startStroke(hard);}
       }
-      S.turnRate=wrap(c.facing-f0)/Math.max(dt,1e-4);
+      if(slide&&!S.slide)blip(1500,.16,.03,'sawtooth');
+      S.slide=slide;
+      S.turn+=(turn-S.turn)*(1-Math.exp(-(S.speed<1.5?14:turn?7:9)*dt));S.turnRate=S.turn;
+      S.dir=wrap(S.dir+S.turn*dt);
       if(S.stroke){const k=S.stroke;k.t+=dt;const u=k.t/k.dur;
-        if(u>.24&&u<.7&&S.speed<k.top)S.speed=Math.min(k.top,S.speed+k.add*dt/(.46*k.dur));
-        S.pushing=true;if(u>=1)S.stroke=null;}
-      S.speed=Math.max(0,S.speed-(.16+.0035*S.speed*S.speed)*dt);
+        if(u>.24&&u<.7&&S.speed<k.top)S.speed=Math.min(k.top,S.speed+k.add*Math.PI/2*Math.sin(Math.PI*(u-.24)/.46)*dt/(.46*k.dur));   // v1.0.153: the kick swells and eases off
+        S.pushing=true;if(u>=1){S.pushCd=k.hard?.04:.14;S.stroke=null;}}
+      S.speed=Math.max(0,S.speed-(.16+.0035*S.speed*S.speed+Math.abs(S.turn)*S.speed*.05)*dt);
       // v1.0.70 (owner: "the driving physics and skate physics both still need a lot of work"): hills roll you. Downhill you pick up
-      // speed without pushing, uphill you slow and, out of speed, roll back down (turning round, like a kick-turn). The skatepark's
-      // own ramps keep their park() physics.
-      {const P=c.pos,s0=world.surfaceAt(P.x,P.z,P.y+.3);
-        if(!(s0.src&&s0.src.kind==='ramp'&&/^skp/.test(s0.src.tag||''))){
-          const hf=world.surfaceAt(P.x+fx*.5,P.z+fz*.5,P.y+.6).h,hb=world.surfaceAt(P.x-fx*.5,P.z-fz*.5,P.y+.6).h;
-          if(Number.isFinite(hf)&&Number.isFinite(hb)&&Math.abs(hf-hb)<.55){const gr=(hf-hb)/1;S.grade=gr;
-            S.speed-=9.8*gr/Math.sqrt(1+gr*gr)*.8*dt;
-            if(S.speed<0){S.speed=Math.min(2.5,-S.speed);c.facing=wrap(c.facing+Math.PI);}}}}
+      // speed without pushing, uphill you slow and, out of speed, roll back down. The skatepark's own ramps keep their park() physics.
+      const fx=Math.sin(S.dir),fz=Math.cos(S.dir),P=c.pos,s0=world.surfaceAt(P.x,P.z,P.y+.3),skp=s0.src&&s0.src.kind==='ramp'&&/^skp/.test(s0.src.tag||'');
+      S.grade=0;
+      if(!skp){
+        const hf=hAt(P.x+fx*.5,P.z+fz*.5,P.y+.6),hb=hAt(P.x-fx*.5,P.z-fz*.5,P.y+.6);
+        if(Number.isFinite(hf)&&Number.isFinite(hb)&&Math.abs(hf-hb)<.55){const gr=hf-hb;if(s0.slope>.04)S.grade=gr;
+          S.speed-=9.8*gr/Math.sqrt(1+gr*gr)*.8*dt;
+          if(S.speed<0){S.speed=Math.min(2.5,-S.speed);rev();}}}
       S.speed=Math.min(S.speed,16);
-      // carving: the board points where you steer and your roll follows it a beat later, scrubbing a little speed on hard turns
-      {const dd=wrap(c.facing-S.dir),k=Math.min(1,(S.speed<2?20:7)*dt);S.dir=wrap(S.dir+dd*k);
-        S.speed=Math.max(0,S.speed-Math.abs(dd)*S.speed*.5*dt);if(Math.abs(dd)>1.2)S.dir=c.facing;}
-    }else{S.stroke=null;S.turnRate=0;if(mag>.1){   // air: steering spins you
-      const d=wrap(Math.atan2(mx,mz)-c.facing),turn=cl(d*7*dt,-8*dt,8*dt);c.facing=wrap(c.facing+turn);S.spin+=turn;
-    }}
+      yawBoard(dt,S.slide?10:S.base?13:9);
+      // v1.0.153: off the top of a ramp or the crest of a hill at speed you fly on upward (you used to stick to the ground and drop)
+      if(S.speed>4&&performance.now()/1000-(S.lipT||0)>.35){
+        const vx=Math.sin(S.dir),vz=Math.cos(S.dir),y0=s0.h,y1=hAt(P.x-vx*.35,P.z-vz*.35,P.y+.3),y2=hAt(P.x-vx*.7,P.z-vz*.7,P.y+.3),g1=(y0-y1)/.35,g2=(y1-y2)/.35;
+        if(g1>.12&&g1<1.3&&Math.abs(g1-g2)<.18){const up=S.speed*g1/Math.sqrt(1+g1*g1),t=.14,ah=hAt(P.x+vx*S.speed*t,P.z+vz*S.speed*t,P.y+1.2);
+          if(up>1&&Number.isFinite(ah)&&P.y+up*t-.5*GRAV*t*t>ah+.07){c.vel.y=up;c.grounded=false;c.jumping=false;c.apexY=P.y;S.launched=true;}}}
+    }else{
+      // in the air the left stick spins you (sideways only, a nudge does nothing); let go, or come close to the ground, and the board lines up
+      S.stroke=null;S.turnRate=S.turn=0;S.slide=0;S.ttl=timeToLand();
+      if(!(S.auto>0)){
+        const y=typeof rig!=='undefined'&&rig?rig.yaw:S.dir,lat=mx*Math.cos(y)-mz*Math.sin(y),al=Math.abs(lat),want=al>.35?Math.sign(lat)*(al-.35)/.65*8.5:0;
+        const off=wrap(c.facing-S.dir),e=Math.abs(off)>Math.PI/2?wrap(off-Math.PI):off,late=S.ttl<.26;
+        if((!want||late)&&Math.abs(e)<1.3)S.spinV+=(cl(-e/Math.max(.05,S.ttl*.45),-9,9)-S.spinV)*(1-Math.exp(-22*dt));
+        else S.spinV+=(want-S.spinV)*(1-Math.exp(-(want?11:4)*dt));
+        c.facing=wrap(c.facing+S.spinV*dt);S.spin+=S.spinV*dt;}
+    }
     c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;
   }
   // before each controller step: tricks from this frame's button edges
@@ -51664,13 +51707,14 @@ const gcaSkate=(()=>{
   function readFlick(){
     const r=(input.device==='gamepad'&&input.rawRight)||null;if(!r){G.mode=null;return null;}
     const [x,y]=r,m=Math.hypot(x,y),t=performance.now()/1000;
+    if(m<.35)G.free=true;   // v1.0.153: a stick still held from the last flick isn't a new one (it started a second flip you couldn't land)
     if(t<G.cool)return null;
-    const fin=(k,pow)=>{G.mode=null;G.cool=t+.15;S.crouchWant=0;return {k,pow};};
+    const fin=(k,pow)=>{G.mode=null;G.free=false;G.cool=t+.15;S.crouchWant=0;return {k,pow};};
     if(!G.mode){
       if(ctrl.grounded||S.grind){
         if(y>.55&&Math.abs(x)<.75){G.mode='down';G.t0=t;G.rel=0;G.side=null;}
         else if(y<-.55&&Math.abs(x)<.6){G.mode='up';G.t0=t;G.rel=0;}
-      }else if(S.air&&m>.7)return fin({air:y<-.3&&x<-.4?'kickflip':y<-.3&&x>.4?'heelflip':x<-.55?'shove':x>.55?'fsshove':null},1);
+      }else if(S.air&&m>.7&&G.free)return fin({air:y<-.3&&x<-.4?'kickflip':y<-.3&&x>.4?'heelflip':x<-.55?'shove':x>.55?'fsshove':null},1);
       return null;
     }
     if(!ctrl.grounded&&!S.grind){G.mode=null;S.crouchWant=0;return null;}
@@ -51712,10 +51756,14 @@ const gcaSkate=(()=>{
     if(up(f)&&l[1]>.55)return 'nollie';
     return {air:upL(f)||upL(l)?'kickflip':upR(f)||upR(l)?'heelflip':lf(f)||lf(l)?'shove':rt(f)||rt(l)?'fsshove':null};
   }
+  // v1.0.153: a flip fits the air you have left; too close to the ground it doesn't start
+  function startTrick(k){if(S.ttl<.14)return;S.trick={k,t:0,dur:Math.max(.2,Math.min(TR[k].dur,S.ttl*.82))};flick();}
   function popNow(name,pow){
-    const js=(typeof MOVE!=='undefined'&&MOVE.jumpSpeed)||6;pow=pow||1;
+    pow=pow||1;
     if(S.grind){const g=S.grind;S.grinds.push({name:g.r.kind==='rail'?'50-50 Grind':'5-0 Ledge Grind',pts:Math.round((g.r.kind==='rail'?60:45)+g.t*70)});S.grind=null;}
-    ctrl.vel.y=Math.max(js*.85,6.5)*pow;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;
+    const load=.5*S.crouch+.5*cl((pow-.86)/.36,0,1);   // v1.0.153: how long you crouched and how fast you flicked: 0.85 to 1.35 m
+    ctrl.vel.y=5.05+1.3*load+(ctrl.grounded&&S.grade>0?Math.min(1.2,S.speed*S.grade*.6):0);ctrl.apexY=ctrl.pos.y;   // apexY: without it a landing was measured from your last real fall, even the sky drop, and hurt
+    S.spinV=0;S.slide=0;S.ttl=.7;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;
     S.popT=0;S.stroke=null;S.crouch=Math.max(S.crouch,.6);S.crouchWant=0;KB.held=false;pop();
   }
   // v1.0.78 (owner: "pushing the a button when on skateboard should make you push the skateboard"): on a controller, A on the ground is
@@ -51724,8 +51772,8 @@ const gcaSkate=(()=>{
   // v1.0.93: a push is a stroke (S.stroke) that step() plays out: the speed comes in while the foot is on the road.
   const PUSH={t:-1,cd:0};
   function startStroke(hard){
-    const top=hard?11.5:9,add=S.speed<1?3.2:hard?2.9:2.5;
-    S.stroke={t:0,dur:hard?.5:.58,add,top,hard};S.pushSide=1;
+    const top=hard?11.5:9,add=S.speed<1?3.2:hard?2.9:2.5,fk=S.base!==0;setBase(false);   // v1.0.153: rolling fakie, swing round to the nose first
+    S.stroke={t:fk?-.24:0,dur:hard?.5:.58,add,top,hard};S.pushSide=1;
     setTimeout(()=>{try{if(S.on&&S.stroke)blip(150,.08,.05,'triangle');}catch(_){}},180);
   }
   function pushNow(){
@@ -51744,8 +51792,8 @@ const gcaSkate=(()=>{
     if(g){const airOnly=typeof g.k==='object'&&g.k;
       if((ctrl.grounded||S.grind)&&!airOnly){
         if(g.k==='ollie'||g.k==='nollie')popNow(g.k==='nollie'?'Nollie':'Ollie',g.pow);
-        else{popNow('Ollie',g.pow);S.trick={k:g.k,t:0};flick();}
-      }else if(!ctrl.grounded&&S.air&&!S.trick){const k=airOnly?g.k.air:(g.k==='ollie'||g.k==='nollie'?null:g.k);if(k){S.trick={k,t:0};flick();}}
+        else{popNow('Ollie',g.pow);startTrick(g.k);}
+      }else if(!ctrl.grounded&&S.air&&!S.trick){const k=airOnly?g.k.air:(g.k==='ollie'||g.k==='nollie'?null:g.k);if(k)startTrick(k);}
     }
     if(!pad){
       const held=!!(f&&f.jumpHeld);
@@ -51759,7 +51807,7 @@ const gcaSkate=(()=>{
       let k=null;
       if(e.jump){const side=-wx*Math.cos(ctrl.facing)+wz*Math.sin(ctrl.facing);k=side< -.3?'heelflip':'kickflip';}
       else if(e.dodge)k='shove';
-      if(k){S.trick={k,t:0};flick();}
+      if(k)startTrick(k);
     }
     // crouch eases in while you load an ollie, out when you stand
     S.crouch+=((S.crouchWant&&(ctrl.grounded||S.grind)?1:0)-S.crouch)*Math.min(1,dt*(S.crouchWant?7:9));
@@ -51776,13 +51824,16 @@ const gcaSkate=(()=>{
     ctrl.vel.x*=.3;ctrl.vel.z*=.3;
     hud.toast('BAIL! '+(msg||''),1.6);thud();
   }
+  // v1.0.153 (owner: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall"): a landing never hurts,
+  // only a bail does: mid-flip, truly sideways, into a wall, or off something more than 9 m high.
   function land(){
-    S.landT=0;S.popT=9;
-    if(S.trick){if(S.trick.t/TR[S.trick.k].dur<.75){bail('Landed mid-flip');return;}S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}   // nearly caught: sketchy but counts
-    const off_=Math.abs(wrap(ctrl.facing-S.dir));
-    if(off_>.9&&off_<Math.PI-.9){bail('Landed sideways');return;}
-    if(off_>=Math.PI-.9){S.speed*=.85;}   // landed fakie: roll on the way you were going
-    ctrl.facing=off_>=Math.PI-.9?wrap(S.dir):ctrl.facing;S.dir=ctrl.facing;
+    const ev=ctrl.events.find(e=>e.type==='land'),drop=ev?ev.height||0:0;
+    S.landT=0;S.popT=9;S.absorb=cl((ev?ev.speed:4)/11,.3,1);
+    if(S.trick){if(S.trick.t/S.trick.dur<.6){bail('Landed mid-flip');return;}S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}   // nearly caught: sketchy but counts
+    if(drop>=9&&drop<15&&!state.god&&!(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling))){bail('That was a long way down');return;}
+    const yo=wrap(ctrl.facing-S.dir),fk=Math.abs(yo)>Math.PI/2,err=fk?Math.PI-Math.abs(yo):Math.abs(yo);
+    if(err>1.15&&S.speed>1.5){bail('Landed sideways');return;}
+    S.yo=yo;setBase(fk);S.speed*=1-.22*err;S.spinV=0;S.turn=0;   // backwards rolls on fakie; a bit crooked swings straight and costs a little speed
     const names=[];let pts=0;
     if(S.pop&&S.airT>.3){names.push(S.popName||'Ollie');pts+=S.popName==='Nollie'?35:S.popName==='Air'?60:25;}
     for(const k of S.done){names.push(TR[k].name);pts+=TR[k].pts;}
@@ -51800,16 +51851,17 @@ const gcaSkate=(()=>{
   // after each controller step
   function post(p,dt){
     if(!S.on)return;
-    for(const ev of ctrl.events)if(ev.type==='jump'){ctrl.vel.y*=1.3;ctrl.jumping=false;S.pop=1;pop();}
     const moved=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z),exp=S.speed*dt;
     if(ctrl.grounded&&exp>1e-4){
       if(S.speed>5.5&&moved<exp*.35){bail('Slammed into a wall');return;}
+      if(moved>exp*.35&&moved<exp*.97&&!S.grind){const a=wrap(Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z)-S.dir)*Math.min(1,16*dt);S.dir=wrap(S.dir+a);}   // v1.0.153: a glancing wall turns you along it
       if(moved<exp*.8)S.speed=Math.max(0,moved/dt);
-    }
-    if(!ctrl.grounded&&!S.air){S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;}
+    }else if(S.air&&S.speed>2&&moved<exp*.35)S.speed*=.4;
+    if(!ctrl.grounded&&!S.air){S.air=true;S.airT=0;S.spin=0;S.spinV=0;S.done=[];S.trick=null;S.ttl=timeToLand();if(S.launched){S.pop=1;S.popName='Air';S.popT=9;}}
+    S.launched=false;
     if(S.air){
       S.airT+=dt;
-      if(S.trick){const d=TR[S.trick.k];S.trick.t+=dt;const u=Math.min(1,S.trick.t/d.dur),ez=u<.5?2*u*u:1-2*(1-u)*(1-u);
+      if(S.trick){const d=TR[S.trick.k];S.trick.t+=dt;const u=Math.min(1,S.trick.t/S.trick.dur),ez=u<.5?2*u*u:1-2*(1-u)*(1-u);
         S.flip=(d.flip||0)*ez*Math.PI*2;S.shove=(d.shove||0)*ez*Math.PI;
         if(u>=1){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}}
       if(ctrl.grounded){S.air=false;land();}
@@ -51822,13 +51874,13 @@ const gcaSkate=(()=>{
   // Rails and ledges (gcaFoster.rails, all along x): ollie onto one (or roll up a ledge) going along it and you lock into a grind.
   function park(dt){
     const P=ctrl.pos,now=performance.now()/1000;
-    if(S.auto>0){const st=Math.min(S.auto,7.5*dt);ctrl.facing=wrap(ctrl.facing+st);S.spin+=st;S.auto-=st;if(ctrl.grounded)S.auto=0;}
+    if(S.auto>0){const st=Math.min(S.auto,Math.max(5,S.auto/Math.max(.1,S.ttl*.8))*dt);ctrl.facing=wrap(ctrl.facing+st);S.spin+=st;S.auto-=st;if(ctrl.grounded)S.auto=0;}
     const rails=(window.gcaFoster&&gcaFoster.rails)||[];
     if(S.grind){const g=S.grind,r=g.r;g.t+=dt;
       const off=P.x<r.x0-.15||P.x>r.x1+.15||P.y<r.y-.25||ctrl.vel.y>.5;
       if(off){S.grinds.push({name:r.kind==='rail'?'50-50 Grind':'5-0 Ledge Grind',pts:Math.round((r.kind==='rail'?60:45)+g.t*70)});S.grind=null;
         if(ctrl.grounded&&P.y>r.y-.25){ctrl.grounded=false;}return;}
-      P.z+=(r.z-P.z)*Math.min(1,dt*20);S.dir=ctrl.facing=g.sgn>0?Math.PI/2:-Math.PI/2;S.speed=Math.max(2.2,S.speed-.5*dt);
+      P.z+=(r.z-P.z)*Math.min(1,dt*16);P.y=r.y;ctrl.vel.y=0;ctrl.grounded=true;S.dir=g.sgn>0?Math.PI/2:-Math.PI/2;S.speed=Math.max(2.2,S.speed-.5*dt);
       if(now-(g.snd||0)>.11){g.snd=now;blip(1800+Math.random()*900,.06,.025,'sawtooth');}
       return;}
     if(S.speed>1.4&&ctrl.vel.y<=.6)for(const r of rails){
@@ -51836,19 +51888,19 @@ const gcaSkate=(()=>{
       const sx=Math.sin(S.dir);if(Math.abs(sx)<.62)continue;
       if(ctrl.grounded&&Math.abs(P.y-r.y)>.06)continue;   // rolling past it on the flat
       if(S.trick){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}
-      S.grind={r,sgn:Math.sign(sx),t:0};P.z=r.z;P.y=r.y;ctrl.vel.y=0;S.dir=ctrl.facing=sx>0?Math.PI/2:-Math.PI/2;
-      if(S.air){S.air=false;land();}ctrl.grounded=true;blip(700,.08,.08,'square');return;}
+      S.grind={r,sgn:Math.sign(sx),t:0};P.y=r.y;ctrl.vel.y=0;S.dir=sx>0?Math.PI/2:-Math.PI/2;
+      if(S.air){S.air=false;land();}else{S.yo=wrap(ctrl.facing-S.dir);setBase(Math.abs(S.yo)>Math.PI/2);}if(!S.on)return;ctrl.grounded=true;blip(700,.08,.08,'square');return;}
     if(!ctrl.grounded)return;
     const s=world.surfaceAt(P.x,P.z,P.y+.06),src=s.src;
     if(src&&src.kind==='ramp'&&/^skp/.test(src.tag||'')){
       const d=src.down,along=Math.sin(S.dir)*d[0]+Math.cos(S.dir)*d[1];
       S.speed+=9.8*Math.sin(s.slope)*along*dt*.92;
       if(src.tag==='skp-lip'&&along<-.5){S.lipT=now;S.lipTop=src.max[1];}
-      if(S.speed<0){S.speed=Math.min(3,-S.speed);S.dir=ctrl.facing=wrap(S.dir+Math.PI);}   // ran out: kick-turn and roll back down
+      if(S.speed<0){S.speed=Math.min(3,-S.speed);rev();}   // ran out: roll back down fakie
     }
     // off the top of a quarter pipe with speed: launch
     if(S.lipT&&now-S.lipT<.18&&S.speed>4.2&&P.y>S.lipTop-.22){
-      const v=S.speed;S.lipT=0;ctrl.vel.y=Math.min(9.5,v*.9);ctrl.grounded=false;ctrl.jumping=false;S.air=true;S.airT=0;S.spin=0;S.done=[];S.pop=1;S.popName='Air';S.trick=null;
+      const v=S.speed;S.lipT=0;ctrl.vel.y=Math.min(8.5,v*.85);ctrl.apexY=P.y;S.spinV=0;S.popT=9;ctrl.grounded=false;ctrl.jumping=false;S.air=true;S.airT=0;S.spin=0;S.done=[];S.pop=1;S.popName='Air';S.trick=null;
       S.speed=.7;S.dir=wrap(S.dir+Math.PI);S.auto=Math.PI;pop();
     }
   }
@@ -51861,15 +51913,24 @@ const gcaSkate=(()=>{
     src.connect(f);f.connect(g);g.connect(C.destination);src.start();S.snd={g,f};return S.snd;
   }
   function blip(freq,len,vol,type){const C=ac();if(!C)return;const o=C.createOscillator(),g=C.createGain();o.type=type||'square';o.frequency.setValueAtTime(freq,C.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.4,C.currentTime+len);g.gain.setValueAtTime(vol,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+len);o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+len+.02);}
-  const pop=()=>blip(420,.07,.12),flick=()=>blip(900,.09,.05,'triangle'),thud=()=>blip(120,.25,.25,'sine');
+  let camW=0;const pop=()=>blip(420,.07,.12),flick=()=>blip(900,.09,.05,'triangle'),thud=()=>blip(120,.25,.25,'sine');
   let wasGround=true;
   // each frame: place the board under the rider
   function frame(dt,vis,facing){
-    if(S.on&&input.device==='gamepad'&&typeof rig!=='undefined'&&rig&&S.speed>.6){const w=wrap(ctrl.facing-rig.yaw);rig.yaw+=w*(1-Math.exp(-2.6*dt));}   // v1.0.64: the camera swings round behind the board
+    // v1.0.64: the camera swings round behind the board. v1.0.153: behind the way you roll (a spin no longer drags it round), eased in and out,
+    // quicker at speed, level with the board on a controller, and with a mouse or touch too once you haven't looked around for a second
+    if(S.on&&typeof rig!=='undefined'&&rig){
+      const pad=input.device==='gamepad',L=typeof lastInput!=='undefined'&&lastInput,busy=!pad&&L&&(Math.abs(L.lookX||0)+Math.abs(L.lookY||0)>1e-4||L.aim||L.attackRaw);
+      S.lookT=busy?0:S.lookT+dt;
+      const w=wrap(S.dir-rig.yaw),go=S.speed>.6&&(pad||S.lookT>1)?cl(w*(1.9+Math.min(1.6,S.speed*.17)),-3.4,3.4):0;
+      camW+=(go-camW)*(1-Math.exp(-9*dt));rig.yaw+=camW*dt;
+      if(pad&&rig.blend<.5&&S.speed>.6)rig.pitch+=(-.17-rig.pitch)*(1-Math.exp(-1.6*dt));
+      rig.skateFov=(rig.skateFov||0)+(cl((S.speed-5)/8,0,1)*7-(rig.skateFov||0))*(1-Math.exp(-3*dt));
+    }
     if(S.on&&blocked()&&!vehicles.driving)off(null);
     if(S.on&&vehicles.driving)off(null);
     const snd=S.snd||(S.on?rollSound():null);
-    if(snd){const C=ac();const v=S.on&&ctrl.grounded?Math.min(.22,S.speed*.022):0;snd.g.gain.setTargetAtTime(v,C.currentTime,.05);snd.f.frequency.setTargetAtTime(500+S.speed*90,C.currentTime,.1);}
+    if(snd){const C=ac();const v=S.on&&ctrl.grounded?Math.min(.22,S.speed*.022):0;snd.g.gain.setTargetAtTime(v,C.currentTime,.05);snd.f.frequency.setTargetAtTime(500+S.speed*90+(S.slide?2600:0),C.currentTime,.1);}
     if(S.on&&ctrl.grounded&&!wasGround&&!S.air)blip(160,.12,.15,'sine');
     wasGround=ctrl.grounded;
     if(!S.on||!S.grp)return;
@@ -51892,18 +51953,23 @@ const gcaSkate=(()=>{
   const qF=new THREE.Quaternion(),qB=new THREE.Quaternion(),qR=new THREE.Quaternion(),qT=new THREE.Quaternion(),qY=new THREE.Quaternion(),eu=new THREE.Euler(0,0,0,'YXZ');
   function placeBoard(dt,vis,facing){
     S.popT+=dt;S.landT+=dt;
-    const tw=S.turnRate*Math.min(1,S.speed/6);S.lean+=(cl(-tw*.22,-.32,.32)*(ctrl.grounded&&!S.grind?1:0)-S.lean)*Math.min(1,dt*6);
+    const tw=S.turnRate*Math.min(1,S.speed/6);S.lean+=(cl(-tw*.2,-.34,.34)*Math.cos(S.yo)*(ctrl.grounded&&!S.grind?1:0)-(S.slide?.16:0)*Math.sign(S.slide)-S.lean)*Math.min(1,dt*8);
     // pitch: nose up for the pop (about the tail), level by a quarter second; a nose-down tap on landing
     let pitch=0,lift=0;
-    if(S.air&&S.pop){const u=S.popT;pitch=u<.07?-.5*(u/.07):u<.26?-.5*(1-(u-.07)/.19):0;
-      const v=Math.min(1,Math.max(0,(S.airT-.05)/.5));lift=Math.sin(Math.PI*v)*.16*Math.min(1,S.airT/.1);}
+    if(S.air&&S.pop){const u=S.popT;pitch=u<.08?-.56*(u/.08):u<.34?-.56*(1-(u-.08)/.26):0;
+      const v=Math.min(1,Math.max(0,S.airT/Math.max(.3,S.airT+S.ttl)));lift=Math.sin(Math.PI*v)*.16*Math.min(1,S.airT/.1);}
     else if(S.crouch>.05&&ctrl.grounded)pitch=0;
     if(S.landT<.18)pitch+=.06*Math.sin(Math.PI*S.landT/.18);
     S.tuck=lift;
+    // v1.0.153: the board lies along the ground: nose up a hill, tilted across one, and turning to meet the slope you're about to land on
+    {const fx=Math.sin(facing),fz=Math.cos(facing),n=ctrl.grounded&&!S.grind,near=!n&&S.air&&S.ttl<.22;let tp=0,tr=0;
+      if(n||near){const X=vis.x+(near?ctrl.vel.x*S.ttl:0),Z=vis.z+(near?ctrl.vel.z*S.ttl:0),Y=ctrl.pos.y+.4,h=(a,b)=>hAt(X+fx*a+fz*b,Z+fz*a-fx*b,Y),p=h(.38,0)-h(-.38,0),q=h(0,.16)-h(0,-.16);
+        if(Math.abs(p)<.8)tp=-Math.atan2(p,.76);if(Math.abs(q)<.3)tr=Math.atan2(q,.32);}
+      const e=1-Math.exp(-(n?16:near?12:3)*dt);S.gP+=(tp-S.gP)*e;S.gR+=(tr-S.gR)*e;}
     const half=.42;   // half the board's length: the tail stays on the road while the nose lifts
     S.grp.position.set(vis.x,vis.y+.02+lift+Math.abs(Math.sin(pitch))*half*(pitch<0?1:0),vis.z);
     if(pitch<0){S.grp.position.x-=Math.sin(facing)*half*(1-Math.cos(pitch));S.grp.position.z-=Math.cos(facing)*half*(1-Math.cos(pitch));}
-    S.grp.rotation.set(pitch,facing,S.lean*.55,'YXZ');
+    S.grp.rotation.set(pitch+S.gP,facing,S.lean*.55+S.gR,'YXZ');
     S.model.trick.rotation.set(0,S.shove,S.flip);
     S.placed=true;
   }
@@ -51926,13 +51992,13 @@ const gcaSkate=(()=>{
   }
   function rider(dt,facing,attacking){
     const L=gcaLegIK.bones(hero.model),R=hero.root;if(!L.ok||!R)return;
-    const st=S.stroke,u=st?Math.min(1,st.t/st.dur):-1,sm=v=>v<=0?0:v>=1?1:v*v*(3-2*v),k=st?sm(u/.2)*(1-sm((u-.74)/.26)):0;   // held down through the kick
+    const st=S.stroke,u=st?Math.max(0,Math.min(1,st.t/st.dur)):-1,sm=v=>v<=0?0:v>=1?1:v*v*(3-2*v),k=st?sm(u/.2)*(1-sm((u-.74)/.26)):0;   // held down through the kick
     // body: crouch for the pop, tuck in the air, absorb on landing, drop onto the front knee while pushing
-    const absorb=S.landT<.3?Math.sin(Math.PI*S.landT/.3)*.08:0;
-    const drop=.035+S.crouch*.15+absorb+k*.17+(S.grind?.04:0);
+    const aT=.24+.2*S.absorb,absorb=S.landT<aT?Math.sin(Math.PI*Math.pow(S.landT/aT,.7))*.19*S.absorb:0;   // v1.0.153: knees soak up a big landing more than a small one
+    const drop=.035+S.crouch*.21+absorb+k*.17+(S.grind?.04:0)+(S.slide?.07:0);
     R.position.y-=drop;
     // hips turn toward the nose while pushing; lean into carves (toward your toes or heels)
-    R.rotation.order='YXZ';R.rotation.y+=.75*k;R.rotation.x=S.lean+.1*k;
+    R.rotation.order='YXZ';R.rotation.y+=.75*k;R.rotation.x=S.lean+.1*k;R.rotation.z=-S.gP*.55;
     R.updateMatrixWorld(true);
     fwd.set(Math.sin(facing),0,Math.cos(facing));side.set(-Math.cos(facing),0,Math.sin(facing));   // board nose, toe side
     // which foot is in front: the thigh nearer the nose
@@ -51948,6 +52014,7 @@ const gcaSkate=(()=>{
     const span=.62;   // feet a little inside the trucks (Leafling's legs are short)
     fF.copy(S.model.attach.frontFoot).multiplyScalar(1);fF.z*=span;fF.y=deckUp;S.model.group.localToWorld(fF);fF.y+=ank;
     fB.copy(S.model.attach.backFoot);fB.z*=span;fB.y=deckUp;S.model.group.localToWorld(fB);fB.y+=ank;
+    if(S.trick){const up=Math.sin(Math.PI*Math.min(1,S.trick.t/S.trick.dur))*.13;fF.y+=up;fB.y+=up;}   // v1.0.153: feet clear of the board while it flips
     // board tilt for the feet (pitch and roll of the board, not its yaw)
     eu.setFromQuaternion(S.grp.quaternion,'YXZ');qT.setFromEuler(new THREE.Euler(eu.x,0,eu.z,'YXZ'));qY.setFromAxisAngle(UP,eu.y);qR.copy(qY).multiply(qT).multiply(qY.clone().invert());
     pole.copy(side).multiplyScalar(1).addScaledVector(UP,.25).addScaledVector(fwd,0).normalize();
@@ -56436,7 +56503,7 @@ const gcaMeshy=(()=>{
     if(s.loading)return;s.loading=true;const y=world.surfaceAt(s.x,s.z,o.y+2).h;
     make(s.k,s.x,Number.isFinite(y)?y:o.y,s.z,o.face).then(c=>{s.loading=false;s.gone=0;if(c)s.veh=c;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
   // ---------- v1.0.89 (owner: "i want it to shoot missiles like the halo 3 tank"): the battle tank's cannon ----------
-  // Click / RT / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
+  // Click / RB / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
   // the barrel and flies straight, with a smoke trail). It blows up on the first thing it meets: the ground, a building, a car,
   // a person, or after 240 m. The blast (7 m) wrecks cars, throws people, and is loud: the police hear it. Reloads in 1.5 s.
   const TK={reload:0,told:false,held:false,R:7,DMG:240,RANGE:240,SPEED:70};
@@ -56490,12 +56557,12 @@ const gcaMeshy=(()=>{
   function cannon(dt){
     TK.reload=Math.max(0,TK.reload-dt);const c=vehicles.driving;
     if(!c||c.meshy!=='tank'||c.wrecked){TK.held=false;return;}
-    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RT':'click')+' fires the cannon where you look',3);}catch(_){}}
+    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RB':'click')+' fires the cannon where you look'+(input.device==='gamepad'?' · RT drives · click L3: horn':''),3);}catch(_){}}
     const on=!!(lastInput&&lastInput.attackRaw);
     if(on&&TK.reload<=0){TK.reload=1.5;fire(c);}
   }
   // ---------- v1.0.89 (owner: "cement truck you should be able to dump cement on people which turns them into grey statues") ----------
-  // Hold click / RT / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
+  // Hold click / RB / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
   // ground (the puddles set and fade after half a minute). Anyone it pours on turns into a grey stone statue in the pose they
   // were in. That's assault, so the police care. The last 30 statues stay standing.
   const CM={drops:[],puddles:[],statues:[],acc:0,told:false,geo:null,mat:null,stone:null,pud:null};
@@ -56522,7 +56589,7 @@ const gcaMeshy=(()=>{
     if(CM.puddles.length>40){const o=CM.puddles.shift();o.m.removeFromParent();o.m.material.dispose();}}
   function cementTick(dt){
     const c=vehicles.driving,mixer=c&&c.meshy==='cement_mixer'&&!c.wrecked?c:null;
-    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RT':'click')+' to pour cement out the back. It sets people in stone.',3.5);}catch(_){}}
+    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RB':'click')+' to pour cement out the back. It sets people in stone.'+(input.device==='gamepad'?' Horn: click L3':''),3.5);}catch(_){}}
     if(mixer&&lastInput&&lastInput.attackRaw&&mixer.meshyM){cmInit();CM.acc+=dt*45;
       const M=mixer.meshyM;mixer.obj.updateMatrixWorld(true);
       const bx=-Math.sin(mixer.heading),bz=-Math.cos(mixer.heading);
@@ -57134,7 +57201,7 @@ const gcaWork=(()=>{
     try{if(gcaBR.on)gcaBR.bucket(tp,sp);}catch(_){}}
   // attack: straight from driving to the arm, and smash. With a car in the bucket it lets go of it (throws it if you're swinging)
   function smash(){const c=vehicles.driving;if(!c||c.workKind!=='digger')return;
-    if(!W.armMode){if(input.device==='gamepad')return;if(Math.abs(c.speed)>1.5){hud.toast('Stop first, then smash',1);return;}armOn(c);}
+    if(!W.armMode){if(Math.abs(c.speed)>1.5){hud.toast('Stop first, then smash',1);return;}armOn(c);}
     const A=armOf(c);if(A.held){bucket();return;}
     if(!A.slam)A.slam={t:0,down:false};}
   function armOn(c){W.armMode=true;c.speed=c.vx=c.vz=0;}
@@ -57144,7 +57211,7 @@ const gcaWork=(()=>{
     if(!help){help=document.createElement('div');help.id='gca-dig';document.body.appendChild(help);}
     help.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:8;display:'+(on?'flex':'none')+';gap:8px;font:700 13px/1.3 var(--f-body,sans-serif);color:#fff;'+(dev==='touch'?'top:calc(env(safe-area-inset-top,0px) + 64px);':'bottom:46px;padding:7px 14px;border-radius:12px;background:rgba(14,16,20,.72);pointer-events:none;white-space:nowrap;');
     help.textContent='';if(!on)return;
-    if(dev!=='touch'){const k=dev==='gamepad'?['Right trigger','smash','Left stick','swing and reach','Right stick','tilt bucket','A','grab / drop a car','D-pad down','drive']:['Click','smash','A D','swing','W S','lower / raise','R F','tilt bucket','Space','grab / drop a car','C','drive'];
+    if(dev!=='touch'){const k=dev==='gamepad'?['RB','smash','Left stick','swing and reach','Right stick','tilt bucket','A','grab / drop a car','D-pad down','drive']:['Click','smash','A D','swing','W S','lower / raise','R F','tilt bucket','Space','grab / drop a car','C','drive'];
       for(let i=0;i<k.length;i+=2){const s=document.createElement('span'),b=document.createElement('b');b.textContent=k[i]+' ';b.style.color='#ffc53d';s.append(b,k[i+1]);help.append(s);}return;}
     const B=(t,down,up)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:12px 14px;border-radius:12px;border:2px solid rgba(255,197,61,.7);background:rgba(14,16,20,.7);color:#fff;font:inherit;touch-action:none;user-select:none;-webkit-user-select:none';
       b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down();});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>up&&up());b.addEventListener('contextmenu',e=>e.preventDefault());help.append(b);};
@@ -57275,7 +57342,8 @@ const gcaWork=(()=>{
     tagBuildings();
     const d=vehicles.driving;
     if(d&&d.work)cPressed(d);else W.cKey=false;
-    if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast(input.device==='gamepad'?'Excavator: stop and press D-pad down to work the bucket and smash things':input.device==='touch'?'Excavator: stop and tap the attack button to smash with the bucket':'Excavator: stop and click to smash with the bucket (C works the arm too)',4.5);}else if(!d)W.hint=null;   // v1.0.96
+    if(d&&d.workKind==='fire'&&W.hint!==d){W.hint=d;hud.toast('Fire truck: hold '+(input.device==='gamepad'?'RB':'attack')+' to spray water where you look'+(input.device==='gamepad'?'. Horn: click L3':''),4);}
+    else if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast(input.device==='gamepad'?'Excavator: stop and press RB to smash with the bucket (D-pad down works the arm too). Horn: click L3':input.device==='touch'?'Excavator: stop and tap the attack button to smash with the bucket':'Excavator: stop and click to smash with the bucket (C works the arm too)',4.5);}else if(!d)W.hint=null;   // v1.0.96
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     helpTick();
     for(const e of W.list){const c=e.c;
@@ -57426,6 +57494,7 @@ const gcaFall=(()=>{
     try{if(window.gcaCheats&&gcaCheats.chute)return;}catch(_){}
     try{if(gcaSnow.on&&(ev.height||0)<60)return;}catch(_){}   // v1.0.94: snowboard landings on the slope (only huge drops still hurt)
     const h=ev.height||0,v=ev.speed||0;
+    if(h<15&&(gcaSkate.on||performance.now()-gcaSkate.S.lastBail<100))return;   // v1.0.153: on a board only a bail hurts (gcaSkate.land)
     if(h>=15&&v>=17){splat();return;}
     if(h>=6&&v>=12){const k=Math.min(1,(h-6)/9);try{hurt(health.max*(.1+.7*k),null,{noShield:true});}catch(_){}
       try{rig.kick(.3+k*.5);}catch(_){}hud.toast(k>.6?'That hurt. A lot.':'Ouch! Hard landing.',1.2);}}
