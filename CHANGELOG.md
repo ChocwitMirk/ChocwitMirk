@@ -1,3 +1,18 @@
+## 2026-12-25 19:02 ET · Claude · Looting Legends v0.7.509, server 0.0.200: nothing hurts you before you see the place, and animals lie along a hill
+- **On a slow computer nothing can hurt you until you see the place.** Creatures could kill you while "Getting ... ready" was still up. The page waits for its first picture, a minute at most, before it tells the server you're there (M30).
+- **When every picture takes more than half a second,** the game asks once if you want the Low setting. It changes nothing by itself (L132). "Getting ... ready" no longer counts past 100% (L133).
+- **What a friend writes stays on the screen** for 30 seconds while you hunt, and the open chat scrolls through all 60 lines (F135).
+- **Animals lie along a hill**, with a rider too (F130). **The Cyclops, the Trolls, the Ghoul, the Skeleton and the Stalker** walk on their feet, each in a way of its own (F131, F132). **The Rabbit** has fur, and the Silver Rabbit is white (F133).
+- **In the graveyard** you shoot between the bars of the fence, and gravestones stop you and your shots. A shot past a berry bush no longer stops in the air (L130).
+- **Your own body fades** when a wall pushes the camera up against it (F136).
+- **Building:** a sloped roof can hang on a wall and slope down over a balcony (F134). Beside a stranger's building the piece is red before you place it (M31).
+- **Farming:** a dry plant is watered with one tap, and tapping your seeds plants them (M29).
+- **Creatures that hover:** spears, numbers and smoke are on them and not under them (M27). Spider and rat trophies look right, and a pet's ring goes around its feet (M28).
+- "Load all animations" loads 4 MB instead of 9 (L131).
+- Checked: all 971 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox.
+- Rollback revision: `65bd8a4`.
+
 ## 2026-12-25 18:55 ET · Claude · GCA V1 v1.0.148: shots you can feel
 3: "gameplay shooting and getting shot needs to feel a little more like fornite as far as the feedback you get when shooting someone or getting shot by someone"
 - **Your shots:** a damage number on whoever you hit, counting up while you keep hitting: blue on a shield, white on health, yellow for the head. Hit, shield and headshot each have their own sound and hit marker. A shield that breaks bursts into blue glass with a crack and a broken-shield badge, and a kill has its own knock and chime. In Free Roam too, where third person only marked kills.

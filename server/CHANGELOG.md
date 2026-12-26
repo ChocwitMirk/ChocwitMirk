@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.200 (2026-12-25)
+
+- Gravestones in the graveyard are solid, the iron fence lets shots through between its bars, and berry bushes stop shots by their leaves (L130).
+- A sloped roof may hang on a wall by its upper edge (F134).
+- "Too close to someone else's building" also says that you can join their party (M31).
+- With game v0.7.509. Its page tells the server that you're there only after its first picture, so nothing hurts you before (M30).
+
 ## 0.0.199 (2026-12-25)
 
 - Windows: a click in the server's window no longer marks text there, which stopped the whole server until Esc was pressed (`src/window.mjs`). When Windows refuses, the window says what to do.

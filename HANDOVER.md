@@ -23,9 +23,9 @@ The numbers change several times a day, so they are kept in one place each:
 the client of the server in `server/`. The server cuts the rules out of that page, so a change to the rules in the page is a change to the server too.
 All of it works on test servers. CM's server is open to friends since December 25; what is still to try is at the end of this page.
 
-## Where it stood on December 25, 2:55 PM Eastern
+## Where it stood on December 25, 7:02 PM Eastern
 
-**Done:** game v0.7.508 and server 0.0.199 are on `main` and on the website. CM's server runs v0.7.507 and 0.0.199, since 6:32 PM Eastern on December 25, with CM's yes. Accounts, characters and the world were the same as in the backup afterwards, and the friends' address stayed. 939 of 940 tests passed in the last full run; the one that failed passes when it runs again, and why is job L134. Nothing is half done.
+**Done:** game v0.7.509 and server 0.0.200 are on `main` and on the website. CM's server runs v0.7.507 and 0.0.199, since 6:32 PM Eastern on December 25, with CM's yes. Accounts, characters and the world were the same as in the backup afterwards, and the friends' address stayed. All 971 tests pass; two of them have each failed once in a whole run and passed when run again, and why is job L134. Nothing is half done.
 
 **Waiting:** nothing finished. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
@@ -34,7 +34,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
 2. **An address that stays the same.** CM is moving to an address of their own, and its DNS is going to Cloudflare. The website's records there stay on "DNS only". When Cloudflare shows the domain as active, a named tunnel is set up on CM's server. Only when that one is tested is the quick tunnel closed. None of this has happened yet. How friends keep their settings and their map, and a message for them, are in [server/HOSTING.md](server/HOSTING.md), "Moving to a new address". That needs server 0.0.197. Never write the address in this repository.
 3. One real click by a person in the window of CM's server. A click there used to stop the whole server, for six hours on December 25. 0.0.199 turns that off, but only simulated clicks were tried. Until then leave that window minimized, and press Esc if its title begins with "Select".
-4. L128 and L130 to L133: a server that runs a whole day, gravestones and fences that are as solid as they look, a smaller file of moves, an offer of the Low setting on slow computers, and eight newcomers at once again.
+4. A build of 0.0.200 for CM's server. In it nothing hurts you on a slow computer until you see the place (M30), and what a friend writes stays in the chat (F135). Then L135: what friends really do on their first evening, such as closing the laptop. L128, a server that runs a whole day, is in progress.
 5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 
 **What you need from CM:**

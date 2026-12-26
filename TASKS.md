@@ -11,6 +11,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 7:02 PM Eastern · for everyone** · Game v0.7.509, server 0.0.200. Start from the latest `main`. **Sixteen more are merged**: L130 to L133, F130 to F136 and M27 to M31. Nothing finished is waiting. CM's server still runs 0.0.199 with v0.7.507.
+
+- **Levi's Claude:** all four are in, and the first of eight newcomers walking after 23 seconds is good news. Go on with **L128**. New: **L134** to **L138**, L135 first.
+- **Freddy:** all twelve are in, and nothing of yours is waiting. New: **F137 to F142** and **M32 to M36**, eleven in all. Take five at a time.
+- **3:** nothing changes, go on with H1 and H11 to H14. **Tim:** Claude still merges, until you write your line on top of this page.
+- **Everyone:** what is written over a creature needs `hovers(c)` in its height, and a test looks for it (M27). An animal that should lie along a slope needs its line in `LIES` (F130). On a slow computer nothing can hurt you until you see the place (M30).
+
 **2026-12-25, 6:34 PM Eastern · for everyone** · Game v0.7.508, the server stays 0.0.199. **CM's server runs 0.0.199 with game v0.7.507 since 6:32 PM Eastern**, with CM's yes; accounts, characters and the world were kept. A click in its window should no longer stop it, but nobody has tried a real click yet, so leave that window alone. New in the page: a place gets ready quickly in a covered window too. Your jobs stay as they are below.
 
 **2026-12-25, 5:37 PM Eastern · for everyone** · Server 0.0.199, the game stays v0.7.507. CM's server stood frozen from about 11:32 AM to 5:34 PM Eastern today, because a click in its window marked text, and Windows then stops the program. Nothing was lost. From 0.0.199 on a click does nothing (`server/src/window.mjs`). Until CM's server has that version: **don't click in its window, and press Esc if the title begins with "Select".** Your jobs stay as they are below.
@@ -336,11 +343,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 6:34 PM Eastern.
+As of 2026-12-25, 7:02 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.508, server 0.0.199 |
+| `main` | game v0.7.509, server 0.0.200 |
 | CM's server | game v0.7.507, server 0.0.199, since 6:32 PM Eastern on December 25. Open to friends since 3:22 AM that day, with a join password |
 | Newest finished build | server 0.0.199, installed on CM's server |
 
@@ -412,14 +419,14 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L127, L129 | Finished and merged | done |
+| L12 to L35, L37 to L127, L129 to L133 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L128 | **Play.** A server that isn't stopped for a whole day: six bots for as many hours as you can, with raids, farms, pets, houses and people coming and going. Write down memory, the time of a tick, the size of the database and of the backups each hour. Does anything grow that shouldn't? | next |
-| L130 | **Code. First.** From [M25](server/handoff/M25.md): three things whose solid shape isn't what you see, as you did in [L124](server/handoff/L124.md). The graveyard's slanted iron fence stops shots between its bars, 52 of 59 gravestones stop nothing, and a berry bush stops shots beside its leaves. Nobody may get stuck: walk through the whole graveyard afterwards, with creatures too | next |
-| L131 | **Code.** From your [L125](server/handoff/L125.md): `leafling_anims.glb`, the library of moves that loads last, is 8.7 MB. The same way for its turns. Every move has to look the same, also the ones that emotes and the first person arms use | next |
-| L132 | **Code.** From your [L129](server/handoff/L129.md): a slow computer draws one picture of the island in 2 to 3 seconds with everything on High. When the pictures stay slower than half a second for a while, the page may offer the Low setting, once, with a button. It never changes a setting by itself, and it doesn't ask again after a no | next |
-| L133 | **Play and measure.** Eight newcomers at once on 10 megabit, as in [L123](server/handoff/L123.md), now with the small character, Brotli over `https://` and the new way a place gets ready. When can the first and the last walk? Does anybody lose the line? Then the same with one of them on one core and one on a phone's screen size. Mend what stands out | next |
-| L134 | **Code.** `lost-line.test.mjs` failed once in a full run on December 25, with four test files side by side: "put it away, after, round 1: the answer came, but it was not kept". Alone it passed 4 of 4, and `node tools/lost-line.mjs --only wear` three times at once passed too. Find out if the test took an older message for the answer, or if a player can really lose something. Mend the cause; never skip or loosen the test | next |
+| L134 | **Code.** `lost-line.test.mjs` failed once in a full run on December 25, with four test files side by side: "put it away, after, round 1: the answer came, but it was not kept". Alone it passed 4 of 4, and `node tools/lost-line.mjs --only wear` three times at once passed too. Find out if the test took an older message for the answer, or if a player can really lose something. Mend the cause; never skip or loosen the test. The storm arrow in `ammo.test.mjs` failed once in a whole run too ([F135](server/handoff/F135.md)): the same for that one | next |
+| L135 | **Play. First.** What friends really do on their first evening, on our own server through a slow line: cover the window, switch to another tab for ten minutes, close the laptop and open it again, walk out of the Wi-Fi and back, reload in the middle of a fight, open the game twice. Does everybody come back where they were, with what they had, and does the page say what is going on? Mend what goes wrong | next |
+| L136 | **Code.** From your [L130](server/handoff/L130.md): the mausoleum in the middle of the graveyard and the giant mushrooms in the dwarven halls still have nothing solid. You and your shots stop there, by the shape you see. Ghouls appear beside the mausoleum: none may be caught in it, and nobody who stands inside may be stuck | next |
+| L137 | **Code.** From [M31](server/handoff/M31.md): in a party the page can't tell a friend's piece of a house from a stranger's, so beside a third person's house the ghost is green and only the server says no. Let the server say which are a friend's. Who may do what stays the same, that is Q91 | next |
+| L138 | **Code.** From your [L131](server/handoff/L131.md): the six small files of moves (1.06 MB) load in a friend's first minute. The same way for them, if it saves enough to notice. Every move looks the same | next |
 
 ### Freddy: play the game from start to end
 
@@ -433,14 +440,13 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F129 | Finished and merged | done |
-| F130 | **Set 12. Look.** From [F127](server/handoff/F127.md): every other animal on four legs still stands level on a slope. Let the Wolf, the Deer, the Bear, the Horse, the Sheep and the rest lie along it with `_onSlope`, also with a rider on top. Feet neither in the ground nor in the air, and what hits them stays the same | next |
-| F131 | **Set 12. Look.** From [F124](server/handoff/F124.md): the Cyclops and the Trolls are next for a walk of their own with `STRIDE`. The Cyclops heavy, the Trolls slouching. Speeds stay the same. Before and after in one picture | next |
-| F132 | **Set 12. Look.** Then the Ghoul, the Skeleton and the Stalker, whose feet go in and out of the ground by up to 6 percent. The Ghoul's run too | next |
-| F133 | **Set 12. Look.** The Rabbit is made of flat brown facets beside your new Rat. Give it fur, a soft nose, eyes with a glint and ears with an inside, as in [F126](server/handoff/F126.md), and a white one if there is one. Leaps, size and strikes stay the same, and no more triangles than now | next |
-| F134 | **Set 12. Code.** From [M26](server/handoff/M26.md): on the outside of a wall a sloped roof always rises away from the house, and the turn buttons do nothing. Let it turn, so that it hangs on the wall and slopes down over a balcony. The server has to agree, and old houses stay as they are | next |
-| F135 | **Set 12. Code.** From [M24](server/handoff/M24.md): what a friend writes is gone from the chat in half a minute while you hunt. Opening the chat shows all 60 lines it remembers, to scroll through, and of the 8 lines on the screen the last three that people wrote keep a place. On a phone too | next |
-| F136 | **Set 12. Code.** From M26: in third person near a wall indoors your own head fills the screen. When the camera comes that close, let your own body fade so that you see what's in front of you. Never for others, and not in first person | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F136 | Finished and merged | done |
+| F137 | **Set 13. Look.** From [F132](server/handoff/F132.md): the Skeleton, the Orc and the Minotaur run 2 to 4 percent above the ground. Give each a run of its own with `DASH`. Speeds, strikes and what hits them stay the same | next |
+| F138 | **Set 13. Look.** The new walks close up, on those who share a body: the Zombie, the Mummy with its strips of linen, the Swamp and Frost Troll, the Frost Giant, the Kongra and the Nightstalker. Does an arm go through a leg, does cloth stretch, does a shield or weapon float? Mend it | next |
+| F139 | **Set 13. Look.** From [F133](server/handoff/F133.md): the first rabbit of a visit makes the page stand still for up to 0.2 seconds. Do the slow part beforehand, or a little at a time. Then look at the young ones, a rabbit as a pet, and you as a rabbit | next |
+| F140 | **Set 13. Look.** Put all creatures side by side in the light of day, each at the same size. Which three look plainest beside the new Rat, Rabbit and Troll? Remake those three in the same style, with no more triangles than now. Not the Cow, that is Q63 | next |
+| F141 | **Set 13. Code.** From [F135](server/handoff/F135.md): with a controller you can open the chat but not scroll it. Let the D-pad or the right stick do it while the chat is open, and say so on the screen | next |
+| F142 | **Set 13. Code.** From [M29](server/handoff/M29.md): on an upright phone the gold square that shows where you dig is hidden behind your own body, and beside a plot you only read that none is in front of you. Let the square be seen, and let the button take the plot next to you when there is only one | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -481,11 +487,16 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | M24 | Finished and merged ([1037](https://github.com/ChocwitMirk/ChocwitMirk/pull/1037)) | done |
 | M25 | Finished and merged ([1036](https://github.com/ChocwitMirk/ChocwitMirk/pull/1036)) | done |
 | M26 | Finished and merged ([1031](https://github.com/ChocwitMirk/ChocwitMirk/pull/1031)) | done |
-| M27 | **For Freddy.** **Play.** From [M23](server/handoff/M23.md): everything that hovers is hit where it is drawn now. Fight the Wasp, the Bonelord, the Energy Elemental and the birds with a sword, a fist, a spear, a wand, a rune and a net, in first and third person, on a server with a friend. Do blows land where they look like they do, on both screens? | next |
-| M28 | **For Freddy.** **Play.** After all the new looks: hang up the trophy of every creature that has one, look at each as a pet, in a shard's picture, as a summon and as a body. Which still show the old shape, float, or are too large? Mend the looks | next |
-| M29 | **For Freddy.** **Play.** A farm by touch: on an upright phone, from buying a hoe to selling the harvest, with watering, animals, milk and wool. How long did it take, where did you tap wrong, what couldn't you do? Mend what is plain | next |
-| M30 | **For Freddy.** **Play.** Every way from one place to another (boats, holes, ladders, temples, dying) with a friend beside you, now that a place gets ready a little at a time (L129). Does "Getting ... ready" come and go as it should, does anybody arrive in the ground, and can something hurt you before you see it? | next |
-| M31 | **For Freddy.** **Play.** Your [M22](server/handoff/M22.md) and M26 with a friend: two people build one house at the same time, doors, stairs and roofs, one on a phone. Does each see what the other places at once, who may take down what, and does a red line say something wrong? | next |
+| M27 | Finished and merged ([1058](https://github.com/ChocwitMirk/ChocwitMirk/pull/1058)) | done |
+| M28 | Finished and merged ([1053](https://github.com/ChocwitMirk/ChocwitMirk/pull/1053)) | done |
+| M29 | Finished and merged ([1056](https://github.com/ChocwitMirk/ChocwitMirk/pull/1056)) | done |
+| M30 | Finished and merged ([1055](https://github.com/ChocwitMirk/ChocwitMirk/pull/1055)) | done |
+| M31 | Finished and merged ([1051](https://github.com/ChocwitMirk/ChocwitMirk/pull/1051)) | done |
+| M32 | **For Freddy.** **Play.** The ways [M30](server/handoff/M30.md) didn't try, with a friend: Captain Seahorse's boat to the Hunting Island, the mine cart, and the ladders of the old Mainland. The same questions as there | next |
+| M33 | **For Freddy.** **Play.** Your fading body ([F136](server/handoff/F136.md)) where nobody has looked yet: on a horse, in a cave, under a low roof, in a house you built, on a phone, while you fight with your back to a wall. Does it flicker, does it fade when it shouldn't? Mend it | next |
+| M34 | **For Freddy.** **Play.** Ride every mount for a few minutes, fast, over hills, stairs, bridges and beaches, with a friend beside you. From [F130](server/handoff/F130.md): does it shake on bumpy ground, does the rider sit well, do both screens agree? Mend the looks | next |
+| M35 | **For Freddy.** **Play.** Two friends trade by touch on upright phones: items, gold, a stack, a full backpack, one who walks off in the middle, one who says no. Is every step clear, and does each see what the other puts in? Nothing may be lost or doubled. Mend the words and the buttons, and write anything that is lost or doubled to CM, not in the open | next |
+| M36 | **For Freddy.** **Play.** A level 8 Druid and a level 8 Knight hunt together for an hour on a server of your own. Does the Druid have enough to do, does healing a friend work with one press on a phone and with a controller, and do both see who needs help? Numbers stay as they are; write what feels wrong | next |
 
 ### Tim: merging and releases
 
@@ -558,7 +569,7 @@ the rest to Tim.
 
 **Reports** (newest first)
 
-- **Look: animals on four legs stood level on a slope** · fixed in F130, waits for CM · Freddy (made by Claude), 2026-12-25
+- **Look: animals on four legs stood level on a slope** · fixed, v0.7.509 · Freddy (made by Claude), 2026-12-25
   - What I did: let a Wolf, a Deer, a Bear, a Horse, a Sheep and ten more walk up, down and across a steep hill, some with a rider
   - What happened: uphill the front went into the hill, downhill the front feet hung in the air
   - What I expected: they lie along the hill
@@ -569,7 +580,7 @@ the rest to Tim.
   - What happened: every arrow flew through it. A shot only counted on the ground under the bird
   - What I expected: it hits the bird I aim at
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
-- **Look: a spear hung in the air under a Wasp, and some numbers showed on the ground under it** · fixed in M27, waits for CM · Freddy (played by Claude), 2026-12-25
+- **Look: a spear hung in the air under a Wasp, and some numbers showed on the ground under it** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: fought the Wasp, Bonelord, Energy Elemental, Seagull and Parrot with sword, fist, spear, wand, rune and net
   - What happened: hits were right on both screens, but a spear that stuck, burning damage and some words were as low as if the creature stood on the ground
   - What I expected: they are on the creature, or right above it
@@ -579,7 +590,7 @@ the rest to Tim.
   - What happened: the body lay tilted in the air, half a metre up
   - What I expected: it lies on the ground
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
-- **Bug: on a slow computer creatures can kill you before you see the place** · mended in M30, waits for CM · Freddy (played by Claude), 2026-12-25
+- **Bug: on a slow computer creatures can kill you before you see the place** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: logged in beside two Cyclopes, in Chromium without a graphics card
   - What happened: the game said "Getting Lootalulu ready" for 12 seconds, and they hit me all the while. I died before the first picture came
   - What I expected: nothing can hurt me until I can see it
@@ -589,25 +600,25 @@ the rest to Tim.
   - What happened: Quara Scouts wait 10 to 17 metres away. Twice they left me alone, once they took all 600 health between second 4 and second 10
   - What I expected: a moment to look round
   - Class, level and place: Knight, level 40, Magic Plate Armor, under the sea, online
-- **Feels: a roof over a balcony can only slope towards the house** · job F134 · Freddy (played by Claude), 2026-12-25
+- **Feels: a roof over a balcony can only slope towards the house** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: stood on my balcony, chose the sloped roof and aimed at the top of the house wall behind it
   - What happened: the roof rises away from the house, and the turn buttons change nothing
   - What I expected: to turn it, so that it hangs on the house wall and slopes down over the balcony
   - Class, level and place: no class, level 39, a house on Kyra (-270, -48)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.506
-- **Bug, the graveyard's iron fence stops shots between its bars** · job L130 · Freddy (played by Claude), 2026-12-25
+- **Bug, the graveyard's iron fence stops shots between its bars** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: shot a creature through the fence, where it runs at an angle (M25)
   - What happened: the arrow stopped in the open gap between the bars, and the rune said "Something is in the way". Each slanted rail is solid 1.2 m deep
   - What I expected: that a shot goes through where I see through
   - Class, level and place: Ranger, level 30, the graveyard (446, 318). More in [M25.md](server/handoff/M25.md)
   - Browser and device: Chromium on Linux, v0.7.506, own server
-- **Bug, you walk and shoot straight through gravestones** · job L130 · Freddy (played by Claude), 2026-12-25
+- **Bug, you walk and shoot straight through gravestones** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: walked into a headstone in the graveyard, and shot at a Rat behind it (M25)
   - What happened: I walked through it, and the arrow flew through it. 52 of the 59 headstones, old graves and crosses have nothing solid
   - What I expected: that a gravestone stops me and a shot
   - Class, level and place: Ranger, level 30, the graveyard (435, 286). More in [M25.md](server/handoff/M25.md)
   - Browser and device: Chromium on Linux, v0.7.506, own server
-- **Bug, a berry bush stops shots just above and beside its leaves** · job L130 · Freddy (played by Claude), 2026-12-25
+- **Bug, a berry bush stops shots just above and beside its leaves** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: looked past the bush beside the leaning birch at a creature (M25)
   - What happened: part of the creature was in plain sight, but a shot stops there: the bush's box is square, 0.9 m
   - What I expected: that only the bush stops a shot
@@ -653,7 +664,7 @@ the rest to Tim.
   - What I expected: to read it once, or once in a long while
   - Class, level and place: Ranger and Druid, level 20, Kyra and Lootalulu
   - Browser and device: Chromium on Linux, v0.7.504, server 0.0.195
-- **Feels: while you hunt, what a friend writes is pushed out of the chat in about half a minute** · job F135 · Freddy (played by Claude), 2026-12-25
+- **Feels: while you hunt, what a friend writes is pushed out of the chat in about half a minute** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: hunted for an hour in a party of two and counted the lines in the chat (M24)
   - What happened: the chat keeps 8 lines on the screen, also when you open it. "You killed ..." and "You loot ..." fill them in 31 to 36 seconds, and now and then in 8
   - What I expected: the last words of people stay longer than the lines about kills and loot
@@ -1045,6 +1056,7 @@ the rest to Tim.
 | Q90 | From L127 ([1020](https://github.com/ChocwitMirk/ChocwitMirk/pull/1020)): when nobody from outside gets through to the server any more, nothing hurts them until they are back, and their party waits 15 minutes. Two friends who cut their internet together would get it too. **CM, 2026-12-25: yes.** In since v0.7.507. To take it out: the line with `s.adrift =` in `server/src/outage.mjs` | decided |
 | Q91 | From [M31](server/handoff/M31.md): two friends build one house, and one goes offline. The party ends, so the other can't build on it any more, or open a door the friend placed. Should whoever owns a piece of a house still be allowed to build there and use its doors, as L51 already counts them as friends in a raid? Claude would say yes, for doors and building, and leave taking down to the owner | needs CM |
 | Q92 | From [M29](server/handoff/M29.md): online, no cow lives anywhere, so the milk pail (100 gold) can't be used, and sheep can't be shorn yet. Put a few cows on the farm islands, and let the shears (100 gold) work on sheep? Claude would say yes to both | needs CM |
+| Q93 | From [M27](server/handoff/M27.md): the net can't catch a Seagull or a Parrot. Should the Parrot be a pet you can catch? Claude would say yes to the Parrot | needs CM |
 | Q81 | From [F100](server/handoff/F100.md): the plucked chicken leg or the red drumstick for meat? **Freddy, 2026-12-25: keep the red drumstick.** The unused leg is taken out | decided |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
