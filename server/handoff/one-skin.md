@@ -44,7 +44,7 @@ On a real graphics card the pictures go quicker, so the gain in time is smaller 
 | The Nomad seen for the first time | 121 |
 | The backpack opened for the first time | 116 |
 | Other creatures seen for the first time | up to about 90 |
-| Spells for the first time (about 20 tried, the Knight's not) | up to 86 |
+| Spells for the first time (a few of each mage and the Ranger; not all went off, and the Knight's weren't tried) | up to 86 |
 | Other windows | under 50 |
 
 Each of these comes once in a session. New shaders are part of it, and how long those take depends on the graphics card, so that can only be measured on a real one.
