@@ -1,3 +1,17 @@
+## 2026-12-25 20:25 ET · Claude · GCA V1 v1.0.156, World Editor v0.74.0: Glitch City opens in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+3: "work on getting the main city free roam map in there first because I want to make manual chagnes"
+- **GCA maps** in the World Editor's toolbar opens the free roam city as it is in the game right now (`tools/world-editor/#gca=city` opens it straight away). The editor asks the game for its finished city, so Peak City, the Hip Hugger district, the mountain and the moved blocks are there too, and it stays right when the game's city code changes.
+- **Edit it like any map**: move, turn, resize, copy, delete, add from the city packs or your own GLB, shape and paint the ground. The bar counts your changes, and this browser keeps them as you work.
+- **Test in GCA V1** opens the game with your changes, starting where you were looking. Only you see them.
+- **Save city changes** (or Ctrl+S) writes one small file, `glitch-city-changes.json`: only what you changed. As `games/gca-v1/assets/areas/city_edits.json` it is in the game for everybody. That file is empty for now, so the city is unchanged.
+- **Game places** shows what the game builds by itself (highways, police station, hospital, Foster Park, the beach...), to look at only. It is a picture of v1.0.151 (`tools/world-editor/assets/gca/city-scenery.glb`).
+- Files: `games/gca-v1/index.html` (`gcaCityEdits`), `games/gca-v1/assets/areas/city_edits.json`, `tools/world-editor/index.html` (`src/gca/city.js`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- For whoever changes the city's code: a change is tied to its object by model and place. If the code moves or drops that object, its change is skipped.
+- Checked headless: all 6,747 objects open with 0 changes; moved, turned, resized, copied, deleted and added things, an imported GLB, raised and painted ground all arrive in the game, both from Test and from the file; undo; reopening; an ordinary editor map still starts. Not tested: a real graphics card, a phone, editing by hand for a long time.
+- Not in it: kerbs and pavement routes stay where they were when you move a road; the places the game builds by itself can't be moved in the editor. The match maps don't open yet.
+- Rollback revision: `e804eee5607a`. Branch `claude/gca-v1.0.156-city-in-world-editor`.
+
 ## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
 3: "add this to the songs on the radio"
 - **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
