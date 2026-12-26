@@ -8497,6 +8497,8 @@ class Controller {
 
   reset(p, facing = 0) {
     this.pos = { x: p.x, y: p.y, z: p.z };
+    const C = this.world && this.world.caves;   // L139: put down with the feet in a cave's rock: on top of its floor
+    if (C && C.inBox(p.x, p.z) && C.solid(p.x, p.y + 0.01, p.z) && C.under(p.x, p.y + 1, p.z)) this.pos.y = Math.max(p.y, C.floorBelow(p.x, p.z, p.y + 1, 1.2));
     this.vel = { x: 0, y: 0, z: 0 };
     this.facing = facing;
     this.grounded = true;
@@ -8802,7 +8804,7 @@ class Controller {
     }
 
     // ---- ground
-    const wasGrounded = this.grounded;
+    const wasGrounded = this.grounded, jumped = this.jumping;
     const stepAllow = wasGrounded ? t.stepHeight : t.airStepHeight;
     let g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
     // v0.7.280: in a swim zone, deep water holds you up: the surface you stand on is the water, SWIM.float under its top
@@ -8882,6 +8884,21 @@ class Controller {
       if (this.pos.y < th && this.pos.y > th - 1.0 && !(Cv && Cv.inBox(this.pos.x, this.pos.z) && Cv.carve(this.pos.x, this.pos.y + 1.0, this.pos.z) < 0)) {
         this.pos.y = th; if (this.vel.y < 0) this.vel.y = 0;
         this.unclipped = (this.unclipped || 0) + 1;
+      }
+    }
+    // L139: the same in a cave. Jumping up a slope, the floor can rise into your feet faster than you do. It is looked for from a little above the
+    // feet, so from inside the rock there was none, and you fell out of the world. The feet go back on top of it; where it is higher
+    // than a step, you stay where you were. Only after a jump: whoever walks goes exactly as before
+    if (jumped && !swimNow && w.caves && w.caves.inBox(this.pos.x, this.pos.z)) {
+      const C = w.caves, inRock = () => C.solid(this.pos.x, this.pos.y + 0.01, this.pos.z) && C.under(this.pos.x, this.pos.y + 1, this.pos.z);
+      const top = () => C.floorBelow(this.pos.x, this.pos.z, this.pos.y + 1, 1.2);
+      if (inRock()) {
+        let y = top();
+        if (y - this.pos.y > t.stepHeight) {
+          this.pos.x = sx0; this.pos.z = sz0; this.vel.x = 0; this.vel.z = 0;
+          y = inRock() ? top() : this.pos.y;
+        }
+        if (y > this.pos.y && y - this.pos.y <= t.stepHeight) { this.pos.y = y; if (this.vel.y < 0) this.vel.y = 0; this.unclipped = (this.unclipped || 0) + 1; }
       }
     }
 
