@@ -55058,9 +55058,9 @@ function attackPress(key) {
   if (!mv && key === 'H' && !combat.cur && performance.now() / 1000 >= fighter.shotReady && !fighter.table().H) hud.toast('No heavy attack with this weapon.', 1);
 }
 combat.onSwing = (move) => {
-  if (!wasBusy) { combatYaw = ctrl.facing; swingYaw = move.spell ? ctrl.facing : rig.yaw; }   // standing still, the first swing goes where the camera looks
+  if (!wasBusy) { combatYaw = ctrl.facing; swingYaw = move.spell || move.stay ? ctrl.facing : rig.yaw; }   // standing still, the first swing goes where the camera looks
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
-  const want = intendedYaw();
+  const want = move.stay ? ctrl.facing : intendedYaw();
   // shots look for a target at range; blows only close by
   const best = move.shot ? shotTarget(shotRange(move), move.shot === 'wand') : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
@@ -56913,6 +56913,7 @@ function useItem(i, it) {
   if (it.kind === 'coin') { const n = inv.slotCount(i); return `${n} ${it.name}${n > 1 ? 's' : ''}. Worth ${(n * it.value).toLocaleString()} gold. A banker changes coins and keeps your money.`; }
   if (it.id === MIXED_SEEDS) {   // M29: nothing happened. At an empty plot they are planted, whatever else grows from your backpack
     crops.lastSeed = it.id;
+    const by = plotBeside(ctrl.pos); if (by && !by.crop) facePlot(by);
     const p = crops.ahead(ctrl.pos, ctrl.facing), fc = p && !p.crop && farmContext(ctrl.pos);
     if (fc) { fc.run(); return null; }
     return 'Dig a farm plot with a hoe, stand at it and use the seeds to plant them.';
@@ -57007,7 +57008,7 @@ function swingTool(it) {
   if (!hero.rig) return;
   const m = toolArt(it, toolTier(it));
   if (m) { hero.rig.clear(); hero.rig.attach('main_hand', m); if (net) net.does('tool', it.id, toolTier(it)); }
-  combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] });
+  combat.play({ ...MOVES.chop, name: it.name, tool: true, stay: true, trail: false, dmg: [0, 0] });   // F142: toward what you use it on
   clearTimeout(swingTool.t); swingTool.t = setTimeout(() => updateGear(), 750);
 }
 function findLoot(table) {
@@ -57044,7 +57045,7 @@ function useTool(it) {
   }
   if (it.use === 'net') return toggleNet(it);
   if (it.use === 'till') return holdTool(it, 'hoe');     // v0.7.141: the hoe goes in your hand (Attack digs where the gold square is)
-  if (it.use === 'water') return useWateringCan(it);
+  if (it.use === 'water') { turnToWater(); return useWateringCan(it); }
   // v0.7.135: the rest of Stardew's farm tools (game/farm-tools.js)
   if (it.use === 'chop') return holdTool(it, 'axe');     // v0.7.141: the axe goes in your hand (Attack chops the tree you face, or hits)
   if (it.use === 'reap') return useScythe(it);
@@ -59540,6 +59541,8 @@ const PLOT_MARK_GEO = (() => {
 })();
 const PLOT_MARK_MAT = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
 const PLOT_MARK_DIM = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
+// F142: on an upright phone your own body stands in front of the squares: what is hidden shows through, fainter
+const PLOT_MARK_THROUGH = PLOT_MARK_MAT.clone(); Object.assign(PLOT_MARK_THROUGH, { opacity: 0.6, depthFunc: THREE.GreaterDepth });
 // M24: how a tool works is said the first two times you take it in hand, then only its name
 const toolSaid = {};
 function toolLine(kind, name, how) { const n = toolSaid[kind] = (toolSaid[kind] || 0) + 1; return n > 2 ? name : `${name} ${how}`; }
@@ -59568,11 +59571,11 @@ function updatePlotMarks() {
     const id = plotId(c.x, c.z); if (seen.has(id)) continue; seen.add(id);
     const cx = Math.floor(c.x) + 0.5, cz = Math.floor(c.z) + 0.5;
     let m = heldTool.marks[k];
-    if (!m) { m = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_MAT); m.renderOrder = 3; scene.add(m); heldTool.marks[k] = m; }
+    if (!m) { m = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_MAT); m.renderOrder = 3; const b = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_THROUGH); b.renderOrder = 3; m.add(b); scene.add(m); heldTool.marks[k] = m; }
     const h = world.surfaceAt ? world.surfaceAt(cx, cz, ctrl.pos.y + 1.5).h : world.terrainHeight(cx, cz);
     m.position.set(cx, (h === -Infinity ? ctrl.pos.y : h) + 0.04, cz);
     const taken = crops.area && crops.world.list(crops.area, Date.now()).some((p) => p.id === id);
-    m.material = taken ? PLOT_MARK_DIM : PLOT_MARK_MAT;
+    m.material = taken ? PLOT_MARK_DIM : PLOT_MARK_MAT; m.children[0].visible = !taken;
     m.visible = true; k++;
   }
   for (; k < heldTool.marks.length; k++) heldTool.marks[k].visible = false;
@@ -62747,6 +62750,25 @@ function canWater(p) {
   const a = aheadPoint(1), shaped = FT.toolState(inv.L, 'can').t > 0 || FT.bonus(inv.L, 'can', 'wide');
   return (shaped ? toolCells('can').some((c) => plotId(c.x, c.z) === p.id) : Math.hypot(p.x - a.x, p.z - a.z) <= 1.25) ? itemById(id) : null;
 }
+/** F142: no plot in front of you, and just one within reach beside or behind you */
+function plotBeside(P) {
+  if (!crops.area || crops.ahead(P, ctrl.facing)) return null;
+  const near = crops.world.list(crops.area, crops.now()).filter((p) => Math.hypot(p.x - P.x, p.z - P.z) < 1.4);
+  return near.length === 1 ? near[0] : null;
+}
+const facePlot = (p) => { ctrl.facing = Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z); };
+/** the watering can from the backpack: with no water to fill it and no plot where it pours, you turn to the one beside you */
+function turnToWater() {
+  const p = plotBeside(ctrl.pos), a = aheadPoint(1); if (!p) return;
+  const lake = [1.2, 2.0, 0.6].map(aheadPoint).some((q) => (world.waterAt?.(q.x, q.z, ctrl.pos.y + 0.5) ?? -Infinity) > world.terrainHeight(q.x, q.z) + 0.1);
+  if (!lake && !crops.world.list(crops.area, crops.now()).some((q) => Math.hypot(q.x - a.x, q.z - a.z) <= 1.25)) facePlot(p);
+}
+/** its button: what it would be if you faced it, and using it turns you round first */
+function besideContext(P) {
+  const p = plotBeside(P); if (!p) return null;
+  const f = ctrl.facing; facePlot(p); const c = farmContext(P); ctrl.facing = f;
+  return c && { ...c, run: () => { facePlot(p); c.run(); } };
+}
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
@@ -63813,7 +63835,7 @@ function interaction() {
   // v0.7.191: the Oracle opens the talk panel like every NPC (it used to open the inventory's class list)
   { const or = nearOracle(); if (or) return { label: 'Speak to the Oracle', run: () => { npcs.open(or.npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } }; }
   if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.showChest(); } };
-  return null;
+  return besideContext(P);
 }
 // ---- floors above and below the ground (sim/levels.js): use a ladder to climb up, a sewer grate, trapdoor or hole to climb down
 function levelWay(P) {
