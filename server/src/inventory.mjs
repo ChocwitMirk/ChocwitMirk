@@ -440,8 +440,9 @@ export function start(ctx) {
   });
   ctx.on('player:enter', (session) => { bagOf(ctx, session); sendChanges(ctx, session); sendStats(ctx, session); });
 }
+export const NEWS_EVERY = 5;     // ticks: four times a second they are told what changed without their asking (tools/lost-line.mjs waits for it)
 export function tick(ctx) {
-  if (ctx.tick.n % 5) return;   // four times a second
+  if (ctx.tick.n % NEWS_EVERY) return;
   if (ctx.tick.n % 100 === 0) crumble(ctx);
   for (const session of ctx.players.values()) { sendChanges(ctx, session); showGround(ctx, session); }
 }
