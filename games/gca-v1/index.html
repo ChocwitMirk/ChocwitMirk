@@ -34450,7 +34450,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.177';   // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
+const VERSION = '1.0.178';   // v1.0.178: the nine updates v1.0.167 to v1.0.175 below, live together
+// v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
 // v1.0.175: jump again in the air to open your parachute on any fall high enough to hurt
 // v1.0.174: the match announcer: your kills in a row and your sprees are called out loud, from L's recordings
 // v1.0.173: knocked down in a team match, you, the bots and your friends crawl on hands and knees (was a crouch). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
@@ -45139,7 +45140,7 @@ function interaction() {
   // v1.0.141 (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before the game")
   if (window.gcaBR && gcaBR.on) {
     { const r = gcaBR.reviveAct(); if (r) return r; }   // v1.0.159
-    { const r = gcaBR.crateAct(); if (r) return r; }
+    { const r = gcaBR.crateAct(); if (r) return r; }   // v1.0.170: before the doors: a crate asks once, a door always does
     { const r = gcaDoors.act(); if (r) return r; }   // v1.0.171
     if (!gcaBR.canDrive) return null;
     if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
@@ -60769,7 +60770,7 @@ function renderFrame(dt) {
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
     try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
-    try{gcaDoors.tick(dt);}catch(e){console.warn('GCA doors:',e);}   // v1.0.171
+    try{gcaDoors.tick(dt);}catch(e){console.warn('GCA doors:',e);}   // v1.0.178
     try{if(window.gcaCheats)window.gcaCheats.tick(dt);}catch(e){console.warn('GCA cheats:',e);}   // v1.0.112
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
@@ -60945,7 +60946,7 @@ class GcaMapSolid {
     const fill = at.slice(), list = this.list = new Int32Array(at[W * H]); each((c, t) => { list[fill[c]++] = t; });
   }
   over(x, z) { return x >= this.x0 && x <= this.x1 && z >= this.z0 && z <= this.z1; }
-  gone(t) { return this.ghost || !!this.off[this.D[t]]; }   // v1.0.171: part of a door (D: which one) that is open. ghost: a bot planning its way, which can open them all
+  gone(t) { return this.ghost || !!this.off[this.D[t]]; }   // v1.0.178: part of a door (D: which one) that is open. ghost: a bot planning its way, which can open them all
   _c(x, z) { return Math.floor((z - this.z0) / this.C) * this.W + Math.floor((x - this.x0) / this.C); }
   // the highest floor at (x, z) that is not above maxY (dir 1), or the lowest thing above minY (dir -1): { h, slope, down } or null
   floor(x, z, maxY, dir = 1) {
@@ -61007,7 +61008,7 @@ class GcaMapSolid {
     }
   }
 }
-// ===================== v1.0.171: doors on the match maps =====================
+// ===================== v1.0.178: doors on the match maps =====================
 // (owner: "the doors on a lot of the maps need to be able to be opened"): in the map files a door is part of the wall. GCA_DOORS says
 // where they are; when a map loads, each is cut out of it and hung on hinges. The button that picks up, talks and drives opens and shuts
 // the one you look at. A shut door stops you, bullets and sight. Bots open them on their way and shut them behind them.
@@ -61035,6 +61036,7 @@ const gcaDoors = (() => {
   const at = (d, p) => { const x = p.x - d.x, z = p.z - d.z; return { u: x * d.c + z * d.s, v: -x * d.s + z * d.c, y: p.y - d.y }; };
 
   // ---------- cutting them out of the map ----------
+  const planes = (x, y, z, c, s, w, h, t) => { const o = x * c + z * s, q = -x * s + z * c; return [[c, 0, s, o + w / 2], [-c, 0, -s, -o + w / 2], [-s, 0, c, q + t / 2], [s, 0, -c, -q + t / 2], [0, 1, 0, y + h], [0, -1, 0, -y - .03]]; };
   // a polygon (corners: [x, y, z, a, b, c], a b c = how much of each corner of the triangle it came from) cut by the six sides of a box
   function split(poly, P) {
     const out = []; let cur = poly;
@@ -61045,12 +61047,27 @@ const gcaDoors = (() => {
     }
     return { out, inn: cur };
   }
-  function build(id, g) {
+  // the doors of a map that was changed in the World Editor (gcaArena.change): a door goes where its house goes, and with it if it was deleted.
+  // root: the map before the changes, at the origin
+  function moved(id, root, E) {
+    root.updateMatrixWorld(true); const by = new Map(), all = [], v = new V3(), own = new Map(), area = q => { let s = 0; for (let i = 1; i < q.length - 1; i++) { const a = q[0], b = q[i], c = q[i + 1], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = c[0] - a[0], Y = c[1] - a[1], Z = c[2] - a[2]; s += Math.hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X) / 2; } return s; };
+    root.traverse(o => { if (o.isMesh && o.geometry.index) by.set(o.userData.name || o.name, o); });
+    (E.pieces || []).forEach(p => { for (const [name, runs] of Object.entries(p.t || {})) { const o = by.get(name); if (!o) continue; let w = own.get(o); if (!w) own.set(o, w = new Map()); for (let i = 0; i + 1 < runs.length; i += 2) for (let t = runs[i], e = Math.min(o.geometry.index.count / 3, runs[i] + runs[i + 1]); t < e; t++) w.set(t, p); } });
+    const doors = (GCA_DOORS[id] || []).map(r => { const a = r[3] * Math.PI / 180; return { r, x: r[0], z: r[2], y: r[1], h: r[5], R: Math.hypot(r[4], r[6]) / 2, P: planes(r[0], r[1], r[2], Math.cos(a), Math.sin(a), r[4], r[5], r[6]), has: new Map() }; });
+    for (const [name, o] of by) { if (name[0] === 'w') continue; const A = o.geometry.attributes.position, I = o.geometry.index, w = own.get(o), W = []; for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); W.push([v.x, v.y, v.z]); }
+      for (let t = 0; t < I.count / 3; t++) { const q = [W[I.getX(t * 3)], W[I.getX(t * 3 + 1)], W[I.getX(t * 3 + 2)]]; for (const d of doors) { if (q.every(e => e[0] > d.x + d.R) || q.every(e => e[0] < d.x - d.R) || q.every(e => e[2] > d.z + d.R) || q.every(e => e[2] < d.z - d.R) || q.every(e => e[1] > d.y + d.h) || q.every(e => e[1] < d.y)) continue;
+        const S = split(q, d.P); if (S.inn) { const p = w && w.get(t) || null; d.has.set(p, (d.has.get(p) || 0) + area(S.inn)); } } } }
+    for (const d of doors) { const p = [...d.has].sort((a, b) => b[1] - a[1])[0]; if (!p || !p[0]) { all.push(d.r); continue; }   // still where it was
+      for (const a of p[0].at || []) { const M = new THREE.Matrix4().compose(new V3(...a.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.r)), new V3(...a.s)), k = d.r[3] * Math.PI / 180, dir = (x, y, z) => new V3(x, y, z).transformDirection(M), len = (x, y, z) => new V3(x, y, z).applyMatrix4(M).sub(new V3().setFromMatrixPosition(M)).length();
+        const u = dir(Math.cos(k), 0, Math.sin(k)), n = dir(-Math.sin(k), 0, Math.cos(k)), up = dir(0, 1, 0); if (up.y < .999 || Math.abs(u.dot(n)) > .02 || M.determinant() <= 0) continue;   // tipped over, bent or mirrored: stays a wall
+        const c = new V3(d.x - p[0].c[0], d.y - p[0].c[1], d.z - p[0].c[2]).applyMatrix4(M); all.push([c.x, c.y, c.z, Math.atan2(u.z, u.x) * 180 / Math.PI, d.r[4] * len(Math.cos(k), 0, Math.sin(k)), d.r[5] * len(0, 1, 0), Math.max(.32, d.r[6] * len(-Math.sin(k), 0, Math.cos(k))), d.r[7]]); } }
+    return all;
+  }
+  function build(id, g, rows = GCA_DOORS[id] || []) {   // rows: the doors, when the map was changed by hand
     drop(); const O = g.position, tris = [], big = id === 'town2' ? 2 : .4, out = id === 'town2' ? .45 : .22;   // Town 2 is a toy town: its knobs and window frames are huge
-    (GCA_DOORS[id] || []).forEach((r, i) => {
+    rows.forEach((r, i) => {
       const a = r[3] * Math.PI / 180, d = { i, x: O.x + r[0], y: O.y + r[1], z: O.z + r[2], c: Math.cos(a), s: Math.sin(a), w: r[4], h: r[5], t: r[6], kind: r[7], open: false, k: 0, dir: 1, auto: false, idle: 0, sill: 0, parts: [] };
-      const o = d.x * d.c + d.z * d.s, q = -d.x * d.s + d.z * d.c, y0 = d.y + .03;
-      d.P = [[d.c, 0, d.s, o + d.w / 2], [-d.c, 0, -d.s, -o + d.w / 2], [-d.s, 0, d.c, q + d.t / 2], [d.s, 0, -d.c, -q + d.t / 2], [0, 1, 0, d.y + d.h], [0, -1, 0, -y0]];
+      const o = d.x * d.c + d.z * d.s; d.P = planes(d.x, d.y, d.z, d.c, d.s, d.w, d.h, d.t);
       d.R = Math.hypot(d.w, d.t) / 2 + out + .1; const leaf = (u, side) => { const G = new THREE.Group(); G.name = 'door'; G.position.set(d.x + d.c * u - O.x, d.y + (d.kind === 2 ? d.h : 0) - O.y, d.z + d.s * u - O.z); g.add(G); d.parts.push({ G, side, x: d.x + d.c * u, y: d.y + (d.kind === 2 ? d.h : 0), z: d.z + d.s * u, bits: new Map() }); };
       if (d.kind === 1) { leaf(-d.w / 2, 1); leaf(d.w / 2, -1); d.mid = [[-d.c, 0, -d.s, -o]]; } else if (d.kind === 2) leaf(0, 1); else if (d.kind === 3) leaf(d.w / 2, -1); else leaf(-d.w / 2, 1);
       L.push(d); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) cells.add((Math.floor(d.x / NEAR) + u) * 1e5 + Math.floor(d.z / NEAR) + v);
@@ -61058,7 +61075,7 @@ const gcaDoors = (() => {
     if (!L.length) return { n: 0, tris };
     const meshes = [], v = new V3(); g.traverse(o => { if (o.isMesh) meshes.push(o); });
     for (const o of meshes) {
-      const G = o.geometry, kind = (o.name || o.parent.name)[0]; if (kind === 'w' || !G.index) continue; G.computeBoundingBox(); const B = G.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      const G = o.geometry, kind = (o.name || o.parent.name)[0]; if (kind === 'w' || !G.index || o.userData.added) continue; G.computeBoundingBox(); const B = G.boundingBox.clone().applyMatrix4(o.matrixWorld);
       const near = L.filter(d => d.x + d.R > B.min.x && d.x - d.R < B.max.x && d.z + d.R > B.min.z && d.z - d.R < B.max.z && d.y + d.h > B.min.y && d.y < B.max.y); if (!near.length) continue;
       const A = G.attributes.position, I = G.index, N = A.count, W = new Float32Array(N * 3); for (let i = 0; i < N; i++) { v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
       const keep = [], extra = []; let hit = false;   // extra: new corners, [corner, corner, corner, share, share, share]
@@ -61154,7 +61171,7 @@ const gcaDoors = (() => {
       if (e.length === 2) for (const s of [0, 1]) if (e[s].i === q.i && e[s].j === q.j && Math.abs(e[s].y - q.y) < 1) { const b = e[1 - s]; out.push({ i: b.i, j: b.j, y: b.y, g: (e[s].k + b.k + 1.6) / CELL, via: [e[s].p, e.mid, b.p] }); } }
     return out;
   }
-  return { build, ready, drop, act, set, asked, reset, pack, tick, near, ways, use, get list() { return L; } };
+  return { build, moved, ready, drop, act, set, asked, reset, pack, tick, near, ways, use, get list() { return L; } };
 })();
 window.gcaDoors = gcaDoors;
 const gcaArena = (() => {
@@ -61204,10 +61221,10 @@ const gcaArena = (() => {
     const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
     drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
-    const mine = await E; if (mine) { try { await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
+    const mine = await E; let rows; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
     S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
     let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial && !o.userData.added) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
-    const cut = gcaDoors.build(id, g); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.171: the doors come out of the walls first
+    const cut = gcaDoors.build(id, g, rows); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
     const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
     const D = cut.n ? new Uint16Array(n / 3) : null; for (const [i, v3] of cut.tris) { D[w / 9] = i + 1; T.set(v3, w); w += 9; }
     S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); S.spots = ex.spots;
@@ -62229,7 +62246,7 @@ const gcaBR = (() => {
     else S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
     unpackCrates();
     if (S.cfg.veh) gcaRides.set(P.cars);
-    gcaDoors.reset(P.doors);   // v1.0.171
+    gcaDoors.reset(P.doors);   // v1.0.178
     if (isBall()) { S.ball = { by: '', x: S.zone.x, y: 0, z: S.zone.z, cool: 0, loose: 0, g: makeBall(), smash: 0 }; if (isHost()) resetBall(); }
     if (!gcaArena.indoor) cannons();   // v1.0.167
     if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
@@ -62616,7 +62633,7 @@ const gcaBR = (() => {
   const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, indoors) : tread(x, z, y), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
   // v1.0.142: the city's walk-in houses have thin walls, stairs and an upstairs
   const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
-  // v1.0.171: a door is no wall to a bot, it opens it on the way (gcaDoors)
+  // v1.0.178: a door is no wall to a bot, it opens it on the way (gcaDoors)
   const hop = (x, z, y) => { const A = world.arena; A.ghost = true; try { return hop0(x, z, y); } finally { A.ghost = false; } };
   const hop0 = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
   // v1.0.144: in the city, like cityPedestrians.safe, but a kerb is a step and not a wall: they used to get caught on every one of them
@@ -62631,7 +62648,7 @@ const gcaBR = (() => {
   let carsT = -9, carList = []; const carAt = (x, z, y) => { if (S.t - carsT > .25) { carsT = S.t; carList = vehicles.list.filter(c => Math.hypot(c.x - S.zone.x, c.z - S.zone.z) < S.zone.r + 20).map(c => ({ c, q: vehicles._circles(c), l: c.len * .5 + 1 })); }
     for (const { c, q, l } of carList) if (Math.abs(c.x - x) < l && Math.abs(c.z - z) < l && Math.abs(c.y - y) < 1.8) for (const o of q) { const k = Math.hypot(o.x - x, o.z - z); if (k < o.r + .3) return o.r + .3 - k; } return 0; };
   function cell(i, j, y) { const k = nodeKey(i, j, y); let c = NAV.get(k); if (c === undefined) { c = foot(i * CELL, j * CELL, y); NAV.set(k, c); } return c; }
-  // v1.0.171: squares are 1.25 m apart, so near a house a thin wall can stand between two free ones
+  // v1.0.178: squares are 1.25 m apart, so near a house a thin wall can stand between two free ones
   const EDGE = new Map(); function walled(i, j, y, di, dj, y2) {
     if (!gcaArena.on || !gcaDoors.near(i * CELL, j * CELL)) return false; const k = nodeKey(i, j, y) * 9 + (di + 1) * 3 + dj + 1; let w = EDGE.get(k);
     if (w === undefined) { const x = (i + di * .5) * CELL, z = (j + dj * .5) * CELL; w = foot(x, z, Math.max(y, y2)) === null && foot(x, z, Math.min(y, y2)) === null; EDGE.set(k, w); } return w; }
@@ -62643,7 +62660,7 @@ const gcaBR = (() => {
     while (heap.length && n++ < 1600) {
       const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
       for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z) || walled(q.i, q.j, q.y, di, dj, y)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; if (carList.length && carAt(i * CELL, j * CELL, y)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
-      if (gcaArena.on) for (const w of gcaDoors.ways(q, cellKey, CELL, foot, can)) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.171: through a door
+      if (gcaArena.on) for (const w of gcaDoors.ways(q, cellKey, CELL, foot, can)) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.178: through a door
     }
     const out = []; for (let q = best; q && q.from; q = q.from) { out.push({ x: q.i * CELL, z: q.j * CELL, y: q.y }); if (q.via) for (let k = q.via.length - 1; k >= 0; k--) out.push(q.via[k]); } return out.reverse();
   }
@@ -63068,7 +63085,7 @@ const gcaBR = (() => {
     else if (m.o === 'bo') { const B = S.boss, p = m.p || []; if (B && !B.dead) { B.tx = fin(p[0]); B.tz = fin(p[1]); B.tyaw = fin(p[2]); B.sp = fin(p[3]); B.hp = fin(m.h); B.phase = fin(m.ph); } }
     else if (m.o === 'crate') { const B = S.loot[fin(m.i, -1)]; if (m.s) shutCrate(B); else openCrate(B); }
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)], mine = m.w === myId() && !(me() && me().dead); if (L) { L.off = 0; takeLoot(m.i, mine); } }
-    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.171
+    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.178
     else if (m.o === 'join') { if (!S.ents.has(String(m.p.pid))) addEnt(m.p); }
     else if (m.o === 'gone') { const e = S.ents.get(String(m.pid)); if (e && e !== me()) { dropEnt(e); S.ents.delete(e.pid); } }
     else if (m.o === 'end') { for (const [id, pl] of m.pl || []) { const e = S.ents.get(id); if (e) e.place = pl; } showEnd(String(m.w || '')); }
