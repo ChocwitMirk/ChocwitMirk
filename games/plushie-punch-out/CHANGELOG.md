@@ -9,7 +9,7 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| (nobody) | | | |
+| 3's Claude | Warlord Ramhorn: plush arm and leg on one side, real metal, more robot detail, red outfits | `claude/plushie-ramhorn-metal` | 2026-12-25 |
 
 ## 2026-12-25 20:15 ET · Claude (3) · One shared version, with this changelog
 3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
