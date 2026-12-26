@@ -1,3 +1,16 @@
+## 2026-12-26 18:15 ET · Claude · GCA V1 v1.0.172: you can hear where gunfire comes from
+L: "the sounds for the weapons need to be better about letting you know the location of the other characters"
+- **Direction.** Everyone else's guns now sound from where they are: left, right, and duller when they are behind you. It follows you as you turn. Before, every shot played the same in both ears. Headphones make it clearest.
+- **Distance.** Close shots are loud and sharp; far ones are quieter with more echo. Snipers carry furthest (280 m), pistols 120 m.
+- **Walls** muffle a shot, so you can tell whether they have a clear line to you.
+- **You hear which gun it is.** Bots used three sounds for all their guns, and a friend online was a short click whatever they fired. Now it is the real gun.
+- **Rockets, grenades, tank shells and wrecks** go off where they land, and you hear a friend's launcher fire.
+- Also for police, the police helicopter and gangs. When many fire at once, the faintest make room for the closest.
+- A friend still on an older version sounds like a pistol until they reload the page.
+- Files: `games/gca-v1/index.html` (new gcaHear; gcaBR, gcaNet, gcaPolice and the explosions use it), `CHANGELOG.md`.
+- Checked with two game windows playing together: bot shots come from the same spots on both screens, and sniper, shotgun and launcher are heard both ways. Measured at 15 m: a shot to one side is 7 dB louder in that ear. Not tested: by ear, on headphones or phones, police and gang shots in play, a real internet connection.
+- Rollback revision: `12c1ed96`.
+
 ## 2026-12-26 18:25 ET · Claude · GCA V1 v1.0.171: doors open on the match maps
 L: "the doors on a lot of the maps need to be able to be opened"
 - **178 doors on 11 match maps open and close**: Sandy 31, Nuketown 9, City 18, Town 2 35, Port Base 40, Western 9, Big House 3, Base 17, Office 2 3, Town3f2 2, Amsterdam 11. Stand at one and press the button that talks and picks up (E, the pad's button, or tap the sign on a phone).
