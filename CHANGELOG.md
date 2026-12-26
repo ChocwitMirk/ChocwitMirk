@@ -8,7 +8,27 @@
 - Bots go and get shields when theirs is low. The match option is now called "Starting shield"; with "No shields" there are none on the map.
 - Files: `games/gca-v1/index.html` (gcaBR: lootSign, lootMesh, makeLoot, lootTick, radar), `CHANGELOG.md`.
 - Checked headless: Slayer Downtown and on Nuketown, Team Deathmatch with shields off, Battle Royale, a phone-sized screen, and four and a half minutes of game time with bots fighting. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
-- Rollback revision: `51a562028b03`. Branch `claude/gca-v1.0.156-shields`.
+- Rollback revision: `56e69b13ef94`. Branch `claude/gca-v1.0.156-shields`.
+
+## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
+CM: "why would you make "mic off" the button to turn the mic on?"
+- Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `39059c41`
+
+## 2026-12-25 20:25 ET · Claude · GCA V1 v1.0.156, World Editor v0.74.0: Glitch City opens in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+3: "work on getting the main city free roam map in there first because I want to make manual chagnes"
+- **GCA maps** in the World Editor's toolbar opens the free roam city as it is in the game right now (`tools/world-editor/#gca=city` opens it straight away). The editor asks the game for its finished city, so Peak City, the Hip Hugger district, the mountain and the moved blocks are there too, and it stays right when the game's city code changes.
+- **Edit it like any map**: move, turn, resize, copy, delete, add from the city packs or your own GLB, shape and paint the ground. The bar counts your changes, and this browser keeps them as you work.
+- **Test in GCA V1** opens the game with your changes, starting where you were looking. Only you see them.
+- **Save city changes** (or Ctrl+S) writes one small file, `glitch-city-changes.json`: only what you changed. As `games/gca-v1/assets/areas/city_edits.json` it is in the game for everybody. That file is empty for now, so the city is unchanged.
+- **Game places** shows what the game builds by itself (highways, police station, hospital, Foster Park, the beach...), to look at only. It is a picture of v1.0.151 (`tools/world-editor/assets/gca/city-scenery.glb`).
+- Files: `games/gca-v1/index.html` (`gcaCityEdits`), `games/gca-v1/assets/areas/city_edits.json`, `tools/world-editor/index.html` (`src/gca/city.js`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- For whoever changes the city's code: a change is tied to its object by model and place. If the code moves or drops that object, its change is skipped.
+- Checked headless: all 6,747 objects open with 0 changes; moved, turned, resized, copied, deleted and added things, an imported GLB, raised and painted ground all arrive in the game, both from Test and from the file; undo; reopening; an ordinary editor map still starts. Not tested: a real graphics card, a phone, editing by hand for a long time.
+- Not in it: kerbs and pavement routes stay where they were when you move a road; the places the game builds by itself can't be moved in the editor. The match maps don't open yet.
+- Rollback revision: `e804eee5607a`. Branch `claude/gca-v1.0.156-city-in-world-editor`.
 
 ## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
 3: "add this to the songs on the radio"
@@ -18,6 +38,10 @@
 - Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
 - Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
 - Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
+## 2026-12-25 20:38 ET · Claude · Plushie Punch-Out: Ramhorn is half plush, half brushed metal
+- One plush arm and leg, the rest machine with a metal finish and more detail; red in his alternate outfits; new ice armor. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Rollback revision: `fee447e3`
 
 ## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
 CM: "add option to turn on microphone to talk to the people youre playing against."
