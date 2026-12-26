@@ -12,7 +12,13 @@ L: "the doors on a lot of the maps need to be able to be opened"
 - Checked: every door from both sides, with the game's own walking (blocked when shut, through when open) and in pictures, shut and open. Two players online, plus one who joined late: either one opens and shuts, both press at once, somebody in the doorway, Play again. Bots on Sandy opened 11 doors in 50 seconds. The Slayer online check still passes. The sign on a desktop and a phone-sized screen.
 - Not tested: a real phone, a controller, a real graphics card, two homes over the internet.
 - Everybody in a party needs this version: reload the page.
-- Rollback revision: `12c1ed9`.
+- Rollback revision: `1905003`.
+
+## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
+3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
+- About 45 props modelled again, and proper tongues, tentacles, yarn, webs and beams between fighters. Moves and numbers did not change. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/` (`js/props3.js` new), `CHANGELOG.md`
+- Rollback revision: `12c1ed96`. Branch `claude/plushie-props`.
 
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."

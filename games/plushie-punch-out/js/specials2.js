@@ -16,9 +16,10 @@ Object.assign(RIPS, { ragz: ['rip', 'Odd one out'], octopus: ['rip', 'You will n
 Object.assign(TINT, { boomerang: 0xffe04a, ink: 0x7a5ae8, tentacle: 0xff7a9a, cannon: 0xffa040, gosling: 0xffe060, honk: 0xffd890, croak: 0xb8ff6a, gust: 0xe8f4ff, sneeze: 0xe8e0f0, lash: 0xff7a94, silk: 0xdfe8ff, cobweb: 0xdfe8ff, cobtrap: 0xdfe8ff, fly: 0xa8c8ff, quill: 0xffd890, dustball: 0xd8d0e0, dustbun: 0xd8d0e0, perfume: 0xb8ff4a });
 Object.assign(TAIL, { boomerang: .1, ink: .12, cannon: .12, cobweb: .05, quill: .05, dustball: .1 });
 const STEADY = new Set(['cobweb', 'gosling', 'dustbun', 'fly', 'quill']); // projectiles that keep upright instead of rolling
+const NOSED = new Set(['slime', 'honey', 'ink', 'goo', 'web', 'feather', 'shell']); // and the ones that point where they are going
 const LINES = { lash: { c: 0xe85a78, r: .055, end: 'tonguetip', lick: 1 }, silk: { c: 0xf4f6ff, r: .02, end: 'silkend' }, tentacle: { c: 0xc9506e, r: .085, end: 'suction' } };
 const BLAST = { roar: 0xd8ffb0, honk: 0xffe0a0, croak: 0xb8ff6a, gust: 0xe8f4ff, sneeze: 0xe8e0f0 };
-const mouthOf = f => { const h = f.M.bones.head, S = f.M.S; h.getWorldPosition(_v); return [_v.x + f.face * S.head * S.scale * .9, _v.y - f.base + S.head * S.scale * .55]; };
+const mouthOf = f => { const h = f.M.bones.head, S = f.M.S; h.getWorldPosition(_v); return [_v.x + f.face * S.head * S.scale * .68, _v.y - f.base + S.head * S.scale * .42]; };
 function blastBits(f, k, x, y, i) {
   const F = f.face, X = f.G.fx; if (k === 'gust') { X.mist(x, y, .1, 1, 0xf4f8ff, .3); if (i % 3 === 0) X.bit.spawn({ x, y: y + rnd(-.4, .4), z: .2, vx: F * rnd(.1, .2), vy: rnd(-.02, .05), s: .09, l: 50, g: .001, c: pick([0x8a5e3c, 0xf0dcb8]), flat: .2 }); f.cur[PK.la[0] + 2] = 90 + Math.sin(i * 1.3) * 60; f.cur[PK.ra[0] + 2] = -90 - Math.sin(i * 1.3) * 60; }
   else if (k === 'sneeze') X.fluff(x, y, .1, 3, F, 1.6, 0xbcb6c2); else if (k === 'honk') { if (i % 5 === 0) X.bit.spawn({ x, y, z: .2, vx: F * rnd(.08, .16), vy: rnd(.02, .06), s: .08, l: 60, g: .001, c: 0xffffff, flat: .2 }); } else X.spark(x, y, 0, BLAST[k], 2, .6);
