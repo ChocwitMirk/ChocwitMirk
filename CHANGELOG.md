@@ -1,3 +1,137 @@
+## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.157: shields you have to find, pickups that say what they are
+3: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to be more apparent on what they are. Shields should work like fornite where you have to find something on the map to recharge your shield, health should stay the way it is where is slowly regenerattes if youre not taking damage"
+- **The yellow circles were grenade pickups.** Their new look comes with the three grenade types, in a separate update.
+- **Shields no longer refill by themselves** in Slayer, Team Deathmatch and Oddball, for you and for the bots. Blue shields lie around the map: walk over one for up to 50 shield. It is back 25 seconds later. You still start each life with the shield set in the match options.
+- **Health is as it was**: it comes back slowly in those modes once you haven't been hit for 8 seconds.
+- **Pickups say what they are**: a blue shield with a SHIELD sign, and in Battle Royale a white first-aid case with a red cross and a HEALTH sign. The signs face you and stay readable from far away.
+- **The shield bar** has a name and a number, and tells you to find a blue shield when it is empty. Shields to pick up show on the radar, and the nearest one stays on its rim when yours is low.
+- Bots go and get shields when theirs is low. The match option is now called "Starting shield"; with "No shields" there are none on the map.
+- Files: `games/gca-v1/index.html` (gcaBR: lootSign, lootMesh, makeLoot, lootTick, radar), `CHANGELOG.md`.
+- Checked headless: Slayer Downtown and on Nuketown, Team Deathmatch with shields off, Battle Royale, a phone-sized screen, and four and a half minutes of game time with bots fighting. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `56e69b13ef94`. Branch `claude/gca-v1.0.156-shields`.
+
+## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
+CM: "why would you make "mic off" the button to turn the mic on?"
+- Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `39059c41`
+
+## 2026-12-25 20:25 ET · Claude · GCA V1 v1.0.156, World Editor v0.74.0: Glitch City opens in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+3: "work on getting the main city free roam map in there first because I want to make manual chagnes"
+- **GCA maps** in the World Editor's toolbar opens the free roam city as it is in the game right now (`tools/world-editor/#gca=city` opens it straight away). The editor asks the game for its finished city, so Peak City, the Hip Hugger district, the mountain and the moved blocks are there too, and it stays right when the game's city code changes.
+- **Edit it like any map**: move, turn, resize, copy, delete, add from the city packs or your own GLB, shape and paint the ground. The bar counts your changes, and this browser keeps them as you work.
+- **Test in GCA V1** opens the game with your changes, starting where you were looking. Only you see them.
+- **Save city changes** (or Ctrl+S) writes one small file, `glitch-city-changes.json`: only what you changed. As `games/gca-v1/assets/areas/city_edits.json` it is in the game for everybody. That file is empty for now, so the city is unchanged.
+- **Game places** shows what the game builds by itself (highways, police station, hospital, Foster Park, the beach...), to look at only. It is a picture of v1.0.151 (`tools/world-editor/assets/gca/city-scenery.glb`).
+- Files: `games/gca-v1/index.html` (`gcaCityEdits`), `games/gca-v1/assets/areas/city_edits.json`, `tools/world-editor/index.html` (`src/gca/city.js`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- For whoever changes the city's code: a change is tied to its object by model and place. If the code moves or drops that object, its change is skipped.
+- Checked headless: all 6,747 objects open with 0 changes; moved, turned, resized, copied, deleted and added things, an imported GLB, raised and painted ground all arrive in the game, both from Test and from the file; undo; reopening; an ordinary editor map still starts. Not tested: a real graphics card, a phone, editing by hand for a long time.
+- Not in it: kerbs and pavement routes stay where they were when you move a road; the places the game builds by itself can't be moved in the editor. The match maps don't open yet.
+- Rollback revision: `e804eee5607a`. Branch `claude/gca-v1.0.156-city-in-world-editor`.
+
+## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
+3: "add this to the songs on the radio"
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
+- Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
+- The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
+- Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
+- Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
+- Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
+## 2026-12-25 20:38 ET · Claude · Plushie Punch-Out: Ramhorn is half plush, half brushed metal
+- One plush arm and leg, the rest machine with a metal finish and more detail; red in his alternate outfits; new ice armor. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Rollback revision: `fee447e3`
+
+## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
+CM: "add option to turn on microphone to talk to the people youre playing against."
+- Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
+- Each player's name shows when their mic is on, and a friend's voice can be muted. Game sounds get quieter while someone talks.
+- Voice goes to the friend in the current game only, over the existing PeerJS connection.
+- Undo and Hint are hidden in online games, where they never worked.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `51a56202`
+
+## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
+- Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
+- Reused the offline reference tools and candidate remote codes from the owner's Service Station HQ Android project. Added owner-supplied December 17 Roku/Xfinity candidates (not independently verified), manual RSSI guide, Windows local account/password management reference, Defender scans, SHA-256 fingerprint, and official scanner links. No browser-level antivirus or live Wi-Fi scan is claimed.
+- Front-camera recording requires explicit consent, permissions and an active visible page; red ready / green recording status, timer, no preview, and local download after stop. No uploads. Private customer data, fake orders, and the simulated phone-call shortcut were excluded from this public reference portal; the native Android project is unchanged.
+- Toolkit caches its own reference files for offline use after first visit. Orange-book codes are shortcuts, not authentication.
+- Checked Node JS syntax plus all 20 tool templates, Roku code count, RSSI classification, recorder consent markup and homepage route. Desktop/mobile Chromium run blocked by missing Chromium executable; actual phone camera, download and offline behavior not yet verified.
+- Rollback revision: `e804eee5607a`. Revert only this commit to preserve unrelated developers' changes.
+
+## 2026-12-25 20:07 ET · Claude · GCA V1 v1.0.154: cars bog down in water, then die
+3: "cars need to slow down a lot and then eventually not work in water like gta 4"
+- **Water drags vehicles down** (`Vehicles._water`): a sedan going in at about 45 mph is at walking pace some three seconds later. The engine is weak in water and boost doesn't work.
+- **Then the engine drowns.** It coughs and cuts out, and after about 5 to 6 seconds in deep water it dies for good. Get out of the water sooner and it dries off and recovers.
+- **Cars float for a few seconds while they fill, then sink** with bubbles coming up. Turning back early can still get you out. Motorcycles, monster trucks and the heavy work vehicles don't float, and the tall ones can wade deeper before they stall.
+- It counts for everything with an engine on wheels or tracks, for police cars and for an empty car that rolls in. Get out and you swim. A drowned car can't be taken again. Bikes, monster trucks, the tank and work vehicles come back to their lot later; in a match a drowned vehicle goes back to its bay.
+- Dry sewers don't count as water. Boats and jet skis are not affected.
+- Files: `games/gca-v1/index.html` (Vehicles, gcaCars, gcaRides, gcaMeshy, gcaMoto, gcaWork), `CHANGELOG.md`.
+- Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
+
+## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
+3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
+- **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
+- **Landing never hurts now.** You are only hurt when you come off: mid-flip, truly sideways, into a wall at speed, or a drop of more than 9 m (15 m is still fatal).
+- **Air:** one steady gravity in place of the walking one, which pulled you down 1.5 times faster than you rose. A tap pops about 0.9 m, a full crouch and a quick flick about 1.3 m. The left stick spins you, a nudge does nothing, and the board lines itself up before it lands. Flips fit the air you have left, with your feet clear of the board.
+- **Ground:** you lean in and out of turns, pushes swell and ease, back to one side is a powerslide, a glancing wall turns you along it, and landing backwards or running out of speed on a hill rolls you on fakie without snapping round.
+- **Ramps and hills:** the board lies along the ground, and you fly off the top of a ramp or a crest at speed. Knees soak up a big landing.
+- **Camera:** follows the way you roll, eased, and widens a little at speed. With a mouse or touch it swings in behind you a second after you stop looking around.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaFall, Controller, CameraRig), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 60 random ollies and flips, ollies off ledges, drops from 6 to 20 m, 20 street rides, hills up and down, the Foster Park quarter pipe, funbox and rail, a wall. Not tested: a real controller, a phone, play by hand.
+- Rollback revision: `51f9dd706578`. Branch `claude/gca-v1.0.153-skate`.
+
+## 2026-12-25 19:55 ET · Claude · GCA V1 v1.0.152: RB fires in vehicles, the right trigger only drives
+3: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the throttle button so RB on xbox controll works for firing and right trigger still does throttle"
+- **RB fires** in the battle tank (cannon), the fire truck (water), the cement mixer (cement) and the excavator (bucket smash). The right trigger is only the throttle there. Before, one pull did both.
+- **The horn** was on RB. In those four vehicles it is now a click of the left stick (L3). Every other vehicle keeps the horn or siren on RB.
+- The excavator's RB goes straight from driving to smashing once you've stopped, like a mouse click does.
+- Holding RB while you climb out does nothing: no horn and no burp. Mouse and keyboard controls are the same. On-screen hints say RB, and the fire truck has one now.
+- Files: `games/gca-v1/index.html` (gcaCarFires = the list of vehicles that fire), `CHANGELOG.md`.
+- Checked headless with a simulated Xbox controller: throttle alone, throttle with RB, RB alone, L3, getting out and the mouse, in all four vehicles, and a pickup truck that is unchanged. No page errors. Not tested: a real controller, a phone, a real online match.
+- Rollback revision: `2aaa7b3ae303`. Branch `claude/gca-v1.0.152-vehicle-fire`.
+
+## 2026-12-25 20:15 ET · Claude · Plushie Punch-Out: one shared version and its own changelog
+3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
+- `games/plushie-punch-out/` now has its own `CHANGELOG.md`, with a list of who is working on what, and an `AGENTS.md` with the working rules. `tools/plushie-punch-out/claude_version.py` makes the claude.ai copy from the website copy, so the two stay the same. The game itself did not change.
+- Rollback revision: `51f9dd70`
+
+## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
+3: "the falling / parachuting in needs too look better and be smoother"
+- **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
+- **The parachute** streams out, fills and swings: nine cells, lines, your weight under it. It used to pop out at full size and shake against your body. You touch down on bent knees and it folds up beside you.
+- **The camera** trails behind you, widens with speed and settles back when you land. A drop is always seen from behind; first person comes back on the ground.
+- Wind that grows with speed, streaks, a thump when the parachute fills, a rumble on a controller.
+- The same for match bots, online players, the first jump into the city and the skyfall cheat. Bots have parachutes in their own colors.
+- Files: `games/gca-v1/index.html` (gcaDrop, gcaSkyDrop, gcaBR, gcaCheats), `CHANGELOG.md`.
+- Checked headless, on film: drops into Downtown, Nuketown and the Battle Royale island with bots, the first jump into the city, the skyfall cheat in first person, a made-up online player, B in the air (no crouch), a match stopped in mid-air, Office 2 (starts on your feet). No parachutes left behind, no page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `00616eabaff8`. Branch `claude/gca-v1.0.151-parachute`.
+
+## 2026-12-25 20:04 ET · Claude · Plushie Punch-Out: Warlord Ramhorn is a cyborg ram
+3: "lord ramithorn needs to be a cyborg similar to this", "but still a ram"
+- Half his face is metal with a glowing red eye and a mechanical horn; the other half keeps its wool and real horn. White armor, blue circuit panels, big metal fists and boots, a matching hammer, new taunts and ending. His other outfits show the machine head and one metal arm. Moves and numbers are the same.
+- L's fighters, arenas and outfits are untouched.
+- Checked headless on this version: specials against every fighter, x-ray, arm rip, computer matches, and online by code with a local server. Not tested on a real phone.
+- Files: games/plushie-punch-out/js/bosses.js, js/stage.js, index.html, CHANGELOG.md
+- Rollback revision: `2aaa7b3a`
+
+## 2026-12-25 19:45 ET · Claude · GCA V1 v1.0.150: shots land where you aim, a real shotgun, bursting heads, tap B to crouch
+3: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone and it wont shoot htem sometimes and other times it does. The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up. I want the guns to feel similar to fornite as far as damages"
+3: "tapping be needs to crouch so you can be hidden behind objects. Cars should only spawn on the main city map until said otherwise"
+3: "if the last shot is a headshot the head should explode"
+- **Why shots missed.** Measured on people in plain sight, aimed at a spot on their body that is on screen: 80% counted in town, 64% (first person) and 54% (third person) on Nuketown with cars. The body was an upright box that ignored the pose, a car stopped bullets as a box as tall as its aerial, the city's collision boxes stick out past the walls you see, and a second line from the muzzle could catch on something beside the gun. Now (`gcaAim`) one line through the crosshair decides, people are hit on their real head, trunk, arms and legs, and a car or a city wall only stops the bullet if it is drawn there: 99% in both places. The red crosshair asks the same question.
+- **Accuracy.** The first shot after a short pause goes exactly where the crosshair is while you stand, walk or aim. Less spread from the hip.
+- **Shotguns.** A fixed pattern of 10 (pump) or 8 (auto) pellets, added up into one hit and one number. Pump from the hip at a match bot: 110 at 2 m, 91 at 7 m, 58 at 10 m, 22 at 15 m, 4 at 25 m, nothing at 33 m. Bots' shotguns also hurt more up close.
+- **Damage and rate of fire like Fortnite's rare guns** (100 health plus shield): AK 36, M4 30, SMG 18, Glock 26, Desert Eagle 75, hunting rifle 90, sniper 105, pump up to 110 (head 175), auto shotgun up to 80 (head 140). Head x1.5 on automatic rifles, x2 on pistols, x2.5 on scoped rifles.
+- **A headshot that kills bursts the head** on match bots, online players, people in town and the police: skull, brain and blood fly and land, and the neck pumps for a moment. You too, in third person.
+- **Tap B to crouch** (controller B or keyboard B; a quick tap of C or Ctrl too) and tap again to stand. Running or jumping stands you up. The dodge roll is now B twice quickly; B while sprinting still slides. The camera goes lower. Bots and police lose sight of you when you are down behind a wall or a car, and bots no longer see through cars.
+- **Cars only on the city map.** None on the separate match maps, and their Vehicles option is hidden. Downtown, the island and Free Roam keep them.
+- Files: `games/gca-v1/index.html` (gcaAim, gcaCrouch, cityAttack, GCA_GUN, gcaGore.burst), `CHANGELOG.md`.
+- Checked headless: 176 to 182 aimed shots in town and 70 to 139 on Nuketown per run, damage for every gun at several distances, real trigger pulls in a match, crouch with the keyboard and a simulated controller, a bot across a car (sees you standing, not crouched), cars on Nuketown and Downtown, bodies whole again after coming back. Not tested: a real online match, a phone, a real controller, play by hand, the new sound by ear.
+- Rollback revision: `6df8443dbd4f`. Branch `claude/gca-v1.0.150-shooting`.
+
 ## 2026-12-25 19:02 ET · Claude · Looting Legends v0.7.509, server 0.0.200: nothing hurts you before you see the place, and animals lie along a hill
 - **On a slow computer nothing can hurt you until you see the place.** Creatures could kill you while "Getting ... ready" was still up. The page waits for its first picture, a minute at most, before it tells the server you're there (M30).
 - **When every picture takes more than half a second,** the game asks once if you want the Low setting. It changes nothing by itself (L132). "Getting ... ready" no longer counts past 100% (L133).

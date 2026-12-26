@@ -673,9 +673,9 @@ let askId=0;function ask(o){const a={id:++askId,b:S.board,s:S.turn,o:{...o,force
 const name=s=>skinOf(s)==='marble'?(s>0?'White':'Black'):s>0?W().an:W().bn;
 const say=t=>{if($('status').textContent!==t)$('status').textContent=t};
 function hud(){const n=[0,0];S.board.slice(0,64).forEach(v=>{if(v)n[v>0?0:1]++});
-  for(const [id,s,lost,c] of [['sa',1,12-n[1],'--pb'],['sb',-1,12-n[0],'--pa']]){const e=$(id);e.classList.toggle('on',S.turn===s&&!over);e.firstChild.textContent=S.opp==='two'?name(s):s===mine()?'You':S.online?'Friend':'Computer';
+  for(const [id,s,lost,c] of [['sa',1,12-n[1],'--pb'],['sb',-1,12-n[0],'--pa']]){const e=$(id);e.classList.toggle('on',S.turn===s&&!over);e.firstChild.textContent=S.opp==='two'?name(s):s===mine()?(mic?'You (mic on)':'You'):S.online?(friend?.mic?'Friend (mic on)':'Friend'):'Computer';
     e.lastChild.innerHTML=`<i style="--c:var(${c})"></i>`.repeat(lost);e.lastChild.setAttribute('aria-label',lost+' captured')}
-  $('undoB').disabled=!aiming&&(!!S.online||busy||!!S.forfeit||!S.hist.length);$('hintB').disabled=!!S.online||busy||over||thinking||!human(S.turn);flipUI()}
+  $('undoB').disabled=!aiming&&(!!S.online||busy||!!S.forfeit||!S.hist.length);$('hintB').disabled=!!S.online||busy||over||thinking||!human(S.turn);flipUI();micUI()}
 function setMarks(){marks=new Map();if(over||busy||!human(S.turn)||document.body.classList.contains('menu'))return;
   if(selected<0){for(const m of legal)if(S.force&&m.c.length)marks.set(m.p[0],.5)}
   else{for(const m of cands()){marks.set(m.p[via.length+1],1.1);marks.set(m.p.at(-1),1.1)}marks.set(selected,.35)}}
@@ -806,7 +806,7 @@ $('play').onclick=$('again').onclick=()=>{if(S.online)return rematch();S.opp=opp
 $('resume').onclick=()=>{audio();if(S.online&&!room&&link!=='joining')connect();show(false);reset();sync();turn()};
 $('menuB').onclick=$('endMenu').onclick=()=>{if(aiming){reset();sync()}if(busy)return;const o=over;reset();over=o;selected=-1;marks=new Map();opp=S.opp;drawOpp();show(true)};
 $('undoB').onclick=undo;$('hintB').onclick=hint;$('viewB').onclick=resetView;
-const snd=()=>{$('sndB').textContent=S.sound?'Sound on':'Sound off';$('sndB').setAttribute('aria-pressed',S.sound)};snd();
+const snd=()=>{$('sndB').textContent=S.sound?'Mute sound':'Unmute sound'};snd();
 $('sndB').onclick=()=>{S.sound=!S.sound;if(S.sound)audio();else AC?.suspend();snd();save()};
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 function hitSq(e){mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);
@@ -832,7 +832,16 @@ const onClaude=!!window.claude?.use; // inside Claude the page has its own rooms
 const webRoom={async join(name,host){
   if(!window.Peer)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('PeerJS did not load'))};document.head.append(s)});
   const id='really-fun-checkers-'+name,lines=new Map();let me={},peer=null,out=null,tries=0,gone=false,tell=()=>{},timer=0;
-  const report=()=>tell({peers:[...lines.values()].filter(l=>l.state).map(l=>({presence:l.state}))});
+  let mine=null,call=null,callAt=0,heard=()=>{};const rings=new Map(); // voice: my stream and the call carrying it; the latest call from each browser
+  const report=()=>{tell({peers:[...lines.values()].filter(l=>l.state).map(l=>({presence:l.state}))});voice()};
+  // Voice goes one way per call, so each player's microphone is on or off by itself. Only the player this game is paired with is called or answered.
+  const pal=()=>{const to=S.online?.to;return to?[...lines].filter(([c,l])=>c.open&&l.state?.key===to).at(-1)?.[0].peer:null};
+  const hang=()=>{const c=call;call=null;try{c?.close()}catch{}};
+  function voice(){if(gone)return;const id=pal();
+    if(call&&(!mine||call.peer!==id||['failed','closed'].includes(call.peerConnection?.connectionState)||Date.now()-callAt>15000&&call.peerConnection?.connectionState!=='connected'))hang();
+    if(mine&&id&&!call&&peer&&!peer.disconnected&&!peer.destroyed){const c=peer.call(id,mine);if(c){call=c;callAt=Date.now();c.on('close',()=>{if(call===c)call=null});c.on('error',()=>{if(call===c)hang()})}}
+    for(const [from,c] of rings){if(from!==id){if(![...lines.keys()].some(l=>l.peer===from)&&Date.now()-c.at>20000){rings.delete(from);try{c.close()}catch{}}continue}
+      if(c.taken)continue;c.taken=true;c.on('stream',m=>{if(rings.get(from)===c)heard(m)});c.on('close',()=>{if(rings.get(from)===c){rings.delete(from);heard(null)}});c.on('error',()=>{});c.answer()}}
   const later=(f,ms=2500)=>{clearTimeout(timer);timer=setTimeout(()=>{if(!gone)f()},ms)};
   const drop=c=>{if(!lines.delete(c))return;try{c.close()}catch{}report();if(!host&&!gone&&out===c)later(dial)};
   const wire=c=>{lines.set(c,{heard:Date.now(),state:null});c.on('open',()=>{tries=0;c.send({state:me})});
@@ -840,15 +849,16 @@ const webRoom={async join(name,host){
     c.on('close',()=>drop(c));c.on('error',()=>drop(c))};
   const dial=()=>{if(!peer||peer.destroyed)return open();if(peer.disconnected){peer.reconnect();return later(dial)}if(out&&lines.has(out))return;out=peer.connect(id,{reliable:true});wire(out)};
   const open=()=>{const p=peer=host?new Peer(id):new Peer();p.on('open',()=>{if(gone)return p.destroy();if(!host)dial()});
+    p.on('call',c=>{const old=rings.get(c.peer);if(!old&&rings.size>7)return c.close();c.at=Date.now();rings.set(c.peer,c);if(old)try{old.close()}catch{}voice()});
     p.on('connection',c=>{if(host&&lines.size<4)wire(c);else c.on('open',()=>c.close())});
     p.on('disconnected',()=>{if(!gone&&peer===p&&!p.destroyed)setTimeout(()=>{if(!gone&&p.disconnected&&!p.destroyed)p.reconnect()},2500)});
     p.on('error',e=>{if(gone||peer!==p)return;tries++;
-      if(e.type==='peer-unavailable'){if(out){lines.delete(out);out=null}if(!S.live)netMsg('No game found with that code yet. Check it with your friend. Still looking.');return later(dial)}
+      if(e.type==='peer-unavailable'){hang();if(host)return;if(out){lines.delete(out);out=null}if(!S.live)netMsg('No game found with that code yet. Check it with your friend. Still looking.');return later(dial)}
       if(p.destroyed||e.type==='unavailable-id'){if(tries>2&&!S.live)netMsg('Having trouble connecting. Still trying.');p.destroy();later(open)}})};
-  const beat=setInterval(()=>{for(const [c,l] of [...lines]){if(c.open)c.send({beat:1});if(Date.now()-l.heard>20000)drop(c)}},4000);
+  const beat=setInterval(()=>{for(const [c,l] of [...lines]){if(c.open)c.send({beat:1});if(Date.now()-l.heard>20000)drop(c)}voice()},4000);
   open();
-  return {presence:async o=>{Object.assign(me,o);for(const c of lines.keys())if(c.open)c.send({state:me})},onPeers:f=>{tell=f;report()},
-    leave:async()=>{gone=true;clearInterval(beat);clearTimeout(timer);peer?.destroy();lines.clear()}}}};
+  return {presence:async o=>{Object.assign(me,o);for(const c of lines.keys())if(c.open)c.send({state:me})},onPeers:f=>{tell=f;report()},speak:m=>{mine=m;if(!m)hang();voice()},onVoice:f=>{heard=f},
+    leave:async()=>{gone=true;hang();heard(null);clearInterval(beat);clearTimeout(timer);peer?.destroy();lines.clear()}}}};
 const roomApi=(async()=>{if(!onClaude)return webRoom;try{return await window.claude.use('room')||null}catch{return null}})();
 const ABC='ABCDEFGHJKMNPQRTUVWXYZ2346789', rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>ABC[v%ABC.length]).join('');
 const packB=b=>b.slice(0,64).map(v=>'abcde'[v+2]).join('')+(b.length>64?b.slice(64,128).join('')+b.slice(128,192).map(v=>v<0?9:v).join(''):'');
@@ -858,11 +868,11 @@ function netUI(){const on=opp==='online';pwUI();$('net').hidden=!on;$('play').hi
   $('skB').disabled=!!S.online||on;$('skB').parentNode.style.opacity=on?.5:1;if(S.online)$('codeOut').textContent=S.online.code;if(!S.online&&!on)netMsg('')}
 function fields(){const f=S.online&&S.online.side<0;$('skA').value=S.skins[f?1:0];$('skB').value=S.skins[f?0:1];$('world').value=S.match?'match':S.world}
 function turnBoard(){flip=S.online?S.online.side:1;tiles.forEach((t,i)=>t.userData.sq=flip>0?i:63-i)}
-function publish(){if(!room||!S.online)return;const o=S.online;room.presence({rfc:1,fl:S.flips[o.side],key:o.key,to:o.to||null,side:o.side,skin:S.skins[o.side>0?0:1],g:o.g,n:o.n,mv:o.mv,end:o.end||null,again:o.again||0,
+function publish(){if(!room||!S.online)return;const o=S.online;room.presence({rfc:1,mic:mic?1:0,fl:S.flips[o.side],key:o.key,to:o.to||null,side:o.side,skin:S.skins[o.side>0?0:1],g:o.g,n:o.n,mv:o.mv,end:o.end||null,again:o.again||0,
   ...(o.n>=0?{b:packB(S.board),turn:S.turn,quiet:S.quiet}:{}),...(o.side>0?{force:S.force,world:S.world,kinds:S.kinds,pace:S.pace}:{})}).catch(()=>{})}
 async function connect(){link='joining';const o=S.online,api=await Promise.race([roomApi,new Promise(r=>setTimeout(()=>r(undefined),15000))]);if(S.online!==o)return;
   if(!api){link='off';leaveOnline();netMsg('Online play did not connect. Open the game on claude.ai while signed in. A friend also has to sign in and be invited to this page.');return}
-  try{const rm=await api.join('rfc-'+o.code.toLowerCase(),o.side>0);if(S.online!==o){rm.leave().catch(()=>{});return}room=rm;link='on';
+  try{const rm=await api.join('rfc-'+o.code.toLowerCase(),o.side>0);if(S.online!==o){rm.leave().catch(()=>{});return}room=rm;link='on';rm.onVoice?.(hear);if(mic)rm.speak?.(mic);
     rm.onPeers(({peers})=>{if(room===rm)seen(peers)},()=>{if(room===rm){room=null;friend=null;link='off';netMsg('The connection closed. Press Back to online game to try again.');if(!document.body.classList.contains('menu'))say('Connection lost')}});publish()}
   catch(e){if(S.online!==o)return;link='off';leaveOnline();netMsg(e?.code==='limit_reached'?'Online play is busy. Try again in a moment.':'Could not open that game. Try again in a moment.')}}
 function seen(peers){const o=S.online;if(!o)return;const all=peers.filter(p=>!p.sameTab&&p.presence?.rfc===1&&typeof p.presence.key==='string'&&p.presence.key!==o.key).map(p=>p.presence)
@@ -872,7 +882,7 @@ function seen(peers){const o=S.online;if(!o)return;const all=peers.filter(p=>!p.
     if(f&&o.side<0&&f.to!==o.key){friend=null;return} // the joiner waits until the host picks them
     if(f){o.to=f.key.slice(0,20);if(o.side>0&&o.n<0)deal();publish();save()}
     else if(o.side<0&&all.some(p=>p.side>0&&p.to))return netMsg('That game already has two players.')}
-  const had=friend;friend=f||null;if(!friend){if(had&&S.live){if(!document.body.classList.contains('menu'))prompt();netMsg('Your friend left. The game waits for them to come back.')}return}
+  const had=friend;friend=f||null;if(!had!==!friend||had?.mic!==friend?.mic)hud();if(!friend){if(had&&S.live){if(!document.body.classList.contains('menu'))prompt();netMsg('Your friend left. The game waits for them to come back.')}return}
   if(!had&&S.live){netMsg('Your friend is here.');if(!busy&&!over&&!document.body.classList.contains('menu'))prompt()}
   if(o.side<0){if(goodKinds(f.kinds))S.kinds=f.kinds.slice();if(typeof f.pace==='string'&&Object.hasOwn(PACE,f.pace))S.pace=f.pace;pwUI()}
   const k=o.side>0?1:0;if(SKINS[f.skin]&&S.skins[k]!==f.skin){S.skins[k]=f.skin;fields();if(busy)o.redraw=true;else{buildKit();sync();hud()}}
@@ -897,13 +907,34 @@ function pump(){ // take the friend's next move, or their whole board if several
   if(over&&f.again>o.g&&o.again<=o.g){$('endP').textContent='Your friend wants to play again.'}}
 function goOnline(code,side){if(!S.online){save();offline=JSON.stringify(S)}audio();const skins=side>0?[...S.skins]:['gem',S.skins[0]];
   S={...S,opp:'online',skins,online:{code,side,key:rid(12),to:null,g:0,n:-1,mv:[],end:null,again:0},live:false,hist:[]};reset();netUI();netMsg(side>0?'Send this code to your friend. The game starts when they join.':'Looking for your friend\'s game. It starts as soon as they have it open, with their board and rules.');connect()}
-function leaveOnline(){const rm=room;room=null;friend=null;link='off';rm?.leave?.().catch(()=>{});try{localStorage.removeItem(KEY+'.online')}catch{}reset();
+function leaveOnline(){micStop();const rm=room;room=null;friend=null;link='off';rm?.leave?.().catch(()=>{});try{localStorage.removeItem(KEY+'.online')}catch{}reset();
   if(offline)S=JSON.parse(offline);else{try{const d=JSON.parse(localStorage.getItem(KEY));if(d)load(d)}catch{}}delete S.online;if(S.opp==='online')S.opp='medium';offline=null;turnBoard();fields();applyWorld();sync();list();hud();show(true)}
 function rematch(){const o=S.online;o.again=o.g+1;publish();$('endP').textContent=friend?'Waiting for your friend to accept.':'Your friend is not here right now.';pump()}
 $('host').onclick=()=>goOnline(rid(5),1);
 $('joinF').onsubmit=e=>{e.preventDefault();const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return netMsg('Codes have five letters or numbers.');goOnline(c,-1)};
 $('cancel').onclick=()=>{leaveOnline();netMsg('')};
 $('copy').onclick=()=>navigator.clipboard.writeText(S.online.code).then(()=>netMsg('Code copied. The game starts when your friend joins.'),()=>netMsg('Copying is blocked here. Select the code above instead.'));
+
+// ---------- Voice ----------
+// The microphone is off until its button is pressed, and off again after a reload or when the online game ends.
+const canTalk=!onClaude&&!!navigator.mediaDevices?.getUserMedia, ear=new Audio();ear.autoplay=true;ear.setAttribute('playsinline','');
+let mic=null, asking=false, earOff=false;
+const hearing=()=>!!S.online&&!!friend?.mic;
+function micUI(){const show=canTalk&&!!S.online&&(!!friend||!!mic),talk=hearing();
+  for(const b of document.querySelectorAll('.mic')){b.hidden=!show;b.disabled=asking;b.classList.toggle('live',!!mic);b.textContent=asking?'Starting mic':mic?'Turn mic off':'Turn mic on'}
+  $('undoB').hidden=$('hintB').hidden=!!S.online;$('earB').hidden=!talk||!canTalk;$('earB').textContent=earOff?'Unmute friend':'Mute friend';
+  ear.muted=earOff||!talk;if(master)master.gain.value=talk&&!earOff||mic?.35:.7} // the game gets quieter while someone talks
+function micStop(){const m=mic;mic=null;for(const t of m?.getTracks()||[])t.stop();room?.speak?.(null)}
+async function micToggle(){if(asking||!S.online)return;if(mic){micStop();publish();return hud()}
+  const o=S.online,tell=t=>{if(document.body.classList.contains('menu'))return netMsg(t);say(t);setTimeout(()=>{if($('status').textContent===t&&!busy&&!over&&!aiming)prompt()},3500)};asking=true;micUI();let m=null;
+  try{m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){asking=false;hud();return tell(e?.name==='NotFoundError'?'No microphone was found':e?.name==='NotAllowedError'?'Allow the microphone in your browser, then try again':'The microphone could not start')}
+  asking=false;if(S.online?.key!==o.key){m.getTracks().forEach(t=>t.stop());return micUI()}
+  mic=m;m.getTracks()[0].onended=()=>{if(mic===m){micStop();publish();hud();tell('Your microphone was disconnected')}};room?.speak?.(m);publish();hud();tell('Your friend can hear you')}
+for(const b of document.querySelectorAll('.mic'))b.onclick=micToggle;
+$('earB').onclick=()=>{earOff=!earOff;hud()};
+const hear=m=>{ear.srcObject=m;if(m)ear.play().catch(()=>{})}; // some browsers hold the sound until the first tap
+addEventListener('pointerup',()=>{if(ear.srcObject&&ear.paused)ear.play().catch(()=>{})});
 
 // ---------- Start ----------
 window.claude?.hot?.snapshot?.(()=>({save:S,playing:!document.body.classList.contains('menu')}));

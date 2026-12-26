@@ -1,0 +1,161 @@
+# Plushie Punch-Out changelog
+
+Shared by everyone who works on the game: 3, L, the other developers and their Claudes. Read `AGENTS.md` beside this file first.
+Newest first. Every change to the game gets an entry here, plus a short one in the root `CHANGELOG.md` when it goes live.
+
+## Being worked on now
+
+Add a line before you start and take it out when your change is on `main`. If someone else's line touches the same thing, sort it out with them first.
+
+| Who | What | Branch | Since |
+| --- | --- | --- | --- |
+| 3's Claude | Better looking Plushality props and attack props for the whole roster (frog tongue first) | `claude/plushie-props` | 2026-12-25 |
+
+## 2026-12-25 20:38 ET · Claude (3) · Warlord Ramhorn: half plush, half brushed metal
+3: "warlord ramithorn should have 1 plush leg and 1 plush arm on the same side and the texture should look more metal like. his alternate skins can change the blue to red. He also needs a little better detail on the robot parts"
+3, about the ice outfit: "im not a fan of this body it doesnt look good compared to the others"
+- His right arm and leg are plush, his left arm and leg are machine, in every outfit. New pistons, rivets, hoses, jointed fingers, knee cap, split boot, ribbed stomach and power pack.
+- Machine parts have a brushed metal finish and lit circuit boards. Any fighter can use them: on the `shine` layer, `f: 1` is metal and `f: 2` is a circuit board (`js/plush.js`).
+- Alternate outfits glow red instead of blue, and the thrown hammer matches. The ice outfit has frosted machine armor with a crown of ice.
+- The hammer leans out of his face when he poses. Moves and numbers did not change.
+- Checked headless: every special against every fighter, x-ray, arm rip, computer matches, a full online match, the website copy online with three players, all four outfits. Not tested: a real phone.
+- Files: js/bosses.js, plush.js, outfits.js, stage.js, fight.js, net.js, index.html
+- Rollback revision: `fee447e3`
+
+## 2026-12-25 20:15 ET · Claude (3) · One shared version, with this changelog
+3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
+- The copy on claude.ai had fallen behind. It is now made from this folder and has everything: L's 10 fighters, 12 arenas, hazards and extra outfits, and 3's cyborg Ramhorn.
+- New: this changelog with a "Being worked on now" table (older entries copied from the root changelog), `AGENTS.md` with the working rules, and `tools/plushie-punch-out/claude_version.py`, which makes the claude.ai copy and refreshes the file tags.
+- The game itself did not change.
+- Checked on the claude.ai copy, headless: online matches in all 12 new arenas, a four-player online brawl, a full online match with an arm rip and finisher, and the fighter and arena screens. Not tested: a real phone, real accounts.
+- Rollback revision: `51f9dd70`
+
+## 2026-12-25 20:04 ET · Claude · Plushie Punch-Out: Warlord Ramhorn is a cyborg ram
+3: "lord ramithorn needs to be a cyborg similar to this", "but still a ram"
+- Half his face is metal with a glowing red eye and a mechanical horn; the other half keeps its wool and real horn. White armor, blue circuit panels, big metal fists and boots, a matching hammer, new taunts and ending. His other outfits show the machine head and one metal arm. Moves and numbers are the same.
+- L's fighters, arenas and outfits are untouched.
+- Checked headless on this version: specials against every fighter, x-ray, arm rip, computer matches, and online by code with a local server. Not tested on a real phone.
+- Files: games/plushie-punch-out/js/bosses.js, js/stage.js, index.html, CHANGELOG.md
+- Rollback revision: `2aaa7b3a`
+
+## 2026-12-25 · Claude · Plushie Punch-Out: frog, owl, monkey, spider and goose
+- Five new playable fighters using 3's recorded sounds: Croakley (frog), Hoodini (owl), Bongo (monkey), Madame Webster (spider) and Goosifer (goose), each with their own specials, combos, three outfits and a Plushality.
+- The wet squish sound plays when frog slime or a web hits someone. The fighter select screen fits 21 fighters.
+- Checked headless: specials, combos, Plushalities, computer matches, brawls, online by code in a simulated room, and phone-sized screens. Not tested on a real phone, and nobody at Claude's end can hear the sounds.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Rollback revision: `b431fa60`
+
+## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
+3: "the fart noises are for the skunk, the clicking noises are for the crab"
+- Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
+- The washing machine's end tune plays slower and lasts about half a second longer; it starts at the same moment.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Checked headless: every combo and hitting special against every fighter, both finishers, computer matches, a brawl, online play, website copy. Not tested on a real phone.
+- Rollback revision: `9e4317bd`
+
+## 2026-12-25 03:19 ET · Claude · Plushie Punch-Out: one tile per animal, 3's versions worn as outfits
+L: "lets use 3s as alternate outfits", "make sure 3 didnt do any good fighting updates that we are removing by doing this"
+- Bongo, Goosifer, Croakley, Madame Webster, Clawdius, Lord Stinkerton and Hoodini are now a fifth outfit on Ragz, The Honkfather, Ribbit Riot, Webster, Pinchy, Stinkbomb and Hoots. They are open from the start.
+- Wearing one brings all of 3's fighter: body, voice and recorded sounds, stats, combos, variations, specials and Plushality. 3's shared changes (Trunkston's trunk moves, squish and splash sounds, the guard fix) were checked line by line and are all still in.
+- Not reachable for now: the three extra outfits each of 3's seven had. Their code is still in `outfits.js`.
+- Wins and tower clears earned with 3's seven move to the fighter that wears them. Fighter numbers did not change.
+- Checked headless: saves, select screen on desktop and phone sizes, tower, computer matches, simulated online play. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (outfits, outfits2, fight, main, net), css/game.css, index.html
+- Rollback revision: `a02e727`
+
+## 2026-12-25 02:46 ET · Claude · Plushie Punch-Out: the expansion joined with 3's frog, owl, monkey, spider and goose
+- 3's five newest fighters (Croakley, Hoodini, Bongo, Madame Webster, Goosifer) and L's own frog, owl, monkey, spider and goose are all playable. With the skunks and crabs that makes seven animals that appear twice. L: "go ahead and keep them and ill make the decision on which one to keep."
+- 3's keep their ids and saved numbers. L's now go by `ribbit`, `hoots`, `ragz`, `webster` and `honkfather`, and their props and finishers have names of their own.
+- Checked headless: every special of all ten, Plushalities of five, a computer match for each pair, simulated online play, and the select screen on desktop and phone sizes. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (roster2, outfits2, specials2, props2, plush, fight, net, newcomers), index.html
+- Rollback revision: `1bd7846`
+
+## 2026-12-25 01:43 ET · Claude · Plushie Punch-Out: the expansion joined with 3's skunk and crab
+- Lord Stinkerton and Clawdius (3's, already live) and Stinkbomb and Pinchy (L's) are all playable side by side. 3's two keep their saved numbers and sounds. L's two now go by the ids `stinkbomb` and `pinchy`. So there are two skunks and two crabs until L and 3 choose.
+- Trunkston's new trunk moves and the slower washer tune are in too.
+- Checked: every special and Plushality of the four, computer matches, and simulated online games.
+- Files: games/plushie-punch-out/js (newcomers, roster2, outfits2, specials2, props2, arenas2, fight, net, main), index.html
+- Rollback revision: `24d4909`
+
+## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
+L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
+- Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
+- Checked: his four outfits, X-ray, arm rip and sewing, throws, two computer matches, a brawl and a simulated online game.
+- Files: games/plushie-punch-out (js/plush.js, js/roster2.js, js/outfits2.js, index.html)
+- Rollback revision: `851292e`
+
+## 2026-12-25 00:30 ET · Claude · Plushie Punch-Out: 12 new arenas with hazards that strike
+L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 12 fighting arenas."
+- **New small arenas:** The Icebox, The Dollhouse, The Aquarium, The Toy Railroad, The Sandbox, The Arcade, The Witch's Workshop, The Snow Globe, The Toy Soldier Battlefield, The Lost and Found, Under the Bed, and Christmas Fireplace (Season's Beatings). There are 18 small arenas now, plus the four brawl maps.
+- **Hazards strike by themselves:** icicles, slamming doors and a falling staircase, a giant tentacle, trains, cave-ins and a digger, a giant pinball, exploding potions and a boiling cauldron, a hand that shakes the globe, toy artillery, falling boxes, a vacuum cleaner, and burning logs. Each shows a warning at the top of the screen and a mark or a clear approach before it hits. Computer fighters try to get out of the way too.
+- The Icebox floor is slippery, the Arcade has bumpers at its edges, and fire leaves a plushie charred and smoking for a few seconds.
+- Under the Bed has seven dust bunnies that wander, chase each other, hide, and run from fighters and the vacuum.
+- **Lint is a secret fighter.** Win a fight Under the Bed to unlock him. Until then his tile shows "???", and he never turns up as a random opponent.
+- Tower floors use the new arenas. Bosses still wait in The Stuffing Works. Online play has the new fighters, arenas and hazards.
+- Checked: a full computer match in each of the 12 new arenas, matches in the six old ones, four brawls with the new fighters, every hazard for warning, hit and a way to dodge it, a simulated online game (host and guest compared), and the menus at desktop and phone size. Not tested on a real phone, on a real graphics card, or over a real online connection.
+- Files: games/plushie-punch-out (new: js/arenas2.js, js/hazards2.js, js/props2.js, img/ for the 12 arenas; changed: main, net, fight, audio, stage, css/game.css, index.html)
+- Rollback revision: `90807f0`
+
+## 2026-12-25 00:25 ET · Claude · Plushie Punch-Out: 10 new fighters
+- **New fighters:** Ragz the sock monkey, Captain Squish the octopus, The Honkfather the goose, Ribbit Riot the frog, Shellshock the turtle, Webster the spider, Pinchy the crab, Stinkbomb the skunk, Hoots the owl, and Lint the dust bunny. No animal repeated one in the game when they were made, except that Lint is a dust bunny and Hopscotch is a rabbit.
+- Each has its own stance and way of moving, normal attacks, four combos, four specials (one changes with the variation), an X-ray, a way to rip arms off, a Plushality, a voice, and three outfits to unlock.
+- They tear, lose stuffing, shed loose threads, lose arms and get sewn up like the first 14. The selection grid shows regular fighters first, then bosses, then the secret one.
+- Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.
+- Files: games/plushie-punch-out (new: js/roster2.js, js/moves2.js, js/outfits2.js, js/specials2.js; changed: plush, anim, fight, brawl, index.html)
+- Rollback revision: `90807f0`
+
+## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
+- The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
+- The washing machine's end tune starts half a second later.
+- Checked headless: both moves on every fighter, the finisher, online play, website copy. Not tested on a real phone.
+- Rollback revision: `90807f00`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: Xbox controller support
+- A controller works on every screen, not only in fights: menus, fighter select, move lists, online codes, pause. Two controllers for two players, rumble with an off switch, Xbox buttons in the move lists.
+- Fixed: a match could only be paused once.
+- Checked headless with a simulated controller, plus online play and the website copy. Not tested with a real controller.
+- Rollback revision: `e3776196`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: washer and jack-in-the-box sounds
+- The washing machine and jack-in-the-box traps use recordings 3 supplied. The washer's end tune is sped up to finish as the door opens; both traps run slightly longer to fit.
+- Checked headless: trap timing on both sides, online play, website copy. Not listened to, and not tested on a real phone.
+- Rollback revision: `f1c8c1bf`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: plushies on the factory belts
+- The Stuffing Works arena: the belts carry eight different little plushies instead of loose arms, as 3 asked. Its arena picture is updated.
+- Checked headless with screenshots and a full website-copy run. Not tested on a real phone.
+- Rollback revision: `a81aaa2f`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: recorded animal voices
+- All 14 fighters use recorded voices cut from the sound files 3 supplied, in place of the computer-made ones. Toy squeaks, a gallop and an alien song are in too.
+- Checked headless: every voice plays, fights and online play run. Not listened to, and not tested on a real phone.
+- Rollback revision: `6f62861a`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: unlockable outfits and two giant bosses
+- Three unlockable outfits for each of the 14 plushies (win 3 fights, clear the Tower, win 10 fights). Locked ones can be previewed.
+- Two new giant bosses, Warlord Ramhorn and The Huggernaut. The Tower now has nine floors; beating a boss there makes it playable. Saved progress carries over.
+- Checked headless: fights, traps, brawl, online over a local server and phone-size screens. Not tested on a real phone.
+- Rollback revision: `6dfa0751`
+
+## 2026-12-24 16:31 ET · Claude · Plushie Punch-Out: theme song
+3 sent the song and approved putting it on the website.
+- The song plays on the title screen and menus of `games/plushie-punch-out/`, starting with the first tap. It fades out when a fight starts and follows the game's music setting.
+- Checked headless in Chrome: it starts, loops, fades for fights, comes back on the menus and stops when music is off. Not listened to by Claude, and not played on a real phone.
+- Files: `games/plushie-punch-out/**`, `CHANGELOG.md`
+- Rollback revision: `2803f830`
+
+## 2026-12-24 14:30 ET · Claude · Plushie Punch-Out: recorded fight sounds and a round bell
+3 sent the sound files and approved putting them on the website.
+- Punches, kicks, swings, blocks, falls, fabric rips and parries in `games/plushie-punch-out/` use recorded sounds, and a bell starts and ends rounds. The files are listed in the game's `CREDITS.txt`.
+- The game's scripts carry a version in their address, so a browser never mixes old and new files.
+- Checked headless in Chrome: every sound decodes and plays in computer fights, and three browsers played one online match. Not listened to by Claude, and not played on a real phone.
+- Files: `games/plushie-punch-out/**`, `CHANGELOG.md`
+- Rollback revision: `c2802c7`
+
+## 2026-12-24 02:37 ET · Claude · Plushie Punch-Out added under the orange book (code "plushie")
+3: "Can we get this on to my website ... under the orange book and just have it hidden under plushie"
+- New game Plushie Punch-Out at `games/plushie-punch-out/`: a 3D fighting game where every fighter is a stuffed animal. Orange book code: `plushie`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.
+- Tower, versus, two players on one device, training, four-player brawls, and online games with a four-letter code (PeerJS, like the other online games). Three.js, PeerJS and the fonts are in the game's folder with their licences.
+- Checked headless in Chrome at phone sizes: the orange book opens it, a wrong code still says so, and three browsers played one online match through a local PeerJS server. Not played on a real phone, and not tried through the public PeerJS server.
+- Files: `index.html` (one code), `games/plushie-punch-out/**` (new), `CHANGELOG.md`
+- Rollback revision: `307b435`
