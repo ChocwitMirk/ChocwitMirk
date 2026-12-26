@@ -24041,7 +24041,7 @@ const CREATURE_TYPES = {
   'Skeleton':      { file: 'skeleton', size: { h: 1.72 }, radius: 0.32, hitY: 0.6 },
   'Ghoul':         { file: 'ghoul', size: { h: 1.72 }, radius: 0.34, hitY: 0.6 },
   'Goblin':        { file: 'goblin', size: { h: 1.15 }, radius: 0.3, hitY: 0.55 },                                  // Grimblethorn: small, throws stones
-  'Orc':           { file: 'orc', size: { h: 1.62 }, radius: 0.36, hitY: 0.6 },
+  'Orc':           { file: 'orc', size: { h: 1.62 }, radius: 0.36, hitY: 0.6, remade: 'orc' },
   'Troll':         { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6 },
   // v0.7.273 (Freddy: "swamp trolls and frost trolls both look like trolls but swamps are swampy green and frost trolls are light blue / icy")
   'Swamp Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x2f4a1a, 0x9abf58, 0.02, 0.25] },
@@ -24174,7 +24174,7 @@ const CREATURE_TYPES = {
                      heroClips: { attack: 'Right Hand Sword Slash', talk: 'Call_Gesture', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back' }, gear: [['main_hand', 'axe']] },
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake"): recoloured green by brightness and
   // slithering (vertex wave along the model's length: head at +z 0.95, tail at -0.95, model units)
-  'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true, recolor: [0x1d4a14, 0x8fd14a], slither: { head: 0.95, tail: -0.95, k: 7.5, amp: 0.11, idle: 0.025, rate: 2.2 } },
+  'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true, remade: 'snake', slither: { head: 0.95, tail: -0.95, k: 7.5, amp: 0.11, idle: 0.025, rate: 2.2 } },
   'Stalker':       { file: 'stalker', size: { h: 1.9 }, radius: 0.36, hitY: 0.6, bleach: true },
   'Bug':           { file: 'bug', size: { w: 0.7 }, radius: 0.3, hitY: 0.5, bleach: true },
   'Wasp':          { file: 'wasp', size: { h: 0.75 }, radius: 0.3, hitY: 0.5, float: 0.9, bleach: true },
@@ -24184,7 +24184,7 @@ const CREATURE_TYPES = {
   'Demon':         { file: 'demon', size: { h: 2.7 }, radius: 0.62, hitY: 0.6, bleach: true, smasher: 2, igniter: true },
   'Emerald Hornwing': { file: 'hornwing', size: { h: 1.85 }, radius: 0.45, hitY: 0.6, bleach: true },             // the Gargoyle's server values
   'Crash Test Dummy': { file: 'dummy', size: { h: 1.8 }, radius: 0.35, hitY: 0.6 },                                 // a training target
-  'Pig':           { file: 'pig', size: { w: 1.1 }, radius: 0.3, hitY: 0.5, bleach: true },
+  'Pig':           { file: 'pig', size: { w: 1.1 }, radius: 0.3, hitY: 0.5, bleach: true, remade: 'pig' },
   'Cow':           { file: 'cow', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, bleach: true },                            // Moo Moo: dances when left alone
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
@@ -24682,7 +24682,250 @@ function dressRabbit(model, look, mats) {
   first.geometry = g; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide;
   for (const o of rest) { o.removeFromParent(); const i = mats.indexOf(o.material); if (i >= 0) mats.splice(i, 1); }
 }
-return { dressRabbit, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
+// F140: the Orc, the Pig and the Snake, drawn anew in the style of the Rat and the Rabbit, each in the units of its own model file (nose
+// towards +z, its left at +x). The Orc and the Pig hang on their old bones, so they walk, strike and die as they did
+const REMADE = {};
+/** what the three are built with. Every point can say which bones move it: bones is a function from a place to { bone: share } */
+function workshop() {
+  const S = __M["app/view/creatures.js"].SOFT, { V, C, put, lit, sm } = S, M = S.pile(), W = []; let bones = () => ({});
+  const sum = (w) => { for (let i = W.length; i < M.P.length / 3; i++) W.push(w(V(M.P[i * 3], M.P[i * 3 + 1], M.P[i * 3 + 2]))); };
+  const K = {
+    ...S, M, W,
+    /** everything make() draws is moved by these bones */
+    on(w, make) { bones = w; make(); sum(w); },
+    /** a skin over rings { at, x, y, k }: x and y are its half axes, k a color or a function (place, out, angle). closed: which ends get a lid */
+    tube(rings, n, closed = [1, 1], push) {
+      const rows = rings.map(({ at, x, y, k }) => { const row = []; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.sin(a)).addScaledVector(y, Math.cos(a)), p = at.clone().add(o), out = o.clone().normalize(); if (push) p.addScaledVector(out, push(p, a)); row.push(put(M, p, typeof k === 'function' ? k(p, out, a) : lit(k.clone(), out))); } return row; });
+      S.skin(M, rows, n);
+      [[0, 1], [rows.length - 1, -1]].forEach(([i, s], e) => { if (!closed[e]) return; const { at, k } = rings[i], up = rings[i].x.clone().cross(rings[i].y).normalize(), m = put(M, at.clone(), typeof k === 'function' ? k(at, up, 0) : lit(k.clone(), up)); for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i][(j + 1) % n]; s > 0 ? M.I.push(m, a, b) : M.I.push(m, b, a); } });
+      return rows;
+    },
+    /** rings along a line of points [x, y, z, half width, half height], the width towards side */
+    along(pts, side, k) { const q = pts.map((p) => V(p[0], p[1], p[2])); return pts.map((p, i) => { const t = q[Math.min(q.length - 1, i + 1)].clone().sub(q[Math.max(0, i - 1)]).normalize(), x = V(...side); x.addScaledVector(t, -x.dot(t)).normalize(); return { at: q[i], x: x.clone().multiplyScalar(p[3]), y: t.clone().cross(x).multiplyScalar(p[4] ?? p[3]), k: p[5] || k }; }); },
+    /** a spike with n sides */
+    spike(from, to, r, root, tip, n = 5, bend = [0, 0, 0]) {
+      const a = V(...from), b = V(...to), t = b.clone().sub(a).normalize(), x = Math.abs(t.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0).cross(t).normalize(); x.addScaledVector(t, -x.dot(t)).normalize(); const y = t.clone().cross(x), mid = a.clone().lerp(b, 0.55).add(V(...bend)), c0 = C(root), c1 = C(tip);
+      const R = [[a, 1, c0], [mid, 0.62, c0.clone().lerp(c1, 0.7)]].map(([c, q, col]) => { const row = []; for (let j = 0; j < n; j++) { const g = j / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.sin(g)).addScaledVector(y, Math.cos(g)); row.push(put(M, c.clone().addScaledVector(o, r * q), lit(col.clone(), o))); } return row; }), e = put(M, b, c1);
+      S.skin(M, R, n); for (let j = 0; j < n; j++) M.I.push(R[1][j], e, R[1][(j + 1) % n]);
+    },
+    /** a lock of hair or a rag, wide at the root: from a place, along a way, its flat side towards out */
+    lock(at, way, out, len, wide, root, tip, lift = 0.02) {
+      const l = way.clone().normalize(), n = out.clone().addScaledVector(l, -out.dot(l)).normalize(), s = n.clone().cross(l), i = M.P.length / 3, q = (t, w, o, c) => put(M, at.clone().addScaledVector(l, t * len).addScaledVector(s, w * wide).addScaledVector(n, o), lit(c.clone(), n));
+      q(0, -0.5, -0.01, root); q(0, 0.5, -0.01, root); q(0.5, 0, lift * 1.6, root.clone().lerp(tip, 0.45)); q(1, 0, lift * 0.4, tip); M.I.push(i, i + 1, i + 2, i, i + 2, i + 3, i + 2, i + 1, i + 3);
+    },
+    /** an eye that looks along dir: a dark rim, an iris, a pupil and a glint. slit: a standing pupil, as snakes have */
+    look(at, r, dir, iris, { n = 9, slit = false, pupil = 0.5 } = {}) {
+      const d = V(...dir).normalize(), x = V(0, 1, 0).cross(d).normalize(), y = d.clone().cross(x), I = C(iris), D = C(0x0c0806), row = (t, c, sx = 1) => { const o = []; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; o.push(put(M, V(...at).addScaledVector(d, Math.cos(t) * r).addScaledVector(x, Math.sin(t) * Math.cos(a) * r * sx).addScaledVector(y, Math.sin(t) * Math.sin(a) * r), c(a))); } return o; };
+      const mid = put(M, V(...at).addScaledVector(d, r), D), k = slit ? 0.35 : 1, R = [row(slit ? 0.95 : pupil, () => D, k), row(slit ? 1.0 : pupil + 0.08, (a) => I.clone().multiplyScalar(0.9), slit ? 0.5 : 1), row(1.02, (a) => I.clone().multiplyScalar(1.25 - 0.4 * Math.sin(a))), row(1.1, () => D), row(1.6, () => D)];
+      for (let j = 0; j < n; j++) { M.I.push(mid, R[0][j], R[0][(j + 1) % n]); for (let i = 0; i + 1 < R.length; i++) { const a = R[i][j], b = R[i][(j + 1) % n], c = R[i + 1][j], e = R[i + 1][(j + 1) % n]; M.I.push(a, c, b, b, c, e); } }
+      const g = V(...at).addScaledVector(d, r * 1.02).addScaledVector(y, r * 0.38).addScaledVector(x, r * 0.22), w = C(0xffffff), q = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => put(M, g.clone().addScaledVector(x, a * r * 0.2).addScaledVector(y, b * r * 0.2), w)); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    },
+    /** the finished shape, on these bones */
+    shape(skeleton) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(M.P.length / 3 * 2), 2));
+      const k = (v) => M.P.slice(v * 3, v * 3 + 3).join(), I = []; for (let i = 0; i < M.I.length; i += 3) { const [a, b, c] = M.I.slice(i, i + 3); if (k(a) !== k(b) && k(b) !== k(c) && k(a) !== k(c)) I.push(a, b, c); }
+      g.setIndex(I); g.computeVertexNormals();
+      if (skeleton) {
+        const at = {}, SI = [], SW = []; skeleton.bones.forEach((b, i) => { at[b.name] = i; });
+        for (const w of W) { const four = Object.entries(w).filter(([n, v]) => v > 0.004 && at[n] !== undefined).sort((a, b) => b[1] - a[1]).slice(0, 4), all = four.reduce((t, e) => t + e[1], 0) || 1; for (let i = 0; i < 4; i++) { SI.push(four[i] ? at[four[i][0]] : 0); SW.push(four[i] ? four[i][1] / all : 0); } }
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+      }
+      return g;
+    },
+    /** shares along a chain of bones: joints [name, where it begins]; soft: how wide the change from one to the next is */
+    chain(v, joints, soft) { const o = {}; let left = 1; for (let i = joints.length - 1; i > 0; i--) { const [n, a] = joints[i], s = sm(a - soft, a + soft, v) * left; if (s > 0) o[n] = (o[n] || 0) + s; left -= s; } o[joints[0][0]] = (o[joints[0][0]] || 0) + left; return o; },
+  };
+  return K;
+}
+const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] * (1 - t); for (const k in b) o[k] = (o[k] || 0) + b[k] * t; return o; };
+
+function orcShape(skeleton) {
+  const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2)), mx = 0;
+  const green = C(0x64962a), dark = C(0x35591c), pale = C(0xa3bd58), leather = C(0x5a3a20), hide = C(0x7a5230), iron = C(0x7d8086), cloth = C(0x46301f), boot = C(0x33221a), fur = C(0x6b5138), furTip = C(0xb79a72), hair = C(0x1d1a1c), bone = 0xf3e6c4;
+  // its skin: darker above and on the back, paler in front, with dark spots
+  const hue = (p, front = 0) => green.clone().lerp(dark, 0.6 * sm(0.06, -0.24, p.z) + 0.3 * sm(0.55, 0.8, noise(p, 11))).lerp(pale, 0.5 * front).multiplyScalar(0.84 + 0.28 * noise(p, 7));
+  const trunk = (p) => {
+    const s = p.x > mx ? 'L' : 'R', x = Math.abs(p.x - mx); let o = K.chain(p.y, [['spine', 0.88], ['spine001', 0.99], ['spine002', 1.15], ['spine003', 1.3]], 0.08);
+    o = mix(o, { ['shoulder' + s]: 0.6, ['upper_arm' + s]: 0.4 }, 0.8 * sm(0.22, 0.46, x) * sm(1.18, 1.36, p.y)); return mix(o, { ['thigh' + s]: 1 }, 0.6 * sm(0.9, 0.7, p.y) * sm(0.02, 0.18, x));
+  };
+  // the trunk: a paunch over the belt, a broad chest
+  K.on(trunk, () => {
+    const R = [[0.7, 0.2, 0.19, 0], [0.8, 0.3, 0.235, 0], [0.87, 0.325, 0.25, 0], [0.89, 0.325, 0.25, 0.01], [0.97, 0.35, 0.275, 0.025], [1.06, 0.36, 0.28, 0.025], [1.15, 0.37, 0.262, 0], [1.24, 0.405, 0.262, -0.01], [1.33, 0.43, 0.255, -0.025], [1.41, 0.4, 0.23, -0.05], [1.49, 0.29, 0.19, -0.06], [1.56, 0.19, 0.17, -0.04]];
+    K.tube(R.map(([y, w, d, z]) => ({ at: V(mx, y, z - 0.03), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n, a) => {
+      if (y < 0.88) return lit(cloth.clone().multiplyScalar(0.8 + 0.35 * noise(p, 14)), n);
+      const f = Math.cos(a), x = Math.abs(p.x - mx), line = f > 0.2 ? Math.max(g2(p.y - 1.2, 0.035) * sm(0.36, 0.2, x), 0.7 * g2(x, 0.03) * sm(1.05, 1.2, p.y)) : 0.6 * g2(x, 0.035);   // under the chest, and down its middle and its back
+      return lit(hue(p, 1.1 * sm(0.2, 0.9, f)), n, 1 - 0.8 * line);
+    } })), 16, [1, 0], (p, a) => { const f = Math.cos(a), x = Math.abs(p.x - mx); return f > 0 ? 0.045 * g2(x - 0.17, 0.13) * g2(p.y - 1.3, 0.09) : 0.03 * g2(x - 0.18, 0.12) * g2(p.y - 1.33, 0.12) - 0.02 * g2(x, 0.05); });
+    // the belt, with an iron buckle
+    const B = [[0.815, 0.315, 0.25, 0.7], [0.82, 0.352, 0.285, 1], [0.905, 0.358, 0.29, 1.15], [0.915, 0.32, 0.255, 0.7]];
+    K.tube(B.map(([y, w, d, k]) => ({ at: V(mx, y, -0.02), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n) => lit(leather.clone().multiplyScalar(k * (0.85 + 0.3 * noise(p, 16))), n) })), 12, [0, 0]);
+    K.tube([[0.255, 0.105, 0.6], [0.295, 0.1, 1.1], [0.3, 0.06, 0.55], [0.285, 0.05, 0.5]].map(([z, r, k]) => ({ at: V(mx, 0.862, z), x: V(r, 0, 0), y: V(0, r * 0.82, 0), k: iron.clone().multiplyScalar(k) })), 5, [0, 1]);
+    // rags of hide that hang from the belt
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.31, o = V(Math.sin(a), 0, Math.cos(a)), h = noise(V(i, 3, 5), 1.7); K.lock(V(mx + o.x * 0.33, 0.83, -0.02 + o.z * 0.265), V(o.x * 0.32, -1, o.z * 0.32), o, 0.2 + 0.13 * h, 0.2, hide.clone().multiplyScalar(0.8 + 0.3 * h), hide.clone().multiplyScalar(0.5), 0.02); }
+    // a strap across its chest, over the left shoulder
+    const T = []; for (let i = 0; i <= 8; i++) { const t = i / 8, x = -0.3 + 0.56 * t, y = 0.95 + 0.52 * t; T.push([x + mx, y, 0]); }
+    for (const side of [1, -1]) {
+      const pts = T.map(([x, y]) => { let q = R[0]; for (const e of R) if (e[0] <= y) q = e; const nx = R[Math.min(R.length - 1, R.indexOf(q) + 1)], u = Math.max(0, Math.min(1, (y - q[0]) / Math.max(0.001, nx[0] - q[0]))), w = q[1] + (nx[1] - q[1]) * u, d = q[2] + (nx[2] - q[2]) * u, z = q[3] + (nx[3] - q[3]) * u, xx = Math.min(0.97, Math.abs((x - mx) / w)); return V(x, y, z - 0.03 + side * (d * Math.sqrt(1 - xx * xx) + (side > 0 ? 0.045 * g2(Math.abs(x - mx) - 0.17, 0.13) * g2(y - 1.3, 0.09) : 0.03 * g2(Math.abs(x - mx) - 0.18, 0.12) * g2(y - 1.33, 0.12) - 0.02 * g2(x - mx, 0.05)) + 0.012)); });
+      const rows = pts.map((p) => [-1, 1].map((e) => K.put(M, p.clone().add(V(-0.03 * e, 0.034 * e, 0)), lit(leather.clone().multiplyScalar(0.95 + 0.2 * e), V(0, 0.3, side)))));
+      for (let i = 0; i < 8; i++) M.I.push(rows[i][0], rows[i + 1][0], rows[i][1], rows[i][1], rows[i + 1][0], rows[i + 1][1]);
+    }
+  });
+  // the head: a low brow, a heavy jaw
+  const skull = (p) => mix({ spine005: 1 }, { spine004: 1 }, 0.7 * sm(1.52, 1.42, p.y));
+  K.on(skull, () => {
+    const balls = [[mx, 1.86, -0.05, 0.31, 0.29, 0.33], [mx, 1.64, 0.1, 0.3, 0.17, 0.27], [mx, 1.5, -0.04, 0.23, 0.17, 0.2], [mx, 1.735, 0.32, 0.085, 0.065, 0.12]];
+    for (const s of [-1, 1]) balls.push([mx + s * 0.075, 1.86, 0.27, 0.09, 0.045, 0.075], [mx + s * 0.185, 1.9, 0.22, 0.09, 0.05, 0.08], [mx + s * 0.2, 1.71, 0.16, 0.11, 0.1, 0.13], [mx + s * 0.055, 1.715, 0.35, 0.045, 0.04, 0.05]);
+    const B = blob(M, balls, 0.055, (p, n, open) => { const x = Math.abs(p.x - mx), eye = sm(0.1, 0.05, Math.hypot(x - 0.135, (p.y - 1.8) * 1.1)) * sm(0.1, 0.2, p.z); return lit(hue(p, 0.5 * sm(1.7, 1.55, p.y) * sm(0, 0.2, p.z)).lerp(dark, 0.45 * sm(2.0, 2.1, p.y)).multiplyScalar(1 - 0.6 * eye), n, 0.35 + 0.65 * open); }, -0.42, 0.44, 1.79, 1.7, 16, 18);
+    // a wide mouth with the corners down
+    const lip = []; for (let i = -6; i <= 6; i++) { const a = i / 6 * 1.0, y = 1.625 - 0.045 * (i / 6) ** 2; let r = 0.6; const d = V(Math.sin(a), 0, Math.cos(a)); while (r > 0.05 && B.out(V(mx + d.x * r, y, 0.05 + d.z * r)) > 0.0006) r -= Math.max(0.001, B.out(V(mx + d.x * r, y, 0.05 + d.z * r)) * 0.8); lip.push([V(mx + d.x * (r + 0.004), y, 0.05 + d.z * (r + 0.004)), 0.024 * (1 - 0.6 * Math.abs(i / 6))]); }
+    const L = lip.map(([p, h]) => [K.put(M, p.clone().add(V(0, h, 0)), C(0x2a1712)), K.put(M, p.clone().add(V(0, -h, 0)), C(0x3c211a))]); for (let i = 0; i < 12; i++) M.I.push(L[i][0], L[i][1], L[i + 1][0], L[i + 1][0], L[i][1], L[i + 1][1]);
+    for (const s of [-1, 1]) {
+      K.spike([mx + s * 0.155, 1.585, 0.315], [mx + s * 0.205, 1.79, 0.36], 0.046, 0xcdb98a, bone, 6, [s * 0.02, 0, 0.035]);   // tusks
+      K.spike([mx + s * 0.06, 1.6, 0.36], [mx + s * 0.065, 1.665, 0.385], 0.02, 0xcdb98a, bone, 4);
+      K.look([mx + s * 0.135, 1.805, 0.262], 0.06, [s * 0.3, -0.02, 1], 0xf2a81c, { n: 9, pupil: 0.42 });
+      // an ear like a leaf, pointing out and back
+      const at = [[0.27, 1.8, 0], [0.38, 1.85, -0.03], [0.5, 1.9, -0.08], [0.63, 1.97, -0.15]], w = [0.07, 0.1, 0.07, 0.006];
+      K.tube(K.along(at.map(([x, y, z], i) => [mx + s * x, y, z, w[i] * 0.3, w[i]]), [0.25 * s, 0.1, 1], (p, n) => (n.z > 0.35 ? C(0xb4776a).lerp(green, 0.35).multiplyScalar(0.85) : lit(hue(p), n))), 6, [0, 1]);
+    }
+    const ring = 5, r0 = V(mx - 0.56, 1.845, -0.1); { const rows = []; for (let i = 0; i < ring; i++) { const a = i / ring * Math.PI * 2, o = V(0, Math.cos(a), Math.sin(a) * 0.9), row = []; for (const [u, v] of [[0.011, 0], [-0.006, 0.01], [-0.006, -0.01]]) row.push(K.put(M, r0.clone().add(V(v, 0, 0)).addScaledVector(o, 0.045 + u), C(0xd9a336).multiplyScalar(0.75 + 0.4 * (u > 0)))); rows.push(row); } for (let i = 0; i < ring; i++) for (let j = 0; j < 3; j++) { const a = rows[i][j], b = rows[i][(j + 1) % 3], c = rows[(i + 1) % ring][j], d = rows[(i + 1) % ring][(j + 1) % 3]; M.I.push(a, c, b, b, c, d); } }   // an earring
+    // black hair in a tail on top of its head, tied with a strip of hide
+    K.tube([[2.1, 0.08, 0.9], [2.13, 0.088, 1.2], [2.19, 0.08, 1.1], [2.2, 0.055, 0.7]].map(([y, r, k]) => ({ at: V(mx, y, -0.12 - (y - 2.1) * 0.4), x: V(r, 0, 0), y: V(0, r * 0.3, r), k: hide.clone().multiplyScalar(k) })), 7, [0, 1]);
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.25 + 0.75 * (i / 11), o = V(Math.sin(a) * r, 0, Math.cos(a) * r), h = noise(V(i, 1, 2), 3.1); K.lock(V(mx + o.x * 0.045, 2.19, -0.155 + o.z * 0.045), V(o.x * 0.75, 0.95 - r * 0.75, o.z * 0.6 - 0.75), V(o.x, 1.2, o.z + 0.4), 0.25 + 0.12 * h, 0.1, hair.clone().multiplyScalar(0.8 + 0.7 * h), hair.clone().lerp(C(0x6a6270), 0.6), 0.035); }
+  });
+  for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+    const X = (x) => mx + s * x, dirt = (c, p, n, k = 1) => lit(c.clone().multiplyScalar(k * (0.8 + 0.35 * noise(p, 13))), n);
+    // an arm: a round shoulder, a thick upper arm, a thicker lower arm, held out to the side as in the file
+    const arm = (p) => K.chain(Math.abs(p.x - mx), [['shoulder' + S, 0.2], ['upper_arm' + S, 0.36], ['forearm' + S, 0.74], ['hand' + S, 1.08]], 0.075);
+    K.on(arm, () => {
+      const A = [[0.27, 1.385, 0.12, 0.13], [0.36, 1.4, 0.158, 0.165], [0.45, 1.395, 0.16, 0.165], [0.55, 1.37, 0.13, 0.142], [0.64, 1.355, 0.128, 0.138], [0.72, 1.345, 0.104, 0.11], [0.8, 1.345, 0.13, 0.128], [0.9, 1.343, 0.128, 0.122], [1.0, 1.342, 0.095, 0.092], [1.09, 1.341, 0.08, 0.075]];
+      K.tube(K.along(A.map(([x, y, w, h]) => [X(x), y, -0.09, w, h]), [0, 0, 1], (p, n) => { const x = Math.abs(p.x - mx); return lit(hue(p, sm(-0.2, -0.9, n.y) * 0.8), n, 1 - 0.4 * Math.max(g2(x - 0.5, 0.03) * sm(0.2, 0.8, n.y), g2(x - 0.72, 0.03))); }), 9, [0, 0]);
+      // a bracer of hide with a bronze edge
+      K.tube(K.along([[0.86, 0.13, 0.55], [0.865, 0.15, 1.5], [0.89, 0.15, 1.5], [0.895, 0.14, 0.9], [1.02, 0.112, 1], [1.025, 0.095, 0.5]].map(([x, r, k]) => [X(x), 1.343, -0.09, r, r * 0.96, (p, n) => dirt(k === 1.5 ? C(0x9a6c2c) : leather, p, n, k === 1.5 ? 1.1 : k)]), [0, 0, 1]), 8, [0, 0]);
+    });
+    // a hand: a broad palm, four fingers in two pairs' width, and a thumb
+    const hand = (p) => K.chain(Math.abs(p.x - mx), [['forearm' + S, 1], ['hand' + S, 1.08], ['f_middle01' + S, 1.225], ['f_middle02' + S, 1.29], ['f_middle03' + S, 1.35]], 0.03);
+    const skin = (p, n) => lit(hue(p, sm(0, -0.8, n.y) * 0.9), n);
+    K.on(hand, () => {
+      K.tube(K.along([[1.06, 0.075, 0.066], [1.12, 0.112, 0.074], [1.2, 0.128, 0.068], [1.25, 0.118, 0.05]].map(([x, w, h]) => [X(x), 1.338, -0.085, w, h]), [0, 0, 1], skin), 8, [0, 1]);
+      for (let i = 0; i < 4; i++) { const z = -0.178 + i * 0.062, l = [0.12, 0.155, 0.16, 0.135][i]; K.tube(K.along([[1.215, 0.037], [1.215 + l * 0.5, 0.036], [1.215 + l, 0.03], [1.225 + l * 1.14, 0.014]].map(([x, r], k) => [X(x), 1.338 - 0.012 * k * k * 0.6, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 0, 1]), 4, [0, 1]); }
+    });
+    K.on((p) => K.chain(p.z, [['hand' + S, -0.02], ['thumb01' + S, 0.03], ['thumb02' + S, 0.08]], 0.03), () => K.tube(K.along([[1.1, 0.0, 0.045], [1.16, 0.05, 0.043], [1.21, 0.095, 0.036], [1.235, 0.12, 0.014]].map(([x, z, r], k) => [X(x), 1.318, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 1, 0]), 5, [0, 1]));
+    // a leg: baggy trousers, tied under the knee, and a heavy boot
+    const leg = (p) => { const x = Math.abs(p.x - mx); return mix(K.chain(-p.y, [['thigh' + S, -0.7], ['shin' + S, -0.49], ['foot' + S, -0.2]], 0.07), { spine: 1 }, 0.55 * sm(0.68, 0.86, p.y) * sm(0.3, 0.05, x)); };
+    K.on(leg, () => {
+      const L = [[0.13, 0.84, 0.155, 0.19], [0.165, 0.74, 0.185, 0.215], [0.215, 0.62, 0.19, 0.212], [0.26, 0.51, 0.186, 0.2], [0.295, 0.42, 0.17, 0.178], [0.315, 0.35, 0.128, 0.135], [0.318, 0.31, 0.1, 0.11]];
+      K.tube(K.along(L.map(([x, y, w, d]) => [X(x), y, -0.045, w, d]), [1, 0, 0], (p, n) => dirt(cloth, p, n, 1.15 - 0.45 * sm(0.42, 0.34, p.y) - 0.3 * g2(p.y - 0.53, 0.03) * sm(0, 0.6, Math.abs(n.z)))), 10, [0, 0], (p, a) => 0.012 * Math.sin(a * 3 + p.y * 26));
+      // a patch on one knee
+      if (s > 0) { const c = V(X(0.275), 0.55, 0.163), q = [[-0.07, -0.06, -0.012], [0.07, -0.05, -0.015], [0.06, 0.07, 0.002], [-0.065, 0.06, 0.004]].map(([a, b, z]) => K.put(M, c.clone().add(V(a, b, z + 0.004)), lit(hide.clone().multiplyScalar(1.1), V(0, 0.2, 1)))); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+      const B = [[0.35, 0.118, 0.125, -0.06], [0.27, 0.122, 0.13, -0.07], [0.19, 0.118, 0.14, -0.075]];
+      K.tube(B.map(([y, w, d, z]) => ({ at: V(X(0.32), y, z), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n) => dirt(boot, p, n) })), 9, [0, 0]);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)), h = noise(V(i, s, 7), 2.3); K.lock(V(X(0.32) + o.x * 0.112, 0.375, -0.062 + o.z * 0.12), V(o.x * 0.5, -1, o.z * 0.5), o, 0.12 + 0.05 * h, 0.12, fur.clone().multiplyScalar(0.8 + 0.4 * h), furTip, 0.03); }
+    });
+    K.on((p) => mix({ ['foot' + S]: 1 }, { ['toe' + S]: 1 }, sm(0.02, 0.12, p.z)), () => {
+      const F = [[-0.245, 0.1, 0.05, 0.06], [-0.2, 0.125, 0.1, 0.115], [-0.09, 0.14, 0.125, 0.14], [0.03, 0.15, 0.135, 0.115], [0.14, 0.158, 0.15, 0.095], [0.23, 0.13, 0.12, 0.075], [0.27, 0.075, 0.07, 0.045]];
+      K.tube(F.map(([z, y, w, h]) => ({ at: V(X(0.325 + z * 0.12), 0.012 + h, z), x: V(w, 0, 0), y: V(0, h, 0), k: (p, n) => (p.y < 0.045 ? C(0x1a120d) : dirt(z > 0.16 ? iron.clone().multiplyScalar(0.42) : boot, p, n, 1.1)) })), 9, [1, 1]);
+    });
+  }
+  // a shoulder plate of hide with two spikes, on the left
+  K.on(() => ({ upper_armL: 0.75, shoulderL: 0.25 }), () => {
+    const at = V(mx + 0.4, 1.415, -0.09), up = V(0.42, 0.9, 0).normalize(), x = V(0, 0, 1), y = up.clone().cross(x), R = [[1.62, 0.228, 0.75], [1.5, 0.222, 1.25], [1.1, 0.215, 1], [0.6, 0.205, 1.1]];
+    K.tube(R.map(([t, r, k]) => ({ at: at.clone().addScaledVector(up, Math.cos(t) * r), x: x.clone().multiplyScalar(Math.sin(t) * r), y: y.clone().multiplyScalar(Math.sin(t) * r), k: (p, n) => lit((k === 1.25 ? iron.clone() : leather.clone()).multiplyScalar(k * (0.85 + 0.3 * noise(p, 15))), n.clone().add(up).normalize()) })), 10, [0, 1]);
+    for (const [z, l] of [[-0.09, 0.13], [0.07, 0.15]]) { const f = at.clone().addScaledVector(up, 0.165).add(V(0.02, 0, z)); K.spike(f.toArray(), f.clone().addScaledVector(up, l).add(V(0, 0, z * 0.5)).toArray(), 0.036, 0x8d8468, bone, 5); }
+  });
+  for (let i = 0; i < M.P.length; i += 3) M.P[i] -= 0.018;   // the file's orc stands a little beside its middle
+  return K.shape(skeleton);
+}
+
+function pigShape(skeleton) {
+  const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
+  const pink = C(0xdc9a84), rose = C(0xc9776a), pale = C(0xf2c6b2), dark = C(0x3a2b2a), mud = C(0x5b4129), hoof = C(0x2c2320);
+  const spots = [[0.26, 0.3, -0.3, 0.27], [-0.3, 0.16, -0.62, 0.2], [-0.24, 0.34, 0.12, 0.24], [0.33, -0.02, 0.2, 0.17], [0.1, 0.3, 0.62, 0.13], [-0.36, -0.08, -0.16, 0.13]];   // dark patches, as an old farm breed has
+  const hue = (p) => { const n = noise(p, 8), c = pink.clone().lerp(pale, 0.6 * sm(0.05, -0.3, p.y) + 0.25 * sm(0.5, 0.8, n)).lerp(rose, 0.35 * sm(0.72, 0.95, p.z)); let d = 0; for (const [x, y, z, r] of spots) d = Math.max(d, sm(1.12, 0.88, Math.hypot(p.x - x, p.y - y, p.z - z) / r + 0.35 * (noise(p, 13) - 0.5))); return c.lerp(dark, 0.9 * d).lerp(mud, 0.75 * sm(-0.2, -0.36, p.y + 0.14 * (n - 0.5))).multiplyScalar(0.9 + 0.16 * noise(p, 21)); };
+  const paint = (p, n, open = 1) => lit(hue(p), n, 0.68 + 0.32 * open);
+  const trunk = (p) => K.chain(p.z, [['hips', -9], ['spine_02', -0.2], ['chest', 0.1], ['neck1', 0.4], ['head', 0.58]], 0.11);
+  let B;
+  K.on((p) => { const s = p.x > 0 ? 'L' : 'R', x = Math.abs(p.x), low = sm(0.05, -0.2, p.y) * sm(0.06, 0.2, x); return mix(mix(trunk(p), { ['rearLwr' + s]: 1 }, 0.6 * low * g2(p.z + 0.46, 0.2)), { ['frontLwr' + s]: 1 }, 0.6 * low * g2(p.z - 0.24, 0.16)); }, () => {
+    const balls = [[0, 0.09, -0.44, 0.34, 0.35, 0.36], [0, 0.035, -0.08, 0.37, 0.385, 0.5], [0, 0.09, 0.28, 0.32, 0.34, 0.3], [0, 0.09, 0.5, 0.26, 0.27, 0.22], [0, 0.07, 0.64, 0.2, 0.2, 0.18], [0, -0.03, 0.82, 0.098, 0.092, 0.17]];
+    for (const s of [-1, 1]) balls.push([s * 0.2, -0.1, -0.47, 0.155, 0.25, 0.2], [s * 0.19, -0.1, 0.25, 0.13, 0.24, 0.15], [s * 0.115, -0.05, 0.6, 0.11, 0.12, 0.14], [s * 0.1, 0.165, 0.69, 0.06, 0.04, 0.07]);
+    B = blob(M, balls, 0.07, (p, n, open) => paint(p, n, open).multiplyScalar(1 - 0.35 * sm(0.75, 0.8, p.z) * (0.5 + 0.5 * Math.sin(p.z * 95)) * sm(0.02, 0.08, p.y + 0.02)), -0.86, 1.0, 0.1, -0.03, 60, 42);
+    // the snout's flat end, with two nostrils
+    K.tube([[0.93, 0.095, 0.95], [0.955, 0.118, 1.05], [0.975, 0.116, 1.1], [0.985, 0.095, 1.12]].map(([z, r, k]) => ({ at: V(0, -0.035, z), x: V(r, 0, 0), y: V(0, r * 0.84, 0), k: (p, n) => lit(rose.clone().lerp(pale, 0.35).multiplyScalar(k * (0.92 + 0.14 * noise(p, 30))), n.clone().add(V(0, 0, 0.8)).normalize()) })), 16, [0, 1]);
+    for (const s of [-1, 1]) K.tube([[0.988, 0.03, 0x9a5148], [0.99, 0.02, 0x2a1210]].map(([z, r, c]) => ({ at: V(s * 0.043, -0.03, z), x: V(r * 0.8, 0, 0), y: V(0, r * 1.25, 0), k: () => C(c) })), 10, [0, 1]);
+    // its mouth, a line with the corners up
+    for (const s of [-1, 1]) { const L = []; for (let i = 0; i <= 8; i++) { const z = 0.93 - i * 0.036, y = -0.098 - 0.02 * Math.sin(i / 8 * 2.6) + 0.045 * (i / 8) ** 3; let x = 0.3; while (x > 0.01 && B.out(V(s * x, y, z)) > 0.0006) x -= Math.max(0.001, B.out(V(s * x, y, z)) * 0.8); const h = 0.008 * (1 - 0.7 * i / 8); L.push([h, -h].map((d) => K.put(M, V(s * (x + 0.004), y + d, z), C(0x54271f)))); } for (let i = 0; i < 8; i++) M.I.push(L[i][0], L[i][1], L[i + 1][0], L[i + 1][0], L[i][1], L[i + 1][1]); }
+    for (const s of [-1, 1]) {
+      K.look([s * 0.152, 0.118, 0.735], 0.036, [s * 0.82, 0.12, 0.62], 0x6a3c1c, { n: 14, pupil: 0.62 });
+    }
+    // a thin crest of bristles down its back
+    for (let i = 0; i < 120; i++) { const z = 0.56 - i * 0.0098, a = ((i * 7) % 11 - 5) * 0.055, [p, n] = B.at(z, a), h = noise(p, 40), c = hue(p); K.lock(p.clone().addScaledVector(n, -0.004), V(n.x * 0.6, 0.55, -1), n, 0.065 + 0.05 * h, 0.016, c.clone().multiplyScalar(0.85), c.clone().lerp(C(0xf0c8a8), 0.4), 0.016); }
+  });
+  for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+    // ears that lop forward over the eyes
+    K.on((p) => mix({ head: 1 }, mix({ ['ear' + S + '_01']: 1 }, { ['ear' + S]: 1 }, sm(0.33, 0.42, p.y + 0.4 * Math.max(0, p.z - 0.58))), sm(0.2, 0.3, p.y + 0.3 * (Math.abs(p.x) - 0.12))), () => {
+      const E = [[0.115, 0.23, 0.53, 0.07], [0.165, 0.315, 0.535, 0.1], [0.215, 0.375, 0.58, 0.115], [0.25, 0.385, 0.655, 0.1], [0.27, 0.35, 0.725, 0.065], [0.278, 0.31, 0.765, 0.008]], q = E.map(([x, y, z]) => V(s * x, y, z)), rows = E.map(([, , , w], i) => {
+        const t = q[Math.min(5, i + 1)].clone().sub(q[Math.max(0, i - 1)]).normalize(), e = V(1, -0.35 * s, 0.1).addScaledVector(t, 0).normalize(); e.addScaledVector(t, -e.dot(t)).normalize(); let n = t.clone().cross(e).normalize(); if (n.y + n.z * -0.5 < 0) n.negate();   // n: the outer side
+        return [[-1, 0], [-0.55, 0.16], [0, 0.24], [0.55, 0.16], [1, 0], [0.55, -0.02], [0, 0.06], [-0.55, -0.02]].map(([a, b], j) => { const p = q[i].clone().addScaledVector(e, a * w).addScaledVector(n, b * w); return K.put(M, p, j < 5 ? lit(hue(p).lerp(rose, 0.25), n) : lit(rose.clone().multiplyScalar(0.82), n.clone().negate().setY(0.3))); });
+      });
+      K.skin(M, rows, 8);
+    });
+    // legs, short and stout, each on a split hoof
+    for (const [names, z, L] of [[['clavicle', 'frontLwr', 'frontLeg', 'frontHorselink', 'frontToe'], 0.235, [[-0.06, 0.1, 0.12, 0], [-0.2, 0.108, 0.125, 0.005], [-0.3, 0.085, 0.092, 0.01], [-0.38, 0.064, 0.07, 0.0], [-0.425, 0.066, 0.072, 0.0], [-0.455, 0.074, 0.082, 0.01]]], [['rearLwr', 'rearLwr', 'rearHorselink', 'rearFoot', 'rearToe'], -0.49, [[-0.04, 0.11, 0.15, 0.03], [-0.18, 0.115, 0.145, 0.01], [-0.29, 0.082, 0.1, -0.045], [-0.38, 0.062, 0.07, -0.06], [-0.425, 0.064, 0.07, -0.045], [-0.455, 0.072, 0.08, -0.03]]]]) {
+      const n = names.map((q) => (q === 'frontLeg' ? 'frontLeg' + S + '_03' : q + S)), front = z > 0, X = s * 0.215;
+      K.on((p) => K.chain(-p.y, [[n[0], -9], [n[1], 0.1], [n[2], front ? 0.34 : 0.28], [n[3], 0.47]], 0.05), () => {
+        K.tube(K.along(L.map(([y, w, d, q]) => [X, y, z + q, w, d]), [1, 0, 0], (p, m) => paint(p, m).multiplyScalar(0.8 + 0.2 * sm(-0.1, -0.32, p.y))), 14, [1, 0]);
+        const zz = z + L[5][3];
+        for (const e of [-1, 1]) K.tube([[-0.44, 0.034, 0.066, 0.01], [-0.468, 0.041, 0.082, 0.022], [-0.494, 0.044, 0.088, 0.03]].map(([y, w, d, q]) => ({ at: V(X + e * 0.036, y, zz + q), x: V(w, 0, 0), y: V(0, 0, d), k: (p, m) => lit(hoof.clone().lerp(C(0x7a6656), 0.5 * sm(-0.468, -0.44, p.y)), m) })), 9, [0, 1]);
+      });
+    }
+  }
+  // a tail with a curl
+  K.on((p) => mix({ hips: 0.4, tail2: 0.6 }, { tail_02: 1 }, sm(-0.8, -0.88, p.z)), () => {
+    const T = [[0, 0.22, -0.76, 0.036]]; for (let i = 0; i <= 15; i++) { const a = i / 15 * Math.PI * 2.7; T.push([0.02 + 0.055 * Math.sin(a), 0.245 + 0.055 * (1 - Math.cos(a)) - 0.0, -0.825 - i * 0.006, 0.026 - i * 0.0012]); }
+    K.tube(K.along(T, [0, 0, 1], (p, n) => lit(pink.clone().multiplyScalar(0.95), n)), 7, [0, 1]);
+    const e = T[T.length - 1]; for (let i = 0; i < 4; i++) K.lock(V(e[0], e[1], e[2]), V(0.5 - i * 0.3, -0.5, -0.4 - (i % 2) * 0.3), V(0, 0.3, -1), 0.075, 0.02, dark, dark.clone().multiplyScalar(1.6), 0.005);
+  });
+  return K.shape(skeleton);
+}
+
+function snakeShape() {
+  const K = workshop(), { V, C, sm, M, noise, lit } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
+  const green = C(0x4c8a26), deep = C(0x17340f), gold = C(0xb9b340), belly = C(0xd9d79a), N = 71, n = 14;
+  const way = new THREE.CatmullRomCurve3([[0.27, -0.95], [0.17, -0.83], [0.06, -0.7], [0.03, -0.55], [0.09, -0.41], [0.165, -0.28], [0.15, -0.13], [0.02, -0.02], [-0.16, 0.035], [-0.31, 0.11], [-0.362, 0.23], [-0.29, 0.345], [-0.12, 0.4], [0.08, 0.41], [0.26, 0.45], [0.352, 0.545], [0.31, 0.655], [0.17, 0.715], [0.07, 0.775]].map(([x, z]) => V(x, 0, z)));
+  const rings = [], len = way.getLength();
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, p = way.getPointAt(u), t = way.getTangentAt(u), r = 0.004 + 0.076 * sm(-0.02, 0.45, u) * (1 - 0.32 * sm(0.72, 1, u)), side = V(0, 1, 0).cross(t).normalize(), s = u * len;
+    p.y = -0.072 + r * 0.9 + 0.028 * sm(0.93, 1, u);
+    rings.push({ at: p, x: side.multiplyScalar(r), y: V(0, r * 0.95, 0), k: (q, o, a) => {
+      const b = Math.abs(a > Math.PI ? a - Math.PI * 2 : a), w = (s * 4.6) % 1, d = Math.abs(w - 0.5) * 2, edge = b / 1.25 + d * 0.95;   // diamonds along its back
+      let c = green.clone().multiplyScalar(0.82 + 0.3 * noise(q, 26)).multiplyScalar(((i + Math.round(a / Math.PI * 7)) % 2) ? 1.1 : 0.88);   // scales
+      c = c.lerp(gold, 0.85 * g2(edge - 1.0, 0.16)).lerp(deep, 0.92 * sm(0.96, 0.8, edge)); if (b > 1.5) c = c.lerp(deep, 0.7 * sm(0.62, 0.9, d) * sm(1.4, 1.6, b) * sm(2.2, 1.9, b));
+      return lit(c.lerp(belly, sm(1.95, 2.25, b)), o);
+    } });
+  }
+  // the head: wider than the neck, flat on top, with a pale lip and a dark stripe through the eye
+  const e = way.getPointAt(1), y0 = rings[N].at.y, H = [[0.0, 0.053, 0.048, 0], [0.035, 0.068, 0.05, 0.003], [0.075, 0.079, 0.05, 0.007], [0.115, 0.07, 0.046, 0.01], [0.15, 0.052, 0.038, 0.006], [0.178, 0.036, 0.026, 0], [0.19, 0.018, 0.014, -0.002]], dir = V(-0.16, 0, 0.99).normalize(), cross = V(0, 1, 0).cross(dir).normalize(), mid = (d, up) => V(e.x, y0 + up, e.z).addScaledVector(dir, d);
+  rings.pop(); for (const [d, w, h, up] of H) rings.push({ at: mid(d, up), x: cross.clone().multiplyScalar(w), y: V(0, h, 0), k: (q, o, a) => {
+    const b = Math.abs(a > Math.PI ? a - Math.PI * 2 : a); let c = green.clone().multiplyScalar(0.95 + 0.25 * noise(q, 40)).lerp(deep, 0.85 * sm(0.55, 0.3, b) * sm(0.16, 0.1, d));
+    c = c.lerp(gold, 0.7 * g2(b - 0.62, 0.14) * sm(0.17, 0.12, d)).lerp(deep, 0.9 * g2(b - 1.28, 0.2)).lerp(belly, sm(1.6, 1.75, b)); return lit(c, o);
+  } });
+  K.on(() => ({}), () => K.tube(rings, n));
+  for (const s of [-1, 1]) {
+    const at = mid(0.118, 0.028).addScaledVector(cross, s * 0.054); K.look(at.toArray(), 0.019, cross.clone().multiplyScalar(s).add(V(0, 0.25, 0)).addScaledVector(dir, 0.45).toArray(), 0xe8b21c, { n: 10, slit: true });
+    K.lock(mid(0.085, 0.05).addScaledVector(cross, s * 0.05), dir, V(0, 1, 0), 0.075, 0.026, deep, green, 0.006);   // a ridge over the eye
+    const o = mid(0.186, 0.006).addScaledVector(cross, s * 0.01), q = [[-0.004, 0], [0.004, 0], [0, 0.007]].map(([a, b]) => K.put(M, o.clone().addScaledVector(cross, a).add(V(0, b, 0)).addScaledVector(dir, 0.006), C(0x0c0806))); M.I.push(...q);
+  }
+  // a forked tongue
+  const T = (d, x, y, w) => [1, -1].map((s) => K.put(M, mid(d, y).addScaledVector(cross, x + s * w), C(0xb3202c))), a = T(0.18, 0, -0.012, 0.005), b = T(0.235, 0, -0.01, 0.005); M.I.push(a[0], b[0], a[1], a[1], b[0], b[1]);
+  for (const s of [-1, 1]) { const c = K.put(M, mid(0.275, 0.002).addScaledVector(cross, s * 0.02), C(0x7a1420)); M.I.push(b[0], c, b[1]); }
+  return K.shape(null);
+}
+/** gives a creature its new shape in place of the file's. After it was measured, so its size stays what it was */
+function remake(model, kind) {
+  let mesh = null; model.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
+  mesh.geometry = REMADE[kind] ||= (kind === 'orc' ? orcShape : kind === 'pig' ? pigShape : snakeShape)(mesh.skeleton);
+  const m = mesh.material; m.map = m.normalMap = m.roughnessMap = m.metalnessMap = m.emissiveMap = m.aoMap = null; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.8; m.metalness = 0; m.side = THREE.DoubleSide; m.needsUpdate = true;
+}
+return { dressRabbit, remake, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -25148,6 +25391,7 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
+  if (T.remade) __M["app/view/creature-coats.js"].remake(model, T.remade);   // F140: after measuring too
   if (T.rabbit) __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
@@ -27255,6 +27499,7 @@ const SOFT = (() => {
     }
     near = balls; skin(M, rows, nv);
     return {
+      out: (p) => f(p.x, p.y, p.z),   // F140: how far a place is from its skin
       top: (x, z, y = 1) => { let d; while ((d = f(x, y, z)) > 0.0006 && y > -1) y -= d * 0.8; return y; },   // how high its back is at (x, z)
       // the place at z, a round it (0 on top, a right angle at the side), and which way is out
       at: (z, a) => { const y = y0 + (y1 - y0) * (z - z0) / (z1 - z0); let r = 0.6, d; while ((d = f(Math.sin(a) * r, y + Math.cos(a) * r, z)) > 0.0004 && r > 0) r -= d * 0.8; const p = V(Math.sin(a) * r, y + Math.cos(a) * r, z); return [p, V(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize()]; },
@@ -27717,8 +27962,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         if (uHue != 0.0)`);
     }
     if (ct) __M["app/view/creature-coats.js"].paint(sh, ct);   // F94
+    if (T && T.remade) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vColor;');   // F140: painted before it rots and bleaches, not after
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (ct ? '-coat' + ct : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (ct ? '-coat' + ct : '') + (T && T.remade ? '-remade' : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
