@@ -1,3 +1,16 @@
+## 2026-12-26 00:30 ET · Claude · GCA V1 v1.0.163: matches start in cannons round the map
+CM: "at the beginning of the matches, like the Battle Royale and stuff, instead of spawning in and just randomly dropping in the sky, there should be little cannons that are all the way around the map that shoot you into the air ... you kind of aim your cannon at the map, and then you shoot yourself out of the cannon onto the maps, and then parachute in."
+- **Every match starts in a cannon**: Battle Royale, Slayer, Team Deathmatch, Oddball and Giant Bosses, in the city and on the match maps. 12 or more red and cream cannons stand on posts round the edge, one for each player and bot, teams side by side.
+- **You aim it**: left and right turn the cannon, up and down set how far. A dotted line shows the way you'll fly and a ring where you come down (red over water). Click, Space, RT, A or Jump fires. After 10 seconds it fires by itself. If you don't aim, it is already pointed at a good spot.
+- **Then you fly in** head first, fall, steer and open the parachute as before.
+- **Bots** fire themselves in one after another. Online you see your friends' cannons turn and go off.
+- Coming back after you are killed is still the short drop from the sky. Office 2 and Backrooms are indoors, so you still start on your feet there.
+- Battle Royale's darkness waits 50 seconds instead of 40, and the first giant comes 6 seconds later, to leave time for the cannon. The haze over the town is drawn back while you aim and fly in Battle Royale, so you can see where you are going.
+- The cannons drop away once everybody is out.
+- Files: `games/gca-v1/index.html` (new gcaCannon; gcaBR, gcaDrop), `CHANGELOG.md`.
+- Checked headless: Battle Royale in town and on Town 2, Team Deathmatch and Slayer Downtown, Giant Bosses, Oddball and 11 match maps; shots land within 1 metre of the ring, bots all come down; two game windows in one online match; a phone-sized screen. No page errors. Not tested: real phones, controllers, a real internet connection, frame rate on a real graphics card (Battle Royale draws about 45% more while you aim and fly), play by hand.
+- Rollback revision: `1b8b43df`. Branch `claude/project-thread-ryuvsc`.
+
 ## 2026-12-26 00:20 ET · Tim · Looting Legends v0.7.511, server 0.0.202: Levi's six, and Tim merges now
 - **Another tab or a covered window** no longer takes you out of the online world and your party (L135). Your character stays where it stands and can be attacked meanwhile, as on a phone (Q68).
 - **The mausoleum in the graveyard and the giant mushrooms** in the dwarven halls are solid, for you and for shots (L136).
