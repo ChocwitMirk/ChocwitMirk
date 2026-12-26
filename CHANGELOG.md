@@ -8,6 +8,11 @@
 - Checked headless with a simulated Xbox controller: throttle alone, throttle with RB, RB alone, L3, getting out and the mouse, in all four vehicles, and a pickup truck that is unchanged. No page errors. Not tested: a real controller, a phone, a real online match.
 - Rollback revision: `2aaa7b3ae303`. Branch `claude/gca-v1.0.152-vehicle-fire`.
 
+## 2026-12-25 20:15 ET · Claude · Plushie Punch-Out: one shared version and its own changelog
+3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
+- `games/plushie-punch-out/` now has its own `CHANGELOG.md`, with a list of who is working on what, and an `AGENTS.md` with the working rules. `tools/plushie-punch-out/claude_version.py` makes the claude.ai copy from the website copy, so the two stay the same. The game itself did not change.
+- Rollback revision: `51f9dd70`
+
 ## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
 3: "the falling / parachuting in needs too look better and be smoother"
 - **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
