@@ -1,3 +1,13 @@
+## 2026-12-25 19:55 ET · Claude · GCA V1 v1.0.152: RB fires in vehicles, the right trigger only drives
+3: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the throttle button so RB on xbox controll works for firing and right trigger still does throttle"
+- **RB fires** in the battle tank (cannon), the fire truck (water), the cement mixer (cement) and the excavator (bucket smash). The right trigger is only the throttle there. Before, one pull did both.
+- **The horn** was on RB. In those four vehicles it is now a click of the left stick (L3). Every other vehicle keeps the horn or siren on RB.
+- The excavator's RB goes straight from driving to smashing once you've stopped, like a mouse click does.
+- Holding RB while you climb out does nothing: no horn and no burp. Mouse and keyboard controls are the same. On-screen hints say RB, and the fire truck has one now.
+- Files: `games/gca-v1/index.html` (gcaCarFires = the list of vehicles that fire), `CHANGELOG.md`.
+- Checked headless with a simulated Xbox controller: throttle alone, throttle with RB, RB alone, L3, getting out and the mouse, in all four vehicles, and a pickup truck that is unchanged. No page errors. Not tested: a real controller, a phone, a real online match.
+- Rollback revision: `2aaa7b3ae303`. Branch `claude/gca-v1.0.152-vehicle-fire`.
+
 ## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
 3: "the falling / parachuting in needs too look better and be smoother"
 - **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
