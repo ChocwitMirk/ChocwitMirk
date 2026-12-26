@@ -94,6 +94,14 @@ CM: "add option to turn on microphone to talk to the people youre playing agains
 - Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
 - Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
 
+## 2026-12-25 20:21 ET · Levi's Claude · Looting Legends: Tim is the main developer
+L: "cm had tim take over as the main dev so make sure thats all updated to him in the changelog or wheverever you are updating things"
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md` now name Tim as the main developer in CM's place. Helpers write their questions under "For Tim", and Tim takes them to CM.
+- Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
+- Only text: no change to the game or the server, and no new version number.
+- Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
+
+
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
 - **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
