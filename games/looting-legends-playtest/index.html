@@ -24628,10 +24628,13 @@ const RABBITS = {
   silver: { fur: 0xdde2e8, back: 0xaeb8c4, tip: 0xffffff, belly: 0xffffff, ear: 0xf0aaa4, nose: 0xe88a88, dark: 0x4a3a40, iris: 0xc02830 },
 };
 const RABBIT_MADE = {};
-let rabbitSkin = null;   // which bones move each point: the same for every color
+let rabbitSkin = null;   // which bones move each point: the same for every color (a promise)
+// F139: the first rabbit held the page up for up to 0.2 s. Its coat is made a little at a time, with room for a picture in between
+const breath = () => new Promise((ok) => setTimeout(ok));
 /** the new shape for a rabbit whose old meshes are given: their skin says which bones move each point */
-function rabbitCoat(look, old) {
-  return RABBIT_MADE[look] ||= (() => {
+async function rabbitCoat(look, old) {
+  return RABBIT_MADE[look] ||= (async () => {
+    await breath();
     const { V, C, sm, pile, put, noise, lit, skin, blob, limb } = __M["app/view/creatures.js"].SOFT, K = RABBITS[look], c = {}; for (const k in K) c[k] = C(K[k]);
     const M = pile(), from = [], parts = [];   // from: another place whose bones a point follows (a lock of fur goes with its root)
     const part = (which, make) => { const a = M.P.length / 3; make(); parts.push([which, a, M.P.length / 3]); };
@@ -24643,6 +24646,7 @@ function rabbitCoat(look, old) {
       for (const s of [-1, 1]) balls.push([s * 0.27, 0.66, 0.24, 0.23, 0.42, 0.4], [s * 0.2, 0.78, 1.14, 0.14, 0.3, 0.2], [s * 0.13, 1.08, 1.82, 0.14, 0.12, 0.16]);
       body = blob(M, balls, 0.09, (p, n, open) => fur(p, n, open).lerp(lit(c.belly.clone(), n), 0.75 * sm(0.11, 0.05, Math.hypot(Math.abs(p.x) - 0.22, (p.y - 1.29) * 0.9, (p.z - 1.78) * 0.7))), -0.3, 2.06, 0.8, 1.13, 19, 12);
     });
+    await breath();
     // the fur: pointed locks, wide at the root, that lie over each other from the head to the rump
     const lock = (z, a, len, wide, up) => {
       const [p, n] = body.at(z, a), h = noise(p, 17), q = noise(p, 11) - 0.5, k = 0.86 + 0.28 * h, l = V(n.x * 0.1 + q * 0.5, -0.3 * Math.abs(Math.sin(a)), -1); l.addScaledVector(n, -l.dot(n)).normalize();
@@ -24656,6 +24660,7 @@ function rabbitCoat(look, old) {
       for (const s of [-1, 1]) for (const [z, a] of [[1.62, 1.75], [1.55, 1.3], [1.66, 2.2]]) lock(z, s * a, 0.24, 0.16, 0.07);   // cheeks
       for (const a of [-0.35, 0, 0.35]) lock(1.62, a, 0.2, 0.13, 0.06);   // between the ears
     });
+    await breath();
     // a tail like a powder puff, white below
     part(/tail/, () => {
       const at = V(0, 0.76, -0.29), rows = [];
@@ -24681,6 +24686,7 @@ function rabbitCoat(look, old) {
       const l = [V(0.014, 1.12, 2.055), V(-0.014, 1.12, 2.055), V(0, 1.03, 2.04)].map((p) => put(M, p, c.dark)); M.I.push(l[0], l[1], l[2]);
       const t = [V(-0.036, 1.04, 2.02), V(0.036, 1.04, 2.02), V(0.03, 0.955, 2.0), V(-0.03, 0.955, 2.0)].map((p) => put(M, p, C(0xfff4da))); M.I.push(t[0], t[2], t[1], t[0], t[3], t[2]);
     });
+    await breath();
     for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
       // an ear: a long dish, pink inside, with a pale rim
       part(new RegExp('ear\\d' + S), () => {
@@ -24696,30 +24702,40 @@ function rabbitCoat(look, old) {
     }
     // the bones: each point follows the nearest points of the old skin, of the same part of the body
     const P = M.P;
-    if (!rabbitSkin) {
+    await breath();
+    const bones = await (rabbitSkin ||= (async () => {
       const L = [], met = new Set(); for (const o of old) { const g = o.geometry.attributes, B = o.skeleton.bones; for (let i = 0; i < g.position.count; i++) { const place = [g.position.getX(i), g.position.getY(i), g.position.getZ(i)].join(); if (met.has(place)) continue; met.add(place); const w = []; let most = 0, name = ''; for (let k = 0; k < 4; k++) { const v = g.skinWeight.getComponent(i, k), b = g.skinIndex.getComponent(i, k); if (v > 0) w.push([b, v]); if (v > most) { most = v; name = B[b].name; } } L.push([g.position.getZ(i), g.position.getY(i), -g.position.getX(i), w, name]); } }
-      const SI = [], SW = [];
+      const SI = [], SW = []; let since = performance.now();
       for (const [which, a, b] of parts) {
-        const near = L.filter((q) => which.test(q[4]));
+        // F139: the places in one flat list, and a lock of fur is looked up once: half the time, the same bones
+        const near = L.filter((q) => which.test(q[4])), at = new Float64Array(near.length * 3); near.forEach((q, k) => { at[k * 3] = q[0]; at[k * 3 + 1] = q[1]; at[k * 3 + 2] = q[2]; });
         for (let i = a; i < b; i++) {
-          const f = from[i], x = f ? f.x : P[i * 3], y = f ? f.y : P[i * 3 + 1], z = f ? f.z : P[i * 3 + 2], best = [];
-          for (const q of near) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (best.length < 4 || d < best[3][0]) { let k = Math.min(best.length, 3); while (k > 0 && best[k - 1][0] > d) { best[k] = best[k - 1]; k--; } best[k] = [d, q[3]]; } }
+          if (performance.now() - since > 5) { await breath(); since = performance.now(); }
+          const f = from[i];
+          if (f && i > a && from[i - 1] === f) { SI.push(...SI.slice(-4)); SW.push(...SW.slice(-4)); continue; }
+          const x = f ? f.x : P[i * 3], y = f ? f.y : P[i * 3 + 1], z = f ? f.z : P[i * 3 + 2], best = [];
+          let far = Infinity;   // the farthest of the best four
+          for (let q = 0; q < near.length; q++) {
+            const dx = at[q * 3] - x, dy = at[q * 3 + 1] - y, dz = at[q * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+            if (d < far) { let k = Math.min(best.length, 3); while (k > 0 && best[k - 1][0] > d) { best[k] = best[k - 1]; k--; } best[k] = [d, near[q][3]]; if (best.length === 4) far = best[3][0]; }
+          }
           const sum = {}; for (const [d, w] of best) for (const [k, v] of w) sum[k] = (sum[k] || 0) + v / (d + 0.0004);
           const top = Object.entries(sum).sort((m, n) => n[1] - m[1]).slice(0, 4), all = top.reduce((m, e) => m + e[1], 0); for (let k = 0; k < 4; k++) { SI.push(top[k] ? +top[k][0] : 0); SW.push(top[k] ? top[k][1] / all : 0); }
         }
       }
-      rabbitSkin = [new THREE.Uint16BufferAttribute(SI, 4), new THREE.Float32BufferAttribute(SW, 4)];
-    }
+      return [new THREE.Uint16BufferAttribute(SI, 4), new THREE.Float32BufferAttribute(SW, 4)];
+    })());
+    await breath();
     const Q = []; for (let i = 0; i < P.length; i += 3) Q.push(-P[i + 2], P[i + 1], P[i]);   // the file's rabbit looks along -x
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('skinIndex', rabbitSkin[0]); g.setAttribute('skinWeight', rabbitSkin[1]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('skinIndex', bones[0]); g.setAttribute('skinWeight', bones[1]);
     const I = []; for (let i = 0; i < M.I.length; i += 3) { const [x, y, z] = M.I.slice(i, i + 3), k = (v) => Q.slice(v * 3, v * 3 + 3).join(); if (k(x) !== k(y) && k(y) !== k(z) && k(x) !== k(z)) I.push(x, y, z); }   // the closed ends of the body leave empty triangles
     g.setIndex(I); g.computeVertexNormals(); return g;
   })();
 }
 /** gives a rabbit its coat, in place of the four plain pieces of the file */
-function dressRabbit(model, look, mats) {
+async function dressRabbit(model, look, mats) {
   const old = []; model.traverse((o) => { if (o.isSkinnedMesh) old.push(o); });
-  const g = rabbitCoat(look, old), [first, ...rest] = old, m = first.material;
+  const g = await rabbitCoat(look, old), [first, ...rest] = old, m = first.material;
   first.geometry = g; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide;
   for (const o of rest) { o.removeFromParent(); const i = mats.indexOf(o.material); if (i >= 0) mats.splice(i, 1); }
 }
@@ -25489,7 +25505,7 @@ async function makeModelFromType(T) {
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
   if (T.remade) __M["app/view/creature-coats.js"].remake(model, T.remade);   // F140: after measuring too
-  if (T.rabbit) __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
+  if (T.rabbit) await __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
   if (SEAMS[T.file]) mendSeams(model, SEAMS[T.file]);   // F138
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
