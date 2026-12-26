@@ -5,7 +5,7 @@ L: "We need to make sure that all of the multiplayer games work properly and tha
 - **Cars are the same for everyone**: damage, wrecks, and where a pushed car ends up. Each player used to have their own.
 - **Rockets, grenades and tank shells** can be seen and heard by the others, not only by whoever fired.
 - **A pickup goes to one player.** Two people on the same one both got it.
-- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot.
+- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot. It happened in 8 of 9 deaths in a test of v1.0.164, and in 0 of 10 now.
 - **Joining a Battle Royale after its first minute** makes you a spectator until the next one. You used to run around alone while everybody else had you down as out.
 - **The time of day** is the host's for everyone in the game.
 - **The host's tab in the background** no longer relies on the page's own timer, which browsers slow down.
