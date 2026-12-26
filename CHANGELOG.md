@@ -1,3 +1,16 @@
+## 2026-12-25 23:46 ET · Claude · GCA V1 v1.0.160: frag grenades, sticky grenades and molotov cocktails
+3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
+- **Thrown like in Halo**: one button throws with your left hand while the gun stays in your right. G on the keyboard, RB on a controller, a grenade button on a phone. X, D-pad left or the arrow button picks the next kind. Grenades are no longer a weapon you hold; C4 still is.
+- **Frag**: bounces and blows up about a second after it first touches something. **Sticky**: sticks to people, cars, walls and giant bosses, then blows up 1.5 seconds later; stuck to a person it kills. **Molotov**: breaks where it lands and burns the ground for 7 seconds; it goes out in water.
+- Walls block blasts. Your own grenades hurt you, teammates only with friendly fire on. A red mark on the screen shows a live grenade close to you.
+- **Matches**: 2 frags, a sticky and a molotov each life, none in Battle Royale or bat-only matches, where you find them. At most 4 of each. A belt above the ammo shows what you have.
+- **Pickups**: the single GRENADE pickup from v1.0.159 is now three, FRAG, STICKY and MOLOTOV, each worth two. All modes, Giant Bosses too.
+- Bots throw them, pick them up and usually run from them. Glitch Guns & Ammo sells all three, and they turn up as street finds.
+- **RB on a controller no longer burps while you carry grenades.** With none it burps as before; the horn and vehicle weapons are unchanged.
+- Files: `games/gca-v1/index.html` (new gcaNades; gcaBR, gcaGun, gcaArms, gcaFeel, input), `CHANGELOG.md`.
+- Checked headless: all three thrown in first and third person, damage near and far, through a wall, to yourself, stuck to a bot, a car, a wall and a boss, fire on the ground and in water, keyboard and a simulated controller, phone button layout, Slayer, Team Deathmatch on Nuketown, Battle Royale loot, a boss fight, going down, free roam, made-up online messages, cost of five fires at once (under 1 ms a frame of game code). No page errors from it. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
+- Rollback revision: `b8339348ed26`. Branch `claude/gca-v1.0.160-grenades`.
+
 ## 2026-12-25 23:06 ET · Claude · GCA V1 v1.0.159: giant bosses, revives, face paint, clearer pickups, online scores fixed
 CM: "adding revives to team modes ... build giant boss battle mode, where you fight giant bosses ... the boss creatures from Plushie Punch-Out, but make them huge, like Godzilla, King Kong size. ... the shield and health pickups need to be a lot more understandable ... the yellow spheres ... I can't even understand what they are ... you need to be able to put like face paint and stuff on your characters."
 - **Giant Bosses, a new mode**: The Seamripper, The Huggernaut and Warlord Ramhorn from Plushie Punch-Out walk the city at 26, 38 or 55 metres tall. You and your team (bots or friends online) fight all three in a row, or one you pick. They stomp, slam, sweep, charge, throw cars and roar; the ground turns red where a hit is about to land. They hit harder as they lose health. Six city maps, easy to hard, a boss health bar, the boss on the radar, and rockets, grenades, cars and bats all hurt them.
