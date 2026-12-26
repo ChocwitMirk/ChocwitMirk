@@ -1,3 +1,15 @@
+## 2026-12-26 00:15 ET · Claude · GCA V1 v1.0.160: Web Slingers, Rocket Gloves and the Rage Potion
+CM: "Can we add in some special power-up items like Spider-Man web slingers and some Iron Man gloves that make you fly around? ? Also add a potion that turns you into something like the Hulk where you can jump around and stuff and smash things."
+- **Web Slingers**: jump and hold Jump to swing between the buildings on a web; hold it on and you keep swinging. Attack shoots a web that pulls people and cars to you.
+- **Rocket Gloves**: hold Jump to fly, Run to go fast where you look, C (Roll on a phone, B on a controller) to land. Attack shoots blasts that knock people down, damage cars and break buildings.
+- **Rage Potion**: you turn big and green, are healed and take about a third of the damage. Jump leaps over houses and lands with a quake; Attack smashes people, throws and flattens cars, and brings buildings down. Your gun comes back afterwards.
+- **Where**: in the city, one of each near the start and more around the streets, with a sign, a light beam and a map marker. In all matches too, on the radar; the match option is "Power-ups" (on by default). A badge shows what you have, the buttons and the time left. In the city they last 150, 120 and 75 seconds, in matches 50, 40 and 35.
+- With the slingers or gloves you can still use your gun; put it away to use the web pull or the blasts. All three hurt the giant bosses. You don't get hurt by falling, also when a power runs out in the air. The ball carrier in Oddball can't pick one up.
+- Other players see the size, the green skin, the web, the flames and the blasts. In online matches buildings stay up, so everybody has the same map.
+- Files: `games/gca-v1/index.html` (new gcaPower; hooks in gcaBR, gcaWork, the player step, camera, net), `CHANGELOG.md`.
+- Checked headless: each power in the city (people, cars, buildings, first person, running out in mid-air), Slayer, Giant Bosses, a whole Battle Royale with powers handed out, two game windows playing together (looks, pickups), phone-sized screens both ways with touch buttons. No page errors. Not tested: a real phone, a real controller, a real graphics card, play by hand. Bots don't pick up power-ups.
+- Rollback revision: `1b8b43df`. Branch `claude/project-thread-1ox9f7`.
+
 ## 2026-12-26 00:20 ET · Tim · Looting Legends v0.7.511, server 0.0.202: Levi's six, and Tim merges now
 - **Another tab or a covered window** no longer takes you out of the online world and your party (L135). Your character stays where it stands and can be attacked meanwhile, as on a phone (Q68).
 - **The mausoleum in the graveyard and the giant mushrooms** in the dwarven halls are solid, for you and for shots (L136).
