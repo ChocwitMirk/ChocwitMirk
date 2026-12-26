@@ -1,3 +1,14 @@
+## 2026-12-25 20:07 ET · Claude · GCA V1 v1.0.154: cars bog down in water, then die
+3: "cars need to slow down a lot and then eventually not work in water like gta 4"
+- **Water drags vehicles down** (`Vehicles._water`): a sedan going in at about 45 mph is at walking pace some three seconds later. The engine is weak in water and boost doesn't work.
+- **Then the engine drowns.** It coughs and cuts out, and after about 5 to 6 seconds in deep water it dies for good. Get out of the water sooner and it dries off and recovers.
+- **Cars float for a few seconds while they fill, then sink** with bubbles coming up. Turning back early can still get you out. Motorcycles, monster trucks and the heavy work vehicles don't float, and the tall ones can wade deeper before they stall.
+- It counts for everything with an engine on wheels or tracks, for police cars and for an empty car that rolls in. Get out and you swim. A drowned car can't be taken again. Bikes, monster trucks, the tank and work vehicles come back to their lot later; in a match a drowned vehicle goes back to its bay.
+- Dry sewers don't count as water. Boats and jet skis are not affected.
+- Files: `games/gca-v1/index.html` (Vehicles, gcaCars, gcaRides, gcaMeshy, gcaMoto, gcaWork), `CHANGELOG.md`.
+- Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
+
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
 - **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
