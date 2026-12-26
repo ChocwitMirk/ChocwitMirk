@@ -8,6 +8,7 @@ import { addressKey, Limiter } from './limiter.mjs';
 export const LIMITS = {
   messageBytes: 4096, perSecond: 60, saved: 10,   // `saved`: after a break, the messages of so many seconds may come at once
   pingMs: 2000, badPerMinute: 20, enterMs: 10000, silentMs: 30000,
+  newMs: 120000, newSilentMs: 90000,   // L129: a page that entered less than `newMs` ago may still be building its world, and says nothing meanwhile. Its browser has to answer our pings
   waitingPerIp: 10,          // connections from one address that haven't entered yet
   strangersPerMinute: 60,    // connections from one address that ended without entering (L109); who only has to wait for their own lost line isn't counted
   bufferedBytes: 1024 * 1024, // a player this far behind on reading is gone
@@ -61,6 +62,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       },
     };
     let ended = false, lastHeard = Date.now(), left = limits.perSecond, pingAt = 0;
+    let enteredAt = 0;
     const since = lastHeard, asked = new Set();   // pings not answered yet
     let bad = [];
     const end = () => { // exactly once, whoever hangs up first
@@ -83,8 +85,10 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     const watch = setInterval(() => {
       const now = Date.now();
       if (now - pingAt >= (limits.pingMs ?? 2000) && ws.readyState === ws.OPEN) { pingAt = now; asked.add(String(now)); if (asked.size > 30) asked.delete(asked.values().next().value); ws.ping(String(now)); }
+      if (session.character && !enteredAt) enteredAt = now;
+      const pingMs = limits.pingMs ?? 2000, building = enteredAt && now - enteredAt < (limits.newMs ?? 0) && now - (session.lineAt ?? 0) < 3 * pingMs + 1000;
       if (!session.character && now - since > limits.enterMs) session.close(1008, 'No character entered in time');
-      else if (now - lastHeard > limits.silentMs) { session.dropped = true; session.close(1001, 'No message for too long'); }
+      else if (now - lastHeard > (building ? limits.newSilentMs ?? limits.silentMs : limits.silentMs)) { session.dropped = true; session.close(1001, 'No message for too long'); }
     }, Math.min(1000, limits.enterMs, limits.silentMs));
 
     sessions.add(session);

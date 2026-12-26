@@ -3,6 +3,27 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.200 (2026-12-25)
+
+- Gravestones in the graveyard are solid, the iron fence lets shots through between its bars, and berry bushes stop shots by their leaves (L130).
+- A sloped roof may hang on a wall by its upper edge (F134).
+- "Too close to someone else's building" also says that you can join their party (M31).
+- With game v0.7.509. Its page tells the server that you're there only after its first picture, so nothing hurts you before (M30).
+
+## 0.0.199 (2026-12-25)
+
+- Windows: a click in the server's window no longer marks text there, which stopped the whole server until Esc was pressed (`src/window.mjs`). When Windows refuses, the window says what to do.
+- With game v0.7.507.
+
+## 0.0.198 (2026-12-25)
+
+- In the first 2 minutes after entering, a page may be silent for 90 seconds instead of 30, as long as its browser answers the server's pings (L129).
+- When nobody from outside is heard any more, nothing hurts them until they are, and after 14 seconds they leave the world, so they get back in at the first try. A party whose members are all away waits 15 minutes. The window tells the host (`src/outage.mjs`, L127).
+- The page goes out packed with Brotli to browsers that read it, which they say only over `https://`. It is packed once, in the background (L126).
+- `sys` has a new kind, `quiet`: a try that found nothing, said again within ten minutes. Only the page reads it (M24).
+- `tools/small-character.mjs` makes the character's file small and turns it back (L125).
+- With game v0.7.507.
+
 ## 0.0.197 (2026-12-25)
 
 - `moved_to` in `server.ini`: whoever still opens an old address is shown the new one. `/api/info` says it as `movedTo` (L121).

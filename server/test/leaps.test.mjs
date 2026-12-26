@@ -1,0 +1,33 @@
+// F127, F130: animals lie along a slope (the page's drawing only; how it looks: handoff/F127.md and F130.md)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { GAME_PAGE } from '../shared/game-modules.mjs';
+
+const page = readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\n  _onSlope(r, lean = 0) {');
+const onSlope = vm.runInNewContext(`({${page.slice(at, page.indexOf('\n  }\n', at) + 4)}})`, { Math })._onSlope;
+const run = (ground, more = {}, solidAt = () => null, lean = 0) => {
+  const r = { x: 0, y: ground(0, 0), z: 0, yaw: 0, t: 1, radius: 0.2, root: { rotation: {}, position: { y: 0 } }, ...more };
+  for (let i = 0; i < 90; i++) { r.t += 1 / 60; r.root.position.y = r.y; onSlope.call({ ground, solidAt }, r, lean); }
+  return r;
+};
+
+test('F127: a rabbit leans back uphill, forward downhill, and stays level on flat ground', () => {
+  const hill = (x, z) => z * 0.7, want = Math.atan(0.7);
+  assert.ok(Math.abs(run(hill).root.rotation.x + want) < 0.01, 'nose up'); assert.ok(Math.abs(run(hill, { yaw: Math.PI }).root.rotation.x - want) < 0.01, 'nose down');
+  assert.ok(Math.abs(run(hill, { yaw: Math.PI / 2 }).root.rotation.x) < 0.01, 'across'); assert.ok(Math.abs(run(() => 0).root.rotation.x) < 1e-6);
+  assert.ok(Math.abs(run(hill, { y: -0.08 }).root.position.y) < 0.01, 'it comes up out of the hill it is late in climbing');
+});
+
+test('F127: it stays level at a wall, at a drop, and while a blast throws it', () => {
+  const wall = (x, z) => (z > 0.2 ? 1.1 : 0), drop = (x, z) => (z > 0.2 ? -3 : 0), hill = (x, z) => z * 0.7;
+  for (const [g, more] of [[wall], [drop], [hill, { air: {} }], [() => null]]) { const r = run((x, z, y) => g(x, z, y), { y: 0, ...more }); assert.ok(Math.abs(r.root.rotation.x) < 0.01); assert.ok(Math.abs(r.root.position.y) < 0.01); }
+});
+
+test('F130: a big animal on a steep slope feels its way up it, with a rider too, and leans a part of the way sideways', () => {
+  const steep = (x, z, y) => (z * 0.8 > y + 0.4 ? null : z * 0.8), want = Math.atan(0.8);   // as World.surfaceAt: nothing more than 0.4 above y
+  for (const radius of [0.55, 1, 1.95]) assert.ok(Math.abs(run(steep, { radius }).root.rotation.x + want) < 0.02 || want > 0.7 && Math.abs(run(steep, { radius }).root.rotation.x + 0.7) < 0.01, 'radius ' + radius);
+  assert.ok(run(steep, { radius: 0.55, ridden: {} }).root.rotation.x < -0.6, 'ridden');
+  const side = run(steep, { radius: 0.55, yaw: Math.PI / 2 }, undefined, 0.5).root.rotation; assert.ok(Math.abs(side.x) < 0.01); assert.ok(Math.abs(Math.abs(side.z) - want / 2) < 0.02, 'across ' + side.z);
+});

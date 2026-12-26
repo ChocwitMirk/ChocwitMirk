@@ -1,3 +1,85 @@
+## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
+3: "the falling / parachuting in needs too look better and be smoother"
+- **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
+- **The parachute** streams out, fills and swings: nine cells, lines, your weight under it. It used to pop out at full size and shake against your body. You touch down on bent knees and it folds up beside you.
+- **The camera** trails behind you, widens with speed and settles back when you land. A drop is always seen from behind; first person comes back on the ground.
+- Wind that grows with speed, streaks, a thump when the parachute fills, a rumble on a controller.
+- The same for match bots, online players, the first jump into the city and the skyfall cheat. Bots have parachutes in their own colors.
+- Files: `games/gca-v1/index.html` (gcaDrop, gcaSkyDrop, gcaBR, gcaCheats), `CHANGELOG.md`.
+- Checked headless, on film: drops into Downtown, Nuketown and the Battle Royale island with bots, the first jump into the city, the skyfall cheat in first person, a made-up online player, B in the air (no crouch), a match stopped in mid-air, Office 2 (starts on your feet). No parachutes left behind, no page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `00616eabaff8`. Branch `claude/gca-v1.0.151-parachute`.
+
+## 2026-12-25 19:45 ET · Claude · GCA V1 v1.0.150: shots land where you aim, a real shotgun, bursting heads, tap B to crouch
+3: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone and it wont shoot htem sometimes and other times it does. The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up. I want the guns to feel similar to fornite as far as damages"
+3: "tapping be needs to crouch so you can be hidden behind objects. Cars should only spawn on the main city map until said otherwise"
+3: "if the last shot is a headshot the head should explode"
+- **Why shots missed.** Measured on people in plain sight, aimed at a spot on their body that is on screen: 80% counted in town, 64% (first person) and 54% (third person) on Nuketown with cars. The body was an upright box that ignored the pose, a car stopped bullets as a box as tall as its aerial, the city's collision boxes stick out past the walls you see, and a second line from the muzzle could catch on something beside the gun. Now (`gcaAim`) one line through the crosshair decides, people are hit on their real head, trunk, arms and legs, and a car or a city wall only stops the bullet if it is drawn there: 99% in both places. The red crosshair asks the same question.
+- **Accuracy.** The first shot after a short pause goes exactly where the crosshair is while you stand, walk or aim. Less spread from the hip.
+- **Shotguns.** A fixed pattern of 10 (pump) or 8 (auto) pellets, added up into one hit and one number. Pump from the hip at a match bot: 110 at 2 m, 91 at 7 m, 58 at 10 m, 22 at 15 m, 4 at 25 m, nothing at 33 m. Bots' shotguns also hurt more up close.
+- **Damage and rate of fire like Fortnite's rare guns** (100 health plus shield): AK 36, M4 30, SMG 18, Glock 26, Desert Eagle 75, hunting rifle 90, sniper 105, pump up to 110 (head 175), auto shotgun up to 80 (head 140). Head x1.5 on automatic rifles, x2 on pistols, x2.5 on scoped rifles.
+- **A headshot that kills bursts the head** on match bots, online players, people in town and the police: skull, brain and blood fly and land, and the neck pumps for a moment. You too, in third person.
+- **Tap B to crouch** (controller B or keyboard B; a quick tap of C or Ctrl too) and tap again to stand. Running or jumping stands you up. The dodge roll is now B twice quickly; B while sprinting still slides. The camera goes lower. Bots and police lose sight of you when you are down behind a wall or a car, and bots no longer see through cars.
+- **Cars only on the city map.** None on the separate match maps, and their Vehicles option is hidden. Downtown, the island and Free Roam keep them.
+- Files: `games/gca-v1/index.html` (gcaAim, gcaCrouch, cityAttack, GCA_GUN, gcaGore.burst), `CHANGELOG.md`.
+- Checked headless: 176 to 182 aimed shots in town and 70 to 139 on Nuketown per run, damage for every gun at several distances, real trigger pulls in a match, crouch with the keyboard and a simulated controller, a bot across a car (sees you standing, not crouched), cars on Nuketown and Downtown, bodies whole again after coming back. Not tested: a real online match, a phone, a real controller, play by hand, the new sound by ear.
+- Rollback revision: `6df8443dbd4f`. Branch `claude/gca-v1.0.150-shooting`.
+
+## 2026-12-25 19:02 ET · Claude · Looting Legends v0.7.509, server 0.0.200: nothing hurts you before you see the place, and animals lie along a hill
+- **On a slow computer nothing can hurt you until you see the place.** Creatures could kill you while "Getting ... ready" was still up. The page waits for its first picture, a minute at most, before it tells the server you're there (M30).
+- **When every picture takes more than half a second,** the game asks once if you want the Low setting. It changes nothing by itself (L132). "Getting ... ready" no longer counts past 100% (L133).
+- **What a friend writes stays on the screen** for 30 seconds while you hunt, and the open chat scrolls through all 60 lines (F135).
+- **Animals lie along a hill**, with a rider too (F130). **The Cyclops, the Trolls, the Ghoul, the Skeleton and the Stalker** walk on their feet, each in a way of its own (F131, F132). **The Rabbit** has fur, and the Silver Rabbit is white (F133).
+- **In the graveyard** you shoot between the bars of the fence, and gravestones stop you and your shots. A shot past a berry bush no longer stops in the air (L130).
+- **Your own body fades** when a wall pushes the camera up against it (F136).
+- **Building:** a sloped roof can hang on a wall and slope down over a balcony (F134). Beside a stranger's building the piece is red before you place it (M31).
+- **Farming:** a dry plant is watered with one tap, and tapping your seeds plants them (M29).
+- **Creatures that hover:** spears, numbers and smoke are on them and not under them (M27). Spider and rat trophies look right, and a pet's ring goes around its feet (M28).
+- "Load all animations" loads 4 MB instead of 9 (L131).
+- Checked: all 971 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox.
+- Rollback revision: `65bd8a4`.
+
+## 2026-12-25 18:55 ET · Claude · GCA V1 v1.0.148: shots you can feel
+3: "gameplay shooting and getting shot needs to feel a little more like fornite as far as the feedback you get when shooting someone or getting shot by someone"
+- **Your shots:** a damage number on whoever you hit, counting up while you keep hitting: blue on a shield, white on health, yellow for the head. Hit, shield and headshot each have their own sound and hit marker. A shield that breaks bursts into blue glass with a crack and a broken-shield badge, and a kill has its own knock and chime. In Free Roam too, where third person only marked kills.
+- **Getting shot:** an arc round the crosshair points at who shot you and turns with the view (blue while the shield holds, red when it's your health), the screen edge flashes blue or red, the thump comes from that side, the view tilts, and your shield bar flashes and shatters. Bullets that just miss crack past your ear. A heartbeat and a red edge under 30% health in a match.
+- **Controller vibration** when you shoot, kill and are hit. Settings, Camera, Comfort turns it off.
+- **A little less health:** shields start at 50 instead of 100 in Team Deathmatch, Slayer and Oddball (150 in all, was 200). In Battle Royale, bots land without a shield, like you. The Shields option still goes to 200%.
+- **Bots aim better.** To kill someone who keeps strafing 10 to 35 m away, a Normal bot now needs about 12 to 17 s (before: not within 30 s), Hard about 8 to 10 s, Legendary 4 to 11 s, Easy still close to 30 s. Their first shots go wide, then they find you; several bots on you each aim a little worse; misses fly past into the wall behind.
+- Fixed: a hit that didn't count (Headshots only) still showed a hit marker.
+- Checked headless: rifle, sniper, shotgun and rocket on bots, a person in town, hits from left, right and behind in first and third person, bot fights in Team Deathmatch and Battle Royale. Not tested: how it sounds by ear, a real controller, a phone, a real online match, play by hand.
+- Rollback revision: `6ad4fd9729bf7b838b01448acee2a51b0791fe90`
+
+## 2026-12-25 18:34 ET · Claude · Looting Legends v0.7.508: a place gets ready quickly in a covered window too
+- "Getting Home Island ready" could take a minute or more in a window that is partly covered, because the page took the rare pictures for a slow graphics card. Now it tells the two apart. Without a graphics card, the first picture came after 15 seconds instead of more than 100 at one picture a second, and after 10 instead of 24 at full speed. The longest standstill stayed the same, 2 to 3 seconds.
+- **CM's server** moved from 0.0.194 to 0.0.199 with game v0.7.507 at 6:32 PM ET, with CM's yes. Nobody was playing, there is a backup, and accounts, characters and the world were the same afterwards.
+- Checked: 939 of 940 server tests passed in the full run. The one that failed cuts the line right after an answer (`lost-line.test.mjs`, "put it away"). It passed four times out of four when it ran again, and 225 more cuts of that kind lost nothing. This version changes nothing it covers. Why it can fail is job L134. All 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real graphics card, a real slow computer, and a real click in the server's window. Each time was measured once.
+- Rollback revision: `03e9ee1`.
+
+## 2026-12-25 17:37 ET · Claude · Looting Legends server 0.0.199: a click in the server's window no longer freezes it
+- On Windows, a click in the server's window marked text, and Windows then stopped the server until somebody pressed Esc. CM's server stood still for six hours like that, and nobody could play. The server now turns that off for its own window at the start. Commands are typed as before, and the window gets its old way back when the server ends.
+- `server/HOSTING.md` says how to recognise a stopped window and what to do.
+- The game's page is the same (v0.7.507).
+- Checked: all 939 server tests pass. The finished Windows program ran under Wine, a stand-in for Windows: the setting was off while it ran and back afterwards, and typed commands worked.
+- Not checked: a real click on a real Windows computer.
+- Rollback revision: `c041490`.
+
+## 2026-12-25 14:55 ET · Claude · Looting Legends v0.7.507, server 0.0.198: a quicker first minute, furry rats, and birds you can hit
+- **A slow computer no longer stands still after entering.** A new place is made ready a little at a time, and says how far it is. The longest standstill went from 14 to 24 seconds down to 5 to 7. The server waits longer for a page that has just entered, as long as its browser answers (L129).
+- **When the server's own line breaks,** nothing hurts the friends from outside until they are back, and their party waits 15 minutes. The server's window says what happened. This is a new rule, and CM said yes to it (L127, Q90).
+- **The character file is a third of the size**, 1.5 MB instead of 4.8, and looks the same (L125). Over `https://` the page itself goes out a fifth smaller (L126).
+- **The Rat and the Cave Rat** have fur, ears, eyes, teeth and paws (F126). **The Goblin, the Earth Elemental and the Quara Hydromancer** have a walk of their own (F124).
+- **Standing still:** Goblins, Skeletons and spiders breathe, chickens peck, sheep graze, tortoises look about (F125). Rabbits, rats and spiders lie along a slope (F127).
+- **Riding:** when a friend dies in the saddle, the horse stays by the body (F123), they fall beside any mount, and in first person your view falls with you (F128).
+- **What hovers is hit where you see it.** In first person no arrow ever hit a Seagull. A body beside a fence lies on the ground (M23).
+- **Building:** a door goes in the doorway you look through (M26). A staircase over an edge says so, and so does a wall that blocks stairs (M22).
+- "Only dust" and its like are said once in ten minutes, and tools explain themselves twice (M24).
+- **The World Editor** shows rocks, town houses and bushes as the game does, and no longer stops drawing at a blueberry bush. Saved maps are the same files (F129).
+- Checked: all 937 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox, and the World Editor by hand.
+- Rollback revision: `0a3d2c0`.
+
 ## 2026-12-25 11:50 ET · Claude · Looting Legends v0.7.506, server 0.0.197: moving to a new address, bears that stand, and shots past boulders
 - **A server that moves shows its friends the way:** with `moved_to` in `server.ini`, the old address shows the new one, and a button takes settings, keys and the uncovered map along. Without that line nothing changes (L121).
 - **Eight friends who come at once play sooner:** the first after 34 seconds instead of 60 on a 10 megabit line, the last after 70 instead of 80 (L123).

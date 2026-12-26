@@ -45,6 +45,10 @@ chat with a `/` in front, such as `/kick Bob`. Only `account` works in the windo
 
 The window writes a line when somebody enters or leaves, in this computer's own time.
 
+**Does the window's title begin with "Select" or "Mark"?** Then text is marked in it, and Windows stops the server until you press **Esc**. Up to server 0.0.198
+one click in the window was enough for that. From 0.0.199 on a click does nothing. Don't choose "Mark" or "Select All" in the window's menu while friends
+play: every line is in the newest file in `data/logs` too, and there you can copy it.
+
 | What | What to do | What your friends see |
 |---|---|---|
 | Who is on? | `players`. Somebody still loading or at the login screen isn't on the list | Nothing |
@@ -55,6 +59,7 @@ The window writes a line when somebody enters or leaves, in this computer's own 
 | Somebody forgot their own password | `account bob NewPassword1`, with the account's name (`players` shows it), and tell them. They can change it at their characters | Whoever plays on that account has to log in again |
 | A friend can't get in | Look at the window. It says when somebody tried a wrong join password. If nothing appears there, they don't reach your server: see below | The page says what is wrong |
 | The server crashed, or the computer restarted | Start the server again. It says that it was cut off, and everything saved until then is there (after a power cut the last second or so may be missing). If you used a Cloudflare Tunnel and the computer restarted, start that again too, and send the new address | "Connection lost. Trying again…". When the server is back at the same address within ten minutes, they're in the world again by themselves |
+| Everybody from outside is gone at the same moment | The window says so. The server runs on, and nobody loses anything. Look at the tunnel's window and at this computer's internet. If the address is new (a quick tunnel started again), send it to your friends | "Connection lost. Trying again…". They're back by themselves, party and all, if it works again within ten minutes at the same address |
 | Something went very wrong in the world | `backups`, then `restore` and a number: see "Going back to a backup" | To which moment the server goes back. Then they log in again |
 
 Don't put a space followed by `;` or `#` in the join password: what comes after is taken for a comment. The server warns when it sees that.

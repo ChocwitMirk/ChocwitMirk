@@ -64,5 +64,38 @@ test('L79: from a rock you hit the head that shows over its edge, and nothing th
   assert.equal(clearShot(ctx, session, below(1.72, 1.84, 1.64)), false, '20 cm under it: hidden by the rock');
   assert.equal(clearShot(ctx, session, below(4, 2.4, 1.64)), true, 'further off: all of it shows');
   // the page's side of it
-  assert.match(cut('updateArrows'), /top = c\.y \+ Math\.max\(c\.height \|\| 0, \(c\.hitH \|\| 0\.3\) \* 2\) \+ 0\.1;/);
+  assert.match(cut('updateArrows'), /top = c\.y \+ f \+ Math\.max\(c\.height \|\| 0, \(\(c\.hitH \|\| 0\.3\) - f\) \* 2\) \+ 0\.1;/);
+});
+
+test('M23: a shot at a hovering bird counts where the bird is drawn, not on the ground under it', () => {
+  const box = vm.createContext({ Math }); vm.runInContext(cut('hovers') + cut('atHeight'), box);
+  const T = game['app/data/creature-types.js'].CREATURE_TYPES, hit = (c, y) => box.atHeight(c, y, c.height);
+  const gull = { type: T.Seagull, y: 5, height: 0.36 }, hen = { type: T.Chicken, y: 5, height: 0.5 };
+  assert.equal(hit(gull, 5 + 1.5), true, 'at its body'); assert.equal(hit(gull, 5.2), false, 'under it'); assert.equal(hit(gull, 7.2), false, 'over it');
+  assert.equal(hit(hen, 5.2), true); assert.equal(hit(hen, 6.5), false);
+  assert.equal(hit({ ...gull, poly: {} }, 5.2), true, 'turned into a chicken it walks');
+  assert.equal(box.hovers({ ...gull, dead: true, deadT: 1 }), 0, 'its body lies on the ground');
+  for (const name of ['traceRay', 'updateSpears', 'updateStones', 'updateSeenShots']) assert.match(cut(name), /atHeight\(c, /, name);
+});
+
+test('M23: a body beside a fence lies on the ground, not halfway up the fence', () => {
+  const at = page.indexOf('\n  _settleBody(r, dt) {'), settle = vm.runInNewContext(`({${page.slice(at, page.indexOf('\n  }\n', at) + 4)}})`, { Math })._settleBody;
+  const fence = (x) => x > 0.2 && x < 0.5, sim = { ground: (x) => (fence(x) ? 1.1 : 0), solidAt: (x, z, y) => (fence(x) && y < 0.7 ? {} : null), _deep: () => false };
+  const r = { x: 0, y: 0, z: 0, yaw: 0, radius: 0.2, deadT: 1, root: { rotation: { x: 0, z: 0 } } };
+  for (let i = 0; i < 60; i++) settle.call(sim, r, 0.05);
+  assert.ok(Math.abs(r.y) < 0.01, `y ${r.y}`); assert.ok(Math.abs(r.root.rotation.z) < 0.01);
+});
+
+test('M27: what is written over a creature is written over where it hovers, not over the ground under it', () => {
+  const low = page.split('\n').filter((l) => /spellFx\.text\(\{[^}]*\by: (\w+)\.y \+ \(\1\.height/.test(l)).map((l) => l.trim().slice(0, 140));
+  assert.deepEqual(low, [], 'add hovers(c) to the height');
+});
+
+test('M27: a spear stays in the body of a Wasp in the air, and lower in one on the ground', () => {
+  class V { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } }
+  const code = cut('stickSpear'), line = code.split('\n').filter((l) => /const dir = |const P = /.test(l)).join('\n').replace('S.v.clone().normalize()', '0');
+  const at = (c, y) => vm.runInNewContext(`${cut('hovers')}\n(() => { ${line}\n return P.y; })()`, { c, S: { p: { y } , v: 0 }, THREE: { Vector3: V }, Math });
+  const wasp = { x: 0, y: 2, z: 0, height: 0.8, type: { float: 0.9 } };
+  assert.ok(Math.abs(at(wasp, 3.3) - 3.3) < 1e-9, 'where it hit'); assert.ok(at(wasp, 2) >= 2.9 + 0.2 - 1e-9, 'never under it');
+  assert.ok(at({ ...wasp, type: {} }, 3.3) <= 2.8, 'one that walks');
 });

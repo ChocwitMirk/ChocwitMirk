@@ -42,7 +42,7 @@ test('the talking and the finds are still the game\'s', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf('\n' + from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at)); };
   const text = part('function toolTalk(k) {', '\n}\n') + part('function usePan(it) {', '\n}\n') + part('function useAxe(it) {', '\n}\n') + part("  if (it.use === 'mine') {", '\n  }\n');
   const hash = crypto.createHash('sha256').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '')).digest('hex').slice(0, 16);
-  assert.equal(hash, '61939434044f1eef', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
+  assert.equal(hash, 'a236aac7f7ece434', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
 });
 
 test('Farmer John upgrades a tool for gold and ore', (t) => {
@@ -101,6 +101,25 @@ test('the pickaxe finds things at a rock wall, the pan in shallow water, and not
   assert.equal(s.have(ORE), 2, 'too soon after the pan');
   t.mock.method(Math, 'random', () => 0.999);
   assert.equal(go('mine'), 'Only dust. Try again.');
+});
+
+test('M24: a try that finds nothing is said once and again after ten minutes, and the page still gets its answer', (t) => {
+  const { ctx, s, clock } = server(t), { world: w } = ctx.world.get('rookgaard'), go = (op) => { s.say({ t: 'farm', op, yaw: 0 }); return s.got.filter((x) => x.t === 'sys').map((x) => `${x.kind}: ${x.text}`).join(); };
+  s.give([PICK], [PAN]);
+  const y = s.pos.y;
+  t.mock.method(w, 'surfaceAt', () => ({ h: y + 2 })); t.mock.method(w, 'waterAt', (x, z) => w.terrainHeight(x, z) + 0.5);
+  const luck = t.mock.method(Math, 'random', () => 0.999);
+  assert.equal(go('mine'), 'note: Only dust. Try again.');
+  assert.equal(go('mine'), 'quiet: Only dust. Try again.');
+  assert.equal(go('pan'), 'note: Only silt and pebbles.', 'the pan has its own');
+  assert.equal(go('pan'), 'quiet: Only silt and pebbles.');
+  luck.mock.mockImplementation(() => 0);
+  assert.equal(go('mine'), 'loot: You found an iron ore.', 'a find is said every time');
+  assert.equal(go('mine'), 'loot: You found an iron ore.');
+  luck.mock.mockImplementation(() => 0.999);
+  assert.equal(go('mine'), 'quiet: Only dust. Try again.');
+  clock.now += 600000;
+  assert.equal(go('mine'), 'note: Only dust. Try again.');
 });
 
 test('an upgraded axe needs fewer hits, and only if you have one', (t) => {
