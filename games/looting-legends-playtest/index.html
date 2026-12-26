@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.509 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.510 — 12/25/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8481,6 +8481,13 @@ const CLIMB_OUT = { shore: 1.25, rise: 15, reach: 6, push: 0.18, base: 0.35, per
 const GLIDE = { sink: 2.2, diveSink: 7, speed: 9.5, dive: 15, accel: 5, turn: 1.8, minH: 1.4, brake: 4 };
 const SLIDE = { minDeg: 4, minSpeed: 0.72, boost: 1.4, boostCap: 1.55, friction: 2.6, drag: 0.012, g: 9.8, max: 16, stop: 1.9, steer: 1.5, air: 0.35, cd: 0.35 };
 
+/** below this you've fallen out of the world: always under the deepest cave (v0.7.307) and the deepest level (M32: the lowest of the old
+    Mainland is at -28, so whoever climbed down there was sent back at once) */
+function outOfWorldY(w, y) {
+  if (w.caves && w.caves.box) y = Math.min(y, w.caves.box.min[1] - 6);
+  return w.levels ? Math.min(y, w.levels.lowest - 6) : y;
+}
+
 class Controller {
   constructor(world, tuning = MOVE) {
     this.world = world;
@@ -8878,7 +8885,7 @@ class Controller {
       }
     }
 
-    const fallY = w.caves && w.caves.box ? Math.min(t.respawnY, w.caves.box.min[1] - 6) : t.respawnY;   // v0.7.307: under the deepest cave
+    const fallY = outOfWorldY(w, t.respawnY);
     if (this.pos.y < fallY) {
       const sp = w.spawnPoint || { x: 0, y: 0, z: 2 };   // the area's own spawn (the Home Island map's is on the small island)
       this.reset({ x: sp.x, y: sp.y || 0, z: sp.z }, Math.PI);
@@ -9200,7 +9207,7 @@ class Controller {
   }
 }
 
-return { get wrapAngle() { return wrapAngle; }, get Controller() { return Controller; }, get SWIM() { return SWIM; } };
+return { get wrapAngle() { return wrapAngle; }, get Controller() { return Controller; }, get outOfWorldY() { return outOfWorldY; }, get SWIM() { return SWIM; } };
 })();
 
 // ===== app/sim/world.js
@@ -10623,7 +10630,8 @@ function addLevels(w, L, M) {
 
   w.isUnder = (x, z, y) => underground(w, x, z, y);
   // what the view and the game need later
-  return { T, FH, half, wx, fy, key, floor, block, open, ups, trans, wall, ceil, lights: L.lights || {} };
+  const deep = Math.max(7, ...Object.keys(L.floors).map(Number));
+  return { T, FH, half, wx, fy, key, floor, block, open, ups, trans, wall, ceil, lights: L.lights || {}, lowest: fy(deep) };
 }
 
 // Is this point under the ground (in a cave or cellar)? Below the terrain (ignoring its holes), or on a cave
@@ -11386,7 +11394,8 @@ const CSS = `
 #pad-keys button{height:40px;padding:0;border:0;border-radius:6px;background:#343946;color:#fff;font:600 18px var(--f-body,system-ui,sans-serif);cursor:pointer}
 #pad-keys button.w{grid-column:span 2;font-size:14px;background:#474034}
 #pad-keys button.on{background:#ffb347;color:#241503}
-#pad-keys .pk-h{margin:9px 0 0;font-size:13px;opacity:.85;text-align:center}`;
+#pad-keys .pk-h{margin:9px 0 0;font-size:13px;opacity:.85;text-align:center}
+@media (max-height:480px){#pad-keys{padding-bottom:4px}#pad-keys .pk{padding:8px 14px}#pad-keys .pk-v{margin-bottom:6px;padding:2px 11px}#pad-keys .pk-k{gap:4px}#pad-keys button{height:30px}#pad-keys .pk-h{margin-top:5px}}`;
 
 // the letter board: four rows of ten and a row of five wide keys
 const LETTERS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm,.?'], SIGNS = ['1234567890', '!@#$%^&*()', '-_=+[]{}\\|', ';:"`~<>/!?'];
@@ -11397,16 +11406,20 @@ function boardStep([r, c], dx, dy) {
   if (dx && r === 4) return [4, ((Math.floor(c / 2) + dx + 5) % 5) * 2];
   return [R, (c + dx + 10) % 10];
 }
+/** how far the right stick scrolls in this time (seconds), as in the menus: a little for a slight push, a lot for a full one */
+const stickScroll = (y, secs) => (Math.abs(y) > 0.18 ? Math.sign(y) * ((Math.abs(y) - 0.18) / 0.82) ** 1.5 * 900 * secs : 0);
 const boardKey = ([r, c], signs, shift) => (r === 4 ? WIDE[Math.floor(c / 2)] : (signs ? SIGNS : LETTERS)[r][c][shift && !signs ? 'toUpperCase' : 'toString']());
 
 const padKeys = {
   el: null, input: null, after: 0,
   /** up, or only just gone: the button that closed it is still held, and mustn't press anything behind it */
   get busy() { return !!this.input || this.after > 0; },
-  /** type into this box. done(ok): ok = Done was picked, not Back. read: () => the controller */
-  open(input, { title = '', read, done } = {}) {
+  /** type into this box. done(ok): ok = Done was picked, not Back. read: () => the controller. F141: scroll(px): the right stick moves
+      something else, called `what` in the line below the letters; moved(rect): where the board is on the screen, at first and
+      when that changes */
+  open(input, { title = '', read, done, scroll = null, what = '', moved = null } = {}) {
     if (this.input) return;
-    this.input = input; this.done = done; this.read = read; this.at = [1, 0]; this.signs = this.show = false; this.before = input.value;
+    this.input = input; this.done = done; this.read = read; this.scroll = scroll; this.what = what; this.moved = moved; this.where = ''; this.at = [1, 0]; this.signs = this.show = false; this.before = input.value;
     this.shift = false; this.pad = new PadPresses();
     if (!this.el) {
       styles();
@@ -11417,7 +11430,8 @@ const padKeys = {
     (input.closest('dialog') || document.body).append(this.el);
     this.title = title || (input.labels && input.labels[0] ? input.labels[0].textContent : input.placeholder || 'Write something').trim();
     this.el.hidden = false; this.draw();
-    const tick = () => { const p = this.read && this.read(); if (this.input) { requestAnimationFrame(tick); if (p) this.pads(this.pad.read(p)); } else if (p && this.pad.read(p).any) requestAnimationFrame(tick); else requestAnimationFrame(() => { this.after = 0; }); };
+    let last = performance.now();
+    const tick = () => { const p = this.read && this.read(), now = performance.now(), secs = Math.min(0.1, (now - last) / 1000); last = now; if (this.input) { requestAnimationFrame(tick); if (p) this.pads(this.pad.read(p), secs); this.look(); } else if (p && this.pad.read(p).any) requestAnimationFrame(tick); else requestAnimationFrame(() => { this.after = 0; }); };
     requestAnimationFrame(tick);
   },
   close(ok) {
@@ -11437,7 +11451,13 @@ const padKeys = {
     else if (i.value.length < max) { this.set(i, i.value + (key === 'space' ? ' ' : key)); this.shift = false; }
     this.draw();
   },
-  pads(p) {
+  look() {
+    if (!this.input || !this.moved) return;
+    const b = this.el.firstElementChild.getBoundingClientRect(), at = [b.left, b.top, b.width, window.innerHeight].join();
+    if (at !== this.where) { this.where = at; this.moved(b); }
+  },
+  pads(p, secs = 0) {
+    if (this.scroll && p.scroll) this.scroll(stickScroll(p.scroll, secs));
     if (p.dx || p.dy) { this.at = boardStep(this.at, p.dx, p.dy); this.draw(); }
     if (p.b) this.close(false); else if (p.start) this.close(true); else if (p.a) this.press(); else if (p.x) this.press('delete');
     else if (p.y) this.press('space'); else if (p.lb) this.press('shift'); else if (p.rb) this.press(this.input.type === 'password' ? 'show' : 'signs');
@@ -11451,7 +11471,7 @@ const padKeys = {
       keys.push(`<button type="button" tabindex="-1" data-at="${y},${x}" class="${y === 4 ? 'w' : ''}${on ? ' on' : ''}">${label[k] || esc(k)}</button>`);
     }
     this.el.innerHTML = `<div class="pk"><b class="pk-t">${esc(this.title)}</b><div class="pk-v">${esc(secret && !this.show ? '•'.repeat(v.length) : v)}</div><div class="pk-k">${keys.join('')}</div>
-      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'} · ☰ done · B back</p></div>`;
+      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'}${this.scroll ? ` · right stick scrolls ${esc(this.what)}` : ''} · ☰ done · B back</p></div>`;
   },
 };
 
@@ -11493,7 +11513,7 @@ class PadFocus {
   turn(el, d) { el.selectedIndex = (el.selectedIndex + d + el.options.length) % el.options.length; el.dispatchEvent(new Event('change', { bubbles: true })); }
 }
 
-return { get nextBox() { return nextBox; }, get PadPresses() { return PadPresses; }, get PadFocus() { return PadFocus; }, get padKeys() { return padKeys; }, get boardStep() { return boardStep; }, get boardKey() { return boardKey; }, get isText() { return isText; } };
+return { get nextBox() { return nextBox; }, get PadPresses() { return PadPresses; }, get PadFocus() { return PadFocus; }, get padKeys() { return padKeys; }, get boardStep() { return boardStep; }, get boardKey() { return boardKey; }, get stickScroll() { return stickScroll; }, get isText() { return isText; } };
 })();
 
 // ===== app/input/input.js
@@ -12773,6 +12793,7 @@ class CameraRig {
     if (allowed < this.colDist) this.colDist += (allowed - this.colDist) * (1 - Math.exp(-40 * dt));
     else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-4.5 * dt));
     this.colDist = Math.min(this.colDist, allowed + 0.0); // never sit inside geometry
+    this.pushed = this.obstructed || (this.pushed && this.colDist < wantDist - 0.05);   // M33: past the wall, but the camera is still on its way back out
     const tp = origin.clone().addScaledVector(back, this.colDist);
     const caveCam = !!(this.world.isUnder && this.world.isUnder(origin.x, origin.z, origin.y - 1));   // in a cave: the ground is above you
     if (this.world.terrain && !caveCam) {
@@ -17439,6 +17460,9 @@ class Net {
       // L45: the clips a body of its own doesn't come with (view/character.js reads them by name)
       if (st[16] || st[17] || st[22]) for (const n of MOVE_CLIPS) this._shareClip(rp, n);
       this._feet(rp, st);
+      // M34: the mount goes first, so they sit on it where it is in this picture and not where it was in the last one
+      const under = () => { const g = rp.rideGhost; c.placeMount(g, st[0], st[1] - st[18], st[2], st[3], Math.hypot(st[5], st[6]), v); };
+      const riding = st[18] > 0 && rp.rideGhost && !rp.rideGhost.dead && c.placeMount; if (riding) under();
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], swim: !!st[17], sneak: !!st[16], slide: !!st[22], flip: st[21] || 0 });
       if (c.showAct) c.showAct(rp, rp.dead ? 0 : st[23] || 0, st, dt, st[24] || 0);   // L45: their glider, mine cart, turtle and fishing line
       // v0.7.344 (CM: "other players need to be able to see you riding and your pets just like ark"): they sit on their mount,
@@ -17448,7 +17472,7 @@ class Net {
         if (lift > 0) {
           // (F121: a spell or a wave plays over the sitting for a moment, as on their own screen)
           if (SIT && (!v.preview || (v.preview.name !== SIT ? v.preview.stopping || (!v.preview.loop && v.preview.t >= v.preview.dur) : v.preview.stopping))) { this._shareClip(rp, SIT); v.playPreview(SIT, true, false, true, { fade: 8 }); }
-          if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6]), v); rp.rideGhost = g; }
+          if (g && g !== 'loading' && !g.dead && c.placeMount && (!riding || rp.rideGhost !== g)) { rp.rideGhost = g; under(); }
         } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
         rp.riding = lift > 0; }
       if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now, dt, st[4]);   // v0.7.241 (v0.7.348: + how fast they move, for a creature disguise)
@@ -17864,6 +17888,7 @@ class Net {
 #netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%}
 #netchat .ln b{color:#ffd66e}#netchat .sys{color:#9fd3ff}
 #netchat.open>div:first-child{background:rgba(10,12,18,.85);border-radius:7px;max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#6b5a33 transparent}
+#netchat.over-keys{z-index:91}#netchat.over-keys #netbadge{display:none}#netchat.over-keys input{position:absolute;opacity:0;pointer-events:none}
 #netchat input{pointer-events:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 9px;border-radius:7px;border:1px solid #6b5a33;background:rgba(10,12,18,.85);color:#fff;font:inherit}
 #netbadge{width:fit-content;max-width:100%;margin-top:5px;font:12px system-ui,sans-serif;color:#cfe8ff;background:rgba(10,12,18,.6);padding:4px 9px;border-radius:7px;pointer-events:none}`;
     document.head.appendChild(st);
@@ -17904,7 +17929,19 @@ class Net {
   padChat() {
     if (!this.on || !this.chatInput.hidden) return;
     this.openChat();
-    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, done: (ok) => { if (ok) this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); } });
+    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, what: 'the chat', scroll: (px) => this._scrollChat(px), moved: (board) => this._fitPad(board), done: (ok) => { if (ok) this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); } });
+  }
+  /** F141: with a controller the open chat stands on top of the letter board, which covered it, and the right stick scrolls it */
+  _fitPad(b) {
+    const box = this.chatBox, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+    this.chatEl.classList.add('over-keys');
+    Object.assign(this.chatEl.style, { left: b.left + 'px', width: b.width + 'px', top: 'auto', bottom: window.innerHeight - b.top + 8 + 'px' });
+    box.style.maxHeight = Math.max(40, Math.min(300, b.top - 20)) + 'px';
+    if (end) box.scrollTop = box.scrollHeight;
+  }
+  _scrollChat(px) {
+    const by = px + (this._scrollRest || 0), whole = Math.trunc(by); this._scrollRest = by - whole;      // a slight push is less than a pixel in each picture
+    if (whole) this.chatBox.scrollTop += whole;
   }
   openChat() {
     this.chatEl.hidden = false; this.chatInput.hidden = false;
@@ -17918,12 +17955,15 @@ class Net {
   }
   /** F135: on a phone the lines end above the keyboard, with what you type below them */
   _fitChat() {
-    if (this.chatInput.hidden || !document.body.classList.contains('touch')) return;
+    if (this.chatInput.hidden || !document.body.classList.contains('touch') || this.chatEl.classList.contains('over-keys')) return;
     const box = this.chatBox, v = window.visualViewport, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
     if (v) box.style.maxHeight = Math.max(52, Math.min(300, v.offsetTop + v.height - box.getBoundingClientRect().top - 56)) + 'px';
     if (end) box.scrollTop = box.scrollHeight;
   }
-  closeChat() { this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
+  closeChat() {
+    if (this.chatEl.classList.contains('over-keys')) { this.chatEl.classList.remove('over-keys'); Object.assign(this.chatEl.style, { left: '', width: '', top: '', bottom: '' }); this.chatBox.style.maxHeight = ''; }
+    this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock();
+  }
   _renderChat() {
     if (!this.chatBox) return;
     const now = performance.now(), open = !this.chatInput.hidden, box = this.chatBox;
@@ -18963,7 +19003,7 @@ class ServerItems {
     inv.toChest = bag('move', { to: 'chest:0' });
     inv.fromChest = (i) => (inv.data.chest[i] == null ? null : this._ask('move', 'chest:' + i, inv.data.chest[i], { to: 'bag:0' }));
     inv.unequip = (slot) => (inv.L.equip[slot] == null ? null : this._ask('unequip', 'slot:' + slot, inv.L.equip[slot]));
-    invUI.onDrop = (i) => (inv.L.bag[i] == null ? 'That slot is empty.' : bag('drop')(i));
+    invUI.onDrop = (i, count) => (inv.L.bag[i] == null ? 'That slot is empty.' : bag('drop', count && { count })(i));
     invUI.onDropPack = (sure) => {
       const { bag: inside, equip } = inv.L, pk = itemById(equip.pack), n = inside.length;
       if (!pk) return 'You aren\'t wearing a backpack. (The pack you start with can\'t come off.)';
@@ -24041,7 +24081,7 @@ const CREATURE_TYPES = {
   'Skeleton':      { file: 'skeleton', size: { h: 1.72 }, radius: 0.32, hitY: 0.6 },
   'Ghoul':         { file: 'ghoul', size: { h: 1.72 }, radius: 0.34, hitY: 0.6 },
   'Goblin':        { file: 'goblin', size: { h: 1.15 }, radius: 0.3, hitY: 0.55 },                                  // Grimblethorn: small, throws stones
-  'Orc':           { file: 'orc', size: { h: 1.62 }, radius: 0.36, hitY: 0.6 },
+  'Orc':           { file: 'orc', size: { h: 1.62 }, radius: 0.36, hitY: 0.6, remade: 'orc' },
   'Troll':         { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6 },
   // v0.7.273 (Freddy: "swamp trolls and frost trolls both look like trolls but swamps are swampy green and frost trolls are light blue / icy")
   'Swamp Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x2f4a1a, 0x9abf58, 0.02, 0.25] },
@@ -24174,7 +24214,7 @@ const CREATURE_TYPES = {
                      heroClips: { attack: 'Right Hand Sword Slash', talk: 'Call_Gesture', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back' }, gear: [['main_hand', 'axe']] },
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake"): recoloured green by brightness and
   // slithering (vertex wave along the model's length: head at +z 0.95, tail at -0.95, model units)
-  'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true, recolor: [0x1d4a14, 0x8fd14a], slither: { head: 0.95, tail: -0.95, k: 7.5, amp: 0.11, idle: 0.025, rate: 2.2 } },
+  'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true, remade: 'snake', slither: { head: 0.95, tail: -0.95, k: 7.5, amp: 0.11, idle: 0.025, rate: 2.2 } },
   'Stalker':       { file: 'stalker', size: { h: 1.9 }, radius: 0.36, hitY: 0.6, bleach: true },
   'Bug':           { file: 'bug', size: { w: 0.7 }, radius: 0.3, hitY: 0.5, bleach: true },
   'Wasp':          { file: 'wasp', size: { h: 0.75 }, radius: 0.3, hitY: 0.5, float: 0.9, bleach: true },
@@ -24184,7 +24224,7 @@ const CREATURE_TYPES = {
   'Demon':         { file: 'demon', size: { h: 2.7 }, radius: 0.62, hitY: 0.6, bleach: true, smasher: 2, igniter: true },
   'Emerald Hornwing': { file: 'hornwing', size: { h: 1.85 }, radius: 0.45, hitY: 0.6, bleach: true },             // the Gargoyle's server values
   'Crash Test Dummy': { file: 'dummy', size: { h: 1.8 }, radius: 0.35, hitY: 0.6 },                                 // a training target
-  'Pig':           { file: 'pig', size: { w: 1.1 }, radius: 0.3, hitY: 0.5, bleach: true },
+  'Pig':           { file: 'pig', size: { w: 1.1 }, radius: 0.3, hitY: 0.5, bleach: true, remade: 'pig' },
   'Cow':           { file: 'cow', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, bleach: true },                            // Moo Moo: dances when left alone
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
@@ -24277,8 +24317,9 @@ const stalk = (S) => (q, w) => {
     model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
-  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.55 }, ghoul: { walk: 0.48 / 1.1, run: 1.12 / 0.55 },
-  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 2.2, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
+  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625, run: 0.8 / 0.44 }, skeleton: { walk: 0.55, run: 0.98 / 0.5 }, ghoul: { walk: 0.48 / 1.1, run: 1.12 / 0.55 },
+  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 0.98 / 0.62, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
+  minotaur: { run: 0.98 / 0.6 }, minotaur_guard: { run: 0.98 / 0.6 }, minotaur_archer: { run: 0.98 / 0.6 }, minotaur_mage: { run: 0.98 / 0.6 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
 };
@@ -24587,10 +24628,13 @@ const RABBITS = {
   silver: { fur: 0xdde2e8, back: 0xaeb8c4, tip: 0xffffff, belly: 0xffffff, ear: 0xf0aaa4, nose: 0xe88a88, dark: 0x4a3a40, iris: 0xc02830 },
 };
 const RABBIT_MADE = {};
-let rabbitSkin = null;   // which bones move each point: the same for every color
+let rabbitSkin = null;   // which bones move each point: the same for every color (a promise)
+// F139: the first rabbit held the page up for up to 0.2 s. Its coat is made a little at a time, with room for a picture in between
+const breath = () => new Promise((ok) => setTimeout(ok));
 /** the new shape for a rabbit whose old meshes are given: their skin says which bones move each point */
-function rabbitCoat(look, old) {
-  return RABBIT_MADE[look] ||= (() => {
+async function rabbitCoat(look, old) {
+  return RABBIT_MADE[look] ||= (async () => {
+    await breath();
     const { V, C, sm, pile, put, noise, lit, skin, blob, limb } = __M["app/view/creatures.js"].SOFT, K = RABBITS[look], c = {}; for (const k in K) c[k] = C(K[k]);
     const M = pile(), from = [], parts = [];   // from: another place whose bones a point follows (a lock of fur goes with its root)
     const part = (which, make) => { const a = M.P.length / 3; make(); parts.push([which, a, M.P.length / 3]); };
@@ -24602,6 +24646,7 @@ function rabbitCoat(look, old) {
       for (const s of [-1, 1]) balls.push([s * 0.27, 0.66, 0.24, 0.23, 0.42, 0.4], [s * 0.2, 0.78, 1.14, 0.14, 0.3, 0.2], [s * 0.13, 1.08, 1.82, 0.14, 0.12, 0.16]);
       body = blob(M, balls, 0.09, (p, n, open) => fur(p, n, open).lerp(lit(c.belly.clone(), n), 0.75 * sm(0.11, 0.05, Math.hypot(Math.abs(p.x) - 0.22, (p.y - 1.29) * 0.9, (p.z - 1.78) * 0.7))), -0.3, 2.06, 0.8, 1.13, 19, 12);
     });
+    await breath();
     // the fur: pointed locks, wide at the root, that lie over each other from the head to the rump
     const lock = (z, a, len, wide, up) => {
       const [p, n] = body.at(z, a), h = noise(p, 17), q = noise(p, 11) - 0.5, k = 0.86 + 0.28 * h, l = V(n.x * 0.1 + q * 0.5, -0.3 * Math.abs(Math.sin(a)), -1); l.addScaledVector(n, -l.dot(n)).normalize();
@@ -24615,6 +24660,7 @@ function rabbitCoat(look, old) {
       for (const s of [-1, 1]) for (const [z, a] of [[1.62, 1.75], [1.55, 1.3], [1.66, 2.2]]) lock(z, s * a, 0.24, 0.16, 0.07);   // cheeks
       for (const a of [-0.35, 0, 0.35]) lock(1.62, a, 0.2, 0.13, 0.06);   // between the ears
     });
+    await breath();
     // a tail like a powder puff, white below
     part(/tail/, () => {
       const at = V(0, 0.76, -0.29), rows = [];
@@ -24640,6 +24686,7 @@ function rabbitCoat(look, old) {
       const l = [V(0.014, 1.12, 2.055), V(-0.014, 1.12, 2.055), V(0, 1.03, 2.04)].map((p) => put(M, p, c.dark)); M.I.push(l[0], l[1], l[2]);
       const t = [V(-0.036, 1.04, 2.02), V(0.036, 1.04, 2.02), V(0.03, 0.955, 2.0), V(-0.03, 0.955, 2.0)].map((p) => put(M, p, C(0xfff4da))); M.I.push(t[0], t[2], t[1], t[0], t[3], t[2]);
     });
+    await breath();
     for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
       // an ear: a long dish, pink inside, with a pale rim
       part(new RegExp('ear\\d' + S), () => {
@@ -24655,34 +24702,287 @@ function rabbitCoat(look, old) {
     }
     // the bones: each point follows the nearest points of the old skin, of the same part of the body
     const P = M.P;
-    if (!rabbitSkin) {
+    await breath();
+    const bones = await (rabbitSkin ||= (async () => {
       const L = [], met = new Set(); for (const o of old) { const g = o.geometry.attributes, B = o.skeleton.bones; for (let i = 0; i < g.position.count; i++) { const place = [g.position.getX(i), g.position.getY(i), g.position.getZ(i)].join(); if (met.has(place)) continue; met.add(place); const w = []; let most = 0, name = ''; for (let k = 0; k < 4; k++) { const v = g.skinWeight.getComponent(i, k), b = g.skinIndex.getComponent(i, k); if (v > 0) w.push([b, v]); if (v > most) { most = v; name = B[b].name; } } L.push([g.position.getZ(i), g.position.getY(i), -g.position.getX(i), w, name]); } }
-      const SI = [], SW = [];
+      const SI = [], SW = []; let since = performance.now();
       for (const [which, a, b] of parts) {
-        const near = L.filter((q) => which.test(q[4]));
+        // F139: the places in one flat list, and a lock of fur is looked up once: half the time, the same bones
+        const near = L.filter((q) => which.test(q[4])), at = new Float64Array(near.length * 3); near.forEach((q, k) => { at[k * 3] = q[0]; at[k * 3 + 1] = q[1]; at[k * 3 + 2] = q[2]; });
         for (let i = a; i < b; i++) {
-          const f = from[i], x = f ? f.x : P[i * 3], y = f ? f.y : P[i * 3 + 1], z = f ? f.z : P[i * 3 + 2], best = [];
-          for (const q of near) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (best.length < 4 || d < best[3][0]) { let k = Math.min(best.length, 3); while (k > 0 && best[k - 1][0] > d) { best[k] = best[k - 1]; k--; } best[k] = [d, q[3]]; } }
+          if (performance.now() - since > 5) { await breath(); since = performance.now(); }
+          const f = from[i];
+          if (f && i > a && from[i - 1] === f) { SI.push(...SI.slice(-4)); SW.push(...SW.slice(-4)); continue; }
+          const x = f ? f.x : P[i * 3], y = f ? f.y : P[i * 3 + 1], z = f ? f.z : P[i * 3 + 2], best = [];
+          let far = Infinity;   // the farthest of the best four
+          for (let q = 0; q < near.length; q++) {
+            const dx = at[q * 3] - x, dy = at[q * 3 + 1] - y, dz = at[q * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+            if (d < far) { let k = Math.min(best.length, 3); while (k > 0 && best[k - 1][0] > d) { best[k] = best[k - 1]; k--; } best[k] = [d, near[q][3]]; if (best.length === 4) far = best[3][0]; }
+          }
           const sum = {}; for (const [d, w] of best) for (const [k, v] of w) sum[k] = (sum[k] || 0) + v / (d + 0.0004);
           const top = Object.entries(sum).sort((m, n) => n[1] - m[1]).slice(0, 4), all = top.reduce((m, e) => m + e[1], 0); for (let k = 0; k < 4; k++) { SI.push(top[k] ? +top[k][0] : 0); SW.push(top[k] ? top[k][1] / all : 0); }
         }
       }
-      rabbitSkin = [new THREE.Uint16BufferAttribute(SI, 4), new THREE.Float32BufferAttribute(SW, 4)];
-    }
+      return [new THREE.Uint16BufferAttribute(SI, 4), new THREE.Float32BufferAttribute(SW, 4)];
+    })());
+    await breath();
     const Q = []; for (let i = 0; i < P.length; i += 3) Q.push(-P[i + 2], P[i + 1], P[i]);   // the file's rabbit looks along -x
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('skinIndex', rabbitSkin[0]); g.setAttribute('skinWeight', rabbitSkin[1]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('skinIndex', bones[0]); g.setAttribute('skinWeight', bones[1]);
     const I = []; for (let i = 0; i < M.I.length; i += 3) { const [x, y, z] = M.I.slice(i, i + 3), k = (v) => Q.slice(v * 3, v * 3 + 3).join(); if (k(x) !== k(y) && k(y) !== k(z) && k(x) !== k(z)) I.push(x, y, z); }   // the closed ends of the body leave empty triangles
     g.setIndex(I); g.computeVertexNormals(); return g;
   })();
 }
 /** gives a rabbit its coat, in place of the four plain pieces of the file */
-function dressRabbit(model, look, mats) {
+async function dressRabbit(model, look, mats) {
   const old = []; model.traverse((o) => { if (o.isSkinnedMesh) old.push(o); });
-  const g = rabbitCoat(look, old), [first, ...rest] = old, m = first.material;
+  const g = await rabbitCoat(look, old), [first, ...rest] = old, m = first.material;
   first.geometry = g; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide;
   for (const o of rest) { o.removeFromParent(); const i = mats.indexOf(o.material); if (i >= 0) mats.splice(i, 1); }
 }
-return { dressRabbit, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
+// F140: the Orc, the Pig and the Snake, drawn anew in the style of the Rat and the Rabbit, each in the units of its own model file (nose
+// towards +z, its left at +x). The Orc and the Pig hang on their old bones, so they walk, strike and die as they did
+const REMADE = {};
+/** what the three are built with. Every point can say which bones move it: bones is a function from a place to { bone: share } */
+function workshop() {
+  const S = __M["app/view/creatures.js"].SOFT, { V, C, put, lit, sm } = S, M = S.pile(), W = []; let bones = () => ({});
+  const sum = (w) => { for (let i = W.length; i < M.P.length / 3; i++) W.push(w(V(M.P[i * 3], M.P[i * 3 + 1], M.P[i * 3 + 2]))); };
+  const K = {
+    ...S, M, W,
+    /** everything make() draws is moved by these bones */
+    on(w, make) { bones = w; make(); sum(w); },
+    /** a skin over rings { at, x, y, k }: x and y are its half axes, k a color or a function (place, out, angle). closed: which ends get a lid */
+    tube(rings, n, closed = [1, 1], push) {
+      const rows = rings.map(({ at, x, y, k }) => { const row = []; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.sin(a)).addScaledVector(y, Math.cos(a)), p = at.clone().add(o), out = o.clone().normalize(); if (push) p.addScaledVector(out, push(p, a)); row.push(put(M, p, typeof k === 'function' ? k(p, out, a) : lit(k.clone(), out))); } return row; });
+      S.skin(M, rows, n);
+      [[0, 1], [rows.length - 1, -1]].forEach(([i, s], e) => { if (!closed[e]) return; const { at, k } = rings[i], up = rings[i].x.clone().cross(rings[i].y).normalize(), m = put(M, at.clone(), typeof k === 'function' ? k(at, up, 0) : lit(k.clone(), up)); for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i][(j + 1) % n]; s > 0 ? M.I.push(m, a, b) : M.I.push(m, b, a); } });
+      return rows;
+    },
+    /** rings along a line of points [x, y, z, half width, half height], the width towards side */
+    along(pts, side, k) { const q = pts.map((p) => V(p[0], p[1], p[2])); return pts.map((p, i) => { const t = q[Math.min(q.length - 1, i + 1)].clone().sub(q[Math.max(0, i - 1)]).normalize(), x = V(...side); x.addScaledVector(t, -x.dot(t)).normalize(); return { at: q[i], x: x.clone().multiplyScalar(p[3]), y: t.clone().cross(x).multiplyScalar(p[4] ?? p[3]), k: p[5] || k }; }); },
+    /** a spike with n sides */
+    spike(from, to, r, root, tip, n = 5, bend = [0, 0, 0]) {
+      const a = V(...from), b = V(...to), t = b.clone().sub(a).normalize(), x = Math.abs(t.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0).cross(t).normalize(); x.addScaledVector(t, -x.dot(t)).normalize(); const y = t.clone().cross(x), mid = a.clone().lerp(b, 0.55).add(V(...bend)), c0 = C(root), c1 = C(tip);
+      const R = [[a, 1, c0], [mid, 0.62, c0.clone().lerp(c1, 0.7)]].map(([c, q, col]) => { const row = []; for (let j = 0; j < n; j++) { const g = j / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.sin(g)).addScaledVector(y, Math.cos(g)); row.push(put(M, c.clone().addScaledVector(o, r * q), lit(col.clone(), o))); } return row; }), e = put(M, b, c1);
+      S.skin(M, R, n); for (let j = 0; j < n; j++) M.I.push(R[1][j], e, R[1][(j + 1) % n]);
+    },
+    /** a lock of hair or a rag, wide at the root: from a place, along a way, its flat side towards out */
+    lock(at, way, out, len, wide, root, tip, lift = 0.02) {
+      const l = way.clone().normalize(), n = out.clone().addScaledVector(l, -out.dot(l)).normalize(), s = n.clone().cross(l), i = M.P.length / 3, q = (t, w, o, c) => put(M, at.clone().addScaledVector(l, t * len).addScaledVector(s, w * wide).addScaledVector(n, o), lit(c.clone(), n));
+      q(0, -0.5, -0.01, root); q(0, 0.5, -0.01, root); q(0.5, 0, lift * 1.6, root.clone().lerp(tip, 0.45)); q(1, 0, lift * 0.4, tip); M.I.push(i, i + 1, i + 2, i, i + 2, i + 3, i + 2, i + 1, i + 3);
+    },
+    /** an eye that looks along dir: a dark rim, an iris, a pupil and a glint. slit: a standing pupil, as snakes have */
+    look(at, r, dir, iris, { n = 9, slit = false, pupil = 0.5 } = {}) {
+      const d = V(...dir).normalize(), x = V(0, 1, 0).cross(d).normalize(), y = d.clone().cross(x), I = C(iris), D = C(0x0c0806), row = (t, c, sx = 1) => { const o = []; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; o.push(put(M, V(...at).addScaledVector(d, Math.cos(t) * r).addScaledVector(x, Math.sin(t) * Math.cos(a) * r * sx).addScaledVector(y, Math.sin(t) * Math.sin(a) * r), c(a))); } return o; };
+      const mid = put(M, V(...at).addScaledVector(d, r), D), k = slit ? 0.35 : 1, R = [row(slit ? 0.95 : pupil, () => D, k), row(slit ? 1.0 : pupil + 0.08, (a) => I.clone().multiplyScalar(0.9), slit ? 0.5 : 1), row(1.02, (a) => I.clone().multiplyScalar(1.25 - 0.4 * Math.sin(a))), row(1.1, () => D), row(1.6, () => D)];
+      for (let j = 0; j < n; j++) { M.I.push(mid, R[0][j], R[0][(j + 1) % n]); for (let i = 0; i + 1 < R.length; i++) { const a = R[i][j], b = R[i][(j + 1) % n], c = R[i + 1][j], e = R[i + 1][(j + 1) % n]; M.I.push(a, c, b, b, c, e); } }
+      const g = V(...at).addScaledVector(d, r * 1.02).addScaledVector(y, r * 0.38).addScaledVector(x, r * 0.22), w = C(0xffffff), q = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => put(M, g.clone().addScaledVector(x, a * r * 0.2).addScaledVector(y, b * r * 0.2), w)); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    },
+    /** the finished shape, on these bones */
+    shape(skeleton) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(M.P.length / 3 * 2), 2));
+      const k = (v) => M.P.slice(v * 3, v * 3 + 3).join(), I = []; for (let i = 0; i < M.I.length; i += 3) { const [a, b, c] = M.I.slice(i, i + 3); if (k(a) !== k(b) && k(b) !== k(c) && k(a) !== k(c)) I.push(a, b, c); }
+      g.setIndex(I); g.computeVertexNormals();
+      if (skeleton) {
+        const at = {}, SI = [], SW = []; skeleton.bones.forEach((b, i) => { at[b.name] = i; });
+        for (const w of W) { const four = Object.entries(w).filter(([n, v]) => v > 0.004 && at[n] !== undefined).sort((a, b) => b[1] - a[1]).slice(0, 4), all = four.reduce((t, e) => t + e[1], 0) || 1; for (let i = 0; i < 4; i++) { SI.push(four[i] ? at[four[i][0]] : 0); SW.push(four[i] ? four[i][1] / all : 0); } }
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+      }
+      return g;
+    },
+    /** shares along a chain of bones: joints [name, where it begins]; soft: how wide the change from one to the next is */
+    chain(v, joints, soft) { const o = {}; let left = 1; for (let i = joints.length - 1; i > 0; i--) { const [n, a] = joints[i], s = sm(a - soft, a + soft, v) * left; if (s > 0) o[n] = (o[n] || 0) + s; left -= s; } o[joints[0][0]] = (o[joints[0][0]] || 0) + left; return o; },
+  };
+  return K;
+}
+const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] * (1 - t); for (const k in b) o[k] = (o[k] || 0) + b[k] * t; return o; };
+
+function orcShape(skeleton) {
+  const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2)), mx = 0;
+  const green = C(0x64962a), dark = C(0x35591c), pale = C(0xa3bd58), leather = C(0x5a3a20), hide = C(0x7a5230), iron = C(0x7d8086), cloth = C(0x46301f), boot = C(0x33221a), fur = C(0x6b5138), furTip = C(0xb79a72), hair = C(0x1d1a1c), bone = 0xf3e6c4;
+  // its skin: darker above and on the back, paler in front, with dark spots
+  const hue = (p, front = 0) => green.clone().lerp(dark, 0.6 * sm(0.06, -0.24, p.z) + 0.3 * sm(0.55, 0.8, noise(p, 11))).lerp(pale, 0.5 * front).multiplyScalar(0.84 + 0.28 * noise(p, 7));
+  const trunk = (p) => {
+    const s = p.x > mx ? 'L' : 'R', x = Math.abs(p.x - mx); let o = K.chain(p.y, [['spine', 0.88], ['spine001', 0.99], ['spine002', 1.15], ['spine003', 1.3]], 0.08);
+    o = mix(o, { ['shoulder' + s]: 0.6, ['upper_arm' + s]: 0.4 }, 0.8 * sm(0.22, 0.46, x) * sm(1.18, 1.36, p.y)); return mix(o, { ['thigh' + s]: 1 }, 0.6 * sm(0.9, 0.7, p.y) * sm(0.02, 0.18, x));
+  };
+  // the trunk: a paunch over the belt, a broad chest
+  K.on(trunk, () => {
+    const R = [[0.7, 0.2, 0.19, 0], [0.8, 0.3, 0.235, 0], [0.87, 0.325, 0.25, 0], [0.89, 0.325, 0.25, 0.01], [0.97, 0.35, 0.275, 0.025], [1.06, 0.36, 0.28, 0.025], [1.15, 0.37, 0.262, 0], [1.24, 0.405, 0.262, -0.01], [1.33, 0.43, 0.255, -0.025], [1.41, 0.4, 0.23, -0.05], [1.49, 0.29, 0.19, -0.06], [1.56, 0.19, 0.17, -0.04]];
+    K.tube(R.map(([y, w, d, z]) => ({ at: V(mx, y, z - 0.03), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n, a) => {
+      if (y < 0.88) return lit(cloth.clone().multiplyScalar(0.8 + 0.35 * noise(p, 14)), n);
+      const f = Math.cos(a), x = Math.abs(p.x - mx), line = f > 0.2 ? Math.max(g2(p.y - 1.2, 0.035) * sm(0.36, 0.2, x), 0.7 * g2(x, 0.03) * sm(1.05, 1.2, p.y)) : 0.6 * g2(x, 0.035);   // under the chest, and down its middle and its back
+      return lit(hue(p, 1.1 * sm(0.2, 0.9, f)), n, 1 - 0.8 * line);
+    } })), 16, [1, 0], (p, a) => { const f = Math.cos(a), x = Math.abs(p.x - mx); return f > 0 ? 0.045 * g2(x - 0.17, 0.13) * g2(p.y - 1.3, 0.09) : 0.03 * g2(x - 0.18, 0.12) * g2(p.y - 1.33, 0.12) - 0.02 * g2(x, 0.05); });
+    // the belt, with an iron buckle
+    const B = [[0.815, 0.315, 0.25, 0.7], [0.82, 0.352, 0.285, 1], [0.905, 0.358, 0.29, 1.15], [0.915, 0.32, 0.255, 0.7]];
+    K.tube(B.map(([y, w, d, k]) => ({ at: V(mx, y, -0.02), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n) => lit(leather.clone().multiplyScalar(k * (0.85 + 0.3 * noise(p, 16))), n) })), 12, [0, 0]);
+    K.tube([[0.255, 0.105, 0.6], [0.295, 0.1, 1.1], [0.3, 0.06, 0.55], [0.285, 0.05, 0.5]].map(([z, r, k]) => ({ at: V(mx, 0.862, z), x: V(r, 0, 0), y: V(0, r * 0.82, 0), k: iron.clone().multiplyScalar(k) })), 5, [0, 1]);
+    // rags of hide that hang from the belt
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.31, o = V(Math.sin(a), 0, Math.cos(a)), h = noise(V(i, 3, 5), 1.7); K.lock(V(mx + o.x * 0.33, 0.83, -0.02 + o.z * 0.265), V(o.x * 0.32, -1, o.z * 0.32), o, 0.2 + 0.13 * h, 0.2, hide.clone().multiplyScalar(0.8 + 0.3 * h), hide.clone().multiplyScalar(0.5), 0.02); }
+    // a strap across its chest, over the left shoulder
+    const T = []; for (let i = 0; i <= 8; i++) { const t = i / 8, x = -0.3 + 0.56 * t, y = 0.95 + 0.52 * t; T.push([x + mx, y, 0]); }
+    for (const side of [1, -1]) {
+      const pts = T.map(([x, y]) => { let q = R[0]; for (const e of R) if (e[0] <= y) q = e; const nx = R[Math.min(R.length - 1, R.indexOf(q) + 1)], u = Math.max(0, Math.min(1, (y - q[0]) / Math.max(0.001, nx[0] - q[0]))), w = q[1] + (nx[1] - q[1]) * u, d = q[2] + (nx[2] - q[2]) * u, z = q[3] + (nx[3] - q[3]) * u, xx = Math.min(0.97, Math.abs((x - mx) / w)); return V(x, y, z - 0.03 + side * (d * Math.sqrt(1 - xx * xx) + (side > 0 ? 0.045 * g2(Math.abs(x - mx) - 0.17, 0.13) * g2(y - 1.3, 0.09) : 0.03 * g2(Math.abs(x - mx) - 0.18, 0.12) * g2(y - 1.33, 0.12) - 0.02 * g2(x - mx, 0.05)) + 0.012)); });
+      const rows = pts.map((p) => [-1, 1].map((e) => K.put(M, p.clone().add(V(-0.03 * e, 0.034 * e, 0)), lit(leather.clone().multiplyScalar(0.95 + 0.2 * e), V(0, 0.3, side)))));
+      for (let i = 0; i < 8; i++) M.I.push(rows[i][0], rows[i + 1][0], rows[i][1], rows[i][1], rows[i + 1][0], rows[i + 1][1]);
+    }
+  });
+  // the head: a low brow, a heavy jaw
+  const skull = (p) => mix({ spine005: 1 }, { spine004: 1 }, 0.7 * sm(1.52, 1.42, p.y));
+  K.on(skull, () => {
+    const balls = [[mx, 1.86, -0.05, 0.31, 0.29, 0.33], [mx, 1.64, 0.1, 0.3, 0.17, 0.27], [mx, 1.5, -0.04, 0.23, 0.17, 0.2], [mx, 1.735, 0.32, 0.085, 0.065, 0.12]];
+    for (const s of [-1, 1]) balls.push([mx + s * 0.075, 1.86, 0.27, 0.09, 0.045, 0.075], [mx + s * 0.185, 1.9, 0.22, 0.09, 0.05, 0.08], [mx + s * 0.2, 1.71, 0.16, 0.11, 0.1, 0.13], [mx + s * 0.055, 1.715, 0.35, 0.045, 0.04, 0.05]);
+    const B = blob(M, balls, 0.055, (p, n, open) => { const x = Math.abs(p.x - mx), eye = sm(0.1, 0.05, Math.hypot(x - 0.135, (p.y - 1.8) * 1.1)) * sm(0.1, 0.2, p.z); return lit(hue(p, 0.5 * sm(1.7, 1.55, p.y) * sm(0, 0.2, p.z)).lerp(dark, 0.45 * sm(2.0, 2.1, p.y)).multiplyScalar(1 - 0.6 * eye), n, 0.35 + 0.65 * open); }, -0.42, 0.44, 1.79, 1.7, 16, 18);
+    // a wide mouth with the corners down
+    const lip = []; for (let i = -6; i <= 6; i++) { const a = i / 6 * 1.0, y = 1.625 - 0.045 * (i / 6) ** 2; let r = 0.6; const d = V(Math.sin(a), 0, Math.cos(a)); while (r > 0.05 && B.out(V(mx + d.x * r, y, 0.05 + d.z * r)) > 0.0006) r -= Math.max(0.001, B.out(V(mx + d.x * r, y, 0.05 + d.z * r)) * 0.8); lip.push([V(mx + d.x * (r + 0.004), y, 0.05 + d.z * (r + 0.004)), 0.024 * (1 - 0.6 * Math.abs(i / 6))]); }
+    const L = lip.map(([p, h]) => [K.put(M, p.clone().add(V(0, h, 0)), C(0x2a1712)), K.put(M, p.clone().add(V(0, -h, 0)), C(0x3c211a))]); for (let i = 0; i < 12; i++) M.I.push(L[i][0], L[i][1], L[i + 1][0], L[i + 1][0], L[i][1], L[i + 1][1]);
+    for (const s of [-1, 1]) {
+      K.spike([mx + s * 0.155, 1.585, 0.315], [mx + s * 0.205, 1.79, 0.36], 0.046, 0xcdb98a, bone, 6, [s * 0.02, 0, 0.035]);   // tusks
+      K.spike([mx + s * 0.06, 1.6, 0.36], [mx + s * 0.065, 1.665, 0.385], 0.02, 0xcdb98a, bone, 4);
+      K.look([mx + s * 0.135, 1.805, 0.262], 0.06, [s * 0.3, -0.02, 1], 0xf2a81c, { n: 9, pupil: 0.42 });
+      // an ear like a leaf, pointing out and back
+      const at = [[0.27, 1.8, 0], [0.38, 1.85, -0.03], [0.5, 1.9, -0.08], [0.63, 1.97, -0.15]], w = [0.07, 0.1, 0.07, 0.006];
+      K.tube(K.along(at.map(([x, y, z], i) => [mx + s * x, y, z, w[i] * 0.3, w[i]]), [0.25 * s, 0.1, 1], (p, n) => (n.z > 0.35 ? C(0xb4776a).lerp(green, 0.35).multiplyScalar(0.85) : lit(hue(p), n))), 6, [0, 1]);
+    }
+    const ring = 5, r0 = V(mx - 0.56, 1.845, -0.1); { const rows = []; for (let i = 0; i < ring; i++) { const a = i / ring * Math.PI * 2, o = V(0, Math.cos(a), Math.sin(a) * 0.9), row = []; for (const [u, v] of [[0.011, 0], [-0.006, 0.01], [-0.006, -0.01]]) row.push(K.put(M, r0.clone().add(V(v, 0, 0)).addScaledVector(o, 0.045 + u), C(0xd9a336).multiplyScalar(0.75 + 0.4 * (u > 0)))); rows.push(row); } for (let i = 0; i < ring; i++) for (let j = 0; j < 3; j++) { const a = rows[i][j], b = rows[i][(j + 1) % 3], c = rows[(i + 1) % ring][j], d = rows[(i + 1) % ring][(j + 1) % 3]; M.I.push(a, c, b, b, c, d); } }   // an earring
+    // black hair in a tail on top of its head, tied with a strip of hide
+    K.tube([[2.1, 0.08, 0.9], [2.13, 0.088, 1.2], [2.19, 0.08, 1.1], [2.2, 0.055, 0.7]].map(([y, r, k]) => ({ at: V(mx, y, -0.12 - (y - 2.1) * 0.4), x: V(r, 0, 0), y: V(0, r * 0.3, r), k: hide.clone().multiplyScalar(k) })), 7, [0, 1]);
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.25 + 0.75 * (i / 11), o = V(Math.sin(a) * r, 0, Math.cos(a) * r), h = noise(V(i, 1, 2), 3.1); K.lock(V(mx + o.x * 0.045, 2.19, -0.155 + o.z * 0.045), V(o.x * 0.75, 0.95 - r * 0.75, o.z * 0.6 - 0.75), V(o.x, 1.2, o.z + 0.4), 0.25 + 0.12 * h, 0.1, hair.clone().multiplyScalar(0.8 + 0.7 * h), hair.clone().lerp(C(0x6a6270), 0.6), 0.035); }
+  });
+  for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+    const X = (x) => mx + s * x, dirt = (c, p, n, k = 1) => lit(c.clone().multiplyScalar(k * (0.8 + 0.35 * noise(p, 13))), n);
+    // an arm: a round shoulder, a thick upper arm, a thicker lower arm, held out to the side as in the file
+    const arm = (p) => K.chain(Math.abs(p.x - mx), [['shoulder' + S, 0.2], ['upper_arm' + S, 0.36], ['forearm' + S, 0.74], ['hand' + S, 1.08]], 0.075);
+    K.on(arm, () => {
+      const A = [[0.27, 1.385, 0.12, 0.13], [0.36, 1.4, 0.158, 0.165], [0.45, 1.395, 0.16, 0.165], [0.55, 1.37, 0.13, 0.142], [0.64, 1.355, 0.128, 0.138], [0.72, 1.345, 0.104, 0.11], [0.8, 1.345, 0.13, 0.128], [0.9, 1.343, 0.128, 0.122], [1.0, 1.342, 0.095, 0.092], [1.09, 1.341, 0.08, 0.075]];
+      K.tube(K.along(A.map(([x, y, w, h]) => [X(x), y, -0.09, w, h]), [0, 0, 1], (p, n) => { const x = Math.abs(p.x - mx); return lit(hue(p, sm(-0.2, -0.9, n.y) * 0.8), n, 1 - 0.4 * Math.max(g2(x - 0.5, 0.03) * sm(0.2, 0.8, n.y), g2(x - 0.72, 0.03))); }), 9, [0, 0]);
+      // a bracer of hide with a bronze edge
+      K.tube(K.along([[0.86, 0.13, 0.55], [0.865, 0.15, 1.5], [0.89, 0.15, 1.5], [0.895, 0.14, 0.9], [1.02, 0.112, 1], [1.025, 0.095, 0.5]].map(([x, r, k]) => [X(x), 1.343, -0.09, r, r * 0.96, (p, n) => dirt(k === 1.5 ? C(0x9a6c2c) : leather, p, n, k === 1.5 ? 1.1 : k)]), [0, 0, 1]), 8, [0, 0]);
+    });
+    // a hand: a broad palm, four fingers in two pairs' width, and a thumb
+    const hand = (p) => K.chain(Math.abs(p.x - mx), [['forearm' + S, 1], ['hand' + S, 1.08], ['f_middle01' + S, 1.225], ['f_middle02' + S, 1.29], ['f_middle03' + S, 1.35]], 0.03);
+    const skin = (p, n) => lit(hue(p, sm(0, -0.8, n.y) * 0.9), n);
+    K.on(hand, () => {
+      K.tube(K.along([[1.06, 0.075, 0.066], [1.12, 0.112, 0.074], [1.2, 0.128, 0.068], [1.25, 0.118, 0.05]].map(([x, w, h]) => [X(x), 1.338, -0.085, w, h]), [0, 0, 1], skin), 8, [0, 1]);
+      for (let i = 0; i < 4; i++) { const z = -0.178 + i * 0.062, l = [0.12, 0.155, 0.16, 0.135][i]; K.tube(K.along([[1.215, 0.037], [1.215 + l * 0.5, 0.036], [1.215 + l, 0.03], [1.225 + l * 1.14, 0.014]].map(([x, r], k) => [X(x), 1.338 - 0.012 * k * k * 0.6, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 0, 1]), 4, [0, 1]); }
+    });
+    K.on((p) => K.chain(p.z, [['hand' + S, -0.02], ['thumb01' + S, 0.03], ['thumb02' + S, 0.08]], 0.03), () => K.tube(K.along([[1.1, 0.0, 0.045], [1.16, 0.05, 0.043], [1.21, 0.095, 0.036], [1.235, 0.12, 0.014]].map(([x, z, r], k) => [X(x), 1.318, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 1, 0]), 5, [0, 1]));
+    // a leg: baggy trousers, tied under the knee, and a heavy boot
+    const leg = (p) => { const x = Math.abs(p.x - mx); return mix(K.chain(-p.y, [['thigh' + S, -0.7], ['shin' + S, -0.49], ['foot' + S, -0.2]], 0.07), { spine: 1 }, 0.55 * sm(0.68, 0.86, p.y) * sm(0.3, 0.05, x)); };
+    K.on(leg, () => {
+      const L = [[0.13, 0.84, 0.155, 0.19], [0.165, 0.74, 0.185, 0.215], [0.215, 0.62, 0.19, 0.212], [0.26, 0.51, 0.186, 0.2], [0.295, 0.42, 0.17, 0.178], [0.315, 0.35, 0.128, 0.135], [0.318, 0.31, 0.1, 0.11]];
+      K.tube(K.along(L.map(([x, y, w, d]) => [X(x), y, -0.045, w, d]), [1, 0, 0], (p, n) => dirt(cloth, p, n, 1.15 - 0.45 * sm(0.42, 0.34, p.y) - 0.3 * g2(p.y - 0.53, 0.03) * sm(0, 0.6, Math.abs(n.z)))), 10, [0, 0], (p, a) => 0.012 * Math.sin(a * 3 + p.y * 26));
+      // a patch on one knee
+      if (s > 0) { const c = V(X(0.275), 0.55, 0.163), q = [[-0.07, -0.06, -0.012], [0.07, -0.05, -0.015], [0.06, 0.07, 0.002], [-0.065, 0.06, 0.004]].map(([a, b, z]) => K.put(M, c.clone().add(V(a, b, z + 0.004)), lit(hide.clone().multiplyScalar(1.1), V(0, 0.2, 1)))); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+      const B = [[0.35, 0.118, 0.125, -0.06], [0.27, 0.122, 0.13, -0.07], [0.19, 0.118, 0.14, -0.075]];
+      K.tube(B.map(([y, w, d, z]) => ({ at: V(X(0.32), y, z), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n) => dirt(boot, p, n) })), 9, [0, 0]);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)), h = noise(V(i, s, 7), 2.3); K.lock(V(X(0.32) + o.x * 0.112, 0.375, -0.062 + o.z * 0.12), V(o.x * 0.5, -1, o.z * 0.5), o, 0.12 + 0.05 * h, 0.12, fur.clone().multiplyScalar(0.8 + 0.4 * h), furTip, 0.03); }
+    });
+    K.on((p) => mix({ ['foot' + S]: 1 }, { ['toe' + S]: 1 }, sm(0.02, 0.12, p.z)), () => {
+      const F = [[-0.245, 0.1, 0.05, 0.06], [-0.2, 0.125, 0.1, 0.115], [-0.09, 0.14, 0.125, 0.14], [0.03, 0.15, 0.135, 0.115], [0.14, 0.158, 0.15, 0.095], [0.23, 0.13, 0.12, 0.075], [0.27, 0.075, 0.07, 0.045]];
+      K.tube(F.map(([z, y, w, h]) => ({ at: V(X(0.325 + z * 0.12), 0.012 + h, z), x: V(w, 0, 0), y: V(0, h, 0), k: (p, n) => (p.y < 0.045 ? C(0x1a120d) : dirt(z > 0.16 ? iron.clone().multiplyScalar(0.42) : boot, p, n, 1.1)) })), 9, [1, 1]);
+    });
+  }
+  // a shoulder plate of hide with two spikes, on the left
+  K.on(() => ({ upper_armL: 0.75, shoulderL: 0.25 }), () => {
+    const at = V(mx + 0.4, 1.415, -0.09), up = V(0.42, 0.9, 0).normalize(), x = V(0, 0, 1), y = up.clone().cross(x), R = [[1.62, 0.228, 0.75], [1.5, 0.222, 1.25], [1.1, 0.215, 1], [0.6, 0.205, 1.1]];
+    K.tube(R.map(([t, r, k]) => ({ at: at.clone().addScaledVector(up, Math.cos(t) * r), x: x.clone().multiplyScalar(Math.sin(t) * r), y: y.clone().multiplyScalar(Math.sin(t) * r), k: (p, n) => lit((k === 1.25 ? iron.clone() : leather.clone()).multiplyScalar(k * (0.85 + 0.3 * noise(p, 15))), n.clone().add(up).normalize()) })), 10, [0, 1]);
+    for (const [z, l] of [[-0.09, 0.13], [0.07, 0.15]]) { const f = at.clone().addScaledVector(up, 0.165).add(V(0.02, 0, z)); K.spike(f.toArray(), f.clone().addScaledVector(up, l).add(V(0, 0, z * 0.5)).toArray(), 0.036, 0x8d8468, bone, 5); }
+  });
+  for (let i = 0; i < M.P.length; i += 3) M.P[i] -= 0.018;   // the file's orc stands a little beside its middle
+  return K.shape(skeleton);
+}
+
+function pigShape(skeleton) {
+  const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
+  const pink = C(0xdc9a84), rose = C(0xc9776a), pale = C(0xf2c6b2), dark = C(0x3a2b2a), mud = C(0x5b4129), hoof = C(0x2c2320);
+  const spots = [[0.26, 0.3, -0.3, 0.27], [-0.3, 0.16, -0.62, 0.2], [-0.24, 0.34, 0.12, 0.24], [0.33, -0.02, 0.2, 0.17], [0.1, 0.3, 0.62, 0.13], [-0.36, -0.08, -0.16, 0.13]];   // dark patches, as an old farm breed has
+  const hue = (p) => { const n = noise(p, 8), c = pink.clone().lerp(pale, 0.6 * sm(0.05, -0.3, p.y) + 0.25 * sm(0.5, 0.8, n)).lerp(rose, 0.35 * sm(0.72, 0.95, p.z)); let d = 0; for (const [x, y, z, r] of spots) d = Math.max(d, sm(1.12, 0.88, Math.hypot(p.x - x, p.y - y, p.z - z) / r + 0.35 * (noise(p, 13) - 0.5))); return c.lerp(dark, 0.9 * d).lerp(mud, 0.75 * sm(-0.2, -0.36, p.y + 0.14 * (n - 0.5))).multiplyScalar(0.9 + 0.16 * noise(p, 21)); };
+  const paint = (p, n, open = 1) => lit(hue(p), n, 0.68 + 0.32 * open);
+  const trunk = (p) => K.chain(p.z, [['hips', -9], ['spine_02', -0.2], ['chest', 0.1], ['neck1', 0.4], ['head', 0.58]], 0.11);
+  let B;
+  K.on((p) => { const s = p.x > 0 ? 'L' : 'R', x = Math.abs(p.x), low = sm(0.05, -0.2, p.y) * sm(0.06, 0.2, x); return mix(mix(trunk(p), { ['rearLwr' + s]: 1 }, 0.6 * low * g2(p.z + 0.46, 0.2)), { ['frontLwr' + s]: 1 }, 0.6 * low * g2(p.z - 0.24, 0.16)); }, () => {
+    const balls = [[0, 0.09, -0.44, 0.34, 0.35, 0.36], [0, 0.035, -0.08, 0.37, 0.385, 0.5], [0, 0.09, 0.28, 0.32, 0.34, 0.3], [0, 0.09, 0.5, 0.26, 0.27, 0.22], [0, 0.07, 0.64, 0.2, 0.2, 0.18], [0, -0.03, 0.82, 0.098, 0.092, 0.17]];
+    for (const s of [-1, 1]) balls.push([s * 0.2, -0.1, -0.47, 0.155, 0.25, 0.2], [s * 0.19, -0.1, 0.25, 0.13, 0.24, 0.15], [s * 0.115, -0.05, 0.6, 0.11, 0.12, 0.14], [s * 0.1, 0.165, 0.69, 0.06, 0.04, 0.07]);
+    B = blob(M, balls, 0.07, (p, n, open) => paint(p, n, open).multiplyScalar(1 - 0.35 * sm(0.75, 0.8, p.z) * (0.5 + 0.5 * Math.sin(p.z * 95)) * sm(0.02, 0.08, p.y + 0.02)), -0.86, 1.0, 0.1, -0.03, 60, 42);
+    // the snout's flat end, with two nostrils
+    K.tube([[0.93, 0.095, 0.95], [0.955, 0.118, 1.05], [0.975, 0.116, 1.1], [0.985, 0.095, 1.12]].map(([z, r, k]) => ({ at: V(0, -0.035, z), x: V(r, 0, 0), y: V(0, r * 0.84, 0), k: (p, n) => lit(rose.clone().lerp(pale, 0.35).multiplyScalar(k * (0.92 + 0.14 * noise(p, 30))), n.clone().add(V(0, 0, 0.8)).normalize()) })), 16, [0, 1]);
+    for (const s of [-1, 1]) K.tube([[0.988, 0.03, 0x9a5148], [0.99, 0.02, 0x2a1210]].map(([z, r, c]) => ({ at: V(s * 0.043, -0.03, z), x: V(r * 0.8, 0, 0), y: V(0, r * 1.25, 0), k: () => C(c) })), 10, [0, 1]);
+    // its mouth, a line with the corners up
+    for (const s of [-1, 1]) { const L = []; for (let i = 0; i <= 8; i++) { const z = 0.93 - i * 0.036, y = -0.098 - 0.02 * Math.sin(i / 8 * 2.6) + 0.045 * (i / 8) ** 3; let x = 0.3; while (x > 0.01 && B.out(V(s * x, y, z)) > 0.0006) x -= Math.max(0.001, B.out(V(s * x, y, z)) * 0.8); const h = 0.008 * (1 - 0.7 * i / 8); L.push([h, -h].map((d) => K.put(M, V(s * (x + 0.004), y + d, z), C(0x54271f)))); } for (let i = 0; i < 8; i++) M.I.push(L[i][0], L[i][1], L[i + 1][0], L[i + 1][0], L[i][1], L[i + 1][1]); }
+    for (const s of [-1, 1]) {
+      K.look([s * 0.152, 0.118, 0.735], 0.036, [s * 0.82, 0.12, 0.62], 0x6a3c1c, { n: 14, pupil: 0.62 });
+    }
+    // a thin crest of bristles down its back
+    for (let i = 0; i < 120; i++) { const z = 0.56 - i * 0.0098, a = ((i * 7) % 11 - 5) * 0.055, [p, n] = B.at(z, a), h = noise(p, 40), c = hue(p); K.lock(p.clone().addScaledVector(n, -0.004), V(n.x * 0.6, 0.55, -1), n, 0.065 + 0.05 * h, 0.016, c.clone().multiplyScalar(0.85), c.clone().lerp(C(0xf0c8a8), 0.4), 0.016); }
+  });
+  for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+    // ears that lop forward over the eyes
+    K.on((p) => mix({ head: 1 }, mix({ ['ear' + S + '_01']: 1 }, { ['ear' + S]: 1 }, sm(0.33, 0.42, p.y + 0.4 * Math.max(0, p.z - 0.58))), sm(0.2, 0.3, p.y + 0.3 * (Math.abs(p.x) - 0.12))), () => {
+      const E = [[0.115, 0.23, 0.53, 0.07], [0.165, 0.315, 0.535, 0.1], [0.215, 0.375, 0.58, 0.115], [0.25, 0.385, 0.655, 0.1], [0.27, 0.35, 0.725, 0.065], [0.278, 0.31, 0.765, 0.008]], q = E.map(([x, y, z]) => V(s * x, y, z)), rows = E.map(([, , , w], i) => {
+        const t = q[Math.min(5, i + 1)].clone().sub(q[Math.max(0, i - 1)]).normalize(), e = V(1, -0.35 * s, 0.1).addScaledVector(t, 0).normalize(); e.addScaledVector(t, -e.dot(t)).normalize(); let n = t.clone().cross(e).normalize(); if (n.y + n.z * -0.5 < 0) n.negate();   // n: the outer side
+        return [[-1, 0], [-0.55, 0.16], [0, 0.24], [0.55, 0.16], [1, 0], [0.55, -0.02], [0, 0.06], [-0.55, -0.02]].map(([a, b], j) => { const p = q[i].clone().addScaledVector(e, a * w).addScaledVector(n, b * w); return K.put(M, p, j < 5 ? lit(hue(p).lerp(rose, 0.25), n) : lit(rose.clone().multiplyScalar(0.82), n.clone().negate().setY(0.3))); });
+      });
+      K.skin(M, rows, 8);
+    });
+    // legs, short and stout, each on a split hoof
+    for (const [names, z, L] of [[['clavicle', 'frontLwr', 'frontLeg', 'frontHorselink', 'frontToe'], 0.235, [[-0.06, 0.1, 0.12, 0], [-0.2, 0.108, 0.125, 0.005], [-0.3, 0.085, 0.092, 0.01], [-0.38, 0.064, 0.07, 0.0], [-0.425, 0.066, 0.072, 0.0], [-0.455, 0.074, 0.082, 0.01]]], [['rearLwr', 'rearLwr', 'rearHorselink', 'rearFoot', 'rearToe'], -0.49, [[-0.04, 0.11, 0.15, 0.03], [-0.18, 0.115, 0.145, 0.01], [-0.29, 0.082, 0.1, -0.045], [-0.38, 0.062, 0.07, -0.06], [-0.425, 0.064, 0.07, -0.045], [-0.455, 0.072, 0.08, -0.03]]]]) {
+      const n = names.map((q) => (q === 'frontLeg' ? 'frontLeg' + S + '_03' : q + S)), front = z > 0, X = s * 0.215;
+      K.on((p) => K.chain(-p.y, [[n[0], -9], [n[1], 0.1], [n[2], front ? 0.34 : 0.28], [n[3], 0.47]], 0.05), () => {
+        K.tube(K.along(L.map(([y, w, d, q]) => [X, y, z + q, w, d]), [1, 0, 0], (p, m) => paint(p, m).multiplyScalar(0.8 + 0.2 * sm(-0.1, -0.32, p.y))), 14, [1, 0]);
+        const zz = z + L[5][3];
+        for (const e of [-1, 1]) K.tube([[-0.44, 0.034, 0.066, 0.01], [-0.468, 0.041, 0.082, 0.022], [-0.494, 0.044, 0.088, 0.03]].map(([y, w, d, q]) => ({ at: V(X + e * 0.036, y, zz + q), x: V(w, 0, 0), y: V(0, 0, d), k: (p, m) => lit(hoof.clone().lerp(C(0x7a6656), 0.5 * sm(-0.468, -0.44, p.y)), m) })), 9, [0, 1]);
+      });
+    }
+  }
+  // a tail with a curl
+  K.on((p) => mix({ hips: 0.4, tail2: 0.6 }, { tail_02: 1 }, sm(-0.8, -0.88, p.z)), () => {
+    const T = [[0, 0.22, -0.76, 0.036]]; for (let i = 0; i <= 15; i++) { const a = i / 15 * Math.PI * 2.7; T.push([0.02 + 0.055 * Math.sin(a), 0.245 + 0.055 * (1 - Math.cos(a)) - 0.0, -0.825 - i * 0.006, 0.026 - i * 0.0012]); }
+    K.tube(K.along(T, [0, 0, 1], (p, n) => lit(pink.clone().multiplyScalar(0.95), n)), 7, [0, 1]);
+    const e = T[T.length - 1]; for (let i = 0; i < 4; i++) K.lock(V(e[0], e[1], e[2]), V(0.5 - i * 0.3, -0.5, -0.4 - (i % 2) * 0.3), V(0, 0.3, -1), 0.075, 0.02, dark, dark.clone().multiplyScalar(1.6), 0.005);
+  });
+  return K.shape(skeleton);
+}
+
+function snakeShape() {
+  const K = workshop(), { V, C, sm, M, noise, lit } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
+  const green = C(0x4c8a26), deep = C(0x17340f), gold = C(0xb9b340), belly = C(0xd9d79a), N = 71, n = 14;
+  const way = new THREE.CatmullRomCurve3([[0.27, -0.95], [0.17, -0.83], [0.06, -0.7], [0.03, -0.55], [0.09, -0.41], [0.165, -0.28], [0.15, -0.13], [0.02, -0.02], [-0.16, 0.035], [-0.31, 0.11], [-0.362, 0.23], [-0.29, 0.345], [-0.12, 0.4], [0.08, 0.41], [0.26, 0.45], [0.352, 0.545], [0.31, 0.655], [0.17, 0.715], [0.07, 0.775]].map(([x, z]) => V(x, 0, z)));
+  const rings = [], len = way.getLength();
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, p = way.getPointAt(u), t = way.getTangentAt(u), r = 0.004 + 0.076 * sm(-0.02, 0.45, u) * (1 - 0.32 * sm(0.72, 1, u)), side = V(0, 1, 0).cross(t).normalize(), s = u * len;
+    p.y = -0.072 + r * 0.9 + 0.028 * sm(0.93, 1, u);
+    rings.push({ at: p, x: side.multiplyScalar(r), y: V(0, r * 0.95, 0), k: (q, o, a) => {
+      const b = Math.abs(a > Math.PI ? a - Math.PI * 2 : a), w = (s * 4.6) % 1, d = Math.abs(w - 0.5) * 2, edge = b / 1.25 + d * 0.95;   // diamonds along its back
+      let c = green.clone().multiplyScalar(0.82 + 0.3 * noise(q, 26)).multiplyScalar(((i + Math.round(a / Math.PI * 7)) % 2) ? 1.1 : 0.88);   // scales
+      c = c.lerp(gold, 0.85 * g2(edge - 1.0, 0.16)).lerp(deep, 0.92 * sm(0.96, 0.8, edge)); if (b > 1.5) c = c.lerp(deep, 0.7 * sm(0.62, 0.9, d) * sm(1.4, 1.6, b) * sm(2.2, 1.9, b));
+      return lit(c.lerp(belly, sm(1.95, 2.25, b)), o);
+    } });
+  }
+  // the head: wider than the neck, flat on top, with a pale lip and a dark stripe through the eye
+  const e = way.getPointAt(1), y0 = rings[N].at.y, H = [[0.0, 0.053, 0.048, 0], [0.035, 0.068, 0.05, 0.003], [0.075, 0.079, 0.05, 0.007], [0.115, 0.07, 0.046, 0.01], [0.15, 0.052, 0.038, 0.006], [0.178, 0.036, 0.026, 0], [0.19, 0.018, 0.014, -0.002]], dir = V(-0.16, 0, 0.99).normalize(), cross = V(0, 1, 0).cross(dir).normalize(), mid = (d, up) => V(e.x, y0 + up, e.z).addScaledVector(dir, d);
+  rings.pop(); for (const [d, w, h, up] of H) rings.push({ at: mid(d, up), x: cross.clone().multiplyScalar(w), y: V(0, h, 0), k: (q, o, a) => {
+    const b = Math.abs(a > Math.PI ? a - Math.PI * 2 : a); let c = green.clone().multiplyScalar(0.95 + 0.25 * noise(q, 40)).lerp(deep, 0.85 * sm(0.55, 0.3, b) * sm(0.16, 0.1, d));
+    c = c.lerp(gold, 0.7 * g2(b - 0.62, 0.14) * sm(0.17, 0.12, d)).lerp(deep, 0.9 * g2(b - 1.28, 0.2)).lerp(belly, sm(1.6, 1.75, b)); return lit(c, o);
+  } });
+  K.on(() => ({}), () => K.tube(rings, n));
+  for (const s of [-1, 1]) {
+    const at = mid(0.118, 0.028).addScaledVector(cross, s * 0.054); K.look(at.toArray(), 0.019, cross.clone().multiplyScalar(s).add(V(0, 0.25, 0)).addScaledVector(dir, 0.45).toArray(), 0xe8b21c, { n: 10, slit: true });
+    K.lock(mid(0.085, 0.05).addScaledVector(cross, s * 0.05), dir, V(0, 1, 0), 0.075, 0.026, deep, green, 0.006);   // a ridge over the eye
+    const o = mid(0.186, 0.006).addScaledVector(cross, s * 0.01), q = [[-0.004, 0], [0.004, 0], [0, 0.007]].map(([a, b]) => K.put(M, o.clone().addScaledVector(cross, a).add(V(0, b, 0)).addScaledVector(dir, 0.006), C(0x0c0806))); M.I.push(...q);
+  }
+  // a forked tongue
+  const T = (d, x, y, w) => [1, -1].map((s) => K.put(M, mid(d, y).addScaledVector(cross, x + s * w), C(0xb3202c))), a = T(0.18, 0, -0.012, 0.005), b = T(0.235, 0, -0.01, 0.005); M.I.push(a[0], b[0], a[1], a[1], b[0], b[1]);
+  for (const s of [-1, 1]) { const c = K.put(M, mid(0.275, 0.002).addScaledVector(cross, s * 0.02), C(0x7a1420)); M.I.push(b[0], c, b[1]); }
+  return K.shape(null);
+}
+/** gives a creature its new shape in place of the file's. After it was measured, so its size stays what it was */
+function remake(model, kind) {
+  let mesh = null; model.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
+  mesh.geometry = REMADE[kind] ||= (kind === 'orc' ? orcShape : kind === 'pig' ? pigShape : snakeShape)(mesh.skeleton);
+  const m = mesh.material; m.map = m.normalMap = m.roughnessMap = m.metalnessMap = m.emissiveMap = m.aoMap = null; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.8; m.metalness = 0; m.side = THREE.DoubleSide; m.needsUpdate = true;
+}
+return { dressRabbit, remake, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -24950,7 +25250,7 @@ const STRIDE = {
     roll: [['spine', 'z', 6], ['spine001', 'z', -9], ['spine005', 'z', 4]] },
   // F131: the same for the cyclops and for everybody in the troll's body
   cyclops: { secs: 1.5, stride: 0.56, down: 0.64, lift: 0.055, sit: 0.085, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.065, ball: 0.205, sole: 0.046, tip: 0.75,   // heavy: long, slow steps, and the shoulders roll over the leg it stands on
-    hold: [['spine001', 'x', 5], ['spine002', 'x', 4], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', 4], ['upper_armR', 'z', -4], ['forearmL', 'x', -14], ['forearmR', 'x', -14]],
+    hold: [['spine001', 'x', 5], ['spine002', 'x', 4], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', 9], ['upper_armR', 'z', -9], ['forearmL', 'x', -14], ['forearmR', 'x', -14]],
     sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 10], ['spine005', 'y', -8], ['upper_armL', 'x', 21], ['upper_armR', 'x', -21], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],
     roll: [['spine', 'z', 4], ['spine001', 'z', -5], ['spine003', 'z', -4], ['spine005', 'z', 4]] },
   troll: { secs: 1, stride: 0.52, down: 0.62, lift: 0.045, sit: 0.07, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.045, ball: 0.19, sole: 0.013, tip: 0.75,   // slouching: a round back, the head pushed forward, long arms that dangle
@@ -24974,7 +25274,63 @@ const DASH = {
     hold: [['spine', 'x', 6], ['spine001', 'x', 8], ['spine003', 'x', 8], ['spine005', 'x', -20], ['upper_armL', 'x', -52], ['upper_armR', 'x', -52], ['forearmL', 'x', -22], ['forearmR', 'x', -22]],
     sway: [['spine', 'y', -10], ['spine001', 'y', 9], ['spine003', 'y', 12], ['spine005', 'y', -11], ['upper_armL', 'x', 20], ['upper_armR', 'x', -20], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
     roll: [['spine', 'z', 3], ['spine001', 'z', -6], ['spine005', 'z', 5]] },
+  // F137: these three ran above the ground. The skeleton rattles along upright on high knees
+  skeleton: { secs: 0.5, stride: 0.98, down: 0.4, lift: 0.13, sit: 0.045, bob: -0.016, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.07, ball: 0.17, sole: 0.04, tip: 1,
+    hold: [['spine', 'x', 4], ['spine001', 'x', 5], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', -66], ['upper_armR', 'z', 66], ['upper_armL', 'x', 8], ['upper_armR', 'x', 8], ['forearmL', 'x', -72], ['forearmR', 'x', -72]],
+    sway: [['spine', 'y', -11], ['spine001', 'y', 10], ['spine003', 'y', 13], ['spine005', 'y', -12], ['upper_armL', 'x', 38], ['upper_armR', 'x', -38], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
+    roll: [['spine', 'z', 3], ['spine002', 'z', -5], ['spine005', 'z', 5]] },
+  // the orc barges: leaning into it, short quick steps, its big arms pumping
+  orc: { secs: 0.44, stride: 0.8, down: 0.42, lift: 0.09, sit: 0.035, bob: -0.014, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.05, ball: 0.165, sole: 0.008, tip: 1,
+    hold: [['spine', 'x', 7], ['spine001', 'x', 8], ['spine003', 'x', 8], ['spine005', 'x', -20], ['upper_armL', 'z', -60], ['upper_armR', 'z', 60], ['forearmL', 'x', -62], ['forearmR', 'x', -62], ['forearmL', 'y', -14], ['forearmR', 'y', 14]],
+    sway: [['spine', 'y', -9], ['spine001', 'y', 8], ['spine003', 'y', 13], ['spine005', 'y', -11], ['upper_armL', 'x', 34], ['upper_armR', 'x', -34], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
+    roll: [['spine', 'z', 4], ['spine002', 'z', -7], ['spine005', 'z', 4]] },
+  // the minotaur charges, its horns first
+  minotaur: { secs: 0.6, stride: 0.98, down: 0.4, lift: 0.12, sit: 0.055, bob: -0.018, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.055, ball: 0.115, sole: 0.014, tip: 0.9,
+    hold: [['spine', 'x', 9], ['spine001', 'x', 10], ['spine003', 'x', 10], ['spine005', 'x', -8], ['upper_armL', 'z', -58], ['upper_armR', 'z', 58], ['upper_armL', 'x', 12], ['upper_armR', 'x', 12], ['forearmL', 'x', -58], ['forearmR', 'x', -58]],
+    sway: [['spine', 'y', -9], ['spine001', 'y', 8], ['spine003', 'y', 11], ['spine005', 'y', -10], ['upper_armL', 'x', 30], ['upper_armR', 'x', -30], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
+    roll: [['spine', 'z', 3], ['spine001', 'z', -6], ['spine005', 'z', 4]] },
 };
+// F138: the troll's own run swung its forearms through its belly and thighs. It lopes now: bent forward, long arms swinging beside it
+DASH.troll = { secs: 0.62, stride: 0.98, down: 0.42, lift: 0.1, sit: 0.06, bob: -0.02, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.045, ball: 0.19, sole: 0.013, tip: 0.9,
+  hold: [['spine', 'x', 9], ['spine001', 'x', 9], ['spine002', 'x', 6], ['spine003', 'x', 6], ['spine005', 'x', -24], ['upper_armL', 'x', -14], ['upper_armR', 'x', -14], ['upper_armL', 'z', -4], ['upper_armR', 'z', 4], ['forearmL', 'x', -26], ['forearmR', 'x', -26]],
+  sway: [['spine', 'y', -9], ['spine001', 'y', 8], ['spine003', 'y', 13], ['spine005', 'y', -11], ['upper_armL', 'x', 34], ['upper_armR', 'x', -34], ['forearmL', 'x', 14], ['forearmR', 'x', -14]],
+  roll: [['spine', 'z', 5], ['spine001', 'z', -9], ['spine005', 'z', 6]] };
+DASH.minotaur_mage = DASH.minotaur;   // the same body
+/** the same run with something in its right hand: that arm is held lower and swings less, so the weapon stays out of its face */
+const armed = (S, bend, swing) => ({ ...S, hold: S.hold.map((x) => (x[0] === 'forearmR' ? [x[0], x[1], bend] : x)), sway: S.sway.map((x) => (/armR$/.test(x[0]) ? [x[0], x[1], x[2] * swing] : x)) });
+DASH.minotaur_guard = armed(DASH.minotaur, -24, 0.4); DASH.minotaur_archer = armed(DASH.minotaur, -30, 0.3);
+/** F138: on these models the skin at the hips hangs on an arm at one corner of a triangle and on a leg at the next (or on both legs), so it was pulled out into flaps at every step. The value: how many corners
+    around such a place share the pull */
+const SEAMS = { troll: 4, orc: 3, ghoul: 3, cyclops: 6 };
+/** spreads that pull evenly: done once for each model file, on the weights that all its creatures share */
+function mendSeams(root, rings) {
+  root.traverse((o) => {
+    const G = o.isSkinnedMesh && o.geometry; if (!G || !G.index || G.userData.mended) return; G.userData.mended = true;
+    const P = G.attributes.position, I = G.attributes.skinIndex, W = G.attributes.skinWeight, ix = G.index.array, bones = o.skeleton.bones, nb = bones.length;
+    const limb = bones.map((b) => { for (; b && b.isBone; b = b.parent) { const m = /^(shoulder|thigh)([LR])$/.exec(b.name); if (m) return (m[1] === 'thigh' ? 2 : 0) + (m[2] === 'L' ? 0 : 1); } return -1; });
+    const at = new Map(), own = new Int32Array(P.count), many = [];   // corners in the same place count as one
+    for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e4) + ' ' + Math.round(P.getY(i) * 1e4) + ' ' + Math.round(P.getZ(i) * 1e4); let c = at.get(k); if (c === undefined) { at.set(k, c = many.length); many.push([]); } own[i] = c; many[c].push(i); }
+    const w = many.map(([i]) => { const a = new Float32Array(nb); for (let k = 0; k < 4; k++) a[I.getComponent(i, k)] += W.getComponent(i, k); return a; }), near = many.map(() => new Set());
+    for (let i = 0; i < ix.length; i += 3) for (let k = 0; k < 3; k++) { const a = own[ix[i + k]], c = own[ix[i + (k + 1) % 3]]; if (a !== c) { near[a].add(c); near[c].add(a); } }
+    const pull = w.map((a) => { const l = [0, 0, 0, 0]; for (let b = 0; b < nb; b++) if (limb[b] >= 0) l[limb[b]] += a[b]; return l; });
+    const apart = (a, c) => { let hi = 0, lo = 0; for (let k = 0; k < 4; k++) { const d = pull[a][k] - pull[c][k]; hi = Math.max(hi, d); lo = Math.min(lo, d); } return Math.min(hi, -lo); };
+    let area = new Set(); near.forEach((n, a) => { for (const c of n) if (apart(a, c) > 0.12) { area.add(a); area.add(c); } });
+    if (!area.size) return;
+    const belly = bones.findIndex((b) => b.name === 'spine001');   // where arm meets leg it's the belly that should hold the skin
+    if (belly >= 0) for (const a of new Set([...area].flatMap((a) => [a, ...near[a]]))) if (pull[a][0] + pull[a][1] < 0.9) for (let b = 0; b < nb; b++) if (limb[b] === 0 || limb[b] === 1) { w[a][belly] += w[a][b]; w[a][b] = 0; }
+    for (let k = 0; k < rings; k++) { const more = new Set(area); for (const a of area) for (const c of near[a]) more.add(c); area = more; }
+    const used = bones.map((_, b) => b).filter((b) => { for (const a of area) if (w[a][b] > 0) return true; return false; });
+    for (let k = 0; k < rings * 3; k++) {
+      const next = [...area].map((a) => { const m = new Float32Array(nb), n = near[a]; for (const c of n) for (const b of used) m[b] += w[c][b]; for (const b of used) m[b] = m[b] / n.size * 0.6 + w[a][b] * 0.4; return [a, m]; });
+      for (const [a, m] of next) w[a] = m;
+    }
+    for (const a of area) {
+      const four = [...used].sort((x, y) => w[a][y] - w[a][x]).slice(0, 4), sum = four.reduce((t, b) => t + w[a][b], 0);
+      for (const i of many[a]) { I.setXYZW(i, ...four); W.setXYZW(i, ...four.map((b) => w[a][b] / sum)); }
+    }
+    I.needsUpdate = W.needsUpdate = true;
+  });
+}
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
 /** makes a clip out of the pose a model was built in. S: how; h: its height; root: the model, already scaled; draw(K, t): sets one moment (t 0 to 1) with the tools in K */
@@ -25148,7 +25504,9 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
-  if (T.rabbit) __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
+  if (T.remade) __M["app/view/creature-coats.js"].remake(model, T.remade);   // F140: after measuring too
+  if (T.rabbit) await __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
+  if (SEAMS[T.file]) mendSeams(model, SEAMS[T.file]);   // F138
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
@@ -27255,6 +27613,7 @@ const SOFT = (() => {
     }
     near = balls; skin(M, rows, nv);
     return {
+      out: (p) => f(p.x, p.y, p.z),   // F140: how far a place is from its skin
       top: (x, z, y = 1) => { let d; while ((d = f(x, y, z)) > 0.0006 && y > -1) y -= d * 0.8; return y; },   // how high its back is at (x, z)
       // the place at z, a round it (0 on top, a right angle at the side), and which way is out
       at: (z, a) => { const y = y0 + (y1 - y0) * (z - z0) / (z1 - z0); let r = 0.6, d; while ((d = f(Math.sin(a) * r, y + Math.cos(a) * r, z)) > 0.0004 && r > 0) r -= d * 0.8; const p = V(Math.sin(a) * r, y + Math.cos(a) * r, z); return [p, V(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize()]; },
@@ -27717,8 +28076,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         if (uHue != 0.0)`);
     }
     if (ct) __M["app/view/creature-coats.js"].paint(sh, ct);   // F94
+    if (T && T.remade) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vColor;');   // F140: painted before it rots and bleaches, not after
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (ct ? '-coat' + ct : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (ct ? '-coat' + ct : '') + (T && T.remade ? '-remade' : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -28437,9 +28797,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         for (let i = 1; i <= n; i++) { const x = r.x + dx * i / n, z = r.z + dz * i / n, h = this.ground(x, z, y); if (h == null || Math.abs(h - y) > L / n + 0.1 || this.solidAt(x, z, y)) return null; y = h; }
         return y;
       };
-      const F = on ? at(s, c) : null, B = on ? at(-s, -c) : null, ok = F != null && B != null;
-      const W = on && lean ? at(c, -s) : null, E = on && lean ? at(-c, s) : null;
-      S.wx = ok ? tilt(B, F) : 0; S.wz = W != null && E != null ? tilt(W, E) * lean : 0;
+      // M34: beside a wall or an edge it goes by the other side alone, or it went level on a hill as soon as it brushed along a wall
+      const pair = (x, z) => { const a = at(x, z), b = at(-x, -z); return a == null ? (b == null ? [a, b] : [2 * under - b, b]) : [a, b ?? 2 * under - a]; };
+      const [F, B] = on ? pair(s, c) : [null, null], ok = F != null, [W, E] = on && lean ? pair(c, -s) : [null, null];
+      S.wx = ok ? tilt(B, F) : 0; S.wz = W != null ? tilt(W, E) * lean : 0;
       S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.2, Math.min(0.2, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down, and under a rider it stands a little behind them
     }
     const k = Math.min(1, dt * 10), o = r.root.rotation; S.x += (S.wx - S.x) * k; S.z += (S.wz - S.z) * k; S.up += (S.wup - S.up) * k;
@@ -45440,10 +45801,13 @@ class InventoryUI {
   // v0.7.320: what the options box offers for backpack slot i
   itemOptions(i) {
     const id = this.inv.L.bag[i], it = itemById(id); if (!it) return [];
+    const n = this.inv.slotCount(i);
+    if (this.ask.some) return [...[1, 5, 10, 25, 50].filter((k) => k < n).map((k) => ['some' + k, String(k)]), ['drop', `All ${n}`], ['no', 'Cancel']];   // M35: part of a stack, for a friend
     const o = [[it.kind ? 'use' : 'equip', it.kind ? 'Use' : 'Equip']];
     if (!isHundreds(id)) o.push(['safe', 'Move to safe pocket']);
     if (this.lootList && !isCoin(id)) o.push(['loot', this.lootList.has(id) ? 'Remove from loot list' : 'Add to loot list']);
-    o.push(['drop', 'Drop'], ['no', 'Cancel']);
+    if (n > 1) o.push(['some', 'Drop some']);
+    o.push(['drop', n > 1 ? `Drop all ${n}` : 'Drop'], ['no', 'Cancel']);
     return o;
   }
   itemOption(v) {
@@ -45454,6 +45818,7 @@ class InventoryUI {
     if (v === 'equip') return inv.equipFromBag(i);
     if (v === 'safe') { inv.toSafe(i); return null; }
     if (v === 'drop') return this.onDrop(i);
+    if (v.startsWith('some')) return this.onDrop(i, +v.slice(4));
     if (v === 'loot' && this.lootList) return this.lootList.toggle(id);
     return null;
   }
@@ -45518,6 +45883,7 @@ class InventoryUI {
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
     // v0.7.320: the item options box (right-click / X on a backpack item)
+    if (a === 'ask' && v === 'some' && this.ask) { this.ask.some = true; this.pi = 0; this.render(); return; }
     if (a === 'ask' && this.ask && this.ask.item != null) { msg = this.itemOption(v); this.ask = null; if (msg) this.toast(msg); this.render(); return; }
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
     if (this.ask) return;
@@ -45746,10 +46112,11 @@ class InventoryUI {
         <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit</button>
         ${this.cardHtml ? this.cardHtml() : ''}
     `}
-      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}</p>
+      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}${this.ask.some ? '<br><small>How many do you put down?</small>' : ''}</p>
         <div class="inv-opts">${this.itemOptions(this.ask.item).map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div></div></div>`
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
+    { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }   // M35: where you scrolled to, not at the top
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
@@ -49550,7 +49917,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.509';   // v0.7.509: nothing hurts you before you see the place, animals lie along a hill, new walks, a chat that keeps what friends write
+const VERSION = '0.7.510';   // v0.7.510: new looks for the Orc, Pig and Snake, runs on the ground, riders in the saddle, drop part of a stack
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54656,7 +55023,7 @@ const { mountSkinPalette, unlockSkin, skinUnlocks, SKIN_SETS, SKIN_CSS } = __M["
 { const st = document.createElement('style'); st.textContent = SKIN_CSS; document.head.appendChild(st); }
 const { PLAN: ISLAND_PLAN } = __M["app/sim/island-data.js"];
 const { Input, setPadLayout, padLayout } = __M["app/input/input.js"];
-const { padKeys, PadFocus, PadPresses } = __M["app/ui/pad-ui.js"];   // L41
+const { padKeys, PadFocus, PadPresses, stickScroll } = __M["app/ui/pad-ui.js"];   // L41
 const { Sfx } = __M["app/view/sfx.js"];
 const { Ambience, ambienceTargets } = __M["app/view/ambience.js"];
 const { Settings } = __M["app/settings.js"];
@@ -55058,9 +55425,9 @@ function attackPress(key) {
   if (!mv && key === 'H' && !combat.cur && performance.now() / 1000 >= fighter.shotReady && !fighter.table().H) hud.toast('No heavy attack with this weapon.', 1);
 }
 combat.onSwing = (move) => {
-  if (!wasBusy) { combatYaw = ctrl.facing; swingYaw = move.spell ? ctrl.facing : rig.yaw; }   // standing still, the first swing goes where the camera looks
+  if (!wasBusy) { combatYaw = ctrl.facing; swingYaw = move.spell || move.stay ? ctrl.facing : rig.yaw; }   // standing still, the first swing goes where the camera looks
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
-  const want = intendedYaw();
+  const want = move.stay ? ctrl.facing : intendedYaw();
   // shots look for a target at range; blows only close by
   const best = move.shot ? shotTarget(shotRange(move), move.shot === 'wand') : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
@@ -56913,6 +57280,7 @@ function useItem(i, it) {
   if (it.kind === 'coin') { const n = inv.slotCount(i); return `${n} ${it.name}${n > 1 ? 's' : ''}. Worth ${(n * it.value).toLocaleString()} gold. A banker changes coins and keeps your money.`; }
   if (it.id === MIXED_SEEDS) {   // M29: nothing happened. At an empty plot they are planted, whatever else grows from your backpack
     crops.lastSeed = it.id;
+    const by = plotBeside(ctrl.pos); if (by && !by.crop) facePlot(by);
     const p = crops.ahead(ctrl.pos, ctrl.facing), fc = p && !p.crop && farmContext(ctrl.pos);
     if (fc) { fc.run(); return null; }
     return 'Dig a farm plot with a hoe, stand at it and use the seeds to plant them.';
@@ -57007,7 +57375,7 @@ function swingTool(it) {
   if (!hero.rig) return;
   const m = toolArt(it, toolTier(it));
   if (m) { hero.rig.clear(); hero.rig.attach('main_hand', m); if (net) net.does('tool', it.id, toolTier(it)); }
-  combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] });
+  combat.play({ ...MOVES.chop, name: it.name, tool: true, stay: true, trail: false, dmg: [0, 0] });   // F142: toward what you use it on
   clearTimeout(swingTool.t); swingTool.t = setTimeout(() => updateGear(), 750);
 }
 function findLoot(table) {
@@ -57044,7 +57412,7 @@ function useTool(it) {
   }
   if (it.use === 'net') return toggleNet(it);
   if (it.use === 'till') return holdTool(it, 'hoe');     // v0.7.141: the hoe goes in your hand (Attack digs where the gold square is)
-  if (it.use === 'water') return useWateringCan(it);
+  if (it.use === 'water') { turnToWater(); return useWateringCan(it); }
   // v0.7.135: the rest of Stardew's farm tools (game/farm-tools.js)
   if (it.use === 'chop') return holdTool(it, 'axe');     // v0.7.141: the axe goes in your hand (Attack chops the tree you face, or hits)
   if (it.use === 'reap') return useScythe(it);
@@ -58125,12 +58493,12 @@ const invUI = new InventoryUI(inv, {
   onClose: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
   onLegend: (k) => setOutfit(k),
   onDropPack: (sure) => dropPack(sure),   // v0.7.156
-  onDrop: (index) => {
+  onDrop: (index, count) => {
     const id=inv.L.bag[index],it=itemById(id);
     if(!it)return 'That slot is empty.';
     const P=ctrl.pos,x=P.x+1.1*Math.sin(ctrl.facing),z=P.z+1.1*Math.cos(ctrl.facing),y=world.surfaceAt(x,z,P.y+1).h;
     if(!Number.isFinite(y)||Math.abs(P.y-y)>1.2||carry._blocked(x,z,y))return 'Make room in front of you to drop this item.';
-    const n=inv.slotCount(index);   // v0.7.140: a coin slot drops its own stack
+    const all=inv.slotCount(index),n=Math.min(count||all,all);   // v0.7.140: a coin slot drops its own stack
     const pile=it.stack && !isCoin(id) && carry.objs.find(o=>o!==carry.held && o.item===id && Math.hypot(o.x-x,o.y-y,o.z-z)<0.6);
     if(pile){pile.n+=n;pile.weight=Math.max(.2,(it.weight||1)*pile.n/35);pile.name=pile.n+' x '+it.name;carry.reshape(pile);carry.save();}
     else {
@@ -58143,7 +58511,8 @@ const invUI = new InventoryUI(inv, {
       if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
       if(crumbled)hud.toast('The oldest item lying here crumbled away.',1.6);
     }
-    inv.dropFromBag(index);return 'Dropped '+(n>1?n+' × ':'')+it.name+'.';
+    if(n<all)for(let k=0;k<n;k++)inv.takeOne(index);else inv.dropFromBag(index);
+    return 'Dropped '+(n>1?n+' × ':'')+it.name+'.';
   },
   canUseClass: allowedClass,
   completedMissions: () => Math.min(kitno.s.m, kitno.missionCount),
@@ -59540,6 +59909,8 @@ const PLOT_MARK_GEO = (() => {
 })();
 const PLOT_MARK_MAT = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
 const PLOT_MARK_DIM = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
+// F142: on an upright phone your own body stands in front of the squares: what is hidden shows through, fainter
+const PLOT_MARK_THROUGH = PLOT_MARK_MAT.clone(); Object.assign(PLOT_MARK_THROUGH, { opacity: 0.6, depthFunc: THREE.GreaterDepth });
 // M24: how a tool works is said the first two times you take it in hand, then only its name
 const toolSaid = {};
 function toolLine(kind, name, how) { const n = toolSaid[kind] = (toolSaid[kind] || 0) + 1; return n > 2 ? name : `${name} ${how}`; }
@@ -59568,11 +59939,11 @@ function updatePlotMarks() {
     const id = plotId(c.x, c.z); if (seen.has(id)) continue; seen.add(id);
     const cx = Math.floor(c.x) + 0.5, cz = Math.floor(c.z) + 0.5;
     let m = heldTool.marks[k];
-    if (!m) { m = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_MAT); m.renderOrder = 3; scene.add(m); heldTool.marks[k] = m; }
+    if (!m) { m = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_MAT); m.renderOrder = 3; const b = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_THROUGH); b.renderOrder = 3; m.add(b); scene.add(m); heldTool.marks[k] = m; }
     const h = world.surfaceAt ? world.surfaceAt(cx, cz, ctrl.pos.y + 1.5).h : world.terrainHeight(cx, cz);
     m.position.set(cx, (h === -Infinity ? ctrl.pos.y : h) + 0.04, cz);
     const taken = crops.area && crops.world.list(crops.area, Date.now()).some((p) => p.id === id);
-    m.material = taken ? PLOT_MARK_DIM : PLOT_MARK_MAT;
+    m.material = taken ? PLOT_MARK_DIM : PLOT_MARK_MAT; m.children[0].visible = !taken;
     m.visible = true; k++;
   }
   for (; k < heldTool.marks.length; k++) heldTool.marks[k].visible = false;
@@ -60215,7 +60586,7 @@ function mountFrame(dt, vis, facing) {
   const R = mount; if (!R) return;
   const c = R.c;
   R.lift += (R.liftTo - R.lift) * Math.min(1, dt * 10);
-  placeMount(c, vis.x, ctrl.grounded ? vis.y : ctrl.pos.y, vis.z, facing, ctrl.horizSpeed);
+  placeMount(c, vis.x, vis.y, vis.z, facing, ctrl.horizSpeed);   // M34: as smooth as you over a step. It jumped up to half a metre in one picture there
   rideOn(hero, c, rideRun(c), MOUNT.sitClip);
   R.last = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z };
   vis.y += R.lift;
@@ -60227,7 +60598,7 @@ function placeMount(c, x, y, z, facing, speed) {
   const fx = Math.sin(facing), fz = Math.cos(facing), b = -MOUNT.seatBack;
   c.ridden = { x: x + fx * b, y, z: z + fz * b, yaw: facing, speed: speed / ((mountDef(c) || { speed: 1 }).speed * 0.9) };
   c.x = c.ridden.x; c.y = c.ridden.y; c.z = c.ridden.z; c.yaw = facing;
-  if (c.root) { c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = facing; }
+  if (c.root) { c.root.position.set(c.x, c.y + (c.slope ? c.slope.up : 0), c.z); c.root.rotation.y = facing; }   // M34: as high as it's drawn on a slope (_onSlope), or the rider sits beside the saddle
 }
 const rideRun = (c) => Math.min(1, (c.ridden ? c.ridden.speed : 0) / 6);   // how hard it runs, 0 to 1, for the rider's pose
 const mountSpeedMul = () => (mount ? (mountDef(mount.c) || { speed: 1 }).speed : 1);
@@ -62747,6 +63118,25 @@ function canWater(p) {
   const a = aheadPoint(1), shaped = FT.toolState(inv.L, 'can').t > 0 || FT.bonus(inv.L, 'can', 'wide');
   return (shaped ? toolCells('can').some((c) => plotId(c.x, c.z) === p.id) : Math.hypot(p.x - a.x, p.z - a.z) <= 1.25) ? itemById(id) : null;
 }
+/** F142: no plot in front of you, and just one within reach beside or behind you */
+function plotBeside(P) {
+  if (!crops.area || crops.ahead(P, ctrl.facing)) return null;
+  const near = crops.world.list(crops.area, crops.now()).filter((p) => Math.hypot(p.x - P.x, p.z - P.z) < 1.4);
+  return near.length === 1 ? near[0] : null;
+}
+const facePlot = (p) => { ctrl.facing = Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z); };
+/** the watering can from the backpack: with no water to fill it and no plot where it pours, you turn to the one beside you */
+function turnToWater() {
+  const p = plotBeside(ctrl.pos), a = aheadPoint(1); if (!p) return;
+  const lake = [1.2, 2.0, 0.6].map(aheadPoint).some((q) => (world.waterAt?.(q.x, q.z, ctrl.pos.y + 0.5) ?? -Infinity) > world.terrainHeight(q.x, q.z) + 0.1);
+  if (!lake && !crops.world.list(crops.area, crops.now()).some((q) => Math.hypot(q.x - a.x, q.z - a.z) <= 1.25)) facePlot(p);
+}
+/** its button: what it would be if you faced it, and using it turns you round first */
+function besideContext(P) {
+  const p = plotBeside(P); if (!p) return null;
+  const f = ctrl.facing; facePlot(p); const c = farmContext(P); ctrl.facing = f;
+  return c && { ...c, run: () => { facePlot(p); c.run(); } };
+}
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
@@ -63813,7 +64203,7 @@ function interaction() {
   // v0.7.191: the Oracle opens the talk panel like every NPC (it used to open the inventory's class list)
   { const or = nearOracle(); if (or) return { label: 'Speak to the Oracle', run: () => { npcs.open(or.npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } }; }
   if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.showChest(); } };
-  return null;
+  return besideContext(P);
 }
 // ---- floors above and below the ground (sim/levels.js): use a ladder to climb up, a sewer grate, trapdoor or hole to climb down
 function levelWay(P) {
@@ -66196,6 +66586,8 @@ function fpHideOwn(hide) {
 const OWN_FADE = { full: 1.15, gone: 0.55, k: { value: 1 }, mats: new WeakMap(), swapped: [], ready: null }, _of = new THREE.Vector3();
 /** how much of your own body is drawn: 1 all of it, 0 nothing. d: from the camera to the body's middle line, want: how far off the camera would like to be */
 const ownFade = (d, want) => { const full = Math.min(OWN_FADE.full, want - 0.1); const k = full <= OWN_FADE.gone ? 1 : THREE.MathUtils.smoothstep(d, OWN_FADE.gone, full); return k < 0.06 ? 0 : k > 0.94 ? 1 : k; };      // a few last dots only look like dust
+/** M33: from what was drawn (k) towards what should be (to), dt seconds later. A hit shakes the camera, and the dots danced with it; a camera that jumps in still takes the body away at once */
+const ownFadeEase = (k, to, dt) => { if (to < k - 0.25 || !(dt < 0.25)) return to; const n = k + (to - k) * (1 - Math.exp(-dt * 16)); return Math.abs(to - n) < 0.03 ? to : n; };
 /** the stand-in: the same material with its colours and pictures, also when they change later, that leaves out dots */
 function ownFadeMat(m) {
   let f = OWN_FADE.mats.get(m); if (f) return f;
@@ -66215,16 +66607,18 @@ function ownFadeSwap(on) {
 }
 function fadeOwn(on) {
   if (!on) { ownFadeSwap(false); return; }
-  if (rig.blend > 0.55 || !hero.loaded || !rig.obstructed || (menu.open && menu.docked)) return;      // not in first person, and not while you look at your clothes
+  const before = OWN_FADE.at; OWN_FADE.at = 0;
+  if (rig.blend > 0.55 || !hero.loaded || !rig.pushed || (menu.open && menu.docked)) return;      // not in first person, and not while you look at your clothes
   camera.getWorldPosition(_of); const p = hero.root.position, d = Math.hypot(_of.x - p.x, _of.z - p.z, _of.y - THREE.MathUtils.clamp(_of.y, p.y, p.y + 1.6));
-  if (d > OWN_FADE.full + 1) return;
+  if (d > OWN_FADE.full + 1 && !(before && OWN_FADE.k.value < 1)) return;
   if (OWN_FADE.ready !== hero.root.children.length && !OWN_FADE.wait) {      // the graphics card gets ready before the first dot has to go, or the picture stood still for a moment
     OWN_FADE.wait = true; const done = () => { OWN_FADE.wait = false; OWN_FADE.ready = hero.root.children.length; };
     ownFadeSwap(true); let go; try { go = renderer.compileAsync(hero.root, camera, scene); } catch (e) { go = null; } finally { ownFadeSwap(false); }
     Promise.race([Promise.resolve(go).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))]).then(done);
   }
   if (OWN_FADE.ready == null) return;
-  const k = OWN_FADE.k.value = ownFade(d, rig.wantDist); if (k < 1) ownFadeSwap(true);
+  OWN_FADE.at = performance.now();
+  const k = OWN_FADE.k.value = ownFadeEase(OWN_FADE.k.value, ownFade(d, rig.wantDist), before ? (OWN_FADE.at - before) / 1000 : 1); if (k < 1) ownFadeSwap(true);
 }
 // F67 (Freddy: a spear thrown from close up stands in your face): in first person a spear, arrow or bolt in a creature that points at
 // your eyes is drawn shorter, so it ends FP_STUCK.near from them. What points past you stays whole. Like fpHideOwn only for the drawing:
@@ -70326,7 +70720,7 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { OWN_FADE, ownFade, fadeOwn, fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
+window.__distance = { OWN_FADE, ownFade, ownFadeEase, fadeOwn, fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
@@ -70901,7 +71295,7 @@ function frameBody(now) {
     // v0.7.148 (owner: "the right thumbstick on the controller should scroll whatever section your selection is on up and down"):
     // the right stick's up/down, past a small dead zone, scrolls that section (up to about 900 px a second)
     let scroll = 0;
-    try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; if (Math.abs(ry) > 0.18) scroll = Math.sign(ry) * ((Math.abs(ry) - 0.18) / 0.82) ** 1.5 * 900 * real; } catch (e) { /* no pad */ }
+    try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; scroll = stickScroll(ry, real); } catch (e) { /* no pad */ }
     M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll });
     acc = 0; renderFrame(dt); return;
   }
@@ -71331,7 +71725,7 @@ function handleEvent(ev) {
     if (performance.now() > seaEdgeAt) { seaEdgeAt = performance.now() + 8000; hud.toast("The water is too deep out here. You can't go any further.", 2.6); }
     return;
   }
-  if (ev.type === 'step' && Number.isFinite(ev.dy)) stepOffset -= ev.dy;
+  if (ev.type === 'step' && Number.isFinite(ev.dy)) { stepOffset -= ev.dy; prev.y += ev.dy; }   // M34: prev too: the picture between two steps of the clock dipped by up to the whole stair, then jumped back
   if (ev.type === 'land') {
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
