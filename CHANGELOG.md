@@ -1,3 +1,13 @@
+## 2026-12-26 19:05 ET · Claude · GCA V1 v1.0.178: nine updates in one
+L said yes to uploading all nine. They were made apart from each other as v1.0.167 to v1.0.175 and go live together as v1.0.178, on top of the World Editor maps (v1.0.176) and Battle Royale squads (v1.0.177). Each has its own entry below:
+- Cannons at the start of a match (1.0.167, PR 1102), Web Slingers, Rocket Gloves and Rage Potion (1.0.168, PR 1098), no labels over pickups (1.0.169, PR 1109), weapon crates (1.0.170, PR 1111), doors on the match maps (1.0.171, PR 1115), directional gunfire (1.0.172, PR 1110), crawling when down (1.0.173, PR 1113), the match announcer (1.0.174, PR 1112), a parachute on any high fall (1.0.175, PR 1114).
+- **Where they met:** with a power on, Jump swings, flies or leaps and never opens the parachute; picking a power up under the parachute folds it. Crates no longer stand against doors. Where both are in reach, Use opens the crate first, then the door. A Battle Royale squad has its cannons side by side.
+- **Fixed on the way:** the web pull and the glove blast didn't show their beam, turn you to the target or make their sound (a comment had swallowed that code), and a web could be thrown through a low ceiling.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`, and those of the entries below.
+- Not tested: phones, controllers, a real graphics card, two homes over the internet, sounds by ear.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `cf37b59`.
+
 ## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
 3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
 - **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
@@ -87,6 +97,7 @@ L: "the doors on a lot of the maps need to be able to be opened"
 - **Bots open doors on their way** and shut them behind them, so a house is no longer a safe place.
 - **Everyone online sees the same doors**, also a friend who joins late. A new match starts with every door shut.
 - The map files are the same. `GCA_DOORS` lists where the doors are; the game cuts them out of the walls while the map loads.
+- On a map changed in the World Editor, a door goes along with its house: moved, turned, copied or deleted. A house tipped on its side keeps its doors shut.
 - Left shut on purpose: doors painted on solid blocks, with nothing behind them. The other nine maps have open doorways, doors that stand open already, or only painted ones.
 - Files: `games/gca-v1/index.html` (gcaDoors, GCA_DOORS, GcaMapSolid, gcaArena, gcaBR), `CHANGELOG.md`.
 - Checked: every door from both sides, with the game's own walking (blocked when shut, through when open) and in pictures, shut and open. Two players online, plus one who joined late: either one opens and shuts, both press at once, somebody in the doorway, Play again. Bots on Sandy opened 11 doors in 50 seconds. The Slayer online check still passes. The sign on a desktop and a phone-sized screen.
