@@ -34449,7 +34449,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.174';   // v1.0.174: the match announcer: your kills in a row and your sprees are called out loud, from L's recordings
+const VERSION = '1.0.175';   // v1.0.175: jump again in the air to open your parachute on any fall high enough to hurt
+// v1.0.174: the match announcer: your kills in a row and your sprees are called out loud, from L's recordings
 // v1.0.173: knocked down in a team match, you, the bots and your friends crawl on hands and knees (was a crouch). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.172: other people's guns and explosions are heard from where they are (gcaHear). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.171: the doors on the match maps open and close. v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
@@ -42038,6 +42039,7 @@ const gcaGhouls = (() => {
 function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
   if(vehicles.takeover||window.gcaBR&&gcaBR.downed)return;
+  if(gcaPara.on)return;   // v1.0.175: both hands on the lines
   if(gcaPower.attack())return;   // v1.0.168
   if(gcaCritters.holding()){gcaCritters.throwPoop();return;}   // v1.0.22: holding a poop: attack throws it
   if(gcaIsland.riding)return;   // v1.0.44: hands on the jet ski
@@ -47119,6 +47121,7 @@ function frameBody(now) {
     const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz, f) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
     if (window.gcaBR && gcaBR.dropping) { try { gcaBR.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA BR drop:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     if (window.gcaCheats && gcaCheats.skyfalling) { try { gcaCheats.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA skyfall:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
+    if (gcaPara.pre(e, stunned)) { try { gcaPara.step(wx, wz, SIM_DT); } catch (er) { console.warn('GCA parachute:', er); gcaPara.end(); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.175
     try { gcaPower.pre(e, wx, wz, f, SIM_DT); } catch (er) { console.warn('GCA power:', er); }   // v1.0.168
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : gcaGun.face(rig.yaw, SIM_DT),
@@ -47275,7 +47278,8 @@ const gcaPower = (() => {
     for (const el of [.6, .8, 1.0]) for (const off of [0, .3, -.3, .6, -.6, .9, -.9]) {
       const a = yaw + off, d = [Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)], h = world.raycast(o, d, 58); if (!(h < 57.5) || h < 7) continue;
       const up = h * d[1], s = 10 + Math.min(up, 26) - Math.abs(off) * 9 - Math.abs(h - 30) * .15; if (up > 5 && s > bs) { bs = s; best = V(o[0] + d[0] * h, o[1] + d[1] * h, o[2] + d[2] * h); } }
-    if (best) return best; let street = -1e9; try { street = world.terrainHeight(o[0], o[2]); } catch (_) {} if (!Number.isFinite(street) || street < -50) street = groundAt(o[0], o[1], o[2]); if (o[1] > street + 24) return null; let top = 26;   // no climbing into the empty sky try { top = Math.min(26, world.raycast(o, [0, 1, 0], 30) - .3); } catch (_) {} if (top < 5) return null;
+    if (best) return best; let street = -1e9; try { street = world.terrainHeight(o[0], o[2]); } catch (_) {} if (!Number.isFinite(street) || street < -50) street = groundAt(o[0], o[1], o[2]); if (o[1] > street + 24) return null; let top = 26;   // no climbing into the empty sky
+    try { top = Math.min(26, world.raycast(o, [0, 1, 0], 30) - .3); } catch (_) {} if (top < 5) return null;
     const side = P.hand ? .28 : -.28; return V(o[0] + Math.sin(yaw + side) * 19, o[1] + Math.min(top, 24), o[2] + Math.cos(yaw + side) * 19);
   }
   function move(inp, mx, mz, mag, dt) {
@@ -47355,7 +47359,8 @@ const gcaPower = (() => {
     const K = KINDS[P.id], web = P.id === 'web'; P.cool = K.cool; P.hand ^= 1; P.swing = 0; P.struck = true; const eye0 = camera.getWorldPosition(V()), d = camera.getWorldDirection(V()), eye = gcaAim.eye(null, d) || eye0;
     const list = [...cityPedestrians.people, ...creatures.list, ...(inMatch() ? gcaBR.targets() : [])].filter(t => !t.dead && !t.extracting), h = mine.hands && mine.hands[P.hand], from = h && rig.blend < .5 ? h.getWorldPosition(V()) : V(ctrl.pos.x, ctrl.pos.y + 1.15, ctrl.pos.z).addScaledVector(d, .5).addScaledVector(t1.set(-Math.cos(rig.yaw), 0, Math.sin(rig.yaw)), P.hand ? .22 : -.22);
     const hit = gcaAim.trace(eye, d, web ? 45 : 90, list), at = hit.point.clone();
-    { let bs = web ? .13 : .07; for (const t of list) { if (t.giant || t.friend) continue; const tx = t.x - eye.x, ty = t.y + (t.height || 1.7) * .55 - eye.y, tz = t.z - eye.z, l = Math.hypot(tx, ty, tz); if (l > (web ? 45 : 90) || l < 1.5) continue; const an = Math.acos(cl((tx * d.x + ty * d.y + tz * d.z) / l, -1, 1)); if (an > bs) continue; if (world.raycast([eye.x, eye.y, eye.z], [tx / l, ty / l, tz / l], l) < l - 1) continue; bs = an; at.set(eye.x + tx, eye.y + ty, eye.z + tz); } }   // a little help: the nearest target close to the crosshair if (rig.mode === 'third') ctrl.facing = Math.atan2(d.x, d.z); P.aimT = .35; P.aimAt = at; beam(from, at, web); zap(web ? 'web' : 'fly');
+    { let bs = web ? .13 : .07; for (const t of list) { if (t.giant || t.friend) continue; const tx = t.x - eye.x, ty = t.y + (t.height || 1.7) * .55 - eye.y, tz = t.z - eye.z, l = Math.hypot(tx, ty, tz); if (l > (web ? 45 : 90) || l < 1.5) continue; const an = Math.acos(cl((tx * d.x + ty * d.y + tz * d.z) / l, -1, 1)); if (an > bs) continue; if (world.raycast([eye.x, eye.y, eye.z], [tx / l, ty / l, tz / l], l) < l - 1) continue; bs = an; at.set(eye.x + tx, eye.y + ty, eye.z + tz); } }   // a little help: the nearest target close to the crosshair
+    if (rig.mode === 'third') ctrl.facing = Math.atan2(d.x, d.z); P.aimT = .35; P.aimAt = at; beam(from, at, web); zap(web ? 'web' : 'fly');
     if (web) wreck(at, 1.7, { dmg: 28, push: 8, car: 6, toss: 7, boss: 1.6, how: 'fist', pull: true }); else { burst(at); wreck(at, 2.6, { dmg: 34, push: 7, car: 26, toss: 4.5, build: 26, boss: 1.5, how: 'blast' }); try { gcaPolice.shootHelis(from, d, 20); gcaPolice.crime('shots', null, { loud: true, throttle: 2 }); } catch (_) {} }
     gcaNet.event({ k: 'pw', a: web ? 'w' : 'b', p: [from.x, from.y, from.z, at.x, at.y, at.z].map(q => +q.toFixed(1)) });
   }
@@ -54772,7 +54777,7 @@ const gcaNet=(()=>{
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
     try{const jk=gcaJunk.netState();if(jk)o.jk=jk;}catch(_){}   // v1.0.88: the crane on the pickup
     try{if(gcaGolf.active&&gcaGolf.R.ball){const b=gcaGolf.R.ball;o.golf=[r2(b.x),r2(b.y),r2(b.z)];}}catch(_){}
-    try{if(cityEquipped)o.g=cityEquipped;o.pt=r2(rig.pitch||0);Object.assign(o,gcaBR.net()||{},gcaPower.net()||{});}catch(_){}   // v1.0.121: the gun in your hands, where you aim, your parachute
+    try{if(cityEquipped)o.g=cityEquipped;o.pt=r2(rig.pitch||0);Object.assign(o,gcaBR.net()||{},gcaPower.net()||{});if(gcaPara.on)o.ch=1;}catch(_){}   // v1.0.121: the gun in your hands, where you aim, your parachute
     return o;
   }
   // the extra meshes for one remote player
@@ -58917,7 +58922,7 @@ const gcaDrop = (() => {
   function free(e) { if (e.dropS) { drop(e.dropS); e.dropS = null; } }
   // ---- you
   const me = state(0), S = { k: 0, snd: null, lag: V(0, 0, 0), dist: 6, fov: 0, was: false, fast: 0, chuteT: 9 }; let streaks = null, off = [];
-  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; return null; }
+  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (gcaPara.on) return { chute: true }; return null; }
   const vol = () => cl(settings.data.sfxVolume ?? .8, 0, 1);
   function wind(level) {
     const c = sfx && sfx.ctx; if (!c || c.state !== 'running') return; if (!S.snd) { if (level < .01) return; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q += ((Math.random() * 2 - 1) - q) * .35; d[i] = q; } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.master || c.destination); s.start(); S.snd = { s, f, g }; }
@@ -58957,6 +58962,56 @@ const gcaDrop = (() => {
   return { frame, cam, fly, follow, free, get on() { return !!now(); }, get busy() { return S.k > .25; }, me, S, state, figure, canopy };
 })();
 window.gcaDrop = gcaDrop;
+
+// ===================== v1.0.175: a parachute for every jump =====================
+// (owner: "you should be able to pull your parachute off anything you jump off of thats high enough to damage you just like fortnite"):
+// falling from a roof, a cliff, a bridge or a vehicle in the air, press Jump again and the parachute opens. It is there whenever the
+// fall would hurt (gcaFall: 6 m; on a skateboard 9 m, where you would bail), however late you pull it, and the landing is then safe.
+// gcaDrop draws it. Unlike the drop into a match this goes through ctrl.step, so walls, roofs and ledges stop you, and you can be shot.
+const gcaPara = (() => {
+  const P = { on: false, t: 0, ask: 9, told: false }, HURTS = 6, HURTS_BOARD = 9, SPEED = 10, FALL = 6, KEEP = .4;   // KEEP: a press while still over the edge counts this long
+  const AIR = { gravity: 0, jump: 1, maxFall: 99, accel: 0, airAccel: 0 };   // ctrl.step moves you and finds the walls and the ground; the speed is ours
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  function end() { P.on = false; }
+  const below = () => { const y = ctrl.pos.y; let h = world.groundUnder(ctrl.pos.x, ctrl.pos.z, MOVE.radius, y + .2).h; const wl = ctrl.waterHere(); if (wl !== undefined && wl > h) h = wl; return y - h; };
+  const barred = () => health.dead || vehicles.driving || vehicles.takeover || state.flying || state.god || ctrl.medium || (window.gcaBR && (gcaBR.dropping || gcaBR.downed)) || (window.gcaCheats && gcaCheats.skyfalling) || gcaSkyDrop.D.on || gcaPower.soft;   // with a power Jump swings, flies or leaps, and no fall hurts
+  // how far this fall is, from its highest point (the one still to come if you are on the way up)
+  const drop = above => Math.max(ctrl.apexY - ctrl.pos.y, ctrl.vel.y > 0 ? ctrl.vel.y * ctrl.vel.y / (2 * MOVE.gravityUp) : 0) + above;
+  function hint() {   // until you have used it a few times
+    if ((settings.data.gcaParaUsed || 0) >= 3) return;
+    hud.toast((TOUCH ? 'Jump' : input.device === 'gamepad' ? 'A' : 'Space') + ' opens your parachute', 1.6);
+  }
+  // before each step on foot. true = you are under the parachute and step() moves you
+  function pre(e, stunned) {
+    if (ctrl.grounded || barred()) { P.on = P.told = false; P.ask = 9; return false; }
+    if (P.on) return true;
+    P.ask = e.jump ? 0 : P.ask + SIM_DT;
+    const riding = gcaSkate.on || gcaBike.on; if (stunned || ctrl.skateStep && !riding) return false;   // swimming, snowboarding and the like
+    if (!ctrl.jumping && ctrl.sinceGrounded < MOVE.coyoteTime) { P.ask = 9; return false; }   // just off the edge this press is still a jump
+    if (P.ask > KEEP && (P.told || ctrl.vel.y > 0)) return false;
+    if (drop(below()) < (gcaSkate.on ? HURTS_BOARD : HURTS)) return false;
+    if (P.ask > KEEP) { P.told = true; hint(); return false; }
+    if (gcaSkate.on) gcaSkate.stop(null); else if (gcaBike.on) gcaBike.stop(null);
+    P.on = true; P.t = 0; P.ask = 9; ctrl.slideMove = ctrl.dodge = null;
+    try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {}
+    if ((settings.data.gcaParaUsed || 0) < 3) { settings.data.gcaParaUsed = (settings.data.gcaParaUsed || 0) + 1; try { settings.save(); } catch (_) {} }
+    return true;
+  }
+  function step(wx, wz, dt) {
+    P.t += dt; const v = ctrl.vel, above = below(), l = Math.hypot(wx, wz), mag = Math.min(1, l), k = 1 - Math.exp(-2.4 * dt);
+    v.x += ((mag > .05 ? wx / l * SPEED * mag : 0) - v.x) * k; v.z += ((mag > .05 ? wz / l * SPEED * mag : 0) - v.z) * k;
+    v.y += (-FALL * (above < 3 ? .7 : 1) - v.y) * (1 - Math.exp(-5 * dt)); v.y = Math.max(v.y, -FALL - 2.5 * Math.max(0, above));   // pulled late it catches harder, so you never hit the ground fast
+    if (mag > .08) ctrl.facing = wrapAngle(ctrl.facing + wrapAngle(Math.atan2(wx, wz) - ctrl.facing) * (1 - Math.exp(-3.2 * dt)));
+    const x = ctrl.pos.x, z = ctrl.pos.z, was = ctrl.medium; ctrl.medium = AIR;
+    try { ctrl.step({ moveX: 0, moveZ: 0, gait: 'walk', strafe: false }, dt); } finally { ctrl.medium = was; }
+    const sp = Math.hypot(v.x, v.z), went = Math.hypot(ctrl.pos.x - x, ctrl.pos.z - z) / dt; if (sp > .5 && went < sp * .9) { const q = cl(went / sp, .1, 1); v.x *= q; v.z *= q; }   // against a wall you lose your speed
+    const wl = ctrl.waterHere();
+    if (ctrl.grounded || wl !== undefined && ctrl.pos.y < wl - .3) { end(); ctrl.apexY = ctrl.pos.y; }
+    for (const ev of ctrl.events) if (ev.type !== 'land') handleEvent(ev);   // gcaDrop plays the landing, and it never hurts
+  }
+  return { pre, step, end, P, get on() { if (P.on && barred()) P.on = false; return P.on; } };
+})();
+window.gcaPara = gcaPara;
 
 // ===== GCA V1 1.0.62 (owner: "when the game first starts you fall out of the sky like fortnite on you very first game"): your very
 // first time in Glitch City you start 150 m up and skydive down. Steer as you fall; at about 45 m over the ground a glider pops open
@@ -59401,9 +59456,10 @@ const gcaCrate=(()=>{
       if(!(d<7.9)||best&&d>=best.d)continue;const m=d-HD-.2;if(m<0)continue;const x=p.x+dx*m,z=p.z+dz*m,yaw=Math.atan2(-dx,-dz),y=safe(x,z,p.y+.1);if(y!==null&&Math.abs(y-p.y)<1&&flat(x,z,y,yaw))best={x,y,z,yaw,d};}
     return best;}
   const onRoad=p=>{try{return !gcaArena.on&&!!cityTraffic.roadAt(p.x,p.z);}catch(_){return false;}};
+  const atDoor=p=>{try{return gcaArena.on&&gcaDoors.list.some(d=>Math.abs(d.y-p.y)<2&&Math.hypot(d.x-p.x,d.z-p.z)<d.w/2+1.4);}catch(_){return false;}};   // a shut door looks like a wall to stand against, and a crate there would block it
   function spot(get,near,gap){   // get() = a random place; near = the ones already standing
     let open=null;for(let i=0;i<12;i++){const p=get();if(!p||near.some(o=>Math.hypot(o.x-p.x,o.z-p.z)+Math.abs(o.y-p.y)*3<gap))continue;
-      const t=tuck(p);if(t&&!onRoad(t))return t;if(!open&&!onRoad(p)){const yaw=rnd(0,Math.PI*2);if(flat(p.x,p.z,p.y,yaw))open={x:p.x,y:p.y,z:p.z,yaw};}}
+      const t=tuck(p);if(t&&!onRoad(t)&&!atDoor(t))return t;if(!open&&!onRoad(p)&&!atDoor(p)){const yaw=rnd(0,Math.PI*2);if(flat(p.x,p.z,p.y,yaw))open={x:p.x,y:p.y,z:p.z,yaw};}}
     return open;}
   // you can't walk through one
   function solid(c){if(vehicles.driving||Math.abs(ctrl.pos.y-c.y)>.52)return;const dx=ctrl.pos.x-c.x,dz=ctrl.pos.z-c.z;if(dx*dx+dz*dz>1.4)return;
@@ -61911,7 +61967,7 @@ const gcaBR = (() => {
     if (armed && GCA_GUN[armed]) { const P = v.root.position; try { gcaPolice.pointArm(rp.gmB, P.x + dir.x * 20, P.y + 1.35 + dir.y * 20, P.z + dir.z * 20); } catch (_) {} }
     holdGun(rp.gmB, v.root, armed, dir);
     const c = m.dr && here && inMatch && Array.isArray(m.cn) && gcaCannon.S.list[m.cn[0]]; if (c) gcaCannon.hold(c, fin(m.cn[1]), fin(m.cn[2], .85));   // v1.0.167
-    if (m.dr && here || rp.dropS) gcaDrop.follow(rp, v, { on: !!(m.dr && here && !rp.dead), chute: !!m.ch, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z, yaw: f, above: 99, ...(c ? { ...gcaCannon.seat(c), yaw: c.yaw, tilt: gcaCannon.tilt(c) } : null) }, Math.min(.1, Math.max(0, (performance.now() - (rp.dropAt || performance.now())) / 1000))); rp.dropAt = performance.now();   // v1.0.151
+    if ((m.dr || m.ch) && here || rp.dropS) gcaDrop.follow(rp, v, { on: !!((m.dr || m.ch) && here && !rp.dead), chute: !!m.ch, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z, yaw: f, above: 99, ...(c ? { ...gcaCannon.seat(c), yaw: c.yaw, tilt: gcaCannon.tilt(c) } : null) }, Math.min(.1, Math.max(0, (performance.now() - (rp.dropAt || performance.now())) / 1000))); rp.dropAt = performance.now();   // v1.0.151
   }
   function dropRemote(rp) { gcaDrop.free(rp); }
 
