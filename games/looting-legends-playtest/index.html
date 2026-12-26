@@ -11386,7 +11386,8 @@ const CSS = `
 #pad-keys button{height:40px;padding:0;border:0;border-radius:6px;background:#343946;color:#fff;font:600 18px var(--f-body,system-ui,sans-serif);cursor:pointer}
 #pad-keys button.w{grid-column:span 2;font-size:14px;background:#474034}
 #pad-keys button.on{background:#ffb347;color:#241503}
-#pad-keys .pk-h{margin:9px 0 0;font-size:13px;opacity:.85;text-align:center}`;
+#pad-keys .pk-h{margin:9px 0 0;font-size:13px;opacity:.85;text-align:center}
+@media (max-height:480px){#pad-keys{padding-bottom:4px}#pad-keys .pk{padding:8px 14px}#pad-keys .pk-v{margin-bottom:6px;padding:2px 11px}#pad-keys .pk-k{gap:4px}#pad-keys button{height:30px}#pad-keys .pk-h{margin-top:5px}}`;
 
 // the letter board: four rows of ten and a row of five wide keys
 const LETTERS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm,.?'], SIGNS = ['1234567890', '!@#$%^&*()', '-_=+[]{}\\|', ';:"`~<>/!?'];
@@ -11397,16 +11398,20 @@ function boardStep([r, c], dx, dy) {
   if (dx && r === 4) return [4, ((Math.floor(c / 2) + dx + 5) % 5) * 2];
   return [R, (c + dx + 10) % 10];
 }
+/** how far the right stick scrolls in this time (seconds), as in the menus: a little for a slight push, a lot for a full one */
+const stickScroll = (y, secs) => (Math.abs(y) > 0.18 ? Math.sign(y) * ((Math.abs(y) - 0.18) / 0.82) ** 1.5 * 900 * secs : 0);
 const boardKey = ([r, c], signs, shift) => (r === 4 ? WIDE[Math.floor(c / 2)] : (signs ? SIGNS : LETTERS)[r][c][shift && !signs ? 'toUpperCase' : 'toString']());
 
 const padKeys = {
   el: null, input: null, after: 0,
   /** up, or only just gone: the button that closed it is still held, and mustn't press anything behind it */
   get busy() { return !!this.input || this.after > 0; },
-  /** type into this box. done(ok): ok = Done was picked, not Back. read: () => the controller */
-  open(input, { title = '', read, done } = {}) {
+  /** type into this box. done(ok): ok = Done was picked, not Back. read: () => the controller. F141: scroll(px): the right stick moves
+      something else, called `what` in the line below the letters; moved(rect): where the board is on the screen, at first and
+      when that changes */
+  open(input, { title = '', read, done, scroll = null, what = '', moved = null } = {}) {
     if (this.input) return;
-    this.input = input; this.done = done; this.read = read; this.at = [1, 0]; this.signs = this.show = false; this.before = input.value;
+    this.input = input; this.done = done; this.read = read; this.scroll = scroll; this.what = what; this.moved = moved; this.where = ''; this.at = [1, 0]; this.signs = this.show = false; this.before = input.value;
     this.shift = false; this.pad = new PadPresses();
     if (!this.el) {
       styles();
@@ -11417,7 +11422,8 @@ const padKeys = {
     (input.closest('dialog') || document.body).append(this.el);
     this.title = title || (input.labels && input.labels[0] ? input.labels[0].textContent : input.placeholder || 'Write something').trim();
     this.el.hidden = false; this.draw();
-    const tick = () => { const p = this.read && this.read(); if (this.input) { requestAnimationFrame(tick); if (p) this.pads(this.pad.read(p)); } else if (p && this.pad.read(p).any) requestAnimationFrame(tick); else requestAnimationFrame(() => { this.after = 0; }); };
+    let last = performance.now();
+    const tick = () => { const p = this.read && this.read(), now = performance.now(), secs = Math.min(0.1, (now - last) / 1000); last = now; if (this.input) { requestAnimationFrame(tick); if (p) this.pads(this.pad.read(p), secs); this.look(); } else if (p && this.pad.read(p).any) requestAnimationFrame(tick); else requestAnimationFrame(() => { this.after = 0; }); };
     requestAnimationFrame(tick);
   },
   close(ok) {
@@ -11437,7 +11443,13 @@ const padKeys = {
     else if (i.value.length < max) { this.set(i, i.value + (key === 'space' ? ' ' : key)); this.shift = false; }
     this.draw();
   },
-  pads(p) {
+  look() {
+    if (!this.input || !this.moved) return;
+    const b = this.el.firstElementChild.getBoundingClientRect(), at = [b.left, b.top, b.width, window.innerHeight].join();
+    if (at !== this.where) { this.where = at; this.moved(b); }
+  },
+  pads(p, secs = 0) {
+    if (this.scroll && p.scroll) this.scroll(stickScroll(p.scroll, secs));
     if (p.dx || p.dy) { this.at = boardStep(this.at, p.dx, p.dy); this.draw(); }
     if (p.b) this.close(false); else if (p.start) this.close(true); else if (p.a) this.press(); else if (p.x) this.press('delete');
     else if (p.y) this.press('space'); else if (p.lb) this.press('shift'); else if (p.rb) this.press(this.input.type === 'password' ? 'show' : 'signs');
@@ -11451,7 +11463,7 @@ const padKeys = {
       keys.push(`<button type="button" tabindex="-1" data-at="${y},${x}" class="${y === 4 ? 'w' : ''}${on ? ' on' : ''}">${label[k] || esc(k)}</button>`);
     }
     this.el.innerHTML = `<div class="pk"><b class="pk-t">${esc(this.title)}</b><div class="pk-v">${esc(secret && !this.show ? '•'.repeat(v.length) : v)}</div><div class="pk-k">${keys.join('')}</div>
-      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'} · ☰ done · B back</p></div>`;
+      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'}${this.scroll ? ` · right stick scrolls ${esc(this.what)}` : ''} · ☰ done · B back</p></div>`;
   },
 };
 
@@ -11493,7 +11505,7 @@ class PadFocus {
   turn(el, d) { el.selectedIndex = (el.selectedIndex + d + el.options.length) % el.options.length; el.dispatchEvent(new Event('change', { bubbles: true })); }
 }
 
-return { get nextBox() { return nextBox; }, get PadPresses() { return PadPresses; }, get PadFocus() { return PadFocus; }, get padKeys() { return padKeys; }, get boardStep() { return boardStep; }, get boardKey() { return boardKey; }, get isText() { return isText; } };
+return { get nextBox() { return nextBox; }, get PadPresses() { return PadPresses; }, get PadFocus() { return PadFocus; }, get padKeys() { return padKeys; }, get boardStep() { return boardStep; }, get boardKey() { return boardKey; }, get stickScroll() { return stickScroll; }, get isText() { return isText; } };
 })();
 
 // ===== app/input/input.js
@@ -17864,6 +17876,7 @@ class Net {
 #netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%}
 #netchat .ln b{color:#ffd66e}#netchat .sys{color:#9fd3ff}
 #netchat.open>div:first-child{background:rgba(10,12,18,.85);border-radius:7px;max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#6b5a33 transparent}
+#netchat.over-keys{z-index:91}#netchat.over-keys #netbadge{display:none}#netchat.over-keys input{position:absolute;opacity:0;pointer-events:none}
 #netchat input{pointer-events:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 9px;border-radius:7px;border:1px solid #6b5a33;background:rgba(10,12,18,.85);color:#fff;font:inherit}
 #netbadge{width:fit-content;max-width:100%;margin-top:5px;font:12px system-ui,sans-serif;color:#cfe8ff;background:rgba(10,12,18,.6);padding:4px 9px;border-radius:7px;pointer-events:none}`;
     document.head.appendChild(st);
@@ -17904,7 +17917,19 @@ class Net {
   padChat() {
     if (!this.on || !this.chatInput.hidden) return;
     this.openChat();
-    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, done: (ok) => { if (ok) this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); } });
+    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, what: 'the chat', scroll: (px) => this._scrollChat(px), moved: (board) => this._fitPad(board), done: (ok) => { if (ok) this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); } });
+  }
+  /** F141: with a controller the open chat stands on top of the letter board, which covered it, and the right stick scrolls it */
+  _fitPad(b) {
+    const box = this.chatBox, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+    this.chatEl.classList.add('over-keys');
+    Object.assign(this.chatEl.style, { left: b.left + 'px', width: b.width + 'px', top: 'auto', bottom: window.innerHeight - b.top + 8 + 'px' });
+    box.style.maxHeight = Math.max(40, Math.min(300, b.top - 20)) + 'px';
+    if (end) box.scrollTop = box.scrollHeight;
+  }
+  _scrollChat(px) {
+    const by = px + (this._scrollRest || 0), whole = Math.trunc(by); this._scrollRest = by - whole;      // a slight push is less than a pixel in each picture
+    if (whole) this.chatBox.scrollTop += whole;
   }
   openChat() {
     this.chatEl.hidden = false; this.chatInput.hidden = false;
@@ -17918,12 +17943,15 @@ class Net {
   }
   /** F135: on a phone the lines end above the keyboard, with what you type below them */
   _fitChat() {
-    if (this.chatInput.hidden || !document.body.classList.contains('touch')) return;
+    if (this.chatInput.hidden || !document.body.classList.contains('touch') || this.chatEl.classList.contains('over-keys')) return;
     const box = this.chatBox, v = window.visualViewport, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
     if (v) box.style.maxHeight = Math.max(52, Math.min(300, v.offsetTop + v.height - box.getBoundingClientRect().top - 56)) + 'px';
     if (end) box.scrollTop = box.scrollHeight;
   }
-  closeChat() { this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
+  closeChat() {
+    if (this.chatEl.classList.contains('over-keys')) { this.chatEl.classList.remove('over-keys'); Object.assign(this.chatEl.style, { left: '', width: '', top: '', bottom: '' }); this.chatBox.style.maxHeight = ''; }
+    this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock();
+  }
   _renderChat() {
     if (!this.chatBox) return;
     const now = performance.now(), open = !this.chatInput.hidden, box = this.chatBox;
@@ -54656,7 +54684,7 @@ const { mountSkinPalette, unlockSkin, skinUnlocks, SKIN_SETS, SKIN_CSS } = __M["
 { const st = document.createElement('style'); st.textContent = SKIN_CSS; document.head.appendChild(st); }
 const { PLAN: ISLAND_PLAN } = __M["app/sim/island-data.js"];
 const { Input, setPadLayout, padLayout } = __M["app/input/input.js"];
-const { padKeys, PadFocus, PadPresses } = __M["app/ui/pad-ui.js"];   // L41
+const { padKeys, PadFocus, PadPresses, stickScroll } = __M["app/ui/pad-ui.js"];   // L41
 const { Sfx } = __M["app/view/sfx.js"];
 const { Ambience, ambienceTargets } = __M["app/view/ambience.js"];
 const { Settings } = __M["app/settings.js"];
@@ -70901,7 +70929,7 @@ function frameBody(now) {
     // v0.7.148 (owner: "the right thumbstick on the controller should scroll whatever section your selection is on up and down"):
     // the right stick's up/down, past a small dead zone, scrolls that section (up to about 900 px a second)
     let scroll = 0;
-    try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; if (Math.abs(ry) > 0.18) scroll = Math.sign(ry) * ((Math.abs(ry) - 0.18) / 0.82) ** 1.5 * 900 * real; } catch (e) { /* no pad */ }
+    try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; scroll = stickScroll(ry, real); } catch (e) { /* no pad */ }
     M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll });
     acc = 0; renderFrame(dt); return;
   }
