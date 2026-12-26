@@ -1,3 +1,15 @@
+## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
+3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
+- **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
+- **Landing never hurts now.** You are only hurt when you come off: mid-flip, truly sideways, into a wall at speed, or a drop of more than 9 m (15 m is still fatal).
+- **Air:** one steady gravity in place of the walking one, which pulled you down 1.5 times faster than you rose. A tap pops about 0.9 m, a full crouch and a quick flick about 1.3 m. The left stick spins you, a nudge does nothing, and the board lines itself up before it lands. Flips fit the air you have left, with your feet clear of the board.
+- **Ground:** you lean in and out of turns, pushes swell and ease, back to one side is a powerslide, a glancing wall turns you along it, and landing backwards or running out of speed on a hill rolls you on fakie without snapping round.
+- **Ramps and hills:** the board lies along the ground, and you fly off the top of a ramp or a crest at speed. Knees soak up a big landing.
+- **Camera:** follows the way you roll, eased, and widens a little at speed. With a mouse or touch it swings in behind you a second after you stop looking around.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaFall, Controller, CameraRig), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 60 random ollies and flips, ollies off ledges, drops from 6 to 20 m, 20 street rides, hills up and down, the Foster Park quarter pipe, funbox and rail, a wall. Not tested: a real controller, a phone, play by hand.
+- Rollback revision: `d5fae125de54`. Branch `claude/gca-v1.0.153-skate`.
+
 ## 2026-12-25 19:55 ET · Claude · GCA V1 v1.0.152: RB fires in vehicles, the right trigger only drives
 3: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the throttle button so RB on xbox controll works for firing and right trigger still does throttle"
 - **RB fires** in the battle tank (cannon), the fire truck (water), the cement mixer (cement) and the excavator (bucket smash). The right trigger is only the throttle there. Before, one pull did both.
