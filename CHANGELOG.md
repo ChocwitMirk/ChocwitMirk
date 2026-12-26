@@ -1,14 +1,32 @@
-## 2026-12-26 01:20 ET · Claude · GCA V1 v1.0.165: Web Slingers, Rocket Gloves and the Rage Potion
+## 2026-12-26 16:35 ET · Claude · GCA V1 v1.0.167: Web Slingers, Rocket Gloves and the Rage Potion
 CM: "Can we add in some special power-up items like Spider-Man web slingers and some Iron Man gloves that make you fly around? ? Also add a potion that turns you into something like the Hulk where you can jump around and stuff and smash things."
 - **Web Slingers**: jump and hold Jump to swing between the buildings on a web; hold it on and you keep swinging. Attack shoots a web that pulls people and cars to you.
 - **Rocket Gloves**: hold Jump to fly, Run to go fast where you look, C (Roll on a phone, B on a controller) to land. Attack shoots blasts that knock people down, damage cars and break buildings.
 - **Rage Potion**: you turn big and green, are healed and take about a third of the damage. Jump leaps over houses and lands with a quake; Attack smashes people, throws and flattens cars, and brings buildings down. Your gun comes back afterwards.
 - **Where**: in the city, one of each near the start and more around the streets, with a sign, a light beam and a map marker. In all matches too, on the radar; the match option is "Power-ups" (on by default). A badge shows what you have, the buttons and the time left. In the city they last 150, 120 and 75 seconds, in matches 50, 40 and 35.
 - With the slingers or gloves you can still use your gun; put it away to use the web pull or the blasts. All three hurt the giant bosses. You don't get hurt by falling, also when a power runs out in the air. The ball carrier in Oddball can't pick one up.
-- Other players see the size, the green skin, the web, the flames and the blasts. In online matches buildings stay up, so everybody has the same map.
+- Other players see the size, the green skin, the web, the flames and the blasts. Cars you throw or smash land and break in the same place for everybody. In online matches buildings stay up, so everybody has the same map.
 - Files: `games/gca-v1/index.html` (new gcaPower; hooks in gcaBR, gcaWork, the player step, camera, net), `CHANGELOG.md`.
 - Checked headless: each power in the city (people, cars, buildings, first person, running out in mid-air), Slayer, Giant Bosses, a whole Battle Royale with powers handed out, two game windows playing together (looks, pickups), phone-sized screens both ways with touch buttons. No page errors. Not tested: a real phone, a real controller, a real graphics card, play by hand. Bots don't pick up power-ups.
-- Rollback revision: `f9bd6496`. Branch `claude/project-thread-1ox9f7`.
+- Rollback revision: `12c1ed96`. Branch `claude/project-thread-1ox9f7`.
+
+## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
+L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
+- **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
+- **Big matches arrive whole.** The connection drops any message over about 16 KB without a word. The start of a 16-player Battle Royale measured 15 KB, so longer names, rejoining or a third friend could push it over and leave a friend in the city. Long messages now go in parts.
+- **Cars are the same for everyone**: damage, wrecks, and where a pushed car ends up. Each player used to have their own.
+- **Rockets, grenades and tank shells** can be seen and heard by the others, not only by whoever fired.
+- **A pickup goes to one player.** Two people on the same one both got it.
+- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot. It happened in 8 of 9 deaths in a test of v1.0.164, and in 0 of 10 now.
+- **Joining a Battle Royale after its first minute** makes you a spectator until the next one. You used to run around alone while everybody else had you down as out.
+- **The time of day** is the host's for everyone in the game.
+- **The host's tab in the background** no longer relies on the page's own timer, which browsers slow down.
+- Files: `games/gca-v1/index.html` (Net, gcaNet, gcaBR, gcaRides, gcaLob, gcaCars), `CHANGELOG.md`.
+- Checked with two game windows (three for the late joiner) over real browser connections on one machine, in all five match modes: same bots, looks, guns, loot, vehicles, scores and clock; same boss, health and damage scores to the end; Play again, Home and Rejoin; a slow friend. v1.0.164 failed the slow friend, long message, cars, blasts, pickup, time of day and late joiner checks. Bots are about 0.2 seconds behind on a friend's screen.
+- Not tested: two homes over the internet, phones, a real graphics card, more than three players, a background tab in a browser that really slows it.
+- Still different per player: people, traffic and police in Free Roam, and in a match when "People and traffic" is on (it is off by default).
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `f9bd6496`.
 
 ## 2026-12-26 01:15 ET · Claude · GCA V1 v1.0.164: parties stay together online
 L: "I started a Slayer match, and then it didn't have him join, and then he clicked play, and it just had him start playing a free roam game. Can you please fix whatever's going on with the multiplayer online?"
