@@ -569,6 +569,13 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Bug: Mass Healing doesn't say that your friend was too far away** · new · Freddy (played by Claude), 2026-12-26
+  - What I did: cast Mass Healing 7 metres from a Knight of my party who had 35% health. I was at full health myself
+  - What happened: 150 mana was gone, nobody was healed, and nothing was written
+  - What I expected: a line like "Kara is too far away for Mass Healing", or the mana stays
+  - Class, level and place: Druid, level 22, Hunting Island, two players on a server ([M36](server/handoff/M36.md))
+  - Browser and device: Chromium on Linux, a pretend phone
+
 - **Look: animals on four legs stood level on a slope** · fixed, v0.7.509 · Freddy (made by Claude), 2026-12-25
   - What I did: let a Wolf, a Deer, a Bear, a Horse, a Sheep and ten more walk up, down and across a steep hill, some with a rider
   - What happened: uphill the front went into the hill, downhill the front feet hung in the air
