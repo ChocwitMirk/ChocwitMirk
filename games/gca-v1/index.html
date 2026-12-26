@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.151</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.154</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29364,6 +29364,7 @@ class Vehicles {
     let best = null, bd = Infinity;
     for (const c of this.list) {
       if (c.netT && performance.now() / 1000 - c.netT < 1.5) continue;   // GCA V1 v1.0.45: another player is driving it
+      if (c.flooded) continue;   // v1.0.154: drowned
       const dx=P.x-c.x,dz=P.z-c.z,fx=Math.sin(c.heading),fz=Math.cos(c.heading);
       const d=Math.hypot(Math.max(0,Math.abs(dx*fx+dz*fz)-c.len*.5),
                          Math.max(0,Math.abs(dx*fz-dz*fx)-c.wid*.5));
@@ -29423,7 +29424,7 @@ class Vehicles {
       ctrl.pos.y+=.25;ctrl.vel.x=c.vx*.65+lx*side*2.5;ctrl.vel.z=c.vz*.65+lz*side*2.5;ctrl.vel.y=2.8;
       ctrl.grounded=false;ctrl.jumping=false;ctrl.airTime=0;this.bailT=.65;
       c.coasting=true;
-    }else{ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;c.coasting=!quiet&&speed>.2;if(quiet)c.vx=c.vz=c.speed=0;}
+    }else{ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;c.coasting=!quiet&&speed>.2||!!(c.air&&c._inW);if(quiet)c.vx=c.vz=c.speed=0;}
   }
   /** v1.0.96: a monster truck drives over car o: it is flattened, stops for good and takes heavy damage (smoking, then on fire) */
   crush(o,by){
@@ -29477,6 +29478,23 @@ class Vehicles {
     ctrl.pos.x=c.x;ctrl.pos.z=c.z;ctrl.pos.y=c.y+.25;ctrl.facing=c.heading;
     ctrl.vel.x=c.vx;ctrl.vel.z=c.vz;ctrl.vel.y=0;ctrl.grounded=true;ctrl.airTime=0;
   }
+  /** v1.0.154 (owner: "cars need to slow down a lot and then eventually not work in water like gta 4"): how a vehicle takes to the
+   *  sea or a pond. Water drags at it from the hubs up, the engine loses power, coughs and, once enough has got in, dies for good.
+   *  c.soak = how much water the engine has taken (0..1), c.flooded = it is dead and never starts again. The higher the water
+   *  against the body the faster it fills, so a monster truck or the tank wades where a sports car drowns.
+   *  Returns null on dry land, else { wl: the surface, d: metres of water at the wheels, k: 0..1 how much of the drag }. */
+  _water(c,dt){
+    const w=this.ctx.world;let wl=null;
+    if(!w.arena&&!c.dodoAir&&w.waterAt&&w.terrainHeight){const v=w.waterAt(c.x,c.z,c.y),t=w.terrainHeight(c.x,c.z);if(Number.isFinite(v)&&Number.isFinite(t)&&t<v)wl=v;}   // dry sewers and tunnels lie under land, never under open water
+    c._sea=wl;const d=wl===null?0:wl-c.y;
+    const H=c._wadeH||(c._wadeH=c.moto?1.1:({sport:1.25,compact:1.45,sedan:1.45,utility:1.85,bus:2.8,firetruck:2.8})[c.family||'sedan']||clamp(c._hgt||2.2,1.6,3.4)),q=d/H;   // by kind: some models measure far too tall
+    if(d<.06){c._inW=null;if(!c.flooded&&c.soak>0)c.soak=Math.max(0,c.soak-dt/10);return null;}   // out in time: it dries off
+    if(!c.flooded&&q>.3){c.soak=Math.min(1,(c.soak||0)+dt*(q>.9?1/2.2:1/9+(q-.3)*.45));
+      if(c.soak>=1){c.flooded=true;c.boosting=false;if(c===this.driving){this.ctx.floodSound?.('die');this.ctx.hud?.toast?.('💧 The engine is flooded. This one is finished, get out and swim.',3.5);}}}
+    if(c===this.driving&&!c.flooded&&c.soak>.35){c._coughT=(c._coughT||0)-dt;if(c._coughT<=0){c._coughT=1.25-.7*c.soak;c._cough=.22+.3*c.soak;this.ctx.floodSound?.('sputter');}}
+    c._cough=Math.max(0,(c._cough||0)-dt);
+    return c._inW={wl,d,H,k:clamp((q-.06)/.34,0,1)};
+  }
   advance(c,f,dt){
     // v1.0.57 (owner: "do a lot of work to the overall driving mechanics, i want this to feel at least as good as" the big open-world racers):
     // a two-axle tire model. Each axle has its own grip that runs out (and drops a little once it slides), weight shifts forward
@@ -29485,8 +29503,9 @@ class Vehicles {
     // throttle (handbrake or left trigger + steer to start one). Below walking pace it falls back to plain kinematic steering.
     const {world}=this.ctx;
     const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
-    const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
-    const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;c.hbOn=hb;
+    const sea=this._water(c,dt),dead=!!c.flooded,wet=sea?sea.k:0;   // v1.0.154
+    const gas=dead?0:clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
+    const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb&&wet<.3;c.boosting=boost;c.hbOn=hb;
     const heavy=fam==='bus'||fam==='firetruck'?3.2:fam==='dozer'||fam==='digger'||fam==='tank'?4:fam==='monster'?2:fam==='forklift'?2.2:fam==='utility'?1.45:1;   // v1.0.85: the work trucks
     // v1.0.82 (owner: "pulling back while driving should ride a wheelie"): on a motorcycle or dirt bike, pull the left stick back
     // (or hold C on the keyboard) while rolling and the front comes up; more throttle lifts it faster, and it settles at a balance
@@ -29519,7 +29538,7 @@ class Vehicles {
       let u=c.vx*fx+c.vz*fz,v=c.vx*lx+c.vz*lz,r=c.yawRate;const vx0=c.vx,vz0=c.vz;let FyfS=0;
       const spd=Math.hypot(u,v);
       // engine, brakes, reverse
-      const motor=TUNE.accel*tune.power*(.26+.74*Math.max(0,1-Math.pow(Math.abs(u)/top,1.35)))*(boost?1.5:1)*(onRoad?1:.85)*climb*(c.shiftT>0&&!c.moto?.45:1);
+      const motor=TUNE.accel*tune.power*(.26+.74*Math.max(0,1-Math.pow(Math.abs(u)/top,1.35)))*(boost?1.5:1)*(onRoad?1:.85)*climb*(c.shiftT>0&&!c.moto?.45:1)*(1-.72*wet)*(1-.4*(c.soak||0))*(c._cough>0&&sea?.08:1);   // v1.0.154: weak in water, and it coughs
       const braking=gas*u<-.4&&Math.abs(u)>.5;
       let Fx=braking?-Math.sign(u)*Math.abs(gas)*TUNE.brake*.52*tune.brakes*m:(gas<0?motor*.55:motor)*gas*m;
       if(c.air)Fx=0;
@@ -29579,7 +29598,7 @@ class Vehicles {
         rT=-c.steerNow*Math.min(dirtB?2.3:1.7,latMax/Math.max(us,2))*Math.sign(u||1)*(1-.75*clamp((c.wh||0)/.5,0,1));
         r+=(rT-r)*Math.min(1,(dirtB?9:7)*h);v*=1-Math.min(1,12*h);}
       // drive and drag along the car
-      const roll=TUNE.roll*(onRoad?1:2.6)*Math.sign(u),drag=TUNE.drag*u*Math.abs(u);
+      const roll=c.air&&wet>0?0:TUNE.roll*(onRoad?1:2.6)*Math.sign(u),drag=TUNE.drag*u*Math.abs(u);
       const push=latched&&gas>0?Math.min(.4,Math.abs(Math.sin(beta))*1.1)*G*gas*(u<top*.6?1:.3):0;   // the throttle keeps a drift's speed up instead of scrubbing it all off
       const scrub=k*(Math.abs(FyfS*Math.sin(delta))/m+G*.4*Math.abs(Math.sin(beta))*(hb?1.3:1))*Math.sign(u);   // v1.0.70: turning and sliding cost speed
       const du=Fx/m+push-scrub-(Math.abs(u)>.05?roll+drag:0)+(hb&&Math.abs(u)>.5?-Math.sign(u)*TUNE.handbrake*.6:0)+v*r;   // v*r: the body frame turns under the velocity
@@ -29601,6 +29620,7 @@ class Vehicles {
       c._ax=ax;driveAcc=Fx/m;c.skid=!c.air&&(Math.abs(beta)>.2&&us>5||braking&&Math.abs(gas)>.6&&us>7||hb&&us>3||gas>.9&&u<7&&u>-.5&&fam==='sport');   // v1.0.58: marks and smoke
       if(gas>.85&&u>-.5&&u<8&&!c.air&&!braking&&/^(sport|compact|sedan|monster)$/.test(fam))c._slipD=(c._slipD||0)+(8-u)*(fam==='sport'?1:.45)*h;   // the driven wheels spin up on a hard launch
     }
+    if(wet>0){const s0=Math.hypot(c.vx,c.vz),q=Math.exp(-(1.15+.022*s0)*wet*(c.air?.7:1)*dt/Math.sqrt(Math.min(heavy,2.2)));c.vx*=q;c.vz*=q;c.yawRate*=Math.exp(-1.2*wet*dt);c.skid=false;}   // v1.0.154: pushing through water
     {const fx=Math.sin(nh),fz=Math.cos(nh),u=c.vx*fx+c.vz*fz,v=c.vx*fz-c.vz*fx,sp=Math.hypot(c.vx,c.vz);
       const slide=sp>5?Math.min(1,Math.abs(Math.atan2(v,Math.abs(u)+.1))/.32):0;c.drift+=(slide-c.drift)*(1-Math.exp(-10*dt));c.slip=Math.atan2(v,Math.abs(u)+.1);}
     let nx=c.x+c.vx*dt,nz=c.z+c.vz*dt;
@@ -29708,7 +29728,18 @@ class Vehicles {
       // faster downhill. A car standing still with no throttle stays put (handbrake on).
       if (Math.abs(gas) > .05 || spd > 1) { const s = -Math.sin(c._slope) * G * dt; c.vx += fx * s; c.vz += fz * s; }
     } else if (c.air) { const k = Math.exp(-1.5 * dt); c.gP = (c.gP || 0) * k; c.gR = (c.gR || 0) * k; }
-    if (c.air) {
+    // v1.0.154: off a bank or a pier the car drops into the water, and in deep water a light one floats on its nose for a few
+    // seconds while it fills, then goes down slowly. Heavy ones and bikes go straight to the bottom.
+    const swims = heavy < 2 && !c.moto, sH = c._wadeH || 1.5;
+    if (!c.air && c._sea !== null && Number.isFinite(g) && ((c.y - g > .7 && c._sea - g > 1) || (swims && !dead && c.y < c._sea && c._sea - g > .68 * sH))) { c.air = true; c.airT = 0; c.airX = c.x; c.airZ = c.z; c.vy = Math.min(0, c.vy || 0); }
+    if (c.air && sea) {
+      const goal = swims && !dead ? (c.vy || 0) + ((sea.wl - .52 * sH - c.y) * 9 - (c.vy || 0) * 3.2) * dt : (c.vy || 0) + (-(c.moto || heavy >= 2 ? 1.9 : .95) - (c.vy || 0)) * (1 - Math.exp(-3.5 * dt));
+      c.vy = clamp(goal, -14, 3); c.y += c.vy * dt; c.airT = 0;
+      c.floatT = (c.floatT || 0) + dt;
+      if (swims && !dead) { const pw = gas * 2 * (1 - .8 * (c.soak || 0)) * (c._cough > 0 ? .2 : 1) * dt; c.vx += Math.sin(c.heading) * pw; c.vz += Math.cos(c.heading) * pw; c.yawRate -= steer * .5 * dt; }   // the wheels still paddle a little: turn back early and you can make it out
+      c.pitch += ((dead ? .3 : .1) + .03 * Math.sin(c.floatT * 1.7) - c.pitch) * (1 - Math.exp(-1.6 * dt)); c.roll += (.035 * Math.sin(c.floatT * 1.25) - c.roll) * (1 - Math.exp(-2 * dt));
+      if (Number.isFinite(g) && c.y <= g) { c.y = g; c.vy = 0; c.air = false; }
+    } else if (c.air) {
       c.vy -= 19 * dt; c.y += c.vy * dt; c.airT = (c.airT || 0) + dt;
       // v1.0.120: like GTA, you can tip and turn the car while it flies (stick or W/S and A/D) to line up the landing
       { const me = c === this.driving, tipP = me ? clamp(f.moveY || 0, -1, 1) * .5 : 0; c.pitch += (clamp(-c.vy * .022 + tipP, -.65, .65) - c.pitch) * (1 - Math.exp(-(tipP ? 2.4 : 4) * dt)); if (me && !c.moto) c.yawRate = clamp(c.yawRate - steer * 2.6 * dt, -1.6, 1.6); }
@@ -29754,7 +29785,7 @@ class Vehicles {
     }
     this.exitLock=Math.max(0,(this.exitLock||0)-dt);
     this.bailT=Math.max(0,(this.bailT||0)-dt);
-    for(const o of this.list)if(o.coasting&&o!==this.driving){let remaining=Math.min(dt,.1);while(remaining>0){const h=Math.min(remaining,1/60);this.advance(o,{},h);remaining-=h;}if(Math.hypot(o.vx,o.vz)<.15){o.coasting=false;o.speed=o.vx=o.vz=0;}}
+    for(const o of this.list)if(o.coasting&&o!==this.driving){let remaining=Math.min(dt,.1);while(remaining>0){const h=Math.min(remaining,1/60);this.advance(o,{},h);remaining-=h;}if(Math.hypot(o.vx,o.vz)<.15&&!(o.air&&o._inW)){o.coasting=false;o.speed=o.vx=o.vz=0;}}
     const c = this.driving;
     if (c) {
       hero.root.visible = false;
@@ -34352,7 +34383,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.151';   // v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))
+const VERSION = '1.0.154';   // v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38890,7 +38921,7 @@ const streetSound=(()=>{
   }
   return {tick,play,stopEngine};
 })();
-const vehicles = new Vehicles({startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),startBoarding:c=>{try{return cityPedestrians.boardCar(c);}catch(e){console.warn('GCA get in:',e);return false;}},copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
+const vehicles = new Vehicles({floodSound:k=>{try{gcaCars?._SND[k]?.();}catch(_){}},startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),startBoarding:c=>{try{return cityPedestrians.boardCar(c);}catch(e){console.warn('GCA get in:',e);return false;}},copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
 vehicleSink.add = (c) => vehicles.add(c);
 // v1.0.23 (Atlas, owner: "cars should run out of gas ... blow up if being shot ... or wrecked ... a damage meter and a fuel gauge"): see work\vehicles\
 let gcaCars=null;try{gcaCars=window.installGcaCarSystem?window.installGcaCarSystem({THREE,vehicles,ctrl,scene:()=>scene,camera:()=>camera,rig:()=>rig,get health(){return health;},hurt:(a,f,o)=>hurt(a,f,o),peds:()=>cityPedestrians,sfxGain:()=>settings.data.sfxVolume??.8,gasStations:()=>window.__gcaGas||[],kick:(n)=>{try{rig&&rig.kick&&rig.kick(n);}catch(_){}},crime:(k,p,c)=>{try{if(c&&c.playerCaused&&window.gcaPolice)window.gcaPolice.crime('carBomb',{x:p.x,y:p.y,z:p.z},{loud:true,throttle:1});}catch(e){console.warn('GCA car crime:',e);}},ragdollPed:(p,vx,vy,vz,dmg)=>{const P=cityPedestrians;if(!P.startBody||p.rag)return false;const lethal=dmg>=p.hp;if(!lethal)P.hit(p,Math.ceil(dmg));P.startBody(p,vx,vz,null,false,lethal);return true;}}):null;}catch(e){console.warn("GCA car systems off:",e);}
@@ -50685,7 +50716,7 @@ const gcaJobs=(()=>{
       J.spot=spot(o.x,o.z,30,70);if(!J.spot){end(false,'The target skipped town.');return;}
       J.arrow=arrowOver();hudMsg='find the target (red arrow)';J.arrow.material.color.set(0xff5040);J.limit=150;
     }else if(o.type==='tow'){
-      const cars=vehicles.list.filter(c=>!c.ambient&&!c.police&&!c.policeModel&&!c.isMower&&c!==vehicles.driving&&!c.wrecked&&Math.hypot(c.x-o.x,c.z-o.z)>25&&Math.hypot(c.x-o.x,c.z-o.z)<160);
+      const cars=vehicles.list.filter(c=>!c.ambient&&!c.police&&!c.policeModel&&!c.isMower&&c!==vehicles.driving&&!c.wrecked&&!c.flooded&&Math.hypot(c.x-o.x,c.z-o.z)>25&&Math.hypot(c.x-o.x,c.z-o.z)<160);
       if(!cars.length){end(false,'No cars to tow right now.');return;}
       J.car=cars[Math.floor(Math.random()*cars.length)];J.arrow=arrowOver();hudMsg='get in the marked car';
       try{gcaJail.stationSpot();}catch(_){}
@@ -50768,7 +50799,7 @@ const gcaJobs=(()=>{
       else pin(J.spot.x,J.spot.y+3,J.spot.z);
       J.limit-=dt;if(J.limit<=0){end(false,'Too slow. The client cancelled the hit.');return;}
     }else if(J.type==='tow'){
-      const c=J.car;if(!vehicles.list.includes(c)||c.wrecked){end(false,'The car was wrecked.');return;}
+      const c=J.car;if(!vehicles.list.includes(c)||c.wrecked||c.flooded){end(false,c.flooded?'The car drowned.':'The car was wrecked.');return;}
       const s=gcaJail.stationSpot();
       if(vehicles.driving===c){if(hudMsg!=='drive it to the impound (POLICE booth)'){hudMsg='drive it to the impound (POLICE booth)';panel();}pin(s.x,s.y+4,s.z);
         if(Math.hypot(c.x-s.x,c.z-s.z)<9&&Math.abs(c.speed||0)<2){try{vehicles.exit(false);}catch(_){}end(true,'Impounded! +$'+J.pay);
@@ -55136,7 +55167,7 @@ const gcaJunk=(()=>{
       if(J.pickupGone&&performance.now()-J.pickupGone>60000&&!vehicles.driving){J.pickupGone=0;J.pickup=null;try{spawnPickup();}catch(_){}}
       return;}
     const c=C.truck;
-    if(!vehicles.list.includes(c)||c.wrecked){restoreCrane();J.pickupGone=performance.now();return;}
+    if(!vehicles.list.includes(c)||c.wrecked||c.flooded&&vehicles.driving!==c){restoreCrane();J.pickupGone=performance.now();return;}
     if(J.inCrane&&!J.onBed&&vehicles.driving!==c){J.inCrane=false;if(J.hud)J.hud.hidden=true;}
     if(J.onBed&&(vehicles.driving||health.dead)){J.onBed=false;J.inCrane=false;if(J.hud)J.hud.hidden=true;}
     let pressed=!!J.cKey;J.cKey=false;try{if(vehicles.driving===c&&input.takeUiEdge&&input.takeUiEdge('padDown'))pressed=true;}catch(_){}
@@ -56237,7 +56268,7 @@ const gcaMoto=(()=>{
         const sp=findSpot();if(sp){B.spot=sp;own.forEach((e,i)=>{if(vehicles.driving===e.c)return;const o=i?1:-1,x=sp.x+sp.side[0]*o*.5,z=sp.z+sp.side[1]*o*.5,y=world.surfaceAt(x,z,sp.y+2).h;
           e.c.x=x;e.c.z=z;e.c.y=Number.isFinite(y)?y:sp.y;e.c.heading=sp.yaw;e.c.vx=e.c.vz=0;e.c.speed=0;e.home={x,z};vehicles._place(e.c);});}}}catch(e){console.warn('GCA moto spot:',e);}}
     for(const e of B.list){const c=e.c,P=c.moto;
-      const lost=!vehicles.list.includes(c)||c.wrecked;
+      const lost=!vehicles.list.includes(c)||c.wrecked||c.flooded&&vehicles.driving!==c;
       if(lost){if(e.ext)continue;e.gone+=dt;const far=Math.hypot(ctrl.pos.x-e.home.x,ctrl.pos.z-e.home.z)>40;   // v1.0.89: gcaMeshy brings back its own
         if(e.gone>45&&far&&vehicles.driving!==c){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}
           const n=spawn(e.k,B.list.indexOf(e));Object.assign(e,n);}continue;}
@@ -56523,7 +56554,7 @@ const gcaMeshy=(()=>{
       const near=Math.hypot(ctrl.pos.x-o.x,ctrl.pos.z-o.z)<170&&S.t>20;   // v1.0.90: not in the first seconds, and only close by
       for(const s of o.slots){const c=s.veh;
         if(!c){if(near)spawn(o,s);continue;}
-        const lost=!vehicles.list.includes(c)||c.wrecked;if(!lost){s.gone=0;continue;}
+        const lost=!vehicles.list.includes(c)||c.wrecked||c.flooded&&vehicles.driving!==c;if(!lost){s.gone=0;continue;}
         s.gone+=dt;const far=Math.hypot(ctrl.pos.x-s.x,ctrl.pos.z-s.z)>40;
         if(s.gone>45&&far&&vehicles.driving!==c){try{if(c.moto)gcaMoto.dropBike(c);if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}s.veh=null;}}}
   }
@@ -57248,7 +57279,7 @@ const gcaWork=(()=>{
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     helpTick();
     for(const e of W.list){const c=e.c;
-      if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&!e.ext&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
+      if(!vehicles.list.includes(c)||c.wrecked||c.flooded&&vehicles.driving!==c){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&!e.ext&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
       e.gone=0;
       if(c.workKind==='dozer'){if(vehicles.driving===c)bladeTick(c,dt);else{const tgt=c.bladeUp?1:0;c.bladeAnim=(c.bladeAnim||0)+(tgt-(c.bladeAnim||0))*Math.min(1,dt*4);c.work.blade.position.y=.7+c.bladeAnim*.9;}}
       else if(c.workKind==='digger'){const tp=armPose(c,dt);if(vehicles.driving===c&&dt>0)bucketHits(c,tp);else if(c.arm)c.arm.slam=null;}
@@ -57510,7 +57541,7 @@ const gcaCitySweep=(()=>{
     for(const c of vehicles.list){
       if(c===vehicles.driving||c.match||c.ambient||c.moto||c.work||c.craneTruck||c.netT)continue;
       if(Math.hypot(c.x-P.x,c.z-P.z)>180||!c.obj)continue;
-      if(Math.abs(c.speed||0)>.4)continue;
+      if(Math.abs(c.speed||0)>.4||c._inW)continue;   // v1.0.154: not one that is sinking
       seat(c);
       if(onCross(c.x,c.z)|| (onRoad(c.x,c.z)&&onCross(c.x+Math.sin(c.heading)*c.len*.4,c.z+Math.cos(c.heading)*c.len*.4)))slideOffCrossing(c);
     }
@@ -59864,6 +59895,8 @@ function renderFrame(dt) {
       if (inW && Math.abs(dc.speed || 0) > 1.5) { dc._wakeT = (dc._wakeT || 0) - dt; if (dc._wakeT <= 0) { dc._wakeT = 0.22; waterFx.ring(dc.x, cw, dc.z, { r0: 0.8, r1: 2.6, life: 1.5, a: 0.4 }); if (Math.abs(dc.speed) > 6) waterFx.splash(dc.x, cw, dc.z, 10, 0.6); } }
       carWet = inW ? dc : null;
     } else carWet = null;
+    for (const c of vehicles.list) if (c.flooded && c._inW && (c._bubT ?? 9) > 0 && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 60) {   // v1.0.154: air comes up from a drowned car for a while
+      const t = c._bubT ?? 9; c._bubT = t - dt; if (Math.floor(t * 3) !== Math.floor(c._bubT * 3)) { const a = Math.random() * 6.28, q = Math.random() * 1.2, x = c.x + Math.sin(a) * q, z = c.z + Math.cos(a) * q, wl2 = c._inW.wl; waterFx.ring(x, wl2, z, { r0: .1, r1: .9, life: 1.2, a: .45 }); waterFx.splash(x, wl2, z, 4, .25); } }
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
   M('sky.update'); sky.update(dt, settings.data, camera.position);
   diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
@@ -60321,8 +60354,8 @@ const gcaRides = (() => {
       if (c === vehicles.driving || vehicles.takeover && vehicles.takeover.c === c || c.workHeld || c.netT && t - c.netT < 2) { s.gone = s.wet = 0; continue; }
       if (c.wrecked || !vehicles.list.includes(c)) { s.gone += dt; if (s.gone > 20 && free(s)) { s.c = null; remove(c); spawn(s); } continue; }
       // in the water, or left outside the edge of the map: back to its bay
-      s.wet = c.y < low || !br && Math.hypot(c.x - Z.x, c.z - Z.z) > Z.r + 3 ? s.wet + dt : 0;
-      if (s.wet > 6 && free(s)) { s.wet = 0; Object.assign(c, { x: s.x, y: s.y, z: s.z, heading: s.yaw, speed: 0, vx: 0, vz: 0, vy: 0, air: false, coasting: false, gP: 0, gR: 0 }); vehicles._place(c); }
+      s.wet = c.y < low || c.flooded || !br && Math.hypot(c.x - Z.x, c.z - Z.z) > Z.r + 3 ? s.wet + dt : 0;
+      if (s.wet > (c.flooded && Math.hypot(P.x - c.x, P.z - c.z) < 40 ? 45 : 6) && free(s)) { s.wet = 0; Object.assign(c, { flooded: false, soak: 0, _inW: null, pitch: 0, roll: 0, x: s.x, y: s.y, z: s.z, heading: s.yaw, speed: 0, vx: 0, vz: 0, vy: 0, air: false, coasting: false, gP: 0, gR: 0 }); vehicles._place(c); }
     }
   }
   const free = s => !vehicles.list.some(o => o !== s.c && Math.hypot(o.x - s.x, o.z - s.z) < o.len / 2 + 3) && !(Math.hypot(ctrl.pos.x - s.x, ctrl.pos.z - s.z) < 5);
@@ -62263,7 +62296,7 @@ function installGcaCarSystem(ctx) {
         const fwd = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading), sp = Math.hypot(c.vx, c.vz);
         const braking = gas * fwd < -.4;
         if (c.fuel <= 0) { if (!braking) gas = 0; f = Object.assign({}, f, { carGas: gas, carBoost: false }); }
-        else {
+        else if (!c.flooded) {
           if (c.fuel < CFG.fuel.sputter && gas > 0 && !braking) { const t = S.time; if (Math.sin(t * 11.3) + Math.sin(t * 6.1 + 1) > .7) { gas *= .1; if (!c._sp) { c._sp = true; SND.sputter(); } } else c._sp = false; }
           const boost = !!f.carBoost && gas > .1;
           const burn = ((CFG.fuel.idle + CFG.fuel.throttle * Math.abs(braking ? 0 : gas) * (boost ? CFG.fuel.boostMul : 1)) * dt + CFG.fuel.perMeter * sp * dt) * (c.burnMul || 1);
@@ -62380,7 +62413,7 @@ function installGcaCarSystem(ctx) {
   }
   const api = {
     CFG, gauges, ensure, vclass, setClass: (c, k) => { if (!CFG.classes[k]) return false; const f = c.hp / (c.maxHp || 100); c.vclass = k; c.maxHp = CFG.classes[k].hp; c.burnMul = CFG.classes[k].burn; c.hp = f * c.maxHp; return true; }, damage, explode, bullet, rayCars, blastAt, stationNear, nearestStation, removeCar,
-    engineDead: (c) => !!c && (c.wrecked || (c._gcaInit && c.fuel <= 0)),
+    engineDead: (c) => !!c && (c.wrecked || c.flooded || (c._gcaInit && c.fuel <= 0)),
     refueling: () => !!S.refuel,
     _S: S, _parts: parts, _fx: fx, _SND: SND,
   };
