@@ -8,7 +8,7 @@
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};
 /* v1.0.124 (owner: "have it reset all characters to be like day 1 of playing"): clears this browser's GCA save and nothing else on the site.
    Your name, sound, camera and button settings stay. */
-var KEEP=["mouseSens","touchSens","invertY","sprintToggle","fovThird","fovFirst","camDistance2","shoulderSide","headBob","cameraShake","padLookSens","padLookCurve","padDeadInner","padDeadOuter","padTurnBoost","southpaw","aimAssist","padLayout","layoutV","renderCap","bindings","sfxVolume","musicVolume","voiceVolume","ambienceVolume","musicInGame"],SET="ll-rebuild-settings-v1",NAME="ll.playerName",DONE="gca-day1-v1.0.124";
+var KEEP=["mouseSens","touchSens","invertY","sprintToggle","fovThird","fovFirst","camDistance2","shoulderSide","headBob","cameraShake","padLookSens","padLookCurve","padDeadInner","padDeadOuter","padTurnBoost","southpaw","aimAssist","padLayout","layoutV","renderCap","bindings","sfxVolume","musicVolume","voiceVolume","announcerVolume","ambienceVolume","musicInGame"],SET="ll-rebuild-settings-v1",NAME="ll.playerName",DONE="gca-day1-v1.0.124";
 window.gcaWipeSave=function(keepPrefs){
   var L=localStorage,name=L.getItem(NAME),keep=null,i,k,all=[];
   if(keepPrefs)try{var d=JSON.parse(L.getItem(SET)||"null");if(d){keep={};KEEP.forEach(function(q){if(d[q]!==undefined)keep[q]=d[q];});}}catch(_){}
@@ -34449,7 +34449,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.173';   // v1.0.173: knocked down in a team match, you, the bots and your friends crawl on hands and knees (was a crouch). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
+const VERSION = '1.0.174';   // v1.0.174: the match announcer: your kills in a row and your sprees are called out loud, from L's recordings
+// v1.0.173: knocked down in a team match, you, the bots and your friends crawl on hands and knees (was a crouch). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.172: other people's guns and explosions are heard from where they are (gcaHear). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.171: the doors on the match maps open and close. v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.170: weapon crates to open, in town and in matches (was 1.0.166)
@@ -34822,6 +34823,7 @@ class Menu {
           this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
+          this.slider('s-caller', 'Match announcer', 0, 1, 0.05, () => (S.announcerVolume != null ? S.announcerVolume : 1), (v) => { S.announcerVolume = v; save(); if (this.ctx.onAnnouncerVolume) this.ctx.onAnnouncerVolume(v); }, ''),   // v1.0.174
         ]),
         this.group('Mouse', [
           this.slider('s-ms', 'Look sensitivity', 0.2, 3, 0.05, () => S.mouseSens, (v) => { S.mouseSens = v; save(); }),
@@ -43503,6 +43505,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   onMusicVolume: (v) => ambience.setMusicVolume(v),
   onAmbienceVolume: (v) => ambience.setAmbienceVolume(v),
   onVoiceVolume: (v) => sfx.setVoiceVolume(v),
+  onAnnouncerVolume: (v) => gcaCaller.setVolume(v),
   hotkeys: {
     cls: () => syncKit().cls,
     slots: () => hotkeys().map((h) => (h ? h.k + ':' + h.id : '')),
@@ -61715,6 +61718,54 @@ const gcaCannon = (() => {
 })();
 window.gcaCannon = gcaCannon;
 
+// v1.0.174 (owner: "cut these and use them in the multiplayer modes just like halo uses the double kill! triple kill! etc"): the match
+// announcer, from the owner's recordings. Clips: assets/voice/call-line-NN-a.mp3 and -b.mp3 (two takes of every line), cut by
+// tools/gca-announcer/cut.py. Where a step has more than one line, they take turns.
+// Lines 11, 15, 20 and 24 are cut but not used: the words are not certain, and the banner shows them.
+const GCA_LINES = {
+  '01': 'Double trouble', '02': 'Triple homicide', '03': 'Collateral damage', '04': 'Certified madness', '05': 'Absolute carnage', '06': 'Felony frenzy',
+  '07': 'Public nuisance', '08': 'Neighborhood nightmare', '09': 'Walking lawsuit', '10': 'Crime against humanity', '12': 'Population control', '13': 'Criminally insane',
+  '14': 'Unhinged', '16': 'Somebody call the cops', '17': 'Somebody call your mother', '18': 'Straight to jail', '19': 'Most wanted', '21': 'Professional asshole',
+  '22': 'Certified psychopath', '23': 'Domestic disturbance',
+};
+const GCA_CALLS = {
+  // kills in a row, each within WINDOW seconds of the one before; past the last step it stays on the last step
+  multi: { 2: ['01'], 3: ['02'], 4: ['03', '04'], 5: ['05', '12'], 6: ['10', '13', '14', '22'] },
+  // kills in one life; past the last step, again every 5
+  spree: { 5: ['06', '07'], 10: ['08', '09', '23'], 15: ['16', '17', '19'], 20: ['18', '21'] },
+};
+const gcaCaller = (() => {
+  const WINDOW = 4.5, top = o => Math.max(...Object.keys(o)), TOP = top(GCA_CALLS.multi), SPREE = top(GCA_CALLS.spree), bufs = new Map(), last = {}, turns = new Map();
+  let src = null, wait = [], bus = null, turn = 0;
+  const volume = () => settings.data.announcerVolume ?? 1;
+  function load(key) {
+    if (!bufs.has(key)) bufs.set(key, fetch(`assets/voice/call-line-${key}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => sfx.ctx.decodeAudioData(b))
+      .catch(() => { bufs.delete(key); return null; }));   // tried again the next time
+    return bufs.get(key);
+  }
+  // fetched when a match starts, so the first call isn't late
+  function ready() { if (sfx.ctx) for (const set of Object.values(GCA_CALLS)) for (const key of Object.values(set).flat()) { load(key + '-a'); load(key + '-b'); } }
+  // the next line of a step; the first one is picked at random
+  function next(step) { const i = turns.has(step) ? (turns.get(step) + 1) % step.length : Math.floor(Math.random() * step.length); turns.set(step, i); return step[i]; }
+  // One voice: a line is never cut off. Of the multikills waiting for it to finish only the newest is still true, so it takes the older one's place.
+  function say(key, kind) { if (!sfx.ctx || volume() <= 0) return; wait = wait.filter(w => w.kind !== kind); wait.push({ key, kind }); if (!src) play(); }
+  async function play() {
+    const w = wait.shift(); if (!w) { src = null; return; }
+    const my = ++turn, s = src = sfx.ctx.createBufferSource(), take = last[w.key] = last[w.key] === 'a' ? 'b' : last[w.key] === 'b' ? 'a' : Math.random() < .5 ? 'a' : 'b';
+    const b = await load(w.key + '-' + take); if (my !== turn) return;
+    if (!b) return play();
+    if (!bus) { bus = sfx.ctx.createGain(); bus.connect(sfx.ctx.destination); }
+    bus.gain.value = volume(); s.buffer = b; s.connect(bus); s.onended = () => { if (my === turn) play(); }; s.start();
+  }
+  function hush() { turn++; wait = []; try { if (src) src.stop(); } catch (_) {} src = null; }
+  // you got a kill: n = how many in a row, streak = how many this life. Says it, and gives back the words for the banner.
+  function kill(n, streak) {
+    const M = GCA_CALLS.multi[Math.min(n, TOP)], Z = streak % 5 ? null : GCA_CALLS.spree[Math.min(streak, SPREE)], m = M && next(M), z = Z && next(Z);
+    if (m) say(m, 'multi'); if (z) say(z, 'spree');
+    return GCA_LINES[m || z] || '';
+  }
+  return { WINDOW, ready, kill, hush, setVolume: v => { if (bus) bus.gain.value = v; }, _dbg: () => ({ bufs, wait, playing: src, turn }) };
+})();
 const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
   const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper'], PICK_GUNS = ['shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
@@ -62048,7 +62099,7 @@ const gcaBR = (() => {
   function begin(P) {   // v1.0.134: a friend's game: the map has to be here before the match can start
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => caughtUp(P, t0)); return; }
     if (C.mode === 'boss' && !giantList(C).every(gcaGiant.ready)) { const t0 = performance.now(); getGiants(C, S.token, () => caughtUp(P, t0)); return; }   // v1.0.159
-    gcaBots.prepare(); buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
+    gcaBots.prepare(); gcaCaller.ready(); buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
       gcaBike.lend(true); S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
       try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
@@ -62084,7 +62135,7 @@ const gcaBR = (() => {
     const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES.br.n, 'You\'re in the next one', 3.2);
   }
   function clear() {
-    gcaCannon.clear(); S.can = S.shot = null; S.ghost = false; bossOut(); S.down = S.help = S.near = null;
+    gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = null; S.ghost = false; bossOut(); S.down = S.help = S.near = null;
     for (const e of S.ents.values()) dropEnt(e);
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     if (S.ball && S.ball.g) S.ball.g.removeFromParent();
@@ -62231,9 +62282,9 @@ const gcaBR = (() => {
     if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
     feed(k, v, k ? m.h ? 'headshot' : isBall() && S.ball && S.ball.by === k.pid ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : giantName(m.kr) ? giantName(m.kr) + ' flattened' : 'is out:');
     if (S.spec === v) S.spec = k && !k.dead ? k : null;
-    if (k === M && v !== M) {
-      S.streak++; S.multi = S.t - S.multiT < 4.5 ? S.multi + 1 : 1; S.multiT = S.t;
-      const medal = { 2: 'Double kill', 3: 'Triple kill', 4: 'Overkill' }[S.multi] || (S.multi > 4 ? 'Unstoppable' : { 5: 'Killing spree', 10: 'Killing frenzy', 15: 'Running riot' }[S.streak]);
+    if (k === M && v !== M && foe(M, v)) {   // v1.0.174: shooting your own team earns nothing
+      S.streak++; S.multi = S.multi && S.t - S.multiT < gcaCaller.WINDOW ? S.multi + 1 : 1; S.multiT = S.t;
+      const medal = gcaCaller.kill(S.multi, S.streak);   // v1.0.174
       big(medal || (m.h ? 'Headshot' : 'Eliminated'), v.name, medal ? 2.2 : 1.4); try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {}
     }
   }
