@@ -402,18 +402,20 @@ export const messages = { build: guarded('build', build), decor: guarded('build'
 // ---------- telling players what stands where
 
 const percent = (p) => Math.max(1, Math.round(p.hp / p.maxHp * 100));
-function show(session, A) {
+function show(ctx, session, A) {
   const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
   for (const [p, { y }] of k.pieces) {
     if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
     else if (p.y !== y) { k.pieces.delete(p); gone.unshift(p.id); }   // it came down: away with it, and again where it is now (first, so before its `add`)
   }
+  const known = new Map(), friend = (id) => { let f = known.get(id); if (f === undefined) known.set(id, f = id !== me && !!ctx.party?.same(id, me)); return f; };
   for (const p of A ? A.b.pieces : []) {
-    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p)?.is;
+    const pal = friend(p.owner);      // L137: whose it is counts too, so it goes out again when they join or leave your party
+    const is = percent(p) * 16 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0) + (pal ? 8 : 0), was = k.pieces.get(p)?.is;
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
     k.pieces.set(p, { is, y: p.y });
-    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt]); continue; }
-    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt]);
+    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt, pal]); continue; }
+    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt, pal]);
   }
   for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
   for (let i = 0; i < decorAdd.length; i += 500) session.send({ t: 'decor', add: decorAdd.slice(i, i + 500) });   // gone ones are in `pieces`
@@ -518,5 +520,5 @@ export function tick(ctx) {
     if (A.hits.length) tellHits(ctx, A);
   }
   // four times a second each, but not everyone in the same tick
-  for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 5 === 0) show(session, areas.get(session.area));
+  for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 5 === 0) show(ctx, session, areas.get(session.area));
 }

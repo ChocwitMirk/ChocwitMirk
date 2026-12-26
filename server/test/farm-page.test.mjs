@@ -61,7 +61,39 @@ test('a dry plant is watered with its own button, when you carry a can with wate
 });
 
 test('using seeds plants them at an empty plot, and elsewhere says how (M29)', () => {
-  const use = (p) => { let planted = 0; const crops = { ahead: () => p, lastSeed: 1 }; const text = run(['useItem'], { health: {}, MIXED_SEEDS: 7732, crops, ctrl: { pos: P }, farmContext: () => ({ run: () => planted++ }) }, 'useItem')(0, { id: 7732 }); return [text, planted, crops.lastSeed]; };
+  const use = (p) => { let planted = 0; const plotBeside = () => null, crops = { ahead: () => p, lastSeed: 1 }; const text = run(['useItem'], { health: {}, MIXED_SEEDS: 7732, crops, plotBeside, ctrl: { pos: P }, farmContext: () => ({ run: () => planted++ }) }, 'useItem')(0, { id: 7732 }); return [text, planted, crops.lastSeed]; };
   assert.deepEqual(use({ crop: 0 }), [null, 1, 7732]);
   assert.match(use(null)[0], /Dig a farm plot/); assert.equal(use({ crop: 4 })[1], 0);
+});
+
+test('with no plot in front of you the button takes the only one beside you, and you turn to it (F142)', () => {
+  const at = (plots, facing = 0) => {
+    const ctrl = { pos: P, facing }, used = [];
+    const hit = (f) => plots.find((p) => Math.abs(p.x - P.x - Math.sin(f) * 0.9) <= 0.5 && Math.abs(p.z - P.z - Math.cos(f) * 0.9) <= 0.5) || null;
+    const crops = { area: 'a', now: () => 0, ahead: (_, f) => hit(f), world: { list: () => plots } };
+    const c = run(['besideContext', 'plotBeside'], { crops, ctrl, facePlot: (p) => { ctrl.facing = Math.atan2(p.x - P.x, p.z - P.z); }, farmContext: () => { const p = hit(ctrl.facing); return p && { label: p.id, run: () => used.push([p.id, ctrl.facing]) }; } }, 'besideContext')(P);
+    const before = ctrl.facing; c?.run(); return [c && c.label, before, used[0]];
+  };
+  const p = (id, dx, dz) => ({ id, x: P.x + dx, z: P.z + dz });
+  assert.deepEqual(at([p('left', 1.2, 0)]), ['left', 0, ['left', Math.PI / 2]], 'you turn only when you use it');
+  assert.deepEqual(at([p('behind', 0, -1)]), ['behind', 0, ['behind', Math.PI]]);
+  assert.equal(at([p('left', 1.2, 0), p('right', -1.2, 0)])[0], null, 'which one of two?');
+  assert.equal(at([p('left', 1.2, 0), p('ahead', 0, 1)])[0], null, 'the one ahead has its own button');
+  assert.equal(at([p('far', 1.6, 0)])[0], null);
+  assert.match(code('interaction'), /return besideContext\(P\);\s*}\s*$/, 'it takes the button from nothing else');
+});
+
+test('the watering can from the backpack turns to the plot beside you only when it would pour on nothing (F142)', () => {
+  const turned = (plots, wet = false) => { let n = 0; run(['turnToWater'], { plotBeside: () => plots[0], aheadPoint: (d) => ({ x: 0, z: d }), ctrl: { pos: { x: 0, y: 0, z: 0 } }, world: { waterAt: () => (wet ? 1 : null), terrainHeight: () => 0 },
+    crops: { area: 'a', now: () => 0, world: { list: () => plots } }, facePlot: () => n++ }, 'turnToWater')(); return n; };
+  assert.equal(turned([{ x: 0, z: -1.2 }]), 1);
+  assert.equal(turned([{ x: 0, z: -1.2 }], true), 0, 'at the water you fill it');
+  assert.equal(turned([{ x: 0, z: -1.2 }, { x: 0, z: 2 }]), 0, 'it already pours on another');
+});
+
+test('a tool used on a plot swings toward it, not where the camera looks (F142)', () => {
+  const played = [];
+  run(['swingTool'], { hero: { rig: { clear() {}, attach() {} } }, toolArt: () => null, toolTier: () => 0, net: null, MOVES: { chop: { id: 'chop' } }, combat: { play: (m) => played.push(m) }, updateGear() {}, setTimeout: () => 0, clearTimeout() {} }, 'swingTool')({ name: 'can' });
+  assert.equal(played[0].stay, true);
+  assert.ok(page.includes('const want = move.stay ? ctrl.facing : intendedYaw();'));
 });

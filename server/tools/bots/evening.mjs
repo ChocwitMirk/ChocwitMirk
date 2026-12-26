@@ -7,6 +7,9 @@
 //   node tools/bots/evening.mjs --players 30 --minutes 30            a crowd (L90): groups of four hunt, build and trade on every map at once
 //   node tools/bots/evening.mjs --players 30,60,90 --minutes 4       the same with more and more of them, so many minutes each
 //
+//   node tools/bots/evening.mjs --day --minutes 480 --out day         a server nobody stops (L128): two parties of three, and a stranger who
+//                                                                    comes once, every round. Every hour a line about the disk as well
+//
 // To compare two versions, copy the three files evening*.mjs and lag.mjs into the older one's server/tools and run both.
 //
 // A round is eight scenes. In seven of them each party does something of its own, and in the last all eight fight in one place.
@@ -26,9 +29,9 @@ import { checkServer } from '../../shared/protocol.mjs';
 import { createWorld } from '../../src/world/index.mjs';
 import { startLag } from '../lag.mjs';
 
-const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, snapshots: { type: 'string' } } });
+const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, day: { type: 'boolean', default: false }, snapshots: { type: 'string' } } });
 if (!(+opt.scene > 5 && +opt.minutes > 0)) { console.error('--scene is the length of a scene in seconds (more than 5), --minutes how long it all takes'); process.exit(1); }
-const STEPS = (opt.players ?? '8').split(',').map(Number), CROWD = !!opt.players, COUNT = Math.max(...STEPS), SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], MAPS = ['rookgaard', 'island', 'lootalulu', 'homestead', 'newisland'], JOBS = ['fight', 'build', 'fight', 'trade'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
+const STEPS = (opt.players ?? (opt.day ? '6' : '8')).split(',').map(Number), CROWD = !!opt.players, SIZE = opt.day && !CROWD ? 3 : 4, COUNT = Math.max(...STEPS), SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], MAPS = ['rookgaard', 'island', 'lootalulu', 'homestead', 'newisland'], JOBS = ['fight', 'build', 'fight', 'trade'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
 const SCENES = ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
 const FIGHT = {
   knight: { reach: 1.3, kind: 'melee', every: 0.6, spells: ['berserk', 'groundshaker', 'whirlwindThrow'] },
@@ -57,10 +60,10 @@ const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const letters = (n) => [...(1000 + n).toString(10)].map((d) => 'abcdefghij'[d]).join('');   // no digits in names
 
 class Player {
-  constructor(n, url, token) { Object.assign(this, { n, url, token, party: n >> 2, seq: 0, on: false, away: false, wild: new Map(), L: {}, mine: new Map(), ground: new Map(), foes: null, angle: 0, turnIn: 0, hitIn: 0, castIn: 0, busy: null, invites: 0 }); }
+  constructor(n, url, token) { Object.assign(this, { n, url, token, party: Math.floor(n / SIZE), seq: 0, on: false, away: false, wild: new Map(), L: {}, mine: new Map(), ground: new Map(), foes: null, angle: 0, turnIn: 0, hitIn: 0, castIn: 0, busy: null, invites: 0 }); }
 
   async make(base) {
-    const r = await fetch(`${base}/api/characters`, { method: 'POST', body: JSON.stringify({ name: `Player ${CROWD ? letters(this.n) : 'abcdefgh'[this.n]}`, look: {} }), headers: { Authorization: `Bearer ${this.token}` } }), j = await r.json();
+    const r = await fetch(`${base}/api/characters`, { method: 'POST', body: JSON.stringify({ name: `Player ${CROWD || this.n > 7 ? letters(this.n) : 'abcdefgh'[this.n]}`, look: {} }), headers: { Authorization: `Bearer ${this.token}` } }), j = await r.json();
     if (!j.character) throw new Error(JSON.stringify(j));
     this.id = j.character.id;
   }
@@ -193,7 +196,7 @@ const DO = {
         }
         p.send({ t: 'npc', npc, say: 'bye' });
         // hand something to the one beside you: on the ground, and they pick it up
-        const k = (p.L.bag ?? []).findIndex((id) => id), friend = ps[i ^ 1], had = new Set(friend.ground.keys());
+        const k = (p.L.bag ?? []).findIndex((id) => id), friend = ps[i ^ 1] ?? ps[0], had = new Set(friend.ground.keys());
         if (k >= 0) {
           p.send({ t: 'inv', op: 'drop', from: `bag:${k}`, item: p.L.bag[k], count: 1 });
           const g = await friend.until(() => [...friend.ground.values()].find((q) => !had.has(q.gid)));
@@ -265,10 +268,10 @@ const DO = {
     for (const p of ps) p.still = true;
     await sleep(1500);
     await ask('calm', { ids: ps.map((p) => p.id) });
-    // three sleep; the fourth finds the one in the wild and robs them
-    await Promise.all(ps.slice(0, 3).map((p) => p.bye(20000)).concat((async () => {
-      const p = ps[3]; await sleep(2000);
-      p.only = await ask('body', { id: ps[2].id }); if (p.only) { add(did, 'bodies found'); p.still = false; p.fights = true; } else add(did, 'no body');
+    // all but the last sleep; that one finds the one in the wild and robs them
+    await Promise.all(ps.slice(0, -1).map((p) => p.bye(20000)).concat((async () => {
+      const p = ps.at(-1); await sleep(2000);
+      p.only = await ask('body', { id: ps.at(-2).id }); if (p.only) { add(did, 'bodies found'); p.still = false; p.fights = true; } else add(did, 'no body');
       await sleep(16000); p.only = null; p.fights = false;
     })()));
     for (const p of ps) { p.still = false; p.fights = true; }
@@ -319,15 +322,26 @@ async function crowd() {
 
 // ---------- the evening
 const { url, logins } = await ask('start', { count: COUNT, crowd: CROWD }), slow = await startLag({ to: url, ping: [100, 300], every: [40, 90], gap: [1, 4] });
-const players = logins.map((token, i) => new Player(i, i % 4 === 3 ? slow.url : url, token)), parties = Array.from({ length: Math.ceil(COUNT / 4) }, (_, i) => players.slice(i * 4, i * 4 + 4)), here = players.slice(0, STEPS[0]);
+const players = logins.map((token, i) => new Player(i, i % 4 === 3 ? slow.url : url, token)), parties = Array.from({ length: Math.ceil(COUNT / SIZE) }, (_, i) => players.slice(i * SIZE, i * SIZE + SIZE)), here = players.slice(0, STEPS[0]);
 for (const p of here) { await p.make(url); await p.enter(); }
 let due = performance.now(), k = 0;
 const beat = setInterval(() => { for (const now = performance.now(); due <= now; due += 1000 / SENDS / here.length) here[k = (k + 1) % here.length].play(); }, 4);
 const eye = opt.page ? await (await import('./evening-page.mjs')).watch({ url, log, shots: opt.shots }) : null;
 if (CROWD) await crowd();
-log(`eight players on ${url}${eye ? ', and a page that watches' : ''}`);
+log(`${COUNT} players on ${url}${eye ? ', and a page that watches' : ''}`);
 
-const scenes = [], rounds = [], start = Date.now();
+/** somebody new opens the game, looks around for a minute, and never comes back */
+let strangers = 0;
+async function stranger() {
+  for (const file of ['/', '/app/main.js', '/api/status']) await fetch(url + file).then((r) => r.arrayBuffer());
+  const p = new Player(COUNT + 2 + strangers++, url, await ask('stranger', { n: strangers }));
+  await p.make(url); await p.enter(); here.push(p); add(did, 'strangers');
+  await sleep(60000);
+  here.splice(here.indexOf(p), 1); p.away = true;
+  if (strangers % 2) p.send({ t: 'bye' }); else p.ws.terminate();   // one signs off, the next one just closes the page
+}
+
+const scenes = [], rounds = [], hours = [], start = Date.now();
 async function scene(name, round, play) {
   const before = { ...count }, at = pings.length; for (const p of players) Object.assign(p, { fights: false, still: false, only: null, rival: null });
   const m = ask('measure', { seconds: SCENE - 1 }), end = Date.now() + SCENE * 1000, page = eye?.follow(ask, players, end);
@@ -337,6 +351,7 @@ async function scene(name, round, play) {
   log(`${String(round).padStart(2)} ${name.padEnd(14)} tick ${r.p50} / ${r.p99} / ${r.max} ms, stall ${r.stall}, cpu ${r.cpu}%, ${r.kb} KB/s, ${r.msgs} msg/s, ${r.fixes} fixes, ${r.kills} kills, ${r.deaths} deaths${r.page ? `, page ${JSON.stringify(r.page)}` : ''}`);
 }
 for (let round = 0; (Date.now() - start) / 60000 < +opt.minutes; round++) {
+  if (opt.day) stranger().catch((e) => add(bad, `a stranger: ${e.message}`));
   for (let s = 0; s < SCENES.length; s++) {
     const names = [SCENES[s], SCENES[(s + OFFSET) % SCENES.length]];
     await Promise.all(parties.map(together));
@@ -344,7 +359,7 @@ for (let round = 0; (Date.now() - start) / 60000 < +opt.minutes; round++) {
   }
   await scene('all in one', round, async (end) => { await ask('square', { ids: players.map((p) => p.id) }); for (const p of players) p.fights = true;
     await sleep(left(end) * 0.6);
-    for (const ps of parties) { ps[0].send({ t: 'party', op: 'ff', on: true }); await sleep(500); ps.forEach((p, i) => { p.rival = ps[i ^ 1]; }); }
+    for (const ps of parties) { ps[0].send({ t: 'party', op: 'ff', on: true }); await sleep(500); ps.forEach((p, i) => { p.rival = ps[i ^ 1] ?? ps[0]; }); }
     await sleep(left(end) - 2500);
     for (const p of players) p.rival = null;
     await sleep(1500);      // blows on their way over the slow line still land among friends
@@ -354,7 +369,12 @@ for (let round = 0; (Date.now() - start) / 60000 < +opt.minutes; round++) {
   await sleep(3000);
   const m = { round, minute: +minute(), ...(await ask('memory', { snapshot: opt.snapshots && (round === 1 || (round > 1 && round % 6 === 0)) ? `${opt.snapshots}-${round}.heapsnapshot` : null })), page: eye ? await eye.measure() : undefined };
   rounds.push({ ...m, left: eye?.left }); log(`   memory ${JSON.stringify(m)}`);
-  fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ scenes, rounds, did, warned, bad, count, said: await ask('said'), page: eye?.errors }, null, 1));
+  if (opt.day && (!hours.length || (Date.now() - start) / 3600000 >= hours.length)) {
+    const mine = scenes.slice(hours.at(-1)?.scenes ?? 0), mean = (k) => +(mine.reduce((a, r) => a + r[k], 0) / mine.length).toFixed(2), { creatures, pieces, rows, heap, buffers, rss } = m;
+    hours.push({ hour: hours.length, minute: m.minute, scenes: scenes.length, p50: mean('p50'), p99: mean('p99'), max: Math.max(...mine.map((r) => r.max)), slow: mine.reduce((a, r) => a + r.slow, 0), stall: Math.max(...mine.map((r) => r.stall)), cpu: mean('cpu'), heap, buffers, rss, creatures, pieces, rows, ...(await ask('disk')) });
+    log(`   HOUR ${JSON.stringify(hours.at(-1))}`);
+  }
+  fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ hours, scenes, rounds, did, warned, bad, count, said: await ask('said'), page: eye?.errors }, null, 1));
 }
 log(`done: ${JSON.stringify(did)}`); log(`told: ${JSON.stringify(warned, null, 1)}`); log(`wrong: ${JSON.stringify(bad, null, 1)}`); log(`count: ${JSON.stringify(count)}`);
 clearInterval(beat); done = true; for (const p of players) p.away = true;

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 
 const { modules } = loadGameModules(), page = fs.readFileSync(GAME_PAGE, 'utf8');
-const { nextBox, PadPresses, boardStep, boardKey } = modules['app/ui/pad-ui.js'], { Input, PAD } = modules['app/input/input.js'];
+const { nextBox, PadPresses, boardStep, boardKey, padKeys, stickScroll } = modules['app/ui/pad-ui.js'], { Input, PAD } = modules['app/input/input.js'];
 
 const pad = (names = [], axes = [0, 0, 0, 0]) => ({ connected: true, mapping: 'standard', id: 'pretend', axes, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: names.some((n) => PAD[n] === i), value: 0 })) });
 
@@ -82,4 +82,15 @@ test('H2: a mouse message without movement leaves the hints on the controller', 
 test('H2: on the pet wheel only one line of help is drawn', () => {
   assert.match(page, /if \(wheel\.isOpen && wheel\.pet && input\.device === 'gamepad'\) return \{\};/);
   assert.match(page, /body:has\(#swheel:not\(\[hidden\]\)\) #fishui \.fhint\{visibility:hidden\}/);
+});
+
+test('F141: with the letter board up the right stick scrolls the chat, and types nothing', () => {
+  assert.equal(stickScroll(0.1, 0.016), 0, 'a stick at rest'); assert.ok(stickScroll(-1, 0.1) < -80, 'up'); assert.ok(stickScroll(0.4, 0.1) < stickScroll(1, 0.1) / 4, 'a slight push is slow');
+  const p = new PadPresses(), did = [], board = Object.assign(Object.create(padKeys), { scroll: (px) => did.push(px), press: (k) => did.push('typed ' + k), draw: () => did.push('moved') });
+  p.read(pad(), 0); board.pads(p.read(pad([], [0, 0, 0, -1]), 16), 0.016); board.pads(p.read(pad(), 32), 0.016);
+  assert.equal(did.length, 1); assert.ok(did[0] < 0);
+  Object.assign(board, { scroll: null }).pads(p.read(pad([], [0, 0, 0, 1]), 48), 0.016); assert.equal(did.length, 1, 'a box with nothing to scroll');
+  const { Net } = modules['app/net/p2p.js'], net = Object.assign(Object.create(Net.prototype), { chatBox: { scrollTop: 100 } });
+  for (let i = 0; i < 10; i++) net._scrollChat(-0.25);
+  assert.equal(net.chatBox.scrollTop, 98, 'less than a pixel in each picture still adds up');
 });

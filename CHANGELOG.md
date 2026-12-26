@@ -1,4 +1,4 @@
-## 2026-12-25 21:00 ET · Claude · GCA V1 v1.0.158, World Editor v0.75.0: the 20 match maps open in the World Editor
+## 2026-12-26 18:35 ET · Claude · GCA V1 v1.0.176, World Editor v0.75.0: the 20 match maps open in the World Editor
 3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
 - **GCA maps** in the World Editor now lists the 20 match maps with their pictures, next to Glitch City. `tools/world-editor/#gca=nuketown` opens one directly (the match map called City is `#gca=match-city`).
 - **Every map comes apart into its pieces** (27 to 6,102 per map): houses, fences, crates, ground. Move, turn, resize, copy or delete them, and add things from the asset list or your own GLB.
@@ -9,7 +9,97 @@
 - For whoever remakes a map's GLB: a change is tied to triangle numbers in the GLB, so a map with an edits file must keep its GLB, or the changes must be made again.
 - Checked headless: all 20 maps open with 0 changes; on Nuketown a moved and turned house, a resized piece, a deleted one, a copy and an added rock all reached the game, solid, both through Test and as a published file; undo, drafts, reopening a file, and switching between the city and the match maps.
 - Not in it: shaping the ground with the terrain tools (a match map's ground is a piece of the map). Not tested: a real graphics card, a phone, an online match on a changed map.
-- Rollback revision: `47bf56645da2`. Branch `claude/gca-match-maps-in-world-editor`.
+- Rollback revision: `12c1ed967b7e`. Branch `claude/gca-match-maps-in-world-editor`.
+
+## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
+L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
+- **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
+- **Big matches arrive whole.** The connection drops any message over about 16 KB without a word. The start of a 16-player Battle Royale measured 15 KB, so longer names, rejoining or a third friend could push it over and leave a friend in the city. Long messages now go in parts.
+- **Cars are the same for everyone**: damage, wrecks, and where a pushed car ends up. Each player used to have their own.
+- **Rockets, grenades and tank shells** can be seen and heard by the others, not only by whoever fired.
+- **A pickup goes to one player.** Two people on the same one both got it.
+- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot. It happened in 8 of 9 deaths in a test of v1.0.164, and in 0 of 10 now.
+- **Joining a Battle Royale after its first minute** makes you a spectator until the next one. You used to run around alone while everybody else had you down as out.
+- **The time of day** is the host's for everyone in the game.
+- **The host's tab in the background** no longer relies on the page's own timer, which browsers slow down.
+- Files: `games/gca-v1/index.html` (Net, gcaNet, gcaBR, gcaRides, gcaLob, gcaCars), `CHANGELOG.md`.
+- Checked with two game windows (three for the late joiner) over real browser connections on one machine, in all five match modes: same bots, looks, guns, loot, vehicles, scores and clock; same boss, health and damage scores to the end; Play again, Home and Rejoin; a slow friend. v1.0.164 failed the slow friend, long message, cars, blasts, pickup, time of day and late joiner checks. Bots are about 0.2 seconds behind on a friend's screen.
+- Not tested: two homes over the internet, phones, a real graphics card, more than three players, a background tab in a browser that really slows it.
+- Still different per player: people, traffic and police in Free Roam, and in a match when "People and traffic" is on (it is off by default).
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `f9bd6496`.
+
+## 2026-12-26 01:15 ET · Claude · GCA V1 v1.0.164: parties stay together online
+L: "I started a Slayer match, and then it didn't have him join, and then he clicked play, and it just had him start playing a free roam game. Can you please fix whatever's going on with the multiplayer online?"
+- **Going to the Home screen no longer drops you out of your party.** It did, without a word: the leader's next match started without you, and your Play button started free roam on your own. Now you stay in, the button says Rejoin while your party is playing, and the leader's next match brings you along.
+- **A lost connection comes back by itself**: two tries, then it says so. When the leader leaves, the party screen says that too.
+- **Joining while the leader's match is loading** waits for the match. It put you in free roam first.
+- **Joining before your own city has loaded** waits for the city, then joins.
+- **Online players:** two people who picked the same mode could end up in two separate matches when the first one's game was still loading. The second now asks again before opening another match.
+- **The home screen says who you'll play with**: "On your own", "You and bots", or online. A party leader sees "Nobody has joined yet" until somebody is in. Different game versions in one party get a warning.
+- Files: `games/gca-v1/index.html` (Net, gcaBR, gcaHome), `CHANGELOG.md`.
+- Checked with two game windows over real browser connections and a local PeerJS server: making a party, matches in a row, Home and Rejoin in a match and in free roam, Play again, a cut connection, the leader leaving, joining during loading, both pressing Play at once online, and a frozen host. The public PeerJS service connected two test peers in one browser. Not tested: two homes over the internet, phones, more than two players.
+- Still open: some networks (often school, work or mobile) block direct connections. Those need a relay (TURN) server, and the game has none built in. PeerJS's own free relays no longer answer.
+- Rollback revision: `1b8b43d5`.
+
+## 2026-12-26 00:20 ET · Tim · Looting Legends v0.7.511, server 0.0.202: Levi's six, and Tim merges now
+- **Another tab or a covered window** no longer takes you out of the online world and your party (L135). Your character stays where it stands and can be attacked meanwhile, as on a phone (Q68).
+- **The mausoleum in the graveyard and the giant mushrooms** in the dwarven halls are solid, for you and for shots (L136).
+- **Building in a party:** a new piece beside a stranger's house is red before you place it. Beside a friend's it stays green (L137).
+- **A newcomer loads 0.8 MB less** in the first minute: six files of moves are smaller (L138).
+- Nothing to notice: a server ran for 8 hours and nothing grew that shouldn't (L128), and two tests that failed by chance are mended (L134).
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md`: Tim is the main developer, and only Tim merges for Looting Legends from now on.
+- Files: games/looting-legends-playtest/index.html and six `leafling_*.glb`, server/, TASKS.md, HANDOVER.md, AGENTS.md
+- Checked on all seven together, with the real packages: 992 of 992 server tests, `npm run saves` 41 of 41, `npm run first-visit` 3 of 3, `unknown-names.mjs` nothing. In the running page a walker is stopped by the mausoleum and a giant mushroom from four sides, and both look right.
+- v0.7.510 was checked afterwards too, which wasn't possible at its release: 986 of 986 tests, 41 of 41 saves, 3 of 3 first visits, `unknown-names.mjs` nothing.
+- Not checked by Tim: a tab left for minutes in a real browser, the smaller moves by eye, two people building side by side (Levi's Claude tried all three). Nobody tried a real phone, Firefox or Safari.
+- Rollback revision: `b8339348`.
+
+## 2026-12-25 23:06 ET · Claude · GCA V1 v1.0.159: giant bosses, revives, face paint, clearer pickups, online scores fixed
+CM: "adding revives to team modes ... build giant boss battle mode, where you fight giant bosses ... the boss creatures from Plushie Punch-Out, but make them huge, like Godzilla, King Kong size. ... the shield and health pickups need to be a lot more understandable ... the yellow spheres ... I can't even understand what they are ... you need to be able to put like face paint and stuff on your characters."
+- **Giant Bosses, a new mode**: The Seamripper, The Huggernaut and Warlord Ramhorn from Plushie Punch-Out walk the city at 26, 38 or 55 metres tall. You and your team (bots or friends online) fight all three in a row, or one you pick. They stomp, slam, sweep, charge, throw cars and roar; the ground turns red where a hit is about to land. They hit harder as they lose health. Six city maps, easy to hard, a boss health bar, the boss on the radar, and rockets, grenades, cars and bats all hurt them.
+- **Revives in every team mode** (Team Deathmatch, team Oddball, Giant Bosses): at zero health you go down for 15 seconds instead of dying. A teammate stands next to you and presses Use for 3 seconds, and you are back with half your health. Bots revive you and each other. A REVIVE sign and the radar show who needs help. "Revives" is a match option. Slayer and Battle Royale are unchanged.
+- **Grenade pickups look like grenades** and have a GRENADE sign (they were the yellow spheres). Shield, health and grenade signs are bigger from far away.
+- **Face paint**: a Face paint tab in the Locker with 17 face designs and 5 arm designs, your own colours and strength. It is saved, shows on your hands in first person, and other players see it.
+- **Online matches: scores, the clock, the ball and Battle Royale's darkness now reach everybody.** The host's update carried the clock under the same name as the message type, so every other player's game threw it away. Older bug, on the live site too.
+- Files: `games/gca-v1/index.html` (gcaGiant, gcaBR, gcaInk paint, gcaHome), `games/gca-v1/assets/bosses/` (models baked from Plushie Punch-Out's own code by `tools/gca-bosses/`, roars cut from its sounds), `games/gca-v1/assets/modes/boss.webp`, `CHANGELOG.md`.
+- Checked headless: full boss matches won and lost with bots, all six maps at two sizes, Team Deathmatch balance with revives, Slayer and Battle Royale for 50 seconds each, two game windows playing together (bosses, damage, revives both ways, scores, Oddball, face paint), desktop and phone-sized screens both ways up. No page errors. Not tested: real phones, controllers, a real internet connection, frame rate on a real graphics card, play by hand.
+- Rollback revision: `175e0c69`. Branch `claude/project-thread-1ox9f7`.
+
+## 2026-12-25 23:10 ET · Tim · Looting Legends v0.7.510, server 0.0.201: Freddy's eleven, with new looks for the Orc, the Pig and the Snake
+- **The Orc, the Pig and the Snake** have a new look (F140). They hit and are hit as before.
+- **The Skeleton, the Orc and the Minotaurs** run on the ground instead of above it (F137), and the Trolls have a new run. The skin at the hips of the Trolls, the Orc, the Ghouls and the Cyclops no longer stretches into flaps (F138).
+- **Riding:** the rider stays in the saddle on hills and on a friend's screen, and stairs no longer make you dip, on foot too (M34).
+- **Giving things to a friend:** a stack has "Drop some". Online you read what you put down, and party friends within 10 m read it too (M35).
+- **The deepest caves of the old Mainland** no longer throw you out of the world (M32).
+- **Farming:** the square that shows where you dig is seen through your own body, and the button takes the one plot beside you (F142).
+- **With a controller** the right stick scrolls the open chat, which stands above the letters (F141).
+- **Your faded body** comes back little by little when you step away from a wall (M33). The first rabbit no longer makes the page stand still (F139).
+- M36 is a report only: a Druid and a Knight of level 8, one hour together.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, tests and reports in server/
+- Checked by Tim on the eleven together: 978 of 986 server tests pass. The other 8 need the 3D library's model loader, which isn't on Tim's computer; the same 8 fail there on v0.7.509 too. Freddy ran every test and all 41 odd saves on the changes one by one.
+- Not checked by Tim: `npm run saves`, `npm run first-visit`, `unknown-names.mjs`, and how the eleven look together in the running game. Nobody tried a real phone or a real controller.
+- Rollback revision: `6fa8c2ab`.
+
+## 2026-12-25 21:20 ET · Claude · Rippin' Racin': highway animals squish, cruise autopilot
+CM: "The endless highway seems to have invisible animals or something that I'm hitting. The animals also don't need to make a noise like you're hitting an object ... kind of like a squish ... The animals should get squished flat underneath your car and just slow you down a little bit ... The cruise control needs to automatically drive around cars for you."
+- Animals (deer too, for now) get squished flat under the car with the quiet squish sound, slow you a little, no damage. The splat fades after a few seconds. Old deer-totals-car rule is one switch (HWY_DEER_TOTAL) if wanted back.
+- Animals are drawn bigger and their eyes shine in your headlights at dusk and night, so they're easier to spot.
+- Cruise control is now an autopilot: it changes lanes to pass slower cars and animals in your lane, and eases off behind traffic when no lane is free. Steering still overrides it.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `7495abbe`
+
+## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.157: shields you have to find, pickups that say what they are
+3: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to be more apparent on what they are. Shields should work like fornite where you have to find something on the map to recharge your shield, health should stay the way it is where is slowly regenerattes if youre not taking damage"
+- **The yellow circles were grenade pickups.** Their new look comes with the three grenade types, in a separate update.
+- **Shields no longer refill by themselves** in Slayer, Team Deathmatch and Oddball, for you and for the bots. Blue shields lie around the map: walk over one for up to 50 shield. It is back 25 seconds later. You still start each life with the shield set in the match options.
+- **Health is as it was**: it comes back slowly in those modes once you haven't been hit for 8 seconds.
+- **Pickups say what they are**: a blue shield with a SHIELD sign, and in Battle Royale a white first-aid case with a red cross and a HEALTH sign. The signs face you and stay readable from far away.
+- **The shield bar** has a name and a number, and tells you to find a blue shield when it is empty. Shields to pick up show on the radar, and the nearest one stays on its rim when yours is low.
+- Bots go and get shields when theirs is low. The match option is now called "Starting shield"; with "No shields" there are none on the map.
+- Files: `games/gca-v1/index.html` (gcaBR: lootSign, lootMesh, makeLoot, lootTick, radar), `CHANGELOG.md`.
+- Checked headless: Slayer Downtown and on Nuketown, Team Deathmatch with shields off, Battle Royale, a phone-sized screen, and four and a half minutes of game time with bots fighting. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `56e69b13ef94`. Branch `claude/gca-v1.0.156-shields`.
 
 ## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
 CM: "why would you make "mic off" the button to turn the mic on?"
@@ -71,6 +161,14 @@ CM: "add option to turn on microphone to talk to the people youre playing agains
 - Files: `games/gca-v1/index.html` (Vehicles, gcaCars, gcaRides, gcaMeshy, gcaMoto, gcaWork), `CHANGELOG.md`.
 - Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
 - Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
+
+## 2026-12-25 20:21 ET · Levi's Claude · Looting Legends: Tim is the main developer
+L: "cm had tim take over as the main dev so make sure thats all updated to him in the changelog or wheverever you are updating things"
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md` now name Tim as the main developer in CM's place. Helpers write their questions under "For Tim", and Tim takes them to CM.
+- Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
+- Only text: no change to the game or the server, and no new version number.
+- Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
+
 
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"

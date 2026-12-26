@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { GAME_PAGE } from '../shared/game-modules.mjs';
 import { openInventory } from '../src/characters.mjs';
 import { reward } from '../src/combat.mjs';
 import { parseConfig } from '../src/config.mjs';
@@ -195,4 +196,31 @@ test('what raiders carried off, with a save that fails: one of each, and everybo
     for (const r of ctx.raids.of(anna).live?.list || []) if (!r.gone) C.remove(r);
     await until('the raid is over', () => { const L = ctx.raids.of(anna).live; if (L) L.waves = L.wave; return !L; });
   }
+});
+
+test('part of a stack for a friend: they read what you put down, nobody else does, and the rest stays yours (M35)', async (t) => {
+  const area = 'rookgaard', { ctx, enter, at } = await world(t, area), [a, b, c] = [await enter('Anna'), await enter('Bertil'), await enter('Cid')], spot = ctx.world.spawnPoint(area);
+  const real = ctx.party.same; t.after(() => { ctx.party.same = real; });
+  ctx.party.same = (x, y) => [x, y].every((id) => id === a.character.id || id === b.character.id);
+  const inv = inventoryOf(ctx, a); change(ctx, [a], () => { inv.L.bag = []; inv.L.stack = {}; inv.give(ARROW, 60); inv.changed(); });
+  const lying = () => ctx.db.worldObjects.forArea(area).filter((r) => r.kind === 'item'), read = (s) => s.got.filter((m) => m.t === 'sys' && /put/.test(m.text)).map((m) => m.text);
+  for (const s of [a, b, c]) at(s, spot);
+  const yaw = [0, 1, 2, 3, 4, 5].find((y) => { at(a, spot, y); things.inv(a, { t: 'inv', op: 'drop', from: 'bag:0', item: ARROW, count: 25 }, ctx); return lying().length; });
+  assert.ok(yaw !== undefined, 'dropped');
+  assert.deepEqual([lying()[0].data.n, inv.L.stack[ARROW]], [25, 35]);
+  assert.match(read(a)[0], /^You put down 25 × .*arrow\.$/);
+  assert.match(read(b)[0], /^Anna puts down 25 × .*arrow\.$/);
+  assert.deepEqual(read(c), []);
+});
+
+test('the options of a stack: some of it or all, and one thing is just dropped (M35)', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), method = (name) => { const i = page.indexOf(`\n  ${name}(`); assert.ok(i > 0, name); return page.slice(i, page.indexOf('\n  }', i) + 4); };
+  const ui = (n, ask = {}) => { const dropped = []; const u = new (new Function('itemById', 'isHundreds', 'isCoin', `return class {${method('itemOptions')}${method('itemOption')}}`)(() => ({ name: 'arrow', kind: 'ammo' }), () => true, () => false))();
+    return Object.assign(u, { inv: { L: { bag: [ARROW] }, slotCount: () => n }, ask: { item: 0, id: ARROW, ...ask }, onDrop: (...a) => { dropped.push(a); return null; }, dropped }); };
+  const labels = (u) => u.itemOptions(0).map(([, l]) => l);
+  assert.deepEqual(labels(ui(1)), ['Use', 'Drop', 'Cancel']);
+  assert.deepEqual(labels(ui(40)), ['Use', 'Drop some', 'Drop all 40', 'Cancel']);
+  assert.deepEqual(labels(ui(40, { some: true })), ['1', '5', '10', '25', 'All 40', 'Cancel']);
+  const u = ui(40, { some: true }); u.itemOption('some25'); u.itemOption('drop'); u.itemOption('no');
+  assert.deepEqual(u.dropped, [[0, 25], [0]]);
 });
