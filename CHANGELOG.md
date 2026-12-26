@@ -7,6 +7,10 @@
 - Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
 - Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
 
+## 2026-12-25 20:38 ET · Claude · Plushie Punch-Out: Ramhorn is half plush, half brushed metal
+- One plush arm and leg, the rest machine with a metal finish and more detail; red in his alternate outfits; new ice armor. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Rollback revision: `fee447e3`
+
 ## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
 CM: "add option to turn on microphone to talk to the people youre playing against."
 - Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
