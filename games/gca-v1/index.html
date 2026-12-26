@@ -8716,13 +8716,16 @@ class Net {
   async joinPublic(mode) {
     if (this.on || this.mode === 'connecting') return 'fail';
     const base = 'PUB' + String(this.ctx.version || '').replace(/\D/g, '') + String(mode).toUpperCase();
+    this.skipped = false;   // v1.0.164: true when somebody's match was open but we couldn't get to it
     for (let n = 0; n < 6; n++) {
-      for (let k = 0; k < 2; k++) {
-        const r = await this.join(base + n, { wait: 9000, quiet: true });
+      let slow = 0;
+      for (let k = 0; k < 4; k++) {
+        const r = await this.join(base + n, { wait: slow ? 16000 : 9000, quiet: true });
         if (r === true) { this.public = true; return 'joined'; }
         if (r === 'full') break;
-        if (r !== 'peer-unavailable' && r !== 'timeout') return 'fail';
-        if (r === 'timeout') break;            // a room that is closing: the next one
+        if (r === 'timeout' && !slow++) continue;   // v1.0.164: whoever opened it may still be loading the map: ask once more before opening another room
+        if (r === 'timeout' || r === 'negotiation-failed') { this.skipped = true; break; }   // a room that is closing, or a network in the way: the next one
+        if (r !== 'peer-unavailable') return 'fail';
         const h = await this.host(base + n);
         if (h === true) return 'host';
         if (h !== 'taken') return 'fail';       // 'taken': somebody opened it a moment ago: join them
@@ -8791,7 +8794,7 @@ class Net {
       this.code = code; this.mode = 'client';
       this.conns.set('host', c);
       for (const m of early.splice(0)) this._recv('host', m);
-      c.on('close', () => { if (this.isClient) { this._chatLine(null, 'The host left the game.'); this.leave(); } });
+      c.on('close', () => { if (!this.isClient || this.conns.get('host') !== c) return; const party = !this.public; this._chatLine(null, party ? 'Lost the connection to the host.' : 'The host left the game.'); this.leave(); if (party && this.ctx.onLost) this.ctx.onLost(code); });
       this._send(c, { t: 'hello', ...this._me() });
       this._setStatus(this.public ? 'Online' : `Joined room ${code}`, 'client');
       return true;
@@ -8800,11 +8803,13 @@ class Net {
 
   leave() {
     const was = this.mode;
-    for (const c of this.conns.values()) { try { c.close(); } catch (_) { /* gone */ } }
+    // v1.0.164: the host says goodbye first (and has a moment to send it), so friends can tell it from a lost connection
+    const cs = [...this.conns.values()], p = this.peer, bye = was === 'host' && cs.length > 0; if (bye) this._broadcast({ t: 'end' });
+    const shut = () => { for (const c of cs) { try { c.close(); } catch (_) { /* gone */ } } try { p && p.destroy(); } catch (_) { /* gone */ } };
     this.conns.clear();
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
-    try { this.peer && this.peer.destroy(); } catch (_) { /* gone */ }
-    this.peer = null; this.mode = 'off'; this.code = '';
+    this.peer = null;
+    if (bye) { try { p.disconnect(); } catch (_) { /* gone */ } setTimeout(shut, 400); } else shut(); this.mode = 'off'; this.code = '';
     if (was === 'client') this._endMirror(true);
     this.welcomed = false;
     this.hostArea = null;
@@ -8818,17 +8823,19 @@ class Net {
     try { this.peer && this.peer.destroy(); } catch (_) { /* gone */ }
     this.peer = null; this.mode = 'off';
     const t = e && e.type;
-    this._setStatus(quiet ? '' : t === 'full' ? 'That party is full' : t === 'timeout' ? 'No answer. The code may be old, or a network is in the way' : t === 'peer-unavailable' ? 'No game with that room code' : t === 'network' || t === 'server-error' ? 'Can\'t reach the matchmaking server' : 'Could not connect: ' + (e && e.message || e));
+    this._setStatus(quiet ? '' : t === 'full' ? 'That party is full' : t === 'timeout' || t === 'negotiation-failed' ? 'No answer. The code may be old, or a network is in the way' : t === 'peer-unavailable' ? 'No game with that room code' : t === 'network' || t === 'server-error' ? 'Can\'t reach the matchmaking server' : 'Could not connect: ' + (e && e.message || e));
   }
   _peerError(e) { console.warn('net peer', e); if (e && e.type === 'peer-unavailable' && this.isHost) return; }
   _setStatus(s, mode) { this.status = s; if (mode) this.mode = mode; this._renderUi(); if (this.onChange) this.onChange(); }
 
   // host: a new player
   _hostAccept(c) {
+    const p = this.peer;
     c.on('open', () => {
+      if (!this.isHost || this.peer !== p) { try { c.close(); } catch (_) { /* gone */ } return; }   // v1.0.164: we've left
       if (this.ctx.full && this.ctx.full()) { this._send(c, { t: 'full' }); setTimeout(() => { try { c.close(); } catch (_) { /* gone */ } }, 1500); return; }   // v1.0.121
       this.conns.set(c.peer, c);
-      c.on('data', (m) => this._recv(c.peer, m));
+      c.on('data', (m) => { if (this.conns.get(c.peer) === c) this._recv(c.peer, m); });
       c.on('close', () => { this.conns.delete(c.peer); const rp = this.remotes.get(c.peer); this._dropRemote(c.peer); this._relay(c.peer, { t: 'bye', id: c.peer }); if (rp) this._chatLine(null, `${rp.name} left.`); this._renderUi(); });
       // welcome: who's here, the buildings of every area, the host's area
       const players = [{ id: 'h', ...this._me() }, ...[...this.remotes.values()].map((r) => ({ id: r.id, ...r.info }))];
@@ -8864,6 +8871,7 @@ class Net {
         this.myId = m.you; this.hostArea = m.hostArea; this.welcomed = true;
         for (const p of m.players || []) if (p.id !== this.myId) { const rp = this._remote(p.id); rp.info = p; rp.name = p.name; rp.applyLook = true; }
         this._startMirror(m.build);
+        this.otherVersion = !!(m.players && m.players[0] && m.players[0].v !== this.ctx.version);   // v1.0.164
         this._chatLine(null, `Joined ${m.players && m.players[0] ? m.players[0].name : 'the host'}'s game.`);
         this._renderUi();
         break;
@@ -8892,6 +8900,7 @@ class Net {
         break;
       }
       case 'bye': this._dropRemote(m.id); this._renderUi(); break;
+      case 'end': if (this.isClient) { const party = !this.public; this._chatLine(null, 'The host left the game.'); this.leave(); if (party && this.ctx.onLost) this.ctx.onLost(''); } break;   // v1.0.164
       case 'cs': if (!this.isHost) this._applyCreatures(m); break;
       case 'hit': if (this.isHost) this._hostHit(from, m); break;
       case 'hitres': if (!this.isHost) this._clientHitResult(m); break;
@@ -8919,7 +8928,7 @@ class Net {
   // ------------------------------------------------------------------ players
   _me() {
     const c = this.ctx;
-    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, ...(c.dd ? c.dd() : null) };
+    return { v: c.version, name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, ...(c.dd ? c.dd() : null) };
   }
   _remote(id) {
     let rp = this.remotes.get(id);
@@ -8972,7 +8981,7 @@ class Net {
     if (this.sendT <= 0) {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
-      this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
+      this._broadcast({ t: 'st', id: this.myId, a: this.isClient && c.atHome && c.atHome() ? 'home' : c.areaKey(), d: c.dead() ? 1 : 0,
         s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, c.low ? c.low() : 0] });
     }
     // GCA V1 v1.0.45: our car, board, jet ski and ball, 10 times a second
@@ -8981,7 +8990,7 @@ class Net {
     const area = c.areaKey();
     for (const rp of this.remotes.values()) {
       const v = rp.view;
-      const here = rp.area === area && rp.buf.length > 0 && v.loaded;
+      const here = (rp.area === area || rp.area === 'home' && c.atHome && c.atHome()) && rp.buf.length > 0 && v.loaded;   // v1.0.164: 'home': on the home screen, so not standing about in the match
       v.root.visible = here;
       if (!here) continue;
       if (rp.applyLook && rp.look && rp.info) {
@@ -34394,7 +34403,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.163';   // v1.0.163: matches start in cannons round the map: aim, fire yourself in, parachute down
+const VERSION = '1.0.165';   // v1.0.165: matches start in cannons round the map: aim, fire yourself in, parachute down
+// v1.0.164: a party stays together: Home screen no longer drops you out of it, Rejoin, lost connections come back
 // v1.0.159: Boss Battle (the three Plushie Punch-Out bosses at monster-movie size), knock-downs and revives in every team mode, face paint in the Locker, a grenade that looks and reads like one, and online scores that reach everybody (was 1.0.157). v1.0.157: shields only come back from blue shield pickups on the map, shield and health pickups say what they are (was 1.0.156: v1.0.156: the city opens in the World Editor, and changes made there show up in the game (was 1.0.154: v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
@@ -45475,7 +45485,7 @@ net = new Net({
   dressGear: (rig, g) => dressGear(rig, g),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
   gx: () => gcaNet.mine(), gxShow: (rp, here, dt) => { gcaNet.show(rp, here, dt); gcaBR.remote(rp, here); }, gxEvent: (m) => gcaNet.onEvent(m), gxDrop: (rp) => { gcaNet.drop(rp); gcaBR.dropRemote(rp); },
-  full: () => gcaBR.full(), onPlayer: (id) => gcaBR.onPlayer(id), onLeave: (id) => gcaBR.onLeave(id), onEnd: () => gcaBR.onNetEnd(), onHost: () => gcaHome.tellParty(),   // GCA V1 v1.0.45
+  full: () => gcaBR.full(), onPlayer: (id) => gcaBR.onPlayer(id), onLeave: (id) => gcaBR.onLeave(id), onEnd: () => gcaBR.onNetEnd(), onHost: () => gcaHome.tellParty(), atHome: () => gcaHome.on, onLost: (code) => gcaHome.lost(code),   // GCA V1 v1.0.45
 });
 net.installFx(spellFx, runeFx);
 creatures.net = net;
@@ -46691,7 +46701,7 @@ function frameBody(now) {
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
-  gcaBR.downFrame(f); gcaBR.canFrame(f);   // v1.0.159, v1.0.163
+  gcaBR.downFrame(f); gcaBR.canFrame(f);   // v1.0.159, v1.0.165
   lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) ? !!(f.attackKey || f.padDown.has('RB')) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
@@ -58407,13 +58417,13 @@ const gcaDrop = (() => {
       const ox = st.v.x, oz = st.v.z, k = 1 - Math.exp(-(s.vel ? 30 : 7) * dt); st.v.lerp(v, k); st.a.x = to(st.a.x, (st.v.x - ox) / dt, 6, dt); st.a.z = to(st.a.z, (st.v.z - oz) / dt, 6, dt);
       const dy = st.yaw == null ? 0 : wrapAngle(s.yaw - st.yaw); st.yaw = s.yaw; st.yr = to(st.yr, cl(dy / dt, -5, 5), 7, dt); st.t += dt;
       st.w = s.on ? to(st.w, 1, 5, dt) : to(st.w, 0, 11, dt); if (!s.on && st.w < .02) st.w = 0; st.h = to(st.h, s.chute ? 1 : 0, 4.5, dt);
-      const f = Math.sin(s.yaw) * st.v.x + Math.cos(s.yaw) * st.v.z, af = Math.sin(s.yaw) * st.a.x + Math.cos(s.yaw) * st.a.z; st.track = to(st.track || 0, cl(f / 22, 0, 1), 4, dt); st.flare = to(st.flare || 0, s.chute && s.above < 5 ? 1 : 0, 5, dt); const up = s.chute ? 0 : cl(st.v.y / 10, 0, 1); st.track = Math.max(st.track, up);   // v1.0.163: shot out of a cannon you go head first
+      const f = Math.sin(s.yaw) * st.v.x + Math.cos(s.yaw) * st.v.z, af = Math.sin(s.yaw) * st.a.x + Math.cos(s.yaw) * st.a.z; st.track = to(st.track || 0, cl(f / 22, 0, 1), 4, dt); st.flare = to(st.flare || 0, s.chute && s.above < 5 ? 1 : 0, 5, dt); const up = s.chute ? 0 : cl(st.v.y / 10, 0, 1); st.track = Math.max(st.track, up);   // v1.0.165: shot out of a cannon you go head first
       // under the canopy you hang like a weight on a string: it swings when you speed up, slow down and when it opens
       const want = -af * .035 + f * .012; for (let n = Math.max(1, Math.ceil(dt * 60)), q = dt / n; n > 0; n--) { st.spV += ((want - st.sp) * 14 - st.spV * 2.4) * q; st.sp += st.spV * q; } st.sp = cl(st.sp, -.7, .7);
       st.pitch = to(st.pitch, ((1.22 + .28 * st.track) * (1 - up) + Math.atan2(Math.max(0, f), Math.max(1, st.v.y)) * up + Math.sin(st.t * 2.3) * .03) * (1 - st.h) + (st.sp + Math.sin(st.t * 1.05) * .035) * st.h, 8, dt); st.roll = to(st.roll, cl(-st.yr * (s.chute ? .16 : .3), -.6, .6) + Math.sin(st.t * 1.4 + 1) * (s.chute ? .045 : .03), 6, dt);
       if (s.chute && s.on) { if (!st.chute) { st.open = .02; st.openV = 0; st.spV = -2.2; } for (let n = Math.max(1, Math.ceil(dt * 60)), q = dt / n; n > 0; n--) { st.openV += ((1 - st.open) * 46 - st.openV * 8) * q; st.open += st.openV * q; } }
       if (st.chute && !(s.chute && s.on) && st.can && st.can.visible) { if (st.old) st.old.g.removeFromParent(); st.old = { g: st.can, t: 0, x: s.x + Math.sin(s.yaw + 1.05) * 4.4, y: s.y, z: s.z + Math.cos(s.yaw + 1.05) * 4.4, from: st.can.position.clone(), q: st.can.quaternion.clone(), q1: Q().setFromAxisAngle(Y, s.yaw).multiply(Q().setFromAxisAngle(X, -1.15)) }; st.can = null; st.open = 0; }
-      st.chute = !!(s.chute && s.on); if (s.tilt != null) { st.w = st.track = 1; st.h = st.roll = st.sp = st.spV = 0; st.pitch = s.tilt; }   // v1.0.163: in the barrel
+      st.chute = !!(s.chute && s.on); if (s.tilt != null) { st.w = st.track = 1; st.h = st.roll = st.sp = st.spV = 0; st.pitch = s.tilt; }   // v1.0.165: in the barrel
     }
     if (st.w > 0) {
       qq.setFromAxisAngle(Y, s.yaw).multiply(qt.setFromAxisAngle(Z, st.roll * st.w)).multiply(qt.setFromAxisAngle(X, st.pitch * st.w));
@@ -58462,7 +58472,7 @@ const gcaDrop = (() => {
   // the camera: behind and above, further back under the canopy, trailing a little when you speed up, and easing back to normal on landing
   const cq = Q(), T = V(), D = V(), cp = V(), mm = new THREE.Matrix4();
   function cam(camera, dt) {
-    const n = now(), on = !!n; gcaCannon.haze(camera, on && window.gcaBR && gcaBR.S.zone && gcaBR.S.zone.r > 200 && (gcaBR.S.can || gcaBR.S.shot), dt); if (n && n.can) { S.k = 1; S.fresh = true; gcaCannon.cam(camera, n.can.c, dt); return; }   // v1.0.163
+    const n = now(), on = !!n; gcaCannon.haze(camera, on && window.gcaBR && gcaBR.S.zone && gcaBR.S.zone.r > 200 && (gcaBR.S.can || gcaBR.S.shot), dt); if (n && n.can) { S.k = 1; S.fresh = true; gcaCannon.cam(camera, n.can.c, dt); return; }   // v1.0.165
     S.k = on ? 1 : to(S.k, 0, 6, dt); if (S.k < .002 || !S.vis || health.dead) { S.fresh = true; return; } const v = S.vis, ch = !!(n && n.chute) || !on && S.dist > 7.5;
     if (S.fresh) { S.fresh = false; S.dist = 5; S.lag.set(0, 0, 0); S.up = .9; } S.dist = to(S.dist, !on ? S.dist : ch ? 9.2 : 5.6 + 1.6 * S.fast, 2.2, dt); S.up = to(S.up, ch ? 2.3 : .9, 2.2, dt); S.lag.lerp(cp.set(-ctrl.vel.x * .07, cl(-ctrl.vel.y, 0, 32) * .035, -ctrl.vel.z * .07), 1 - Math.exp(-3 * dt));
     const pitch = cl(rig.pitch, ch ? -.95 : -1.3, .9), c = Math.cos(pitch); D.set(Math.sin(rig.yaw) * c, Math.sin(pitch), Math.cos(rig.yaw) * c); T.set(v.x, v.y + S.up, v.z); cp.copy(T).addScaledVector(D, -S.dist).add(S.lag);
@@ -60785,7 +60795,7 @@ const gcaFeel = (() => {
     kill: [.55, (t, n) => drop(t, 260, 62, .035) * Math.exp(-t / .085) * 1.1 + n(.5) * Math.exp(-t / .014) * .7 + ping(t - .045, 988, .11, .4) + ping(t - .045, 1976, .06, .16) + ping(t - .125, 1480, .15, .46) + ping(t - .125, 2960, .08, .18)],
     burst: [.5, (t, n) => n(.12) * Math.exp(-t / .03) * 2.4 + n(.6) * Math.exp(-t / .008) * .7 + drop(t, 190, 48, .03) * Math.exp(-t / .07) * 1.2 + n(.3) * (t > .05 ? Math.exp(-(t - .05) / .07) : 0) * (.6 + .4 * Math.sin(t * 190)) * .9],   // v1.0.150: a head
     canopy: [.9, (t, n) => n(.25) * Math.exp(-Math.pow((t - .1) / .07, 2)) * 1.7 + (t > .16 ? n(.1) * Math.exp(-(t - .16) / .09) * 2.6 + drop(t - .16, 120, 46, .05) * Math.exp(-(t - .16) / .1) : 0) + n(.4) * (t > .25 ? Math.exp(-(t - .25) / .2) : 0) * (.5 + .5 * Math.sin(t * 95)) * .35],   // v1.0.151: the parachute fills
-    cannon: [1.1, (t, n) => drop(t, 170, 38, .06) * Math.exp(-t / .2) * 1.3 + n(.5) * Math.exp(-t / .02) * .9 + n(.07) * Math.exp(-t / .22) * 2.6 + n(.25) * (t > .06 ? Math.exp(-(t - .06) / .3) : 0) * .35],   // v1.0.163: somebody goes up
+    cannon: [1.1, (t, n) => drop(t, 170, 38, .06) * Math.exp(-t / .2) * 1.3 + n(.5) * Math.exp(-t / .02) * .9 + n(.07) * Math.exp(-t / .22) * 2.6 + n(.25) * (t > .06 ? Math.exp(-(t - .06) / .3) : 0) * .35],   // v1.0.165: somebody goes up
     mine: [.24, (t, n) => drop(t, 230, 72, .028) * Math.exp(-t / .055) * 1.2 + n(.16) * Math.exp(-t / .028) * 1.6 + n(.7) * Math.exp(-t / .006) * .5],
     mineShield: [.26, (t, n) => drop(t, 640, 170, .03) * Math.exp(-t / .05) * .9 + ping(t, 1730, .04, .34) + ping(t, 2890, .03, .26) + n(1) * Math.exp(-t / .006) * .5 + Math.sin(TAU * 118 * t + 3 * Math.sin(TAU * 61 * t)) * Math.exp(-t / .08) * .35],
     mineCrack: [.8, (t, n) => n(.85) * (Math.exp(-t / .03) + Math.exp(-t / .16) * .2) + shards(G2, t) * .34 + drop(t, 300, 52, .05) * Math.exp(-t / .13) * 1.2],
@@ -60881,7 +60891,7 @@ const gcaFeel = (() => {
 })();
 window.gcaFeel = gcaFeel;
 
-// ===================== v1.0.163: cannons round the map =====================
+// ===================== v1.0.165: cannons round the map =====================
 // (owner: "at the beginning of the matches ... instead of spawning in and just randomly dropping in the sky, there should be little cannons
 // that are all the way around the map that shoot you into the air ... you kind of aim your cannon at the map, and then you shoot yourself out
 // of the cannon onto the maps, and then parachute in"): everyone starts a match in the barrel of their own cannon, on a post at the edge.
@@ -61128,7 +61138,7 @@ const gcaBR = (() => {
     const armed = here && v.root.visible && !rp.dead && !m.car && !m.ch && !m.dr ? m.g || '' : '', a = fin(m.pt), f = v.root.rotation.y, dir = new THREE.Vector3(Math.sin(f) * Math.cos(a), Math.sin(a), Math.cos(f) * Math.cos(a));
     if (armed && GCA_GUN[armed]) { const P = v.root.position; try { gcaPolice.pointArm(rp.gmB, P.x + dir.x * 20, P.y + 1.35 + dir.y * 20, P.z + dir.z * 20); } catch (_) {} }
     holdGun(rp.gmB, v.root, armed, dir);
-    const c = m.dr && here && inMatch && Array.isArray(m.cn) && gcaCannon.S.list[m.cn[0]]; if (c) gcaCannon.hold(c, fin(m.cn[1]), fin(m.cn[2], .85));   // v1.0.163
+    const c = m.dr && here && inMatch && Array.isArray(m.cn) && gcaCannon.S.list[m.cn[0]]; if (c) gcaCannon.hold(c, fin(m.cn[1]), fin(m.cn[2], .85));   // v1.0.165
     if (m.dr && here || rp.dropS) gcaDrop.follow(rp, v, { on: !!(m.dr && here && !rp.dead), chute: !!m.ch, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z, yaw: f, above: 99, ...(c ? { ...gcaCannon.seat(c), yaw: c.yaw, tilt: gcaCannon.tilt(c) } : null) }, Math.min(.1, Math.max(0, (performance.now() - (rp.dropAt || performance.now())) / 1000))); rp.dropAt = performance.now();   // v1.0.151
   }
   function dropRemote(rp) { gcaDrop.free(rp); }
@@ -61172,7 +61182,7 @@ const gcaBR = (() => {
     // the line under the score: where you must be, what to do
     let note = '', warn = false;
     if (S.ended) note = '';
-    else if (S.can) note = (TOUCH ? 'Drag to aim. Jump launches you' : input.device === 'gamepad' ? 'Aim with the right stick. RT or A launches you' : 'Aim with the mouse. Click or Space launches you') + '  ·  ' + Math.max(1, Math.ceil(S.can.t));   // v1.0.163
+    else if (S.can) note = (TOUCH ? 'Drag to aim. Jump launches you' : input.device === 'gamepad' ? 'Aim with the right stick. RT or A launches you' : 'Aim with the mouse. Click or Space launches you') + '  ·  ' + Math.max(1, Math.ceil(S.can.t));   // v1.0.165
     else if (S.dropping) note = S.shot ? 'Here you go!' : S.chute ? 'Steer to where you want to land' : (TOUCH ? 'Steer as you fall. Jump opens the parachute' : 'Steer as you fall. ' + (input.device === 'gamepad' ? 'A' : 'Space') + ' opens the parachute');
     else if (!M.dead && S.out > 0) { warn = true; note = isBr() ? 'You\'re in the darkness. Find your way out' : S.out < 6 ? 'Get back to the fight: ' + Math.ceil(6 - S.out) : 'Get back to the fight'; }
     else if (isBoss() && !M.dead && !S.down) { const B = S.boss, A = B && B.act; note = !B ? 'Get ready. Find a gun and a shield' : B.dead ? '' : A && mine() && A.zones.some(z => !z.done && z.g && inZone(z, ctrl.pos.x, ctrl.pos.y, ctrl.pos.z, .5)) ? 'Get out of the red' : A && A.wave && A.wave.g ? 'Jump over the shockwave' : ''; warn = note === 'Get out of the red'; }   // v1.0.159
@@ -61221,11 +61231,11 @@ const gcaBR = (() => {
   const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; return out; };
   function start(cfg) {   // you (alone with bots) or the host
     if (online() && !net.isHost) { hud.toast('Only the host can start a match.', 2); return false; }
-    const token = ++S.token; let tries = 0;
+    const token = ++S.token; let tries = 0; S.getting = { token, cfg: cleanCfg(cfg || S.cfg || { mode: 'br' }) };   // v1.0.164: a match is on its way
     const go = () => {
       if (token !== S.token || !hud.started) return;
       if (!world || !world.gcaRoads || !world.gcaRoads.length || !hero.loaded || !gcaWallsReady() && tries++ < 40) { if (tries === 1 || !tries) hud.toast('Getting the city ready…', 2); try { gcaPolice.prepareFigure(); } catch (_) {} setTimeout(go, 300); return; }
-      if (window.gcaJail && gcaJail.inside) { hud.toast('You\'re in jail. Serve your time or break out first.', 3); return; }
+      if (window.gcaJail && gcaJail.inside) { S.getting = null; hud.toast('You\'re in jail. Serve your time or break out first.', 3); return; }
       const C = cleanCfg(cfg || S.cfg || { mode: 'br' }), own = ownMap(C);
       if (C.mode === 'boss' && !giantList(C).every(gcaGiant.ready)) { getGiants(C, token, go); return; }   // v1.0.159
       if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.134: fetch the map first, then come back here
@@ -61247,7 +61257,7 @@ const gcaBR = (() => {
   const ownMap = c => { const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
   function getMap(C, token, then) {
     const id = ownMap(C); if (id) gcaHome.cover(GCA_MAPS[id].n, 'Loading the map…');
-    gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); if (S.on) stop(false); if (online()) net.leave(); gcaHome.open('Couldn\'t load ' + GCA_MAPS[id].n + '. Check your internet and try again.'); });
+    gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load ' + GCA_MAPS[id].n + '. Check your internet and try again.'); });
   }
   function makeLoot(C, Z) {
     const out = [], add = (kind, id, r) => { const p = landSpot(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
@@ -61284,13 +61294,13 @@ const gcaBR = (() => {
     for (const L of P.loot || []) S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
     if (S.cfg.veh) gcaRides.set(P.cars);
     if (isBall()) { S.ball = { by: '', x: S.zone.x, y: 0, z: S.zone.z, cool: 0, loose: 0, g: makeBall(), smash: 0 }; if (isHost()) resetBall(); }
-    if (!gcaArena.indoor) cannons();   // v1.0.163
+    if (!gcaArena.indoor) cannons();   // v1.0.165
     if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     if (isBoss()) { if (isHost()) giantGrid(); if (P.boss) bossIn(P.boss); }
     const M = me(); M.dead = false; spawnMe(true);
     big(GCA_MODES[S.cfg.mode].n, goalText(), 3.2);
   }
-  // v1.0.163: a cannon for everyone, teams side by side, turned by where the loot lies so that it is the same ring on every screen
+  // v1.0.165: a cannon for everyone, teams side by side, turned by where the loot lies so that it is the same ring on every screen
   function cannons() {
     const Z = S.zone, L = [...S.ents.values()].filter(e => !e.dead).sort((a, b) => a.team - b.team), sum = S.loot.reduce((n, l) => n + l.x + l.z, 0), low = gcaArena.on ? gcaArena.S.low : (() => { const h = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, y = safe(Z.x + Math.sin(a) * Z.r * .5, Z.z + Math.cos(a) * Z.r * .5); if (y !== null) h.push(y); } h.sort((a, b) => a - b); return h.length ? h[Math.floor(h.length / 3)] : ground(Z.x, Z.z); })();
     try { gcaCannon.build(Z, { n: L.length, turn: Math.abs(sum) % 1 * TAU, low, br: isBr(), town: !gcaArena.on }); L.forEach((e, k) => { e.cn = gcaCannon.give(e.pid, k, L.length); }); } catch (e) { console.warn('GCA cannons:', e); gcaCannon.clear(); }
@@ -61331,10 +61341,10 @@ const gcaBR = (() => {
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
     rig.yaw = ctrl.facing; rig.pitch = -.55; rig.pivotInit = false; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z;
     S.dropping = true; S.chute = false; S.dropT = 0; S.can = S.shot = null; S.rim = 0; gcaCannon.unmark();
-    { const c = first && !gcaArena.indoor && gcaCannon.on && gcaCannon.give(M.pid, -1, 1); if (c) { const L = gcaCannon.lookAt(c, p); rig.yaw = L.yaw; rig.pitch = L.pitch; S.can = { c, t: gcaCannon.WAIT, at: 0 }; loaded(0); } }   // v1.0.163: aimed at that spot until you aim it yourself
+    { const c = first && !gcaArena.indoor && gcaCannon.on && gcaCannon.give(M.pid, -1, 1); if (c) { const L = gcaCannon.lookAt(c, p); rig.yaw = L.yaw; rig.pitch = L.pitch; S.can = { c, t: gcaCannon.WAIT, at: 0 }; loaded(0); } }   // v1.0.165: aimed at that spot until you aim it yourself
     if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.134: indoors you start on your feet
   }
-  // v1.0.163: you in the barrel, and the shot
+  // v1.0.165: you in the barrel, and the shot
   function loaded(dt) { const c = S.can.c; gcaCannon.aim(c, dt); const p = gcaCannon.seat(c); Object.assign(ctrl.pos, p); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.facing = c.yaw; ctrl.grounded = false; if (!dt) prev = ctrl.snapshot(); }
   function fire() {
     const c = S.can && S.can.c; if (!c || S.ended) return; const q = gcaCannon.plan(c, c.shot.to); c.yaw = q.yaw; c.el = q.el; const p = gcaCannon.seat(c); Object.assign(ctrl.pos, p); q.x = p.x; q.y = p.y; q.z = p.z;
@@ -61350,7 +61360,7 @@ const gcaBR = (() => {
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
   function land() { S.dropping = false; S.chute = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
   function dropStep(wx, wz, f, e, dt) {
-    if (S.can) { const s = Math.sin(rig.yaw), k = Math.cos(rig.yaw); rig.yaw += (wx * k - wz * s) * .6 * dt; rig.pitch += (wx * s + wz * k) * .5 * dt; loaded(dt); return; }   // v1.0.163: the stick or WASD turn it too
+    if (S.can) { const s = Math.sin(rig.yaw), k = Math.cos(rig.yaw); rig.yaw += (wx * k - wz * s) * .6 * dt; rig.pitch += (wx * s + wz * k) * .5 * dt; loaded(dt); return; }   // v1.0.165: the stick or WASD turn it too
     if (S.shot) { flight(wx, wz, dt); return; }
     S.dropT += dt; const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 27 : 40))) { deploy(); S.chT = 0; }
@@ -61569,7 +61579,7 @@ const gcaBR = (() => {
     const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: isBr() ? 0 : maxShield(), lock: 0, prey: null, goal: null, path: null, line: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false, down: false, save: null, helpT: 0,
       fy: p.y, fs: p.y, up: 0, vy: 0, vx: 0, vz: 0, sees: false, last: null, hide: null, hideT: 0, idle: 0, scan: 0, scanT: 0, rl: 0, dash: null, burst: 0, trap: 0, want: '', heard: null, err: 0 });
     if (gcaArena.indoor) { b.drop = false; b.y = p.y; }   // v1.0.134: no sky to drop from
-    b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.163
+    b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.165
     b.gun = isBr() ? 'glock' : S.cfg.gun === 'random' ? pick(BR_GUNS) : START[S.cfg.gun][0]; b.mag = magOf(b.gun);
     b.who = b.who || { nerve: rnd(.15, .95), hop: rnd(0, 1), side: Math.random() < .5 ? 1 : -1, range: rnd(.75, 1.3) };   // everyone plays a little differently
   }
@@ -61776,7 +61786,7 @@ const gcaBR = (() => {
     if (S.ended) { b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
     if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && (b.rt -= dt) <= 0) spawnBot(b); return; }
     if (b.down) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!(b.helpT > S.t)) b.bleed -= dt; if (b.bleed <= 0 || !mateUp(b)) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy || '', p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
-    if (b.can) { const c = b.can.c; gcaCannon.hold(c); if ((b.can.t -= dt) <= 0) { const q = b.can.q; q.x = b.x; q.y = b.y; q.z = b.z; b.shot = { q, t: 0, tx: b.can.q.to.x, tz: b.can.q.to.z }; b.can = null; } return; }   // v1.0.163
+    if (b.can) { const c = b.can.c; gcaCannon.hold(c); if ((b.can.t -= dt) <= 0) { const q = b.can.q; q.x = b.x; q.y = b.y; q.z = b.z; b.shot = { q, t: 0, tx: b.can.q.to.x, tz: b.can.q.to.z }; b.can = null; } return; }   // v1.0.165
     if (b.shot) { const F = b.shot, q = F.q; F.t = Math.min(q.T, F.t + dt); gcaCannon.at(q, F.t, b); if (F.t >= q.T) { b.shot = null; b.vd = 0; b.gl = { x: b.x, z: b.z, tx: F.tx, tz: F.tz, t: 0 }; } return; }
     if (b.drop && b.gl) { const G = b.gl; G.t += dt; const k = 1 - Math.exp(-gcaCannon.DRIFT * G.t); b.x = G.x + (G.tx - G.x) * k; b.z = G.z + (G.tz - G.z) * k; if (G.t > 3) { b.x = G.tx; b.z = G.tz; b.gl = null; } }
     if (b.drop) { if (b.y - b.land < 32) b.chute = true; b.vd = (b.vd || 0) + ((b.chute ? b.y - b.land < 4 ? 4.5 : 7 : 27) - (b.vd || 0)) * (1 - Math.exp(-(b.chute ? 3 : 1.8) * dt)); b.y -= b.vd * dt; if (b.y <= b.land) { b.y = b.land; b.drop = b.chute = false; b.landV = 7; b.vd = 0; } return; }
@@ -61792,7 +61802,7 @@ const gcaBR = (() => {
   const FALLS = [['Fall_Back', { from: 1, speed: 1.35 }], ['Fall_Back_2', { from: .4, speed: 1.1 }], ['Fall_Front', { from: .3, speed: 1.25 }]]; let dressAt = -9;
   function drawBot(b, dt) {
     if (b.x == null) return; if (!b.fig && performance.now() - dressAt > 90) { dressBot(b); if (b.fig) dressAt = performance.now(); }   // one at a time, so nobody drops frames
-    if (b.can && !isHost()) gcaCannon.hold(b.can.c, b.yaw);   // v1.0.163
+    if (b.can && !isHost()) gcaCannon.hold(b.can.c, b.yaw);   // v1.0.165
     const inC = b.can ? gcaCannon.seat(b.can.c) : null, dropS = inC ? { on: !b.dead, chute: false, ...inC, yaw: b.can.c.yaw, above: 99, tilt: gcaCannon.tilt(b.can.c) } : { on: !!b.drop && !b.dead, chute: !!b.chute, x: b.x, y: b.y, z: b.z, yaw: b.yaw || 0, above: b.land == null ? 99 : b.y - b.land };   // v1.0.151
     const p = b.fig; if (!p) return; const V = p.view, d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z), carry = S.ball && S.ball.by === b.pid;
     if (!isHost() && dt > 0) { const k = 1 - Math.exp(-10 * dt), vx = (b.x - (b.ox ?? b.x)) / dt, vz = (b.z - (b.oz ?? b.z)) / dt; if (Math.hypot(vx, vz) < 14) { b.vx = (b.vx || 0) + (vx - (b.vx || 0)) * k; b.vz = (b.vz || 0) + (vz - (b.vz || 0)) * k; } b.ox = b.x; b.oz = b.z; b.sp = Math.hypot(b.vx || 0, b.vz || 0); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-10 * dt)); }
@@ -62047,7 +62057,7 @@ const gcaBR = (() => {
     return false;
   }
   function getGiants(C, token, then) {
-    gcaHome.cover(GCA_MODES.boss.n, 'Waking the giants…'); Promise.all(giantList(C).map(gcaGiant.load)).then(() => { if (token === S.token) then(); }, e => { console.warn('GCA giants:', e); if (token !== S.token) return; gcaHome.coverOff(); if (S.on) stop(false); if (online()) net.leave(); gcaHome.open('Couldn\'t load the giants. Check your internet and try again.'); });
+    gcaHome.cover(GCA_MODES.boss.n, 'Waking the giants…'); Promise.all(giantList(C).map(gcaGiant.load)).then(() => { if (token === S.token) then(); }, e => { console.warn('GCA giants:', e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load the giants. Check your internet and try again.'); });
   }
 
   // ---------- online ----------
@@ -62058,10 +62068,13 @@ const gcaBR = (() => {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) hurtBoss(Math.max(1, Math.min(400, fin(m.n, 1))), from); return true; }   // v1.0.159
     if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h); return true; }
-    if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'down' || m.o === 'help' || m.o === 'rev') onHostMsg(m, from); return true; }
+    if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'down' || m.o === 'help' || m.o === 'rev') onHostMsg(m, from); else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); return true; }
     if (!fromHost) return true;
-    if (m.o === 'start') { S.token++; if (!hud.started) gcaHome.enter(); begin(m); }
-    else if (m.o === 'roam') { if (S.on) stop(false); if (!hud.started) gcaHome.enter(); }
+    if (m.o === 'start') {
+      S.token++; gcaHome.live(m.cfg && m.cfg.mode, m.cfg); if (!hud.started) gcaHome.enter();
+      try { begin(m); } catch (e) { console.warn('GCA match start:', e); gcaHome.open('Couldn\'t start the match. Press Rejoin to try again.'); }   // v1.0.164: not left alone in the city
+    }
+    else if (m.o === 'roam') { S.token++; gcaHome.live('roam'); if (S.on) stop(false); if (!hud.started) gcaHome.enter(); }
     else if (m.o === 'lobby') gcaHome.party(m);
     else if (!S.on) return true;
     else if (m.o === 'kill') onKill(m);
@@ -62081,14 +62094,17 @@ const gcaBR = (() => {
   }
   function onPlayer(id) {   // host: somebody came in: into the match, in a bot's place if it is full
     if (!isHost()) return; const rp = net.remotes.get(id); if (!rp) return;
-    if (!S.on) { if (hud.started) sendTo(id, { o: 'roam' }); else gcaHome.tellParty(); return; }
-    if (S.ents.has(id)) { S.ents.get(id).name = rp.name; return; }
-    if (S.ended) return;
+    if (!S.on) {   // v1.0.164: while the host's match loads you wait for it (you were put in free roam)
+      const G = S.getting; if (hud.started && G && G.token === S.token) sendTo(id, { o: 'lobby', mode: G.cfg.mode, cfg: G.cfg }); else if (hud.started) sendTo(id, { o: 'roam' }); else gcaHome.tellParty(); return; }
+    if (S.ended) { sendTo(id, { o: 'lobby', mode: S.cfg.mode, cfg: S.cfg }); return; }
+    if (S.ents.has(id)) { S.ents.get(id).name = rp.name; sendTo(id, { o: 'start', ...packStart() }); return; }
     const bots = [...S.ents.values()].filter(e => e.bot && !(S.ball && S.ball.by === e.pid)), full = S.ents.size >= S.cfg.size && bots.length, count = t => [...S.ents.values()].filter(e => e.team === t).length;
     const out = full ? bots.sort((a, b) => a.s - b.s)[0] : null, team = isBoss() ? 0 : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
     const e = addEnt({ pid: id, name: rp.name, team, s: out && teams() ? 0 : 0 }); if (isBr() && S.clock > 60) { e.dead = true; e.place = S.ents.size; }
     send({ o: 'join', p: { pid: id, name: rp.name, team } }); sendTo(id, { o: 'start', ...packStart() }); feed(e, null, 'dropped in');
   }
+  // v1.0.164: a friend went to the home screen: out of the match, still in the party
+  function wentHome(id) { const e = S.on && !S.ended && S.ents.get(id); if (!e) return; feed(e, null, 'left'); gone(id); check(); }
   function gone(pid) { const e = S.ents.get(pid); if (!e) return; if (S.ball && S.ball.by === pid) looseBall([e.x, e.y, e.z]); dropEnt(e); S.ents.delete(pid); send({ o: 'gone', pid }); }
   function onLeave(id) { if (S.on && isHost()) { const e = S.ents.get(id); if (e) feed(e, null, 'left'); gone(id); check(); } if (!hud.started) gcaHome.refresh(); }
   function onNetEnd() { if (S.on && S.wasClient) { stop(false); gcaHome.open('The host left, so the match is over.'); } S.wasClient = false; }
@@ -62101,7 +62117,7 @@ const gcaBR = (() => {
     const M = me(); if (!M) return; S.t += dt; if (!S.ended) S.clock += dt;
     const vx = ctrl.horizSpeed || 0; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z; M.yaw = ctrl.facing; M.drop = S.dropping; M.mv = vx > 1; M.sp = vx;
     S.safeT = Math.max(0, S.safeT - dt); S.hurtT += dt;
-    if (S.can) { const C = S.can; C.at += dt; gcaCannon.hold(C.c); if (C.c.shot) gcaCannon.draw(C.c.shot); if ((C.t -= dt) <= 0) fire(); }   // v1.0.163
+    if (S.can) { const C = S.can; C.at += dt; gcaCannon.hold(C.c); if (C.c.shot) gcaCannon.draw(C.c.shot); if ((C.t -= dt) <= 0) fire(); }   // v1.0.165
     M.down = !!S.down; reviveTick(dt); if (!S.on) return; bossTick(dt); if (!S.on) return;   // v1.0.159
     if (!isBr() && !M.dead && !S.down) { if (S.hurtT > 8 && health.hp < health.max) {   // v1.0.157: health comes back slowly, a shield has to be found
       S.hpAcc = (S.hpAcc || 0) + dt * health.max * .12; const n = Math.floor(S.hpAcc); if (n) { S.hpAcc -= n; health.hp = Math.min(health.max, health.hp + n); } } }
@@ -62436,7 +62452,7 @@ const gcaHome = (() => {
   const art = m => 'assets/modes/' + m + '.webp', setArt = (e, m) => { if (e.dataset.art !== m) { e.dataset.art = m; e.style.setProperty('--art', 'url("' + art(m) + '")'); } };
   const save = () => { const D = settings.data, S = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); if (!MODES.includes(S.mode)) S.mode = 'roam'; if (S.who !== 'online') S.who = 'bots'; if (!S.rules || typeof S.rules !== 'object') S.rules = {}; return S; };
   const rules = m => m === 'roam' ? null : { mode: m, ...GCA_MODES[m].d, ...(save().rules[m] || {}) };
-  const client = () => net.on && !net.isHost;
+  const client = () => net.on && !net.isHost, ready = () => !!world && !!(hero.loaded || hero.error);
   const keep = () => { try { settings.save(); } catch (_) {} };
 
   // ---------- the stage ----------
@@ -62484,8 +62500,8 @@ const gcaHome = (() => {
   function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'br') return R('bmap') + ', ' + R('size') + ', one life each'; if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'three bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R('map') + ', ' + (m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
-    setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? 'Your party leader picks the mode' : pub ? 'Online with other players' : short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
-    const ready = !!world && !!(hero.loaded || hero.error); pb.disabled = !ready || H.busy || client() || net.mode === 'connecting'; if (ready && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ready ? 'Loading the city…' : client() ? 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
+    setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
+    const ok = ready(); if (ok && H.want) { const w = H.want; H.want = null; H.msg = ''; act(w.a, w.code); return; } pb.disabled = !ok || H.busy || H.lost || client() && !H.live || net.mode === 'connecting'; if (ok && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ok ? 'Loading the city…' : H.lost ? 'Reconnecting…' : client() ? H.live ? 'Rejoin' : 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
     $('hm-bucks').textContent = '$' + Number(inv.gold || 0).toLocaleString('en-US');
     party();
     for (const b of el.querySelectorAll('.hm-nav [data-tab]')) { b.classList.toggle('on', b.dataset.tab === H.tab); b.setAttribute('aria-current', String(b.dataset.tab === H.tab)); }
@@ -62493,13 +62509,22 @@ const gcaHome = (() => {
   }
   let partyKey = '';
   function party() {
-    const P = $('hm-party'), busy = net.mode === 'connecting', list = net.on ? net.players() : [], key = JSON.stringify([net.mode, net.code, net.status, list, H.busy]); if (key === partyKey) return; partyKey = key;
+    const P = $('hm-party'), busy = net.mode === 'connecting', list = net.on ? net.players() : [], key = JSON.stringify([net.mode, net.code, net.status, list, H.busy, H.lost]); if (key === partyKey) return; partyKey = key;
     const typed = $('hm-joincode') ? $('hm-joincode').value : ''; P.classList.toggle('none', !net.on);
-    P.innerHTML = net.on ? '<h2>Party</h2>' + (net.isHost ? '<p>Friends join with this code:</p><b class="hm-code">' + esc(net.code) + '</b>' : '') + '<ul>' + list.map((p, i) => '<li>' + esc(p.name) + (net.isHost ? i === 0 : p.id === 'h') + '</li>').join('').replace(/true<\/li>/g, '<small>leader</small></li>').replace(/false<\/li>/g, '</li>') + '</ul><button type="button" class="hm-b wide" data-do="leave">Leave party</button>'
-      : '<h2>Play with friends</h2><p>' + (busy ? esc(net.status) : net.status && net.status !== 'Left the game' ? esc(net.status) : 'Make a party and send them the code, or type theirs.') + '</p><button type="button" class="hm-b wide" data-do="host"' + (busy || H.busy ? ' disabled' : '') + '>Make a party</button><div class="hm-join"><input id="hm-joincode" maxlength="8" autocomplete="off" spellcheck="false" placeholder="Friend\'s code" aria-label="Friend\'s party code"><button type="button" class="hm-b" data-do="join"' + (busy || H.busy ? ' disabled' : '') + '>Join</button></div>';
+    P.innerHTML = net.on ? '<h2>Party</h2>' + (net.isHost ? '<p>Friends join with this code:</p><b class="hm-code">' + esc(net.code) + '</b>' + (list.length < 2 ? '<p>Nobody has joined yet. Wait until you see your friends here, then press Play.</p>' : '') : '') + '<ul>' + list.map((p, i) => '<li>' + esc(p.name) + (net.isHost ? i === 0 : p.id === 'h') + '</li>').join('').replace(/true<\/li>/g, '<small>leader</small></li>').replace(/false<\/li>/g, '</li>') + '</ul><button type="button" class="hm-b wide" data-do="leave">Leave party</button>'
+      : '<h2>Play with friends</h2><p>' + (busy ? esc(net.status) : net.status && net.status !== 'Left the game' ? esc(net.status) : 'Make a party and send them the code, or type theirs.') + '</p><button type="button" class="hm-b wide" data-do="host"' + (busy || H.busy || H.lost ? ' disabled' : '') + '>Make a party</button><div class="hm-join"><input id="hm-joincode" maxlength="8" autocomplete="off" spellcheck="false" placeholder="Friend\'s code" aria-label="Friend\'s party code"><button type="button" class="hm-b" data-do="join"' + (busy || H.busy || H.lost ? ' disabled' : '') + '>Join</button></div>';
     const I = $('hm-joincode'); if (I) { I.value = typed; I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('join'); }; }
   }
-  function act(a) { if (a === 'leave') { net.leave(); H.lobby = null; refresh(); return; } if (!nameReady()) return; const S = save(); if (S.who === 'online') { S.who = 'bots'; keep(); } H.msg = ''; if (a === 'host') net.host(); else if (a === 'join') net.join($('hm-joincode').value); }
+  function act(a, code) { if (a === 'leave') { net.leave(); H.lobby = null; H.live = false; H.msg = ''; refresh(); return; } if (!nameReady()) return; const S = save(); if (S.who === 'online') { S.who = 'bots'; keep(); } H.msg = ''; if (a === 'join' && code == null) code = $('hm-joincode').value;
+    if (!ready()) { H.want = { a, code }; H.msg = 'The city is still loading. Your party opens right after.'; refresh(); return; }   // v1.0.164: the leader's match came before there was a city to play it in
+    H.lobby = null; H.live = false; if (a === 'host') net.host(); else if (a === 'join') net.join(code).then(r => { if (r === true && net.otherVersion) { H.msg = 'You and your party leader have different versions of the game. If something goes wrong, both reload the page.'; refresh(); } }); }
+  // v1.0.164: the connection to a party dropped: try to get back in. What the leader is doing decides where you land
+  async function lost(code) {
+    if (H.lost) return; H.lobby = null; H.live = false; if (!code) { H.msg = 'The party leader left, so the party is over.'; if (!H.on) hud.toast(H.msg, 5); refresh(); return; }
+    H.lost = true; H.msg = 'Lost the connection to your party. Trying to get back in…'; if (!H.on) hud.toast(H.msg, 4); refresh();
+    let r = ''; for (const s of [600, 4000]) { await new Promise(ok => setTimeout(ok, s)); if (net.on || net.mode === 'connecting') { r = true; break; } r = await net.join(code, { quiet: true, wait: 12000 }); if (r === true || r === 'full') break; }
+    H.lost = false; H.msg = r === true ? '' : r === 'peer-unavailable' ? 'The party leader left, so the party is over.' : 'Couldn\'t get back into the party. Ask for the code and join again.'; if (r !== true && !H.on) hud.toast(H.msg, 5); refresh();
+  }
   $('hm-party').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act(b.dataset.do); });
   // every map with its picture: the owner's own maps first, then the places in Glitch City
   const maps = (m, C) => { const k = mapKey(m), c = C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">Map <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
@@ -62565,8 +62590,10 @@ const gcaHome = (() => {
   }
   function open(msg) {   // back to this screen: a match ends, whoever hosts keeps the party
     if (H.on) { if (msg) { H.msg = msg; refresh(); } return; }
-    const host = net.on && net.isHost && !net.public; try { if (vehicles.driving) vehicles.exit(true); if (vehicles.takeover) gcaCarjack.abort(); } catch (_) {}   // v1.0.122: not half way into a car
-    H.on = true; hud.started = false; H.msg = msg || ''; if (menu.open) menu.show(false); if (gcaBR.on) gcaBR.stop(false); if (net.on && !host && !H.stay) net.leave(); H.stay = false; coverOff();
+    const over = gcaBR.on && gcaBR.S.ended; try { if (vehicles.driving) vehicles.exit(true); if (vehicles.takeover) gcaCarjack.abort(); } catch (_) {}   // v1.0.122: not half way into a car
+    H.on = true; hud.started = false; H.msg = msg || ''; if (menu.open) menu.show(false); gcaBR.stop(false);   // a match still loading too
+    if (net.on && net.public) net.leave(); else if (client() && !H.stay) { gcaBR.send({ o: 'away' }); if (over) H.live = false; }   // v1.0.164: home, but still in the party (it used to drop you out of it, and Play then started a game on your own)
+    H.stay = false; coverOff();
     health.dead = false; health.hp = health.max; health.stunUntil = 0; clearTimeout(deathTimer); try { hero.stopPreview(); gcaPolice.setWanted(0); } catch (_) {}
     el.hidden = false; document.body.classList.add('at-home'); touchEl.hidden = true; try { input.releaseLock(); } catch (_) {} H.tab = 'play'; H.spin = .25; refresh(); tellParty(); const p = $('play-btn'); if (p) p.focus({ preventScroll: true });
   }
@@ -62578,19 +62605,21 @@ const gcaHome = (() => {
     coverOn(GCA_MODES[m].n, GCA_MODES[m].s); setTimeout(() => { if (!gcaBR.start(C)) coverOff(); }, 60);
   }
   async function play() {
-    if (H.busy || client() || !world || !hero.loaded || !nameReady()) return; const S = save(), m = S.mode; H.msg = '';
+    if (H.busy || H.lost || !world || !hero.loaded || !nameReady()) return; const S = save(), m = S.mode; H.msg = '';
+    if (client()) { if (H.live) { gcaBR.send({ o: 'back' }); H.msg = 'Getting you back in…'; refresh(); } return; }   // v1.0.164
     if (S.who !== 'online' || net.on) { go(m, rules(m)); return; }
     H.busy = true; refresh(); let r = 'fail'; try { r = await net.joinPublic(m); } catch (e) { console.warn('GCA online:', e); }
     H.busy = false; if (!H.on) return;
-    if (r === 'host') go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
+    if (r === 'host') { if (net.skipped) setTimeout(() => hud.toast('Couldn\'t connect to the match that was open, so this is a new one.', 5), 4000); go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); } else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
   }
   function tellParty(id) { if (!net.on || !net.isHost || net.public || !H.on) return; const S = save(), m = { o: 'lobby', mode: S.mode, cfg: rules(S.mode) }; if (id) net._to(id, { t: 'gev', id: 'h', k: 'gm', ...m }); else gcaBR.send(m); }
-  function lobby(m) { H.lobby = { mode: MODES.includes(m.mode) ? m.mode : 'roam', cfg: m.mode !== 'roam' && GCA_MODES[m.mode] ? { ...GCA_MODES[m.mode].d, ...m.cfg } : null }; if (!H.on) { H.stay = true; open('Your party leader went back to the home screen.'); } else refresh(); }
+  function live(mode, cfg) { H.live = true; H.msg = ''; H.lobby = { mode: MODES.includes(mode) ? mode : 'roam', cfg: GCA_MODES[mode] ? { ...GCA_MODES[mode].d, ...cfg } : null }; if (H.on) refresh(); }   // v1.0.164: the leader is in the city or a match
+  function lobby(m) { H.live = false; H.msg = ''; H.lobby = { mode: MODES.includes(m.mode) ? m.mode : 'roam', cfg: m.mode !== 'roam' && GCA_MODES[m.mode] ? { ...GCA_MODES[m.mode].d, ...m.cfg } : null }; if (!H.on) { H.stay = true; open('Your party leader went back to the home screen.'); } else refresh(); }
   $('play-btn').addEventListener('click', play);
   document.body.classList.add('at-home');
   $('intro-ver').textContent = 'GCA V1 · v' + VERSION;
   refresh();
-  return { get on() { return H.on; }, get public() { return save().who === 'online'; }, render, frame, endFrame, enter, open, refresh, tellParty, party: lobby, cover: coverOn, coverOff, tab, modes, play, S: H };
+  return { get on() { return H.on; }, get public() { return save().who === 'online'; }, render, frame, endFrame, enter, open, refresh, tellParty, party: lobby, live, lost, cover: coverOn, coverOff, tab, modes, play, S: H };
 })();
 window.gcaHome = gcaHome;
 requestAnimationFrame(frame);
