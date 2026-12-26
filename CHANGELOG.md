@@ -1,3 +1,11 @@
+## 2026-12-25 21:20 ET · Claude · Rippin' Racin': highway animals squish, cruise autopilot
+CM: "The endless highway seems to have invisible animals or something that I'm hitting. The animals also don't need to make a noise like you're hitting an object ... kind of like a squish ... The animals should get squished flat underneath your car and just slow you down a little bit ... The cruise control needs to automatically drive around cars for you."
+- Animals (deer too, for now) get squished flat under the car with the quiet squish sound, slow you a little, no damage. The splat fades after a few seconds. Old deer-totals-car rule is one switch (HWY_DEER_TOTAL) if wanted back.
+- Animals are drawn bigger and their eyes shine in your headlights at dusk and night, so they're easier to spot.
+- Cruise control is now an autopilot: it changes lanes to pass slower cars and animals in your lane, and eases off behind traffic when no lane is free. Steering still overrides it.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `7495abbe`
+
 ## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.157: shields you have to find, pickups that say what they are
 3: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to be more apparent on what they are. Shields should work like fornite where you have to find something on the map to recharge your shield, health should stay the way it is where is slowly regenerattes if youre not taking damage"
 - **The yellow circles were grenade pickups.** Their new look comes with the three grenade types, in a separate update.
