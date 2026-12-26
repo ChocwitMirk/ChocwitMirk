@@ -1,3 +1,14 @@
+## 2026-12-26 18:30 ET · Claude · GCA V1 v1.0.173: downed players crawl
+L: "when youre downed you should be crawling around no crouched down like it does currently"
+- **You crawl on hands and knees when you are knocked down** in a team match, at about 1 metre a second (it was 1.2, crouched). Stop, and you stay on all fours, breathing hard. Online friends see the same.
+- **Bots crawl too**, towards the nearest teammate on their feet, and hold still while somebody is getting them up. They used to lie still.
+- **The camera is lower** while you are down, in first person too.
+- **Bleeding out** drops you flat from your hands and knees. You used to stand up first and then fall.
+- Files: `games/gca-v1/index.html` (CharacterView, camera, gcaMoves, gcaBR), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (one clip more, 6 KB), `games/gca-v1/tools/add-crawl.py` (cuts that clip out of the animation library), `CHANGELOG.md`.
+- Checked in Team Deathmatch, alone with bots and with two game windows online: crawling, stopping, first person, bots crawling, a bot reviving you, bleeding out, and what the friend sees.
+- Not tested: real phones, controllers, a real graphics card, the other team modes, steep slopes and stairs.
+- Rollback revision: `12c1ed96`.
+
 ## 2026-12-26 18:15 ET · Claude · GCA V1 v1.0.172: you can hear where gunfire comes from
 L: "the sounds for the weapons need to be better about letting you know the location of the other characters"
 - **Direction.** Everyone else's guns now sound from where they are: left, right, and duller when they are behind you. It follows you as you turn. Before, every shot played the same in both ears. Headphones make it clearest.

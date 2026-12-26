@@ -4359,9 +4359,10 @@ class CameraRig {
     const landK = Ctl ? (Ctl.landDip || 0) : 0;
     this.slideDip = (this.slideDip || 0) + ((slideK ? 1 : 0) - (this.slideDip || 0)) * (1 - Math.exp(-12 * dt));
     this.crouchDip = (this.crouchDip || 0) + ((crouchK) - (this.crouchDip || 0)) * (1 - Math.exp(-11 * dt));
+    this.crawlDip = (this.crawlDip || 0) + ((window.gcaBR && window.gcaBR.downed ? 1 : 0) - (this.crawlDip || 0)) * (1 - Math.exp(-7 * dt));   // v1.0.173: down on hands and knees
     this.landCam = (this.landCam || 0) + ((landK) - (this.landCam || 0)) * (1 - Math.exp(-16 * dt));
     const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / 2.2));
-    origin.y += 0.12 * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0);
+    origin.y += 0.12 * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0) - 0.2 * this.crawlDip;
     // keep the shoulder offset itself from poking through walls
     const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2, 0.05);
     if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
@@ -4393,6 +4394,11 @@ class CameraRig {
       .addScaledVector(fwdFlat, 0.16)
       .addScaledVector(right, Math.sin(ph) * 0.018 * bobK);
     fp.y += Math.abs(Math.cos(ph)) * 0.028 * bobK * (1 - 0.7 * (this.crouchDip || 0)) - 0.014 * bobK - 0.16 * (this.slideDip || 0) - 0.46 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.08 * (this.landCam || 0);
+    if (b > 0 && this.crawlDip > 0.001) {   // v1.0.173: the head is low and ahead of the knees, but never through a wall
+      fp.y -= 0.36 * this.crawlDip;
+      const free = this.world.raycast(fp.toArray(), fwdFlat.toArray(), 0.5, 0.05);
+      fp.addScaledVector(fwdFlat, Math.max(0, Math.min(0.3, free - 0.2)) * this.crawlDip);
+    }
 
     // ---- blend
     const pos = tp.lerp(fp, b);
@@ -5424,6 +5430,7 @@ class CharacterView {
       const rel = wrapAngle(Math.atan2(s.vx, s.vz) - s.facing);
       if (Math.abs(rel) <= 105 * DEG) legGoal = clamp(rel, -70 * DEG, 70 * DEG);
       else { legGoal = clamp(wrapAngle(rel - Math.PI), -70 * DEG, 70 * DEG); dir = -1; }
+      if (s.crouch === 3) legGoal *= 0.5;   // v1.0.173: on hands and knees the whole body turns, not only the legs
     }
     this.legYaw = ease(this.legYaw, legGoal, 12, dt);
     this.moveDir = dir;
@@ -5527,7 +5534,7 @@ class CharacterView {
       const c = this.clips[n]; if (!c) continue;
       const a = this.actions[k] = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); if (k !== 'crouchIdle') a.timeScale = 0;
     }
-    const low = this.actions.crouch && s.grounded && !s.swim ? s.crouch || 0 : 0;       // 1 crouched, 2 sliding
+    const low = this.actions.crouch && s.grounded && !s.swim ? s.crouch === 3 && !this.clips.Crawl ? 1 : s.crouch || 0 : 0;       // 1 crouched, 2 sliding, 3 crawling (below)
     this.slideW = ease(this.slideW || 0, low === 2 ? 1 : 0, low === 2 ? 20 : 11, dt);
     this.crouchW = ease(this.crouchW || 0, low === 1 ? 1 : 0, 12, dt);
     this.backW = ease(this.backW || 0, dir < 0 && this.actions.walkBack ? 1 : 0, 10, dt);
@@ -5535,6 +5542,16 @@ class CharacterView {
       this.crouchPh = ((this.crouchPh || 0) + Math.min(sp / 0.98, 2) * dt) % 1;          // 0.98 m a stride, never faster than 2 a second
       for (const k of ['crouch', 'crouchBack']) if (this.actions[k]) this.actions[k].time = this.crouchPh * this.actions[k].getClip().duration;
     }
+    // ---- v1.0.173 (owner: "when youre downed you should be crawling around no crouched down"): hands and knees, 0.36 m a stride
+    if (!this.actions.crawl && this.clips.Crawl) { const a = this.actions.crawl = this.mixer.clipAction(this.clips.Crawl); a.play(); a.setEffectiveWeight(0); a.timeScale = 0; }
+    this.crawlW = ease(this.crawlW || 0, s.crouch === 3 && this.actions.crawl && !s.swim ? 1 : 0, s.crouch === 3 ? 9 : 6, dt);
+    if (this.crawlW > 0.001) {
+      let ph = this.crawlPh || 0;
+      if (sp > 0.12) ph += dir * Math.min(sp / 0.36, 2.3) * dt;
+      else { const to = ph > 0.33 && ph < 0.83 ? 0.6 : ph >= 0.83 ? 1.06 : 0.06; ph += clamp(to - ph, -1.2 * dt, 1.2 * dt); }   // stopped: the lifted hand and knee go down
+      this.crawlPh = ((ph % 1) + 1) % 1; this.actions.crawl.time = this.crawlPh * this.actions.crawl.getClip().duration;
+    }
+    if (this.crawlW > 0.001 || this.body.position.z) { const k = this.crawlW > 0.001 ? this.crawlW : 0; this.body.position.set(0, 0.05 * k, -0.22 * k); }   // the head reaches far forward: keep the middle of the body on the spot, and the palms on the ground
     if (low === 2) this.slideT = Math.min(1, (this.slideT || 0) + dt / 0.75); else if (this.slideW < 0.02) this.slideT = 0;
     if (this.actions.slide) this.actions.slide.time = 0.34 + 0.36 * (this.slideT || 0);
     if (this.actions.walkBack) this.actions.walkBack.time = ((1.27 - this.phase) % 1) * this.actions.walkBack.getClip().duration;
@@ -5584,6 +5601,11 @@ class CharacterView {
       let legs = 0; for (const k of ['idle', 'walk', 'walkBack', 'run', 'sprint', 'hurt', 'hurtIdle']) if (W[k]) { legs += W[k]; W[k] *= up; }
       W.slide = legs * sl; W.crouchIdle = legs * cr * (1 - go); W.crouch = legs * cr * go * (1 - this.backW); W.crouchBack = legs * cr * go * this.backW;
     }
+    if (this.actions.crawl) {   // v1.0.173
+      const cw = this.crawlW > 0.001 ? this.crawlW : 0; let legs = 0;
+      for (const k of ['idle', 'walk', 'walkBack', 'run', 'sprint', 'hurt', 'hurtIdle', 'slide', 'crouch', 'crouchBack', 'crouchIdle']) if (W[k]) { legs += W[k]; W[k] *= 1 - cw; }
+      W.crawl = legs * cw;
+    }
     for (const k in W) if (this.actions[k]) this.actions[k].setEffectiveWeight(W[k]);
     if (this.previewAction) this.previewAction.setEffectiveWeight(pW);
     this.weights = W;
@@ -5597,12 +5619,12 @@ class CharacterView {
       return;
     }
     this.mixer.update(dt);
-    if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0));
+    if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0) + (W.crawl || 0));
 
     // ---- after-animation adjustments
     // chest counter-twist so the upper body keeps facing your aim while legs angle
     if (Math.abs(this.legYaw) > 1e-3 && this.twistBones.length) {
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.legYaw / this.twistBones.length);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.legYaw * (1 - (this.crawlW || 0)) / this.twistBones.length);
       for (const b of this.twistBones) b.quaternion.multiply(q);
     }
     // v1.0.143: low down, the clips look at the ground: raise the head (and in a slide the chest, so he leans back over his legs)
@@ -5611,6 +5633,11 @@ class CharacterView {
       const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion();
       this.headBone.quaternion.multiply(q.setFromAxisAngle(X, -lowW - slW * 0.45));
       if (slW > 1e-3) for (const b of this.twistBones) b.quaternion.multiply(q.setFromAxisAngle(X, -slW * 0.3));
+    }
+    if (W.crawl > 1e-3 && this.headBone) {   // v1.0.173: he looks where he is going, and breathes hard when he stops
+      const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), still = clamp(1 - sp / 0.5, 0, 1) * W.crawl;
+      this.headBone.quaternion.multiply(q.setFromAxisAngle(X, W.crawl * -0.5 + still * (0.32 + Math.sin(this.wobbleT * 3.4) * 0.05)));
+      for (const b of this.twistBones) b.quaternion.multiply(q.setFromAxisAngle(X, still * Math.sin(this.wobbleT * 3.4) * 0.025));
     }
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
@@ -9023,7 +9050,7 @@ class Net {
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
       if (!st) continue; rp.low = st[14] || 0;   // v1.0.150
-      if (v.actions && !v.actions.crouch) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back']) this._shareClip(rp, n);   // v1.0.143
+      if (v.actions && (!v.actions.crouch || !v.actions.crawl)) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back', 'Crawl']) this._shareClip(rp, n);   // v1.0.143
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], crouch: st[14] || 0 });
     }
     if (c.gxShow) for (const rp of this.remotes.values()) { try { c.gxShow(rp, rp.area === area && rp.buf.length > 0 && rp.view.loaded, dt); } catch (e) { console.warn('net gx', e); } }
@@ -34422,7 +34449,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.172';   // v1.0.172: other people's guns and explosions are heard from where they are (gcaHear). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
+const VERSION = '1.0.173';   // v1.0.173: knocked down in a team match, you, the bots and your friends crawl on hands and knees (was a crouch). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
+// v1.0.172: other people's guns and explosions are heard from where they are (gcaHear). v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.171: the doors on the match maps open and close. v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.170: weapon crates to open, in town and in matches (was 1.0.166)
 // v1.0.169: no labels over the shield, health and grenade pickups (was 1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared)
@@ -46287,8 +46315,8 @@ const gcaMoves = (() => {
   // ---- you
   const play = (n, o) => { if (!has(n)) return false; hero.playPreview(n, false, false, true, o); return true; };
   const busy = () => vehicles.driving || vehicles.takeover || state.flying || health.dead || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaHome && gcaHome.on);
-  // 1 = crouched, 2 = sliding
-  function low() { if (busy() || !ctrl.grounded || (window.gcaSwim && gcaSwim.on)) return 0; return ctrl.slideMove ? 2 : lastInput && lastInput.crouch && !ctrl.dodge && !ctrl.skateStep ? 1 : 0; }
+  // 1 = crouched, 2 = sliding, 3 = down, on hands and knees (v1.0.173)
+  function low() { if (window.gcaBR && gcaBR.downed) return window.gcaSwim && gcaSwim.on ? 0 : 3; if (busy() || !ctrl.grounded || (window.gcaSwim && gcaSwim.on)) return 0; return ctrl.slideMove ? 2 : lastInput && lastInput.crouch && !ctrl.dodge && !ctrl.skateStep ? 1 : 0; }
   // killed: away = the way the blow pushes. From the front you go over backwards, from behind onto your face
   function fall(away, power) {
     const front = away == null || Math.cos(away - ctrl.facing) < 0; face = 'back';
@@ -46297,6 +46325,7 @@ const gcaMoves = (() => {
     if (!front) face = 'front';
     hero.playPreview(o[0], false, true, true, { ...o[1], fade: 18 });
   }
+  const collapse = () => { face = 'front'; hero.playPreview('Dead', false, true, true, { from: 2.02, speed: 1.1, fade: 16 }); };   // v1.0.173: from hands and knees flat onto the ground
   function rise() { const f = face; face = 'back'; if (f !== 'front' || !play('Rise_From_Front', { from: .3, speed: 1.15, fade: 14 })) hero.playPreview('Arise', false, false, true); }
   const toss = () => play('Throw', { from: 1.38, to: 2.75, speed: 1.6, fade: 26 });
   const cheer = () => { if (has('Victory_Cheer') && !busy()) hero.playPreview('Victory_Cheer', true, false, true); };
@@ -46360,7 +46389,7 @@ const gcaMoves = (() => {
     if (u.t >= u.dur) { u.a.stop(); p.up = null; p.react = 0; p.goal = p.yaw; }
     return true;
   }
-  return { low, play, fall, rise, toss, cheer, tick, dress, vary, fallFor, talk, lying, standUp, standTick };
+  return { low, play, fall, collapse, rise, toss, cheer, tick, dress, vary, fallFor, talk, lying, standUp, standTick };
 })();
 window.gcaMoves = gcaMoves;
 
@@ -50275,7 +50304,7 @@ const gcaPolice=(()=>{
     return {label:`Can't pay (${have}/${k.fine} bucks): go with the officer`,run:goWith};
   }
   // the limp: badly hurt, you walk slower (the 2-star beating ends there)
-  function playerSpeedMul(){try{return !health.dead&&health.hp/health.max<T.limpAt?T.limpMul:1;}catch(_){return 1;}}
+  function playerSpeedMul(){try{return !(window.gcaBR&&gcaBR.downed)&&!health.dead&&health.hp/health.max<T.limpAt?T.limpMul:1;}catch(_){return 1;}}
   function levelToast(n){
     const m={2:'2 stars: the cops are coming to rough you up.',3:'3 stars: batons and tasers out!',4:'4 stars: shots fired, the police called for backup!',5:'5 stars: they\'re shooting to kill. Police helicopter inbound!',6:'6 stars: the military has been called in!'}[n];
     if(m)try{hud.toast(m,2.6);}catch(_){}
@@ -60613,7 +60642,7 @@ function renderFrame(dt) {
     hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
     swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
-    crouch: rig.blend > 0.55 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
+    crouch: rig.blend > 0.55 && gcaMoves.low() !== 3 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
   });
   try { gcaIsland.pose(dt); } catch (e) { console.warn('GCA surf pose:', e); }   // v1.0.93
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
@@ -62138,10 +62167,10 @@ const gcaBR = (() => {
     if (S.cfg.hs && !head && how !== 'ball') return;
     const n = Math.max(1, Math.min(400, Math.round(dmg)));
     if (t.giant) { const p = at || t.near && new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z); if (isHost()) hurtBoss(n, M.pid); else { t.G.flash = 1; sendTo('h', { o: 'hit', v: 'boss', n, h: head ? 1 : 0 }); } try { gcaGun.dust(p, .5, 2); gcaFeel.dealt(t, p, { n, kind: head ? 'head' : 'hit' }); if (how !== 'gun') gcaGun.hitmark('hit'); } catch (_) {} return head ? 'head' : 'hit'; }   // v1.0.159
-    if (how !== 'gun') try { blood.spray({ x: t.x, y: t.y + 1.1, z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
+    if (how !== 'gun') try { blood.spray({ x: t.x, y: t.y + (t.down ? .4 : 1.1), z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     const s0 = t.sh || 0, sh = Math.min(s0, n), broke = sh > 0 && sh >= s0 && !(t.brokeT > S.t), kind = head ? 'head' : sh > 0 ? 'shield' : 'hit'; if (broke) t.brokeT = S.t + .6;
     if (t.bot && isHost()) hurtBot(t, n, M.pid, head); else { t.sh = s0 - sh; sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n, h: head ? 1 : 0 }); }
-    try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + 1.2, z: t.z }, { n, kind, broke }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
+    try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + (t.down ? .5 : 1.2), z: t.z }, { n, kind, broke }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
     return kind;
   }
   function hurtBot(b, n, by, head) {
@@ -62545,7 +62574,7 @@ const gcaBR = (() => {
   function botTick(b, dt) {
     if (S.ended) { b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
     if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && (b.rt -= dt) <= 0) spawnBot(b); return; }
-    if (b.down) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!(b.helpT > S.t)) b.bleed -= dt; if (b.bleed <= 0 || !mateUp(b)) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy || '', p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
+    if (b.down) { botCrawl(b, dt); if (!(b.helpT > S.t)) b.bleed -= dt; if (b.bleed <= 0 || !mateUp(b)) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy || '', p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
     if (b.can) { const c = b.can.c; gcaCannon.hold(c); if ((b.can.t -= dt) <= 0) { const q = b.can.q; q.x = b.x; q.y = b.y; q.z = b.z; b.shot = { q, t: 0, tx: b.can.q.to.x, tz: b.can.q.to.z }; b.can = null; } return; }   // v1.0.167
     if (b.shot) { const F = b.shot, q = F.q; F.t = Math.min(q.T, F.t + dt); gcaCannon.at(q, F.t, b); if (F.t >= q.T) { b.shot = null; b.vd = 0; b.gl = { x: b.x, z: b.z, tx: F.tx, tz: F.tz, t: 0 }; } return; }
     if (b.drop && b.gl) { const G = b.gl; G.t += dt; const k = 1 - Math.exp(-gcaCannon.DRIFT * G.t); b.x = G.x + (G.tx - G.x) * k; b.z = G.z + (G.tz - G.z) * k; if (G.t > 3) { b.x = G.tx; b.z = G.tz; b.gl = null; } }
@@ -62568,16 +62597,17 @@ const gcaBR = (() => {
     const p = b.fig; if (!p) return; const V = p.view, d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z), carry = S.ball && S.ball.by === b.pid;
     if (!isHost() && dt > 0) { const k = 1 - Math.exp(-10 * dt), vx = (b.x - (b.ox ?? b.x)) / dt, vz = (b.z - (b.oz ?? b.z)) / dt; if (Math.hypot(vx, vz) < 14) { b.vx = (b.vx || 0) + (vx - (b.vx || 0)) * k; b.vz = (b.vz || 0) + (vz - (b.vz || 0)) * k; } b.ox = b.x; b.oz = b.z; b.sp = Math.hypot(b.vx || 0, b.vz || 0); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-10 * dt)); }
     V.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!V.root.visible || d > 95) gcaDrop.follow(b, null, { ...dropS, hide: d > 260 }, dt); if (!V.root.visible) { if (p.gunG) p.gunG.visible = false; if (b.dead) b.dieT = (b.dieT || 0) + dt; return; }
-    if ((b.dead || b.down) && !b.fell) { b.fell = true; b.dieT = 0; const f = b.shotFrom === 'back' ? FALLS[2] : b.shotFrom ? FALLS[Math.random() < .5 ? 0 : 1] : pick(FALLS), on = V.clips[f[0]]; V.playPreview(on ? f[0] : 'Dead', false, true, true, on ? { ...f[1], fade: 18 } : { from: 1.3, speed: 1.25, fade: 14 }); }
+    if (b.dead && !b.fell && V.crawlW > .5) { b.fell = true; b.dieT = 0; V.playPreview('Dead', false, true, true, { from: 2.02, speed: 1.1, fade: 16 }); }   // v1.0.173: bled out: from hands and knees flat onto the ground
+    if (b.dead && !b.fell) { b.fell = true; b.dieT = 0; const f = b.shotFrom === 'back' ? FALLS[2] : b.shotFrom ? FALLS[Math.random() < .5 ? 0 : 1] : pick(FALLS), on = V.clips[f[0]]; V.playPreview(on ? f[0] : 'Dead', false, true, true, on ? { ...f[1], fade: 18 } : { from: 1.3, speed: 1.25, fade: 14 }); }
     if (!b.dead && !b.down && b.fell) { b.fell = false; b.dieT = 0; if (V.previewAction) V.previewAction.stop(); V.previewAction = V.preview = null; }
     if (b.dead) b.dieT += dt;
     if (d > 95) { V.root.position.set(b.x, b.y, b.z); V.root.rotation.set(0, b.yaw, 0); if (p.gunG) p.gunG.visible = false; return; }
     p.skip = (p.skip || 0) + dt; if (d > 45 && !b.dropS && (p.odd = !p.odd)) { V.root.position.set(b.x, b.y, b.z); return; } const t = Math.min(.1, p.skip); p.skip = 0;   // far away: every other frame
     const air = !b.dead && !b.down && (b.drop || b.airB || b.up > .02); if (air && !p.air) V.onEvent({ type: b.vy > 2 ? 'jump' : 'leave' }, {}); if (!air && p.air) V.onEvent({ type: 'land', speed: b.landV || 4 }, { speed: b.sp || 0 }); p.air = air;
-    const still = b.dead || b.down || b.drop || S.ended; V.update(t, { x: b.x, y: b.dead || b.down ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 });
+    const still = b.dead || b.drop || S.ended; V.update(t, { x: b.x, y: b.dead || b.down ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: b.down && !b.dead ? 3 : 0 });
     try { gcaGore.hold(t, V.root); } catch (_) {}   // v1.0.146: the jerk of a hit, before the hands go on the gun
     if (dropS.on || b.dropS) gcaDrop.follow(b, V, dropS, t);
-    const id = carry || b.drop || b.dead ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
+    const id = carry || b.drop || b.dead || b.down ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
     const q = b.prey, f = b.yaw, dir = new THREE.Vector3(Math.sin(f), isHost() ? 0 : b.pt || 0, Math.cos(f)); if (isHost()) { if (q && q.x != null && b.sees) dir.y = Math.max(-.8, Math.min(q.giant ? 1.6 : .8, (q.y + (q.giant ? q.H * .55 : 0) - b.y) / Math.max(1, Math.hypot(q.x - b.x, q.z - b.z)))); b.pt = dir.y; } dir.normalize();
     let hl = null, hr = null;
     if (id === 'bat') { const s = b.swing > 0 ? Math.sin(b.swing / .35 * Math.PI) : 0; dir.y += .9 - s * 1.5; dir.normalize(); if (s) gcaPolice.pointArm(p, b.x + dir.x * 20, b.y + 1.2 + dir.y * 20, b.z + dir.z * 20); if (!p.bat) p.bat = { hand: p.hand }; holdGun(p.bat, V.root, 'bat', dir); hr = 'bar'; }
@@ -62590,23 +62620,32 @@ const gcaBR = (() => {
   // You crawl, you bleed for BLEED seconds (hits make it shorter), and a teammate beside you for HELP seconds has you back up with half
   // your health. Whoever put you down gets the kill when you bleed out, not before. Everyone runs their own fall and says so to the host
   // ('down'); the host runs the bots' and passes 'help' (somebody is at it, the bleeding stops) and 'rev' (up again) along.
-  const BLEED = 15, HELP = 3, REACH = 2.6, HALF = 50;
+  const BLEED = 15, HELP = 3, REACH = 2.6, HALF = 50, CRAWL = 1;   // CRAWL: metres a second
   const canRevive = () => !!(S.on && !S.ended && S.cfg && S.cfg.rev && teams()), out = e => !!(e.dead || e.down);
   const mateUp = e => { for (const o of S.ents.values()) if (o !== e && !out(o) && !foe(e, o)) return true; return false; };
   const giantName = pid => pid === 'boss' && S.boss ? S.boss.name : '';
   function goDown(by, opts = {}) {   // from hurt(): true = you are down and not dead
     const M = me(); if (!canRevive() || S.down || S.dropping || opts.storm || !M || M.dead || !mateUp(M)) return false;
-    leaveCar(); S.help = null; S.down = { t: BLEED, by: by && by.pid || '', gun: cityEquipped || '', alone: 0 }; M.down = true; health.hp = health.max; try { gcaGun.cancelReload && gcaGun.cancelReload(); } catch (_) {} selectCityWeapon('');
+    leaveCar(); ctrl.slideMove = null; S.help = null; S.down = { t: BLEED, by: by && by.pid || '', gun: cityEquipped || '', alone: 0 }; M.down = true; health.hp = health.max; try { gcaGun.cancelReload && gcaGun.cancelReload(); } catch (_) {} selectCityWeapon('');
     big('You\'re down', 'A teammate can get you back up', 2.4); report({ o: 'down', v: M.pid, kr: S.down.by }); return true;
   }
   function bleedOut() {
-    const d = S.down, M = me(); if (!d || !M) return; S.down = null; M.down = false; health.hp = 0; health.dead = true; gcaMoves.fall(null, 1); health.stunUntil = performance.now() / 1000 + 1e9; clearTimeout(deathTimer);
+    const d = S.down, M = me(); if (!d || !M) return; S.down = null; M.down = false; health.hp = 0; health.dead = true; gcaMoves.collapse(); health.stunUntil = performance.now() / 1000 + 1e9; clearTimeout(deathTimer);
     const k = S.ents.get(d.by); onDeath({ pid: d.by, def: { name: k ? k.name : giantName(d.by) } });
   }
   function standUp() {
     const d = S.down, M = me(); if (!d) return; S.down = null; M.down = false; health.hp = Math.max(1, Math.round(health.max * HALF / 100)); S.safeT = 1.5; S.hurtT = 0; selectCityWeapon(d.gun && S.inv.has(d.gun) ? d.gun : [...S.inv].find(i => i !== 'grenade') || ''); try { sfx.play('skill_up', { vol: .4 }); } catch (_) {}
   }
-  function botDown(b, by) { Object.assign(b, { down: true, bleed: BLEED, h: 1, sh: 0, up: 0, vy: 0, vx: 0, vz: 0, mv: false, aim: false, goal: null, path: null, line: null, hide: null, dash: null, save: null, prey: null, downBy: by }); onHostMsg({ o: 'down', v: b.pid, kr: by }, b.pid); }
+  function botDown(b, by) { Object.assign(b, { down: true, downT: 0, sp: 0, bleed: BLEED, h: 1, sh: 0, up: 0, vy: 0, vx: 0, vz: 0, mv: false, aim: false, goal: null, path: null, line: null, hide: null, dash: null, save: null, prey: null, downBy: by }); onHostMsg({ o: 'down', v: b.pid, kr: by }, b.pid); }
+  // v1.0.173: a bot that is down crawls to the nearest teammate on their feet, and holds still while somebody is getting it up
+  function botCrawl(b, dt) {
+    let m = null, nd = 40; b.mv = false; b.downT = (b.downT || 0) + dt; dt = Math.min(dt, .1);
+    if (b.downT > .7 && !(b.helpT > S.t)) for (const o of S.ents.values()) { if (o === b || out(o) || foe(b, o) || o.drop || o.x == null) continue; const k = Math.hypot(o.x - b.x, o.z - b.z); if (k < nd) { nd = k; m = o; } }
+    let go = 0; if (m && nd > 1.4) { const a = Math.atan2(m.x - b.x, m.z - b.z); turn(b, a, dt, 3); if (Math.abs(wrapA(a - b.yaw)) < .9) go = CRAWL * .9; }
+    const v = (b.sp || 0) + (go - (b.sp || 0)) * (1 - Math.exp(-6 * dt)), at = k => { const x = b.x + Math.sin(b.yaw) * k, z = b.z + Math.cos(b.yaw) * k, y = foot(x, z, b.fy); return y === null || Math.abs(y - b.fy) > .35 || carList.length && carAt(x, z, y) ? null : { x, y, z }; };
+    const p = v > .05 && at(.45) && at(v * dt); if (p) { b.x = p.x; b.z = p.z; b.fy = p.y; }   // the head goes first: stop before a wall
+    b.sp = p ? v : 0; b.vx = Math.sin(b.yaw) * b.sp; b.vz = Math.cos(b.yaw) * b.sp; b.fs += (b.fy - b.fs) * (1 - Math.exp(-16 * dt)); b.y = b.fs;
+  }
   function reviveMsg(m, from) {   // host: 'down', 'help', 'rev'
     const v = S.ents.get(m.v), a = S.ents.get(from); if (!v || !a) return;
     if (m.o === 'down') { if (v !== a || v.dead) return; v.down = true; if (S.ball && S.ball.by === v.pid) looseBall([v.x, v.y, v.z]); const o = { o: 'down', v: v.pid, kr: String(m.kr || '') }; send(o); onDown(o); sendState(); check(); return; }
@@ -62640,7 +62679,7 @@ const gcaBR = (() => {
     if (S.down) return S.down.alone > 0 || S.down.t < BLEED - 2 ? { label: 'Give up', run: () => bleedOut() } : null;   // not in the first two seconds: you may still be pressing Use for something else
     const n = S.near; if (n && n.down && !S.help) return { label: 'Revive ' + n.name, run: () => { S.help = { pid: n.pid, t: 0, say: 0 }; } }; return null;
   }
-  function downFrame(f) { if (!S.down) return; f.crouch = true; f.sprint = f.attackHeld = f.aim = false; f.wheelHeld = false; f.dpadHeld = ''; for (const k of ['jump', 'dodge']) input.latched[k] = false; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'equip']) input.takeUiEdge(k); }
+  function downFrame(f) { if (!S.down) return; f.crouch = ctrl._crouchHeld = true; f.sprint = f.attackHeld = f.aim = false; f.wheelHeld = false; f.dpadHeld = ''; for (const k of ['jump', 'dodge', 'crouch']) input.latched[k] = false; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'equip']) input.takeUiEdge(k); }
   // a bot sees to the nearest teammate who is down, one bot to each, unless somebody is shooting at it from close by
   function rescue(b, seen, d, to) {
     if (!canRevive()) return false; let m = b.save; if (m && (!m.down || m.dead || m.saver !== b)) m = b.save = null;
@@ -62913,7 +62952,7 @@ const gcaBR = (() => {
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); },   // v1.0.159
     drawMap, targets, incoming, smash, dropBall, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => S.inv.has(id), nades: () => S.nades, useNade() { if (S.nades <= 0) return false; S.nades--; if (!S.nades) { S.inv.delete('grenade'); setTimeout(() => { if (S.on) selectCityWeapon([...S.inv].find(i => i !== 'bat') || [...S.inv][0] || ''); }, 400); } return true; },
-    speedMul: () => S.on && S.down ? .7 : S.on && S.ball && S.ball.by === myId() ? .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
+    speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && S.ball && S.ball.by === myId() ? .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
     net: () => S.on ? { dr: S.dropping ? 1 : 0, cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0 } : null,
     _ai: { foot: (...a) => foot(...a), clearWay: (...a) => clearWay(...a), findPath: (...a) => findPath(...a), carAt: (...a) => carAt(...a), think: (...a) => botThink(...a), hurtBot: (...a) => hurtBot(...a), hurtBoss: (...a) => hurtBoss(...a), startAct: (...a) => go(S.boss, ...a), crushed: (...a) => crushed(...a), area: () => walkable ? walkable.count * GC * GC : 0 },   // tests
     get on() { return S.on; }, get ghost() { return !!(S.on && S.ghost); }, get dropping() { return S.dropping; }, get carrying() { return !!(S.on && S.ball && S.ball.by === myId()); }, get quiet() { return !!(S.on && S.cfg && !S.cfg.city); }, get S() { return S; }, _hud: () => ui };
