@@ -1,3 +1,14 @@
+## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
+3: "the falling / parachuting in needs too look better and be smoother"
+- **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
+- **The parachute** streams out, fills and swings: nine cells, lines, your weight under it. It used to pop out at full size and shake against your body. You touch down on bent knees and it folds up beside you.
+- **The camera** trails behind you, widens with speed and settles back when you land. A drop is always seen from behind; first person comes back on the ground.
+- Wind that grows with speed, streaks, a thump when the parachute fills, a rumble on a controller.
+- The same for match bots, online players, the first jump into the city and the skyfall cheat. Bots have parachutes in their own colors.
+- Files: `games/gca-v1/index.html` (gcaDrop, gcaSkyDrop, gcaBR, gcaCheats), `CHANGELOG.md`.
+- Checked headless, on film: drops into Downtown, Nuketown and the Battle Royale island with bots, the first jump into the city, the skyfall cheat in first person, a made-up online player, B in the air (no crouch), a match stopped in mid-air, Office 2 (starts on your feet). No parachutes left behind, no page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `6df8443dbd4f` (before v1.0.150 too). Branch `claude/gca-v1.0.151-parachute`, on top of v1.0.150.
+
 ## 2026-12-25 19:45 ET · Claude · GCA V1 v1.0.150: shots land where you aim, a real shotgun, bursting heads, tap B to crouch
 3: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone and it wont shoot htem sometimes and other times it does. The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up. I want the guns to feel similar to fornite as far as damages"
 3: "tapping be needs to crouch so you can be hidden behind objects. Cars should only spawn on the main city map until said otherwise"
