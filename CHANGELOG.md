@@ -1,3 +1,12 @@
+## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
+3: "add this to the songs on the radio"
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The title and the station are placeholders until the owner picks.
+- Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
+- The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
+- Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
+- Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
+- Rollback revision: `c0e2842baf49`. Branch `claude/gca-radio-nov-5-recording`.
+
 ## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
 3: "the falling / parachuting in needs too look better and be smoother"
 - **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
