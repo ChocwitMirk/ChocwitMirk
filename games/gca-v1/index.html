@@ -47041,9 +47041,9 @@ let worldSlowNow = 1;
 const gcaPower = (() => {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now() / 1000;
   const KINDS = {
-    web: { name: 'Web Slingers', word: 'WEB SLINGERS', col: '#1971c2', glow: 0x4dabf7, town: 150, match: 50, cool: .55, tip: ['Hold Jump in the air to swing', 'Attack: web pull'] },
-    fly: { name: 'Rocket Gloves', word: 'ROCKET GLOVES', col: '#d9480f', glow: 0xff922b, town: 120, match: 40, cool: .28, tip: ['Hold Jump to fly, Run for speed, Drop to land', 'Attack: blast'] },
-    rage: { name: 'Rage Potion', word: 'RAGE POTION', col: '#2b8a3e', glow: 0x51cf66, town: 75, match: 35, cool: .62, tip: ['Jump: giant leap', 'Attack: smash'] },
+    web: { name: 'Web Slingers', col: '#1971c2', glow: 0x4dabf7, town: 150, match: 50, cool: .55, tip: ['Hold Jump in the air to swing', 'Attack: web pull'] },
+    fly: { name: 'Rocket Gloves', col: '#d9480f', glow: 0xff922b, town: 120, match: 40, cool: .28, tip: ['Hold Jump to fly, Run for speed, Drop to land', 'Attack: blast'] },
+    rage: { name: 'Rage Potion', col: '#2b8a3e', glow: 0x51cf66, town: 75, match: 35, cool: .62, tip: ['Jump: giant leap', 'Attack: smash'] },
   }, IDS = Object.keys(KINDS), SIZE = 1.85, GREEN = '#4fae3c';
   const P = { id: '', t: 0, dur: 1, air: false, rope: null, lastRope: 0, gap: 0, softT: 0, cool: 0, swing: -1, struck: false, slam: false, size: 1, cam: 1, gun: '', match: false, floor: 0, pose: null, thrust: 0, hand: 1 };
   const inMatch = () => !!(window.gcaBR && gcaBR.on), busy = () => !!(vehicles.driving || vehicles.takeover || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || gcaBowl.active || gcaGolf.active || gcaJunk.crane || (window.gcaChopper && gcaChopper.flying) || (window.gcaPlanes && gcaPlanes.flying) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaJail && gcaJail.inside) || (inMatch() && (gcaBR.carrying || gcaBR.downed || gcaBR.dropping)));
@@ -47098,9 +47098,9 @@ const gcaPower = (() => {
     fly(c, x, y, r) { disc(c, x, y, r); c.fillStyle = '#e8590c'; c.beginPath(); c.roundRect(x - r * .34, y - r * .5, r * .68, r * .62, r * .16); c.fill(); for (let i = 0; i < 4; i++) { c.beginPath(); c.roundRect(x - r * .34 + i * r * .175, y - r * .78, r * .145, r * .4, r * .07); c.fill(); } c.beginPath(); c.arc(x, y - r * .18, r * .17, 0, 7); c.fillStyle = '#66d9e8'; c.fill(); for (const [k, q] of [[1, '#ffa94d'], [.55, '#ffe066']]) { c.fillStyle = q; c.beginPath(); c.moveTo(x - r * .28 * k, y + r * .16); c.quadraticCurveTo(x, y + r * 1.25 * k, x + r * .28 * k, y + r * .16); c.fill(); } },
     rage(c, x, y, r) { disc(c, x, y, r); c.fillStyle = '#2f9e44'; c.beginPath(); c.roundRect(x - r * .6, y - r * .36, r * 1.12, r * .86, r * .22); c.fill(); c.strokeStyle = '#1b5e2b'; c.lineWidth = r * .07; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x - r * .6 + i * r * .28, y - r * .34); c.lineTo(x - r * .6 + i * r * .28, y + r * .1); c.stroke(); } c.fillStyle = '#40c057'; c.beginPath(); c.roundRect(x - r * .3, y + r * .02, r * .88, r * .3, r * .14); c.fill(); c.stroke(); },
   };
-  // the thing on the ground, its ring, its light and its sign (a match's lootTick sizes the sign; in town tick does)
+  // the thing on the ground, its ring and its light. No sign over it (owner: "dont need to have the giant labels above them")
   function mesh(id) {
-    const K = KINDS[id], g = new THREE.Group(); g.add(pickupModel(id)); g.add(g.userData.sign = gcaBR.lootSign(K.word, K.col, ICON[id])); g.userData.sign.position.y = 1.35;
+    const K = KINDS[id], g = new THREE.Group(); g.add(pickupModel(id));
     const flat = o => new THREE.MeshBasicMaterial({ color: K.glow, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, ...o });
     const ring = new THREE.Mesh(new THREE.RingGeometry(.75, 1, 36), flat({ opacity: .8 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .1; g.add(ring); const beam = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 9, 8, 1, true), flat({ opacity: .35 })); beam.position.y = 4.5; g.add(beam); return g;
   }
@@ -47295,7 +47295,7 @@ const gcaPower = (() => {
     if (T.world !== world) { wipe(); T.world = world; T.next = 2; }
     T.next -= dt; if (T.next <= 0) { T.next = 1.5; seed(); }
     const p = ctrl.pos, can = !vehicles.driving && !health.dead && !busy();
-    for (const L of T.list) { if (L.off > 0) { L.off -= dt; L.g.visible = false; continue; } const d = Math.hypot(L.x - p.x, L.z - p.z); L.g.visible = d < 130; if (!L.g.visible) continue; L.g.rotation.y += dt * 1.3; L.g.position.y = L.y + Math.sin(now() * 2.4 + L.x) * .07; const k = cl(d * .088, 1.2, 4.6); L.g.userData.sign.scale.set(k * 1.33, k, 1);
+    for (const L of T.list) { if (L.off > 0) { L.off -= dt; L.g.visible = false; continue; } const d = Math.hypot(L.x - p.x, L.z - p.z); L.g.visible = d < 130; if (!L.g.visible) continue; L.g.rotation.y += dt * 1.3; L.g.position.y = L.y + Math.sin(now() * 2.4 + L.x) * .07;
       if (can && d < 1.6 && Math.abs(L.y - p.y) < 2.2 && !(P.id === L.id && P.t > P.dur - 3)) { L.off = L.home ? 25 : 90; L.g.visible = false; give(L.id); } }
   }
   function spot(x0, z0, r0, r1, gap) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, r = rnd(r0, r1), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; let y = null; try { y = cityPedestrians.safe(x, z); } catch (_) {} if (y == null || !Number.isFinite(y) || T.list.some(L => Math.hypot(L.x - x, L.z - z) < gap)) continue; try { if (world.raycast([x, y + .5, z], [0, 1, 0], 8) < 7.5) continue; } catch (_) {} return { x, y, z }; } return null; }
@@ -62400,7 +62400,7 @@ const gcaBR = (() => {
   { const beat = () => { if (document.hidden && S.on && online() && net.isHost) try { const n = performance.now(), dt = Math.min(.25, Math.max(.01, (n - (S.beat || n)) / 1000)); S.beat = n; tick(0); net.update(dt); } catch (_) {} else S.beat = 0; };
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = beat; S.clockW = w; w.onerror = () => { if (S.clockW) { S.clockW = null; setInterval(beat, 250); } }; } catch (_) { setInterval(beat, 250); } }
   const targets = () => { const M = me(); return S.on && M ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss] : []) : []; };
-  return { lootSign, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
+  return { start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     goDown, downFrame, reviveAct, get downed() { return !!(S.on && S.down); },   // v1.0.159
