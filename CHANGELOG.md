@@ -1,3 +1,17 @@
+## 2026-12-26 18:13 ET · Claude · GCA V1 v1.0.170: crates with weapons and ammo inside
+L: "There should also be chests or crates you can find weapons and ammo inside"
+- **Green steel crates with orange latches** stand around town and on the match maps, most of them against a wall. Walk up and press E (Use): the lid swings up and what is inside jumps out. Nothing floats over a crate.
+- **In town**: 36 of them over both islands. Each holds a gun with two magazines, rounds for the gun in your hands and sometimes two grenades. A crate fills up again after five minutes.
+- **In matches**: 40 in a Battle Royale on the island, 3 to 9 in the other modes, fewer on small maps. Each holds one of the better guns, an ammo box and sometimes a grenade, for whoever gets to them first. Outside Battle Royale they fill up again after 40 seconds, and all of them when the next giant comes. No crates when "Weapons on the map" is off.
+- Spare ammo in a match was already unlimited, so an ammo box there fills every magazine at once instead of adding rounds.
+- **Online** everybody has the same crates in the same places with the same things in them, and one that is opened is open for all. That goes for free roam too, where the crates are the host's.
+- Bots with a weak gun open crates.
+- Files: `games/gca-v1/index.html` (new `gcaCrate`; gcaBR, gcaNet, interaction), `CHANGELOG.md`.
+- Checked in a browser: town, all five modes and a separate match map; two game windows over real browser connections in Slayer and Battle Royale: same crates and contents, a friend and a bot opening one, contents going to one player, leaving and coming back, refilling, free roam. The earlier online checks for Slayer still pass.
+- Not tested: phones, controllers, a real graphics card, two homes over the internet.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `12c1ed95`.
+
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
 - **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
