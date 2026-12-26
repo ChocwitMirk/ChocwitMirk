@@ -1,4 +1,4 @@
-## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.156: shields you have to find, pickups that say what they are
+## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.157: shields you have to find, pickups that say what they are
 3: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to be more apparent on what they are. Shields should work like fornite where you have to find something on the map to recharge your shield, health should stay the way it is where is slowly regenerattes if youre not taking damage"
 - **The yellow circles were grenade pickups.** Their new look comes with the three grenade types, in a separate update.
 - **Shields no longer refill by themselves** in Slayer, Team Deathmatch and Oddball, for you and for the bots. Blue shields lie around the map: walk over one for up to 50 shield. It is back 25 seconds later. You still start each life with the shield set in the match options.
@@ -9,6 +9,24 @@
 - Files: `games/gca-v1/index.html` (gcaBR: lootSign, lootMesh, makeLoot, lootTick, radar), `CHANGELOG.md`.
 - Checked headless: Slayer Downtown and on Nuketown, Team Deathmatch with shields off, Battle Royale, a phone-sized screen, and four and a half minutes of game time with bots fighting. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
 - Rollback revision: `51a562028b03`. Branch `claude/gca-v1.0.156-shields`.
+
+## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
+3: "add this to the songs on the radio"
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
+- Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
+- The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
+- Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
+- Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
+- Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
+## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
+CM: "add option to turn on microphone to talk to the people youre playing against."
+- Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
+- Each player's name shows when their mic is on, and a friend's voice can be muted. Game sounds get quieter while someone talks.
+- Voice goes to the friend in the current game only, over the existing PeerJS connection.
+- Undo and Hint are hidden in online games, where they never worked.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `51a56202`
 
 ## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
 - Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
