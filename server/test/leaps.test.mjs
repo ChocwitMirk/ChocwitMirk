@@ -31,3 +31,25 @@ test('F130: a big animal on a steep slope feels its way up it, with a rider too,
   assert.ok(run(steep, { radius: 0.55, ridden: {} }).root.rotation.x < -0.6, 'ridden');
   const side = run(steep, { radius: 0.55, yaw: Math.PI / 2 }, undefined, 0.5).root.rotation; assert.ok(Math.abs(side.x) < 0.01); assert.ok(Math.abs(Math.abs(side.z) - want / 2) < 0.02, 'across ' + side.z);
 });
+
+test('M34: on a hill with a wall in front it keeps lying along the hill, and beside a wall too', () => {
+  const hill = (x, z) => z * 0.6, wall = (x, z) => (z > 0.2 ? {} : null), beside = (x) => (x > 0.2 ? {} : null), want = Math.atan(0.6);
+  assert.ok(Math.abs(run(hill, { radius: 0.55 }, wall).root.rotation.x + want) < 0.02, 'in front');
+  assert.ok(Math.abs(run(hill, { radius: 0.55, yaw: Math.PI / 2 }, wall, 1).root.rotation.z) > want - 0.02, 'beside');
+  assert.ok(Math.abs(run(hill, { radius: 0.55 }, beside, 1).root.rotation.z) < 0.01);
+});
+
+test('M34: a mount is put where it is drawn before its rider sits down on it', () => {
+  const i = page.indexOf('if (riding) under();'); assert.ok(i > 0 && page.indexOf('v.update(dt, { x: st[0]', i) - i < 60, "a friend's mount goes first");
+  const at = page.indexOf('\nfunction placeMount('), fn = vm.runInNewContext(`(${page.slice(at + 1, page.indexOf('\n}\n', at) + 2)})`, { Math, MOUNT: { seatBack: 0.22 }, mountDef: () => null });
+  const c = { slope: { up: 0.1 }, root: { position: { set(x, y, z) { Object.assign(this, { x, y, z }); } }, rotation: {} } }; fn(c, 1, 2, 3, 0, 5);
+  assert.ok(Math.abs(c.root.position.y - 2.1) < 1e-9, 'as high as on the slope'); assert.equal(c.y, 2, 'only the drawing');
+});
+
+test('M34: going up a stair the picture never dips, wherever it falls between two steps of the clock', () => {
+  const at = page.indexOf('\nfunction handleEvent('), line = page.slice(at, page.indexOf('\n}\n', at)).split('\n').find((l) => l.includes("ev.type === 'step'"));
+  for (const alpha of [0, 0.3, 0.7, 1]) {
+    const s = { prev: { y: 1 }, stepOffset: 0, ev: { type: 'step', dy: 0.4 } }; vm.runInNewContext(line, s);
+    assert.ok(Math.abs(s.prev.y + (1.4 - s.prev.y) * alpha + s.stepOffset - 1) < 1e-9, 'at ' + alpha);
+  }
+});
