@@ -56,7 +56,9 @@ function crawl(ctx, session) {
 // ---------- could they have got there
 
 /** nothing can hurt them: they have just died, and their screen hasn't cleared yet or did a moment ago (combat.mjs die) */
-export const safe = (session) => Date.now() < (session.safeUntil || 0);
+const rose = (session) => Date.now() < (session.safeUntil || 0);
+/** nothing can hurt them: only just up again, or nobody from outside gets through to the server (outage.mjs) */
+export const safe = (session) => rose(session) || !!session.adrift;
 
 const startMoving = (session, now) => { session.motion = { at: now, since: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
 
@@ -356,7 +358,7 @@ function leave(ctx, session) {
   gone.add(session);
   const c = session.character;
   if (!c || ctx.players.get(c.id) !== session) return undefined;
-  if (safe(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
+  if (rose(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
   // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)

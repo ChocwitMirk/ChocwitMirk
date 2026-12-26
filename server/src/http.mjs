@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
 import { addressKey, Limiter } from './limiter.mjs';
-import { atHome, createPace } from './pace.mjs';
+import { atHome, createPace, FIRST } from './pace.mjs';
 
 export const MAX_BODY = 16 * 1024;
 const TYPES = {
@@ -25,10 +25,30 @@ export const WEB_LIMITS = {
   apiPer10Seconds: 300,
   requestMs: 30000,           // a request has to be here in full by then
   idleMs: 120000,             // a connection on which nothing moves
+  packRest: 3,                // packing the page tighter rests so many times as long as it works
+  packAfterMs: 3000,          // and starts so long after the server, behind a tunnel
   zipping: 4,                 // models being zipped at the same time; until there's room the next ones go as they are
 };
 const gzip = promisify(zlib.gzip);
 const ZIP_MEMORY = 96 * 1024 * 1024; // zipped models and maps kept ready; the ones not asked for longest go first
+/** L126: the page packed with Brotli is a fifth smaller, but takes 5 seconds of work. It is done once, in the background: piece by piece in
+ *  another thread, with a rest three times as long after each piece, so the game never waits for it. until(): stop when it is true.
+ *  Resolves with the packed bytes, or null when it was stopped. */
+export async function packTight(plain, until = () => false, { rest = 3, piece = 256 * 1024 } = {}) {
+  const c = zlib.constants, z = zlib.createBrotliCompress({ params: { [c.BROTLI_PARAM_MODE]: c.BROTLI_MODE_TEXT, [c.BROTLI_PARAM_QUALITY]: 10, [c.BROTLI_PARAM_LGWIN]: 22, [c.BROTLI_PARAM_SIZE_HINT]: plain.length } });
+  const out = [], done = new Promise((yes, no) => { z.on('data', (d) => out.push(d)); z.on('end', yes); z.on('error', no); });
+  done.catch(() => { /* told below */ });
+  for (let i = 0; i < plain.length; i += piece) {
+    const from = performance.now();
+    await new Promise((yes, no) => { z.write(plain.subarray(i, i + piece), (e) => (e ? no(e) : yes())); });
+    if (until()) { z.destroy(); return null; }
+    await new Promise((r) => { setTimeout(r, (performance.now() - from) * rest); });
+  }
+  z.end(); await done;
+  return Buffer.concat(out);
+}
+/** Brotli only comes from browsers on https:// (or on this computer) */
+const readsBrotli = (req) => { const m = /(?:^|,)\s*br\s*(?:;\s*q=([\d.]+)\s*)?(?:,|$)/i.exec(req.headers['accept-encoding'] || ''); return !!m && Number(m[1] ?? 1) > 0; };
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 
 /** Does the browser have this file already? It may name several, and a tunnel that packs a page anew marks its name as "weak": W/"..." */
@@ -88,12 +108,13 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
         json: {
           name: ctx.config.server.name, motd: ctx.config.server.motd, version, protocol: ctx.protocolVersion,
           players: ctx.players.size, maxPlayers: ctx.config.server.max_players, passwordRequired: ctx.config.server.password !== '',
+          ...(ctx.config.server.moved_to && { movedTo: ctx.config.server.moved_to }),   // L121: the page says it to whoever came by another address
         },
       }),
     },
     ...routes,
   ].map(compile);
-  const texts = new Map(); // file -> { tag, data: promise of { plain, small } }
+  const texts = new Map(); // file -> { tag, data: promise of { plain, small }, tight: the page packed with Brotli, once that's done }
   const zips = new Map(); // model or map file -> { tag, size, data: promise of the zipped file, or null if zipping hardly helps }
   const tags = new Map(); // file -> { stamp, tag: promise }
   const gamePage = path.join(gameDir, 'index.html');
@@ -115,6 +136,26 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     // this is how the game page knows it was opened from a server (online mode)
     if (name === await spelled(gamePage)) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
     return { plain, small: await gzip(plain) };
+  }
+
+  let closed = false;
+  /** A text file from memory; packs the page tighter in the background when somebody can read that */
+  function textOf(real, tag, tighter) {
+    let hit = texts.get(real);
+    if (hit?.tag !== tag) {
+      hit = { tag, data: readText(real), tight: null, packing: false };
+      texts.set(real, hit);
+      hit.data.catch(() => texts.delete(real));
+    }
+    if (tighter && !hit.packing) {
+      hit.packing = true;
+      hit.data.then(async ({ plain, small }) => {
+        if (small.length < 100_000) return;   // only worth it for the page
+        const tight = await packTight(plain, () => closed || texts.get(real) !== hit, { rest: most.packRest });
+        if (tight && tight.length < small.length) hit.tight = tight;
+      }).catch(() => { /* then it goes out zipped, as before */ });
+    }
+    return hit;
   }
 
   /**
@@ -196,38 +237,36 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     if (!stat?.isFile()) throw fail(404, 'bad_request', 'There is no such file.');
     const ext = path.extname(name).toLowerCase();
     const real = await spelled(name), tag = await tagOf(real, stat);
-    const etag = `"${tag}"`, zipEtag = `"${tag}-z"`; // the zipped bytes have their own name, so half of one is never joined to the other
+    const etag = `"${tag}"`, zipEtag = `"${tag}-z"`, tightEtag = `"${tag}-b"`; // the packed bytes have their own names, so half of one is never joined to the other
     const headers = {
       'Content-Type': TYPES[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', ETag: etag,
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600', 'Accept-Ranges': 'bytes',
     };
     const text = /^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext), packable = text || /^\.(glb|gltf|bin)$/.test(ext);
     if (packable) headers.Vary = 'Accept-Encoding';
-    const known = has(req, [etag, zipEtag]);
+    const known = has(req, [etag, zipEtag, tightEtag]);
     if (known) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
-    const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || ''), br = readsBrotli(req);
+    // who goes first when many load at once (L123). The stone is the title screen's, and the rune tiles nobody needs on the first day
+    const first = ext === '.html' ? FIRST.page : pathname.startsWith('/assets/areas/') ? FIRST.map
+      : /^\/assets\/(characters\/|tex\/stone\.jpg)/.test(pathname) ? FIRST.walk : /^\/assets\/(sfx\/|voice\/|runes\.glb)/.test(pathname) ? FIRST.last : FIRST.see;
     const send = (data, coded, full) => {
-      if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; headers['X-Full-Size'] = full; } // the page says how far a file is, and counts unzipped (L107)
+      if (coded) { headers['Content-Encoding'] = coded; headers.ETag = coded === 'br' ? tightEtag : zipEtag; headers['X-Full-Size'] = full; } // the page says how far a file is, and counts unzipped (L107)
       delete headers['Accept-Ranges'];
       res.writeHead(200, { ...headers, 'Content-Length': data.length });
       if (req.method === 'HEAD') { res.end(); return null; }
-      return pace.send(res, data, req.ip);
+      return pace.send(res, data, req.ip, first);
     };
 
-    if (text) { // from memory, zipped if the browser can
-      let hit = texts.get(real);
-      if (hit?.tag !== tag) {
-        hit = { tag, data: readText(real) };
-        texts.set(real, hit);
-        hit.data.catch(() => texts.delete(real));
-      }
-      const { plain, small } = await hit.data;
-      await send(zip ? small : plain, zip, plain.length);
+    if (text) { // from memory, packed if the browser can
+      const hit = textOf(real, tag, br), { plain, small } = await hit.data;
+      if (br && hit.tight) await send(hit.tight, 'br', plain.length);
+      else await send(zip ? small : plain, zip && 'gzip', plain.length);
       return;
     }
     if (packable && zip && !req.headers.range) {
       const small = await zipped(real, tag);
-      if (small) { await send(small, true, stat.size); return; }
+      if (small) { await send(small, 'gzip', stat.size); return; }
     }
     let status = 200, start = 0, end = stat.size - 1;
     const whole = req.headers['if-range'] && req.headers['if-range'] !== etag; // the rest of another version is no use
@@ -241,7 +280,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     }
     res.writeHead(status, { ...headers, 'Content-Length': end - start + 1 });
     if (req.method === 'HEAD' || !stat.size) { res.end(); return; }
-    await pace.send(res, fs.createReadStream(name, { start, end }), req.ip);
+    await pace.send(res, fs.createReadStream(name, { start, end }), req.ip, first);
   }
 
   const proxied = ctx.config.server.behind_proxy;
@@ -282,5 +321,14 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
   // A tunnel keeps its lines to the server for a minute and a half and uses them again. Closed by us first (5 seconds is usual), a login could go
   // into a line that is just closing, and come back as an error.
   if (proxied) web.keepAliveTimeout = 120_000;
+  // Through a tunnel friends come on https://, so the page is packed for them before the first one is there. Otherwise when the first one asks.
+  let soon = null;
+  if (proxied) web.once('listening', () => {
+    soon = setTimeout(async () => {
+      try { const real = await spelled(gamePage), stat = await fs.promises.stat(real); textOf(real, await tagOf(real, stat), true); } catch { /* no page here */ }
+    }, most.packAfterMs);
+    soon.unref();
+  });
+  web.once('close', () => { closed = true; clearTimeout(soon); });
   return web;
 }

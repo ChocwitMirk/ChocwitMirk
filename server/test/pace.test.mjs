@@ -10,7 +10,7 @@ import WebSocket from 'ws';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
-import { atHome, createPace } from '../src/pace.mjs';
+import { atHome, createPace, FIRST } from '../src/pace.mjs';
 import { startTunnel } from '../tools/tunnel.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), soon = setImmediate, FRIEND = '203.0.113.1', HOME = '192.168.1.20';
@@ -67,6 +67,26 @@ test('somebody comes in half-way: the files under way wait too, and loading alwa
   u.player('203.0.113.2'); u.player('203.0.113.3', { answers: false }); const before = u.pace.rate; await u.pass(1500);
   assert.ok(u.pace.rate > before, 'faster again');
   res.destroyed = true; await u.pass(300); assert.equal(u.pace.rate, Infinity, 'who went away is forgotten');
+});
+
+test('eight friends at once: the page first, then one after the other what they need to walk, and nothing stands still (L123)', async (t) => {
+  const run = async (order) => {
+    t.mock.timers.reset(); const u = upload(t, 10), s = u.player(FRIEND), at = {}, half = {}, L = []; u.pace.heard(s, 20);
+    const load = (name, to, mb, first) => { const res = { ...u.res(), n: 0, write(b) { this.n += b.length; half[name] ??= Date.now(); u.bytes += b.length; u.free = Math.max(u.free, Date.now()) + b.length / 1250; return true; }, end() { at[name] = Date.now(); } }; L.push(u.pace.send(res, Buffer.alloc(mb * 1e6), to, order ? first : FIRST.see)); };
+    const t0 = Date.now(); load('music', '203.0.113.9', 6, FIRST.last);
+    for (let i = 0; i < 8; i++) { load(`hero${i}`, `203.0.113.1${i}`, 1, FIRST.walk); u.player(`203.0.113.1${i}`); await u.pass(20); }
+    load('page', '203.0.113.20', 0.3, FIRST.page); await u.pass(2000);
+    if (order) { assert.ok(at.page, 'the page is there within 2 seconds'); for (let i = 0; i < 8; i++) assert.ok(half[`hero${i}`], `friend ${i} has got something`); }
+    await u.pass(13000); return Array.from({ length: 8 }, (_, i) => (at[`hero${i}`] - t0) / 1000);
+  };
+  const now = await run(true), before = await run(false), sum = (L) => L.reduce((a, b) => a + b);
+  assert.ok(now.every((x) => x > 0), `${now}`); assert.ok(sum(now) < 0.7 * sum(before), `${now} was ${before}`); assert.ok(Math.max(...now) < Math.max(...before) + 0.5, `${now} was ${before}`);
+  t.mock.timers.reset(); const u = upload(t, 10), s = u.player(FRIEND), ends = []; u.pace.heard(s, 20); for (const [k, first] of [['song', FIRST.last], ['deer', FIRST.see], ['map', FIRST.map]]) void u.pace.send({ ...u.res(), end() { ends.push(k); } }, Buffer.alloc(2e6), '203.0.113.30', first);
+  await u.pass(8000); assert.deepEqual(ends, ['map', 'deer', 'song']);
+  // a player who goes into a cave doesn't wait for eight newcomers' characters
+  let cave = 0; for (let i = 0; i < 8; i++) void u.pace.send(u.res(), Buffer.alloc(5e6), `203.0.113.4${i}`, FIRST.walk);
+  await u.pass(500); const from = Date.now(); void u.pace.send({ ...u.res(), end() { cave = Date.now() - from; } }, Buffer.alloc(1e6), FRIEND, FIRST.map); await u.pass(2500); assert.ok(cave > 0 && cave < 2000, `${cave} ms`);
+  assert.deepEqual([...now].sort((a, b) => a - b), now, 'in the order they came');
 });
 
 test('on a real server every file arrives whole while a friend plays, and who stops half-way holds nobody up', { timeout: 60000 }, async (t) => {

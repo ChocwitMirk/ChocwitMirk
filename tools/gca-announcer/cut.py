@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts the match announcer's lines out of the owner's two recordings (GCA V1, v1.0.147).
+"""Cuts the match announcer's lines out of the owner's two recordings (GCA V1, v1.0.149).
 
 Both takes read the same 24 lines in the same order. Usage:
     cut.py take-a.mp3 take-b.mp3 OUT_DIR

@@ -353,3 +353,25 @@ test('animals run when they are hurt, however far off the shot came from (F113)'
   run(ctx, 4);
   assert.ok(away(dog) < 8, 'a dog nobody hurt is not afraid');
 });
+
+test('a frightened animal runs along a wall, and out of a corner (M21)', async () => {
+  // where the wall is, seen from you; the animal stands 3 m in front of you, the wall 1 m behind it
+  const walls = { 'a long wall': (dx, dz) => dx > 4 && dx < 4.5 && Math.abs(dz) < 8,
+    'three sides': (dx, dz) => (dx > 4 && dx < 4.5 && Math.abs(dz) < 3) || (Math.abs(dz) > 2.5 && Math.abs(dz) < 3 && dx > 2.8 && dx < 4.5) };
+  for (const [name, wall] of Object.entries(walls)) {
+    const { ctx } = makeCtx();
+    ctx.world.inSafeZone = () => null;
+    await creatures.start(ctx);
+    const C = ctx.creatures.get('rookgaard'), [x, z] = [-120, -160];
+    for (const r of [...C.all]) C.remove(r);
+    const deer = C.add('Deer', x + 3, z, 0), { s } = player(ctx, 1, x, z);
+    C.sim.extraBlock = (px, pz) => wall(px - x, pz - z);
+    const away = () => Math.hypot(deer.x - s.pos.x, deer.z - s.pos.z);
+    for (let i = 0; i < 60; i++) {   // you walk after it for 6 s
+      const d = away(), step = Math.min(0.3, Math.max(0, d - 1));
+      s.pos.x += (deer.x - s.pos.x) / d * step; s.pos.z += (deer.z - s.pos.z) / d * step;
+      run(ctx, 0.1);
+    }
+    assert.ok(away() > 4, `${name}: it got ${away().toFixed(1)} m away from you`);
+  }
+});

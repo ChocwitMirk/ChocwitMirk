@@ -38,7 +38,7 @@ test('a ripe plant has the button before a stone beside it, but not in a fight',
 
 test('the first hoe explains a field, the next one only the gold squares', () => {
   const said = [], tips = {};
-  const hold = run(['holdTool', 'putToolAway'], { heldTool: { it: null, kind: null, marks: [] }, catchNet: {}, fishing: {}, updateGear() {}, hud: { toast: (m) => said.push(m) },
+  const hold = run(['holdTool', 'putToolAway', 'toolLine'], { toolSaid: {}, heldTool: { it: null, kind: null, marks: [] }, catchNet: {}, fishing: {}, updateGear() {}, hud: { toast: (m) => said.push(m) },
     FT: { toolName: (_, k) => k }, inv: {}, attackKeyName: () => 'LMB', seenTip: (k) => { const was = tips[k]; tips[k] = true; return !!was; } }, 'holdTool');
   const hoe = { id: 2552, name: 'hoe' }, axe = { id: 2386, name: 'axe' };
   hold(axe, 'axe'); hold(hoe, 'hoe'); hold(hoe, 'hoe'); hold(hoe, 'hoe');
@@ -46,4 +46,7 @@ test('the first hoe explains a field, the next one only the gold squares', () =>
   assert.match(said[1], /How a field works: .*plant.*water.*harvest/);
   assert.match(said[2], /gold squares/);
   assert.equal(said.length, 3);
+  for (let i = 0; i < 4; i++) hold(hoe, 'hoe');
+  assert.match(said[3], /gold squares/);
+  assert.equal(said[4], 'hoe in hand.', 'M24: explained twice, then only its name');
 });
