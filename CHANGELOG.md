@@ -1,3 +1,9 @@
+## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
+CM: "why would you make "mic off" the button to turn the mic on?"
+- Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `39059c41`
+
 ## 2026-12-25 20:25 ET · Claude · GCA V1 v1.0.156, World Editor v0.74.0: Glitch City opens in the World Editor
 3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
 3: "work on getting the main city free roam map in there first because I want to make manual chagnes"
@@ -11,6 +17,36 @@
 - Checked headless: all 6,747 objects open with 0 changes; moved, turned, resized, copied, deleted and added things, an imported GLB, raised and painted ground all arrive in the game, both from Test and from the file; undo; reopening; an ordinary editor map still starts. Not tested: a real graphics card, a phone, editing by hand for a long time.
 - Not in it: kerbs and pavement routes stay where they were when you move a road; the places the game builds by itself can't be moved in the editor. The match maps don't open yet.
 - Rollback revision: `e804eee5607a`. Branch `claude/gca-v1.0.156-city-in-world-editor`.
+
+## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
+3: "add this to the songs on the radio"
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
+- Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
+- The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
+- Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
+- Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
+- Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
+## 2026-12-25 20:38 ET · Claude · Plushie Punch-Out: Ramhorn is half plush, half brushed metal
+- One plush arm and leg, the rest machine with a metal finish and more detail; red in his alternate outfits; new ice armor. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Rollback revision: `fee447e3`
+
+## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
+CM: "add option to turn on microphone to talk to the people youre playing against."
+- Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
+- Each player's name shows when their mic is on, and a friend's voice can be muted. Game sounds get quieter while someone talks.
+- Voice goes to the friend in the current game only, over the existing PeerJS connection.
+- Undo and Hint are hidden in online games, where they never worked.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `51a56202`
+
+## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
+- Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
+- Reused the offline reference tools and candidate remote codes from the owner's Service Station HQ Android project. Added owner-supplied December 17 Roku/Xfinity candidates (not independently verified), manual RSSI guide, Windows local account/password management reference, Defender scans, SHA-256 fingerprint, and official scanner links. No browser-level antivirus or live Wi-Fi scan is claimed.
+- Front-camera recording requires explicit consent, permissions and an active visible page; red ready / green recording status, timer, no preview, and local download after stop. No uploads. Private customer data, fake orders, and the simulated phone-call shortcut were excluded from this public reference portal; the native Android project is unchanged.
+- Toolkit caches its own reference files for offline use after first visit. Orange-book codes are shortcuts, not authentication.
+- Checked Node JS syntax plus all 20 tool templates, Roku code count, RSSI classification, recorder consent markup and homepage route. Desktop/mobile Chromium run blocked by missing Chromium executable; actual phone camera, download and offline behavior not yet verified.
+- Rollback revision: `e804eee5607a`. Revert only this commit to preserve unrelated developers' changes.
 
 ## 2026-12-25 20:07 ET · Claude · GCA V1 v1.0.154: cars bog down in water, then die
 3: "cars need to slow down a lot and then eventually not work in water like gta 4"

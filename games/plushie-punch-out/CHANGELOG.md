@@ -9,7 +9,18 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| 3's Claude | Warlord Ramhorn: plush arm and leg on one side, real metal, more robot detail, red outfits | `claude/plushie-ramhorn-metal` | 2026-12-25 |
+| 3's Claude | Better looking Plushality props and attack props for the whole roster (frog tongue first) | `claude/plushie-props` | 2026-12-25 |
+
+## 2026-12-25 20:38 ET · Claude (3) · Warlord Ramhorn: half plush, half brushed metal
+3: "warlord ramithorn should have 1 plush leg and 1 plush arm on the same side and the texture should look more metal like. his alternate skins can change the blue to red. He also needs a little better detail on the robot parts"
+3, about the ice outfit: "im not a fan of this body it doesnt look good compared to the others"
+- His right arm and leg are plush, his left arm and leg are machine, in every outfit. New pistons, rivets, hoses, jointed fingers, knee cap, split boot, ribbed stomach and power pack.
+- Machine parts have a brushed metal finish and lit circuit boards. Any fighter can use them: on the `shine` layer, `f: 1` is metal and `f: 2` is a circuit board (`js/plush.js`).
+- Alternate outfits glow red instead of blue, and the thrown hammer matches. The ice outfit has frosted machine armor with a crown of ice.
+- The hammer leans out of his face when he poses. Moves and numbers did not change.
+- Checked headless: every special against every fighter, x-ray, arm rip, computer matches, a full online match, the website copy online with three players, all four outfits. Not tested: a real phone.
+- Files: js/bosses.js, plush.js, outfits.js, stage.js, fight.js, net.js, index.html
+- Rollback revision: `fee447e3`
 
 ## 2026-12-25 20:15 ET · Claude (3) · One shared version, with this changelog
 3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
