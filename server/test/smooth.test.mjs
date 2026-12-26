@@ -102,6 +102,14 @@ test('with lighter shapes every copy in view is still drawn, once, with its shad
   im.visible = true; scene.remove(im); cull.frame(camera, sun, 9000); assert.ok(list.every((v) => !v.parent), 'taken away');
 });
 
+test('lighter shapes wait until a place has come in and the pictures come smoothly, but not for ever', () => {
+  const { sun, camera, cull } = stage(), run = (from, to, step) => { for (let t = from; t < to; t += step) { cull.frame(camera, sun, t); if (!cull.todo.length) return t; } return null; };
+  const wait = () => { cull.todo = [[null, { gone: true }, 1]]; cull._scan = () => {}; };      // (the shape itself is already gone: only the time counts)
+  wait(); let t = run(0, 60000, 16); assert.ok(t >= 4000 && t < 4200, `smooth from the start: ${t}`);
+  wait(); t = run(100000, 160000, 200) - 100000; assert.ok(t >= 15000 && t < 15500, `never smooth: ${t}`);
+  wait(); assert.equal(run(200000, 203000, 16), null); t = run(205000, 260000, 16) - 205000; assert.ok(t >= 4000 && t < 4200, `a new place after a standstill: ${t}`);
+});
+
 test('a copy that is moved, hidden or taken away shows at once', () => {
   const im = field(5, 50, 60), { scene, sun, camera, cull } = stage(im), m = new THREE.Matrix4();
   camera.position.set(0, 3, 0); let now = 0; const go = () => { scene.updateMatrixWorld(); cull.frame(camera, sun, now += 16); };

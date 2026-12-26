@@ -21395,7 +21395,7 @@ __M["app/view/cull.js"] = (() => {
 const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find everything asks for all layers (layers.enableAll)
 // a copy far away is drawn with fewer triangles (view/lite-models.js): a step does when it has at least as many as the copy's radius on the
 // screen, in pixels, times itself (then one you see covers about six pixels). One more thing to draw costs as much as LITE_WORTH triangles.
-const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200;
+const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200, LITE_GAP = 80, LITE_CALM = 4000, LITE_PATIENCE = 15000;      // the last three: milliseconds
 /** the step (0: the whole one) for a copy whose radius is px pixels; is: its step now. counts: the triangles of each step, most first */
 function liteStep(counts, px, is) { let k = 0; while (k + 1 < counts.length && counts[k + 1] >= px * px * (k < is ? 0.8 : 1)) k++; return k; }
 /** The steps that still cover what the whole shape covers, seen from each of 14 sides: a crown of loose leaves gets thin when leaves go and a house can lose half its roof, a stone keeps its shape. list: from liteLists */
@@ -21688,7 +21688,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null;
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity;
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** part of the scene and drawn? */
@@ -21716,8 +21716,13 @@ class ViewCull {
     this.small = small;
     this.todo = this.todo.filter(([, s]) => !s.gone).sort((a, b) => b[2] - a[2]);
   }
-  /** lighter copies are worked out one shape after the other, the costliest first */
-  _next() {
+  /** Lighter copies are worked out one shape after the other, the costliest first. Not while a place is still coming in: only once the pictures have come
+   *  smoothly for a while, or, on a computer where they never do, after LITE_PATIENCE. Until then everything far away stays whole. */
+  _next(now) {
+    if (now - this.last > LITE_GAP || now < this.last) this.calm = now;
+    if (!this.todo.length || !(now - this.last < 1000)) this.asked = now;      // (a standstill of a second: a new place)
+    this.last = now;
+    if (now - this.calm < LITE_CALM && now - this.asked < LITE_PATIENCE) return;
     if (this.job && !this.job.ready && !this.job.none) return;
     this.job = null; const t = this.todo.shift(); if (!t || t[1].gone) return;
     const g = t[0].geometry, n = g.index.count / 3;
@@ -21789,7 +21794,7 @@ class ViewCull {
       for (let i = 0; i < 5; i++) { const p = pl[i]; if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -m) return 0; }
       return 1;
     };
-    this.need = need; this._next();
+    this.need = need; this._next(now);
     const px = Math.max(600, tall) / 2 * camera.projectionMatrix.elements[5];      // how many pixels a metre is, a metre away
     for (const [o, s] of this.sets) {
       const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; for (const m of s.more) if (m) m.v.visible = false; continue; }
