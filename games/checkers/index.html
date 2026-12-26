@@ -25,7 +25,7 @@ body.menu #hud{opacity:0;visibility:hidden}
 .pips i{width:10px;height:10px;transform:rotate(45deg) scale(.8);background:var(--c);outline:1px solid #ffffff73;flex:none}
 #status{text-align:center;font-weight:600;max-width:15em}
 #bar{display:flex;flex-wrap:wrap;justify-content:center;background:var(--panel);border-radius:18px;padding:4px}
-#flipB.last:not(:disabled){color:#ffb09c}#bar button:hover:not(:disabled),.opts button:hover{background:#ffffff1f}
+.mic[aria-pressed=true]{background:#d8322a!important;color:#fff}.mic[aria-pressed=true]::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:7px}#netWait .mic{display:block;width:100%;margin-top:8px;background:#ffffff1f}#netWait .mic[hidden]{display:none}#flipB.last:not(:disabled){color:#ffb09c}#bar button:hover:not(:disabled),.opts button:hover{background:#ffffff1f}
 .sheet{position:fixed;left:clamp(16px,6vw,90px);top:50%;transform:translateY(-50%);width:min(380px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--panel);border-radius:26px;padding:28px;transition:opacity .35s,visibility .35s}
 .sheet[hidden]{display:block!important;opacity:0;visibility:hidden}
 .sheet h1{font-size:clamp(30px,4vw,36px)}.sheet h2{font-size:32px}
@@ -51,14 +51,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <canvas id="view" tabindex="0" aria-label="Checkers board. Use the arrow keys to move the cursor and Enter to choose a square."></canvas>
 <div id="hud">
   <div id="score"><div class="side" id="sa"><b></b><div class="pips"></div></div><div id="status" role="status" aria-live="polite">Loading</div><div class="side" id="sb"><b></b><div class="pips"></div></div></div>
-  <div id="bar"><button id="menuB">Menu</button><button id="undoB">Undo</button><button id="hintB">Hint</button><button id="flipB">Flip table</button><button id="viewB" aria-label="Reset view">View</button><button id="sndB" aria-pressed="true">Sound on</button></div>
+  <div id="bar"><button id="menuB">Menu</button><button id="undoB">Undo</button><button id="hintB">Hint</button><button id="flipB">Flip table</button><button id="viewB" aria-label="Reset view">View</button><button id="sndB" aria-pressed="true">Sound on</button><button class="mic" aria-pressed="false" hidden>Mic off</button><button id="earB" hidden>Mute friend</button></div>
 </div>
 <section class="sheet" id="menu" aria-label="Game setup">
   <h1>Really Fun Checkers</h1><p id="intro">Checkers on a floating board. Jump an enemy to destroy it. Land on a power-up to set it off.</p>
   <fieldset><legend>Opponent</legend><div class="opts" id="oOpp"></div></fieldset>
   <div id="net" hidden>
     <div id="netStart"><button class="go" id="host">Create a game</button><form id="joinF"><label for="code">Or join with your friend's code</label><div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button>Join</button></div></form></div>
-    <div id="netWait" hidden><span>Your game code</span><output id="codeOut"></output><button id="copy">Copy code</button><button id="cancel">Cancel</button></div>
+    <div id="netWait" hidden><span>Your game code</span><output id="codeOut"></output><button id="copy">Copy code</button><button id="cancel">Cancel</button><button class="mic" aria-pressed="false" hidden>Mic off</button></div>
     <p id="netMsg" role="status"></p></div>
   <div class="two"><label for="skA">Your checkers<select id="skA"></select></label><label for="skB">Opponent's<select id="skB"></select></label></div>
   <label for="world">Board and scenery<select id="world"></select></label>
@@ -169,7 +169,7 @@ function Engine(){
 }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="game.js?v=20261225a"></script>
+<script type="module" src="game.js?v=20261226a"></script>
 <script>
 addEventListener('error',e=>{if(!window.kingstoneReady&&e.target?.tagName!=='LINK')document.getElementById('intro').textContent='The 3D view could not start. Really Fun Checkers needs WebGL and a connection to load its graphics library. Try reloading, or a different browser.'},true);
 </script>
