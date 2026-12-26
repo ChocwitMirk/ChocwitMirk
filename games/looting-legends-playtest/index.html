@@ -12887,7 +12887,18 @@ function onceForBody(body, what, make) {
   return r;
 }
 
-return { get onceForBody() { return onceForBody; } };
+/** The skin's three big pictures, too: every player who came into view read the character's file again and brought their own copies of them,
+ *  64 MB on the graphics card for each. Now all bodies from one file wear the pictures of the first. An add-on for GLTFLoader. */
+const pictures = new Map();   // file -> its pictures (promises), by number
+const samePictures = (url) => (parser) => ({
+  name: 'll-same-pictures',
+  loadTexture(i) {
+    let of = pictures.get(url); if (!of) pictures.set(url, of = []);
+    return of[i] || (of[i] = parser.loadTexture(i).then((t) => { if (t) t.userData.shared = true; else of[i] = null; return t; }, (e) => { of[i] = null; throw e; }));
+  },
+});
+
+return { get onceForBody() { return onceForBody; }, get samePictures() { return samePictures; } };
 })();
 
 // ===== app/view/cheeks.js
@@ -13905,6 +13916,7 @@ __M["app/view/character.js"] = (() => {
 //  * The jump clip is not played on a timer: its pose is chosen from the
 //    actual vertical velocity, so take-off, apex and fall line up with the arc.
 
+const { samePictures } = __M["app/view/same-body.js"];
 const { addCheeks } = __M["app/view/cheeks.js"];   // v0.7.160
 
 const { Rig } = __M["app/view/rig.js"];
@@ -14128,7 +14140,7 @@ class CharacterView {
 
   async useGlb(buf, url) {
     const base = url.slice(0, url.lastIndexOf('/') + 1);
-    const gltf = await new GLTFLoader().parseAsync(buf, base);
+    const gltf = await new GLTFLoader().register(samePictures(url)).parseAsync(buf, base);
     const model = gltf.scene;
     model.traverse((o) => {
       if (o.isMesh) {
@@ -14139,7 +14151,7 @@ class CharacterView {
     });
     this.model = model;
     this.maps = new Set();                       // this copy's own pictures (gone)
-    model.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v && v.isTexture) this.maps.add(v); });
+    model.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v && v.isTexture && !v.userData.shared) this.maps.add(v); });
     this.clips = {};
     for (const c of gltf.animations) this.clips[c.name] = c;
 
@@ -14787,6 +14799,7 @@ __M["app/view/appearance.js"] = (() => {
 // the skin-toned texels of the body texture, keeping eyes, mouth and leaves.
 
 
+const { onceForBody } = __M["app/view/same-body.js"];
 const APPEARANCE_DEFAULTS = { height: 1, build: 0, skin: '#ffcc99' };
 const HEIGHT_RANGE = [0.9, 1.1];
 const FAT_MAX = 0.06, THIN_MAX = 0.032;            // metres at full slider, before height scaling
@@ -14820,9 +14833,14 @@ class Appearance {
   }
 
   // attribute: per-vertex weight for the build slider, from its bone weights
-  addFatMask(mesh) {
+  addFatMask(mesh, isBody) {
     const g = mesh.geometry;
     if (g.attributes.fatMask || !g.attributes.skinIndex) return;
+    const { m, dir } = isBody ? onceForBody(mesh, 'fat', () => this.fatOf(mesh)) : this.fatOf(mesh);   // every player has the same body
+    g.setAttribute('fatMask', new THREE.BufferAttribute(isBody ? m.slice() : m, 1)); g.setAttribute('fatDir', new THREE.BufferAttribute(isBody ? dir.slice() : dir, 3));
+  }
+  fatOf(mesh) {
+    const g = mesh.geometry;
     const bones = mesh.skeleton.bones.map((b) => boneFat(b.name));
     const J = g.attributes.skinIndex, W = g.attributes.skinWeight, n = J.count;
     const m = new Float32Array(n);
@@ -14831,7 +14849,6 @@ class Appearance {
       for (let k = 0; k < 4; k++) s += W.getComponent(i, k) * (bones[J.getComponent(i, k)] || 0);
       m[i] = s;
     }
-    g.setAttribute('fatMask', new THREE.BufferAttribute(m, 1));
     // push direction: normals averaged over vertices that share a position, so seams don't open up
     const P = g.attributes.position, N = g.attributes.normal, dir = new Float32Array(n * 3), sum = new Map(), keys = new Array(n);
     for (let i = 0; i < n; i++) {
@@ -14844,7 +14861,7 @@ class Appearance {
       const a = sum.get(keys[i]), l = Math.hypot(a[0], a[1], a[2]) || 1;
       dir[i * 3] = a[0] / l; dir[i * 3 + 1] = a[1] / l; dir[i * 3 + 2] = a[2] / l;
     }
-    g.setAttribute('fatDir', new THREE.BufferAttribute(dir, 3));
+    return { m, dir };
   }
 
   patch(material, isBody) {
@@ -14884,7 +14901,7 @@ class Appearance {
 
   attachBody(mesh) {
     mesh.userData.appearance = this;   // v0.7.160: the cheeks (view/cheeks.js) read the skin colour and the build from here
-    this.addFatMask(mesh);
+    this.addFatMask(mesh, true);
     const g = mesh.geometry;
     if (!g.attributes.tuck) g.setAttribute('tuck', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     if (!g.attributes.under) g.setAttribute('under', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
