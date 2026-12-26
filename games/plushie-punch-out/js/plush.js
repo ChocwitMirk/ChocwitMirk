@@ -36,17 +36,33 @@ function plushUniforms() {
     uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(.5, .5, .6) }, uGust: { value: V3() }
   };
 }
+// Machine parts. metal(): brushed steel that mirrors a made-up studio (bright sky, dark horizon, warm floor, two lamps). board(): glowing tracks and solder points.
+const METAL = `uniform sampler2D uNoise;
+  float hsh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+  vec3 board(vec2 q,vec3 c){vec2 p=q*29.,id=floor(p),f=fract(p)-.5;float h=hsh(id),d,n=9.;
+    if(h<.27)d=min(abs(f.x+f.y+.5),abs(f.x+f.y-.5))*.71;else if(h<.54)d=min(abs(f.x-f.y+.5),abs(f.x-f.y-.5))*.71;else if(h<.77){d=abs(f.y);n=length(f);}else{d=abs(f.x);n=length(f);}
+    float w=fwidth(p.x)+fwidth(p.y),t=1.-smoothstep(.07,.07+w*.7,d),o=1.-smoothstep(.2,.2+w*.7,n),i=1.-smoothstep(.09,.09+w*.7,n);
+    return c*(.2+1.35*max(t,o))+(vec3(.1)+c*.5)*max(t*.4,o)-i*c*.9;}
+  vec3 metal(vec3 lit,vec3 c,vec3 n,vec3 v,vec2 q,float wear,float light,float glass){
+    float br=texture2D(uNoise,vec2(q.x*.35,q.y*5.)).g,sc=texture2D(uNoise,vec2(q.x*2.6+q.y*.5,q.y*.16)).b;
+    vec3 r=reflect(-v,normalize(n+vec3(0.,(br-.5)*.2*(1.-glass),0.)));float y=r.y+(wear-.5)*.06;
+    vec3 e=y>0.?mix(vec3(.13,.15,.2),vec3(.95,1.02,1.15),smoothstep(0.,.8,y)):mix(vec3(.5,.42,.36),vec3(.07,.06,.07),smoothstep(0.,-.75,y));
+    e+=vec3(1.5)*smoothstep(.13,.2,y)*smoothstep(.62,.5,y)*(smoothstep(.3,.38,r.x)*smoothstep(.72,.64,r.x)+.6*smoothstep(-.44,-.5,r.x)*smoothstep(-.8,-.7,r.x));
+    float fr=pow(1.-abs(dot(n,v)),4.);light=.4+.6*clamp(light,0.,1.4);
+    if(glass>.5)return lit*.35+c*.75+e*light*(.05+.5*fr);
+    vec3 m=e*light*mix(c,vec3(1.),fr*.6)*(.84+.32*br);m*=1.-.4*smoothstep(.52,.3,wear);m+=c*.16*light*smoothstep(.74,.86,sc)*smoothstep(.5,.62,wear);
+    return lit*.3+m*.95;}`;
 function plushMaterial(kind, U) { // kind: skin | shell | felt | shine | wisp (loose strands of fluff)
   const m = kind === 'shine' ? new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x999999 })
     : new THREE.MeshLambertMaterial({ vertexColors: true, side: kind === 'felt' ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     const shell = kind === 'shell';
-    s.vertexShader = `attribute float aFur;varying vec3 vB;varying vec3 vBN;uniform vec3 uGust;uniform vec4 uWounds[${WOUNDS}];
+    s.vertexShader = `attribute float aFur;varying vec3 vB;varying vec3 vBN;${kind === 'shine' ? 'varying float vFin;' : ''}uniform vec3 uGust;uniform vec4 uWounds[${WOUNDS}];
       ${shell ? 'attribute float aShell;varying float vShell;' : ''}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vB=position;vBN=normal;
+      vB=position;vBN=normal;${kind === 'shine' ? 'vFin=aFur;' : ''}
       ${shell ? `vShell=aShell;float L=aFur*aShell;for(int i=0;i<${WOUNDS};i++)L+=.075*aShell*(1.-smoothstep(uWounds[i].w*.35,uWounds[i].w+.0001,distance(position,uWounds[i].xyz)));transformed+=normal*L+(vec3(0.,-.45,0.)+uGust)*L*aShell;` : kind === 'wisp' ? 'transformed+=uGust*aFur*.22;' : ''}`);
-    s.fragmentShader = `varying vec3 vB;varying vec3 vBN;uniform sampler2D uNoise;uniform vec4 uWounds[${WOUNDS}];
+    s.fragmentShader = `varying vec3 vB;varying vec3 vBN;${kind === 'shine' ? 'varying float vFin;' + METAL : 'uniform sampler2D uNoise;'}uniform vec4 uWounds[${WOUNDS}];
       uniform float uXray,uIce,uBurn,uCut;uniform vec3 uFlash,uRim,uCutCol;
       ${shell ? 'varying float vShell;' : ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -57,7 +73,7 @@ function plushMaterial(kind, U) { // kind: skin | shell | felt | shine | wisp (l
         float st=mix(hs.r*(.72+.4*nz.b),nz.b*.75+nz.g*.45,ww);if(st<vShell*.9+.03)discard;
         diffuseColor.rgb*=mix(.4,1.16,pow(vShell,.8))*(.86+.18*nz.b+.12*hs.r)*(.72+.28*smoothstep(-.9,.45,vBN.y));` :
         kind === 'skin' ? 'diffuseColor.rgb*=.5+.2*nz.b;' : kind === 'felt' ? 'diffuseColor.rgb*=.86+.22*nz.r;' : ''}
-      ${kind === 'shine' ? '' : `float w=0.;
+      ${kind === 'shine' ? 'if(vFin>1.5)diffuseColor.rgb=board(q,diffuseColor.rgb);' : `float w=0.;
       for(int i=0;i<${WOUNDS};i++){float e=uWounds[i].w*(.65+.7*nz.g);float d=distance(vB,uWounds[i].xyz);
         w=max(w,1.-smoothstep(e*.72,e+.0001,d));}
       vec3 cot=vec3(.97,.94,.88)*(.68+.42*nz.b);
@@ -67,6 +83,7 @@ function plushMaterial(kind, U) { // kind: skin | shell | felt | shine | wisp (l
       diffuseColor.rgb*=1.-uBurn*(.75+.2*nz.g);`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       vec3 vN=normalize(vNormal);float ndv=abs(dot(vN,normalize(vViewPosition)));float fr=1.-ndv;
+      ${kind === 'shine' ? 'if(vFin>.5)gl_FragColor.rgb=metal(gl_FragColor.rgb,diffuseColor.rgb,vN,normalize(vViewPosition),q,nz.g,dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(1.))/max(dot(diffuseColor.rgb,vec3(1.)),.02),step(1.5,vFin));' : ''}
       gl_FragColor.rgb+=uRim*pow(fr,3.)*${kind === 'shine' ? '.2' : '.48'}*(.4+.6*max(vN.y+.4,0.));
       gl_FragColor.rgb+=uIce*vec3(.6,.85,1.)*pow(fr,2.)*.9;
       gl_FragColor.rgb+=uBurn*vec3(1.,.28,.04)*smoothstep(.62,.8,nz.g)*1.2;
@@ -109,6 +126,7 @@ class PlushBuilder {
     return b;
   }
   // o: p position, r rotation (deg), s scale, c colour or (v)=>colour, f fur length, w (v)=>[boneB, weight]
+  // On the shine layer f is the finish instead: 0 plastic, 1 brushed metal, 2 a lit circuit board.
   add(layer, geo, bone, o = {}) {
     const s = o.s === undefined ? [1, 1, 1] : typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s, r = o.r || [0, 0, 0];
     const m = new THREE.Matrix4().compose(V3(...(o.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * D2R, r[1] * D2R, r[2] * D2R, 'YXZ')), V3(...s));
@@ -125,7 +143,7 @@ class PlushBuilder {
       const a = geo.attributes.position, n = geo.attributes.normal, B = bone.bind;
       for (let i = 0; i < a.count; i++) {
         const k = v0 + i; v.fromBufferAttribute(a, i);
-        const col = typeof o.c === 'function' ? o.c(v) : o.c ?? 0xffffff; _c.set(o.f && this.tone ? this.tone(col) : col);
+        const col = typeof o.c === 'function' ? o.c(v) : o.c ?? 0xffffff; _c.set(o.f && this.tone && layer !== 'shine' ? this.tone(col) : col);
         P[k * 3] = v.x + B.x; P[k * 3 + 1] = v.y + B.y; P[k * 3 + 2] = v.z + B.z;
         N[k * 3] = n.getX(i); N[k * 3 + 1] = n.getY(i); N[k * 3 + 2] = n.getZ(i);
         C[k * 3] = _c.r; C[k * 3 + 1] = _c.g; C[k * 3 + 2] = _c.b;
@@ -206,7 +224,7 @@ function buildPlush(def, accent, alt, shells, c = 0) { // c: 0 for the usual clo
   // head: each species draws its own
   const hr = S.head, hc = hr * .86, he = def.headShape || [1, .95, .95];
   const H = {
-    b, S, col, A, AD, F, hr, hc, he, skinAt, plain: !!fit?.dress, // plain: the outfit brings its own clothes, so the usual ones stay off
+    b, S, col, A, AD, F, hr, hc, he, skinAt, plain: !!fit?.dress, outfit: c, // plain: the outfit brings its own clothes, so the usual ones stay off
     skull: (c = main, o = {}) => b.add('fur', G3.sph(44, 32), 'head', { p: [0, hc, 0], s: [hr * he[0], hr * he[1], hr * he[2]], c, f: F, ...o }),
     at: (yaw, pitch, k = 1) => { const y = yaw * D2R, p = pitch * D2R; return [Math.sin(y) * Math.cos(p) * hr * he[0] * k, hc + Math.sin(p) * hr * he[1] * k, Math.cos(y) * Math.cos(p) * hr * he[2] * k]; },
     eyes(o = {}) {
