@@ -1,4 +1,4 @@
-## 2026-12-26 18:25 ET · Claude · GCA V1 v1.0.171: doors open on the match maps
+## 2026-12-26 18:25 ET · Claude · GCA V1 v1.0.178: doors open on the match maps
 L: "the doors on a lot of the maps need to be able to be opened"
 - **178 doors on 11 match maps open and close**: Sandy 31, Nuketown 9, City 18, Town 2 35, Port Base 40, Western 9, Big House 3, Base 17, Office 2 3, Town3f2 2, Amsterdam 11. Stand at one and press the button that talks and picks up (E, the pad's button, or tap the sign on a phone).
 - House doors swing away from you, double doors and containers open both leaves, garage doors roll up.
@@ -8,11 +8,25 @@ L: "the doors on a lot of the maps need to be able to be opened"
 - **Everyone online sees the same doors**, also a friend who joins late. A new match starts with every door shut.
 - The map files are the same. `GCA_DOORS` lists where the doors are; the game cuts them out of the walls while the map loads.
 - Left shut on purpose: doors painted on solid blocks, with nothing behind them. The other nine maps have open doorways, doors that stand open already, or only painted ones.
+- On a map changed in the World Editor, a door goes along with its house: moved, turned, copied or deleted. A house tipped on its side keeps its doors shut.
 - Files: `games/gca-v1/index.html` (gcaDoors, GCA_DOORS, GcaMapSolid, gcaArena, gcaBR), `CHANGELOG.md`.
 - Checked: every door from both sides, with the game's own walking (blocked when shut, through when open) and in pictures, shut and open. Two players online, plus one who joined late: either one opens and shuts, both press at once, somebody in the doorway, Play again. Bots on Sandy opened 11 doors in 50 seconds. The Slayer online check still passes. The sign on a desktop and a phone-sized screen.
 - Not tested: a real phone, a controller, a real graphics card, two homes over the internet.
 - Everybody in a party needs this version: reload the page.
-- Rollback revision: `1905003`.
+- Rollback revision: `7fc1e19`.
+
+## 2026-12-26 18:35 ET · Claude · GCA V1 v1.0.176, World Editor v0.75.0: the 20 match maps open in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+- **GCA maps** in the World Editor now lists the 20 match maps with their pictures, next to Glitch City. `tools/world-editor/#gca=nuketown` opens one directly (the match map called City is `#gca=match-city`).
+- **Every map comes apart into its pieces** (27 to 6,102 per map): houses, fences, crates, ground. Move, turn, resize, copy or delete them, and add things from the asset list or your own GLB.
+- **Test in GCA V1** opens the game with that map picked for Slayer against bots. Walls, floors and bullets follow your changes, and nobody starts inside something you put there.
+- **Save changes** writes `<map>-changes.json`. To put it in the game: save it as `games/gca-v1/assets/maps/<map>.edits.json` and add the map's id to `maps` in `assets/maps/map_edits.json`.
+- Each map's changes are kept in the browser as you work, and opening a changes file brings its map back.
+- Files: `games/gca-v1/index.html` (`gcaArena`, `gcaCityEdits`), `games/gca-v1/assets/maps/map_edits.json` (new), `tools/world-editor/index.html` (`src/gca/maps.js`), `CHANGELOG.md`.
+- For whoever remakes a map's GLB: a change is tied to triangle numbers in the GLB, so a map with an edits file must keep its GLB, or the changes must be made again.
+- Checked headless: all 20 maps open with 0 changes; on Nuketown a moved and turned house, a resized piece, a deleted one, a copy and an added rock all reached the game, solid, both through Test and as a published file; undo, drafts, reopening a file, and switching between the city and the match maps.
+- Not in it: shaping the ground with the terrain tools (a match map's ground is a piece of the map). Not tested: a real graphics card, a phone, an online match on a changed map.
+- Rollback revision: `1905003b581c`. Branch `claude/gca-match-maps-in-world-editor`.
 
 ## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
 3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"

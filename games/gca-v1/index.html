@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.159</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.176</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29972,7 +29972,8 @@ async function attachLibraryObjects(world, group) {
   const byLib = new Map();
   for (const o of list) { if (o.gcaOpen) continue; if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
   let boxes = 0;
-  try { if (window.gcaOpenHouses) boxes += window.gcaOpenHouses.build(list, holder); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142: the houses you can walk into
+  const plain = !!M.plain;   // v1.0.176: things added to a match map (gcaArena): not the city's, so no houses to walk into, no bulldozer records, no far list
+  try { if (window.gcaOpenHouses && !plain) boxes += window.gcaOpenHouses.build(list, holder); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142: the houses you can walk into
   await Promise.all([...byLib].map(async ([lib, objs]) => {
     let info = null;
     try { info = await libraryInfo(recs.get(lib) || { id: lib }); } catch (e) { console.warn('World Editor model library', lib, e.message); }
@@ -30033,7 +30034,7 @@ async function attachLibraryObjects(world, group) {
         (world.gcaRoads||(world.gcaRoads=[])).push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y:b.max.y});
       }
       // v1.0.85: every placed object is remembered with its meshes / instances and collision boxes, so a bulldozer can knock it down
-      const rec = (i) => { const o = os[i]; let r = gcaPlacedMap.get(o); if (!r) { r = { name: String(o.name || ''), lib: id, pos: { x: o.position[0], y: o.position[1], z: o.position[2] }, parts: [], boxes: [] }; gcaPlacedMap.set(o, r); (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push(r); } return r; };
+      const rec = (i) => { const o = os[i]; let r = gcaPlacedMap.get(o); if (!r) { r = { name: String(o.name || ''), lib: id, pos: { x: o.position[0], y: o.position[1], z: o.position[2] }, parts: [], boxes: [] }; gcaPlacedMap.set(o, r); if (!plain) (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push(r); } return r; };
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts = []; let odd = false;
       tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
       if (odd || !parts.length) {
@@ -30050,7 +30051,7 @@ async function attachLibraryObjects(world, group) {
             const mat = Array.isArray(p.mat) ? p.mat.map(one) : one(p.mat);
             for (let i = 0; i < os.length; i++) {
               const m = new THREE.Mesh(p.geo, mat); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(mats[i], p.rel);
-              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); rec(i).parts.push({ mesh: m, base: m.matrix.clone() });
+              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); if (!plain) (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); rec(i).parts.push({ mesh: m, base: m.matrix.clone() });
             }
             continue;
           }
@@ -34419,7 +34420,9 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.171';   // v1.0.171: the doors on the match maps open and close. v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
+const VERSION = '1.0.178';   // v1.0.178: the doors on the match maps open and close.
+// v1.0.176: the match maps open in the World Editor too, and changes made there show up in matches (was 1.0.166)
+// v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.159: Boss Battle (the three Plushie Punch-Out bosses at monster-movie size), knock-downs and revives in every team mode, face paint in the Locker, a grenade that looks and reads like one, and online scores that reach everybody (was 1.0.157). v1.0.157: shields only come back from blue shield pickups on the map, shield and health pickups say what they are (was 1.0.156: v1.0.156: the city opens in the World Editor, and changes made there show up in the game (was 1.0.154: v1.0.154: water drags vehicles down, floods the engine and kills it, and they float, then sink (was 1.0.153: v1.0.153: skateboarding like Skate 3: landing an ollie never hurts, only falling does; hang time, carving, powerslides, fakie, launches off ramps (was 1.0.152: v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
@@ -38893,7 +38896,7 @@ window.gcaOpenHouses = gcaOpenHouses;
 const gcaCityEdits = (() => {
   const LIVE = 'assets/areas/city_edits.json', hash = new URLSearchParams(location.hash.slice(1)), token = hash.get('city-export'), test = hash.get('editor');
   const LISTS = ['trees', 'firs', 'dead', 'bushes', 'rocks', 'crops', 'plants', 'lamps', 'props', 'posts', 'slabs', 'walls', 'itemProps', 'editorObjects', 'libraryObjects'];
-  const S = { testing: false, at: null, done: null };
+  const S = { testing: false, at: null, done: null, map: null };
   const asset = (o) => o.lib + (o.part >= 0 ? '#' + o.part : '');
   /** every object's key: its model and where the game put it; the second one on the same spot gets ~2 */
   function keys(L) {
@@ -38903,7 +38906,7 @@ const gcaCityEdits = (() => {
   }
   const bytes = (b64) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   const live = () => fetch(LIVE, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const ok = (E) => E && E.format === 'gca-city-edits' && E.version === 1;
+  const ok = (E) => E && E.format === 'gca-city-edits' && E.version === 1, isMap = (E) => E && E.format === 'gca-map-edits' && E.version === 1 && Object.hasOwn(GCA_MAPS, E.map);   // v1.0.176: a match map's changes (gcaArena)
   const vec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
   const near = (a, b) => Math.abs(a - b) < .01;
   /** the editor's turn tool can write a half turn as (180, y, 180); the game reads only the middle number */
@@ -38929,7 +38932,7 @@ const gcaCityEdits = (() => {
   // ---------- editor -> game ----------
   const fromEditor = () => new Promise((done) => {
     const ed = window.opener; if (!ed) { done(null); return; }
-    const hear = (e) => { if (e.source !== ed || !e.data || e.data.token !== test) return; window.removeEventListener('message', hear); done(ok(e.data.edits) ? e.data.edits : null); };
+    const hear = (e) => { if (e.source !== ed || !e.data || e.data.token !== test) return; window.removeEventListener('message', hear); done(e.data.edits && typeof e.data.edits === 'object' ? e.data.edits : null); };
     window.addEventListener('message', hear); setTimeout(() => done(null), 20000);
     ed.postMessage({ ready: test }, location.origin === 'null' ? '*' : location.origin);
   });
@@ -38970,7 +38973,7 @@ const gcaCityEdits = (() => {
   async function run(data) {
     if (token && window.parent !== window) { try { await send(data); } catch (e) { parent.postMessage({ cityExport: token, error: String(e && e.message || e) }, location.origin === 'null' ? '*' : location.origin); } await new Promise(() => {}); }
     let E = null;
-    if (test) { cityMapStatus.textContent = 'Getting your changes from the World Editor…'; E = await fromEditor(); S.testing = !!E; if (E) S.at = E.at; }
+    if (test) { cityMapStatus.textContent = 'Getting your changes from the World Editor…'; E = await fromEditor(); if (E && E.format === 'gca-map-edits') { S.map = E; E = null; } if (!ok(E)) E = null; S.testing = !!E; if (E) S.at = E.at; }
     if (!E) E = await live();
     if (!ok(E)) return;
     try { S.done = apply(data, E); if (S.done.skipped) console.warn('GCA city changes: ' + S.done.skipped + ' skipped, their objects are not in the city any more'); } catch (e) { console.warn('GCA city changes:', e); }
@@ -38982,7 +38985,15 @@ const gcaCityEdits = (() => {
     const d = S.done || {}, tag = document.createElement('div'); tag.id = 'gca-city-test'; tag.setAttribute('role', 'status'); tag.style.cssText = cityMapStatus.style.cssText + ';width:auto;pointer-events:none';
     tag.textContent = 'Testing your city changes: ' + (d.moved || 0) + ' moved, ' + (d.added || 0) + ' added, ' + (d.removed || 0) + ' removed' + (d.ground ? ', ground changed' : '') + '. Only you can see them.'; document.getElementById('home').appendChild(tag);
   }
-  return { run, start, apply, keys, S };
+  /** the same for a match map (called once GCA_MAPS is there) */
+  function startMap() {
+    if (S.map && !isMap(S.map)) S.map = null;
+    if (S.map) {   // a match map: Slayer on it is picked, press Play
+      const D = settings.data, m = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); m.mode = 'slayer'; m.who = 'bots'; if (!m.rules || typeof m.rules !== 'object') m.rules = {}; m.rules.slayer = { ...(m.rules.slayer || {}), map: S.map.map };
+      const tag = document.createElement('div'); tag.id = 'gca-city-test'; tag.setAttribute('role', 'status'); tag.style.cssText = cityMapStatus.style.cssText + ';width:auto;pointer-events:none'; tag.textContent = 'Testing your changes to ' + GCA_MAPS[S.map.map].n + '. Press Play. Only you can see them.'; document.getElementById('home').appendChild(tag);
+    }
+  }
+  return { run, start, startMap, apply, keys, turn, S };
 })();
 window.gcaCityEdits = gcaCityEdits;
 const cityData = await loadCityOnly();
@@ -45011,7 +45022,7 @@ function interaction() {
   // v1.0.141 (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before the game")
   if (window.gcaBR && gcaBR.on) {
     { const r = gcaBR.reviveAct(); if (r) return r; }   // v1.0.159
-    { const r = gcaDoors.act(); if (r) return r; }   // v1.0.171
+    { const r = gcaDoors.act(); if (r) return r; }   // v1.0.178
     if (!gcaBR.canDrive) return null;
     if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
     return gcaWork.interaction() || vehicles.interaction(ctrl.pos) || gcaChopper.interaction() || gcaPlanes.interaction() || gcaIsland.interaction() || gcaBike.interaction();
@@ -60184,7 +60195,7 @@ function renderFrame(dt) {
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
     try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
-    try{gcaDoors.tick(dt);}catch(e){console.warn('GCA doors:',e);}   // v1.0.171
+    try{gcaDoors.tick(dt);}catch(e){console.warn('GCA doors:',e);}   // v1.0.178
     try{if(window.gcaCheats)window.gcaCheats.tick(dt);}catch(e){console.warn('GCA cheats:',e);}   // v1.0.112
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
@@ -60358,7 +60369,7 @@ class GcaMapSolid {
     const fill = at.slice(), list = this.list = new Int32Array(at[W * H]); each((c, t) => { list[fill[c]++] = t; });
   }
   over(x, z) { return x >= this.x0 && x <= this.x1 && z >= this.z0 && z <= this.z1; }
-  gone(t) { return this.ghost || !!this.off[this.D[t]]; }   // v1.0.171: part of a door (D: which one) that is open. ghost: a bot planning its way, which can open them all
+  gone(t) { return this.ghost || !!this.off[this.D[t]]; }   // v1.0.178: part of a door (D: which one) that is open. ghost: a bot planning its way, which can open them all
   _c(x, z) { return Math.floor((z - this.z0) / this.C) * this.W + Math.floor((x - this.x0) / this.C); }
   // the highest floor at (x, z) that is not above maxY (dir 1), or the lowest thing above minY (dir -1): { h, slope, down } or null
   floor(x, z, maxY, dir = 1) {
@@ -60420,7 +60431,7 @@ class GcaMapSolid {
     }
   }
 }
-// ===================== v1.0.171: doors on the match maps =====================
+// ===================== v1.0.178: doors on the match maps =====================
 // (owner: "the doors on a lot of the maps need to be able to be opened"): in the map files a door is part of the wall. GCA_DOORS says
 // where they are; when a map loads, each is cut out of it and hung on hinges. The button that picks up, talks and drives opens and shuts
 // the one you look at. A shut door stops you, bullets and sight. Bots open them on their way and shut them behind them.
@@ -60448,6 +60459,7 @@ const gcaDoors = (() => {
   const at = (d, p) => { const x = p.x - d.x, z = p.z - d.z; return { u: x * d.c + z * d.s, v: -x * d.s + z * d.c, y: p.y - d.y }; };
 
   // ---------- cutting them out of the map ----------
+  const planes = (x, y, z, c, s, w, h, t) => { const o = x * c + z * s, q = -x * s + z * c; return [[c, 0, s, o + w / 2], [-c, 0, -s, -o + w / 2], [-s, 0, c, q + t / 2], [s, 0, -c, -q + t / 2], [0, 1, 0, y + h], [0, -1, 0, -y - .03]]; };
   // a polygon (corners: [x, y, z, a, b, c], a b c = how much of each corner of the triangle it came from) cut by the six sides of a box
   function split(poly, P) {
     const out = []; let cur = poly;
@@ -60458,12 +60470,27 @@ const gcaDoors = (() => {
     }
     return { out, inn: cur };
   }
-  function build(id, g) {
+  // the doors of a map that was changed in the World Editor (gcaArena.change): a door goes where its house goes, and with it if it was deleted.
+  // root: the map before the changes, at the origin
+  function moved(id, root, E) {
+    root.updateMatrixWorld(true); const by = new Map(), all = [], v = new V3(), own = new Map(), area = q => { let s = 0; for (let i = 1; i < q.length - 1; i++) { const a = q[0], b = q[i], c = q[i + 1], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = c[0] - a[0], Y = c[1] - a[1], Z = c[2] - a[2]; s += Math.hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X) / 2; } return s; };
+    root.traverse(o => { if (o.isMesh && o.geometry.index) by.set(o.userData.name || o.name, o); });
+    (E.pieces || []).forEach(p => { for (const [name, runs] of Object.entries(p.t || {})) { const o = by.get(name); if (!o) continue; let w = own.get(o); if (!w) own.set(o, w = new Map()); for (let i = 0; i + 1 < runs.length; i += 2) for (let t = runs[i], e = Math.min(o.geometry.index.count / 3, runs[i] + runs[i + 1]); t < e; t++) w.set(t, p); } });
+    const doors = (GCA_DOORS[id] || []).map(r => { const a = r[3] * Math.PI / 180; return { r, x: r[0], z: r[2], y: r[1], h: r[5], R: Math.hypot(r[4], r[6]) / 2, P: planes(r[0], r[1], r[2], Math.cos(a), Math.sin(a), r[4], r[5], r[6]), has: new Map() }; });
+    for (const [name, o] of by) { if (name[0] === 'w') continue; const A = o.geometry.attributes.position, I = o.geometry.index, w = own.get(o), W = []; for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); W.push([v.x, v.y, v.z]); }
+      for (let t = 0; t < I.count / 3; t++) { const q = [W[I.getX(t * 3)], W[I.getX(t * 3 + 1)], W[I.getX(t * 3 + 2)]]; for (const d of doors) { if (q.every(e => e[0] > d.x + d.R) || q.every(e => e[0] < d.x - d.R) || q.every(e => e[2] > d.z + d.R) || q.every(e => e[2] < d.z - d.R) || q.every(e => e[1] > d.y + d.h) || q.every(e => e[1] < d.y)) continue;
+        const S = split(q, d.P); if (S.inn) { const p = w && w.get(t) || null; d.has.set(p, (d.has.get(p) || 0) + area(S.inn)); } } } }
+    for (const d of doors) { const p = [...d.has].sort((a, b) => b[1] - a[1])[0]; if (!p || !p[0]) { all.push(d.r); continue; }   // still where it was
+      for (const a of p[0].at || []) { const M = new THREE.Matrix4().compose(new V3(...a.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.r)), new V3(...a.s)), k = d.r[3] * Math.PI / 180, dir = (x, y, z) => new V3(x, y, z).transformDirection(M), len = (x, y, z) => new V3(x, y, z).applyMatrix4(M).sub(new V3().setFromMatrixPosition(M)).length();
+        const u = dir(Math.cos(k), 0, Math.sin(k)), n = dir(-Math.sin(k), 0, Math.cos(k)), up = dir(0, 1, 0); if (up.y < .999 || Math.abs(u.dot(n)) > .02 || M.determinant() <= 0) continue;   // tipped over, bent or mirrored: stays a wall
+        const c = new V3(d.x - p[0].c[0], d.y - p[0].c[1], d.z - p[0].c[2]).applyMatrix4(M); all.push([c.x, c.y, c.z, Math.atan2(u.z, u.x) * 180 / Math.PI, d.r[4] * len(Math.cos(k), 0, Math.sin(k)), d.r[5] * len(0, 1, 0), Math.max(.32, d.r[6] * len(-Math.sin(k), 0, Math.cos(k))), d.r[7]]); } }
+    return all;
+  }
+  function build(id, g, rows = GCA_DOORS[id] || []) {   // rows: the doors, when the map was changed by hand
     drop(); const O = g.position, tris = [], big = id === 'town2' ? 2 : .4, out = id === 'town2' ? .45 : .22;   // Town 2 is a toy town: its knobs and window frames are huge
-    (GCA_DOORS[id] || []).forEach((r, i) => {
+    rows.forEach((r, i) => {
       const a = r[3] * Math.PI / 180, d = { i, x: O.x + r[0], y: O.y + r[1], z: O.z + r[2], c: Math.cos(a), s: Math.sin(a), w: r[4], h: r[5], t: r[6], kind: r[7], open: false, k: 0, dir: 1, auto: false, idle: 0, sill: 0, parts: [] };
-      const o = d.x * d.c + d.z * d.s, q = -d.x * d.s + d.z * d.c, y0 = d.y + .03;
-      d.P = [[d.c, 0, d.s, o + d.w / 2], [-d.c, 0, -d.s, -o + d.w / 2], [-d.s, 0, d.c, q + d.t / 2], [d.s, 0, -d.c, -q + d.t / 2], [0, 1, 0, d.y + d.h], [0, -1, 0, -y0]];
+      const o = d.x * d.c + d.z * d.s; d.P = planes(d.x, d.y, d.z, d.c, d.s, d.w, d.h, d.t);
       d.R = Math.hypot(d.w, d.t) / 2 + out + .1; const leaf = (u, side) => { const G = new THREE.Group(); G.name = 'door'; G.position.set(d.x + d.c * u - O.x, d.y + (d.kind === 2 ? d.h : 0) - O.y, d.z + d.s * u - O.z); g.add(G); d.parts.push({ G, side, x: d.x + d.c * u, y: d.y + (d.kind === 2 ? d.h : 0), z: d.z + d.s * u, bits: new Map() }); };
       if (d.kind === 1) { leaf(-d.w / 2, 1); leaf(d.w / 2, -1); d.mid = [[-d.c, 0, -d.s, -o]]; } else if (d.kind === 2) leaf(0, 1); else if (d.kind === 3) leaf(d.w / 2, -1); else leaf(-d.w / 2, 1);
       L.push(d); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) cells.add((Math.floor(d.x / NEAR) + u) * 1e5 + Math.floor(d.z / NEAR) + v);
@@ -60471,7 +60498,7 @@ const gcaDoors = (() => {
     if (!L.length) return { n: 0, tris };
     const meshes = [], v = new V3(); g.traverse(o => { if (o.isMesh) meshes.push(o); });
     for (const o of meshes) {
-      const G = o.geometry, kind = (o.name || o.parent.name)[0]; if (kind === 'w' || !G.index) continue; G.computeBoundingBox(); const B = G.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      const G = o.geometry, kind = (o.name || o.parent.name)[0]; if (kind === 'w' || !G.index || o.userData.added) continue; G.computeBoundingBox(); const B = G.boundingBox.clone().applyMatrix4(o.matrixWorld);
       const near = L.filter(d => d.x + d.R > B.min.x && d.x - d.R < B.max.x && d.z + d.R > B.min.z && d.z - d.R < B.max.z && d.y + d.h > B.min.y && d.y < B.max.y); if (!near.length) continue;
       const A = G.attributes.position, I = G.index, N = A.count, W = new Float32Array(N * 3); for (let i = 0; i < N; i++) { v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
       const keep = [], extra = []; let hit = false;   // extra: new corners, [corner, corner, corner, share, share, share]
@@ -60567,7 +60594,7 @@ const gcaDoors = (() => {
       if (e.length === 2) for (const s of [0, 1]) if (e[s].i === q.i && e[s].j === q.j && Math.abs(e[s].y - q.y) < 1) { const b = e[1 - s]; out.push({ i: b.i, j: b.j, y: b.y, g: (e[s].k + b.k + 1.6) / CELL, via: [e[s].p, e.mid, b.p] }); } }
     return out;
   }
-  return { build, ready, drop, act, set, asked, reset, pack, tick, near, ways, use, get list() { return L; } };
+  return { build, moved, ready, drop, act, set, asked, reset, pack, tick, near, ways, use, get list() { return L; } };
 })();
 window.gcaDoors = gcaDoors;
 const gcaArena = (() => {
@@ -60575,18 +60602,57 @@ const gcaArena = (() => {
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
     if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.spots = []; gcaDoors.drop(); g.removeFromParent();
-    const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  }
+  // ---------- v1.0.176: changes made by hand in the World Editor ----------
+  // (owner: "make a way to open the maps in the chocwitmrik world editor"). assets/maps/map_edits.json lists the maps that have changes;
+  // each one's are in assets/maps/<id>.edits.json (the editor's "Save map changes" makes it):
+  //   pieces  parts cut out of the map's meshes: t = { mesh: [first triangle, how many, ...] }, c = the point they turn about, at = where they stand now (none: deleted)
+  //   added   new things, like the city's (gcaCityEdits)
+  let listed = null;
+  async function editsOf(id) {
+    const T = gcaCityEdits.S.map; if (T && T.map === id) return T;
+    try { listed = listed || fetch('assets/maps/map_edits.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); const L = await listed; if (!L || !Array.isArray(L.maps) || !L.maps.includes(id)) return null;
+      const E = await fetch('assets/maps/' + id + '.edits.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null); return E && E.format === 'gca-map-edits' && E.version === 1 && E.map === id ? E : null; } catch (e) { listed = null; console.warn('GCA map changes:', e); return null; }
+  }
+  async function change(root, g, E) {   // root: the map as loaded, g: its group, still at the world's origin
+    root.updateMatrixWorld(true); const by = new Map(), cut = new Map(), three = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    root.traverse(o => { if (o.isMesh) by.set(o.userData.name || o.name, o); });
+    const pose = (p, r, s) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s));
+    for (const p of E.pieces || []) {
+      if (!three(p.c) || !p.t) continue; const back = new THREE.Matrix4().makeTranslation(-p.c[0], -p.c[1], -p.c[2]);
+      for (const [name, runs] of Object.entries(p.t)) {
+        const o = by.get(name), I = o && o.geometry.index; if (!I) continue; let gone = cut.get(o); if (!gone) cut.set(o, gone = new Uint8Array(I.count / 3)); const list = [];
+        for (let i = 0; i + 1 < runs.length; i += 2) for (let t = runs[i], e = Math.min(gone.length, runs[i] + runs[i + 1]); t < e; t++) { gone[t] = 1; list.push(I.getX(t * 3), I.getX(t * 3 + 1), I.getX(t * 3 + 2)); }
+        for (const a of p.at || []) { if (!three(a.p) || !three(a.r) || !three(a.s)) continue;
+          const geo = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) geo.setAttribute(k, o.geometry.attributes[k]); geo.setIndex(list); const m = new THREE.Mesh(geo, o.material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.copy(pose(a.p, a.r, a.s)).multiply(back).multiply(o.matrixWorld); g.add(m); }
+      }
+    }
+    for (const [o, gone] of cut) { const I = o.geometry.index, left = []; for (let t = 0; t < gone.length; t++) if (!gone[t]) left.push(I.getX(t * 3), I.getX(t * 3 + 1), I.getX(t * 3 + 2)); o.geometry.setIndex(left); if (!left.length) o.visible = false; }
+    // new things: drawn by the city's own code, then made part of the map's walls
+    const add = (E.added || []).filter(a => a && a.a && three(a.p)); if (!add.length) return;
+    for (const hard of [true, false]) {
+      const some = add.filter(a => (a.c !== 'none' && a.c !== 'trigger') === hard); if (!some.length) continue;
+      const M = convertCmworld({ format: 'cmworld', terrain: { cells: 1, cellSize: 1 }, customAssets: E.assets || [], objects: some.map(a => ({ assetId: a.a, name: a.n, position: a.p, rotation: gcaCityEdits.turn(a.r), scale: a.s, collision: 'none', metadata: a.m || {}, visible: true, snapToGround: false })) }, { hasAsset: hasEditorAsset }).meta;
+      M.plain = true; for (const o of M.libraryObjects) o.vehicle = false; const h = new THREE.Group(), w = { rook: { meta: M }, boxes: [], addBox() {} }; g.add(h); attachEditorObjects(w, h); await attachLibraryObjects(w, h);
+      h.updateMatrixWorld(true); const flat = []; h.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { const geo = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) geo.setAttribute(k, o.geometry.attributes[k]); for (const q of o.geometry.groups) geo.addGroup(q.start, q.count, q.materialIndex); const I = o.geometry.index; geo.setIndex(I ? I : Array.from({ length: o.geometry.attributes.position.count }, (_, k) => k));
+        const m = new THREE.Mesh(geo, o.material); m.name = hard ? 's added' : 'g added'; m.userData.added = true; m.matrixAutoUpdate = false; if (o.isInstancedMesh) { o.getMatrixAt(i, m.matrix); m.matrix.premultiply(o.matrixWorld); } else m.matrix.copy(o.matrixWorld); flat.push(m); } });
+      h.removeFromParent(); for (const m of flat) g.add(m);
+    }
   }
   async function load(id) {
-    const M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
+    const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
     drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
+    const mine = await E; let rows; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
     S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
-    let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
-    const cut = gcaDoors.build(id, g); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.171: the doors come out of the walls first
+    let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial && !o.userData.added) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
+    const cut = gcaDoors.build(id, g, rows); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
     const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
     const D = cut.n ? new Uint16Array(n / 3) : null; for (const [i, v3] of cut.tris) { D[w / 9] = i + 1; T.set(v3, w); w += 9; }
-    S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); S.spots = ex.spots; S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
+    S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); S.spots = ex.spots;
+    if (mine) { const free = ex.spots.filter(s => { const p = spot(s), f = S.solid.floor(p.x, p.z, p.y + .6); return f && f.h > p.y - .6 && S.solid.clear(p.x, p.z, .4, f.h + .35, f.h + 1.7); }); if (free.length >= 8) S.spots = free; }   // nobody starts inside something you put there
+    S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
     return true;
   }
   // get a map ready ('' = none: back to the city). Resolves to true when it is standing there, false when something else was asked for meanwhile.
@@ -60599,6 +60665,7 @@ const gcaArena = (() => {
   return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && GCA_MAPS[S.id].indoor); }, get S() { return S; } };
 })();
 window.gcaArena = gcaArena;
+gcaCityEdits.startMap();
 // ===================== v1.0.144: the match bots' bodies =====================
 // (owner: "They also look like the old models instead of the updated models. Give them all random faces, skin colors, and body
 // builds"): bots used to be a police officer painted in one colour, with the new eyes, face and hands switched off. Now each is
@@ -61408,7 +61475,7 @@ const gcaBR = (() => {
     if (!S.ents.has(myId())) addEnt({ pid: myId(), name: playerName() });
     for (const L of P.loot || []) S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
     if (S.cfg.veh) gcaRides.set(P.cars);
-    gcaDoors.reset(P.doors);   // v1.0.171
+    gcaDoors.reset(P.doors);   // v1.0.178
     if (isBall()) { S.ball = { by: '', x: S.zone.x, y: 0, z: S.zone.z, cool: 0, loose: 0, g: makeBall(), smash: 0 }; if (isHost()) resetBall(); }
     if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     if (isBoss()) { if (isHost()) giantGrid(); if (P.boss) bossIn(P.boss); }
@@ -61543,7 +61610,7 @@ const gcaBR = (() => {
       if (S.ball && S.ball.by === v.pid) looseBall(Array.isArray(m.p) ? m.p : [v.x, v.y, v.z]);
       const o = { o: 'kill', v: v.pid, kr: k ? k.pid : m.kr === 'boss' ? 'boss' : '', h: m.h ? 1 : 0, pl: v.place || 0, dk: m.dk ? 1 : 0 }; send(o); onKill(o); sendState(); check();
     } else if (m.o === 'drop') { if (S.ball && S.ball.by === from) { const e = S.ents.get(from); looseBall([e.x, e.y, e.z]); sendState(); } }
-    else if (m.o === 'door') gcaDoors.asked(m, from);   // v1.0.171
+    else if (m.o === 'door') gcaDoors.asked(m, from);   // v1.0.178
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)]; if (!L || from !== myId() && L.off > 0) return; if (from !== myId()) takeLoot(m.i, false); send({ o: 'loot', i: m.i, w: from }); }   // v1.0.166: one of you gets it, the first to reach the host
   }
   function onKill(m) {   // everyone: the feed, the banner, your medals
@@ -61762,7 +61829,7 @@ const gcaBR = (() => {
   const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, indoors) : tread(x, z, y), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
   // v1.0.142: the city's walk-in houses have thin walls, stairs and an upstairs
   const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
-  // v1.0.171: a door is no wall to a bot, it opens it on the way (gcaDoors)
+  // v1.0.178: a door is no wall to a bot, it opens it on the way (gcaDoors)
   const hop = (x, z, y) => { const A = world.arena; A.ghost = true; try { return hop0(x, z, y); } finally { A.ghost = false; } };
   const hop0 = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
   // v1.0.144: in the city, like cityPedestrians.safe, but a kerb is a step and not a wall: they used to get caught on every one of them
@@ -61777,7 +61844,7 @@ const gcaBR = (() => {
   let carsT = -9, carList = []; const carAt = (x, z, y) => { if (S.t - carsT > .25) { carsT = S.t; carList = vehicles.list.filter(c => Math.hypot(c.x - S.zone.x, c.z - S.zone.z) < S.zone.r + 20).map(c => ({ c, q: vehicles._circles(c), l: c.len * .5 + 1 })); }
     for (const { c, q, l } of carList) if (Math.abs(c.x - x) < l && Math.abs(c.z - z) < l && Math.abs(c.y - y) < 1.8) for (const o of q) { const k = Math.hypot(o.x - x, o.z - z); if (k < o.r + .3) return o.r + .3 - k; } return 0; };
   function cell(i, j, y) { const k = nodeKey(i, j, y); let c = NAV.get(k); if (c === undefined) { c = foot(i * CELL, j * CELL, y); NAV.set(k, c); } return c; }
-  // v1.0.171: squares are 1.25 m apart, so near a house a thin wall can stand between two free ones
+  // v1.0.178: squares are 1.25 m apart, so near a house a thin wall can stand between two free ones
   const EDGE = new Map(); function walled(i, j, y, di, dj, y2) {
     if (!gcaArena.on || !gcaDoors.near(i * CELL, j * CELL)) return false; const k = nodeKey(i, j, y) * 9 + (di + 1) * 3 + dj + 1; let w = EDGE.get(k);
     if (w === undefined) { const x = (i + di * .5) * CELL, z = (j + dj * .5) * CELL; w = foot(x, z, Math.max(y, y2)) === null && foot(x, z, Math.min(y, y2)) === null; EDGE.set(k, w); } return w; }
@@ -61789,7 +61856,7 @@ const gcaBR = (() => {
     while (heap.length && n++ < 1600) {
       const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
       for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z) || walled(q.i, q.j, q.y, di, dj, y)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; if (carList.length && carAt(i * CELL, j * CELL, y)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
-      if (gcaArena.on) for (const w of gcaDoors.ways(q, cellKey, CELL, foot, can)) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.171: through a door
+      if (gcaArena.on) for (const w of gcaDoors.ways(q, cellKey, CELL, foot, can)) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.178: through a door
     }
     const out = []; for (let q = best; q && q.from; q = q.from) { out.push({ x: q.i * CELL, z: q.j * CELL, y: q.y }); if (q.via) for (let k = q.via.length - 1; k >= 0; k--) out.push(q.via[k]); } return out.reverse();
   }
@@ -62186,7 +62253,7 @@ const gcaBR = (() => {
     else if (m.o === 'bb') { if (m.b && isBoss() && GIANTS.includes(m.b.id)) { S.bossI = fin(m.b.i); bossIn(m.b); if (S.bossI) for (const l of S.loot) l.off = 0; } } else if (m.o === 'ba') { if (S.boss) S.boss.phase = fin(m.ph); startAct({ ...m, to: Array.isArray(m.q) ? m.q : [] }); } else if (m.o === 'bd') bossDead(m);
     else if (m.o === 'bo') { const B = S.boss, p = m.p || []; if (B && !B.dead) { B.tx = fin(p[0]); B.tz = fin(p[1]); B.tyaw = fin(p[2]); B.sp = fin(p[3]); B.hp = fin(m.h); B.phase = fin(m.ph); } }
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)], mine = m.w === myId() && !(me() && me().dead); if (L) { L.off = 0; takeLoot(m.i, mine); } }
-    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.171
+    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.178
     else if (m.o === 'join') { if (!S.ents.has(String(m.p.pid))) addEnt(m.p); }
     else if (m.o === 'gone') { const e = S.ents.get(String(m.pid)); if (e && e !== me()) { dropEnt(e); S.ents.delete(e.pid); } }
     else if (m.o === 'end') { for (const [id, pl] of m.pl || []) { const e = S.ents.get(id); if (e) e.place = pl; } showEnd(String(m.w || '')); }
