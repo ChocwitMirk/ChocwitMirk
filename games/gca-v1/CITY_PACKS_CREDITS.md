@@ -105,5 +105,6 @@ Sent by the owner for the multiplayer modes. Changed for the game: resized, crop
 | assets/maps/bighouse.glb | chicken gun bighousefull (pre 4.6.0) (https://sketchfab.com/3d-models/chicken-gun-bighousefull-pre-460-43c09e99c6f740e7b9539da9c51cf6de) | amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2) | CC-BY-NC-ND-4.0 (http://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | assets/maps/town3f2.glb | town3f2 chicken gun map reupload (https://sketchfab.com/3d-models/town3f2-chicken-gun-map-reupload-207c1af13a594e958bd1bc95143038ba) | amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2) | CC-BY-NC-ND-4.0 (http://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | assets/maps/ancienttown.glb | chicken gun ancienttown (https://sketchfab.com/3d-models/chicken-gun-ancienttown-c40b200ae1cb4c61a0f26cc90688eef7) | amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2) | CC-BY-NC-ND-4.0 (http://creativecommons.org/licenses/by-nc-nd/4.0/) |
+| assets/bosses/baby.glb | Baby A, from Baby Battle Central | Model created with Meshy (https://www.meshy.ai) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 
 Port Base, Big House, Town3f2 and Ancient Town are CC-BY-NC-ND, which does not allow changed copies: the owner says they have permission to use them here (Dec 24 2026).
