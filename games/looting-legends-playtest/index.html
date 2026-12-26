@@ -12852,6 +12852,34 @@ const CHEEK_MESHES = {"L": {"p": "TBXVPUKUJz/D0z6+TBXVPZUqHj93emS+TBXVPTDeET/l2n
 return { get CHEEK_MESHES() { return CHEEK_MESHES; } };
 })();
 
+// ===== app/game/freeze-marks.js
+__M["app/game/freeze-marks.js"] = (() => {
+// The freeze finder (v0.7.20) told its background worker about every step the game took, 70 times or more for every picture.
+// Telling it takes longer than most of the steps do. So the many short ones are told a few at a time, with the first one's name.
+// Once a game has frozen on this computer, every step is told again, so the next freeze is named to the step.
+const EACH = 8;
+// always told by name: where the graphics card, a model or another player's message can really hold the game up
+const ALWAYS = new Set(['frame start', 'net.update', 'creatures.update', 'renderFrame', 'drawing the frame', 'between frames (loading or async work)']);
+const LOADS = /^(reading|preparing|copying|animations for|measuring|map spawn|graphics card)/;
+
+class FreezeMarks {
+  /** tell(text): to the worker. fine: every step */
+  constructor(tell, fine = false) { this.tell = tell; this.fine = fine; this.last = ''; this.left = 0; this.inFrame = false; this.names = new Map(); }
+  step(s) {
+    if (s === this.last) return;
+    this.last = s;
+    if (s === 'frame start') this.inFrame = true; else if (s.startsWith('between frames')) this.inFrame = false;
+    if (this.fine || !this.inFrame || ALWAYS.has(s) || LOADS.test(s)) { this.left = 0; this.tell(s); return; }
+    if (this.left-- > 0) return;
+    this.left = EACH - 1;
+    let n = this.names.get(s); if (!n) this.names.set(s, (n = `${s} (or one of the ${EACH - 1} steps after it)`));
+    this.tell(n);
+  }
+}
+
+return { get FreezeMarks() { return FreezeMarks; } };
+})();
+
 // ===== app/view/cheeks.js
 __M["app/view/cheeks.js"] = (() => {
 // v0.7.160 (owner, with BasichHumanBooty.glb): "Can you cut out the model i sents butt and then place it on the model we already
@@ -55038,6 +55066,7 @@ const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { ViewCull, joinWorn, onePiece } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
+const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
@@ -71134,8 +71163,9 @@ try {
   document.addEventListener('visibilitychange', () => diagW.postMessage(document.hidden ? 0 : 1));
   window.addEventListener('pagehide', () => diagW.postMessage(0));
 } catch (_) { diagW = null; }
-let lastMark = '';
-function M(s) { if (s === lastMark) return; lastMark = s; if (diagW && !document.hidden) diagW.postMessage(s); }
+const marks = new FreezeMarks((s) => { if (diagW && !document.hidden) diagW.postMessage(s); });
+try { marks.fine = localStorage.getItem('ll-froze') === '1'; } catch (_) { /* storage off */ }
+function M(s) { marks.step(s); }
 globalThis.__llMark = M;
 // v0.7.80 (owner): freeze and error notes no longer pop up for players. They're kept in a list shown in the
 // developer window (Lab tools → Diagnostics), and only pop up on screen while the developer window is on.
@@ -71157,7 +71187,7 @@ try {
   q.onupgradeneeded = () => q.result.createObjectStore('k');
   q.onsuccess = () => {
     const db = q.result, st = db.transaction('k', 'readwrite').objectStore('k'), g = st.get('freeze');
-    g.onsuccess = () => { const v = g.result; if (v) { st.delete('freeze'); diagNote('Last time the game froze while: "' + v.last + '" (' + v.when + '). Screenshot this for Claude.'); } };
+    g.onsuccess = () => { const v = g.result; if (v) { st.delete('freeze'); marks.fine = true; try { localStorage.setItem('ll-froze', '1'); } catch (_) { /* storage off */ } diagNote('Last time the game froze while: "' + v.last + '" (' + v.when + '). Screenshot this for Claude.'); } };
   };
 } catch (_) { /* no storage */ }
 renderer.domElement.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); M('graphics card reset (WebGL context lost)'); diagNote('The graphics card dropped the game (WebGL context lost). Screenshot this for Claude, then reload.'); });
