@@ -34422,7 +34422,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.168';   // v1.0.168: Web Slingers, Rocket Gloves and the Rage Potion
+const VERSION = '1.0.169';   // v1.0.169: no labels over the shield, health and grenade pickups (was 1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared)
+// v1.0.168: Web Slingers, Rocket Gloves and the Rage Potion
 // v1.0.167: matches start in cannons round the map: aim, fire yourself in, parachute down
 // v1.0.166: online matches stay in step: everyone starts together, big matches arrive whole; cars, blasts, pickups and the time of day are shared
 // v1.0.164: a party stays together: Home screen no longer drops you out of it, Rejoin, lost connections come back
@@ -61426,16 +61427,12 @@ const gcaBR = (() => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1,1,180,128,1,true), mat);
     m.name = 'GCA the darkness'; m.frustumCulled = false; scene.add(m); return m;
   }
-  // v1.0.157 (owner: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to
-  // be more apparent on what they are"): a pickup carries a sign: a picture and a word that always face you and stay readable from far away.
-  // lootSign(text, colour, icon): icon(ctx, x, y, size) draws the picture. Keep the result in g.userData.sign and lootTick sizes it.
+  // lootSign(text, colour, icon): a picture and a word that always face you; icon(ctx, x, y, size) draws the picture. Used for REVIVE over a
+  // teammate who is down. Pickups had one from v1.0.157 to v1.0.168.
   const SIGNS = {}, shieldPath = (c, x, y, r) => { c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x + r * .5, y - r * .72, x + r * .84, y - r * .7); c.quadraticCurveTo(x + r * .95, y + r * .45, x, y + r); c.quadraticCurveTo(x - r * .95, y + r * .45, x - r * .84, y - r * .7); c.quadraticCurveTo(x - r * .5, y - r * .72, x, y - r); c.closePath(); };
   const ICONS = {
-    armor(c, x, y, r) { shieldPath(c, x, y, r); c.fillStyle = '#fff'; c.fill(); shieldPath(c, x, y, r * .74); c.fillStyle = '#1c7ed6'; c.fill(); c.save(); c.beginPath(); c.rect(x, y - r, r, r * 2); c.clip(); shieldPath(c, x, y, r * .74); c.fillStyle = '#74c0fc'; c.fill(); c.restore(); },
     med(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = '#fff'; c.fill(); c.fillStyle = '#e03131'; c.fillRect(x - r * .2, y - r * .62, r * .4, r * 1.24); c.fillRect(x - r * .62, y - r * .2, r * 1.24, r * .4); },
   };
-  // v1.0.159 (owner: "the yellow spheres ... I can't even understand what they are"): they were grenades. Now they look like one and say so
-  ICONS.nade = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = '#fff'; c.fill(); c.fillStyle = '#3f6212'; c.beginPath(); c.ellipse(x, y + r * .2, r * .46, r * .56, 0, 0, 7); c.fill(); c.strokeStyle = '#a3c45a'; c.lineWidth = r * .07; for (const k of [-.05, .4]) { c.beginPath(); c.moveTo(x - r * .42, y + r * k); c.lineTo(x + r * .42, y + r * k); c.stroke(); } c.fillStyle = '#343a40'; c.fillRect(x - r * .2, y - r * .62, r * .4, r * .32); c.lineWidth = r * .13; c.strokeStyle = '#343a40'; c.beginPath(); c.moveTo(x + r * .05, y - r * .56); c.lineTo(x + r * .5, y - r * .44); c.lineTo(x + r * .56, y + r * .1); c.stroke(); c.lineWidth = r * .09; c.beginPath(); c.arc(x - r * .4, y - r * .5, r * .17, 0, 7); c.stroke(); };
   function lootSign(text, colour, icon) {
     const key = text + colour; let mat = SIGNS[key];
     if (!mat) {
@@ -61468,7 +61465,7 @@ const gcaBR = (() => {
     const g = new THREE.Group(), col = { armor: 0x4dabf7, med: 0x51cf66, nade: 0xff6b35, gun: 0xff922b }[kind];
     if (kind === 'pow') { const p = gcaPower.mesh(POW.includes(id) ? id : 'web'); scene.add(p); return p; }   // v1.0.168
     if (kind !== 'gun') {
-      const [model, word, ink] = { armor: [shieldModel, 'SHIELD', '#1864ab'], med: [medModel, 'HEALTH', '#2b8a3e'], nade: [nadeModel, 'GRENADE', '#c2410c'] }[kind]; g.add(model()); g.add(g.userData.sign = lootSign(word, ink, ICONS[kind]));
+      g.add({ armor: shieldModel, med: medModel, nade: nadeModel }[kind]());   // v1.0.169 (owner: "dont need to have the giant labels above them, the models are good enough"): no signs
       const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .8, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide, fog: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .1; g.add(ring);
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 5, 6, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .4, depthWrite: false })); beam.position.y = 2.5; g.add(beam);
       scene.add(g); return g;
@@ -61919,7 +61916,6 @@ const gcaBR = (() => {
       if (L.off > 0) { L.off -= dt; L.g.visible = false; return; }
       const d = Math.hypot(L.x - P.x, L.z - P.z); L.g.visible = d < 110; if (!L.g.visible) return;
       L.g.position.set(L.x, L.y + Math.sin(S.t * 3 + L.x) * .06, L.z); L.g.rotation.y += dt * 1.4;
-      if (L.g.userData.sign) { const k = Math.max(1.1, Math.min(4.6, d * .088)); L.g.userData.sign.scale.set(k * 1.33, k, 1); }   // v1.0.157: a sign keeps its size on screen
       if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'pow' && (gcaPower.id || S.ball && S.ball.by === myId())) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
     });
   }

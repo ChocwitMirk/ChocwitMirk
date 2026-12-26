@@ -1,3 +1,11 @@
+## 2026-12-26 18:05 ET · Claude · GCA V1 v1.0.169: no more giant labels over pickups
+L: "the health shields etc dont need to have the giant labels above them, the models are good enough at explaining what they are. Same for the grenades."
+- **Shield, health and grenade pickups** no longer have the big picture and word above them. The models, the coloured rings and the light beams are as they were.
+- **REVIVE over a teammate who is down** stays: it isn't a pickup.
+- Files: `games/gca-v1/index.html` (gcaBR), `CHANGELOG.md`.
+- Checked in a running Battle Royale and Team Deathmatch in headless Chromium: no label on any pickup, all three kinds can still be picked up and give what they should, and REVIVE still shows. Not tested: phones, a real graphics card.
+- Rollback revision: `12c1ed9`.
+
 ## 2026-12-26 16:35 ET · Claude · GCA V1 v1.0.168: Web Slingers, Rocket Gloves and the Rage Potion
 CM: "Can we add in some special power-up items like Spider-Man web slingers and some Iron Man gloves that make you fly around? ? Also add a potion that turns you into something like the Hulk where you can jump around and stuff and smash things."
 - **Web Slingers**: jump and hold Jump to swing between the buildings on a web; hold it on and you keep swinging. Attack shoots a web that pulls people and cars to you.
