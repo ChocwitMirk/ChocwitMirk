@@ -1,6 +1,6 @@
 # Looting Legends: taking over
 
-**Tim, this is for you.** CM asked you on December 25, 2026 to take over from Claude in CM's project. You need nothing but this repository: you decide what gets merged, make
+**Tim, this is for you.** CM asked you on December 25, 2026 to be the main developer in CM's place, and to take over from Claude in CM's project. You need nothing but this repository: you decide what gets merged, make
 the releases, hand out the jobs, and get new server versions ready for CM's server. Only here to do one job? Then [TASKS.md](TASKS.md) is all you need.
 
 **This page is public.** Never write passwords, tunnel links, internet addresses or personal details in this repository. The one
@@ -53,7 +53,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 1. Read "What runs where" and the newest five updates in `TASKS.md`, then [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md).
 2. In `server/`: `npm ci`, `npm test` (about 4 minutes, all must pass), then `node src/main.mjs`, and open the address it prints.
 3. Look through the open pull requests that begin with a job number, such as `[L100]` or `[F90]`. Those are waiting for you.
-4. **Put "Tim merges now" on top of the updates in `TASKS.md`, and merge that before anything else.** Until that line is there, Claude in CM's project goes on merging, so that nobody waits. From then on it's only you.
+4. **"Tim merges now" stands on top of the updates in `TASKS.md` since December 26, 2026.** From then on only Tim merges.
    Look at the newest entries in `CHANGELOG.md` first: some of what is listed as waiting above may be merged by then.
 
 ## What CM decides, and what you decide

@@ -104,3 +104,38 @@ test('L130: a shot goes past a berry bush where there are no leaves', () => {
     assert.equal(one.surfaceAt(x + 0.4 * s, z + 0.4 * s, y + 2).h, b.max[1], 'feet go by the box, as before');
   }
 });
+
+test('L136: the mausoleum is solid from every side, and who stands in it gets out', () => {
+  const [o] = things(/mausoleum/), [x, y, z] = o.position, W = graveyard;
+  for (const [u, v] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+    const far = W.raycast([x + u * 8, y + 2, z + v * 8], [-u, 0, -v], 16);
+    assert.ok(far > 3 && far < 7, `a shot from ${u}, ${v} stops after ${far} m`);
+  }
+  assert.ok(W.raycast([x - 8, y + 5.2, z], [1, 0, 0], 16) < 8, 'the roof');
+  assert.equal(W.raycast([x - 8, y + 5.6, z + 3], [0.5, 0, -0.866], 4), 4, 'beside the slanted roof the air is free');
+  for (let i = 0; i < 12; i++) assert.equal(waysOut(x + (i % 3 - 1) * 2, y + 0.3, z + (i % 4 - 1.5) * 1.6, 5) >= 4, true, `from place ${i}`);
+  for (const s of W.rook.meta.spawns.filter((q) => Math.hypot(q.pos[0] - x, q.pos[2] - z) < 9)) assert.equal(world.blocked('lootalulu', ...s.pos), null, `${s.name} is free`);
+});
+
+test('L136: a giant mushroom stops shots at stem and cap, you walk under the cap, and nobody climbs the stem', () => {
+  const W = graveyard, list = W.rook.meta.editorObjects.filter((o) => /shroom_giant/.test(o.assetId)); assert.equal(list.length, 35);
+  for (const o of list) {
+    const [x, y, z] = o.position, s = o.scale[0], mine = W.boxes.filter((b) => b.tag === 'trunk' && b.shape && b.min[0] < x + s && b.max[0] > x - s && b.min[2] < z + s && b.max[2] > z - s && b.min[1] > y - 1 && b.max[1] < y + 9 * s && b.max[0] - b.min[0] < 8 * s);
+    const one = new World(); one.boxes.push(...mine);
+    assert.ok(one.raycast([x - 3, y + 1, z], [1, 0, 0], 6) < 3.2, `the stem at ${o.position}`);
+    assert.ok(one.raycast([x, y + 12 * s, z], [0, -1, 0], 12 * s) < 7 * s, 'the cap');
+    assert.equal(one.raycast([x - 3 * s, y + 3 * s, z + 2 * s], [1, 0, 0], 6 * s), 6 * s, 'free under the cap, beside the stem');
+    const foot = mine.find((b) => b.min[1] < y); assert.ok(foot.max[1] - y > 2.4, 'its lowest box is higher than anybody jumps');
+    assert.ok(waysOut(x, y + 0.3, z, 1.8) >= 4, `out of the one at ${o.position}`);
+  }
+});
+
+/** in how many of 8 directions somebody who stands here walks away */
+function waysOut(x, y, z, far) {
+  const { Controller } = game['app/sim/controller.js'], { MOVE } = game['app/sim/config.js']; let n = 0;
+  for (let k = 0; k < 8; k++) {
+    const b = new Controller(graveyard, MOVE), a = k * Math.PI / 4; b.reset({ x, y, z }, 0);
+    for (let i = 0; i < 480; i++) { b.step({ moveX: Math.sin(a), moveZ: Math.cos(a), gait: 'walk', jumpPressed: false, jumpHeld: false }, 1 / 60); if (Math.hypot(b.pos.x - x, b.pos.z - z) > far) { n++; break; } }
+  }
+  return n;
+}
