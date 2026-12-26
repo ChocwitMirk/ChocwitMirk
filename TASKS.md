@@ -580,6 +580,16 @@ the rest to Tim.
   - What happened: every arrow flew through it. A shot only counted on the ground under the bird
   - What I expected: it hits the bird I aim at
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: the deepest caves of the old Mainland throw you out of the world** · fixed · Freddy (played by Claude), 2026-12-25
+  - What I did: climbed down the hole at 189, 111, and four more like it
+  - What happened: "You climb down into the dark", and at once "You fell out of the world, and are back on solid ground"
+  - What I expected: I stand in the cave, 28 metres down
+  - Class, level and place: Knight, level 40, old Mainland, two players on a server
+- **Bug: 15 ladders and holes of the old Mainland lead nowhere** · open · Freddy (played by Claude), 2026-12-25
+  - What I did: used all 287 of them
+  - What happened: 15 say "It is blocked", because the map has nothing on the other side. The list is in [M32](server/handoff/M32.md)
+  - What I expected: a way that shows also leads somewhere
+  - Class, level and place: Knight, level 40, old Mainland, two players on a server
 - **Look: a spear hung in the air under a Wasp, and some numbers showed on the ground under it** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
   - What I did: fought the Wasp, Bonelord, Energy Elemental, Seagull and Parrot with sword, fist, spear, wand, rune and net
   - What happened: hits were right on both screens, but a spear that stuck, burning damage and some words were as low as if the creature stood on the ground
