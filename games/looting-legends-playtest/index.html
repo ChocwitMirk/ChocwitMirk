@@ -25769,6 +25769,7 @@ const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'ene
 const CREATURE_FALL = { g: 32, max: 28 };
 const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
 
+const WAY_OUT = { again: 12, step: 0.5, looks: 500, far: 12, drop: 0.9 };   // L140: caught twice within so many seconds; the size of a step and how many places it looks at; no longer way than this; on that way it jumps down so far
 const CRACK = 0.08;            // metres to each side: a gap narrower than twice this lets no creature through
 class CreatureSim {
   constructor() {
@@ -25836,13 +25837,14 @@ class CreatureSim {
     for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r) return true;
     if (this.extraBlock && this.extraBlock(x, z, y)) return true;      // e.g. the zombie arena's barricades
     const h = this.ground(x, z, y);
-    if (h == null || Math.abs(h - y) > (r && r.raid ? HOUSE_STEP : 0.3)) return true;          // a step, a drop or nothing there
+    if (h == null || Math.abs(h - y) > (r && r.raid ? HOUSE_STEP : 0.3) && !(r && r.wayOut && h < y && y - h < WAY_OUT.drop)) return true;          // a step, a drop or nothing there
     if (this.solidAt(x, z, h)) return true;                        // a wall, a fence, a closed door
     // v0.7.107: cave rock at body height (a wall that leans in, a low roof)
     const C = this.world.caves;
     if (C && C.inBox(x, z, 0.5) && (C.solid(x, h + 0.45, z) || C.solid(x, h + Math.min(1.5, Math.max(0.5, (r && r.height) || 1)), z))) return true;
     if (this._deep(x, z, h)) return true;
-    if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && this.badFooting(r, x, z, h)) return true;
+    // (L140: a way round was found in half-metre steps, over which it isn't too steep. Never into the water)
+    if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && !(r.wayOut && !this._wet(x, z, h)) && this.badFooting(r, x, z, h)) return true;
     return false;
   }
   // v0.7.135 (owner: "creatures need to be smarter about water, if they get close to the shore area they need to turn away
@@ -26563,7 +26565,9 @@ class CreatureSim {
       // instead of pacing back and forth along the wall or the water's edge
       const G = r.giveUp;
       if (G && (this.clock > G.until || Math.hypot(player.x - G.x, player.z - G.z) > 1.5)) { r.giveUp = null; r.stuckN = 0; }
+      const on = r.wayOut && this._nextOut(r, player);   // L140: caught here before: round by the way it found
       if (r.giveUp) { r.goal = null; r.detour = null; faceOnly = true; }
+      else if (on && (walled || pd > reach)) { r.goal = { x: on.x, z: on.z }; r.run = true; }
       else if (walled) { r.goal = { x: player.x, z: player.z }; r.run = true; }   // so near, and a wall between: it looks for a way round
       else if (pd > reach) {
         // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
@@ -26741,12 +26745,33 @@ class CreatureSim {
       if (score > bs) { bs = score; best = { a, d }; }
     }
     r.stuckN = (r.stuckN || 0) + 1;
+    r.wayOut = null;
+    // L140: it waited here a moment ago and is caught again (between a rock wall and a giant mushroom, on a ledge): a way round, if a short one leads to you
+    if (hunting && r.stuckN >= 2 && this._player && this._findOut(r)) return;
     if (hunting && r.stuckN >= 2 && this._player) { r.giveUp = { until: this.clock + 4, x: r.huntX ?? r.x, z: r.huntZ ?? r.z }; r.detour = null; r.goal = null; r.speed = 0; return; }
     if (best) {
       r.lastDetour = best.a;
       r.detour = { x: r.x + Math.sin(best.a) * best.d, z: r.z + Math.cos(best.a) * best.d, until: this.clock + (hunting ? 1.2 : 2.5) };
       if (!hunting) r.goal = null;
     } else { r.goal = null; r.wait = 1 + Math.random(); r.speed = 0; r.want = 0; r.detour = null; }
+  }
+
+  /** caught at the same place a second time within some seconds? Then look for a way round to what it hunts, not a long one */
+  _findOut(r) {
+    const was = r.caught, x = r.huntX ?? r.x, z = r.huntZ ?? r.z;
+    r.caught = { x: r.x, z: r.z, t: this.clock };
+    if (!was || this.clock - was.t > WAY_OUT.again || Math.hypot(was.x - r.x, was.z - r.z) > 2.5) return false;
+    const way = this._wayTo(r, x, z, WAY_OUT.step, WAY_OUT.looks), end = way.at(-1);
+    if (!end || Math.hypot(end.x - x, end.z - z) > 1.6 || way.length * WAY_OUT.step > WAY_OUT.far) return false;
+    r.wayOut = { way, x, z, until: this.clock + 10 }; r.stuckN = 0; r.detour = null;
+    return true;
+  }
+  /** the next piece of that way, or null once it's done or you are somewhere else */
+  _nextOut(r, player) {
+    const o = r.wayOut;
+    while (o.way.length && Math.hypot(o.way[0].x - r.x, o.way[0].z - r.z) < 0.35) o.way.shift();
+    if (!o.way.length || this.clock > o.until || Math.hypot(player.x - o.x, player.z - o.z) > 2.5) return (r.wayOut = null);
+    return o.way[0];
   }
 
   // ---- G20: the rest of the drawing hooks update() calls (no-ops here; app/view/creatures.js draws)
