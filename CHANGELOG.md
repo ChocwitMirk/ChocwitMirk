@@ -5,7 +5,36 @@
 - The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
 - Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
 - Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
-- Rollback revision: `c0e2842baf49`. Branch `claude/gca-radio-nov-5-recording`.
+- Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
+## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
+CM: "add option to turn on microphone to talk to the people youre playing against."
+- Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
+- Each player's name shows when their mic is on, and a friend's voice can be muted. Game sounds get quieter while someone talks.
+- Voice goes to the friend in the current game only, over the existing PeerJS connection.
+- Undo and Hint are hidden in online games, where they never worked.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `51a56202`
+
+## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
+- Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
+- Reused the offline reference tools and candidate remote codes from the owner's Service Station HQ Android project. Added owner-supplied December 17 Roku/Xfinity candidates (not independently verified), manual RSSI guide, Windows local account/password management reference, Defender scans, SHA-256 fingerprint, and official scanner links. No browser-level antivirus or live Wi-Fi scan is claimed.
+- Front-camera recording requires explicit consent, permissions and an active visible page; red ready / green recording status, timer, no preview, and local download after stop. No uploads. Private customer data, fake orders, and the simulated phone-call shortcut were excluded from this public reference portal; the native Android project is unchanged.
+- Toolkit caches its own reference files for offline use after first visit. Orange-book codes are shortcuts, not authentication.
+- Checked Node JS syntax plus all 20 tool templates, Roku code count, RSSI classification, recorder consent markup and homepage route. Desktop/mobile Chromium run blocked by missing Chromium executable; actual phone camera, download and offline behavior not yet verified.
+- Rollback revision: `e804eee5607a`. Revert only this commit to preserve unrelated developers' changes.
+
+## 2026-12-25 20:07 ET · Claude · GCA V1 v1.0.154: cars bog down in water, then die
+3: "cars need to slow down a lot and then eventually not work in water like gta 4"
+- **Water drags vehicles down** (`Vehicles._water`): a sedan going in at about 45 mph is at walking pace some three seconds later. The engine is weak in water and boost doesn't work.
+- **Then the engine drowns.** It coughs and cuts out, and after about 5 to 6 seconds in deep water it dies for good. Get out of the water sooner and it dries off and recovers.
+- **Cars float for a few seconds while they fill, then sink** with bubbles coming up. Turning back early can still get you out. Motorcycles, monster trucks and the heavy work vehicles don't float, and the tall ones can wade deeper before they stall.
+- It counts for everything with an engine on wheels or tracks, for police cars and for an empty car that rolls in. Get out and you swim. A drowned car can't be taken again. Bikes, monster trucks, the tank and work vehicles come back to their lot later; in a match a drowned vehicle goes back to its bay.
+- Dry sewers don't count as water. Boats and jet skis are not affected.
+- Files: `games/gca-v1/index.html` (Vehicles, gcaCars, gcaRides, gcaMeshy, gcaMoto, gcaWork), `CHANGELOG.md`.
+- Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
+
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
 - **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
