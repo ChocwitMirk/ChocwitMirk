@@ -628,7 +628,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.74.0';
+  CM.VERSION = '0.75.0';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -29678,6 +29678,17 @@ function makeCaveVolume(data, heightAt) {
     });
   }
 
+  CM.gcaStore = store;
+  CM.gcaCover = (text) => { const c = CM.ui.h('div#gca-cover', { role: 'status', style: 'position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#0b0f16cc;color:#fff;font:600 18px system-ui;text-align:center' }, text); document.body.append(c); return c; };
+  /** Write a changes file: to the same place as last time where the browser can, else as a download. Resolves to its name, or null. */
+  CM.gcaWrite = async (who, text, name, what) => {
+    const load = () => { CM.download(new Blob([text], { type: 'application/json' }), name); return name; };
+    try {
+      if (window.showSaveFilePicker && !who.handle) who.handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: what, accept: { 'application/json': ['.json'] } }] });
+      if (!who.handle) return load(); const w = await who.handle.createWritable(); await w.write(text); await w.close(); return who.handle.name;
+    } catch (err) { if (err && err.name === 'AbortError') return null; who.handle = null; return load(); }
+  };
+
   class GcaCity {
     constructor(editor) {
       this.editor = editor; this.base = null; this.scenery = null; this.showScenery = true; this.busy = false; this.ground = null; this.handle = null;
@@ -29685,7 +29696,7 @@ function makeCaveVolume(data, heightAt) {
       open.after(h('button#gca-maps', { type: 'button', title: 'Open a Glitch City map from GCA V1', onclick: () => this.dialog() }, 'GCA maps'));
       this.bar = h('div.tb-group#gca-bar', { hidden: true },
         this.count = h('span#gca-count', { role: 'status', style: 'padding:0 8px;white-space:nowrap;align-self:center' }, ''),
-        h('button', { type: 'button', title: 'Save your changes as a small file. That file is what goes into the game.', onclick: () => this.save() }, 'Save city changes'),
+        h('button', { type: 'button', title: 'Save your changes as a small file. That file is what goes into the game.', onclick: () => (this.open ? this : CM.gcaMap).save() }, 'Save changes'),
         this.eye = h('button.active', { type: 'button', title: 'Show or hide the places the game builds by itself (highways, police station, hospital, park…). They are only here so you can see them.', onclick: () => this.setScenery(!this.showScenery) }, 'Game places'));
       open.parentElement.after(this.bar);
       CM.on('world:loaded', () => { if (this.base && this.editor.world !== this.world) this.close(); });
@@ -29697,22 +29708,29 @@ function makeCaveVolume(data, heightAt) {
     get open() { return !!this.base; }
 
     dialog() {
+      const M = CM.GCA_MATCH_MAPS;
       CM.ui.modal({
-        title: 'GCA maps', buttons: [{ label: 'Close' }],
-        body: `<p style="margin-top:0"><b>Glitch City</b> is the free roam map. It opens the way it is in the game right now, and only what you change is saved.</p><p><button class="btn primary" data-gca="city">Open Glitch City</button> <button class="btn" data-gca="fresh">Start over from the game's city</button></p>`,
-        onOpen: (box) => box.querySelectorAll('[data-gca]').forEach((b) => b.addEventListener('click', () => { box.querySelector('.mfoot .btn').click(); this.openCity({ fresh: b.dataset.gca === 'fresh' }); })),
+        title: 'GCA maps', wide: true, buttons: [{ label: 'Close' }],
+        body: `<p style="margin-top:0"><b>Glitch City</b> is the free roam map. Every map opens the way it is in the game right now, and only what you change is saved.</p><p><button class="btn primary" data-gca="city">Open Glitch City</button> <button class="btn" data-gca="fresh">Start over from the game's city</button></p>
+          <h4 style="margin:14px 0 6px">Match maps</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px">${Object.entries(M).map(([id, n]) => `<button class="btn" data-gca-map="${id}" style="padding:0;overflow:hidden;height:auto;display:block;text-align:left"><img src="${GAME}assets/maps/${id}.webp" alt="" loading="lazy" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover"><span style="display:block;padding:5px 8px;white-space:normal">${n}</span></button>`).join('')}</div>
+          ${CM.gcaMap.open ? `<p style="margin-bottom:0"><button class="btn" data-gca-again>Start ${M[CM.gcaMap.base.id]} over</button></p>` : ''}`,
+        onOpen: (box) => { const shut = () => box.querySelector('.mfoot .btn').click();
+          box.querySelectorAll('[data-gca]').forEach((b) => b.addEventListener('click', () => { shut(); this.openCity({ fresh: b.dataset.gca === 'fresh' }); }));
+          box.querySelectorAll('[data-gca-map]').forEach((b) => b.addEventListener('click', () => { shut(); CM.gcaMap.openMap(b.dataset.gcaMap); }));
+          box.querySelectorAll('[data-gca-again]').forEach((b) => b.addEventListener('click', () => { const id = CM.gcaMap.base.id; shut(); CM.gcaMap.openMap(id, { fresh: true }); })); },
       });
     }
 
     /** Open the city: with `edits`, else with this browser's own changes, else with the ones already in the game. */
     async openCity({ fresh = false, edits = null, ask = true } = {}) {
-      const ed = this.editor; if (this.busy) return;
+      const ed = this.editor; if (this.busy || CM.gcaMap.busy) return;
       if (!web) { CM.ui.alert('Open the city from the website', 'Glitch City is read from the game on chocwitmirkgames.com, so it only opens in the website\'s World Editor.'); return; }
       let mine = null; try { mine = await store('readonly', (s) => s.get('edits')); } catch (e) { /* private mode */ }
       if (fresh && mine && !(await CM.ui.confirm('Start over?', 'This throws away the city changes kept in this browser. A changes file you saved is not touched.', 'Start over'))) return;
-      if (ask && ed.dirty && !this.base && !(await CM.ui.confirm('Open Glitch City?', 'Unsaved changes in the current map will be lost.', 'Open'))) return;
+      if (ask && ed.dirty && !this.base && !CM.gcaMap.open && !(await CM.ui.confirm('Open Glitch City?', 'Unsaved changes in the current map will be lost.', 'Open'))) return;
+      if (CM.gcaMap.open) await CM.gcaMap.keep();
       this.busy = true; const say = (pct, msg) => CM.emit('export:progress', { pct, msg });
-      const cover = CM.ui.h('div#gca-cover', { role: 'status', style: 'position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#0b0f16cc;color:#fff;font:600 18px system-ui;text-align:center' }, 'Reading Glitch City from the game…'); document.body.append(cover); let stop = null;
+      const cover = CM.gcaCover('Reading Glitch City from the game…'); let stop = null;
       try {
         say(10, 'Reading Glitch City from the game…');
         const got = await askGame(), C = got.city, res = C.cells + 1;
@@ -29730,18 +29748,20 @@ function makeCaveVolume(data, heightAt) {
           objects, customAssets: [...new Set(objects.map((o) => o.assetId.split('#')[0]))].filter((id) => /^builtin_/.test(id)).map((id) => ({ id, name: id })).concat((E && E.assets) || []) });
         world.terrain = { cells: C.cells, cellSize: C.cellSize, layerCount: CM.Heightfield.LAYERS, materials: CM.terrainMaterials.map((m) => m.id), heights, weights, ground: C.ground && C.ground.data ? U.base64ToBytes(C.ground.data) : undefined, water: C.water };
         const packs = world.customAssets.length; let done = 0; stop = CM.on('assets:changed', () => { cover.textContent = `Loading the city's models… ${Math.min(++done, packs)} of ${packs}`; });
-        this.close(); this.base = base; this.world = world; this.ground = null;
+        CM.gcaMap.close(); this.close(); this.base = base; this.world = world; this.ground = null; this.live = !!(got.edits && got.edits.format === FORMAT && (this.total(got.edits) || got.edits.ground));
         await ed.loadWorld(world);
         ed.io.handle = null; this.handle = null;
         ed.viewport.orbitPersp.maxDistance = 4000;
-        this.bar.hidden = false; this.tell();
+        this.showBar('city'); this.tell();
         await this.setScenery(this.showScenery);
         say(100, 'Glitch City is open');
         CM.log(`Glitch City from GCA V1 v${got.version}: ${objects.length} objects.` + (E && (this.total(E) || E.ground) ? (E === mine ? ' Your changes from last time are on it.' : ' Changes made here before are on it.') : ''));
       } catch (err) { console.error(err); say(100, 'Glitch City could not be opened'); CM.ui.alert('Glitch City could not be opened', err.message); } finally { if (typeof stop === 'function') stop(); cover.remove(); this.busy = false; this.tell(); }
     }
+    /** the bar serves the city and the match maps (src/gca/maps.js) */
+    showBar(what) { this.bar.hidden = !what; this.eye.style.display = what === 'city' ? '' : 'none'; }
     close() {
-      this.base = null; this.world = null; this.bar.hidden = true; const cam = this.editor.viewport.persp; cam.near = .1; cam.updateProjectionMatrix(); this.editor.viewport.orbitPersp.maxDistance = 900;
+      if (!this.base) return; this.base = null; this.world = null; this.showBar(''); const cam = this.editor.viewport.persp; cam.near = .1; cam.updateProjectionMatrix(); this.editor.viewport.orbitPersp.maxDistance = 900;
       if (this.scenery) this.scenery.removeFromParent();
     }
 
@@ -29792,8 +29812,9 @@ function makeCaveVolume(data, heightAt) {
       this.ground = { hf, v: hf.version, g }; return g;
     }
     /** The changes with the models you imported yourself packed in: the game has no other way to get them. */
-    async packed() {
-      const ed = this.editor, E = this.edits(), used = new Set(E.added.map((a) => a.a.split('#')[0])), assets = [], missing = [];
+    packed() { return this.pack(this.edits()); }
+    async pack(E) {
+      const ed = this.editor, used = new Set(E.added.map((a) => a.a.split('#')[0])), assets = [], missing = [];
       for (const ref of ed.importer.references()) {
         if (/^builtin_/.test(ref.id) || !used.has(ref.id)) continue;
         const meta = ed.importer.files.get(ref.id), p = meta && await CM.GameExport.packBytes(ed, meta, false).catch(() => null);
@@ -29810,22 +29831,20 @@ function makeCaveVolume(data, heightAt) {
       this.count.textContent = `Glitch City: ${n === 1 ? '1 change' : n + ' changes'}${E.ground ? ' + ground' : ''}`;
       this.count.title = `${E.moved.length} moved or turned, ${E.added.length} added, ${E.removed.length} removed`;
     }
+    withRefs(E) { const own = this.editor.importer.references().filter((r) => !/^builtin_/.test(r.id)); return own.length ? Object.assign(E, { assets: own }) : E; }
     /** Keep the changes in this browser as you work. */
     async keep() {
       if (!this.base || this.busy) return;
       const E = this.edits(); this.tell(E); this.dirtyKeep = false;
-      try { if (this.total(E) || E.ground) { const P = E.added.some((a) => !/^builtin_/.test(a.a) && (CM.assets.get(a.a) || {}).libraryFile) ? Object.assign(E, { assets: this.editor.importer.references().filter((r) => !/^builtin_/.test(r.id)) }) : E; await store('readwrite', (s) => s.put(P, 'edits')); } else await store('readwrite', (s) => s.delete('edits')); }
-      catch (e) { this.dirtyKeep = true; if (!this.warned) { this.warned = true; CM.log('This browser would not keep your city changes. Use Save city changes before you close the page.', 'warn'); } }
+      try { if (this.total(E) || E.ground || this.live) { await store('readwrite', (s) => s.put(this.withRefs(E), 'edits')); } else await store('readwrite', (s) => s.delete('edits')); }
+      catch (e) { this.dirtyKeep = true; if (!this.warned) { this.warned = true; CM.log('This browser would not keep your city changes. Use Save changes before you close the page.', 'warn'); } }
     }
     async save() {
       if (!this.base) return;
       const E = await this.packed(), text = JSON.stringify(E), name = 'glitch-city-changes.json'; this.tell(E);
-      try {
-        if (window.showSaveFilePicker && !this.handle) this.handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Glitch City changes', accept: { 'application/json': ['.json'] } }] });
-        if (this.handle) { const w = await this.handle.createWritable(); await w.write(text); await w.close(); } else CM.download(new Blob([text], { type: 'application/json' }), name);
-      } catch (err) { if (err && err.name === 'AbortError') return; this.handle = null; CM.download(new Blob([text], { type: 'application/json' }), name); }
+      const file = await CM.gcaWrite(this, text, name, 'Glitch City changes'); if (!file) return;
       this.editor.markDirty(false); this.keep();
-      CM.log(`Saved ${this.handle ? this.handle.name : name}: ${this.total(E)} changes${E.ground ? ' and the ground' : ''} (${(text.length / 1024).toFixed(0)} KB). Send this file to have it put in the game.`);
+      CM.log(`Saved ${file}: ${this.total(E)} changes${E.ground ? ' and the ground' : ''} (${(text.length / 1024).toFixed(0)} KB). Send this file to have it put in the game.`);
     }
 
     // ------------------------------------------------------------ what the game builds by itself, to look at
@@ -29868,7 +29887,139 @@ function makeCaveVolume(data, heightAt) {
   // adding the rest of the city packs opens the map again to swap stand-ins for models; the city already has all of its own
   const packs = CM.AssetPanel.prototype.loadCityPacks; CM.AssetPanel.prototype.loadCityPacks = function (noReload) { return packs.call(this, noReload || !!city()); };
   CM.GcaCity = GcaCity;
-  CM.gcaCityLink = () => /^#gca=city\b/.test(location.hash) && web;
+  CM.gcaCityLink = () => { const m = /^#gca=(\w+)$/.exec(location.hash); return m && web && (m[1] === 'city' ? 'glitch' : Object.hasOwn(CM.GCA_MATCH_MAPS, m[1]) ? m[1] : m[1] === 'match-city' ? 'city' : null); };   // the match map called City is #gca=match-city
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* src/gca/maps.js */
+/* The match maps of GCA V1 (Nuketown, Megapolis, Port Base…) in the editor.
+ * v0.75.0 (owner: "make a way to open the maps in the chocwitmrik world editor that I have on the website"). A match map is one GLB with
+ * a mesh per material, so it is cut into the things it is made of (cutPieces) and every one becomes an object you can move, turn, copy or
+ * delete. Only what you change is saved: <map>-changes.json. The game applies it in gcaArena (assets/maps/<id>.edits.json, listed in
+ * assets/maps/map_edits.json). Test in GCA V1 plays with it straight away. Each map's changes are kept in this browser as you work. */
+(function (root) {
+  'use strict';
+  const CM = root.CM, U = CM.util, GAME = '../../games/gca-v1/', DIR = GAME + 'assets/maps/', FORMAT = 'gca-map-edits', web = location.protocol !== 'file:';
+  const near = (a, b, e) => a.every((v, i) => Math.abs(v - b[i]) <= e);
+  // the game's own names (GCA_MAPS in games/gca-v1/index.html)
+  const MAPS = { nuketown: 'Nuketown', amsterdam: 'Amsterdam Drift', megapolis: 'Megapolis', sandy: 'Sandy', western: 'Western', base02f: 'Base', deserttown2: 'Desert Town 2', city: 'City', house: 'House', mine: 'Mine', town2: 'Town 2', militarybase2: 'Military Base 2', office2: 'Office 2', track2: 'RVP Track 2', technical: 'Technical Difficulties', backrooms: 'Backrooms', portbase: 'Port Base', bighouse: 'Big House', town3f2: 'Town3f2', ancienttown: 'Ancient Town' };
+
+  /** Cut a map (one mesh per material) back into the things it is made of. meshes: [{ name, pos: Float32Array (world), index }].
+   * Triangles that share a corner belong together; then small parts join the bigger thing whose box they are in (a door and its house). */
+  function cutPieces(meshes) {
+    const at = new Map(), up = [], root = (i) => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; }, tri = [];
+    for (const m of meshes) {
+      const n = m.pos.length / 3, id = new Int32Array(n), P = m.pos, w = m.name[0] === 'w' ? 1e13 : 0;
+      for (let i = 0; i < n; i++) { const k = w + (Math.round(P[i * 3] * 50) + 20000) * 40000 * 8000 + (Math.round(P[i * 3 + 2] * 50) + 20000) * 8000 + Math.round(P[i * 3 + 1] * 50) + 4000; let v = at.get(k); if (v === undefined) { v = up.length; up.push(v); at.set(k, v); } id[i] = v; }
+      const I = m.index, t = new Int32Array(I.length / 3);
+      for (let q = 0; q < t.length; q++) { const a = root(id[I[q * 3]]), b = root(id[I[q * 3 + 1]]), c = root(id[I[q * 3 + 2]]); up[b] = a; up[root(c)] = root(a); t[q] = a; }
+      tri.push(t);
+    }
+    const parts = new Map(); let X0 = 1e9, X1 = -1e9, Z0 = 1e9, Z1 = -1e9;
+    meshes.forEach((m, mi) => { const t = tri[mi], I = m.index, P = m.pos; for (let q = 0; q < t.length; q++) {
+      const r = root(t[q]); t[q] = r; let p = parts.get(r); if (!p) parts.set(r, p = { b: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], to: null, water: m.name[0] === 'w', n: 0 }); p.n++;
+      for (let c = 0; c < 3; c++) { const v = I[q * 3 + c] * 3; for (let d = 0; d < 3; d++) { const x = P[v + d]; if (x < p.b[d]) p.b[d] = x; if (x > p.b[d + 3]) p.b[d + 3] = x; } } } });
+    for (const p of parts.values()) { X0 = Math.min(X0, p.b[0]); X1 = Math.max(X1, p.b[3]); Z0 = Math.min(Z0, p.b[2]); Z1 = Math.max(Z1, p.b[5]); }
+    const wide = Math.min(45, .4 * Math.max(X1 - X0, Z1 - Z0)), size = (p) => Math.max(p.b[3] - p.b[0], p.b[5] - p.b[2]), vol = (p) => (p.b[3] - p.b[0] + .3) * (p.b[4] - p.b[1] + .3) * (p.b[5] - p.b[2] + .3);
+    const all = [...parts.values()].filter((p) => !p.water), things = all.filter((p) => size(p) <= wide).sort((a, b) => vol(b) - vol(a)), C = 6, grid = new Map();
+    const cells = (p, f) => { for (let i = Math.floor((p.b[0] - .15) / C); i <= Math.floor((p.b[3] + .15) / C); i++) for (let j = Math.floor((p.b[2] - .15) / C); j <= Math.floor((p.b[5] + .15) / C); j++) f(i * 10007 + j); };
+    for (const p of things) {   // biggest first: join the thing that holds most of it
+      const v = vol(p), seen = new Set(); let best = null, share = p.n < 60 || size(p) < 1.2 ? .3 : .55;
+      cells(p, (c) => { for (const q of grid.get(c) || []) { if (seen.has(q)) continue; seen.add(q); let o = 1; for (let d = 0; d < 3; d++) o *= Math.max(0, Math.min(p.b[d + 3], q.b[d + 3]) - Math.max(p.b[d], q.b[d]) + .3); if (o / v > share) { share = o / v; best = q; } } });
+      if (best) p.to = best; cells(p, (c) => { let l = grid.get(c); if (!l) grid.set(c, l = []); l.push(p); });
+    }
+    const top = (p) => { while (p.to) p = p.to; return p; }, out = new Map();
+    meshes.forEach((m, mi) => { const t = tri[mi]; for (let q = 0; q < t.length; q++) { const p = top(parts.get(t[q])); let o = out.get(p); if (!o) out.set(p, o = { ground: !p.water && size(p) > wide, water: p.water, t: {}, n: 0 }); const l = o.t[m.name] || (o.t[m.name] = []); if (l.length && l[l.length - 2] + l[l.length - 1] === q) l[l.length - 1]++; else l.push(q, 1); o.n++; } });
+    return [...out.values()];
+  }
+
+  class GcaMap {
+    constructor(editor) { this.editor = editor; this.base = null; CM.on('world:loaded', () => { if (this.base && editor.world !== this.world) this.close(); }); CM.on('history:changed', () => { if (this.base) { clearTimeout(this.t); this.t = setTimeout(() => this.keep(), 700); } }); }
+    get open() { return !!this.base; }
+    get city() { return this.editor.gcaCity; }
+
+    async openMap(id, { fresh = false, edits = null, ask = true } = {}) {
+      const ed = this.editor, city = this.city; if (this.busy || city.busy || !MAPS[id]) return;
+      if (!web) { CM.ui.alert('Open the map from the website', 'The match maps are read from the game on chocwitmirkgames.com, so they only open in the website\'s World Editor.'); return; }
+      let mine = null; try { mine = await CM.gcaStore('readonly', (s) => s.get('map:' + id)); } catch (e) { /* private mode */ }
+      if (fresh && mine && !(await CM.ui.confirm('Start over?', 'This throws away the changes to ' + MAPS[id] + ' kept in this browser. A changes file you saved is not touched.', 'Start over'))) return;
+      if (ask && ed.dirty && !this.base && !city.open && !(await CM.ui.confirm('Open ' + MAPS[id] + '?', 'Unsaved changes in the current map will be lost.', 'Open'))) return;
+      this.busy = true; const cover = CM.gcaCover('Opening ' + MAPS[id] + '…');
+      try {
+        if (this.base) await this.keepNow(); else if (city.open) await city.keep();
+        const get = async (f, how) => { const r = await fetch(DIR + f, { cache: 'no-cache' }); if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r[how](); };
+        const [buf, live] = await Promise.all([get(id + '.glb', 'arrayBuffer'), get('map_edits.json', 'json').then((l) => (l.maps || []).includes(id) ? get(id + '.edits.json', 'json') : null).catch(() => null)]);
+        const gltf = await ed.importer.parse(buf); cover.textContent = 'Taking ' + MAPS[id] + ' apart…'; await new Promise((r) => setTimeout(r, 30));
+        if (fresh) await CM.gcaStore('readwrite', (s) => s.delete('map:' + id)).catch(() => {});
+        const E = edits || (!fresh && mine) || live, base = this.takeApart(id, gltf), extra = (gltf.asset.extras && gltf.asset.extras.gca) || {}, low = -(extra.base || 1);
+        const objects = this.lay(base, E), cells = 128, res = cells + 1, W = new Uint8Array(res * res * CM.Heightfield.LAYERS); for (let k = 0; k < res * res; k++) W[k * CM.Heightfield.LAYERS + 3] = 255;
+        const span = Math.max(50, ...((extra && extra.spots) || []).map((q) => Math.hypot(q[0], q[2]) / 60)), {   // cm, so the first view takes in the part you play on
+           world } = CM.ProjectFormat.deserialize({ format: 'cmworld', version: CM.ProjectFormat.CURRENT_VERSION, meta: { name: MAPS[id], profile: 'gca_v1' },
+          settings: { camera: E && E.camera ? E.camera : { mode: 'perspective', position: [span * .45, span * .4, span * .5], target: [0, 0, 0], zoom: 1 }, sky: { type: 'preset', id: 'anime_sky' }, grid: { size: 1, snap: true, rotationSnapDeg: 15, show: false } },
+          layers: [['pieces', 'The map'], ['ground', 'Ground and big pieces'], ['water', 'Water'], ['default', 'New things']].map(([i, name]) => ({ id: i, name, visible: true, locked: false })), activeLayer: 'default',
+          objects, customAssets: [...new Set(objects.map((o) => o.assetId.split('#')[0]))].filter((a) => /^builtin_/.test(a)).map((a) => ({ id: a, name: a })).concat((E && E.assets) || []) });
+        world.terrain = { cells, cellSize: 8, layerCount: CM.Heightfield.LAYERS, materials: CM.terrainMaterials.map((m) => m.id), heights: new Float32Array(res * res).fill(low - 6), weights: W, water: { enabled: true, level: low } };   // the open sea the game puts it in
+        city.close(); this.close(); this.base = base; this.world = world; this.live = !!live;   // with changes already in the game, none at all is a change worth keeping too
+        for (const d of base.defs) CM.assets.define(d);
+        await ed.loadWorld(world); ed.io.handle = null; this.handle = null; city.showBar('match'); this.tell();
+        CM.emit('export:progress', { pct: 100, msg: MAPS[id] + ' is open' });
+        CM.log(`${MAPS[id]}: ${base.pieces.size} pieces.` + (E && this.total(E) ? ' Changes made here before are on it.' : ''));
+      } catch (err) { console.error(err); CM.ui.alert(MAPS[id] + ' could not be opened', err.message); } finally { cover.remove(); this.busy = false; this.tell(); }
+    }
+    close() { if (!this.base) return; for (const d of this.base.defs) CM.assets.remove(d.id); this.base = null; this.world = null; this.city.showBar(''); }
+
+    /** The GLB as pieces: an editor asset and an object record for each. */
+    takeApart(id, gltf) {
+      const src = [], v = new THREE.Vector3(), n3 = new THREE.Matrix3(); gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, pos = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); v.toArray(pos, i * 3); } src.push({ name: o.userData.name || o.name, pos, index: o.geometry.index.array, o }); });
+      const by = new Map(src.map((m) => [m.name, m])), pieces = new Map(), defs = [];
+      cutPieces(src).forEach((p) => {
+        const names = Object.keys(p.t), key = names[0] + ':' + p.t[names[0]][0], b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+        const each = (m, runs, f) => { for (let i = 0; i < runs.length; i += 2) for (let q = runs[i] * 3, e = q + runs[i + 1] * 3; q < e; q++) f(m.index[q]); };
+        for (const n of names) { const m = by.get(n); each(m, p.t[n], (i) => { for (let d = 0; d < 3; d++) { const x = m.pos[i * 3 + d]; if (x < b[d]) b[d] = x; if (x > b[d + 3]) b[d + 3] = x; } }); }
+        const c = [(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2].map((x) => U.round(x, 3)), W = b[3] - b[0], H = b[4] - b[1], D = b[5] - b[2];
+        const name = p.water ? 'Water' : p.ground ? 'Ground' : H > 5 && Math.max(W, D) > 5 ? 'Building' : H > 2.5 ? 'Tall piece' : H < .25 ? 'Flat piece' : Math.max(W, H, D) < .6 ? 'Small piece' : 'Piece';
+        const build = () => { const g = new THREE.Group(); for (const n of names) {
+          const m = by.get(n), A = m.o.geometry.attributes, at = new Map(), I = [], pos = [], nor = [], uv = [], col = []; n3.getNormalMatrix(m.o.matrixWorld);
+          let tri = 0; each(m, p.t[n], (i) => { const flat = A.normal ? i : i + ':' + (tri++ / 3 | 0); let k = at.get(flat); if (k === undefined) { k = at.size; at.set(flat, k); pos.push(m.pos[i * 3] - c[0], m.pos[i * 3 + 1] - c[1], m.pos[i * 3 + 2] - c[2]); if (A.normal) { v.fromBufferAttribute(A.normal, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); } if (A.uv) uv.push(A.uv.getX(i), A.uv.getY(i)); if (A.color) col.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)); } I.push(k); });
+          /* no normals in the file: flat faces, as the game draws them */ const G = new THREE.BufferGeometry(), set = (k, a, s) => a.length && G.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); set('position', pos, 3); set('normal', nor, 3); set('uv', uv, 2); set('color', col, 3); G.setIndex(I); if (!nor.length) G.computeVertexNormals(); g.add(new THREE.Mesh(G, m.o.material)); } return g; };
+        const assetId = 'gcamap_' + id + '#' + key; defs.push({ id: assetId, name, category: 'This map', tags: ['this map'], collision: 'mesh', profiles: null, build });
+        pieces.set(key, { key, t: p.t, c, rec: { uid: 'piece_' + key, assetId, name, layer: p.water ? 'water' : p.ground ? 'ground' : 'pieces', position: c, rotation: [0, 0, 0], scale: [1, 1, 1], visible: true, snapToGround: false, collision: 'mesh', metadata: { gcaPiece: key } } });
+      });
+      return { id, pieces, defs };
+    }
+    lay(base, E) {
+      const out = [], had = new Map(); for (const p of (E && E.pieces) || []) { const n = Object.keys(p.t)[0]; had.set(n + ':' + p.t[n][0], p.at || []); }
+      let i = 0; const tag = Date.now().toString(36);
+      for (const [k, p] of base.pieces) { const at = had.get(k); if (!at) { out.push(p.rec); continue; } at.forEach((a, j) => out.push(Object.assign({}, p.rec, { uid: j ? 'copy' + i++ + '_' + tag : p.rec.uid, position: a.p, rotation: a.r, scale: a.s }))); }
+      for (const a of (E && E.added) || []) out.push({ uid: 'new' + i++ + '_' + tag, assetId: a.a, name: a.n, layer: 'default', position: a.p, rotation: a.r, scale: a.s, collision: a.c, visible: true, snapToGround: false, metadata: a.m || {} });
+      return out;
+    }
+    edits() {
+      const ed = this.editor, B = this.base, at = new Map(), added = [], pre = 'gcamap_' + B.id + '#';
+      for (const r of ed.objects.records()) {
+        if (!r.visible) continue;
+        if (r.assetId.startsWith(pre)) { const k = r.assetId.slice(pre.length); let l = at.get(k); if (!l) at.set(k, l = []); l.push({ p: r.position, r: r.rotation, s: r.scale }); } else if (!/^gameplay\./.test(r.assetId)) added.push({ a: r.assetId, n: r.name, p: r.position, r: r.rotation, s: r.scale, c: r.collision, m: Object.keys(r.metadata || {}).length ? r.metadata : undefined });
+      }
+      const pieces = []; for (const [k, p] of B.pieces) { const l = at.get(k) || []; if (l.length === 1 && near(l[0].p, p.c, .002) && near(l[0].r, [0, 0, 0], .0005) && near(l[0].s, [1, 1, 1], .0005)) continue; pieces.push({ t: p.t, c: p.c, at: l }); }
+      const vp = ed.viewport; return { format: FORMAT, version: 1, map: B.id, saved: new Date().toISOString(), camera: { mode: vp.fly ? 'perspective' : vp.mode, position: vp.camera.position.toArray(), target: vp.controls.target.toArray(), zoom: vp.camera.zoom }, pieces, added };
+    }
+    packed() { return this.city.pack(this.edits()); }
+    total(E) { return (E.pieces || []).length + (E.added || []).length; }
+    tell(E) { if (!this.base) return; E = E || this.edits(); const n = this.total(E), gone = E.pieces.filter((p) => !p.at.length).length; this.city.count.textContent = `${MAPS[this.base.id]}: ${n === 1 ? '1 change' : n + ' changes'}`; this.city.count.title = `${E.pieces.length - gone} moved, turned or copied, ${E.added.length} added, ${gone} removed`; }
+    async keepNow() { clearTimeout(this.t); const E = this.edits(), key = 'map:' + this.base.id; this.tell(E); if (this.total(E) || this.live) await CM.gcaStore('readwrite', (s) => s.put(this.city.withRefs(E), key)); else await CM.gcaStore('readwrite', (s) => s.delete(key)); }
+    async keep() { if (!this.base || this.busy) return; try { await this.keepNow(); } catch (e) { if (!this.warned) { this.warned = true; CM.log('This browser would not keep your changes. Use Save map changes before you close the page.', 'warn'); } } }
+    async save() { if (!this.base) return; const E = await this.packed(); this.tell(E); const f = await CM.gcaWrite(this, JSON.stringify(E), this.base.id + '-changes.json', MAPS[this.base.id] + ' changes'); if (!f) return; this.editor.markDirty(false); this.keep(); CM.log(`Saved ${f}: ${this.total(E)} changes. Send this file to have it put in the game.`); }
+  }
+  CM.GcaMap = GcaMap; CM.GCA_MATCH_MAPS = MAPS;
+
+  // Save, Open and the autosave, as for the city
+  const IO = CM.ProjectIO.prototype, save = IO.save, autosave = IO.autosave, loadText = IO.loadText, on = () => CM.gcaMap && CM.gcaMap.open ? CM.gcaMap : null;
+  IO.save = function (saveAs) { return on() ? on().save() : save.call(this, saveAs); };   // its pieces only mean something with the map they were cut from, so there is no whole-map file
+  IO.autosave = function (force) { if (!on()) autosave.call(this, force); };
+  IO.loadText = async function (text, name) {
+    if (typeof text === 'string' && text.slice(0, 200).includes('"' + FORMAT + '"')) { let E = null; try { E = JSON.parse(text); } catch (e) { /* not ours */ } if (E && E.format === FORMAT && MAPS[E.map]) { this.editor.markDirty(false); await CM.gcaMap.openMap(E.map, { edits: E, ask: false }); if (on()) on().keep(); return; } }
+    return loadText.call(this, text, name);
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* src/app.js */
@@ -29937,7 +30088,7 @@ function makeCaveVolume(data, heightAt) {
       this.layersPanel = new CM.LayersPanel(this, document.getElementById('layers-panel'));
       this.consolePanel = new CM.ConsolePanel(this, document.getElementById('console-panel'));
       this.toolbar = new CM.Toolbar(this);
-      this.gcaCity = CM.gcaCity = new CM.GcaCity(this);   // v0.74.0: Glitch City, read from GCA V1
+      this.gcaMap = CM.gcaMap = new CM.GcaMap(this); this.gcaCity = CM.gcaCity = new CM.GcaCity(this);   // v0.74.0: Glitch City, read from GCA V1
       this.tutorial = new CM.Tutorial(this);
       CM.emit('tutorial', this.tutorial.on);
 
@@ -29957,7 +30108,7 @@ function makeCaveVolume(data, heightAt) {
       this.ready = true;
       CM.App.editor = this;
       window.cmEditor = this; // handy for debugging in the browser console
-      if (gcaLink) await this.gcaCity.openCity({ ask: false });
+      if (gcaLink) await (gcaLink === 'glitch' ? this.gcaCity.openCity({ ask: false }) : this.gcaMap.openMap(gcaLink, { ask: false }));
     }
 
     // ------------------------------------------------------------ world lifecycle
@@ -30174,9 +30325,9 @@ function makeCaveVolume(data, heightAt) {
       CM.on('world:loaded', testLabel); CM.on('profile:changed', testLabel);
       document.getElementById('ll-map-test').onclick = () => {
         // v0.74.0: Glitch City sends only what you changed; GCA V1 cannot play any other map
-        const gca = testGame() === CM.profiles.gca_v1.playtest && location.protocol !== 'file:', city = ed.gcaCity.open;
-        if (gca && !city) { CM.ui.alert('GCA V1 plays Glitch City', 'Open the city with GCA maps first. Then Test shows your changes in the game.'); return; }
-        const token = crypto.randomUUID(), data = city ? null : JSON.parse(ed.io.serialize()), edits = city ? ed.gcaCity.packed() : null;
+        const gca = testGame() === CM.profiles.gca_v1.playtest && location.protocol !== 'file:', city = ed.gcaCity.open ? ed.gcaCity : ed.gcaMap.open ? ed.gcaMap : null;
+        if (gca && !city) { CM.ui.alert('GCA V1 plays its own maps', 'Open one with GCA maps first. Then Test shows your changes in the game.'); return; }
+        const token = crypto.randomUUID(), data = city ? null : JSON.parse(ed.io.serialize()), edits = city ? city.packed() : null;
         // v0.69.16: the copy on the G: drive sits in CMWorldEditor\, the game in LootingLegends\ next to it (GCA V1's path already starts with ../)
         let url = testGame().url;
         if (location.protocol === 'file:' && !/^\.\.\//.test(url) && /\/CMWorldEditor\//i.test(decodeURIComponent(location.pathname))) url = '../LootingLegends/' + url;

@@ -9,7 +9,7 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| (nobody) | | | |
+| 3's Claude | Attack balance: arm rips much harder, no attack that locks a player up, computer answers repeated attacks (all fighters) | `claude/plushie-balance` | 2026-12-26 |
 
 ## 2026-12-26 18:31 ET · Claude (3) · Detailed props for Plushalities and attacks
 3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
