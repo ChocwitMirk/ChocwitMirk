@@ -1,3 +1,19 @@
+## 2026-12-26 18:25 ET · Claude · GCA V1 v1.0.171: doors open on the match maps
+L: "the doors on a lot of the maps need to be able to be opened"
+- **178 doors on 11 match maps open and close**: Sandy 31, Nuketown 9, City 18, Town 2 35, Port Base 40, Western 9, Big House 3, Base 17, Office 2 3, Town3f2 2, Amsterdam 11. Stand at one and press the button that talks and picks up (E, the pad's button, or tap the sign on a phone).
+- House doors swing away from you, double doors and containers open both leaves, garage doors roll up.
+- **A shut door stops you, bullets and sight**, as before. You can see and shoot through a glass pane or a gap in the boards.
+- A door can't be shut on somebody standing in it.
+- **Bots open doors on their way** and shut them behind them, so a house is no longer a safe place.
+- **Everyone online sees the same doors**, also a friend who joins late. A new match starts with every door shut.
+- The map files are the same. `GCA_DOORS` lists where the doors are; the game cuts them out of the walls while the map loads.
+- Left shut on purpose: doors painted on solid blocks, with nothing behind them. The other nine maps have open doorways, doors that stand open already, or only painted ones.
+- Files: `games/gca-v1/index.html` (gcaDoors, GCA_DOORS, GcaMapSolid, gcaArena, gcaBR), `CHANGELOG.md`.
+- Checked: every door from both sides, with the game's own walking (blocked when shut, through when open) and in pictures, shut and open. Two players online, plus one who joined late: either one opens and shuts, both press at once, somebody in the doorway, Play again. Bots on Sandy opened 11 doors in 50 seconds. The Slayer online check still passes. The sign on a desktop and a phone-sized screen.
+- Not tested: a real phone, a controller, a real graphics card, two homes over the internet.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `12c1ed9`.
+
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
 - **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
