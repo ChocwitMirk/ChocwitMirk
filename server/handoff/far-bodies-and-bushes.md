@@ -42,8 +42,9 @@ The land itself, and the leaves of tall jungle trees and pines, which are too bi
 
 ## Tests
 
+- The start is as quick as on main: full speed 6.5 to 6.9 s after opening the page, main 6.7 to 7.2 s (5 runs each, nothing drawn).
 - Three new tests in `smooth.test.mjs`: leaves cover as much, bushes stand where they stood and picked ones are bare, and a body is whole again after the picture.
-- All 998 tests pass, no unknown names, and all 41 saved games open.
+- All 999 tests pass, no unknown names, and all 41 saved games open.
 
 ## Not checked
 
