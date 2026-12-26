@@ -69,7 +69,7 @@ test('another item than the one meant is never touched', (t) => {
 test('drop part of a stack, someone else picks it up once, and it is all in the database', (t) => {
   const { ctx, player, look } = server(t), a = player('Anna'), b = player('Bertil');
   a.give(GOLD, 80);
-  assert.equal(a.do('drop', 'bag:0', GOLD, { count: 30 }), undefined);
+  assert.equal(a.do('drop', 'bag:0', GOLD, { count: 30 }), 'You put down 30 × gold coin.');
   assert.equal(a.saved().legends.knight.stack[GOLD], 50);
   look();
   const [gid, item, n] = b.got.find((m) => m.t === 'items').add[0];
@@ -120,7 +120,7 @@ test('if saving fails, everything is as it was', (t) => {
   ctx.log.error = log; ctx.db.characters.saveMany = many;
   assert.equal(inventoryOf(ctx, a).coins(GOLD), 80);
   assert.equal(ctx.db.worldObjects.forArea('rookgaard').length, 0);
-  assert.equal(a.do('drop', 'bag:0', GOLD), undefined, 'and it works again afterwards');
+  assert.equal(a.do('drop', 'bag:0', GOLD), 'You put down 80 × gold coin.', 'and it works again afterwards');
   assert.equal(a.saved().legends.knight.stack[GOLD], undefined);
 });
 
@@ -180,7 +180,8 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
     const to = ['slot:safe', 'slot:weapon', 'slot:shield', 'slot:pack', 'chest'][rnd(5)];
     const m = [['equip', bag], ['move', bag, { to }], ['unequip', slot], ['move', slot, { to: 'bag' }], ['move', chest, { to: 'bag' }], ['drop', bag, rnd(2) ? { count: 1 + rnd(120) } : {}], ['pickup'], ['drop', 'slot:pack']][rnd(8)];
     const g = ground();
-    const said = m[0] === 'pickup' ? (g.length ? s.say({ t: 'pickup', gid: g[rnd(g.length)].id }) : 'none') : s.do(m[0], m[1], at(m[1]), m[2]);
+    let said = m[0] === 'pickup' ? (g.length ? s.say({ t: 'pickup', gid: g[rnd(g.length)].id }) : 'none') : s.do(m[0], m[1], at(m[1]), m[2]);
+    if (/^You put down (?!your)/.test(said)) said = undefined;   // it worked (M35)
     if (said) why[`${m[0]}: ${said}`] = (why[`${m[0]}: ${said}`] || 0) + 1;
     if (!said) did[m[0]] = (did[m[0]] || 0) + 1;
     if (k % 50 === 0) look();
@@ -188,7 +189,7 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
     assert.deepEqual(s.saved(), JSON.parse(JSON.stringify(inv.data)));
   }
   assert.ok(Object.values(did).every((n) => n > 50) && Object.keys(did).length === 5, JSON.stringify([did, why]));
-  for (const said of ['drop: You put down', 'pickup: You put on', 'pickup: You take what fits', 'pickup: You empty']) assert.ok(Object.keys(why).some((w) => w.startsWith(said)), `never happened: ${said}`);
+  for (const said of ['drop: You put down your', 'pickup: You put on', 'pickup: You take what fits', 'pickup: You empty']) assert.ok(Object.keys(why).some((w) => w.startsWith(said)), `never happened: ${said}`);
 });
 
 test('stones in hand never make another stone, and stacks keep their number in the safe pockets', (t) => {
