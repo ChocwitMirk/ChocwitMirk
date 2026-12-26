@@ -1,3 +1,12 @@
+## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
+3: "add this to the songs on the radio"
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
+- Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
+- The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
+- Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
+- Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
+- Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
 ## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
 CM: "add option to turn on microphone to talk to the people youre playing against."
 - Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
