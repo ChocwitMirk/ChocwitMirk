@@ -1,3 +1,16 @@
+## 2026-12-25 21:00 ET · Claude · GCA V1 v1.0.158, World Editor v0.75.0: the 20 match maps open in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+- **GCA maps** in the World Editor now lists the 20 match maps with their pictures, next to Glitch City. `tools/world-editor/#gca=nuketown` opens one directly (the match map called City is `#gca=match-city`).
+- **Every map comes apart into its pieces** (27 to 6,102 per map): houses, fences, crates, ground. Move, turn, resize, copy or delete them, and add things from the asset list or your own GLB.
+- **Test in GCA V1** opens the game with that map picked for Slayer against bots. Walls, floors and bullets follow your changes, and nobody starts inside something you put there.
+- **Save changes** writes `<map>-changes.json`. To put it in the game: save it as `games/gca-v1/assets/maps/<map>.edits.json` and add the map's id to `maps` in `assets/maps/map_edits.json`.
+- Each map's changes are kept in the browser as you work, and opening a changes file brings its map back.
+- Files: `games/gca-v1/index.html` (`gcaArena`, `gcaCityEdits`), `games/gca-v1/assets/maps/map_edits.json` (new), `tools/world-editor/index.html` (`src/gca/maps.js`), `CHANGELOG.md`.
+- For whoever remakes a map's GLB: a change is tied to triangle numbers in the GLB, so a map with an edits file must keep its GLB, or the changes must be made again.
+- Checked headless: all 20 maps open with 0 changes; on Nuketown a moved and turned house, a resized piece, a deleted one, a copy and an added rock all reached the game, solid, both through Test and as a published file; undo, drafts, reopening a file, and switching between the city and the match maps.
+- Not in it: shaping the ground with the terrain tools (a match map's ground is a piece of the map). Not tested: a real graphics card, a phone, an online match on a changed map.
+- Rollback revision: `47bf56645da2`. Branch `claude/gca-match-maps-in-world-editor`.
+
 ## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
 CM: "why would you make "mic off" the button to turn the mic on?"
 - Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
