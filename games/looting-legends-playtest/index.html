@@ -18211,9 +18211,18 @@ class ServerNet extends Net {
       if (++ticks % PING_S === 0 || quiet > 1) this._ping();
     }, 1000);
   }
+  /** L135: in a tab nobody has looked at for a minute the browser runs a page's clocks once a minute (Chrome, Edge), and the server takes
+   *  30 seconds without a word for a lost connection. What the server says still comes in at once, and one short wait after that is let through:
+   *  so its answer brings on the next question */
+  _nod(m) {
+    if (!away() || !this.ws) return;
+    if (m.t === 'pong') { clearTimeout(this.nodT); this.nodT = setTimeout(() => { if (away()) this._ping(); }, PING_S * 1000); }
+    else if (performance.now() - (this.pingAt || 0) > 2 * PING_S * 1000) this._ping();
+  }
   /** the phone woke up, you came back from another app, or the network changed: is the connection still good? Without one, try now */
   _wake() {
-    if (this.closing || away()) return;
+    if (this.closing) return;
+    if (away()) { if (this.welcomed) this._ping(); return; }
     if (this.ws) { if (this.welcomed) { this.probe = { n: this._ping(), secs: 0 }; } return; }
     if (!this.tries) return;
     this.tries = 1;
@@ -18387,7 +18396,7 @@ class ServerNet extends Net {
 
   // ------------------------------------------------------------------ in
   _message(m) {
-    this.heard = performance.now();
+    this.heard = performance.now(); this._nod(m);
     if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
     if (m.t === 'pong') { if (this.probe && m.n === this.probe.n) this.probe = null; this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
