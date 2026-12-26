@@ -1,3 +1,16 @@
+## 2026-12-26 18:22 ET · Claude · GCA V1 v1.0.175: a parachute for every high jump
+L: "you should be able to pull your parachute off anything you jump off of thats high enough to damage you just like fortnite"
+- **Press Jump again in the air** (Space, A, or the Jump button on a phone) and your parachute opens, whenever the fall is high enough to hurt: 6 m and up. It works off roofs, cliffs and bridges, in Free Roam and in matches.
+- **You steer it, and the landing never hurts**, however late you pull it. Without it, falls hurt as before.
+- **On a skateboard or bike** the same press lets go of it and opens the parachute (on a skateboard from 9 m, where you would bail).
+- **Walls and roofs stop you**, and you can land on another roof. In a match you can be shot on the way down and can't shoot back.
+- **Friends online see your parachute.** They need this version too.
+- A short tip says which button it is until you have used it three times.
+- Files: `games/gca-v1/index.html` (new `gcaPara`; gcaDrop, Net), `CHANGELOG.md`.
+- Checked in the running game: roofs of 7 to 23 m, pulled early and 1.5 m above the ground, into a wall, into water, off a skateboard, a double jump on flat ground (nothing opens), a 4.5 m fall (nothing opens), falls without it, the drop into a match, and a friend's screen in an online match.
+- Not tested: a controller, a phone, jumping out of a plane or helicopter, a bike. Bots don't use it.
+- Rollback revision: `12c1ed96`.
+
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
 - **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
