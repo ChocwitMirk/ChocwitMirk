@@ -1,11 +1,41 @@
-## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.176: Stitchasaurus, a giant baby, and shields you have to break
+## 2026-12-26 18:55 ET · Claude · GCA V1 v1.0.178: Stitchasaurus, a giant baby, and shields you have to break
 3: "there should be a boss battle mode where you fight giant creatures like king kong or godzilla type monsters. The boss battles should work like destiny where you and freinds are trying to kill one massive boss together. ... We can just pull the boss creatures from plushy punchy and one of the babies from baby battle central and just make them giants."
 - **Two more giants in Giant Bosses**: Stitchasaurus from Plushie Punch-Out, who whips its tail and breathes a burning beam down the street, and Big Baby from Baby Battle Central, who throws toy blocks and has a tantrum that sends out three shockwaves to jump over. The bosses option now has "All five" or one of your choice.
 - **A shield phase, like a raid boss**: at two thirds and one third of its health every giant puts up a shield and turns blue. Nothing hurts it until your team has shot the blue cores (3 to 5, marked by beams of light and on the radar). Break them all and the giant is stunned for 7 seconds and takes half as much damage again. If nobody breaks them, the shield drops after 75 seconds. Bots go for the cores too.
 - The boss bar is blue while the shield is up and yellow during the stun, with marks where the shields come. A match now defaults to 30 minutes, for five giants.
 - Files: `games/gca-v1/index.html` (gcaGiant, gcaBR), `games/gca-v1/assets/bosses/` (dino, baby), `tools/gca-bosses/` (moves.js, bake.mjs, baby.mjs), `games/gca-v1/CITY_PACKS_CREDITS.md`, `CHANGELOG.md`.
 - Checked headless: whole fights with three bots against both new giants (won in about 4 minutes each), a lost fight, two game windows playing together (joining while the shield is up, breaking cores from either side, all five giants in a row), a phone-sized screen, and Team Deathmatch, Slayer and Battle Royale still starting. No page errors. Not tested: a real online match, a real phone or controller, frame rate on a real graphics card, how the roars sound, play by hand.
-- Rollback revision: `12c1ed96`. Branch `claude/gca-v1.0.160-godzilla-and-baby`.
+- Rollback revision: `cf37b59b`. Branch `claude/gca-v1.0.160-godzilla-and-baby`.
+
+## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
+3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
+- **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
+- **Revives in Battle Royale**, with the same going down and getting up as in Team Deathmatch (v1.0.159). You bleed out after 30 seconds instead of 15, because nobody drops back in. A squad with nobody left standing is out. The darkness kills outright.
+- **Squads stick together**: they land in the same place, the bots follow you, fight with you and get you and each other back up. Names float over your squad, and they show on the radar and the big map.
+- Places are counted by squad. When you are out you watch your squad, and the match goes on until they are out too or win.
+- Somebody who joins after the first minute watches the players' squad until the next match (v1.0.166 made late joiners spectators).
+- Files: `games/gca-v1/index.html` (gcaBR: squads, sided, leader, nameTick, check), `CHANGELOG.md`.
+- Checked headless, again on top of v1.0.166: going down and being revived both ways, a squad wiped out, a squad win, whole matches between bots, solo, Team Deathmatch, somebody joining, and the messages a second player gets and sends. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `7fc1e191`. Branch `claude/gca-v1.0.161-br-squads`.
+
+## 2026-12-26 18:35 ET · Claude · GCA V1 v1.0.176, World Editor v0.75.0: the 20 match maps open in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+- **GCA maps** in the World Editor now lists the 20 match maps with their pictures, next to Glitch City. `tools/world-editor/#gca=nuketown` opens one directly (the match map called City is `#gca=match-city`).
+- **Every map comes apart into its pieces** (27 to 6,102 per map): houses, fences, crates, ground. Move, turn, resize, copy or delete them, and add things from the asset list or your own GLB.
+- **Test in GCA V1** opens the game with that map picked for Slayer against bots. Walls, floors and bullets follow your changes, and nobody starts inside something you put there.
+- **Save changes** writes `<map>-changes.json`. To put it in the game: save it as `games/gca-v1/assets/maps/<map>.edits.json` and add the map's id to `maps` in `assets/maps/map_edits.json`.
+- Each map's changes are kept in the browser as you work, and opening a changes file brings its map back.
+- Files: `games/gca-v1/index.html` (`gcaArena`, `gcaCityEdits`), `games/gca-v1/assets/maps/map_edits.json` (new), `tools/world-editor/index.html` (`src/gca/maps.js`), `CHANGELOG.md`.
+- For whoever remakes a map's GLB: a change is tied to triangle numbers in the GLB, so a map with an edits file must keep its GLB, or the changes must be made again.
+- Checked headless: all 20 maps open with 0 changes; on Nuketown a moved and turned house, a resized piece, a deleted one, a copy and an added rock all reached the game, solid, both through Test and as a published file; undo, drafts, reopening a file, and switching between the city and the match maps.
+- Not in it: shaping the ground with the terrain tools (a match map's ground is a piece of the map). Not tested: a real graphics card, a phone, an online match on a changed map.
+- Rollback revision: `1905003b581c`. Branch `claude/gca-match-maps-in-world-editor`.
+
+## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
+3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
+- About 45 props modelled again, and proper tongues, tentacles, yarn, webs and beams between fighters. Moves and numbers did not change. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/` (`js/props3.js` new), `CHANGELOG.md`
+- Rollback revision: `12c1ed96`. Branch `claude/plushie-props`.
 
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
