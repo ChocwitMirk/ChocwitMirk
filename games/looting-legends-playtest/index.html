@@ -21393,6 +21393,40 @@ __M["app/view/cull.js"] = (() => {
 // bouncing and felling trees use them) and is only skipped by the renderer (it's on a layer no camera looks at).
 
 const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find everything asks for all layers (layers.enableAll)
+// a copy far away is drawn with fewer triangles (view/lite-models.js): a step does when it has at least as many as the copy's radius on the
+// screen, in pixels, times itself (then one you see covers about six pixels). One more thing to draw costs as much as LITE_WORTH triangles.
+const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200;
+/** the step (0: the whole one) for a copy whose radius is px pixels; is: its step now. counts: the triangles of each step, most first */
+function liteStep(counts, px, is) { let k = 0; while (k + 1 < counts.length && counts[k + 1] >= px * px * (k < is ? 0.8 : 1)) k++; return k; }
+/** The steps that still cover what the whole shape covers, seen from each of 14 sides: a crown of loose leaves gets thin when leaves go and a house can lose half its roof, a stone keeps its shape. list: from liteLists */
+const LITE_SIDES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.577, 0.577, 0.577], [0.577, 0.577, -0.577], [0.577, -0.577, 0.577], [-0.577, 0.577, 0.577]], LITE_LOSS = 0.06;
+function liteGood(list) {
+  if (list.good) return list.good;
+  const seen = (g) => {
+    const P = g.attributes.position, I = g.index.array, out = new Float64Array(LITE_SIDES.length * 2);
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i], b = I[i + 1], c = I[i + 2], x = P.getX(a), y = P.getY(a), z = P.getZ(a), x1 = P.getX(b) - x, y1 = P.getY(b) - y, z1 = P.getZ(b) - z, x2 = P.getX(c) - x, y2 = P.getY(c) - y, z2 = P.getZ(c) - z;
+      const nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2;
+      LITE_SIDES.forEach((d, k) => { const q = nx * d[0] + ny * d[1] + nz * d[2]; if (q > 0) out[k * 2] += q; else out[k * 2 + 1] -= q; });
+    }
+    return out;
+  };
+  const all = seen(list[0]), most = Math.max(...all), good = [list[0]];
+  for (const g of list.slice(1)) {
+    if (seen(g).some((q, k) => Math.abs(q - all[k]) > LITE_LOSS * Math.max(all[k], most * 0.3))) break;
+    if (g.index.count < good[good.length - 1].index.count * 0.7) good.push(g);
+  }
+  return (list.good = good);
+}
+/** a step that saves less than one more thing to draw costs goes along with the finer one. lists: the copies of each step */
+function liteJoin(counts, lists) {
+  for (let k = lists.length - 1; k > 0; k--) {
+    let f = k - 1; while (f >= 0 && !lists[f].length) f--;
+    if (f < 0 || !lists[k].length || lists[k].length * (counts[f] - counts[k]) >= LITE_WORTH) continue;
+    lists[f] = lists[f].concat(lists[k]); lists[k] = [];
+  }
+  return lists;
+}
 const SMALL = 1, SHADOW_REACH = 32;      // metres; the shadow box is 44 m wide (scene.js), its corners 31 m away
 const plain = THREE.Material.prototype.onBeforeCompile;
 const key = (m) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMaterial ? m.uuid : [m.type, m.side, m.vertexColors, m.flatShading, m.alphaTest, m.opacity, m.depthWrite, m.depthTest, m.fog, m.visible, m.toneMapped, m.colorWrite, m.polygonOffset, m.wireframe,
@@ -21654,7 +21688,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0;
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null;
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** part of the scene and drawn? */
@@ -21680,6 +21714,14 @@ class ViewCull {
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
     });
     this.small = small;
+    this.todo = this.todo.filter(([, s]) => !s.gone).sort((a, b) => b[2] - a[2]);
+  }
+  /** lighter copies are worked out one shape after the other, the costliest first */
+  _next() {
+    if (this.job && !this.job.ready && !this.job.none) return;
+    this.job = null; const t = this.todo.shift(); if (!t || t[1].gone) return;
+    const g = t[0].geometry, n = g.index.count / 3;
+    this.job = t[1].lite = __M["app/view/lite-models.js"].liteLists(g, LITE_SHARES.filter((q) => n * q >= LITE_LEAST));
   }
   /** the size of the biggest copy */
   _bit(o) {
@@ -21688,7 +21730,7 @@ class ViewCull {
   }
   _take(o) {
     this._hide(o, false);      // it may have been small and far away before (L46: more was built)
-    const s = { v: null, fresh: true, version: -1, busy: 0, ball: new Float32Array(o.count * 4), n: o.count, sig: null }, g = o.geometry;
+    const s = { v: null, fresh: true, version: -1, busy: 0, ball: new Float32Array(o.count * 4), n: o.count, sig: null, near: 0, all: 0, more: [], lite: null, step: new Uint8Array(o.count) }, g = o.geometry;
     if (!g.boundingSphere) g.computeBoundingSphere();
     const v = s.v = new THREE.InstancedMesh(g, o.material, o.count);
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -21698,8 +21740,21 @@ class ViewCull {
     v.onBeforeRender = o.onBeforeRender; v.customDepthMaterial = o.customDepthMaterial;
     v.onBeforeShadow = () => { v.count = s.near; }; v.onAfterShadow = () => { v.count = s.all; };
     s.mask = o.layers.mask; o.layers.mask = OFF; this.sets.set(o, s); this.group.add(v);
+    // worth lighter copies? Only when the first of them would do somewhere before the fog has swallowed it
+    const t = g.index ? g.index.count / 3 : 0, most = t * o.count, near = this._bit(o) * 540 / 0.67 / Math.sqrt(t * LITE_SHARES[0]);
+    if (t * LITE_SHARES[0] >= LITE_LEAST && most > LITE_WORTH * 2 && near < LITE_REACH && !o.material.transparent && !Object.hasOwn(o, 'onBeforeRender')) this.todo.push([o, s, most]);
   }
-  _drop(o, s) { o.layers.mask = s.mask; this.group.remove(s.v); s.v.dispose(); this.sets.delete(o); }
+  _drop(o, s) { o.layers.mask = s.mask; s.gone = true; for (const m of [s, ...s.more]) if (m) { this.group.remove(m.v); m.v.dispose(); } this.sets.delete(o); }
+  /** the copies of a set that are drawn with step k */
+  _step(s, k) {
+    if (!k) return s; if (s.more[k - 1]) return s.more[k - 1];
+    const w = s.v, m = s.more[k - 1] = { v: new THREE.InstancedMesh(liteGood(s.lite)[k], w.material, s.n), near: 0, all: 0, sig: null }, v = m.v;
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (w.instanceColor) { v.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(s.n * 3), 3); v.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+    v.frustumCulled = false; v.matrixAutoUpdate = false; v.userData.sharedMapItem = true; v.raycast = () => {}; v.boundingSphere = w.boundingSphere; v.customDepthMaterial = w.customDepthMaterial;
+    v.onBeforeShadow = () => { v.count = m.near; }; v.onAfterShadow = () => { v.count = m.all; };
+    this.group.add(v); return m;
+  }
   _hide(o, hide) { hide = !!hide; if (hide === this.hid.has(o)) return; if (hide && !this.met.has(o)) { if (this._shown(o)) this.met.add(o); return; }      // drawn once first, as above
     if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
   _free(o) { this._hide(o, false); this.skins.delete(o); }
@@ -21712,10 +21767,10 @@ class ViewCull {
       B[i * 4] = e[0] * x + e[4] * y + e[8] * z + e[12]; B[i * 4 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; B[i * 4 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
       B[i * 4 + 3] = r * W * Math.sqrt(Math.max(A[k] ** 2 + A[k + 1] ** 2 + A[k + 2] ** 2, A[k + 4] ** 2 + A[k + 5] ** 2 + A[k + 6] ** 2, A[k + 8] ** 2 + A[k + 9] ** 2 + A[k + 10] ** 2));
     }
-    s.version = o.instanceMatrix.version; s.colors = o.instanceColor ? o.instanceColor.version : 0; s.at = e.slice(); s.sig = null;
+    s.version = o.instanceMatrix.version; s.colors = o.instanceColor ? o.instanceColor.version : 0; s.at = e.slice(); s.sig = null; for (const m of s.more) if (m) m.sig = null;
   }
   /** call just before drawing. sun: the light with the shadows (it shines at sun.target) */
-  frame(camera, sun, now) {
+  frame(camera, sun, now, tall = 1080) {
     if (!this.on) return;
     if (now > this.nextScan) { this.nextScan = now + 1500; this._scan(); this.key = []; }
     camera.updateMatrixWorld();
@@ -21734,22 +21789,37 @@ class ViewCull {
       for (let i = 0; i < 5; i++) { const p = pl[i]; if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -m) return 0; }
       return 1;
     };
-    this.need = need;
+    this.need = need; this._next();
+    const px = Math.max(600, tall) / 2 * camera.projectionMatrix.elements[5];      // how many pixels a metre is, a metre away
     for (const [o, s] of this.sets) {
-      const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; continue; }
+      const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; for (const m of s.more) if (m) m.v.visible = false; continue; }
       const changed = o.instanceMatrix.version !== s.version || (o.instanceColor && o.instanceColor.version !== s.colors) || o.matrixWorld.elements.some((q, i) => q !== s.at[i]);
       if (o.count !== s.n || o.geometry !== v.geometry || (changed && ++s.busy > 600)) { this._drop(o, s); if (s.busy > 600) this.skip.add(o); this.nextScan = 0; continue; }      // it moves all the time: leave it to three.js
-      v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder;
-      if (!changed && !moved) { v.visible = s.all > 0; continue; }
+      const all = [s, ...s.more].filter(Boolean);
+      for (const { v } of all) { v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder; }
+      const news = !s.counts && s.lite && s.lite.ready; if (news) s.counts = liteGood(s.lite).map((g) => g.index.count / 3);
+      if (!changed && !moved && !news) { for (const m of all) { m.v.visible = m.all > 0; if (!m.near) m.v.castShadow = false; } continue; }
       if (changed) this._balls(o, s);
-      const B = s.ball, near = [], rest = []; for (let i = 0; i < s.n; i++) { const q = need(B[i * 4], B[i * 4 + 1], B[i * 4 + 2], B[i * 4 + 3]); if (q === 2) near.push(i); else if (q) rest.push(i); }
-      s.near = near.length; s.all = v.count = near.length + rest.length; v.visible = s.all > 0 || s.fresh; s.fresh = false;      // once at the start in any case: then it's on the graphics card before you turn round
-      if (!s.near) v.castShadow = false;
-      const list = near.concat(rest); let sig = list.length; for (const i of list) sig = (Math.imul(sig, 31) + i) | 0; if (sig === s.sig) continue; s.sig = sig;
-      const A = o.instanceMatrix.array, D = v.instanceMatrix.array, a = v.instanceMatrix, c = v.instanceColor;
-      list.forEach((i, k) => { for (let q = 0; q < 16; q++) D[k * 16 + q] = A[i * 16 + q]; if (c) for (let q = 0; q < 3; q++) c.array[k * 3 + q] = o.instanceColor.array[i * 3 + q]; });
-      a.clearUpdateRanges(); a.addUpdateRange(0, list.length * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, list.length * 3); c.needsUpdate = true; }
-      v.matrix.copy(o.matrixWorld); v.matrixWorldNeedsUpdate = true;
+      const B = s.ball, N = s.counts ? s.counts.length : 1, near = new Uint8Array(s.n); let lists = Array.from({ length: N }, () => []);
+      for (let i = 0; i < s.n; i++) {
+        const x = B[i * 4], y = B[i * 4 + 1], z = B[i * 4 + 2], r = B[i * 4 + 3], q = need(x, y, z, r); if (!q) continue;
+        near[i] = q; if (N > 1) s.step[i] = liteStep(s.counts, r * px / Math.max(0.2, Math.hypot(x - cx, y - cy, z - cz) - r), s.step[i]);
+        lists[s.step[i]].push(i);
+      }
+      if (N > 1) lists = liteJoin(s.counts, lists);
+      const A = o.instanceMatrix.array;
+      for (let k = 0; k < N; k++) {
+        if (k && !lists[k].length && !s.more[k - 1]) continue;
+        const m = this._step(s, k), v = m.v, close = lists[k].filter((i) => near[i] === 2), list = close.concat(lists[k].filter((i) => near[i] !== 2));
+        if (k) { v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder; }
+        m.near = close.length; m.all = v.count = list.length; v.visible = m.all > 0 || !!m.fresh; m.fresh = false;      // once at the start in any case: then it's on the graphics card before you turn round
+        if (!m.near) v.castShadow = false;
+        let sig = list.length; for (const i of list) sig = (Math.imul(sig, 31) + i) | 0; if (sig === m.sig) continue; m.sig = sig;
+        const D = v.instanceMatrix.array, a = v.instanceMatrix, c = v.instanceColor;
+        list.forEach((i, k) => { for (let q = 0; q < 16; q++) D[k * 16 + q] = A[i * 16 + q]; if (c) for (let q = 0; q < 3; q++) c.array[k * 3 + q] = o.instanceColor.array[i * 3 + q]; });
+        a.clearUpdateRanges(); a.addUpdateRange(0, list.length * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, list.length * 3); c.needsUpdate = true; }
+        v.matrix.copy(o.matrixWorld); v.matrixWorldNeedsUpdate = true;
+      }
     }
     // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
     for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; this._hide(o, !need(w[12], w[13], w[14], Math.max(3, r * o.matrixWorld.getMaxScaleOnAxis() * 3))); }
@@ -21760,7 +21830,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
+return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
 })();
 
 // ===== app/view/scene.js
@@ -27094,8 +27164,9 @@ function liteLists(geo, shares) {
   let q = known.get(geo); if (q) return q;
   known.set(geo, (q = [geo])); q.ready = false;
   const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight, A.color && A.color.itemSize === 3 ? A.color : null];
-  if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
-  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  const numbers = (a) => { if (!a.normalized) return Float32Array.from(a.array); const n = a.itemSize, out = new Float32Array(a.count * n); for (let i = 0; i < out.length; i++) out[i] = a.getComponent(Math.floor(i / n), i % n); return out; };      // (the old Mainland's shapes are stored in small whole numbers)
+  if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || (a.normalized && A.skinIndex)))) { q.none = true; return q; }
+  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? numbers(a) : null)), index = Uint32Array.from(geo.index.array);
   try {
     ask({ pos, nor, uv, si, sw, col, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
       for (const l of lists) {
@@ -27105,7 +27176,7 @@ function liteLists(geo, shares) {
       }
       q.ready = true;
     });
-  } catch (e) { console.warn('lighter models', e); }
+  } catch (e) { q.none = true; console.warn('lighter models', e); }
   return q;
 }
 /** Which step to draw `far` away (steps: [[from metres, ...] ...], 0: the whole one), when step `is` is drawn now: it changes back a little nearer than it changed, so it doesn't flicker on the line. */
@@ -72517,7 +72588,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
   if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
