@@ -355,6 +355,24 @@ test('two friends on one base: each builds, opens and keeps their own, and hears
   assert.equal(b.have('wood'), wood); assert.equal(b.got.find((m) => m.t === 'sys').text, '2 of your building pieces fell: what held them up is gone.');
 });
 
+test('the page hears which pieces are a friend\'s, and again when that changes (L137)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil', { x: PLOT.x + 6, z: PLOT.z }), c = s.player('Cilla'); for (const p of [a, b, c]) p.give(LOTS);
+  let party = []; s.ctx.party = { same: (x, y) => party.includes(x) && party.includes(y) };
+  assert.equal(a.build('foundation', PLOT.x, a.pos.y, PLOT.z + 5), undefined); const hers = s.last();
+  // a free spot for the stranger, far enough away
+  const spot = [16, -16, 20, -20, 24, -24, 28, -28].flatMap((x) => [0, 8, -8].map((z) => ({ x: PLOT.x + x, z: PLOT.z + 5 + z }))).find((q) => { c.pos = { ...s.world.standSpot('rookgaard', q.x, q.z - 4), yaw: 0 }; return !c.build('foundation', q.x, c.pos.y, q.z); });
+  assert.ok(spot); const strange = s.last();
+  const heard = () => { b.got.length = 0; s.look(); return b.got.filter((m) => m.t === 'pieces').flatMap((m) => m.add).map((r) => [r[0], r[9], r[12]]); };
+  assert.deepEqual(heard().sort(), [[hers.id, false, false], [strange.id, false, false]].sort());
+  assert.deepEqual(heard(), [], 'nothing new');
+  party = [a, b].map((p) => p.character.id); assert.deepEqual(heard(), [[hers.id, false, true]], 'only the friend\'s');
+  b.pos = { ...a.pos }; assert.equal(b.build('wall', hers.x, hers.y, hers.z + 1.5), undefined); const own = s.last();
+  assert.deepEqual(heard(), [[own.id, true, false]], 'your own is yours, not a friend\'s');
+  b.pos = { ...c.pos }; assert.match(b.build('wall', strange.x, strange.y, strange.z + 1.5), /too close to someone/, 'in a party, but not with them');
+  party = []; heard(); b.pos = { ...a.pos }; heard();
+  assert.match(b.build('wall', hers.x, hers.y, hers.z - 1.5), /too close to someone/, 'and no longer with her');
+});
+
 test('a sleeping bag comes down with the floor under it (L51)', async (t) => {
   const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS); b.give(LOTS);
   s.ctx.party = { same: () => true };
