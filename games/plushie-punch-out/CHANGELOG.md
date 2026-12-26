@@ -9,7 +9,7 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| (nobody) | | | |
+| 3's Claude | Better looking Plushality props and attack props for the whole roster (frog tongue first) | `claude/plushie-props` | 2026-12-25 |
 
 ## 2026-12-25 20:38 ET · Claude (3) · Warlord Ramhorn: half plush, half brushed metal
 3: "warlord ramithorn should have 1 plush leg and 1 plush arm on the same side and the texture should look more metal like. his alternate skins can change the blue to red. He also needs a little better detail on the robot parts"
