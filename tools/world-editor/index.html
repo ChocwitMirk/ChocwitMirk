@@ -26803,7 +26803,7 @@ const TOWN = 'struct.house_city', TOWN_SCALE = 1.2;   // the size it's placed at
 /** Which look a placed object gets, or '' to be drawn as it is. all: the objects placed around it. */
 function houseSkin(o, all) {
   if (o.assetId === TOWN) return NAMES[(((Math.round(o.position[0] / 19) + 2 * Math.round(o.position[2] / 19)) % 5) + 5) % 5];
-  if (o.assetId === 'kit.floor.stone' && /House Roof$|^Safehouse Roof$/.test(o.name || '')) {
+  if (o.assetId === 'kit.floor.stone' && /Roof$/.test(o.name || '')) {
     let best = 12, mat = 'stone';
     for (const w of all) {
       const m = /^kit\.wall\.(\w+)$/.exec(w.assetId);
@@ -26812,6 +26812,11 @@ function houseSkin(o, all) {
       if (d < best) { best = d; mat = m[1]; }
     }
     return ['roof', mat === 'sandstone' || mat === 'limestone' ? 'limestone' : 'stone', Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
+  }
+  // F153: so did the floors of the dwarven halls, stairs, house floors, piers and decks: a tile's painted stones were pulled into long smears
+  if (/^kit\.floor\.(stone|wood)$/.test(o.assetId) && Math.max(o.scale[0], o.scale[2]) > 1.2) {
+    const mat = o.assetId === 'kit.floor.wood' ? 'wood' : Math.min(o.scale[0], o.scale[2]) < 1 ? 'limestone' : 'stone';   // steps are narrow
+    return ['roof', mat, Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
   }
   return '';
 }
@@ -26939,7 +26944,7 @@ function townHouse(look, mat) {
   return parts;
 }
 
-/** A flat roof of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
+/** A flat roof or a floor of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
 function flatRoof(layer, sx, sz, mat) {
   const F = new Faces(); F.box(-1, 0, -1, 1, 0.04, 1, FLAT[layer], layer);
   const g = F.geometry(), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.cmWall;
