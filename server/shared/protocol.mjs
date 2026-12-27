@@ -263,6 +263,7 @@ const SERVER = {
   decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool, bool, bool, bool), 500) },
   nodes: { down: spots, up: spots },
   plants: { down: spots, up: spots },
+  dust: { nids: list(id, 200) },
   cleared: { what: oneOf('field', 'wall'), x: coord, z: coord, r: num(0, 20), wait: opt(num(0, 60)) },
   plots: { gone: list(plotId, 1000), add: list(row(plotId, coord, coord, int(0, 1000000), int(0, 3), int(0, 1e9), int(0, 1e9), num(0, 1), bool), 1000) },
   npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), sail: opt(oneOf('hunt', 'home', 'mainland')), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },

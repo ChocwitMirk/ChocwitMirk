@@ -220,7 +220,8 @@ number of backpack slots).
 | server → client | `dis` | `id`, `d`, `l` | Player `id` looks like `d` (the game's look description) for `l` more seconds; sent to everyone who sees them, again every 3 s while it lasts, and once with `d: null` when it ends (as the game's own `dis`) |
 | server → client | `decor` | `add: [[id, decor, x, y, z, yaw, item, hpPct, mine, fire, burnt, friend], ...]` | Decorations came into view or changed (`decor` is the game's decoration id, such as `w_bench`; `item` is the gear on a display stand, or 0). Gone ones are in `pieces.gone` |
 | server → client | `plants` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Hand-gathered plants and stones in your area that are gone, or back (after 5 minutes). Arriving in an area, you get the ones that are gone. The stones are the game's own (view/pebbles.js, seeded by the area's name) |
-| server → client | `cleared` | `what` (`field` or `wall`), `x`, `z`, `r`, `wait?` | A Destroy Field or Destroy Magic Wall rune took away the fields or walls within `r` m of that spot, for everyone near. The thrown stone lands in `wait` seconds: take them off the screen then |
+| server → client | `dust` | `nids` | These bodies crumble away now (L147): a Disintegrate rune landed there, or Animate Dead raised them. For everyone near |
+| server → client | `cleared` | `what` (`field` or `wall`), `x`, `z`, `r`, `wait?` | A Destroy Field or Destroy Magic Wall rune took away the fields or walls within `r` m of that spot, for everyone near. The thrown stone lands in `wait` seconds: take them off the screen then. The thrower's own `wait` is shorter by their connection there and back, as in `field` and `wall` (L147) |
 | server → client | `nodes` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Trees, rocks and bushes that are used up, or are back |
 
 - `kind` and `tier` are the game's own (`PIECES` and `TIERS` in `app/game/build.js`). Send the `x`, `y`, `z` and `a` of the game's
