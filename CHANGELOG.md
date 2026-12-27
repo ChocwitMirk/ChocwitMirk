@@ -1,14 +1,34 @@
-## 2026-12-27 14:48 ET · Claude · GCA V1 v1.0.235: the taser is a gun you can get
+## 2026-12-27 14:48 ET · Claude · GCA V1 v1.0.243: the taser is a gun you can get
 Asked by L: "The taser needs to be a gun that a player can get."
 - **The taser**: the police's yellow one, rebuilt to match the other guns. One shot at a time, about 12 metres, two darts on wires, hardly any damage. Reloading puts a new cartridge on the front.
 - **In town** whoever it hits shakes, drops and gets up a few seconds later. It never kills anybody, but the police count it as an assault; tasing an officer gets you two stars. Nobody hears it as a gunshot.
 - **In matches** whoever it hits can't move or shoot for 1.6 seconds, and can't be frozen again for another 2.5. That goes for players, bots and zombies (big zombies half as long). Giant bosses only feel the sting.
 - **Where to get it**: Glitch Guns & Ammo ($400, 5 cartridges for $60), lying about town, weapon crates, dropped by police officers, on the ground in matches and Battle Royale, and as the second gun of a loadout.
 - Not in Gun Game, Gunfight, Fiesta or the Zombies mystery box, because it doesn't kill. Bots don't pick it up.
-- Checked headless: picking it up, tasing people and an officer in town, a frozen bot, first and third person, being tased yourself, two players tasing each other online and a guest freezing a bot, the loadout list; the older loadout and crate checks.
-- Not tested: a real phone, controller or graphics card, two homes, zombies, and how it feels by hand.
+- Checked headless: picking it up, tasing people and an officer in town, a frozen bot, first and third person, being tased yourself, two players tasing each other online and a guest freezing a bot, the loadout list; the older loadout and crate checks. With the Gust cannon merged in: a tased zombie stops and walks on, and a bot tased in mid-flight still lands and gets up.
+- Not tested: a real phone, controller or graphics card, two homes, and how it feels by hand.
 - Files: `games/gca-v1/index.html` (new `gcaTaser`; `gcaBR.zap`), `CHANGELOG.md`.
-- Rollback revision: `58c6a04e`. Branch `claude/project-thread-a08czp`.
+- Rollback revision: `11da067f`. Branch `claude/project-thread-a08czp`.
+
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
+Owner: "The gust cannon should send people flying like Skyrim shout."
+- **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
+- **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
+- **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
+- Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
+- Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
+- Thrown bots fly over ponds, benches and the like, and stop at walls and cars.
+- Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
+
+## 2026-12-27 · Claude · Rippin' Racin': first-person view
+
+CM: "Add a first-person view."
+
+- New driver's-seat camera with the road in perspective, 3D buildings, trees, cars, people, sky, fog and day/night lighting, in the city and on the endless highway.
+- Switch with V, the right-stick click (wrench moved to B), the 🎥 button, or "View" in the pause menu. Top-down stays the default; your choice is remembered.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `58c6a04e`
 
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
