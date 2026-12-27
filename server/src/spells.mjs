@@ -200,6 +200,7 @@ export function cast(session, msg, ctx) {
 
 const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon', 'cure', 'stealth', 'destroyfield', 'destroywall', 'disintegrate']);
 // main.js: summons last 3 minutes; mages may have 3, others 2; the mana to convince each kind (from the server's monster files)
+const STONE_SPEED = 16;   // metres a second (main.js throwStone)
 const SUMMON_SECS = 180, MAX_SUMMONS = 2, MAGE_SUMMONS = 3;
 const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
 const summonsOf = (C, session) => [...C.all].filter((r) => r.friend && !r.pet && !r.dead && r.owner && r.owner.session === session);
@@ -285,6 +286,7 @@ export function rune(session, msg, ctx) {
   if (creature ? (single || blast) && !creature.player && !boltReaches(ctx, session, creature) : blast && !blastReaches(ctx, session, { x: cx, y: spotY(cx, cz), z: cz })) return no(IN_THE_WAY);
   const from0 = { x: cx, y: blast ? spotY(cx, cz) : cy, z: cz }, caught = (o) => blastReaches(ctx, session, o, { from: from0 });   // no closed wall between where it goes off and o
 
+  const flies = Math.hypot(cx - P.x, cz - P.z) / STONE_SPEED;   // seconds until the thrown stone lands: walls and fields show then
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
   if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
     M.group[key] = from + RN.RUNE_COOLDOWN.heal;
@@ -302,8 +304,8 @@ export function rune(session, msg, ctx) {
   if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
   if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
     let n = 0;
-    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6);
-    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8);
+    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6, flies);
+    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8, flies);
     else n = ctx.loot?.crumble?.(session.area, cx, cz, 1.6) ?? 0;
     // with nothing there the rune is kept, as Animate Dead does (L37)
     if (!n) return warn(r.kind === 'disintegrate' ? 'There is no body there.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.');
@@ -361,7 +363,7 @@ export function rune(session, msg, ctx) {
     const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     for (const [i, j] of spots) {
       const x = cx + i, z = cz + j, h = ctx.world.heightAt ? ctx.world.heightAt(session.area, x, z, cy + 1) : null;
-      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z);
+      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z, flies);
     }
     return;
   }
@@ -419,7 +421,7 @@ export function rune(session, msg, ctx) {
     addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => {   // each on the ground under it, on a slope too
       const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
       return { x, z, y: spotY(x, z) };
-    }).filter(caught), r.field, cy, session);
+    }).filter(caught), r.field, cy, session, flies);
     if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
     for (const [o] of hits) (o.player || o).fieldCd = now + 2;   // the bomb was their first hurt from it; the fields go on in 2 s
   }

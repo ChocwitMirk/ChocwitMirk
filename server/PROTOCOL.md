@@ -92,7 +92,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
+| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]`, `at` (the server's clock in ms, starting over at 100,000) | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
 | server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
 | server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
@@ -149,8 +149,8 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `thrown` | `from` (nid), `to` (player), `look` (`stone`, `spear`, `arrow`, or a spell: its element, `eye` for a Bonelord's), `secs`, `big?` | A creature threw, shot or cast something that lands in `secs`. Its `hit` comes then, with `kind: 'thrown'` (a raised shield or two-hander can block or parry it), or `flown` for a spell |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
-| server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it |
-| server → client | `field` | `kind` (`fire`, `energy`, `poison`), `x`, `y`, `z`, `secs` | A field from a rune lies here for `secs` seconds; standing in it hurts every 2 s |
+| server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs`, `wait?` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it. The thrown stone lands in `wait` seconds: show it then |
+| server → client | `field` | `kind` (`fire`, `energy`, `poison`), `x`, `y`, `z`, `secs`, `wait?` | A field from a rune lies here for `secs` seconds; standing in it hurts every 2 s. The thrown stone lands in `wait` seconds: show it then |
 | server → client | `buff` | `kind` (`speed`, `manaShield`, `guard`, `light`, `levitate`, `huntEye`, `shapeshift`, `beacon`, `stealth`, `poison`, `paralyze`), `secs`, `mul?`, `name?` | A support or utility spell of yours is on for `secs` seconds (haste, magic shield, protector, light, levitate, Hunter's Eye, shapeshift, the Beacon of the Fallen's beam over your body, which the server allows only with a body from the last hour on this map, and the Stealth rune: creatures don't see you until it ends or you attack). `poison` (S64) is not a spell: you're poisoned for about `secs` more seconds, and `secs: 0` when it's over `paralyze` (L7): another player's Paralyze rune, `name` theirs; you crawl until a healing spell or rune of yours ends it (`secs` 0). Whoever comes back within 2 minutes on the same map gets `buff` again for what is still on (L76) |
 | server → client | `unspent` | `spell`? or `rune`? (its id) | A spell or rune that your game let go was refused here. Nothing was spent, so its cooldown is over at once |
 | server → client | `battle` | `secs`, `stay`? | You gave or took a blow, from a creature or a player: you can't log out or sleep for `secs` more seconds. `stay: true` answers a `bye` that was refused |
@@ -219,7 +219,7 @@ number of backpack slots).
 | server → client | `dis` | `id`, `d`, `l` | Player `id` looks like `d` (the game's look description) for `l` more seconds; sent to everyone who sees them, again every 3 s while it lasts, and once with `d: null` when it ends (as the game's own `dis`) |
 | server → client | `decor` | `add: [[id, decor, x, y, z, yaw, item, hpPct, mine, fire, burnt, friend], ...]` | Decorations came into view or changed (`decor` is the game's decoration id, such as `w_bench`; `item` is the gear on a display stand, or 0). Gone ones are in `pieces.gone` |
 | server → client | `plants` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Hand-gathered plants and stones in your area that are gone, or back (after 5 minutes). Arriving in an area, you get the ones that are gone. The stones are the game's own (view/pebbles.js, seeded by the area's name) |
-| server → client | `cleared` | `what` (`field` or `wall`), `x`, `z`, `r` | A Destroy Field or Destroy Magic Wall rune took away the fields or walls within `r` m of that spot, for everyone near |
+| server → client | `cleared` | `what` (`field` or `wall`), `x`, `z`, `r`, `wait?` | A Destroy Field or Destroy Magic Wall rune took away the fields or walls within `r` m of that spot, for everyone near. The thrown stone lands in `wait` seconds: take them off the screen then |
 | server → client | `nodes` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Trees, rocks and bushes that are used up, or are back |
 
 - `kind` and `tier` are the game's own (`PIECES` and `TIERS` in `app/game/build.js`). Send the `x`, `y`, `z` and `a` of the game's
