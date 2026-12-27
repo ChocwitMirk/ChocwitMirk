@@ -56807,12 +56807,13 @@ window.gcaEggs=gcaEggs;
 // (owner: "if you let yourself get abducted by a ufo you can fly the ufo"): the saucer of The Abduction (gcaEggs, nights) takes the farmer
 // as before, then waits a minute with its beam on. Walk into the beam on foot and it takes you too: up you go, and the saucer is yours.
 // It hovers, flies any way at once and can't be broken: walls stop it. RT / A / Space climbs, LT / B / C sinks, X / Shift is full speed.
-// Hold RB (click, the attack button) for the beam: it pulls people aboard and picks up a car, which falls when you let go. The talk
-// button beams you down; the saucer waits over that spot until you go far away. Free roam only.
+// (owner: "you should be able to abduct people with the ufo and make things float underneath you with it"): hold RB (click, the attack
+// button) for the beam. People go all the way up and aboard. Cars, bikes, junkyard wrecks, dogs and cats, balls and ghouls float in a
+// ring under the saucer, up to MAX of them, go where you go, and fall when you let go. The talk button beams you down; the saucer waits over that spot until you go far away. Free roam only.
 const gcaUfo=(()=>{
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),V=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const HOVER=1.8,R=5,REACH=45,WIDE=4.6,TOP=400,DOME=.35;   // lowest height over the ground, hull radius, the beam's length and radius, the ceiling, where your feet are
-  const U={M:null,world:null,on:false,phase:'',t:0,x:0,y:0,z:0,px:0,py:0,pz:0,vx:0,vy:0,vz:0,tx:0,tz:0,spin:0,beam:0,beamOn:false,car:null,carOff:0,people:[],falling:[],n:0,camDist:null,told:false,gone:0,want:null,at:null,hum:null};
+  const HOVER=1.8,R=5,REACH=45,WIDE=4.6,TOP=400,DOME=.35,MAX=8;   // lowest height over the ground, hull radius, the beam's length and radius, the ceiling, where your feet are
+  const U={M:null,world:null,on:false,phase:'',t:0,x:0,y:0,z:0,px:0,py:0,pz:0,vx:0,vy:0,vz:0,tx:0,tz:0,spin:0,beam:0,beamOn:false,items:[],turn:0,people:[],falling:[],n:0,camDist:null,told:false,gone:0,want:null,at:null,hum:null};
   const floorAt=(x,z,y)=>{const s=world.surfaceAt(x,z,y+.6).h,t=world.terrainHeight(x,z);return Math.max(Number.isFinite(s)?s:-1e9,Number.isFinite(t)?t:-1e9,world.waterLevel||0);};
   // ---------- being taken ----------
   function free(){return !U.on&&!U.M&&!health.dead&&!vehicles.driving&&!vehicles.takeover&&!state.flying&&!(window.gcaBR&&gcaBR.on)&&!gcaChopper.flying&&!gcaPlanes.flying&&!gcaIsland.riding&&!gcaSkyDrop.D.on&&!gcaJail.inside&&!(window.gcaMoto&&gcaMoto.riding);}
@@ -56869,29 +56870,51 @@ const gcaUfo=(()=>{
     U.x=nx;U.y=ny;U.z=nz;U.tx+=(cl(U.vz*.006+az*.006,-.5,.5)-U.tx)*Math.min(1,5*dt);U.tz+=(cl(-U.vx*.006-ax*.006,-.5,.5)-U.tz)*Math.min(1,5*dt);
     ctrl.pos.x=nx;ctrl.pos.y=ny+DOME;ctrl.pos.z=nz;ctrl.grounded=true;if(hs>2)ctrl.facing+=wrapAngle(Math.atan2(U.vx,U.vz)-ctrl.facing)*(1-Math.exp(-6*dt));}
   // ---------- the beam ----------
-  const canCar=c=>!(c===vehicles.driving||c.junkHeld||c.junkFly||c.workHeld||c.craneTruck||c.work||c.netT&&performance.now()/1000-c.netT<1.5);
+  const busyCar=c=>c===vehicles.driving||c.junkHeld||c.junkFly||c.workHeld||c.craneTruck||c.netT&&performance.now()/1000-c.netT<1.5;
+  // what can float: how each kind is found, taken hold of, moved and let go
+  const KINDS={
+    car:{all:()=>vehicles.list,ok:c=>!busyCar(c),in:c=>vehicles.list.includes(c)&&c!==vehicles.driving,
+      hold(c){c.junkHeld=true;c.ambient=c.traffic=false;c.noTraffic=true;c.path=null;c.cruise=0;c.speed=c.vx=c.vz=0;c.air=false;},
+      move(c,q,dt){c.heading+=dt*q.spin;c.speed=0;c.shockPitch=Math.sin(q.t*1.3+q.a)*.16*q.k;c.shockRoll=Math.sin(q.t*1.7+q.a*2)*.2*q.k;vehicles._place(c);},
+      drop(c){c.junkHeld=false;c.shockPitch=c.shockRoll=0;const J=gcaJunk.J;   // the junkyard's falling cars: what one lands on is flattened
+        if(J.builtFor===world){c.hitSet=null;c.junkFly={vx:U.vx*.8,vy:Math.min(0,U.vy),vz:U.vz*.8,spin:(Math.random()-.5)*2};J.fly.push(c);}
+        else{c.y=floorAt(c.x,c.z,c.y);c.vx=c.vz=0;vehicles._place(c);}},
+      gone(c){c.junkHeld=false;c.shockPitch=c.shockRoll=0;}},
+    junk:{all:()=>gcaJunk.J.builtFor===world?gcaJunk.J.junk:[],ok:q=>!q.held&&!q.flying&&!q.crushed&&!(gcaJunk.J.fixing&&gcaJunk.J.fixing.q===q),in:q=>gcaJunk.J.junk.includes(q),
+      hold(q){if(q.box){const i=world.boxes.indexOf(q.box);if(i>=0)world.boxes.splice(i,1);q.box=null;world._grid=null;}q.held=true;q.level=0;},
+      move(o,q,dt){o.yaw+=dt*q.spin;o.obj.position.set(o.x,o.y,o.z);o.obj.rotation.set(Math.sin(q.t*1.3+q.a)*.16,o.yaw-(o.t.axisYaw||0),Math.sin(q.t*1.7+q.a)*.2,'YXZ');if(o.tag)o.tag.position.set(o.x,o.y+o.h+1.2,o.z);},
+      drop(o){o.held=false;o.flying=true;o.hitSet=null;o.vx=U.vx*.8;o.vy=Math.min(0,U.vy);o.vz=U.vz*.8;o.spin=(Math.random()-.5)*2;gcaJunk.J.fly.push(o);},gone(o){o.held=false;}},
+    animal:{small:true,all:()=>gcaCritters.animals,ok:a=>!a.rag&&!a.floating,in:a=>gcaCritters.animals.includes(a),
+      hold(a){a.floating=true;},
+      move(a,q,dt){a.yaw+=dt*q.spin*2;a.root.position.set(a.x,a.y,a.z);a.root.rotation.set(Math.sin(q.t*2+q.a)*.5,a.yaw,Math.sin(q.t*1.6+q.a)*.5);try{a.mixer.update(dt);}catch(_){}},
+      drop(a){a.floating=false;a.root.rotation.set(0,a.yaw,0);const g=floorAt(a.x,a.z,a.y);if(gcaCritters.hitAnimal(a,U.vx*.5,0,U.vz*.5,1.5,{x:U.x,z:U.z})&&a.rag)a.rag.ground=g;else a.y=g;},gone(a){a.floating=false;}},
+    ball:{small:true,all:()=>gcaBalls.B.balls,ok:b=>b!==gcaBalls.held,in:b=>gcaBalls.B.balls.includes(b)&&b!==gcaBalls.held,
+      hold(b){b.rest=false;},move(b){b.vx=b.vy=b.vz=0;b.rest=false;b.age=0;},drop(b){b.vx=U.vx*.8;b.vz=U.vz*.8;},gone(){}},
+    beast:{small:true,all:()=>creatures.list,ok:r=>!r.dead&&!r.friend&&!r.carried&&!r.extracting&&!r.mirror&&!r.leashTo,in:r=>creatures.list.includes(r)&&!r.dead,
+      hold(r){r.carried=true;r.aggro=false;r.goal=null;},move(r,q,dt){r.yaw+=dt*q.spin*2;},drop(r){r.carried=false;r.fall={vy:0,from:r.y};},gone(r){r.carried=false;}}};
   function letGo(){
-    const c=U.car;U.car=null;
-    if(c){c.junkHeld=false;if(vehicles.list.includes(c)){const J=gcaJunk.J;   // the junkyard's falling cars: what one lands on is flattened
-      if(J.builtFor===world){c.hitSet=null;c.junkFly={vx:U.vx*.8,vy:Math.min(0,U.vy),vz:U.vz*.8,spin:(Math.random()-.5)*2};J.fly.push(c);}
-      else{c.y=floorAt(c.x,c.z,c.y);c.vx=c.vz=0;vehicles._place(c);}}}
+    for(const q of U.items)try{(q.K.in(q.o)?q.K.drop:q.K.gone)(q.o);}catch(e){console.warn('GCA UFO drop:',e);}U.items=[];
     for(const p of U.people)U.falling.push({p,v:0,y0:p.y});U.people=[];}
   function stand(p){p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}
   function aboard(p){
-    const L=cityPedestrians.people,i=L.indexOf(p);if(i>=0)L.splice(i,1);p.dead=true;try{p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);}catch(_){}p.root.removeFromParent();if(p.civ){try{gcaBots.give(p.civ);}catch(_){}p.civ=null;}
+    const L=cityPedestrians.people,i=L.indexOf(p);if(p.cop){p.figure=true;try{gcaPolice.removeFigure(p);}catch(_){}p.dead=true;}else{if(i>=0)L.splice(i,1);p.dead=true;try{p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);}catch(_){}p.root.removeFromParent();if(p.civ){try{gcaBots.give(p.civ);}catch(_){}p.civ=null;}}
     U.n++;warble(500,1300,.3);hud.toast('👽 Abducted: '+U.n,1.1);}
   function beamTick(dt){
     const L=cityPedestrians.people,under=o=>Math.hypot(o.x-U.x,o.z-U.z)<WIDE&&o.y<U.y-1&&U.y-o.y<REACH;
     if(U.beamOn){
-      for(const p of L)if(!p.dead&&!p.cop&&!p.rag&&!p.extracting&&!p.figure&&!p.cuffed&&!p.jobTarget&&!p.riding&&!p.jailGuard&&p.root.parent&&under(p)){p.extracting=true;p.beamV=0;U.people.push(p);try{spellFx.text({x:p.x,y:p.y+2.1,z:p.z},['HELP!','WHAT IS THAT?!','PUT ME DOWN!','Not again!'][Math.floor(Math.random()*4)],'#ffd8a8',{h:.24,life:1.6});}catch(_){}}
-      if(!U.car){let b=null,bd=1e9;for(const c of vehicles.list)if(canCar(c)&&under(c)){const d=Math.hypot(c.x-U.x,c.z-U.z);if(d<bd){bd=d;b=c;}}
-        if(b){U.car=b;b.junkHeld=true;b.ambient=b.traffic=false;b.noTraffic=true;b.path=null;b.cruise=0;b.speed=b.vx=b.vz=0;b.air=false;U.carV=0;}}}
+      for(const p of L)if(!p.dead&&!p.rag&&!p.extracting&&!p.figure&&!p.cuffed&&!p.jobTarget&&!p.riding&&!p.jailGuard&&p.root.parent&&under(p)){p.extracting=true;p.beamV=0;U.people.push(p);try{spellFx.text({x:p.x,y:p.y+2.1,z:p.z},['HELP!','WHAT IS THAT?!','PUT ME DOWN!','Not again!'][Math.floor(Math.random()*4)],'#ffd8a8',{h:.24,life:1.6});}catch(_){}}
+      for(const id in KINDS){const K=KINDS[id];if(U.items.length>=MAX)break;
+        for(const o of K.all()){if(U.items.length>=MAX)break;if(!K.ok(o)||!under(o))continue;K.hold(o);U.items.push({K,o,a:Math.random()*6.28,v:0,k:0,t:Math.random()*9,spin:(.4+Math.random()*.5)*(Math.random()<.5?-1:1)});}}}
     for(const p of [...U.people]){
       if(p.dead||!L.includes(p)||!p.root.parent){U.people.splice(U.people.indexOf(p),1);p.extracting=false;continue;}
       p.beamV=Math.min(22,(p.beamV||0)+13*dt);p.y+=p.beamV*dt;const k=1-Math.exp(-5*dt);p.x+=(U.x-p.x)*k;p.z+=(U.z-p.z)*k;p.yaw+=dt*5;stand(p);
       if(p.y>U.y-1.6){U.people.splice(U.people.indexOf(p),1);aboard(p);}}
-    const c=U.car;if(c){if(!vehicles.list.includes(c)||c===vehicles.driving){c.junkHeld=false;U.car=null;}
-      else{const want=U.y-4.6-(c._hgt||1.6)*.5,k=1-Math.exp(-6*dt);U.carV=Math.min(14,(U.carV||0)+8*dt);c.y+=cl(want-c.y,-60*dt,Math.max(U.carV,U.vy+6)*dt);c.x+=(U.x-c.x)*k;c.z+=(U.z-c.z)*k;c.heading+=dt*.7;c.speed=0;vehicles._place(c);}}
+    // the ring: one thing hangs in the middle, more spread out round it, each at its own height, turning and bobbing
+    U.turn+=dt*.45;for(const q of [...U.items])if(!q.K.in(q.o)){U.items.splice(U.items.indexOf(q),1);q.K.gone(q.o);}
+    const n=U.items.length,big=U.items.filter(q=>!q.K.small).length,R0=n<2?0:big>1?2.6+big*.5:2.2;
+    U.items.forEach((q,i)=>{const o=q.o;q.t+=dt;q.k=Math.min(1,q.k+dt*.8);q.v=Math.min(16,q.v+9*dt);const a=U.turn+i/n*Math.PI*2,k=1-Math.exp(-6*dt);
+      const wx=U.x+Math.sin(a)*R0,wz=U.z+Math.cos(a)*R0,wy=Math.max(floorAt(o.x,o.z,o.y)+.3,U.y-(q.K.small?3.4:5)-(n>1?i%3*1.5:0)+Math.sin(q.t*1.5)*.3);
+      o.x+=(wx-o.x)*k;o.z+=(wz-o.z)*k;o.y+=cl(wy-o.y,-60*dt,Math.max(q.v,U.vy+6)*dt);q.K.move(o,q,dt);});
     for(const f of [...U.falling]){const p=f.p,off=()=>U.falling.splice(U.falling.indexOf(f),1);if(p.dead||!L.includes(p)){off();p.extracting=false;continue;}
       f.v+=12*dt;p.y-=f.v*dt;const g=floorAt(p.x,p.z,p.y);if(p.y<=g){p.y=g;off();p.extracting=false;const h=f.y0-g;if(h>3)cityPedestrians.hit(p,(h-3)*9,'car');}stand(p);}}
   // ---------- sounds made here: the hum, a sliding note ----------
@@ -56915,7 +56938,7 @@ const gcaUfo=(()=>{
     const a=U.on?Math.min(1,acc/SIM_DT):1,m=U.M;
     if(U.on){
       rig.distTarget=U.phase==='fly'?17+Math.min(7,Math.hypot(U.vx,U.vz)*.08):12;
-      const f=lastInput||{};U.beamOn=U.phase==='fly'&&!!f.attackRaw&&!wheel.isOpen&&!menu.open;if(!U.beamOn&&(U.car||U.people.length))letGo();
+      const f=lastInput||{};U.beamOn=U.phase==='fly'&&!!f.attackRaw&&!wheel.isOpen&&!menu.open;if(!U.beamOn&&(U.items.length||U.people.length))letGo();
       hum(1,1+Math.hypot(U.vx,U.vy,U.vz)*.008,U.beamOn||U.phase!=='fly'?1:0);
     }else{   // waiting: up to a sensible height, then gone once you've been far away for a while
       U.beamOn=false;U.tx*=1-Math.min(1,3*dt);U.tz*=1-Math.min(1,3*dt);
@@ -61531,7 +61554,7 @@ const gcaCritters=(()=>{
       const cap=(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?T.capSlow:T.cap;
       for(const a of [...animals])if(Math.hypot(a.x-px,a.z-pz)>T.far)removeAnimal(a);
       spawnClock-=dt;if(spawnClock<=0){spawnClock=rnd(T.spawnEvery[0],T.spawnEvery[1]);if(animals.length<cap&&Math.random()<T.spawnChance)spawn(px,pz).catch(e=>console.warn('GCA animals:',e));}
-      for(const a of animals){const d=Math.hypot(a.x-px,a.z-pz);a.root.visible=d<45;if(d<45)animalTick(a,dt,px,pz);}
+      for(const a of animals){const d=Math.hypot(a.x-px,a.z-pz);a.root.visible=d<45;if(d<45&&!a.floating)animalTick(a,dt,px,pz);}
       for(const p of poops){p.d=Math.hypot(p.x-px,p.z-pz);}
       for(const p of [...poops])if(p.d>90&&poops.length>4)removePoop(p);
       flyTick(dt);decalTick(dt);stinkTick(dt);bitsTick(dt);buzzTick();

@@ -1,8 +1,8 @@
 ## 2026-12-27 01:00 ET · Claude · GCA V1 v1.0.194: fly the UFO
-3: "if you let yourself get abducted by a ufo you can fly the ufo"
+3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
 - **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
 - **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
-- **The beam:** hold RB (click, or the attack button). It pulls people aboard and picks up a car, which falls when you let go.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
 - **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
 - Free roam only. Friends online see your UFO while you fly it.
 - Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
