@@ -21768,7 +21768,7 @@ function mergeParts(parts) {
     const { list, ...one } = q; if (list.length < 2) return one;
     let n = 0, ni = 0; for (const p of list) { const c = p.geo.attributes.position.count; n += c; ni += p.geo.index ? p.geo.index.count : c; }
     const a0 = list[0].geo.attributes, uv = a0.uv && Object.keys(q.mat).some((k) => q.mat[k] && q.mat[k].isTexture), cs = q.mat.vertexColors ? a0.color.itemSize : 0;
-    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = uv && new Float32Array(n * 2), C = cs && new Float32Array(n * cs), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = uv && new Float32Array(n * 2), C = cs && new Float32Array(n * cs), W = list.some((p) => p.geo.attributes.cmWall) && new Float32Array(n * 4), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let o = 0, oi = 0;
     for (const { geo, rel } of list) {
       const a = geo.attributes, c = a.position.count, x = geo.index; nm.getNormalMatrix(rel);
@@ -21776,13 +21776,14 @@ function mergeParts(parts) {
         v.fromBufferAttribute(a.position, i).applyMatrix4(rel).toArray(P, (o + i) * 3); v.fromBufferAttribute(a.normal, i).applyNormalMatrix(nm).toArray(N, (o + i) * 3);
         if (U) { U[(o + i) * 2] = a.uv.getX(i); U[(o + i) * 2 + 1] = a.uv.getY(i); }
         for (let k = 0; k < cs; k++) C[(o + i) * cs + k] = a.color.getComponent(i, k);
+        if (W) for (let k = 0; k < 4; k++) W[(o + i) * 4 + k] = a.cmWall ? a.cmWall.getComponent(i, k) : k === 3 ? 1 : 0;   // F153: the walls' brick and stone (view/tibia-walls); 0, 0, 0, 1 is plain
       }
       if (x) for (let i = 0; i < x.count; i++) I[oi++] = o + x.getX(i); else for (let i = 0; i < c; i++) I[oi++] = o + i;
       o += c;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, cs));
+    if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, cs)); if (W) g.setAttribute('cmWall', new THREE.BufferAttribute(W, 4));
     g.setIndex(new THREE.BufferAttribute(I, 1));
     g.userData.parts = list.map(({ geo, rel }) => { if (!geo.boundingBox) geo.computeBoundingBox(); return { box: geo.boundingBox, rel }; });      // where each stands (grass-clear.js)
     return { ...one, geo: g, rel: new THREE.Matrix4(), joined: list };
@@ -43684,7 +43685,7 @@ const TOWN = 'struct.house_city', TOWN_SCALE = 1.2;   // the size it's placed at
 /** Which look a placed object gets, or '' to be drawn as it is. all: the objects placed around it. */
 function houseSkin(o, all) {
   if (o.assetId === TOWN) return NAMES[(((Math.round(o.position[0] / 19) + 2 * Math.round(o.position[2] / 19)) % 5) + 5) % 5];
-  if (o.assetId === 'kit.floor.stone' && /House Roof$|^Safehouse Roof$/.test(o.name || '')) {
+  if (o.assetId === 'kit.floor.stone' && /Roof$/.test(o.name || '')) {
     let best = 12, mat = 'stone';
     for (const w of all) {
       const m = /^kit\.wall\.(\w+)$/.exec(w.assetId);
@@ -43693,6 +43694,11 @@ function houseSkin(o, all) {
       if (d < best) { best = d; mat = m[1]; }
     }
     return ['roof', mat === 'sandstone' || mat === 'limestone' ? 'limestone' : 'stone', Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
+  }
+  // F153: so did the floors of the dwarven halls, stairs, house floors, piers and decks: a tile's painted stones were pulled into long smears
+  if (/^kit\.floor\.(stone|wood)$/.test(o.assetId) && Math.max(o.scale[0], o.scale[2]) > 1.2) {
+    const mat = o.assetId === 'kit.floor.wood' ? 'wood' : Math.min(o.scale[0], o.scale[2]) < 1 ? 'limestone' : 'stone';   // steps are narrow
+    return ['roof', mat, Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
   }
   return '';
 }
@@ -43820,7 +43826,7 @@ function townHouse(look, mat) {
   return parts;
 }
 
-/** A flat roof of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
+/** A flat roof or a floor of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
 function flatRoof(layer, sx, sz, mat) {
   const F = new Faces(); F.box(-1, 0, -1, 1, 0.04, 1, FLAT[layer], layer);
   const g = F.geometry(), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.cmWall;
