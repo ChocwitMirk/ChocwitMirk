@@ -39951,6 +39951,11 @@ let cityWant='';   // v1.0.183: the gun being drawn while weaponSelect is disabl
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
 const armory=document.getElementById('city-armory'),weaponSelect=document.getElementById('city-weapon'),weaponStatus=document.getElementById('city-weapon-status');
 weaponSelect.add(new Option('Regular equipment',''));
+// v1.0.214 (owner: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient
+// to just use a rifle"): a rocket did about 130 every three seconds, an AK about 390. boss = on a giant or its shield cores, hit = on
+// anybody else it lands on or within a metre of (a full shield and full health is 200), edge = what is left of that at the rim,
+// car = on vehicles (tripled there; a car has 250), round = this much more each round against zombies
+const GCA_ROCKET={boss:650,hit:220,edge:.3,car:130,round:.15};
 const cityNade=id=>id==='grenade'||id==='sticky'||id==='molotov';   // v1.0.197: thrown with their own button (gcaNades), never held
 for(const [id,item] of Object.entries(cityItems)){if(cityNade(id))continue;const o=new Option(item[0],id);o.hidden=/^(hammer|sword|crossbow|stone)$/.test(id);weaponSelect.add(o);}
 const waiting=new Map();
@@ -42401,6 +42406,7 @@ function cityAttack(){
   const people=cityPedestrians.people;
   const brBots=(window.gcaBR&&gcaBR.targets)?gcaBR.targets():[];
   const targets=[...people,...creatures.list,...brBots].filter(t=>!t.dead&&!t.extracting);
+  const rocket=cityEquipped==='launcher';   // v1.0.214
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown||gcaGun.dead?0:gcaGun.spreadNow(), eyeAt=gcaAim.eye(null,aim0);   // v1.0.150: the first shot is dead on
   const dirs=pellets>1?gcaGun.pattern(aim0,cone,pellets):[gcaGun.spreadDir(aim0,cone)], groups=new Map();
   const sendShot=(a,b)=>{if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',g:/^(launcher|grenade|charge)$/.test(cityEquipped)?'none':cityEquipped,a:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2)],b:[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2)]});}catch(_){}};   // v1.0.45: others see and hear it
@@ -42436,19 +42442,19 @@ function cityAttack(){
         gcaHear.blast(to);try{gcaAmbience.shot('fx_retro_explode',to,.45,80);}catch(_){}gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
         if(at)gcaNet.event({k:'boom',p:[to.x,to.y,to.z].map(v=>+v.toFixed(2)),r:area});   // v1.0.166
         {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.z-to.z);rig.kick(Math.max(.08,.5-dP/40));}
-        try{window.gcaCars?.blastAt(to,area,item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
+        try{window.gcaCars?.blastAt(to,area,rocket?GCA_ROCKET.car:item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
         try{gcaCritters.blast(to,area*1.2);}catch(_){}   // v1.0.61
         for(const t of [...people,...creatures.list,...((window.gcaBR&&gcaBR.on)?gcaBR.targets():[])]){
           if(t.dead||t.extracting)continue;
-          if(t.giant){const d=t.near(to);if(d<area)hurtOne(t,Math.ceil(item[2]*(({launcher:3.6,grenade:1.8,charge:4})[id0]||1)*(.6+.4*(1-d/area))),to.clone(),dir,false);continue;}   // v1.0.159
+          if(t.giant){const d=rocket&&impact.victim===t?0:t.near(to);if(d<area)hurtOne(t,Math.ceil((rocket?GCA_ROCKET.boss:item[2]*(({grenade:1.8,charge:4})[id0]||1))*(.6+.4*(1-d/area))),to.clone(),dir,false);continue;}   // v1.0.159
           const d=Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z);if(d>=area)continue;
-          const k=1-d/area;
+          const k=1-d/area, boom=rocket?GCA_ROCKET.hit*(impact.victim===t&&d<2?1:GCA_ROCKET.edge+(1-GCA_ROCKET.edge)*Math.min(1,k*1.5))*(t.zed?1+gcaBR.S.z.r*GCA_ROCKET.round:1):0;   // v1.0.214
           if(people.includes(t)&&cityPedestrians.startBody&&!t.rag){   // v1.0.25: people near a blast are thrown
-            const nx=(t.x-to.x)/(d||1),nz=(t.z-to.z)/(d||1),dmg=item[2]*(.45+.55*k),lethal=dmg>=t.hp;
+            const nx=(t.x-to.x)/(d||1),nz=(t.z-to.z)/(d||1),dmg=boom||item[2]*(.45+.55*k),lethal=dmg>=t.hp;
             t.blastHit=true;try{if(!lethal)cityPedestrians.hit(t,Math.ceil(dmg),'gun');cityPedestrians.startBody(t,nx*9*k,nz*9*k,null,false,lethal);continue;}catch(_){}
           }
-          const bk=t.br?({launcher:3.6,grenade:1.8,charge:4})[id0]||1:1;   // v1.0.133: a rocket or grenade counts against someone with a shield
-          hurtOne(t,Math.ceil(item[2]*bk*(.45+.55*k)),new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
+          const bk=t.br?({grenade:1.8,charge:4})[id0]||1:1;   // v1.0.133: a rocket or grenade counts against someone with a shield
+          hurtOne(t,Math.ceil(boom||item[2]*bk*(.45+.55*k)),new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
         }
         {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.y+.9-to.y,ctrl.pos.z-to.z);if(dP<area&&!health.dead){try{hurt(Math.max(1,health.max*.7*(1-dP/area)),Math.atan2(to.x-ctrl.pos.x,to.z-ctrl.pos.z),{explosion:true});}catch(_){}}}
       };
@@ -64448,7 +64454,7 @@ const gcaBR = (() => {
     if (S.cfg.hs && !head && how !== 'ball') return;
     if (t.zed) return hitZed(t, dmg, head, how, at);   // v1.0.180
     if (calm()) return; const w = how === 'gun' ? GCA_CLUBS[cityEquipped] ? 'launcher' : cityEquipped : how === 'bat' ? cityEquipped : how || ''; if (w === 'bat' && (isStx() || isGg())) dmg = 150;   // v1.0.190: w = what did it
-    const n = Math.max(1, Math.min(400, Math.round(dmg)));
+    const n = Math.max(1, Math.min(t.giant ? 1000 : 400, Math.round(dmg)));   // v1.0.214: 1000, a rocket on a giant
     if (t.giant) { const p = at || t.near && new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z); if (t.shield) { t.noT = S.t + .25; return; } const stun = t.stun > 0 ? 1.5 : 1; if (isHost()) { if (t.core) hurtCore(t, n, M.pid); else hurtBoss(n, M.pid); } else { t.G.flash = 1; sendTo('h', { o: 'hit', v: 'boss', n, h: head ? 1 : 0, ...(t.core ? { c: t.i } : null) }); } try { gcaGun.dust(p, .5, 2); gcaFeel.dealt(t, p, { n: Math.round(n * stun), kind: head ? 'head' : t.core ? 'shield' : 'hit' }); if (how !== 'gun') gcaGun.hitmark('hit'); } catch (_) {} return head ? 'head' : 'hit'; }   // v1.0.159
     if (how !== 'gun' && how !== 'fire') try { blood.spray({ x: t.x, y: t.y + (t.down ? .4 : 1.1), z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     const s0 = t.sh || 0, sh = Math.min(s0, n), broke = sh > 0 && sh >= s0 && !(t.brokeT > S.t), kind = head ? 'head' : sh > 0 ? 'shield' : 'hit'; if (broke) t.brokeT = S.t + .6;
@@ -64466,7 +64472,7 @@ const gcaBR = (() => {
     else if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, w: w || '', p: [b.x, b.y, b.z] }, b.pid);
   }
   function hurtEnt(v, n, by, head, w = by.gun) {   // host: a bot's shot landed
-    if (v.giant) { if (v.core) hurtCore(v, Math.round(n * 1.6), by.pid); else hurtBoss(Math.round(n * 1.6), by.pid); return; }
+    if (v.giant) { n = Math.round(n * (by.gun === 'launcher' ? 4.8 : 1.6)); if (v.core) hurtCore(v, n, by.pid); else hurtBoss(n, by.pid); return; }   // v1.0.214: a bot's rocket too
     if (v.bot && !v.dead && v.x != null && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 45) try { const D = new THREE.Vector3(v.x - by.x, v.y - by.y, v.z - by.z).normalize(); gcaGore.shot(v, new THREE.Vector3(v.x + rnd(-.12, .12), v.y + (head ? 1.45 : rnd(.8, 1.2)), v.z + rnd(-.12, .12)).addScaledVector(D, -.2), D, { power: .5, head }); } catch (_) {}   // v1.0.146
     if (v.zed) { hurtZed(v, Math.round(n * (1 + S.z.r * .1)), by.pid, head, by.gun === 'bat' ? 'bat' : 'gun'); return; }   // v1.0.180
     if (v.bot) hurtBot(v, n, by.pid, head, w); else if (v === me()) hurtMe(n, by, head, w); else sendTo(v.pid, { o: 'hit', v: v.pid, n, h: head ? 1 : 0, by: by.pid, w });
@@ -64483,7 +64489,7 @@ const gcaBR = (() => {
     const c = vehicles.driving, v = c ? Math.hypot(c.vx || 0, c.vz || 0) : 0; if (!c || v < 2.5) return;
     const s = Math.sin(c.heading), k = Math.cos(c.heading);
     for (const t of targets()) {
-      if (t.giant) { if (!(t.runT > S.t) && t.near(new THREE.Vector3(c.x, c.y + .8, c.z)) < 2) { t.runT = S.t + 1.2; hit(t, v * 9, false, 'car', new THREE.Vector3(c.x, c.y + 2, c.z)); c.vx *= -.35; c.vz *= -.35; } continue; }   // v1.0.159
+      if (t.giant) { if (!(t.runT > S.t) && t.near(new THREE.Vector3(c.x, c.y + .8, c.z)) < 2) { t.runT = S.t + 1.2; hit(t, Math.min(400, v * 9), false, 'car', new THREE.Vector3(c.x, c.y + 2, c.z)); c.vx *= -.35; c.vz *= -.35; } continue; }   // v1.0.159
       if (t.runT > S.t || Math.abs(t.y - c.y) > 1.6) continue;
       const dx = t.x - c.x, dz = t.z - c.z; if (Math.abs(dx * s + dz * k) > c.len * .5 + .3 + v * dt || Math.abs(dx * k - dz * s) > c.wid * .5 + .35) continue;
       t.runT = S.t + .7; hit(t, v < 4 ? 10 : v < 9 ? 20 + (v - 4) * 9 : 65 + (v - 9) * 12, false, 'car');
@@ -65757,7 +65763,7 @@ const gcaBR = (() => {
   function sendBots() { const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
   function onNet(m) {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
-    if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) { const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (m.c != null) hurtCore(S.boss && S.boss.cores && S.boss.cores[fin(m.c, -1)], n, from); else hurtBoss(n, from); } return true; }   // v1.0.159
+    if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) { const n = Math.max(1, Math.min(1000, fin(m.n, 1))); if (m.c != null) hurtCore(S.boss && S.boss.cores && S.boss.cores[fin(m.c, -1)], n, from); else hurtBoss(n, from); } return true; }   // v1.0.159
     if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h, String(m.w || '')); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h, String(m.w || '')); return true; }
     if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'crate' || m.o === 'door' || m.o === 'win' || m.o === 'down' || m.o === 'help' || m.o === 'rev' || m.o === 'zb') onHostMsg(m, from); else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); else if (m.o === 'ready') { if (S.getting && S.getting.wait) S.getting.wait.delete(from); } return true; }
     if (!fromHost) return true;
