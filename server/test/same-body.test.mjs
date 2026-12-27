@@ -44,3 +44,23 @@ test('the second player\'s clothes are the same as freshly cut ones, and their o
   two[0].c.apply({ shirt: '#ffffff' });
   assert.deepEqual(list(two[1].body.geometry.index), tris, 'undressing one leaves the other as they are');
 });
+
+test('the weights for the build slider are the same for every player, and each has their own copy', () => {
+  const { Appearance } = game['app/view/appearance.js'], [a, b, alone] = [person(), person(), person()], look = new Appearance();
+  for (const p of [a, b]) new Appearance().attachBody(p.body);
+  const { m, dir } = look.fatOf(alone.body);
+  assert.ok(m.some((x) => x > 0.5));
+  for (const { body: { geometry: { attributes: A } } } of [a, b]) { assert.deepEqual(list(A.fatMask), Array.from(m)); assert.deepEqual(list(A.fatDir), Array.from(dir)); }
+  const [x, y] = [a, b].map((p) => p.body.geometry.attributes);
+  assert.ok(x.fatMask !== y.fatMask && x.fatMask.array !== y.fatMask.array && x.fatDir.array !== y.fatDir.array, 'one player leaving must not take the other\'s along');
+});
+
+test('all bodies from one file wear the same pictures; a picture that failed is asked for again', async () => {
+  const { samePictures } = game['app/view/same-body.js']; let read = 0, broken = true;
+  const parser = () => ({ loadTexture: async () => { read++; if (broken) throw new Error('no picture'); return new THREE.Texture(); } });
+  const get = (url, i) => samePictures(url)(parser()).loadTexture(i);
+  await assert.rejects(get('a.glb', 0)); broken = false;
+  const [x, y, z, other] = [await get('a.glb', 0), await get('a.glb', 0), await get('a.glb', 1), await get('b.glb', 0)];
+  assert.equal(x, y); assert.ok(x !== z && x !== other); assert.equal(read, 4);
+  assert.ok(x.userData.shared, 'a player who leaves lets go only of what is their own');
+});
