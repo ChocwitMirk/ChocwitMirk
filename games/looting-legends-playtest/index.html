@@ -18560,7 +18560,7 @@ class ServerNet extends Net {
     if (!this.on) return;
     this.clip = { n: (this.clip.n + 1) % 1000, name: String(name), loop, hold, from: o && o.from, to: o && o.to, speed: o && o.speed, fade: o && o.fade, until: performance.now() / 1000 + CLIP_S };
   }
-  animStop() { if (this.on) this.clip = { n: (this.clip.n + 1) % 1000, name: '-', until: performance.now() / 1000 + CLIP_S }; }
+  animStop() { this.clip = { n: (this.clip.n + 1) % 1000, name: '-', until: performance.now() / 1000 + CLIP_S }; }
   sendLook() {
     if (!this.on) return;
     clearTimeout(this.lookT);
@@ -18938,6 +18938,7 @@ class ServerNet extends Net {
   /** you died: the death screen first; the server has already put you somewhere safe (its messages wait until you get up) */
   async _died(m) {
     const ws = this.ws;
+    this.animStop();   // out of the beach chair: it is told for as long as it's held, so they saw you lie down wherever you went after that
     this.arrived = false; this.early = [];
     await this.ctx.died(String(m.by || 'something').slice(0, 80), m.lost && typeof m.lost === 'object' ? m.lost : {});
     if (this.ws !== ws) return;
@@ -61355,6 +61356,12 @@ npcs.onTravel = (key, route) => {
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 };
 let voyageHtml = '';
+/** Online: the server puts you in `area` (null: you died) while you are at sea. Unless that is where the ship docks, the trip is over: it said that the
+ *  harbour can't be reached, and the game stood still under it until you pressed Stay here, also over your own death */
+function offTheShip(area) {
+  if (!voyage || (voyage.docking && area === voyage.key)) return;
+  voyage = null; voyageEl.hidden = true; voyageHtml = '';
+}
 function updateVoyage() {
   if (!voyage) { voyageEl.hidden = true; return false; }
   const v = voyage;
@@ -67072,6 +67079,7 @@ if (ONLINE) {
   };
   // the server put you somewhere else: a trip you asked for, an admin's teleport, waking up after a death
   net.ctx.goArea = async (area, p) => {
+    offTheShip(area); offTheRide();
     await goTo(area);
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
   };
@@ -67190,7 +67198,7 @@ if (ONLINE) {
   hitNetPlayer = (p, dmg) => net.remoteHit(p, dmg);   // a shot of ours reached another player
   const tellFate = (text, secs) => { hud.toast(text, secs); if (document.hidden) net._chatLine(null, text); };   // L92: for whoever isn't looking, in the chat too, where it stays
   net.ctx.died = async (by, lost) => {
-    clearTimeout(deathTimer);
+    clearTimeout(deathTimer); offTheShip(null); offTheRide();
     health.hp = 0; health.dead = true; cureParalyze(true); health.dazedUntil = 0; health.stunUntil = 1e9;
     combat.cancel(); hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 }); updateGear();
     const player = [...net.remotes.values()].some((rp) => rp.name === by);
@@ -67531,6 +67539,8 @@ if (ONLINE) {
   // only the server says that you died (net.ctx.died). Should anything here ever bring you to nothing, you get up again
   onPlayerDeath = getUp;
   net.ctx.fix = (m, area) => {
+    // put far away on the same island: a ride can't go on from there. A small correction leaves you on it
+    if (area !== areaKey || Math.hypot(m.x - ctrl.pos.x, m.z - ctrl.pos.z) > (seat ? 2 : 12)) offTheRide();
     if (area === areaKey) { stand(m.x, m.y, m.z, ctrl.facing); return; }
     goTo(area).then(() => stand(m.x, m.y, m.z, ctrl.facing)).catch((e) => net.lost(e.message));
   };
@@ -73847,6 +73857,13 @@ function seatStep(dt, wx, wz, e) {
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), off = SEAT.back + (SEAT.slide - SEAT.back) * k;
   ctrl.pos.x = c.x + fx * off; ctrl.pos.y = c.gy + SEAT.sitLift + (SEAT.lift - SEAT.sitLift) * k; ctrl.pos.z = c.z + fz * off;
   ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.facing = c.yaw; ctrl.grounded = true; ctrl.airTime = 0;
+}
+/** Online: the server puts you somewhere, or you died: a beach chair, a mine cart or a turtle doesn't hold you any longer. They set your place every
+ *  frame, so you stayed in the chair on your own screen while everyone else saw you where the server had put you */
+function offTheRide() {
+  if (seat) { seat = null; if (!health.dead) hero.stopPreview(); }
+  if (cartRide) cartEnd(false);
+  turtleRelease();
 }
 // v0.7.296 (Tim: "the ice island should be something you can sail to on a small boat similar to captain seahorses boat"):
 // boats and ferries inside a map, and ships to other islands, from the map's markers (convertCmworld). Use (E) on the dock:
