@@ -1,3 +1,14 @@
+## 2026-12-27 05:05 ET · Claude · GCA V1 v1.0.219: skateboarding, second pass
+3: "The skateboarding also still needs some work."
+- **Falls.** You go down the way you were rolling, slide, get up and step straight back on in 2 seconds, while the board runs on without you. Before, the board vanished and you had to pull it out again.
+- **Grind the city.** Come down along a curb, ledge, low wall or rail and you lock on, with sparks and a scrape. Come in sideways, or hold the stick to a side, for a slide. Ollie out, run off the end, or lean the stick over to drop off. Only edges you can see count.
+- **Manuals:** hold the right stick half way down or up (C on a keyboard). **Grabs:** LT or RT in the air (right mouse button). Tricks linked by a grind or a manual count as one line, worth more the longer it is.
+- **The rider** looks where you're going, keeps their arms out for balance, swings them with the push and soaks up landings. The gun is put away until you shoot.
+- **Camera** lower and closer behind the board. **Sounds** made from wood, wheels and concrete noise instead of beeps, on the game's volume. Vibration for pops, landings and grinds.
+- Files: `games/gca-v1/index.html` (gcaSkate, CameraRig, gcaIsland.handsOn), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 14 curbs, the Foster Park rail and ramps, 60 random ollies (no damage while riding), 20 street rides, hills, falls, dying in a fall, getting on and off in the middle of a fall, shooting from the board, a raccoon and a possum on your shoulder, and together with the open pull requests 1158, 1161, 1162, 1163 and 1167 (only the version lines and the changelog overlap). Not tested: a real controller, a phone, how it sounds by ear, play by hand.
+- Rollback revision: `4474e527b709`. Branch `claude/gca-v1.0.200-skate`.
+
 ## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
 3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
 - **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
