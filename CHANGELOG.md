@@ -7,7 +7,18 @@ Owner: "there needs to be a flamethrower and a bow weapon"
 - Somebody who leaves town while burning no longer causes an error (also with a molotov).
 - Files: `games/gca-v1/index.html` (gcaFlame, gcaBow; GCA_GUN, gcaBuildGun, gcaArsenal, gcaNades), `games/gca-v1/assets/gca-audio/arm_bow*.mp3, arm_arrow_hit*.mp3, arm_flame_on.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
 - Checked headless: town, matches with bots, being hit by both, zombies, a giant, the shop, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
-- Rollback revision: `b76f4ff6`. Branch `claude/gca-v1.0.267-flamethrower-bow`.
+- Rollback revision: `b3860009`. Branch `claude/gca-v1.0.267-flamethrower-bow`.
+
+## 2026-12-27 17:51 ET · Claude · The Leash of Dust: Chapters 1 to 5
+Tim: "can you update the website with the latest version"
+- **New to play:** Chapter 3 (Echoes in the Static), Chapter 4 (Pins and Needles) and Chapter 5 (After the Cold). Chapters 1 and 2 now follow the novel. The game was at Chapters 1 and 2 here.
+- **People:** Marvin and Lilly have their own models, Dr. Carter and a technician are new. Hands fit what they hold, and people and dogs walk round furniture.
+- **Willow has a voice** in important lines, with its own volume in Settings.
+- Faces, clothes and dogs are drawn sharper. The demo of It's Just a Dream is still inside.
+- Orange book, code `lod` or `leash`, as before.
+- Checked headless on this copy: all 16 checkpoints load, voice files load, the demo opens, the menu fits a phone on its side. Chapters 2 to 5 were played through by script in the working copy. Not checked: a real graphics card, a real phone, a controller, the sound by ear.
+- Files: `games/the-leash-of-dust/`, `CHANGELOG.md`.
+- Rollback revision: `b76f4ff6`. Branch `claude/leash-of-dust-chapter-5`.
 
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
 CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
