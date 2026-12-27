@@ -1,3 +1,13 @@
+## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
+Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
+- **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
+- **Hills:** streets, driveways and houses go up and down by as much as 17 m, and 10 grassy hills stand in the open areas. Downtown, the shore, the airport and the sports grounds stay level.
+- **Traffic** drives the new streets, stops at stop signs and turns at junctions. Parked cars lean with the slope.
+- Houses are solid, you can't go in. The old city still opens with `?city=old`.
+- Files: `games/gca-v1/index.html` (gcaIsle, gcaIsleTown, gcaDowntown, cityTraffic, gcaGolf), `CHANGELOG.md`. Versions 1.0.228 to 1.0.233 are left for other open updates.
+- Checked headless: driving, walking, traffic, golf, football, the lifts, all four race courses with 8 cars, matches, the UFO, the old city. Not tested: a phone, a real controller, online, a real graphics card.
+- Rollback revision: `5bdd704`. Branch `claude/gca-island-map`.
+
 ## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
 L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
 - **C4 has no timer any more** (it went off 2 s after the throw). It stays where it lands until you press RB, G on a keyboard or the grenade button on a phone. All the charges you have out go off, one right after the other.
