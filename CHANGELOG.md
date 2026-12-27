@@ -1,3 +1,15 @@
+## 2026-12-27 15:03 ET · Claude · GCA V1 v1.0.236: light poles, benches and the gas station break
+L: "Light poles should be damageable, so if you run into them, you should knock them down. Still slow down your vehicle a bit [...] similar to Grand Theft Auto. [...] Park benches should basically just explode when you run them over. Gas stations can explode if you shoot them and blow up."
+- **Light poles** (all 405 street lights) fall over when a vehicle hits them at about 9 mph or more, with sparks, and their lamp goes out. A car loses about a fifth of its speed, a motorcycle two fifths, a bulldozer hardly any. Slower than that, a pole still stops you.
+- **Benches** (11, downtown) burst into planks and splinters when you run them over.
+- **The gas station:** shoot the pumps. After about two rifle hits it burns, and 3.5 seconds later it blows up in three blasts: the roof and pumps fly, cars beside it go up too, and people, players and you get hurt within about 11 m. Rockets, grenades and exploding cars set it off at once. It is a two-star crime, and there is no fuel until it is back.
+- Explosions also knock over poles and break benches.
+- Everything is back after 3 minutes once you are far away, and when a match starts or ends.
+- Online everyone sees the same things break, also someone who joins later.
+- Files: `games/gca-v1/index.html` (new gcaStreet; Vehicles.advance, gcaCars, cityAttack, gcaNightLights, the benches and pumps in gcaDowntownTown), `CHANGELOG.md`. 1.0.228 to 1.0.233 and 1.0.235 are left for other open updates.
+- Checked headless on v1.0.234's island: a car, a bike, poles on hills, slow bumps, rifle, grenade, refuelling, driving through the wreck, three players online with one joining late, bots in Battle Royale. The parking lot's hedges don't stop flying roof pieces. Not covered: the few light poles and benches only the old city (`?city=old`) has. Not tested: a real controller, a phone, a real graphics card, two homes, sound by ear.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-lh7a4e`.
+
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
 - **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
