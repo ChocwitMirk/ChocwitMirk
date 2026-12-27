@@ -1,3 +1,9 @@
+## 2026-12-27 16:33 ET · Claude · Crash Test Party: disc golf
+- Asked by Freddy: a disc golf game where you throw a disc and play 9 holes.
+- **Disc Golf** is on the menu of `games/cam/` (orange book, code `cam`): nine holes with trees, two ponds and one windy hole. Point an arm to aim, hold still, then fling the arm outwards. Fewest throws wins. One or two players at a computer, or an online room.
+- Checked headless: full rounds by a scripted golfer (right hand, left hand, sloppy, two players, nobody throwing), an online room of four, and every other game. Not tested: a person throwing in front of a webcam.
+- Files: `games/cam/index.html`, `CHANGELOG.md`.
+- Rollback revision: `e2f803aa`. Branch `claude/cam-disc-golf`.
 ## 2026-12-27 16:33 ET · Claude · GCA V1 v1.0.266: the vacuum cleaner gun
 Owner: "there should be a vaccum cleaner gun that sucks players limbs off and then their whole body if you get close to them"
 - **Hold fire** and whoever is in front of it, up to 9 m, is dragged towards you and loses an arm, a leg, the other arm and the other leg, one by one. They fly into the mouth of the gun.
