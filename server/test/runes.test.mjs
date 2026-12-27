@@ -72,18 +72,20 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
     const laid = ctx.fields.get(session.area); assert.equal(laid.length, tiles, r.id); seen.add(r.id);
     for (const f of laid) assert.ok(Math.abs(f.y - ctx.world.heightAt(session.area, f.x, f.z, P.y + 1)) < 0.01, `${r.id} lies on the ground`);
     assert.equal(p.of('field').length, tiles);
+    for (const m of p.of('field')) assert.ok(Math.abs(m.wait - 6 / 16) < 0.05, `${r.id} shows as the stone lands: ${m.wait}`);
   }
   // someone who comes later is told too, with the seconds left; and hears that they're gone
   const f0 = ctx.fields.get(session.area)[0];
   p.got.length = 0; f0.told.delete(session); f0.until -= 30;
-  const late = await until('told later', () => p.of('field')[0]); assert.ok(late.secs < 91 && late.secs > 80, String(late.secs)); assert.equal(p.of('field').length, 1);
-  use('destroyfield', at(0, 6)); await until('cleared', () => p.of('cleared')[0]); seen.add('destroyfield');
+  const late = await until('told later', () => p.of('field')[0]); assert.ok(late.secs < 91 && late.secs > 80, String(late.secs)); assert.equal(p.of('field').length, 1); assert.equal(late.wait, undefined, 'no stone in the air for them');
+  use('destroyfield', at(0, 6)); const gone = await until('cleared', () => p.of('cleared')[0]); seen.add('destroyfield'); assert.ok(Math.abs(gone.wait - 6 / 16) < 0.05, String(gone.wait));
 
   // walls: wild growth takes three cuts, or one with a machete; magic walls can't be cut
   const walls = () => ctx.walls?.get(session.area) || [], chop = async (w) => { for (const s of w.cutAt.keys()) w.cutAt.set(s, -1e9); p.send({ t: 'chop', x: Math.round(w.x * 100) / 100, z: Math.round(w.z * 100) / 100 }); await new Promise((r) => setTimeout(r, 120)); };
   clear(); use('wildgrowth', at(0, 1.5)); const bush = await until('wild growth', () => walls()[0]); seen.add('wildgrowth');
+  const put = await until('told of it', () => p.of('wall')[0]); assert.ok(Math.abs(put.wait - 1.5 / 16) < 0.05, String(put.wait));
   await chop(bush); await chop(bush); assert.equal(walls().length, 1);
-  await chop(bush); assert.equal(walls().length, 0); assert.ok(!C.sim.blockers.includes(bush)); assert.ok(p.of('cleared').some((m) => m.what === 'wall'));
+  await chop(bush); assert.equal(walls().length, 0); assert.ok(!C.sim.blockers.includes(bush)); assert.ok(p.of('cleared').some((m) => m.what === 'wall' && m.wait === undefined), 'cut down: gone at once');
   const machete = [...ctx.game['app/game/inventory.js'].allItems?.() ?? []].find((i) => /^machete$/.test(i.name))?.id ?? 2420;
   change(ctx, [session], () => { inv.L.equip = { weapon: machete }; inv.changed(); });
   use('wildgrowth', at(0, 1.5)); await chop(await until('more of it', () => walls()[0])); assert.equal(walls().length, 0);

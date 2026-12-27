@@ -50,6 +50,17 @@ test('everyone starts as in single player: a level 1 human with nothing, whateve
   assert.deepEqual(ctx.errors, []);
 });
 
+test('a new character has nothing on, whatever their page says; one from before the sewing keeps their clothes', async (t) => {
+  const { ctx, user } = server(t), u = user('Bob'), all = { shirt: '#b8262c', pants: '#7a4f2a', shoes: '#4b2e18' };
+  const { character: { id } } = await u.call('POST', { name: 'Bare', look: { worn: all } }), c = ctx.db.characters.byId(id);
+  assert.deepEqual([c.look.worn, c.data.inv.sewn], [{}, {}]);
+  assert.deepEqual(cleanLook({ worn: all }, c, ctx).worn, {});
+  c.data.inv.sewn.shirt = true;
+  assert.deepEqual(cleanLook({ worn: all }, c, ctx).worn, { shirt: '#b8262c' });
+  delete c.data.inv.sewn;
+  assert.deepEqual(cleanLook({ worn: all }, c, ctx).worn, all);
+});
+
 test('bad names and too many characters are refused', async (t) => {
   const { user } = server(t), u = user('Bob');
   for (const n of ['ab', 'x'.repeat(21), 'Bob  Two', ' Bob', 'Bob ', 'Bob1', 'Bób', "Bob'; --", 'GM Bob', 'admin', 'Rat', 'naji', null, ['Bob']]) await assert.rejects(u.make(n), { code: 'bad_request' }, String(n));

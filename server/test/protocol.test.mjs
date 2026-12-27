@@ -28,6 +28,7 @@ const GOOD = {
   dis: { t: 'dis', d: { k: 'l', n: 'Wolf' } },
   decor: { t: 'decor', d: 'w_bench', x: 1, y: 0.3, z: 2, yaw: 0 },
   craft: { t: 'craft', slot: 'weapon' },
+  sew: { t: 'sew', part: 'shirt' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
   rune: { t: 'rune', rune: 'sd', target: { nid: 4 } },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },
@@ -55,7 +56,7 @@ const GOOD_SERVER = {
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
   thrown: { t: 'thrown', from: 9, to: 4, look: 'stone', secs: 0.5 },
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
-  battle: { t: 'battle', secs: 60, stay: true }, skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, wall: { t: 'wall', look: 'magic', x: 1, y: 0, z: 2, secs: 20 }, field: { t: 'field', kind: 'fire', x: 1, y: 0, z: 2, secs: 120 }, buff: { t: 'buff', kind: 'speed', secs: 33, mul: 1.3, name: 'Haste' }, marks: { t: 'marks', eyes: 'red', left: 3600, bounty: 500 }, fell: { t: 'fell', id: 4, x: 1, y: 0, z: 2, yaw: 0.5 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
+  battle: { t: 'battle', secs: 60, stay: true }, skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, wall: { t: 'wall', look: 'magic', x: 1, y: 0, z: 2, secs: 20, wait: 0.25 }, field: { t: 'field', kind: 'fire', x: 1, y: 0, z: 2, secs: 120 }, buff: { t: 'buff', kind: 'speed', secs: 33, mul: 1.3, name: 'Haste' }, marks: { t: 'marks', eyes: 'red', left: 3600, bounty: 500 }, fell: { t: 'fell', id: 4, x: 1, y: 0, z: 2, yaw: 0.5 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
   class: { t: 'class', vocation: 'knight', legend: { exp: 4200, bag: [], equip: {} }, look: { height: 1 }, fresh: true },
   invset: { t: 'invset', slots: { mine: { bag: [2148], equip: {} }, shared: { chest: [] } } }, items: { t: 'items', add: [[7, 2148, 100, 1, 0, 2]], gone: [3], packs: [[7, 4, 'Anna']] },
   body: { t: 'body', corpse: 9, x: 1, y: 0, z: 2, items: [[0, 2148, 12]] },
@@ -96,6 +97,8 @@ for (const t of SERVER_TYPES) test(`server ${t}: good passes, an extra field is 
 test('inv: only real places, and "to" only for a move', () => {
   const inv = (o) => ({ t: 'inv', op: 'drop', from: 'bag:0', item: 5, ...o });
   assert.equal(check(inv({ count: 3 })).ok, true);
+  assert.equal(check({ t: 'inv', op: 'drop', from: 'bag:0', item: 0 }).ok, true, 'the Destroy Magic Wall rune is item 0');
+  assert.equal(checkServer({ t: 'items', add: [[7, 0, 3, 1, 0, 2]], gone: [] }).ok, true, 'and it can lie on the ground');
   for (const from of ['bag:-1', 'bag:1.5', 'slot:__proto__', 'floor:1', 3, '']) no(inv({ from }));
   no(inv({ to: 'bag' })); no(inv({ op: 'move' })); no(inv({ count: 0 })); no(inv({ count: -5 }));
 });

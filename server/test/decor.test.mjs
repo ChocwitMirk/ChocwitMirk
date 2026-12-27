@@ -63,6 +63,14 @@ test('a bench, kits, unlocks, upgrades and a loot chest', async (t) => {
   s.pos = { ...pos, x: at.x - 1.5 };
   assert.equal(say({ t: 'craft', id: 40310 }), undefined);
   assert.ok(has(40310), 'the table kit');
+  // a full backpack: whoever uses up the last of a material has room for what they made, and nobody else
+  {
+    const L = inv.L, keep = structuredClone({ bag: L.bag, stack: L.stack }), size = inv.bagSize(), cost = decor.CRAFT.find((r) => r.id === 40310).cost, mats = Object.keys(cost), full = (more) => {
+      L.bag = [...mats.map((m) => M[m]), ...Array(size - mats.length).fill(2376)]; L.stack = Object.fromEntries(mats.map((m) => [M[m], cost[m] + more])); };
+    full(1); assert.match(say({ t: 'craft', id: 40310 }), /backpack is full/); assert.equal(inv.count(M[mats[0]]), cost[mats[0]] + 1, 'and nothing is taken');
+    full(0); assert.equal(say({ t: 'craft', id: 40310 }), undefined); assert.ok(has(40310) && !has(M[mats[0]]) && L.bag.length <= size);
+    L.bag = keep.bag; L.stack = keep.stack;
+  }
   assert.equal(say({ t: 'decor', d: 'f_table', x: pos.x - 2, y: pos.y, z: pos.z + 2, yaw: 0 }), undefined);
   assert.ok(!has(40310), 'the kit is used up');
   // what other players are told

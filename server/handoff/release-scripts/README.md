@@ -1,6 +1,6 @@
 # Scripts for checking a build and for taking pictures
 
-These are the scripts that Claude in CM's project used up to server 0.0.192, handed over on December 25, 2026. They are rough: made for one Linux
+These are the scripts that Claude in CM's project used up to server 0.0.192, handed over on December 25, 2026, and Tim's since then. They are rough: made for one Linux
 computer, with fixed paths, and nothing in the game needs them. The accounts and passwords in them exist only in throwaway test worlds.
 
 **Before the first use**
@@ -9,6 +9,18 @@ computer, with fixed paths, and nothing in the game needs them. The accounts and
 - They need Playwright with Chromium. The `.exe` runs on Linux through Wine (`winrun.sh`).
 - Without the internet inside the browser, the page's two libraries come from `/tmp/cdn`:
   `mkdir -p /tmp/cdn/three /tmp/cdn/peer; cd /tmp/cdn/three; npm pack three@0.160.0; tar xf *.tgz; cd ../peer; npm pack peerjs@1.5.4; tar xf *.tgz`
+
+**Checking and merging a release** (Tim's, from v0.7.511 on)
+
+| Script | What it does |
+|---|---|
+| `checks.sh <repo> <tag>` | All four checks one after another, 15 to 17 minutes: unknown names, first visit, saves, all tests. Run it in the background; `/tmp/out/<tag>-done` appears at the end, and the results lie next to it (`grep "^not ok" <tag>-tests.tap`). `PLAYWRIGHT` is the folder whose `node_modules` has Playwright |
+| `merge.sh <pull request> <branch> <tested commit> <version>` | Merges, only after CM's yes. The other games change the shared `CHANGELOG.md` all the time, so GitHub often refuses: this takes in `main`, keeps both entries, sets the rollback revision, and stops if a game file changed since the tested commit |
+| `play.mjs` | A real server and a real page in one program, signed in and in the world, with a delay (`LAG=60`). Import from it to try something online. Without a graphics card the page draws about 3 pictures a second, so timing measured there means nothing |
+| `phone.mjs <label> [pictures]` | What a finger really hits at six sizes of screen, and pictures |
+
+In `server/`, `node tools/wander.mjs` sends hundreds of bodies over every map and says where the server would pull a player back who did nothing wrong. Run it after a change to
+moving, to a map, or to `checkMove`.
 
 **Checking a build**
 
