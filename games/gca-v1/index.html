@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.214</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.217</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,10 +282,17 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 /* v1.0.114: aiming in first person leaves a small red dot over the sights; no crosshair while you sprint */
 #gca-gun-cross.fpads i:not(.dot), #gca-gun-cross.run i { opacity: 0; }
 #gca-gun-cross.fpads .dot { width: 4px; height: 4px; left: -2px; top: -2px; background: #ff3b30; box-shadow: 0 0 4px rgba(255,40,30,.8); }
-/* v1.0.116: third person has GTA's small round dot, only while the gun is up; red over someone you can hit */
-#gca-gun-cross.tps i:not(.dot), #gca-gun-cross.tps.low .dot { opacity: 0; }
+/* v1.0.213: third person has a dot in a circle; the circle is as wide as your bullets can stray. Gun down: only a faint dot.
+   Red over someone you can hit, a cross where something blocks the gun */
+#gca-gun-cross i.ring, #gca-gun-cross i.no { display: none; }
+#gca-gun-cross.tps i:not(.dot) { opacity: 0; }
+#gca-gun-cross.tps.low .dot { opacity: .5; }
+#gca-gun-cross.tps i.ring { display: block; opacity: .92; left: calc(-1 * var(--gap)); top: calc(-1 * var(--gap)); width: calc(2 * var(--gap)); height: calc(2 * var(--gap)); box-sizing: border-box; background: none; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(12,10,20,.55), inset 0 0 0 1px rgba(12,10,20,.45); transition: opacity .12s; }
+#gca-gun-cross.tps.low i.ring, #gca-gun-cross.tps.blocked i.ring, #gca-gun-cross.tps.blocked .dot { opacity: 0; }
+#gca-gun-cross.tps.busy i.ring { opacity: .3; }
+#gca-gun-cross.tps.hot i.ring { background: none; border-color: #ff4a3d; }
+#gca-gun-cross.tps.blocked i.no { display: block; opacity: 1; left: -8px; top: -8px; width: 16px; height: 16px; box-shadow: none; background: linear-gradient(45deg, transparent 43%, #ff5a4a 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #ff5a4a 43% 57%, transparent 57%); filter: drop-shadow(0 0 1px #000); }
 #gca-gun-cross.hot i, #gca-gun-cross.tps.hot .dot { background: #ff4a3d; }
-#gca-gun-cross.lock::after { content: ""; position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #ff4a3d; border-radius: 50%; opacity: .9; }
 #gca-gun-cross.tps .dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: #fff; box-shadow: 0 0 0 1px #111, 0 0 6px #fff8; }
 #gca-ammo { font: 800 26px/1.05 Impact, "Arial Black", sans-serif; letter-spacing: .05em; text-align: right; padding: 8px 12px 7px; background: rgba(12,10,20,.42); border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,228,180,.18); }
 #gca-ammo small { display: block; font: 700 12px system-ui, sans-serif; opacity: .82; letter-spacing: .1em; margin-top: 2px; }
@@ -3504,7 +3511,7 @@ const DEFAULT_BINDINGS = {
 const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
   sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll', crouch: 'Crouch (tap or hold) / slide (while sprinting)',
-  camera: 'Switch first / third person', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
+  camera: 'Switch first / third person', runePrev: 'Swap shoulder (gun out, third person)', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
   equip: 'Cycle test equipment',
   outfit: 'Change outfit',
   attack: 'Attack (sword slash)',
@@ -4252,7 +4259,7 @@ const DEFAULTS = {
   padDeadOuter: 0.95,
   padTurnBoost: 0.6,
   southpaw: false,
-  aimAssist: true,         // v1.0.116: controller / touch lock-on in third person, slowdown and light tracking in first person
+  aimAssist: true,         // v1.0.116: controller / touch: slowdown and light tracking near a target (v1.0.213: third person too, no lock-on)
   padLayout: 'standard',    // 'standard' (X light, Y heavy, D-pad hotkeys) or 'classic' (the original)
   layoutV: 4,
   dayNight: false,         // day and night cycle
@@ -4408,7 +4415,7 @@ class CameraRig {
   }
 
   // charPos: smoothed visual position of the feet. eyeH: eye height above feet.
-  update(dt, charPos, { aiming, gunAim = null, speed, grounded, phase, eyeH, chestH }) {
+  update(dt, charPos, { aiming, gunAim = null, gunOut = 0, speed, grounded, phase, eyeH, chestH }) {
     const s = this.settings.data;
     if (this.yawGoal != null) {
       let d = this.yawGoal - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -4425,6 +4432,10 @@ class CameraRig {
     const gun = gunAim != null;
     if (gun) this.aim = gunAim; else this.aim += ((aiming ? 1 : 0) - this.aim) * (1 - Math.exp(-14 * dt));
     this.dist += (this.distTarget - this.dist) * (1 - Math.exp(-10 * dt));
+    // v1.0.213: gunK = how much of the close gun camera is on; side = which shoulder, sliding over when you swap; punch = a shot's shove
+    this.gunK = (this.gunK || 0) + (gunOut - (this.gunK || 0)) * (1 - Math.exp(-7 * dt));
+    this.side = (this.side ?? s.shoulderSide) + (s.shoulderSide - (this.side ?? s.shoulderSide)) * (1 - Math.exp(-13 * dt));
+    this.punch = (this.punch || 0) * Math.exp(-13 * dt);
 
     // pivot follows the character with a little vertical lag (stairs feel smooth)
     const target = this._v.set(charPos.x, charPos.y + chestH, charPos.z);
@@ -4433,16 +4444,20 @@ class CameraRig {
     this.pivot.y += (target.y - this.pivot.y) * (1 - Math.exp(-(grounded ? 12 : 20) * dt));
 
     // zoomed out in third person, look down a little more for an overview
-    const tilt = (1 - smooth(this.blend)) * Math.min(1, Math.max(0, (this.dist - 3.6) / 8.4)) * 0.3 * (1 - this.aim);
+    const tilt = (1 - smooth(this.blend)) * Math.min(1, Math.max(0, (this.dist - 3.6) / 8.4)) * 0.3 * (1 - this.aim) * (1 - this.gunK);
     const vp = Math.max(-1.35, this.pitch - tilt), cvp = Math.cos(vp);
     const fwd = new THREE.Vector3(Math.sin(this.yaw) * cvp, Math.sin(vp), Math.cos(this.yaw) * cvp);
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
 
     // ---- third person position
-    // v1.0.116 (owner: "feels like Grand theft Auto v when you're in third person"): aiming a gun brings the camera in close over
-    // the right shoulder, to the same spot whatever your zoom
-    const shoulder = (0.34 + (gun ? 0.44 : 0.38) * this.aim) * s.shoulderSide;
-    const wantDist = gun ? this.dist + (Math.min(this.dist, 2.5) - this.dist) * this.aim : this.dist * (1 - 0.42 * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1);   // v1.0.168
+    // v1.0.213 (owner: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"): with a gun out the camera
+    // stays close behind your shoulder all the time (your zoom only moves it a little), a step further back at a sprint, and aiming
+    // brings it right up to the shoulder. A phone held upright is narrow, so there you stand nearer the middle
+    const gk = this.gunK, fit = Math.max(.75, Math.min(1, this.cam.aspect / 1.2)), run = window.__lab && window.__lab.ctrl && window.__lab.ctrl.gait === 'sprint' && speed > 6 ? .45 : 0;
+    const shoulder = ((0.34 + 0.24 * gk) + (gun ? 0.78 - (0.34 + 0.24 * gk) : 0.38) * this.aim) * this.side * (gun || gk > .01 ? fit : 1);
+    this.runBack = (this.runBack || 0) + (run - (this.runBack || 0)) * (1 - Math.exp(-4 * dt));
+    const far = this.dist + (Math.min(this.dist, 2.35 + .1 * this.dist) + this.runBack - this.dist) * gk;
+    const wantDist = gun ? (far + (Math.min(far, 1.85) - far) * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) : gk > .01 ? far : this.dist * (1 - 0.42 * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1);   // v1.0.168
     const Ctl = window.__lab && window.__lab.ctrl;
     const slideK = (Ctl && Ctl.slideMove) ? 1 : 0;
     const crouchK = Ctl ? (Ctl.crouchAmt || 0) : 0;
@@ -4451,8 +4466,8 @@ class CameraRig {
     this.crouchDip = (this.crouchDip || 0) + ((crouchK) - (this.crouchDip || 0)) * (1 - Math.exp(-11 * dt));
     this.crawlDip = (this.crawlDip || 0) + ((window.gcaBR && window.gcaBR.downed ? 1 : 0) - (this.crawlDip || 0)) * (1 - Math.exp(-7 * dt));   // v1.0.173: down on hands and knees
     this.landCam = (this.landCam || 0) + ((landK) - (this.landCam || 0)) * (1 - Math.exp(-16 * dt));
-    const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / 2.2));
-    origin.y += 0.12 * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0) - 0.2 * this.crawlDip;
+    const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / (gun ? 1.6 : 2.2)));
+    origin.y += (gun ? 0.18 : 0.12) * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0) - 0.2 * this.crawlDip;
     // keep the shoulder offset itself from poking through walls
     const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2, 0.05);
     if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
@@ -4465,7 +4480,7 @@ class CameraRig {
     else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-(this.blockT > 0 ? 4.5 : 14) * dt));
     this.blockT = this.obstructed ? 0.7 : Math.max(0, (this.blockT || 0) - dt);   // v1.0.116: only slow after a wall, not when you stop aiming
     this.colDist = Math.min(this.colDist, allowed + 0.0); // never sit inside geometry
-    const tp = origin.clone().addScaledVector(back, this.colDist);
+    const tp = origin.clone().addScaledVector(back, Math.max(.3, this.colDist - this.punch));
     const caveCam = !!(this.world.isUnder && this.world.isUnder(origin.x, origin.z, origin.y - 1));   // in a cave: the ground is above you
     if (this.world.terrain && !caveCam) {
       // never dip under the ground or the water surface when looking up
@@ -34853,8 +34868,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.214';   // v1.0.214: rockets hit much harder, most of all giant bosses
-// v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.217';   // v1.0.217: rockets hit much harder, most of all giant bosses
+// v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -35322,14 +35337,14 @@ class Menu {
     }
 
     if (this.tab === 'pad') {
-      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune').map(([a, b]) => `<tr><td>${a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · weapon wheel (hold)' : 'Last gun (tap) · weapon wheel (hold)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' + (padLayout().hotUp ? ' · nothing to use: next gun' : '') : a === 'hotLeft' ? 'Not used' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? ({ hotUp: 'Previous gun', hotRight: 'Put your gun away / take it out', hotDown: 'Next gun' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
+      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune').map(([a, b]) => `<tr><td>${a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · weapon wheel (hold)' : 'Last gun (tap) · weapon wheel (hold)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' + (padLayout().hotUp ? ' · nothing to use: next gun' : '') : a === 'hotLeft' ? 'Not used' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person · while aiming: swap shoulder' : /^hot/.test(a) ? ({ hotUp: 'Previous gun', hotRight: 'Put your gun away / take it out', hotDown: 'Next gun' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
       parts = [
         this.group('Look stick', [
           this.slider('p-ls', 'Look speed', 90, 420, 5, () => S.padLookSens, (v) => { S.padLookSens = v; save(); }, '°/s'),
           this.slider('p-lc', 'Precision curve', 1, 3, 0.05, () => S.padLookCurve, (v) => { S.padLookCurve = v; save(); }),
           this.slider('p-tb', 'Turn boost at full tilt', 0, 1.5, 0.05, () => S.padTurnBoost, (v) => { S.padTurnBoost = v; save(); }),
           this.toggle('p-inv', 'Invert vertical look', () => S.invertY, (v) => { S.invertY = v; save(); }),
-          this.toggle('p-aa', 'Gun aim assist (locks on in third person)', () => S.aimAssist !== false, (v) => { S.aimAssist = v; save(); }),
+          this.toggle('p-aa', 'Gun aim assist', () => S.aimAssist !== false, (v) => { S.aimAssist = v; save(); }),
         ], 'Higher curve = finer aim near the center of the stick.'),
         this.group('Dead zones', [
           this.slider('p-di', 'Inner dead zone', 0, 0.4, 0.01, () => S.padDeadInner, (v) => { S.padDeadInner = v; save(); }),
@@ -39937,7 +39952,7 @@ let cityWant='';   // v1.0.183: the gun being drawn while weaponSelect is disabl
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
 const armory=document.getElementById('city-armory'),weaponSelect=document.getElementById('city-weapon'),weaponStatus=document.getElementById('city-weapon-status');
 weaponSelect.add(new Option('Regular equipment',''));
-// v1.0.214 (owner: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient
+// v1.0.217 (owner: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient
 // to just use a rifle"): a rocket did about 130 every three seconds, an AK about 390. boss = on a giant or its shield cores, hit = on
 // anybody else it lands on or within a metre of (a full shield and full health is 200), edge = what is left of that at the rim,
 // car = on vehicles (tripled there; a car has 250), round = this much more each round against zombies
@@ -41230,9 +41245,12 @@ const gcaGun = (() => {
   // a shot; wantT = a trigger pull waiting for the gun to be ready; zoomK = how much slower the view turns while zoomed in;
   // rcP / rcY = recoil still to climb, rcAcc = climb that settles back by itself; rcN = shots in this burst
   let aimOn = false, upW = 0, upHold = 0, wantT = 0, zoomK = 1, rcP = 0, rcY = 0, rcAcc = 0, rcN = 0, faceOk = true, hot = null, hotT = 0;
-  let lock = null, lockOld = false, lockBreak = 0, lockT = 0, lockSee = 0, near = null, nearA = null, nearT = 0;
+  let near = null, nearA = null, nearT = 0;
+  // v1.0.213: third person's own accuracy. tb = how far the circle has opened from shooting; tbHold = the short wait before it closes;
+  // blk = where your bullets stop when something stands between the gun and the crosshair
+  let tb = 0, tbHold = 0, blk = null, crossX = 0, crossY = 0;
   const ADS_TIME = 1.35;   // the per-gun adsT, as the seconds from hip to sights
-  const PACE = { jog: 5.1, sprint: 8.2, slide: 10.6, ads: d => d.pistol || d.cls === 'smg' ? 3.3 : d.scope || d.shoulder ? 2 : 2.7, tpAim: 2.2, tpFire: 3.2 };
+  const PACE = { jog: 5.1, sprint: 8.2, slide: 10.6, ads: d => d.pistol || d.cls === 'smg' ? 3.3 : d.scope || d.shoulder ? 2 : 2.7, tpAim: d => d.pistol || d.cls === 'smg' ? 2.9 : d.scope || d.shoulder ? 2 : 2.5, tpFire: 3.4, tpJog: 4.2 };
   const ammo = {};
   const aimPoint = V(), tmp = [V(), V(), V(), V(), V(), V(), V(), V()], tq = [Q(), Q(), Q(), Q()];
   const mtx = new THREE.Matrix4();
@@ -41479,6 +41497,9 @@ const gcaGun = (() => {
   const strafe = () => active() && !vehicles.driving && (FPV() || aimOn || upHold > 0);
   const camAim = () => active() && !vehicles.driving ? smooth(adsT) : null;
   const lookMul = () => active() ? zoomK : 1;
+  const gunOut = () => active() && !special() && !(window.gcaUfo && gcaUfo.on) ? 1 : 0;   // v1.0.213: the close camera; not on a board, a bike or in the water
+  // v1.0.213: the camera over the other shoulder, to look round a corner from either side. false = no gun up to do it with
+  function swapSide() { if (!gunOut() || FPV() || health.dead) return false; settings.data.shoulderSide = settings.data.shoulderSide < 0 ? 1 : -1; settings.save(); return true; }
   const ready = () => FPV() ? sprintW < .45 : upW > .85 && faceOk;   // the gun is up and pointing where you look
   const canFire = () => active() && reloadT < 0 && drawT > .85 && !holsterP && ready();
   // a trigger pull that can't fire yet (the gun is coming up, or the last shot is still cycling) fires as soon as it can
@@ -41492,14 +41513,14 @@ const gcaGun = (() => {
     if (!active() || special()) return null;
     if (FPV()) return f.sprint && !f.crouch && !f.aim && !shooting(f) && f.moveY > .35 && adsT < .5 ? 'sprint' : 'run';
     if (f.crouch) return null;
-    return f.aim || adsT > .5 || upHold > 0 ? 'run' : null;
+    return f.aim || adsT > .5 || upHold > 0 || !f.sprint ? 'run' : null;   // v1.0.213: a jog with a gun out, not a stroll
   }
   function paceMul(g) {
     const on = active() && !special(); ctrl.slideMul = on && FPV() ? PACE.slide / MOVE.slideSpeed : 1;
     if (!on) return 1;
     const d = GCA_GUN[cityEquipped], e = smooth(adsT);
     if (FPV()) return g === 'sprint' ? PACE.sprint / MOVE.sprintSpeed : g === 'run' ? (PACE.jog + (PACE.ads(d) - PACE.jog) * e) / MOVE.runSpeed : 1;
-    return g === 'run' && (aimOn || adsT > .5 || upHold > 0) ? (PACE.tpFire + (PACE.tpAim - PACE.tpFire) * e) / MOVE.runSpeed : 1;
+    return g === 'run' ? (aimOn || adsT > .5 || upHold > 0 ? PACE.tpFire + (PACE.tpAim(d) - PACE.tpFire) * e : PACE.tpJog) / MOVE.runSpeed : 1;
   }
   // third person: turn round to the crosshair quickly instead of in one frame, then stay on it
   function face(yaw, dt) {
@@ -41529,30 +41550,25 @@ const gcaGun = (() => {
   function updateHot(dt) {
     if ((hotT -= dt) > 0) return; hotT = .06; hot = null;
     const D = camera.getWorldDirection(tmp[4]), R = (cityItems[cityEquipped] || [])[4] || 30, h = gcaAim.trace(gcaAim.eye(tmp[5], D), D, R, [...cityPedestrians.people, ...creatures.list, ...(window.gcaBR && gcaBR.on ? [...gcaBR.inSight(), ...gcaBR.giants()] : [])].filter(alive));   // v1.0.150: the same question a bullet asks
-    hot = h.victim;
+    hot = h.victim; blk = null;
+    // v1.0.213: the gun is beside your head, so a corner can stop a bullet the camera sees past. The crosshair shows it
+    if (!FPV() && upW > .5 && !(d0().scope && adsT > .55)) { const m = muzzle(), w = m && gcaAim.stopped(m, h.point); if (w) { hot = null; if (w.dist < m.distanceTo(h.point) * .7) blk = w.point; } }
   }
+  const d0 = () => GCA_GUN[cityEquipped] || {};
   // your look input goes through here: finer while zoomed in, plus the aim help. Pulling down against the recoil keeps what you pulled
   function lookIn(f, dt) {
     const m = lookMul(); let dx = f.lookX * m, dy = f.lookY * m;
     const on = active() && !special() && !health.dead && !menu.open && settings.data.aimAssist !== false && (input.device === 'gamepad' || input.device === 'touch');
-    const aim = on && f.aim, E = camera.position, stick = dt > 0 ? Math.hypot(f.lookX, f.lookY) / dt : 0, d = GCA_GUN[cityEquipped];
-    // third person: aiming snaps to the nearest target and stays on it; a push on the look stick lets go
-    if (aim && !FPV() && !lockOld) { lock = pickTarget(60, .38, .62); lockT = 0; lockBreak = 0; lockSee = .3; }
-    lockOld = !!aim; if (!aim || FPV()) lock = null;
-    if (lock) {
-      lockT += dt; lockBreak = stick > 1.1 && lockT > .2 ? lockBreak + dt : 0;
-      if ((lockSee -= dt) <= 0) { lockSee = .3; if (!seen(E, lock.x, lock.y + tall(lock) * .62, lock.z)) lockBreak = 1; }
-      if (!alive(lock) || lockBreak > .07 || Math.hypot(lock.x - ctrl.pos.x, lock.z - ctrl.pos.z) > 75) lock = null;
-      else { const a = angles(lock, E, .62), k = 1 - Math.exp(-(lockT < .3 ? 20 : 13) * dt); rig.yawGoal = null; dx = wrapAngle(a.yaw - rig.yaw) * k; dy = (a.pitch - rig.pitch) * k; }
-    }
+    const E = camera.position, stick = dt > 0 ? Math.hypot(f.lookX, f.lookY) / dt : 0, d = GCA_GUN[cityEquipped];
+    // v1.0.213: aiming no longer jumps to somebody and holds on to them. You aim; both views have the same light help
     // first person: the view turns slower across a target and follows it a little while you move or look
-    if (on && FPV() && d && !d.scope) {
+    if (on && d && (FPV() ? !d.scope : f.aim || upHold > 0)) {
       if ((nearT -= dt) <= 0) { nearT = .1; const t = pickTarget(70, .3, .62); if (t !== near) { near = t; nearA = null; } }
       if (alive(near)) {
         const a = angles(near, E, .62), off = Math.hypot(wrapAngle(a.yaw - rig.yaw), (a.pitch - rig.pitch) * .5) * a.d;
         if (off < 1) { const busy = stick > .05 || Math.hypot(f.moveX, f.moveY) > .2;
           dx *= .55; dy *= .65;
-          if (nearA && busy) { dx += Math.max(-.03, Math.min(.03, wrapAngle(a.yaw - nearA.yaw))) * .5; dy += Math.max(-.02, Math.min(.02, a.pitch - nearA.pitch)) * .3; } }
+          if (nearA && busy) { dx += Math.max(-.03, Math.min(.03, wrapAngle(a.yaw - nearA.yaw))) * (FPV() ? .5 : .65); dy += Math.max(-.02, Math.min(.02, a.pitch - nearA.pitch)) * .3; } }
         nearA = a;
       } else near = nearA = null;
     } else near = nearA = null;
@@ -41644,7 +41660,8 @@ const gcaGun = (() => {
     const nade = gcaNades.throwing, nadeK = nade ? smooth(Math.min(1, nade.t / .1)) * (1 - smooth(Math.max(0, Math.min(1, (nade.t - .4) / .22)))) : 0;   // v1.0.197
     const aimHeld = !nade && (!!(lastInput && lastInput.aim) || !!window.__gcaForceAim) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0 && !holsterP;
     // v1.0.116: to the sights in a fixed time (pistols .18 s, rifles .2, snipers .3), eased at both ends
-    const adsTime = Math.max(rig.mode === 'first' ? .12 : .22, (d.adsT || .14) * ADS_TIME); aimOn = aimHeld;
+    const adsTime = rig.mode === 'first' ? Math.max(.12, (d.adsT || .14) * ADS_TIME) : Math.max(.22, (d.adsT || .14) * 1.75);   // v1.0.213: third person: heavier guns come up slower
+    aimOn = aimHeld;
     adsT = Math.max(0, Math.min(1, adsT + (aimHeld ? dt : -dt * 1.15) / adsTime));
     const firing = !!(lastInput && lastInput.attackHeld) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0;
     wantT = Math.max(0, wantT - dt); if (firing && upHold > 0) upHold = Math.max(upHold, .5);
@@ -41656,12 +41673,13 @@ const gcaGun = (() => {
     slideKick = Math.max(0, slideKick - dt * 9);
     if (holsterP && drawT <= 0) { const p = holsterP; p.res && p.res(); }
     fireT += dt; kick *= Math.exp(-12 * dt); bloom *= Math.exp(-5.6 * dt);
+    if ((tbHold -= dt) <= 0) tb *= Math.exp(-9 * dt);
     recVP += (-recP * 18 - recVP * 11) * dt; recVY += (-recY * 18 - recVY * 11) * dt;
     recP += recVP * dt; recY += recVY * dt;
     recP *= Math.exp(-3.2 * dt); recY *= Math.exp(-3.2 * dt);
     // the recoil really moves your aim: it climbs with every round, and about two thirds settles back once you stop
     { const k = 1 - Math.exp(-26 * dt), p = rcP * k, y = rcY * k; rcP -= p; rcY -= y; rcAcc += p;
-      let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * .66; } if (fireT > .35) rcN = 0;
+      let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * (FPV() ? .66 : .5); } if (fireT > .35) rcN = 0;
       rig.pitch = Math.max(-1.5, Math.min(1.5, rig.pitch + dp)); rig.yaw += y; }
     const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && !gcaUfo.on && hero.root && hero.root.visible !== false && !health.dead && !gcaDrop.on;   // v1.0.151: no gun in your hands on the way down
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
@@ -41739,6 +41757,7 @@ const gcaGun = (() => {
       q.copy(basis(readyDir, Q()).slerp(basis(aimDir, Q()), Math.max(fire, e)));
       q.slerp(basis(V().copy(F).addScaledVector(up, -.5).addScaledVector(R, -.6), Q()), Math.max(rl * .8, 1 - dr));
       if (rl) q.multiply(Q().setFromAxisAngle(AZ, .7 * rl));
+      if (kick > .01) { pos.addScaledVector(F, -.055 * kick).addScaledVector(up, .012 * kick); q.multiply(Q().setFromAxisAngle(AX, -.1 * kick)); }   // v1.0.213: into the shoulder
       // hands: right hand on the grip (the gun follows the hand if the arm can't reach), left hand on the front grip
       const rb = hero.rig, A = rb && rb.bone('upper_arm.R'), B = rb && rb.bone('forearm.R'), C = rb && rb.bone('hand.R');
       if (A && B && C && dt > 0) {
@@ -41760,8 +41779,8 @@ const gcaGun = (() => {
       }
     }
     if (!fp) {   // recoil: the gun kicks back and up, then settles
-      gun.position.copy(pos).add(V().set(0, 0, -1).applyQuaternion(q).multiplyScalar(.05 * kick));
-      gun.quaternion.copy(q).multiply(Q().setFromAxisAngle(AX, -.16 * kick)); gun.scale.setScalar(tpK);
+      gun.position.copy(pos).add(V().set(0, 0, -1).applyQuaternion(q).multiplyScalar(.015 * kick));
+      gun.quaternion.copy(q).multiply(Q().setFromAxisAngle(AX, -.05 * kick)); gun.scale.setScalar(tpK);
     }
     if (U.slide) U.slide.position.z = -.028 * slideKick;
     if (U.bolt) U.bolt.position.z = -.04 * slideKick;
@@ -41781,7 +41800,7 @@ const gcaGun = (() => {
       if (d.scope || fp) {
         const want = d.scope ? Math.tan(d.scope * Math.PI / 360) : half / (d.pistol ? 1.2 : d.shoulder ? 1.25 : 1.35), t = half + (want - half) * e;
         camera.fov = Math.atan(t) * 360 / Math.PI; zoomK = Math.max(.2, t / half);
-      } else zoomK = 1 - .35 * e;
+      } else zoomK = 1 - (input.device === 'gamepad' ? .45 : .35) * e;   // v1.0.213: finer on a stick, now that nothing locks on
       if (!fp && d.scope) {   // third person scope: the view moves to your eye
         const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
         camera.position.lerp(eye, Math.min(1, e * 1.4));
@@ -41833,12 +41852,15 @@ const gcaGun = (() => {
     const crouchK = (ctrl.crouchAmt || 0) > .5 && !ctrl.slideMove ? .82 : 1;
     const fp = rig.mode === 'first';   // v1.0.116: on the sights in first person rounds go where the dot is; the recoil is what you fight
     if (d.pellets) return d.spread + (d.adsSpread - d.spread) * e;   // v1.0.150: the same pattern every time
-    return d.spread * (.5 * (1 - e) + e * adsK * (fp ? .35 : .6)) * (1 + move * (fp ? .4 : .62) * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - (fp ? .92 : .85) * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
+    // v1.0.213: third person: wide from the hip, tight on the sights, tighter crouched and wider on the move; tb is what shooting adds
+    // A phone has no aim button, so there the gun is steadier from the hip
+    if (!fp) return (d.spread * (input.device === 'touch' ? .25 : .7) * (1 - e) + (d.adsSpread ?? d.spread * .22) * .5 * e) * (1 + Math.min(1.5, move) * (.55 - .15 * e)) * ((ctrl.crouchAmt || 0) > .5 && !ctrl.slideMove ? .72 : 1) * (ctrl.slideMove ? 1.5 : 1) + tb + (ctrl.grounded ? 0 : .03 * (1 - .4 * e));
+    return d.spread * (.5 * (1 - e) + e * adsK * .35) * (1 + move * .4 * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - .92 * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
   }
   function hud2(show, fp, scoped, e, holding) {
     if (!crossEl) {
       crossEl = document.createElement('div'); crossEl.id = 'gca-gun-cross'; crossEl.className = 'hud';
-      crossEl.innerHTML = '<i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i>';
+      crossEl.innerHTML = '<i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i><i class="ring"></i><i class="no"></i>';
       scopeEl = document.createElement('div'); scopeEl.id = 'gca-scope'; scopeEl.innerHTML = '<i class="h"></i><i class="v"></i><i class="ring"></i><b></b>';
       ammoEl = document.createElement('div'); ammoEl.id = 'gca-ammo'; ammoEl.className = 'hud';
       document.body.append(scopeEl, crossEl, ammoEl);
@@ -41855,13 +41877,17 @@ const gcaGun = (() => {
     ammoEl.classList.toggle('reload', reloadT >= 0);
     ammoEl.classList.toggle('low', reloadT < 0 && magN <= Math.max(1, Math.ceil((d.mag || 1) * .25)));
     crossEl.classList.toggle('tps', !fp); crossEl.classList.toggle('fpads', !!fp && (e || 0) > .5); crossEl.classList.toggle('run', !!fp && sprintW > .4);
-    crossEl.classList.toggle('low', !fp && upW < .5); crossEl.classList.toggle('hot', !!hot); crossEl.classList.toggle('lock', !fp && !!lock);   // v1.0.114
+    crossEl.classList.toggle('low', !fp && upW < .5); crossEl.classList.toggle('hot', !!hot);   // v1.0.114
     const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
     if (sb.textContent !== st) sb.textContent = st;
     if (!on) return;
     const H = renderer.domElement.clientHeight || innerHeight;
-    const want = Math.max(3, Math.min(60, Math.tan(spreadNow()) / Math.tan(camera.fov * Math.PI / 360) * H / 2));
-    gapNow += (want - gapNow) * Math.min(1, 1 / 60 * 18);   // the bloom opens and closes smoothly
+    // v1.0.213: something in front of the gun: the crosshair slides to the spot your bullets will really hit
+    { let x = 0, y = 0; const p = !fp && blk && upW > .5 ? V().copy(blk).project(camera) : null, W = renderer.domElement.clientWidth || innerWidth;
+      if (p && p.z < 1) { x = Math.max(-.9, Math.min(.9, p.x)) * W / 2; y = -Math.max(-.9, Math.min(.9, p.y)) * H / 2; }
+      crossX += (x - crossX) * .3; crossY += (y - crossY) * .3; crossEl.style.transform = Math.abs(crossX) + Math.abs(crossY) < .3 ? '' : `translate(${crossX.toFixed(1)}px,${crossY.toFixed(1)}px)`; crossEl.classList.toggle('blocked', !!p); }
+    const want = (fp ? 0 : 5) + Math.max(fp ? 3 : 1, Math.min(fp ? 60 : 90, Math.tan(spreadNow()) / Math.tan(camera.fov * Math.PI / 360) * H / 2));
+    gapNow += (want - gapNow) * (fp ? .3 : want > gapNow ? .55 : .3);   // the bloom opens and closes smoothly
     crossEl.style.setProperty('--gap', gapNow.toFixed(1) + 'px');
     crossEl.classList.toggle('ads', (e || 0) > .5);
     crossEl.classList.toggle('busy', reloadT >= 0 || drawT < .85);
@@ -41893,14 +41919,19 @@ const gcaGun = (() => {
     const d = GCA_GUN[cityEquipped]; fireT = 0; if (!d) return;
     if (!(window.gcaCheats && gcaCheats.infiniteAmmo)) ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
     const e = smooth(adsT);
-    upHold = 1.2; wantT = 0;
+    upHold = 1.5; wantT = 0;
     kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : (.006 + .01 * d.kick) * (d.auto ? .6 : 1)));
     slideKick = 1; kickRoll = (Math.random() - .5) * .25; if (rig.blend > .5) eject(d);
     // v1.0.116: a climb you can learn (up, drifting left and right the same way each burst) plus a light punch of the view
-    const fp = rig.mode === 'first', amt = (.0045 + .01 * d.kick) * (d.auto ? 1 : 2) * (1 - .22 * e) * (fp ? 1 : .55) * ((ctrl.crouchAmt || 0) > .5 ? .85 : 1) * (cityEquipped === 'paintball' ? .3 : 1);
+    const fp = rig.mode === 'first', amt = (.0045 + .01 * d.kick) * (d.auto ? 1 : 2) * (1 - .22 * e) * (fp ? 1 : (d.auto ? 1.25 : .85) * (input.device === 'touch' ? .35 : 1)) * ((ctrl.crouchAmt || 0) > .5 ? .85 : 1) * (cityEquipped === 'paintball' ? .3 : 1);
     rcP += amt * (rcN < 2 ? .8 : 1); rcY += amt * (Math.sin(rcN * .62) * .42 + (Math.random() - .5) * .3); rcN++;
     recP = Math.min(.06, recP + .006 * d.kick * (1 - .42 * e)); recY += (Math.random() - .5) * .003 * d.kick * (1 - .3 * e);
     recVP += .015 * d.kick;
+    if (!fp) {   // v1.0.213: the circle opens with every round and waits a moment before it closes; the camera is shoved a little
+      const st = (ctrl.crouchAmt || 0) > .5 ? .72 : 1, mv = 1 + .35 * Math.min(1, (ctrl.horizSpeed || 0) / 2.5);
+      if (!d.pellets) tb = Math.min(.034 - .021 * e, tb + (.0045 + .007 * d.kick) * (1 - .62 * e) * st * mv * (input.device === 'touch' ? .2 : 1));
+      tbHold = d.auto ? Math.min(.26, (cityItems[cityEquipped] || [])[3] * 1.15 || .15) : .12; rig.punch = Math.min(.14, (rig.punch || 0) + .02 + .06 * d.kick);
+    }
     rig.kick(.012 + .018 * d.kick * (1 - .55 * e)); gcaFeel.rumble(.1 + .5 * d.kick * d.kick, .15 + .35 * d.kick, d.auto ? 45 : 90);   // v1.0.148: the controller too
   }
   function hitmark(kind) {
@@ -42062,12 +42093,12 @@ const gcaGun = (() => {
     reloadT = -1; const need = d.mag - Math.max(0, ammo[cityEquipped] || 0);
     ammo[cityEquipped] = Math.max(0, ammo[cityEquipped] || 0) + (window.gcaArms ? gcaArms.takeAmmo(cityEquipped, need) : need);
   }
-  return { handShapes, carry, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, pattern, get dead() { return dead(); }, dust, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, shieldFx, explode, projectile, sprite, textures, nadeArm, hitmark,
+  return { gunOut, swapSide, handShapes, carry, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, pattern, get dead() { return dead(); }, dust, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, shieldFx, explode, projectile, sprite, textures, nadeArm, hitmark,
     cancelReload, canCancelReload, finishReload, threw() { M.threw = 0; },
     fillMag(id) { if (GCA_GUN[id]) ammo[id] = GCA_GUN[id].mag; },   // v1.0.180
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
     _ik: ik, ammo: () => ammo[cityEquipped], rounds: id => ammo[id], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
-    _dbg: () => ({ upW, upHold, wantT, zoomK, rcAcc, sprintW, faceOk, lock, hot, near, shots: Object.values(shotBuf).filter(v => v.b).length }) };
+    _dbg: () => ({ upW, upHold, wantT, zoomK, rcAcc, sprintW, faceOk, tb, blk, hot, near, shots: Object.values(shotBuf).filter(v => v.b).length }) };
 })();
 // v1.0.136 (owner: "please look at motorcycle metalhead apocolypse for good gunshot sounds"): the shots are mixed from that game's recordings,
 // with its deep second layer under the big guns; tools/gca-gunshots/bake.py makes them again
@@ -42376,7 +42407,7 @@ function cityAttack(){
   const people=cityPedestrians.people;
   const brBots=(window.gcaBR&&gcaBR.targets)?gcaBR.targets():[];
   const targets=[...people,...creatures.list,...brBots].filter(t=>!t.dead&&!t.extracting);
-  const rocket=cityEquipped==='launcher';   // v1.0.214
+  const rocket=cityEquipped==='launcher';   // v1.0.217
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown||gcaGun.dead?0:gcaGun.spreadNow(), eyeAt=gcaAim.eye(null,aim0);   // v1.0.150: the first shot is dead on
   const dirs=pellets>1?gcaGun.pattern(aim0,cone,pellets):[gcaGun.spreadDir(aim0,cone)], groups=new Map();
   const sendShot=(a,b)=>{if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',g:/^(launcher|grenade|charge)$/.test(cityEquipped)?'none':cityEquipped,a:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2)],b:[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2)]});}catch(_){}};   // v1.0.45: others see and hear it
@@ -42418,7 +42449,7 @@ function cityAttack(){
           if(t.dead||t.extracting)continue;
           if(t.giant){const d=rocket&&impact.victim===t?0:t.near(to);if(d<area)hurtOne(t,Math.ceil((rocket?GCA_ROCKET.boss:item[2]*(({grenade:1.8,charge:4})[id0]||1))*(.6+.4*(1-d/area))),to.clone(),dir,false);continue;}   // v1.0.159
           const d=Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z);if(d>=area)continue;
-          const k=1-d/area, boom=rocket?GCA_ROCKET.hit*(impact.victim===t&&d<2?1:GCA_ROCKET.edge+(1-GCA_ROCKET.edge)*Math.min(1,k*1.5))*(t.zed?1+gcaBR.S.z.r*GCA_ROCKET.round:1):0;   // v1.0.214
+          const k=1-d/area, boom=rocket?GCA_ROCKET.hit*(impact.victim===t&&d<2?1:GCA_ROCKET.edge+(1-GCA_ROCKET.edge)*Math.min(1,k*1.5))*(t.zed?1+gcaBR.S.z.r*GCA_ROCKET.round:1):0;   // v1.0.217
           if(people.includes(t)&&cityPedestrians.startBody&&!t.rag){   // v1.0.25: people near a blast are thrown
             const nx=(t.x-to.x)/(d||1),nz=(t.z-to.z)/(d||1),dmg=boom||item[2]*(.45+.55*k),lethal=dmg>=t.hp;
             t.blastHit=true;try{if(!lethal)cityPedestrians.hit(t,Math.ceil(dmg),'gun');cityPedestrians.startBody(t,nx*9*k,nz*9*k,null,false,lethal);continue;}catch(_){}
@@ -48000,6 +48031,7 @@ function frameBody(now) {
   M('updateLoot'); updateLoot(real);
   if (input.takeUiEdge('camera')) {
     if (vehicles.driving) gcaChase.cycle();   // v1.0.120: near, middle, far, hood
+    else if (f.aim && input.device === 'gamepad' && gcaGun.swapSide()) { /* v1.0.213: R3 while aiming = the other shoulder */ }
     else if (input.device === 'gamepad' && padLayout().hotUp) {
       // standard layout: R3 steps the camera close → mid → far → first person → close (the D-pad is hotkeys now)
       if (rig.mode === 'first') { rig.toggle(); rig.distTarget = 2.6; hud.toast('Camera: close', 0.9); }
@@ -48098,7 +48130,7 @@ function frameBody(now) {
   else if (gcaGun.queued() && !wheel.isOpen && !vehicles.driving && !menu.open && !health.dead) attackPress('L');   // v1.0.116: the shot that was waiting for the gun
   if (input.takeUiEdge('rune')) useRune();
   if (input.takeUiEdge('runeNext')) cycleRune(1);
-  if (input.takeUiEdge('runePrev')) cycleRune(-1);
+  if (input.takeUiEdge('runePrev') && !gcaGun.swapSide()) cycleRune(-1);   // v1.0.213: Z = the camera over the other shoulder
   if (input.takeUiEdge('spell')) { if (cityEquipped && GCA_GUN[cityEquipped]) { gcaGun.reload(); if (cityEquipped === 'paintball') gcaPaint.nextColor(); } else castSpell('attack'); }   // v1.0.21: R reloads a gun
   if (input.takeUiEdge('heal')) castSpell('heal');
   if (input.takeUiEdge('zoomCycle')) hud.toast('Camera: ' + rig.cyclePreset(), 1.2);
@@ -62413,7 +62445,7 @@ function renderFrame(dt) {
     if (invUI.open && performance.now() > automapT) { automapT = performance.now() + 150; invUI.drawMaps(); }
   }
   hud.health && hud.health(health);
-  M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height * gcaPower.size, chestH: 1.36 * look.values.height * gcaPower.size });
+  M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), gunOut: gcaGun.gunOut(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height * gcaPower.size, chestH: 1.36 * look.values.height * gcaPower.size });
   try { gcaIsland.camFix(camera, vis, rig.blend); } catch (e) { console.warn('GCA ride camera:', e); }   // v1.0.123
   try { gcaGore.hold(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: before the hands go on the gun
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); gcaBR.carryPose(); gcaNades.pose(dt); gcaBody.tick(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
@@ -64423,7 +64455,7 @@ const gcaBR = (() => {
     if (S.cfg.hs && !head && how !== 'ball') return;
     if (t.zed) return hitZed(t, dmg, head, how, at);   // v1.0.180
     if (calm()) return; const w = how === 'gun' ? GCA_CLUBS[cityEquipped] ? 'launcher' : cityEquipped : how === 'bat' ? cityEquipped : how || ''; if (w === 'bat' && (isStx() || isGg())) dmg = 150;   // v1.0.190: w = what did it
-    const n = Math.max(1, Math.min(t.giant ? 1000 : 400, Math.round(dmg)));   // v1.0.214: 1000, a rocket on a giant
+    const n = Math.max(1, Math.min(t.giant ? 1000 : 400, Math.round(dmg)));   // v1.0.217: 1000, a rocket on a giant
     if (t.giant) { const p = at || t.near && new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z); if (t.shield) { t.noT = S.t + .25; return; } const stun = t.stun > 0 ? 1.5 : 1; if (isHost()) { if (t.core) hurtCore(t, n, M.pid); else hurtBoss(n, M.pid); } else { t.G.flash = 1; sendTo('h', { o: 'hit', v: 'boss', n, h: head ? 1 : 0, ...(t.core ? { c: t.i } : null) }); } try { gcaGun.dust(p, .5, 2); gcaFeel.dealt(t, p, { n: Math.round(n * stun), kind: head ? 'head' : t.core ? 'shield' : 'hit' }); if (how !== 'gun') gcaGun.hitmark('hit'); } catch (_) {} return head ? 'head' : 'hit'; }   // v1.0.159
     if (how !== 'gun' && how !== 'fire') try { blood.spray({ x: t.x, y: t.y + (t.down ? .4 : 1.1), z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     const s0 = t.sh || 0, sh = Math.min(s0, n), broke = sh > 0 && sh >= s0 && !(t.brokeT > S.t), kind = head ? 'head' : sh > 0 ? 'shield' : 'hit'; if (broke) t.brokeT = S.t + .6;
@@ -64441,7 +64473,7 @@ const gcaBR = (() => {
     else if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, w: w || '', p: [b.x, b.y, b.z] }, b.pid);
   }
   function hurtEnt(v, n, by, head, w = by.gun) {   // host: a bot's shot landed
-    if (v.giant) { n = Math.round(n * (by.gun === 'launcher' ? 4.8 : 1.6)); if (v.core) hurtCore(v, n, by.pid); else hurtBoss(n, by.pid); return; }   // v1.0.214: a bot's rocket too
+    if (v.giant) { n = Math.round(n * (by.gun === 'launcher' ? 4.8 : 1.6)); if (v.core) hurtCore(v, n, by.pid); else hurtBoss(n, by.pid); return; }   // v1.0.217: a bot's rocket too
     if (v.bot && !v.dead && v.x != null && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 45) try { const D = new THREE.Vector3(v.x - by.x, v.y - by.y, v.z - by.z).normalize(); gcaGore.shot(v, new THREE.Vector3(v.x + rnd(-.12, .12), v.y + (head ? 1.45 : rnd(.8, 1.2)), v.z + rnd(-.12, .12)).addScaledVector(D, -.2), D, { power: .5, head }); } catch (_) {}   // v1.0.146
     if (v.zed) { hurtZed(v, Math.round(n * (1 + S.z.r * .1)), by.pid, head, by.gun === 'bat' ? 'bat' : 'gun'); return; }   // v1.0.180
     if (v.bot) hurtBot(v, n, by.pid, head, w); else if (v === me()) hurtMe(n, by, head, w); else sendTo(v.pid, { o: 'hit', v: v.pid, n, h: head ? 1 : 0, by: by.pid, w });

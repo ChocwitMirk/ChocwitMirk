@@ -1,4 +1,4 @@
-## 2026-12-27 03:56 ET · Claude · GCA V1 v1.0.214: rocket launchers hit much harder, most of all giant bosses
+## 2026-12-27 03:56 ET · Claude · GCA V1 v1.0.217: rocket launchers hit much harder, most of all giant bosses
 L: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient to just use a rifle"
 - **Giant bosses and their shield cores: 650 a rocket, was 130.** In 12 seconds of firing at Stitchasaurus: launcher 3250 (was 649), AK-47 1908, Rifle 810. One rocket breaks a shield core on Normal when you play alone.
 - **People and bots: 220 for a direct hit, was up to 130.** That gets through a full shield and full health. Near misses do less, down to 30% at the edge of the blast. The blast is as wide as before.
@@ -9,7 +9,21 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - Files: `games/gca-v1/index.html` (`cityAttack`, `gcaBR` hits), `CHANGELOG.md`.
 - Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
 - In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
-- Rollback revision: `50220a3ce55b`.
+- Rollback revision: `4474e527b709`.
+
+## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
+3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
+- **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
+- **No more snapping on to people.** Holding aim on a controller used to turn you to the nearest person and hold on. Now you aim yourself; the stick slows down over a target and follows it lightly, as in first person. "Gun aim assist" still switches that off.
+- **A circle round the dot** is as wide as your bullets can stray. It opens as you shoot, move or jump, closes after a short pause, and is smallest when you crouch and aim. The first shot after a pause still goes exactly where you point.
+- **Recoil climbs** two to three times as much and only half of it settles by itself: pull down against it or fire short bursts. The arms and shoulder take the kick.
+- **Swap shoulders:** Z on the keyboard, or click the right stick while aiming. Otherwise the right stick click still changes the camera.
+- **Blocked shots show:** a red cross where your bullets really stop when a corner is in front of the gun.
+- **Moving:** with a gun out you jog instead of strolling, a bit faster while aiming with light guns, slower with heavy ones, and heavier guns take longer to come up.
+- Phones have no aim button, so their hip fire is steadier with less recoil. First person, damage and the bots are unchanged.
+- Files: `games/gca-v1/index.html` (`CameraRig.update`, `gcaGun`, the crosshair's CSS, the camera and Z buttons), `CHANGELOG.md`.
+- Checked headless with a pretend controller and keyboard: bursts of 4 with recoil held down land 19 or 20 of 20 at 10, 25 and 40 m with the AK and SMG; a held trigger with no correction lands about 5 of 20 at 25 m (was 12 to 20); a zombie and a Gunfight bot shot down; Team Deathmatch and Zombies indoors; an upright phone. Not tested: by hand, on a real phone or controller, online.
+- Rollback revision: `50220a3c`. Branch `claude/gca-v1.0.193-shooting-feel`.
 
 ## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
 3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
