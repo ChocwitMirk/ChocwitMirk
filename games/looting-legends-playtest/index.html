@@ -13416,7 +13416,7 @@ function xbowStart() {
     .then((buf) => new GLTFLoader().parseAsync(buf, ''))
     .then((gl) => {
       const m = gl.scene; m.rotation.y = -Math.PI / 2; m.scale.setScalar(XBOW_SCALE); m.position.set(0, 0, XBOW_Z);   // +x (the front) to +z
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) { o.material.side = THREE.FrontSide; if (o.material.map) o.material.map.anisotropy = 4; } } });
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.shared = true; if (o.material) { o.material.side = THREE.FrontSide; if (o.material.map) o.material.map.anisotropy = 4; } } });
       const t = new THREE.Group(); t.name = 'crossbow'; t.add(m); xbowTpl = t;
       for (const w of xbowWaiting) xbowSwap(w); xbowWaiting.clear();
       try { const IA = __M["app/view/item-art.js"]; IA.onArtReady(() => IA.setArtObject('ll_walnut_crossbow', xbowTpl.clone())); } catch (e) { /* no item art */ }
@@ -26447,8 +26447,12 @@ async function makeModelFromType(T) {
   for (const g of [...(gearObjs || []), ...fixed.values()]) {
     await myTurn();
     const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
-    if (all.length < 2 || !all.every((o) => o.userData.shared)) continue;   // the rest is made for this one creature, and let go with it
-    __M["app/view/cull.js"].onePiece(g, true).traverse((o) => { if (o.isMesh) { o.userData.shared = true; o.userData.piece = true; } });
+    if (all.length > 1) {      // a Minotaur Guard's shields and bow were 36 pieces, an Archer's crossbow and quiver 35
+      for (const o of all) if (o.userData.made) delete o.userData.made;      // (onePiece leaves what has notes of its own alone)
+      __M["app/view/cull.js"].onePiece(g, true); const left = new Set(); g.traverse((o) => { if (o.isMesh) left.add(o); });
+      for (const o of left) if (all.includes(o)) { if (!o.userData.shared) o.userData.made = true; } else o.userData.shared = true;      // the joined shape is kept for the next one of its kind; what was made for this creature alone goes with it
+    }
+    g.traverse((o) => { if (o.isMesh) o.userData.piece = true; });
   }
   return { root, body, inner, model, mixer, actions, mats, height, scale: s, gearObjs };
 }
@@ -28247,9 +28251,13 @@ const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
 // the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
 const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
+// models of 10,000 triangles and more, by their file; h: how tall. Pieces of fewer than MANY keep all theirs
+const heavy = (h) => [[1.3 * h, 0.6, 1, 0.5], [3 * h, 0.3, 1, 0.2], [7 * h, 0.12, 1, 0.07]], MANY = 1500;
 const LITE = { sheep: [[1.6, 0.35], [5, 0.12], [9, 0.05]], centipede: [[1, 0.35], [3, 0.12]], chicken: [[2.6], [4.2]], rat: [[0.6], [2.3]],   // the chicken's and the rat's are built (chickenSteps, ratSteps); nearer than about 4.5 m it's whole, CM likes how it looks
   tortoise: [[1.6, 0.35], [5, 0.12], [9, 0.05]], frog: [[0.7, 0.35], [2.4, 0.12], [5.5, 0.05]], bird: [[0.8, 0.35], [2.8, 0.12], [9, 0.05]],
   Lion: [[2, 0.6, 1, 0.6], [5, 0.35, 1, 0.3], [10, 0.15, 1, 0.12]],   // F110
+  dragon: heavy(3.5), demon: heavy(2.7), cyclops: heavy(3.5), bear: heavy(1.4), goblin: heavy(1.1), hornwing: heavy(1.9), earth_elemental: heavy(2.4), horse: heavy(1.8), minotaur_archer: heavy(2.2),
+  quara_constrictor: heavy(1.6), quara_mantassin: heavy(1.6), quara_pincher: heavy(1.5), quara_predator: heavy(1.8), quara_hydromancer: heavy(1.9), dwarf_soilder: heavy(1.3),   // not the pig, nor the other dwarves: dark spots showed
   'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
 // F126: the rat, drawn like the trolls: a fat, hunched body under thick locks of fur, round ears, a pointed face with whiskers and two long
@@ -29883,8 +29891,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const cam = this.camera; if (!cam) return;
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
-      const steps = LITE[r.type.proc || r.kind]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
-      if (!r.lite) { r.lite = { is: 0, of: r.bird ? chickenSteps(r) : r.rat ? ratSteps(r) : [] }; if (!r.bird && !r.rat) r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
+      const steps = LITE[r.type.proc || r.kind] || LITE[r.type.file]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
+      if (!r.lite) { r.lite = { is: 0, of: r.bird ? chickenSteps(r) : r.rat ? ratSteps(r) : [] }; if (!r.bird && !r.rat) r.body.traverse((o) => { if (o.isMesh && (r.model ? (o.isSkinnedMesh || o.userData.piece) && !(LITE[r.type.file] && o.geometry.index && o.geometry.index.count < MANY * 3) : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
       if (!L.of.every(([, q]) => q.ready)) continue;      // not worked out yet: the whole model
