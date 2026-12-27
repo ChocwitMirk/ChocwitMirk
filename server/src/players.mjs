@@ -136,6 +136,24 @@ function climbFrom(f, ctx, session, to, now) {
   return false;
 }
 
+// Springy mushrooms (updateBouncers in the game's main script): whoever lands on a cap is thrown up, higher than anybody jumps
+const PAD_CELL = 4, PAD_NEAR = 0.6, RISE = 22;        // metres; metres past the cap, as moves come a few times a second; config.js gravityUp
+const pads = new WeakMap();                           // world -> Map(cell -> its mushrooms)
+function padAt(w, from, to) {
+  if (!w.bouncers?.length) return null;
+  let M = pads.get(w);
+  if (!M) {
+    pads.set(w, M = new Map());
+    for (const b of w.bouncers) { const k = Math.floor(b.x / PAD_CELL) + ',' + Math.floor(b.z / PAD_CELL); if (!M.has(k)) M.set(k, []); M.get(k).push(b); }
+  }
+  const cx = Math.floor(to.x / PAD_CELL), cz = Math.floor(to.z / PAD_CELL), dx = to.x - from.x, dz = to.z - from.z, L = dx * dx + dz * dz;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of M.get((cx + i) + ',' + (cz + j)) || []) {
+    const u = L ? Math.max(0, Math.min(1, ((b.x - from.x) * dx + (b.z - from.z) * dz) / L)) : 0;   // where on the way they were nearest to it
+    if (Math.hypot(from.x + dx * u - b.x, from.z + dz * u - b.z) < b.r + PAD_NEAR && Math.min(from.y, to.y) < b.top + 1 && Math.max(from.y, to.y) > b.top - 0.45) return b;
+  }
+  return null;
+}
+
 function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
@@ -145,7 +163,7 @@ function judge(ctx, session, to, now) {
   const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));
   const len = Math.hypot(to.x - from.x, to.z - from.z);
   const accept = () => { session.pos = { x: to.x, y: to.y, z: to.z, yaw: to.yaw }; m.at = now; m.first = false; m.badSince = null; return null; };
-  const land = (y = to.y) => { m.groundY = y; m.air = 0; };
+  const land = (y = to.y) => { m.groundY = y; m.air = 0; m.pad = 0; };
 
   if (m.first && len <= NUDGE && Math.abs(to.y - from.y) <= NUDGE && !ctx.world.blocked(area, to.x, to.y, to.z, { r: 0.15, soft: false })) { land(); m.budget = Math.max(m.budget, lull(session, now) * session.topSpeed * SLACK); return accept(); }
 
@@ -181,12 +199,15 @@ function judge(ctx, session, to, now) {
   }
 
   // height: on something, or in the air no higher than a jump from where you last stood, and coming down again
-  const { world: w, floaty } = ctx.world.get(area), jump = floaty ? FLOAT : JUMP, hang = floaty ? FLOAT_HANG : HANG;
+  const { world: w, floaty } = ctx.world.get(area), hang = floaty ? FLOAT_HANG : HANG;
   const high = Math.max(from.y, to.y) + 0.42;
   const water = w.inSwimZone(to.x, to.z) ? w.waterAt(to.x, to.z, to.y) : undefined;
   const floor = Math.max(w.groundUnder(to.x, to.z, 0.3, high).h, water ?? -Infinity);
-  if (to.y - floor <= 0.6) land(floor);
-  else {
+  const pad = floaty ? null : padAt(w, from, to);
+  if (pad) { land(Math.max(floor, pad.top)); m.pad = pad.power ** 2 / (2 * RISE) + 0.2; }   // from here as high as it throws you
+  else if (to.y - floor <= 0.6) land(floor);
+  const jump = Math.max(floaty ? FLOAT : JUMP, m.pad || 0);
+  if (!pad && to.y - floor > 0.6) {
     const air = m.air + Math.min(dt, 0.2);
     if (to.y > floor + jump && to.y > m.groundY + jump - 1.2 * Math.max(0, air - hang)) {
       const wl = w.waterAt(to.x, to.z, m.groundY);

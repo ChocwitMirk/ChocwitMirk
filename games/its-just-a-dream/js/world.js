@@ -5,7 +5,7 @@ export const CS = 1.2, H = 2.8, DADO = 0.92;
 
 // ---------- shared shader uniforms ----------
 export const U = {
-  uT: { value: 0 }, uWarp: { value: 0 }, uTrip: { value: 0 },
+  uT: { value: 0 }, uWarp: { value: 0 }, uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, uTrip: { value: 0 },
   uLampCol: { value: new THREE.Color(1, 1, 1) }, uLampOn: { value: new THREE.Vector4(1, 1, 1, 1) },
   uDayCol: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0, 0, 0) },
   uGrid: { value: null }, uGridSize: { value: new THREE.Vector2(1, 1) }, uWet: { value: 0.5 },
@@ -13,7 +13,8 @@ export const U = {
 // Space itself bends: everything beyond arm's reach sways, tilts and twists with uWarp.
 THREE.ShaderChunk.project_vertex += `
 #ifdef DREAM
-{ float d0=length(mvPosition.xz); float k=max(0.,d0-2.2);
+{ if(uBend.x!=0.||uBend.y!=0.){ vec4 w=modelMatrix*vec4(transformed,1.); float dz=w.z-cameraPosition.z, q=sign(dz)*max(0.,abs(dz)-1.2), a=uBend.x*q; vec2 ax=uBend.zw; float c=cos(a),s=sin(a); w.xy=ax+mat2(c,s,-s,c)*(w.xy-ax); w.z+=uBend.y*q*abs(q)*.05; mvPosition=viewMatrix*w; } // a hallway that will not stay straight
+  float d0=length(mvPosition.xz); float k=max(0.,d0-2.2);
   float tw=uWarp*k*.035*sin(uT*.21); float c=cos(tw), s=sin(tw);
   mvPosition.xy=mat2(c,s,-s,c)*mvPosition.xy;
   mvPosition.x+=uWarp*k*k*.010*sin(uT*.29);
@@ -21,18 +22,18 @@ THREE.ShaderChunk.project_vertex += `
   gl_Position=projectionMatrix*mvPosition; }
 #endif`;
 
-export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0 } = {}) {
+export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, lit = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true, shadowSide: THREE.DoubleSide, ...params });
   m.defines = { ...m.defines, DREAM: 1 };
   if (floor) m.defines.D_FLOOR = 1;
   if (dyn) m.defines.D_DYN = 1;
-  if (wall) m.defines.D_WALL = 1;
+  if (wall) m.defines.D_WALL = 1; if (lit) m.defines.D_LIT = 1;
   if (glow) m.defines.D_GLOW = glow.toFixed(2);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     if (dyn) Object.assign(s.uniforms, dyn);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      uniform float uT,uWarp; varying vec4 vL; varying vec2 vD; varying vec3 vW;
+      uniform float uT,uWarp; uniform vec4 uBend; varying vec4 vL; varying vec2 vD; varying vec3 vW;
       #ifndef D_DYN
       attribute vec4 bl; attribute vec2 bd;
       #endif`)
@@ -48,6 +49,9 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
       varying vec4 vL; varying vec2 vD; varying vec3 vW;
       #ifdef D_DYN
       uniform vec4 uDL; uniform vec2 uDD; uniform vec3 uTint;
+      #ifdef D_LIT
+      uniform vec3 uLD;
+      #endif
       #endif`)
       .replace('#include <map_fragment>', `
       #ifdef USE_MAP
@@ -63,6 +67,9 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
         float bmp=clamp(1.+1.3*dot(normal-nonPerturbedNormal,up),.3,1.7);
         #ifdef D_DYN
           float w=.62+.38*dot(normal,up);
+          #ifdef D_LIT
+          { vec3 ld=normalize((viewMatrix*vec4(uLD,0.)).xyz); float nl=dot(normal,ld); w=.42+.18*dot(normal,up)+1.35*max(0.,nl*.85+.15)+.25*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.)*max(0.,.5+nl); }
+          #endif
           vec3 bk=(dot(uDL,uLampOn)*uLampCol+uDD.x*uDayCol)*w+uAmb*(.6+.4*w);
           diffuseColor.rgb*=uTint;
         #else
@@ -156,7 +163,7 @@ export function limb(a, b, r1, r2, seg = 8) {
 }
 
 // ---------- floor plan ----------
-// edge states: 0 open, 1 wall, 2 window, 3 shut door (never opens), 4 archway, 5 real door
+// edge states: 6 glass over a low wall; 0 open, 1 wall, 2 window, 3 shut door (never opens), 4 archway, 5 real door
 export class Plan {
   constructor(W, D) {
     this.W = W; this.D = D; this.id = new Array(W * D).fill(''); this.forced = new Map();
@@ -171,7 +178,7 @@ export class Plan {
     const a = o === 'v' ? this.at(x - 1, z) : this.at(x, z - 1), b = this.at(x, z);
     return a === b ? 0 : 1;
   }
-  sees(s) { return s === 0 || s === 4 || s === 5; }
+  sees(s) { return s === 0 || s === 4 || s === 5 || s === 6; }
   // light / sight visibility along the floor plan
   vis(x0, z0, x1, z1) {
     x0 /= CS; z0 /= CS; x1 /= CS; z1 /= CS;
@@ -275,7 +282,7 @@ export class Plan {
     }
     const t = new THREE.DataTexture(a, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   }
-  solid(o, x, z) { const s = this.edge(o, x, z); if (s === 5) { const d = this.doors.find(d => d.o === o && d.x === x && d.z === z); return !d || d.open < .55; } return s === 1 || s === 2 || s === 3; }
+  solid(o, x, z) { const s = this.edge(o, x, z); if (s === 5) { const d = this.doors.find(d => d.o === o && d.x === x && d.z === z); return !d || d.open < .55; } return s === 1 || s === 2 || s === 3 || s === 6; }
   // push a circle out of walls and furniture
   collide(p, r) {
     for (let it = 0; it < 3; it++) {

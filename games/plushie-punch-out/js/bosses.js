@@ -28,7 +28,7 @@ ROSTER.push(
   xray: ['Handful', [['quad', 'chest'], ['doublepunch', 'chest'], ['headbutt', 'head']]], fin: ['Group discount', 'four'],
   taunt: ['I can hug you and hit you at the same time.', 'Four arms. No mercy. Very soft.'], end: 'The Huggernaut finally found someone big enough to hug him back. It was a sofa.' },
 
-{ id: 'ram', snout: .3, name: 'Warlord Ramhorn', kind: 'Giant cyborg ram', title: 'Half ram, half machine', voice: ['roar', 48, 'ram', .82], stance: 'heavy', hp: 118, pow: .84, spd: .86, jump: .9, boss: true, giant: true, weapon: true,
+{ id: 'ram', snout: .3, name: 'Warlord Ramhorn', kind: 'Giant cyborg ram', title: 'Half ram, half machine', voice: ['roar', 48, 'ram', .82], stance: 'heavy', hp: 118, pow: .84, spd: .86, jump: .9, boss: true, giant: true, weapon: true, bolted: 'armL',
   body: { torso: .84, tw: .46, td: .39, leg: .6, head: .37, arm: .7, ar: .165, lr: .19, hand: .19, foot: .21, sh: .47, hip: .23, fur: .06, scale: 1.3 },
   col: { main: 0x37303c, belly: 0x4a4250, limb: 0xb9a88e, paw: 0x37303c, pad: 0x8a6a5c, face: 0xd8cbb4, horn: 0xc9a86a },
   parts(H) { const { b, S, col, A, hr, hc, F } = H, C = CYB, E = machineHue(H), red = hot(0xff2412, 2.2), seam = v => v.x < .035; // the machine half is his left side, the one you see when he is the opponent

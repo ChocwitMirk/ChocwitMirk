@@ -77,7 +77,8 @@ function pluck(session, msg, ctx) {
   const inv = inventoryOf(ctx, session);
   // a blueberry bush you face (main.js interaction: berries before plants)
   let berries = 0;
-  change(ctx, [session], () => { berries = ctx.buildings?.pickBerries?.(session.area, inv, P, msg.yaw) || 0; if (berries) inv.changed(); });
+  change(ctx, [session], () => { berries = ctx.buildings?.pickBerries?.(session.area, inv, P, msg.yaw, msg.at) || 0; if (berries > 0) inv.changed(); });
+  if (berries < 0) return say(inv.fullText(), 'warn');
   if (berries) return say(`+${berries} blueberries`);
   const g = gatherableAt(ctx, session.area, P, REACH + SLACK, Number.isFinite(msg.yaw) ? msg.yaw : null, msg.at);
   if (!g) return say('There is nothing here to gather.', 'warn');

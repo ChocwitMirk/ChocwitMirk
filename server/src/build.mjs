@@ -32,6 +32,7 @@ const PER_PLAYER = 600, PER_AREA = 10000;
 const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
 const HIT_SEEN = 60;               // metres: blows on buildings are shown
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
+const BLUEBERRY = 2677, BERRY_REACH = 1.5 + 0.8;   // build.js berryAhead, and the way you walk while your last steps are still coming
 const BLUEBERRY_BUSH = 2785;                // main.js: a bush with berries (2786 once picked)
 export const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
 const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
@@ -169,6 +170,15 @@ class Area {
   }
 }
 
+/** the bush with berries that the game showed them, if they're close enough. The page sees it from where they are, the server from where they
+ *  were a moment ago */
+function berriesAt(A, P, at) {
+  if (!Array.isArray(at) || !at.every(Number.isFinite)) return null;
+  const n = A.b.nodes.find((q) => q.kind === 'berry' && q.id === BLUEBERRY_BUSH && Math.abs(q.x - at[0]) < 0.05 && Math.abs(q.z - at[1]) < 0.05);
+  return n && Math.hypot(n.x - P.x, n.z - P.z) - n.r <= BERRY_REACH ? n : null;
+}
+
+const falconToo = (inv) => (inv.bagIndex(40300) >= 0 ? ', and your golden falcon flies you here' : '');
 /** friends who built on this one's base hear that theirs came down with it */
 function othersLost(ctx, gone, owner) {
   const lost = new Map();
@@ -228,7 +238,7 @@ function build(session, msg, ctx) {
   const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock(), ...(isBed(p) && { home: Date.now() }) };
   made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
-  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: you wake up here if you die on this island, and your golden falcon flies you here.` });
+  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: you wake up here if you die on this island${falconToo(inv)}.` });
   if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
 }
 const isBed = (p) => p.kind === 'bed' || p.kind === 'sleepbag';
@@ -307,7 +317,7 @@ function sleep(ctx, session, q) {
   const home = Date.now();
   ctx.db.worldObjects.update(q.id, rowData({ ...q, home }));
   q.home = home;
-  say(`This ${name} is home now: you wake up here if you die on this island, and your golden falcon flies you here. To sleep in it, log out beside it.`);
+  say(`This ${name} is home now: you wake up here if you die on this island${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
 }
 
 function swing(ctx, A, q, open) {
@@ -402,18 +412,20 @@ export const messages = { build: guarded('build', build), decor: guarded('build'
 // ---------- telling players what stands where
 
 const percent = (p) => Math.max(1, Math.round(p.hp / p.maxHp * 100));
-function show(session, A) {
+function show(ctx, session, A) {
   const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
   for (const [p, { y }] of k.pieces) {
     if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
     else if (p.y !== y) { k.pieces.delete(p); gone.unshift(p.id); }   // it came down: away with it, and again where it is now (first, so before its `add`)
   }
+  const known = new Map(), friend = (id) => { let f = known.get(id); if (f === undefined) known.set(id, f = id !== me && !!ctx.party?.same(id, me)); return f; };
   for (const p of A ? A.b.pieces : []) {
-    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p)?.is;
+    const pal = friend(p.owner);      // L137: whose it is counts too, so it goes out again when they join or leave your party
+    const is = percent(p) * 16 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0) + (pal ? 8 : 0), was = k.pieces.get(p)?.is;
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
     k.pieces.set(p, { is, y: p.y });
-    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt]); continue; }
-    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt]);
+    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt, pal]); continue; }
+    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt, pal]);
   }
   for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
   for (let i = 0; i < decorAdd.length; i += 500) session.send({ t: 'decor', add: decorAdd.slice(i, i + 500) });   // gone ones are in `pieces`
@@ -481,10 +493,11 @@ export function start(ctx) {
       try { return fn(); } finally { B.forEach((b, i) => { [b.min[1], b.max[1]] = were[i]; }); }
     },
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
-    /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */
-    pickBerries(area, inv, P, yaw) {
-      const A = areaOf(ctx, area), n = A && A.b.berryAhead(P.x, P.z, yaw);
-      if (!n || Math.abs(n.y - P.y) > 2) return 0;
+    /** pick the blueberry bush in front of you, or the one the game showed you (plants.mjs, inside its change()): how many berries, 0 for none, -1 for no room */
+    pickBerries(area, inv, P, yaw, at) {
+      const A = areaOf(ctx, area), n = A && (berriesAt(A, P, at) || A.b.berryAhead(P.x, P.z, yaw));
+      if (!n || n.regrow > performance.now() / 1000 || Math.abs(n.y - P.y) > 2) return 0;
+      if (!inv.roomFor([[BLUEBERRY, 3]])) return -1;
       A.b.inv = inv;
       const got = A.b.pickBerries(n);
       if (got) A.down.add(n);   // its spot goes out in `nodes` as used up, and back when it has berries again
@@ -518,5 +531,5 @@ export function tick(ctx) {
     if (A.hits.length) tellHits(ctx, A);
   }
   // four times a second each, but not everyone in the same tick
-  for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 5 === 0) show(session, areas.get(session.area));
+  for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 5 === 0) show(ctx, session, areas.get(session.area));
 }
