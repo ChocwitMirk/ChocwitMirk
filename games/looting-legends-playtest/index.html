@@ -24493,6 +24493,52 @@ function bound(r, dt) {
     wide, low bodies all of it, tall ones on narrow feet a part */
 const LIES = { rabbit: 0.5, rat: 0.7, spider: 1, bug: 1, quara_pincher: 1, wolf_grey: 0.4, dog: 0.4, hyena: 0.4, bear: 0.5, deer: 0.3, fawn: 0.3, horse: 0.3, cow: 0.4, pig: 0.5, sheep: 0.4, tortoise: 1, frog: 1, centipede: 1, snake: 1, rotworm: 1, dragon: 0.6 };
 const lies = (r) => (r.type && LIES[r.type.file || r.type.proc]) || 0;
+/** how far each model has to go up (or down) to have its feet on the ground, at 16 moments of a clip, in thousandths of its height (one number: all the time the same). Its feet went into the ground or hung above it, because the clips were made
+    for other bodies. A claw or a toe that dips in as it pushes off is left alone. step: for a walk made in MOVES. Measured on the models (server/handoff/clean-moves.md says how); one that is not here was right already */
+const FLOOR = {
+  Nomad: { walk: 7 },
+  'Pirate Buccaneer': { walk: 9 },
+  'Pirate Corsair': { walk: 7 },
+  'Pirate Cutthroat': { walk: 6 },
+  bear: { idle: [6, 5, 5, 7, 7, 7, 5, 5, 6, 7, 7, 6, 5, 6, 7, 7], walk: [-83, -76, -58, -36, -24, -37, -64, -82, -82, -64, -38, -26, -25, -30, -47, -72], run: -9 },
+  bug: { step: [0, -5, -15, -18, -12, -3, 0, 0, 0, -4, -14, -18, -12, -3, 0, 0] },
+  cow: { idle: [0, 3, 7, 4, 0, 0, -3, 3, -2, 7, 4, -2, 2, -4, -9, -2], walk: [-9, -7, -2, 0, 0, -2, -4, -5, -4, -5, -4, -2, -2, -5, -7, -8] },
+  cyclops: { idle: [0, 0, 0, 0, 0, 0, 2, 6, 8, 3, 0, -1, 0, 0, 0, 0] },
+  deer: { idle: [-1, -1, -2, -2, -3, -4, -5, -5, -6, -6, -6, -5, -5, -4, -2, -1], walk: [-13, -12, -16, -19, -20, -20, -18, -16, -12, -10, -14, -19, -20, -18, -15, -14] },
+  demon: { step: [0, 0, -4, -6, -2, 0, 0, 0, 0, 0, -3, -4, -2, 0, 0, 0] },
+  dog: { idle: [0, 0, 1, 1, 0, -1, -2, -3, -4, -5, -6, -6, -6, -5, -3, -2] },
+  dragon: { idle: [0, -2, -2, -2, 0, 5, 7, 5, 0, -2, -2, -2, 0, 5, 7, 5], walk: 15, run: 15 },
+  dwarf: { walk: [-5, -10, -14, -10, -4, -4, -10, -10, -7, -12, -14, -10, -5, -6, -9, -8] },
+  dwarf_guard: { idle: [0, 3, 6, 10, 2, -3, 6, 5, 8, 2, 6, 3, 7, 2, -1, 1] },
+  dwarf_soilder: { walk: [-1, -6, -10, -7, -2, 0, -1, 0, -1, -5, -8, -6, -2, 0, 0, 0] },
+  earth_elemental: { run: -20 },
+  emberfang: { walk: [-8, -24, -32, -26, -16, -4, 0, 0, -8, -25, -34, -28, -14, -3, 0, 0] },
+  hornwing: { step: 9 },
+  hyena: { step: [-8, -4, 0, 0, 0, 0, -1, -6, -9, -4, 0, 0, 0, 0, -1, -6] },
+  minotaur: { idle: [0, -2, -3, -3, -3, -3, -2, -1, -6, -3, -4, -3, -3, -3, -2, -3], walk: [-24, -25, -22, -18, -16, -22, -29, -29, -28, -28, -28, -28, -29, -31, -30, -26] },
+  minotaur_archer: { idle: [0, -2, -3, -3, -3, -3, -2, -1, -6, -3, -4, -3, -3, -3, -2, -3], walk: [-24, -25, -22, -18, -16, -22, -29, -29, -28, -28, -28, -28, -29, -31, -30, -26] },
+  minotaur_guard: { idle: [0, -2, -3, -3, -3, -3, -2, -1, -6, -3, -4, -3, -3, -3, -2, -3], walk: [-24, -25, -22, -18, -16, -22, -29, -29, -28, -28, -28, -28, -29, -31, -30, -26] },
+  minotaur_mage: { idle: [0, -2, -3, -3, -3, -3, -2, -1, -6, -3, -4, -3, -3, -3, -2, -3], walk: [-24, -25, -22, -18, -16, -22, -29, -29, -28, -28, -28, -28, -29, -31, -30, -26] },
+  orc: { idle: [-8, -8, -8, -8, -8, -8, -8, -8, -8, -7, -8, -8, -8, -8, -8, -8], walk: [-4, -2, -5, -9, -11, -11, -10, -8, -4, -2, -5, -9, -11, -11, -10, -8] },
+  pig: { idle: [8, 8, 9, 10, 11, 12, 12, 13, 13, 13, 13, 12, 11, 11, 10, 9], walk: 6, run: 55 },
+  quara_hydromancer: { run: -8 },
+  quara_mantassin: { idle: [0, -2, -3, -5, -5, -6, -5, -4, -2, 1, 3, 4, 5, 4, 3, 1], walk: 16 },
+  quara_pincher: { idle: [0, -6, -11, -14, -16, -14, -11, -6, 0, 6, 11, 15, 16, 15, 11, 6], walk: [-16, -20, -23, -16, -13, -26, -42, -48, -48, -48, -42, -26, -13, -16, -23, -20] },
+  quara_predator: { walk: [-23, -46, -58, -46, -23, -9, -12, -14, -26, -51, -60, -48, -24, -11, -15, -15] },
+  rabbit: { idle: [2, 8, 10, 10, 9, 8, 6, 3, 0, -2, -3, -3, -3, -3, -3, 12] },
+  spider: { idle: [10, 10, 10, 9, 9, 9, 10, -26, -8, -31, 9, 10, 11, 10, 9, 9], walk: [-7, -18, -36, -46, -40, -32, -24, -15, -9, -24, -52, -53, -36, -26, -19, -10] },
+  stalker: { step: [-3, -2, -3, -4, -4, -4, -6, -8, -6, -5, -6, -6, -6, -6, -8, -7] },
+  troll: { walk: [-1, 0, -2, -5, -5, -3, -1, 0, 0, 0, -2, -6, -8, -6, -4, -2] },
+};
+const floorAt = (c, p) => { if (!Array.isArray(c)) return c / 1000; const x = (p - Math.floor(p)) * 16, i = Math.floor(x) & 15, u = x - Math.floor(x); return (c[i] * (1 - u) + c[(i + 1) & 15] * u) / 1000; };
+/** metres to lift the body now, by the clips that show and how much each of them shows */
+function floor(r) {
+  const T = r.type && FLOOR[r.type.file || r.kind]; if (!T) return 0;
+  let y = T.step && r.mv ? floorAt(T.step, r.mv.q / (PI * 2)) * r.mv.w : 0;
+  for (const k of ON_FLOOR) { const a = T[k] && r.actions[k]; if (a && a.enabled && a.isScheduled()) y += floorAt(T[k], a.time / a.getClip().duration) * a.getEffectiveWeight(); }
+  return y * (r.height || 1) * (1 - (r.bw || 0));
+}
+const ON_FLOOR = ['idle', 'walk', 'run'];
 /** plays clip a in step with the leap */
 function inStep(a, J) { const [t0, t1] = J.clip || [0, a.getClip().duration]; a.timeScale = 0; a.time = t0 + (t1 - t0) * J.p * 0.999; }
 /** how far a strike at t seconds is through the time from a to b, 0 to 1, starting and ending softly */
@@ -24537,7 +24583,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get GAIT() { return GAIT; }, get bound() { return bound; }, get lies() { return lies; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get bound() { return bound; }, get lies() { return lies; }, get floor() { return floor; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -28533,13 +28579,19 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.type && r.type.aimRoll && r.gearObjs) { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, (name === 'cast' ? r.type.aimRoll : 0) * Math.PI / 180)); for (const g of r.gearObjs) g.quaternion.copy(g.userData.baseQ).multiply(q); }
     if (r.cur === name && !once) return true;
     const prev = r.cur && r.actions[r.cur];
+    // every clip that still shows fades out from as much as it shows now, and the new one fades in from there. (crossFadeTo starts from the whole clip, so a creature that went from standing to walking
+    // to running in one go jerked into a half finished step.) A walk that still shows goes on where it is
+    const shows = (x) => (x.enabled && x.isScheduled() ? x.getEffectiveWeight() : 0), out = [];
+    for (const n in r.actions) { const x = r.actions[n], w = x === a || out.some((o) => o[0] === x) ? 0 : shows(x); if (w > 0) out.push([x, w]); }
+    const was = shows(a), at = a.time;
     a.reset(); a.enabled = true;
     a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
     a.clampWhenFinished = once;
     a.timeScale = dur ? a.getClip().duration / dur : 1;
     a.setEffectiveWeight(1);
     a.play();
-    if (prev && prev !== a) prev.crossFadeTo(a, fade, false);
+    if (was > 0 && !once) a.time = at;
+    if (out.length) { for (const [x, w] of out) x.setEffectiveWeight(1)._scheduleFading(fade, w, 0); a._scheduleFading(fade, prev === a ? 1 : was, 1); }
     r.cur = name; r.onceT = once ? (dur || a.getClip().duration) : 0;
     if (once) { r.onceN = (r.onceN || 0) + 1; r.onceName = name; r.onceDur = dur; }   // v0.7.131: multiplayer sends one-off moves
     return true;
@@ -28889,6 +28941,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
 
   // returns true once it is gone
   _updateDead(r, dt) {
+    if (r.model && r.liftY && !r.procDie) { const d = r.liftY * Math.min(1, dt * 8); r.body.position.y -= d; r.liftY = Math.abs(r.liftY - d) < 1e-4 ? 0 : r.liftY - d; }   // it died in the middle of a step: that step's lift goes
     // a body kept as a corpse (players, adventurers): lies where it fell until removeMe is set
     if (r.persistent) {
       r.deadT += dt;
@@ -29019,9 +29072,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       // bounds along when moving; stops now and then to graze when still
       const q = Math.abs(Math.sin(r.phase * 1.6));
       y = q * 0.16 * w; rx = Math.sin(r.phase * 1.6) * 0.1 * w;
-      if (w < 0.1) { r.graze = (r.graze || 0) + dt; const g = Math.max(0, Math.sin(r.graze * 0.7)); rx = g > 0.6 ? 0.22 * (g - 0.6) / 0.4 : 0; }
+      if (w < 0.1) r.graze = (r.graze || 0) + dt; const g = w < 0.1 ? Math.max(0, Math.sin(r.graze * 0.7)) : 0;
+      r.grazeA = (r.grazeA || 0) + ((g > 0.6 ? 0.22 * (g - 0.6) / 0.4 : 0) - (r.grazeA || 0)) * Math.min(1, dt * 8); rx += r.grazeA;
     }
-    if (V) { r.bite = Math.max(0, r.bite - dt * 3); y += (N.up || 0) * H; r.body.position.z = (N.fwd || 0) * H; }
+    if (V) { r.bite = Math.max(0, r.bite - dt * 3); y += (N.up || 0) * H + CM.floor(r); r.body.position.z = (N.fwd || 0) * H; }
     else if (T.worm) {   // F86: rears up with its mouth wide open, then throws itself at you and snaps shut
       const t = this._biteT(r, dt), k = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
       const bend = -0.4 * k(0, 0.08) + 1.0 * k(0.08, CM.HIT) - 0.6 * k(0.28, 0.7), gape = k(0, 0.08) - k(CM.HIT, 0.24);
@@ -29043,9 +29097,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   /** F125: a bird that stands about pecks at the ground now and then: it tips over its hips, its feet stay where they are */
   _peck(r, dt, w) {
     if (w > 0.06 || r.bite > 0) r.peckT = Math.max(r.peckT || 0, 1 + Math.random() * 2); else r.peckT = (r.peckT ?? Math.random() * 5) - dt;
-    const t = -r.peckT, up = 1.9; if (t <= 0) return;
-    if (t > up) { r.peckT = 1.5 + Math.random() * 6; return; }
-    const k = (a, b) => THREE.MathUtils.smoothstep(t, a, b), a = (k(0, 0.3) - k(up - 0.3, up)) * (1.24 - 0.34 * Math.abs(Math.sin((t - 0.3) * 6.4))), P = r.parts, h = P.lL.position.y;
+    const t = -r.peckT, up = 1.9, k = (a, b) => THREE.MathUtils.smoothstep(t, a, b); let a = t > 0 && t <= up ? (k(0, 0.3) - k(up - 0.3, up)) * (1.24 - 0.34 * Math.abs(Math.sin((t - 0.3) * 6.4))) : 0;
+    if (t > up) r.peckT = 1.5 + Math.random() * 6;
+    a = r.peckA = Math.max(a, (r.peckA || 0) - dt * 5); if (a <= 0) return;   // it comes up quickly when it sets off in the middle of a peck (it snapped upright)
+    const P = r.parts, h = P.lL.position.y;
     r.body.rotation.x += a; r.body.position.y += h * (1 - Math.cos(a)); r.body.position.z -= h * Math.sin(a);
     P.lL.rotation.x -= a; P.lR.rotation.x -= a;
   }
@@ -29144,7 +29199,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const hop = J ? J.y : 0; r.body.position.y = hop; if (J) r.body.rotation.x += J.rx;
     r.body.rotation.z = Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
-    if (V) { const N = CM.pose(r, dt); r.body.position.y = hop + (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
+    r.body.position.y += r.liftY = CM.floor(r);
+    if (V) { const N = CM.pose(r, dt); r.body.position.y += (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
   }
 
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
@@ -29155,7 +29211,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (kind === 'walk') {                       // a slow plod, the shell rocking a little
       const q = Math.sin(r.phase * 1.2) * 0.55 * w;
       P.aL.rotation.x = q; P.lR.rotation.x = q; P.aR.rotation.x = -q; P.lL.rotation.x = -q;
-      y = Math.abs(q) * 0.02; rz += Math.sin(r.phase * 1.2) * 0.035 * w;
+      y = Math.abs(q) * 0.02 + (P.head ? 0.07 * r.height / k : 0); rz += Math.sin(r.phase * 1.2) * 0.035 * w;   // (a tortoise's feet were in the ground)
       if (P.tail) P.tail.rotation.y = Math.sin(r.t * 2) * 0.3;
       const rest = r.rest = Math.max(0, Math.min(1, (r.rest || 0) + (w < 0.06 ? dt : -dt * 3))), up = THREE.MathUtils.smoothstep, t = r.t * 0.9, breath = Math.sin(r.t * 1.9) * rest;   // F125: standing still it breathes and looks about
       if (P.face) {                              // the sheep lowers its head and chews, then looks to one side and the other
@@ -29169,7 +29225,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       P.lL.rotation.x = P.lR.rotation.x = s * 1.1; P.aL.rotation.x = P.aR.rotation.x = s * 0.7;   // F98: the hind legs push off backwards (they swung up in front of it)
       if (w < 0.1) r.body.scale.set(1, 1 + Math.sin(r.t * 5) * 0.03, 1); else r.body.scale.set(1, 1, 1);
     } else if (kind === 'fly') {                 // hovers in the air, wings beating (faster when it flies off)
-      const f = Math.sin(r.t * (w > 0.1 ? 17 : 10));
+      r.beat = (r.beat || 0) + dt * (10 + 7 * Math.min(1, w * 3)); const f = Math.sin(r.beat);   // (its own clock: the wings jumped when it set off)
       P.aL.rotation.z = f * 0.75; P.aR.rotation.z = -f * 0.75;
       y = (T.float || 1) + Math.sin(r.t * 2.1) * 0.12 + f * 0.02; rx = -0.15 * w; rz += Math.sin(r.t * 1.3) * 0.12;
     } else if (kind === 'crawl') {               // a wave runs down the body; the legs ripple
@@ -29261,7 +29317,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       r.body.position.y += J.y - r.body.position.y * J.w; r.body.rotation.x += J.rx - r.body.rotation.x * J.w;
     }
     r.body.rotation.z = Math.sin(r.t * 40) * 0.25 * r.flinch;
-    if (P.tail) P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2;
+    if (P.tail) { P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2; P.tail.rotation.x = J ? -Math.min(0, J.rx) + 0.3 * J.w : 0; }   // its tail went into the ground as it leapt
     if (r.kind !== 'Rat' && r.kind !== 'Cave Rat') {
       if (r.bite > 0) {
         r.bite = Math.max(0, r.bite - dt * 3.5);
