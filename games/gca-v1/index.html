@@ -2248,7 +2248,7 @@ class Controller {
       const dvl = Math.hypot(dvx, dvz);
       if (dvl > 1e-6) {
         let rate;
-        if (!this.grounded) rate = t.airAccel;
+        if (!this.grounded) rate = this.thrown ? .5 : t.airAccel;   // v1.0.235: thrown by a Gust cannon you keep flying
         else if (vx * tx + vz * tz < 0) rate = t.reverseDecel;
         else if (tx * tx + tz * tz < vx * vx + vz * vz) rate = t.groundDecel;
         else rate = t.groundAccel;
@@ -2376,7 +2376,7 @@ class Controller {
         this.events.push({ type: 'step', dy });
       }
       this.vel.y = 0;
-      this.grounded = true;
+      this.grounded = true; this.thrown = false;
       this.jumping = false;
       this.groundSlope = g.slope;
       this.sliding = steep;
@@ -35181,7 +35181,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.241';   // v1.0.241: the skateboard is an item you pick on the weapon wheel, never the Y button. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.241';   // v1.0.241: the skateboard is an item you pick on the weapon wheel, never the Y button. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -40932,7 +40932,7 @@ const cityItems={
   charge:['C4 charge',.31,32,1.15,5,3],
   // v1.0.221 (owner: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons"): see gcaArsenal
   volt:['Volt pistol',.3,14,.17,120],triad:['Triad burst rifle',.8,24,.52,320],swarm:['Shardstorm',.6,9,.105,120],'twin-shotgun':['Twin-barrel shotgun',.72,60,.26,45],
-  minigun:['Grinder minigun',.75,14,.06,200],bouncer:['Bouncer',.6,50,.72,120],buzzdisc:['Buzz disc launcher',.6,45,.62,120],gust:['Gust cannon',.6,20,.85,11],
+  minigun:['Grinder minigun',.75,14,.06,200],bouncer:['Bouncer',.6,50,.72,120],buzzdisc:['Buzz disc launcher',.6,45,.62,120],gust:['Gust cannon',.6,20,.85,14],
   skullbug:['Skullbug',.6,80,1.1,120],sunlance:['Sunlance',.8,160,.8,400],
   bat:['Baseball bat',.98,30,.62,2.1],
   crossbow:['Crossbow',.72,90,1.5,120],stone:['Stone',.12,60,.7,40],   // v1.0.190: Arcade modes only
@@ -44147,24 +44147,27 @@ const gcaArsenal = (() => {
     gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(at), q: '', c: 0 });
   }
   // the Gust cannon: whoever is in front of you flies, and pointed at the ground you do
-  function gustFx(from, dir) { for (let i = 0; i < 4; i++) { const f = ring(from.clone().addScaledVector(dir, .3 + i * .9), dir, 0xc5f6fa, 1 + i * .55, .3 + i * .07, .34); f.vel = dir.clone().multiplyScalar(13); } for (let i = 0; i < 16; i++) puff(from, 0xe3fafc, rnd(.2, .5), rnd(.25, .5), dir.clone().multiplyScalar(rnd(9, 20)).add(V(rnd(-4, 4), rnd(-3, 3), rnd(-4, 4))), 1.8).material.opacity = .4; try { if (dir.y < -.35) gcaGun.dust(V(ctrl.pos.x, ctrl.pos.y + .1, ctrl.pos.z), 1.4, 8); } catch (_) {} }
+  const FLING = 24;   // m/s
+  function gustFx(from, dir) { for (let i = 0; i < 6; i++) { const f = ring(from.clone().addScaledVector(dir, .3 + i * 1.1), dir, 0xc5f6fa, 1 + i * .6, .34 + i * .06, .4); f.vel = dir.clone().multiplyScalar(22); } for (let i = 0; i < 24; i++) puff(from, 0xe3fafc, rnd(.2, .5), rnd(.25, .5), dir.clone().multiplyScalar(rnd(9, 20)).add(V(rnd(-4, 4), rnd(-3, 3), rnd(-4, 4))), 1.8).material.opacity = .4; try { if (dir.y < -.35) gcaGun.dust(V(ctrl.pos.x, ctrl.pos.y + .1, ctrl.pos.z), 1.4, 8); } catch (_) {} }
   function gust(id, eye, aim, from, o) {
-    gustFx(from, aim); rig.kick(.2); const G = GCA_GUN[id], R = 11, c = V(ctrl.pos.x, ctrl.pos.y + 1.2, ctrl.pos.z), flat = V(aim.x, 0, aim.z); if (flat.lengthSq() < .01) flat.set(Math.sin(ctrl.facing), 0, Math.cos(ctrl.facing)); flat.normalize();
-    for (const t of gcaAim.shootable()) { if (t.friend) continue; const p = mid(t), d = p.clone().sub(c), l = t.giant ? Math.max(0, t.near(c)) : d.length(); if (l > R || d.normalize().dot(aim) < (l < 2.5 ? .45 : .8) || !clear(c, p)) continue; const k = 1 - .6 * l / R, a = d.setY(0).normalize().lerp(flat, .4).normalize();
-      if (people(t) && !t.rag) { try { if (G.hit * k < t.hp) cityPedestrians.hit(t, Math.ceil(G.hit * k), 'gun'); cityPedestrians.startBody(t, a.x * 13 * k, a.z * 13 * k, null, false, G.hit * k >= t.hp); continue; } catch (_) {} }
-      strike(o, t, G.hit * k, p, false, aim.clone()); if (inMatch() && !t.giant && !t.zed) gcaBR.shove(t, a.x * 19 * k, a.z * 19 * k, 8.5 * k); }
+    gustFx(from, aim); rig.kick(.2); const G = GCA_GUN[id], R = 14, c = V(ctrl.pos.x, ctrl.pos.y + 1.2, ctrl.pos.z), flat = V(aim.x, 0, aim.z); if (flat.lengthSq() < .01) flat.set(Math.sin(ctrl.facing), 0, Math.cos(ctrl.facing)); flat.normalize();
+    for (const t of gcaAim.shootable()) { if (t.friend) continue; const p = mid(t), d = p.clone().sub(c), l = t.giant ? Math.max(0, t.near(c)) : d.length(); if (l > R || d.normalize().dot(aim) < (l < 2.5 ? .45 : .78) || !clear(c, p)) continue; const k = 1 - .6 * l / R, a = d.setY(0).normalize().lerp(flat, .4).normalize();
+      const F = 1 - .45 * l / R, sp = FLING * F, up = 9.5 * F + 6 * Math.max(0, aim.y);   // v1.0.235 (owner: "should send people flying like Skyrim shout"): about 25 m from close by, half that from the far end
+      if (people(t) && !t.rag) { try { const dies = G.hit * k >= t.hp; if (!dies) cityPedestrians.hit(t, Math.ceil(G.hit * k), 'gun'); cityPedestrians.throwBody(t, a.x * sp * .8, a.z * sp * .8, up, dies); continue; } catch (e) { console.warn('GCA gust:', e); } }
+      if (inMatch() && !t.giant) gcaBR.shove(t, a.x * sp, a.z * sp, up + 2);   // before the hit: whoever dies of it flies too
+      strike(o, t, G.hit * k, p, false, aim.clone()); }
     if (!(inMatch() && !gcaBR.S.cfg.veh)) for (const v of [...vehicles.list]) { if (v === vehicles.driving || v.workHeld || v.junkHeld || v.netT && performance.now() / 1000 - v.netT < 1 || Math.hypot(v.x - c.x, v.z - c.z) > 10) continue; const d = V(v.x - c.x, v.y + .7 - c.y, v.z - c.z).normalize(); if (d.dot(aim) < .75) continue; const k = v.vclass === 'monster' || v.vclass === 'tank' || /^(tank|bus|firetruck|dozer|digger)$/.test(v.family || '') ? .3 : 1; v.np = null; v.playerCaused = true; try { gcaWork.launch(v, d.x * 9 * k, 4.5 * k, d.z * 9 * k); } catch (_) {} }
-    try { gcaCritters.blast(c.clone().addScaledVector(aim, 4), 3.5); } catch (_) {}
+    try { gcaCritters.blast(c.clone().addScaledVector(aim, 4), 4.5); } catch (_) {}
     const down = -aim.y, air = !ctrl.grounded; if (down > .35 && (!air || clear2(c, aim, 4))) { ctrl.vel.y = Math.max(ctrl.vel.y, 0) * .3 + JUMP * cl(down * 1.15, .5, 1); ctrl.vel.x -= aim.x * 9; ctrl.vel.z -= aim.z * 9; ctrl.grounded = false; ctrl.apexY = ctrl.pos.y; soft = 4; } else if (air) { ctrl.vel.x -= aim.x * 7; ctrl.vel.z -= aim.z * 7; ctrl.vel.y = Math.max(ctrl.vel.y, 2); }
     gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(aim), q: '', c: 0 });
   }
   const JUMP = 13.5; let soft = 0; const clear2 = (a, d, l) => world.raycast(a.toArray(), d.toArray(), l) < l;   // in the air only near something to push off
-  function shoved(x, z, up) { if (health.dead || vehicles.driving) return; ctrl.vel.x += cl(+x || 0, -20, 20); ctrl.vel.z += cl(+z || 0, -20, 20); ctrl.vel.y = Math.max(ctrl.vel.y, cl(+up || 0, 0, 9)); ctrl.grounded = false; ctrl.apexY = ctrl.pos.y; soft = 3; rig.kick(.3); }
+  function shoved(x, z, up) { if (health.dead || vehicles.driving) return; ctrl.vel.x = cl(+x || 0, -30, 30); ctrl.vel.z = cl(+z || 0, -30, 30); ctrl.vel.y = Math.max(ctrl.vel.y, cl(+up || 0, 0, 17)); ctrl.grounded = false; ctrl.thrown = true; ctrl.slideMove = ctrl.dodge = null; ctrl.apexY = ctrl.pos.y; soft = 4; rig.kick(.5); try { hero.playPreview('Shot_and_Blown_Back', false, false, true, { to: 1.5, fade: 20 }); } catch (_) {} }
   // ---------- a bot's shot (gcaBR, on the host). hit = its aim was good, dmg = what that costs
   function botFire(b, from, to, q, hit, dmg, head) {
     const id = b.gun, kind = GCA_GUN[id].fire, o = { id, bot: b, match: true }, dir = to.clone().sub(from).normalize(); try { gcaHear.gun(id, from); } catch (_) {}
     if (kind === 'beam') { beamFx(from, to); if (hit) land(o, q, dmg, head); gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(to), q: '', c: 0 }); return; }
-    if (kind === 'gust') { gustFx(from, dir); if (hit) { land(o, q, dmg, false); if (!q.giant && !q.zed) gcaBR.shove(q, dir.x * 14, dir.z * 14, 6.5); } gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(dir), q: '', c: 0 }); return; }
+    if (kind === 'gust') { gustFx(from, dir); if (hit) { if (!q.giant) gcaBR.shove(q, dir.x * FLING * .8, dir.z * FLING * .8, 9); land(o, q, dmg, false); } gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(dir), q: '', c: 0 }); return; }
     const me = gcaBR.isMe(q), t = me ? ctrl : q; if (kind === 'nade') { const K = FLY.nade, T = to.distanceTo(from) / K.sp; dir.multiplyScalar(K.sp); dir.y += .5 * K.g * T - 2.6; dir.divideScalar(K.sp); }
     launch(id, kind, from, dir, { bot: b, q: hit ? t : null, q0: hit ? t : null, dmg, head }); gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(dir), q: hit ? q.pid || '' : '', c: 0 });
   }
@@ -44183,7 +44186,7 @@ const gcaArsenal = (() => {
     if (G.burst && !inBurst) { left = G.burst - 1; burstT = .068; }
     if (id === 'twin-shotgun' && !ctrl.grounded) { const a = camera.getWorldDirection(V()); ctrl.vel.x -= a.x * 6.5; ctrl.vel.z -= a.z * 6.5; if (a.y < -.35) { ctrl.vel.y = Math.max(ctrl.vel.y, 7.5); ctrl.apexY = ctrl.pos.y; soft = 2; } }   // both feet off the ground: it pushes you
   }
-  const HOW = { volt: 'Volt pistol: tap to shoot. Hold fire, then let go: a big ball that takes a whole shield.', swarm: 'Shardstorm: the crystals bend after people. Seven in the same person and they blow up.', triad: 'Triad burst rifle: three rounds a pull. Aim to use the scope.', sunlance: 'Sunlance: hold fire until it goes off. It shoots through everybody in line.', skullbug: 'Skullbug: point it near somebody and let it go. It wants their head.', buzzdisc: 'Buzz disc launcher: the blade cuts through people and comes off walls at the next one.', minigun: 'Grinder minigun: hold fire to spin it up. Aiming keeps it spinning.', bouncer: 'Bouncer: the grenades bounce round corners and blow up on people.', 'twin-shotgun': 'Twin-barrel shotgun: two shells, very fast. In the air it throws you back.', gust: 'Gust cannon: blows people and cars away. Point it at the ground to jump high.' };
+  const HOW = { volt: 'Volt pistol: tap to shoot. Hold fire, then let go: a big ball that takes a whole shield.', swarm: 'Shardstorm: the crystals bend after people. Seven in the same person and they blow up.', triad: 'Triad burst rifle: three rounds a pull. Aim to use the scope.', sunlance: 'Sunlance: hold fire until it goes off. It shoots through everybody in line.', skullbug: 'Skullbug: point it near somebody and let it go. It wants their head.', buzzdisc: 'Buzz disc launcher: the blade cuts through people and comes off walls at the next one.', minigun: 'Grinder minigun: hold fire to spin it up. Aiming keeps it spinning.', bouncer: 'Bouncer: the grenades bounce round corners and blow up on people.', 'twin-shotgun': 'Twin-barrel shotgun: two shells, very fast. In the air it throws you back.', gust: 'Gust cannon: sends people flying and blows cars away. Point it at the ground to jump high.' };
   function meter(p, c) { if (!bar) { bar = document.createElement('div'); bar.id = 'gca-charge'; bar.style.cssText = 'position:fixed;left:50%;top:calc(50% + 46px);width:96px;height:6px;margin-left:-48px;border-radius:4px;background:rgba(0,0,0,.5);box-shadow:0 0 0 1px rgba(255,255,255,.3);pointer-events:none;z-index:30;display:none'; bar.innerHTML = '<div style="height:100%;border-radius:4px"></div>'; document.body.append(bar); } if (p < 0) { if (bar.style.display !== 'none') bar.style.display = 'none'; return; } bar.style.display = 'block'; bar.firstChild.style.width = Math.round(p * 100) + '%'; bar.firstChild.style.background = c; }
   function tick(dt) {
     dt = Math.min(dt, .1);
@@ -51639,6 +51642,14 @@ const cityPedestrians = (() => {
     let wall=null;if(speed>.5)try{const h=hip.pos,far=Math.min(9,speed*1.2+1),d=world.raycast([h.x,p.y+.7,h.z],[ux,0,uz],far);if(d<far)wall={x:h.x,z:h.z,d:Math.max(0,d-.14)};}catch(_){}
     p.rag={nodes,edges,keep,age:0,carry:0,ground:p.y,car,over,still:0,bumps:0,wall,ux,uz};
   }
+  // v1.0.235: thrown through the air by the Gust cannon: up and away, turning over backwards, and down off a roof too
+  function throwBody(p,vx,vz,up,lethal){
+    startBody(p,vx,vz,null,false,lethal);const R=p.rag;if(!R)return;
+    const hip=R.nodes[0].pos,sp=Math.hypot(vx,vz)||1,spin=2+Math.random()*2;R.fly=true;
+    for(const n of R.nodes){const h=n.pos.y-hip.y;n.vel.set(vx*(1+.05*(Math.random()-.5))+vx/sp*h*spin,up+(Math.random()-.5),vz*(1+.05*(Math.random()-.5))+vz/sp*h*spin);}
+    R.wall=null;try{const d=world.raycast([hip.x,p.y+1.1,hip.z],[R.ux,0,R.uz],45);if(d<45)R.wall={x:hip.x,z:hip.z,d:Math.max(0,d-.3)};}catch(_){}
+    p.koFor=lethal?Infinity:2.6+Math.random()*1.2;p.downFor=0;
+  }
   function stepBody(p,elapsed){
     const body=p.rag, step=1/60;
     const difference=body.difference||(body.difference=new THREE.Vector3());
@@ -51649,7 +51660,7 @@ const cityPedestrians = (() => {
     while(body.carry>=step){
       body.carry-=step;body.age+=step;
       const center=body.nodes[0].pos, floor=world.surfaceAt(center.x,center.z,body.ground+.65);
-      if(floor && Number.isFinite(floor.h) && Math.abs(floor.h-body.ground)<1)body.ground=floor.h;
+      if(floor && Number.isFinite(floor.h) && (Math.abs(floor.h-body.ground)<1||body.fly&&floor.h<body.ground))body.ground=floor.h;
       for(const n of body.nodes){
         n.last=n.last||new THREE.Vector3();n.last.copy(n.pos);n.vel.y-=12*step;
         n.pos.addScaledVector(n.vel,step);
@@ -51682,7 +51693,7 @@ const cityPedestrians = (() => {
       }
       for(const n of body.nodes){
         n.vel.copy(n.pos).sub(n.last).multiplyScalar(.996/step);
-        if(n.vel.y>7)n.vel.y=7;   // the roof push can't fling a body sky-high (keeps the top of the arc ~2 m over the car)
+        if(n.vel.y>7&&!body.fly)n.vel.y=7;   // the roof push can't fling a body sky-high (keeps the top of the arc ~2 m over the car)
         if(n.carTop&&cv){n.vel.x+=(cv.x*.8-n.vel.x)*.12;n.vel.z+=(cv.z*.8-n.vel.z)*.12;n.carTop=false;}   // friction on the paint
         if(n.pos.y<=body.ground+.115){const f=body.age<1.2?.93:.8;n.vel.x*=f;n.vel.z*=f;if(n.vel.y<0)n.vel.y*=-.25;}
       }
@@ -52329,7 +52340,7 @@ const cityPedestrians = (() => {
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,boardCar,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,boardCar,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,throwBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -67883,7 +67894,7 @@ const gcaBR = (() => {
   const unseen = b => { const c = camera.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (d > 110) return true; mv.set(b.x, b.y + 1, b.z).project(camera); return d > 25 && (mv.z > 1 || Math.abs(mv.x) > 1.2 || Math.abs(mv.y) > 1.3); };
   function setDown(b, q) { b.x = q.x; b.z = q.z; b.y = b.fy = b.fs = q.y; b.up = b.vy = b.vx = b.vz = 0; b.path = null; b.stuck = 0; b.line = null; }
   function spawnBot(b, first) {
-    const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: newShield(), lock: 0, prey: null, goal: null, path: null, line: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false, down: false, save: null, helpT: 0,
+    const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, fl: null, h: 100, sh: newShield(), lock: 0, prey: null, goal: null, path: null, line: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false, down: false, save: null, helpT: 0,
       fy: p.y, fs: p.y, up: 0, vy: 0, vx: 0, vz: 0, sees: false, last: null, hide: null, hideT: 0, idle: 0, scan: 0, scanT: 0, rl: 0, dash: null, burst: 0, trap: 0, want: '', heard: null, err: 0 });
     if (onFeet()) { b.drop = false; b.y = p.y; if (isGf()) b.yaw = Math.atan2(S.at[2][0] - p.x, S.at[2][1] - p.z); }   // v1.0.134: no sky to drop from
     b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.167
@@ -68032,8 +68043,44 @@ const gcaBR = (() => {
     }
     return b.line;
   }
-  // v1.0.221: the Gust cannon throws somebody. Up in the air a bot keeps its speed for a moment, so this is all it takes
-  function shove(t, x, z, up) { if (!S.on || !t || t.dead || t.drop) return; if (t === me()) gcaArsenal.shoved(x, z, up); else if (t.bot && isHost()) { b0(t); t.vx = x; t.vz = z; t.vy = up; t.up = Math.max(t.up, .001); t.airT = 0; } else sendTo(t.bot ? 'h' : t.pid, { o: 'shv', v: t.pid, x: +x.toFixed(1), z: +z.toFixed(1), u: +up.toFixed(1) }); }
+  // v1.0.221: the Gust cannon throws somebody. v1.0.235: far, head over heels, and they need a moment to get up (b.fl: t = seconds
+  // since the throw, T = how long the flight takes, down = seconds on the ground). Whoever runs a bot or a zombie throws it
+  const LIE = .5, RISE = 1.25;
+  function shove(t, x, z, up) {
+    if (!S.on || !t || t.dead || t.drop) return; if (t === me()) { gcaArsenal.shoved(x, z, up); return; }
+    if (!t.bot || !isHost()) { sendTo(t.bot ? 'h' : t.pid, { o: 'shv', v: t.pid, x: +x.toFixed(1), z: +z.toFixed(1), u: +up.toFixed(1) }); return; }
+    if (t.zed) { if (t.st === 'rise') return; const k = t.big ? .5 : 1; if (t.st === 'climb') { t.x = t.x0; t.z = t.z0; t.y = S.z.M.at.y; } if (t.st !== 'in') { t.st = 'walk'; t.slot = null; } t.vx = x * k; t.vz = z * k; t.vy = up * k * .8; t.up = Math.max(t.up || 0, .01); t.att = 0; t.sp = 0; }
+    else { b0(t); t.vx = x; t.vz = z; t.vy = up; t.up = Math.max(t.up, .01); t.airT = 0; t.vault = t.dash = null; t.aim = t.mv = false; t.sp = 0; }
+    t.yaw = Math.atan2(-x, -z); t.fl = { t: 0, T: (t.vy + Math.sqrt(t.vy * t.vy + 40 * t.up)) / 20, down: 0 };
+  }
+  // nowhere to stand below (a pond, a fountain, a bench), but up here nothing is in the way: fly on over it if there is ground where the flight ends
+  function overIt(b) {
+    const v = Math.hypot(b.vx, b.vz); if (b.up < .5 || v < 1) return false; const d = [b.vx / v, 0, b.vz / v];
+    for (const h of [.3, 1, 1.6]) if (world.raycast([b.x, b.fy + b.up + h, b.z], d, .7) < .7) return false;
+    if (b.fl.over) return true; const t = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 40 * b.up))) / 20, ex = b.x + b.vx * t, ez = b.z + b.vz * t, y = foot(ex, ez, b.fy); return b.fl.over = y !== null && Math.abs(y - b.fy) < 1.5;
+  }
+  // one step of the flight
+  function flyStep(b, dt) {
+    const F = b.fl; F.t += dt; if (F.down > 0) { F.down += dt; b.vx = b.vz = b.sp = 0; if (F.down > LIE + RISE) b.fl = null; b.fs = b.fy; b.y = b.fy; return; }
+    const v = Math.hypot(b.vx, b.vz), n = Math.max(1, Math.ceil(v * dt / .3)), h = dt / n; if (carList.length || !gcaArena.on) carAt(b.x, b.z, b.fy);
+    for (let i = 0; i < n; i++) {
+      b.vy -= 20 * h; b.up += b.vy * h; b.airT += h; const x = b.x + b.vx * h, z = b.z + b.vz * h, top = b.fy + Math.max(0, b.up); let y = foot(x, z, b.fy); if (y === null && b.up > .5) y = foot(x, z, top);
+      if (y === null && overIt(b)) { b.x = x; b.z = z; }
+      else if (y === null || y > top + .35 || carList.length && b.up < 1.4 && carAt(x, z, y)) { b.vx *= -.2; b.vz *= -.2; }   // against a wall
+      else { b.x = x; b.z = z; b.up += b.fy - y; b.fy = y; }
+      if (b.up <= 0 && b.vy <= 0) { b.up = b.vy = 0; if (F.over && foot(b.x, b.z, b.fy) === null) { const q = landSpot(b.x, b.z, 8, 20); b.x = q.x; b.z = q.z; b.fy = q.y; } F.down = .001; b.landV = 9; b.path = b.line = null; b.lineT = b.pathT = 0; try { gcaGun.dust(new THREE.Vector3(b.x, b.fy + .1, b.z), .7, 5); } catch (_) {} break; }
+    }
+    b.fs = b.fy; b.y = b.fy + b.up; b.sp = 0; b.mv = b.aim = false;
+  }
+  // how it looks, on top of the pose: a somersault backwards round the middle of the body
+  const flQ = new THREE.Quaternion(), flV = new THREE.Vector3(), flX = new THREE.Vector3(1, 0, 0);
+  function flyPose(b, V, dt) {
+    const F = b.fl; if (!F) { if (b.flAnim) { b.flAnim = ''; if (!b.dead && !b.down && V.preview && !b.zed) V.stopPreview(); } return; }
+    if (!isHost() && !F.own) { F.t += dt; if (F.down > 0) F.down += dt; }
+    const a = b.dead || b.down ? '' : F.down > LIE ? 'Arise' : 'Shot_and_Blown_Back'; if (a && b.flAnim !== a) { b.flAnim = a; V.playPreview(a, false, true, true, a === 'Arise' ? { speed: 1.83 / RISE, fade: 14 } : { to: 1.3, fade: 24 }); if (b.zed) b.anim = 'fly'; }
+    if (F.down > 0) return; const u = Math.min(1, F.t / Math.max(.3, F.T)), R = V.root, m = .95; if (F.T < .7) return;
+    flQ.setFromAxisAngle(flX, -Math.PI * 2 * u * u * (3 - 2 * u)); R.quaternion.multiply(flQ); flV.set(0, m, 0).applyQuaternion(R.quaternion); R.position.x -= flV.x; R.position.y += m - flV.y; R.position.z -= flV.z; R.updateMatrixWorld(true);
+  }
   const b0 = b => { b.path = b.line = null; b.lineT = b.pathT = 0; b.cd = Math.max(b.cd, .5); };
   function botMove(b, dt) {
     if (gcaWindows.carry(b, dt)) return;   // v1.0.192: climbing through a window
@@ -68111,11 +68158,11 @@ const gcaBR = (() => {
   function muzzleOf(b) { const g = b.fig && b.fig.gunG, u = g && g.visible && g.userData.gun; return u && u.muzzle ? g.localToWorld(u.muzzle.clone()) : new THREE.Vector3(b.x + Math.sin(b.yaw) * .6, b.y + 1.2, b.z + Math.cos(b.yaw) * .6); }
   const turn = (b, a, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, dt * k); };
   function botTick(b, dt) {
-    if (S.ended) { b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
-    if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && !isZed() && !isGf() && (b.rt -= dt) <= 0) spawnBot(b); return; }
+    if (S.ended) { b.fl = null; b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
+    if (b.dead) { if (b.fl && !(b.fl.down > 0)) flyStep(b, Math.min(dt, .1)); else { b.vx = b.vz = 0; b.fl = null; } b.sp = 0; b.mv = false; if (!isBr() && !isZed() && !isGf() && (b.rt -= dt) <= 0) spawnBot(b); return; }
     if (isGf() && S.g && S.g.ph === 'get') { b.vx = b.vz = b.sp = 0; b.mv = b.aim = false; b.y = b.fs; b.up = 0; return; }   // v1.0.190
     if (isGg() && b.gun !== LADDER[tier(b)]) { b.gun = LADDER[tier(b)]; b.mag = magOf(b.gun); b.rl = 0; b.cd = Math.max(b.cd, .7); }
-    if (b.down) { botCrawl(b, dt); if (!(b.helpT > S.t)) b.bleed -= dt; if (b.bleed <= 0 || !mateUp(b)) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy || '', p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
+    if (b.down) { if (b.fl && !(b.fl.down > 0)) flyStep(b, Math.min(dt, .1)); else { b.fl = null; botCrawl(b, dt); } if (!(b.helpT > S.t)) b.bleed -= dt; if (b.bleed <= 0 || !mateUp(b)) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy || '', p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
     if (b.can) { const c = b.can.c; gcaCannon.hold(c); if ((b.can.t -= dt) <= 0) { const q = b.can.q; q.x = b.x; q.y = b.y; q.z = b.z; b.shot = { q, t: 0, tx: b.can.q.to.x, tz: b.can.q.to.z }; b.can = null; } return; }   // v1.0.167
     if (b.shot) { const F = b.shot, q = F.q; F.t = Math.min(q.T, F.t + dt); gcaCannon.at(q, F.t, b); if (F.t >= q.T) { b.shot = null; b.vd = 0; b.gl = { x: b.x, z: b.z, tx: F.tx, tz: F.tz, t: 0 }; } return; }
     if (b.drop && b.gl) { const G = b.gl; G.t += dt; const k = 1 - Math.exp(-gcaCannon.DRIFT * G.t); b.x = G.x + (G.tx - G.x) * k; b.z = G.z + (G.tz - G.z) * k; if (G.t > 3) { b.x = G.tx; b.z = G.tz; b.gl = null; } }
@@ -68123,8 +68170,7 @@ const gcaBR = (() => {
     dt = Math.min(dt, .1);
     b.hurtT += dt; if (!isBr() && !isGf() && b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12);
     b.think -= dt; if (b.think <= 0) { const el = b.thinkN || .3; b.think = b.thinkN = rnd(.22, .38); botThink(b, el); }
-    if (b.save) saveTick(b, dt);
-    botMove(b, dt); botShoot(b, dt); gcaNades.botTick(b, dt);
+    if (b.fl) flyStep(b, dt); else { if (b.save) saveTick(b, dt); botMove(b, dt); botShoot(b, dt); gcaNades.botTick(b, dt); }
     if (isBr() && inDark(b)) { b.h -= darkHurt() / (S.cfg.life || 1) * dt; if (b.h <= 0) { onHostMsg({ o: 'die', v: b.pid, kr: '', dk: 1, p: [b.x, b.y, b.z] }, b.pid); return; } }
     if (held(b.pid)) return;
     S.loot.forEach((L, i) => { if (L.kind === 'crate') { if (!L.open && Math.hypot(L.x - b.x, L.z - b.z) < 1.8 && Math.abs(L.y - b.y) < 1.5 && wants(b, L)) hostOpen(i); return; }
@@ -68144,11 +68190,12 @@ const gcaBR = (() => {
     if (b.dead) b.dieT += dt;
     if (d > 95) { V.root.position.set(b.x, b.y, b.z); V.root.rotation.set(0, b.yaw, 0); if (p.gunG) p.gunG.visible = false; return; }
     p.skip = (p.skip || 0) + dt; if (d > 45 && !b.dropS && (p.odd = !p.odd)) { V.root.position.set(b.x, b.y, b.z); return; } const t = Math.min(.1, p.skip); p.skip = 0;   // far away: every other frame
-    const air = !b.dead && !b.down && (b.drop || b.airB || b.up > .02); if (air && !p.air) V.onEvent({ type: b.vy > 2 ? 'jump' : 'leave' }, {}); if (!air && p.air) V.onEvent({ type: 'land', speed: b.landV || 4 }, { speed: b.sp || 0 }); p.air = air;
-    const still = b.dead || b.drop || S.ended; V.update(t, { x: b.x, y: b.dead || b.down ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: b.down && !b.dead ? 3 : 0 });
+    const air = !b.dead && !b.down && !b.fl && (b.drop || b.airB || b.up > .02); if (air && !p.air) V.onEvent({ type: b.vy > 2 ? 'jump' : 'leave' }, {}); if (!air && p.air) V.onEvent({ type: 'land', speed: b.landV || 4 }, { speed: b.sp || 0 }); p.air = air;
+    const still = b.dead || b.drop || S.ended; V.update(t, { x: b.x, y: (b.dead || b.down) && !b.fl ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: b.down && !b.dead ? 3 : 0 });
+    flyPose(b, V, t);   // v1.0.235
     try { gcaGore.hold(t, V.root); } catch (_) {}   // v1.0.146: the jerk of a hit, before the hands go on the gun
     if (dropS.on || b.dropS) gcaDrop.follow(b, V, dropS, t);
-    const id = carry || b.drop || b.dead || b.down ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
+    const id = carry || b.drop || b.dead || b.down || b.fl ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
     const q = b.prey, f = b.yaw, dir = new THREE.Vector3(Math.sin(f), isHost() ? 0 : b.pt || 0, Math.cos(f)); if (isHost()) { if (q && q.x != null && b.sees) dir.y = Math.max(-.8, Math.min(q.giant ? 1.6 : .8, (q.y + (q.giant ? q.H * .55 : 0) - b.y) / Math.max(1, Math.hypot(q.x - b.x, q.z - b.z)))); b.pt = dir.y; } dir.normalize();
     let hl = null, hr = null;
     if (GCA_CLUBS[id]) { const s = b.swing > 0 ? Math.sin(b.swing / .35 * Math.PI) : 0; dir.y += .9 - s * 1.5; dir.normalize(); if (s) gcaPolice.pointArm(p, b.x + dir.x * 20, b.y + 1.2 + dir.y * 20, b.z + dir.z * 20); if (!p.bat) p.bat = { hand: p.hand }; holdGun(p.bat, V.root, id, dir); hr = 'bar'; }
@@ -68178,7 +68225,7 @@ const gcaBR = (() => {
   function standUp() {
     const d = S.down, M = me(); if (!d) return; S.down = null; M.down = false; health.hp = Math.max(1, Math.round(health.max * HALF / 100)); S.safeT = 1.5; S.hurtT = 0; selectCityWeapon(d.gun && S.inv.has(d.gun) ? d.gun : [...S.inv].find(i => i !== 'grenade') || ''); try { sfx.play('skill_up', { vol: .4 }); } catch (_) {}
   }
-  function botDown(b, by) { Object.assign(b, { down: true, downT: 0, sp: 0, bleed: bleedFor(), h: 1, sh: 0, up: 0, vy: 0, vx: 0, vz: 0, mv: false, aim: false, goal: null, path: null, line: null, hide: null, dash: null, save: null, prey: null, downBy: by }); onHostMsg({ o: 'down', v: b.pid, kr: by }, b.pid); }
+  function botDown(b, by) { if (!b.fl || b.fl.down > 0) { b.fl = null; b.up = b.vy = b.vx = b.vz = 0; } Object.assign(b, { down: true, downT: 0, sp: 0, bleed: bleedFor(), h: 1, sh: 0, mv: false, aim: false, goal: null, path: null, line: null, hide: null, dash: null, save: null, prey: null, downBy: by }); onHostMsg({ o: 'down', v: b.pid, kr: by }, b.pid); }
   // v1.0.173: a bot that is down crawls to the nearest teammate on their feet, and holds still while somebody is getting it up
   function botCrawl(b, dt) {
     let m = null, nd = 40; b.mv = false; b.downT = (b.downT || 0) + dt; dt = Math.min(dt, .1);
@@ -68533,11 +68580,12 @@ const gcaBR = (() => {
     const play = (n, o) => { if (z.anim === n) return; z.anim = n; const c = zclip(n); if (c) V.playPreview(c, true, true, true, o || { fade: 9 }); else if (V.preview) V.stopPreview(); };
     let ref = 1, y = z.y; const sp = z.sp || 0;
     if (z.dead) { if (z.anim !== 'dead') { z.anim = 'dead'; for (const e of z.f.eyes) if (e.userData.lit) e.visible = false; const f = z.shotFrom === 'back' ? FALLS[2] : FALLS[z.n % 2]; V.playPreview(V.clips[f[0]] ? f[0] : 'Dead', false, true, true, { ...(V.clips[f[0]] ? f[1] : { from: 1.3, speed: 1.25 }), fade: 18 }); } y -= Math.max(0, z.dieT - 4.5) * .35; }
+    else if (z.fl) {}
     else if (z.st === 'climb') { if (z.anim !== 'climb') { z.anim = 'climb'; const c = zclip('Zed_Vault'); if (c) V.playPreview(c, false, true, true, { speed: .75 / zclimb(z), fade: 14 }); } }
     else { const run = z.spd > 1.7 && z.st !== 'rise', w = run ? ZRUN[z.n % 2] : ZWALK[z.n % 3]; play(hero.clips[w[0]] ? w[0] : 'Unsteady_Walk'); ref = w[1] * (z.big ? 1.3 : 1); if (V.previewAction) V.previewAction.timeScale = z.st === 'tear' || sp < .1 ? .35 : Math.max(.35, Math.min(1.9, sp / ref)); }
-    V.update(Math.min(.1, dt), { x: z.x, y, z: z.z, facing: z.yaw, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0, strafe: false, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 });
+    V.update(Math.min(.1, dt), { x: z.x, y, z: z.z, facing: z.yaw, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0, strafe: false, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 }); flyPose(z, V, Math.min(.1, dt));
     // arms out in front; they go up and come down for a blow, and pull in turn at a board
-    if (!z.dead && z.st !== 'climb') { const s = Math.sin(z.yaw), c = Math.cos(z.yaw), h = z.height / 1.72, sw = z.att > 0 ? z.att < .4 ? z.att / .4 : Math.max(-1, 1 - (z.att - .4) / .09) : 0, t = S.t * (1.3 + z.n % 5 * .2) + z.n;
+    if (!z.dead && !z.fl && z.st !== 'climb') { const s = Math.sin(z.yaw), c = Math.cos(z.yaw), h = z.height / 1.72, sw = z.att > 0 ? z.att < .4 ? z.att / .4 : Math.max(-1, 1 - (z.att - .4) / .09) : 0, t = S.t * (1.3 + z.n % 5 * .2) + z.n;
       for (const [k, side] of [[p, -1], [z.f.left, 1]]) { let up = -.06 + Math.sin(t + side) * .1 + (z.n % 3 - 1) * .12, wide = .16; if (z.att > 0) up = sw > 0 ? sw * 1.1 : sw * .7; else if (z.st === 'tear') { up = .15 + Math.sin(S.t * 7 + side * 1.6) * .35; wide = .1; } else if (z.st === 'rise') up = 1.4; ZARM.set(z.x + s * 4 + c * side * wide * 4, y + 1.25 * h + up * 4, z.z + c * 4 - s * side * wide * 4); try { gcaPolice.pointArm(k, ZARM.x, ZARM.y, ZARM.z); } catch (_) {} } }
     try { gcaGore.hold(Math.min(.1, dt), V.root); } catch (_) {}
   }
@@ -68563,8 +68611,20 @@ const gcaBR = (() => {
   function zbite(n, by) { if (health.dead || !S.on || S.down || S.z.biteT > S.t) return; const my = zmine(); S.z.biteT = S.t + .38;   // a crowd can't land everything at once
     if (my.perks.has('tough')) n /= 2.2; zsay('zhit', ctrl.pos.x, ctrl.pos.z, .8); hurt(n, Math.atan2(ctrl.pos.x - by.x, ctrl.pos.z - by.z), { by: { def: { name: by.name }, pid: 'zed' }, noShield: true, melee: true }); }
   function zmove(z, wx, wz, dt) { const k = 1 - Math.exp(-7 * dt); z.vx += (wx - z.vx) * k; z.vz += (wz - z.vz) * k; z.sp = Math.hypot(z.vx, z.vz); if (z.sp > .15) { const a = Math.atan2(z.vx, z.vz), d = wrapA(a - z.yaw); z.yaw = wrapA(z.yaw + Math.sign(d) * Math.min(Math.abs(d), dt * 6)); } }
+  // v1.0.235: thrown by the Gust cannon, inside or out. true = not back on its feet yet
+  function zfly(z, dt) {
+    const F = z.fl, M = S.z.M; F.t += dt; if (F.down > 0) { F.down += dt; if (z.dead || F.down > LIE + RISE) z.fl = null; return true; }
+    const n = Math.max(1, Math.ceil(Math.hypot(z.vx, z.vz) * dt / .2)), h = dt / n, w = M.wins[z.win], g = z.y - z.up;
+    for (let i = 0; i < n; i++) {
+      z.vy -= 20 * h; z.up += z.vy * h; if (z.st === 'in' && z.up > 1.3) { z.up = 1.3; z.vy = Math.min(0, z.vy); }   // the ceiling
+      const c = { x: z.x + z.vx * h, z: z.z + z.vz * h }, v = { x: z.vx, z: z.vz }; if (z.st === 'in') { M.solid.push(c, v, z.big ? .36 : .28, g + .55, g + 1.65); z.vx = v.x; z.vz = v.z; } z.x = c.x; z.z = c.z;
+      if (z.st !== 'in') { const o = (z.x - w.X) * w.nx + (z.z - w.Z) * w.nz; if (o < .6) { z.x += w.nx * (.6 - o); z.z += w.nz * (.6 - o); } }
+      if (z.up <= 0 && z.vy <= 0) { z.up = z.vy = z.vx = z.vz = 0; F.down = .001; z.lx = z.x; z.lz = z.z; z.still = 0; try { gcaGun.dust(new THREE.Vector3(z.x, g + .1, z.z), .7, 5); } catch (_) {} break; }
+    }
+    z.y = g + z.up; z.sp = 0; return true;
+  }
   function zedTick(z, dt) {
-    const Z = S.z, M = Z.M, w = M.wins[z.win]; z.t += dt; z.cd -= dt; if (z.dead) return;
+    const Z = S.z, M = Z.M, w = M.wins[z.win]; z.cd -= dt; if (z.fl && zfly(z, dt) || z.dead) return; z.t += dt;
     let px = 0, pz = 0; for (const o of S.zeds.values()) if (o !== z && !o.dead && o.st !== 'climb') { const dx = z.x - o.x, dz = z.z - o.z, d = Math.hypot(dx, dz), R = z.big || o.big ? 1 : .72; if (d < R) { const k = (1 - d / R) * 2.6; px += (dx / d || .5) * k; pz += (dz / d || .5) * k; } }
     if (z.att > 0) { const t0 = z.att; z.att += dt; const q = z.on; if (t0 < .42 && z.att >= .42 && q && !out(q) && Math.hypot(q.x - z.x, q.z - z.z) < (z.big ? 2.2 : 1.75) && Math.abs(q.y - z.y) < 1.7) zhurtAll(q, zhard().dmg * (z.big ? 1.6 : 1), z); if (z.att > .85) { z.att = 0; z.cd = z.spd > 2.5 ? .25 : .5; } }
     if (z.st === 'rise') { z.y = M.at.y - 1.8 * Math.max(0, 1 - z.t / 1.3); if (z.t < .1 || Math.random() < dt * 5) try { gcaGun.dust(new THREE.Vector3(z.x, M.at.y + .1, z.z), .5, 2); } catch (_) {} if (z.t > 1.35) { z.st = 'walk'; z.t = 0; z.y = M.at.y; } return; }
@@ -68602,11 +68662,11 @@ const gcaBR = (() => {
   }
   function hurtZed(z, n, by, head, how) {   // host
     const Z = S.z, a = S.ents.get(by); if (!Z || z.dead || S.ended) return; if (Z.insta > 0 && !z.big) n = 1e9; z.h -= n; z.slow = S.t + .35; const mul = Z.double > 0 ? 2 : 1, melee = how === 'fist' || how === 'bat'; if (a) zpay(a, 10 * mul);
-    if (z.h <= 0) { if (a) { a.k++; zpay(a, (z.big ? 500 : melee ? 120 : head ? 90 : 50) * mul); } const o = { a: 'k', v: z.pid, by: by || '', h: head ? 1 : 0 }; zsend(o); zdead(o); if (z.big || Math.random() < .035 && Z.dn < 4 && z.st === 'in') zdropNew(z); }
+    if (z.h <= 0) { if (a) { a.k++; zpay(a, (z.big ? 500 : melee ? 120 : head ? 90 : 50) * mul); } const o = { a: 'k', v: z.pid, by: by || '', h: head ? 1 : 0, ...(z.fl && !(z.fl.down > 0) ? { f: [z.vx, z.vz, z.vy, z.up].map(v => +v.toFixed(2)) } : null) }; zsend(o); zdead(o); if (z.big || Math.random() < .035 && Z.dn < 4 && z.st === 'in') zdropNew(z); }
   }
   const zpay = (e, n) => { e.s += n; if (e === me() && n > 0) S.z.gain = [(S.z.gainT > S.t ? S.z.gain[0] : 0) + n], S.z.gainT = S.t + .9; };
   function zdead(m) {   // everyone
-    const z = S.zeds.get(m.v), k = S.ents.get(m.by); if (!z || z.dead) return; z.dead = true; z.dieT = 0; z.att = 0; z.sp = 0; if (z.st === 'climb') z.y = S.z.M.at.y; const D = k && k.x != null ? new THREE.Vector3(z.x - k.x, .1, z.z - k.z) : new THREE.Vector3(0, .1, 1); if (D.lengthSq() < .1) D.set(0, .1, 1); z.shotFrom = Math.sin(z.yaw) * D.x + Math.cos(z.yaw) * D.z > 0 ? 'back' : 'front';
+    const z = S.zeds.get(m.v), k = S.ents.get(m.by); if (!z || z.dead) return; z.dead = true; z.dieT = 0; z.att = 0; z.sp = 0; if (z.st === 'climb') z.y = S.z.M.at.y; else if (z.fl && !isHost()) { z.y = S.z.M.at.y; z.fl = null; } if (!isHost() && Array.isArray(m.f)) { [z.vx, z.vz, z.vy, z.up] = m.f.map(v => fin(v)); z.y = S.z.M.at.y + z.up; z.fl = { t: 0, T: 1, down: 0, own: true }; } const D = k && k.x != null ? new THREE.Vector3(z.x - k.x, .1, z.z - k.z) : new THREE.Vector3(0, .1, 1); if (D.lengthSq() < .1) D.set(0, .1, 1); z.shotFrom = Math.sin(z.yaw) * D.x + Math.cos(z.yaw) * D.z > 0 ? 'back' : 'front';
     if (m.h && z.fig) try { gcaGore.burst(z, D, z.fig.view); } catch (e) { console.warn('GCA gore:', e); } zsay('zgroan', z.x, z.z, .7, .75);
   }
 
@@ -68698,8 +68758,8 @@ const gcaBR = (() => {
       else { const live = [...S.zeds.values()].filter(z => !z.dead).length; Z.alive = live; if (Z.left > 0 && live < zcap() && (Z.spT -= dt) <= 0) { Z.spT = Math.max(.35, 2.1 - Z.r * .14) * rnd(.7, 1.3) / Math.sqrt(S.ents.size); zspawn(); } if (!Z.left && !live) { Z.ph = 'break'; Z.t = 11; zsay2(); } }
       if ((Z.flowT -= dt) <= 0) { Z.flowT = .2; const P = zside(); if (P.length) Z.M.flow(P); } for (const z of [...S.zeds.values()]) zedTick(z, Math.min(dt, .1));
       for (const d of [...Z.drops]) { const e = zside().find(q => Math.hypot(q.x - d.x, q.z - d.z) < 1.3); if (e || d.t <= 0) { const o = { a: 'q', i: d.i, by: e ? e.pid : '' }; zsend(o); zdropGot(o); } if (!S.z) return; }
-      if (online() && (Z.tellT = (Z.tellT || 0) - dt) <= 0) { Z.tellT = .1; zsend({ a: 's', l: Z.left, z: [...S.zeds.values()].filter(z => !z.dead).map(z => [z.n, +z.x.toFixed(2), +z.y.toFixed(2), +z.z.toFixed(2), +z.yaw.toFixed(2), ZST.indexOf(z.st) | (z.att > 0 ? 8 : 0) | (z.big ? 16 : 0), z.win, +z.spd.toFixed(1), Math.round(z.h / z.max * 100)]) }); }
-    } else if (!isHost()) for (const z of S.zeds.values()) if (!z.dead && z.tx != null) { const k = 1 - Math.exp(-11 * dt), x = z.x, w = z.z; z.x += (z.tx - z.x) * k; z.y += (z.ty - z.y) * k; z.z += (z.tz - z.z) * k; z.yaw = wrapA(z.yaw + wrapA(z.tyaw - z.yaw) * k); z.sp = (z.sp || 0) + (Math.min(6, Math.hypot(z.x - x, z.z - w) / Math.max(dt, .001)) - (z.sp || 0)) * k; if (z.att > 0) { z.att += dt; if (z.att > .85) z.att = 0; } }
+      if (online() && (Z.tellT = (Z.tellT || 0) - dt) <= 0) { Z.tellT = .1; zsend({ a: 's', l: Z.left, z: [...S.zeds.values()].filter(z => !z.dead).map(z => [z.n, +z.x.toFixed(2), +z.y.toFixed(2), +z.z.toFixed(2), +z.yaw.toFixed(2), ZST.indexOf(z.st) | (z.att > 0 ? 8 : 0) | (z.big ? 16 : 0) | flBits(z) * 32, z.win, +z.spd.toFixed(1), Math.round(z.h / z.max * 100)]) }); }
+    } else if (!isHost()) for (const z of S.zeds.values()) if (z.dead) { if (z.fl) zfly(z, Math.min(dt, .1)); } else if (z.tx != null) { const k = 1 - Math.exp(-11 * dt), x = z.x, w = z.z; z.x += (z.tx - z.x) * k; z.y += (z.ty - z.y) * k; z.z += (z.tz - z.z) * k; z.yaw = wrapA(z.yaw + wrapA(z.tyaw - z.yaw) * k); z.sp = (z.sp || 0) + (Math.min(6, Math.hypot(z.x - x, z.z - w) / Math.max(dt, .001)) - (z.sp || 0)) * k; if (z.att > 0) { z.att += dt; if (z.att > .85) z.att = 0; } }
     for (const d of Z.drops) { d.t -= dt; d.core.rotation.y += dt * 2.4; d.core.position.y = .8 + Math.sin(S.t * 3) * .07; d.g.visible = d.t > 6 || Math.sin(d.t * 14) > -.2; }
     if ((Z.sayT -= dt) <= 0) { const L = [...S.zeds.values()].filter(z => !z.dead && z.st !== 'rise'); Z.sayT = rnd(.7, 2.4) / Math.sqrt(1 + L.length * .3); if (L.length) { const z = pick(L); zsay(Math.random() < .6 ? 'zgroan' : 'zgrowl', z.x, z.z, .9, z.big ? .65 : rnd(.8, 1.2)); } }
     if (zfigs.length < Math.min(24, zcap()) && performance.now() - dressAt > 120) { const f = zdress(); if (f) { f.p.view.root.visible = false; dressAt = performance.now(); } }
@@ -68709,7 +68769,7 @@ const gcaBR = (() => {
   const ZST = ['rise', 'walk', 'tear', 'climb', 'in'];
   function onZed(m) {   // from the host
     const Z = S.z; if (!Z) return;
-    if (m.a === 's') { Z.left = fin(m.l); const on = new Set(); for (const q of m.z || []) { const pid = 'z' + fin(q[0]); on.add(pid); let z = S.zeds.get(pid); if (!z) { z = znew(fin(q[0]), q[5] & 16); z.x = fin(q[1]); z.y = fin(q[2]); z.z = fin(q[3]); z.yaw = fin(q[4]); } if (z.dead) continue; [z.tx, z.ty, z.tz, z.tyaw] = q.slice(1, 5).map(v => fin(v)); const st = ZST[q[5] & 7] || 'in'; if (st !== z.st) z.t = 0; z.st = st; if (q[5] & 8 && !(z.att > 0)) z.att = .01; z.win = fin(q[6]); z.spd = fin(q[7], 1); z.max = zhp(Z.r) * (z.big ? 9 : 1); z.h = fin(q[8], 100) / 100 * z.max; } for (const [pid, z] of S.zeds) if (!on.has(pid) && !z.dead && (z.lost = (z.lost || 0) + 1) > 5) { zgone(z); S.zeds.delete(pid); } else if (on.has(pid)) z.lost = 0; }
+    if (m.a === 's') { Z.left = fin(m.l); const on = new Set(); for (const q of m.z || []) { const pid = 'z' + fin(q[0]); on.add(pid); let z = S.zeds.get(pid); if (!z) { z = znew(fin(q[0]), q[5] & 16); z.x = fin(q[1]); z.y = fin(q[2]); z.z = fin(q[3]); z.yaw = fin(q[4]); } if (z.dead) continue; [z.tx, z.ty, z.tz, z.tyaw] = q.slice(1, 5).map(v => fin(v)); const st = ZST[q[5] & 7] || 'in'; if (st !== z.st) z.t = 0; z.st = st; flSeen(z, q[5] >> 5 & 3); if (q[5] & 8 && !(z.att > 0)) z.att = .01; z.win = fin(q[6]); z.spd = fin(q[7], 1); z.max = zhp(Z.r) * (z.big ? 9 : 1); z.h = fin(q[8], 100) / 100 * z.max; } for (const [pid, z] of S.zeds) if (!on.has(pid) && !z.dead && (z.lost = (z.lost || 0) + 1) > 5) { zgone(z); S.zeds.delete(pid); } else if (on.has(pid)) z.lost = 0; }
     else if (m.a === 'r') zround(m); else if (m.a === 'w') onBoards(m); else if (m.a === 'd') zdoor(fin(m.i, -1)); else if (m.a === 'o') zpower(); else if (m.a === 'x') onBox(m); else if (m.a === 'p') zdropIn(m); else if (m.a === 'q') zdropGot(m); else if (m.a === 'k') zdead(m); else if (m.a === 'g') zgot(m);
     else if (m.a === 'b') zbite(Math.max(1, Math.min(200, fin(m.n, 1))), { x: fin(m.x), z: fin(m.z), name: m.g ? 'A brute' : 'A zombie' });
   }
@@ -68732,10 +68792,12 @@ const gcaBR = (() => {
   // ---------- online ----------
   const GUN_IDS = Object.keys(BOT_GUN);
   function sendState() { if (!online() || !isHost()) return; const Z = S.zone, B = S.ball; send({ o: 'st', c: +S.clock.toFixed(1), ot: S.ot ? 1 : 0, tm: S.team.map(v => +v.toFixed(1)), p: [...S.ents.values()].map(e => [e.pid, e.k, e.d, +e.s.toFixed(1), e.dead ? 1 : 0, e.team, e.down ? 1 : 0, e.rv || 0]), ...(isRace() && S.race ? { rc: racers().map(e => [e.pid, e.rn, +(e.fin || 0).toFixed(2), +(e.bl || 0).toFixed(2)]), re: +S.race.end.toFixed(1) } : null), z: isBr() ? [Z.x, Z.z, Z.r, Z.nx, Z.nz, Z.nr, Z.wait, Z.phase].map(v => +v.toFixed(1)) : 0, b: B ? [B.by, +B.x.toFixed(2), +B.y.toFixed(2), +B.z.toFixed(2)] : 0, fl: S.flags ? S.flags.map(F => [F.by, +F.x.toFixed(2), +F.y.toFixed(2), +F.z.toFixed(2), F.home ? 1 : 0]) : 0 }); }
-  function sendBots() { if (isRace()) return; const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
+  // v1.0.235: 1 = thrown and in the air, 2 = on the ground, getting up
+  const flBits = e => e.fl ? e.fl.down > 0 ? 2 : 1 : 0, flSeen = (e, f) => { if (!f) e.fl = null; else { if (!e.fl || f === 1 && e.fl.down > 0) e.fl = { t: 0, T: 1.1, down: 0 }; if (f === 2 && !(e.fl.down > 0)) e.fl.down = .001; } };
+  function sendBots() { if (isRace()) return; const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0) | flBits(e) * 512, Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
   function onNet(m) {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
-    if (m.o === 'shv') { const v = S.ents.get(m.v), a = S.ents.get(from); if (S.on && v && (v === me() || v.bot && isHost()) && (fromHost || a)) shove(v, Math.max(-20, Math.min(20, fin(m.x))), Math.max(-20, Math.min(20, fin(m.z))), Math.max(0, Math.min(9, fin(m.u)))); return true; }   // v1.0.221
+    if (m.o === 'shv') { const v = S.ents.get(m.v) || S.zeds && S.zeds.get(m.v), a = S.ents.get(from); if (S.on && v && (v === me() || v.bot && isHost()) && (fromHost || a)) shove(v, Math.max(-30, Math.min(30, fin(m.x))), Math.max(-30, Math.min(30, fin(m.z))), Math.max(0, Math.min(17, fin(m.u)))); return true; }   // v1.0.221
     if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) { const n = Math.max(1, Math.min(1000, fin(m.n, 1))); if (m.c != null) hurtCore(S.boss && S.boss.cores && S.boss.cores[fin(m.c, -1)], n, from); else hurtBoss(n, from); } return true; }   // v1.0.159
     if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h, String(m.w || '')); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h, String(m.w || '')); return true; }
     if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'crate' || m.o === 'door' || m.o === 'win' || m.o === 'down' || m.o === 'help' || m.o === 'rev' || m.o === 'zb') onHostMsg(m, from); else if (m.o === 'rc') { if (S.on && !S.ended) raceMsg(m, from); } else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); else if (m.o === 'ready') { if (S.getting && S.getting.wait) S.getting.wait.delete(from); } return true; }
@@ -68767,7 +68829,7 @@ const gcaBR = (() => {
       S.ot = !!m.ot; S.team = [fin(m.tm[0]), fin(m.tm[1])]; for (const [id, k, d, s, dead, tm, dn, rv] of m.p) { const e = S.ents.get(id); if (!e) continue; e.k = k; e.d = d; e.s = s; e.team = teamNo(tm); e.rv = fin(rv); if (e !== me() && !e.bot) { e.dead = !!dead; e.down = !!dn && !dead; } }
       if (m.z) { const Z = S.zone; const q = m.z.map(v => fin(v)); Z.to = q.slice(0, 3); [Z.nx, Z.nz, Z.nr, Z.wait, Z.phase] = q.slice(3); if (Math.abs(Z.r - q[2]) + Math.hypot(Z.x - q[0], Z.z - q[1]) > 25) [Z.x, Z.z, Z.r] = Z.to; }
       if (m.b && S.ball) thingIn(S.ball, m.b); if (S.flags && Array.isArray(m.fl)) m.fl.slice(0, 2).forEach((q, i) => { if (Array.isArray(q)) thingIn(S.flags[i], q); }); }
-    else if (m.o === 'bs') for (const q of m.b || []) { const e = S.ents.get(q[0]); if (!e || !e.bot) continue; const f = q[5]; e.tx = fin(q[1]); e.ty = fin(q[2]); e.tz = fin(q[3]); e.tyaw = fin(q[4]); if (e.x == null || Math.hypot(e.x - e.tx, e.z - e.tz) > (e.drop ? 40 : 8) || Math.abs(e.y - e.ty) > 20) { e.x = e.tx; e.y = e.ty; e.z = e.tz; e.yaw = e.tyaw; } e.dead = !!(f & 1); e.down = !!(f & 128) && !e.dead; e.drop = !!(f & 2); e.chute = !!(f & 4); e.can = f & 256 && gcaCannon.on ? e.can || { c: gcaCannon.near(e.tx, e.tz) } : null; e.mv = !!(f & 8); e.aim = !!(f & 32); e.airB = !!(f & 64); if (f & 16) e.noise = 1; e.h = fin(q[6]); e.sh = fin(q[7]); e.gun = GUN_IDS[q[8]] || 'glock'; e.pt = fin(q[9]); }
+    else if (m.o === 'bs') for (const q of m.b || []) { const e = S.ents.get(q[0]); if (!e || !e.bot) continue; const f = q[5]; e.tx = fin(q[1]); e.ty = fin(q[2]); e.tz = fin(q[3]); e.tyaw = fin(q[4]); if (e.x == null || Math.hypot(e.x - e.tx, e.z - e.tz) > (e.drop ? 40 : 8) || Math.abs(e.y - e.ty) > 20) { e.x = e.tx; e.y = e.ty; e.z = e.tz; e.yaw = e.tyaw; } e.dead = !!(f & 1); e.down = !!(f & 128) && !e.dead; e.drop = !!(f & 2); e.chute = !!(f & 4); e.can = f & 256 && gcaCannon.on ? e.can || { c: gcaCannon.near(e.tx, e.tz) } : null; flSeen(e, f >> 9 & 3); e.mv = !!(f & 8); e.aim = !!(f & 32); e.airB = !!(f & 64); if (f & 16) e.noise = 1; e.h = fin(q[6]); e.sh = fin(q[7]); e.gun = GUN_IDS[q[8]] || 'glock'; e.pt = fin(q[9]); }
     return true;
   }
   function onPlayer(id) {   // host: somebody came in: into the match, in a bot's place if it is full

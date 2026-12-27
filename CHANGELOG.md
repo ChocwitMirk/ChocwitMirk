@@ -5,9 +5,20 @@ L: "in zombies mode, holding Y when you're building will put you on the skateboa
 - The quick ways to the next gun (tap Y, D-pad, mouse wheel) skip the skateboard. Picking a gun while you carry the board puts it away; while you ride, the gun comes out and you keep riding.
 - The skateboard button on the screen puts the board in your hand or away, and gets you off while riding.
 - Boarding up a window while riding steps you off.
-- Files: `games/gca-v1/index.html` (gcaSkate, gcaSwap, the weapon wheel, gcaGear, gcaBR), `CHANGELOG.md`. Versions 1.0.235 to 1.0.240 are left for other open updates.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaSwap, the weapon wheel, gcaGear, gcaBR), `CHANGELOG.md`. Versions 1.0.236 to 1.0.240 are left for other open updates.
 - Checked headless in free roam and Zombies: a simulated controller, the keyboard, the screen buttons. Not tested: a real controller, a phone, online. In first person the board isn't drawn in your hand, and online the others don't see you carry it (they do see you ride).
-- Rollback revision: `194f3f1`. Branch `claude/project-thread-th52f3`.
+- Rollback revision: `11da067`. Branch `claude/project-thread-th52f3`.
+
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
+Owner: "The gust cannon should send people flying like Skyrim shout."
+- **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
+- **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
+- **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
+- Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
+- Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
+- Thrown bots fly over ponds, benches and the like, and stop at walls and cars.
+- Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
 
 ## 2026-12-27 · Claude · Rippin' Racin': first-person view
 
