@@ -1,4 +1,4 @@
-## 2026-12-27 15:32 ET · Claude · GCA V1 v1.0.248: runes in the crates, no Skills menu
+## 2026-12-27 15:32 ET · Claude · GCA V1 v1.0.254: runes in the crates, no Skills menu
 Owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads. They do not require magic level in this game. The skills menu and skill tree should not be visible in this game for now either"
 - **40 runes**, all but the blank one, with the stones, effects and sounds of Looting Legends v0.7.515. No level or magic needed.
 - **In crates:** about 6 in 10 crates in town and half of those in matches hold one. Death cases drop the runes their owner carried.
@@ -9,7 +9,15 @@ Owner: "add the runes from the latest version of looting legends that you can fi
 - Works with the grenade wheel of PR 1198 if that goes in too (needs the runes added to it: section 3b of the patch script does it).
 - Files: `games/gca-v1/index.html` (gcaRunes; motes, blasts, hits, runefx, runes data; hooks in gcaNades, gcaCrate, gcaBR), `CHANGELOG.md`.
 - Checked headless: every rune in town, crates, pickups and the main runes in matches with bots, the giant boss and Zombies, simulated online messages, a simulated controller, a phone-sized screen. Not tested: a real online match, a real phone or controller, sounds by ear.
-- Rollback revision: `de063c07`. Branch `claude/gca-v1.0.248-runes`.
+- Rollback revision: `64af06d3`. Branch `claude/gca-v1.0.248-runes`.
+
+## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.249: downed players' heads stay put
+Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
+- **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
+- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.245, 1.0.247 and 1.0.248 are left for other open updates.
+- Files: `games/gca-v1/index.html` (CharacterView.update), `CHANGELOG.md`.
+- Checked headless in Team Deathmatch, old and new side by side, with downed bots standing still for up to 10 seconds. Not tested: a real online match, a phone, a real graphics card.
+- Rollback revision: `de063c0`. Branch `claude/gca-v1.0.243-downed-heads`.
 
 ## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
 Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
