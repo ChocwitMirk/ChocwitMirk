@@ -1,3 +1,16 @@
+## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.204: guns on the ground like in Fortnite, and a case where somebody died
+L: "Make sure that all of the weapons and everything show up on the map similar to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles and things or waypoints"
+L: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to what, like Apex."
+- **On the ground:** guns, grenades, shields, health, ammo and power-ups hang just off the ground at an angle over a soft shadow, and move up and down a little. No rings, no beams of light, no spinning. In town and in every match.
+- **Shield and health** are solid things now, a steel-rimmed shield and a first-aid case, and don't shine. An open crate has no light in it any more.
+- **The power-up in town** had a 60 m light over it. That is gone, so it now turns up 60 to 180 m from you (was 170 to 420). There is still one in the whole town at a time.
+- **Battle Royale:** whoever dies leaves a small dark case beside them with their guns, grenades, ammo, and a shield if they had found one. Walk up and press Use ("Open Jett's case"). Bots leave them and open them too. Online everybody sees the same case, also after leaving and coming back.
+- **Lighter to draw:** everything lying around at the start of a Battle Royale is 709 pieces, was 6,782.
+- Left as they were: the marks on objectives (ball, flags, REVIVE, the junkyard's scrap job) and the timed power-ups in Zombies.
+- Files: `games/gca-v1/index.html` (new `gcaGround`; `gcaCrate`, `gcaLoot`, `gcaNades`, `gcaPower`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: every item by day and at night; guns in free roam; crates in town, Battle Royale, Slayer and Team Deathmatch; a giant boss match; two players online in Battle Royale with a player's case, bots' cases, opening one, and coming back in. The older test for calling out two quick kills fails, and fails the same way on the live version. Not tested: a real graphics card, a phone, a controller, two homes, a case dropped in water.
+- Rollback revision: `3e86f51d`. Branch `claude/project-thread-wozlzc`.
+
 ## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
 - **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
 - **By Freddy, dragons** walk, bite and claw with a mouth that opens, and breathe a real stream of fire. Dragon Lord, Wyrm and Hydra too. Looks only ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156)).
