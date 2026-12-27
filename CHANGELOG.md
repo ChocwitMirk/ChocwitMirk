@@ -1,3 +1,13 @@
+## 2026-12-27 00:32 ET · Claude · GCA V1 v1.0.196: 5 minute nights, zombies only at night
+3: "zombies should only spawn at night on free roam and nighttime should only be 5 minutes"
+- **Night is 5 real minutes**, from sundown to sunup. It used to look dark for more than 8, because only the blackest 3 minutes were counted as night. Daytime is still 2 hours; dusk and dawn are 4 minutes each and light.
+- **The ghouls in free roam only come out at night.** They start rising about 20 seconds after dark and every one is gone by sunup, even one that is chasing you.
+- **Dead End Alley** (the easter egg with ghouls eating somebody) used to be there all day. It is now empty by day.
+- Night ghouls no longer wander into matches on the city maps. The Zombies mode is unchanged.
+- Files: `games/gca-v1/index.html` (`DAY_PARTS`, `gcaGhouls`, the alley in `gcaEggs`), `CHANGELOG.md`.
+- Checked headless: a whole night timed at 300 seconds with ghouls only inside it, the alley at noon, at night and at sunup, a Team Deathmatch at night and a Zombies match. Not tested: online play, a phone, by hand.
+- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+
 ## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
 3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
 - **One card, "Objective".** Picking it shows Oddball, Capture the Flag and Griffball under the cards. It remembers which of the three you played last.
