@@ -1,3 +1,16 @@
+## 2026-12-26 19:16 ET · Claude · GCA V1 v1.0.180: Zombies
+3: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas"
+- **A new mode, Zombies**, alone, with friends or with bots. Everybody is on one team in a new map, Rosewood Theater, always at night. The dead dig themselves out of the ground outside, tear the boards off the windows and climb in. Each round brings more of them, tougher and faster, and a brute every fifth round. It ends when nobody is left standing. Your best round is saved.
+- **Barricades**: 13 windows with six boards each. Press Use at a window and the boards go back up one by one while you stay there. Blocked doorways lead to four more areas; clearing one costs points and adds its windows.
+- **Points** for hits, kills, headshots, melee and boards buy guns and ammo on the walls, a random gun from the Lucky Box, four perks, and the Gun Glitcher (more than twice the damage). Most machines need the power switch. Spare ammo is limited in this mode, except for the pistol. Some of the dead drop a power-up.
+- **Going down**: teammates revive you; whoever is out comes back when the round is over. Alone, the Second Wind perk gets you up once.
+- Options: difficulty, starting round, players, bots, revives, friendly fire.
+- No odd jobs are offered during any match any more (their signs could stand in the arena), and no stray dogs among the dead.
+- Files: `games/gca-v1/index.html` (gcaZedMap, "the dead" in gcaBR, gcaArena, gcaFeel sounds, gcaHome), `assets/modes/zombies.webp`, `assets/maps/rosewood.webp`, `assets/characters/leafling/leafling_zeds.glb` and its assets-js copy, `tools/zeds.txt`, `CHANGELOG.md`.
+- Built again on top of the nine updates of v1.0.179: going down uses their crawl; no cannons, crates or powers in this mode.
+- Checked headless on v1.0.180: a round cleared by shooting, boards, doors, every kind of purchase, reloading from spare ammo, power-ups, the brute, dying, Second Wind, playing again, bots, a recorded host's messages played into a second player's game, and starting Team Deathmatch and Giant Bosses afterwards. No page errors. Phone layouts were checked on v1.0.177 only. Not tested: a real online match, a real phone or controller, play by hand, the new sounds by ear, how hard the later rounds feel.
+- Rollback revision: `fe695d2`. Branch `claude/gca-v1.0.179-zombies`.
+
 ## 2026-12-26 19:37 ET · Claude · Plushie Punch-Out: no winning with one attack, and arm rips are earned
 3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
 3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
