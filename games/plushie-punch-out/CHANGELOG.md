@@ -21,7 +21,7 @@ Add a line before you start and take it out when your change is on `main`. If so
 - **Ramhorn's robot arm never comes off**, also not in a Plushality (`bolted: 'armL'` in `js/bosses.js`; any fighter can have it). His plush arm still can.
 - Help and move list text updated. Online, the combo streak travels too, so both players need the same version of the page.
 - For new attacks: build them with `mk()` so they carry `u`, or repeats are not noticed.
-- Checked headless, one attack repeated for a whole round against the computer: before, the Honkfather won 61 of 68 rounds this way on Vicious. Now punches, kicks, throws and specials of 24 fighters almost always lose or stay close to even at time over. The best left is the chicken's egg mine, which wins narrowly on time. Varied play still wins. Every fighter has strings that count for the streak. Two-player online, four-player online brawl and the website copy work. Not tested: a real phone, real people playing.
+- Checked headless, one attack repeated for a whole round against the computer. Before, the Honkfather won 60 of 68 rounds this way on Vicious. After, every special and throw of 24 fighters against two opponents on Scrappy: only the chicken's egg mine won both, narrowly on time; about ten others won one of two on time. Punches and kicks lost nearly every round (all 24 fighters on Vicious with a slightly earlier build, some again on Scrappy with this one). Random varied play still wins. Every fighter has strings that count for the streak. Two-player online, four-player online brawl and the website copy work. Not tested: a real phone, real people playing, a tower climbed from start to end.
 - Files: js/fight.js, main.js, net.js, bosses.js, index.html
 - Rollback revision: `396549ad`
 
