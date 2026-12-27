@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.234</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.240</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35181,7 +35181,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.234';   // v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.240';   // v1.0.240: no skateboard while you board up a window in Zombies. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -55526,6 +55526,7 @@ const gcaSkate=(()=>{
     if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No skateboards in jail';
     if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
     if(state.flying)return 'Land first';
+    if(window.gcaBR&&gcaBR.atWindow)return 'No skateboarding at the windows';   // v1.0.240
     if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaSnow&&gcaSnow.busy)return 'Take off your snowboard first';   // v1.0.95
     return null;
@@ -56121,6 +56122,9 @@ const gcaSkate=(()=>{
     const ok=y&&hud.started&&!vehicles.driving&&!health.dead&&!(typeof menu!=='undefined'&&menu.open)&&!(typeof invUI!=='undefined'&&invUI.open);
     if(!ok){padY=0;padYDone=false;return;}
     const t=performance.now();if(!padY)padY=t;
+    // v1.0.240 (owner: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes"): a hold that boards up a
+    // window is only that, also after the last board is on or you step away, until you let go of Y
+    if(!S.on&&!S.fall&&window.gcaBR&&gcaBR.atWindow)padYDone=true;
     if(!padYDone&&t-padY>450){padYDone=true;
       if(S.on||S.fall)off('Board away');else if(window.gcaBike&&gcaBike.on)gcaBike.toggle();
       else if(!window.gcaGear||gcaGear.owns('skate')||!gcaGear.owns('bike'))on();else gcaBike.toggle();}
@@ -68644,7 +68648,7 @@ const gcaBR = (() => {
   }
   function zuse() {   // the Use button
     const Z = S.z, M = me(), my = zmine(); if (!Z || !M || out(M) || S.ended) return null; const P = ctrl.pos, X = Z.M.at.x, Y = Z.M.at.z; let best = null, bd = 1e9; const opt = (d, f) => { if (d < bd) { bd = d; best = f; } }, cost = (n, t) => (M.s >= n ? 'Buy ' + t + ' · ' + n + ' points' : t + ' · needs ' + n + ' points');
-    Z.M.wins.forEach((w, i) => { const d = Math.hypot(P.x - w.X, P.z - w.Z); if (d < 2 && Z.win[i] < 6 && !my.fix) opt(d - .3, { label: 'Board up the window', run: () => { my.fix = { w: i, t: .15 }; } }); });
+    Z.M.wins.forEach((w, i) => { const d = Math.hypot(P.x - w.X, P.z - w.Z); if (d < 2 && Z.win[i] < 6 && !my.fix) opt(d - .3, { label: 'Board up the window', run: () => { if (gcaSkate.on) gcaSkate.stop(null); my.fix = { w: i, t: .15 }; } }); });
     for (const d of Z.M.doors) if (!d.open) { const u = d.ax === 'x' ? Math.max(0, Math.abs(P.x - X - d.x) - d.w / 2) : Math.abs(P.x - X - d.x), v = d.ax === 'x' ? Math.abs(P.z - Y - d.z) : Math.max(0, Math.abs(P.z - Y - d.z) - d.w / 2), q = Math.hypot(u, v); if (q < 1.7) { const r = Z.rooms.has(d.a) ? d.b : d.a; opt(q, { label: (M.s >= d.cost ? 'Clear the way to the ' : 'Way to the ') + Z.M.rooms[r].n + ' · ' + (M.s >= d.cost ? '' : 'needs ') + d.cost + ' points', run: () => zask({ a: 'door', i: d.i }) }); } }
     Z.M.buys.forEach((b, i) => { const d = Math.hypot(P.x - b.X, P.z - b.Z), fx = Math.sin(b.f), fz = Math.cos(b.f); if (d > 2.1 || (P.x - b.X) * fx + (P.z - b.Z) * fz < 0) return; const no = t => ({ label: t, run: () => hud.toast(t, 1.6) }); let o = null;
       if (b.k === 'gun') { const has = S.inv.has(b.id), full = has && (b.id === 'bat' || (my.spare[b.id] ?? 0) >= ZSPARE[b.id]); if (!full) { const n = has ? Math.ceil(b.cost / 2) : b.cost; o = { label: cost(n, has ? 'ammo for the ' + cityItems[b.id][0] : cityItems[b.id][0]), run: () => zask({ a: 'gun', i, has: has ? 1 : 0 }) }; } }
@@ -68810,6 +68814,7 @@ const gcaBR = (() => {
   const targets = () => { const M = me(); return S.on && M && !isRace() ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss, ...(S.boss.cores || []).filter(c => !c.dead)] : [], S.z ? [...S.zeds.values()].filter(z => !z.dead && (z.st !== 'rise' || z.t > .7)) : []) : []; };
   return { raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
+    get atWindow() { return !!(S.on && S.z && !S.ended && (zmine().fix || S.z.M.wins.some(w => Math.hypot(ctrl.pos.x - w.X, ctrl.pos.z - w.Z) < 2.2))); },   // v1.0.240: boarding up, or close enough to
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
     throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, lunge, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
