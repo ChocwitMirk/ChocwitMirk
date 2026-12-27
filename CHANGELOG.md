@@ -1,3 +1,18 @@
+## 2026-12-27 01:12 ET · Claude · GCA V1 v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with RB
+3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
+3: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you."
+- **RB throws a grenade if you have one. With none on you it burps and farts as before.** Holding RB past your last throw doesn't burp. In vehicles and jets RB still fires, and the horn is unchanged. Keyboard: G throws, X picks the next kind (H still burps). D-pad left picks the kind on a controller. Phones get a grenade button.
+- **Thrown like in Halo**: with your left hand while the gun stays in your right. Grenades are no longer a weapon you hold; C4 still is.
+- **Frag**: bounces and blows up about a second after it first touches something. **Sticky**: sticks to people, cars, walls, zombies and giant bosses, then blows up 1.5 seconds later. **Molotov**: breaks where it lands and burns the ground for 7 seconds; it goes out in water.
+- Walls block blasts. Your own grenades hurt you, teammates only with friendly fire on. A red mark on the screen shows a live grenade close to you.
+- **Matches**: 2 frags, a sticky and a molotov each life, at most 4 of each. None at the start of Battle Royale or bat-only matches, and none in Griffball. A belt above the ammo shows what you have. Zombies: one more of each kind every round, and Full ammo fills them.
+- **Pickups**: three models, one for each kind, worth two, without signs. Crates, in town and in matches, can hold any kind. Glitch Guns & Ammo sells all three.
+- **Arcade modes**: Fiesta gives two of a random kind, Gunfight the same kind to everybody, Gun Game and Sticks and Stones none. Thrown grenades break the Nuketown windows.
+- Bots throw them, pick them up and usually run from them.
+- Files: `games/gca-v1/index.html` (new gcaNades; gcaBR, gcaGun, gcaArms, gcaFeel, input), `CHANGELOG.md`.
+- Checked headless on v1.0.192 together with the superhero gear and shorter nights updates: RB in a match, all three through Nuketown windows, on zombies and on a car, the four Arcade modes. Checked on v1.0.189: RB with a simulated controller in a match and in free roam (throw, last one, empty: burp, then fart), keyboard, damage near and far and through a wall, stuck to a wall, a car, a zombie and a boss, all three on zombies, Griffball without grenades, Capture the Flag with bots throwing, a crate with a molotov in it, going down, made-up online messages, phone button layout. Checked on v1.0.159 and not repeated: Nuketown, Battle Royale loot, fire in water, frame cost. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
+- Rollback revision: `d6b6e7bc3b2e`. Branch `claude/gca-v1.0.160-grenades` (old number in the name).
+
 ## 2026-12-27 01:15 ET · Tim · Looting Legends v0.7.513, server 0.0.204: ten changes by Freddy and Levi's Claude, and the falcon's price
 - **The golden falcon** costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Only he sells it.
 - **By Freddy:** a new look for the Energy Elemental, the Dog and the Hyaena ([1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091)); simpler shapes far away ([1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103)); blueberry bushes drawn together, and lighter people and leaves far away ([1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107)). Up to half the triangles on the old Mainland and Kyra, by his count.
