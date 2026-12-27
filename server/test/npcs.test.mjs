@@ -510,3 +510,21 @@ test('the captain buys fish, Farmer John and his catalog buy crops, and nobody e
   s.to('Captain Seahorse', { sell: { item: 2667, all: true } }); assert.equal(s.inv.gold, 5); assert.equal(s.inv.coins ? s.inv.coins(2667) : 0, 0);
   s.to('Captain Seahorse', { sell: { item: 2684 } }); assert.equal(s.inv.gold, 5, 'he takes no carrots');
 });
+
+test('only Zafir at the pyramid bazaar sells the golden falcon, for a million gold', async (t) => {
+  const FALCON = 40300, zafir = 'Zafir the Saffron', sellers = Object.keys(NPCS).filter((k) => (NPCS[k].shopList || []).some((r) => r.item === FALCON));
+  assert.deepEqual(sellers, [zafir]);
+  assert.ok(npcsIn({ world: await createWorld({ game, keys: ['newisland'] }), game }, 'newisland').get(zafir), 'he stands on Kyra');
+  const { ctx, player } = server(t), a = player('Anna', 1000000), b = player('Bert', 999999), all = npcsIn(ctx, 'rookgaard');
+  all.set(zafir, all.get('Xodet'));
+  t.after(() => all.delete(zafir));
+  for (const s of [a, b]) { s.goTo(zafir); s.to(zafir, 'hi'); s.to(zafir, 'trade'); }
+  assert.ok(a.last.trade.buy.some((r) => r.item === FALCON && r.price === 1000000));
+  a.to(zafir, { buy: { item: FALCON } });
+  assert.deepEqual([a.inv.gold, a.saved().legends?.knight?.bag?.includes(FALCON) ?? a.inv.L.bag.includes(FALCON)], [0, true]);
+  b.to(zafir, { buy: { item: FALCON } });
+  assert.deepEqual([b.inv.gold, b.inv.L.bag.includes(FALCON)], [999999, false], 'one gold short');
+  b.inv.addGold(1); b.to(zafir, 'hi');
+  assert.match(b.to(zafir, 'falcon'), /1,000,000 gold/); b.to(zafir, 'yes');
+  assert.deepEqual([b.inv.gold, b.inv.L.bag.includes(FALCON)], [0, true], 'by asking for it, too');
+});

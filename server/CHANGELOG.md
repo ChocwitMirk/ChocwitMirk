@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.204 (2026-12-27)
+
+- Zafir the Saffron at Kyra's pyramid bazaar sells the golden falcon for 1,000,000 gold.
+- Jumping up a slope in the dwarven halls no longer drops you out of the world, and a body that sinks into cave rock is refused, also from an old page (L139).
+- A creature caught at a wall or on a ledge finds its way out after a few seconds (L140).
+- With game v0.7.513: no long stop when a player comes into view, and fewer triangles far away.
+
 ## 0.0.203 (2026-12-26)
 
 - Springy mushrooms: the move check knows how high they throw you (`padAt` in `players.mjs`). Before, every bounce online was refused as "flying".
