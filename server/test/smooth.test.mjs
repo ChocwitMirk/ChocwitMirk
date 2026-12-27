@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
 const game = loadGameModules().modules;
-const { mergeParts, splitMesh, ViewCull } = game['app/view/cull.js'];
+const { mergeParts, splitMesh, ViewCull, liteStep, liteJoin, liteGood } = game['app/view/cull.js'];
 const { Footprints } = game['app/view/grass-clear.js'];
 const seeded = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 2 ** 32; };
 
@@ -57,6 +57,57 @@ test('every copy in view is drawn, every one that throws a shadow you can see to
     drawn += s.all; views++;
   }
   assert.ok(drawn / views < im.count * 0.5, `${drawn / views} of ${im.count} a view`);
+});
+
+/** a shape in steps, as liteLists hands them over: balls with fewer and fewer triangles */
+const steps = (...sizes) => { const l = sizes.map(([w, h]) => new THREE.SphereGeometry(2, w, h)); l.ready = true; return l; };
+
+test('far away a copy gets fewer triangles, and it does not flicker on the line', () => {
+  const counts = [1440, 480, 160];
+  assert.equal(liteStep(counts, 200, 0), 0); assert.equal(liteStep(counts, 23, 0), 0); assert.equal(liteStep(counts, 21, 0), 1); assert.equal(liteStep(counts, 5, 0), 2);
+  assert.equal(liteStep(counts, 23, 1), 1, 'a little nearer it stays lighter'); assert.equal(liteStep(counts, 26, 1), 0);
+  assert.deepEqual(liteJoin(counts, [[1], [2], [3]]), [[1, 2, 3], [], []], 'not worth one more thing to draw');
+  const many = Array.from({ length: 50 }, (_, i) => i); assert.deepEqual(liteJoin(counts, [[90], many, []]), [[90], many, []]);
+});
+
+test('a lighter shape that lost a side is not used', () => {
+  const ball = steps([48, 32], [32, 20], [20, 14]); assert.equal(liteGood(ball).length, 3);
+  const holed = steps([48, 32], [32, 20], [20, 14]), I = [...holed[1].index.array], P = holed[1].attributes.position;
+  holed[1].setIndex(I.filter((_, i) => { const t = i - i % 3; return !(P.getY(I[t]) > 1 && P.getY(I[t + 1]) > 1 && P.getY(I[t + 2]) > 1); }));      // the roof is gone
+  assert.equal(liteGood(holed).length, 1);
+});
+
+test('with lighter shapes every copy in view is still drawn, once, with its shadow and its color', () => {
+  const im = field(5, 600), { scene, sun, camera, cull } = stage(im), rnd = seeded(9), id = (e) => [...e].map((q) => q.toFixed(3)).join();
+  im.geometry = new THREE.SphereGeometry(2, 48, 32); for (let i = 0; i < im.count; i++) im.setColorAt(i, new THREE.Color(i / 600, 0, 0));
+  const color = new Map(), m = new THREE.Matrix4(); for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); color.set(id(m.elements), im.instanceColor.array[i * 3]); }
+  const plainOne = stage(im.clone()); let lighter = 0;
+  for (let k = 0; k < 40; k++) {
+    camera.position.set((rnd() - 0.5) * 200, 3, (rnd() - 0.5) * 200); camera.rotation.set(0, rnd() * 6, 0, 'YXZ'); sun.target.position.set(camera.position.x, 0, camera.position.z);
+    plainOne.camera.position.copy(camera.position); plainOne.camera.rotation.copy(camera.rotation); plainOne.sun.target.position.copy(sun.target.position);
+    for (const [S, C, U, V] of [[scene, camera, sun, cull], [plainOne.scene, plainOne.camera, plainOne.sun, plainOne.cull]]) { S.updateMatrixWorld(); V.frame(C, U, 100 + k * 16); }
+    const s = cull.sets.get(im), w = [...plainOne.cull.sets.values()][0]; assert.ok(s && w, 'taken over');
+    if (!k) { cull.todo = []; cull.job = null; s.lite = steps([48, 32], [32, 20], [20, 14]); continue; }
+    const all = [], near = [];
+    for (const q of [s, ...s.more].filter(Boolean)) for (let i = 0; i < q.all; i++) {
+      q.v.getMatrixAt(i, m); const n = id(m.elements); all.push(n); if (i < q.near) near.push(n);
+      assert.ok(Math.abs(q.v.instanceColor.array[i * 3] - color.get(n)) < 1e-6, 'its own color'); if (q !== s) lighter++;
+    }
+    assert.equal(new Set(all).size, all.length, `view ${k}: a copy is drawn twice`);
+    assert.deepEqual(all.sort(), [...places(w.v, w.all)].sort(), `view ${k}`); assert.deepEqual(near.sort(), [...places(w.v, w.near)].sort(), `view ${k}: shadows`);
+  }
+  assert.ok(lighter > 500, `${lighter} lighter copies`);
+  const s = cull.sets.get(im), list = [s, ...s.more].filter(Boolean).map((q) => q.v);
+  im.visible = false; cull.frame(camera, sun, 1000); assert.ok(list.every((v) => !v.visible), 'hidden');
+  im.visible = true; scene.remove(im); cull.frame(camera, sun, 9000); assert.ok(list.every((v) => !v.parent), 'taken away');
+});
+
+test('lighter shapes wait until a place has come in and the pictures come smoothly, but not for ever', () => {
+  const { sun, camera, cull } = stage(), run = (from, to, step) => { for (let t = from; t < to; t += step) { cull.frame(camera, sun, t); if (!cull.todo.length) return t; } return null; };
+  const wait = () => { cull.todo = [[null, { gone: true }, 1]]; cull._scan = () => {}; };      // (the shape itself is already gone: only the time counts)
+  wait(); let t = run(0, 60000, 16); assert.ok(t >= 4000 && t < 4200, `smooth from the start: ${t}`);
+  wait(); t = run(100000, 160000, 200) - 100000; assert.ok(t >= 15000 && t < 15500, `never smooth: ${t}`);
+  wait(); assert.equal(run(200000, 203000, 16), null); t = run(205000, 260000, 16) - 205000; assert.ok(t >= 4000 && t < 4200, `a new place after a standstill: ${t}`);
 });
 
 test('a copy that is moved, hidden or taken away shows at once', () => {
