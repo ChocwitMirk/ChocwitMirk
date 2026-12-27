@@ -1,3 +1,17 @@
+## 2026-12-27 12:49 ET · Claude · GCA V1 v1.0.226: tidied outfits and costumes
+Owner: "Also please clean up some of the outfits etc."
+- **Every top**: the stray line across the chest and the threads under raised arms are gone.
+- **Hoodies** have a real hood on the back instead of a torn sheet, a front pocket and ribbed cuffs.
+- **Tank tops and vests** no longer have ragged holes at the sides. **The flannel** has no torn seam down the back.
+- **Jackets, trousers and shoes** have seams, zips, pockets, rubber soles and laces, drawn by the cloth's own shader so they follow the body. Trouser legs end in a straight hem over the shoe.
+- **Costumes**: the ninja's mask has no holes and covers the back of the head, the reaper has a whole robe, the unicorn a rainbow tail instead of a red scribble, and the panda one clean white tummy.
+- **First person**: leather and bomber jackets show their sleeves, and no shirt means no sleeves.
+- Hands, wrists and faces are untouched: those are the update from PR 1167.
+- Files: `games/gca-v1/index.html` (new gcaTrim; changes in the clothes cutter, the DD wardrobe and first-person sleeves), `CHANGELOG.md`.
+- Checked headless, on top of PR 1167: every costume, nine tops and jackets with arms down and up, first person in town. Before that, on v1.0.208: trousers and shoes standing and running, five random bots, the police clothes, a phone-sized screen. Not tested: by hand, a real phone, a real graphics card, a controller, online with another player, the thinnest and widest builds.
+- Checked again on v1.0.225, in the new downtown: eight outfits and four costumes next to the live game, and with two players online: death cases, Slayer and pets; loadouts and Zombies.
+- Rollback revision: `e97909db`. Branch `claude/gca-v1.0.212-wrists-outfits` (PR 1164), published from `claude/project-thread-wozlzc`.
+
 ## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.225: five updates together
 - All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
 - **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
