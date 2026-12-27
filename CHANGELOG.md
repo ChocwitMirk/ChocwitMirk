@@ -1,13 +1,24 @@
-## 2026-12-27 15:45 ET · Claude · GCA V1 v1.0.241: the skateboard is an item you select
+## 2026-12-27 15:45 ET · Claude · GCA V1 v1.0.247: the skateboard is an item you select
 L: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes." Then: "The skateboard keeps getting used on accident. There needs to be a different button for it, or make it a different way to select it. Like it needs to be an item that you can select, similar to like the superhero gloves or something."
 - **The skateboard is on the weapon wheel** (hold LB, or Tab), last on the ring, once you own one. Pick it and you carry it; attack (RT, click, the attack button) hops on.
 - **Y never gets you on it, in any mode.** Holding Y at a window in Zombies only puts the boards up. While you ride, holding Y (or Y on a keyboard) gets you off, as before. Holding Y no longer gets you on a bike either: walk up to it, or Shift+Y.
 - The quick ways to the next gun (tap Y, D-pad, mouse wheel) skip the skateboard. Picking a gun while you carry the board puts it away; while you ride, the gun comes out and you keep riding.
 - The skateboard button on the screen puts the board in your hand or away, and gets you off while riding.
 - Boarding up a window while riding steps you off.
-- Files: `games/gca-v1/index.html` (gcaSkate, gcaSwap, the weapon wheel, gcaGear, gcaBR), `CHANGELOG.md`. Versions 1.0.236 to 1.0.240 are left for other open updates.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaSwap, the weapon wheel, gcaGear, gcaBR), `CHANGELOG.md`. Versions 1.0.236 to 1.0.245 are left for other open updates.
 - Checked headless in free roam and Zombies: a simulated controller, the keyboard, the screen buttons. Not tested: a real controller, a phone, online. In first person the board isn't drawn in your hand, and online the others don't see you carry it (they do see you ride).
-- Rollback revision: `11da067`. Branch `claude/project-thread-th52f3`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-th52f3`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
 
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
