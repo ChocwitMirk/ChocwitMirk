@@ -143,7 +143,7 @@ export function fastSim(CreatureSim) {
     /** most steps go over open ground: nothing near enough to walk through, nor a crack to slip into */
     _through(r, x, z) {
       const m = 0.0801;   // the game looks 0.08 to each side
-      if (this.looks && this.looks.open(Math.min(r.x, x) - m, Math.min(r.z, z) - m, Math.max(r.x, x) + m, Math.max(r.z, z) + m, r.y)) return true;
+      if (this.looks && !this._leap(r) && this.looks.open(Math.min(r.x, x) - m, Math.min(r.z, z) - m, Math.max(r.x, x) + m, Math.max(r.z, z) + m, r.y)) return true;
       return super._through(r, x, z);
     }
     /** the same spot asked for again within half a second has the same ground: most creatures stand still, and moving ones ask
