@@ -1,4 +1,4 @@
-## 2026-12-27 15:26 ET · Claude · GCA V1 v1.0.251: knocked out of Battle Royale, you fire the cannons
+## 2026-12-27 15:35 ET · Claude · GCA V1 v1.0.251: knocked out of Battle Royale, you fire the cannons
 L: "if you get knocked out, you, instead of just dying and ending the game, you spawn at that cannon, and you can shoot cannonballs in at the map at people. If you knock somebody out, you take their place, and they take your place at the cannon."
 - **Knocked out for good in Battle Royale**, you stand at one of the start cannons at the edge of the map. The cannons now stay up for the whole match.
 - **Three cannonballs a minute**: each one comes back 60 seconds after you fired it. Aim with the mouse, the right stick or a finger, fire with attack or Jump, and hold aim to look closely at the spot.
@@ -10,7 +10,15 @@ L: "if you get knocked out, you, instead of just dying and ending the game, you 
 - Coming into a match late puts you at a cannon instead of only watching. Indoor maps have no cannons and work as before.
 - Files: `games/gca-v1/index.html` (gcaBR, gcaCannon, gcaDrop, gcaFeel), `CHANGELOG.md`.
 - Checked headless: alone and in squads, on the island and Nuketown, two players online trading places both ways, leaving and coming back in. Not tested: a real controller, a phone, a real graphics card, two homes.
-- Rollback revision: `de063c0`. Branch `claude/project-thread-jdne3z`.
+- Rollback revision: `64af06d`. Branch `claude/project-thread-jdne3z`.
+
+## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.249: downed players' heads stay put
+Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
+- **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
+- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.245, 1.0.247 and 1.0.248 are left for other open updates.
+- Files: `games/gca-v1/index.html` (CharacterView.update), `CHANGELOG.md`.
+- Checked headless in Team Deathmatch, old and new side by side, with downed bots standing still for up to 10 seconds. Not tested: a real online match, a phone, a real graphics card.
+- Rollback revision: `de063c0`. Branch `claude/gca-v1.0.243-downed-heads`.
 
 ## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
 Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
