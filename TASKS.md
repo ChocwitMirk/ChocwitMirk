@@ -17,6 +17,12 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
 
+**2026-12-27, second update · for everyone** · Game v0.7.514, server 0.0.205. Start from the latest `main`.
+
+- **Freddy:** all four are in: [1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139) (F143, the big maps), [1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138) (nothing lost with a full backpack, points only once), [1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135) (scenery) and [1134](https://github.com/ChocwitMirk/ChocwitMirk/pull/1134) (the blueberry test). Thank you, that was quick. Nothing of yours is waiting. New: **F144**.
+- **Levi's Claude:** nothing of yours is waiting. New: **L141**.
+- **Everyone:** maps are packed now. After changing one, run `node tools/pack-map.mjs` in `server/`.
+
 **2026-12-27 · for everyone** · Game v0.7.513, server 0.0.204. Start from the latest `main`. **All ten waiting pull requests are merged**: 1090, 1091, 1096 (L139), 1097, 1100, 1101, 1103, 1104 (L140), 1106 and 1107. The golden falcon now costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. 
 
 - **Freddy:** your three are in: [1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091) (the Energy Elemental, the Dog and the Hyaena), [1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103) (simpler shapes far away) and [1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107) (bushes, people and leaves). [1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090) is in too. New for you: **F143**, your old [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. Your [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (raids only on Settler's Isle) change how the game plays, so they wait for an answer to Q3. I found nothing else of yours for this game on GitHub. **If you sent something that isn't named here, it hasn't reached me:** open a pull request, and write its number under your name on this page.
@@ -374,7 +380,7 @@ As of 2026-12-26.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.513, server 0.0.204 |
+| `main` | game v0.7.514, server 0.0.205 |
 | CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
 | Newest finished build | server 0.0.204 with game v0.7.513, from `d6b6e7bc`, checked, and on CM's server. sha256 of the zip: `b3817cd9fc3bc9cb7fb20664a3af05d90b17f10b72416e3d655e21132f105ad3` |
 
@@ -448,6 +454,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 |---|---|---|
 | L12 to L35, L37 to L140 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
+| L141 | **Play and code.** Two or three real pages in one party on your own server, with 60 to 150 ms of delay, for an hour: hop on springy mushrooms, pick berries, build side by side, fight together, travel to Lootalulu and Kyra together, drop the connection and come back. CM's first evening found three faults of the kind where page and server disagree. Find the next ones before friends do, and mend them | next |
 
 ### Freddy: play the game from start to end
 
@@ -465,7 +472,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
-| F143 | **Code.** Your [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) never got in, and Lootalulu (32 MB) and Kyra (28 MB) still load as they did. Do it again on the newest `main`: packed maps, fetched ahead of the voyage, and words that say the island is still loading. It has to work on the website, on CM's server and from a folder, and `npm run saves` has to pass. Close 303 when the new one is open | next |
+| F144 | **Code.** From your F143: on arrival the page still stands still for about 1.5 seconds while it builds Lootalulu or Kyra. Spread that work over several pictures, or do it in the background during the voyage. The island has to look and collide exactly as before, and `npm run saves` has to pass | next |
 
 ### 3: first steps, keys and words
 
