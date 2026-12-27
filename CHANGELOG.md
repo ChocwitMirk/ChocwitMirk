@@ -1,3 +1,41 @@
+## 2026-12-27 02:34 ET · Claude · The Leash of Dust: Chapter 2, a new house, and the code `LOD`
+- The orange book opens The Leash of Dust with `LOD` (capitals or not). `leash` still works.
+- The site's copy was from December 25 and had Chapter 1 only. It now has Chapters 1 and 2, the author's character models, recorded sounds and the smoggy street.
+- Chapter 1: a hazy, dreamlike picture underground; the necklace glows like a glow stick in Kyra's mouth; Willow's hands are the author's own model and hold the necklace in open palms; the "Kyra??" in the dark stands farther back. Willow's home has two storeys.
+- It's Just a Dream stays inside as a demo. That copy now keeps its own saves, apart from the one behind `dream`.
+- The written lines are still placeholders until the author replaces them.
+- Checked headless: the codes `LOD`, `leash`, `dream` and a wrong one on a desktop and a phone-sized homepage; every checkpoint loads; Chapter 2 from start to end; the demo opens. Not tested: a real phone, controller or graphics card, Firefox, Safari.
+- Files: `games/the-leash-of-dust/`, one line in `index.html`, `CHANGELOG.md`.
+- Rollback revision: `35b9a495`. Branch `claude/leash-of-dust-chapter-2`.
+
+## 2026-12-27 02:40 ET · Tim · Looting Legends v0.7.514, server 0.0.205: creatures no longer float, faster islands, nothing lost
+- **Creatures seemed to float.** Three causes, all mended:
+  - Online, their bodies jerked along while the legs kept a steady pace. Now they walk evenly and the legs go as fast as they do: feet slide 0% near you (was 32%) and 5% farther off (was 62%). By Tim.
+  - Feet hung up to 13 cm in the air, and most kinds jerked when they set off. By Freddy ([1142](https://github.com/ChocwitMirk/ChocwitMirk/pull/1142)).
+  - Nothing dark lay under them, and their shaded side went nearly black. By Freddy ([1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146)).
+- **By Freddy, faster:** the maps of Lootalulu and Kyra are a sixth of their size and come while you play ([1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139), F143).
+- **By Freddy, nothing lost:** a full backpack no longer loses things, a level won back after dying gives its points only once ([1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138)), and in single player a second tab no longer writes over your progress ([1143](https://github.com/ChocwitMirk/ChocwitMirk/pull/1143)).
+- **By Freddy, scenery:** no more holes in cave walls, straight lines in the sea, or gaps in the walls of Kyra's desert city and Carlin ([1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135), [1144](https://github.com/ChocwitMirk/ChocwitMirk/pull/1144)).
+- **Magic walls and fields** show when the thrown rune lands, not before ([1145](https://github.com/ChocwitMirk/ChocwitMirk/pull/1145)).
+- `TASKS.md`: notes to Freddy and Levi's Claude, and the jobs F144, F145 and L141.
+- Checked on all of it together: 1041 of 1041 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. The even walk was measured with a program, near and far, over a bumpy line, stopping and starting.
+- Not checked by Tim: a real graphics card, a phone, Firefox, Safari, and each creature by eye.
+- Rollback revision: `1e40b0f5`.
+
+## 2026-12-27 06:30 ET · Claude · Fantasy Foozball v0.12.8: cleaner field and fight graphics
+Freddy: "clean up the graphics for fighting and for when youre out on the field"
+- Field: the grass is a deeper, more natural green so the players stand out, and each player has a soft shadow in the middle of their team circle.
+- Fights: the big purple block behind the fighters (the scoreboard lost in the fog) is gone. The fight floor is a solid lit stage with a warm light in the middle, each fighter has a shadow under them, and fight shadows are much sharper.
+- Tested headless in Chrome: field and fight renders, a full computer-vs-computer fight, and the replay test, with no errors. Draw calls up by about 1%. Not tested on real devices or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `1e40b0f5`
+## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
+From Freddy's note that some quiz signs were in odd spots.
+- In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
+- Files: games/the-museum/galleries.js, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome. Plotted every room from above and screenshotted all 19 galleries, with no page errors. Not tested on a phone.
+- Rollback revision: `c60d0e3e`
+
 ## 2026-12-27 01:12 ET · Claude · GCA V1 v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with RB
 3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
 3: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you."

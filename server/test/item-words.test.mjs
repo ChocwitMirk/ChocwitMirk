@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
-const G = loadGameModules().modules, { countName, countNames, CATALOG } = G['app/game/inventory.js'];
+const G = loadGameModules().modules, { aThing, countName, countNames, CATALOG } = G['app/game/inventory.js'];
 
 test('item names: one, some and many', () => {
   const say = (n, name, want) => assert.equal(countName(n, name), want);
@@ -13,6 +13,11 @@ test('item names: one, some and many', () => {
   say(2, 'piece of iron', '2 pieces of iron'); say(2, 'torch', '2 torches'); say(2, 'potato', '2 potatoes');
   say(2, 'blueberry', '2 blueberries'); say(1, 'leather boots', 'leather boots'); say(2, 'compass', '2 compasses');
   for (const { name } of CATALOG) assert.doesNotMatch(countName(2, name).split(' of ')[0], /[^s]ss$|shs$|chs$/, name);
+});
+
+test('looking like a thing: "an apple", "worn firewalker boots"', () => {
+  for (const said of ['a brass helmet', 'an apple', 'a compass', 'a cyclops', 'a pair of soft boots', 'a ring of wishes', "a girl's dress"]) assert.equal(aThing(said.replace(/^an? /, '')), said);
+  for (const said of ['worn firewalker boots', 'trousers of the ancients', 'dragon scale legs', 'some mushrooms', 'grapes']) assert.equal(aThing(said), said);
 });
 
 test('Summon Food: two of the same are counted together', () => {
