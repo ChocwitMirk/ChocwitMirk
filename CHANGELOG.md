@@ -1,11 +1,11 @@
-## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.220: five updates together
+## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.221: five updates together
 - All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
 - **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
-- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With the skateboard update (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again.
+- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet.
 - Two older checks fail here and on the live game alike: "two quick kills are called out", and "a dead friend counts as dead for the host" in Battle Royale.
-- Not tested: a real graphics card, phone or controller, two homes, and skateboarding itself in this mix.
+- Not tested: a real graphics card, phone or controller, two homes, and skateboarding and explosions by eye in this mix.
 - Taking one out: each update is one merge commit (`git revert -m 1`). Rocket launchers, hands and loadouts come out without conflicts; ground items and graphics leave two or three small ones. Its changelog entry goes by hand.
-- Rollback revision: `28d403f`. Branch `claude/project-thread-wozlzc`.
+- Rollback revision: `b0f3f804`. Branch `claude/project-thread-wozlzc`.
 
 ## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
@@ -84,6 +84,18 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
 - In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
 - Rollback revision: `50220a3ce55b`.
+
+## 2026-12-27 05:13 ET · Claude · GCA V1 v1.0.220: new gunfire and explosions
+3: "The bullets on guns could use some work too. Grenade and gun fx need improved."
+- **Bullets:** glowing streaks, a flash at the muzzle that lights up what is around it, a wisp of smoke, sparks and flying bits where they land, and bullet holes that stay for 26 seconds. Sparks on cars, splashes in water. Empty cases fly out in third person too.
+- **Explosions:** a ball of fire that turns into dark smoke, a ring along the ground, dust, sparks, smoking pieces, embers and scorched ground. Grenades, rockets, the tank, helicopters and cars all use them. Rockets leave a trail of fire and smoke.
+- **Everybody's:** the police, soldiers, gangs, bots and other players online shoot with the same effects as you. Shots from the police that miss now land on what is behind you.
+- Smoke is as dark as the night around it (the old puffs were white at night).
+- **For new guns:** `fx: 'plasma'` in `GCA_GUN` picks a look: bullet, heavy, pellet, plasma, plasmaGreen, plasmaRed, needle, beam, shock, gold. Blasts come in fire, plasma, pink, green and electric.
+- Damage, aim and rate of fire are unchanged.
+- Files: `games/gca-v1/index.html` (new module `gcaFx`; the drawing functions of `gcaGun`; callers in `cityAttack`, `gcaPolice`, `gcaBR`, `gcaNet`, `gcaPlanes`, the tank and the car blasts), `CHANGELOG.md`.
+- Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.219 (rifle in both views, rocket, all three grenades), and on top of the open updates 1158, 1161, 1162, 1163 and 1167 one at a time: rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
+- Rollback revision: `28d403f0`. Branch `claude/gca-v1.0.202-effects`.
 
 ## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
 - **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
