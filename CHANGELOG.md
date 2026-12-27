@@ -1,4 +1,4 @@
-## 2026-12-27 05:00 ET · Claude · GCA V1 v1.0.213: better graphics, and a smoother city
+## 2026-12-27 05:10 ET · Claude · GCA V1 v1.0.216: better graphics, and a smoother city
 L: "spend some time on the overall graphics and the overall gameplay of everything. Make sure everything runs smoothly"
 - **Sky:** drifting clouds, a glow round the sun, and a horizon that melts into the haze. You see 50 m further (not on phones).
 - **Sunsets and sunrises:** the orange and purple that were always in the game never showed, because of a mistake in how the hour's colours were worked out. They show now. Night haze is a deep blue.
@@ -10,7 +10,21 @@ L: "spend some time on the overall graphics and the overall gameplay of everythi
 - Files: `games/gca-v1/index.html` (new `gcaLook` and `gcaCull`; `Sky`, `buildScene`, `attachLibraryObjects`, `gcaWheels`, `gcaFace`, `gcaBots`, `gcaFarCull`, `makeWall`, the frame), `CHANGELOG.md`.
 - Checked headless: before and after pictures from the same spots by day, at sunset and at night; cars and wheels up close; Nuketown, Western, Office 2, Rosewood; the home screen; a phone-sized touch screen; the Auto setting with made-up slow machines; all 6,564 placed city objects still in place. The processor's part of a frame in the city went from about 18 to 12 ms on the test machine. Not tested: a real graphics card's frame rate, a real phone, online, by hand. The first time each kind of clothing is cut for people in town still causes a short stutter.
 - With the UFO (v1.0.212): a wreck it carries out of the junkyard stays in sight in town, though the junkyard itself is too far away to draw.
-- Rollback revision: `50220a3`. Branch `claude/project-thread-mwsclx`.
+- Rollback revision: `4474e52`. Branch `claude/project-thread-mwsclx`.
+
+## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
+3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
+- **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
+- **No more snapping on to people.** Holding aim on a controller used to turn you to the nearest person and hold on. Now you aim yourself; the stick slows down over a target and follows it lightly, as in first person. "Gun aim assist" still switches that off.
+- **A circle round the dot** is as wide as your bullets can stray. It opens as you shoot, move or jump, closes after a short pause, and is smallest when you crouch and aim. The first shot after a pause still goes exactly where you point.
+- **Recoil climbs** two to three times as much and only half of it settles by itself: pull down against it or fire short bursts. The arms and shoulder take the kick.
+- **Swap shoulders:** Z on the keyboard, or click the right stick while aiming. Otherwise the right stick click still changes the camera.
+- **Blocked shots show:** a red cross where your bullets really stop when a corner is in front of the gun.
+- **Moving:** with a gun out you jog instead of strolling, a bit faster while aiming with light guns, slower with heavy ones, and heavier guns take longer to come up.
+- Phones have no aim button, so their hip fire is steadier with less recoil. First person, damage and the bots are unchanged.
+- Files: `games/gca-v1/index.html` (`CameraRig.update`, `gcaGun`, the crosshair's CSS, the camera and Z buttons), `CHANGELOG.md`.
+- Checked headless with a pretend controller and keyboard: bursts of 4 with recoil held down land 19 or 20 of 20 at 10, 25 and 40 m with the AK and SMG; a held trigger with no correction lands about 5 of 20 at 25 m (was 12 to 20); a zombie and a Gunfight bot shot down; Team Deathmatch and Zombies indoors; an upright phone. Not tested: by hand, on a real phone or controller, online.
+- Rollback revision: `50220a3c`. Branch `claude/gca-v1.0.193-shooting-feel`.
 
 ## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
 3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
