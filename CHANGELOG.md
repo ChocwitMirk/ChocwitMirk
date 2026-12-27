@@ -1,3 +1,11 @@
+## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
+- Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
+- **The orange book** now takes the code `cam`, which opens `games/cam/`. No other code or game changed.
+- **The game:** ten motion games played in front of a webcam, plus Party Mix. One person hosts a room and up to seven join with a six-digit code or an invite link. The name is a working title.
+- Checked headless: rooms of four playing, pausing and leaving, a full room of eight, a room through the public PeerJS server, each game with scripted players, and the orange book on a local copy. Not tested: two homes, a real graphics card, a person moving in front of a webcam.
+- Files: `index.html` (one code), `games/cam/index.html` (new, built from source kept outside this repository), `CHANGELOG.md`.
+- Rollback revision: `ddde5c4`. Branch `claude/crash-test-party`.
+
 ## 2026-12-27 12:49 ET · Claude · GCA V1 v1.0.226: tidied outfits and costumes
 Owner: "Also please clean up some of the outfits etc."
 - **Every top**: the stray line across the chest and the threads under raised arms are gone.
