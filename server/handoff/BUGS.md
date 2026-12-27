@@ -17,6 +17,11 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- With a full backpack, part of what you found, harvested, mined, summoned, salvaged or were given was lost or counted twice on its way to the chest, and some refunds for buildings were lost altogether, partly online too (1138)
+- With an almost full backpack you could pick the same plant again and again (1138)
+- A level, magic level or skill lost by dying and won back gave its points a second time, online too (1138)
+- Farm animals and eggs that were still loading when you left the area were lost, or stood in the next area (1138)
+- The body of a fallen pet, and its soul, were gone after closing the game or a trip, with the 10 minutes not over yet (1138)
 - The Ranger's hoods still hid the eyes while you looked around sneaking and at the end of a swim stroke, and the Alt Sorcerer's hat in the swim stroke, online too (found by Freddy, 785)
 - Every change of outfit stayed in the game's memory, about 2 to 3 MB each, online too (731)
 - The bows, quivers, axes and shields of creatures that were gone stayed in the game's memory, online too (731)

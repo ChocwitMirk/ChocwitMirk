@@ -7053,6 +7053,12 @@ class Inventory {
       const n = L.bag.filter((b) => b === id).length; if (n < 2) continue;
       const first = L.bag.indexOf(id); L.bag = L.bag.filter((b, k) => b !== id || k === first); st[id] = Math.max(n, st[id] || 1);
     }
+    // the chest: a full backpack used to send stacks there in several places, each showing the number of all of them
+    const D = this.data;
+    for (const id of new Set(D.chest)) {
+      const it = itemById(id), n = D.chest.filter((b) => b === id).length; if (!it || !it.stack || n < 2 || isHundreds(id)) continue;
+      const first = D.chest.indexOf(id); D.chest = D.chest.filter((b, k) => b !== id || k === first); (D.chestStack || (D.chestStack = {}))[id] = (D.chestStack[id] || 1) + n - 1;
+    }
   }
   // v0.7.292 (Tim): put an item back in the backpack (joining its stack); false if there's no room
   _backToBag(id, n = 1) {
@@ -7100,6 +7106,17 @@ class Inventory {
     if (it.stack && L.bag.includes(id)) { st[id] = (st[id] || 1) + n; this.changed(); return true; }
     if (L.bag.length >= this.bagSize()) return false;
     L.bag.push(id); if (it.stack) st[id] = n; this.changed(); return true;
+  }
+  /** give, but nothing is ever lost: what doesn't fit in the backpack goes to the chest at home, all n of it, joining its stack there. false: it's in the chest */
+  giveOrStore(id, n = 1) {
+    if (this.give(id, n)) return true;
+    const it = itemById(id), c = this.data.chest, cs = this.data.chestStack || (this.data.chestStack = {});
+    if (!it) return false;
+    if (isHundreds(id)) { cs[id] = (cs[id] || 0) + n; syncCoinSlots(c, cs, id); }
+    else if (!it.stack) for (let k = 0; k < n; k++) c.push(id);
+    else if (c.includes(id)) cs[id] = this.chestCount(id) + n;
+    else { c.push(id); cs[id] = n; }
+    this.changed(); return false;
   }
   // v0.7.292 (Tim): would all of these fit in the backpack? list = [[id, n], ...]
   roomFor(list) {
@@ -7351,8 +7368,9 @@ class Inventory {
     const before = this.level;
     this.L.exp += n;
     const after = this.level;
-    if (after > before) this.L.points += after - before;
-    const pts = this.tenPoints(before, after);   // v0.7.281 (L): a skill tree point for every 10th level (9 -> 10, 19 -> 20 ...)
+    const old = this.highest('level', before, after);
+    if (after > old) this.L.points += after - old;
+    const pts = this.tenPoints(old, after);   // v0.7.281 (L): a skill tree point for every 10th level (9 -> 10, 19 -> 20 ...)
     this.changed();
     if (after > before) this.onLevelUp?.(after, before);
     if (pts) this.onSkillPoint?.(pts, 'level ' + Math.floor(after / 10) * 10);
@@ -7363,19 +7381,22 @@ class Inventory {
     const L = this.L; if (!(n > 0)) return 0;
     L.manaSpent += n; let up = 0; const was = L.mlvl;
     while (L.manaSpent >= manaForMagicLevel(this.current, L.mlvl)) { L.manaSpent -= manaForMagicLevel(this.current, L.mlvl); L.mlvl++; up = L.mlvl; }
-    const pts = this.tenPoints(was, L.mlvl);
+    const pts = this.tenPoints(this.highest('magic', was, L.mlvl), L.mlvl);
     this.changed(); if (pts) this.onSkillPoint?.(pts, 'magic level ' + Math.floor(L.mlvl / 10) * 10); return up;
   }
   addSkillTry(skill, n = 1) {
     const L = this.L; if (!L.skills || L.skills[skill] == null) return 0;
     L.tries[skill] = (L.tries[skill] || 0) + n; let up = 0; const was = L.skills[skill];
     while (L.tries[skill] >= triesForSkill(this.current, skill, L.skills[skill])) { L.tries[skill] -= triesForSkill(this.current, skill, L.skills[skill]); L.skills[skill]++; up = L.skills[skill]; }
-    const pts = this.tenPoints(was, L.skills[skill]);
+    const pts = this.tenPoints(this.highest(skill, was, L.skills[skill]), L.skills[skill]);
     this.changed(); if (pts) this.onSkillPoint?.(pts, (SKILL_NAME[skill] || skill) + ' ' + Math.floor(L.skills[skill] / 10) * 10); return up;
   }
   // v0.7.281 (L): "1 skill point for every 10 level ups in any skill or level": a Skill Tree point (the constellation's, shared
   // by every character in the save) each time a character's level, magic level or any skill reaches a multiple of 10.
   // Not the Skills tab's level points (Attack skill). Returns how many points that was (they're added here).
+  /** the highest `what` (level, magic level or a skill) this class ever had before now. Dying takes levels away, and winning the same level
+   *  back gave its points a second time, as often as you died */
+  highest(what, before, after) { const B = this.L.best || (this.L.best = {}), old = Math.max(before, B[what] || 0); B[what] = Math.max(old, after); return old; }
   tenPoints(from, to) {
     const n = Math.max(0, Math.floor(to / 10) - Math.floor(from / 10));
     if (n) this.data.treePoints = (this.data.treePoints || 0) + n;
@@ -7391,7 +7412,7 @@ class Inventory {
   resetProgress(all, startExp) {
     for (const key of all ? Object.keys(this.data.legends) : [this.current]) {
       const L = this.data.legends[key]; if (!L) continue;
-      Object.assign(L, blankSkills(), { exp: key === 'none' ? 0 : startExp, points: 0, attackSkill: 0 });
+      Object.assign(L, blankSkills(), { exp: key === 'none' ? 0 : startExp, points: 0, attackSkill: 0, best: {} });
     }
     if (all) { this.data.constellation = []; this.data.treePoints = 0; this.perks = constellationBonuses([]); }
     this.trimBag(); this.changed();
@@ -47110,7 +47131,7 @@ class Npcs {
       const inv = this.inv; n.node = null;
       let given = false; try { given = localStorage.getItem('ll-' + k.flag) === '1'; } catch (_) { /* storage off */ }
       if (given) { this.npcSay(n, k.already); return; }
-      for (const [id, c] of k.gift) if (!inv.give(id, c)) { inv.data.chest.push(id); if (c > 1) { const cs = inv.data.chestStack || (inv.data.chestStack = {}); cs[id] = (cs[id] || 0) + c; } inv.changed(); }   // v0.7.116: a full pack sends it to the chest
+      for (const [id, c] of k.gift) inv.giveOrStore(id, c);   // v0.7.116: a full pack sends it to the chest
       try { localStorage.setItem('ll-' + k.flag, '1'); } catch (_) { /* storage off */ }
       if (this.onGift) this.onGift();
       this.npcSay(n, k.text);
@@ -47127,12 +47148,9 @@ class Npcs {
     const inv = this.inv;
     if (this.itemOk && !this.itemOk(k.item)) { this.npcSay(n, "Sorry, I'm out of that right now."); return false; }
     if (!inv.spendGold(k.price)) { this.npcSay(n, `You don't have enough gold. It costs ${k.price}, you have ${inv.gold}.`); return false; }
-    if (!inv.give(k.item, k.n || 1)) {
+    if (!(n.def.catalog ? inv.giveOrStore(k.item, k.n || 1) : inv.give(k.item, k.n || 1))) {
       if (!n.def.catalog) { inv.addGold(k.price); this.npcSay(n, 'Your backpack is full. Make some room first.'); return false; }
       // v0.7.116: a catalog order is sent over: with a full backpack it waits in your chest
-      const c = inv.data.chest, cs = inv.data.chestStack || (inv.data.chestStack = {}), it = k.item, cnt = k.n || 1;
-      if (cnt > 1 && c.includes(it)) cs[it] = (cs[it] || 1) + cnt; else { c.push(it); if (cnt > 1) cs[it] = cnt; }   // a stack joins its stack; a tool is one more
-      inv.changed();
       this.npcSay(n, `Ordered: ${k.what}. Your backpack is full, so it was put in your chest.`);
       this.toast && this.toast(`Ordered ${k.what} (−${k.price} gold): in your chest`, 2);
       return true;
@@ -48928,7 +48946,7 @@ class Build {
   }
   refund(c, k) {
     const got = [];
-    for (const [m, n0] of Object.entries(c)) { const n = Math.floor(n0 * k); if (n > 0 && this.inv.give(MAT[m], n)) got.push('+' + n + ' ' + MAT_NAME[m]); }
+    for (const [m, n0] of Object.entries(c)) { const n = Math.floor(n0 * k); if (n > 0) got.push('+' + n + ' ' + MAT_NAME[m] + (this.inv.giveOrStore(MAT[m], n) ? '' : ' (in your chest)')); }
     return got.join('  ');
   }
 
@@ -49208,8 +49226,8 @@ class Build {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
     const c = this.cost(q.kind, TIERS.indexOf(q.tier), q);
     this.removePiece(q);
-    if (q.kind === 'decor') { k = 1; if (q.it) this.inv.give(q.it, 1); }
-    if (q.kind === 'decor' && q.kit && !this.inv.give(q.kit, 1)) { const C = this.inv.data; if (C.chest.includes(q.kit)) { C.chestStack = C.chestStack || {}; C.chestStack[q.kit] = (C.chestStack[q.kit] || 1) + 1; } else C.chest.push(q.kit); this.inv.changed(); this.toast('Your backpack is full: the kit went to your chest'); }   // v0.7.363   // v0.7.330: decorations come back whole, with what was on show
+    if (q.kind === 'decor') { k = 1; if (q.it && !this.inv.giveOrStore(q.it, 1)) this.toast('Your backpack is full: what was on show went to your chest'); }
+    if (q.kind === 'decor' && q.kit && !this.inv.giveOrStore(q.kit, 1)) { this.toast('Your backpack is full: the kit went to your chest'); }   // v0.7.363   // v0.7.330: decorations come back whole, with what was on show
     const back = this.free ? '' : this.refund(c, k);
     const fell = this.fallAround(q);   // anything left without support falls down (no refund, as in ARK)
     if (this.trees) this.trees.recover();   // v0.7.351: a stump that was under a foundation comes back
@@ -53812,8 +53830,9 @@ class Farm {
     if (!this.area) return;
     const D = this.data[this.area] = this.data[this.area] || {};
     D.v = 1;
-    D.animals = this.animals.filter((a) => !a.r.dead).map(({ rec, r }) => ({ ...rec, x: +r.x.toFixed(2), y: +r.y.toFixed(2), z: +r.z.toFixed(2), yaw: +(r.yaw || 0).toFixed(2), hp: r.hp, maxHp: r.maxHp }));
-    D.eggs = this.eggs.filter((o) => !o.gone).map((o) => ({ ...o.egg, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2) }));
+    const W = this.waiting || { animals: [], eggs: [] };      // still on their way in (attach)
+    D.animals = [...this.animals.filter((a) => !a.r.dead).map(({ rec, r }) => ({ ...rec, x: +r.x.toFixed(2), y: +r.y.toFixed(2), z: +r.z.toFixed(2), yaw: +(r.yaw || 0).toFixed(2), hp: r.hp, maxHp: r.maxHp })), ...W.animals];
+    D.eggs = [...this.eggs.filter((o) => !o.gone).map((o) => ({ ...o.egg, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2) })), ...W.eggs];
     D.heaters = this.heaters.map(({ kind, id, x, z }) => ({ kind, id, x, z }));
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
   }
@@ -53837,13 +53856,20 @@ class Farm {
     this.carry.objs = this.carry.objs.filter((o) => !o.animal && !o.egg);      // the last area's animals and eggs
     let D = this.data[area];
     if (!D && starter) { D = this.data[area] = starter(); }
-    if (!D) return;
+    if (!D) { this.waiting = null; return; }
+    // the animals come one after the other as their models load. Whoever isn't here yet is kept in `waiting`: a save or a trip meanwhile
+    // lost them, and those still to come then stood in the next area
+    const W = this.waiting = { animals: [...(D.animals || [])], eggs: [...(D.eggs || [])] };
     for (const h of D.heaters || []) this.addHeater(h.kind, h.x, h.z, h.id, false);
-    for (const a of D.animals || []) await this._spawnAnimal(a).catch((e) => console.warn('farm animal', e));
-    for (const e of D.eggs || []) this._addEgg(e, false);
+    for (const a of [...W.animals]) {
+      const got = await this._spawnAnimal(a, () => this.waiting === W).catch((e) => console.warn('farm animal', e));
+      if (this.waiting !== W) return;
+      if (got) W.animals.splice(W.animals.indexOf(a), 1);      // (one whose model didn't load stays saved)
+    }
+    for (const e of W.eggs.splice(0)) this._addEgg(e, false);
     this.save();
   }
-  detach() { this.save(); this.animals = []; this.eggs = []; this.heaters = []; }
+  detach() { this.save(); this.waiting = null; this.animals = []; this.eggs = []; this.heaters = []; }
 
   // ---------------------------------------------------------------- animals
   newAnimal(species, x, z, o = {}) {
@@ -53858,9 +53884,10 @@ class Farm {
     this.save();
     return a;
   }
-  async _spawnAnimal(rec) {
+  async _spawnAnimal(rec, wanted) {
     const S = SPECIES[rec.species]; if (!S) return null;
     const r = await this.creatures.spawn(S.type, rec.x, rec.z, rec.yaw || Math.random() * 6.28);
+    if (wanted && !wanted()) { if (r) this.creatures.despawn(r); return null; }      // you've gone somewhere else meanwhile
     r.farm = rec; r.persistentAI = true; r.home = { x: rec.x, z: rec.z };
     if (rec.hp) r.hp = Math.min(r.maxHp, rec.hp);
     const a = { rec, r, scale: -1 };
@@ -56694,10 +56721,10 @@ function castSpell(slot) {
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
   if (sp.foods) {   // online the server picks, and says what it is
-    if (!ONLINE) { const got = conjured(sp); for (const [f] of got) inv.give(f, 1); hud.toast(`You summoned ${countNames(got)}.`, 2); }
+    if (!ONLINE) { const got = conjured(sp); const kept = got.filter(([f]) => inv.giveOrStore(f, 1)).length; hud.toast(`You summoned ${countNames(got)}${kept < got.length ? ` (backpack full: ${kept ? 'some of it' : 'it'} went to your chest)` : ''}.`, 2); }
     spellFx.heal(overPos(0), sp.fx); return;
   }
-  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(overPos(0), sp.fx); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
+  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.giveOrStore(sp.makes, n); spellFx.heal(overPos(0), sp.fx); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     cureParalyze();
@@ -57098,7 +57125,7 @@ function runeBlock(r, kit) {
 }
 const runeAim = { creature: null, point: null };      // what the rune being used is aimed at (online mode sends it to the server)
 function spendRune(r) { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); }
-function refundRune(r) { inv.give(r.item, 1); }
+function refundRune(r) { inv.giveOrStore(r.item, 1); }
 // keep the selected rune on one you own
 function fixRuneSel() {
   const own = ownedRunes();
@@ -58174,7 +58201,7 @@ const nothingSaid = {};
 function foundNothing(what, text) { if (FT.nothingNews(nothingSaid, what, performance.now())) hud.toast(text, 0.9); }   // M24: not at every blow
 function giveFind(id, n) {
   const it = itemById(id);
-  if (!inv.give(id, n)) { inv.data.chest.push(id); inv.changed(); hud.toast(`Backpack full: ${it.name} → chest`, 1.4); return; }
+  if (!inv.giveOrStore(id, n)) { hud.toast(`Backpack full: ${n > 1 ? n + ' × ' : ''}${it.name} → chest`, 1.4); return; }
   hud.toast(`You found ${n > 1 ? n + ' ' + it.name + 's' : (/^[aeiou]/.test(it.name) ? 'an ' : 'a ') + it.name}.`, 1.4);
 }
 
@@ -59025,7 +59052,7 @@ inv.onLevelUp = (level, previous) => {
   spellFx.celebrateLevel(overPos(1.25), milestone);
   spellFx.text(overPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
-  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.`, 3);
+  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana.${inv.L.points > 0 ? ` ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.` : ''}`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
 };
 // v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
@@ -59967,7 +59994,7 @@ npcs.info = (npc, k) => {
   const r = k.topic === 'netjob' ? netJob(inv.L, 'ask') : k.topic === 'netjob-yes' ? netJob(inv.L, 'accept') : null;
   if (!r) return null;
   if (r.give) {
-    if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so I put it in your chest.'; }
+    if (!inv.giveOrStore(r.give, 1)) { r.text += ' Your backpack is full, so I put it in your chest.'; }
     itemSound(); spellFx.text(overPos(2.1), '+1 ' + itemById(r.give).name, '#ffe27a', { h: 0.18 });
   }
   inv.changed();
@@ -60039,7 +60066,7 @@ const seahorseBag = () => {
   let where;
   if (!L.equip.pack) { L.equip.pack = BAG_ID; where = 'I’ve put it on your back'; }
   else if (inv.give(BAG_ID, 1)) where = 'It’s in your backpack';
-  else { inv.data.chest.push(BAG_ID); where = 'Your backpack’s full, so I put it in your chest'; }
+  else { inv.giveOrStore(BAG_ID, 1); where = 'Your backpack’s full, so I put it in your chest'; }
   inv.changed();
   try { spellFx.text(ctrl.pos.clone().setY(ctrl.pos.y + 2.1), '+1 bag', '#ffe27a', { h: 0.18 }); } catch (_) { /* no float text */ }
   return `First, a gift: a sailor needs room for loot. Take this bag, it holds 8 more things. ${where}. `;
@@ -60433,7 +60460,7 @@ fishing.onResult = (id, info = {}) => {
   fishEl.className='catch-fish';const line=document.createElement('span');line.textContent=it.name+' · '+cheers[Math.floor(Math.random()*cheers.length)];
   banner.replaceChildren(fishEl,line);
   banner.hidden=false;clearTimeout(banner._timer);banner._timer=setTimeout(()=>{banner.hidden=true},2400);
-  if (!inv.give(id, 1)) { inv.data.chest.push(id); inv.changed(); hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}! Backpack full: it went to your chest.`, 2); return; }
+  if (!inv.giveOrStore(id, 1)) { hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}! Backpack full: it went to your chest.`, 2); return; }
   hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}!`, 1.8);
   spellFx.text(overPos(2.1), '+1 ' + it.name, '#9fdcff', { h: 0.16 });
 };
@@ -60661,7 +60688,7 @@ function caught(c, kind, shardAt) {
     inv.takeOne(shardAt);
     (inv.L.shardPets || (inv.L.shardPets = [])).push(newPetRec(kind));   // v0.7.300: the shard keeps its record
     const full = filledShardOf(kind);
-    if (!inv.give(full, 1)) { inv.data.chest.push(full); inv.changed(); }
+    inv.giveOrStore(full, 1);
     spellFx.heal(overPos(0), { color: 0x6ad8ff });
     creatures.despawn(c);
     where = `It is sealed in a soul shard${inv.bagIndex(full) >= 0 ? '' : ' (backpack full: the shard went to your chest)'}.`;
@@ -60755,8 +60782,28 @@ function petTick(dt) {
     if (p.petRec.hp !== p.hp) { p.petRec.hp = p.hp; changed = true; }
     { const C = p.petRec.cmd; if (C && C.stay && !C.stay.area) { C.stay.area = areaKey; changed = true; } }   // v0.7.334
   }
-  for (const c of creatures.list) if (c.dead && c.petCorpse && !c.removeMe && performance.now() - c.petCorpse.at > PET.bodySecs * 1000) { c.removeMe = true; hud.toast(`Your ${c.petCorpse.rec.kind.toLowerCase()}'s body crumbles away. Its soul is gone.`, 2.4); }
+  for (const c of creatures.list) if (c.dead && c.petCorpse && !c.removeMe && performance.now() - c.petCorpse.at > PET.bodySecs * 1000) { c.removeMe = true; petBodyGone(c.petCorpse.rec); hud.toast(`Your ${c.petCorpse.rec.kind.toLowerCase()}'s body crumbles away. Its soul is gone.`, 2.4); }
   if (changed && (petSaveT -= 2) <= 0) { petSaveT = 10; inv.changed(); }
+}
+// your fallen pets' bodies are saved with your character (inv.L.petBodies), as your own body is: closing the game or a trip to another place
+// used to take body and soul away with 10 minutes still to go. Online the server keeps them
+function leavePetBody(r, rec) { (inv.L.petBodies || (inv.L.petBodies = [])).push({ rec, area: areaKey, x: +r.x.toFixed(2), y: +r.y.toFixed(2), z: +r.z.toFixed(2), yaw: +(r.yaw || 0).toFixed(2), until: Date.now() + PET.bodySecs * 1000 }); inv.save(); }
+function petBodyGone(rec) { const B = inv.L.petBodies, i = B ? B.findIndex((b) => b.rec.id === rec.id) : -1; if (i >= 0) { B.splice(i, 1); inv.save(); } }
+let petBodiesComing = false;
+async function petBodies() {
+  const B = inv.L.petBodies; if (ONLINE || petBodiesComing || !B || !B.length) return;
+  petBodiesComing = true;
+  try {
+    for (const b of [...B]) {
+      if (Date.now() > b.until) { petBodyGone(b.rec); hud.toast(`Your ${b.rec.kind.toLowerCase()}'s body has crumbled away. Its soul is gone.`, 2.4); continue; }
+      if (b.area !== areaKey || creatures.list.some((c) => c.petCorpse && c.petCorpse.rec.id === b.rec.id)) continue;
+      const w = world, r = await corpses.spawnBody(b.rec.kind, b.x, b.y, b.z, b.yaw);
+      if (world !== w || inv.L.petBodies !== B) { creatures.despawn(r); return; }
+      Object.assign(r, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, dead: true, deadT: 5, hp: 0, loot: [], persistent: true, petCorpse: { rec: b.rec, at: performance.now() - (PET.bodySecs * 1000 - (b.until - Date.now())) } });
+      if (r.model && r.actions.die) { creatures._play(r, 'die', 0, true); r.mixer.update(10); } else r.procDie = !r.fallbackRemains;
+      if (r.plate) r.plate.visible = false;
+    }
+  } finally { petBodiesComing = false; }
 }
 let petsSpawning = false;
 // v0.7.292 (Tim): a pet you own that isn't about (lost some other way) comes back to you
@@ -60764,6 +60811,7 @@ let petCheckT = 0;
 function checkPets(dt) {
   if ((petCheckT -= dt) > 0) return; petCheckT = 4;
   if (petsSpawning || !hud.started || health.dead || areaLoading || !creatures.world) return;
+  petBodies().catch((e) => console.warn('pet body', e));
   const want = petList().filter(petHere).length;   // v0.7.334: pets told to wait in another area stay there
   if (creatures.pets.length < Math.min(MAX_FOLLOWERS, want) && !creatures.list.some((c) => c.pet && !c.dead && !c.petRec)) spawnPets();
 }
@@ -60952,7 +61000,7 @@ function petIntoShard(c) {
   creatures.despawn(c);
   if (c.petRec) { c.petRec.hp = c.hp; dropPet(c.petRec); (inv.L.shardPets || (inv.L.shardPets = [])).push(c.petRec); }
   inv.takeOne(i);
-  if (!inv.give(filledShardOf(k), 1)) { inv.data.chest.push(filledShardOf(k)); }
+  inv.giveOrStore(filledShardOf(k), 1);
   inv.changed();
   hud.toast(`${petTitle(c)} goes into the soul shard.`, 1.8);
 }
@@ -61516,12 +61564,12 @@ function useShard(i, it) {
     if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) return `You already have ${MAX_FOLLOWERS} pets (some may be waiting where you told them to stay).`;
     if (areaKey === 'underwater') return 'Not under the sea: it would drown.';
     inv.takeOne(i);
-    if (!inv.give(SOUL_SHARD, 1)) { inv.data.chest.push(SOUL_SHARD); inv.changed(); }
+    inv.giveOrStore(SOUL_SHARD, 1);
     const a = ctrl.facing, x = ctrl.pos.x + Math.sin(a) * 1.3, z = ctrl.pos.z + Math.cos(a) * 1.3;
     spellFx.heal({ x, y: ctrl.pos.y, z }, { color: 0x6ad8ff });
     const SP = inv.L.shardPets || (inv.L.shardPets = []), si = SP.findIndex((r) => r.kind === kind), rec = si >= 0 ? SP.splice(si, 1)[0] : newPetRec(kind);
     creatures.spawn(kind, x, z, a + Math.PI).then((c) => { creatures.makePet(c); applyPetStats(c, addPet(rec), false); creatures.poof(c.x, c.y + 0.2, c.z, 0.8); })
-      .catch((e) => { console.warn('shard', e); if (!inv.give(it.id, 1)) inv.data.chest.push(it.id); inv.changed(); });
+      .catch((e) => { console.warn('shard', e); inv.giveOrStore(it.id, 1); });
     hud.toast(`The ${kind.toLowerCase()} bursts out of the soul shard and follows you.`, 2);
     return null;
   }
@@ -61532,8 +61580,8 @@ function useShard(i, it) {
     spellFx.heal({ x: body.x, y: body.y, z: body.z }, { color: 0x9a7cff });
     creatures.poof(body.x, body.y + 0.2, body.z, 0.7); body.removeMe = true;
     inv.takeOne(i);
-    (inv.L.deadShards || (inv.L.deadShards = [])).push(rec);
-    if (!inv.give(DEAD_SHARD, 1)) { inv.data.chest.push(DEAD_SHARD); }
+    (inv.L.deadShards || (inv.L.deadShards = [])).push(rec); petBodyGone(rec);
+    inv.giveOrStore(DEAD_SHARD, 1);
     inv.changed();
     hud.toast(`You seal your ${rec.kind.toLowerCase()}'s soul in the soul shard. Only a necromancer can bring it back now.`, 3);
     return null;
@@ -61550,7 +61598,7 @@ function useShard(i, it) {
   creatures.despawn(best);
   if (best.petRec) { best.petRec.hp = best.hp; dropPet(best.petRec); (inv.L.shardPets || (inv.L.shardPets = [])).push(best.petRec); }   // v0.7.300: it keeps its level
   inv.takeOne(i);
-  if (!inv.give(filledShardOf(k), 1)) { inv.data.chest.push(filledShardOf(k)); inv.changed(); }
+  inv.giveOrStore(filledShardOf(k), 1);
   hud.toast(`Your ${k.toLowerCase()} goes into the soul shard.`, 1.8);
   return null;
 }
@@ -61612,7 +61660,7 @@ function pickPlot() {
 }
 function giveHarvest(r, plenty = 0) {
   const { id } = r.give, n = r.give.n * (Math.random() < plenty ? 2 : 1);   // v0.7.135: a scythe "of Plenty" sometimes doubles it
-  if (!inv.give(id, n)) { for (let i = 0; i < n; i++) inv.data.chest.push(id); inv.changed(); hud.toast(`Backpack full: ${n} ${r.name} went to your chest.`, 2); return; }
+  if (!inv.giveOrStore(id, n)) { hud.toast(`Backpack full: ${n} ${r.name} went to your chest.`, 2); return; }
   spellFx.text(overPos(2.1), `+${n} ${r.name}`, '#b6f08a', { h: 0.16 });
 }
 // ---- v0.7.135 (owner: "we need all the same farm tools as stardew valley ... upgraded similar to stardew valley ... blessed")
@@ -61672,7 +61720,7 @@ function useMilkPail(it) {
   cow.milkAt = now + 600;
   swingTool(it);
   const n = Math.random() < FT.bonus(inv.L, 'pail', 'gentle') ? 2 : 1;
-  if (!inv.give(40205, n)) { inv.data.chest.push(40205); inv.changed(); hud.toast('Backpack full: milk → chest', 1.4); }
+  if (!inv.giveOrStore(40205, n)) { hud.toast('Backpack full: milk → chest', 1.4); }
   else spellFx.text(overPos(2.1), `+${n} milk`, '#f4f7ff', { h: 0.16 });
   return null;
 }
@@ -61680,7 +61728,7 @@ function useMilkPail(it) {
 const ownsTool = (kind) => { const id = FT.FARM_TOOLS[kind].item, L = inv.L; return L.bag.includes(id) || (inv.data.chest || []).includes(id) || Object.values(L.equip || {}).includes(id); };
 const bagCount = (id) => (inv.bagIndex(id) >= 0 ? inv.count(id) : 0);
 const takeN = (id, n) => { for (let i = 0; i < n; i++) { const b = inv.bagIndex(id); if (b < 0) return false; inv.takeOne(b); } return true; };
-const giveOrChest = (id, n) => { if (!inv.give(id, n)) { for (let i = 0; i < n; i++) inv.data.chest.push(id); if (n > 1) { const cs = inv.data.chestStack || (inv.data.chestStack = {}); cs[id] = (cs[id] || 0) + n - 1; } inv.changed(); return false; } return true; };
+const giveOrChest = (id, n) => inv.giveOrStore(id, n);
 function toolTalk(k) {
   const t = k.topic || '', L = inv.L;
   // v0.7.136: NoxiousOT's Magical Enchantment at Cipfried: orbs for gold, 100 magical dust for an orb
@@ -61746,7 +61794,7 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
   if (npc.name !== 'Professor Nullius') return info1(npc, k);
   const step = { mirn: 'ask', 'mirn-yes': 'accept', 'mirn-recharge': 'recharge', 'mirn-recharge-yes': 'recharge-yes' }[k.topic];
   const r = step ? mirnTalk(inv.L, step, mirnCtx) : null; if (!r) return null;
-  if (r.give) { if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(overPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
+  if (r.give) { if (!inv.giveOrStore(r.give, 1)) { r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(overPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
   inv.changed(); return r;
 }; }
 
@@ -62595,7 +62643,7 @@ function necroTalk(step) {
   if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) {
     (inv.L.shardPets || (inv.L.shardPets = [])).push(rec);
     const full = filledShardOf(rec.kind);
-    if (!inv.give(full, 1)) inv.data.chest.push(full);
+    inv.giveOrStore(full, 1);
     inv.changed();
     return { text: `It is done. You already have ${MAX_FOLLOWERS} following you, so your ${name} wakes inside a soul shard. Let it out when there is room.` };
   }
@@ -63611,7 +63659,7 @@ addEventListener('keydown', (e) => { if (!paged || !wheel.isOpen) return; if (e.
 
 try { syncTools(); } catch (e) { console.warn('farm tools', e); }
 menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
-  give: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const id = FT.FARM_TOOLS[k].item; if (!ownsTool(k) && !inv.give(id, 1)) { inv.data.chest.push(id); } } inv.give(7732, 10); inv.addGold(5000); inv.changed(); syncTools(); crops.can = crops.canMax; hud.toast('Every farm tool, 10 bags of seeds and 5,000 gold.', 2); },
+  give: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const id = FT.FARM_TOOLS[k].item; if (!ownsTool(k)) inv.giveOrStore(id, 1); } inv.give(7732, 10); inv.addGold(5000); inv.changed(); syncTools(); crops.can = crops.canMax; hud.toast('Every farm tool, 10 bags of seeds and 5,000 gold.', 2); },
   up: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const q = FT.upgradeQuote(inv.L, k); if (!q.no) FT.toolState(inv.L, k).t = q.next; } inv.changed(); syncTools(); crops.can = crops.canMax; },
   bless: () => { for (const k of Object.keys(FT.FARM_TOOLS)) if (FT.blessable(k)) FT.toolState(inv.L, k).b = FT.rollEnchant(k) || []; inv.give(FT.ORB, 3); inv.changed(); syncTools(); },
   reset: () => { inv.L.tools = {}; inv.changed(); syncTools(); },
@@ -63858,7 +63906,7 @@ creatures.onDeath = ((orig) => (r, opts) => {
   if (r.pet) {
     // v0.7.300 (Tim): dead and gone forever, unless you seal its body in a soul shard and take it to a necromancer
     const rec = r.petRec; if (rec) { rec.hp = 0; dropPet(rec); }
-    if (rec) { r.persistent = true; r.petCorpse = { rec, at: performance.now() }; }
+    if (rec) { r.persistent = true; r.petCorpse = { rec, at: performance.now() }; if (!ONLINE) leavePetBody(r, rec); }
     if (ONLINE) { if (orig) orig(r, opts); return; }   // the server tells you
     const shard = inv.bagIndex(SOUL_SHARD) >= 0;
     hud.toast(`Your ${petName(r)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find a necromancer.' : ' Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.' : ''}`, 4);
@@ -64507,7 +64555,7 @@ function openKazChest(c) {
   if (!inv.roomFor(L.items.map((o) => [o.id, o.n]))) { hud.toast(QUEST_FULL, 2.4); return; }
   inv.addGold(L.gold); sfx.playCoins(Math.min(5, Math.ceil(L.gold / 60)));
   const got = [];
-  for (const o of L.items) { if (!inv.give(o.id, o.n)) inv.data.chest.push(o.id); const nm = itemById(o.id).name; got.push(o.n > 1 ? o.n + ' ' + nm : (/^[aeiou]/i.test(nm) ? 'an ' : 'a ') + nm); }
+  for (const o of L.items) { inv.giveOrStore(o.id, o.n); const nm = itemById(o.id).name; got.push(o.n > 1 ? o.n + ' ' + nm : (/^[aeiou]/i.test(nm) ? 'an ' : 'a ') + nm); }
   spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
   spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+' + L.gold + ' gold', ['#ffffff', '#ffd34a'], { h: 0.2, life: 1.8, rise: 0.5 });
   itemSound();
@@ -64596,7 +64644,7 @@ function openQuestChest(c) {
     if (inv.L.caveSupplies) { hud.toast('The chest is empty. You already took the rope and the torch.', 2.2); return; }
     if (!inv.roomFor(CAVE_SUPPLIES.map(([id, n]) => [id, n]))) { hud.toast(QUEST_FULL, 2.4); return; }
     const got = [];
-    for (const [id, n, name] of CAVE_SUPPLIES) { if (!inv.give(id, n)) { inv.data.chest.push(id); got.push(name + ' (backpack full: sent to your chest)'); } else got.push(name); }
+    for (const [id, n, name] of CAVE_SUPPLIES) { if (!inv.giveOrStore(id, n)) { got.push(name + ' (backpack full: sent to your chest)'); } else got.push(name); }
     inv.L.caveSupplies = true; inv.changed();
     spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
     spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+ rope, torch', ['#ffffff', '#ffd27a'], { h: 0.2, life: 1.6, rise: 0.5 });
@@ -64607,7 +64655,7 @@ function openQuestChest(c) {
   if (!(inv.L.quests && inv.L.quests.shardChest) && !inv.roomFor([[SOUL_SHARD, 1]])) { hud.toast(QUEST_FULL, 2.4); return; }
   const r = openShardChest(inv.L);
   if (r.give) {
-    if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest at home.'; }
+    if (!inv.giveOrStore(r.give, 1)) { r.text += ' Your backpack is full, so it went to your chest at home.'; }
     spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0x6ad8ff });
     spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+1 soul shard', ['#ffffff', '#7ad8ff'], { h: 0.2, life: 1.6, rise: 0.5 });
     itemSound();
@@ -64667,7 +64715,8 @@ function nearGatherable(P, yaw = ctrl.facing) {
 }
 function gatherPlant(g) {
   const got = [];
-  for (const [id, n] of g.give) { if (inv.give(id, n)) got.push(n + ' ' + itemById(id).name.toLowerCase()); else { hud.toast(inv.fullText(), 1.8); return; } }
+  if (!inv.roomFor(g.give)) { hud.toast(inv.fullText(), 1.8); return; }   // all or nothing: half a plant could be picked again and again
+  for (const [id, n] of g.give) { inv.give(id, n); got.push(n + ' ' + itemById(id).name.toLowerCase()); }
   g.back = performance.now() / 1000 + GATHER_REGROW;
   g.ims.forEach((im) => { im.setMatrixAt(g.i, _zero); im.instanceMatrix.needsUpdate = true; });
   hud.toast(g.id === 'snowpile' ? 'You pack ' + got.join(', ').replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : 'You gather the ' + g.name + ': ' + got.join(', ') + '.', 1.6);
@@ -66550,8 +66599,8 @@ function setGod(on) {
 // give an item from the catalogue (menu: Spawn items)
 function spawnItem(id) {
   const it = itemById(id);
-  if (inv.give(id)) hud.toast(it.name + ' → backpack', 1.2);
-  else { inv.data.chest.push(id); inv.changed(); hud.toast('Backpack full: ' + it.name + ' → chest', 1.6); }
+  if (inv.giveOrStore(id)) hud.toast(it.name + ' → backpack', 1.2);
+  else hud.toast('Backpack full: ' + it.name + ' → chest', 1.6);
 }
 
 function setOutfit(key, quiet) {
