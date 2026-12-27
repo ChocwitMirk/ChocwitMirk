@@ -1,4 +1,4 @@
-## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.245: a grenade wheel on the right bumper
+## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.248: a grenade wheel on the right bumper
 L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the weapon wheel. So you can select which grenade you want."
 - **Hold RB** (or G) for a wheel with the frag, sticky and molotov, how many you have of each, and C4 when you carry some. Point with a stick, the D-pad or the mouse and let go to pick. B cancels. It slows time like the weapon wheel.
 - **A quick press** does what it did: throws the picked grenade, sets off C4 that is out, or burps when you have none. It now happens as you let go of the button, so the game can tell a press from a hold (a quarter of a second).
@@ -6,7 +6,18 @@ L: "Holding down the right bumper should pull up a wheel for your grenades or ru
 - GCA has no runes. The skateboard stays off this wheel (PR 1194 puts it on the weapon wheel). In a car, and on a phone's grenade button, a press works at once as before. D-pad left and X still step through the kinds.
 - Files: `games/gca-v1/index.html` (gcaNades, steerWheel), `CHANGELOG.md`.
 - Checked headless with a simulated controller and the keyboard, in town and in a match. Not tested: a real controller, a phone, a real graphics card.
-- Rollback revision: `11da067`. Branch `claude/project-thread-kozzzw`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-kozzzw`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
 
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
