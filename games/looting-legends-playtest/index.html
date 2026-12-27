@@ -7391,7 +7391,7 @@ class Inventory {
     if (this.coins(from) < nFrom) return 'You don\'t have that many.';
     const st = this.L.stack;
     st[from] -= nFrom; syncCoinSlots(this.L.bag, st, from);
-    if (nTo > this.coinRoom(to)) { st[from] += nFrom; syncCoinSlots(this.L.bag, st, from); return 'You have no room for those coins in your backpack.'; }
+    if (nTo > this.coinRoom(to)) { st[from] = (st[from] || 0) + nFrom; syncCoinSlots(this.L.bag, st, from); return 'You have no room for those coins in your backpack.'; }
     st[to] = (st[to] || 0) + nTo; syncCoinSlots(this.L.bag, st, to);
     this.changed(); return '';
   }
@@ -63917,7 +63917,7 @@ function hqKill(c) {
   }
 }
 function hqLightUp() {
-  if (hqHere.light || !world) return;
+  if (areaKey !== 'homestead' || hqHere.light || !world) return;
   const y = world.terrainHeight(HQ_LIGHT.x, HQ_LIGHT.z) + 9.3, g = new THREE.Group();
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffc060, emissiveIntensity: 2.2 }));
   g.add(lamp); const pl = new THREE.PointLight(0xffc870, 3, 60, 1.5); g.add(pl);
@@ -63927,7 +63927,7 @@ function hqLightUp() {
 // lives down there. They wake when you come near, like the chart's guardian.
 var HQ_CAVE = { x: 29, z: -38.5, y: -6.1, guards: [['Cave Rat', 3, 26, -36], ['Poison Spider', 2, 31, -36]] };
 function hqCaveChest() {
-  if (areaKey !== 'homestead' || hqHere.cave) return;
+  if (areaKey !== 'homestead' || hqHere.cave || hqState().cave) return;
   const sp = findStandSpot(world, HQ_CAVE.x, HQ_CAVE.z, { y: HQ_CAVE.y + 0.3, area: 'homestead', keepY: true, inCave: true, allowRoof: true, maxR: 4 });
   const m = makeLandmark(QUEST_CHEST); m.position.set(sp.x, sp.y, sp.z); m.rotation.y = Math.atan2(20 - sp.x, -28 - sp.z); m.userData.keep = true; areaGroup.add(m);
   world.addBox(sp.x - 0.42, sp.y, sp.z - 0.42, sp.x + 0.42, sp.y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' }); world._grid = null;
@@ -63942,9 +63942,21 @@ function hqCaveGuards(c, s) {
     list.coming++; creatures.spawn(type, sp.x, sp.z, a, sp.y).then((r) => { if (r) { r.hqCamp = 'cave'; list.push(r); } }).catch((e) => console.warn('cave guard', e)).finally(() => { list.coming--; });
   }
 }
+// it stood in the doorway of whoever had built their house by the campfire: it stays clear of what's built now, at most HQ_HOUSE_FAR from its usual
+// place (the server's homeChest reaches as far)
+var HQ_HOUSE_FAR = 16;
+function hqHouseSpot() {
+  const usual = spotNear(HQ_HOUSE_CHEST.x, HQ_HOUSE_CHEST.z, 4), clear = (q) => !build.pieces.some((b) => Math.hypot(b.x - q.x, b.z - q.z) < 2.8);
+  if (clear(usual)) return usual;
+  for (let r = 3; r <= HQ_HOUSE_FAR; r += 1) for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, sp = spotNear(HQ_HOUSE_CHEST.x + Math.cos(a) * r, HQ_HOUSE_CHEST.z + Math.sin(a) * r, 0.1);
+    if (!sp.fallback && clear(sp) && !npcs.list.some((n) => Math.hypot(n.x - sp.x, n.z - sp.z) < 1.8)) return sp;
+  }
+  return usual;
+}
 function hqHouseChest() {
   if (areaKey !== 'homestead' || hqHere.house) return;
-  const sp = spotNear(HQ_HOUSE_CHEST.x, HQ_HOUSE_CHEST.z, 4), y = world.terrainHeight(sp.x, sp.z);
+  const sp = hqHouseSpot(), y = world.terrainHeight(sp.x, sp.z);
   const m = makeLandmark(QUEST_CHEST); m.position.set(sp.x, y, sp.z); m.rotation.y = Math.atan2(0 - sp.x, 30 - sp.z); areaGroup.add(m);
   world.addBox(sp.x - 0.42, y, sp.z - 0.42, sp.x + 0.42, y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' }); world._grid = null;
   depotsOf(world).push({ x: sp.x, z: sp.z });
@@ -64020,7 +64032,7 @@ function hqContext(P) {
     if (s.step === 4 && Math.hypot(HQ_LIGHT.x - P.x, HQ_LIGHT.z - P.z) < 5.5) return { label: 'Light the lighthouse', run: () => {
       const left = hqCampsLeft();
       if (left.length) { hud.toast(`Clear the island first: ${left.map((c) => c[1]).join(', ')}.`, 2.6); return; }
-      s.lit = true; s.step = 5; inv.save(); questSound(); hqLightUp();
+      s.lit = true; s.step = 5; inv.save(); questSound(); hqLightUp(); hqCaveChest();
       hud.toast('The old lighthouse burns again! Chapter 4 done: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra now sail you to Settler\'s Isle. Talk to Old Hester by the campfire.', 4.5);
     } };
   }
@@ -64032,6 +64044,7 @@ function hqSkip() {
   if (s.step === 3) { s.boss = true; s.chart = true; }
   if (s.step === 4) { for (const c of HQ_CAMPS) s.camps[c[0]] = hqCampTotal(c); s.lit = true; }
   s.step = Math.min(6, s.step + 1); inv.save();
+  if (s.step === 5) { hqLightUp(); hqCaveChest(); }
   if (s.step === 6) hqHouseChest();
   hud.toast(`Home island quest: ${s.step - (s.step > 4 ? 1 : 0)} of 5 chapters done.`, 1.8);
 }

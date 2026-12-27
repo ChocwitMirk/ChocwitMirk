@@ -27,6 +27,7 @@ export const HQ_NPCS = [
   ['homestead', 'Old Hester', -3.5, 11],
 ];
 export const HQ_HOUSE_CHEST = { x: -7.5, z: 12 };
+export const HQ_HOUSE_FAR = 16;
 export const HQ_CHART = { x: 65, z: -151, y: -51.2, boss: 'Giant Spider', bx: 41, bz: -166 };
 export const HQ_CAMPS = [
   ['smugglers', "the smugglers' camp", [['Pirate Marauder', 2], ['Pirate Cutthroat', 1]], 38, 28],
@@ -251,8 +252,7 @@ export const messages = { hq: act };
 /** the house chest by Hester's campfire is this character's depot from chapter 5 on (main.js hqHouseChest) */
 export function homeChest(ctx, session, reach) {
   if (session.area !== 'homestead' || hqState(inventoryOf(ctx, session)).step < 6) return false;
-  const at = ctx.world.standSpot('homestead', HQ_HOUSE_CHEST.x, HQ_HOUSE_CHEST.z, { maxR: 4 });
-  return flat(session.pos, at) < reach + 0.5;
+  return flat(session.pos, HQ_HOUSE_CHEST) < HQ_HOUSE_FAR + reach + 0.5;   // it stands somewhere round here, clear of what's built (main.js hqHouseSpot)
 }
 
 let next = 0;
