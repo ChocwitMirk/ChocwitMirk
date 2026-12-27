@@ -1,3 +1,10 @@
+## 2026-12-27 06:30 ET · Claude · Fantasy Foozball v0.12.8: cleaner field and fight graphics
+Freddy: "clean up the graphics for fighting and for when youre out on the field"
+- Field: the grass is a deeper, more natural green so the players stand out, and each player has a soft shadow in the middle of their team circle.
+- Fights: the big purple block behind the fighters (the scoreboard lost in the fog) is gone. The fight floor is a solid lit stage with a warm light in the middle, each fighter has a shadow under them, and fight shadows are much sharper.
+- Tested headless in Chrome: field and fight renders, a full computer-vs-computer fight, and the replay test, with no errors. Draw calls up by about 1%. Not tested on real devices or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `1e40b0f5`
 ## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
 From Freddy's note that some quiz signs were in odd spots.
 - In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
