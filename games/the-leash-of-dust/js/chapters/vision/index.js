@@ -1,4 +1,4 @@
-// The consciousness scene, on its own so it can be tested and tuned apart from the story (Chapter 13 will use it).
+// The consciousness scene, on its own so it can be tested and tuned apart from the story.
 import { THREE, U, limb, dreamMat } from '../../engine/world.js';
 import { canvas, tex, rnd, srand, wood } from '../../engine/surfaces.js';
 import { Quadruped, BEAR } from '../../actors/quadruped.js';

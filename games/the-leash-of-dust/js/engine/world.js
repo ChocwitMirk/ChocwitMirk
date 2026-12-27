@@ -33,13 +33,13 @@ function fineTex() {
   let m = 0; for (const q of h) m += q; m /= h.length; const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), B = q => Math.max(0, Math.min(255, 127.5 + q * 127.5)); for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { const p = (y * N + i) * 4; im.data[p] = B((h[y * N + W(i + 1)] - h[y * N + W(i - 1)]) * 1.6); im.data[p + 1] = B((h[W(y - 1) * N + i] - h[W(y + 1) * N + i]) * 1.6); im.data[p + 2] = B((h[y * N + i] - m) * 1.5); im.data[p + 3] = 255; } x.putImageData(im, 0, 0);
   fineT = new THREE.CanvasTexture(c); fineT.wrapS = fineT.wrapT = THREE.RepeatWrapping; fineT.anisotropy = 8; return fineT;
 }
-export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, hook = null, key = '' } = {}) {
+export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, byDay = false, hook = null, key = '' } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true, shadowSide: THREE.DoubleSide, ...params });
   m.defines = { ...m.defines, DREAM: 1 };
   if (floor) m.defines.D_FLOOR = 1;
   if (dyn) m.defines.D_DYN = 1;
   if (wall) m.defines.D_WALL = 1;
-  if (glow) m.defines.D_GLOW = glow.toFixed(2);
+  if (glow) m.defines.D_GLOW = glow.toFixed(2); if (byDay) m.defines.D_BYDAY = 1; // lit through by the sky, so it goes out at night
   const fine = !dyn && !glow && params.bumpMap && params.map && !params.transparent; if (fine) { m.defines.D_FINE = 1; }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -118,7 +118,11 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
             float nv=clamp(-V.y,0.,1.); outgoingLight+=rc/9.*(.06+.94*pow(1.-nv,3.2))*smoothstep(.03,.75,gr)*uMirOn; }
         #endif
         #ifdef D_GLOW
+          #ifdef D_BYDAY
+          outgoingLight+=diffuseColor.rgb*float(D_GLOW)*min(1.,uDayCol.r);
+          #else
           outgoingLight+=diffuseColor.rgb*float(D_GLOW);
+          #endif
         #endif
       }
       #include <opaque_fragment>`);
@@ -332,6 +336,24 @@ export class Plan {
     }
   }
   push(p, qx, qz, r) { const dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz); if (d < r && d > 1e-5) { p.x = qx + dx / d * r; p.z = qz + dz / d * r; } }
+  // ---------- finding a way round the furniture ----------
+  // a fine map of where somebody this wide can stand. 0 free, 1 furniture, 2 wall. Doors count as open: whoever is walking has one opened for them
+  room(r) {
+    const sig = this.boxes.reduce((s, b, i) => s + (b.off ? i + 1 : 0) * 7 + b[0] * 3 + b[1] * 5 + b[2] + b[3] * 2, this.boxes.length), key = Math.round(r * 100), M = this.rooms ||= new Map(), was = M.get(key); if (was && was.sig === sig) return was;
+    const S = 8, st = CS / S, w = this.W * S, h = this.D * S, g = new Uint8Array(w * h), mark = (x0, z0, x1, z1, v, q) => { for (let j = Math.max(0, Math.floor((z0 - q) / st)); j <= Math.min(h - 1, Math.floor((z1 + q) / st)); j++) for (let i = Math.max(0, Math.floor((x0 - q) / st)); i <= Math.min(w - 1, Math.floor((x1 + q) / st)); i++) { const x = (i + .5) * st, z = (j + .5) * st; if (Math.hypot(x - Math.min(Math.max(x, x0), x1), z - Math.min(Math.max(z, z0), z1)) < q) g[i + j * w] = Math.max(g[i + j * w], v); } };
+    for (const b of this.boxes) if (!b.off && (b[4] || 0) < 1.7) mark(b[0], b[1], b[2], b[3], 1, r);
+    for (let z = 0; z <= this.D; z++) for (let x = 0; x <= this.W; x++) for (const o of 'vh') { const e = this.edge(o, x, z); if (e === 1 || e === 2 || e === 3 || e === 6 || e === 7) mark(x * CS, z * CS, o === 'h' ? (x + 1) * CS : x * CS, o === 'v' ? (z + 1) * CS : z * CS, 2, Math.min(r, .24) + .05); }
+    const R = { sig, g, w, h, st }; M.set(key, R); return R;
+  }
+  taken(x, z, r) { const m = this.room(r), i = Math.floor(x / m.st), j = Math.floor(z / m.st); return i < 0 || j < 0 || i >= m.w || j >= m.h ? 0 : m.g[i + j * m.w]; }
+  clear(ax, az, bx, bz, r) { const m = this.room(r), d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / (m.st * .5)); for (let k = 0; k <= n; k++) { const t = k / (n || 1); if (this.taken(ax + (bx - ax) * t, az + (bz - az) * t, r)) return false; } return true; }
+  // the way from a to b as a few straight lines. Squeezing past furniture is possible but dear, so it only happens where there is no other way (a chair somebody means to sit on)
+  route(ax, az, bx, bz, r = .28) {
+    if (this.clear(ax, az, bx, bz, r)) return [[bx, bz]]; const m = this.room(r), { g, w, h, st } = m, C = (v, n) => Math.min(n - 1, Math.max(0, Math.floor(v / st))), pad = 28, i0 = Math.max(0, Math.min(C(ax, w), C(bx, w)) - pad), i1 = Math.min(w - 1, Math.max(C(ax, w), C(bx, w)) + pad), j0 = Math.max(0, Math.min(C(az, h), C(bz, h)) - pad), j1 = Math.min(h - 1, Math.max(C(az, h), C(bz, h)) + pad), W = i1 - i0 + 1, H = j1 - j0 + 1, N = W * H, G = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [], s = C(ax, w) - i0 + (C(az, h) - j0) * W, e = C(bx, w) - i0 + (C(bz, h) - j0) * W, ex = e % W, ez = (e - ex) / W;
+    const push = (f, n) => { let i = heap.length; heap.push([f, n]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
+    G[s] = 0; push(0, s); while (heap.length) { const n = pop()[1]; if (done[n]) continue; done[n] = 1; if (n === e) break; const x = n % W, z = (n - x) / W; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const q = X + Z * W; if (done[q]) continue; const t = g[X + i0 + (Z + j0) * w], c = G[n] + Math.hypot(dx, dz) * (t === 2 ? 400 : t === 1 ? 30 : 1); if (c < G[q]) { G[q] = c; from[q] = n; push(c + Math.hypot(X - ex, Z - ez), q); } } }
+    const P = []; for (let n = e; n >= 0 && n !== s; n = from[n]) { const x = n % W; P.push([(x + i0 + .5) * st, ((n - x) / W + j0 + .5) * st]); } P.reverse(); if (!P.length) return [[bx, bz]]; P[P.length - 1] = [bx, bz]; const out = []; let cx = ax, cz = az, k = 0; while (k < P.length) { let far = k; for (let q = P.length - 1; q > k; q--) if (this.clear(cx, cz, P[q][0], P[q][1], r)) { far = q; break; } out.push(P[far]); [cx, cz] = P[far]; k = far + 1; } return out;
+  }
   path(ax, az, bx, bz) { // next cells from a to b
     const W = this.W, s = Math.floor(bx / CS) + Math.floor(bz / CS) * W, e = Math.floor(ax / CS) + Math.floor(az / CS) * W, prev = new Map([[s, -1]]), q = [s];
     while (q.length) {
