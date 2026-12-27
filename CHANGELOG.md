@@ -1,3 +1,18 @@
+## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
+- **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
+- **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
+- **Hallway C, supper:** serve four paper faces, then hide under the table from the night nurse.
+- **Hallway D, medical:** three fuses, an operation seen through glass, a creature that fears the torch, lockers to hide in.
+- **Hallway E, restricted:** its doors turn up in other wings. Its own hallway goes dark, never ends, turns upside down, then has to be crossed in the dark.
+- **Two playable memories:** drawing the paper-plate smile (the player's drawing becomes Nana's smile), and walking on her blanket. Three false wakings.
+- **Random encounters** that differ every time, with quiet ones and rests between them.
+- The author's own 3D models and supplied sounds are in `assets/`.
+- Checkpoints inside each wing. Older saves still work.
+- Fixed: dashed lines on sunny floors, text cutting into walls, blurred picture at 30 frames a second.
+- Checked with an automated player from start to end. Not yet tried on a real graphics card, phone or controller.
+- Rollback revision is 41d1dac34137.
+- Files: games/its-just-a-dream/, CHANGELOG.md
+
 ## 2026-12-26 21:20 ET · Tim · Looting Legends v0.7.512, server 0.0.203: mushrooms, berries and the golden falcon
 From the first evening on the server at `play.chocwitmirkgames.com`.
 - **Springy mushrooms** no longer pull you back online. The page throws you up higher than a jump, and the server took every bounce for flying.
