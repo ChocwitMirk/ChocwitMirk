@@ -1,3 +1,9 @@
+## 2026-12-27 05:47 ET · Claude · It's Just a Dream: neck fix
+- The first lady in the sitting room no longer has her collar showing through her chin when her head turns backwards.
+- Files: `games/its-just-a-dream/js/ladies.js`, `CHANGELOG.md`.
+- Checked headless, in close-up, through the whole turn.
+- Rollback revision: `eca52d00`. Branch `claude/dream-neck`.
+
 ## 2026-12-27 05:28 ET · Claude · GCA V1 v1.0.222: Racing, a new game mode
 3: "There shoud be a racing mode as well."
 - **Racing** is a new pick in the mode menu: up to 8 cars, laps round the city's streets, against bots and friends. Side streets are closed with barriers, and parked cars on the course are put away until the race is over.
