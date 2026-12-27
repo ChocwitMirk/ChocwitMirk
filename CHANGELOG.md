@@ -1,15 +1,172 @@
-## 2026-12-26 19:09 ET · Claude · Plushie Punch-Out: no winning with one attack, and arm rips are earned
+## 2026-12-26 19:37 ET · Claude · Plushie Punch-Out: no winning with one attack, and arm rips are earned
 3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
 3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
 - Repeating one attack gets weaker and is then seen through, for all fighters. Arm rips need three different combos in a row without being hit. Ramhorn's robot arm stays on. Details in `games/plushie-punch-out/CHANGELOG.md`.
 - Files: `games/plushie-punch-out/`, `CHANGELOG.md`
 - Rollback revision: `396549ad`. Branch `claude/plushie-balance`.
 
+## 2026-12-26 19:05 ET · Claude · GCA V1 v1.0.179: nine updates in one
+L said yes to uploading all nine. They were made apart from each other as v1.0.167 to v1.0.175 and go live together as v1.0.179, on top of the World Editor maps (v1.0.176), Battle Royale squads (v1.0.177) and the two new giants (v1.0.178). Each has its own entry below:
+- Cannons at the start of a match (1.0.167, PR 1102), Web Slingers, Rocket Gloves and Rage Potion (1.0.168, PR 1098), no labels over pickups (1.0.169, PR 1109), weapon crates (1.0.170, PR 1111), doors on the match maps (1.0.171, PR 1115), directional gunfire (1.0.172, PR 1110), crawling when down (1.0.173, PR 1113), the match announcer (1.0.174, PR 1112), a parachute on any high fall (1.0.175, PR 1114).
+- **Where they met:** with a power on, Jump swings, flies or leaps and never opens the parachute; picking a power up under the parachute folds it. Crates no longer stand against doors. Where both are in reach, Use opens the crate first, then the door. A Battle Royale squad has its cannons side by side.
+- **Fixed on the way:** the web pull and the glove blast didn't show their beam, turn you to the target or make their sound (a comment had swallowed that code), and a web could be thrown through a low ceiling.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`, and those of the entries below.
+- Not tested: phones, controllers, a real graphics card, two homes over the internet, sounds by ear.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `55da05e`.
+
+## 2026-12-26 18:55 ET · Claude · GCA V1 v1.0.178: Stitchasaurus, a giant baby, and shields you have to break
+3: "there should be a boss battle mode where you fight giant creatures like king kong or godzilla type monsters. The boss battles should work like destiny where you and freinds are trying to kill one massive boss together. ... We can just pull the boss creatures from plushy punchy and one of the babies from baby battle central and just make them giants."
+- **Two more giants in Giant Bosses**: Stitchasaurus from Plushie Punch-Out, who whips its tail and breathes a burning beam down the street, and Big Baby from Baby Battle Central, who throws toy blocks and has a tantrum that sends out three shockwaves to jump over. The bosses option now has "All five" or one of your choice.
+- **A shield phase, like a raid boss**: at two thirds and one third of its health every giant puts up a shield and turns blue. Nothing hurts it until your team has shot the blue cores (3 to 5, marked by beams of light and on the radar). Break them all and the giant is stunned for 7 seconds and takes half as much damage again. If nobody breaks them, the shield drops after 75 seconds. Bots go for the cores too.
+- The boss bar is blue while the shield is up and yellow during the stun, with marks where the shields come. A match now defaults to 30 minutes, for five giants.
+- Files: `games/gca-v1/index.html` (gcaGiant, gcaBR), `games/gca-v1/assets/bosses/` (dino, baby), `tools/gca-bosses/` (moves.js, bake.mjs, baby.mjs), `games/gca-v1/CITY_PACKS_CREDITS.md`, `CHANGELOG.md`.
+- Checked headless: whole fights with three bots against both new giants (won in about 4 minutes each), a lost fight, two game windows playing together (joining while the shield is up, breaking cores from either side, all five giants in a row), a phone-sized screen, and Team Deathmatch, Slayer and Battle Royale still starting. No page errors. Not tested: a real online match, a real phone or controller, frame rate on a real graphics card, how the roars sound, play by hand.
+- Rollback revision: `cf37b59b`. Branch `claude/gca-v1.0.160-godzilla-and-baby`.
+
+## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
+3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
+- **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
+- **Revives in Battle Royale**, with the same going down and getting up as in Team Deathmatch (v1.0.159). You bleed out after 30 seconds instead of 15, because nobody drops back in. A squad with nobody left standing is out. The darkness kills outright.
+- **Squads stick together**: they land in the same place, the bots follow you, fight with you and get you and each other back up. Names float over your squad, and they show on the radar and the big map.
+- Places are counted by squad. When you are out you watch your squad, and the match goes on until they are out too or win.
+- Somebody who joins after the first minute watches the players' squad until the next match (v1.0.166 made late joiners spectators).
+- Files: `games/gca-v1/index.html` (gcaBR: squads, sided, leader, nameTick, check), `CHANGELOG.md`.
+- Checked headless, again on top of v1.0.166: going down and being revived both ways, a squad wiped out, a squad win, whole matches between bots, solo, Team Deathmatch, somebody joining, and the messages a second player gets and sends. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `7fc1e191`. Branch `claude/gca-v1.0.161-br-squads`.
+
+## 2026-12-26 18:35 ET · Claude · GCA V1 v1.0.176, World Editor v0.75.0: the 20 match maps open in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+- **GCA maps** in the World Editor now lists the 20 match maps with their pictures, next to Glitch City. `tools/world-editor/#gca=nuketown` opens one directly (the match map called City is `#gca=match-city`).
+- **Every map comes apart into its pieces** (27 to 6,102 per map): houses, fences, crates, ground. Move, turn, resize, copy or delete them, and add things from the asset list or your own GLB.
+- **Test in GCA V1** opens the game with that map picked for Slayer against bots. Walls, floors and bullets follow your changes, and nobody starts inside something you put there.
+- **Save changes** writes `<map>-changes.json`. To put it in the game: save it as `games/gca-v1/assets/maps/<map>.edits.json` and add the map's id to `maps` in `assets/maps/map_edits.json`.
+- Each map's changes are kept in the browser as you work, and opening a changes file brings its map back.
+- Files: `games/gca-v1/index.html` (`gcaArena`, `gcaCityEdits`), `games/gca-v1/assets/maps/map_edits.json` (new), `tools/world-editor/index.html` (`src/gca/maps.js`), `CHANGELOG.md`.
+- For whoever remakes a map's GLB: a change is tied to triangle numbers in the GLB, so a map with an edits file must keep its GLB, or the changes must be made again.
+- Checked headless: all 20 maps open with 0 changes; on Nuketown a moved and turned house, a resized piece, a deleted one, a copy and an added rock all reached the game, solid, both through Test and as a published file; undo, drafts, reopening a file, and switching between the city and the match maps.
+- Not in it: shaping the ground with the terrain tools (a match map's ground is a piece of the map). Not tested: a real graphics card, a phone, an online match on a changed map.
+- Rollback revision: `1905003b581c`. Branch `claude/gca-match-maps-in-world-editor`.
+
 ## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
 3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
 - About 45 props modelled again, and proper tongues, tentacles, yarn, webs and beams between fighters. Moves and numbers did not change. Details in `games/plushie-punch-out/CHANGELOG.md`.
 - Files: `games/plushie-punch-out/` (`js/props3.js` new), `CHANGELOG.md`
 - Rollback revision: `12c1ed96`. Branch `claude/plushie-props`.
+
+## 2026-12-26 18:22 ET · Claude · GCA V1 v1.0.175: a parachute for every high jump
+L: "you should be able to pull your parachute off anything you jump off of thats high enough to damage you just like fortnite"
+- **Press Jump again in the air** (Space, A, or the Jump button on a phone) and your parachute opens, whenever the fall is high enough to hurt: 6 m and up. It works off roofs, cliffs and bridges, in Free Roam and in matches.
+- **You steer it, and the landing never hurts**, however late you pull it. Without it, falls hurt as before.
+- **On a skateboard or bike** the same press lets go of it and opens the parachute (on a skateboard from 9 m, where you would bail).
+- **Walls and roofs stop you**, and you can land on another roof. In a match you can be shot on the way down and can't shoot back.
+- **Friends online see your parachute.** They need this version too.
+- A short tip says which button it is until you have used it three times.
+- Files: `games/gca-v1/index.html` (new `gcaPara`; gcaDrop, Net), `CHANGELOG.md`.
+- Checked in the running game: roofs of 7 to 23 m, pulled early and 1.5 m above the ground, into a wall, into water, off a skateboard, a double jump on flat ground (nothing opens), a 4.5 m fall (nothing opens), falls without it, the drop into a match, and a friend's screen in an online match.
+- Not tested: a controller, a phone, jumping out of a plane or helicopter, a bike. Bots don't use it.
+- Rollback revision: `12c1ed96`.
+
+## 2026-12-26 18:30 ET · Claude · GCA V1 v1.0.174: the match announcer
+L: "do we not have the voice files for the "double kill" etc? i thought i sent those already"
+- **Your kills are called out loud in matches**, from L's recordings. The words on screen are the ones you hear.
+- **Kills in a row:** Double trouble, Triple homicide, then Collateral damage or Certified madness, Absolute carnage or Population control, and from six on Crime against humanity, Criminally insane, Unhinged or Certified psychopath.
+- **Kills in one life:** 5 is Felony frenzy or Public nuisance; 10 is Neighborhood nightmare, Walking lawsuit or Domestic disturbance; 15 is Somebody call the cops, Somebody call your mother or Most wanted; 20, and every 5 after it, is Straight to jail or Professional asshole.
+- Only the player who got the kills hears it. Lines never talk over each other, and the two takes of each line take turns.
+- **Settings: "Match announcer"** has its own volume.
+- Shooting your own team no longer counts toward a call.
+- Four recorded lines (11, 15, 20 and 24) are in the folder but not used yet: the words have to be confirmed by L first.
+- Files: `games/gca-v1/index.html` (gcaCaller, gcaBR, Menu), `games/gca-v1/assets/voice/call-line-*.mp3`, `tools/gca-announcer/cut.py`, `CHANGELOG.md`.
+- Checked in Slayer with two connected game windows on one machine: every clip loads, host and friend both get calls, one at a time, and volume 0 is silent. The words of each clip were worked out with speech recognition, not by ear. Not tested: phones, and how loud it is next to gunfire.
+- Rollback revision: `12c1ed9c`.
+
+## 2026-12-26 18:30 ET · Claude · GCA V1 v1.0.173: downed players crawl
+L: "when youre downed you should be crawling around no crouched down like it does currently"
+- **You crawl on hands and knees when you are knocked down** in a team match, at about 1 metre a second (it was 1.2, crouched). Stop, and you stay on all fours, breathing hard. Online friends see the same.
+- **Bots crawl too**, towards the nearest teammate on their feet, and hold still while somebody is getting them up. They used to lie still.
+- **The camera is lower** while you are down, in first person too.
+- **Bleeding out** drops you flat from your hands and knees. You used to stand up first and then fall.
+- Files: `games/gca-v1/index.html` (CharacterView, camera, gcaMoves, gcaBR), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (one clip more, 6 KB), `games/gca-v1/tools/add-crawl.py` (cuts that clip out of the animation library), `CHANGELOG.md`.
+- Checked in Team Deathmatch, alone with bots and with two game windows online: crawling, stopping, first person, bots crawling, a bot reviving you, bleeding out, and what the friend sees.
+- Not tested: real phones, controllers, a real graphics card, the other team modes, steep slopes and stairs.
+- Rollback revision: `12c1ed96`.
+
+## 2026-12-26 18:15 ET · Claude · GCA V1 v1.0.172: you can hear where gunfire comes from
+L: "the sounds for the weapons need to be better about letting you know the location of the other characters"
+- **Direction.** Everyone else's guns now sound from where they are: left, right, and duller when they are behind you. It follows you as you turn. Before, every shot played the same in both ears. Headphones make it clearest.
+- **Distance.** Close shots are loud and sharp; far ones are quieter with more echo. Snipers carry furthest (280 m), pistols 120 m.
+- **Walls** muffle a shot, so you can tell whether they have a clear line to you.
+- **You hear which gun it is.** Bots used three sounds for all their guns, and a friend online was a short click whatever they fired. Now it is the real gun.
+- **Rockets, grenades, tank shells and wrecks** go off where they land, and you hear a friend's launcher fire.
+- Also for police, the police helicopter and gangs. When many fire at once, the faintest make room for the closest.
+- A friend still on an older version sounds like a pistol until they reload the page.
+- Files: `games/gca-v1/index.html` (new gcaHear; gcaBR, gcaNet, gcaPolice and the explosions use it), `CHANGELOG.md`.
+- Checked with two game windows playing together: bot shots come from the same spots on both screens, and sniper, shotgun and launcher are heard both ways. Measured at 15 m: a shot to one side is 7 dB louder in that ear. Not tested: by ear, on headphones or phones, police and gang shots in play, a real internet connection.
+- Rollback revision: `12c1ed96`.
+
+## 2026-12-26 18:25 ET · Claude · GCA V1 v1.0.171: doors open on the match maps
+L: "the doors on a lot of the maps need to be able to be opened"
+- **178 doors on 11 match maps open and close**: Sandy 31, Nuketown 9, City 18, Town 2 35, Port Base 40, Western 9, Big House 3, Base 17, Office 2 3, Town3f2 2, Amsterdam 11. Stand at one and press the button that talks and picks up (E, the pad's button, or tap the sign on a phone).
+- House doors swing away from you, double doors and containers open both leaves, garage doors roll up.
+- **A shut door stops you, bullets and sight**, as before. You can see and shoot through a glass pane or a gap in the boards.
+- A door can't be shut on somebody standing in it.
+- **Bots open doors on their way** and shut them behind them, so a house is no longer a safe place.
+- **Everyone online sees the same doors**, also a friend who joins late. A new match starts with every door shut.
+- The map files are the same. `GCA_DOORS` lists where the doors are; the game cuts them out of the walls while the map loads.
+- On a map changed in the World Editor, a door goes along with its house: moved, turned, copied or deleted. A house tipped on its side keeps its doors shut.
+- Left shut on purpose: doors painted on solid blocks, with nothing behind them. The other nine maps have open doorways, doors that stand open already, or only painted ones.
+- Files: `games/gca-v1/index.html` (gcaDoors, GCA_DOORS, GcaMapSolid, gcaArena, gcaBR), `CHANGELOG.md`.
+- Checked: every door from both sides, with the game's own walking (blocked when shut, through when open) and in pictures, shut and open. Two players online, plus one who joined late: either one opens and shuts, both press at once, somebody in the doorway, Play again. Bots on Sandy opened 11 doors in 50 seconds. The Slayer online check still passes. The sign on a desktop and a phone-sized screen.
+- Not tested: a real phone, a controller, a real graphics card, two homes over the internet.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `12c1ed9`.
+
+## 2026-12-26 18:13 ET · Claude · GCA V1 v1.0.170: crates with weapons and ammo inside
+L: "There should also be chests or crates you can find weapons and ammo inside"
+- **Green steel crates with orange latches** stand around town and on the match maps, most of them against a wall. Walk up and press E (Use): the lid swings up and what is inside jumps out. Nothing floats over a crate.
+- **In town**: 36 of them over both islands. Each holds a gun with two magazines, rounds for the gun in your hands and sometimes two grenades. A crate fills up again after five minutes.
+- **In matches**: 40 in a Battle Royale on the island, 3 to 9 in the other modes, fewer on small maps. Each holds one of the better guns, an ammo box and sometimes a grenade, for whoever gets to them first. Outside Battle Royale they fill up again after 40 seconds, and all of them when the next giant comes. No crates when "Weapons on the map" is off.
+- Spare ammo in a match was already unlimited, so an ammo box there fills every magazine at once instead of adding rounds.
+- **Online** everybody has the same crates in the same places with the same things in them, and one that is opened is open for all. That goes for free roam too, where the crates are the host's.
+- Bots with a weak gun open crates.
+- Files: `games/gca-v1/index.html` (new `gcaCrate`; gcaBR, gcaNet, interaction), `CHANGELOG.md`.
+- Checked in a browser: town, all five modes and a separate match map; two game windows over real browser connections in Slayer and Battle Royale: same crates and contents, a friend and a bot opening one, contents going to one player, leaving and coming back, refilling, free roam. The earlier online checks for Slayer still pass.
+- Not tested: phones, controllers, a real graphics card, two homes over the internet.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `12c1ed95`.
+
+## 2026-12-26 18:05 ET · Claude · GCA V1 v1.0.169: no more giant labels over pickups
+L: "the health shields etc dont need to have the giant labels above them, the models are good enough at explaining what they are. Same for the grenades."
+- **Shield, health and grenade pickups** no longer have the big picture and word above them. The models, the coloured rings and the light beams are as they were.
+- **REVIVE over a teammate who is down** stays: it isn't a pickup.
+- Files: `games/gca-v1/index.html` (gcaBR), `CHANGELOG.md`.
+- Checked in a running Battle Royale and Team Deathmatch in headless Chromium: no label on any pickup, all three kinds can still be picked up and give what they should, and REVIVE still shows. Not tested: phones, a real graphics card.
+- Rollback revision: `12c1ed9`.
+
+## 2026-12-26 16:35 ET · Claude · GCA V1 v1.0.168: Web Slingers, Rocket Gloves and the Rage Potion
+CM: "Can we add in some special power-up items like Spider-Man web slingers and some Iron Man gloves that make you fly around? ? Also add a potion that turns you into something like the Hulk where you can jump around and stuff and smash things."
+- **Web Slingers**: jump and hold Jump to swing between the buildings on a web; hold it on and you keep swinging. Attack shoots a web that pulls people and cars to you.
+- **Rocket Gloves**: hold Jump to fly, Run to go fast where you look, C (Roll on a phone, B on a controller) to land. Attack shoots blasts that knock people down, damage cars and break buildings.
+- **Rage Potion**: you turn big and green, are healed and take about a third of the damage. Jump leaps over houses and lands with a quake; Attack smashes people, throws and flattens cars, and brings buildings down. Your gun comes back afterwards.
+- **Where**: in the city, one of each near the start and more around the streets, each with a ring, a light beam and a map marker, and no label over it (L: "dont need to have the giant labels above them, the models are good enough"). In all matches too, on the radar; the match option is "Power-ups" (on by default). A badge shows what you have, the buttons and the time left. In the city they last 150, 120 and 75 seconds, in matches 50, 40 and 35.
+- With the slingers or gloves you can still use your gun; put it away to use the web pull or the blasts. All three hurt the giant bosses. You don't get hurt by falling, also when a power runs out in the air. The ball carrier in Oddball can't pick one up.
+- Other players see the size, the green skin, the web, the flames and the blasts. Cars you throw or smash land and break in the same place for everybody. In online matches buildings stay up, so everybody has the same map.
+- Files: `games/gca-v1/index.html` (new gcaPower; hooks in gcaBR, gcaWork, the player step, camera, net), `CHANGELOG.md`.
+- Checked headless: each power in the city (people, cars, buildings, first person, running out in mid-air), Slayer, Giant Bosses, a whole Battle Royale with powers handed out, two game windows playing together (looks, pickups), phone-sized screens both ways with touch buttons. No page errors. Not tested: a real phone, a real controller, a real graphics card, play by hand. Bots don't pick up power-ups.
+- Rollback revision: `12c1ed96`. Branch `claude/project-thread-1ox9f7`.
+
+## 2026-12-26 16:40 ET · Claude · GCA V1 v1.0.167: matches start in cannons round the map
+CM: "at the beginning of the matches, like the Battle Royale and stuff, instead of spawning in and just randomly dropping in the sky, there should be little cannons that are all the way around the map that shoot you into the air ... you kind of aim your cannon at the map, and then you shoot yourself out of the cannon onto the maps, and then parachute in."
+- **Every match starts in a cannon**: Battle Royale, Slayer, Team Deathmatch, Oddball and Giant Bosses, in the city and on the match maps. 12 or more red and cream cannons stand on posts round the edge, one for each player and bot, teams side by side.
+- **You aim it**: left and right turn the cannon, up and down set how far. A dotted line shows the way you'll fly and a ring where you come down (red over water). Click, Space, RT, A or Jump fires. After 10 seconds it fires by itself. If you don't aim, it is already pointed at a good spot.
+- **Then you fly in** head first, fall, steer and open the parachute as before.
+- **Bots** fire themselves in one after another. Online you see your friends' cannons turn and go off.
+- Coming back after you are killed is still the short drop from the sky. Office 2 and Backrooms are indoors, so you still start on your feet there.
+- Battle Royale's darkness waits 50 seconds instead of 40, and the first giant comes 6 seconds later, to leave time for the cannon. The haze over the town is drawn back while you aim and fly in Battle Royale, so you can see where you are going.
+- The cannons drop away once everybody is out.
+- Files: `games/gca-v1/index.html` (new gcaCannon; gcaBR, gcaDrop), `CHANGELOG.md`.
+- Checked headless: Battle Royale in town and on Town 2, Team Deathmatch and Slayer Downtown, Giant Bosses, Oddball and 11 match maps; shots land within 1 metre of the ring, bots all come down; two game windows in one online match; a phone-sized screen. No page errors. Not tested: real phones, controllers, a real internet connection, frame rate on a real graphics card (Battle Royale draws about 45% more while you aim and fly), play by hand.
+- Rollback revision: `12c1ed9`. Branch `claude/project-thread-ryuvsc`.
 
 ## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
 L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."

@@ -11,7 +11,7 @@ Add a line before you start and take it out when your change is on `main`. If so
 | --- | --- | --- | --- |
 | (nobody) | | | |
 
-## 2026-12-26 19:09 ET · Claude (3) · Fair fights: no winning with one attack, and arm rips are earned
+## 2026-12-26 19:37 ET · Claude (3) · Fair fights: no winning with one attack, and arm rips are earned
 3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
 3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
 - **Same attack over and over** (`Fighter.count`, `repeat`, `seenIt` in `js/fight.js`): it does less damage the third time, and the fourth time in the last five attacks (third for throws and grabs) the other fighter sees it coming. It does nothing, shots fly back, and up close the attacker is left open. A string is remembered by its whole path, so different strings with the same first button count as different. In the brawl it only loses damage.
