@@ -1,3 +1,15 @@
+## 2026-12-27 14:35 ET · Claude · GCA V1 v1.0.231: experience and player levels
+- Asked by L: "Killing people and doing missions should give you experience to level you up. The higher your level, the faster you run, and the little more health you get. Each level you get about 10 health. But when playing online games or free-for-all, all the health is set back to default, so it's an even match for everyone."
+- **Experience for kills:** 10 for a person, 25 for a cop, 25 for a bot and 40 for a player in a match, 8 for a zombie, 75 for a big one, 300 for a giant boss (everyone in the match gets it). Animals give a little.
+- **Experience for missions:** 110 to 225 for an odd job, by what it pays, 100 to 120 for a junkyard job, 150 for a street race under par (40 if not), 75 for a hold-up, 200 for a bank, 300 for the vault, 100 for winning at paintball, 250 for the secret mission.
+- **Every level:** 10 more health and 1% faster running, sprinting included. Walking stays the same. The top is level 30: 390 health and 29% faster. Level 2 takes 100 experience, and each level after that 50 more than the last.
+- **Even for everyone:** normal health and speed in anything online, and in Slayer, Battle Royale, Gun Game, Sticks and Stones, Griffball, Racing, and Oddball or Fiesta without teams. You still earn experience there.
+- **Your level counts** in the city, and offline with bots in Team Deathmatch, Capture the Flag, Gunfight, Zombies, Giant Bosses, and Oddball or Fiesta with teams.
+- **Where you see it:** in the health bar (level, a gold line, what you just earned), on the first screen, and in the inventory. The old Looting Legends level no longer shows.
+- Checked headless: kills, jobs, levelling up, sprinting and walking pace, kept after a reload; six modes with bots; two players online at level 11 and level 1; the first screen and match screen on a computer and a phone both ways up. Not tested: by hand, a real phone, a controller, two homes, and robberies, races and the junkyard played through.
+- Files: `games/gca-v1/index.html` (new `gcaLevel`), `CHANGELOG.md`.
+- Rollback revision: `fc60963`. Branch `claude/project-thread-b2mbts`.
+
 ## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
 - Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
 - **The orange book** now takes the code `cam`, which opens `games/cam/`. No other code or game changed.
