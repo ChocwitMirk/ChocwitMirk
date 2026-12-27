@@ -713,6 +713,9 @@ body.touch #mp { display: none; }
 .vbar.hp.low > i { background: #e0262c; }
 .vbar.mp > i { background: linear-gradient(90deg, #1d3fa8, #4f8cff); }
 .vbar .vl, .vbar b { position: relative; font: 800 11.5px/1 var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); font-variant-numeric: tabular-nums; }
+.vbar .lv { position: relative; margin-right: 8px; font: 800 11.5px/1 var(--f-body); color: #ffe08a; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); font-variant-numeric: tabular-nums; } .vbar .lv + .vl { margin-right: auto; }   /* v1.0.238 */
+.vbar .xp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #14101e; } .vbar .xp i { display: block; height: 100%; background: #ffc233; transition: width .3s; }
+.vbar .xp-got { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 800 11.5px/1 var(--f-body); color: #ffe08a; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
 .vbar.hit { box-shadow: 0 0 0 2px rgba(255, 80, 80, .8); }
 .vbar.beat { animation: hp-beat .9s ease-in-out infinite; }
 #hints { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 6px 12px; border-radius: 999px; max-width: min(560px, 90vw); }
@@ -1061,6 +1064,7 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 #home .hm-nav button { font: 400 clamp(22px, 2.1vw, 32px)/1 var(--big); letter-spacing: .03em; padding: 11px 22px 12px; border-radius: 11px; color: #fff; }
 #home .hm-nav button:hover { background: #4d4433; } #home .hm-nav button.on { background: var(--sun); color: var(--ink); }
 .hm-bucks { margin-left: auto; font: 800 19px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #9be7a5; font-variant-numeric: tabular-nums; }
+.hm-level { color: #ffe08a; } .hm-level + .hm-bucks { margin-left: 0; }
 .hm-name { left: 50%; top: 14.5%; width: min(270px, 60vw); transform: translateX(-50%); text-align: center; transition: left .35s; }
 .hm-name label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #home #pname { width: 100%; box-sizing: border-box; text-align: center; font: 800 21px/1.2 system-ui, sans-serif; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
@@ -1270,6 +1274,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
       <button type="button" data-tab="loads">Loadouts</button>
       <button type="button" id="hm-settings">Settings</button>
     </nav>
+    <div class="hm-bucks hm-level" id="hm-level" title="Your level"></div>
     <div class="hm-bucks" id="hm-bucks" title="Your bucks"></div>
   </header>
   <div class="hm-name">
@@ -32103,7 +32108,7 @@ class Inventory {
   // to make the storage any larger. You always have a "backpack" on but when wearing an item backpack it gives you more
   // storage (up to 20 slots)". The built-in pack: 1 slot a level up to 8; a worn bag or backpack adds its slots (a bag 8,
   // a backpack 20), 20 at most. Skill-tree pockets still add to the built-in pack, inside the 20.
-  baseBag() { return Math.min(BAG_BY_LEVEL_MAX, Math.max(1, this.level)) + (this.perks.bag || 0); }
+  baseBag() { return Math.min(BAG_BY_LEVEL_MAX, Math.max(1, this.level, window.gcaLevel ? window.gcaLevel.level : 1)) + (this.perks.bag || 0); }
   bagSize() {
     const pack = this.L.equip.pack && itemById(this.L.equip.pack);
     return Math.min(BAG_MAX, this.baseBag() + (pack ? pack.cap || 0 : 0));
@@ -32540,7 +32545,7 @@ class InventoryUI {
     };
     const ml = L.mlvl || 0;
     return `<section aria-label="Character skills">
-      ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
+      ${progress('Experience', 'Level ' + window.gcaLevel.level + ' · ' + window.gcaLevel.xp.toLocaleString() + ' total XP', window.gcaLevel.into, window.gcaLevel.need(window.gcaLevel.level), 'XP')}
       ${progress('Magic Level', ml, L.manaSpent || 0, manaForMagicLevel(inv.current, ml), 'mana spent')}
       ${SKILLS.map((key) => {
         const level = L.skills[key] || 10;
@@ -32623,7 +32628,6 @@ class InventoryUI {
     const chestWhy = this.chestAccess();
     if (chestWhy) this.chestOpen = false;        // walked away from the house / depot
     const lo = expForLevel(lvl), hi = expForLevel(lvl + 1);
-    const frac = Math.max(0, Math.min(1, (L.exp - lo) / Math.max(1, hi - lo)));
     const leg = LEGENDS.find((l) => l.key === inv.current);
     // a picture of the model when one has been drawn, else the emoji; stacks show their count
     const pic = (it) => { const u = this.iconFor && this.iconFor(it); return u ? `<img class="ico-img" src="${u}" alt="">` : it.icon; };
@@ -32656,7 +32660,7 @@ class InventoryUI {
     const packIt = L.equip.pack && itemById(L.equip.pack);
     const packName = packIt ? packIt.name[0].toUpperCase() + packIt.name.slice(1) : 'Backpack';
     const packNote = packIt ? `${inv.baseBag()} + ${packIt.cap} from the ${esc(packIt.name)}` + (inv.baseBag() + packIt.cap > size ? ' (20 at most)' : '')
-      : (inv.level < 8 ? `${size} slots: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
+      : (Math.max(inv.level, window.gcaLevel.level) < 8 ? `${size} slots: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
       ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="true" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, itemById(id) && itemById(id).stack ? inv.chestCount(id) : 1)}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
@@ -32675,13 +32679,13 @@ class InventoryUI {
     this.el.innerHTML = `
       <div class="inv-frame">
         <button class="inv-x" data-a="close" aria-label="Close inventory">✕</button>
-        <header class="inv-head"><strong class="inv-name">${esc(this.legendName())} <small>· Lv ${lvl}</small></strong><span class="inv-area" title="${esc(this.areaName())}">${esc(this.areaName())}</span></header>
+        <header class="inv-head"><strong class="inv-name">${esc(this.legendName())} <small>· Lv ${window.gcaLevel.level}</small></strong><span class="inv-area" title="${esc(this.areaName())}">${esc(this.areaName())}</span></header>
         <nav class="inv-tabs" aria-label="Inventory views">${tabs}</nav>
         ${extra || `
         <div class="gca-inv-top" style="display:flex;gap:10px;align-items:stretch;margin:6px 0 8px">
           <div title="Your money" style="flex:1;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px"><small style="display:block;opacity:.7;font-size:11px">Money</small><b style="font-size:20px;color:#8ce99a">$${Number(inv.gold || 0).toLocaleString()}</b></div>
-          <div title="Your experience" style="flex:2;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px"><small style="display:block;opacity:.7;font-size:11px">Experience · Level ${lvl}</small><b style="font-size:16px">${Number(L.exp || 0).toLocaleString()} XP</b>
-            <div class="inv-xp" style="margin:6px 0 0"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>${L.exp - lo}/${hi - lo} to level ${lvl + 1}</span></div></div>
+          <div title="Your experience" style="flex:2;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px"><small style="display:block;opacity:.7;font-size:11px">Experience · Level ${window.gcaLevel.level}</small><b style="font-size:16px">${window.gcaLevel.xp.toLocaleString()} XP</b>
+            <div class="inv-xp" style="margin:6px 0 0"><i style="width:${window.gcaLevel.level >= window.gcaLevel.MAX ? 100 : (100 * window.gcaLevel.into / window.gcaLevel.need(window.gcaLevel.level)).toFixed(1)}%"></i><span>${window.gcaLevel.level >= window.gcaLevel.MAX ? 'Highest level' : window.gcaLevel.into + '/' + window.gcaLevel.need(window.gcaLevel.level) + ' to level ' + (window.gcaLevel.level + 1)}</span></div></div>
         </div>
         <div class="container">
           <div class="inv-bar cont-head" title="${packNote}"><b>${esc(packName)}</b><em>${L.bag.length}/${size}</em></div>
@@ -40805,6 +40809,52 @@ let net = null;   // v0.7.131: test multiplayer (net/p2p.js, set up further down
 // ---------- blood-drop health: every hit point is one drop of blood
 const HP_MAX = 100;
 const health = { max: HP_MAX, hp: HP_MAX, dead: false, stunUntil: 0, lastHit: -1e9 };
+// ===================== v1.0.238: experience and player levels (gcaLevel) =====================
+// L: "Killing people and doing missions should give you experience to level you up. The higher your level, the faster you run, and the
+// little more health you get. Each level you get about 10 health. But when playing online games or free-for-all, all the health is set
+// back to default, so it's an even match for everyone."
+//   kill(kind) / mission(kind, pay)   what gives experience, and how much (KILL, JOB)
+//   hp, pace                          what your level adds right now: 0 and 1 while even() says everybody is the same
+const gcaLevel = (() => {
+  const KEY = 'gca-level-v1', MAX = 30, HP = 10, PACE = .01;   // the top level runs 29% faster: 10.6 m/s, still under the 11 that felt like god mode (v1.0.124)
+  const KILL = { person: 10, cop: 25, bot: 25, player: 40, zombie: 8, bigZombie: 75, giant: 300 };
+  const JOB = { robbery: 75, bank: 200, vault: 300, race: 150, raceSlow: 40, paintball: 100, secret: 250 };
+  const need = L => 100 + 50 * (L - 1);   // experience from level L to the next
+  let xp = 0, lv = 1, into = 0, hp = 0, row = null, gainT = 0, gained = 0; const seen = new WeakSet();
+  const count = () => { lv = 1; into = xp; while (lv < MAX && into >= need(lv)) into -= need(lv++); };
+  try { xp = Math.max(0, Math.floor(+JSON.parse(localStorage.getItem(KEY) || '{}').xp) || 0); } catch (_) { /* storage off */ } count();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ xp })); } catch (_) { /* storage off */ } };
+  // online, free for all, and the modes where one hit has to be enough
+  function even() {
+    if (net && net.on) return true; const B = window.gcaBR; if (!B || !B.on) return false;
+    const C = B.S.cfg || {}; return !(['tdm', 'ctf', 'gunfight', 'zombies', 'boss'].includes(C.mode) || (C.mode === 'oddball' || C.mode === 'fiesta') && C.teams);
+  }
+  // your health keeps its share when the most you can have changes
+  function sync() {
+    const want = even() ? 0 : HP * (lv - 1); if (want === hp) return;
+    const was = health.max, f = health.hp / was; health.max = was - hp + want; hp = want; health.hp = health.hp > 0 ? Math.max(1, Math.round(f * health.max)) : 0;
+  }
+  function add(n) {
+    n = Math.round(n); if (!(n > 0)) return; const was = lv; xp += n; gained = (gainT > 0 ? gained : 0) + n; gainT = 1.8; count(); save(); if (lv > was) up(was); draw();
+  }
+  function up(was) {
+    sync(); const flat = even(); if (!flat && !health.dead) health.hp = Math.min(health.max, health.hp + HP * (lv - was));
+    try { if (sfx.buf.level_up) sfx.play('level_up', { vol: .7, exact: true }); else sfx.synth('levelUp', { vol: .29 }); } catch (_) {}
+    try { spellFx.celebrateLevel(chestPos(1.25), lv % 10 === 0); } catch (_) {}
+    try { hud.toast('Level ' + lv + '! ' + (flat ? 'This match is even for everyone. Your extra health and speed count again after it.' : '+' + HP * (lv - was) + ' health, and you run faster.'), 3.4); } catch (_) {}
+  }
+  function kill(kind, who) { if (who) { if (seen.has(who)) return; seen.add(who); } add(KILL[kind] || 0); }
+  // odd jobs: the better the pay, the more experience
+  const mission = (kind, pay) => add(kind === 'job' ? 75 + (pay || 0) / 2 : JOB[kind] || 0);
+  function draw() {   // a thin gold line in the health bar, your level beside it, and what you just got
+    if (!row) { const v = document.getElementById('v-hp'); if (!v) return; const x = document.createElement('div'); x.className = 'xp'; x.innerHTML = '<i></i>'; const l = document.createElement('span'); l.className = 'lv'; const g = document.createElement('span'); g.className = 'xp-got'; v.append(x, g); v.querySelector('.vl').before(l); row = { bar: x.firstChild, l, g }; }
+    const t = 'LV ' + lv, w = (lv >= MAX ? 100 : into / need(lv) * 100).toFixed(1) + '%', g = gainT > 0 ? '+' + gained + ' XP' : '';
+    if (row.l.textContent !== t) row.l.textContent = t; if (row.w !== w) row.bar.style.width = row.w = w; if (row.g.textContent !== g) row.g.textContent = g;
+  }
+  function tick(dt) { if (gainT > 0) gainT -= dt; sync(); draw(); }
+  return { add, kill, mission, tick, sync, even, need, MAX, get level() { return lv; }, get xp() { return xp; }, get into() { return into; }, get hp() { return hp; }, get pace() { return even() ? 1 : 1 + PACE * (lv - 1); } };
+})();
+window.gcaLevel = gcaLevel;
 const blood = new Blood(scene);
 blood.world = world;
 const creatures = new Creatures(scene);
@@ -46705,7 +46755,7 @@ const automapExtra = (w) => (w && w.home ? { colors: w.home.colors, detail: w.ho
 addEventListener('pagehide', () => automap.save());
 document.addEventListener('visibilitychange', () => { if (document.hidden) automap.save(); });
 function syncQuestPerks() {
-  health.max = HP_MAX + (inv.perks.hp || 0);
+  health.max = HP_MAX + (inv.perks.hp || 0) + gcaLevel.hp;
   health.hp = Math.min(health.hp, health.max);
 }
 inv.onChange = ((orig) => () => { syncQuestPerks(); orig && orig(); updateGear(); })(inv.onChange);
@@ -46853,7 +46903,7 @@ npcs.kitno = kitno;
 npcs.onReward = (r) => {
   if (r.gold) inv.addGold(r.gold);
   hud.toast(`Mission reward: ${r.exp} exp, ${r.gold} bucks, and 1 quest point`, 2.6);
-  inv.addExp(r.exp || 0);
+  gcaLevel.add(Math.min(300, r.exp || 0));
   setTimeout(() => levelNotices(), 400);
 };
 npcs.itemOk = (id) => !!itemById(id);
@@ -48787,7 +48837,7 @@ function gainExp(c) {
   if (c.def && !c.friend) { const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900); }
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
   setTimeout(() => levelNotices(), 400);
-  const xp = Math.round((c.def?.experience || 0) * (1 + (inv.perks.huntXp || 0)));
+  const xp = Math.min(25, Math.round((c.def?.experience || 0) * (1 + (inv.perks.huntXp || 0))));   // v1.0.238: counts for your level (gcaLevel)
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
   if (xp > 0) spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
   // the loot stays in the body until you take it (chance is out of 100000, like the server's files)
@@ -48800,7 +48850,7 @@ function gainExp(c) {
     inv.save();
   }
   hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} exp)${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
-  inv.addExp(xp);
+  gcaLevel.add(xp);
 }
 // ---------------------------------------------------------------- looting
 // Every kill rolls its loot list into the corpse. Walk up to it and press one button
@@ -50047,6 +50097,7 @@ function frameBody(now) {
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
   const gait = lowHp ? 'walk' : gcaGun.gait(f) || (f.sprint && !f.crouch ? 'sprint' : f.crouch ? 'walk' : f.alwaysRun ? 'run' : 'walk');   // v1.0.112: crouch walks; sprint+C still slides because slide reads horizSpeed
+  ctrl.levelMul = gait === 'walk' ? 1 : gcaLevel.pace; ctrl.speedMul *= ctrl.levelMul;   // v1.0.238: the higher your level, the faster you run
   ctrl.speedMul *= gcaGun.paceMul(gait);   // v1.0.116: Apex pace in first person, a slow walk while aiming in third
   const stunned = performance.now() / 1000 < health.stunUntil;
 
@@ -51199,7 +51250,7 @@ const cityPedestrians = (() => {
   const hairGeo=new THREE.SphereGeometry(.30,28,12,0,Math.PI*2,0,Math.PI*.52);
   const PED_HP_MIN=75, PED_HP_MAX=110;   // v1.0.19 (was 30-49)
   // v1.0.19 (owner: "theyre just as fast as you so its kind of hard to catch people"): running away is 78% of your sprint (run) speed
-  const fleeSpeed=()=>.78*((ctrl.t&&ctrl.t.runSpeed)||MOVE.runSpeed)*(ctrl.speedMul||1), FIGHT_CHASE=2.9;
+  const fleeSpeed=()=>.78*((ctrl.t&&ctrl.t.runSpeed)||MOVE.runSpeed)*(ctrl.speedMul||1)/(ctrl.levelMul||1), FIGHT_CHASE=2.9;
   const tuftGeo=new THREE.SphereGeometry(1,18,12);
   function prepare(){
     if(pending||template||failed||!hero.loaded)return;
@@ -52883,6 +52934,7 @@ const gcaBucks=(()=>{
     const n=done?r.total:Math.round(r.total*Math.min(1,r.t/r.pl.need)/5)*5;
     if(n>0)add(n,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});
     try{hud.toast(done?`You robbed ${r.pl.name}: ${n.toLocaleString()} bucks!`:n>0?`You ran off with ${n.toLocaleString()} bucks.`:'You ran off with nothing.',2.6);}catch(_){}
+    if(done)gcaLevel.mission(r.pl.kind==='bank'?'bank':'robbery');   // v1.0.238
     if(done&&r.pl.kind==='bank')try{gcaPolice.alarm('robbery',{x:r.pl.x,y:r.pl.y,z:r.pl.z},4);}catch(_){}
     if(!r.called&&r.pl.kind==='gas'&&n>0)try{gcaPolice.alarm('holdup',{x:r.pl.x,y:r.pl.y,z:r.pl.z});}catch(_){}
   }
@@ -53068,6 +53120,7 @@ const gcaPolice=(()=>{
   }
   // the player hurt someone (civilian or cop): from cityPedestrians.hit
   function onPedHurt(p,src,killed){
+    if(src&&killed)gcaLevel.kill(p.cop?'cop':'person',p);   // v1.0.238
     if(!src||!enabled)return;
     if(p.cop){p.state='chase';p.hitBy=now();crime(killed?'killCop':'attackCop',null,{victimCop:killed?null:p,throttle:killed?0:.5});
       if(killed){for(const c of cops)if(!c.dead&&Math.hypot(c.x-p.x,c.z-p.z)<T.seeRange)c.state='chase';
@@ -54641,7 +54694,7 @@ const gcaJobs=(()=>{
     if(J.grass){J.grass.removeFromParent();}if(J.pushMower){J.pushMower.removeFromParent();}if(J.buzz){try{J.buzz.o.stop();}catch(_){}J.buzz=null;}
     if(J.home){J.home.removeFromParent();}
     if(J.fn){try{gcaPaint.offSplat(J.fn);}catch(_){}}
-    if(ok){try{gcaBucks.add(J.pay,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
+    if(ok){gcaLevel.mission('job',J.pay);try{gcaBucks.add(J.pay,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
     try{hud.toast(msg||(ok?'Job done! +$'+J.pay:'Job failed.'),3);}catch(_){}
     panel();
   }
@@ -56405,7 +56458,7 @@ const gcaBank=(()=>{
   }
   function grab(){
     st.looted=true;robbed[st.bank.id]=now();B.cash.visible=false;
-    const n=Math.round((3000+Math.random()*5000)/50)*50;st.loot=n;
+    const n=Math.round((3000+Math.random()*5000)/50)*50;st.loot=n;gcaLevel.mission('vault');
     try{gcaBucks.add(n,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}
     try{spellFx.text({x:ctrl.pos.x,y:ctrl.pos.y+2.2,z:ctrl.pos.z},'+'+n.toLocaleString(),'#7dff8a',{h:.3,life:2});}catch(_){}
     hud.toast('You cleaned out the vault: '+n.toLocaleString()+' bucks! Get out the back door.',3);
@@ -56637,7 +56690,7 @@ const gcaPaint=(()=>{
   }
   function endMatch(won,msg){
     const m=st.match;if(!m||m.over)return;m.over=true;
-    hud.toast(msg,3.5);if(won){try{gcaBucks.add(250,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
+    hud.toast(msg,3.5);if(won){gcaLevel.mission('paintball');try{gcaBucks.add(250,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
     setTimeout(()=>{
       for(const p of m.bots)try{gcaPolice.removeGuard(p);}catch(_){}
       st.match=null;panel();
@@ -57506,7 +57559,7 @@ window.gcaVoices=gcaVoices;
 function gcaAchieve(id,name,desc){
   const A=settings.data.gcaAchievements||(settings.data.gcaAchievements={});const U=settings.data.gcaUnlocks||(settings.data.gcaUnlocks={});
   const fresh=!A[id];A[id]=A[id]||Date.now();U[id]=true;try{settings.save();}catch(_){}try{renderDD();}catch(_){}
-  if(!fresh)return false;
+  if(!fresh)return false;gcaLevel.mission('secret');
   let el=document.getElementById('gca-achieve');
   if(!el){const st=document.createElement('style');st.textContent=`#gca-achieve{position:fixed;left:50%;top:max(70px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:45;min-width:260px;max-width:min(92vw,460px);padding:12px 18px 12px 58px;border-radius:14px;background:linear-gradient(135deg,#2b2109,#4a3a0e);border:2px solid #ffd23c;box-shadow:0 8px 28px #000b;color:#fff5d6;font:600 14px/1.35 system-ui,Arial;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.3,.4,1)}
 #gca-achieve.on{transform:translate(-50%,0)}#gca-achieve:before{content:'🏆';position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:28px}#gca-achieve b{display:block;color:#ffd23c;font:900 12px/1.2 system-ui;letter-spacing:.12em;text-transform:uppercase}#gca-achieve i{display:block;font:900 18px/1.2 system-ui;font-style:normal;margin:2px 0}`;document.head.append(st);
@@ -58481,7 +58534,7 @@ const gcaRace=(()=>{
     if(r.gates[1])r.gates[1].children.forEach(m=>m.material.opacity*=.35);}
   function stop(msg){const r=R.run;if(!r)return;for(const g of r.gates)g.removeFromParent();R.run=null;R.cool=3;if(msg)hud.toast(msg,2);}
   function finish(){const r=R.run,t=r.t,rt=r.rt,b=best(rt.id),win=t<=rt.par,cash=win?rt.prize:Math.round(rt.prize*.2);
-    inv.addGold(cash);if(!b||t<b){settings.data.gcaRaceBest=Object.assign({},settings.data.gcaRaceBest,{[rt.id]:t});try{settings.save();}catch(_){}try{rt.pad.sg.material=signMat(rt.name.toUpperCase(),'STOP HERE IN A CAR TO RACE · BEST '+fmt(t));}catch(_){}}
+    inv.addGold(cash);gcaLevel.mission(win?'race':'raceSlow');if(!b||t<b){settings.data.gcaRaceBest=Object.assign({},settings.data.gcaRaceBest,{[rt.id]:t});try{settings.save();}catch(_){}try{rt.pad.sg.material=signMat(rt.name.toUpperCase(),'STOP HERE IN A CAR TO RACE · BEST '+fmt(t));}catch(_){}}
     beep(880,.5);hud.toast('🏁 '+rt.name+': '+fmt(t)+(win?' · beat par! +$'+cash:' · par is '+fmt(rt.par)+' · +$'+cash)+(!b||t<b?' · NEW BEST':''),4);
     try{gcaNet.event({k:'race',ev:'finish',name:playerName(),race:rt.name,t});}catch(_){}
     stop(null);}
@@ -59425,7 +59478,7 @@ const gcaJunk=(()=>{
   // ---------- odd jobs ----------
   const JOBS={crush:{need:3,pay:90,txt:'Crane 3 wrecks into the crusher'},sort:{need:3,pay:80,txt:'Move the 3 marked wrecks onto the sorting pad'},scrap:{need:6,pay:50,txt:'Pick up 6 pieces of scrap around the yard'}};
   function hudEl(){if(J.hud)return J.hud;const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;top:150px;z-index:26;background:rgba(43,33,24,.85);color:#ffe8cc;border-radius:10px;padding:8px 12px;font:700 14px system-ui,sans-serif;pointer-events:none;white-space:pre';d.hidden=true;document.body.append(d);return J.hud=d;}
-  function progress(){const j=J.job;if(!j)return;if(j.done>=j.need){inv.addGold(j.pay);hud.toast('Job done! The boss pays you $'+j.pay+'.',2.6);clearJob();return;}hudEl().textContent='JUNKYARD JOB\n'+JOBS[j.kind].txt+'\n'+j.done+' / '+j.need+'   ($'+j.pay+')';hudEl().hidden=false;}
+  function progress(){const j=J.job;if(!j)return;if(j.done>=j.need){inv.addGold(j.pay);gcaLevel.mission('job',j.pay);hud.toast('Job done! The boss pays you $'+j.pay+'.',2.6);clearJob();return;}hudEl().textContent='JUNKYARD JOB\n'+JOBS[j.kind].txt+'\n'+j.done+' / '+j.need+'   ($'+j.pay+')';hudEl().hidden=false;}
   function clearJob(){if(J.job&&J.job.kind==='sort')for(const q of J.junk){q.marked=false;if(q.arrow){q.arrow.removeFromParent();q.arrow=null;}}for(const s of J.scrap)s.m.removeFromParent();J.scrap=[];J.job=null;if(J.hud)J.hud.hidden=true;}
   function giveJob(){const kinds=['crush','sort','scrap'].filter(k=>k!==J.lastKind);const kind=pick(kinds);J.lastKind=kind;J.job={kind,done:0,need:JOBS[kind].need,pay:JOBS[kind].pay};
     if(kind==='sort'){const c=J.junk.filter(q=>!q.salv&&!q.crushed&&!onPad(q.x,q.z));for(let i=0;i<3&&c.length;i++){const q=c.splice(Math.floor(Math.random()*c.length),1)[0];q.marked=true;q.arrow=new THREE.Mesh(new THREE.ConeGeometry(.45,1,8),M(0xff922b,{emissive:0xff922b,emissiveIntensity:.8}));q.arrow.rotation.x=Math.PI;J.g.add(q.arrow);}}
@@ -65065,6 +65118,7 @@ function renderFrame(dt) {
     M('automap'); try { automap.track(areaKey, world, ctrl.pos, automapExtra(world)); } catch (e) { console.warn('map', e); }
     if (invUI.open && performance.now() > automapT) { automapT = performance.now() + 150; invUI.drawMaps(); }
   }
+  try { gcaLevel.tick(dt); } catch (e) { console.warn('GCA level:', e); }   // v1.0.238
   hud.health && hud.health(health);
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), gunOut: gcaGun.gunOut(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height * gcaPower.size, chestH: 1.36 * look.values.height * gcaPower.size });
   try { gcaIsland.camFix(camera, vis, rig.blend); } catch (e) { console.warn('GCA ride camera:', e); }   // v1.0.123
@@ -67300,7 +67354,7 @@ const gcaBR = (() => {
     if (S.ended || S.dropping || S.safeT > 0 && !opts.storm || calm()) return 0;
     if (S.down) { S.down.t -= n / 7; if (S.down.t <= 0) bleedOut(); return 0; }   // v1.0.159: hits on somebody who is down cost them time
     S.hurtT = 0; if (S.armor > 0 && !opts.storm) { const s = Math.min(S.armor, n); S.armor -= s; n -= s; }
-    return n > 0 ? Math.max(1, n * health.max / (100 * (S.cfg.life || 1))) : 0;
+    return n > 0 ? Math.max(1, n * (health.max - gcaLevel.hp) / (100 * (S.cfg.life || 1))) : 0;
   }
   function onDeath(by) {
     const M = me(); if (!S.on || !M || M.dead) return; clearTimeout(deathTimer);
@@ -67393,6 +67447,7 @@ const gcaBR = (() => {
     if ((isGrif() || isGg() || isFi()) && k && k !== M && !(k.bot && isHost()) && (k.bot ? k.gun : ((net.remotes.get(k.pid) || {}).gx || {}).g) === 'hammer' && v.x != null) slamFx(v);   // v1.0.189: somebody else's hammer
     if (S.spec === v) S.spec = k && !k.dead && !squads() ? k : null;
     if (k === M && v !== M && foe(M, v)) {   // v1.0.174: shooting your own team earns nothing
+      gcaLevel.kill(v.bot ? 'bot' : 'player');   // v1.0.238
       S.streak++; S.multi = S.multi && S.t - S.multiT < gcaCaller.WINDOW ? S.multi + 1 : 1; S.multiT = S.t;
       const medal = gcaCaller.kill(S.multi, S.streak);   // v1.0.174
       big(medal || (m.h ? 'Headshot' : 'Eliminated'), v.name, medal ? 2.2 : 1.4); try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {}
@@ -68483,7 +68538,7 @@ const gcaBR = (() => {
     const ph = B.hp < B.max * .33 ? 2 : B.hp < B.max * .66 ? 1 : 0; if (ph > B.phase) { B.phase = ph; B.roarNext = true; if (B.hp > 0) placeCores(B); } if (B.hp <= 0) { send({ o: 'bd', by: pid }); bossDead({ by: pid }); sendState(); }
   }
   function bossDead(m) {
-    const B = S.boss; if (!B || B.dead) return; endAct(B); B.dead = true; B.hp = 0; B.gone = 0; B.sp = 0; S.bossI = B.i + 1; B.G.play('die', .25); roar(B, .6); const more = B.i + 1 < giantList(S.cfg).length; big(B.name + ' is down', more ? 'Heal up. The next one is coming' : 'That was the last one', 4); feed(S.ents.get(m.by), null, 'finished ' + B.name); try { gcaFeel.kill(); } catch (_) {}
+    const B = S.boss; if (!B || B.dead) return; gcaLevel.kill('giant'); endAct(B); B.dead = true; B.hp = 0; B.gone = 0; B.sp = 0; S.bossI = B.i + 1; B.G.play('die', .25); roar(B, .6); const more = B.i + 1 < giantList(S.cfg).length; big(B.name + ' is down', more ? 'Heal up. The next one is coming' : 'That was the last one', 4); feed(S.ents.get(m.by), null, 'finished ' + B.name); try { gcaFeel.kill(); } catch (_) {}
     const M = me(); if (M && M.dead) S.respT = Math.min(S.respT, .5); health.hp = S.down || M && M.dead ? health.hp : health.max; if (isHost()) for (const e of S.ents.values()) { if (e.down && !e.dead) { e.down = false; const o = { o: 'rev', v: e.pid, by: '' }; send(o); onUp(o); } else if (e.bot && e.dead) e.rt = Math.min(e.rt, .5); }
   }
   // a bot gets out of the red
@@ -68651,7 +68706,7 @@ const gcaBR = (() => {
   }
   const zpay = (e, n) => { e.s += n; if (e === me() && n > 0) S.z.gain = [(S.z.gainT > S.t ? S.z.gain[0] : 0) + n], S.z.gainT = S.t + .9; };
   function zdead(m) {   // everyone
-    const z = S.zeds.get(m.v), k = S.ents.get(m.by); if (!z || z.dead) return; z.dead = true; z.dieT = 0; z.att = 0; z.sp = 0; if (z.st === 'climb') z.y = S.z.M.at.y; else if (z.fl && !isHost()) { z.y = S.z.M.at.y; z.fl = null; } if (!isHost() && Array.isArray(m.f)) { [z.vx, z.vz, z.vy, z.up] = m.f.map(v => fin(v)); z.y = S.z.M.at.y + z.up; z.fl = { t: 0, T: 1, down: 0, own: true }; } const D = k && k.x != null ? new THREE.Vector3(z.x - k.x, .1, z.z - k.z) : new THREE.Vector3(0, .1, 1); if (D.lengthSq() < .1) D.set(0, .1, 1); z.shotFrom = Math.sin(z.yaw) * D.x + Math.cos(z.yaw) * D.z > 0 ? 'back' : 'front';
+    const z = S.zeds.get(m.v), k = S.ents.get(m.by); if (!z || z.dead) return; if (k && k === me()) gcaLevel.kill(z.big ? 'bigZombie' : 'zombie'); z.dead = true; z.dieT = 0; z.att = 0; z.sp = 0; if (z.st === 'climb') z.y = S.z.M.at.y; else if (z.fl && !isHost()) { z.y = S.z.M.at.y; z.fl = null; } if (!isHost() && Array.isArray(m.f)) { [z.vx, z.vz, z.vy, z.up] = m.f.map(v => fin(v)); z.y = S.z.M.at.y + z.up; z.fl = { t: 0, T: 1, down: 0, own: true }; } const D = k && k.x != null ? new THREE.Vector3(z.x - k.x, .1, z.z - k.z) : new THREE.Vector3(0, .1, 1); if (D.lengthSq() < .1) D.set(0, .1, 1); z.shotFrom = Math.sin(z.yaw) * D.x + Math.cos(z.yaw) * D.z > 0 ? 'back' : 'front';
     if (m.h && z.fig) try { gcaGore.burst(z, D, z.fig.view); } catch (e) { console.warn('GCA gore:', e); } zsay('zgroan', z.x, z.z, .7, .75);
   }
 
@@ -69309,6 +69364,7 @@ const gcaHome = (() => {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
     const ok = ready(); if (ok && H.want) { const w = H.want; H.want = null; H.msg = ''; act(w.a, w.code); return; } pb.disabled = !ok || H.busy || H.lost || client() && !H.live || net.mode === 'connecting'; if (ok && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ok ? 'Loading the city…' : H.lost ? 'Reconnecting…' : client() ? H.live ? 'Rejoin' : 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
+    $('hm-level').textContent = 'Level ' + gcaLevel.level; $('hm-level').title = gcaLevel.level >= gcaLevel.MAX ? 'The highest level' : gcaLevel.into + ' of ' + gcaLevel.need(gcaLevel.level) + ' XP to level ' + (gcaLevel.level + 1);
     $('hm-bucks').textContent = '$' + Number(inv.gold || 0).toLocaleString('en-US');
     party();
     for (const b of el.querySelectorAll('.hm-nav [data-tab]')) { b.classList.toggle('on', b.dataset.tab === H.tab); b.setAttribute('aria-current', String(b.dataset.tab === H.tab)); }
