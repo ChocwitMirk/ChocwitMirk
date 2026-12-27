@@ -1,3 +1,16 @@
+## 2026-12-27 02:40 ET · Tim · Looting Legends v0.7.514, server 0.0.205: creatures no longer float, faster islands, nothing lost
+- **Creatures seemed to float.** Three causes, all mended:
+  - Online, their bodies jerked along while the legs kept a steady pace. Now they walk evenly and the legs go as fast as they do: feet slide 0% near you (was 32%) and 5% farther off (was 62%). By Tim.
+  - Feet hung up to 13 cm in the air, and most kinds jerked when they set off. By Freddy ([1142](https://github.com/ChocwitMirk/ChocwitMirk/pull/1142)).
+  - Nothing dark lay under them, and their shaded side went nearly black. By Freddy ([1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146)).
+- **By Freddy, faster:** the maps of Lootalulu and Kyra are a sixth of their size and come while you play ([1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139), F143).
+- **By Freddy, nothing lost:** a full backpack no longer loses things, a level won back after dying gives its points only once ([1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138)), and in single player a second tab no longer writes over your progress ([1143](https://github.com/ChocwitMirk/ChocwitMirk/pull/1143)).
+- **By Freddy, scenery:** no more holes in cave walls, straight lines in the sea, or gaps in the walls of Kyra's desert city and Carlin ([1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135), [1144](https://github.com/ChocwitMirk/ChocwitMirk/pull/1144)).
+- **Magic walls and fields** show when the thrown rune lands, not before ([1145](https://github.com/ChocwitMirk/ChocwitMirk/pull/1145)).
+- `TASKS.md`: notes to Freddy and Levi's Claude, and the jobs F144, F145 and L141.
+- CHECKS_GO_HERE
+- Rollback revision: `1e40b0f5`.
+
 ## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
 From Freddy's note that some quiz signs were in odd spots.
 - In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
