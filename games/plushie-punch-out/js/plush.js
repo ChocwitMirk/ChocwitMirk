@@ -33,7 +33,7 @@ function plushUniforms() {
   return {
     uNoise: { value: furNoise }, uWounds: { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, -9, 0, 0)) },
     uXray: { value: 0 }, uIce: { value: 0 }, uBurn: { value: 0 }, uCut: { value: 99 }, uCutCol: { value: new THREE.Color(1, .5, .2) },
-    uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(.5, .5, .6) }, uGust: { value: V3() }
+    uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(.5, .5, .6) }, uGust: { value: V3() }, uSq: { value: V3(1, 1, 1) } // uSq: how flat the whole toy is squashed
   };
 }
 // Machine parts. metal(): brushed steel that mirrors a made-up studio (bright sky, dark horizon, warm floor, two lamps). board(): glowing tracks and solder points.
@@ -58,34 +58,45 @@ function plushMaterial(kind, U) { // kind: skin | shell | felt | shine | wisp (l
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     const shell = kind === 'shell';
-    s.vertexShader = `attribute float aFur;varying vec3 vB;varying vec3 vBN;${kind === 'shine' ? 'varying float vFin;' : ''}uniform vec3 uGust;uniform vec4 uWounds[${WOUNDS}];
-      ${shell ? 'attribute float aShell;varying float vShell;' : ''}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = `attribute float aFur;varying vec3 vB;varying vec3 vBN;${kind === 'shine' ? 'varying float vFin;' : ''}uniform vec3 uGust,uSq;uniform vec4 uWounds[${WOUNDS}];
+      ${shell ? 'attribute float aShell;varying float vShell;' : ''}\n` + s.vertexShader // squashed flat, a toy keeps its round shading and its fur still stands up
+      .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+      float off=0.; // a limb that came off is not squashed with the rest
+      #ifdef USE_SKINNING
+      float dt=determinant(mat3(skinMatrix));off=step(abs(dt*uSq.x*uSq.y*uSq.z-1.)+.01,abs(dt-1.));
+      #endif
+      ${shell ? 'vec3 nSq=normalize(objectNormal/uSq);' : ''}objectNormal*=off>.5?uSq*uSq:pow(uSq,vec3(.7));`)
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      ${shell ? 'transformed+=nSq*L*max(vec3(0.),1./uSq-1.)*.6*(1.-off);' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>
       vB=position;vBN=normal;${kind === 'shine' ? 'vFin=aFur;' : ''}
       ${shell ? `vShell=aShell;float L=aFur*aShell;for(int i=0;i<${WOUNDS};i++)L+=.075*aShell*(1.-smoothstep(uWounds[i].w*.35,uWounds[i].w+.0001,distance(position,uWounds[i].xyz)));transformed+=normal*L+(vec3(0.,-.45,0.)+uGust)*L*aShell;` : kind === 'wisp' ? 'transformed+=uGust*aFur*.22;' : ''}`);
     s.fragmentShader = `varying vec3 vB;varying vec3 vBN;${kind === 'shine' ? 'varying float vFin;' + METAL : 'uniform sampler2D uNoise;'}uniform vec4 uWounds[${WOUNDS}];
-      uniform float uXray,uIce,uBurn,uCut;uniform vec3 uFlash,uRim,uCutCol;
+      uniform float uXray,uIce,uBurn,uCut;uniform vec3 uFlash,uRim,uCutCol,uSq;
       ${shell ? 'varying float vShell;' : ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 an=abs(vBN);vec2 q=an.z>an.x&&an.z>an.y?vB.xy:(an.x>an.y?vB.zy:vB.xz);
       vec4 nz=texture2D(uNoise,q*.36);
       float cutE=uCut-(nz.g-.5)*.25; if(vB.y>cutE)discard;
+      ${kind === 'felt' || kind === 'shine' ? `for(int i=${WOUNDS - 2};i<${WOUNDS};i++)if(distance(vB,uWounds[i].xyz)<uWounds[i].w*(.8+.6*nz.g))discard; // clothes and studs tear open where an arm came off` : ''}
       ${shell ? `vec4 hs=texture2D(uNoise,q*.58+vec2(.31,.17));float ww=0.;for(int i=0;i<${WOUNDS};i++)ww=max(ww,1.-smoothstep(uWounds[i].w*.5,uWounds[i].w+.0001,distance(vB,uWounds[i].xyz)));
-        float st=mix(hs.r*(.72+.4*nz.b),nz.b*.75+nz.g*.45,ww);if(st<vShell*.9+.03)discard;
+        float st=mix(hs.r*(.72+.4*nz.b),texture2D(uNoise,q*1.15+.6).g*.62+texture2D(uNoise,q*.8).b*.46,ww);st=mix(st,1.05,uIce*.62);if(st<vShell*.9+.03)discard;
         diffuseColor.rgb*=mix(.4,1.16,pow(vShell,.8))*(.86+.18*nz.b+.12*hs.r)*(.72+.28*smoothstep(-.9,.45,vBN.y));` :
         kind === 'skin' ? 'diffuseColor.rgb*=.5+.2*nz.b;' : kind === 'felt' ? 'diffuseColor.rgb*=.86+.22*nz.r;' : ''}
       ${kind === 'shine' ? 'if(vFin>1.5)diffuseColor.rgb=board(q,diffuseColor.rgb);' : `float w=0.;
       for(int i=0;i<${WOUNDS};i++){float e=uWounds[i].w*(.65+.7*nz.g);float d=distance(vB,uWounds[i].xyz);
         w=max(w,1.-smoothstep(e*.72,e+.0001,d));}
-      vec3 cot=vec3(.97,.94,.88)*(.68+.42*nz.b);
+      vec3 cot=vec3(.97,.94,.88)*${shell ? 'mix(.38,1.12,vShell)' : '(.5+.4*nz.b)'};
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.03,.04),smoothstep(.0,.35,w));
       diffuseColor.rgb=mix(diffuseColor.rgb,cot,smoothstep(.45,.75,w));`}
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.75,.95)*(.7+.5*nz.g),uIce*.88);
+      if(uIce>0.){float v=texture2D(uNoise,q*.16).g*.62+texture2D(uNoise,q*.5+.4).b*.38;
+        vec3 ic=mix(vec3(.12,.4,.74),vec3(.5,.82,.97),smoothstep(.3,.7,nz.g))*(.72+.6*dot(diffuseColor.rgb,vec3(.33)));
+        ic=mix(ic,vec3(.9,.97,1.),max(.75*smoothstep(.45,.95,nz.b*.45+vBN.y*.6+.1),.85*(1.-smoothstep(.004,.02,abs(v-.5)))));diffuseColor.rgb=mix(diffuseColor.rgb,ic,uIce*.94);} // deep blue, white cracks, frost on top
       diffuseColor.rgb*=1.-uBurn*(.75+.2*nz.g);`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       vec3 vN=normalize(vNormal);float ndv=abs(dot(vN,normalize(vViewPosition)));float fr=1.-ndv;
       ${kind === 'shine' ? 'if(vFin>.5)gl_FragColor.rgb=metal(gl_FragColor.rgb,diffuseColor.rgb,vN,normalize(vViewPosition),q,nz.g,dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(1.))/max(dot(diffuseColor.rgb,vec3(1.)),.02),step(1.5,vFin));' : ''}
-      gl_FragColor.rgb+=uRim*pow(fr,3.)*${kind === 'shine' ? '.2' : '.48'}*(.4+.6*max(vN.y+.4,0.));
-      gl_FragColor.rgb+=uIce*vec3(.6,.85,1.)*pow(fr,2.)*.9;
+      gl_FragColor.rgb+=uRim*pow(fr,3.)*${kind === 'shine' ? '.2' : '.48'}*(.4+.6*max(vN.y+.4,0.))*min(1.,min(uSq.x,min(uSq.y,uSq.z))+.12);
+      gl_FragColor.rgb+=uIce*(vec3(.6,.85,1.)*pow(fr,2.)*.8+vec3(1.1)*pow(max(dot(vN,normalize(vec3(.35,.75,.55))),0.),26.)*(.5+nz.r));
       gl_FragColor.rgb+=uBurn*vec3(1.,.28,.04)*smoothstep(.62,.8,nz.g)*1.2;
       gl_FragColor.rgb+=uFlash;
       gl_FragColor.rgb+=uCutCol*3.*smoothstep(.09,0.,cutE-vB.y);

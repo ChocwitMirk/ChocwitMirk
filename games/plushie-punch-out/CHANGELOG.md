@@ -11,6 +11,20 @@ Add a line before you start and take it out when your change is on `main`. If so
 | --- | --- | --- | --- |
 | (nobody) | | | |
 
+## 2026-12-27 05:17 ET · Claude (L) · Sharper graphics for the Plushalities
+L: "increase the graphics of all like the fatalities and stuff. So like the Guccifer, the Honkfather, or whatever, his fatalities, they're like really low poly, so those need fixed."
+- Builds on 3's detailed props from 2026-12-26. Nothing about damage, timing or reach changed.
+- **Props can wear real fur** (`Fu(length, shape, colour, ...)` and `FUR` in `js/props3.js`): the same fur as the fighters. It follows the fur setting and the slow-phone steps.
+- **Honkfather's goslings and Goosifer's geese** are modelled again: fur, layered feathers, webbed feet, proper eyes, fedoras and ties, spiked collars. Children 0 and 1 are the wings; `flutter()` beats them, also on thrown ones and online. The flock flies in a spread formation and stays in the picture.
+- **Mad Moo's herd** has fur (up to 5 layers each). Online, the other player now sees them gallop in the right colours (`gallop`, `CALVES` in `js/fight.js`).
+- **Captain Squish's tentacles** are the same rose plush as he is, with stitched suckers.
+- **Flattened toys** keep their own colour, round shading and standing fur instead of turning grey (`uSq` in `js/plush.js`, set in `applyPose`).
+- **Frozen toys** look like ice: deep blue, white cracks, frost. Ice specials get this too.
+- **Rips** show fluffy stuffing with depth, clothes tear open where an arm came off, and flying bits are tufts of fur instead of pebbles.
+- Checked headless: all 31 Plushalities without errors, four of them as the other player sees them online (goslings, geese, herd, tentacles), computer matches, a two-player and a four-player online match, the double outfits, fur off and on low. The biggest finishers draw about 20 to 45% more triangles than a normal fight. Not tested: a real phone.
+- Files: js/plush.js, props3.js, stage.js, anim.js, fight.js, specials2.js, main.js, net.js, index.html
+- Rollback revision: `b0f3f804`
+
 ## 2026-12-26 19:37 ET · Claude (3) · Fair fights: no winning with one attack, and arm rips are earned
 3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
 3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
