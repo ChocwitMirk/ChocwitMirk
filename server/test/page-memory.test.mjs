@@ -54,11 +54,12 @@ test('a creature taken away while hurt and talking takes its health bar, its wor
 });
 
 test('leaving a map lets go of the holes shaped to its ground', () => {
-  const html = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8'), from = html.indexOf('async function switchArea(');
-  const line = html.slice(from).split('\n').find((l) => l.includes('areaGroup.traverse(') && l.includes('dispose()'));
+  const html = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8'), part = (name) => html.slice(html.indexOf(name)).split('\n}\n')[0];
+  assert.match(part('async function switchArea('), /^ {2}letGo\(areaGroup\);/m);
+  const line = part('function letGo(group) {').split('\n').slice(1).join('\n');
   const areaGroup = new THREE.Group(), add = (o, data) => { const m = Object.assign(new THREE.Mesh(new THREE.BufferGeometry()), o); Object.assign(m.userData, data); areaGroup.add(m); return gone(m.geometry); };
   const own = add({}, {}), item = add({}, { sharedMapItem: true }), hole = add({ _holeGeometry: new THREE.BufferGeometry() }, { sharedMapItem: true });
-  new Function('areaGroup', line)(areaGroup);
+  new Function('group', line)(areaGroup);
   assert.deepEqual([own.n, item.n, hole.n], [1, 0, 1]);
 });
 
