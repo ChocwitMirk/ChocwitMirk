@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
 
-const page = readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\n  _onSlope(r, lean = 0) {');
+const page = readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\n  _onSlope(r, lean = 0, draw = true) {');
 const onSlope = vm.runInNewContext(`({${page.slice(at, page.indexOf('\n  }\n', at) + 4)}})`, { Math })._onSlope;
 const run = (ground, more = {}, solidAt = () => null, lean = 0) => {
   const r = { x: 0, y: ground(0, 0), z: 0, yaw: 0, t: 1, radius: 0.2, root: { rotation: {}, position: { y: 0 } }, ...more };
@@ -52,4 +52,15 @@ test('M34: going up a stair the picture never dips, wherever it falls between tw
     const s = { prev: { y: 1 }, stepOffset: 0, ev: { type: 'step', dy: 0.4 } }; vm.runInNewContext(line, s);
     assert.ok(Math.abs(s.prev.y + (1.4 - s.prev.y) * alpha + s.stepOffset - 1) < 1e-9, 'at ' + alpha);
   }
+});
+
+test('F145: only looking at the slope (for what stands on two legs) tilts nothing', () => {
+  const r = { x: 0, y: 0, z: 0, yaw: 0, t: 1, radius: 0.3, root: { rotation: {}, position: { y: 0 } } }; let S = null;
+  for (let i = 0; i < 90; i++) { r.t += 1 / 60; S = onSlope.call({ ground: (x, z) => z * 0.5 + x * 0.3, solidAt: () => null }, r, 1, false); }
+  assert.ok(Math.abs(S.x + Math.atan(0.5)) < 0.01 && Math.abs(S.z - Math.atan(0.3)) < 0.01); assert.equal(r.root.rotation.x, undefined); assert.equal(r.root.position.y, 0);
+});
+
+test('F145: steep stairs are felt all the way up, not only now and then', () => {
+  const stairs = (x, z, y) => { const h = Math.max(0, Math.min(3.5, z * 1.75)); return h > y + 0.4 ? null : h; };
+  for (let z = 0.8; z < 1.4; z += 0.05) for (const radius of [0.3, 0.45]) { const r = run((x, zz, y) => stairs(x, zz + z, y ?? 1e9), { radius, y: z * 1.75 }); assert.ok(Math.abs(r.root.rotation.x + 0.7) < 0.02, `at ${z.toFixed(2)}, radius ${radius}: ${r.root.rotation.x}`); }
 });
