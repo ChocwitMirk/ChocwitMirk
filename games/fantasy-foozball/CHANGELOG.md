@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-27 — v0.12.8 graphics pass, field and fights (GAME_VER 2026.12.27)
+- Contributor: Claude.
+- Starting point: main at `c60d0e3e` (v0.12.7); work on `claude/fantasy-foozball-graphics-pass`.
+- Files changed: `games/fantasy-foozball/index.html` (4,179,668 bytes; SHA-256 `6bef0cbe7f8d320ef0ed1d1314969c5af86420b207c653f3e97d13ad95ebc5c5`), this changelog.
+- Changes: field grass is a deeper, less neon green (`drawField` stripes `#367f33`/`#43923d`), so players stand out. Each player's team disc has a soft contact shadow in the middle (`softTex`). Brawls: the jumbotron is hidden (`jumboParts`); in the brawl fog it showed as a flat purple slab behind the fighters. The arena floor is now solid, with a lit centre, faint rings and a soft edge (`arenaFloorTex`, receives shadows), plus a warm light pool and a contact shadow under each fighter that shrinks when they jump. During brawls the sun's shadow map covers only the arena (±11 instead of ±58), so the fighters' shadows are much crisper; it goes back after the brawl.
+- Tests and results: headless Chrome with three.js r128: field and brawl renders before and after, a whole AI brawl to K.O. (blobs removed, jumbotron back, shadow area reset), title demo and replay test with no page errors. Draw calls on the title demo went from 1,106 to 1,116. Not tested on real devices or online.
+
 ## 2026-12-24 — v0.12.7 fight cleanup, second pass (GAME_VER 2026.12.24)
 - Contributor: Claude.
 - Starting point: main at `ec40903` (v0.12.6); work on `claude/fantasy-foozball-fight-polish-2`.
