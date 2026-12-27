@@ -11,6 +11,7 @@ import { parseConfig } from '../../src/config.mjs';
 import { createLog } from '../../src/log.mjs';
 import { loadPieces, startServer } from '../../src/main.mjs';
 import { becomeClass, change, classChanged, inventoryOf, sendStats } from '../../src/inventory.mjs';
+import { maxHp, maxMana } from '../../src/characters.mjs';
 import { npcsIn } from '../../src/npcs.mjs';
 import { place } from '../../src/players.mjs';
 import { LIMITS } from '../../src/ws.mjs';
@@ -22,23 +23,37 @@ const GEAR = {
   sorcerer: ['wand of starstorm', 'plate armor', 'leather boots', 'backpack'],
   druid: ['hailstorm rod', 'plate armor', 'leather boots', 'backpack'],
 };
+const CARLIN = { x: -84, z: -221 };   // the square with the fountain
+/** the runes each class throws in a brawl, with the magic level it has here; the first one is for itself */
+const BRAWL = {
+  knight: ['ih', 'firefield', 'firebomb', 'poisonfield', 'hmm'],
+  paladin: ['uh', 'firebomb', 'gfb', 'firewall', 'energywall', 'explosion', 'magicwall'],
+  sorcerer: ['uh', 'gfb', 'firebomb', 'sd', 'energybomb', 'firewall', 'thunderstorm', 'magicwall'],
+  druid: ['uh', 'avalanche', 'firebomb', 'icicle', 'poisonbomb', 'energywall', 'paralyze', 'wildgrowth'],
+};
 const FARMING = [2552, 7734, 2553, 2550], WHEAT = 2694;
 
 let ctx, server, dir, watcher = null, ticks = [], cost = {}, kills = 0, deaths = 0, messages = 0;
+let loads = [], between = 0, asked = {};   // L149: each tick together with the messages answered since the one before; and what each kind of message took
 const said = {}, healed = new Set(), frail = new Set();
 const note = (level, m, e) => { const text = `${level}: ${m}${e ? ' ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ') : ''}`, k = text.replace(/\d+/g, '#'); if (!said[k]) { said[k] = { n: 0, first: text }; console.error(text); } said[k].n++; };
 
 /** every piece's tick, timed: the first of them starts the clock and the last one stops it */
 function timed(pieces) {
   let n = -1;
-  for (const [name, piece] of pieces) {
+  for (const [name, was] of pieces) {
+    const piece = !was.messages ? was : { ...was, messages: Object.fromEntries(Object.entries(was.messages).map(([t, fn]) => [t, (...a) => {
+      const from = performance.now();
+      try { return fn(...a); } finally { const ms = performance.now() - from, k = t === 'rune' || t === 'cast' ? `${t} ${a[1].rune ?? a[1].spell}` : t, q = asked[k] ||= { n: 0, ms: 0, max: 0 }; between += ms; q.n++; q.ms += ms; q.max = Math.max(q.max, ms); }
+    }])) };
+    pieces.set(name, piece);
     if (!piece.tick) continue;
     pieces.set(name, { ...piece, tick(c) {
       const t = performance.now();
       try { return piece.tick(c); } finally {
         const ms = performance.now() - t;
         cost[name] = (cost[name] || 0) + ms;
-        if (c.tick.n === n) ticks[ticks.length - 1] += ms; else { ticks.push(ms); n = c.tick.n; }
+        if (c.tick.n === n) { ticks[ticks.length - 1] += ms; loads[loads.length - 1] += ms; } else { ticks.push(ms); loads.push(ms + between); between = 0; n = c.tick.n; }
       }
     } });
   }
@@ -143,6 +158,22 @@ const DO = {
     ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4]); healed.add(id); put(s, 'rookgaard', at, 10); } });
     for (let i = 0; i < 12; i++) { const p = ctx.world.standSpot('rookgaard', at.x + Math.cos(i) * 12, at.z + Math.sin(i) * 12); bring('rookgaard', ['Troll', 'Orc', 'Cyclops', 'Minotaur'][i % 4], p); }
   },
+  /** L149: everybody against everybody in the middle of Carlin, with runes. Nobody is healed; whoever dies is back after three seconds */
+  brawl({ ids }) {
+    const { RUNES } = ctx.game['app/data/runes.js'], item = (id) => RUNES.find((r) => r.id === id).item;
+    const again = (id) => { const s = who(id); if (!s) return; ready(s, s.character.vocation, BRAWL[s.character.vocation].map((r) => [item(r), 30])); s.character.hp = maxHp(s.character, ctx); s.character.mana = maxMana(s.character, ctx); sendStats(ctx, s); put(s, 'lootalulu', CARLIN, 24); };
+    ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4]); again(id); } });
+    ctx.on('player:died', (s) => setTimeout(() => again(s.character.id), 3000));
+    setInterval(() => {
+      for (const id of ids) {
+        const s = who(id); if (!s || s.dead) continue;
+        s.character.mana = maxMana(s.character, ctx); sendStats(ctx, s);
+        const inv = inventoryOf(ctx, s), short = [...BRAWL[s.character.vocation].map(item), ...(s.character.vocation === 'paladin' ? [ARROW] : [])].filter((i) => inv.coins(i) < 5);
+        if (short.length) change(ctx, [s], () => { for (const i of short) inv.give(i, 30); inv.changed(); });
+      }
+    }, 1000).unref();
+    return BRAWL;
+  },
   trade({ ids, n }) {
     const sellers = ['rookgaard', 'lootalulu'].flatMap((area) => [...npcsIn(ctx, area)].filter(([name]) => { const d = ctx.game['app/data/npcs.js'].NPCS[name]; return d.shopList || d.sellList || d.shop; }).map(([name, at]) => ({ area, name, at })));
     const out = {};
@@ -218,13 +249,16 @@ const DO = {
   /** the watcher alone, always at the same spot, to compare the page with itself */
   home({ name }) { const w = [...ctx.players.values()].find((s) => s.character.name === name); if (w) place(ctx, w, { area: HOME, ...ctx.world.spawnPoint(HOME) }); return !!w; },
   async measure({ seconds }) {
-    ticks = []; cost = {}; kills = deaths = 0;
+    ticks = []; cost = {}; kills = deaths = 0; loads = []; between = 0; asked = {};
     const loop = monitorEventLoopDelay({ resolution: 5 }); loop.enable();
     const cpu = process.cpuUsage(), t = performance.now();
     await new Promise((r) => setTimeout(r, seconds * 1000));
     loop.disable();
-    const took = performance.now() - t, used = process.cpuUsage(cpu), all = [...ticks].sort((a, b) => a - b), at = (p) => +(all[Math.min(all.length - 1, Math.floor(all.length * p))] ?? 0).toFixed(2);
+    const took = performance.now() - t, used = process.cpuUsage(cpu), all = [...ticks].sort((a, b) => a - b), at = (p, L = all) => +(L[Math.min(L.length - 1, Math.floor(L.length * p))] ?? 0).toFixed(2), full = [...loads].sort((a, b) => a - b);
     return { n: all.length, mean: +(all.reduce((a, b) => a + b, 0) / (all.length || 1)).toFixed(2), p50: at(0.5), p99: at(0.99), max: at(1), slow: all.filter((v) => v > 50).length, stall: +(loop.max / 1e6).toFixed(0), cpu: +((used.user + used.system) / 10 / took).toFixed(1), kills, deaths,
+      load: { mean: +(full.reduce((a, b) => a + b, 0) / (full.length || 1)).toFixed(2), p99: at(0.99, full), max: at(1, full), slow: full.filter((v) => v > 50).length },
+      asked: Object.fromEntries(Object.entries(asked).sort((a, b) => b[1].ms - a[1].ms).slice(0, 12).map(([k, q]) => [k, { n: q.n, ms: +(q.ms / q.n).toFixed(2), max: +q.max.toFixed(1), tick: +(q.ms / (all.length || 1)).toFixed(3) }])),
+      lies: { fields: [...(ctx.fields?.values() ?? [])].reduce((a, L) => a + L.length, 0), walls: [...(ctx.walls?.values() ?? [])].reduce((a, L) => a + L.length, 0) },
       pieces: Object.fromEntries(Object.entries(cost).map(([name, ms]) => [name, +(ms / (all.length || 1)).toFixed(3)]).sort((a, b) => b[1] - a[1]).slice(0, 8)) };
   },
   /** after clearing out the memory, and how much there is of everything */

@@ -32,6 +32,30 @@ function show(ctx, area, f, now, wait = 0) {
   }
 }
 
+// L149: thirty players who fight with runes leave a thousand fields and more. Each list of them therefore has a map of squares (2 m), so
+// that a body only looks at the fields round it. `f.n` counts up, so the order is always that of the list.
+const CELL = 2, squares = new WeakMap();   // the list of an area -> Map square -> [field]
+const cell = (v) => Math.floor(v / CELL), key = (i, j) => i * 65536 + j;   // (the maps are far smaller than that)
+let laid = 0;
+const squaresOf = (L) => { let S = squares.get(L); if (!S) squares.set(L, S = new Map()); return S; };
+function put(L, f) { const S = squaresOf(L), k = key(cell(f.x), cell(f.z)), q = S.get(k); f.n = ++laid; L.push(f); if (q) q.push(f); else S.set(k, [f]); }
+/** takes the fields that `gone` picks out of the list; returns them */
+function take(L, gone) {
+  const out = L.filter(gone);
+  if (!out.length) return out;
+  const S = squaresOf(L), away = new Set(out);
+  let n = 0;
+  for (const f of L) if (!away.has(f)) L[n++] = f;
+  L.length = n;
+  for (const f of out) { const k = key(cell(f.x), cell(f.z)), q = S.get(k); q.splice(q.indexOf(f), 1); if (!q.length) S.delete(k); }
+  return out;
+}
+/** calls each(f) for the fields in the squares within r metres; a little further ones are among them */
+function around(L, x, z, r, each) {
+  const S = squaresOf(L), i1 = cell(x + r), j0 = cell(z - r), j1 = cell(z + r);
+  for (let i = cell(x - r); i <= i1; i++) for (let j = j0; j <= j1; j++) { const q = S.get(key(i, j)); if (q) for (const f of q) each(f); }
+}
+
 const fieldsOf = (ctx, area) => { const A = ctx.fields ||= new Map(); let L = A.get(area); if (!L) A.set(area, L = []); return L; };
 
 /** Lays fields on tiles [{ x, z, y? }] at height y, or each at its own. `by` is the session that made them (or null). */
@@ -42,10 +66,11 @@ export function addFields(ctx, area, tiles, kind, y, by, wait = 0) {
   const on = new Set();
   for (const [id, s] of ctx.players) if (s !== by && s.area === area && s.pos && Math.abs(s.pos.y - y) < 2 && tiles.some((t) => Math.hypot(s.pos.x - t.x, s.pos.z - t.z) < ON)) on.add(id);
   for (const t of tiles) {
-    const old = L.findIndex((f) => Math.hypot(f.x - t.x, f.z - t.z) < 0.3);   // a new field replaces one on the same spot
-    if (old >= 0) L.splice(old, 1);
+    let old = null;   // a new field replaces one on the same spot, the oldest
+    around(L, t.x, t.z, 0.3, (f) => { if (Math.hypot(f.x - t.x, f.z - t.z) < 0.3 && !(old?.n < f.n)) old = f; });
+    if (old) take(L, (f) => f === old);
     const f = { x: t.x, y: t.y ?? y, z: t.z, kind, def: F, until: now + F.duration, by: by ? by.character.id : null, on, told: new Set() };
-    L.push(f);
+    put(L, f);
     show(ctx, area, f, now, wait);
   }
   return tiles.length;
@@ -75,8 +100,7 @@ export function wallAt(ctx, area, x, y, z) {
 /** the Destroy Field and Destroy Magic Wall runes (main.js clearFields, clearWalls): how many went. Everyone near is told
  *  with `cleared` so their games take them away too. */
 export function clearFields(ctx, area, x, z, r, wait = 0) {
-  const L = fieldsOf(ctx, area), gone = L.filter((f) => Math.hypot(f.x - x, f.z - z) <= r), n = gone.length;
-  for (const f of gone) L.splice(L.indexOf(f), 1);
+  const gone = take(fieldsOf(ctx, area), (f) => Math.hypot(f.x - x, f.z - z) <= r), n = gone.length;
   if (n) cleared(ctx, area, gone, { t: 'cleared', what: 'field', x: cm(x), z: cm(z), r, ...(wait > 0 && { wait: cm(wait) }) });
   return n;
 }
@@ -119,7 +143,11 @@ export function start(ctx) {
 
 export function tick(ctx) {
   const now = ctx.tick.now / 1000;
-  if (ctx.tick.n % 10 === 0) for (const all of [ctx.fields, ctx.walls]) for (const [area, L] of all ?? []) for (const f of L) if (f.until - now > 0.2) show(ctx, area, f, now);
+  if (ctx.tick.n % 10 === 0) for (const all of [ctx.fields, ctx.walls]) for (const [area, L] of all ?? []) {
+    if (!L.length) continue;
+    let here = 0; for (const s of ctx.players.values()) if (s.area === area) here++;
+    for (const f of L) if (f.told.size < here && f.until - now > 0.2) show(ctx, area, f, now);   // (told: only who is in this area)
+  }
   if (ctx.walls) for (const [area, L] of ctx.walls) {
     if (!L.some((w) => w.until <= now)) continue;
     const C = ctx.creatures && ctx.creatures.get(area);
@@ -131,22 +159,31 @@ export function tick(ctx) {
   }
   if (!ctx.fields) return;
   for (const [area, L] of ctx.fields) {
-    for (let i = L.length - 1; i >= 0; i--) if (L[i].until <= now) L.splice(i, 1);
+    take(L, (f) => f.until <= now);
     if (!L.length) continue;
-    const C = ctx.creatures && ctx.creatures.get(area);
-    for (const f of L) {
-      if (C) for (const r of C.sim.list) {
-        if (r.dead || r.friend || r.pet || now < (r.fieldCd || 0)) continue;
-        if (Math.hypot(r.x - f.x, r.z - f.z) > 0.55 + (r.radius || 0.2) * 0.5 || Math.abs(r.y - f.y) > 1) continue;
+    const C = ctx.creatures && ctx.creatures.get(area), met = [];   // [field, creature or player, is it a creature?]
+    if (C) for (const r of C.sim.list) {
+      if (r.dead || r.friend || r.pet || now < (r.fieldCd || 0)) continue;
+      const reach = 0.55 + (r.radius || 0.2) * 0.5;
+      around(L, r.x, r.z, reach, (f) => { if (Math.hypot(r.x - f.x, r.z - f.z) <= reach && Math.abs(r.y - f.y) <= 1) met.push([f, r, true]); });
+    }
+    for (const s of ctx.players.values()) {
+      const P = s.pos;
+      if (!s.character || !P || s.area !== area || s.dead || !(s.character.hp > 0) || now < (s.fieldCd || 0)) continue;
+      around(L, P.x, P.z, 0.6, (f) => { if (Math.hypot(P.x - f.x, P.z - f.z) < 0.6 && Math.abs(P.y - f.y) < 1) met.push([f, s, false]); });
+    }
+    met.sort((a, b) => a[0].n - b[0].n || b[2] - a[2]);   // field after field, each first with the creatures and then with the players
+    for (const [f, who, wild] of met) {
+      if (now < (who.fieldCd || 0) || who.dead) continue;   // another field was first
+      if (wild) {
+        const r = who;
         r.fieldCd = now + EVERY;
         const maker = f.by != null ? ctx.players.get(f.by) : null;
         C.sim.hit(r, f.def.damage, f.x, f.z, { element: f.def.element, blockArmor: false, ...(maker && { by: maker }) });
         if (r.dead && maker) reward(ctx, maker, r, { kills: [r] });
-      }
-      for (const s of ctx.players.values()) {
-        const c = s.character, P = s.pos;
-        if (!c || !P || s.area !== area || s.dead || !(c.hp > 0) || now < (s.fieldCd || 0)) continue;
-        if (Math.hypot(P.x - f.x, P.z - f.z) >= 0.6 || Math.abs(P.y - f.y) >= 1) continue;
+      } else {
+        const s = who, c = s.character, P = s.pos;
+        if (!(c.hp > 0) || Math.hypot(P.x - f.x, P.z - f.z) >= 0.6 || Math.abs(P.y - f.y) >= 1) continue;   // died in another one, and was moved
         if (ctx.game['app/game/zones.js'].protectedAt(area, P)) continue;
         const maker = f.by !== null && f.by !== c.id && ctx.pvp ? ctx.players.get(f.by) : null;
         if (f.by !== null && f.by !== c.id && ctx.pvp && (!maker || ctx.pvp.spared(maker, s))) continue;
