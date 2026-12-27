@@ -50,9 +50,9 @@ test('an uneven line: a creature may be hit where it was drawn, a little longer 
 
 /** the page's own rides, with a track of 100 m along x */
 function rides() {
-  const g = { Math, Infinity, stood: null, home: 0, tride: null, cartRide: null, seat: null, areaKey: 'x', ctrl: { facing: 0 }, net: { ctx: {}, lost() {} }, hero: { stopPreview() { g.sitting = false; } },
-    turtleRelease() { g.tride = null; g.home++; }, cartPlace(tr, s) { tr.s = s; }, cartAt: (tr, s) => ({ x: s, y: 0, z: 0 }), pathAt: (p, s) => ({ x: s, z: 0 }), stand: (x, y, z) => { g.stood = [x, y, z]; }, goTo: async () => {} };
-  vm.runInNewContext(between('  const getOff = () => {', '\n  };\n') + between('  const rideFix = (m) => {', '\n  };\n') + between('  net.ctx.fix = (m, area) => {', '\n  };\n'), g);
+  const g = { Math, Infinity, stood: null, home: 0, tride: null, cartRide: null, seat: null, areaKey: 'x', ctrl: { facing: 0, pos: { x: 0, y: 0, z: 0 } }, health: {}, net: { ctx: {}, lost() {} }, hero: { stopPreview() { g.sitting = false; } },
+    cartEnd() { g.cartRide = null; }, turtleRelease() { if (g.tride) g.home++; g.tride = null; }, cartPlace(tr, s) { tr.s = s; }, cartAt: (tr, s) => ({ x: s, y: 0, z: 0 }), pathAt: (p, s) => ({ x: s, z: 0 }), stand: (x, y, z) => { g.stood = [x, y, z]; }, goTo: async () => {} };
+  vm.runInNewContext(cut('offTheRide') + between('  const getOff = () => {', '\n  };\n') + between('  const rideFix = (m) => {', '\n  };\n') + between('  net.ctx.fix = (m, area) => {', '\n  };\n'), g);
   return g;
 }
 
@@ -70,7 +70,8 @@ test('put somewhere else during a ride: you get off, and stand there', () => {
   assert.equal(g.cartRide, null); assert.equal(tr.s, 0.6); assert.deepEqual([...g.stood], [40, 0, 30]);
   g.tride = { phase: 'swim', path: { len: 100 }, s: 60, v: 8 }; fix(-50);
   assert.equal(g.tride, null); assert.equal(g.home, 1); assert.deepEqual([...g.stood], [-50, 0, 0]);
-  g.seat = {}; g.sitting = true; fix(1); assert.equal(g.seat, null); assert.equal(g.sitting, false);
+  g.seat = {}; g.sitting = true; fix(1); assert.ok(g.seat && g.sitting, 'a small correction leaves you in your chair (1178)');
+  fix(5); assert.equal(g.seat, null); assert.equal(g.sitting, false);
 });
 
 test('killed in a mine cart: it does not drive on with you', () => {
