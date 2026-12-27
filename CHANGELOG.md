@@ -5,6 +5,7 @@ Owner: "the cross bow site needs to be clean so you can see threw it"
 - Files: `games/gca-v1/index.html` (gcaBuildGun, gcaMakeGun, gcaFit), `CHANGELOG.md`.
 - Checked headless in town: from the hip, aiming, after a shot, reloading, another reticle, third person. Not tested: a real graphics card, a phone, a controller, an online match.
 - Rollback revision: `8b658c05`. Branch `claude/gca-v1.0.268-crossbow-sight`.
+
 ## 2026-12-27 18:09 ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
 Twenty-one pull requests by Freddy and Levi's Claude.
 - **Easier on slow computers:** what the ground hides is no longer drawn ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)), castle and house walls ([1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219)) and crowds of creatures ([1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215)) take far less to draw. They look the same.
