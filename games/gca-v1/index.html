@@ -35181,7 +35181,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.241';   // v1.0.241: no skateboard while you board up a window in Zombies. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.241';   // v1.0.241: the skateboard is an item you pick on the weapon wheel, never the Y button. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41288,6 +41288,8 @@ function gcaMakeGun(id, fit, only) {
   const U = { ...q.d.gun }; for (const n in q.at) U[n] = q.at[n] < 0 ? null : all[q.at[n]]; if (U.shards) U.shards = q.shards.map(i => all[i]); if (U.glow) U.glow = own.get(U.glow) || U.glow; for (const n of ['muzzle', 'sight', 'fore']) if (U[n]) U[n] = U[n].clone(); g.userData = { ...q.d, gun: U }; return g;
 }
 async function selectCityWeapon(id){
+  if(id==='skateboard')return gcaSkate.take();   // v1.0.241
+  if(window.gcaSkate&&gcaSkate.held)gcaSkate.letGo();
   if(id&&window.gcaBR&&gcaBR.downed)return;   // v1.0.159
   if(id&&window.gcaArms&&!gcaArms.has(id)){hud.toast(id==='bat'?'You don\'t have a baseball bat. Look for one lying on the street.':'You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown, or find one on the street.',2.6);weaponSelect.value=cityEquipped;return;}   // v1.0.50
   if(id&&window.gcaJail&&gcaJail.seized(id)){hud.toast('The police have your '+(cityItems[id]?cityItems[id][0]:id)+'. Serve your time, or find the evidence room in the jail.',3);weaponSelect.value=cityEquipped;return;}   // v1.0.33
@@ -44927,6 +44929,7 @@ function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
   if(vehicles.takeover||window.gcaBR&&gcaBR.downed)return;
   if(gcaPara.on)return;   // v1.0.175: both hands on the lines
+  if(gcaSkate.held&&!gcaSkate.on&&!gcaSkate.S.fall&&!carry.held&&!gcaCritters.holding()&&!gcaBalls.held&&!(window.gcaBR&&gcaBR.carrying)){gcaSkate.start();return;}   // v1.0.241: carrying the skateboard: attack hops on
   gcaPets.sic();   // v1.0.208
   if(gcaPower.attack())return;   // v1.0.168
   if(gcaCritters.holding()){gcaCritters.throwPoop();return;}   // v1.0.22: holding a poop: attack throws it
@@ -45418,20 +45421,22 @@ const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 let wheelWeapons = ['', ...Object.keys(cityItems).filter((id) => !cityNade(id))];
 function wheelEntries() {
   wheelWeapons = ['', ...gcaSwap.list()];   // v1.0.50: only what you own
-  return wheelWeapons.map((id,i) => ({
+  if (gcaGear.owns('skate')) wheelWeapons.push('skateboard');   // v1.0.241: last on the wheel; the quick ways to the next gun skip it
+  return wheelWeapons.map((id,i) => id === 'skateboard' ? { name: 'Skateboard', icon: '🛹', img: gcaSwap.icon(id), cost: '', sub: 'Attack to ride', info: gcaSkate.offHow(), equipped: gcaSkate.held } : ({
     name: id ? cityItems[id][0] : 'Holster', icon: String(i+1).padStart(2,'0'), img: id ? gcaSwap.icon(id, gcaFit.of(id)) : '',   // v1.0.183: a picture of each gun
     cost: id ? gcaSwap.rounds(id) : '', sub: id ? gcaSwap.rounds(id) : 'Weapon wheel', info: id ? 'Range '+cityItems[id][4]+' m' : 'Return to regular equipment',
-    equipped: id===cityEquipped
+    equipped: id===inHand()
   }));
 }
 let lastCityWeapon = '';
+const inHand = () => gcaSkate.held ? 'skateboard' : cityEquipped;   // v1.0.241
 function equipWheel(i, fromWheel) {
   if (!fromWheel) wheelEntries();   // v1.0.183: keys 1-8 used an old list until the wheel had been opened once
   const id=wheelWeapons[i];
   if(id===undefined || vehicles.driving || vehicles.takeover) return;
-  if (fromWheel && id===cityEquipped && !weaponSelect.disabled) return;   // v1.0.183: letting go of the wheel on your own gun keeps it
-  if (id===cityEquipped && lastCityWeapon && lastCityWeapon!==cityEquipped) { selectCityWeapon(lastCityWeapon); return; }
-  if(id!==cityEquipped || weaponSelect.disabled) { lastCityWeapon = cityEquipped || lastCityWeapon; selectCityWeapon(id); if (!fromWheel) gcaSwap.show(id); }
+  if (fromWheel && id===inHand() && !weaponSelect.disabled) return;   // v1.0.183: letting go of the wheel on your own gun keeps it
+  if (id===inHand() && lastCityWeapon && lastCityWeapon!==cityEquipped) { selectCityWeapon(lastCityWeapon); return; }
+  if(id!==inHand() || weaponSelect.disabled) { lastCityWeapon = cityEquipped || lastCityWeapon; selectCityWeapon(id); if (!fromWheel) gcaSwap.show(id); }
 }
 // ===== GCA V1 1.0.183: switching guns (owner: "The guns need to be easier to cycle through"). The D-pad used to be tied to places 1, 4, 8 and
 // 11 on the weapon wheel, so with a few guns most presses did nothing, and fast presses were lost while a gun was still coming up. Now:
@@ -45441,14 +45446,14 @@ function equipWheel(i, fromWheel) {
 const gcaSwap = (() => {
   const nade = id => typeof cityNade === 'function' && cityNade(id);
   const list = () => Object.keys(cityItems).filter(id => id !== 'paintball' && !nade(id) && (!window.gcaArms || gcaArms.has(id)));
-  const now = () => weaponSelect.disabled ? cityWant : cityEquipped;
+  const now = () => gcaSkate.held ? 'skateboard' : weaponSelect.disabled ? cityWant : cityEquipped;
   const rounds = id => { const d = gcaFit.mine[id]; if (!d) return GCA_CLUBS[id] ? '' : window.gcaArms ? '× ' + gcaArms.reserve(id) : ''; const m = gcaGun.rounds(id); return (m ?? d.mag) + (window.gcaArms ? ' / ' + gcaArms.reserve(id) : ''); };
   // ---- pictures: the real gun models, flattened from the side onto a small canvas (nothing for the graphics card to do)
   const pics = {};
   function icon(id, fit = null) {   // v1.0.210: fit = the parts on it
     const key = id + gcaFit.key(fit); if (pics[key] !== undefined) return pics[key]; pics[key] = ''; let root = null;
     try {
-      root = GCA_CLUBS[id] ? gcaClub(id) : gcaMakeGun(id, fit); root.updateMatrixWorld(true);
+      root = id === 'skateboard' ? gcaSkate.model() : GCA_CLUBS[id] ? gcaClub(id) : gcaMakeGun(id, fit); root.updateMatrixWorld(true);
       const T = [], v = new THREE.Vector3(), c = new THREE.Color(); let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
       root.traverse(o => {
         if (!o.isMesh || !o.visible) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, m = [].concat(o.material)[0]; if (!P || !m || !m.color) return;
@@ -45462,23 +45467,23 @@ const gcaSwap = (() => {
       for (const [, A, B, C, col, sh] of T) { c.copy(col).multiplyScalar(sh * 1.25); g.fillStyle = g.strokeStyle = '#' + c.getHexString(); g.beginPath(); g.moveTo(X(A[2]), Y(A[1])); g.lineTo(X(B[2]), Y(B[1])); g.lineTo(X(C[2]), Y(C[1])); g.closePath(); g.fill(); g.stroke(); }
       pics[key] = cv.toDataURL('image/png');
     } catch (e) { console.warn('GCA gun picture:', id, e); }
-    if (root) releaseCityModel(root); return pics[key];
+    if (root && id !== 'skateboard') releaseCityModel(root); return pics[key];
   }
   // ---- the row of guns: the one you are switching to in the middle, its neighbours beside it
   let el = null, left = 0, key = '';
   function show(id) {
-    const L = list(); if (!el) { el = document.createElement('div'); el.id = 'gun-strip'; el.hidden = true; document.body.append(el);
+    const L = list(), sk = id === 'skateboard'; if (sk) L.push(id); if (!el) { el = document.createElement('div'); el.id = 'gun-strip'; el.hidden = true; document.body.append(el);
       el.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (left > 0 && ready()) go(b.dataset.id); }); }
     const row = [...L]; let at = row.indexOf(id);
     if (row.length > 5 && at >= 0) { const n = row.length, r = []; for (let i = -2; i <= 2; i++) r.push(row[(at + i + n) % n]); row.splice(0, n, ...r); at = 2; } else if (row.length > 5) row.length = 5;
-    el.innerHTML = (id ? '' : '<button class="sel" data-id=""><span>Hands free</span></button>') + row.map((g, i) => { const n = L.indexOf(g) + 2; return `<button tabindex="-1" data-id="${g}" class="${i === at ? 'sel' : ''}">${n <= 8 && input.device === 'keyboard' ? `<i>${n}</i>` : ''}<img alt="" src="${icon(g, gcaFit.of(g))}"><span>${cityItems[g][0]}</span>${i === at ? `<small>${rounds(g)}</small>` : ''}</button>`; }).join('');
+    el.innerHTML = (id ? '' : '<button class="sel" data-id=""><span>Hands free</span></button>') + row.map((g, i) => { const n = L.indexOf(g) + 2; return `<button tabindex="-1" data-id="${g}" class="${i === at ? 'sel' : ''}">${n <= 8 && input.device === 'keyboard' ? `<i>${n}</i>` : ''}<img alt="" src="${g === 'skateboard' ? icon(g) : icon(g, gcaFit.of(g))}"><span>${g === 'skateboard' ? 'Skateboard' : cityItems[g][0]}</span>${i === at ? `<small>${g === 'skateboard' ? 'Attack to ride' : rounds(g)}</small>` : ''}</button>`; }).join('');
     el.hidden = false; void el.offsetWidth; el.classList.add('on'); left = input.device === 'touch' ? 2.2 : 1.3;
   }
   const ready = () => hud.started && hero.loaded && !health.dead && !vehicles.driving && !vehicles.takeover && !build.active && !wheel.isOpen && !(window.gcaBR && gcaBR.downed) && !gcaFit.choosing;
-  function go(id) { const h = now(); if (id !== h) { if (h) lastCityWeapon = weaponSelect.disabled && cityEquipped && cityEquipped !== id ? cityEquipped : h; selectCityWeapon(id); } show(id); }
+  function go(id) { const h = now(); if (id !== h) { if (h && h !== 'skateboard') lastCityWeapon = weaponSelect.disabled && cityEquipped && cityEquipped !== id ? cityEquipped : h; selectCityWeapon(id); } show(id); }
   function step(d) {
     if (!ready()) return; const L = list(); if (!L.length) { hud.toast('You have no guns yet.', 1.4); return; }
-    const h = now(), i = L.indexOf(h); go(h ? L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length] : L.includes(lastCityWeapon) ? lastCityWeapon : L[0]);
+    const h = now(), i = L.indexOf(h); go(h && h !== 'skateboard' ? L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length] : L.includes(lastCityWeapon) ? lastCityWeapon : L[0]);
   }
   function last() { const L = list(); if (lastCityWeapon !== now() && L.includes(lastCityWeapon)) { if (ready()) go(lastCityWeapon); } else step(1); }
   function away() { if (!ready()) return; if (now()) go(''); else step(1); }
@@ -45528,7 +45533,7 @@ function openWheel(start) {
   const pad = input.device === 'gamepad';
   if (vehicles.driving || vehicles.takeover) return;
   const entries = wheelEntries();   // v1.0.183: the list first, so the wheel starts on the gun you hold
-  if (start == null) start = Math.max(0,wheelWeapons.indexOf(cityEquipped));
+  if (start == null) start = Math.max(0,wheelWeapons.indexOf(inHand()));
   wheel.open(entries, start, pad ? 'Weapon wheel · point a stick, or D-pad, and release to equip · B cancels' : 'Weapon wheel · move the mouse or scroll, and release Tab to equip');
 }
 function closeWheel(equip = true) {
@@ -48761,7 +48766,8 @@ function updateGear() {
 function dressGear(rig, g) {
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
-  if(rig===hero.rig && cityModel){if(gcaGun.handles(cityEquipped))gcaGun.mount(cityModel);else rig.attach('main_hand',cityModel);}   // v1.0.21: guns are placed by gcaGun every frame
+  if(rig===hero.rig && window.gcaSkate && gcaSkate.held){if(!gcaSkate.on)rig.attach('main_hand',gcaSkate.inHand());}   // v1.0.241: the board you carry
+  else if(rig===hero.rig && cityModel){if(gcaGun.handles(cityEquipped))gcaGun.mount(cityModel);else rig.attach('main_hand',cityModel);}   // v1.0.21: guns are placed by gcaGun every frame
   else if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
   else if (w) {
     const t = w.weaponType;
@@ -55526,7 +55532,6 @@ const gcaSkate=(()=>{
     if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No skateboards in jail';
     if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
     if(state.flying)return 'Land first';
-    if(window.gcaBR&&gcaBR.atWindow)return 'No skateboarding at the windows';   // v1.0.241
     if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaSnow&&gcaSnow.busy)return 'Take off your snowboard first';   // v1.0.95
     return null;
@@ -55536,16 +55541,27 @@ const gcaSkate=(()=>{
     const why=blocked();if(why){hud.toast(why,1.2);return;}
     try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();if(S.fall)hero.stopPreview();S.fall=S.loose=null;S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
     S.yo=S.base=S.turn=S.slide=S.spinV=S.gP=S.gR=0;S.stroke=null;S.crouchWant=0;ctrl.skateG=GRAV;ctrl.skateSnap=.24;ctrl.slideMove=null;
-    ctrl.skateStep=step;S.grp.visible=true;
-    if(!settings.data.gcaSkateHelp3||(input.device==='gamepad'&&!settings.data.gcaStickHelp3)){settings.data.gcaSkateHelp=1;settings.data.gcaSkateHelp3=1;if(input.device==='gamepad')settings.data.gcaStickHelp3=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: A or the left stick pushes. Right stick: hold down to crouch, flick up to Ollie (up-left Kickflip, up-right Heelflip, sweep sideways Shove-It). LT / RT in the air grab, the stick held half way is a manual, and you can grind curbs and ledges':'Skateboard: hold forward to push, Shift to push harder, back to brake. Hold Jump to crouch, let go to ollie. Jump in the air = kickflip, Q = shove-it, right mouse = grab, hold C = manual. Land on a curb or ledge to grind',7);}
-    else if(!again)hud.toast('🛹 Skating',.9);
+    ctrl.skateStep=step;S.grp.visible=true;updateGear();
+    if(!settings.data.gcaSkateHelp3||(input.device==='gamepad'&&!settings.data.gcaStickHelp3)){settings.data.gcaSkateHelp=1;settings.data.gcaSkateHelp3=1;if(input.device==='gamepad')settings.data.gcaStickHelp3=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: A or the left stick pushes. Right stick: hold down to crouch, flick up to Ollie (up-left Kickflip, up-right Heelflip, sweep sideways Shove-It). LT / RT in the air grab, the stick held half way is a manual, and you can grind curbs and ledges. Hold Y to get off':'Skateboard: hold forward to push, Shift to push harder, back to brake. Hold Jump to crouch, let go to ollie. Jump in the air = kickflip, Q = shove-it, right mouse = grab, hold C = manual. Land on a curb or ledge to grind. '+offHow(),7);}
+    else if(!again)hud.toast('🛹 Skating. '+offHow(),1.4);
   }
   function off(msg){
     S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;S.grind=null;S.grinds=[];S.auto=0;S.man=null;S.manP=0;S.grab=S.grabWant=0;S.grabHold=false;S.line=[];if(S.fall)hero.stopPreview();S.fall=null;S.loose=null;if(S.grp)S.grp.visible=false;
     ctrl.skateG=ctrl.skateSnap=0;S.slide=0;try{rig.skateFov=0;hero.root.rotation.z=0;}catch(_){}
+    if(S.held)letGo();
     if(msg)hud.toast(msg,1);
   }
-  function toggle(){S.on||S.fall?off('Board away'):on();}
+  // v1.0.241 (owner: "The skateboard keeps getting used on accident. There needs to be a different button for it ... it needs to be an item
+  // that you can select, similar to like the superhero gloves"): the board is an item now. Pick it on the weapon wheel (or tap 🛹) and you
+  // carry it; attack hops on. Picking a gun puts it away, or, while you ride, just brings the gun out. Y never gets you on a board, only off it.
+  function model(){const b=new ddBoard.SkateboardModel({design:settings.data.gcaBoard||'classic'});b.group.scale.setScalar(1.45);const g=new THREE.Group();g.add(b.group);return g;}
+  let carried=null,carriedFor='';
+  function inHand(){const d=settings.data.gcaBoard||'classic';if(!carried||carriedFor!==d){carried=model();carriedFor=d;const b=carried.children[0];b.rotation.set(0,0,Math.PI/2);b.position.set(.06,-.02,0);}return carried;}
+  function take(){if(window.gcaGear&&!gcaGear.needs('skate'))return;if(cityEquipped)lastCityWeapon=cityEquipped;const p=selectCityWeapon('');S.held=true;updateGear();if(!S.on)hud.toast('🛹 Skateboard in hand. '+(input.device==='gamepad'?'RT':input.device==='touch'?'The attack button':'Click')+' to ride.',1.6);return p;}
+  function letGo(){S.held=false;updateGear();}
+  const offHow=()=>input.device==='gamepad'?'Hold Y to get off.':input.device==='touch'?'Tap 🛹 to get off.':'Y to get off.';
+  const how=()=>input.device==='gamepad'?'Hold LB and pick it on the weapon wheel, then RT to ride.':input.device==='touch'?'Tap 🛹 to take it out, then the attack button to ride.':'Hold '+keyName((settings.data.bindings.wheel||['Tab'])[0])+' and pick it on the weapon wheel, then click to ride.';
+  function toggle(){if(S.on||S.fall)off('Board away');else if(S.held){letGo();hud.toast('Board away',.9);}else if(!vehicles.driving&&!health.dead)take();}   // the 🛹 button
   function cycleDesign(){const i=DESIGNS.indexOf(settings.data.gcaBoard||'classic');settings.data.gcaBoard=DESIGNS[(i+1)%DESIGNS.length];try{settings.save();}catch(_){}build();if(S.on)S.grp.visible=true;hud.toast('Board: '+ddBoard.BOARD_DESIGNS[settings.data.gcaBoard].name,1.2);}
   // v1.0.153 (owner: "The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"): the way you roll
   // (S.dir) and the way the board points (S.dir + S.yo) are two things now. Steering leans you in and out of a carve instead of
@@ -56107,14 +56123,13 @@ const gcaSkate=(()=>{
     }
   }
   // the 🛹 button
-  function button(){if(document.getElementById('gca-skate-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-skate-btn';b.textContent='🛹';b.title='Skateboard (Y) · right-click: change board';
+  function button(){if(document.getElementById('gca-skate-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-skate-btn';b.textContent='🛹';b.title='Skateboard: take it out or put it away · right-click: change board';
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 48px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();cycleDesign();};document.body.append(b);}
   window.addEventListener('keydown',e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!hud.started||(typeof menu!=='undefined'&&menu.open))return;
-    if(e.code==='KeyY'){e.preventDefault();e.shiftKey?gcaBike.toggle():toggle();}});   // v1.0.47: Shift+Y = bike (board designs: right-click 🛹)
-  // v1.0.60 (owner: "the skateboard still doesnt seem to be ridable, im pressing Y holding down Y and nothings happening"): on a
-  // controller Y is the interact button and nothing rode the board. Now HOLD Y on foot (about half a second) to hop on your
-  // skateboard (or your bike if you only have a bike) and hold it again to put it away. A tap of Y still picks things up.
+    if(e.code==='KeyY'){e.preventDefault();if(e.shiftKey)gcaBike.toggle();else if(S.on||S.fall)off('Board away');else if(!window.gcaGear||gcaGear.owns('skate'))hud.toast('🛹 '+how(),2.2);}});   // v1.0.47: Shift+Y = bike (board designs: right-click 🛹)
+  // v1.0.60: HOLD Y on a controller (about half a second) gets you off the skateboard or the bike. v1.0.241: and that is all it does; it
+  // used to get you on them too, which kept happening by accident (Y is also the button that uses things)
   let padY=0,padYDone=false;
   function padHold(){
     let pad=null;try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const q of ps)if(q&&q.connected!==false&&q.buttons&&q.buttons.length>3){pad=q;break;}}catch(_){}
@@ -56122,15 +56137,11 @@ const gcaSkate=(()=>{
     const ok=y&&hud.started&&!vehicles.driving&&!health.dead&&!(typeof menu!=='undefined'&&menu.open)&&!(typeof invUI!=='undefined'&&invUI.open);
     if(!ok){padY=0;padYDone=false;return;}
     const t=performance.now();if(!padY)padY=t;
-    // v1.0.241 (owner: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes"): a hold that boards up a
-    // window is only that, also after the last board is on or you step away, until you let go of Y
-    if(!S.on&&!S.fall&&window.gcaBR&&gcaBR.atWindow)padYDone=true;
     if(!padYDone&&t-padY>450){padYDone=true;
-      if(S.on||S.fall)off('Board away');else if(window.gcaBike&&gcaBike.on)gcaBike.toggle();
-      else if(!window.gcaGear||gcaGear.owns('skate')||!gcaGear.owns('bike'))on();else gcaBike.toggle();}
+      if(S.on||S.fall)off('Board away');else if(window.gcaBike&&gcaBike.on)gcaBike.toggle();}
   }
   function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;try{padHold();}catch(_){}}
-  return {classify,toggle,start:()=>on(),stop:off,control,findEdge,get away(){return !!S.fall||S.on&&S.calm>1.4;},pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH,pose,pushNow,PUSH,bones};
+  return {classify,toggle,take,letGo,inHand,model,how,offHow,get held(){return !!S.held;},start:()=>on(),stop:off,control,findEdge,get away(){return !!S.fall||S.on&&S.calm>1.4;},pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH,pose,pushNow,PUSH,bones};
 })();
 window.gcaSkate=gcaSkate;
 // ===== GCA V1 1.0.64: scrapes and torn clothes from falls (skateboard and bike bails). Each fall hurts (3-18 HP, by speed) and leaves
@@ -63401,7 +63412,7 @@ window.gcaGangs=gcaGangs;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
-//  · You own gear now: a skateboard, a bike, a surfboard. Y / Shift+Y and the 🛹 / 🚲 buttons only work once you have one.
+//  · You own gear now: a skateboard, a bike, a surfboard. The weapon wheel, Shift+Y and the 🛹 / 🚲 buttons only have them once you do.
 //  · Shred Shack: an extreme sports shop at Kokomo Beach, and another one in town. Skateboard $60, bike $120, surfboard $80.
 //  · Finds: a few boards and bikes lie around town by the sidewalks. Take one and it's yours (got one already? You pawn it).
 //  · People ride: some of the crowd skate and bike down the street. Hit one and they fall off and run; the board or bike
@@ -63431,7 +63442,7 @@ const gcaGear=(()=>{
     // v1.0.64: a bike isn't pocketed: it becomes your bike, and you hop straight on (an old one you had is left for someone else)
     if(k==='bike'){give(k);try{gcaBike.park(it.x,it.y,it.z,ctrl.facing);gcaBike.start(true);}catch(_){}hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'This bike is yours now. Get off and it stays parked; walk up and press E to ride again.',3.2);return;}
     if(owns(k)){inv.addGold(20);hud.toast('You already have a '+NAME[k]+', so you pawn this one for $20.',2);return;}
-    give(k);hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'You got a '+NAME[k]+'. '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach.'),3);}
+    give(k);hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'You got a '+NAME[k]+'. '+(k==='skate'?gcaSkate.how():k==='bike'?'Shift+Y or 🚲 to ride.':'Paddle out from the water\'s edge at Kokomo Beach.'),3);}
   function seedFinds(max=4){
     const P=cityPedestrians.people.filter(p=>!p.cop&&!p.dead);let n=0;
     for(let tries=0;tries<40&&n<max;tries++){const p=pick(P);if(!p)break;const x=p.x+rnd(-6,6),z=p.z+rnd(-6,6),y=cityPedestrians.safe(x,z,p.y+1);if(y==null||Math.abs(y-p.y)>.6)continue;
@@ -63546,8 +63557,8 @@ const gcaGear=(()=>{
   function interaction(){
     if(vehicles.driving||health.dead)return null;const P=ctrl.pos;
     for(const S of G.shops)for(const k of ['skate','bike','surf']){const s=S.spots[k];if(s&&Math.hypot(P.x-s.x,P.z-s.z)<1.3&&Math.abs(P.y-s.y)<2)
-      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?'Y to ride (controller: hold Y).':k==='bike'?'It\'s parked wherever you left it: walk up and press E.':'Paddle out at Kokomo Beach.'),1.8)}
-        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);if(k==='bike'){try{gcaBike.park(ctrl.pos.x+Math.cos(ctrl.facing)*1.3,ctrl.pos.y,ctrl.pos.z-Math.sin(ctrl.facing)*1.3,ctrl.facing);}catch(_){}hud.toast('🛒 You bought a bike! It\'s parked right beside you: press E next to it to ride.',3);return;}hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
+      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?gcaSkate.how():k==='bike'?'It\'s parked wherever you left it: walk up and press E.':'Paddle out at Kokomo Beach.'),1.8)}
+        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);if(k==='bike'){try{gcaBike.park(ctrl.pos.x+Math.cos(ctrl.facing)*1.3,ctrl.pos.y,ctrl.pos.z-Math.sin(ctrl.facing)*1.3,ctrl.facing);}catch(_){}hud.toast('🛒 You bought a bike! It\'s parked right beside you: press E next to it to ride.',3);return;}hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?gcaSkate.how():k==='bike'?'Shift+Y or 🚲 to ride.':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
     let best=null,bd=1.6;for(const it of G.items){const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<bd&&Math.abs(P.y-it.y)<2){bd=d;best=it;}}
     if(best)return {label:best.kind==='bike'?'Ride the bike':'Take the '+NAME[best.kind],run:()=>take(best)};
     if(owns('surf')){const w=waterEdge();if(w)return {label:'Paddle out on your surfboard',run:()=>{try{gcaIsland.paddle(w.x,w.z,w.yaw);}catch(e){console.warn('GCA paddle:',e);}}};}
@@ -68814,7 +68825,6 @@ const gcaBR = (() => {
   const targets = () => { const M = me(); return S.on && M && !isRace() ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss, ...(S.boss.cores || []).filter(c => !c.dead)] : [], S.z ? [...S.zeds.values()].filter(z => !z.dead && (z.st !== 'rise' || z.t > .7)) : []) : []; };
   return { raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
-    get atWindow() { return !!(S.on && S.z && !S.ended && (zmine().fix || S.z.M.wins.some(w => Math.hypot(ctrl.pos.x - w.X, ctrl.pos.z - w.Z) < 2.2))); },   // v1.0.241: boarding up, or close enough to
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
     throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, lunge, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,

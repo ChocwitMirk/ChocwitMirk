@@ -1,12 +1,13 @@
-## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.241: no skateboard while you board up a window
-L: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes. So we need to disable the skateboard while you're rebuilding Windows."
-- **Cause:** on a controller Y is both "use" and, held for half a second, "get on the skateboard". Holding it at a window did both.
-- **At a window in Zombies the skateboard stays away**, whether you hold Y, press Y on a keyboard or tap the skateboard button. This also covers the moment after the last board goes on: a hold that began at a window does nothing else until you let go.
-- If you ride up to a window on the skateboard and start boarding, you step off it.
-- Away from the windows, and in every other mode, the skateboard works as before.
-- Files: `games/gca-v1/index.html` (gcaSkate, gcaBR), `CHANGELOG.md`. Versions 1.0.235 to 1.0.240 are left for other open updates.
-- Checked headless with a simulated controller, before and after the change. Not tested: a real controller, a phone.
-- Rollback revision: `58c6a04`. Branch `claude/project-thread-th52f3`.
+## 2026-12-27 15:45 ET · Claude · GCA V1 v1.0.241: the skateboard is an item you select
+L: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes." Then: "The skateboard keeps getting used on accident. There needs to be a different button for it, or make it a different way to select it. Like it needs to be an item that you can select, similar to like the superhero gloves or something."
+- **The skateboard is on the weapon wheel** (hold LB, or Tab), last on the ring, once you own one. Pick it and you carry it; attack (RT, click, the attack button) hops on.
+- **Y never gets you on it, in any mode.** Holding Y at a window in Zombies only puts the boards up. While you ride, holding Y (or Y on a keyboard) gets you off, as before. Holding Y no longer gets you on a bike either: walk up to it, or Shift+Y.
+- The quick ways to the next gun (tap Y, D-pad, mouse wheel) skip the skateboard. Picking a gun while you carry the board puts it away; while you ride, the gun comes out and you keep riding.
+- The skateboard button on the screen puts the board in your hand or away, and gets you off while riding.
+- Boarding up a window while riding steps you off.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaSwap, the weapon wheel, gcaGear, gcaBR), `CHANGELOG.md`. Versions 1.0.235 to 1.0.240 are left for other open updates.
+- Checked headless in free roam and Zombies: a simulated controller, the keyboard, the screen buttons. Not tested: a real controller, a phone, online. In first person the board isn't drawn in your hand, and online the others don't see you carry it (they do see you ride).
+- Rollback revision: `194f3f1`. Branch `claude/project-thread-th52f3`.
 
 ## 2026-12-27 · Claude · Rippin' Racin': first-person view
 
