@@ -1,4 +1,4 @@
-## 2026-12-27 14:48 ET · Claude · GCA V1 v1.0.227: the taser is a gun you can get
+## 2026-12-27 14:48 ET · Claude · GCA V1 v1.0.233: the taser is a gun you can get
 Asked by L: "The taser needs to be a gun that a player can get."
 - **The taser**: the police's yellow one, rebuilt to match the other guns. One shot at a time, about 12 metres, two darts on wires, hardly any damage. Reloading puts a new cartridge on the front.
 - **In town** whoever it hits shakes, drops and gets up a few seconds later. It never kills anybody, but the police count it as an assault; tasing an officer gets you two stars. Nobody hears it as a gunshot.
@@ -8,7 +8,18 @@ Asked by L: "The taser needs to be a gun that a player can get."
 - Checked headless: picking it up, tasing people and an officer in town, a frozen bot, first and third person, being tased yourself, two players tasing each other online and a guest freezing a bot, the loadout list; the older loadout and crate checks.
 - Not tested: a real phone, controller or graphics card, two homes, zombies, and how it feels by hand.
 - Files: `games/gca-v1/index.html` (new `gcaTaser`; `gcaBR.zap`), `CHANGELOG.md`.
-- Rollback revision: `fc60963`. Branch `claude/project-thread-a08czp`.
+- Rollback revision: `5bdd704b`. Branch `claude/project-thread-a08czp`.
+
+## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
+L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
+- **C4 has no timer any more** (it went off 2 s after the throw). It stays where it lands until you press RB, G on a keyboard or the grenade button on a phone. All the charges you have out go off, one right after the other.
+- While any C4 is out, that button is C4's: it throws no grenade and does not burp or honk. With none out it works as before.
+- It also works after you switch weapons, after your last charge, and from a car. Not in vehicles where RB fires (tank, fire truck, digger, cement mixer, jets, UFO) or while building.
+- The grenade counter shows a C4 block with how many are out, and the first throw tells you which button sets it off.
+- Online, the others see your charges until you set them off. Charges are cleared when a match starts or ends, when the map changes, and, for the others, when you leave.
+- Files: `games/gca-v1/index.html` (gcaLob, gcaNades), `CHANGELOG.md`.
+- Checked headless with two players online: a simulated controller, the keyboard, from a car, the last charge, a friend's screen, starting a match. Not tested: a real controller, a phone, a real graphics card, two homes.
+- Rollback revision: `fc60963`. Branch `claude/project-thread-wpmme6`.
 
 ## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
 - Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
