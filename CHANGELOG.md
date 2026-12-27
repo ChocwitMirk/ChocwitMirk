@@ -1,4 +1,4 @@
-## 2026-12-27 14:40 ET · Claude · GCA V1 v1.0.239: the Foster Park whale rebuilt
+## 2026-12-27 14:40 ET · Claude · GCA V1 v1.0.249: the Foster Park whale rebuilt
 - Asked by L: "The whale at Foster Park needs to look a lot better. The tail looks terrible."
 - **The tail** is one smooth piece with the body. It narrows, rises and ends in two swept-back flukes with a notch, instead of a stack of balls with two discs.
 - **The rest:** a whale-shaped head and back, throat grooves, a smile, flippers, bigger blue eyes set in the skin (they no longer poke through to the inside), a blowhole, rounded lips, and a pink inside with a tongue. The sign has a back.
@@ -6,7 +6,18 @@
 - One tree that stood right in front of the tail is gone. Every other tree is where it was.
 - Checked headless: pictures from ten sides by day and one at night, walking in at the mouth, walking into both sides and the tail. Not tested: by hand, a real graphics card, a phone, the map before the new downtown.
 - Files: `games/gca-v1/index.html` (`gcaFoster` buildWhale, one line in the trees of `gcaDowntown`), `CHANGELOG.md`.
-- Rollback revision: `11da067`. Branch `claude/project-thread-qih1cz`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-qih1cz`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
 
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
