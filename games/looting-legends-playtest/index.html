@@ -21093,6 +21093,41 @@ function buildUnderwaterView(group, world, { hemi, sun } = {}) {
 return { get underwaterLook() { return underwaterLook; }, get buildUnderwaterView() { return buildUnderwaterView; } };
 })();
 
+// ===== app/view/turns.js
+__M["app/view/turns.js"] = (() => {
+// F144: big work in small pieces, so that the picture goes on meanwhile.
+
+/** Work that can be done a bit at a time (function*: each yield is a place to stop), all at once. Gives what it returns */
+function atOnce(steps) { let r; do r = steps.next(); while (!r.done); return r.value; }
+
+// An island's creatures, people and models all came in one go as you arrived, and the picture stood still for a third of a second.
+// `await myTurn()` before each: one after another, and a picture in between once they've taken a few milliseconds. On a slow computer
+// they get half of the time, or they'd take too long. In a hidden tab nobody is watching, and it draws no pictures to wait for
+const queue = [];
+let going = false, used = 0, began = 0, frame = 0, longest = 12;
+const watched = () => typeof document !== 'undefined' && typeof requestAnimationFrame !== 'undefined' && !document.hidden;
+function myTurn() {
+  if (!watched()) { all(); return undefined; }
+  return new Promise((go) => { queue.push(go); if (!going) { going = true; used = 0; longest = 12; setTimeout(next, 0); } });
+}
+function next() {
+  if (!watched()) return all();
+  if (began) { used += performance.now() - began; began = 0; }   // (what the last one did as its turn came)
+  if (!queue.length) { going = false; return undefined; }
+  if (used >= longest) {
+    const t = frame = performance.now();
+    requestAnimationFrame(() => setTimeout(() => { if (frame === t) { frame = 0; used = 0; longest = Math.min(40, Math.max(12, (performance.now() - t) / 2)); next(); } }, 0));
+    return undefined;
+  }
+  began = performance.now(); queue.shift()(); setTimeout(next, 0);
+  return undefined;
+}
+function all() { going = false; began = 0; frame = 0; for (const go of queue.splice(0)) go(); }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.hidden) all(); });
+
+return { get atOnce() { return atOnce; }, get myTurn() { return myTurn; } };
+})();
+
 // ===== app/view/ground-tex.js
 __M["app/view/ground-tex.js"] = (() => {
 
@@ -21148,15 +21183,16 @@ function weights(r, g, b, y, water) {
 // v0.7.29: the ground under a point for footstep sounds: { grass, dirt, sand, stone, snow } weights (sum 1),
 // from the current area's terrain (the last mesh given realistic textures). Built once per area on a 2 m grid.
 let soundGround = null;
+/** F144: the ground of an island that is being built while you're still somewhere else: it is asked only while that is being built. Returns the one before */
+function swapGround(G) { const was = soundGround; soundGround = G; return was; }
 function resetGroundSound() { soundGround = null; }   // a new area: forget the last one's ground
 const CELL = 2, cellKey = (i, j) => (i + 32768) * 65536 + j + 32768;   // (a number: text took half the time)
-function groundMixAt(x, z) {
-  const G = soundGround;
-  if (!G) return null;
-  if (!G.grid) {
+function* gridSteps(G) {
+  if (G && !G.grid) {
     const { mesh, wt } = G, pos = mesh.geometry.attributes.position, col = mesh.geometry.attributes.color.array, v = new THREE.Vector3(), cells = new Map();
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < pos.count; i++) {
+      if (i % 50000 === 49999) yield;
       v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
       const k = cellKey(Math.floor(v.x / CELL), Math.floor(v.z / CELL));
       let c = cells.get(k); if (!c) cells.set(k, (c = [0, 0, 0, 0, 0, 0]));
@@ -21166,6 +21202,13 @@ function groundMixAt(x, z) {
     }
     G.grid = cells;
   }
+}
+/** the ground's own table, a bit at a time (groundMixAt makes it when it is first asked) */
+function groundMixSteps() { return gridSteps(soundGround); }
+function groundMixAt(x, z) {
+  const G = soundGround;
+  if (!G) return null;
+  if (!G.grid) __M["app/view/turns.js"].atOnce(gridSteps(G));
   // the four cells around the point, weighted by closeness: smooth across boundaries
   const fx = x / CELL - 0.5, fz = z / CELL - 0.5, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
   const out = [0, 0, 0, 0, 0]; let tw = 0;
@@ -21180,10 +21223,12 @@ function groundMixAt(x, z) {
 }
 
 // Give a terrain mesh (vertex colours 0..1 in its colour attribute) the realistic textures.
-function realisticGround(mesh, { water = -1000, holes = null } = {}) {
+function realisticGround(mesh, how) { return __M["app/view/turns.js"].atOnce(realisticGroundSteps(mesh, how)); }
+function* realisticGroundSteps(mesh, { water = -1000, holes = null } = {}) {
   const g = mesh.geometry, col = g.attributes.color, pos = g.attributes.position, n = pos.count;
   const wt = new Float32Array(n * 4), ws = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
+    if (i % 50000 === 49999) yield;
     const R = Math.round(col.getX(i) * 255), G = Math.round(col.getY(i) * 255), B = Math.round(col.getZ(i) * 255);
     // v0.7.276: a painted floor (planks, flagstone, marble, carpet... marked by convertCmworld) keeps its own colour
     const floor = (R & 7) === 3 && (G & 7) === 3 && (B & 7) === 3;
@@ -21240,7 +21285,7 @@ if (uReady > 0.5) {
   return mesh;
 }
 
-return { get groundTexture() { return groundTexture; }, get resetGroundSound() { return resetGroundSound; }, get groundMixAt() { return groundMixAt; }, get realisticGround() { return realisticGround; } };
+return { get swapGround() { return swapGround; }, get groundMixSteps() { return groundMixSteps; }, get realisticGroundSteps() { return realisticGroundSteps; }, get groundTexture() { return groundTexture; }, get resetGroundSound() { return resetGroundSound; }, get groundMixAt() { return groundMixAt; }, get realisticGround() { return realisticGround; } };
 })();
 
 // ===== app/view/levels-view.js
@@ -21398,7 +21443,8 @@ function caveHoleMask(C) {
   return { tex, ox: G.x0, oz: G.z0, s: 1 / (S * G.R) };
 }
 
-function buildCaveMesh(C) {
+function buildCaveMesh(C) { return __M["app/view/turns.js"].atOnce(caveMeshSteps(C)); }
+function* caveMeshSteps(C) {
   const A = caveShape(C);
   if (!A.idx.length) return null;
   const g = new THREE.BufferGeometry();
@@ -21431,21 +21477,24 @@ function buildCaveMesh(C) {
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'caves'; mesh.receiveShadow = true; mesh.castShadow = false;
   mesh.userData.keep = true;   // stays drawn when you're down there
-  try { const st = buildStalactites(C, mat); if (st) mesh.add(st); } catch (e) { console.warn('stalactites', e); }
+  yield;
+  try { const st = yield* buildStalactites(C, mat); if (st) mesh.add(st); } catch (e) { console.warn('stalactites', e); }
   return mesh;
 }
 // v0.7.311 (Tim: "the stalagmites and stalactites need to look and match the environment around them"): stalactites hang from
 // the roofs where a cave is tall enough (3.2 m and up), in clumps of one to three, as long as a third of the height at most.
 // They use the walls' own material, so they are the same rock. The same every time (seeded by the cave).
-function buildStalactites(C, mat) {
+function* buildStalactites(C, mat) {
   if (!C.floorSpots || !C.ceilingAbove || !C.segs || !C.segs.length) return null;
   let sd = ((C.data && C.data.seed) | 0) * 7919 + 12345 || 12345;
   const rnd = () => { sd = (sd * 16807) % 2147483647; if (sd <= 0) sd += 2147483646; return sd / 2147483647; };
   const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => c ** 2.2);
   const BASE = lin(0x5e554b), MID = lin(0x7a6e60), TIP = lin(0xa89a84);
-  const pos = [], col = [], idx = [];
+  const pos = [], col = [], idx = []; let next = 9000;
   const spots = C.floorSpots(Math.min(1500, C.segs.length * 14), rnd);
+  yield;
   for (const [x, y, z] of spots) {
+    if (pos.length > next) { next += 9000; yield; }
     if (rnd() < 0.3) continue;
     const n = 1 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) {
@@ -21488,7 +21537,7 @@ function buildCaveWater(C) {
   return g;
 }
 
-return { get caveHoleMask() { return caveHoleMask; }, get buildCaveMesh() { return buildCaveMesh; }, get buildCaveWater() { return buildCaveWater; } };
+return { get caveHoleMask() { return caveHoleMask; }, get buildCaveMesh() { return buildCaveMesh; }, get caveMeshSteps() { return caveMeshSteps; }, get buildCaveWater() { return buildCaveWater; } };
 })();
 
 // ===== app/view/water.js
@@ -21510,7 +21559,8 @@ const DEEP = 6;                  // metres of water that count as fully deep
 const SHELF = { deep: DEEP, steps: [[0, 0], [3, 0.5], [25, 2.5], [60, 5], [100, 8]] };
 
 /** the depth map for the area: { tex, x0, z0, ex, ez } or null */
-function depthMap(world, level) {
+function depthMap(world, level) { return __M["app/view/turns.js"].atOnce(depthMapSteps(world, level)); }
+function* depthMapSteps(world, level) {
   const t = world.terrain;
   if (!t) return null;
   const n = t.n || t.nx + 1, nz = t.n || t.nz + 1;
@@ -21518,6 +21568,7 @@ function depthMap(world, level) {
   if (!(ex > 0 && ez > 0)) return null;
   const data = new Uint8Array(RES * RES * 4);
   for (let j = 0; j < RES; j++) {
+    if (j % 100 === 99) yield;
     for (let i = 0; i < RES; i++) {
       const x = t.x0 + (i + 0.5) / RES * ex, z = t.z0 + (j + 0.5) / RES * ez;
       const h = world.terrainHeight(x, z);
@@ -21600,9 +21651,10 @@ function waterMaterial(dm, shelf = false) {
 }
 
 /** the sea for an area: a big sheet at level, size x size metres around (cx, cz). shelf: the floor slopes on past the edge of the map */
-function buildSea(world, level, size, seg, cx = 0, cz = 0, shelf = false) {
+function buildSea(...how) { return __M["app/view/turns.js"].atOnce(seaSteps(...how)); }
+function* seaSteps(world, level, size, seg, cx = 0, cz = 0, shelf = false) {
   let dm = null;
-  try { dm = depthMap(world, level); } catch (e) { console.warn('water depth map', e); }
+  try { dm = yield* depthMapSteps(world, level); } catch (e) { console.warn('water depth map', e); }
   const mat = waterMaterial(dm, shelf);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), mat);
   sea.rotation.x = -Math.PI / 2; sea.position.set(cx, level, cz);
@@ -21612,7 +21664,7 @@ function buildSea(world, level, size, seg, cx = 0, cz = 0, shelf = false) {
   return sea;
 }
 
-return { get SHELF() { return SHELF; }, get depthMap() { return depthMap; }, get waterMaterial() { return waterMaterial; }, get buildSea() { return buildSea; } };
+return { get SHELF() { return SHELF; }, get depthMap() { return depthMap; }, get waterMaterial() { return waterMaterial; }, get buildSea() { return buildSea; }, get seaSteps() { return seaSteps; } };
 })();
 
 // ===== app/view/cull.js
@@ -21810,18 +21862,24 @@ function joinLooks(list) {
 }
 
 /** A big mesh of the map (the land, the caves) as squares of `size` metres that share its corners, so only those in view are drawn. Returns the pieces, or [mesh] when it's small. */
-function splitMesh(mesh, size = 64) {
+function splitMesh(mesh, size) { return __M["app/view/turns.js"].atOnce(splitSteps(mesh, size)); }
+function* splitSteps(mesh, size = 64) {
   const g = mesh.geometry, I = g.index, P = g.attributes.position; if (!I || I.count < 150000) return [mesh];
   const A = I.array, cells = new Map(), at = new Uint32Array(A.length / 3), n = [];
   for (let t = 0; t < at.length; t++) {
+    if (t % 150000 === 149999) yield;
     const a = A[t * 3], k = Math.floor(P.getX(a) / size) * 4096 + Math.floor(P.getZ(a) / size);
     let c = cells.get(k); if (c === undefined) { c = n.length; cells.set(k, c); n.push(0); }
     at[t] = c; n[c]++;
   }
   const lists = n.map((c) => new (P.count > 65535 ? Uint32Array : Uint16Array)(c * 3)), o = n.map(() => 0);
+  yield;
   for (let t = 0; t < at.length; t++) { const c = at[t], L = lists[c]; L[o[c]++] = A[t * 3]; L[o[c]++] = A[t * 3 + 1]; L[o[c]++] = A[t * 3 + 2]; }
+  yield;
   const box = new THREE.Box3(), X = P.array;
-  return lists.map((L) => {
+  const squares = []; let done = 0;
+  for (const L of lists) {
+    if ((done += L.length) > 300000) { done = 0; yield; }
     const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(L, 1));
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     for (let i = 0; i < L.length; i++) {
@@ -21832,8 +21890,9 @@ function splitMesh(mesh, size = 64) {
     q.boundingBox = box.clone(); q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(q, mesh.material);
     m.name = mesh.name; m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; m.onBeforeRender = mesh.onBeforeRender; Object.assign(m.userData, mesh.userData);
-    return m;
-  });
+    squares.push(m);
+  }
+  return squares;
 }
 
 // L46: what players build. A wall used to be a mesh of its own, a bookshelf fifty, and a base of 2,000 pieces 7,000 draw calls
@@ -22086,7 +22145,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
+return { get splitSteps() { return splitSteps; }, get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
 })();
 
 // ===== app/view/scene.js
@@ -22095,11 +22154,11 @@ __M["app/view/scene.js"] = (() => {
 
 const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt, mapTree } = __M["app/view/tree-models.js"];
 const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
-const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
+const { realisticGround, realisticGroundSteps, resetGroundSound, swapGround } = __M["app/view/ground-tex.js"], { atOnce } = __M["app/view/turns.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
-const { buildCaveMesh, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
-const { buildSea, SHELF } = __M["app/view/water.js"];
-const { splitMesh } = __M["app/view/cull.js"];
+const { buildCaveMesh, caveMeshSteps, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
+const { buildSea, seaSteps, SHELF } = __M["app/view/water.js"];
+const { splitMesh, splitSteps } = __M["app/view/cull.js"];
 
 const PALETTE = {
   ground: 0x86c25e, stepA: 0xf0c987, stepB: 0xe3ae6a, platform: 0x9ab8de, sand: 0xf2d29b,
@@ -22164,10 +22223,11 @@ function wedgeGeometry(r) {
   return g.toNonIndexed();
 }
 
-function buildScene(scene, world) {
-  const group = new THREE.Group();           // everything for this area; removed on area switch
+/** made (F144): the island as it was built during the voyage (main.js buildAhead): { group, ground, boxes }. Only the light, the sky and the like are left to do */
+function buildScene(scene, world, made = null) {
+  const group = made ? made.group : new THREE.Group();           // everything for this area; removed on area switch
   scene.add(group);
-  resetGroundSound();
+  resetGroundSound(); if (made) swapGround(made.ground);
 
   // sky + light
   scene.background = new THREE.Color(0xbfe6ff);
@@ -22204,10 +22264,10 @@ function buildScene(scene, world) {
   const dbgMat = new THREE.LineBasicMaterial({ color: 0xff3df0, transparent: true, opacity: 0.85, depthTest: false });
 
   if (world.underwater) buildUnderwaterView(group, world, { hemi, sun });   // v0.7.87: diving (view/underwater-view.js)
-  else if (world.rook) { buildRook(group, world); scene.fog.near = 70; scene.fog.far = 210; }
+  else if (world.rook) { if (!made) buildRook(group, world); scene.fog.near = 70; scene.fog.far = 210; }
   else if (world.terrain) { buildIsland(group, world); if (world.home) { scene.fog.near = 80; scene.fog.far = 260; } }
 
-  for (const b of world.boxes) {
+  for (const b of made ? made.boxes : world.boxes) {
     if (b.color === 'none' || b.tag === 'dock' || b.tag === 'boat') {  // drawn by buildIsland
       if (!world.rook && (b.tag === 'dock' || b.tag === 'boat' || b.tag === 'trunk')) {
         const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2])), dbgMat);
@@ -22402,14 +22462,17 @@ function addMapScenery(group, world, M) {
   instanced(group, new THREE.BoxGeometry(2.04, 0.18, 2.04).translate(0, -0.09, 0), white, M.slabs, (s, o) => { o.position.set(s[0], s[2] + 0.02, s[1]); return SC[s[3]] ?? 0xa8763e; });
 }
 /** L58: what three.js's computeVertexNormals gives, straight from the numbers: an island's land has 1 to 2 million corners */
-function landNormals(pos, idx) {
+function landNormals(pos, idx) { return atOnce(normalSteps(pos, idx)); }
+function* normalSteps(pos, idx) {
   const N = new Float32Array(pos.length);
   for (let t = 0; t < idx.length; t += 3) {
+    if (t % 900000 === 899997) yield;
     const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, bx = pos[b], by = pos[b + 1], bz = pos[b + 2];
     const ux = pos[c] - bx, uy = pos[c + 1] - by, uz = pos[c + 2] - bz, wx = pos[a] - bx, wy = pos[a + 1] - by, wz = pos[a + 2] - bz;
     const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx;
     N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z;
   }
+  yield;
   for (let i = 0; i < N.length; i += 3) { const l = 1 / (Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1); N[i] *= l; N[i + 1] *= l; N[i + 2] *= l; }
   return N;
 }
@@ -22453,8 +22516,11 @@ function seaShelf(pos, col, n, water, land) {
   return m;
 }
 /** L24: the caves and their stalactites in squares */
-function splitCaves(mesh) { const kids = mesh.children.slice(); mesh.clear(); return [mesh, ...kids].flatMap((m) => splitMesh(m)); }
-function buildRook(group, world) {
+function splitCaves(mesh) { return atOnce(splitCavesSteps(mesh)); }
+function* splitCavesSteps(mesh) { const kids = mesh.children.slice(), out = []; mesh.clear(); for (const m of [mesh, ...kids]) { yield; out.push(...yield* splitSteps(m)); } return out; }
+/** the island of a map. F144: a bit at a time, so that it can be built while you sail there (main.js buildAhead) */
+function buildRook(group, world) { atOnce(rookSteps(group, world)); }
+function* rookSteps(group, world) {
   const R = world.rook, n = R.meta.n, t = world.terrain;
   let M = R.meta;
   // terrain
@@ -22463,19 +22529,22 @@ function buildRook(group, world) {
     pos[k * 3] = t.x0 + i * t.cs; pos[k * 3 + 1] = Math.max(-3, t.heights[k]); pos[k * 3 + 2] = t.z0 + j * t.cs;
     col[k * 3] = R.colors[k * 3] / 255; col[k * 3 + 1] = R.colors[k * 3 + 1] / 255; col[k * 3 + 2] = R.colors[k * 3 + 2] / 255;
   }
+  yield;
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
   for (let j = 0, q = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
     const a = j * n + i, b = a + 1, c2 = a + n, d = c2 + 1;
     idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
   }
+  yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.setAttribute('normal', new THREE.BufferAttribute(landNormals(pos, idx), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(yield* normalSteps(pos, idx), 3));
   const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   land.receiveShadow = true; land.frustumCulled = false;
-  realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) || holeMask(world.levels) });   // the World Editor's realistic grass, dirt, sand and stone; openings over stairs down
+  yield;
+  yield* realisticGroundSteps(land, { water: M.water, holes: caveHoleMask(world.caves) || holeMask(world.levels) });   // the World Editor's realistic grass, dirt, sand and stone; openings over stairs down
   land.userData.keep = true;   // stays drawn in caves (it is invisible from below)
   const first = group.children.length;
   if (world.tibia) { // v0.7.265: a kilometre of land: drawn in squares, only the ones in view
@@ -22491,14 +22560,16 @@ function buildRook(group, world) {
     speck.frustumCulled = false; speck.name = 'tibia eye'; speck.userData.keep = true; speck.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera && !cam.userData.notEye) { speck.userData.cam = cam; } }; group.add(speck);
     __M["app/sim/tibia-map.js"].drawTibiaMap(group, world);
     world.tibia.frame = () => { if (speck.userData.cam) world.tibia.update(speck.userData.cam); };
-  } else group.add(...splitMesh(land));   // L24
-  if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(...splitCaves(mesh)); } }
+  } else group.add(...yield* splitSteps(land));   // L24
+  if (world.caves) { const mesh = yield* caveMeshSteps(world.caves); if (mesh) { mesh.userData.keep = true; group.add(...yield* splitCavesSteps(mesh)); } }
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
+  yield;
   const shelf = seaShelf(pos, col, n, M.water, land);
   if (shelf) { shelf.userData.keep = true; group.add(shelf); }
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
-  const sea = buildSea(world, M.water, M.half * 2 + 400, 160, 0, 0, !!shelf);
+  const sea = yield* seaSteps(world, M.water, M.half * 2 + 400, 160, 0, 0, !!shelf);
   group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
+  yield;
   if (R.detail) {
     // the map editor's models replace the stand-ins; only upper-storey floors are still drawn here (the editor's own are left out of the file)
     addRookDetail(group, R.detail, world, M.water);
@@ -22507,6 +22578,7 @@ function buildRook(group, world) {
   }
 
   addMapScenery(group, world, M);
+  yield;
   // caves, cellars, stairs, ladders (sim/levels.js), and everything above ground marked so it can hide in caves
   if (world.levels) buildLevels(group, world.levels);
   for (let c = first; c < group.children.length; c++) if (!group.children[c].userData.keep) group.children[c].userData.surface = true;
@@ -22675,7 +22747,7 @@ function makeCapsuleDebug(radius, height) {
   return g;
 }
 
-return { get seaShelf() { return seaShelf; }, get addRookDetail() { return addRookDetail; }, get PALETTE() { return PALETTE; }, get buildScene() { return buildScene; }, get makeCapsuleDebug() { return makeCapsuleDebug; } };
+return { get seaShelf() { return seaShelf; }, get addRookDetail() { return addRookDetail; }, get PALETTE() { return PALETTE; }, get buildScene() { return buildScene; }, get rookSteps() { return rookSteps; }, get makeCapsuleDebug() { return makeCapsuleDebug; } };
 })();
 
 // ===== app/view/outfits.js
@@ -24395,6 +24467,7 @@ function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': withou
     cache[id] = (async () => {
       for (let i = 0; i < 300 && !src.pristine; i++) await new Promise((r) => setTimeout(r, 100));   // wait for the character
       if (!src.pristine) throw new Error('character not loaded');
+      await __M["app/view/turns.js"].myTurn();   // F144
       const scene = cloneSkinned(src.pristine);
       let body = null;
       scene.traverse((o) => { if (!body && o.isSkinnedMesh) body = o; });
@@ -26206,6 +26279,7 @@ function makeModelCreature(type) { return makeModelFromType(CREATURE_TYPES[type]
 // any model description (same fields as CREATURE_TYPES), e.g. for NPCs
 async function makeModelFromType(T) {
   const tpl = T.puppet ? await loadPuppet(T.puppet, T.clips, T.bare ? 'bare' : !!T.plain) : await loadCreatureModel(T.file);
+  await __M["app/view/turns.js"].myTurn();   // F144
   const mark = globalThis.__llMark || (() => {});
   mark('copying model ' + (T.file || T.puppet));
   const model = cloneSkinned(tpl.scene);
@@ -43853,7 +43927,8 @@ function addEditorCollision(world, o, def, parts, M, drawn = null) {
  * Draw the editor objects of the current area (world.rook.meta.editorObjects, written by sim/cmworld.js) and add their
  * collision. Returns { drawn, missing: { assetId: count } }.
  */
-function attachEditorObjects(world, group) {
+function attachEditorObjects(world, group) { return __M["app/view/turns.js"].atOnce(editorObjectSteps(world, group)); }
+function* editorObjectSteps(world, group) {
   const map = world && (world.rook || world.home), list = map && map.meta && map.meta.editorObjects;   // v0.7.123: the Home Island map too
   const result = { drawn: 0, missing: {} };
   if (!list || !list.length) return result;
@@ -43879,6 +43954,7 @@ function attachEditorObjects(world, group) {
   const byAsset = new Map();
   for (const o of part) { const skin = houseSkin(o, part), k = skin ? o.assetId + '#' + skin : o.assetId; if (!byAsset.has(k)) byAsset.set(k, []); byAsset.get(k).push(o); }
   for (const [key, objs] of byAsset) {
+    yield;
     const [id, skin] = key.split('#');
     const def = lib.assets.get(id);
     try {
@@ -43899,6 +43975,7 @@ function attachEditorObjects(world, group) {
           });
           holder.add(w);
           result.drawn++;
+          yield;
         }
         continue;
       }
@@ -43977,7 +44054,7 @@ function attachEditorObjects(world, group) {
   return result;
 }
 
-return { get editorLibrary() { return editorLibrary; }, get editorLibraryInfo() { return editorLibraryInfo; }, get hasEditorAsset() { return hasEditorAsset; }, get GATHER() { return GATHER; }, get addEditorCollision() { return addEditorCollision; }, get inCave() { return inCave; }, get attachEditorObjects() { return attachEditorObjects; } };
+return { get editorLibrary() { return editorLibrary; }, get editorLibraryInfo() { return editorLibraryInfo; }, get hasEditorAsset() { return hasEditorAsset; }, get GATHER() { return GATHER; }, get addEditorCollision() { return addEditorCollision; }, get inCave() { return inCave; }, get attachEditorObjects() { return attachEditorObjects; }, get editorObjectSteps() { return editorObjectSteps; } };
 })();
 
 // ===== app/view/weathered-stone.js
@@ -44427,60 +44504,91 @@ function boatLids(lib, mats) {
 }
 
 /** Draw meta.libraryObjects of the current area (async: packs load in the background). Resolves to { drawn, missing }. */
-async function attachLibraryObjects(world, group) {
-  const map = world && (world.rook || world.home), M = map && map.meta;
-  const list = M && M.libraryObjects, recs = new Map(((M && M.libraryAssets) || []).map((r) => [r.id, r]));
-  const result = { drawn: 0, missing: {} };
-  if (!list || !list.length) return result;
-  let boxes = 0;
+/** F144: the models a map brings along, read before you get there: Map of model file -> what libraryInfo gives, null when it can't be read */
+async function libraryAhead(M) {
+  const recs = new Map((M.libraryAssets || []).map((r) => [r.id, r])), infos = new Map();
+  for (const id of new Set((M.libraryObjects || []).map((o) => o.lib))) {
+    let info = null;
+    try { info = await libraryInfo(recs.get(id) || { id }); } catch (e) { console.warn('World Editor model library', id, e.message); }
+    infos.set(id, info);
+  }
+  return infos;
+}
+/** F144: attachLibraryObjects a bit at a time, with the models from libraryAhead. The collision comes back apart (`boxes`): the game adds it a moment
+ *  after the area is drawn, and what is placed until then (stones, training yards; server/src/world/plants.mjs too) goes by the world without it */
+function* librarySteps(world, group, infos) {
+  const result = { drawn: 0, missing: {} }, from = world.boxes.length;
+  for (const [holder, byLib] of libraryHolders(world, group)) for (const [lib, objs] of byLib) { yield; yield* placeLibrary(world, holder, lib, objs, infos.get(lib) || null, result); }
+  result.boxes = world.boxes.splice(from); world._grid = null;
+  return result;
+}
+/** what a map's own models hang on: above ground and in the caves, each with its objects by model file */
+function libraryHolders(world, group) {
+  const map = world && (world.rook || world.home), list = (map && map.meta && map.meta.libraryObjects) || [], out = [];
   const down = list.filter((o) => inCave(world, o.position)), up = down.length ? list.filter((o) => !down.includes(o)) : list;   // v0.7.262
   for (const half of [up, down]) {
-  if (!half.length) continue;
-  const holder = new THREE.Group(); holder.name = 'library objects'; if (half === down) holder.userData.keep = true; else holder.userData.surface = true; group.add(holder);
-  const byLib = new Map();
-  for (const o of half) { if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
-  await Promise.all([...byLib].map(async ([lib, objs]) => {
-    let info = null;
-    try { info = await libraryInfo(recs.get(lib) || { id: lib }); } catch (e) { console.warn('World Editor model library', lib, e.message); }
-    if (group.parent == null && !group.isScene && world !== (group.userData.world || world)) return;
-    const byPart = new Map();
-    for (const o of objs) { if (!byPart.has(o.part)) byPart.set(o.part, []); byPart.get(o.part).push(o); }
-    for (const [part, os] of byPart) {
-      const id = part >= 0 ? lib + '#' + part : lib, mats = os.map(objectMatrix);
-      const tpl = info && template(info, part);
-      if (!tpl) {
-        result.missing[id] = (result.missing[id] || 0) + os.length;
-        const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
-      }
-      if (CAVE_MOUTH.test(id)) { for (const o of os) holder.add(caveMouth(o, world)); result.drawn += os.length; continue; }
-      const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
-      tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
-      const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
-      const parts = house ? house.parts : parts0;
-      if (odd || !parts.length) {
-        for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
-      } else {
-        for (const p of mergeParts(parts)) {   // L24
-          const im = new THREE.InstancedMesh(p.geo, p.mat, os.length);
-          for (let i = 0; i < os.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel));
-          im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
-          holder.add(im);
-        }
-      }
-      const lids = boatLids(lib, mats); if (lids) holder.add(lids);   // the sea stays out of rowboats
-      const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
-      // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
-      const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i], own && parts);
-      result.drawn += os.length;
+    if (!half.length) continue;
+    const holder = new THREE.Group(); holder.name = 'library objects'; if (half === down) holder.userData.keep = true; else holder.userData.surface = true; group.add(holder);
+    const byLib = new Map();
+    for (const o of half) { if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
+    out.push([holder, byLib]);
+  }
+  return out;
+}
+/** one model file's objects: the drawing on the holder, the collision in the world. How many boxes that were */
+function* placeLibrary(world, holder, lib, objs, info, result) {
+  let boxes = 0;
+  const byPart = new Map();
+  for (const o of objs) { if (!byPart.has(o.part)) byPart.set(o.part, []); byPart.get(o.part).push(o); }
+  for (const [part, os] of byPart) {
+    if (byPart.size > 1) yield;
+    const id = part >= 0 ? lib + '#' + part : lib, mats = os.map(objectMatrix);
+    const tpl = info && template(info, part);
+    if (!tpl) {
+      result.missing[id] = (result.missing[id] || 0) + os.length;
+      const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
     }
-  }));
+    if (CAVE_MOUTH.test(id)) { for (const o of os) holder.add(caveMouth(o, world)); result.drawn += os.length; continue; }
+    const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
+    tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
+    const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
+    const parts = house ? house.parts : parts0;
+    if (odd || !parts.length) {
+      for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
+    } else {
+      for (const p of mergeParts(parts)) {   // L24
+        const im = new THREE.InstancedMesh(p.geo, p.mat, os.length);
+        for (let i = 0; i < os.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel));
+        im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
+        holder.add(im);
+      }
+    }
+    const lids = boatLids(lib, mats); if (lids) holder.add(lids);   // the sea stays out of rowboats
+    const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
+    // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
+    const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
+    for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i], own && parts);
+    result.drawn += os.length;
+  }
+  return boxes;
+}
+async function attachLibraryObjects(world, group) {
+  const map = world && (world.rook || world.home), M = map && map.meta, recs = new Map(((M && M.libraryAssets) || []).map((r) => [r.id, r]));
+  const result = { drawn: 0, missing: {} };
+  let boxes = 0;
+  for (const [holder, byLib] of libraryHolders(world, group)) {
+    await Promise.all([...byLib].map(async ([lib, objs]) => {
+      let info = null;
+      try { info = await libraryInfo(recs.get(lib) || { id: lib }); } catch (e) { console.warn('World Editor model library', lib, e.message); }
+      if (group.parent == null && !group.isScene && world !== (group.userData.world || world)) return;
+      boxes += __M["app/view/turns.js"].atOnce(placeLibrary(world, holder, lib, objs, info, result));
+    }));
   }
   if (boxes) world._grid = null;
   return result;
 }
 
-return { get PACK_BASES() { return PACK_BASES; }, get libraryInfo() { return libraryInfo; }, get attachLibraryObjects() { return attachLibraryObjects; }, get mouthAt() { return mouthAt; } };
+return { get PACK_BASES() { return PACK_BASES; }, get libraryInfo() { return libraryInfo; }, get attachLibraryObjects() { return attachLibraryObjects; }, get libraryAhead() { return libraryAhead; }, get librarySteps() { return librarySteps; }, get mouthAt() { return mouthAt; } };
 })();
 
 // ===== app/view/fishing.js
@@ -56624,7 +56732,7 @@ const { Net } = __M["app/net/p2p.js"];
 const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { ServerItems } = __M["app/net/server-items.js"];
-const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
+const { buildScene, rookSteps, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { ViewCull, joinWorn, onePiece } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
@@ -56658,8 +56766,8 @@ const { loadItemArt, onArtReady, onArtObject, onTilesReady, makeArt, runeStone, 
 const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
 const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
-const { attachEditorObjects, hasEditorAsset } = __M["app/view/editor-objects.js"];
-const { attachLibraryObjects, mouthAt } = __M["app/view/library-objects.js"];
+const { attachEditorObjects, editorObjectSteps, hasEditorAsset } = __M["app/view/editor-objects.js"];
+const { attachLibraryObjects, libraryAhead, librarySteps, mouthAt } = __M["app/view/library-objects.js"];
 const { Fishing, makeRod } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones, scatterSmallStones, smallStoneMesh, SMALL_STONE } = __M["app/view/pebbles.js"];
@@ -56682,7 +56790,7 @@ const { KillingInTheNameOf } = __M["app/game/kitno.js"];
 const { Build } = __M["app/game/build.js"];
 const { Sky, daySeconds, DAY_SECS } = __M["app/view/sky.js"];
 const { Footsteps } = __M["app/view/footsteps.js"];
-const { groundMixAt } = __M["app/view/ground-tex.js"];
+const { groundMixAt, swapGround, groundMixSteps } = __M["app/view/ground-tex.js"], { atOnce } = __M["app/view/turns.js"];
 const { GEAR } = __M["app/view/rig.js"];
 const { loadRookgaard, buildRookgaard, rookSpawn, parseArea } = __M["app/sim/rookgaard.js"];
 const { tibiaDoor, tibiaWay } = __M["app/sim/tibia-map.js"];
@@ -59953,7 +60061,63 @@ async function prepareTrip(key) {
       try { lib.assets.template(id); } catch (e) { /* attachEditorObjects says so */ }
       if (performance.now() > until) { await rest(); until = performance.now() + ms(); }
     }
-  } catch (e) { console.warn('preparing ' + key, e); }   // it is made on arrival then
+    await buildAhead(key, ms, rest);
+  } catch (e) { console.warn('preparing ' + key, e); dropAhead(); }   // it is made on arrival then
+}
+// F144: the island you're sailing to, built while you're at sea, a little at a time: { key, land: its map, world, group, ground, boxes, dressed, done }.
+// It used to be built in one go as you arrived, and the picture stood still for a second and more
+var ahead = null;
+async function buildAhead(key, ms, rest) {
+  const A = AREAS[key];
+  if (!A.cmworld || !A.build || key === areaKey || A.land.meta.tibia) return;
+  if (ahead && ahead.key === key && ahead.land === A.land && ahead.done) return;
+  dropAhead();
+  const infos = await libraryAhead(A.land.meta);
+  if (key === areaKey) return;
+  dropAhead();
+  const me = ahead = { key, land: A.land, infos, group: new THREE.Group(), ground: null, late: [] }, steps = aheadSteps(me);
+  for (;;) {
+    const until = performance.now() + ms(), here = swapGround(me.ground);
+    let r;
+    try { do r = steps.next(); while (!r.done && performance.now() < until); } finally { me.ground = swapGround(here); }
+    if (r.done) break;
+    await rest();
+    if (ahead !== me) return;   // you're there already, or on your way to somewhere else
+  }
+  for (const id of me.late) me.dressed.refresh(id);   // models that came in meanwhile: not before the stones lie, which go by what stands there
+  me.done = true;
+}
+function* aheadSteps(me) {
+  me.world = AREAS[me.key].build(); yield;
+  yield* rookSteps(me.group, me.world); me.boxes = me.world.boxes.slice(); yield;
+  yield* groundMixSteps();
+  me.dressed = yield* dressArea(me.world, me.group, me.key);
+  me.library = yield* librarySteps(me.world, me.group, me.infos);
+}
+function dropAhead() { const a = ahead; ahead = null; if (a) letGo(a.group); }
+/** what was built ahead for the place you arrive at, or null */
+function takeAhead(key) {
+  const a = ahead;
+  if (!a || !a.done || a.key !== key || a.land !== AREAS[key].land) { dropAhead(); return null; }
+  ahead = null; return a;
+}
+/** what stands and lies on an island, on top of its land */
+function* dressArea(world, group, key) {
+  const seed = (by) => [...key].reduce((a, c) => a * by + c.charCodeAt(0), by === 29 ? 5 : by === 37 ? 11 : 7);
+  const refresh = attachMapItems(world, group, requestBundledItem); yield;
+  const objs = yield* editorObjectSteps(world, group); yield;   // World Editor models in an imported .cmworld
+  try { scatterStones(world, group, seed(31)); } catch (e) { console.warn('loose stones', e); }   // v0.7.135
+  yield;
+  try { scatterSmallStones(world, group, seed(29)); } catch (e) { console.warn('small stones', e); }   // v0.7.145
+  yield;
+  try { scatterSnowPiles(world, group, seed(31)); } catch (e) { console.warn('snow piles', e); }   // v0.7.315
+  yield;
+  try { const lib = editorLibrary(); scatterMushrooms(world, group, seed(37), lib && lib.tibiaMushrooms, groundMixAt); } catch (e) { console.warn('wild mushrooms', e); }   // v0.7.141
+  return { refresh, objs };
+}
+/** the shapes of an area that nobody needs any more */
+function letGo(group) {
+  group.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts || o._holeGeometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own; L56: and so is a hole shaped to its ground
 }
 /** Is the island under your feet still the stand-in from before its map was read? The map being ready doesn't say so: for somebody new online it is
  *  read while they type a name (L107), and then they stood on an empty sea. Only the real island has the map's ground */
@@ -59978,16 +60142,17 @@ async function switchArea(key, at = null, again = false) {
   const was = areaKey;
   areaKey = key;
   scene.remove(areaGroup);
-  areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts || o._holeGeometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own; L56: and so is a hole shaped to its ground
+  letGo(areaGroup);
   // L24: what still pointed at the old area kept all of it in memory, one more copy for every trip
   if (world.tibia && world.tibia.layer.off) world.tibia.layer.off();
   training.yards = []; training.on = null; questChests = [];
-  world = AREAS[key].build();
+  const made = takeAhead(key);   // F144
+  world = made ? made.world : AREAS[key].build();
   blood.clear(); blood.world = world;
   creatures.clear(); creatures.world = world; runeFx.clear(); if (ONLINE) for (const w of walls.slice()) removeWall(w, false);   // v0.7.428: the server tells us about the ones here
  
   SPAWN = AREAS[key].spawn;
-  ({ sun, debugGroup, group: areaGroup } = buildScene(scene, world));
+  ({ sun, debugGroup, group: areaGroup } = buildScene(scene, world, made));
   try { gfx.areaChanged(); } catch (e) { console.warn('graphics', e); }
   // v0.7.141: tall grass on this area's grassy ground (not on islands in the course or under the sea)
   try {
@@ -60005,14 +60170,11 @@ async function switchArea(key, at = null, again = false) {
     });
     grassFeet.sig = -1; grassFeetIn = 0;   // v0.7.144: map the new area's footprints before the grass is laid
   } catch (e) { console.warn('grass', e); }   // v0.7.138: this area's fog, scaled by the view distance
-  refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
-  const editorObjs = attachEditorObjects(world, areaGroup);   // World Editor models in an imported .cmworld
-  try { scatterStones(world, areaGroup, [...key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); } catch (e) { console.warn('loose stones', e); }   // v0.7.135
-  try { scatterSmallStones(world, areaGroup, [...key].reduce((a, c) => a * 29 + c.charCodeAt(0), 5)); } catch (e) { console.warn('small stones', e); }   // v0.7.145
-  try { scatterSnowPiles(world, areaGroup, [...key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); } catch (e) { console.warn('snow piles', e); }   // v0.7.315
-  try { const lib = editorLibrary(); scatterMushrooms(world, areaGroup, [...key].reduce((a, c) => a * 37 + c.charCodeAt(0), 11), lib && lib.tibiaMushrooms, groundMixAt); } catch (e) { console.warn('wild mushrooms', e); }   // v0.7.141
+  const { refresh, objs: editorObjs } = made ? made.dressed : atOnce(dressArea(world, areaGroup, key));
+  refreshMapItem = refresh;
   if (Object.keys(editorObjs.missing).length) console.warn('World Editor models that could not be drawn (magenta stand-ins):', editorObjs.missing);
-  attachLibraryObjects(world, areaGroup).then((r) => { if (Object.keys(r.missing).length) console.warn('World Editor pack/imported models that could not be drawn (magenta stand-ins):', r.missing); }).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
+  const here = world, library = made ? Promise.resolve(made.library).then((r) => { here.boxes.push(...r.boxes); here._grid = null; return r; }) : attachLibraryObjects(world, areaGroup);
+  library.then((r) => { if (Object.keys(r.missing).length) console.warn('World Editor pack/imported models that could not be drawn (magenta stand-ins):', r.missing); }).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
   sky.capture({ sun, group: areaGroup });
   spawnAreaNpcs(key);
   build.attach(world, areaGroup, key);
@@ -60743,7 +60905,7 @@ var sharedLink = new SharedLink({
   },
   onModel: async (id, buf) => {
     await setFileModel('file:' + id, buf);
-    fileModels.add(id); applyCatalogModel(id); refreshMapItem(id); refreshItemsShown();
+    fileModels.add(id); applyCatalogModel(id); mapItemReady(id); refreshItemsShown();
   },
   // someone published a newer build than this one: say so (CHANGELOG.md in the shared folder says what changed)
   onLatest: (L) => {
@@ -60755,6 +60917,8 @@ var sharedLink = new SharedLink({
   onStatus: () => { if (menu && menu.open && menu.tab === 'lab') { const e = document.getElementById('db-link-st'); if (e) e.textContent = sharedLink.status(); } },
 });
 sharedLink.restore().catch((e) => console.warn('shared link', e));
+/** the model of a thing on the map is in: here, and on the island that is being built ahead (F144) */
+function mapItemReady(id) { refreshMapItem(id); if (ahead && ahead.done) ahead.dressed.refresh(id); else if (ahead) ahead.late.push(id); }
 function requestBundledItem(id) {
   if (!hasBundledItem(id) || fileModels.has(id) || bundledModelRequests.has(id)) return;
   const request = fetch('assets/map-items/' + id + '.glb').then((response) => {
@@ -60764,7 +60928,7 @@ function requestBundledItem(id) {
     if (!response.ok) throw new Error('Model unavailable');
     return response.arrayBuffer();
   }).then((buffer) => setFileModel('batch:' + id, buffer)).then(() => {
-    refreshMapItem(id);
+    mapItemReady(id);
     const item = itemById(id);
     if (isBasicSharedItem(id) || (item && !item.model && !item.art)) {
       bundledBasicModels.add(id);
