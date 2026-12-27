@@ -1,3 +1,10 @@
+## 2026-12-26 19:09 ET · Claude · Plushie Punch-Out: no winning with one attack, and arm rips are earned
+3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
+3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
+- Repeating one attack gets weaker and is then seen through, for all fighters. Arm rips need three different combos in a row without being hit. Ramhorn's robot arm stays on. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/`, `CHANGELOG.md`
+- Rollback revision: `396549ad`. Branch `claude/plushie-balance`.
+
 ## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
 3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
 - About 45 props modelled again, and proper tongues, tentacles, yarn, webs and beams between fighters. Moves and numbers did not change. Details in `games/plushie-punch-out/CHANGELOG.md`.

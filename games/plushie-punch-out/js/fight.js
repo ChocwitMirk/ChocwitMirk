@@ -15,6 +15,9 @@ const TINT = { trunk: 0xb8c0d8, carrot: 0xff9a3a, egg: 0xffe9b0, honey: 0xffb428
 const PULL = { yarn: { c: 0xe8405a, r: .022, end: 'yarnball' }, ufo: { c: 0x4affd0, r: .1, end: 'laser', glow: true }, web: { c: 0xf4f6ff, r: .02, end: 'web' }, tongue: { c: 0xe8607e, r: .06, end: 'tonguetip', mouth: 1 } };
 const TAIL = { carrot: .07, egg: .1, honey: .12, laser: .09, goo: .13, ice: .16, star: .16, bubble: .1, bell: .1, peanut: .05, button: .08, needle: .06, meteor: .26, saucer: .5, stink: .2, shell: .1, slime: .12, banana: .06, web: .07 };
 const NORMALS = { 1: ['jab', 'H', 3], 2: ['cross', 'H', 5], 3: ['frontkick', 'M', 5], 4: ['roundhouse', 'H', 7, 'kd'] };
+// What it takes to rip an arm off: this many different combos in a row without being hit once, each at least this long (a whole string, or attacks linked together), and this much meter. Once per round.
+const RIP = { combos: 3, hits: 3, bars: 2 };
+const WEAR = [1, 1, .85, .65, .25]; // damage of an attack the first, second, third... time in a row
 const LOWS = { 1: ['cjab', 'M', 2], 2: ['uppercut', 'M', 10, 'pop'], 3: ['ckick', 'L', 3], 4: ['sweep', 'L', 6, 'kd'] };
 const SPKEY = ['S', 'fS', 'dS', 'bS'];
 for (const d of ROSTER) d.C = d.combos.map(([name, s]) => ({ name, steps: s.split(' ').map(q => { const [k, a, h, dm, fx] = q.split(':'); return { key: k, btn: k.slice(-1), a, h, d: +dm, fx }; }) }));
@@ -37,7 +40,7 @@ class Fighter {
   unbuild() { for (const b of Object.values(this.M.bones)) if (b.loose) b.removeFromParent(); this.M.dispose(); this.G.shadowless?.(this); }
   reset(x, face, full) {
     if (this.torn) { this.build(); this.torn = false; }
-    Object.assign(this, { x, y: 0, z: 0, vx: 0, vy: 0, face, hp: 100, ghost: 100, state: 'idle', t: 0, cur: this.stance.slice(), an: null, spin: null, script: null, str: null, mv: null, connected: false, combo: 0, juggle: 0, cdmg: 0, inv: 0, armor: 0, parry: 0, frozen: 0, slow: 0, burn: 0, buffT: 0, taken: 0, wn: 0, jumpsLeft: 0, frozeOnce: 0, leak: 0, swing: null, buried: 0, off: { x, y: 0, spin: 0, squash: 1, scale: 1, tl: 0, tr: 0 }, tum: null, char: 0, slip: 0, px: x, flew: 0, pm: null, sqv: 0, flash: 0, nudge: 0, atkId: 0, mercy: 0, base: 0, pct: 0, jumps: 1, rec: 0, by: null, holder: null, plat: null, thru: null });
+    Object.assign(this, { x, y: 0, z: 0, vx: 0, vy: 0, face, hp: 100, ghost: 100, state: 'idle', t: 0, cur: this.stance.slice(), an: null, spin: null, script: null, str: null, mv: null, connected: false, combo: 0, juggle: 0, cdmg: 0, inv: 0, armor: 0, parry: 0, frozen: 0, slow: 0, burn: 0, buffT: 0, taken: 0, wn: 0, jumpsLeft: 0, frozeOnce: 0, leak: 0, swing: null, buried: 0, off: { x, y: 0, spin: 0, squash: 1, scale: 1, tl: 0, tr: 0 }, tum: null, char: 0, slip: 0, px: x, flew: 0, pm: null, sqv: 0, flash: 0, nudge: 0, atkId: 0, mercy: 0, base: 0, pct: 0, jumps: 1, rec: 0, by: null, holder: null, plat: null, thru: null, use: null, hist: [], cu: [], cby: null, clk: 0, streak: 0, sigs: [], ripped: 0, stgr: 0, open: 0, worn: 0, sent: 0 });
     this.hide = 200; this.trunk = null; if (full) this.meter = 0; const U = this.M.U; U.uIce.value = U.uBurn.value = U.uXray.value = 0; U.uCut.value = 99; U.uWounds.value.forEach(w => w.set(0, -9, 0, 0)); this.M.xray(false); this.xr = false; this.M.group.visible = true;
   }
   get o() { return this.G.brawl ? this.tgt || this.G.f.find(f => f !== this) : this.G.f[1 - this.side]; }
@@ -54,6 +57,25 @@ class Fighter {
   setState(s) { this.state = s; this.t = 0; if (s === 'held') this.holder = this.G.cur; }
   // How close the other fighter may stand: attacks are allowed to close in to their own contact distance.
   get armN() { return ['L', 'R'].filter(n => !this.M.bones['arm' + n].loose); }
+  get ripN() { return this.armN.filter(n => this.def.bolted !== 'arm' + n); } // arms that can come off: a machine arm is bolted on
+  get canRip() { return this.streak >= RIP.combos && this.meter >= RIP.bars && !this.ripped && !this.base && this.armN.length > 0 && this.o.ripN.length > 0; }
+
+  // ---- fair play: no single attack may win a fight by itself ----
+  // `use` is the attack being thrown. Its key grows as a string goes on ("1.2.4."), and specials, throws and jump attacks have keys of their own.
+  // Returns 1 the first time, 2 the second time and so on, looking at the last five attacks that reached the other fighter.
+  count(k) { const H = this.hist.filter(e => this.clk - e.at < 2400).slice(-5), same = (a, b) => a.startsWith(b) || b.startsWith(a); let n = 0; for (const e of H) if (e.u.k.startsWith(k)) n = Math.max(n, H.filter(q => same(q.u.k, e.u.k)).length); return n + 1; }
+  repeat(u) { if (!u) return 1; if (!u.n) { u.n = this.count(u.k); this.hist.push({ u, at: this.clk }); if (this.hist.length > 8) this.hist.shift(); } return u.n; }
+  // The same attack for the fourth time in five: they saw it coming. It does nothing, shots fly back, and up close the attacker is left open.
+  seenIt(att, mv) {
+    const G = this.G; if (this.state === 'frozen') this.thaw(); if (!['atk', 'spec', 'air', 'prejump'].includes(this.state)) { this.idle(); this.y = 0; this.vx = this.vy = 0; this.face = att.x > this.x ? 1 : -1; this.play([3, POSE.block, 'out'], [9, POSE.block], [8, this.stance, 'io']); }
+    this.inv = Math.max(this.inv, 20); this.sent = 1; this.gain(.12); const y = this.y + 1.05 * this.M.S.scale; G.fx.impact(this.x + this.face * this.front, y, .34, true); G.fx.ring(this.x + this.face * this.front, y, .1, 0x9fe8ff, false, .8); G.fx.light(this.x, y, 0x9fe8ff, 30); Snd.clash(); G.stop(8);
+    if (!mv.proj && Math.abs(att.x - this.x) < 4.5) att.stgr = 38; if (!(Math.abs(this.told - this.clk) < 90)) { this.told = this.clk; G.note(this.side, 'Saw it coming!', 1); if (!G.brains[att.side]) G.note(att.side, 'Mix up your attacks'); } return 'block';
+  }
+  // Called when this fighter gets free again after being hit: was that a full combo, and is the attacker on a roll?
+  endCombo() {
+    const a = this.cby, U = this.cu; if (a && this.combo >= RIP.hits && (U.length > 1 || U[0]?.k.split('.').length > 3) && !a.ripped) { const s = U.map(u => u.k).join('+'); if (!a.sigs.includes(s) && a.streak < RIP.combos) { a.sigs.push(s); a.streak++; if (this.ripN.length && !this.G.brains[a.side]) this.G.note(a.side, a.streak < RIP.combos ? `Combo streak ${a.streak} of ${RIP.combos}` : 'Arm rip ready', a.streak === RIP.combos); } }
+    this.combo = 0; this.cu = []; this.cby = null;
+  }
   room() { return this.lunge ? Math.max(.7, Math.min(this.sep, this.reach[this.lunge] + this.o.front - .1)) : this.sep; }
   idle() { this.setState('idle'); this.launched = this.flung = 0; this.floaty = 0; this.swing = null; this.off.ikL = this.off.ikR = null; this.lunge = null; this.script = null; this.mv = null; this.str = null; this.armor = this.buffT > 0 ? this.armor : 0; this.parry = 0; this.off.scale = 1; this.z = 0; this.M.group.visible = true; }
   gain(v) { this.meter = clamp(this.meter + v * (this.perk.meter || 1), 0, 3); }
@@ -61,7 +83,7 @@ class Fighter {
 
   // ---- per-frame logic ----
   tick() { this.hide++;
-    const I = this.inp, G = this.G; if (G.brawl && this.brawlTick(I)) return; this.t++; for (const k of ['inv', 'slow', 'buffT']) if (this[k] > 0) this[k]--;
+    const I = this.inp, G = this.G; if (G.brawl && this.brawlTick(I)) return; this.t++; this.clk++; if (this.stgr) { const n = this.stgr; this.stgr = 0; this.idle(); this.floaty = this.off.oy = this.buried = 0; if (this.y > 0) this.vy = Math.min(this.vy, .02); this.setState('hit'); this.stun = n; this.open = n; this.worn = 0; this.vx = -this.face * .07; this.play([4, POSE.hitHi, 'out'], [n - 12, POSE.dizzy, 'io'], [8, this.stance, 'io']); } for (const k of ['inv', 'slow', 'buffT', 'open']) if (this[k] > 0) this[k]--;
     if (this.buffT === 1) this.armor = 0;
     if (this.char > 0 && this.burn <= 0) charred(this); if (this.burn > 0) { this.burn--; this.char = 330; this.M.U.uBurn.value = .8; if (this.burn % 12 === 0) { G.fx.puff(this.x, this.y + 1, .1, 0xff7a20, 2, .3, .03); if (this.hp > 3 && G.phase === 'fight') this.hp -= .35; } }
     if (this.script) { const r = this.script.next(); if (r.done && this.script) this.idle(); this.physics(); return; }
@@ -69,13 +91,12 @@ class Fighter {
       case 'idle': case 'walk': case 'crouch': case 'block': this.control(I); break;
       case 'dash': this.x += this.dashV * this.speed(); this.dashV *= .93; if (this.t > 6 && I.peek()) { this.idle(); this.control(I); } else if (this.t > (this.dashBack ? 18 : 15)) this.idle(); break;
       case 'prejump': if (this.t > 3) { const f = this.jdir; this.vy = (G.brawl ? .218 : .165) * Math.sqrt(this.def.jump * (this.perk.jump || 1)); this.vx = f * .072 * this.speed(); this.flew = 0; this.setState('air'); this.pop(-.1); this.play([10, POSE.jumpUp, 'out'], [18, POSE.jumpDn]); if (f) this.spin = { a: 0, t: 0, n: 1 }; Snd.whoosh('leg'); G.fx.dust(this.x, 0, 4); } break;
-      case 'air': { if (this.def.fly) glide(this, I); const b = I.peek(); if (b && !this.mv && this.y > .25) { I.take(); if ('1234'.includes(b)) { const k = b < 3 ? 'jpunch' : 'jkick'; this.begin({ a: k, h: 'O', d: b < 3 ? 6 : 7, air: 1 }); } } if (this.mv && this.t >= this.mv.s && this.t < this.mv.s + this.mv.a) G.strike(this, this.mv); break; }
+      case 'air': { if (this.def.fly) glide(this, I); const b = I.peek(); if (b && !this.mv && this.y > .25) { I.take(); if ('1234'.includes(b)) { this.use = { k: 'j' + b + '.' }; const k = b < 3 ? 'jpunch' : 'jkick'; this.begin({ a: k, h: 'O', d: b < 3 ? 6 : 7, air: 1 }); } } if (this.mv && this.t >= this.mv.s && this.t < this.mv.s + this.mv.a) G.strike(this, this.mv); break; }
       case 'atk': this.attack(I); break;
-      case 'hit': if (this.t >= this.stun) this.idle(); break;
-      case 'bstun': if (this.t >= this.stun) { this.idle(); } break;
+      case 'hit': case 'bstun': if (this.t >= this.stun) { this.idle(); if (this.worn > 1) { this.inv = Math.max(this.inv, 10); this.worn = 0; } } break; // a moment of safety, so the same attack cannot start again at once
       case 'frozen': if (this.t >= this.stun) { this.thaw(); this.idle(); } break;
-      case 'down': if (G.phase === 'fight' && this.hp > 0 && this.t > 26) { this.setState('get'); this.inv = 30; this.play([12, POSE.getup, 'io'], [12, this.stance, 'io']); } break;
-      case 'get': if (this.t > 23) { this.combo = 0; this.idle(); } break;
+      case 'down': if (G.phase === 'fight' && this.hp > 0 && this.t > 26) { this.setState('get'); this.inv = 40; this.play([12, POSE.getup, 'io'], [12, this.stance, 'io']); } break;
+      case 'get': if (this.t > 23) { this.endCombo(); this.idle(); } break;
     }
     // breaker: Special while being hit, two bars
     if ((this.state === 'hit' || this.state === 'juggle') && (G.brawl && this.by || this.o).connectedRecently > 0 && I.peek() === 'S' && this.meter >= 2 && G.phase === 'fight') { I.take(); this.meter -= 2; this.breaker(); }
@@ -95,7 +116,7 @@ class Fighter {
   }
   thaw() { this.M.U.uIce.value = 0; this.G.fx.bits(this.x, this.y + 1, .1, [0xc8f0ff, 0x8ad8ff, 0xffffff], 18, .8); Snd.ice(); }
   control(I) {
-    const G = this.G; this.combo = 0; this.juggle = 0; this.cdmg = 0; this.frozeOnce = 0; this.stag = 0; this.bounced = 0;
+    const G = this.G; if (this.combo) this.endCombo(); this.juggle = 0; this.cdmg = 0; this.frozeOnce = 0; this.stag = 0; this.bounced = 0;
     if (G.phase !== 'fight' && G.phase !== 'finish') { if (this.state !== 'idle') this.setState('idle'); I.take(); return; }
     if (G.brawl) this.turn(I); else if (Math.abs(this.o.x - this.x) > .1) this.face = this.o.x > this.x ? 1 : -1;
     const f = this.face > 0 ? I.r : I.l, b = this.face > 0 ? I.l : I.r, key = I.peek();
@@ -113,17 +134,17 @@ class Fighter {
     if (k === 'S') { this.special(d ? 2 : G.brawl && I.B ? 3 : f ? 1 : b ? 3 : 0); return true; }
     if (k === 'X' && G.brawl) { if (this.meter < 3) { G.note(this.side, 'The big one needs a full meter'); return false; } this.meter = 0; this.run(this.bigOne()); return true; }
     if (k === 'X') { if (this.o.state === 'caught') return false; if (this.meter < 3) { G.note(this.side, 'X-ray needs a full meter'); return false; } this.meter = 0; this.xrayStart(); return true; }
-    if (k === 'T') { const it = G.items.find(q => q.on && Math.abs(q.x - this.x) < .95); if (this.lostArm()) this.run(this.restitch(this.lostArm())); else if (it) this.run(this.hurl(it)); else if (!b && this.meter >= 1 && this.o.armN.length && this.armN.length && (!G.brains[this.side] || this.o.armN.length > 1) && !this.base) this.run(this.armRip()); else if (!this.armN.length) this.begin({ a: 'headbutt', h: 'M', d: 6, fx: 'push' }); else this.run(this.throwMove(b)); return true; }
+    if (k === 'T') { const it = G.items.find(q => q.on && Math.abs(q.x - this.x) < .95); if (this.lostArm()) this.run(this.restitch(this.lostArm())); else if (it) this.run(this.hurl(it)); else if (!b && this.canRip) this.run(this.armRip()); else if (!this.armN.length) { this.use = { k: 'hb.' }; this.begin({ a: 'headbutt', h: 'M', d: 6, fx: 'push' }); } else { this.run(this.throwMove(b)); this.use = { k: 'T.' }; } return true; }
     const m = I.motion(this.face); // classic motions also trigger specials
     if (m === 'bf' && (k === '1' || k === '3')) { this.special(k === '1' ? 0 : 1); return true; }
     if (m === 'db' && (k === '1' || k === '3')) { this.special(k === '1' ? 2 : 3); return true; }
-    if (d) { const n = LOWS[k]; this.str = null; this.begin({ a: n[0], h: n[1], d: n[2], fx: n[3], low: k !== '2' }); return true; }
+    if (d) { const n = LOWS[k]; this.str = null; this.use = { k: 'd' + k + '.' }; this.begin({ a: n[0], h: n[1], d: n[2], fx: n[3], low: k !== '2' }); return true; }
     const pre = f ? 'f' + k : b ? 'b' + k : null, C = this.def.C; let c = pre ? C.filter(q => q.steps[0].key === pre) : []; if (!c.length) c = C.filter(q => q.steps[0].key === k); if (!c.length && Save.easy && !G.brains[this.side]) c = C.filter(q => q.steps[0].btn === k);
-    if (c.length) { this.str = { c, i: 0 }; this.begin(c[0].steps[0]); } else { const n = (STYLE[this.def.stance] || NORMALS)[k]; this.str = null; this.begin({ a: n[0], h: n[1], d: n[2], fx: n[3] }); } return true;
+    this.use = { k: (c.length ? c[0].steps[0].key : k) + '.' }; if (c.length) { this.str = { c, i: 0 }; this.begin(c[0].steps[0]); } else { const n = (STYLE[this.def.stance] || NORMALS)[k]; this.str = null; this.begin({ a: n[0], h: n[1], d: n[2], fx: n[3] }); } return true;
   }
   begin(step, quick) {
     let A = ATK[step.a], id = step.a, sw = false; if (A.part.startsWith('fore')) { const has = this.armN, need = (A.part === 'foreL') === this.face > 0 ? 'L' : 'R'; if (!has.length) { id = 'headbutt'; A = ATK.headbutt; step = { ...step, a: id }; } else if (!has.includes(need)) sw = true; }
-    const W = sw ? otherArm(A.w) : A.w, HP = sw ? otherArm(A.h) : A.h, over = HP.map((q, i) => q + clamp((q - W[i]) * .1, -9, 9) * (i < PK.sa[0] ? 1 : 0)), s = Math.round(A.s * (quick ? .8 : 1)); this.lunge = step.a; this.mv = { ...step, s, a: A.a, r: A.r, R: A.R, m: A.m, part: sw ? (A.part === 'foreL' ? 'foreR' : 'foreL') : A.part, id: step.a }; this.hitDone = false; this.connected = false; this.strName = null; this.atkId++; if (this.state !== 'air') this.setState('atk'); else this.t = 0;
+    const W = sw ? otherArm(A.w) : A.w, HP = sw ? otherArm(A.h) : A.h, over = HP.map((q, i) => q + clamp((q - W[i]) * .1, -9, 9) * (i < PK.sa[0] ? 1 : 0)), s = Math.round(A.s * (quick ? .8 : 1)); this.lunge = step.a; this.mv = { ...step, u: this.use, s, a: A.a, r: A.r, R: A.R, m: A.m, part: sw ? (A.part === 'foreL' ? 'foreR' : 'foreL') : A.part, id: step.a }; this.hitDone = false; this.connected = false; this.strName = null; this.atkId++; if (this.state !== 'air') this.setState('atk'); else this.t = 0;
     this.play([s * .62, W, 'out'], [Math.max(2, s * .38), HP, 'in'], [3, over, 'out'], [A.a, HP, 'io'], [A.r, step.air ? POSE.jumpDn : step.low ? POSE.crouch : this.stance, 'io']);
     if (A.flip) this.tum = { k: A.flip[0] === 'roll' ? 'tr' : 'tl', a: A.flip[1], t: 0, n: s + A.a + 3 }; if (A.spin) this.spin = { a: A.spin, t: 0, n: s + 2 }; Snd.whoosh(A.spin ? 'spin' : /shin|hips/.test(A.part) ? 'leg' : ''); if (rnd() < .22) Snd.voice(this.def.voice, 1.1);
   }
@@ -132,14 +153,14 @@ class Fighter {
     if (this.t >= m.s && this.t < m.s + m.a) G.strike(this, m);
     if (this.t >= m.s) { // string and special cancels
       const k = I.peek(); if (k) {
-        if ('1234'.includes(k) && this.str) { const i = this.str.i + 1; let c = this.connected ? this.str.c.filter(q => q.steps[i] && q.steps[i].btn === k) : []; if (!c.length && this.connected && Save.easy && !G.brains[this.side]) c = this.str.c.filter(q => q.steps[i]).slice(0, 1); if (c.length && this.t >= m.s + 4) { I.take(); this.str = { c, i }; this.begin(c[0].steps[i], true); if (i === c[0].steps.length - 1) { this.strName = c[0].name; } return; } }
+        if ('1234'.includes(k) && this.str) { const i = this.str.i + 1; let c = this.connected ? this.str.c.filter(q => q.steps[i] && q.steps[i].btn === k) : []; if (!c.length && this.connected && Save.easy && !G.brains[this.side]) c = this.str.c.filter(q => q.steps[i]).slice(0, 1); if (c.length && this.t >= m.s + 4) { I.take(); this.str = { c, i }; if (this.use) this.use.k += c[0].steps[i].key + '.'; this.begin(c[0].steps[i], true); if (i === c[0].steps.length - 1) { this.strName = c[0].name; } return; } }
         if (this.connected && k === 'S' && G.phase === 'fight') { I.take(); const f = this.face > 0 ? I.r : I.l, b = this.face > 0 ? I.l : I.r; this.special(I.d ? 2 : f ? 1 : b ? 3 : 0); return; }
         if (this.connected && k === 'X' && this.meter >= 3 && this.o.state !== 'caught') { I.take(); this.meter = 0; this.xrayStart(); return; }
       }
     }
     const over = this.t - m.s - m.a; if (over >= m.r || (over > m.r * .55 && (I.B || I.dbl || I.u))) this.idle();
   }
-  run(gen) { this.swing = null; this.setState('spec'); this.lunge = null; this.mv = null; this.str = null; this.connected = false; this.hitDone = false; this.atkId++; this.script = gen; }
+  run(gen) { this.use = null; this.swing = null; this.setState('spec'); this.lunge = null; this.mv = null; this.str = null; this.connected = false; this.hitDone = false; this.atkId++; this.script = gen; }
   // ---- taking damage ----
   wound(h) {
     const S = this.M.S, U = this.M.U, i = this.wn++ % (WOUNDS - 2), hh = S.leg + .06 + S.torso * .92 + S.head * .86, s = rnd() < .5 ? 1 : -1, cx = S.leg + .06 + S.torso * .43;
@@ -151,16 +172,18 @@ class Fighter {
     const G = this.G, face = mv.face ?? att.face; if (this.inv > 0 || ['down', 'get', 'cine', 'held', 'out'].includes(this.state) || this.cine || this.buried) return false;
     if (this.state === 'caught') { if (this.beaten >= 6) return false; this.beaten++; const cx = this.x - face * this.front * .5, cy = clamp(mv.proj ? this.y + 1 : att.hitY[mv.id] || 1.1, this.y + .4, this.y + this.height); if (this.M.U.uIce.value) this.thaw(); this.combo++; att.connectedRecently = 40; const d = mv.d * .6 * (att.perk.dmg || 1) * (this.perk.def || 1) * (100 / this.def.hp) * G.dmgMul(att); this.cdmg += d; this.damage(att, d, mv); att.gain(.08); this.gain(.05); this.pop(.14); this.flash = 4; this.vx = face * .05 * (this.y <= 0); G.fx.impact(cx, cy, .36); G.fx.light(cx, cy, 0xffe8d0, 22, 9); G.fx.fluff(cx, cy, .2, 9, face, 1.1); G.stop(6); G.shake(.05); Snd.hit(.8); G.combo(att, this); return 'hit'; }
     const near = !mv.proj && mv.id ? att.touch(this, mv) : null, px = near ? near[0] : this.x - face * this.front * .8, py = near ? near[1] : this.y + ({ H: 1.45, O: 1.5, L: .35 }[mv.h] || 1.0) * (this.low ? .72 : 1) * this.M.S.scale;
-    if (this.parry > 0 && !mv.unb) { const pm = this.pm || this.sp[3]; this.parry = 0; G.fx.ring(this.x, 1, 0, 0xffffff); Snd.clash(); G.note(this.side, pm.n); this.inv = 20; att.inv = 0; this.face = -face; att.hurt(this, { d: pm.d, h: 'M', fx: pm.fx || 'pop', sp: 1, unb: 1 }); return 'block'; }
-    const blk = (this.state === 'block' || (this.state === 'bstun' && this.inp.B)) && !mv.unb && this.face === -face && (mv.h === 'L' ? this.inp.d : mv.h === 'O' ? !this.inp.d : true);
+    if (this.parry > 0 && !mv.unb) { const pm = this.pm || this.sp[3]; this.parry = 0; G.fx.ring(this.x, 1, 0, 0xffffff); Snd.clash(); G.note(this.side, pm.n); this.inv = 20; att.inv = 0; this.face = -face; att.hurt(this, { d: pm.d, h: 'M', fx: pm.fx || 'pop', sp: 1, unb: 1, u: this.use }); return 'block'; }
+    const n = att.repeat(mv.u), flying = this.state === 'juggle' || this.y > .05 && this.state !== 'air'; if (n > 3 && !G.brawl && !flying && this.hp > 0) return this.seenIt(att, mv);
+    this.worn = n; const blk = (this.state === 'block' || (this.state === 'bstun' && this.inp.B)) && !mv.unb && this.face === -face && (mv.h === 'L' ? this.inp.d : mv.h === 'O' ? !this.inp.d : true);
     if (blk) {
       const chip = mv.d * .1 * (3 - this.armN.length) * (mv.sp ? 1.6 : 1); if (G.phase === 'fight') this.hp = Math.max(this.hp > 1 ? .5 : 0, this.hp - chip); this.setState('bstun'); this.stun = 13 + mv.d * .5; this.vx = face * (.075 + mv.d * .003); if (!mv.proj) att.vxPush = -face * .02;
       this.gain(.05); att.gain(.05); G.fx.impact(px, py, .22, true); G.stop(5); ['boss', 'ram'].includes(att.def.id) ? Snd.clash() : Snd.block(); return 'block';
     }
     const first = this.combo === 0; this.combo++; att.connectedRecently = 40;
-    let d = mv.d * (att.def.pow || 1) * (att.perk.dmg || 1) * (mv.sp ? att.perk.special || 1 : 1) * (this.perk.def || 1) * (100 / this.def.hp) * (mv.raw ? 1 : Math.max(.35, .9 ** (this.combo - 1))) * G.dmgMul(att); if (this.state === 'frozen') d *= 1.15;
+    let d = mv.d * (att.def.pow || 1) * (att.perk.dmg || 1) * (mv.sp ? att.perk.special || 1 : 1) * (this.perk.def || 1) * (100 / this.def.hp) * WEAR[Math.min(n, 4)] * (mv.raw ? 1 : Math.max(.35, .9 ** (this.combo - 1))) * G.dmgMul(att); if (this.state === 'frozen') d *= 1.15;
     if (this.armor > 0 && !mv.unb && !mv.raw) { this.armor--; d *= .6; this.flash = 6; this.combo = 0; this.damage(att, d, mv); G.fx.impact(px, py, .24, true); G.stop(5); Snd.block(); return 'hit'; }
     if (this.def.giant && this.hide > 600 && this.combo === 1 && this.y <= 0 && !mv.unb && !mv.raw) { this.hide = 0; d *= .7; this.flash = 6; this.combo = 0; this.damage(att, d, mv); att.gain(.05); G.fx.impact(px, py, .3, true); G.fx.orb(this.x, 1.2, 0xffd070, 1.5, 14); G.stop(6); G.shake(.04); Snd.block(); G.note(this.side, 'Shrugged off'); return 'hit'; }
+    this.streak = 0; this.sigs = []; this.cby = att; if (mv.u && !this.cu.includes(mv.u)) this.cu.push(mv.u);
     this.damage(att, d, mv); this.cdmg += d; att.gain(.09 + mv.d * .011); this.gain(.05 + mv.d * .006); if (mv.sp && att.perk.leech && !mv.leeched) { att.heal(att.perk.leech); mv.leeched = 1; }
     if (this.state === 'frozen') this.thaw(); this.script = null; this.lunge = null; this.swing = null; this.off.ikL = this.off.ikR = null; this.off.oy = 0; this.floaty = 0; this.off.scale = 1; this.M.group.visible = true; this.parry = 0; this.mv = null;
     const pw = clamp(mv.d / 9, .35, 1.3); G.fx.impact(px, py, .2 + pw * .24); if (mv.fx === 'burn' || mv.fx === 'freeze') G.fx.spark(px, py, .1, mv.fx === 'burn' ? 0xff8a30 : 0x8ad8ff, 10, .8); G.fx.light(px, py, mv.sp ? att.tint || 0xffe0c0 : 0xffe8d0, 8 + pw * 16, 9); if (pw > .7) { G.fx.ring(px, py, 0, mv.sp ? att.tint || 0xffffff : 0xfff0d8, false, .45 + pw * .4); G.zoom = Math.max(G.zoom, 14); if (['pop', 'kd'].includes(mv.fx) && !mv.proj && !calm) G.slowN = Math.max(G.slowN, 9); } G.fx.fluff(px + face * .1, py, .1, 1 + mv.d * (pw > .7 ? 1.5 : .7), face, .8 + pw * .5);
@@ -169,13 +192,14 @@ class Fighter {
     if (first && !G.firstHit && G.phase === 'fight') { G.firstHit = 1; G.note(att.side, 'First hit'); }
     let fx = mv.fx; if (this.hp <= 0) fx = 'ko'; if (G.brawl && !fx && mv.d >= 5.5 && this.pct > 45) fx = 'kd'; this.face = -face; this.slowReset;
     if (fx === 'freeze' && this.frozeOnce) fx = 'st'; if (fx === 'st') { if (this.stag) fx = 'kd'; this.stag = 1; } if (fx === 'slow') { this.slow = 170; fx = null; } if (fx === 'burn') { this.burn = 120; fx = 'kd'; Snd.fire(); } if (fx === 'boom') { G.boom(px, py); fx = 'kd'; }
+    if (mv.u && !['ko', 'pop', 'kd'].includes(fx) && !flying && (this.cu.length > 5 || this.cu.filter(q => q.k.split('.')[0] === mv.u.k.split('.')[0]).length > 2)) fx = 'kd'; // nobody is held on the spot for ever: the third time round they are knocked away
     this.launched = fx === 'pop'; this.flung = fx === 'kd' || fx === 'push' || fx === 'pop';
     const airb = this.y > .05 || this.state === 'juggle';
     if (fx === 'freeze' && !airb) { this.frozeOnce = 1; this.setState('frozen'); this.stun = 95; this.M.U.uIce.value = 1; this.an = null; this.vx = 0; Snd.ice(); return 'hit'; }
     if (fx === 'pop' || fx === 'kd' || fx === 'ko' || airb) {
       this.juggle++; this.setState('juggle'); this.bounced = 0; this.y = Math.max(this.y, .02);
       if (fx === 'pop') { this.vy = this.juggle > 2 ? .1 : .142; this.vx = face * .017; } else if (fx === 'kd') { this.vy = .078; this.vx = face * .068; } else if (fx === 'ko') { this.vy = .12; this.vx = face * .05; } else { this.vy = Math.max(.03, .09 - this.juggle * .012); this.vx = face * .03; }
-      this.play([4, POSE.hitHi, 'out'], [8, POSE.air, 'out']); if (this.juggle > 7) this.inv = 60; if (G.brawl) this.knock(fx);
+      this.play([4, POSE.hitHi, 'out'], [8, POSE.air, 'out']); if (this.juggle > 7 || n > 3 && !G.brawl) this.inv = 60; if (G.brawl) this.knock(fx);
       if (this.def.giant && fx !== 'ko' && !G.brawl) { this.vy *= .84; this.vx *= .7; }
     } else { this.setState('hit'); this.stun = fx === 'st' ? 44 : Math.max(12, (att.str || mv.sp ? 30 : 21) - this.combo * 1.1 + mv.d * .4); this.vx = face * (fx === 'push' ? .2 : mv.proj ? .05 : (att.str && att.str.i < att.str.c[0].steps.length - 1 ? .012 : .045) + mv.d * .0016); const p = mv.h === 'L' ? POSE.hitLo : mv.h === 'M' ? POSE.hitMid : POSE.hitHi; this.play([3, p, 'out'], [7, p], [Math.max(4, this.stun - 10), fx === 'st' ? POSE.dizzy : this.stance, 'io']); }
     return 'hit';
@@ -192,10 +216,10 @@ class Fighter {
   breaker() { const G = this.G, o = G.brawl && this.by || this.o; this.idle(); this.y = 0; this.vy = 0; this.inv = 40; this.combo = 0; G.fx.ring(this.x, 1, 0, 0x6adfff, false, 2); G.fx.spark(this.x, 1, 0, 0x6adfff, 26, 1.6); G.shake(.12); G.stop(12); Snd.boom(); G.note(this.side, 'Breaker', 1); this.play([8, POSE.power, 'out'], [16, this.stance]); o.script = null; o.idle(); o.setState('hit'); o.stun = 26; o.vx = -o.face * .2; o.play([6, POSE.hitMid, 'out'], [20, o.stance]); if (o.y > 0) o.vy = .02; }
 
   // ---- specials ----
-  special(i) { const s = this.sp[i]; this.pm = s; this.tint = TINT[s.k] || (s.fire || s.fx === 'burn' ? TINT.fire : s.ice ? TINT.ice : shade(this.va.c, 1.25)); this.aura = ['proj', 'beam', 'pull', 'drop', 'nova', 'buff', 'trap'].includes(s.t); this.ex = false; this.run(this.doSpecial(s)); this.G.note(this.side, s.say || s.n); this.flash = 8; }
+  special(i) { const s = this.sp[i]; this.pm = s; this.tint = TINT[s.k] || (s.fire || s.fx === 'burn' ? TINT.fire : s.ice ? TINT.ice : shade(this.va.c, 1.25)); this.aura = ['proj', 'beam', 'pull', 'drop', 'nova', 'buff', 'trap'].includes(s.t); this.ex = false; this.run(this.doSpecial(s)); this.use = { k: 's' + i + '.' }; this.G.note(this.side, s.say || s.n); this.flash = 8; }
   exCheck() { const k = this.inp.peek(); if (!this.ex && this.meter >= 1 && (k === 'S' || this.inp.tapB)) { this.inp.take(); this.inp.tapB = 0; this.meter -= 1; this.ex = true; this.armor = Math.max(this.armor, 1); this.G.fx.orb(this.x, 1, 0xffc83a, 1.25, 20); this.G.fx.ring(this.x, .06, 0, 0xffe04a, true, 1.1); this.G.fx.spark(this.x, 1, 0, 0xffe04a, 12); this.G.fx.light(this.x, 1, 0xffd050, 36); this.G.note(this.side, 'Enhanced'); Snd.magic(); } }
   *wind(n) { for (let i = 0; i < n; i++) { this.exCheck(); if (this.aura) { const h = this.hand(); this.G.fx.charge(h[0] - this.face * .3, h[1], this.tint); } yield; } }
-  mk(s, k = 1, o = {}) { return { d: s.d * (this.ex ? 1.4 : 1) * k, h: 'M', fx: s.fx, sp: 1, R: 1.3, ...o }; }
+  mk(s, k = 1, o = {}) { return { d: s.d * (this.ex ? 1.4 : 1) * k, h: 'M', fx: s.fx, sp: 1, R: 1.3, u: this.use, ...o }; }
   mouth() { const m = this.M.bones.head.localToWorld(V3(0, this.M.S.head * .5 + (this.M.S.neck || 0), this.M.S.head * .72)); return [m.x, m.y - this.base]; }
   grip() { // where the front paw really is, for lines held in it
     const S = this.M.S, at = n => this.M.bones[n]?.localToWorld(V3(0, -S.arm * .5 - S.hand * .3, 0)), a = at('foreL'), b = at('foreR'); if (!a || !b) return this.hand(); const m = (a.x - b.x) * this.face > 0 ? a : b; return [m.x, m.y - this.base]; }
@@ -232,7 +256,8 @@ class Fighter {
         yield* wait(18); break; }
       case 'wave': {
         { const A = ATK[s.a] || ATK.stomp; this.play([12, A.w, 'out'], [4, A.h, 'in'], [8, A.h], [14, this.stance]); } yield* this.wind(16); G.shake(.1); Snd.boom(); this.pop(.15); fx.dust(this.x + F * .5, 0, 10); fx.ring(this.x + F * .5, .06, 0, this.tint, true, 1.1); fx.light(this.x + F * .5, .4, this.tint, 36); G.wave(this, s, this.mk(s, 1, { h: 'L', fx: 'kd', proj: 1 })); yield* wait(22); break; }
-      case 'trap': { this.play([10, POSE.crouch, 'out'], [10, POSE.crouch], [10, this.stance]); yield* this.wind(12); G.shoot(this, { k: s.k, x: this.x + F * 1.5, y: s.k === 'puddle' ? .02 : .2, vx: 0, vy: 0, g: 0, trap: 1, life: 540, mv: this.mk(s, 1, { h: 'L', proj: 1, fx: s.fx || 'boom' }) }); s.gas ? (Snd.toot(), fx.gas(this.x + F * 1.4, .3, F, .2, 8)) : s.squish ? Snd.squish() : Snd.pop(); yield* wait(16); break; }
+      case 'trap': { for (const p of G.projs) if (p.own === this && p.trap && p.life > 8) p.life = 8; // one at a time
+        this.play([10, POSE.crouch, 'out'], [10, POSE.crouch], [10, this.stance]); yield* this.wind(12); G.shoot(this, { k: s.k, x: this.x + F * 1.5, y: s.k === 'puddle' ? .02 : .2, vx: 0, vy: 0, g: 0, trap: 1, life: 540, mv: this.mk(s, 1, { h: 'L', proj: 1, fx: s.fx || 'boom' }) }); s.gas ? (Snd.toot(), fx.gas(this.x + F * 1.4, .3, F, .2, 8)) : s.squish ? Snd.squish() : Snd.pop(); yield* wait(16); break; }
       case 'grab': { this.play([9, POSE.lift, 'out'], [5, POSE.cast, 'in']); this.armor = Math.max(this.armor, 1); yield* this.wind(12); for (let i = 0; i < 6; i++) { this.x += F * .05; if (this.canGrab(1.2)) { yield* this.grabbed(s); return; } yield; } this.play([22, this.stance]); yield* wait(24); break; }
       case 'beam': {
         if (s.k === 'water' && this.M.bones.trunk0) { yield* this.hose(s); break; }
@@ -282,18 +307,18 @@ class Fighter {
     if (o.state === 'hit') { o.y = 0; o.t = 0; o.stun = 46; o.play([44, POSE.dizzy]); fx.ring(o.x, .06, 0, this.tint, true, .8); G.shake(.05); } this.play([10, this.stance]); yield* wait(3);
   }
   canGrab(R) { const o = this.o; return this.dx > 0 && this.gap < R && Math.abs(o.base - this.base) < .3 && o.y <= 0 && !o.low && o.inv <= 0 && !o.cine && ['idle', 'walk', 'block', 'atk', 'spec', 'bstun', 'dash'].includes(o.state) && !o.buried; }
-  *grabbed(s) {
-    const G = this.G, o = this.o, F = this.face; o.script = null; o.setState('held'); o.M.U.uIce.value = 0; o.face = -F; const bite = s.a === 'bite'; G.zoom = 30;
+  *grabbed(s) { // blocking does not stop a grab, so a repeated one is seen through a turn sooner
+    const G = this.G, o = this.o, F = this.face; if (this.repeat(this.use) > 2 && !G.brawl) { o.seenIt(this, {}); return; } o.script = null; o.setState('held'); o.M.U.uIce.value = 0; o.face = -F; const bite = s.a === 'bite'; G.zoom = 30;
     if (bite) { this.play([5, ATK.bite.h, 'out']); for (let i = 0; i < 42; i++) { o.x = this.x + F * (.8 + this.pad * .8); o.y = .3 + Math.sin(i * .5) * .12; if (i % 7 === 0) { this.play([4, mkPose({ hed: [-10, i % 14 ? 40 : -40, 0], jaw: 6 }, ATK.bite.h), 'out']); o.play([4, i % 14 ? POSE.hitHi : POSE.held, 'out']); G.fx.fluff(o.x, 1.1, .1, 7, F); Snd.rip(); G.shake(.05); } yield; } }
     else { const hug = s.clack ? pz({ yaw: 30, la: [-84, 0, 16], le: -22, ra: [-84, 0, -16], re: -22, tor: [4, 0, 0], sa: 1.1, sb: 1.1 }) : pz({ yaw: 30, la: [-92, 0, -26], le: -40, ra: [-92, 0, 26], re: -40, tor: [-14, 0, 0] }); this.play([8, hug, 'out']); o.play([8, POSE.held, 'out']); for (let i = 0; i < 40; i++) { o.x = this.x + F * ((s.clack ? .95 : .72) + this.pad * .35); o.y = Math.min(.35, i * .05); if (i % 10 === 9) { o.pop(.35); G.fx.fluff(o.x, 1.4, .1, 8); s.clack ? Snd.snap(3) : Snd.squeak(300 + i * 12, .16); G.shake(.05); } yield; } }
-    this.play([5, POSE.lift, 'out'], [18, this.stance]); o.setState('hit'); o.hurt(this, { d: s.d * (this.ex ? 1.4 : 1), h: 'M', fx: 'kd', unb: 1, sp: 1, raw: 1 }); yield* wait(22);
+    this.play([5, POSE.lift, 'out'], [18, this.stance]); o.setState('hit'); o.hurt(this, { d: s.d * (this.ex ? 1.4 : 1), h: 'M', fx: 'kd', unb: 1, sp: 1, raw: 1, u: this.use }); yield* wait(22);
   }
   *throwMove(back) {
     const G = this.G, o = this.o; let F = this.face; this.play([6, POSE.cast, 'out']); yield* wait(7); let ok = false; for (let i = 0; i < 4 && !ok; i++) { ok = this.canGrab(1.12); if (!ok) yield; } if (!ok) { this.play([18, this.stance]); yield* wait(22); return; }
-    this.inv = 60; o.script = null; o.setState('held'); o.face = -F; o.play([6, POSE.held, 'out']); Snd.voice(this.def.voice); G.zoom = 30;
-    for (let i = 0; i < 9; i++) { if (o.inp.peek() === 'T') { o.inp.take(); G.note(o.side, 'Throw escaped'); Snd.block(); G.fx.spark(this.x + F * .4, 1.1, .1, 0xffffff, 12); o.idle(); o.setState('bstun'); o.stun = 14; o.vx = F * .1; this.setState('spec'); this.play([14, this.stance]); this.x -= F * .3; yield* wait(14); return; } o.x = lerp(o.x, this.x + F * (.75 + this.pad * .7), .35); yield; }
+    const known = this.repeat(this.use) > 2 && !G.brawl; this.inv = 60; o.script = null; o.setState('held'); o.face = -F; o.play([6, POSE.held, 'out']); Snd.voice(this.def.voice); G.zoom = 30;
+    for (let i = 0; i < 9; i++) { if (o.inp.peek() === 'T' || known && i > 3) { o.inp.take(); G.note(o.side, 'Throw escaped'); Snd.block(); G.fx.spark(this.x + F * .4, 1.1, .1, 0xffffff, 12); o.idle(); o.setState('bstun'); o.stun = 14; o.vx = F * .1; this.setState('spec'); this.play([14, this.stance]); this.x -= F * .3; if (known) o.seenIt(this, {}); yield* wait(14); return; } o.x = lerp(o.x, this.x + F * (.75 + this.pad * .7), .35); yield; }
     this.play([10, POSE.lift, 'out']); o.play([10, POSE.lie, 'out']); const f2 = back ? -F : F; yield* tween(12, t => { o.x = this.x + F * (.75 + this.pad * .7) * (1 - t); o.y = 2.0 * this.M.S.scale * t; }); yield* wait(5); this.face = f2; this.play([5, ATK.overhand.h, 'in'], [22, this.stance]); yield* tween(6, t => { o.x = this.x + f2 * (1.1 + this.pad) * t; o.y = 2.0 * this.M.S.scale * (1 - t); }, 'in');
-    o.y = 0; o.setState('hit'); o.hurt(this, { d: 11, h: 'M', fx: 'kd', unb: 1, raw: 1, face: f2 }); G.shake(.12); G.fx.dust(o.x, 0, 12); yield* wait(24);
+    o.y = 0; o.setState('hit'); o.hurt(this, { d: 11, h: 'M', fx: 'kd', unb: 1, raw: 1, face: f2, u: this.use }); G.shake(.12); G.fx.dust(o.x, 0, 12); yield* wait(24);
   }
   // An arm of mine lying on the floor within reach.
   lostArm() { for (const n of ['L', 'R']) { const b = this.M.bones['arm' + n], L = b.loose; if (L && !L.held && b.position.y < L.r + .08 && Math.abs(b.position.x - this.x) < .95) return b; } return null; }
@@ -301,12 +326,12 @@ class Fighter {
     const G = this.G; this.play([8, POSE.crouch, 'out'], [16, POSE.crouch], [8, this.stance]); for (let i = 0; i < 26; i++) { if (i > 8) { const w = this.M.bones.chest.localToWorld(_v.copy(b.rest)); b.loose.held = 1; b.position.lerp(w, .25); } if (i % 5 === 0) { Snd.tone(1400 + i * 30, 1800, .04, .12, 'square'); G.fx.spark(b.position.x, b.position.y, .2, 0xffe08a, 4, .4); } yield; }
     b.loose = null; this.M.bones.chest.add(b); b.position.copy(b.rest); b.scale.set(1, 1, 1); for (const t of b.tufts || []) t.removeFromParent(); this.leak = 0; if (b.scar) b.scar.set(0, -9, 0, 0); G.note(this.side, 'Stitched back on', 1); G.fx.ring(this.x, 1.1, 0, 0xffe08a); G.fx.light(this.x, 1.2, 0xffe08a, 30); Snd.magic(); yield* wait(6);
   }
-  // Tear, bite or chop an arm off. The victim fights on without it until they pick it up or the round ends.
+  // Tear, bite or chop an arm off: the prize for a streak of combos (see RIP). The victim fights on without it until they pick it up or the round ends.
   *armRip() {
     const G = this.G, o = this.o, F = this.face, fx = G.fx, [how, name] = RIPS[this.def.id], pr = G.near; this.play([6, POSE.cast, 'out']); yield* wait(6); let ok = false; for (let i = 0; i < 7 && !ok; i++) { ok = this.canGrab(1.2); if (!ok) { this.x += F * .035; yield; } }
     if (!ok) { this.play([18, this.stance]); yield* wait(20); return; }
-    this.meter -= 1; this.inv = 200; o.script = null; o.an = null; o.setState('held'); o.off.oy = 0; o.floaty = 0; o.face = -F; o.M.U.uIce.value = 0; Snd.voice(this.def.voice, .9); G.note(this.side, name, 1); G.dark = 90;
-    const has = o.armN, arm = F > 0 ? (has.includes('L') ? 'L' : 'R') : (has.includes('R') ? 'R' : 'L'), b = o.M.bones['arm' + arm], sc = o.M.S.scale, P = V3(), sh = V3();
+    this.meter -= RIP.bars; this.streak = 0; this.sigs = []; this.ripped = 1; this.inv = 200; o.script = null; o.an = null; o.setState('held'); o.off.oy = 0; o.floaty = 0; o.face = -F; o.M.U.uIce.value = 0; Snd.voice(this.def.voice, .9); G.note(this.side, name, 1); G.dark = 90;
+    const has = o.ripN, arm = F > 0 ? (has.includes('L') ? 'L' : 'R') : (has.includes('R') ? 'R' : 'L'), b = o.M.bones['arm' + arm], sc = o.M.S.scale, P = V3(), sh = V3();
     const D = 1.12 + this.pad, x0 = o.x, tx = this.x + F * D, wall = Math.abs(tx) > G.bound ? F * (Math.abs(tx) - G.bound) : 0, wx = this.x; o.play([8, POSE.tugged, 'out']); this.play([8, how === 'bite' ? mkPose({ jaw: 44 }, ATK.bite.w) : POSE.tug, 'out']);
     const mid = this.x - wall + F * D * .5; G.shot(mid - F * .5, 1.5, 3.5 * (pr > 1 ? 1.75 : 1), mid + F * .1, 1.12, .16); const grip = t => { b.getWorldPosition(sh); P.set(lerp(sh.x - F * .5, this.x + F * .5, t), lerp(1.12, 1.2, t) * sc, .3); };
     for (let i = 0; i < 9; i++) { const t = (i + 1) / 9; this.x = lerp(wx, wx - wall, t); o.x = lerp(x0, tx - wall, t); grip(0); o.off['ik' + arm] = P; if (how !== 'bite') this.off.ikL = this.off.ikR = P; yield; }
@@ -361,7 +386,7 @@ class Fighter {
   }
   // pull a limb off, cotton and all
   detach(name, v, r = .2) {
-    const b = this.M.bones[name]; if (b.loose) return; this.torn = true; const tuft = () => { const g = new THREE.Group(); for (let i = 0; i < 9; i++) { const p = cottonPuff(rnd(.17, .3)); p.position.set(rnd(-.08, .08), rnd(-.03, .1), rnd(-.08, .08)); g.add(p); } return g; };
+    const b = this.M.bones[name]; if (b.loose) return; if (this.def.bolted === name) { const w = b.getWorldPosition(V3()); Snd.clash(); this.G.fx.spark(w.x, w.y, w.z + .15, 0xffe08a, 14, 1.1); return; } this.torn = true; const tuft = () => { const g = new THREE.Group(); for (let i = 0; i < 9; i++) { const p = cottonPuff(rnd(.17, .3)); p.position.set(rnd(-.08, .08), rnd(-.03, .1), rnd(-.08, .08)); g.add(p); } return g; };
     const w = b.getWorldPosition(V3()), s = tuft(); s.position.copy(b.rest); if (name === 'head') s.scale.setScalar(1.5); b.parent.add(s); const s2 = tuft(); if (name === 'head') { s2.scale.setScalar(1.6); s2.position.y = .06; } b.add(s2); b.tufts = [s, s2]; if (name.startsWith('arm')) { const x = name === 'armL' ? 1 : -1, S = this.M.S, u = b.scar = this.M.U.uWounds.value[x > 0 ? 6 : 7]; u.set(x * S.sh, S.leg + .06 + S.torso * .76, 0, S.ar * 1.5); }
     this.G.scene.attach(b); b.loose = { v: v || V3(rnd(-.06, .06), rnd(.06, .13), rnd(-.01, .05)), a: V3(rnd(-.15, .15), rnd(-.1, .1), rnd(-.15, .15)), r }; this.G.fx.fluff(w.x, w.y, w.z, 30, 0, 1.3); Snd.rip(1); Snd.pop(); return b;
   }
@@ -485,6 +510,9 @@ class Input {
 const LEVELS = [{ n: 'Cuddly', blk: .12, agg: .35, chain: .35, gap: 46, dmg: .7 }, { n: 'Scrappy', blk: .34, agg: .55, chain: .65, gap: 26, dmg: .9 }, { n: 'Vicious', blk: .58, agg: .75, chain: .88, gap: 13, dmg: 1 }, { n: 'Unstuffed', blk: .78, agg: .92, chain: 1, gap: 5, dmg: 1.1 }];
 class Brain {
   constructor(f, lv) { this.f = f; this.L = LEVELS[lv]; this.plan = []; this.cool = 30; this.seen = -1; }
+  habit(o) { const H = o.hist.slice(-3); return H.length > 2 && o.clk - H[2].at < 2400 && H.every(e => e.u.k.split('.')[0] === H[0].u.k.split('.')[0]) ? H[0].u.k.split('.')[0] : ''; }
+  grabby(o) { const k = o.use?.k || ''; return k[0] === 'T' || k[0] === 's' && ['grab', 'leapgrab'].includes(o.sp[k[1]].t); }
+  wise(o) { return o.use && o.hist.length ? Math.min(3, (o.use.n || o.count(o.use.k)) - 1) * (.1 + this.L.blk * .25) : 0; } // the more often they do the same thing, the better it is guarded
   step() {
     const f = this.f, o = f.o, I = f.inp, L = this.L, G = f.G, dx = Math.abs(o.x - f.x) - f.pad, fk = f.face > 0 ? 'r' : 'l', bk = f.face > 0 ? 'l' : 'r'; const hold = (q = {}) => { I.set(fk, !!q.f); I.set(bk, !!q.b); I.set('u', !!q.u); I.set('d', !!q.d); I.set('B', !!q.B); };
     if (G.phase === 'finish') { if (o.state !== 'dizzy') return hold(); if (this.fin === undefined) this.fin = rnd() < .75 ? 70 : -1; hold({ f: dx > 1.4 }); if (this.fin > 0 && --this.fin === 0) I.press('S'); if (this.fin === -1 && dx < 1.3) I.press('2'); return; } this.fin = undefined;
@@ -496,13 +524,17 @@ class Brain {
     if ((f.state === 'hit' || f.state === 'juggle') && f.meter >= 2 && f.combo >= 3 && rnd() < L.blk * .04) I.press('S');
     if (f.state === 'spec' && f.meter >= 1 && f.t === 6 && rnd() < L.agg * .3) I.press('S');
     // react to incoming attacks
-    const thr = (o.state === 'atk' || o.state === 'spec' || (o.state === 'air' && o.mv)) && dx < 2.1; if (thr && this.seen !== o.atkId) { this.seen = o.atkId; if (rnd() < L.blk) { const h = o.mv?.h, right = rnd() < .5 + L.blk * .5; this.plan = [[o.mv ? 24 : 34, { B: 1, d: h === 'L' ? right : h === 'O' ? !right : rnd() < .3 }]]; } }
-    const pr = G.projs.find(p => p.own !== f && !p.trap && Math.abs(p.x - f.x) < 2.2 && (p.vx * (f.x - p.x) > 0 || p.drop)); if (pr && !pr.seen) { pr.seen = 1; if (rnd() < L.blk + .15) this.plan = [rnd() < .6 ? [26, { B: 1, d: pr.mv.h === 'L' }] : [6, { u: 1, f: 1 }]]; }
+    const thr = (o.state === 'atk' || o.state === 'spec' || (o.state === 'air' && o.mv)) && dx < 2.1; if (thr && this.seen !== o.atkId) { this.seen = o.atkId; const w = this.wise(o); if (this.grabby(o)) { if (w && rnd() < L.blk + w * 1.6) this.plan = [[18, { d: 1 }], [6, { d: 1 }, '3']]; } else if (rnd() < L.blk + w) { const h = o.mv?.h, right = rnd() < .5 + L.blk * .5 + w; this.plan = [[o.mv ? 24 : 34, { B: 1, d: h === 'L' ? right : h === 'O' ? !right : rnd() < .3 }]]; } }
+    const pr = G.projs.find(p => p.own !== f && !p.trap && Math.abs(p.x - f.x) < 2.2 && (p.vx * (f.x - p.x) > 0 || p.drop)); if (pr && !pr.seen) { pr.seen = 1; if (rnd() < L.blk + .15 + this.wise(o)) this.plan = [rnd() < .6 ? [26, { B: 1, d: pr.mv.h === 'L' }] : [6, { u: 1, f: 1 }]]; }
+    if (f.free && G.projs.some(p => p.trap && p.own !== f && p.t > 14 && (p.x - f.x) * f.face > .3 && (p.x - f.x) * f.face < 1.3) && this.hop !== G.clock && rnd() < .05 + L.blk * .3) { this.hop = G.clock; this.plan = [[6, { u: 1, f: 1 }]]; } // hop over mines and puddles
+    if (f.free && !this.plan.length && G.clock % 16 === 0) { // the same thing three times running: go and stop it
+      const h = this.habit(o), t = h[0] === 's' ? o.sp[h[1]].t : h; if (h && rnd() < L.blk * .9 + .1) { if ((t === 'T' || t === 'grab' || t === 'leapgrab') && dx < 2 && o.state !== 'hit') this.plan = [[rnd() < .5 ? 16 : 7, { d: 1 }, dx < 1.3 ? '3' : null], [12, { d: 1 }]]; else if (dx > 1.3) this.plan = [[15, { f: 1 }]]; else this.cool = 0; } }
+    if (o.open > 6 && f.free && dx < 3) { this.plan = []; if (dx > 1.15) return hold({ f: 1 }); hold(); const c = pick(f.def.C.filter(q => q.steps[0].key.length < 2)) || f.def.C[0]; I.press(c.steps[0].btn); this.combo = { c, i: 1 }; return; } // they are off balance: hit back
     if (this.plan.length) { const p = this.plan[0]; hold(p[1]); if (p[2] && !p.done && f.free) { I.press(p[2]); p.done = 1; } if (--p[0] <= 0) this.plan.shift(); return; }
     if (!f.free) return hold(); if (this.cool > 0) { this.cool--; hold(dx > 2.4 ? { f: 1 } : dx < 1 && rnd() < .5 ? { b: 1 } : {}); return; } this.cool = rnd(L.gap * .4, L.gap * 1.3) | 0;
     const go = (...p) => { this.plan = p; }, sp = t => { const c = f.sp.map((s, i) => t.includes(s.t) ? i : -1).filter(i => i >= 0), i = c.length ? pick(c) : -1; return i < 0 ? null : [5, [{}, { f: 1 }, { d: 1 }, { b: 1 }][i], 'S']; }, r = rnd();
     if (G.hz.up && !G.hz.cool && !G.hz.go && dx < 1.15 && Math.abs((G.hz.near ? G.hz.near(o.x).x : G.hz.x) - o.x) < 1 && r < .12 + L.agg * .3) return go([5, { d: 1 }, '2']);
-    if (f.lostArm() && dx > 1.8 && r < .6) return go([4, {}, 'T']); if (f.meter >= 1 && dx < 1.2 && o.armN.length > 1 && r < L.agg * .16) return go([4, {}, 'T']); if (f.meter >= 3 && dx < 1.7 && r < L.agg * .5) return go([4, {}, 'X']); const it = G.items.find(q => q.on && Math.abs(q.x - f.x) < .9); if (it && dx > 2 && r < .4) return go([4, {}, 'T']);
+    if (f.lostArm() && dx > 1.8 && r < .6) return go([4, {}, 'T']); if (f.canRip && dx < 1.2 && o.armN.length > 1 && r < L.agg * .5) return go([4, {}, 'T']); if (f.meter >= 3 && dx < 1.7 && r < L.agg * .5) return go([4, {}, 'X']); const it = G.items.find(q => q.on && Math.abs(q.x - f.x) < .9); if (it && dx > 2 && r < .4) return go([4, {}, 'T']);
     if (o.state === 'juggle' && o.juggle < 4 && dx < 2.1 && r < L.chain) { this.cool = 4; if (dx > 1.2) return go([5, { f: 1 }]); if (o.y > .5 && o.juggle < 3 && r < .3) return go([4, { d: 1 }, '2']); const c = pick(f.def.C.filter(q => q.steps[0].key.length < 2)) || f.def.C[0]; I.press(c.steps[0].btn); this.combo = { c, i: 1 }; return; } if (['down', 'get'].includes(o.state)) return go(r < .4 ? [14, { b: 1 }] : r < .7 ? [10, {}] : [10, { f: dx > 1.4 }]);
     if (dx > 2.7) { const s = sp(['proj', 'beam', 'pull', 'wave', 'drop', 'tele', 'stomp', 'erupt', 'swoop', 'leapgrab', 'shellspin']), h = f.hp < 60 && sp(['buff']); if (h && r < .25) return go(h); if (s && r < L.agg * .34) return go(s); if (r < .5) return go([1, { f: 1 }], [2, {}], [2, { f: 1 }], [16, { f: 1 }]); if (r < .93) return go([26, { f: 1 }]); return go([5, { u: 1, f: 1 }], [20, { f: 1 }], [4, {}, '4']); }
     if (dx > 1.35) { if (r < .13 * L.agg + .03) { const s = sp(['rush', 'slide', 'flurry', 'upper', 'cloud', 'trap', 'scuttle', 'shellspin', 'leapgrab']); if (s) return go(s); } if (r < .24) return go([5, { u: 1, f: 1 }], [18, {}], [4, {}, '3']); if (r < .32) return go([5, { d: 1 }, '4']); if (r < .42) return go([14, { b: 1 }]); return go([12, { f: 1 }]); }
