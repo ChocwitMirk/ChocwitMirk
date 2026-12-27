@@ -1,3 +1,15 @@
+## 2026-12-27 05:13 ET · Claude · GCA V1 v1.0.220: new gunfire and explosions
+3: "The bullets on guns could use some work too. Grenade and gun fx need improved."
+- **Bullets:** glowing streaks, a flash at the muzzle that lights up what is around it, a wisp of smoke, sparks and flying bits where they land, and bullet holes that stay for 26 seconds. Sparks on cars, splashes in water. Empty cases fly out in third person too.
+- **Explosions:** a ball of fire that turns into dark smoke, a ring along the ground, dust, sparks, smoking pieces, embers and scorched ground. Grenades, rockets, the tank, helicopters and cars all use them. Rockets leave a trail of fire and smoke.
+- **Everybody's:** the police, soldiers, gangs, bots and other players online shoot with the same effects as you. Shots from the police that miss now land on what is behind you.
+- Smoke is as dark as the night around it (the old puffs were white at night).
+- **For new guns:** `fx: 'plasma'` in `GCA_GUN` picks a look: bullet, heavy, pellet, plasma, plasmaGreen, plasmaRed, needle, beam, shock, gold. Blasts come in fire, plasma, pink, green and electric.
+- Damage, aim and rate of fire are unchanged.
+- Files: `games/gca-v1/index.html` (new module `gcaFx`; the drawing functions of `gcaGun`; callers in `cityAttack`, `gcaPolice`, `gcaBR`, `gcaNet`, `gcaPlanes`, the tank and the car blasts), `CHANGELOG.md`.
+- Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.219 (rifle in both views, rocket, all three grenades), and on top of the open updates 1158, 1161, 1162, 1163 and 1167 one at a time: rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
+- Rollback revision: `28d403f0`. Branch `claude/gca-v1.0.202-effects`.
+
 ## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
 - **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
 - **Glitches:** quick face flashes, glimpses of the room as it really is, and takeovers. "Softer flashing and swaying" tones them down. The title screen warns about flashing images.
