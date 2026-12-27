@@ -1,3 +1,16 @@
+## 2026-12-27 03:56 ET · Claude · GCA V1 v1.0.203: rocket launchers hit much harder, most of all giant bosses
+L: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient to just use a rifle"
+- **Giant bosses and their shield cores: 650 a rocket, was 130.** In 12 seconds of firing at Stitchasaurus: launcher 3250 (was 649), AK-47 1908, Rifle 810. One rocket breaks a shield core on Normal when you play alone.
+- **People and bots: 220 for a direct hit, was up to 130.** That gets through a full shield and full health. Near misses do less, down to 30% at the edge of the blast. The blast is as wide as before.
+- **Vehicles:** one rocket finishes an ordinary car (it took three). Trucks take two or so, the tank several.
+- **Zombies:** 253 in round 1, and 15% more each round, like grenades.
+- **Bots:** their rockets do three times as much to bosses. Their rockets do the same as before to you.
+- Rate of fire, reload, ammo and what your own rocket does to you are unchanged. All the numbers are in `GCA_ROCKET`.
+- Files: `games/gca-v1/index.html` (`cityAttack`, `gcaBR` hits), `CHANGELOG.md`.
+- Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
+- In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
+- Rollback revision: `3e86f51dfec3`.
+
 ## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
 - **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
 - **By Freddy, dragons** walk, bite and claw with a mouth that opens, and breathe a real stream of fire. Dragon Lord, Wyrm and Hydra too. Looks only ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156)).
