@@ -1,4 +1,4 @@
-## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.243: a grenade wheel on the right bumper
+## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.245: a grenade wheel on the right bumper
 L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the weapon wheel. So you can select which grenade you want."
 - **Hold RB** (or G) for a wheel with the frag, sticky and molotov, how many you have of each, and C4 when you carry some. Point with a stick, the D-pad or the mouse and let go to pick. B cancels. It slows time like the weapon wheel.
 - **A quick press** does what it did: throws the picked grenade, sets off C4 that is out, or burps when you have none. It now happens as you let go of the button, so the game can tell a press from a hold (a quarter of a second).
