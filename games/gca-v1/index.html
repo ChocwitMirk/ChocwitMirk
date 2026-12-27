@@ -3230,6 +3230,7 @@ function buildCityWorld(data) {
   w.name = 'glitch-city';
   w.setTerrain({ heights, n: M.n, x0: -M.half, z0: -M.half, cs: M.cs, waterLevel: M.water, seaLimit: -1.6 });
   w.rook = data;
+  if (window.gcaDowntown && gcaDowntown.on && data.gca === gcaDowntown.G) w.gcaRoads = gcaDowntown.roadRects();   // the new downtown's streets are drawn by the game, not by map pieces
   if (M.caves) attachCaves(w,M.caves);
 
   // collision, all drawn separately (instanced) so the box list stays invisible
@@ -39559,12 +39560,308 @@ const gcaAirport = (() => {
   return { shape, draw, away, at, LEN, stands: STANDS.map(([k, x]) => [k, x, STAND_Z]), middle: at(LEN / 2, 0), get on() { return on; } };
 })();
 window.gcaAirport = gcaAirport;
+// ===================== the new downtown =====================
+// (owner: "I think we should start rebuilding the city starting from a smaller downtown area that includes the hospital, the jail, a bank,
+// an extreme sport store, a hot dog cart, a larger parking lot, the hip hugger, the bowling alley, foster park being on the west side with
+// the skatepark and the whale, the hip hugger being on the east side and the bowing alley being on the south side", "Biggest thing is I
+// dont want just random buildings all over the place or gaps in the map", "I want to be able to go inside all the buildings", "the downtown
+// area should have a small circle in the middle of it like downtown indianapolis. Then the whole downtown district should have a circle
+// road / highway all the way around it. to the north east side the airport should be there")
+//  · One round island. A monument on a brick circle in the middle, three streets out of it (north, south, east) and a brick walk to
+//    Foster Park (west), a ring highway round all of it, and the airport outside the ring to the north-east, where it always was.
+//  · shape(data) turns the decoded map into this island before the world is built: ground, streets, traffic lanes, walk zones, trees,
+//    lamps, parked cars. draw() lays the streets. The buildings and the park furniture are gcaDowntownTown (further down).
+//  · Places are written as (u, v): metres east and south of the monument. X(u), Z(v) are the world's.
+//  · The old city is still here: add ?city=old to the address (the World Editor's city export uses it too). The map file is unchanged.
+const gcaDowntown = (() => {
+  const on = !/[?&]city=old\b/.test(location.search) && !/city=old\b|^#city-export=/.test(location.hash);
+  const C = { x: 1560, z: -432 }, Y = 2, X = (u) => C.x + u, Z = (v) => C.z + v;
+  // radii: the monument's island, the brick road, the pavement round it, the ring highway (inner edge, middle, outer edge), the shore
+  const R = { isle: 12, brick: 22, walk: 26, in: 112, ring: 120, out: 128, shore: 176 };
+  const SPOKES = [{ id: 'east', a: 0 }, { id: 'south', a: Math.PI / 2 }, { id: 'north', a: -Math.PI / 2 }], HALF = 4, WALK = 6.4;
+  for (const s of SPOKES) { s.c = Math.round(Math.cos(s.a)); s.s = Math.round(Math.sin(s.a)); }
+  // r metres out along a street, o metres to the right of someone walking out
+  const at = (s, r, o) => [s.c * r - s.s * o, s.s * r + s.c * o];
+  const NE = { a: -Math.PI / 4, c: Math.SQRT1_2, s: -Math.SQRT1_2 };
+  const bez = (P, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, m = 1 - t, k = [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t]; return [0, 1].map((j) => P[0][j] * k[0] + P[1][j] * k[1] + P[2][j] * k[2] + P[3][j] * k[3]); });
+  // the road to the airport: out of the ring at the north-east, round a turning circle by the terminal and on to the pad
+  const LOOP = { u: 172, v: -150, r0: 5, r1: 13.5 };
+  const airRoad = bez([[84, -84], [118, -118], [172, -100], [LOOP.u, LOOP.v + 9]], 24), airStub = [[LOOP.u, LOOP.v - 9], [LOOP.u, -177]];
+  const arc = (u, v, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [u + Math.cos(a) * r, v + Math.sin(a) * r]; });
+  const LAGOON = { u: -60, v: -50, a: 27, b: 19 };
+  const lagoon = (u, v) => { const du = u - LAGOON.u, dv = v - LAGOON.v, t = Math.atan2(dv, du); return Math.hypot(du / LAGOON.a, dv / LAGOON.b) / (1 + .07 * Math.sin(3 * t + 1) + .05 * Math.sin(5 * t)); };   // under 1 is water
+  // the paved places, as polygons (car: cars park and drive there)
+  const box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const LOTS = {
+    big: { car: true, poly: [[12, 36], [88, 36], [88, 60], [70, 60], [70, 82], [12, 82]] },        // the large parking lot
+    bigIn: { car: true, poly: box(3, 45, 12.2, 53) }, bigOut: { car: true, poly: box(60, 3, 68, 36.2) },
+    bowl: { car: true, poly: box(-46, 37, -13, 52) }, bowlIn: { car: true, poly: box(-13.2, 45, -3, 53) },
+    back: { car: true, poly: box(12, -62, 86, -46) }, backIn: { car: true, poly: box(3, -58, 12.2, -50) },   // behind the hospital and the police station
+  };
+  const PADS = {   // paving slabs people walk on
+    hosp: box(28, -16.2, 62, -6), police: box(66, -14.2, 92, -6), shop: box(33, 6, 57, 14.2), club: box(71, 6, 97, 14.2), clubSide: box(68, 13, 72.2, 36),
+    bank: box(-55, 5, -31, 12.2), bowl: box(-48, 52, -12, 57.2), bowlSide: box(-14.2, 52, -6, 60),
+    dogs: arc(23.5, 23.5, 9, 0, Math.PI * 2, 40).slice(1), gazebo: arc(-74, 0, 10, 0, Math.PI * 2, 40).slice(1), west: arc(-31, 0, 9, 0, Math.PI * 2, 40).slice(1), whale: arc(-56, -15.5, 7.5, 0, Math.PI * 2, 36).slice(1),
+    garden: arc(24.5, -24.5, 6, 0, Math.PI * 2, 32).slice(1),
+  };
+  const BRICKS = { west: [[-20, 0], [-66, 0]] };   // the promenade, 10 m wide
+  const PATHS = [   // garden paths, 2.6 m wide
+    [[-6, -64], [-24, -66], [-33, -76], [-52, -78], [-74, -72], [-90, -52], [-93, -30], [-88, -14], [-81, -6]],
+    [[-24, -66], [-25, -48], [-28, -30], [-30, -6]], [[-52, -78], [-46, -90], [-40, -102]],
+    [[-74, 8], [-76, 14]], [[-66, 5], [-61, 14], [-60, 34], [-62, 52], [-70, 66], [-77, 77]], [[-60, 34], [-54, 40], [-46, 44]], [[-62, 52], [-54, 62], [-51, 78], [-52, 95]],
+    [[-30, 6], [-25, 20], [-20, 28], [-19, 38]], [[-20, 28], [-6, 28]],
+    [[23.5, 14], [23.5, 5]], [[14, 23.5], [5, 23.5]], [[30, 30], [33, 37]], [[24.5, -18], [24.5, -5]], [[19, -24.5], [5, -24.5]],
+    [[40, -84], [40, -96], [54, -94]], [[5, -76], [22, -78], [33, -77]], [[40, -69], [40, -61]], [[78, 60], [78, 74]], [[92, -14], [98, -30], [102, -40]], [[5, 92], [30, 90], [52, 93]], [[41, 82], [41, 91]],
+  ];
+  const HELI = { u: 40, v: -77, r: 7.5 };
+  // where the six buildings stand: the outside walls (door on side n or s, dx its middle)
+  const PLOTS = {
+    bank: { u0: -54, v0: 12, u1: -32, v1: 31 }, club: { u0: 72, v0: 14, u1: 96, v1: 32 }, bowl: { u0: -46, v0: 57, u1: -14, v1: 94.2 },
+    shop: { u0: 34, v0: 14, u1: 56, v1: 29 }, hospital: { u0: 30, v0: -40, u1: 60, v1: -16 }, station: { u0: 71, v0: -26, u1: 85, v1: -14 }, jail: { u0: 66, v0: -43, u1: 91, v1: -26 },
+  };
+  const inPoly = (P, u, v) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if ((b > v) !== (e > v) && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
+  const toLine = (P, u, v) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const [x0, z0] = P[i - 1], dx = P[i][0] - x0, dz = P[i][1] - z0, t = Math.max(0, Math.min(1, ((u - x0) * dx + (v - z0) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(u - x0 - dx * t, v - z0 - dz * t)); } return b; };
+  // is this street? (world metres). Cars, police routes, people and the map all ask this
+  function road(x, z) {
+    const u = x - C.x, v = z - C.z, r = Math.hypot(u, v);
+    if (r <= 26) return r >= R.isle && r <= R.brick || SPOKES.some((s) => u * s.c + v * s.s > 21 && Math.abs(v * s.c - u * s.s) <= HALF);
+    if (r >= R.in && r <= R.out) return true;
+    if (r < R.in + 1) return SPOKES.some((s) => u * s.c + v * s.s > 0 && Math.abs(v * s.c - u * s.s) <= HALF);
+    if (u < 80 || v > -80) return false;
+    const L = Math.hypot(u - LOOP.u, v - LOOP.v); return L >= LOOP.r0 && L <= LOOP.r1 || toLine(airRoad, u, v) <= HALF + .5 || toLine(airStub, u, v) <= HALF;
+  }
+  /** what is under (u, v): '' = lawn */
+  function kind(u, v) {
+    if (road(X(u), Z(v))) return 'road'; for (const k in LOTS) if (inPoly(LOTS[k].poly, u, v)) return 'lot';
+    for (const k in PLOTS) { const p = PLOTS[k]; if (u >= p.u0 && u <= p.u1 && v >= p.v0 && v <= p.v1) return 'building'; }
+    const r = Math.hypot(u, v); if (r < R.walk || r > R.in - 4.5 && r < R.in) return 'walk';
+    if (r < R.in && SPOKES.some((s) => u * s.c + v * s.s > 0 && Math.abs(v * s.c - u * s.s) <= WALK)) return 'walk';
+    for (const k in PADS) if (inPoly(PADS[k], u, v)) return 'walk'; if (toLine(BRICKS.west, u, v) <= 5) return 'walk';
+    if (Math.hypot(u - HELI.u, v - HELI.v) < HELI.r) return 'lot'; if (lagoon(u, v) < 1.12) return 'water';
+    if (Math.abs(u + 84) < 14 && Math.abs(v - 26) < 10.5) return 'park';   // the skatepark
+    for (const p of PATHS) if (toLine(p, u, v) < 1.5) return 'walk';
+    return '';
+  }
+  // ---------- the shape of the island ----------
+  const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; };
+  function coast(x, z) {   // metres to the shore, below 0 on land
+    const u = x - C.x, v = z - C.z, a = Math.atan2(v, u), town = Math.hypot(u, v) - R.shore - 5 * Math.sin(3 * a + .6) - 3.5 * Math.sin(5 * a + 2) - 2 * Math.sin(11 * a);
+    const A = gcaAirport.at(0, 0), B = gcaAirport.at(gcaAirport.LEN, 0), run = toLine([A, B], x, z) - 62 - 3 * Math.sin((x + z) * .05), pad = toLine([[1716, -622], [1812, -622]], x, z) - 62 - 3 * Math.sin((x - z) * .06), link = toLine([[1640, -520], [1700, -610]], x, z) - 56;
+    return smin(smin(run, pad, 40), smin(town, link, 40), 40);
+  }
+  const ELSEWHERE = 48;   // how far from the shore the sea bed is flat
+  let G = null;
+  function shape(data) {
+    const M = data.meta, H = data.heights, K = data.colors, n = M.n, cs = M.cs, o = -M.half, old = data.gca || {};
+    const grass = [111, 174, 74], sand = [222, 205, 150], bed = [96, 148, 142], stone = [150, 148, 141];
+    const noise = (i, j) => { let q = (i * 374761393 + j * 668265263) | 0; q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
+    for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+      const x = o + i * cs, z = o + j * cs; let h = -14, c = bed, s = 60;
+      if (x > 1300 && x < 1960 && z > -960 && z < -180) s = coast(x, z);
+      if (s < ELSEWHERE) {
+        // level land, a beach 26 m wide, then the sea bed falling away
+        h = s < -26 ? Y : s < 0 ? Y * (1 - Math.pow((s + 26) / 26, 1.6)) : -Math.min(14, s * .3);
+        const u = x - C.x, v = z - C.z, q = lagoon(u, v);
+        c = s < -20 ? grass : s < 7 ? sand : bed;
+        if (q < 1.5 && Math.hypot(u, v) < R.in) { h = q < 1 ? -2.4 * (1 - q * q) - .25 : q < 1.16 ? -.25 + (Y + .25) * (q - 1) / .16 : Y; if (q < 1.14) c = q < .9 ? bed : sand; }
+        if (c === grass) { const nz = .93 + .12 * noise(i >> 2, j >> 2) + .05 * noise(i, j); c = grass.map((g) => Math.min(255, g * nz)); if (Math.hypot(u, v) < R.in && ['lot', 'road'].includes(kind(u, v)) && ['lot', 'road'].includes(kind(u + 4, v)) && ['lot', 'road'].includes(kind(u, v + 4))) c = stone; }
+      } else h = Math.min(-14, H[k]);
+      H[k] = h; if (K) { K[k * 3] = c[0]; K[k * 3 + 1] = c[1]; K[k * 3 + 2] = c[2]; }
+    }
+    data.sandAt = (x, z) => { const s = coast(x, z), q = lagoon(x - C.x, z - C.z); return s > -20 || q < 1.14 ? 1 : 0; };
+    // the airport's own ground is 0.31 m higher beside the concrete: lift the land round it first, sloping down toward town
+    for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const x = o + i * cs, z = o + j * cs; if (x < 1500 || x > 1900 || z < -900 || z > -590 || H[k] < 1.9) continue; const u = x - C.x, v = z - C.z, r = Math.hypot(u, v); const t = Math.min(1, Math.max(0, Math.min((r - 185) / 24, (-168 - v) / 6))); H[k] = Math.max(H[k], Y + .31 * t); }
+    const run = (old.roads || []).find((r) => r.kind === 'runway');
+    // ---------- streets, lanes and where people walk ----------
+    const flat = (P) => P.map(([u, v]) => [X(u), Y, Z(v)]), full = (r, m) => arc(0, 0, r, 0, Math.PI * 2, m).slice(0, -1);
+    G = data.gca = { roads: [], lanes: [], onramps: [], decks: [], pads: [], kerbs: [], walk: [], xwalk: [], pois: [], streetNames: [] };
+    if (run) G.roads.push(run);
+    G.roads.push({ id: 'ring', kind: 'dt', width: 16, closed: true, pts: flat(full(R.ring, 160)) }, { id: 'circle', kind: 'dt', width: 10, closed: true, pts: flat(full(17, 40)) }, { id: 'airport', kind: 'dt', width: 9, closed: false, pts: flat(airRoad) });
+    for (const s of SPOKES) G.roads.push({ id: s.id, kind: 'dt', width: 8, closed: false, pts: flat([at(s, 21, 0), at(s, R.in, 0)]) });
+    lanes(); walks(); furniture(M);
+    M.spawn = { x: X(-13.5 - 11), z: Z(8), y: Y + .1 };
+    for (const k of ['trees', 'firs', 'dead', 'bushes', 'rocks', 'crops', 'plants', 'lamps', 'props', 'posts', 'slabs', 'walls', 'itemProps', 'editorObjects']) if (Array.isArray(M[k])) M[k].length = 0;
+    window.__gcaGas = [{ x: X(80), y: Y, z: Z(54), yaw: 0, hw: 7, hd: 5.5 }]; window.__gcaMarts = []; window.__gcaSpots = null;
+    window.__gcaBanks = [{ x: X(-43), y: Y, z: Z(12.6) }];
+    return true;
+  }
+  /** traffic: everything on lanes, driving on the right. Seen from above, the inner half of the ring runs clockwise, the outer half the other way, the circle anticlockwise */
+  function lanes() {
+    const L = [], len = (P) => { let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; };
+    const put = (id, P, o) => L.push(Object.assign({ id, pts: P.map(([u, v]) => [X(u), Y, Z(v)]), loop: false, speed: 9 }, o));
+    const TAU = Math.PI * 2, norm = (a) => ((a % TAU) + TAU) % TAU, dirs = { cw: 1, ccw: -1 };
+    const loop = (id, r, dir, speed, exits) => put(id, arc(0, 0, r, 0, dir * TAU, Math.round(r * 1.4)).slice(0, -1), { loop: true, speed, exits });
+    const S = (r, dir, a) => norm(a * dir) * r;   // metres along a loop to angle a
+    const rI = 114.6, rI2 = 118, rO2 = 122, rO = 125.4, rC = 17, cut = .1;
+    const inX = [], cX = [], oX = [];
+    for (const s of SPOKES) {
+      const P = (r, a) => [Math.cos(s.a + a) * r, Math.sin(s.a + a) * r], T = (r, a, dir, d) => { const p = P(r, a), t = s.a + a + dir * Math.PI / 2; return [p[0] + Math.cos(t) * d, p[1] + Math.sin(t) * d]; };
+      // in from the ring: off its inner lane, down the street, onto the circle
+      const e0 = -11.5 / rI, m1 = -.62, m0 = .62;
+      const a = bez([P(rI, e0), T(rI, e0, 1, 7), at(s, 108, -2), at(s, 101, -2)], 10), b = bez([at(s, 28, -2), at(s, 23, -2), T(rC, m1, 1, 3.2), P(rC, m1)], 10);
+      put('in_' + s.id, [...a, at(s, 80, -2), at(s, 60, -2), at(s, 42, -2), ...b], { speed: 8, merge: true, next: [{ to: 'circle', s: S(rC, -1, s.a + m1) }] });
+      inX.push({ s: S(rI, 1, s.a + e0), to: 'in_' + s.id, p: .45 });
+      // out from the circle to the ring
+      const c = bez([P(rC, m0), T(rC, m0, -1, 3.2), at(s, 23, 2), at(s, 28, 2)], 10), e1 = 11.5 / rI, d = bez([at(s, 101, 2), at(s, 108, 2), T(rI, e1, -1, 7), P(rI, e1)], 10);
+      put('out_' + s.id, [...c, at(s, 42, 2), at(s, 60, 2), at(s, 80, 2), ...d], { speed: 8, merge: true, next: [{ to: 'ring_in', s: S(rI, 1, s.a + e1) }] });
+      cX.push({ s: S(rC, -1, s.a + m0), to: 'out_' + s.id, p: .5 });
+    }
+    // the airport road: off the ring's outer lane and back onto it
+    {
+      const off = (P, o) => P.map((p, i) => { const q = P[Math.min(P.length - 1, i + 1)], w = P[Math.max(0, i - 1)], du = q[0] - w[0], dv = q[1] - w[1], l = Math.hypot(du, dv) || 1; return [p[0] - dv / l * o, p[1] + du / l * o]; });
+      const P = (a) => [Math.cos(NE.a + a) * rO, Math.sin(NE.a + a) * rO], T = (a, dir, d) => { const p = P(a), t = NE.a + a + dir * Math.PI / 2; return [p[0] + Math.cos(t) * d, p[1] + Math.sin(t) * d]; };
+      const mid = airRoad.filter((p) => Math.hypot(...p) > 137), O = off(mid, 2.1), I = off(mid, -2.1).reverse(), e = 11 / rO;
+      const turn = [...arc(LOOP.u, LOOP.v, 9.3, 1.1, -Math.PI * 3 / 2 + .55, 30)];
+      put('air', [...bez([P(e), T(e, -1, 7), [O[0][0] - 4.6, O[0][1] + 4.6], O[0]], 8), ...O.slice(1, -1), ...turn, ...I.slice(1, -1), ...bez([I[I.length - 1], [I[I.length - 1][0] - 4.6, I[I.length - 1][1] + 4.6], T(-e, 1, 7), P(-e)], 8)], { speed: 9, merge: true, next: [{ to: 'ring_out', s: S(rO, -1, NE.a - e) }] });
+      oX.push({ s: S(rO, -1, NE.a + e), to: 'air', p: .4 });
+    }
+    loop('ring_in', rI, 1, 14, inX); loop('ring_in2', rI2, 1, 16); loop('ring_out2', rO2, -1, 16); loop('ring_out', rO, -1, 14, oX); loop('circle', rC, -1, 6, cX);
+    G.lanes = L;
+  }
+  function walks() {
+    const w = (u0, v0, u1, v1, x) => (x ? G.xwalk : G.walk).push([X(u0), Z(v0), X(u1), Z(v1)]);
+    const dab = (u, v, h) => { if (!road(X(u), Z(v))) w(u - h, v - h, u + h, v + h); };
+    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; if (!SPOKES.some((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))) < .2)) dab(Math.cos(a) * 24, Math.sin(a) * 24, 1.2); }
+    for (let i = 0; i < 300; i++) { const a = i / 300 * Math.PI * 2; if (!SPOKES.some((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))) < .15)) dab(Math.cos(a) * 109.4, Math.sin(a) * 109.4, 1.3); }
+    w(-8, -8, 8, 8);
+    for (const s of SPOKES) for (const k of [-1, 1]) { const a = at(s, 23, k * 4.4), b = at(s, 101, k * 6.2); w(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])); }
+    for (const [s, r] of CROSS()) { const a = at(s, r - 1.6, -4.5), b = at(s, r + 1.6, 4.5); w(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), 1); }
+    w(-23, -1.6, -11, 1.6, 1);   // the west side of the circle, onto the monument
+    w(-66, -4.6, -22, 4.6); for (const k in PADS) { const P = PADS[k], us = P.map((p) => p[0]), vs = P.map((p) => p[1]), q = P.length > 8 ? .29 : 0, du = Math.max(...us) - Math.min(...us), dv = Math.max(...vs) - Math.min(...vs); w(Math.min(...us) + du * q / 2, Math.min(...vs) + dv * q / 2, Math.max(...us) - du * q / 2, Math.max(...vs) - dv * q / 2); }
+    for (const p of PATHS) for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), m = Math.ceil(d / 1.6); for (let k = 0; k <= m; k++) dab(p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k / m, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k / m, 1.3); }
+    w(-104 + 24, 40, -66, 60); w(-46, -34, -34, -14);   // two lawns in the park
+  }
+  // zebra crossings: [street, metres out]
+  function CROSS() { return [...SPOKES.map((s) => [s, 29.5]), ...SPOKES.map((s) => [s, 97]), [SPOKES[0], 56], [SPOKES[1], 56], [SPOKES[2], 64]]; }
+  // ---------- trees, lamps, parked cars (models from the World Editor's packs, like the old city's) ----------
+  function furniture(M) {
+    const keep = (M.libraryObjects || []).filter((o) => /^(Hangar|Airport terminal|Foster Park gazebo)$/.test(o.name)), L = [];
+    const add = (lib, part, name, u, v, turn, s, collision, vehicle) => { const o = { lib: 'builtin_city-' + lib, part, name, position: [X(u), Y, Z(v)], rotation: [0, turn || 0, 0], scale: [s, s, s], collision, vehicle: !!vehicle }; L.push(o); return o; };
+    for (const o of keep) { if (o.name === 'Airport terminal') o.position = [1704, 2.31, -603]; else if (o.name === 'Foster Park gazebo') o.position = [X(-74), Y + .02, Z(0)]; o.scale = o.scale.slice(); if (o.name === 'Foster Park gazebo') o.scale = [1.7, 1.7, 1.7]; L.push(o); }
+    let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, T = [], KINDS = [[0, 1.05], [1, 1.05], [2, 1], [3, 1.05], [4, 1.1], [8, 1]];
+    const tree = (u, v, k, s) => { const K = KINDS[k ?? Math.floor(rnd() * KINDS.length)]; T.push([u, v]); add('citypack-nature', K[0], 'Tree', u, v, rnd() * 6.28, K[1] * (s || .85 + rnd() * .3), 'cylinder'); };
+    const free = (u, v, m) => { for (const [a, b] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (kind(u + a, v + b)) return false; return true; };
+    // rows along the promenade and round the circle
+    for (let u = -60; u <= -42; u += 6) for (const s of [-1, 1]) tree(u, s * 6.8, 5, .8);
+    // the greenbelt outside the ring: two loose rows all the way round
+    for (let i = 0; i < 118; i++) { const a = i / 118 * Math.PI * 2, r = i % 2 ? 134.5 : 143 + rnd() * 5, u = Math.cos(a) * r, v = Math.sin(a) * r; if (!road(X(u), Z(v)) && !(u > 60 && v < -60 && toLine(airRoad, u, v) < 9)) tree(u, v); }
+    // both sides of the airport road
+    for (let i = 5; i < 22; i += 3) { const [u, v] = airRoad[i], [p, q] = airRoad[i + 1], l = Math.hypot(p - u, q - v); for (const s of [-1, 1]) { const a = u - (q - v) / l * 10 * s, b = v + (p - u) / l * 10 * s; if (Math.hypot(a, b) > 150) tree(a, b); } }
+    // the lawns: trees wherever nothing is paved, thicker in the park and in the corners between the lots and the ring
+    for (let i = 0; i < 2600 && T.length < 330; i++) { const u = (rnd() * 2 - 1) * 106, v = (rnd() * 2 - 1) * 106, r = Math.hypot(u, v); if (r < 28 || r > 105.5) continue; const west = u < -26, gap = west ? 8.5 : 6;
+      if (!free(u, v, 2.6) || T.some((t) => Math.hypot(t[0] - u, t[1] - v) < gap)) continue; if (west && (u < -64 && v > 38 && v < 62 && u > -84 || u > -48 && u < -33 && v < -12 && v > -36)) continue; tree(u, v); }
+    // street lamps
+    const lamp = (u, v) => add('citypack-nature', 9, 'Street light', u, v, 0, 1, 'cylinder');
+    for (let i = 0; i < 28; i++) { const a = (i + .5) / 28 * Math.PI * 2, r = i % 2 ? 111 : 129.4, u = Math.cos(a) * r, v = Math.sin(a) * r; if (!SPOKES.some((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))) < .16) && !(r > 120 && Math.abs(a - Math.PI * 7 / 4) < .12)) lamp(u, v); }
+    for (const s of SPOKES) for (const [r, o] of [[36, -5.8], [51, 5.8], [68, -5.8], [84, 5.8]]) { const p = at(s, r, o); if (!LOTS.bigOut.poly.length || !['lot'].includes(kind(...p))) lamp(...p); }
+    for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 25.3, Math.sin(a) * 25.3); }
+    for (const [u, v] of [[-39, -5.6], [-39, 5.6], [-51, -5.6], [-51, 5.6], [-84, 0], [-74, 11], [-61, 24], [-62, 46], [-92, -38], [-30, -40], [-40, -77], [-76, -70], [-47, 53.5], [-13, 56], [30, 59.4], [52, 59.4], [74, 48.5], [14, 46], [40, -45], [70, -45], [LOOP.u, LOOP.v]]) lamp(u, v);
+    for (const [i, s] of [[8, 1], [13, -1], [18, 1]]) { const [u, v] = airRoad[i], [p, q] = airRoad[i + 1], l = Math.hypot(p - u, q - v); lamp(u - (q - v) / l * 6 * s, v + (p - u) / l * 6 * s); }
+    // parked cars, all of them yours to take
+    const CARS = [['cartocity-vehicles', 0], ['cartocity-vehicles', 1], ['cartocity-vehicles', 2], ['cartocity-vehicles', 5], ['cartocity-vehicles', 6], ['more-vehicles-vehicles', 0], ['more-vehicles-vehicles', 1], ['more-vehicles-vehicles', 3], ['more-vehicles-vehicles', 4], ['more-vehicles-vehicles', 6]];
+    STALLS.forEach((s, i) => { if (!s.car) return; const c = CARS[(i * 7 + 3) % CARS.length]; add(c[0], c[1], 'Parked car', s.u, s.v, s.turn, 1, 'none', true); });
+    add('more-vehicles-vehicles', 6, 'Sports car (start)', STALLS[0].u, STALLS[0].v, STALLS[0].turn, 1, 'none', true);
+    M.libraryObjects = L;
+  }
+  // parking stalls: a car every few of them; the rest are free
+  const STALLS = [];
+  { const row = (u0, u1, v, turn, every, skip) => { for (let u = u0, i = 0; u <= u1; u += 2.8, i++) if (!skip || !skip(u)) STALLS.push({ u, v, turn, car: every ? (i * 5 + Math.round(v)) % every === 0 : false }); };
+    row(15.4, 57, 38.8, 0, 3); row(71, 86.5, 38.8, 0, 4); row(16.8, 68, 57, Math.PI, 4); row(16.8, 68, 62.2, 0, 3); row(15.4, 67, 79.2, Math.PI, 4);
+    row(-44, -15, 39.8, 0, 4); row(15.4, 84, -59.2, 0, 5, (u) => u > 37 && u < 43); STALLS[0].car = false; }
+
+  // ---------- drawing ----------
+  const tex = (S, draw, rep) => { const cv = document.createElement('canvas'); cv.width = cv.height = S; draw(cv.getContext('2d'), S); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / rep, 1 / rep); t.anisotropy = 8; return t; };
+  const speck = (c, S, n, k) => { for (let i = 0; i < n; i++) { c.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${k})` : `rgba(255,255,255,${k})`; c.fillRect(Math.random() * S, Math.random() * S, 2, 2); } };
+  let MATS = null;
+  function mats() {
+    if (MATS) return MATS;
+    const m = (o, po) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .92, polygonOffset: true, polygonOffsetFactor: po, polygonOffsetUnits: po * 2 }, o));
+    const brick = (a, b) => (c, S) => { c.fillStyle = '#8d8073'; c.fillRect(0, 0, S, S); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const l = 38 + Math.random() * 9; c.fillStyle = `hsl(${a + Math.random() * 7},${b}%,${l}%)`; c.fillRect(i * S / 8 + (j % 2) * S / 16 + 1, j * S / 16 + 1, S / 8 - 2, S / 16 - 2); } speck(c, S, 1500, .05); };
+    const slabs = (base, line, k) => (c, S) => { c.fillStyle = base; c.fillRect(0, 0, S, S); for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { c.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .06})`; c.fillRect(i * S / k, j * S / k, S / k, S / k); } speck(c, S, 3000, .045); c.strokeStyle = line; c.lineWidth = 2; for (let i = 0; i <= k; i++) { c.beginPath(); c.moveTo(i * S / k, 0); c.lineTo(i * S / k, S); c.moveTo(0, i * S / k); c.lineTo(S, i * S / k); c.stroke(); } };
+    return MATS = {
+      path: m({ map: tex(256, (c, S) => { c.fillStyle = '#cdbb98'; c.fillRect(0, 0, S, S); speck(c, S, 5000, .07); }, 4) }, -1),
+      walk: m({ map: tex(512, slabs('#bdb9b0', 'rgba(70,68,64,.45)', 4), 6) }, -2), plaza: m({ map: tex(512, slabs('#cfc6b4', 'rgba(80,72,60,.5)', 6), 6) }, -3),
+      asphalt: m({ map: tex(512, (c, S) => { c.fillStyle = '#44464a'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4), lot: m({ map: tex(512, (c, S) => { c.fillStyle = '#515357'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4),
+      brick: m({ map: tex(512, brick(8, 34), 3.2) }, -5), kerb: m({ color: 0xd9d6cd, roughness: .85 }, -6), white: m({ color: 0xf2f2ee, roughness: .8 }, -8), yellow: m({ color: 0xf2bd2a, roughness: .8 }, -8), blue: m({ color: 0x2f6fd0, roughness: .8 }, -7), red: m({ color: 0xd23b34, roughness: .8 }, -7),
+    };
+  }
+  const LEVEL = { path: .008, walk: .014, plaza: .02, asphalt: .028, lot: .026, brick: .032, kerb: .036, blue: .038, red: .038, white: .044, yellow: .044 };
+  function sheet() {   // flat shapes gathered by material
+    const buf = {};
+    const tri = (m, a, b, c) => { const up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); (buf[m] || (buf[m] = [])).push(...(up < 0 ? [a, b, c] : [a, c, b])); };
+    const S = {
+      buf, tri, quad: (m, a, b, c, d) => { tri(m, a, b, c); tri(m, a, c, d); },
+      poly: (m, P) => { for (const f of THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(p[0], p[1])), [])) tri(m, P[f[0]], P[f[1]], P[f[2]]); },
+      ring: (m, u, v, r0, r1, a0 = 0, a1 = Math.PI * 2, k) => { const n = k || Math.max(6, Math.ceil(Math.abs(a1 - a0) * r1 / 1.6)); for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, f = (r, a) => [u + Math.cos(a) * r, v + Math.sin(a) * r]; S.quad(m, f(r0, p), f(r1, p), f(r1, q), f(r0, q)); } },
+      strip: (m, P, o0, o1, dash, gap, cut) => { let s = 0; const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv) || 1; return [-dv / l, du / l]; }), q = (i, t, o) => { const p = P[i], w = P[i + 1], n = [N[i][0] + (N[i + 1][0] - N[i][0]) * t, N[i][1] + (N[i + 1][1] - N[i][1]) * t]; return [p[0] + (w[0] - p[0]) * t + n[0] * o, p[1] + (w[1] - p[1]) * t + n[1] * o]; };
+        for (let i = 0; i + 1 < P.length; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), k = dash ? Math.max(1, Math.ceil(l / .5)) : 1; for (let j = 0; j < k; j++) { const t0 = j / k, t1 = (j + 1) / k; if (!(dash && (s + l * t0) % (dash + gap) > dash) && !(cut && cut(...q(i, (t0 + t1) / 2, (o0 + o1) / 2)))) S.quad(m, q(i, t0, o0), q(i, t0, o1), q(i, t1, o1), q(i, t1, o0)); } s += l; } },
+      done: (holder, y) => { for (const m in buf) { const P = buf[m], pos = new Float32Array(P.length * 3), nor = new Float32Array(P.length * 3), uv = new Float32Array(P.length * 2); P.forEach(([u, v], i) => { pos[i * 3] = X(u); pos[i * 3 + 1] = y(u, v) + LEVEL[m]; pos[i * 3 + 2] = Z(v); nor[i * 3 + 1] = 1; uv[i * 2] = u; uv[i * 2 + 1] = v; });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); const o = new THREE.Mesh(g, mats()[m]); o.name = 'gca street ' + m; o.receiveShadow = true; o.renderOrder = 0; holder.add(o); } },
+    };
+    return S;
+  }
+  function draw(w, holder) {
+    const D = sheet(), TAU = Math.PI * 2;
+    // the brick circle, its pavement and the monument's plaza
+    D.ring('walk', 0, 0, R.brick - .5, R.walk); D.ring('plaza', 0, 0, 0, R.isle); D.ring('brick', 0, 0, R.isle, R.brick); D.ring('kerb', 0, 0, R.isle - .3, R.isle + .05); D.ring('kerb', 0, 0, 16.9, 17.1); D.ring('kerb', 0, 0, R.brick - .05, R.brick + .3);
+    // the ring highway
+    D.ring('walk', 0, 0, R.in - 4.5, R.in + .5); D.ring('asphalt', 0, 0, R.in, R.out); D.ring('kerb', 0, 0, R.in - .3, R.in + .05); D.ring('kerb', 0, 0, R.out - .05, R.out + .5);
+    const gapIn = (u, v) => SPOKES.some((s) => u * s.c + v * s.s > 0 && Math.abs(v * s.c - u * s.s) < 13), gapOut = (u, v) => u > 60 && v < -60 && Math.abs((u + v) * Math.SQRT1_2) < 13;
+    const circle = (r) => arc(0, 0, r, 0, TAU, 220);
+    D.strip('yellow', circle(R.ring), -.32, -.16); D.strip('yellow', circle(R.ring), .16, .32); for (const r of [116.2, 123.8]) D.strip('white', circle(r), -.08, .08, 3, 6);
+    D.strip('white', circle(R.in + .55), -.08, .08, 0, 0, gapIn); D.strip('white', circle(R.out - .55), -.08, .08, 0, 0, gapOut);
+    // where two roads meet the corner is rounded: r the rounding, side +1 / -1, out: the far road is a circle of radius rr we meet from inside (-1) or outside (+1)
+    const corner = (s, half, rr, out, r, side, pave) => {
+      const d = rr + out * r, off = half + r, al = Math.sqrt(d * d - off * off), F = (a, o) => at(s, a, o * side), cu = F(al, off), pts = [F(al + (out < 0 ? 8 : -8) * 0, half)];
+      const e0 = Math.atan2(F(al, half)[1] - cu[1], F(al, half)[0] - cu[0]), on2 = [cu[0] * rr / d, cu[1] * rr / d]; let e1 = Math.atan2(on2[1] - cu[1], on2[0] - cu[0]); while (e1 - e0 > Math.PI) e1 -= TAU; while (e1 - e0 < -Math.PI) e1 += TAU;
+      const A = arc(cu[0], cu[1], r, e0, e1, 12), far = F(out < 0 ? rr + 1.2 : rr - 1.2, half - .2); for (let i = 0; i < 12; i++) D.tri('asphalt', far, A[i], A[i + 1]); D.tri('asphalt', far, F(al, half), F(al, half - .4));
+      D.ring('kerb', cu[0], cu[1], r - .3, r + .05, e0, e1, 12); if (pave) D.ring('walk', cu[0], cu[1], r - pave, r, e0, e1, 12);
+    };
+    for (const s of SPOKES) {
+      const line = [at(s, R.brick - .6, 0), at(s, R.in + .4, 0)], seg = (a, b) => [at(s, a, 0), at(s, b, 0)];
+      D.strip('walk', [at(s, 24, 0), at(s, R.in, 0)], -WALK, WALK); D.strip('asphalt', line, -HALF, HALF);
+      const mouth = (u, v) => ['lot'].includes(kind(u, v)) || SPOKES.length && ['lot'].includes(kind(u + (s.s ? Math.sign(u) * .9 : 0), v + (s.c ? Math.sign(v) * .9 : 0)));
+      for (const k of [-1, 1]) { D.strip('kerb', Array.from({ length: 150 }, (_, i) => at(s, 25.6 + i * .51, 0)), k * HALF - .02, k * (HALF + .3), 0, 0, mouth); corner(s, HALF, R.in, -1, 10, k, 2.6); corner(s, HALF, R.brick, 1, 5, k, 0); }
+      D.strip('yellow', seg(32.5, 94), -.2, -.08, 0, 0, onX(s)); D.strip('yellow', seg(32.5, 94), .08, .2, 0, 0, onX(s));
+      for (const [k, r] of [[1, 100], [-1, 26.8]]) D.quad('white', at(s, r, k * .3), at(s, r, k * 3.8), at(s, r + .45, k * 3.8), at(s, r + .45, k * .3));   // give way
+    }
+    function onX(s) { return (u, v) => CROSS().some(([q, r]) => q === s && Math.abs(u * s.c + v * s.s - r) < 2.2); }
+    for (const [s, r] of CROSS()) for (let o = -3.6; o < 3.7; o += 1.03) D.quad('white', at(s, r - 1.5, o), at(s, r + 1.5, o), at(s, r + 1.5, o + .55), at(s, r - 1.5, o + .55));
+    for (let v = -1.5; v < 1.5; v += .8) D.quad('white', [-21.6, v], [-12.4, v], [-12.4, v + .42], [-21.6, v + .42]);
+    // the promenade, the plazas and the garden paths
+    for (const p of PATHS) { D.strip('path', p, -1.3, 1.3); for (const q of p) D.ring('path', q[0], q[1], 0, 1.3, 0, TAU, 14); }
+    D.strip('brick', BRICKS.west, -5, 5); for (const k of [-1, 1]) D.strip('kerb', [[-23.5, 0], [-66, 0]], k * 5 - .15, k * 5 + .15);
+    for (const k in PADS) { D.poly('plaza', PADS[k]); if (PADS[k].length > 8) { const P = PADS[k], u = P.reduce((a, p) => a + p[0], 0) / P.length, v = P.reduce((a, p) => a + p[1], 0) / P.length, r = Math.hypot(P[0][0] - u, P[0][1] - v); D.ring('kerb', u, v, r - .25, r + .05); } }
+    // the parking lots and their stalls
+    for (const k in LOTS) D.poly('lot', LOTS[k].poly);
+    for (const s of STALLS) { const f = Math.cos(s.turn), v0 = s.v - 2.6 * f, v1 = s.v + 2.5 * f; for (const e of [-1.4, 1.4]) D.quad('white', [s.u + e - .06, v0], [s.u + e + .06, v0], [s.u + e + .06, v1], [s.u + e - .06, v1]); }
+    const arrow = (u, v, du, dv) => { const n = [-dv, du], p = (a, o) => [u + du * a + n[0] * o, v + dv * a + n[1] * o]; D.quad('white', p(-1.5, -.12), p(.3, -.12), p(.3, .12), p(-1.5, .12)); D.tri('white', p(.3, -.5), p(1.5, 0), p(.3, .5)); };
+    for (const [u, v, a, b] of [[9, 47, 1, 0], [9, 51, -1, 0], [62, 24, 0, 1], [66, 24, 0, -1], [30, 46.4, 1, 0], [50, 46.4, 1, 0], [56, 50.4, -1, 0], [24, 50.4, -1, 0], [30, 69, 1, 0], [50, 72.5, -1, 0], [-9, 47, -1, 0], [-9, 51, 1, 0], [9, -52, 1, 0], [9, -56, -1, 0]]) arrow(u, v, a, b);
+    D.ring('blue', HELI.u, HELI.v, 0, HELI.r); D.ring('white', HELI.u, HELI.v, HELI.r - .6, HELI.r - .2); for (const k of [-1, 1]) D.quad('white', [HELI.u + k * 2 - .45, HELI.v - 3], [HELI.u + k * 2 + .45, HELI.v - 3], [HELI.u + k * 2 + .45, HELI.v + 3], [HELI.u + k * 2 - .45, HELI.v + 3]); D.quad('white', [HELI.u - 2, HELI.v - .45], [HELI.u + 2, HELI.v - .45], [HELI.u + 2, HELI.v + .45], [HELI.u - 2, HELI.v + .45]);
+    // the airport road and its turning circle
+    const air = airRoad.filter((p) => Math.hypot(...p) > R.out - 2); D.strip('asphalt', air, -HALF - .5, HALF + .5); D.strip('asphalt', airStub, -HALF, HALF); D.ring('asphalt', LOOP.u, LOOP.v, LOOP.r0, LOOP.r1); D.ring('kerb', LOOP.u, LOOP.v, LOOP.r0 - .3, LOOP.r0 + .05); for (const k of [-1, 1]) corner(NE, HALF + .5, R.out, 1, 10, k, 0);
+    const far = (u, v) => Math.hypot(u - LOOP.u, v - LOOP.v) < LOOP.r1 + 1 || Math.hypot(u, v) < R.out + 9; D.strip('yellow', air, -.2, -.08, 0, 0, far); D.strip('yellow', air, .08, .2, 0, 0, far); for (const k of [-1, 1]) D.strip('white', air, k * 4.1 - .07, k * 4.1 + .07, 0, 0, far);
+    D.done(holder, (u, v) => Math.hypot(u, v) > 160 ? w.terrainHeight(X(u), Z(v)) : Y);
+  }
+  // for modules that go by lists of street rectangles (police cars, the town map): squares along every street
+  function roadRects() {
+    const out = [], sq = (u, v, h) => out.push({ x0: X(u) - h, x1: X(u) + h, z0: Z(v) - h, z1: Z(v) + h, y: Y + .03 });
+    for (let i = 0; i < 100; i++) { const a = i / 100 * Math.PI * 2; for (const r of [116, 124]) sq(Math.cos(a) * r, Math.sin(a) * r, 3.4); }
+    for (const s of SPOKES) for (let r = 26; r < R.in; r += 8) sq(...at(s, r, 0), 4); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; sq(Math.cos(a) * 17, Math.sin(a) * 17, 3.2); }
+    for (const p of airRoad) if (Math.hypot(...p) > R.out) sq(p[0], p[1], 4); return out;
+  }
+  return { on, C, Y, X, Z, R, SPOKES, at, LAGOON, lagoon, LOTS, PADS, PATHS, PLOTS, STALLS, HELI, LOOP, airRoad, road, kind, coast, shape, draw, roadRects, sheet, mats, tex, arc, get G() { return G; } };
+})();
+window.gcaDowntown = gcaDowntown;
 const cityData = await loadCityOnly();
+if (gcaDowntown.on) gcaDowntown.shape(cityData);
+else {
 try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
 try { gcaHipDistrict(cityData); } catch (e) { console.warn('GCA Hip Hugger district:', e); }
 try { gcaOpenHouses.pick(cityData); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142    // v1.0.112: streets, parking and buildings round the Hip Hugger
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.109: trim empty land round the mountain and Peak City
+}
 try { gcaAirport.shape(cityData); } catch (e) { console.warn('GCA airport:', e); }   // v1.0.185: one runway and a pad beside it
 await gcaCityEdits.run(cityData);   // v1.0.156: changes made by hand in the World Editor, last, on the finished city
 cityMapStatus.remove();
@@ -49859,7 +50156,7 @@ function buildGcaHighways(w, group) {
     }
     for (const r of G.roads) {
       const pts = r.pts, c = !!r.closed, h = r.width / 2;
-      if (!Array.isArray(pts) || pts.length < 2) continue;
+      if (!Array.isArray(pts) || pts.length < 2 || r.kind === 'dt') continue;   // 'dt': drawn by gcaDowntown
       if (r.kind === 'runway') {
         strip(buf.runway, pts, c, -h, h, 0.05, 0, 0);
         strip(buf.white, pts, c, -h + 1, -h + 1.6, 0.08, 0, 0); strip(buf.white, pts, c, h - 1.6, h - 1, 0.08, 0, 0);
@@ -49887,6 +50184,7 @@ function buildGcaHighways(w, group) {
       }
     }
     gcaAirport.draw(w, holder);   // v1.0.185
+    if (gcaDowntown.on) gcaDowntown.draw(w, holder);
     const mats = {
       asphalt: { color: 0x3a3c41, roughness: 0.93, po: -2 }, ramp: { color: 0x404247, roughness: 0.93, po: -3 }, runway: { color: 0x35373b, roughness: 0.95, po: -2 },
       white: { color: 0xeeeeea, roughness: 0.8, po: -4 }, yellow: { color: 0xf0c02c, roughness: 0.8, po: -4 }, concrete: { color: 0x9c9a94, roughness: 0.9, po: 0 } };
@@ -49918,6 +50216,7 @@ const cityTraffic=(()=>{
     }
   }
   function roadAt(x,z,margin=0){
+    if(gcaDowntown.on&&!gcaArena.on)return gcaDowntown.road(x,z);   // round streets
     return (grid.get(key(x,z))||[]).some(r=>x>=r.x0+margin&&x<=r.x1-margin&&z>=r.z0+margin&&z<=r.z1-margin);
   }
   function roadAhead(c,heading,dist){
