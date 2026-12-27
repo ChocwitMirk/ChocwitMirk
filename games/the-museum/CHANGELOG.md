@@ -1,5 +1,14 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-27 — Graphics upgrade
+
+- New `graphics.js`, with `installGraphics()` called after `installDiscoveries()`. It does four things:
+  - Builds a PMREM environment from a small skylit room scene.
+  - Replaces raw glTF default materials (metalness 1, roughness 1) and computes missing normals: floors get terrazzo with world-space UVs and a roughness map, walls and ceilings get a plaster bump, dome walls get dark plaster and other parts get dark satin trim.
+  - Adds one instanced contact-shadow mesh.
+  - Sets max anisotropy everywhere.
+- Image lighting scales the hemisphere light by .5 and the directional lights by .8, with exposure 1.08. `setGraphicsDetail(false)` (DETAIL: FAST) restores the old lighting. The HIGH pixel ratio cap went from 1.5 to 2.
+
 ## 2026-12-25 — Tidy learning stations
 
 - `installFactLecterns` now plans one "learning station" per room (`planStation`): kiosk at the centre slot and fact stands at 3.2-unit spacing, 1.45 from a wall. Each slot needs solid wall ±2.8 behind it (`solidWallAt`), stays 3 from corners and clear of blockers; rows with fewer nearby screens and nearer a wall's middle score better. If no single row fits, two halves are placed, preferring the same wall mirrored across its middle.
