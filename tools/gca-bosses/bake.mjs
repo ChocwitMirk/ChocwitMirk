@@ -1,6 +1,6 @@
 // Bakes the Plushie Punch-Out bosses into games/gca-v1/assets/bosses/<id>.glb. Only needed again when their looks or moves change:
 //   npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer playwright   (anywhere; run from there)
-//   node <repo>/tools/gca-bosses/bake.mjs <repo>
+//   node <repo>/tools/gca-bosses/bake.mjs <repo> [dino,hug]   (all of them, or the ones named; the giant baby has its own script, baby.mjs)
 // A file holds three skinned meshes (skin = fur, felt, shine = plastic and metal), _FUR (fur length; on shine the finish: 1 metal, 2
 // circuit board), colours divided by 3 (lamps are brighter than white), and the moves in moves.js. scene.extras.gca = sizes and times.
 import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => fs.readFile(path.join(ROOT, q.url.split(
 const browser = await chromium.launch(), page = await browser.newPage(); await page.goto('http://localhost:' + srv.address().port + '/tools/gca-bosses/bake.html');
 const arr = o => { const b = Buffer.from(o.data, 'base64'); return new globalThis[o.type](b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 await MeshoptEncoder.ready;
-for (const id of ['boss', 'hug', 'ram']) {
+for (const id of process.argv[3] ? process.argv[3].split(',') : ['boss', 'hug', 'ram', 'dino']) {
   const B = await page.evaluate(id => bakeBoss(id), id), doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(B.name);
   const acc = (type, a, norm = false) => doc.createAccessor().setType(type).setArray(a).setNormalized(norm).setBuffer(buf);
   const bones = B.bones.map(b => doc.createNode(b.name).setTranslation(b.p)); B.bones.forEach((b, i) => b.parent < 0 ? scene.addChild(bones[i]) : bones[b.parent].addChild(bones[i]));
