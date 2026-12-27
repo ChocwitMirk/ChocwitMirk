@@ -1,11 +1,11 @@
-## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.221: five updates together
+## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.222: five updates together
 - All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
 - **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
-- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet.
+- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet. With the ten new weapons (v1.0.221): each keeps its own moving and glowing parts now that guns are joined and copied, and hits a boss as hard as on the live game (Bouncer and Sunlance: not measured alike); they lie on the ground without a glow and are in the crates; cases, loadouts, Slayer and crates online, rockets, Zombies again. They take no scopes or parts and aren't in the loadout menu yet.
 - Two older checks fail here and on the live game alike: "two quick kills are called out", and "a dead friend counts as dead for the host" in Battle Royale.
-- Not tested: a real graphics card, phone or controller, two homes, and skateboarding and explosions by eye in this mix.
+- Not tested: a real graphics card, phone or controller, two homes, and skateboarding explosions and the new weapons by hand in this mix.
 - Taking one out: each update is one merge commit (`git revert -m 1`). Rocket launchers and hands come out without conflicts; loadouts, graphics and ground items leave one to three small ones. Its changelog entry goes by hand.
-- Rollback revision: `b0f3f804`. Branch `claude/project-thread-wozlzc`.
+- Rollback revision: `a11995ac`. Branch `claude/project-thread-wozlzc`.
 
 ## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
@@ -84,6 +84,18 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
 - In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
 - Rollback revision: `50220a3ce55b`.
+
+## 2026-12-27 05:22 ET · Claude · GCA V1 v1.0.221: ten new weapons
+3: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons."
+- **Volt pistol** (tap for bolts, hold and let go for a ball that takes a whole shield), **Shardstorm** (crystals that bend after people, seven in one person blow up), **Triad burst rifle** (three rounds a pull, scope), **Sunlance** (charges for a second, the beam goes through everybody in line).
+- **Skullbug** (a drill bug that flies to somebody's head), **Buzz disc launcher** (cuts through people and comes off walls at the next one).
+- **Gust cannon** (throws people and cars, aim it at the ground to jump about 4 m), **Bouncer** (grenades that bounce round corners), **Grinder minigun** (spins up, slows you down), **Twin-barrel shotgun** (two shells, throws you back in the air).
+- They are the game's own designs, names and sounds. In the shop, crates, pickups, Battle Royale, Zombies, Fiesta, Gunfight and Gun Game, whose ladder now has 17 weapons. Bots use all ten.
+- **Phones**: holding the attack button now keeps firing (AK, M4, SMG too) and charges the new guns. Before, one touch was one shot.
+- Files: `games/gca-v1/index.html` (new gcaArsenal, ten shapes in gcaMakeGun, entries in the weapon tables), 18 new sounds `assets/gca-audio/arm_*.mp3`, made by `tools/gca-arsenal/bake.py`, `GUN_SOUNDS_CREDITS.md`, `CHANGELOG.md`.
+- Checked headless: damage of every gun, bots, town, cars, shop, pickups, the phone button, Fiesta, Gun Game, Gunfight, Battle Royale and Zombies, and one player's shots played back as another player's. Not tested: by hand, a real phone, a controller, a real online match, a real graphics card, the sounds by ear.
+- Checked together with Levi's open pull requests 1158, 1161, 1162, 1163 and 1167. When 1163 joins, `gcaMergeGun` and the copying in `gcaMakeGun` have to keep `spinner`, `hinge`, `shards`, `glow` and the bug's `drill` loose, or those parts stop moving.
+- Rollback revision: `b0f3f80`. Branch `claude/gca-v1.0.215-new-weapons`.
 
 ## 2026-12-27 05:13 ET · Claude · GCA V1 v1.0.220: new gunfire and explosions
 3: "The bullets on guns could use some work too. Grenade and gun fx need improved."
