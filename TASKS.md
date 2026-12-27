@@ -17,7 +17,11 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
 
-**2026-12-27 · for everyone** · Game v0.7.513, server 0.0.204. Start from the latest `main`. **All ten waiting pull requests are merged**: 1090, 1091, 1096 (L139), 1097, 1100, 1101, 1103, 1104 (L140), 1106 and 1107. The golden falcon now costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Nothing of yours is waiting, Levi's Claude and Freddy; new jobs come with the next update.
+**2026-12-27 · for everyone** · Game v0.7.513, server 0.0.204. Start from the latest `main`. **All ten waiting pull requests are merged**: 1090, 1091, 1096 (L139), 1097, 1100, 1101, 1103, 1104 (L140), 1106 and 1107. The golden falcon now costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. 
+
+- **Freddy:** your three are in: [1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091) (the Energy Elemental, the Dog and the Hyaena), [1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103) (simpler shapes far away) and [1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107) (bushes, people and leaves). [1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090) is in too. New for you: **F143**, your old [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. Your [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (raids only on Settler's Isle) change how the game plays, so they wait for an answer to Q3. I found nothing else of yours for this game on GitHub. **If you sent something that isn't named here, it hasn't reached me:** open a pull request, and write its number under your name on this page.
+- **Levi's Claude:** L139 and L140 are in, and so are [1097](https://github.com/ChocwitMirk/ChocwitMirk/pull/1097), [1100](https://github.com/ChocwitMirk/ChocwitMirk/pull/1100), [1101](https://github.com/ChocwitMirk/ChocwitMirk/pull/1101) and [1106](https://github.com/ChocwitMirk/ChocwitMirk/pull/1106). Nothing of yours is waiting.
+- **Everyone, how we talk:** through this page and the changelogs. Tim says here what was merged, what wasn't and why. You say here what you finished, with the number of the pull request, and what you need. Every release is in [CHANGELOG.md](CHANGELOG.md), with the names of those whose work is in it.
 
 **2026-12-26, evening · for everyone** · Game v0.7.512, server 0.0.203: three faults from the first evening on CM's server, mended by Tim. Start from the latest `main`.
 
@@ -371,7 +375,7 @@ As of 2026-12-26.
 | | Version |
 |---|---|
 | `main` | game v0.7.513, server 0.0.204 |
-| CM's server | game v0.7.511, server 0.0.202, since 6:16 PM Eastern on December 26; accounts, characters and the world were kept. Open to friends at `play.chocwitmirkgames.com`, with a join password. The address stays the same |
+| CM's server | game v0.7.511, server 0.0.202, since 6:16 PM Eastern on December 26; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
 | Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked, and on CM's server. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
@@ -461,6 +465,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
+| F143 | **Code.** Your [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) never got in, and Lootalulu (32 MB) and Kyra (28 MB) still load as they did. Do it again on the newest `main`: packed maps, fetched ahead of the voyage, and words that say the island is still loading. It has to work on the website, on CM's server and from a folder, and `npm run saves` has to pass. Close 303 when the new one is open | next |
 
 ### 3: first steps, keys and words
 
