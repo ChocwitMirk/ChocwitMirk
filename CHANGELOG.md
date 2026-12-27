@@ -1,12 +1,23 @@
-## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.228: the Gust cannon sends people flying
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
 - **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
 - **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
 - **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
 - Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
 - Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
-- Checked headless: town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
-- Rollback revision: `5bdd704`. Branch `claude/project-thread-at68e4`.
+- Thrown bots fly over ponds, benches and the like, and stop at walls and cars.
+- Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
+
+## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
+Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
+- **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
+- **Hills:** streets, driveways and houses go up and down by as much as 17 m, and 10 grassy hills stand in the open areas. Downtown, the shore, the airport and the sports grounds stay level.
+- **Traffic** drives the new streets, stops at stop signs and turns at junctions. Parked cars lean with the slope.
+- Houses are solid, you can't go in. The old city still opens with `?city=old`.
+- Files: `games/gca-v1/index.html` (gcaIsle, gcaIsleTown, gcaDowntown, cityTraffic, gcaGolf), `CHANGELOG.md`. Versions 1.0.228 to 1.0.233 are left for other open updates.
+- Checked headless: driving, walking, traffic, golf, football, the lifts, all four race courses with 8 cars, matches, the UFO, the old city. Not tested: a phone, a real controller, online, a real graphics card.
+- Rollback revision: `5bdd704`. Branch `claude/gca-island-map`.
 
 ## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
 L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
