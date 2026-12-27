@@ -1,3 +1,87 @@
+## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.220: five updates together
+- All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
+- **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
+- Each update is one merge commit on the branch, so one can be taken out with `git revert -m 1`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-wozlzc`.
+
+## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
+- Asked by L: clean up the guns and their accessories.
+- **Rebuilt:** Glock, Desert Eagle, Tactical firearm, AK-47, M4, Rifle, Sniper rifle, Shotgun and Autoloader shotgun. Shaped grips, closed trigger guards, rounded edges, open muzzles, curved magazines, shaped stocks, wood grain, top rails and proper front sights. The rocket launcher and crossbow got the new grip, guard, wood and edges.
+- **Sights and scopes:** a rounded holographic hood, a red dot with a real tube, scopes on ring mounts with knobs and clear glass, a rounded thermal scope.
+- **Other parts:** new silencer, compensator, long barrel, choke, grips, laser and magazine loop. A part on the ground is now the same model as on the gun.
+- **Lighter to draw:** a gun is about 11 pieces, was 32 to 67. Each kind is built once and copied after that.
+- Damage, aim, magazine sizes and where a sight lines up are unchanged.
+- Checked headless: every gun from several sides, in the hand and down the sights; firing and reloading; the menu; loadouts and loose parts with two players online; the older match checks. Not tested: a real phone, controller or graphics card.
+- Files: `games/gca-v1/index.html` (`gcaBuildGun`, `gcaMakeGun`, `gcaFit`), `CHANGELOG.md`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-lhv9fb`.
+
+## 2026-12-27 04:19 ET · Claude · GCA V1 v1.0.210: loadouts, scopes and gun parts, and a thermal scope
+- Asked by L: customizable scopes for the guns like in Apex, a thermal scope among them, and a loadout menu by the Locker that works like Call of Duty's.
+- **Loadouts**, a new tab next to the Locker: five loadouts, each with a first gun, a second gun, grenades and a name of your own. The gun turns on a stand while you change it, and bars show what each part does. They start as Assault, Rush, Sniper, Breacher and Night Owl.
+- **You start with it** in Slayer, Team Deathmatch and Battle Royale. Bots bring guns of their own in Slayer and Team Deathmatch. Match settings still have the other starting weapons, and Battle Royale can be switched back to an empty-handed start.
+- **Switching in a match:** 1 to 5, the D-pad or a tap, while you wait in the cannon and, in Slayer and Team Deathmatch, while you wait to come back.
+- **Sights:** iron sights, red dot, holographic, 2x, 4x, 8x, 12x, thermal 3x and thermal 8x. Each gun takes the ones that suit it. Five reticles in six colours.
+- **Thermal scope:** people, animals, zombies and bosses glow white on a dark grey world, at night too. It doesn't see through walls.
+- **Parts:** silencer (bots and police don't hear you), compensator, long barrel, choke, vertical grip, quick grip, laser, extended and fast magazines. Most cost something, such as a slower aim. You see them on the gun, in your hands and on the ground.
+- **Parts lie about in matches** and go on a gun you carry that has room for them.
+- A loadout's rocket launcher has 3 rockets, and an ammo box gives 2 more.
+- In Free Roam, the guns you own wear the parts of the chosen loadout.
+- Checked headless: every sight in first person, scopes in third person, thermal by day and by night; starting, switching in the cannon and after a death; parts, magazines and rockets; Gun Game, Zombies, Griffball and a match with other starting weapons unchanged; two players online with a loadout each and the same parts on the ground; the menu on a computer and a phone both ways up; loadouts kept after a reload.
+- Not tested: a real phone, a real controller, a real graphics card, two homes.
+- Files: `games/gca-v1/index.html` (modules `gcaFit` and `gcaLoads`), `CHANGELOG.md`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-lhv9fb`.
+
+## 2026-12-27 04:51 ET · Claude · GCA V1 v1.0.214: smoother hands, wrists and faces
+L: "Seems like the hands and the wrists still need cleaned up." and "Clean up all the face models of the characters and clean up the models of the characters in general."
+- **Hands and wrists**: the hand grows out of the forearm at the arm's own width, without the step and the lump. Fingers and knuckles are softer. The same in every grip, on every build and for everybody in town. First-person hands are as they were.
+- **Faces**: ears lie closer to the head, full beards and chin straps end in sideburns instead of a cut-off slab, brows taper, lashes are finer, stubble fades out, and the ring of hair on a bald head starts behind the ear.
+- **Bodies and clothes**: the crease that looked like briefs over trousers is evened out, the skull print sits straight on the shirt without a disc behind it, and the police cap is as wide as the head.
+- Clothes themselves (collars, hoods, seams, tank tops, chains) are left to PR 1164. That one also changes the wrists: where the two meet, in `gcaBody` and `THICK`, keep this version's lines (tried: the result works).
+- Files: `games/gca-v1/index.html` (gcaSculpt, gcaBody, gcaFace, gcaHair, easeGroin, skullTexture, the police cap, BONE_FAT), `CHANGELOG.md`.
+- Checked headless with close-up pictures: light and dark skin, thin to heavy builds, eight people from town, police, pistol, rifle, bat and empty hands, six faces, a Slayer match with bots, also together with PR 1164. Not tested: by hand, a phone, a controller, a real graphics card, online with another player.
+- Known: a faint line can still be seen round a relaxed wrist from very close.
+- Rollback revision: `4474e52`. Branch `claude/project-thread-h2vliy`.
+
+## 2026-12-27 05:10 ET · Claude · GCA V1 v1.0.216: better graphics, and a smoother city
+L: "spend some time on the overall graphics and the overall gameplay of everything. Make sure everything runs smoothly"
+- **Sky:** drifting clouds, a glow round the sun, and a horizon that melts into the haze. You see 50 m further (not on phones).
+- **Sunsets and sunrises:** the orange and purple that were always in the game never showed, because of a mistake in how the hour's colours were worked out. They show now. Night haze is a deep blue.
+- **Shadows:** reach about 70 m ahead (was 22 m), fade out instead of stopping at a line, include tall buildings, and no longer crawl while you move.
+- **Streets and houses:** asphalt grain, paving slabs, weathered walls, and no thin light lines between road pieces. Cars and glass reflect a sky instead of a white room.
+- **Matches:** the blue edge of the map only shows within about 25 m of it. It used to tint half the picture all match long.
+- **Smoother:** the city draws about 2.5 million triangles a frame (was 6.9 million) and about 1,400 things (was 1,830). Lamps, trees, roads and houses out of sight are skipped, and so are cars and whole places like the junkyard when they are far away. A car is 5 to 7 things to draw, was 35. People's faces are made in small steps, which roughly halves that stutter in your first seconds.
+- **New setting, Camera > Graphics:** Auto (the default), High, Medium, Low. Auto lowers the sharpness a little while the game runs under 50 frames a second and raises it again later.
+- Files: `games/gca-v1/index.html` (new `gcaLook` and `gcaCull`; `Sky`, `buildScene`, `attachLibraryObjects`, `gcaWheels`, `gcaFace`, `gcaBots`, `gcaFarCull`, `makeWall`, the frame), `CHANGELOG.md`.
+- Checked headless: before and after pictures from the same spots by day, at sunset and at night; cars and wheels up close; Nuketown, Western, Office 2, Rosewood; the home screen; a phone-sized touch screen; the Auto setting with made-up slow machines; all 6,564 placed city objects still in place. The processor's part of a frame in the city went from about 18 to 12 ms on the test machine. Not tested: a real graphics card's frame rate, a real phone, online, by hand. The first time each kind of clothing is cut for people in town still causes a short stutter.
+- With the UFO (v1.0.212): a wreck it carries out of the junkyard stays in sight in town, though the junkyard itself is too far away to draw.
+- Rollback revision: `4474e52`. Branch `claude/project-thread-mwsclx`.
+
+## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.216: guns on the ground like in Fortnite, and a case where somebody died
+L: "Make sure that all of the weapons and everything show up on the map similar to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles and things or waypoints"
+L: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to what, like Apex."
+- **On the ground:** guns, grenades, shields, health, ammo and power-ups hang just off the ground at an angle over a soft shadow, and move up and down a little. No rings, no beams of light, no spinning. In town and in every match.
+- **Shield and health** are solid things now, a steel-rimmed shield and a first-aid case, and don't shine. An open crate has no light in it any more.
+- **The power-up in town** had a 60 m light over it. That is gone, so it now turns up 60 to 180 m from you (was 170 to 420). There is still one in the whole town at a time.
+- **Battle Royale:** whoever dies leaves a small dark case beside them with their guns, grenades, ammo, and a shield if they had found one. Walk up and press Use ("Open Jett's case"). Bots leave them and open them too. Online everybody sees the same case, also after leaving and coming back.
+- **Lighter to draw:** everything lying around at the start of a Battle Royale is 709 pieces, was 6,782.
+- Left as they were: the marks on objectives (ball, flags, REVIVE, the junkyard's scrap job) and the timed power-ups in Zombies.
+- Files: `games/gca-v1/index.html` (new `gcaGround`; `gcaCrate`, `gcaLoot`, `gcaNades`, `gcaPower`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: every item by day and at night; guns in free roam; crates in town, Battle Royale, Slayer and Team Deathmatch; a giant boss match; two players online in Battle Royale with a player's case, bots' cases, opening one, and coming back in. The older test for calling out two quick kills fails, and fails the same way on the live version. Not tested: a real graphics card, a phone, a controller, two homes, a case dropped in water.
+- Rollback revision: `3e86f51d`. Branch `claude/project-thread-wozlzc`.
+
+## 2026-12-27 03:56 ET · Claude · GCA V1 v1.0.214: rocket launchers hit much harder, most of all giant bosses
+L: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient to just use a rifle"
+- **Giant bosses and their shield cores: 650 a rocket, was 130.** In 12 seconds of firing at Stitchasaurus: launcher 3250 (was 649), AK-47 1908, Rifle 810. One rocket breaks a shield core on Normal when you play alone.
+- **People and bots: 220 for a direct hit, was up to 130.** That gets through a full shield and full health. Near misses do less, down to 30% at the edge of the blast. The blast is as wide as before.
+- **Vehicles:** one rocket finishes an ordinary car (it took three). Trucks take two or so, the tank several.
+- **Zombies:** 253 in round 1, and 15% more each round, like grenades.
+- **Bots:** their rockets do three times as much to bosses. Their rockets do the same as before to you.
+- Rate of fire, reload, ammo and what your own rocket does to you are unchanged. All the numbers are in `GCA_ROCKET`.
+- Files: `games/gca-v1/index.html` (`cityAttack`, `gcaBR` hits), `CHANGELOG.md`.
+- Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
+- In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
+- Rollback revision: `50220a3ce55b`.
+
 ## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
 3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
 - **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
