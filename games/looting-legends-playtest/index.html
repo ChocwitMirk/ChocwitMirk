@@ -27336,7 +27336,7 @@ class CreatureSim {
    *  near you with nothing in between, and it walks from one to the next. The next mark, or null: it can come straight to you */
   _yourWay(r, P, dt) {
     const Y = r.yourWay || (r.yourWay = { marks: [], at: 0, far: 0, on: false, lookT: 0, still: 0 }), M = Y.marks, last = M.at(-1), py = P.y || 0;
-    if (!last || Math.hypot(P.x - last.x, P.z - last.z) > 0.5 || Math.abs(py - last.y) > 0.5) M.push({ x: P.x, y: py, z: P.z });
+    if (!last || Math.hypot(P.x - last.x, P.z - last.z) > 0.5 || Math.abs(py - last.y) > 0.5) M.push({ x: P.x, y: py, z: P.z, leap: !!last && (Math.hypot(P.x - last.x, P.z - last.z) > 2.5 || Math.abs(py - last.y) > 1.5) });      // leap: you didn't walk there (a ladder, a teleport)
     const forget = (n) => { if (n > 0) { M.splice(0, n); Y.at = Math.max(0, Y.at - n); Y.far -= n; } };
     forget(M.length - 80); Y.still += dt; Y.back = (Y.back || 0) + dt;
     if ((Y.lookT -= dt) <= 0) {
@@ -27351,6 +27351,11 @@ class CreatureSim {
     }
     if (!Y.on) return null;
     while (Y.at < M.length - 1 && Math.hypot(M[Y.at].x - r.x, M[Y.at].z - r.z) < Math.max(0.5, 0.2 + r.radius * 0.5) && Math.abs(M[Y.at].y - r.y) < 2) { Y.at++; Y.back = 0; if (Y.at > Y.far) { Y.far = Y.at; Y.still = 0; } }
+    if (Y.at === Y.far) {      // still on its way to a mark further off, or a step or two below you on the stairs: it isn't stuck
+      const m = M[Y.at], d = Math.hypot(m.x - r.x, m.z - r.z);
+      if (Y.to !== m) { Y.to = m; Y.near = d; } else if (d < Y.near - 0.1 && !m.leap) { Y.near = d; Y.still = 0; }
+    }
+    if (Math.hypot(P.x - r.x, P.z - r.z) < 1.3 + r.radius && Math.abs(py - r.y) < 2.3 && (this.stairAt(P.x, P.z, py) ?? this.stairAt(r.x, r.z, r.y)) != null) Y.still = 0;
     if (Y.back > 0.4 && r.speed < 0.05 && Y.at > 0) { Y.at--; Y.back = 0; }      // caught at a corner: from the mark before
     return M[Y.at];
   }

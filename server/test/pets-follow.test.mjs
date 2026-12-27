@@ -82,3 +82,20 @@ test('on uneven ground, up to a floor that lies higher than one step', () => {
     assert.ok(near && Math.abs(c.y - high) < 0.1, `in the house ${high} m up`); assert.equal(hops, 0, 'no puff');
   }
 });
+
+test('up the steep stairs of a town, however slowly you walk and wherever you stop, a pet comes on its own feet', async () => {
+  const world = await createWorld({ game, startArea: 'rookgaard', keys: ['rookgaard'] }), w = world.get('rookgaard').world;
+  for (const speed of [1, 1.7, 4.5]) for (const end of [-161.5, -160.7, -159.9, -157]) {
+    const C = new CreatureSim(); C.world = w; C.update(0.05, null);
+    const you = { x: -59, y: 0, z: -169, alive: true }, c = C.spawnData('Horse', -57.5, -170.5, 0, 0);
+    c.friend = c.pet = true; c.friendUntil = Infinity; c.petRec = { cmd: null };
+    let hops = 0; const hop = C.petHop.bind(C); C.petHop = (...a) => { const ok = hop(...a); if (ok) hops++; return ok; };
+    for (let t = 0; t < 22; t += 0.05) {
+      if (t > 1.5) you.z = Math.min(end, you.z + speed * 0.05);
+      you.y = C.stairAt(you.x, you.z, you.y) ?? w.surfaceAt(you.x, you.z, you.y + 0.8).h;
+      C.update(0.05, you);
+    }
+    assert.equal(hops, 0, `no puff at ${speed} m a second to ${end}`);
+    assert.ok(Math.hypot(c.x - you.x, c.z - you.z) < 3.3 && Math.abs(c.y - you.y) < 2, `with you at ${end}: it is at ${c.z}, ${c.y}`);
+  }
+});
