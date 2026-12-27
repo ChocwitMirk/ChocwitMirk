@@ -58,3 +58,15 @@ test('right below you in a house it comes up the stairs instead of standing ther
   r.hp = r.maxHp = 1e6; r.aggro = true; r.y = 0;
   assert.ok(run(C, you, 25, () => near(r, you)), `it is at ${[r.x, r.y, r.z].map((v) => v.toFixed(1))}`);
 });
+
+test('it does not bite you through the floor of a house, from below or from above', () => {
+  for (const kind of ['Rat', 'Orc', 'Minotaur']) for (const [mine, yours] of [[0, UP], [UP, 0]]) {
+    const C = house(); C.world.boxes = C.world.boxes.filter((b) => b.kind !== 'ramp'); C.world._grid = null;      // no way to you: it stays where it is
+    const r = C.spawnData(kind, 0, 8, 0, 0), you = { x: 0, y: yours, z: 8, alive: true }; let bites = 0; C.onBite = () => bites++;
+    r.hp = r.maxHp = 1e6; r.y = mine; r.aggro = true;
+    run(C, you, 20, () => { r.x = 0; r.z = 8; r.y = mine; r.aggro = true; return false; });
+    assert.equal(bites, 0, `${kind} from ${mine} to ${yours}`);
+    you.y = mine; run(C, you, 20, () => { r.y = mine; r.aggro = true; return false; });
+    assert.ok(bites > 3, `${kind} on your floor bites (${bites})`);
+  }
+});
