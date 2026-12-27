@@ -1,3 +1,16 @@
+## 2026-12-27 04:18 ET · Claude · GCA V1 v1.0.209: better graphics, and a smoother city
+L: "spend some time on the overall graphics and the overall gameplay of everything. Make sure everything runs smoothly"
+- **Sky:** drifting clouds, a glow round the sun, and a horizon that melts into the haze. You see 50 m further (not on phones).
+- **Sunsets and sunrises:** the orange and purple that were always in the game never showed, because of a mistake in how the hour's colours were worked out. They show now. Night haze is a deep blue.
+- **Shadows:** reach about 70 m ahead (was 22 m), fade out instead of stopping at a line, include tall buildings, and no longer crawl while you move.
+- **Streets and houses:** asphalt grain, paving slabs, weathered walls, and no thin light lines between road pieces. Cars and glass reflect a sky instead of a white room.
+- **Matches:** the blue edge of the map only shows within about 25 m of it. It used to tint half the picture all match long.
+- **Smoother:** the city draws about 2.5 million triangles a frame (was 6.9 million) and about 1,400 things (was 1,830). Lamps, trees, roads and houses out of sight are skipped, and so are cars and whole places like the junkyard when they are far away. A car is 5 to 7 things to draw, was 35. People's faces are made in small steps, which roughly halves that stutter in your first seconds.
+- **New setting, Camera > Graphics:** Auto (the default), High, Medium, Low. Auto lowers the sharpness a little while the game runs under 50 frames a second and raises it again later.
+- Files: `games/gca-v1/index.html` (new `gcaLook` and `gcaCull`; `Sky`, `buildScene`, `attachLibraryObjects`, `gcaWheels`, `gcaFace`, `gcaBots`, `gcaFarCull`, `makeWall`, the frame), `CHANGELOG.md`.
+- Checked headless: before and after pictures from the same spots by day, at sunset and at night; cars and wheels up close; Nuketown, Western, Office 2, Rosewood; the home screen; a phone-sized touch screen; the Auto setting with made-up slow machines; all 6,564 placed city objects still in place. The processor's part of a frame in the city went from about 18 to 12 ms on the test machine. Not tested: a real graphics card's frame rate, a real phone, online, by hand. The first time each kind of clothing is cut for people in town still causes a short stutter.
+- Rollback revision: `3e86f51`. Branch `claude/project-thread-mwsclx`.
+
 ## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
 - **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
 - **By Freddy, dragons** walk, bite and claw with a mouth that opens, and breathe a real stream of fire. Dragon Lord, Wyrm and Hydra too. Looks only ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156)).

@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.197</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.209</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11672,9 +11672,9 @@ function buildScene(scene, world) {
   // sky + light
   scene.background = new THREE.Color(0xbfe6ff);
   scene.fog = new THREE.Fog(0xcdeeff, 45, 110);
-  const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f8f4a, 1.25);
+  const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f8f4a, 1.05);   // v1.0.209: a little less light from everywhere and more from the sun: shapes and shadows read better (was 1.25 and 2.4)
   group.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+  const sun = new THREE.DirectionalLight(0xfff1d6, 3);
   sun.castShadow = true;
   const lowPower = document.body.classList.contains('touch');
   sun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
@@ -11684,12 +11684,7 @@ function buildScene(scene, world) {
 
   // sky dome with a soft gradient
   const skyGeo = new THREE.SphereGeometry(140, 32, 16);
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x6fc3ff) }, bottom: { value: new THREE.Color(0xeaf7ff) } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = clamp(normalize(vP - cameraPosition).y*1.4+0.15,0.,1.); gl_FragColor = vec4(mix(bottom, top, h),1.); }',
-  });
+  const skyMat = window.gcaLook.skyMaterial();   // v1.0.209: clouds, a glow round the sun, and a horizon the fog melts into
   const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.userData.skyDome = true;
   group.add(sky);
@@ -11703,7 +11698,7 @@ function buildScene(scene, world) {
   group.add(debugGroup);
   const dbgMat = new THREE.LineBasicMaterial({ color: 0xff3df0, transparent: true, opacity: 0.85, depthTest: false });
 
-  if (world.rook) { buildRook(group, world); scene.fog.near = 70; scene.fog.far = 210; }
+  if (world.rook) { buildRook(group, world); const far = !document.body.classList.contains('touch'); scene.fog.near = far ? 90 : 70; scene.fog.far = far ? 260 : 210; }   // v1.0.209: you see 50 m further, except on phones
   else throw new Error("No validated Glitch City map supplied.");
 
   for (const b of world.boxes) {
@@ -29657,6 +29652,8 @@ function analyse(frame,fwdYaw,single,known){
     wheels=wheels.filter(w=>w.parts.length);
   }
   if(!wheels.length){cache.set(key,null);return {res:null,meshes};}
+  // v1.0.209: a wheel's loose pieces (tyre, rim, hub, five nuts) that come from one mesh stay one mesh: 5 things to draw for a car, not 33
+  for(const w of wheels){const by=new Map();for(const p of w.parts){const q=by.get(p.d);if(!q)by.set(p.d,{...p,tris:p.tris.slice()});else{for(const t of p.tris)q.tris.push(t);if(p.skip)q.skip=(q.skip||[]).concat(p.skip);}}w.parts=[...by.values()];}
   // build the geometry: the body without the wheels, each wheel's pieces (all sharing the model's vertex buffers)
   const lc=(minL+maxL)/2,out={wheels:[],body:new Map()};
   for(const d of data){
@@ -30481,17 +30478,25 @@ async function attachLibraryObjects(world, group) {
           if (tris >= 3000 && !/tree|palm|pine|fir|birch|willow|oak|beech|jungle|conifer|cactus|canopy|trunk/i.test(id)) {
             // their own copy of the material: one material drawn both instanced and not makes three re-check its shader on every draw
             const one = (mt) => { if (!mt) return mt; let c = SOLO_MATS.get(mt); if (!c) { c = mt.clone(); SOLO_MATS.set(mt, c); } return c; };
-            const mat = Array.isArray(p.mat) ? p.mat.map(one) : one(p.mat);
+            const mat = Array.isArray(p.mat) ? p.mat.map(one) : one(p.mat); { const g = window.gcaLook.kindOf(id); if (g) for (const q of [].concat(mat)) window.gcaLook.grain(q, g); }
             for (let i = 0; i < os.length; i++) {
               const m = new THREE.Mesh(p.geo, mat); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(mats[i], p.rel);
               m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); if (!plain) (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); rec(i).parts.push({ mesh: m, base: m.matrix.clone() });
             }
             continue;
           }
-          const im = new THREE.InstancedMesh(p.geo, p.mat, os.length);
-          for (let i = 0; i < os.length; i++) { im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel)); rec(i).parts.push({ im, i, base: _m.clone() }); }
-          im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
-          holder.add(im);
+          const grainy = window.gcaLook.kindOf(id); if (grainy) for (const q of [].concat(p.mat)) window.gcaLook.grain(q, grainy);
+          // v1.0.209: one instanced mesh per 120 m square instead of one for the whole map, so the lamps, trees, roads and houses behind you or
+          // past the fog are skipped. The city used to draw all of them (about 2.5 million triangles) in every frame, and again for shadows.
+          const STREET_FIT = _s.set(1.0015, 1, 1.0015);   // the road pieces meet instead of leaving a hairline of light between them
+          const cells = new Map(); for (let i = 0; i < os.length; i++) { const k = !plain && tris * os.length > 3000 ? Math.floor(os[i].position[0] / 120) + ',' + Math.floor(os[i].position[2] / 120) : ''; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+          for (const L of cells.values()) {
+            const im = new THREE.InstancedMesh(p.geo, p.mat, L.length);
+            L.forEach((i, n) => { _m.multiplyMatrices(mats[i], p.rel); if (/citypack-streets/.test(id)) _m.scale(STREET_FIT); im.setMatrixAt(n, _m); rec(i).parts.push({ im, i: n, base: _m.clone() }); });
+            im.instanceMatrix.needsUpdate = true; im.castShadow = !/citypack-streets/.test(id); im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
+            holder.add(im); im.updateMatrixWorld(true); im.matrixWorldAutoUpdate = false;   // it never moves; its pieces do, inside it
+            if (cells.size > 1) (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(im);
+          }
         }
       }
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
@@ -34251,7 +34256,7 @@ const KEYS = [
   [24, C(0x010208), C(0x020409), C(0x6f8cd8), 0.035, 0.025, C(0x000002), C(0x02040c)],
 ];
 
-const NIGHT_TOP = C(0x000002), NIGHT_BOT = C(0x02040c), NIGHT_FOG = C(0x020409);   // v0.7.48: the darkest night sky
+const NIGHT_TOP = C(0x000002), NIGHT_BOT = C(0x02040c), NIGHT_FOG = C(0x1c2643);   // v0.7.48: the darkest night sky
 function starField(n = 5200) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), ph = new Float32Array(n);
   const tints = [C(0xffffff), C(0xcfe0ff), C(0xfff2d0), C(0xffd6c0), C(0xd6e8ff), C(0xb8ccff)];
@@ -34322,7 +34327,7 @@ class Sky {
     this.hour = 12;
     this.dir = new THREE.Vector3(0.45, 0.85, 0.3);
     this.base = null;      // the area's own lighting, captured after it is built
-    this._c = { sky: new THREE.Color(), fog: new THREE.Color(), sun: new THREE.Color(), top: new THREE.Color(), bot: new THREE.Color() };
+    const five = () => ({ sky: new THREE.Color(), fog: new THREE.Color(), sun: new THREE.Color(), top: new THREE.Color(), bot: new THREE.Color() }); this._c = five(); this._n = five();
     this.renderer = renderer; this.baseExposure = renderer ? renderer.toneMappingExposure : 1;
   }
 
@@ -34337,14 +34342,16 @@ class Sky {
     };
   }
 
-  sample(h) {
+  // into: v1.0.209. Both calls a frame (now, and noon to compare with) used to write into the same colours, so it was always noon's: the
+  // orange and purple of dawn and dusk never showed, and the fog at night stayed pale
+  sample(h, into = this._c) {
     let i = 0;
     while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
     const a = KEYS[i], b = KEYS[i + 1], t = (h - a[0]) / Math.max(1e-6, b[0] - a[0]);
     const s = t * t * (3 - 2 * t);
-    this._c.sky.copy(a[1]).lerp(b[1], s); this._c.fog.copy(a[2]).lerp(b[2], s); this._c.sun.copy(a[3]).lerp(b[3], s);
-    this._c.top.copy(a[6]).lerp(b[6], s); this._c.bot.copy(a[7]).lerp(b[7], s);
-    return { sky: this._c.sky, fog: this._c.fog, sun: this._c.sun, sunP: a[4] + (b[4] - a[4]) * s, amb: a[5] + (b[5] - a[5]) * s, top: this._c.top, bot: this._c.bot };
+    into.sky.copy(a[1]).lerp(b[1], s); into.fog.copy(a[2]).lerp(b[2], s); into.sun.copy(a[3]).lerp(b[3], s);
+    into.top.copy(a[6]).lerp(b[6], s); into.bot.copy(a[7]).lerp(b[7], s);
+    return { sky: into.sky, fog: into.fog, sun: into.sun, sunP: a[4] + (b[4] - a[4]) * s, amb: a[5] + (b[5] - a[5]) * s, top: into.top, bot: into.bot };
   }
 
   // settings: { dayNight: bool, dayMinutes, hour }
@@ -34360,10 +34367,10 @@ class Sky {
     if (!B) return;
     const h = this.hour;
     const k = this.sample(h);
-    const noon = this.sample(12);
+    const noon = this.sample(12, this._n);
     // sun path: rises in the east (+x), sets in the west
     const ang = ((h - 6) / 12) * Math.PI;
-    const sunDir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
+    const sunDir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.6).normalize(); this.sunDir = sunDir;
     const night = Math.max(0, Math.min(1, (-sunDir.y + 0.08) / 0.25));
     // the light follows the sun by day and the moon by night
     this.dir.copy(night > 0.5 ? sunDir.clone().negate() : sunDir);
@@ -34852,7 +34859,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.197';   // v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.209';   // v1.0.209: a new sky, sunsets, longer shadows and paved streets, and about a third of the triangles to draw
+// v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -35344,6 +35352,9 @@ class Menu {
 
     if (this.tab === 'camera') {
       parts = [
+        this.group('Graphics', [   // v1.0.209
+          this.select('c-gfx', 'Quality', [['auto', 'Auto: sharp, and fewer pixels when it gets slow'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low: fastest']], () => S.gfx || 'auto', (v) => { S.gfx = v; save(); }),
+        ]),
         this.group('Field of view', [
           this.slider('c-f3', 'Third person', 55, 90, 1, () => S.fovThird, (v) => { S.fovThird = v; save(); }, '°'),
           this.slider('c-f1', 'First person', 60, 100, 1, () => S.fovFirst, (v) => { S.fovFirst = v; save(); }, '°'),
@@ -39760,7 +39771,172 @@ ctrl.reset(SPAWN, SPAWN.facing);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });   // v0.7.115: stencil for the pits (landmarks.js addPit)
 const TOUCH = isTouchDevice();
 if (TOUCH) document.body.classList.add('touch');
-renderer.setPixelRatio(Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1));
+// ===================== v1.0.209: how the world looks, and how fast it draws =====================
+// (owner: "spend some time on the overall graphics ... Make sure everything runs smoothly")
+//  · gcaLook: the sky (gradient, drifting clouds, a glow round the sun), fog that takes the sky's colour, longer and steadier sun
+//    shadows, reflections of a sky instead of a room, and some grain on the flat-coloured streets and houses.
+//  · Settings > Graphics: Auto (the default) draws fewer pixels while your frame rate is low and goes back up when there is room.
+const gcaLook = (() => {
+  // ---- changes to three's own shader pieces; they have to be in before the first material is built
+  const SC = THREE.ShaderChunk, swap = (k, a, b) => { if (!SC[k].includes(a)) { console.warn('GCA look: three changed', k); return; } SC[k] = SC[k].replace(a, b); };
+  // the sun's shadows fade out at the edge of their area instead of stopping at a line that walks along with you
+  swap('shadowmap_pars_fragment', /return shadow;(?![\s\S]*return shadow;)/.exec(SC.shadowmap_pars_fragment)[0], 'if ( frustumTest ) { vec2 gcaE = abs( shadowCoord.xy * 2.0 - 1.0 ); shadow = mix( shadow, 1.0, smoothstep( 0.86, 0.99, max( gcaE.x, gcaE.y ) ) ); }\n\t\treturn shadow;');
+  // the haze is warmer and brighter toward the sun
+  swap('fog_fragment', 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 gcaFog = fogColor;
+	#if defined( STANDARD ) && NUM_DIR_LIGHTS > 0
+		float gcaSun = max( dot( - normalize( vViewPosition ), directionalLights[ 0 ].direction ), 0.0 );
+		gcaFog += directionalLights[ 0 ].color * ( 0.045 * pow( gcaSun, 6.0 ) );
+	#endif
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, gcaFog, fogFactor );`);
+
+  // ---- a small picture of smooth noise that repeats without a seam: clouds, and the grain of the streets
+  let noiseTex = null;
+  function noise() {
+    if (noiseTex) return noiseTex;
+    const N = 256, out = new Uint8Array(N * N * 4), ease = t => t * t * (3 - 2 * t);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const layer = (cells) => { const g = Float32Array.from({ length: cells * cells }, rnd), s = N / cells; return (x, y) => { const u = x / s, v = y / s, i = Math.floor(u), j = Math.floor(v), a = ease(u - i), b = ease(v - j), i1 = (i + 1) % cells, j1 = (j + 1) % cells; return (g[j * cells + i] * (1 - a) + g[j * cells + i1] * a) * (1 - b) + (g[j1 * cells + i] * (1 - a) + g[j1 * cells + i1] * a) * b; }; };
+    const L = [layer(4), layer(8), layer(16), layer(32), layer(64)], fine = layer(128);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let v = 0, a = .5; for (const l of L) { v += l(x, y) * a; a *= .5; }
+      const o = (y * N + x) * 4; out[o] = v * 255; out[o + 1] = L[3](x, y) * 255; out[o + 2] = fine(x, y) * 255; out[o + 3] = 255;
+    }
+    noiseTex = new THREE.DataTexture(out, N, N); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.magFilter = THREE.LinearFilter; noiseTex.minFilter = THREE.LinearMipmapLinearFilter; noiseTex.generateMipmaps = true; noiseTex.anisotropy = 4; noiseTex.needsUpdate = true;
+    return noiseTex;
+  }
+
+  // ---- the sky: its lowest part is exactly the fog's colour, so far hills melt into it
+  const skyUniforms = { uFog: { value: new THREE.Color(0xcdeeff) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uDay: { value: 1 }, uNoise: { value: null }, uT: { value: 0 } };
+  function skyMaterial() {
+    skyUniforms.uNoise.value = noise();
+    const own = { top: { value: new THREE.Color(0x6fc3ff) }, bottom: { value: new THREE.Color(0xeaf7ff) } };
+    return new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: Object.assign(own, skyUniforms),
+      vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.); }',
+      fragmentShader: `uniform vec3 top, bottom, uFog, uSun, uSunC; uniform float uDay, uT; uniform sampler2D uNoise; varying vec3 vP;
+        void main(){
+          vec3 d = normalize(vP - cameraPosition); float h = max(d.y, 0.);
+          vec3 c = mix(bottom, top, 1. - pow(1. - min(h * 1.25, 1.), 2.4));
+          float s = max(dot(d, uSun), 0.);
+          c += uSunC * uDay * (.10 * pow(s, 5.) + .32 * pow(s, 48.));
+          if (h > .015) {
+            vec2 p = d.xz / (h + .12);
+            float n = texture2D(uNoise, p * .055 + uT * vec2(.0011, .0004)).r * .68 + texture2D(uNoise, p * .19 + uT * vec2(.0024, .0009)).r * .32;
+            float m = smoothstep(.50, .70, n) * smoothstep(.015, .20, h);
+            float thick = smoothstep(.52, .80, n);
+            vec3 lit = mix(vec3(1.), uSunC, .55) * (1.06 + .45 * pow(s, 8.)), low = mix(top, bottom, .62) * .92;
+            c = mix(c, mix(mix(lit, low, thick * .42), c * 1.6, 1. - uDay), m * mix(.32, .88, uDay));
+          }
+          c = mix(uFog, pow(clamp(c, 0., 1.), vec3(.667)), smoothstep(-.01, .12, d.y));   // three lays fog over the finished picture, so at the horizon this is the very same colour
+          gl_FragColor = vec4(c, 1.);
+          gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
+        }`,
+    });
+  }
+  // every frame, after the sky has moved
+  function sky(S, scene) {
+    if (scene.fog) skyUniforms.uFog.value.copy(scene.fog.color).convertLinearToSRGB();   // the way three hands it to every other material
+    skyUniforms.uSun.value.copy(S.sunDir); skyUniforms.uSunC.value.copy(S.base.sun.color); skyUniforms.uDay.value = Math.max(0, 1 - (S.night || 0)); skyUniforms.uT.value = performance.now() / 1000 % 100000;
+  }
+
+  // ---- what shiny things reflect: a blue sky, a bright horizon and grey ground (was the inside of a white room)
+  function environment(pmrem) {
+    const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = d.y;
+        vec3 sky = .72 * mix(vec3(1.02,1.10,1.18), vec3(.34,.62,1.05), pow(clamp(h,0.,1.), .55)), gnd = mix(vec3(.38,.37,.35), vec3(.18,.18,.17), clamp(-h*1.6,0.,1.));
+        vec3 c = mix(gnd, sky, smoothstep(-.03,.03,h)); c += vec3(9.,8.2,6.8) * pow(max(dot(d, normalize(vec3(.45,.75,.4))),0.), 90.);
+        gl_FragColor = vec4(c, 1.); }` });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), m); s.add(ball);
+    const t = pmrem.fromScene(s, 0.02).texture; ball.geometry.dispose(); m.dispose(); return t;
+  }
+
+  // ---- grain for the City Pack's flat colours, laid over the world itself, so it needs no pictures and never repeats per piece:
+  // asphalt gets stones and wear, pavement gets slabs and stains, walls get a little weather
+  function grain(m, kind) {
+    if (!m || m.userData.gcaGrain || !m.isMeshStandardMaterial) return m;
+    m.userData.gcaGrain = kind; const was = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.onBeforeCompile = function (s, r) {
+      if (was) was.call(this, s, r);
+      s.uniforms.uGrain = { value: noise() };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGcaW; varying vec3 vGcaN;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          { vec4 q = vec4(transformed, 1.); vec3 k = objectNormal;
+          #ifdef USE_INSTANCING
+            q = instanceMatrix * q; k = mat3(instanceMatrix) * k;
+          #endif
+          vGcaW = (modelMatrix * q).xyz; vGcaN = normalize(mat3(modelMatrix) * k); }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uGrain; varying vec3 vGcaW; varying vec3 vGcaN;')
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          { float lum = dot(diffuseColor.rgb, vec3(.3,.59,.11)); float flat_ = smoothstep(.75,.95,vGcaN.y);
+          float far_ = 1. - smoothstep(35., 110., length(vViewPosition));
+          ${kind === 'street' ? `
+          vec2 p = vGcaW.xz; float big = texture2D(uGrain, p * .013).r, mid = texture2D(uGrain, p * .11).r, fine = texture2D(uGrain, p * .9).b;
+          float road = 1. - smoothstep(.10, .20, lum);
+          float grey = 1. - smoothstep(.02, .10, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b) - min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b));
+          float slab = grey * (1. - road) * flat_ * (1. - smoothstep(.46, .52, lum));   // not the painted lines
+          vec3 asphalt = vec3(.052,.054,.060) * (.72 + .75 * big) * (1. + (fine - .5) * .85 * far_) * (.86 + .28 * mid);
+          diffuseColor.rgb = mix(diffuseColor.rgb, asphalt, road * flat_);
+          vec2 g = abs(fract(p / 2.) - .5) * 2.; float w = max(fwidth(p.x), fwidth(p.y)); float line = 1. - smoothstep(.006 + w * .4, .014 + w * 1.2, 1. - max(g.x, g.y));
+          vec2 id = floor(p / 2.); float tone = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.55);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.80,.775,.735) * (.80 + .34 * big + .08 * mid) * (1. + (tone - .5) * .09 * far_) * (1. + (fine - .5) * .16 * far_) * (1. - line * .30 * far_), slab);
+          roughnessFactor = mix(roughnessFactor, .93 - .2 * smoothstep(.55,.8,big), road * flat_);
+          ` : `
+          vec3 a = abs(vGcaN); vec2 p = a.y > .6 ? vGcaW.xz : a.x > a.z ? vGcaW.zy : vGcaW.xy;
+          float big = texture2D(uGrain, p * vec2(.03, .012)).r, fine = texture2D(uGrain, p * .33).r;
+          diffuseColor.rgb *= (.86 + .26 * big) * (1. + (fine - .5) * .16 * far_);
+          `} }`);
+    };
+    m.customProgramCacheKey = function () { return 'gcaGrain' + kind + (key ? key.call(this) : ''); };
+    m.needsUpdate = true; return m;
+  }
+  // what a World Editor pack's piece is made of
+  const kindOf = id => /citypack-streets/.test(id) ? 'street' : /citypack-buildings|cartocity-buildings/.test(id) ? 'wall' : '';
+
+  // ---- the sun's shadow: more of the street, placed ahead of where you look, and held still on its own grid so edges don't crawl
+  const LEVELS = { high: { half: 46, map: 4096 }, medium: { half: 34, map: 2048 }, low: { half: 24, map: 1024 } };
+  const D = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), C = new THREE.Vector3(), F = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0); let level = 'high', steady = null;
+  function shadow(sun, dir, x, y, z, camera) {
+    const L = LEVELS[level], sh = sun.shadow, c = sh.camera;
+    if (sun.userData.gcaShadow !== level) {
+      sun.userData.gcaShadow = level; c.left = c.bottom = -L.half; c.right = c.top = L.half; c.near = 1; c.far = 300; c.updateProjectionMatrix();
+      sh.bias = -.00016; sh.normalBias = .035; if (sh.mapSize.x !== L.map) { sh.mapSize.set(L.map, L.map); if (sh.map) { sh.map.dispose(); sh.map = null; } }
+    }
+    // the sun creeps all day: follow it in small steps, or every edge would shimmer all the time
+    if (!steady || steady.dot(dir) < .9999985) steady = (steady || new THREE.Vector3()).copy(dir);
+    D.copy(steady); R.crossVectors(UPV, D).normalize(); U.crossVectors(D, R);
+    camera.getWorldDirection(F); F.y = 0; if (F.lengthSq() > 1e-4) F.normalize(); C.set(x, y, z).addScaledVector(F, L.half * .5);
+    const t = L.half * 2 / L.map * 8, r = Math.round(C.dot(R) / t) * t, u = Math.round(C.dot(U) / t) * t, d = C.dot(D);
+    C.set(0, 0, 0).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(D, d);
+    sun.target.position.copy(C); sun.position.copy(C).addScaledVector(D, 150);
+  }
+
+  // ---- Settings > Graphics
+  const top = () => Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1), pick = () => { const v = settings.data.gfx; return v === 'high' || v === 'medium' || v === 'low' ? v : 'auto'; };
+  let scale = 1, ema = 0, since = 0, frames = 0, smooth = 0, slow = 0, hang = 0, wait = 0, before = 0, tried = 0, lowShadow = false, set = '';
+  function apply() {
+    const g = pick(), k = g === 'high' ? 1 : g === 'medium' ? .8 : g === 'low' ? .6 : scale, pr = +(top() * k).toFixed(3), key = g + pr + lowShadow; if (key === set) return; set = key;
+    level = TOUCH ? (g === 'high' ? 'medium' : 'low') : g === 'auto' ? (lowShadow ? 'medium' : 'high') : g;
+    if (Math.abs(renderer.getPixelRatio() - pr) > .001) renderer.setPixelRatio(pr);
+  }
+  // Auto: six seconds under 50 frames a second = 15% fewer pixels a side. If that didn't help, the graphics card wasn't what was
+  // slow: the pixels come back and it leaves it at that for a minute. A minute of smooth play = one step back up.
+  function auto(real) {
+    if (pick() !== 'auto') { if (scale !== 1 || lowShadow) { scale = 1; lowShadow = false; } apply(); return; }
+    hang = real >= .1 ? hang + 1 : 0; if (document.hidden || hang > 0 && hang < 10 || settings.data.renderCap > 0) { since = frames = 0; return; }   // a loading hitch or another tab says nothing about speed
+    since += real; frames++; wait -= real; if (since < 3) return;
+    ema = since / frames; frames = 0;   // the last three seconds, on average
+    since = 0; if (tried) { const better = ema < before * .93; tried = 0; if (!better) { scale = Math.min(1, scale / .85); wait = 60; apply(); return; } }
+    if (ema <= 1 / 50) slow = 0; if (wait <= 0 && ema > 1 / 50) {
+      smooth = 0; if (++slow < 2) return;
+      if (scale > .55) { before = ema; tried = 1; scale = Math.max(.5, scale * .85); } else if (!lowShadow) lowShadow = true; else return;
+      apply();
+    } else if (ema >= 1 / 57) smooth = 0; else if (++smooth >= 20 && scale < 1) { scale = Math.min(1, scale / .85); smooth = 0; tried = 0; apply(); }
+  }
+  return { skyMaterial, sky, environment, grain, kindOf, shadow, auto, apply, noise, get state() { return { level, scale, ms: ema * 1000, pr: renderer.getPixelRatio() }; } };
+})();
+window.gcaLook = gcaLook;
+gcaLook.apply();
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -39769,7 +39945,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = gcaLook.environment(pmrem);   // v1.0.209: a sky to reflect, was a white room
 const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 400);
 let lastDockShift = 0;
 let showcaseSaved = null;
@@ -40668,12 +40844,16 @@ const gcaFace = (() => {
   // the people in town share a few dozen faces, made one at a time while you play so nobody waits for them
   const crowd = { m: [], f: [], om: [], of: [] }, SIZE = { m: 14, f: 12, om: 3, of: 3 }; let waitT = 1;
   function townFace({ female = false, elder = false } = {}) { const l = crowd[(elder ? 'o' : '') + (female ? 'f' : 'm')]; if (l.length < 5) { l.push(random({ female, elder })); return l[l.length - 1]; } return any(l); }
-  function tick(dt) { if ((waitT -= dt) > 0 || !R) return; waitT = .35; for (const k in SIZE) if (crowd[k].length < SIZE[k]) { const f = random({ female: k.endsWith('f'), elder: k[0] === 'o' }); make(f, HAIR, false); crowd[k].push(f); return; } waitT = 1e9; }
+  function tick(dt) { if ((waitT -= dt) > 0 || !R) return; waitT = .1; if (baking) { if (baking.it.next().done) { crowd[baking.k].push(baking.f); baking = null; } return; } for (const k in SIZE) if (crowd[k].length < SIZE[k]) { const f = random({ female: k.endsWith('f'), elder: k[0] === 'o' }); waitT = .1; baking = { it: steps(f, { hair: HAIR }), k, f }; return; } waitT = 1e9; }
+  // v1.0.209: a face is made in five parts, each in a frame of its own (as one part it was a stutter every third of a second in your first ten seconds)
+  let baking = null;
+  function* steps(face, { fine = false, hair = null, mode = '' } = {}) { if (!R) return; const f = clean(face), h = f.hairColor || hair || HAIR; for (const part of ['skin', 'tex', 'lids', 'hair']) { make(f, h, fine, mode, part); yield; } if (mode !== 'plain') { irisMat(f.eyeColor); yield; } }
   const find = model => model.getObjectByName('gca-face');
-  function make(f, h, fine, mode) {
+  function make(f, h, fine, mode, only = '') {
     f = under(f, mode); const p = plan(f, mode), shape = [mode, f.nose, f.mouth, f.eyes, f.eyeSize, f.eyeGap, f.noseSize, f.mouthSize].join() + fine;
-    return { es: p.es, eye: eyeAt(p), skin: memo('skin' + shape + f.ears, () => skinGeo(p, fine)), tex: memo('tex' + shape + f.marks + (f.beard === 'stubble'), () => skinTex(p, fine)),
-      lids: memo('lid' + shape + f.lashes + f.lashSize, () => lidGeo(p)), hair: memo('hair' + shape + f.brows + f.beard + h, () => hairGeo(p, h, fine) || 1) };
+    const part = (k, id, build) => !only || only === k ? memo(id, build) : null;
+    return { es: p.es, eye: eyeAt(p), skin: part('skin', 'skin' + shape + f.ears, () => skinGeo(p, fine)), tex: part('tex', 'tex' + shape + f.marks + (f.beard === 'stubble'), () => skinTex(p, fine)),
+      lids: part('lids', 'lid' + shape + f.lashes + f.lashSize, () => lidGeo(p)), hair: part('hair', 'hair' + shape + f.brows + f.beard + h, () => hairGeo(p, h, fine) || 1) };
   }
   function dress(model, face, color, { fine = false, hair = null, mode = '' } = {}) {
     const bone = model.getObjectByName('spine005'); if (!R || !bone) return null;
@@ -40707,7 +40887,7 @@ const gcaFace = (() => {
     model.traverse(o => { if (o.name === 'gca-top-tuft') o.visible = false; });
   }
   function shut(model, on) { const g = find(model), l = g && g.children.find(o => o instanceof Lids); if (l) l.shut = on; }
-  return { OPTIONS, SLIDERS, EYE_COLORS, clean, random, townFace, tick, prep, add, dress, shut, cap, hat, find, on, MOUTH, sheet, at, finishGeo, make, ready: () => !!R, get toBone() { return toBone; } };
+  return { OPTIONS, SLIDERS, EYE_COLORS, clean, random, townFace, steps, tick, prep, add, dress, shut, cap, hat, find, on, MOUTH, sheet, at, finishGeo, make, ready: () => !!R, get toBone() { return toBone; } };
 })();
 window.gcaFace = gcaFace;
 // v1.0.140 (owner: "clean up the hairstyles a bit"): the 14 hairstyles that were balls, cones and cut-out caps, made again as one
@@ -47174,9 +47354,9 @@ function styleParts(st=ddState,ex=extra.value){
 // Costumes with a face of their own cover it, and ears stay under hair that hangs over them
 const FACE_MASK={ninja:'eyes',unicorn:'eyes',panda:'dark',grumble:'plain',reaper:'plain'}, EARS_UNDER=/bob|long|bowl/i;
 function wearInk(model,st,u,size){gcaInk.wear(u,st.ink,{model,size,on:!FACE_MASK[DDW.ddLook(st).costume3d]});}   // v1.0.140
+function faceOf(st,fine){const it=DDW.ITEM[st.hair],L=DDW.ddLook(st);return [!(/headphones/.test(st.extras)||!L.costume&&EARS_UNDER.test(st.hair))?st.face:{...st.face,ears:'none'},{fine,mode:FACE_MASK[L.costume3d]||'',hair:st.hairColor||(it&&it.id!=='hair-bald'?ddHex(it.value.color):null)}];}
 function wearFace(model,st,fine){
-  if(!model)return;const it=DDW.ITEM[st.hair],L=DDW.ddLook(st);
-  gcaFace.dress(model,!(/headphones/.test(st.extras)||!L.costume&&EARS_UNDER.test(st.hair))?st.face:{...st.face,ears:'none'},null,{fine,mode:FACE_MASK[L.costume3d]||'',hair:st.hairColor||(it&&it.id!=='hair-bald'?ddHex(it.value.color):null)});
+  if(!model)return;const [face,o]=faceOf(st,fine);gcaFace.dress(model,face,null,o);
 }
 function updatePlayerStyle(){
   const parts=styleParts();
@@ -47745,7 +47925,8 @@ try {
   diagW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
 } catch (_) { diagW = null; }
 let lastMark = '';
-function M(s) { if (s === lastMark) return; lastMark = s; if (diagW) diagW.postMessage(s); }
+function M(s) { if (s === lastMark) return; lastMark = s; if (diagW && (markAll || s === 'frame start')) diagW.postMessage(s); }   // v1.0.209: about 70 messages a frame were sent to say what the game is doing, for the freeze note only the developer window shows; now they are only sent with that window on
+let markAll = false; setInterval(() => { markAll = document.body.classList.contains('dev'); }, 1000);
 globalThis.__llMark = M;
 // v0.7.80 (owner): freeze and error notes no longer pop up for players. They're kept in a list shown in the
 // developer window (Lab tools → Diagnostics), and only pop up on screen while the developer window is on.
@@ -47846,7 +48027,7 @@ const gcaFarCull = (() => {
     for (const o of list) {
       let I = info.get(o);
       if (tidy) { let q = o; while (q.parent) q = q.parent; if (q === scene) { if (I) I.seen = true; } else if (I && I.seen) { list.delete(o); continue; } }   // a map that was left
-      if (!I) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); I = { x: c.x, y: c.y, z: c.z, r: g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() }; info.set(o, I); }
+      if (!I) { const g = o.isInstancedMesh ? o : o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); I = { x: c.x, y: c.y, z: c.z, r: g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() }; info.set(o, I); }
       const dx = I.x - cam.x, dy = I.y - cam.y, dz = I.z - cam.z;
       o.visible = !(lim < Infinity) || Math.sqrt(dx * dx + dy * dy + dz * dz) - I.r < lim;
     }
@@ -47882,6 +48063,37 @@ function gcaSlimForCopies(root) {
     if (o.isSkinnedMesh) { try { o.skeleton.update(); o.computeBoundingSphere(); o.boundingSphere.radius *= 2; if (o.boundingSphere.radius > .1 && Number.isFinite(o.boundingSphere.center.x)) o.frustumCulled = true; else o.boundingSphere = null; } catch (_) { o.boundingSphere = null; } }
     for (const k of Object.keys(u)) { const v = u[k]; if (typeof v === 'string' && v.length > 4096) { o.geometry.userData[k] = v; delete u[k]; } } });
 }
+// v1.0.209: whole places and cars you can't see are left out while a frame is drawn, with everything inside them. Before, the game
+// worked out where each of the junkyard's 3,000 parts was every frame, from the other end of the map or from a match out at sea. They
+// are only hidden while the frame is drawn, so the rest of the game still finds them where it left them.
+const gcaCull = (() => {
+  const PLACES = new Set(['library objects', 'GCA junkyard', 'GCA Kokomo Beach', 'GCA Hip Hugger lots', 'GCA Glitch Lanes', 'GCA Foster Park', 'GCA island fill', 'GCA sewers', 'GCA police station', 'GCA paint shop']);
+  const info = new WeakMap(), off = [], cam = new THREE.Vector3(), s = new THREE.Sphere(), b = new THREE.Box3();
+  let list = [], scanAt = 0, turn = 0;
+  function box(o) {   // round everything in it that is drawn; measured again now and then, because places are still being built when you arrive
+    const B = new THREE.Box3(); o.updateMatrixWorld(true);
+    const walk = q => { if (q.isMesh && q.geometry) { const g = q.geometry; let S = null; if (q.isInstancedMesh) { if (!q.boundingSphere) q.computeBoundingSphere(); S = q.boundingSphere; } else { if (!g.boundingSphere) g.computeBoundingSphere(); S = g.boundingSphere; }
+      if (S && S.radius >= 0 && Number.isFinite(S.radius)) { s.copy(S).applyMatrix4(q.matrixWorld); B.union(s.getBoundingBox(b)); } } for (const c of q.children) walk(c); };
+    walk(o); return B.isEmpty() ? null : B.expandByScalar(12);
+  }
+  function scan(now) {
+    if (now < scanAt) return; scanAt = now + 1000; list = [];
+    for (const P of [scene, areaGroup]) for (const o of P.children) if (PLACES.has(o.name)) {
+      list.push(o); const I = info.get(o); if (!I || I.n !== o.children.length) info.set(o, { n: o.children.length, box: null, at: now + (I ? 0 : 1500) });
+    }
+    const L = list.filter(o => { const I = info.get(o); return !I.box && now > I.at; }); if (L.length) { const o = L[turn++ % L.length], I = info.get(o); I.box = box(o); if (!I.box) I.at = now + 10000; }   // one a second
+  }
+  function hide(o) { if (!o.visible) return; if (!o.userData.gcaPlacedOnce) { o.userData.gcaPlacedOnce = 1; o.updateWorldMatrix(true, true); } o.visible = false; o.matrixWorldAutoUpdate = false; off.push(o); }
+  function begin() {
+    const lim = scene.fog && scene.fog.isFog ? scene.fog.far * 1.06 + 4 : Infinity; if (!(lim < Infinity)) return;
+    camera.getWorldPosition(cam); scan(performance.now());
+    for (const o of list) { const I = info.get(o); if (I && I.box && I.box.distanceToPoint(cam) > lim) hide(o); }
+    const mine = vehicles.driving, far = (lim + 8) ** 2;
+    for (const c of vehicles.list) { if (c === mine || !c.obj || !c.obj.parent) continue; const dx = c.x - cam.x, dy = c.y - cam.y, dz = c.z - cam.z; if (dx * dx + dy * dy + dz * dz > far) hide(c.obj); }
+  }
+  function end() { for (const o of off) { o.visible = true; o.matrixWorldAutoUpdate = true; } off.length = 0; }
+  return { begin, end, get hidden() { return off.length; } };
+})();
 function frame(now) {
   
 
@@ -47920,9 +48132,10 @@ function frameBody(now) {
   if (fpsWindow >= 0.5) { fps = frameCount / fpsWindow; frameCount = 0; fpsWindow = 0; ticksPerSec = simTicks / tickWindow; simTicks = 0; tickWindow = 0; }
   tickWindow += real;
 
+  gcaLook.auto(real);   // v1.0.209
   const f = input.poll(real);
   streetSound.tick(vehicles.driving,f);
-  if (gcaHome.on) { gcaBots.work(real); gcaHome.frame(f, real, dt); acc = 0; return; }   // v1.0.121 (v1.0.145: the people in town are dressed meanwhile)
+  if (gcaHome.on) { gcaBots.work(real); try { gcaFace.tick(real); } catch (_) {} gcaHome.frame(f, real, dt); acc = 0; return; }   // v1.0.121 (v1.0.145: the people in town are dressed meanwhile)
   if (gcaBR.S.ended) { lastInput = f; f.attackHeld = f.aim = false; gcaHome.endFrame(f, real, dt); acc = 0; return; }   // v1.0.121: the scoreboard
   if(armory.open){input.takeEdges();acc=0;return;}
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
@@ -62048,7 +62261,7 @@ function renderFrame(dt) {
       const t = c._bubT ?? 9; c._bubT = t - dt; if (Math.floor(t * 3) !== Math.floor(c._bubT * 3)) { const a = Math.random() * 6.28, q = Math.random() * 1.2, x = c.x + Math.sin(a) * q, z = c.z + Math.cos(a) * q, wl2 = c._inW.wl; waterFx.ring(x, wl2, z, { r0: .1, r1: .9, life: 1.2, a: .45 }); waterFx.splash(x, wl2, z, 4, .25); } }
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
   M('sky.update'); sky.update(dt, settings.data, camera.position, gcaBR.zed ? 23.5 : net && net.isClient && net.hostHour != null ? net.hostHour : null); gcaBR.mood();   // v1.0.180: always night among the dead
-  diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
+  diving.frame(scene, areaGroup, sky); gcaLook.sky(sky, scene);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) { const n = performance.now(); net.update(net.on ? Math.min(.25, Math.max(dt, (n - (net.lastT || n)) / 1000)) : dt); net.lastT = n; }   // v1.0.121: a paused menu doesn't freeze you for the others
   M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0) });
   // v0.7.108: uncover the map round you; the inventory's map follows you while it is open
@@ -62076,8 +62289,7 @@ function renderFrame(dt) {
   if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
   M('capsuleDbg.position.set'); capsuleDbg.position.set(x, y, z);
-  M('sun.position.set'); sun.position.set(x + sky.dir.x * 30, y + sky.dir.y * 30, z + sky.dir.z * 30);
-  M('sun.target.position.set'); sun.target.position.set(x, y, z);
+  M('sun.position.set'); gcaLook.shadow(sun, sky.dir, x, y, z, camera);   // v1.0.209
 
   M('laneTimer'); laneTimer(x, z);
   state.weaponReticle=!!cityEquipped && !GCA_CLUBS[cityEquipped] && !vehicles.driving && !gcaPlanes.flying && !wheel.isOpen && !menu.open && !health.dead;
@@ -62100,7 +62312,8 @@ function renderFrame(dt) {
   try { gcaWarm(scene, camera); } catch (_) { /* the frame still draws */ }
   gcaLights.begin(scene, camera);
   try { gcaFarCull.frame(scene, camera); } catch (e) { console.warn('GCA far cull', e); }
-  M('drawing the frame'); try { renderer.render(scene, camera); } finally { gcaLights.end(); }
+  try { gcaCull.begin(); } catch (e) { console.warn('GCA cull', e); }   // v1.0.209
+  M('drawing the frame'); try { renderer.render(scene, camera); } finally { gcaLights.end(); gcaCull.end(); }
   M('first-person gun'); try { gcaGun.vmRender(); } catch (e) { console.warn('GCA viewmodel:', e); }   // v1.0.114: the gun and hands over the world
 }
 
@@ -62951,7 +63164,7 @@ const gcaBots = (() => {
     const worn = p.ddW.pieces(k);
     for (const part in worn) { if (!geos[part]) yield; const g = piece(part, worn[part].paint && worn[part].paintKey); if (!g) continue; p.clothes.geo[part] = g; if (p.clothes.meshes[part]) p.clothes.meshes[part].geometry = g; }
     p.clothes.apply(worn, true, true); if (p.clothes.bodyKey) keeps[p.clothes.bodyKey] = p.body.geometry.index;
-    yield; wearFace(p.model, st, false); yield;
+    yield; { const [face, o] = faceOf(st, false); yield* gcaFace.steps(face, o); } wearFace(p.model, st, false); yield;
     p.info = { dd: st, ex: 'None', lk: k, plain: true }; p.ddKey = ''; dressRemote(p);
     p.model.traverse(o => { if (o.isMesh) o.castShadow = false; if (o.isSkinnedMesh) { o.boundingSphere = BALL; o.frustumCulled = true; } });
   }
@@ -63647,6 +63860,9 @@ const gcaBR = (() => {
   // ---------- meshes ----------
   function makeWall() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1,1,180,64,1,true), new THREE.MeshBasicMaterial({ color: 0x7c4dff, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    // v1.0.209: the edge of the map shows when you get within about 25 m of it; its blue tint used to lie over half the picture all match long
+    m.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge;').replace('#include <project_vertex>', '#include <project_vertex>\nvEdge = mvPosition.xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge;').replace('#include <opaque_fragment>', 'diffuseColor.a *= 1. - smoothstep(9., 26., length(vEdge));\n#include <opaque_fragment>'); };
     m.name = 'GCA match edge'; m.frustumCulled = false; scene.add(m); return m;
   }
   // v1.0.125 (owner: "the storm area on the battle royale should just be called the darkness and it should just be a giant black wall that
