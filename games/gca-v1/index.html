@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.208</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.210</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -245,6 +245,22 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #gca-scope .h::after { left: 0; width: 26vh; top: -2px; height: 6px; box-shadow: 46vh 0 0 rgba(0,0,0,.9); }
 #gca-scope .v::after { top: 46vh; height: 26vh; left: -2px; width: 6px; }
 #gca-scope b { position: absolute; left: 0; right: 0; bottom: 9vh; text-align: center; color: rgba(255,246,228,.75); font: 600 13px system-ui, sans-serif; letter-spacing: .04em; }
+/* v1.0.210: the sights and scopes (gcaFit). #gca-scope's class says which one: s-x2, s-x4, s-x8, s-x12, s-heat, s-heat8 */
+#gca-scope { --r: 36vh; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) var(--r), rgba(0,0,0,.92) calc(var(--r) + .4vh), #000 calc(var(--r) + 4vh)); }
+#gca-scope .ring { left: calc(50% - var(--r)); top: calc(50% - var(--r)); width: calc(var(--r) * 2); height: calc(var(--r) * 2); }
+#gca-scope img { position: absolute; left: calc(50% - 7vh); top: calc(50% - 7vh); width: 14vh; height: 14vh; }
+#gca-scope.s-x2, #gca-scope.s-x4, #gca-scope.s-heat { --r: 40vh; }
+#gca-scope.s-x2 .h, #gca-scope.s-x2 .v, #gca-scope.s-x4 .h, #gca-scope.s-x4 .v, #gca-scope.heat .h, #gca-scope.heat .v { display: none; }
+#gca-scope.s-x2 { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) var(--r), #0b0d10 calc(var(--r) + .3vh), #1d2228 calc(var(--r) + 2.6vh), #07080a calc(var(--r) + 3.4vh), rgba(6,8,11,.72) calc(var(--r) + 3.6vh)); }
+#gca-scope.heat { background: radial-gradient(circle at 50% 50%, rgba(120,170,190,.1) 0, rgba(60,110,130,.2) var(--r), #06090b calc(var(--r) + .4vh), #000 calc(var(--r) + 4vh)); }
+#gca-scope.heat .ring { box-shadow: inset 0 0 9vh rgba(0,10,16,.8); background: repeating-linear-gradient(0deg, rgba(210,240,255,.035) 0 1px, transparent 1px 4px); }
+canvas.gca-heat { filter: grayscale(1) contrast(1.2); }
+/* picking a loadout in the cannon, or while you wait to come back */
+#load-bar { position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%); z-index: 32; display: grid; grid-template-columns: repeat(5, 118px); gap: 7px; pointer-events: none; color: #fff; } #load-bar[hidden] { display: none; }
+#load-bar p { grid-column: 1 / -1; margin: 0; justify-self: center; padding: 4px 12px; border-radius: 8px; background: #101822d9; font: 700 14px system-ui, sans-serif; }
+#load-bar button { all: unset; box-sizing: border-box; position: relative; height: 72px; padding: 6px 8px 7px; border-radius: 11px; background: #101822d9; display: flex; flex-direction: column; align-items: center; font: 700 13px system-ui, sans-serif; } #load-bar button.on { background: #ffcc00; color: #211c12; }
+#load-bar img { flex: 1; min-height: 0; width: 100%; object-fit: contain; } #load-bar b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #load-bar i { position: absolute; left: 8px; top: 5px; font: 700 12px system-ui, sans-serif; opacity: .75; }
+body.touch #load-bar button { pointer-events: auto; } body.touch #load-bar i { display: none; } @media (max-width: 660px), (max-height: 480px) { #load-bar { grid-template-columns: repeat(5, minmax(0, 17.4vw)); gap: 5px; } #load-bar button { height: 58px; padding: 4px; font-size: 11px; } }
 #gca-ammo { position: fixed; right: 24px; bottom: 70px; color: var(--cream, #fff6e4); font: 700 20px system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.8); pointer-events: none; z-index: 30; }
 #gca-gun-cross.busy i { opacity: .35; }
 /* v1.0.109: COD-style hitmarkers, GTA-style third-person aim dot, Battle Royale HUD */
@@ -1084,6 +1100,29 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .dd-row { display: flex; gap: 14px; align-items: center; font-size: 14px; font-weight: 700; } #home .dd-row button { padding: 8px 12px; border-radius: 8px; background: #2c3a4c; } #home .dd-row button[aria-pressed="true"] { background: var(--sun); color: var(--ink); } .dd-wheel input { vertical-align: middle; width: 42px; height: 30px; }
 #dd-gca-extra { font-size: 14px; font-weight: 700; } #home select { font: 700 14px system-ui, sans-serif; padding: 8px; border-radius: 8px; background: #0f161f; color: #fff; border: 2px solid #4a5a6e; }
 .hm-lockfoot { display: flex; gap: 10px; } #home .hm-lockfoot button { padding: 13px; border-radius: 11px; font-weight: 800; font-size: 16px; background: #34455a; } #home .hm-lockfoot #style-done { flex: 1; background: var(--sun); color: var(--ink); }
+/* v1.0.210: the Loadouts tab (gcaLoads) */
+.hm-loads { inset: 0; pointer-events: none; } .hm-loads[hidden] { display: none; } .hm-loads > * { pointer-events: auto; }
+#home.loads .hm-party, #home.loads .hm-play, #home.loads .hm-foot, #home.loads .hm-name { display: none; } #home.loads .hm-top { z-index: 2; } #home.loads .hm-bucks { z-index: 2; background: #0f161f; }
+.ld-row { position: absolute; left: 24px; right: calc(min(560px, 46vw) + 24px); bottom: 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+#home .ld-row button { height: 148px; min-width: 0; padding: 11px 10px 10px; border-radius: 13px; background: #0f161fe6; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .62fr); justify-items: center; align-items: center; box-shadow: 0 4px 0 #0005; } #home .ld-row button:hover { background: #22303f; } #home .ld-row button[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
+.ld-row b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; } .ld-row img { width: 100%; height: 100%; object-fit: contain; min-height: 0; } .ld-row img.two { width: 62%; }
+.ld-panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(560px, 46vw); box-sizing: border-box; background: var(--night); padding: 88px 24px 20px; display: flex; flex-direction: column; gap: 11px; }
+.ld-name { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; color: #a9b8c9; } #home .ld-name input { flex: 1; min-width: 0; font: 800 19px/1.2 system-ui, sans-serif; padding: 8px 12px; border: 2px solid #4a5a6e; border-radius: 10px; background: #0f161f; color: #fff; }
+.ld-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; } .ld-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+#home .ld-tabs button, #home .ld-slots button { min-width: 0; padding: 9px 10px; border-radius: 10px; background: #2c3a4c; text-align: left; display: flex; flex-direction: column; gap: 2px; } #home .ld-slots button { padding: 8px; background: #1d2836; } #home .ld-tabs button:hover, #home .ld-slots button:hover { background: #3a4c62; }
+.ld-tabs small, .ld-slots small { font-size: 12px; font-weight: 700; color: #b3c1d1; } .ld-tabs b { font-size: 16px; line-height: 1.15; } .ld-slots b { font-size: 13px; line-height: 1.15; }
+#home .ld-tabs button[aria-pressed="true"] { background: var(--sun); color: var(--ink); } #home .ld-slots button[aria-pressed="true"] { background: var(--paper); color: var(--ink); } .ld-panel [aria-pressed="true"] small { color: inherit; opacity: .8; }
+.ld-choices { flex: 1; min-height: 110px; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; padding: 3px; margin: 0 -3px; scrollbar-color: #fff6 transparent; }
+#home .ld-choices > button { min-width: 0; min-height: 54px; padding: 9px 12px; border-radius: 10px; background: #2c3a4c; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 3px; } #home .ld-choices > button:hover { background: #3a4c62; } #home .ld-choices > button[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
+.ld-choices b { font-size: 15px; line-height: 1.15; } .ld-choices small { font-size: 12.5px; line-height: 1.25; font-weight: 600; color: #cfdae6; } .ld-choices .pic img { width: 100%; height: 56px; object-fit: contain; } #home .ld-choices > button.pic { align-items: center; text-align: center; min-height: 92px; padding: 6px 8px 8px; } .ld-choices.guns { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .ld-choices.guns b { font-size: 13px; } .ld-choices .pic img { flex: none; }
+.ld-choices h4 { grid-column: 1 / -1; margin: 2px 0 -2px; font-size: 14px; } .ld-ret { grid-column: 1; } .ld-col { grid-column: 2; align-content: center; } .ld-ret, .ld-col { display: flex; gap: 8px; flex-wrap: wrap; } #home .ld-ret button { width: 40px; height: 40px; border-radius: 10px; background: #0b1017; padding: 5px; } .ld-ret img { width: 100%; height: 100%; display: block; } #home .ld-ret button[aria-pressed="true"], #home .ld-col button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--night), 0 0 0 6px var(--sun); } .ld-col { padding: 4px 4px 8px; } #home .ld-col button { width: 34px; height: 34px; border-radius: 50%; }
+.ld-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 20px; } .ld-stats div { display: grid; grid-template-columns: 88px 1fr; align-items: center; font-size: 13px; font-weight: 700; } .ld-stats i { position: relative; height: 8px; border-radius: 4px; background: #0b1017; overflow: hidden; } .ld-stats u { position: absolute; left: 0; top: 0; bottom: 0; background: #e9eef4; } .ld-stats u.up { background: #51d36f; } .ld-stats u.dn { background: #ff6b5e; }
+.ld-row p { grid-column: 1 / -1; margin: 0 0 2px; font-size: 14px; font-weight: 700; line-height: 1.35; color: #fff; text-shadow: 0 1px 3px #0009; } .ld-mag { margin: 0; font-size: 13px; line-height: 1.4; color: #cfdae6; } .ld-mag b { color: #fff; } .ld-mag b + b, .ld-mag b:last-of-type { margin-left: 14px; }
+.ld-foot { display: flex; gap: 10px; } #home .ld-foot button { padding: 13px 18px; border-radius: 11px; font-weight: 800; font-size: 16px; background: #34455a; } #home .ld-foot button:last-child { flex: 1; background: var(--sun); color: var(--ink); }
+@media (max-width: 1100px) { #home .hm-nav button { padding-left: 13px; padding-right: 13px; } .ld-row { gap: 7px; } #home .ld-row button { height: 120px; padding: 8px 6px; } .ld-row b { font-size: 14px; } .ld-stats { grid-template-columns: 1fr; gap: 3px; } }
+@media (max-width: 900px), (max-height: 560px) { .ld-panel { padding: 62px 12px 10px; gap: 7px; overflow: auto; } .ld-choices { flex: none; overflow: visible; } .ld-foot { position: sticky; bottom: -10px; background: var(--night); padding: 8px 0 10px; margin-top: auto; } .ld-row { left: 10px; right: calc(46vw + 10px); bottom: 10px; } #home .ld-row button { height: 66px; grid-template-rows: auto minmax(0, 1fr); padding: 6px 4px; } .ld-row img.two, .ld-row p { display: none; } .ld-row b { font-size: 12px; } #home .ld-slots button { padding: 8px 6px; } .ld-slots b { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ld-choices.guns b { font-size: 13px; } #home .hm-nav button { padding: 8px 10px; font-size: 18px; } }
+@media (max-width: 680px) and (orientation: portrait) { #home .hm-nav button { padding: 12px 2px; font-size: 18px; } .ld-row { left: 10px; right: 10px; top: 130px; bottom: auto; } .ld-panel { left: 0; width: auto; top: 46%; padding-top: 12px; overflow: visible; } .ld-choices { flex: 1; overflow: auto; } .ld-choices .ld-stats, .ld-choices .ld-mag { grid-column: 1 / -1; margin-top: 6px; } .ld-foot { position: static; padding: 0; } }
+@media (max-height: 480px) and (orientation: landscape) { .ld-panel { padding-top: 58px; gap: 5px; } #home .ld-name input { font-size: 16px; padding: 4px 10px; } .ld-tabs small, .ld-slots b, .ld-foot { display: none; } #home .ld-tabs button, #home .ld-slots button { padding: 8px; } .ld-slots small { font-size: 13px; color: #fff; } #home .ld-choices > button.pic { min-height: 80px; } .ld-choices .pic img { height: 44px; } }
 /* choosing a mode (v1.0.135, owner: "this menu is terrible and need to look better"): the picked mode's picture fills the screen,
    the modes and maps on the left, the picked mode with its options and Play on the right */
 .hm-modes { inset: 0; z-index: 3; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 460px); background: linear-gradient(180deg, #0b1220b8, #0b122066 38%, #0b1220d9), var(--art, none) center 30% / cover, var(--night); }
@@ -1216,6 +1255,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
     <nav class="hm-nav" aria-label="Main">
       <button type="button" data-tab="play" class="on">Play</button>
       <button type="button" data-tab="locker">Locker</button>
+      <button type="button" data-tab="loads">Loadouts</button>
       <button type="button" id="hm-settings">Settings</button>
     </nav>
     <div class="hm-bucks" id="hm-bucks" title="Your bucks"></div>
@@ -1247,6 +1287,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
     <div hidden><select id="style-cut" aria-hidden="true"></select><select id="style-dye" aria-hidden="true"></select></div>
     <div class="hm-lockfoot"><button type="button" id="armory-open">City weapon</button><button type="button" id="style-done">Done</button></div>
   </section>
+  <section class="hm-loads" id="loads" aria-label="Loadouts" hidden></section>
   <section class="hm-modes" id="hm-modes" aria-label="Choose a game mode" hidden></section>
   <footer class="hm-foot"><span id="intro-ver"></span><button type="button" id="newgame-btn">Start over</button></footer>
 </div>
@@ -34853,7 +34894,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.208';   // v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.210';   // v1.0.210: scopes and parts for your guns, a thermal scope among them, and a Loadouts tab beside the Locker
+// v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -39740,9 +39782,10 @@ const gcaHear=(()=>{
     if(at(name,p,o))return;const d=Math.hypot(p.x-ctrl.pos.x,p.y-ctrl.pos.y,p.z-ctrl.pos.z),k=o.vol*loud(d,o.ref||22,o.range||150);if(k>.01)streetSound.play(name,k,ch,.05);
   }
   let n=0;
-  function gun(gid,p,vol){
+  function gun(gid,p,vol,quiet){   // v1.0.210: quiet = a silencer: a cough, gone after 40 m
+
     const G=Object.prototype.hasOwnProperty.call(GCA_GUN,gid)?GCA_GUN[gid]:GCA_GUN.glock,name=G.sounds[Math.floor(Math.random()*G.sounds.length)];
-    play(name,p,{vol:vol??(gid==='paintball'?.3:G.vol*1.15),range:gid==='paintball'?50:RANGE[G.cls]||140,rate:.96+Math.random()*.08},'far'+(n++%5));
+    play(name,p,{vol:vol??(gid==='paintball'?.3:G.vol*(quiet?.4:1.15)),range:quiet?40:gid==='paintball'?50:RANGE[G.cls]||140,rate:.96+Math.random()*.08},'far'+(n++%5));
   }
   function blast(p,vol=.8,rate=1){play('6288',p,{vol,ref:45,range:320,rate},'blast');}
   function tick(){
@@ -39961,7 +40004,8 @@ function releaseCityModel(group){
 // v1.0.114 (owner: "stuff with the weapons and things that need cleaned up"): rebuilt from side outlines instead of plain boxes, at
 // real size, with nothing standing above the sight line, so aiming looks over the sights and not into the stock. sight = the point
 // your eye lines up with; muzzle / sight / fore are in the gun's own units (scale them with the gun).
-function gcaMakeGun(id) {
+// v1.0.210: fit = the parts on it (gcaFit); only = a loose part is wanted, so say which meshes are the sight
+function gcaMakeGun(id, fit, only) {
   if (id === 'sticky' || id === 'molotov') return gcaNades.model(id);   // v1.0.197
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .46, metalness: .16, emissive: c, emissiveIntensity: .05 }, o || {}));
   const metal = M(0xaab4bf, { metalness: .7, roughness: .3, emissiveIntensity: .04 });
@@ -39976,6 +40020,7 @@ function gcaMakeGun(id) {
     sniper: [0x74c0fc, { roughness: .32 }], launcher: [0x8ce99a, { roughness: .42 }], crossbow: [0xe03131, { roughness: .4 }]
   }[id] || [0xf2b53a]));
   const root = new THREE.Group(); root.name = 'gca gun ' + id;
+  const eyes = gcaFit.sight(id, fit), irons = eyes === 'iron';   // v1.0.210: a gun with something else to look through has no iron sights in the way
   const body = new THREE.Group(); root.add(body);
   const add = (g, geo, m, x, y, z, rx, ry, rz) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); if (rx) me.rotation.x = rx; if (ry) me.rotation.y = ry; if (rz) me.rotation.z = rz; g.add(me); return me; };
   const box = (g, m, w, h, d, x, y, z, rx) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z, rx);
@@ -39988,8 +40033,8 @@ function gcaMakeGun(id) {
   };
   const grip = (m, w = .03) => cut(body, m, w, [[-.034, .046], [.014, .046], [.008, .01], [-.004, -.06], [-.046, -.056], [-.036, -.006]]);
   const trigger = () => { add(body, new THREE.TorusGeometry(.019, .003, 6, 14, Math.PI), dark, 0, .038, .036, Math.PI, Math.PI / 2); box(body, metal, .005, .02, .005, 0, .03, .03, -.25); };
-  const post = (g, z, y0, y1) => { box(g, dark, .012, .006, .014, 0, y0 + .003, z); box(g, dark, .003, y1 - y0, .004, 0, (y0 + y1) / 2, z); box(g, accent, .0045, .006, .005, 0, y1 - .003, z); };
-  const notch = (g, z, y0, y1) => { box(g, dark, .022, .005, .01, 0, y0 + .0025, z); for (const s of [-1, 1]) box(g, dark, .006, y1 - y0, .008, s * .008, (y0 + y1) / 2, z); };
+  const post = (g, z, y0, y1) => { if (!irons) return; box(g, dark, .012, .006, .014, 0, y0 + .003, z); box(g, dark, .003, y1 - y0, .004, 0, (y0 + y1) / 2, z); box(g, accent, .0045, .006, .005, 0, y1 - .003, z); };
+  const notch = (g, z, y0, y1) => { if (!irons) return; box(g, dark, .022, .005, .01, 0, y0 + .0025, z); for (const s of [-1, 1]) box(g, dark, .006, y1 - y0, .008, s * .008, (y0 + y1) / 2, z); };
   const scope = (y, z, len, r) => {
     cyl(body, dark, r * .62, len, 0, y, z); cyl(body, dark, r * .62, len * .22, 0, y, z + len * .5, r); cyl(body, dark, r, len * .16, 0, y, z + len * .68); cyl(body, dark, r * .85, len * .2, 0, y, z - len * .5);
     add(body, new THREE.CircleGeometry(r * .86, 18), M(0x9bd7ff, { metalness: .3, roughness: .1, emissiveIntensity: .25 }), 0, y, z + len * .765);
@@ -40058,11 +40103,6 @@ function gcaMakeGun(id) {
     bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .03, .006, .012, 0, .084, -.098); box(body, metal, .002, .014, .05, -.0175, .068, .05);
     seam(.034, .058, -.098, .138); plate(poly, .034, [[.044, .034], [.044, .054], [.12, .054], [.12, .04], [.116, .034]]); pins(.034, [-.085, .048, .0038], [.132, .05, .0038], [-.03, .045], [.03, .045]); lever(.034, -.012, .05, .018, -.6); sides(k => box(body, metal, .0022, .014, .007, k * .0178, .056, .034)); box(body, rubber, .0344, .013, .052, 0, .072, .072);
     cyl(body, dark, .0165, .008, 0, .07, -.104); for (let i = 0; i < 4; i++) cyl(body, rubber, .0129, .003, 0, .07, -.12 - i * .011); box(body, rubber, .0306, .006, .09, 0, .06, -.235); { const a = cyl(body, dark, .007, .014, -.02, .07, -.075); a.rotation.set(Math.PI / 2, 0, .5); }
-    // the red dot sight: an open tube you look through
-    box(body, dark, .02, .012, .046, 0, .096, .045); const tube = add(body, new THREE.CylinderGeometry(.019, .019, .05, 24, 1, true), dark, 0, .121, .045, Math.PI / 2); tube.material = dark.clone(); tube.material.side = THREE.DoubleSide;
-    for (const s of [-1, 1]) pins(.0215, [.045 + s * .014, .098, .003]); { const k = cyl(body, dark, .0065, .012, .0225, .118, .045); k.rotation.set(0, 0, Math.PI / 2); }
-    add(body, new THREE.CircleGeometry(.0011, 12), new THREE.MeshBasicMaterial({ color: 0xff3322, side: THREE.DoubleSide, toneMapped: false }), 0, .121, .068);   // the dot
-    for (const z of [.02, .07]) add(body, new THREE.TorusGeometry(.019, .0022, 8, 24), z > .05 ? accent : dark, 0, .121, z);
     muzzle = new THREE.Vector3(0, .066, .515); sight = new THREE.Vector3(0, .121, .02); fore = new THREE.Vector3(0, .038, .25);
   } else if (id === 'rifle') {
     cut(body, wood, .034, [[-.33, .066], [-.338, -.052], [-.31, -.054], [-.15, .012], [-.07, -.004], [-.052, -.052], [-.012, -.056], [.008, .012], [.05, .032], [.33, .046], [.34, .066], [-.09, .068], [-.14, .054]]);
@@ -40071,7 +40111,7 @@ function gcaMakeGun(id) {
     bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .011, .05, 0, .076, -.075); box(bolt, metal, .034, .007, .007, -.024, .068, -.045); add(bolt, new THREE.SphereGeometry(.009, 12, 8), metal, -.044, .064, -.045);
     for (const z of [-.02, .11]) cyl(body, dark, .0175, .012, 0, .076, z); cyl(body, dark, .014, .012, 0, .076, -.104); box(body, rubber, .0325, .008, .05, 0, .078, .05); pins(.034, [.0, .036], [.12, .04], [-.16, .03, .004]);
     sides(k => { for (let i = 0; i < 7; i++) box(body, M(0x7d4a20, { roughness: .8 }), .0014, .0022, .085, k * .0168, .036 + i * .0042, .235); for (let i = 0; i < 6; i++) box(body, M(0x7d4a20, { roughness: .8 }), .0014, .0022, .036, k * .0168, -.03 + i * .006, -.03 + i * .001, -1.2); }); cut(body, wood, .04, [[-.2, .06], [-.31, .064], [-.31, .03], [-.22, .034]]);
-    scope(.121, .05, .17, .02);
+    if (eyes === 'x4') scope(.121, .05, .17, .02);
     muzzle = new THREE.Vector3(0, .076, .575); sight = new THREE.Vector3(0, .121, -.05); fore = new THREE.Vector3(0, .026, .22);
   } else if (id === 'sniper') {
     cut(body, poly, .036, [[-.1, .036], [-.1, .078], [.16, .078], [.36, .074], [.37, .056], [.34, .044], [.16, .034]]);
@@ -40082,7 +40122,7 @@ function gcaMakeGun(id) {
     bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .012, .05, 0, .086, -.1); box(bolt, metal, .036, .007, .007, -.026, .078, -.066); add(bolt, new THREE.SphereGeometry(.01, 12, 8), metal, -.047, .073, -.066);
     seam(.036, .064, -.098, .16); pins(.036, [-.08, .05, .0036], [.0, .046], [.145, .052, .0036]); lever(.036, -.06, .07, .016, -.4); for (const z of [-.06, .1]) cyl(body, dark, .0185, .012, 0, .086, z); cyl(body, dark, .015, .012, 0, .086, -.13); box(body, rubber, .0345, .008, .06, 0, .089, .03);
     sides(k => { for (let i = 0; i < 4; i++) box(body, rubber, .0014, .01, .022, k * .0178, .06, .2 + i * .036); }); cut(body, rubber, .037, [[-.17, .084], [-.262, .084], [-.262, .062], [-.17, .062]]);
-    scope(.138, .05, .22, .025);
+    if (eyes === 'x8') scope(.138, .05, .22, .025);
     muzzle = new THREE.Vector3(0, .086, .635); sight = new THREE.Vector3(0, .138, -.07); fore = new THREE.Vector3(0, .032, .24);
   } else if (id === 'shotgun') {
     cut(body, dark, .036, [[-.09, .036], [-.1, .06], [-.08, .092], [.12, .092], [.13, .08], [.13, .034]]);
@@ -40135,6 +40175,7 @@ function gcaMakeGun(id) {
     cut(body, poly, .036, [[-.06, .036], [-.06, .086], [.16, .086], [.16, .04]]); cyl(body, metal, .011, .16, 0, .068, .22); grip(rubber);
     muzzle = new THREE.Vector3(0, .068, .31); sight = new THREE.Vector3(0, .1, -.02);
   }
+  if (gcaFit.FITS[id]) { const n = body.children.length; gcaFit.build(id, fit, { body, box, cyl, cut, add, scope, notch, post, dark, poly, rubber, metal, accent, M, sight: eyes, points: { muzzle, sight, fore, mag } }); if (only) root.userData.optic = body.children.slice(n); }
   root.scale.setScalar(id === 'grenade' || id === 'charge' || id === 'stone' ? 1.28 : id === 'glock' || id === 'desert-eagle' ? 1.42 : 1.22);
   root.userData.gun = { id, muzzle, sight, fore, mag, slide, bolt, pump, rocket, styled: 1 };
   root.userData.styled = 1;
@@ -40156,7 +40197,7 @@ async function selectCityWeapon(id){
         // v1.0.31: the decimated Meshy bat read as a grey lump; a clean turned-wood bat built in code instead
         held=new THREE.Group();held.add(gcaClub(id));
       }else if(id==='paintball'){held=gcaPaint.marker();   // v1.0.40: the paintball marker, built in code (already in the gun's frame)
-      }else if(typeof gcaMakeGun==='function' && id!=='bat'){held=gcaMakeGun(id);   // v1.0.112: stylized GCA V1 weapon silhouettes
+      }else if(typeof gcaMakeGun==='function' && id!=='bat'){held=gcaMakeGun(id,gcaFit.of(id));   // v1.0.112: stylized GCA V1 weapon silhouettes
       }else{
       const pack=await loadCityBytes(id);let model;
       if(pack&&typeof pack==='object'&&pack.format==='fbx'){   // v1.0.16: FBX weapons (no GLB in the source pack)
@@ -41213,7 +41254,205 @@ vec3 gcaInked(vec3 col, vec3 p) {
 })();
 window.gcaInk = gcaInk;
 window.gcaBody = gcaBody;   // the character classes are made in another scope
+// ===== GCA V1 1.0.210: gun attachments and loadouts (owner: "You should also be able to get some customizable scopes and things for your guns,
+// similar to Apex. So you should be able to get like a thermal scope and a few other things. There should be a loadout menu where the locker
+// is at that works similar to Call of Duty's loadouts") =====
+//  · A gun has four places: o the sight, b the barrel, g the grip, m the magazine. fit = { o, b, g, m }, a place left out = as the gun comes.
+//    PARTS says what each part does, FITS which guns take it, STOCK the sight a gun comes with.
+//  · mine[id] is GCA_GUN[id] with your parts worked in. Everything about your own shooting reads that; bots and other players read GCA_GUN.
+//  · Five loadouts are saved in settings.data.gcaLoads (which one is on, the reticle). In a match with loadouts (a mode's 'gun: kit', Battle
+//    Royale's 'load') deal() hands you its two guns; loose parts lie about too (S.loot kind 'part'). In free roam the guns you own wear the
+//    parts of the loadout that is on.
+//  · Sights without zoom stand on the gun and you look through them. The others put the scope picture on screen (hud2, #gca-scope). In a
+//    thermal one people glow: heat() swaps their materials for that one frame and dims everything else.
+const gcaFit = (() => {
+  const SLOTS = { o: 'Sight', b: 'Barrel', g: 'Grip', m: 'Magazine' };
+  // zoom: about how much closer (fov = the camera's), ads: time to aim, rec: recoil, hip: spread from the hip, far: range, rel: reload, sway: of the scope
+  const PARTS = {
+    o: { iron: { n: 'Iron sights', s: 'Light and quick', ads: .94 }, dot: { n: 'Red dot', s: 'A clear dot, no zoom' }, holo: { n: 'Holographic', s: 'A wide window, no zoom', ads: 1.02 },
+      x2: { n: '2x scope', s: 'Close to middle range', fov: 44, ads: 1.08, sway: .35 }, x4: { n: '4x scope', s: 'Middle to long range', fov: 22, ads: 1.18, sway: .8 }, x8: { n: '8x scope', s: 'Long range', fov: 11, ads: 1.4 }, x12: { n: '12x scope', s: 'As far as you can see', fov: 7.7, ads: 1.6, sway: .9 },
+      heat: { n: 'Thermal 3x', s: 'People glow white, even in the dark', fov: 30, ads: 1.2, sway: .5, heat: 1 }, heat8: { n: 'Thermal 8x', s: 'People glow white, from far away', fov: 11, ads: 1.5, heat: 1 } },
+    b: { quiet: { n: 'Silencer', s: 'Quiet, and bots and police don\'t hear it. Less range', far: .8, ads: 1.05, quiet: 1 }, comp: { n: 'Compensator', s: 'A quarter less recoil', rec: .75 }, long: { n: 'Long barrel', s: 'More range, slower to aim', far: 1.4, ads: 1.1 }, choke: { n: 'Choke', s: 'Keeps the pellets closer together', cone: .75 } },
+    g: { vert: { n: 'Vertical grip', s: 'A fifth less recoil', rec: .8 }, quick: { n: 'Angled grip', s: 'Aims a quarter faster', ads: .75 }, laser: { n: 'Laser', s: 'Much straighter from the hip', hip: .55 } },
+    m: { ext: { n: 'Extended', s: 'Four rounds in ten more, slower to reload', mag: 1.4, rel: 1.12 }, fast: { n: 'Fast', s: 'Reloads a third faster', rel: .67 } },
+  };
+  const NONE = { b: 'Standard barrel', g: 'No grip', m: 'Standard magazine' };
+  const FITS = {
+    glock: { o: 'iron dot holo', b: 'quiet comp long', g: 'laser', m: 'ext fast' }, 'desert-eagle': { o: 'iron dot holo', b: 'quiet comp long', g: 'laser', m: 'ext fast' },
+    tactical: { o: 'iron dot holo x2 heat', b: 'quiet comp long', g: 'vert quick laser', m: 'ext fast' }, ak: { o: 'iron dot holo x2 x4 heat', b: 'quiet comp long', g: 'vert quick laser', m: 'ext fast' }, m4: { o: 'iron dot holo x2 x4 heat', b: 'quiet comp long', g: 'vert quick laser', m: 'ext fast' },
+    rifle: { o: 'iron dot x2 x4 x8 heat', b: 'quiet long', g: 'quick laser', m: 'ext fast' }, sniper: { o: 'x4 x8 x12 heat8', b: 'quiet long', g: 'quick', m: 'ext fast' },
+    shotgun: { o: 'iron dot holo', b: 'choke', g: 'quick laser', m: 'ext fast' }, 'auto-shotgun': { o: 'iron dot holo', b: 'choke', g: 'quick laser', m: 'ext fast' },
+  };
+  for (const id in FITS) for (const k in FITS[id]) FITS[id][k] = FITS[id][k].split(' ');
+  const STOCK = { m4: 'dot', rifle: 'x4', sniper: 'x8' }, stock = id => STOCK[id] || 'iron';
+  const takes = (id, k, p) => !!(FITS[id] && FITS[id][k] && FITS[id][k].includes(p));
+  const sight = (id, f) => f && takes(id, 'o', f.o) ? f.o : stock(id);
+  const key = f => f ? [f.o, f.b, f.g, f.m].join() : '';
+
+  // ---------- the loadouts ----------
+  const FIRST = ['m4', 'ak', 'tactical', 'rifle', 'sniper', 'shotgun', 'auto-shotgun'], SECOND = ['glock', 'desert-eagle', 'launcher', 'bat'];
+  const NADES = { mix: { n: 'One of each', s: '2 frag, 1 sticky, 1 molotov', b: [2, 1, 1] }, frag: { n: 'Frag', s: '4 frag grenades', b: [4, 0, 0] }, sticky: { n: 'Sticky', s: '3 sticky grenades', b: [0, 3, 0] }, molotov: { n: 'Molotov', s: '3 molotov cocktails', b: [0, 0, 3] } };
+  const DEFAULTS = [
+    { n: 'Assault', a: { id: 'm4', o: 'holo', b: 'comp', g: 'vert' }, b: { id: 'glock', o: 'dot' }, k: 'mix' },
+    { n: 'Rush', a: { id: 'tactical', o: 'dot', g: 'laser', m: 'fast' }, b: { id: 'glock', m: 'ext' }, k: 'sticky' },
+    { n: 'Sniper', a: { id: 'sniper', o: 'x8', b: 'long', g: 'quick' }, b: { id: 'desert-eagle', o: 'dot' }, k: 'frag' },
+    { n: 'Breacher', a: { id: 'auto-shotgun', o: 'holo', b: 'choke', g: 'laser', m: 'ext' }, b: { id: 'launcher' }, k: 'molotov' },
+    { n: 'Night Owl', a: { id: 'ak', o: 'heat', b: 'quiet', g: 'vert', m: 'ext' }, b: { id: 'glock', b: 'quiet', g: 'laser' }, k: 'frag' },
+  ];
+  const SHAPES = { dot: 'Dot', ring: 'Circle', cross: 'Cross', chev: 'Arrow', tee: 'T' }, COLOURS = { '#ff3b30': 'Red', '#3dff6e': 'Green', '#35d6ff': 'Blue', '#ffd21f': 'Yellow', '#ff5ce1': 'Pink', '#ffffff': 'White' };
+  const cleanGun = (g, L) => { const id = g && L.includes(g.id) ? g.id : L[0], out = { id }; for (const k in SLOTS) if (g && takes(id, k, g[k])) out[k] = g[k]; return out; };
+  let checked = null;
+  function data() {   // what is saved, made whole
+    const D = settings.data; if (checked && D.gcaLoads === checked) return checked; const s = D.gcaLoads && typeof D.gcaLoads === 'object' ? D.gcaLoads : {}, L = Array.isArray(s.list) ? s.list : [];
+    return checked = D.gcaLoads = { on: s.on >= 0 && s.on < DEFAULTS.length ? s.on | 0 : 0, shape: SHAPES[s.shape] ? s.shape : 'dot', col: COLOURS[s.col] ? s.col : '#ff3b30',
+      list: DEFAULTS.map((d, i) => { const l = L[i] && typeof L[i] === 'object' ? L[i] : d; return { n: String(l.n || d.n).slice(0, 16), a: cleanGun(l.a, FIRST), b: cleanGun(l.b, SECOND), k: NADES[l.k] ? l.k : 'mix' }; }) };
+  }
+  const keep = () => { try { settings.save(); } catch (_) {} }, now = () => { const D = data(); return D.list[D.on]; };
+  function reset(i) { data().list[i] = JSON.parse(JSON.stringify(DEFAULTS[i])); keep(); }
+
+  // ---------- what your guns wear now ----------
+  let live = {};   // in a match: gun -> fit
+  const inMatch = () => !!(window.gcaBR && gcaBR.on);
+  function of(id) { if (!FITS[id]) return null; if (inMatch()) return live[id] || null; const l = now(); return l.a.id === id ? l.a : l.b.id === id ? l.b : null; }
+  const deal = l => { live = {}; if (l) for (const g of [l.a, l.b]) live[g.id] = { ...g }; };
+  const kit = () => { const l = now(); return { l, guns: [l.a.id, l.b.id], belt: NADES[l.k].b }; };
+  const worked = {};
+  function work(id, f) {   // the numbers of a gun with these parts on it
+    const d = GCA_GUN[id]; if (!d || !f || !FITS[id]) return d; const P = [PARTS.o[sight(id, f)], PARTS.b[f.b], PARTS.g[f.g], PARTS.m[f.m]].filter(Boolean), mul = k => P.reduce((n, p) => n * (p[k] || 1), 1), O = P[0], r = { ...d };
+    r.scope = O.fov || 0; r.sway = O.sway || 1; r.heat = O.heat || 0; r.sight = sight(id, f); r.adsT = d.adsT * mul('ads') / (PARTS.o[stock(id)].ads || 1); r.rec = mul('rec'); r.falloff = d.falloff * mul('far'); r.reload = d.reload * mul('rel'); r.mag = Math.ceil(d.mag * mul('mag') - .01);
+    r.spread = d.spread * (d.pellets ? mul('cone') * (mul('hip') < 1 ? .8 : 1) : mul('hip')); r.adsSpread = d.adsSpread * mul('cone'); r.quiet = P.some(p => p.quiet) ? 1 : 0; if (r.quiet) r.vol = d.vol * .38;
+    return r;
+  }
+  const mine = {}; for (const id in GCA_GUN) Object.defineProperty(mine, id, { enumerable: true, get() { const f = of(id); if (!f) return GCA_GUN[id]; const k = key(f), w = worked[id]; return w && w.k === k ? w.d : (worked[id] = { k, d: work(id, f) }).d; } });
+  function regrip() { if (cityEquipped && FITS[cityEquipped] && !weaponSelect.disabled) selectCityWeapon(cityEquipped); }   // the gun in your hand, made again with its new parts
+
+  // ---------- loose parts in a match: 'o:heat' ----------
+  const LOOSE = ['o:dot', 'o:holo', 'o:x2', 'o:x2', 'o:x4', 'o:x4', 'o:heat', 'o:heat', 'o:x8', 'b:quiet', 'b:comp', 'b:long', 'b:choke', 'g:vert', 'g:quick', 'g:laser', 'm:ext', 'm:ext', 'm:fast'];
+  const part = s => { const [k, p] = String(s).split(':'), P = PARTS[k] && PARTS[k][p]; return P ? { k, p, n: P.n } : null; };
+  // the gun it goes on: the one in your hand, or another you carry, that takes it and has nothing in that place yet
+  function room(s) { const q = part(s); if (!q || !inMatch()) return ''; return [cityEquipped, ...gcaBR.S.inv].find(id => { const f = live[id]; return takes(id, q.k, q.p) && gcaBR.has(id) && (!f || !f[q.k] || f[q.k] === 'iron') && !(q.k === 'o' && stock(id) === q.p); }) || ''; }
+  function put(s) { const id = room(s), q = part(s); if (!id) return ''; (live[id] || (live[id] = {}))[q.k] = q.p; if (id === cityEquipped) regrip(); return q.n + ' on your ' + cityItems[id][0]; }
+
+  // ---------- the reticle: one drawing for the sights, the scope picture and the menu ----------
+  function draw(c, n, shape, col) {   // on an n x n canvas
+    const m = n / 2, w = n / 42; c.clearRect(0, 0, n, n); c.strokeStyle = c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = col; c.shadowBlur = n / 34;
+    const L = (...p) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](m + x * n, m + y * n)); c.stroke(); }, dot = r => { c.beginPath(); c.arc(m, m, r * n, 0, 7); c.fill(); };
+    if (shape === 'dot') dot(.045); else if (shape === 'ring') { dot(.026); c.beginPath(); c.arc(m, m, n * .3, 0, 7); c.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; L([Math.cos(a) * .3, Math.sin(a) * .3], [Math.cos(a) * .38, Math.sin(a) * .38]); } }
+    else if (shape === 'cross') { dot(.02); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; L([Math.cos(a) * .09, Math.sin(a) * .09], [Math.cos(a) * .36, Math.sin(a) * .36]); } }
+    else if (shape === 'chev') { c.lineWidth = w * 1.5; L([-.12, .15], [0, 0], [.12, .15]); c.lineWidth = w; L([0, .22], [0, .36]); } else { dot(.024); L([-.36, 0], [-.1, 0]); L([.36, 0], [.1, 0]); L([0, .1], [0, .38]); }
+  }
+  const pics = {};
+  function reticle(shape = data().shape, col = data().col) { const k = shape + col; if (pics[k]) return pics[k]; const cv = document.createElement('canvas'); cv.width = cv.height = 256; draw(cv.getContext('2d'), 256, shape, col); return pics[k] = { cv, url: cv.toDataURL(), tex: null }; }
+  function reticleTex() { const R = reticle(); if (!R.tex) { R.tex = new THREE.CanvasTexture(R.cv); R.tex.colorSpace = THREE.SRGBColorSpace; R.tex.anisotropy = 4; } return R.tex; }
+
+  // ---------- the parts on the gun (called by gcaMakeGun; k = its tools and measurements) ----------
+  const RAIL = { glock: [.093, -.012], 'desert-eagle': [.101, .005], tactical: [.088, .035], ak: [.091, .04], m4: [.092, .045], rifle: [.09, .05], sniper: [.104, .05], shotgun: [.0945, .03], 'auto-shotgun': [.0945, .035] };   // where a sight stands: [height, z]
+  function optic(id, o, t) {   // returns the point your eye lines up with
+    const { box, cyl, cut, add, body, dark, poly, rubber, metal, accent, M } = t, [y, z] = RAIL[id], pistol = /glock|eagle/.test(id), glass = (c, op) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+    const mark = (Y, Z, n) => { const p = add(body, new THREE.PlaneGeometry(n, n), new THREE.MeshBasicMaterial({ map: reticleTex(), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), 0, Y, Z, 0, Math.PI); p.renderOrder = 5; };
+    if (o === 'dot') {
+      const Y = y + .027, r = pistol ? .0155 : .0185; box(body, dark, .02, .012, pistol ? .034 : .044, 0, y + .004, z); const tube = add(body, new THREE.CylinderGeometry(r, r, pistol ? .026 : .048, 28, 1, true), dark.clone(), 0, Y, z, Math.PI / 2); tube.material.side = THREE.DoubleSide;
+      for (const s of [-1, 1]) add(body, new THREE.TorusGeometry(r, .0021, 8, 26), s > 0 ? accent : dark, 0, Y, z + s * (pistol ? .013 : .024)); { const q = cyl(body, dark, .006, .011, r + .004, Y - .002, z); q.rotation.set(0, 0, Math.PI / 2); } add(body, new THREE.CircleGeometry(r * .97, 24), glass(0x7fd4ff, .07), 0, Y, z + .01);
+      mark(Y, z + .012, .03); return [Y, z - .024];
+    }
+    if (o === 'holo') {
+      const W = pistol ? .034 : .042, H = pistol ? .028 : .034, D = pistol ? .02 : .036, Y = y + .012 + H / 2, tilt = [[z - D * .5, y + .01], [z + D * .5, y + .01], [z + D * .32, y + .013 + H], [z - D * .32, y + .013 + H]];
+      box(body, dark, .026, .013, pistol ? .036 : .07, 0, y + .0045, z - (pistol ? 0 : .008)); box(body, dark, W + .004, .005, D, 0, y + .0115, z); for (const s of [-1, 1]) cut(body, dark, .0042, tilt, s * W / 2); box(body, dark, W + .004, .0042, D * .66, 0, y + .0135 + H, z); box(body, accent, W + .0048, .0018, D * .5, 0, y + .0162 + H, z);
+      if (!pistol) for (const s of [-1, 1]) { const q = cyl(body, metal, .0034, .003, .0145, y + .005, z - .024 + s * .008); q.rotation.set(0, 0, Math.PI / 2); }
+      add(body, new THREE.PlaneGeometry(W - .003, H), glass(0x9ad8ff, .1), 0, Y, z + .002); mark(Y, z + .004, .032); return [Y, z - .02];
+    }
+    if (o === 'x2') {   // short and stout, a strip on top that catches the light
+      const Y = y + .029; cut(body, dark, .026, [[z - .05, y - .001], [z + .044, y - .001], [z + .034, y + .016], [z - .04, y + .016]]); cyl(body, dark, .0165, .1, 0, Y, z - .004); cyl(body, dark, .0168, .034, 0, Y, z + .056, .022); cyl(body, dark, .022, .014, 0, Y, z + .079); cyl(body, rubber, .0185, .022, 0, Y, z - .06);
+      box(body, accent, .007, .004, .06, 0, Y + .0172, z); cyl(body, metal, .0075, .012, 0, Y + .014, z - .034).rotation.x = 0; add(body, new THREE.CircleGeometry(.0195, 26), M(0x6fc3ff, { metalness: .4, roughness: .08, emissiveIntensity: .25 }), 0, Y, z + .0865); add(body, new THREE.CircleGeometry(.015, 26), M(0x16303f, { roughness: .08, emissive: 0x2b6f94, emissiveIntensity: .35 }), 0, Y, z - .0715, 0, Math.PI); return [Y, z - .06];
+    }
+    if (o === 'heat' || o === 'heat8') {   // a box with one big lens that glows a little
+      const l = o === 'heat8' ? .17 : .12, Y = y + .034, z0 = z - l / 2, z1 = z + l / 2, hot = M(0xff5a1f, { emissive: 0xff3c00, emissiveIntensity: .9, roughness: .15 });
+      cut(body, dark, .05, [[z0, Y - .02], [z1 - .012, Y - .024], [z1, Y - .014], [z1, Y + .02], [z1 - .02, Y + .027], [z0 + .02, Y + .024], [z0, Y + .014]]); box(body, dark, .022, .014, l * .7, 0, y + .004, z); cut(body, poly, .0535, [[z0 + .02, Y - .012], [z1 - .03, Y - .012], [z1 - .036, Y + .012], [z0 + .026, Y + .012]]);
+      cyl(body, dark, .0215, .02, 0, Y, z1 + .008); add(body, new THREE.TorusGeometry(.0205, .0026, 8, 28), accent, 0, Y, z1 + .018); add(body, new THREE.CircleGeometry(.019, 28), hot, 0, Y, z1 + .0182); cyl(body, rubber, .018, .026, 0, Y, z0 - .011); add(body, new THREE.CircleGeometry(.0148, 26), M(0xffd9a0, { emissive: 0xffa040, emissiveIntensity: .5 }), 0, Y, z0 - .0242, 0, Math.PI);
+      for (let i = 0; i < 3; i++) { const q = cyl(body, i ? metal : hot, .0036, .004, .0285, Y + .002, z - .018 + i * .013); q.rotation.set(0, 0, Math.PI / 2); } for (let i = 0; i < 4; i++) box(body, rubber, .036, .002, .006, 0, Y + .0262, z - .016 + i * .012); return [Y, z0 - .02];
+    }
+    const [l, r] = { x4: [.16, .02], x8: [.22, .025], x12: [.26, .029] }[o] || [.17, .02]; t.scope(y + .034, z, l, r); return [y + .034, z - l * .6];
+  }
+  function build(id, f, t) {
+    const U = t.points, { box, cyl, cut, add, body, dark, rubber, metal, accent, poly, M } = t, o = t.sight, pistol = /glock|eagle/.test(id);
+    if (o !== stock(id) && o !== 'iron' || o === 'dot' && id === 'm4') { const [y, z] = optic(id, o, t); U.sight.set(0, y, z); }
+    else if (o === 'iron' && stock(id) !== 'iron') { const y = RAIL[id][0], z1 = id === 'm4' ? .37 : .54; t.notch(body, -.03, y, y + .02); t.post(body, z1, id === 'm4' ? .092 : .084, y + .02); U.sight.set(0, y + .02, -.03); }   // folding ones, for a gun that comes with a scope
+    if (!f) return; const m = U.muzzle, z = m.z;
+    if (f.b === 'quiet') { const l = pistol ? .1 : .15, r = pistol ? .0135 : .0165; cyl(body, dark, r, l, 0, m.y, z + l / 2 - .012); cyl(body, rubber, r * 1.03, l * .34, 0, m.y, z + l * .3); cyl(body, accent, r * 1.02, .004, 0, m.y, z + l * .56); cyl(body, rubber, r * .42, .002, 0, m.y, z + l - .0115); m.z += l - .012; }
+    else if (f.b === 'comp') { const r = pistol ? .012 : .0148, l = pistol ? .034 : .055; cyl(body, metal, r, l, 0, m.y, z + l / 2 - .01, r * .94); for (let i = 0; i < 3; i++) box(body, rubber, r * 2.06, .0055, l * .13, 0, m.y + .002, z - .002 + i * l * .26); m.z += l - .01; }
+    else if (f.b === 'long') { const r = pistol ? .0085 : .0095, l = pistol ? .06 : .12; cyl(body, metal, r, l, 0, m.y, z + l / 2 - .008); cyl(body, dark, r * 1.35, .016, 0, m.y, z + .002); cyl(body, dark, r * 1.3, .02, 0, m.y, z + l - .02); m.z += l - .008; }
+    else if (f.b === 'choke') { cyl(body, dark, .0165, .06, 0, m.y, z + .02, .0185); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(body, rubber, .004, .004, .035, Math.cos(a) * .0165, m.y + Math.sin(a) * .0165, z + .022); } cyl(body, accent, .0172, .005, 0, m.y, z - .005); m.z += .05; }
+    if (f.g && (U.fore || pistol)) {
+      const F = U.fore || new THREE.Vector3(0, .046, .075), y = F.y + .006;
+      if (f.g === 'laser') { const x = pistol ? 0 : .026, Y = pistol ? .036 : F.y + .02, Z = F.z + (pistol ? .01 : .045); box(body, dark, .017, pistol ? .017 : .02, .046, x, Y, Z); box(body, accent, .0174, .003, .03, x, Y + .004, Z); const red = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }); add(body, new THREE.CircleGeometry(.0042, 14), red, x, Y, Z + .0236); }
+      else { const Z = F.z + .042; box(body, dark, .026, .009, .05, 0, y - .002, Z);   // in front of your hand, which moves back a little
+        if (f.g === 'vert') { cut(body, rubber, .024, [[Z - .014, y], [Z + .014, y], [Z + .012, y - .06], [Z + .009, y - .068], [Z - .011, y - .068], [Z - .013, y - .06]]); for (let i = 0; i < 4; i++) box(body, poly, .0248, .0024, .024, 0, y - .02 - i * .011, Z); box(body, accent, .0246, .004, .024, 0, y - .064, Z); }
+        else cut(body, rubber, .024, [[Z - .034, y], [Z + .03, y], [Z + .026, y - .03], [Z + .016, y - .036], [Z - .03, y - .008]]);
+        F.z -= .022; }
+    }
+    if (f.m) {
+      const tube = id === 'shotgun', G = U.mag; if (tube) { if (f.m === 'ext') { cyl(body, dark, .0105, .1, 0, .052, .5); cyl(body, accent, .0116, .01, 0, .052, .548); } else for (let i = 0; i < 4; i++) cyl(body, accent, .0077, .034, -.025, .066, -.005 + i * .02).rotation.x = 0; }   // shells on the other side too
+      else if (G) { G.updateMatrixWorld(true); const B = new THREE.Box3().setFromObject(G), h = B.max.y - B.min.y;
+        if (f.m === 'ext') { const k = id === 'auto-shotgun' ? 1.18 : h < .03 ? 2.6 : 1.38; G.scale.y *= k; if (id === 'auto-shotgun') { G.scale.z *= k; G.position.z -= .1 * (k - 1); } const y0 = G.position.y; G.position.y = B.max.y - (B.max.y - y0) * k; }
+        else { const w = B.max.x - B.min.x, lo = new THREE.Mesh(new THREE.BoxGeometry(w + .005, .013, Math.min(.05, (B.max.z - B.min.z) * .62)), accent), pull = new THREE.Mesh(new THREE.TorusGeometry(.0095, .003, 8, 16), rubber); const zc = (B.min.z + B.max.z) / 2 + (id === 'ak' ? .016 : id === 'tactical' || id === 'm4' ? .008 : 0); lo.position.set(0, B.min.y + .012, zc); pull.position.set(0, B.min.y - .003, zc); pull.rotation.y = Math.PI / 2; G.attach(lo); G.attach(pull); } }
+    }
+  }
+  // a loose part on the ground, big enough to see: the real thing off a gun, on its own
+  function loose(s) {
+    const q = part(s), g = new THREE.Group(); if (!q) return g; const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .46, metalness: .16, emissive: c, emissiveIntensity: .05, ...o }), dark = M(0x4a5561, { metalness: .32 }), accent = M(0xffb21a), rubber = M(0x24282e, { roughness: .84 }), metal = M(0xaab4bf, { metalness: .7, roughness: .3 }), poly = M(0x525d69), add = (p, geo, m, x, y, z, a = 0, b = 0, c = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(a, b, c); o.castShadow = true; p.add(o); return o; };
+    const box = (m, w, h, d, x, y, z) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z), cyl = (m, r, l, x, y, z, r2) => add(g, new THREE.CylinderGeometry(r2 ?? r, r, l, 22), m, x, y, z, Math.PI / 2);
+    if (q.k === 'o') { const id = q.p === 'x8' || q.p === 'heat8' ? 'rifle' : 'ak', T = gcaMakeGun(id, { o: q.p }, true), was = T.userData.optic; for (const o of was) g.add(o); g.children.forEach(o => { o.position.y -= RAIL[id][0] - .002; o.position.z -= RAIL[id][1]; }); }
+    else if (q.k === 'b') { const l = q.p === 'quiet' ? .15 : q.p === 'long' ? .2 : .07, r = q.p === 'long' ? .011 : .018; cyl(q.p === 'comp' || q.p === 'long' ? metal : dark, r, l, 0, r, 0); cyl(accent, r * 1.05, .006, 0, r, l * .2); if (q.p !== 'long') for (let i = 0; i < 3; i++) box(rubber, r * 2.08, .006, l * .1, 0, r, -l * .3 + i * l * .22); }
+    else if (q.k === 'g') { if (q.p === 'laser') { box(dark, .03, .026, .07, 0, .013, 0); box(accent, .031, .004, .05, 0, .018, 0); add(g, new THREE.CircleGeometry(.007, 14), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }), 0, .013, .0355); } else { box(dark, .03, .01, .06, 0, .07, 0); const a = box(rubber, .026, .066, q.p === 'vert' ? .028 : .04, 0, .034, 0); if (q.p === 'quick') a.rotation.x = .55; box(accent, .0265, .006, .028, 0, q.p === 'vert' ? .004 : .02, 0); } }
+    else { box(dark, .028, .11, .05, 0, .055, 0).rotation.x = .12; box(accent, .03, .014, .052, 0, .012, -.006); for (let i = 0; i < (q.p === 'ext' ? 3 : 1); i++) box(rubber, .029, .004, .051, 0, .05 + i * .018, 0); cyl(M(0xe0b04a, { metalness: .7 }), .006, .04, 0, .114, .008); }
+    return g;
+  }
+
+  // ---------- the scope picture ----------
+  function scopeView(el, d, e) {   // el = #gca-scope; d = the gun, or null when nothing is up
+    const heat = !!(d && d.heat), k = d ? (d.sight || '') + data().shape + data().col : ''; if (heat !== S.heat) { S.heat = heat; renderer.domElement.classList.toggle('gca-heat', heat); }
+    if (k === S.k) return; S.k = k; if (!d) return; el.className = 's-' + (d.sight || (d.scope < 15 ? 'x8' : 'x4')) + (heat ? ' heat' : ''); el.querySelector('img').src = reticle().url;
+  }
+  const S = { k: '', heat: false }, hotMats = {}, lent = [];
+  // a round glow, white in the middle and orange at the edge, that no lamp or shadow changes; one material for each kind of mesh, so none has to be rebuilt
+  let ramp = null;
+  function hotMat(o) {
+    const g = o.geometry, k = (o.isSkinnedMesh ? 's' : 'm') + (o.isInstancedMesh ? 'i' : '') + Object.keys(g.morphAttributes || {}).join('') + (g.attributes.color ? 'c' : ''); if (hotMats[k]) return hotMats[k];
+    if (!ramp) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), r = c.createRadialGradient(32, 32, 0, 32, 32, 33); r.addColorStop(0, '#ffffff'); r.addColorStop(.62, '#fdfdfd'); r.addColorStop(.88, '#c9c9c9'); r.addColorStop(1, '#8c8c8c'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); ramp = new THREE.CanvasTexture(cv); ramp.colorSpace = THREE.SRGBColorSpace; }
+    return hotMats[k] = new THREE.MeshMatcapMaterial({ matcap: ramp, fog: false, toneMapped: false });
+  }
+  function warm(root) {
+    if (!root || !root.visible || !root.parent) return;
+    root.traverseVisible(o => { if (!o.isMesh || !o.material) return; const m = [].concat(o.material)[0]; if (!m || m.visible === false || m.transparent && m.opacity < .5) return; lent.push(o, o.material); o.material = hotMat(o); });
+  }
+  let exp = 1;
+  function heat(on) {   // round the drawing of the world, while a thermal scope is up
+    if (on && S.heat) {
+      exp = renderer.toneMappingExposure; const n = sky && sky.night || 0; renderer.toneMappingExposure = exp * (.3 + 1.5 * n);
+      for (const L of [cityPedestrians.people, creatures.list]) for (const p of L) if (!p.dead) warm(p.root || p.view && p.view.root);
+      if (net) for (const r of net.remotes.values()) if (!r.dead) warm(r.view && r.view.root);
+      if (inMatch()) { for (const e of gcaBR.S.ents.values()) if (e.fig && !e.dead) warm(e.fig.root); for (const z of gcaBR.S.zeds.values()) if (z.fig && !z.dead) warm(z.fig.view.root); const B = gcaBR.S.boss; if (B && B.G && !B.dead) warm(B.G.root); }
+      S.lit = true;
+    } else if (S.lit) { S.lit = false; renderer.toneMappingExposure = exp; for (let i = 0; i < lent.length; i += 2) lent[i].material = lent[i + 1]; lent.length = 0; }
+  }
+
+  // ---------- picking a loadout during a match: in the cannon, or while you wait to come back ----------
+  let bar = null, then = null, pad = '';
+  function choose(i) { const D = data(); if (!then || i === D.on || !D.list[i]) return; D.on = i; keep(); then(); drawBar(); try { streetSound.play('475276', .27); } catch (_) {} }
+  function drawBar() { const D = data(); bar.innerHTML = '<p>' + (input.device === 'gamepad' ? 'Loadout: D-pad left and right' : input.device === 'touch' ? 'Tap a loadout' : 'Loadout: press 1 to 5') + '</p>' + D.list.map((l, i) => '<button type="button" tabindex="-1" data-i="' + i + '" class="' + (i === D.on ? 'on' : '') + '"><i>' + (i + 1) + '</i><img alt="" src="' + gcaSwap.icon(l.a.id, l.a) + '"><b></b></button>').join(''); bar.querySelectorAll('b').forEach((b, i) => { b.textContent = D.list[i].n; }); }
+  function offer(on, fn) {   // every frame of a match
+    if (!on) { if (then) { then = null; bar.hidden = true; } return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'load-bar'; document.body.append(bar); bar.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); e.stopPropagation(); choose(+b.dataset.i); } }); }
+    if (!then) { then = fn; bar.hidden = false; drawBar(); } then = fn;
+    const p = lastInput && lastInput.dpadHeld || ''; if (p !== pad) { pad = p; const n = data().list.length; if (p === 'left' || p === 'right') choose((data().on + (p === 'right' ? 1 : -1) + n) % n); }
+  }
+  window.addEventListener('keydown', e => { const m = then && !menu.open && /^Digit([1-5])$/.exec(e.code); if (!m) return; e.stopImmediatePropagation(); if (!e.repeat) choose(m[1] - 1); }, true);
+
+  return { SLOTS, PARTS, NONE, FITS, FIRST, SECOND, NADES, SHAPES, COLOURS, LOOSE, takes, sight, stock, key, data, keep, now, reset, of, deal, kit, work, mine, regrip, part, room, put, loose, reticle, build, scopeView, heat, get hot() { return S.heat; }, offer, get choosing() { return !!then; } };
+})();
+window.gcaFit = gcaFit;
 const gcaGun = (() => {
+  const GCA_GUN = gcaFit.mine;   // v1.0.210: in here a gun is yours, with your parts on it
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
   let gun = null, adsT = 0, fireT = 9, kick = 0, bloom = 0, scopeEl = null, crossEl = null, ammoEl = null, gapNow = 10;
@@ -41666,7 +41905,7 @@ const gcaGun = (() => {
     swayT += dt;
     const holding = scoped && !!(lastInput && (lastInput.sprint || lastInput.sprintHeld)) && breath > 0 && !breathOut;
     breath = holding ? breath - dt : Math.min(4, breath + dt * .8); if (breath <= 0) breathOut = true; if (breathOut && breath > 2.5) breathOut = false;
-    const swayAmp = scoped ? (holding ? .0006 : breathOut ? .0075 : .0042) * (1 + Math.min(1.5, (ctrl.horizSpeed || 0) / 2)) : 0;
+    const swayAmp = scoped ? (d.sway || 1) * (holding ? .0006 : breathOut ? .0075 : .0042) * (1 + Math.min(1.5, (ctrl.horizSpeed || 0) / 2)) : 0;
     updateAimPoint();
     const U = gun.userData.gun, tpK = U.styled ? (gun.userData.holdScale || (gun.userData.holdScale = gun.scale.x)) * (d.pistol ? 1.3 : 1.15) : 1;   // third person: a bit bigger than life; v1.0.137: was 1.45, too long for the arms
     const pos = V(), q = Q();
@@ -41833,7 +42072,7 @@ const gcaGun = (() => {
     if (!crossEl) {
       crossEl = document.createElement('div'); crossEl.id = 'gca-gun-cross'; crossEl.className = 'hud';
       crossEl.innerHTML = '<i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i>';
-      scopeEl = document.createElement('div'); scopeEl.id = 'gca-scope'; scopeEl.innerHTML = '<i class="h"></i><i class="v"></i><i class="ring"></i><b></b>';
+      scopeEl = document.createElement('div'); scopeEl.id = 'gca-scope'; scopeEl.innerHTML = '<i class="h"></i><i class="v"></i><i class="ring"></i><img alt=""><b></b>';
       ammoEl = document.createElement('div'); ammoEl.id = 'gca-ammo'; ammoEl.className = 'hud';
       document.body.append(scopeEl, crossEl, ammoEl);
     }
@@ -41841,8 +42080,8 @@ const gcaGun = (() => {
     crossEl.hidden = !on; scopeEl.style.opacity = show && scoped ? String(Math.min(1, (e - .55) / .3)) : '0';
     ammoEl.hidden = !(show && state.weaponReticle);
     if (show && hud.el && hud.el.cross) hud.el.cross.hidden = true;
+    const d = GCA_GUN[cityEquipped]; gcaFit.scopeView(scopeEl, show && scoped ? d : null);
     if (!show) return;
-    const d = GCA_GUN[cityEquipped];
     const magN = ammo[cityEquipped] ?? d.mag, spare = (window.gcaArms && cityEquipped !== 'paintball' ? gcaArms.reserve(cityEquipped) : d.mag);
     const txt = reloadT >= 0 ? 'RELOADING' : magN + '  <small>/ ' + spare + ' · ' + (cityItems[cityEquipped] ? cityItems[cityEquipped][0] : '') + '</small>';
     if (ammoEl.innerHTML !== txt) ammoEl.innerHTML = txt;
@@ -41850,7 +42089,7 @@ const gcaGun = (() => {
     ammoEl.classList.toggle('low', reloadT < 0 && magN <= Math.max(1, Math.ceil((d.mag || 1) * .25)));
     crossEl.classList.toggle('tps', !fp); crossEl.classList.toggle('fpads', !!fp && (e || 0) > .5); crossEl.classList.toggle('run', !!fp && sprintW > .4);
     crossEl.classList.toggle('low', !fp && upW < .5); crossEl.classList.toggle('hot', !!hot); crossEl.classList.toggle('lock', !fp && !!lock);   // v1.0.114
-    const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
+    const sb = scopeEl.querySelector('b'); const st = scoped && (d.sway || 1) > .6 ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
     if (sb.textContent !== st) sb.textContent = st;
     if (!on) return;
     const H = renderer.domElement.clientHeight || innerHeight;
@@ -41891,9 +42130,9 @@ const gcaGun = (() => {
     kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : (.006 + .01 * d.kick) * (d.auto ? .6 : 1)));
     slideKick = 1; kickRoll = (Math.random() - .5) * .25; if (rig.blend > .5) eject(d);
     // v1.0.116: a climb you can learn (up, drifting left and right the same way each burst) plus a light punch of the view
-    const fp = rig.mode === 'first', amt = (.0045 + .01 * d.kick) * (d.auto ? 1 : 2) * (1 - .22 * e) * (fp ? 1 : .55) * ((ctrl.crouchAmt || 0) > .5 ? .85 : 1) * (cityEquipped === 'paintball' ? .3 : 1);
+    const fp = rig.mode === 'first', amt = (.0045 + .01 * d.kick) * (d.auto ? 1 : 2) * (1 - .22 * e) * (fp ? 1 : .55) * ((ctrl.crouchAmt || 0) > .5 ? .85 : 1) * (cityEquipped === 'paintball' ? .3 : 1) * (d.rec || 1);
     rcP += amt * (rcN < 2 ? .8 : 1); rcY += amt * (Math.sin(rcN * .62) * .42 + (Math.random() - .5) * .3); rcN++;
-    recP = Math.min(.06, recP + .006 * d.kick * (1 - .42 * e)); recY += (Math.random() - .5) * .003 * d.kick * (1 - .3 * e);
+    recP = Math.min(.06, recP + .006 * d.kick * (d.rec || 1) * (1 - .42 * e)); recY += (Math.random() - .5) * .003 * d.kick * (1 - .3 * e);
     recVP += .015 * d.kick;
     rig.kick(.012 + .018 * d.kick * (1 - .55 * e)); gcaFeel.rumble(.1 + .5 * d.kick * d.kick, .15 + .35 * d.kick, d.auto ? 45 : 90);   // v1.0.148: the controller too
   }
@@ -41912,9 +42151,9 @@ const gcaGun = (() => {
     const c = sfx.ctx, d = GCA_GUN[gid]; if (!c || !d) return;
     for (const n of d.sounds) if (!shotBuf[n]) shotBuf[n] = gcaHear.load(n);
   }
-  function shotVoice(name, vol, rate) {
+  function shotVoice(name, vol, rate, quiet) {
     const c = sfx.ctx, b = shotBuf[name] && shotBuf[name].b; if (!c || !b || c.state !== 'running' || document.hidden) return false;
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfx.master); s.start(t);
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; if (quiet) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; s.connect(lp); lp.connect(g); } else s.connect(g); g.connect(sfx.master); s.start(t);
     shotLive.push({ s, g }); s.onended = () => { const i = shotLive.findIndex(v => v.s === s); if (i >= 0) shotLive.splice(i, 1); g.disconnect(); };
     if (shotLive.length > 5) { const o = shotLive.shift(); o.g.gain.setTargetAtTime(0, t, .03); try { o.s.stop(t + .15); } catch (_) {} }   // the oldest tail fades out
     return true;
@@ -41925,8 +42164,8 @@ const gcaGun = (() => {
     const d = GCA_GUN[gid], list = d ? d.sounds : [GCA_THROW_SOUND];
     const pool = list.length > 1 ? list.filter(n => n !== lastSound[gid]) : list, name = pool[Math.floor(Math.random() * pool.length)];
     lastSound[gid] = name;
-    if (d) try { gcaPolice.onShot(); } catch (e) { console.warn('GCA police (shot):', e); }   // v1.0.22: cops hear gunshots, people run
-    if (d && shotVoice(name, d.vol * (.86 + Math.random() * .14), .95 + Math.random() * .1)) return null;
+    if (d && !d.quiet) try { gcaPolice.onShot(); } catch (e) { console.warn('GCA police (shot):', e); }   // v1.0.22: cops hear gunshots, people run
+    if (d && shotVoice(name, d.vol * (.86 + Math.random() * .14), .95 + Math.random() * .1, d.quiet)) return null;
     const a = streetSound.play(name, (d ? d.vol : .4) * (.86 + Math.random() * .14), 'shot', .03);
     if (a) { try { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = .94 + Math.random() * .12; } catch (_) {} }
     return a;
@@ -42356,7 +42595,7 @@ function cityAttack(){
   if(cityEquipped==='stone'){gcaBR.throwRock();return;}   // v1.0.190
   if(performance.now()<cityReady){if(GCA_GUN[cityEquipped]&&!GCA_GUN[cityEquipped].auto)gcaGun.queue(true);return;}   // v1.0.116: a click a moment early still fires
   // v1.0.21: real gunshots (assets/gca-audio/gun_*.mp3, a little pitch and volume variation), spread, pellets, plain tracers
-  const G=GCA_GUN[cityEquipped], thrown=!G, id0=cityEquipped;
+  const G=gcaFit.mine[cityEquipped], thrown=!G, id0=cityEquipped;
   if(G&&gcaGun.reloading){ if(gcaGun.canCancelReload&&gcaGun.canCancelReload()) gcaGun.finishReload(); else return; }
   if(G&&!gcaGun.canFire()){gcaGun.queue();return;}   // drawing, putting away, reloading, or (v1.0.116) still bringing the gun up
   if(G&&gcaGun.ammo()<=0){gcaGun.dryFire();gcaGun.reload();cityReady=performance.now()+300;return;}
@@ -42372,7 +42611,7 @@ function cityAttack(){
   const targets=[...people,...creatures.list,...brBots].filter(t=>!t.dead&&!t.extracting);
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown||gcaGun.dead?0:gcaGun.spreadNow(), eyeAt=gcaAim.eye(null,aim0);   // v1.0.150: the first shot is dead on
   const dirs=pellets>1?gcaGun.pattern(aim0,cone,pellets):[gcaGun.spreadDir(aim0,cone)], groups=new Map();
-  const sendShot=(a,b)=>{if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',g:/^(launcher|grenade|charge)$/.test(cityEquipped)?'none':cityEquipped,a:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2)],b:[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2)]});}catch(_){}};   // v1.0.45: others see and hear it
+  const sendShot=(a,b)=>{if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',g:/^(launcher|grenade|charge)$/.test(cityEquipped)?'none':cityEquipped,a:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2)],b:[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2)],...(G&&G.quiet?{q:1}:null)});}catch(_){}};   // v1.0.45: others see and hear it
   const hurtOne=(t,dmg,pos,dir,pop,head)=>{
     if(t.dead)return;
     const force=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'?1:pellets>1?.7:G&&G.pistol?.45:.6;   // v1.0.146: how hard it hits
@@ -43547,7 +43786,7 @@ let wheelWeapons = ['', ...Object.keys(cityItems).filter((id) => !cityNade(id))]
 function wheelEntries() {
   wheelWeapons = ['', ...gcaSwap.list()];   // v1.0.50: only what you own
   return wheelWeapons.map((id,i) => ({
-    name: id ? cityItems[id][0] : 'Holster', icon: String(i+1).padStart(2,'0'), img: id ? gcaSwap.icon(id) : '',   // v1.0.183: a picture of each gun
+    name: id ? cityItems[id][0] : 'Holster', icon: String(i+1).padStart(2,'0'), img: id ? gcaSwap.icon(id, gcaFit.of(id)) : '',   // v1.0.183: a picture of each gun
     cost: id ? gcaSwap.rounds(id) : '', sub: id ? gcaSwap.rounds(id) : 'Weapon wheel', info: id ? 'Range '+cityItems[id][4]+' m' : 'Return to regular equipment',
     equipped: id===cityEquipped
   }));
@@ -43570,13 +43809,13 @@ const gcaSwap = (() => {
   const nade = id => typeof cityNade === 'function' && cityNade(id);
   const list = () => Object.keys(cityItems).filter(id => id !== 'paintball' && !nade(id) && (!window.gcaArms || gcaArms.has(id)));
   const now = () => weaponSelect.disabled ? cityWant : cityEquipped;
-  const rounds = id => { const d = GCA_GUN[id]; if (!d) return GCA_CLUBS[id] ? '' : window.gcaArms ? '× ' + gcaArms.reserve(id) : ''; const m = gcaGun.rounds(id); return (m ?? d.mag) + (window.gcaArms ? ' / ' + gcaArms.reserve(id) : ''); };
+  const rounds = id => { const d = gcaFit.mine[id]; if (!d) return GCA_CLUBS[id] ? '' : window.gcaArms ? '× ' + gcaArms.reserve(id) : ''; const m = gcaGun.rounds(id); return (m ?? d.mag) + (window.gcaArms ? ' / ' + gcaArms.reserve(id) : ''); };
   // ---- pictures: the real gun models, flattened from the side onto a small canvas (nothing for the graphics card to do)
   const pics = {};
-  function icon(id) {
-    if (pics[id] !== undefined) return pics[id]; pics[id] = ''; let root = null;
+  function icon(id, fit = null) {   // v1.0.210: fit = the parts on it
+    const key = id + gcaFit.key(fit); if (pics[key] !== undefined) return pics[key]; pics[key] = ''; let root = null;
     try {
-      root = GCA_CLUBS[id] ? gcaClub(id) : gcaMakeGun(id); root.updateMatrixWorld(true);
+      root = GCA_CLUBS[id] ? gcaClub(id) : gcaMakeGun(id, fit); root.updateMatrixWorld(true);
       const T = [], v = new THREE.Vector3(), c = new THREE.Color(); let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
       root.traverse(o => {
         if (!o.isMesh || !o.visible) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, m = [].concat(o.material)[0]; if (!P || !m || !m.color) return;
@@ -43588,9 +43827,9 @@ const gcaSwap = (() => {
       const cv = document.createElement('canvas'); cv.width = 220; cv.height = 96; const g = cv.getContext('2d'), k = Math.min(208 / (z1 - z0), 84 / (y1 - y0)), X = z => 110 + (z - (z0 + z1) / 2) * k, Y = y => 48 - (y - (y0 + y1) / 2) * k;
       T.sort((a, b) => b[0] - a[0]); g.lineWidth = .8; g.lineJoin = 'round';
       for (const [, A, B, C, col, sh] of T) { c.copy(col).multiplyScalar(sh * 1.25); g.fillStyle = g.strokeStyle = '#' + c.getHexString(); g.beginPath(); g.moveTo(X(A[2]), Y(A[1])); g.lineTo(X(B[2]), Y(B[1])); g.lineTo(X(C[2]), Y(C[1])); g.closePath(); g.fill(); g.stroke(); }
-      pics[id] = cv.toDataURL('image/png');
+      pics[key] = cv.toDataURL('image/png');
     } catch (e) { console.warn('GCA gun picture:', id, e); }
-    if (root) releaseCityModel(root); return pics[id];
+    if (root) releaseCityModel(root); return pics[key];
   }
   // ---- the row of guns: the one you are switching to in the middle, its neighbours beside it
   let el = null, left = 0, key = '';
@@ -43599,10 +43838,10 @@ const gcaSwap = (() => {
       el.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (left > 0 && ready()) go(b.dataset.id); }); }
     const row = [...L]; let at = row.indexOf(id);
     if (row.length > 5 && at >= 0) { const n = row.length, r = []; for (let i = -2; i <= 2; i++) r.push(row[(at + i + n) % n]); row.splice(0, n, ...r); at = 2; } else if (row.length > 5) row.length = 5;
-    el.innerHTML = (id ? '' : '<button class="sel" data-id=""><span>Hands free</span></button>') + row.map((g, i) => { const n = L.indexOf(g) + 2; return `<button tabindex="-1" data-id="${g}" class="${i === at ? 'sel' : ''}">${n <= 8 && input.device === 'keyboard' ? `<i>${n}</i>` : ''}<img alt="" src="${icon(g)}"><span>${cityItems[g][0]}</span>${i === at ? `<small>${rounds(g)}</small>` : ''}</button>`; }).join('');
+    el.innerHTML = (id ? '' : '<button class="sel" data-id=""><span>Hands free</span></button>') + row.map((g, i) => { const n = L.indexOf(g) + 2; return `<button tabindex="-1" data-id="${g}" class="${i === at ? 'sel' : ''}">${n <= 8 && input.device === 'keyboard' ? `<i>${n}</i>` : ''}<img alt="" src="${icon(g, gcaFit.of(g))}"><span>${cityItems[g][0]}</span>${i === at ? `<small>${rounds(g)}</small>` : ''}</button>`; }).join('');
     el.hidden = false; void el.offsetWidth; el.classList.add('on'); left = input.device === 'touch' ? 2.2 : 1.3;
   }
-  const ready = () => hud.started && hero.loaded && !health.dead && !vehicles.driving && !vehicles.takeover && !build.active && !wheel.isOpen && !(window.gcaBR && gcaBR.downed);
+  const ready = () => hud.started && hero.loaded && !health.dead && !vehicles.driving && !vehicles.takeover && !build.active && !wheel.isOpen && !(window.gcaBR && gcaBR.downed) && !gcaFit.choosing;
   function go(id) { const h = now(); if (id !== h) { if (h) lastCityWeapon = weaponSelect.disabled && cityEquipped && cityEquipped !== id ? cityEquipped : h; selectCityWeapon(id); } show(id); }
   function step(d) {
     if (!ready()) return; const L = list(); if (!L.length) { hud.toast('You have no guns yet.', 1.4); return; }
@@ -43623,7 +43862,7 @@ const gcaSwap = (() => {
     if (yT >= 0) { yT += dt; if (yT > .35 || curAct || !pad) yT = -1; else if (!f.padDown.has('Y')) { yT = -1; if (handsFree()) step(1); } }
     if (f.dpadHeld !== dir) { dir = f.dpadHeld; if (std && !wheel.isOpen && wheelHold < 0) { if (dir === 'down') step(1); else if (dir === 'up') step(-1); else if (dir === 'right') away(); } }
     // draw the pictures one at a time while nothing is happening, so the first switch has them ready
-    if ((warm -= dt) < 0 && hud.started) { warm = .4; const L = list(), g = L.find(q => pics[q] === undefined); if (g) icon(g); if (document.body.classList.contains('has-guns') !== !!L.length) document.body.classList.toggle('has-guns', !!L.length); }
+    if ((warm -= dt) < 0 && hud.started) { warm = .4; const L = list(), g = L.find(q => pics[q + gcaFit.key(gcaFit.of(q))] === undefined); if (g) icon(g, gcaFit.of(g)); if (document.body.classList.contains('has-guns') !== !!L.length) document.body.classList.toggle('has-guns', !!L.length); }
   }
   const how = () => input.device === 'gamepad' ? 'Press Y or D-pad down to switch to it.' : input.device === 'touch' ? 'Tap Gun to switch to it.' : 'Scroll the mouse wheel to switch to it.';
   return { list, icon, rounds, show, step, last, away, how, input: inputTick, now, get left() { return left; } };
@@ -56192,7 +56431,7 @@ const gcaNet=(()=>{
     else if(m.k==='rocket'){try{const a=new THREE.Vector3(...m.a);if(m.g==='tank')gcaHear.blast(a,.7,1.25);else gcaHear.gun('launcher',a);gcaGun.flash(a,.5);gcaGun.projectile('rocket',a,new THREE.Vector3(...m.b),()=>boomSeen(m.b,m.r));}catch(e){console.warn('GCA net rocket:',e);}}
     else if(m.k==='toss'){try{if(m.g==='stone')gcaBR.rockSeen(m.p,m.v);else gcaLob.seen(m.g==='c4'?'c4':'grenade',m.p,m.v);}catch(e){console.warn('GCA net grenade:',e);}}
     else if(m.k==='shot'){try{const a=new THREE.Vector3(...m.a),b=new THREE.Vector3(...m.b);gcaFeel.near(a,b);const geo=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:.9}));scene.add(l);
-        setTimeout(()=>{l.removeFromParent();geo.dispose();},90);if(m.g!=='none')gcaHear.gun(m.g,a);   // v1.0.172: their own gun, from where they are (a rocket has its own message, a throw is silent)
+        setTimeout(()=>{l.removeFromParent();geo.dispose();},90);if(m.g!=='none')gcaHear.gun(m.g,a,undefined,m.q);   // v1.0.172: their own gun, from where they are (a rocket has its own message, a throw is silent)
       }catch(e){console.warn('GCA net shot:',e);}}
   }
   // the 👥 button: opens Menu → Multiplayer; shows how many people are in your game
@@ -62279,7 +62518,7 @@ function renderFrame(dt) {
   try { gcaWarm(scene, camera); } catch (_) { /* the frame still draws */ }
   gcaLights.begin(scene, camera);
   try { gcaFarCull.frame(scene, camera); } catch (e) { console.warn('GCA far cull', e); }
-  M('drawing the frame'); try { renderer.render(scene, camera); } finally { gcaLights.end(); }
+  M('drawing the frame'); try { gcaFit.heat(true); renderer.render(scene, camera); } finally { gcaFit.heat(false); gcaLights.end(); }   // v1.0.210: heat = a thermal scope
   M('first-person gun'); try { gcaGun.vmRender(); } catch (e) { console.warn('GCA viewmodel:', e); }   // v1.0.114: the gun and hands over the world
 }
 
@@ -63420,8 +63659,9 @@ const GCA_RULES = {
   map: ['Map', Object.keys(GCA_AREAS), v => GCA_AREAS[v].n],
   bmap: ['Map', ['island', ...Object.keys(GCA_MAPS)], v => (GCA_ISLAND[v] || GCA_AREAS[v]).n],   // Battle Royale's
   area: ['Map size', [50, 75, 110], v => ({ 50: 'Small', 75: 'Medium', 110: 'Large' })[v]],
-  gun: ['Starting weapon', ['rifle', 'pistol', 'smg', 'shotgun', 'sniper', 'rocket', 'bat', 'random'], v => ({ rifle: 'Assault rifle', pistol: 'Pistol', smg: 'SMG', shotgun: 'Shotgun', sniper: 'Sniper', rocket: 'Rockets', bat: 'Baseball bats', random: 'Random each life' })[v]],
+  gun: ['Starting weapon', ['kit', 'rifle', 'pistol', 'smg', 'shotgun', 'sniper', 'rocket', 'bat', 'random'], v => ({ kit: 'Your loadout', rifle: 'Assault rifle', pistol: 'Pistol', smg: 'SMG', shotgun: 'Shotgun', sniper: 'Sniper', rocket: 'Rockets', bat: 'Baseball bats', random: 'Random each life' })[v]],
   pick: ['Weapons on the map', [1, 0], v => v ? 'On' : 'Off'],
+  load: ['You land with', [1, 0], v => v ? 'Your loadout' : 'Your fists'],   // v1.0.210: Battle Royale's
   life: ['Health', [.5, 1, 2, 3], v => Math.round(v * 100) + '%'],
   shield: ['Starting shield', [0, 50, 100, 200], v => v ? v + '%' : 'No shields'],
   wait: ['Respawn time', [0, 3, 5, 10, 15], v => v ? v + ' seconds' : 'Instant'],
@@ -63443,11 +63683,11 @@ const GCA_RULES = {
 };
 const GCA_MODES = {
   br: { n: 'Battle Royale', s: 'Drop in with your squad, find guns, stay ahead of the darkness and get each other back up. The last squad standing wins.',
-    d: { bmap: 'island', size: 16, sq: 4, rev: 1, bots: 1, diff: 1, storm: 1, life: 1, veh: 1, city: 0, pow: 1 } },
+    d: { bmap: 'island', size: 16, sq: 4, load: 1, rev: 1, bots: 1, diff: 1, storm: 1, life: 1, veh: 1, city: 0, pow: 1 } },
   tdm: { n: 'Team Deathmatch', s: 'Blue against Red. The first team to the kill limit wins.',
-    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, hs: 0, ff: 0, veh: 1, city: 0, pow: 1 } },
+    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'kit', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, hs: 0, ff: 0, veh: 1, city: 0, pow: 1 } },
   slayer: { n: 'Slayer', s: 'Free for all. Every kill counts, and you drop back in from the sky.',
-    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 3, hs: 0, veh: 1, city: 0, pow: 1 } },
+    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'kit', pick: 1, life: 1, shield: 50, wait: 3, hs: 0, veh: 1, city: 0, pow: 1 } },
   oddball: { n: 'Oddball', s: 'Grab the ball and hold it. You can\'t shoot while you carry it, and everyone wants it.',
     d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, ff: 0, veh: 1, city: 0, pow: 1 } },
   ctf: { n: 'Capture the Flag', s: 'Blue against Red. Take their flag, run it back to your base, and keep your own flag at home.',   // v1.0.189
@@ -63764,6 +64004,8 @@ const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
   const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper'], PICK_GUNS = ['shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
   const START = { rifle: ['m4','glock'], pistol: ['glock'], smg: ['tactical','glock'], shotgun: ['shotgun','glock'], sniper: ['sniper','desert-eagle'], rocket: ['launcher','glock'], bat: ['bat'] };
+  // v1.0.210: your own loadout (gcaFit), and what bots bring when everybody does. S.rk = the rockets left in a loadout's launcher; null = no limit
+  const kits = () => isBr() ? !!S.cfg.load : S.cfg.gun === 'kit', BOT_KIT = ['m4','m4','ak','ak','tactical','tactical','shotgun','rifle','sniper'];
   // bots: [damage, seconds between shots, range, aim in close]
   const BOT_GUN = { glock: [14,.5,38], 'desert-eagle': [30,.95,42], tactical: [8,.17,26], ak: [12,.27,46], m4: [11,.23,48], rifle: [42,1.5,80], shotgun: [48,1.15,13], 'auto-shotgun': [36,.75,13], sniper: [72,2.5,110], launcher: [60,2.8,45], bat: [38,.85,2.1], hammer: [150,1.3,2.5], sword: [150,1.05,2.4], crossbow: [120,1.9,60] };
   // v1.0.148 (owner: "the bots are also really bad at shooting. Dont make them too good but also make them somewhat hard"): a Normal bot
@@ -63867,6 +64109,7 @@ const gcaBR = (() => {
   }
   function lootMesh(kind, id) {
     if (kind === 'nade') { const g = gcaNades.pickup(id); scene.add(g); return g; }   // v1.0.197
+    if (kind === 'part') { const g = new THREE.Group(), m = gcaFit.loose(id); m.scale.setScalar(2.6); m.rotation.y = Math.PI / 2; m.position.y = .22; g.add(m); scene.add(g); return g; }   // v1.0.210
     const g = new THREE.Group(), col = { armor: 0x4dabf7, med: 0x51cf66, gun: 0xff922b }[kind];
     if (kind === 'pow') { const p = gcaPower.mesh(POW.includes(id) ? id : 'web'); scene.add(p); return p; }   // v1.0.168
     if (kind !== 'gun') {
@@ -63961,7 +64204,7 @@ const gcaBR = (() => {
     else if (isGf()) note = S.g ? gfNote(M) : ''; else if (isGg() || isStx()) note = M.dead ? '' : partyNote(M);   // v1.0.190
     else if (isObj()) note = M.dead ? '' : objNote(M);   // v1.0.189
     put('nt', ui.note, note); ui.note.classList.toggle('warn', warn);
-    ui.dead.hidden = !M.dead || S.ended;
+    ui.dead.hidden = !M.dead || S.ended; gcaFit.offer(kits() && !S.ended && !isZed() && (!!S.can || M.dead && !isBr()), () => { if (S.can) arm(); });   // v1.0.210
     if (M.dead && !S.ended) put('dd', ui.dead, isGf() ? 'You\'re out until the next round' + (S.spec ? '. Watching ' + S.spec.name : '') : isZed() ? 'They got you. You\'re back when this round is over' + (S.spec ? '. Watching ' + S.spec.name : '') : isBr() ? (S.ghost ? 'This match had already started. You\'re in the next one' : squads() ? M.place ? 'Your squad finished #' + M.place : 'You\'re out. Your squad is still in it' : 'You finished #' + (M.place || alive + 1)) + (S.spec ? '. Watching ' + S.spec.name : '') : S.killer ? S.killer + ' got you. Back in ' + Math.max(1, Math.ceil(S.respT)) : 'Back in ' + Math.max(1, Math.ceil(S.respT)));
     document.body.classList.toggle('br-drive', !!vehicles.driving); ui.radar.hidden = S.dark > 0 && !M.dead; markTick(); if (!ui.radar.hidden) radar();
   }
@@ -64057,11 +64300,11 @@ const gcaBR = (() => {
   }
   function makeLoot(C, Z) {
     const out = [], add = (kind, id, r) => { const p = landSpot(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
-    if (isBrCfg(C)) { const f = ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1, some = (n, kind, id) => { for (let i = 0; i < Math.round(n * f); i++) add(kind, id === 'x' ? '' : id || pick(BR_GUNS), Z.r * .95); }; some(64, 'gun'); some(14, 'gun', 'bat'); some(26, 'armor', 'x'); some(26, 'med', 'x'); for (const k of gcaNades.KINDS) some(9, 'nade', k); }
+    if (isBrCfg(C)) { const f = ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1, some = (n, kind, id) => { for (let i = 0; i < Math.round(n * f); i++) add(kind, id === 'x' ? '' : id || pick(BR_GUNS), Z.r * .95); }; some(64, 'gun'); some(14, 'gun', 'bat'); some(26, 'armor', 'x'); some(26, 'med', 'x'); for (const k of gcaNades.KINDS) some(9, 'nade', k); for (let i = 0; i < Math.round(34 * f); i++) add('part', gcaFit.LOOSE[i % gcaFit.LOOSE.length], Z.r * .95); }
     if (!isBrCfg(C) && C.shield) {   // v1.0.157 (owner: "Shields should work like fornite where you have to find something on the map to recharge your shield"): spread out, more of them on a bigger map with more players
       const n = Math.max(4, Math.min(14, Math.round(Math.min(Z.r, 110) / 11 + C.size / 4))), put = [];
       for (let i = 0; i < n; i++) { let best = null, bd = -1; for (let k = 0; k < 3; k++) { const p = landSpot(Z.x, Z.z, Z.r * .85, 25), d = put.length ? Math.min(...put.map(o => Math.hypot(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 3)) : 1e3; if (d > bd) { bd = d; best = p; } } put.push(best); out.push(['armor', '', +best.x.toFixed(1), +best.y.toFixed(2), +best.z.toFixed(1)]); } }
-    if (!isBrCfg(C) && C.pick) { const n = Math.round(Math.min(Z.r, 110) / 8); for (let i = 0; i < n; i++) add('gun', PICK_GUNS[i % PICK_GUNS.length], Z.r * .8); for (let i = 0; i < 2; i++) add('gun', 'bat', Z.r * .8); for (let i = 0; i < 6; i++) add('nade', gcaNades.KINDS[i % 3], Z.r * .8); }
+    if (!isBrCfg(C) && C.pick) { const n = Math.round(Math.min(Z.r, 110) / 8); for (let i = 0; i < n; i++) add('gun', PICK_GUNS[i % PICK_GUNS.length], Z.r * .8); for (let i = 0; i < 2; i++) add('gun', 'bat', Z.r * .8); for (let i = 0; i < 6; i++) add('nade', gcaNades.KINDS[i % 3], Z.r * .8); const P = [...gcaFit.LOOSE]; for (let i = 0; i < n * .6; i++) add('part', P.splice(Math.floor(Math.random() * P.length), 1)[0], Z.r * .8); }   // v1.0.210: the parts
     if (C.pow) add('pow', pick(POW), Z.r * (isBrCfg(C) ? .9 : .75));   // v1.0.195: a single one, and it doesn't come back
     if (C.mode === 'boss') { for (let i = 0; i < 6; i++) add('med', '', Z.r * .8); for (let i = 0; i < 6; i++) add('nade', gcaNades.KINDS[i % 3], Z.r * .8); for (let i = 0; i < 3; i++) add('gun', 'launcher', Z.r * .7); }   // v1.0.159
     // v1.0.170: weapon crates: one row each, ['crate', what is in it, x, y, z, 0, yaw]; begin() unpacks it for everybody in the same order
@@ -64162,7 +64405,7 @@ const gcaBR = (() => {
     const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES[S.cfg.mode].n, isGf() ? 'You\'re in the next round' : 'You\'re in the next one', 3.2);
   }
   function clear() {
-    gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = null; zedOut(); S.ghost = false; bossOut(); S.down = S.help = S.near = null;
+    gcaFit.offer(false); gcaFit.deal(null); gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = null; zedOut(); S.ghost = false; bossOut(); S.down = S.help = S.near = null;
     for (const e of S.ents.values()) dropEnt(e);
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     for (const g of [...things().map(B => B.g), ...(S.bases || [])]) g.removeFromParent(); for (const q of rings.splice(0)) q.m.removeFromParent(); rocksOut(); S.g = null;
@@ -64186,6 +64429,8 @@ const gcaBR = (() => {
   // ---------- your lives ----------
   function revive() { health.dead = false; health.hp = health.max; health.stunUntil = 0; try { hero.stopPreview(); } catch (_) {} }
   function arm() {
+    gcaFit.deal(null); S.rk = null;
+    if (kits() && !isGrif() && !isZed()) { const K = gcaFit.kit(), [f, s, m] = K.belt; gcaFit.deal(K.l); S.inv = new Set(K.guns); S.belt = { grenade: f, sticky: s, molotov: m }; gcaNades.select(f ? 'grenade' : s ? 'sticky' : 'molotov'); if (S.inv.has('launcher')) S.rk = 2; gcaGun.fillMags(); if (cityEquipped === K.guns[0]) gcaFit.regrip(); else selectCityWeapon(K.guns[0]); return; }   // v1.0.210
     const own = partyArm(); if (own) { if (S.z) S.z.my = null; S.inv = new Set(own[0]); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; { const k = isGf() ? gcaNades.KINDS[S.g.k % 3] : pick(gcaNades.KINDS); S.belt[k] = own[1]; gcaNades.select(k); } gcaGun.fillMags(); selectCityWeapon(own[0][0]); return; }   // v1.0.190
     const g = isGrif() ? ['hammer','sword'] : S.cfg.gun === 'random' ? [pick(BR_GUNS), 'glock'] : START[S.cfg.gun] || START.pistol; if (S.z) S.z.my = null; S.inv = new Set(); { const n = isBr() || isGrif() || S.cfg.gun === 'bat' ? 0 : 1; S.belt = { grenade: 2 * n, sticky: n, molotov: n }; gcaNades.select('grenade'); }   // v1.0.197: two frags, a sticky and a molotov each life
     if (isBr()) { selectCityWeapon(''); return; }   // v1.0.126: you land with your fists
@@ -64215,7 +64460,7 @@ const gcaBR = (() => {
     rig.pitch += (-.2 - rig.pitch) * Math.min(1, dt * 2.5); if (F.t >= q.T) { ctrl.vel.y = 0; S.shot = null; S.dropT = 0; }
   }
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
-  function land() { S.dropping = false; S.chute = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
+  function land() { S.dropping = false; S.chute = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast(kits() ? 'Touchdown.' : 'Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
   function dropStep(wx, wz, f, e, dt) {
     if (S.can) { const s = Math.sin(rig.yaw), k = Math.cos(rig.yaw); rig.yaw += (wx * k - wz * s) * .6 * dt; rig.pitch += (wx * s + wz * k) * .5 * dt; loaded(dt); return; }   // v1.0.167: the stick or WASD turn it too
     if (S.shot) { flight(wx, wz, dt); return; }
@@ -64649,7 +64894,8 @@ const gcaBR = (() => {
     else if (L.kind === 'armor') { const n = Math.min(50, maxShield() - S.armor); S.armor += n; hud.toast('Shield +' + Math.ceil(n), 1.1); }
     else if (L.kind === 'med') { health.hp = Math.min(health.max, Math.round(health.hp + health.max * .4)); hud.toast('Health +40', 1.1); }
     else if (L.kind === 'pow') gcaPower.give(L.id);
-    else if (L.kind === 'ammo') { gcaGun.fillMags(); hud.toast('Ammo: every magazine is full', 1.4); }
+    else if (L.kind === 'part') { const t = gcaFit.put(L.id); if (t) hud.toast(t, 1.8); }   // v1.0.210
+    else if (L.kind === 'ammo') { gcaGun.fillMags(); if (S.rk != null) S.rk = Math.min(4, S.rk + 2); hud.toast('Ammo: every magazine is full', 1.4); }
     else { const k = L.id in S.belt ? L.id : 'grenade'; S.belt[k] = Math.min(gcaNades.MAX, S.belt[k] + 2); hud.toast(gcaNades.SPEC[k].n + ' +2', 1.1); }
     try { sfx.play('skill_up', { vol: .3 }); } catch (_) {} if (isHost()) report({ o: 'loot', i }); }
   function lootTick(dt) {
@@ -64659,7 +64905,7 @@ const gcaBR = (() => {
       const d = Math.hypot(L.x - P.x, L.z - P.z); L.g.visible = d < 110; if (!L.g.visible) return;
       L.g.position.set(L.x, L.y + Math.sin(S.t * 3 + L.x) * .06, L.z); L.g.rotation.y += dt * 1.4;
       if (L.box && S.t - L.born < .5) { const u = (S.t - L.born) / .5, B = L.box; L.g.position.set(B.x + (L.x - B.x) * u, L.y + .35 * (1 - u) + Math.sin(u * Math.PI) * .9, B.z + (L.z - B.z) * u); return; }   // out of a crate, in an arc
-      if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
+      if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'part' && !gcaFit.room(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
     });
   }
 
@@ -64711,7 +64957,7 @@ const gcaBR = (() => {
       fy: p.y, fs: p.y, up: 0, vy: 0, vx: 0, vz: 0, sees: false, last: null, hide: null, hideT: 0, idle: 0, scan: 0, scanT: 0, rl: 0, dash: null, burst: 0, trap: 0, want: '', heard: null, err: 0 });
     if (onFeet()) { b.drop = false; b.y = p.y; if (isGf()) b.yaw = Math.atan2(S.at[2][0] - p.x, S.at[2][1] - p.z); }   // v1.0.134: no sky to drop from
     b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.167
-    b.gun = botGun(b) || (isBr() ? 'glock' : isGrif() ? Math.random() < .6 ? 'hammer' : 'sword' : S.cfg.gun === 'random' ? pick(BR_GUNS) : (START[S.cfg.gun] || START.pistol)[0]); b.mag = magOf(b.gun);
+    b.gun = botGun(b) || (kits() && !isGrif() && !isZed() ? pick(BOT_KIT) : isBr() ? 'glock' : isGrif() ? Math.random() < .6 ? 'hammer' : 'sword' : S.cfg.gun === 'random' ? pick(BR_GUNS) : (START[S.cfg.gun] || START.pistol)[0]); b.mag = magOf(b.gun);
     gcaNades.deal(b);   // v1.0.197
     b.who = b.who || { nerve: rnd(.15, .95), hop: rnd(0, 1), side: Math.random() < .5 ? 1 : -1, range: rnd(.75, 1.3) };   // everyone plays a little differently
   }
@@ -65644,7 +65890,7 @@ const gcaBR = (() => {
   return { start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
-    crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : 999, takeSpare(id, n) { if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
+    crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
     throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, targets, incoming, smash, dropBall, slam, lunge, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => id in S.belt ? S.belt[id] > 0 : S.inv.has(id), nades: id => S.belt[id] || 0, botNades, get calm() { return calm(); }, foe, myId, hosting: isHost, hurtBy, useNade(k) { if (!(S.belt[k] > 0)) return false; S.belt[k]--; return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
@@ -65936,6 +66182,78 @@ const gcaCheats = (() => {
 window.gcaCheats = gcaCheats;
 
 // ===== GCA V1 1.0.121: the first screen =====
+// ===== GCA V1 1.0.210: the Loadouts tab of the first screen, beside the Locker =====
+// Five loadouts in a row; the one you pick is the one you play with. On the right its two guns and grenades, with a place for each part (gcaFit).
+// The gun itself turns on a stand behind all of it, drawn with the parts you put on.
+const gcaLoads = (() => {
+  const $ = id => document.getElementById(id), root = $('loads'), U = { gun: 'a', slot: 'id', key: '', pw: 0, t: 0, d: 0, y: 0, hint: '' };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), name = id => cityItems[id][0], F = gcaFit;
+  let scene3 = null, cam = null, model = null, held = null, mid = new THREE.Vector3(), len = 1;
+  const cur = () => F.now(), gun = () => cur()[U.gun === 'k' ? 'a' : U.gun];
+  const label = (id, k, p) => k === 'o' ? F.PARTS.o[p || F.stock(id)].n : p ? F.PARTS[k][p].n : k === 'g' ? 'None' : 'Standard';
+  function bars() {   // how it shoots, against the same gun with nothing on it
+    const g = gun(), it = cityItems[g.id], d = F.work(g.id, g), n = GCA_GUN[g.id]; if (!d || !n) return ''; const secs = it[3], cl = v => Math.max(.04, Math.min(1, v)), boom = g.id === 'launcher';
+    const rows = [['Damage', () => cl(boom ? 1 : n.hit * (n.pellets || 1) / 130)], ['Range', q => cl(Math.sqrt(boom ? 150 : n.pellets ? q.falloff * 2 : q.falloff) / 15.5)], ['Fire rate', () => cl(Math.sqrt(.1 / secs))], ['Steady', q => cl(1.12 - n.kick * (q.rec || 1) * .9)], ['Aim speed', q => cl(.105 / q.adsT)], ['From the hip', q => cl(1.05 - q.spread * 12)]];
+    return '<div class="ld-stats">' + rows.map(([t, f]) => { const a = f(n), b = f(d), up = b > a + .004, dn = b < a - .004; return '<div><span>' + t + '</span><i><u style="width:' + (Math.min(a, b) * 100).toFixed(1) + '%"></u>' + (up || dn ? '<u class="' + (up ? 'up' : 'dn') + '" style="left:' + (Math.min(a, b) * 100).toFixed(1) + '%;width:' + (Math.abs(a - b) * 100).toFixed(1) + '%"></u>' : '') + '</i></div>'; }).join('') + '</div><p class="ld-mag"><b>' + d.mag + '</b> ' + (d.mag === 1 ? 'round' : 'rounds') + ' in the magazine<b>' + d.reload.toFixed(1) + ' s</b> to reload</p>';
+  }
+  const but = (f, on, inner, more = '') => '<button type="button" data-f="' + f + '" aria-pressed="' + !!on + '"' + more + '>' + inner + '</button>';
+  function choices() {
+    const l = cur(), g = gun(); if (U.gun === 'k') return Object.entries(F.NADES).map(([k, q]) => but('k:' + k, l.k === k, '<b>' + q.n + '</b><small>' + q.s + '</small>')).join('');
+    if (U.slot === 'id') return (U.gun === 'a' ? F.FIRST : F.SECOND).map(id => but('id:' + id, g.id === id, '<img alt="" src="' + gcaSwap.icon(id) + '"><b>' + name(id) + '</b>' + (id === 'launcher' ? '<small>3 rockets, more in ammo boxes</small>' : ''), ' class="pic"')).join('');
+    const k = U.slot, st = F.stock(g.id); let h = k === 'o' ? '' : but(k + ':', !g[k], '<b>' + F.NONE[k] + '</b><small>As it comes</small>'); h += F.FITS[g.id][k].map(p => { const P = F.PARTS[k][p]; return but(k + ':' + p, k === 'o' ? F.sight(g.id, g) === p : g[k] === p, '<b>' + P.n + '</b><small>' + P.s + '</small>'); }).join('');
+    if (k === 'o') { const D = F.data(); h += '<h4>Reticle, for all your sights</h4><div class="ld-ret">' + Object.entries(F.SHAPES).map(([s, n]) => but('shape:' + s, D.shape === s, '<img alt="" src="' + F.reticle(s, D.col).url + '">', ' aria-label="' + n + '" title="' + n + '"')).join('') + '</div><div class="ld-col">' + Object.entries(F.COLOURS).map(([c, n]) => but('col:' + c, D.col === c, '', ' aria-label="' + n + '" title="' + n + '" style="background:' + c + '"')).join('') + '</div>'; }
+    return h;
+  }
+  function draw() {
+    const D = F.data(), l = cur(), g = gun(), fits = F.FITS[g.id]; if (U.slot !== 'id' && (U.gun === 'k' || !fits)) U.slot = 'id';
+    const a = document.activeElement, fk = a && root.contains(a) ? a.dataset.f : '', box = root.querySelector('.ld-choices'), top = box && U.hint === U.gun + U.slot + D.on ? box.scrollTop : 0; U.hint = U.gun + U.slot + D.on;
+    U.tall = innerWidth / innerHeight < .9; const nums = U.gun === 'k' ? '' : bars();   // on an upright phone the bars scroll along with the choices
+    root.innerHTML = '<div class="ld-row" role="group" aria-label="Your loadouts"><p>The yellow one is what you start Slayer, Team Deathmatch and Battle Royale with. In Free Roam, the guns you own wear its parts.</p>' + D.list.map((q, i) => but('on:' + i, i === D.on, '<b>' + esc(q.n) + '</b><img alt="" src="' + gcaSwap.icon(q.a.id, q.a) + '"><img alt="" class="two" src="' + gcaSwap.icon(q.b.id, q.b) + '">')).join('') + '</div>'
+      + '<div class="ld-panel"><label class="ld-name"><span>Name</span><input data-f="name" maxlength="16" autocomplete="off" spellcheck="false" value="' + esc(l.n) + '"></label>'
+      + '<div class="ld-tabs" role="group" aria-label="What to change">' + but('t:a', U.gun === 'a', '<small>First gun</small><b>' + name(l.a.id) + '</b>') + but('t:b', U.gun === 'b', '<small>Second gun</small><b>' + name(l.b.id) + '</b>') + but('t:k', U.gun === 'k', '<small>Grenades</small><b>' + F.NADES[l.k].n + '</b>') + '</div>'
+      + (U.gun === 'k' || !fits ? '' : '<div class="ld-slots" role="group" aria-label="Parts">' + but('s:id', U.slot === 'id', '<small>Gun</small><b>' + name(g.id) + '</b>') + Object.entries(F.SLOTS).map(([k, n]) => but('s:' + k, U.slot === k, '<small>' + n + '</small><b>' + label(g.id, k, k === 'o' ? F.sight(g.id, g) : g[k]) + '</b>')).join('') + '</div>')
+      + '<div class="ld-choices' + (U.slot === 'id' && U.gun !== 'k' ? ' guns' : '') + '">' + choices() + (U.tall ? nums : '') + '</div>' + (U.tall ? '' : nums)
+      + '<div class="ld-foot">' + but('reset', false, 'Reset') + but('done', false, 'Done') + '</div></div>';
+    const n = root.querySelector('.ld-choices'); if (n) n.scrollTop = top; if (fk) { const b = [...root.querySelectorAll('[data-f]')].find(b => b.dataset.f === fk); if (b) b.focus({ preventScroll: true }); }
+    U.pw = root.querySelector('.ld-panel').offsetWidth;
+  }
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button[data-f]'); if (!b) return; const [k, ...r] = b.dataset.f.split(':'), v = r.join(':'), D = F.data(), g = gun();
+    if (k === 'done') { gcaHome.tab('play'); return; }
+    if (k === 'on') D.on = +v; else if (k === 'reset') F.reset(D.on); else if (k === 't') { U.gun = v; U.slot = 'id'; } else if (k === 's') U.slot = v; else if (k === 'k') cur().k = v; else if (k === 'shape' || k === 'col') D[k] = v;
+    else if (k === 'id') { if (g.id !== v) { for (const q of ['o', 'b', 'g', 'm']) if (!F.takes(v, q, g[q])) delete g[q]; g.id = v; } }   // parts the new gun can take stay on
+    else if (v) g[k] = v; else delete g[k];
+    if (k !== 't' && k !== 's') F.keep(); draw();
+  });
+  root.addEventListener('input', e => { if (e.target.dataset.f !== 'name') return; cur().n = e.target.value.trim().slice(0, 16) || 'Loadout ' + (F.data().on + 1); F.keep(); root.querySelectorAll('.ld-row b')[F.data().on].textContent = cur().n; });
+  root.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.f === 'name') e.target.value = cur().n; });
+  window.addEventListener('resize', () => { if (!root.hidden) draw(); });
+
+  // ---------- the stand ----------
+  function build() {
+    scene3 = new THREE.Scene(); cam = new THREE.PerspectiveCamera(28, 1, .05, 60);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#16283d'); g.addColorStop(.6, '#2b4a68'); g.addColorStop(1, '#101c2b'); c.fillStyle = g; c.fillRect(0, 0, 512, 256); const r = c.createRadialGradient(256, 118, 10, 256, 118, 200); r.addColorStop(0, 'rgba(126,178,214,.75)'); r.addColorStop(1, 'rgba(126,178,214,0)'); c.fillStyle = r; c.fillRect(0, 0, 512, 256);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, depthWrite: false })); back.position.z = -30; back.renderOrder = -1; cam.add(back); scene3.add(cam); scene3.userData.back = back;
+    const L = (col, k, x, y, z) => { const o = new THREE.DirectionalLight(col, k); o.position.set(x, y, z); scene3.add(o); return o; }; scene3.add(new THREE.HemisphereLight(0xdcefff, 0x4a5a70, 1.5)); L(0xfff2dc, 2.5, -4, 5, 3); L(0x9fd0ff, 1.5, -2, 1, -5); L(0xffffff, .8, 3, 4, -2);
+  }
+  function show() {   // the gun you are looking at, made again when anything on it changed
+    const g = gun(), D = F.data(), k = g.id + F.key(g) + D.shape + D.col; if (k === U.key) return; U.key = k; if (model) { if (GCA_CLUBS[model.name]) model.removeFromParent(); else releaseCityModel(held); }
+    model = new THREE.Group(); held = GCA_CLUBS[g.id] ? gcaClub(g.id) : gcaMakeGun(g.id, g); model.name = g.id; model.add(held); model.updateMatrixWorld(true); const B = new THREE.Box3().setFromObject(held); B.getCenter(mid); len = Math.max(.42, B.max.z - B.min.z); held.position.sub(mid); scene3.add(model); U.pop = 1;
+  }
+  function render(dt, H) {
+    if (!scene3) build(); show(); U.t += dt; const W = innerWidth, Hh = innerHeight, tall = U.tall; cam.aspect = W / Hh;
+    const room = tall ? .94 : Math.max(.3, 1 - U.pw / W) * .86, half = Math.tan(cam.fov * Math.PI / 360), want = Math.max(len / (2 * half * cam.aspect * room), .32 / (2 * half * (tall ? .2 : .42)));
+    U.d = U.d ? U.d + (want - U.d) * (1 - Math.exp(-9 * dt)) : want; U.pop = Math.max(0, (U.pop || 0) - dt * 4);
+    if (!H.drag) H.spin += (0 - H.spin) * Math.min(1, dt * .8); model.rotation.y = H.spin + Math.sin(U.t * .55) * .16 - .12; model.scale.setScalar(1 - .05 * U.pop * U.pop);
+    cam.position.set(-U.d, U.d * .13, 0); cam.lookAt(0, 0, 0); cam.setViewOffset(W, Hh, tall ? 0 : U.pw / 2, tall ? Hh * .16 : Hh * .055, W, Hh); cam.updateProjectionMatrix();
+    const bk = scene3.userData.back, h = 2 * 30 * half; bk.scale.set(h * cam.aspect * 2.1, h * 1.7, 1); scene3.environment = scene.environment || null;
+    const ex = renderer.toneMappingExposure; renderer.toneMappingExposure = 1.05; try { renderer.render(scene3, cam); } finally { renderer.toneMappingExposure = ex; }
+  }
+  // the guns' pictures take a moment each, so they are drawn one after another while you are on the first screen
+  let ready = 0; function idle() { const L = F.data().list; if (ready < L.length * 2) { const q = L[ready >> 1]; gcaSwap.icon(ready % 2 ? q.b.id : q.a.id, ready % 2 ? q.b : q.a); ready++; } else if (ready < 99) { const G = [...F.FIRST, ...F.SECOND], i = ready - L.length * 2; if (G[i]) { gcaSwap.icon(G[i]); ready++; } else ready = 99; } }
+  return { open() { U.gun = 'a'; U.slot = 'id'; draw(); }, close() { F.regrip(); }, render, idle, _U: U };
+})();
+window.gcaLoads = gcaLoads;
 // v1.0.121 (owner: "redesign the home menu or login screen ... your character should be standing there you should be able to go in and
 // change like their outfit and stuff and then you can choose like whether you want a free room the city whether you want to do a battle
 // royale whether you want to do team deathmatch or free for all Slayer type thing. You should be able to play the bots or people online"):
@@ -65986,6 +66304,7 @@ const gcaHome = (() => {
   function place(root, x, z, yaw) { if (root.parent !== stage) stage.add(root); root.position.set(x, 0, z); root.rotation.set(0, yaw, 0); root.visible = true; root.updateMatrixWorld(true); }
   // instead of the city, while this screen is open (from renderFrame)
   function render(dt) {
+    if (H.tab === 'loads') { gcaLoads.render(dt, H); return; } gcaLoads.idle();   // v1.0.210
     if (!stage) build(); H.t += dt; for (const q of clouds) { q.position.x += dt * .5; if (q.position.x > 95) q.position.x = -95; }
     if (H.drag) inkTurn = null;
     if (!H.drag) { if (H.tab === 'locker' && (ddTab === 'ink' || ddTab === 'paint') && inkTurn != null) { const d = inkTurn - H.spin; H.spin += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); } if (H.tab !== 'locker') H.spin += (.25 - H.spin) * Math.min(1, dt * .6); }
@@ -66010,7 +66329,7 @@ const gcaHome = (() => {
     $('hm-bucks').textContent = '$' + Number(inv.gold || 0).toLocaleString('en-US');
     party();
     for (const b of el.querySelectorAll('.hm-nav [data-tab]')) { b.classList.toggle('on', b.dataset.tab === H.tab); b.setAttribute('aria-current', String(b.dataset.tab === H.tab)); }
-    el.classList.toggle('locker', H.tab === 'locker'); $('styler').hidden = H.tab !== 'locker'; $('hm-modes').hidden = !H.modes;
+    el.classList.toggle('locker', H.tab === 'locker'); $('styler').hidden = H.tab !== 'locker'; el.classList.toggle('loads', H.tab === 'loads'); $('loads').hidden = H.tab !== 'loads'; $('hm-modes').hidden = !H.modes;
   }
   let partyKey = '';
   function party() {
@@ -66059,14 +66378,14 @@ const gcaHome = (() => {
     keep(); drawModes(); refresh(); tellParty();
   });
   function modes(on) { H.modes = on; if (on) drawModes(); refresh(); const f = on ? $('hm-modes').querySelector('[aria-pressed="true"]') : $('hm-mode'); if (on) for (const e of $('hm-modes').querySelectorAll('.hm-cards [aria-pressed="true"], .hm-maps [aria-pressed="true"]')) e.scrollIntoView({ block: 'nearest', inline: 'center' }); if (f) f.focus({ preventScroll: true }); }
-  function tab(t) { H.tab = t; H.modes = false; if (t === 'locker') { renderDD(); updatePlayerStyle(); } refresh(); }
+  function tab(t) { const was = H.tab; H.tab = t; H.modes = false; if (t === 'locker') { renderDD(); updatePlayerStyle(); } if (was !== t && (was === 'loads' || t === 'loads')) H.spin = t === 'loads' ? 0 : .25; refresh(); if (t === 'loads') gcaLoads.open(); else if (was === 'loads') gcaLoads.close(); }
   el.querySelector('.hm-nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); });
   $('hm-settings').onclick = () => { menu.tab = 'controls'; menu.show(true); };
   $('hm-mode').onclick = () => modes(true); $('style-done').onclick = () => tab('play');
   { const T = $('home-turn'); T.addEventListener('pointerdown', e => { H.drag = { x: e.clientX, s: H.spin }; try { T.setPointerCapture(e.pointerId); } catch (_) {} document.activeElement && document.activeElement.blur && document.activeElement.blur(); });
     T.addEventListener('pointermove', e => { if (H.drag) H.spin = H.drag.s + (e.clientX - H.drag.x) * .011; }); for (const k of ['pointerup', 'pointercancel']) T.addEventListener(k, () => { H.drag = null; }); }
   window.addEventListener('pointermove', () => document.body.classList.remove('pad-nav'));
-  el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (H.modes) modes(false); else if (H.tab === 'locker') tab('play'); } });
+  el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (H.modes) modes(false); else if (H.tab !== 'play') tab('play'); } });
 
   // ---------- controller: the D-pad or left stick moves to the nearest button that way, A presses, B goes back ----------
   let stickT = 0;
@@ -66086,14 +66405,14 @@ const gcaHome = (() => {
   let refT = 0;
   function frame(f, real, dt) {
     lastInput = f; drop(); for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev', 'inventory', 'talk', 'view', 'debug', 'equip', 'outfit', 'god', 'spendPoint', 'dodge', 'zoomCycle']) input.takeUiEdge(k);
-    if (menu.open) { if (input.takeUiEdge('menu')) menu.show(false); } else { input.takeUiEdge('menu'); if (!armory.open) pad(el, f, real, () => { if (H.modes) modes(false); else if (H.tab === 'locker') tab('play'); }); }
+    if (menu.open) { if (input.takeUiEdge('menu')) menu.show(false); } else { input.takeUiEdge('menu'); if (!armory.open) pad(el, f, real, () => { if (H.modes) modes(false); else if (H.tab !== 'play') tab('play'); }); }
     refT -= real; if (refT <= 0) { refT = .5; refresh(); } renderFrame(dt);
   }
   function endFrame(f, real, dt) { drop(); input.takeUiEdge('menu'); input.takeUiEdge('attack'); pad(document.getElementById('gm-end') || el, f, real, () => open()); renderFrame(dt); }
 
   // ---------- in and out ----------
   function enter() {   // into the city
-    if (!H.on) return; H.on = false; H.busy = false; H.modes = false; H.tab = 'play'; document.body.classList.remove('at-home', 'pad-nav'); unstage(); refresh(); hud.start(); if (TOUCH) touchEl.hidden = false; else if (document.hasFocus()) input.requestLock();
+    if (!H.on) return; H.on = false; H.busy = false; H.modes = false; if (H.tab === 'loads') tab('play'); H.tab = 'play'; document.body.classList.remove('at-home', 'pad-nav'); unstage(); refresh(); hud.start(); if (TOUCH) touchEl.hidden = false; else if (document.hasFocus()) input.requestLock();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); settings.save();
   }
   function open(msg) {   // back to this screen: a match ends, whoever hosts keeps the party

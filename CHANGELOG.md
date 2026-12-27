@@ -1,3 +1,19 @@
+## 2026-12-27 04:19 ET · Claude · GCA V1 v1.0.210: loadouts, scopes and gun parts, and a thermal scope
+- Asked by L: customizable scopes for the guns like in Apex, a thermal scope among them, and a loadout menu by the Locker that works like Call of Duty's.
+- **Loadouts**, a new tab next to the Locker: five loadouts, each with a first gun, a second gun, grenades and a name of your own. The gun turns on a stand while you change it, and bars show what each part does. They start as Assault, Rush, Sniper, Breacher and Night Owl.
+- **You start with it** in Slayer, Team Deathmatch and Battle Royale. Bots bring guns of their own in Slayer and Team Deathmatch. Match settings still have the other starting weapons, and Battle Royale can be switched back to an empty-handed start.
+- **Switching in a match:** 1 to 5, the D-pad or a tap, while you wait in the cannon and, in Slayer and Team Deathmatch, while you wait to come back.
+- **Sights:** iron sights, red dot, holographic, 2x, 4x, 8x, 12x, thermal 3x and thermal 8x. Each gun takes the ones that suit it. Five reticles in six colours.
+- **Thermal scope:** people, animals, zombies and bosses glow white on a dark grey world, at night too. It doesn't see through walls.
+- **Parts:** silencer (bots and police don't hear you), compensator, long barrel, choke, vertical grip, quick grip, laser, extended and fast magazines. Most cost something, such as a slower aim. You see them on the gun, in your hands and on the ground.
+- **Parts lie about in matches** and go on a gun you carry that has room for them.
+- A loadout's rocket launcher has 3 rockets, and an ammo box gives 2 more.
+- In Free Roam, the guns you own wear the parts of the chosen loadout.
+- Checked headless: every sight in first person, scopes in third person, thermal by day and by night; starting, switching in the cannon and after a death; parts, magazines and rockets; Gun Game, Zombies, Griffball and a match with other starting weapons unchanged; two players online with a loadout each and the same parts on the ground; the menu on a computer and a phone both ways up; loadouts kept after a reload.
+- Not tested: a real phone, a real controller, a real graphics card, two homes.
+- Files: `games/gca-v1/index.html` (modules `gcaFit` and `gcaLoads`), `CHANGELOG.md`.
+- Rollback revision: `8eabd3fd`. Branch `claude/project-thread-lhv9fb`.
+
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
 - **Two pets**: a raccoon with a bandit mask and a stripy tail, and a possum with a pink nose and a curly tail. The pet sits on your left shoulder, looks around, blinks and rubs its hands.
