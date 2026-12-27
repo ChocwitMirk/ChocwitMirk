@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.208</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.213</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1091,10 +1091,10 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .hm-pick { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); padding: clamp(14px, 2.6vh, 30px) clamp(16px, 2.2vw, 44px) 0; }
 .hm-mhead { display: flex; align-items: center; gap: 18px; margin-bottom: clamp(10px, 1.8vh, 20px); } .hm-modes .hm-mhead h2 { margin: 0; font-size: clamp(28px, 3vw, 46px); line-height: 1; color: #fff; text-shadow: 0 3px 0 #0006; }
 #home .hm-back { width: 48px; height: 48px; flex: none; border-radius: 12px; background: #0b1220c9; font-size: 21px; font-weight: 800; } #home .hm-back:hover { background: var(--paper); color: var(--ink); }
-.hm-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); }
+.hm-cards { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); }
 #home .hm-card { position: relative; height: clamp(150px, 33vh, 380px); padding: 0; border-radius: 16px; overflow: hidden; background: var(--night); box-shadow: 0 6px 0 #0005; transition: transform .16s ease-out; }
 .hm-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hm-card b { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 4px 13px; text-align: center; font: 400 clamp(13px, 1.28vw, 25px)/1.04 var(--big); color: #fff; background: linear-gradient(transparent, #0b1220e6 72%); }
+.hm-card b { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 4px 13px; text-align: center; font: 400 clamp(11px, 1.14vw, 23px)/1.04 var(--big); color: #fff; background: linear-gradient(transparent, #0b1220e6 72%); }
 .hm-pick.obj { grid-template-rows: auto auto auto auto minmax(0, 1fr); } .hm-card b small { display: block; margin-top: 5px; font: 700 clamp(10px, .78vw, 13px)/1.2 system-ui, sans-serif; opacity: .92; }   /* v1.0.189: three modes on one card */
 .hm-subs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); margin-top: clamp(16px, 2.4vh, 24px); }
 .hm-subs.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* v1.0.190 */
@@ -1134,6 +1134,11 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 body.br-drive .gm-radar { bottom: 168px; } body.br-drive #gca-dial { top: 124px !important; } body.br-drive #gca-radio { top: 180px !important; }   /* v1.0.125: driving in a match: clear of the fuel gauge and the score */
 @media (orientation: landscape) { body.touch.br-drive .gm-radar { bottom: auto; top: 172px; } }
 body.touch.br-drive .gm-radar { bottom: auto; }
+/* v1.0.213: Racing: the boost bar, a bigger list of racers */
+.gm-nitro { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(360px, 40vw); height: 20px; border-radius: 6px; background: #101822d9; overflow: hidden; } .gm-nitro[hidden] { display: none; } .gm-nitro b { display: block; height: 100%; background: #1c7ed6; } .gm-nitro.hot b { background: #22d3ee; }
+.gm-nitro span { position: absolute; inset: 0; text-align: center; font: 800 12.5px/20px var(--f-body); color: #fff; text-shadow: 0 1px 2px #000e; } body.touch .gm-nitro { bottom: 12px; width: 220px; } #gm-hud.race .gm-board { width: 212px; } #gm-hud.race .gm-board b { font-variant-numeric: tabular-nums; } #gm-hud.race .gm-top .a { background: #7a4d00; }
+.gm-mph { position: absolute; right: 26px; bottom: 22px; display: flex; align-items: baseline; gap: 8px; color: #fff; text-shadow: 0 2px 4px #000a; } .gm-mph[hidden] { display: none; } .gm-mph b { font: 400 64px/1 var(--big); font-variant-numeric: tabular-nums; } .gm-mph span { font: 800 16px var(--f-body); } body.touch .gm-mph { right: auto; left: 50%; bottom: 36px; transform: translateX(-50%); } body.touch .gm-mph b { font-size: 34px; }
+body.gm-racing #vitals, body.gm-racing #gca-gauges, body.gm-racing #inv, body.gm-racing #gca-nades, body.gm-racing #gca-bucks { display: none !important; } body.gm-racing:not(.touch) .gm-radar { bottom: 22px; } body.gm-racing:not(.touch) #gca-dial { top: auto !important; bottom: 72px; } body.gm-racing:not(.touch) #gca-radio { top: auto !important; bottom: 128px; }
 /* v1.0.180: Zombies: what you just earned, and your perks */
 .gm-zed .g { position: absolute; left: calc(50% - 214px); top: 78px; width: 132px; text-align: center; font: 400 22px/1 var(--big); color: #ffd43b; text-shadow: 0 2px 3px #000c; } .gm-zed .p { position: absolute; left: 18px; bottom: 254px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; } .gm-zed .p span { padding: 4px 9px; border-radius: 7px; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 1px #0008; }
 #gm-hud.zed .gm-top .a { background: #7a4d00; } #gm-hud.zed .gm-top .mid { background: #6b0f0f; } #gm-hud.zed .gm-top small { color: #fff; }
@@ -30122,7 +30127,7 @@ class Vehicles {
     };
     // v1.0.96 (owner: "the monster trucks need to smash cars when they run them over"): a monster truck that drives into a car
     // (not another monster truck, the tank or a big truck) flattens it and rolls up over it instead of bouncing off
-    const crusher = (c.vclass === 'monster' || fam === 'monster') && Math.hypot(c.vx, c.vz) > 2.5;
+    const crusher = !c.race && (c.vclass === 'monster' || fam === 'monster') && Math.hypot(c.vx, c.vz) > 2.5;
     if (crusher) for (const o of this.list) {
       if (o === c || o.crushed || o === this.driving || o.vclass === 'monster' || o.vclass === 'tank' || /^(monster|tank|bus|firetruck|dozer|digger)$/.test(o.family || '') || Math.abs(o.y - c.y) > 1.5 || Math.hypot(o.x - nx, o.z - nz) > o.len + c.len) continue;
       if (this._circles(c, nx, nz, nh).some(k => this._circles(o).some(q => Math.hypot(k.x - q.x, k.z - q.z) < k.r + q.r * .9))) this.crush(o, c);
@@ -30254,7 +30259,7 @@ class Vehicles {
     }
     this.exitLock=Math.max(0,(this.exitLock||0)-dt);
     this.bailT=Math.max(0,(this.bailT||0)-dt);
-    for(const o of this.list)if(o.coasting&&o!==this.driving){let remaining=Math.min(dt,.1);while(remaining>0){const h=Math.min(remaining,1/60);this.advance(o,{},h);remaining-=h;}if(Math.hypot(o.vx,o.vz)<.15&&!(o.air&&o._inW)){o.coasting=false;o.speed=o.vx=o.vz=0;}}
+    for(const o of this.list)if(o.coasting&&o!==this.driving&&!o.race){let remaining=Math.min(dt,.1);while(remaining>0){const h=Math.min(remaining,1/60);this.advance(o,{},h);remaining-=h;}if(Math.hypot(o.vx,o.vz)<.15&&!(o.air&&o._inW)){o.coasting=false;o.speed=o.vx=o.vz=0;}}
     const c = this.driving;
     if (c) {
       hero.root.visible = false;
@@ -34853,7 +34858,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.208';   // v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.213';   // v1.0.213: Racing, a new game mode: laps round the city's streets against bots and friends. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -46219,6 +46224,7 @@ function interaction() {
     { const r = gcaBR.crateAct(); if (r) return r; }   // v1.0.170: before the doors: a crate asks once, a door always does
     { const r = gcaDoors.act(); if (r) return r; }   // v1.0.171
     { const r = gcaWindows.act(); if (r) return r; }   // v1.0.192
+    if (gcaBR.racing) return gcaBR.raceAct();   // v1.0.213
     if (!gcaBR.canDrive) return null;
     if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
     return gcaWork.interaction() || vehicles.interaction(ctrl.pos) || gcaChopper.interaction() || gcaPlanes.interaction() || gcaIsland.interaction() || gcaBike.interaction();
@@ -48196,7 +48202,7 @@ function frameBody(now) {
       continue;
     }
     if (vehicles.driving) {   // GCA V1: driving replaces walking
-      vehicles.step(f, e, SIM_DT);
+      vehicles.step(gcaBR.raceIn(f), e, SIM_DT); gcaBR.raceOut();   // v1.0.213: raceIn / raceOut do nothing outside a race
       acc -= SIM_DT; steps++; simTicks++;
       if (steps > 8) { acc = 0; break; }
       continue;
@@ -56358,7 +56364,7 @@ const gcaRace=(()=>{
   function tick(dt){
     if(!hud.started||!world)return;
     if(R.built!==world){try{build();}catch(e){console.warn('GCA race build:',e);R.built=world;}}
-    const h=hudEl(),c=vehicles.driving;R.cool=Math.max(0,R.cool-dt);
+    const h=hudEl(),c=gcaBR.on?null:vehicles.driving;R.cool=Math.max(0,R.cool-dt);   // v1.0.213: the street races are for free roam
     if(!R.run){h.hidden=true;
       if(c&&!R.cool)for(const rt of R.routes){const d=Math.hypot(c.x-rt.start.x,c.z-rt.start.z);if(d<7&&Math.abs(c.speed||0)<2.5){R.stopT+=dt;if(R.stopT>.8){R.stopT=0;start(rt);}break;}}
       else R.stopT=0;
@@ -56376,7 +56382,7 @@ const gcaRace=(()=>{
     for(const g of r.gates)g.rotation.y+=0;
   }
   function onNet(m){if(m.ev==='start')hud.toast('🏁 '+(m.name||'Someone')+' started '+m.race+'!',2);else if(m.ev==='finish')hud.toast('🏁 '+(m.name||'Someone')+' finished '+m.race+' in '+fmt(m.t),3);}
-  return {tick,onNet,R,start,stop,get racing(){return !!R.run;}};
+  return {tick,onNet,R,start,stop,beep,get racing(){return !!R.run;}};
 })();
 window.gcaRace=gcaRace;
 // ===== GCA V1 1.0.49 (owner: "bowling"): Glitch Lanes, a bowling alley. v1.0.109: it stands on the start island, north of downtown. $5 a game of ten
@@ -63301,9 +63307,178 @@ const gcaRides = (() => {
     }
   }
   const free = s => !vehicles.list.some(o => o !== s.c && Math.hypot(o.x - s.x, o.z - s.z) < o.len / 2 + 3) && !(Math.hypot(ctrl.pos.x - s.x, ctrl.pos.z - s.z) < 5);
-  return { plan, set, pack, end, tick, want, M };
+  // v1.0.213: the Racing mode builds its cars here too
+  const streets = () => [...civil().values()].filter(c => /^(sedan|compact|sport)$/.test(c.family || 'sedan')).map(c => 'c:' + c.carId), warm = kind => { const [t, id] = parts(kind), k = t === 'm' && meshy(id); return k ? gcaMeshy.model(k.f, k.len) : null; };
+  return { plan, set, pack, end, tick, want, M, make: (kind, x, y, z, yaw) => build({ kind, x, y, z, yaw }), remove, streets, warm };
 })();
 window.gcaRides = gcaRides;
+// ===================== v1.0.213: racing =====================
+// (owner: "There shoud be a racing mode as well"): the Racing mode's courses, cars and drivers. All of it is on the city's own streets.
+// A course is a list of street corners; from those come the racing line, the checkpoints, the walls across the side streets, the arrow
+// boards, the boost pads and the starting grid. The race itself (places, laps, who is told what online) is in the match engine (gcaBR).
+//   course(id)          { x, z, s, k: the racing line every 2 m, its length so far, how sharp it is; L, gates, walls, pads, grid }
+//   drive(c, D, dt)     what a computer driver does with the wheel and the pedals. The car underneath is the one you drive (Vehicles.advance)
+//   after(c, D, dt)     after every step of a car: the walls, the pads, the boost
+// Courses belong to a city map. For a new city add one more entry here: block = metres between two crossings, at = the street corners in
+// driving order (the first street needs three blocks or more: the start line is in its second one). A course whose streets aren't in the
+// city that is loaded is left out by itself (gcaRacing.fits).
+const GCA_COURSES = [
+  { city: 'Glitch City', block: 60, list: (() => {
+    const g = (...a) => a.map(([i, j]) => [1312 + 60 * i, -700 + 60 * j]);   // downtown's crossings, counted from its north-west corner
+    return {
+      dash: { n: 'Downtown Dash', at: g([2, 6], [8, 6], [8, 9], [5, 9], [5, 11], [2, 11]) },
+      speedway: { n: 'Glitch Speedway', at: g([0, 11], [0, 5], [9, 5], [9, 11]) },
+      zigzag: { n: 'Northside Zigzag', at: g([6, 0], [6, 3], [3, 3], [3, 2], [1, 2], [1, 3], [0, 3], [0, 0], [2, 0], [2, 1], [4, 1], [4, 0]) },
+      peak: { n: 'Peak City Run', at: [[172, -400], [172, 80], [112, 80], [112, 200], [-8, 200], [-8, 80], [52, 80], [52, -520], [112, -520], [112, -400]] },
+      tour: { n: 'The Grand Tour', at: g([0, 0], [6, 0], [6, 5], [9, 5], [9, 11], [4, 11], [4, 8], [2, 8], [2, 11], [0, 11]) },
+    }; })() },
+];
+const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block }]))));
+const gcaRacing = (() => {
+  const STEP = 2, OUT = 2, R = 17, ROAD = 4, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rnd = (a, b) => a + Math.random() * (b - a);
+  const courses = {};
+  function course(id) {
+    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash, B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
+    const D = W.map((w, i) => dir(w, W[(i + 1) % n]));   // D[i]: the street from corner i to the next
+    // the racing line: wide into a corner, close to the inside kerb, wide out of it
+    let P = []; const push = (x, z) => { const q = P[P.length - 1]; if (q) { const d = Math.hypot(x - q[0], z - q[1]), m = Math.max(1, Math.round(d / STEP)); for (let i = 1; i <= m; i++) P.push([q[0] + (x - q[0]) * i / m, q[1] + (z - q[1]) * i / m]); } else P.push([x, z]); };
+    for (let q = 0; q < n; q++) { const i = (q + 1) % n, a = D[q], b = D[i], c = [W[i][0] + (a[0] - b[0]) * OUT, W[i][1] + (a[1] - b[1]) * OUT], o = [c[0] - a[0] * R + b[0] * R, c[1] - a[1] * R + b[1] * R]; for (let t = 0; t <= 8; t++) { const u = t / 8 * Math.PI / 2; push(o[0] - b[0] * Math.cos(u) * R + a[0] * Math.sin(u) * R, o[1] - b[1] * Math.cos(u) * R + a[1] * Math.sin(u) * R); } }
+    push(...P[0]); P.pop(); const N = P.length; for (let k = 0; k < 14; k++) P = P.map((p, i) => { const a = P[(i + N - 1) % N], b = P[(i + 1) % N]; return [(a[0] + p[0] * 2 + b[0]) / 4, (a[1] + p[1] * 2 + b[1]) / 4]; });
+    const C = { id, n: T.n, W, D, N, x: P.map(p => p[0]), z: P.map(p => p[1]), s: [0], k: [] }; for (let i = 1; i <= N; i++) C.s.push(C.s[i - 1] + Math.hypot(C.x[i % N] - C.x[i - 1], C.z[i % N] - C.z[i - 1])); C.L = C.s.pop();
+    for (let i = 0; i < N; i++) { const a = (i + N - 3) % N, b = (i + 3) % N, h0 = Math.atan2(C.x[i] - C.x[a], C.z[i] - C.z[a]), h1 = Math.atan2(C.x[b] - C.x[i], C.z[b] - C.z[i]); C.k.push(wrap(h1 - h0) / (3 * STEP)); }
+    // checkpoints stand between two crossings, at least one on every street, the first is the start and finish
+    C.gates = []; const gate = (i, d) => C.gates.push({ x: W[i][0] + D[i][0] * d, z: W[i][1] + D[i][1] * d, dx: D[i][0], dz: D[i][1], yaw: Math.atan2(D[i][0], D[i][1]) });
+    gate(0, B * 1.5); for (let i = 0; i < n; i++) { const m = Math.round(D[i][2] / B), c = Math.max(1, Math.round(m / 3)); for (let q = 0; q < c; q++) { const d = (Math.floor((q + .5) / c * m) + .5) * B; if (i || d > B * 2.6) gate(i, d); } }
+    { const G = C.gates, near = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z); let d = 0; G.forEach((g, i) => { g.d = d; g.gap = near(g, G[(i + 1) % G.length]); d += g.gap; }); C.lap = d; }
+    // the walls: across every street that leaves the course. tall = at the end of a street, with arrows; turn: 1 left, -1 right
+    C.walls = []; const key = (a, b) => [a, b].map(q => Math.round(q)).join(), used = new Set(), on = [];
+    for (let i = 0; i < n; i++) for (let d = 0; d < D[i][2] - 1; d += B) { const x = W[i][0] + D[i][0] * d, z = W[i][1] + D[i][1] * d; on.push([x, z, d ? -1 : i]); used.add(key(x + D[i][0] * B / 2, z + D[i][1] * B / 2)); }
+    for (const [x, z, i] of on) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (used.has(key(x + dx * B / 2, z + dz * B / 2)) || !cityTraffic.roadAt(x + dx * 14, z + dz * 14)) continue; const a = i < 0 ? null : D[(i + n - 1) % n], b = D[i], tall = !!a && a[0] * dx + a[1] * dz > .5; C.walls.push({ x: x + dx * 8.4, z: z + dz * 8.4, nx: -dx, nz: -dz, w: 4.9, tall, turn: tall ? Math.sign(b[0] * a[1] - b[1] * a[0]) : 0 }); }
+    C.pads = []; for (let i = 0; i < n; i++) { const L = D[i][2]; if (L < 170) continue; const side = i % 2 ? 1 : -1, d = i ? 64 : 150; for (const q of L > 400 ? [d, d + 180] : [d]) if (q < L - 60) C.pads.push({ x: W[i][0] + D[i][0] * q + D[i][1] * side * 1.9, z: W[i][1] + D[i][1] * q - D[i][0] * side * 1.9, yaw: Math.atan2(D[i][0], D[i][1]) }); }
+    { const xs = W.map(w => w[0]), zs = W.map(w => w[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); Object.assign(C, { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 }); }
+    if (world && world.gcaRoads && world.gcaRoads.length) courses[id] = C; return C;   // kept once the streets are known: the walls depend on them
+  }
+  /** are this course's streets in the city that is loaded? */
+  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
+  const pickCourse = id => fits(id) ? id : Object.keys(GCA_TRACKS).find(fits) || '';
+  const lapsOf = (C, laps) => laps * C.gates.length + 1;   // how many checkpoints a race is: over the start line once more than there are laps
+  const floor = (x, z, y = 4) => { const g = world.surfaceAt(x, z, y).h; return Number.isFinite(g) ? g : 1.96; };
+  function grid(C, i) { const g = C.gates[0], b = 7 + i * 4.3, o = i % 2 ? 1.9 : -1.9, x = g.x - g.dx * b + g.dz * o, z = g.z - g.dz * b - g.dx * o; return { x, z, y: floor(x, z), yaw: g.yaw }; }
+
+  // ---------- the cars ----------
+  const KINDS = { sport: ['m:sunset_racer', 'm:turbo_sunset', 'm:neon_drift', 'm:vaporwave', 'm:samurai'], truck: ['m:trailblazer', 'm:ironhide', 'm:green_pickup'], monster: ['m:monster_a', 'm:monster_b'] }, FAM = { sport: 'sport', truck: 'utility', monster: 'monster', street: 'sedan' };
+  const SHOW = { sport: 'Sports cars', street: 'Street cars', truck: 'Pickups', monster: 'Monster trucks', mix: 'All kinds' };
+  function deal(cls, n) {   // n cars of a class, no two alike until there are none left
+    const all = cls === 'street' ? gcaRides.streets() : cls === 'mix' ? [...KINDS.sport, ...KINDS.truck, ...KINDS.monster, ...gcaRides.streets().slice(0, 4)] : KINDS[cls], out = []; let bag = [];
+    while (out.length < n) { if (!bag.length) bag = (all && all.length ? all : KINDS.sport).slice().sort(() => Math.random() - .5); out.push(bag.pop()); } return out;
+  }
+  async function car(kind, cls, key, p) {
+    const c = await gcaRides.make(kind, p.x, p.y, p.z, p.yaw); if (!c) return null;
+    Object.assign(c, { race: true, match: true, netKey: key, fuel: 100, speed: 0, vx: 0, vz: 0, coasting: false, ambient: false }); if (FAM[cls]) c.family = FAM[cls]; put(c, p); gcaNet.recar(); return c;
+  }
+  function put(c, p) { Object.assign(c, { x: p.x, y: p.y, z: p.z, heading: p.yaw, speed: 0, vx: 0, vz: 0, vy: 0, yawRate: 0, air: false, flooded: false, soak: 0, _inW: null, coasting: false, pitch: 0, roll: 0, gP: 0, gR: 0, dl: 0, steerNow: 0, _from: null, _vis: null }); vehicles._place(c); }
+  // other cars on the course are put away until the race is over
+  const away = []; let sweepT = 0;
+  function sweep(C, dt) {
+    if ((sweepT -= dt) > 0) return; sweepT = 3; const hit = c => { for (let i = 0; i < C.N; i += 4) if (Math.abs(C.x[i] - c.x) < 11 && Math.abs(C.z[i] - c.z) < 11) return true; return false; };
+    for (const c of [...vehicles.list]) if (!c.race && c !== vehicles.driving && !c.netT && hit(c)) { away.push([c, c.obj.parent]); vehicles.list.splice(vehicles.list.indexOf(c), 1); c.obj.removeFromParent(); }
+  }
+
+  // ---------- what stands on the course ----------
+  let G = null, V = null;
+  const tex = (w, h, draw, rep) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const check = (c, x, y, w, h, q) => { for (let i = 0; i * q < w; i++) for (let j = 0; j * q < h; j++) { c.fillStyle = (i + j) % 2 ? '#14181f' : '#ffffff'; c.fillRect(x + i * q, y + j * q, q, q); } };
+  function arch(r, hw, h, mat) {
+    const p = [[-hw, 0], [-hw, h - 1.6], [-hw + .5, h - .5], [-hw + 1.6, h], [hw - 1.6, h], [hw - .5, h - .5], [hw, h - 1.6], [hw, 0]].map(q => new THREE.Vector3(q[0], q[1], 0)), path = new THREE.CurvePath(); for (let i = 1; i < p.length; i++) path.add(new THREE.LineCurve3(p[i - 1], p[i]));
+    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.getSpacedPoints(48)), 72, r, 12), mat);
+  }
+  function show(C, boost) {
+    hide(); G = new THREE.Group(); G.name = 'GCA race course'; scene.add(G); V = { C, pads: [], t: 0 }; const y0 = floor(C.gates[0].x, C.gates[0].z), std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: .6, ...o }), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    // the start and finish: an arch over the road, a chequered line, the grid's bays
+    { const g = C.gates[0], S = new THREE.Group(); S.position.set(g.x, y0, g.z); S.rotation.y = g.yaw; G.add(S); const A = arch(.5, 6.3, 7, std(0xffcc00, { roughness: .45 })); A.castShadow = true; S.add(A);
+      const t = tex(1024, 160, (c, w, h) => { c.fillStyle = '#14181f'; c.fillRect(0, 0, w, h); check(c, 0, 0, w, 32, 16); check(c, 0, h - 32, w, 32, 16); c.fillStyle = '#ffcc00'; c.font = '400 86px "Lilita One", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('START  ·  FINISH', w / 2, h / 2 + 4); });
+      for (const k of [1, -1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 1.47), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); b.position.set(0, 6.95, k * .56); b.rotation.y = k > 0 ? 0 : Math.PI; S.add(b); }
+      const flat = (w, h, mat, x, z, y = .035) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), mat); f.position.set(x, y, z); f.receiveShadow = true; S.add(f); return f; }, off = { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 };
+      flat(7.8, 1.95, std(0xffffff, { map: tex(256, 64, (c, w, h) => check(c, 0, 0, w, h, 16)), ...off }), 0, 0);
+      const line = std(0xf1f3f5, off); for (let i = 0; i < 8; i++) { const b = 7 + i * 4.3 - 2.7, o = i % 2 ? 1.9 : -1.9; flat(2.7, .14, line, o, -b); for (const s of [-1.35, 1.35]) flat(.14, 1.3, line, o + s, -b - .6); } }
+    // checkpoints: the next one glows, the one after it is faint
+    V.gate = [0x3bf0ff, 0xffffff].map((col, i) => { const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: i ? .28 : .9, toneMapped: false, fog: false }), a = new THREE.Group(); a.add(arch(.16, 6.1, 6, m)); const w = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: i ? .03 : .1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); w.position.y = 3; a.add(w); a.visible = false; G.add(a); return a; });
+    // red and white barriers, and arrow boards at the corners
+    { const sh = new THREE.Shape(); sh.moveTo(-.34, 0); sh.lineTo(.34, 0); sh.lineTo(.34, .16); sh.lineTo(.16, .42); sh.lineTo(.12, .95); sh.lineTo(-.12, .95); sh.lineTo(-.16, .42); sh.lineTo(-.34, .16); sh.closePath(); const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.16, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 1 }); geo.translate(0, 0, -.58); geo.rotateY(Math.PI / 2);
+      const n = 8, I = new THREE.InstancedMesh(geo, std(0xffffff, { roughness: .55 }), C.walls.length * n), red = new THREE.Color(0xe03131), white = new THREE.Color(0xf8f9fa); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; let k = 0;
+      const T = C.walls.filter(w => w.tall), P = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, 2.5, .12), std(0x495057), Math.max(1, T.length * 4)); P.frustumCulled = false; let pk = 0;
+      for (const w of C.walls) { const yaw = Math.atan2(w.nx, w.nz), y = floor(w.x, w.z), sx = w.nz, sz = -w.nx; w.y = y; q4.setFromAxisAngle(UP, yaw); for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 1.22; m4.compose(new THREE.Vector3(w.x + sx * o, floor(w.x + sx * o, w.z + sz * o), w.z + sz * o), q4, one); I.setMatrixAt(k, m4); I.setColorAt(k++, i % 2 ? white : red); } }
+      G.add(I);
+      for (const turn of [1, -1]) { const L = T.filter(w => w.turn === turn); if (!L.length) continue; const t = tex(256, 160, (c, W, H) => { c.fillStyle = '#ffcc00'; c.fillRect(0, 0, W, H); c.strokeStyle = '#14181f'; c.lineWidth = 12; c.strokeRect(6, 6, W - 12, H - 12); c.fillStyle = '#14181f'; const s = turn > 0 ? -1 : 1; for (const o of [-50, 34]) { const x = W / 2 + s * (o + 8); c.beginPath(); c.moveTo(x - s * 34, 26); c.lineTo(x + s * 2, 26); c.lineTo(x + s * 42, H / 2); c.lineTo(x + s * 2, H - 26); c.lineTo(x - s * 34, H - 26); c.lineTo(x + s * 6, H / 2); c.closePath(); c.fill(); } });
+        const B = new THREE.InstancedMesh(new THREE.BoxGeometry(2.9, 1.8, .1), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35, roughness: .6 }), L.length * 3); B.frustumCulled = false; B.castShadow = true; let i = 0;
+        for (const w of L) { q4.setFromAxisAngle(UP, Math.atan2(w.nx, w.nz)); const at = (o, y, b) => new THREE.Vector3(w.x + w.nz * o - w.nx * b, w.y + y, w.z - w.nx * o - w.nz * b); for (const o of [-3.1, 0, 3.1]) { m4.compose(at(o, 2.2, .7), q4, one); B.setMatrixAt(i++, m4); } for (const o of [-4.4, -1.55, 1.55, 4.4]) { m4.compose(at(o, 1.25, .8), q4, one); P.setMatrixAt(pk++, m4); } } G.add(B); }
+      P.count = pk; G.add(P); }
+    if (boost) { V.padT = tex(128, 192, (c, W, H) => { c.fillStyle = '#0b3a8f'; c.fillRect(0, 0, W, H); c.lineWidth = 20; c.lineJoin = 'miter'; for (let i = -1; i < 4; i++) { c.strokeStyle = i % 2 ? '#7df9ff' : '#ffffff'; c.beginPath(); c.moveTo(14, 64 * i + 62); c.lineTo(W / 2, 64 * i + 18); c.lineTo(W - 14, 64 * i + 62); c.stroke(); } }, true); const m = new THREE.MeshBasicMaterial({ map: V.padT, toneMapped: false, transparent: true, opacity: .95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), geo = new THREE.PlaneGeometry(2.6, 4.2).rotateX(-Math.PI / 2).rotateY(Math.PI);
+      for (const p of C.pads) { const o = new THREE.Mesh(geo, m); o.position.set(p.x, floor(p.x, p.z) + .04, p.z); o.rotation.y = p.yaw; G.add(o); } }
+    V.boost = !!boost; sweepT = 0;
+  }
+  function hide() {
+    if (G) { G.removeFromParent(); G.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); m.dispose(); } } }); } G = V = null;
+    for (const [c, p] of away.splice(0)) { vehicles.list.push(c); if (p) p.add(c.obj); } gcaNet.recar();
+  }
+  function frame(dt, n, left) {   // n: checkpoints you have passed, left: how many are still to come
+    if (!V) return; V.t += dt; if (V.padT) V.padT.offset.y = -(V.t * 1.1 % 1); const Q = V.C.gates;
+    V.gate.forEach((g, i) => { g.visible = left > i; if (!g.visible) return; const q = Q[(n + i) % Q.length]; if (g.userData.q !== q) { g.userData.q = q; g.position.set(q.x, floor(q.x, q.z), q.z); g.rotation.y = q.yaw; } });
+  }
+
+  // ---------- driving ----------
+  const driver = (skill = 1) => ({ i: -1, lane: 0, want: rnd(-.7, .7), lt: rnd(2, 5), stuck: 0, rev: 0, lost: 0, boost: .35, kick: 0, skill, k: 1, push: 1 });
+  const SK = [{ v: .8, gas: .8, b: 0, brake: 8 }, { v: .92, gas: .93, b: .45, brake: 10 }, { v: 1, gas: 1, b: .8, brake: 11.5 }, { v: 1.07, gas: 1, b: 1, brake: 13 }];
+  function follow(C, D, x, z) {   // where on the line a car is
+    const N = C.N; let b = D.i, bd = 1e9; const from = b < 0 ? 0 : -12, to = b < 0 ? N : 30; for (let k = from; k < to; k++) { const i = (Math.max(0, D.i) + k + N) % N, d = (C.x[i] - x) ** 2 + (C.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } }
+    D.off = Math.sqrt(bd); if (D.i >= 0 && bd > 900) { D.i = -1; if (!D.seek) { D.seek = true; follow(C, D, x, z); D.seek = false; return; } } D.i = b;
+  }
+  const f0 = { moveX: 0, moveY: 0, carGas: 0, carHandbrake: false, carBoost: false };
+  function drive(c, D, dt, cars) {
+    const C = V.C, N = C.N, u = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading), v = Math.max(0, u), K = SK[D.skill] || SK[1], tune = c.family === 'sport' ? 1.1 : c.family === 'utility' ? .86 : c.family === 'monster' ? 1.04 : 1; follow(C, D, c.x, c.z);
+    // somebody slower ahead: go round them
+    if ((D.lt -= dt) <= 0) { D.lt = rnd(2, 6); D.want = rnd(-.8, .8); } const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let block = 1e9;
+    for (const o of cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, a = dx * fx + dz * fz, l = dx * fz - dz * fx; if (a < 1 || a > 7 + v * .55 || Math.abs(l) > 2.5) continue; const rel = v - (o.vx * fx + o.vz * fz); if (rel < -1.5 && a > 7) continue; D.want = l > 0 ? -1.9 : 1.9; D.lt = 1.2; if (Math.abs(l) < 1.9) block = Math.min(block, Math.max(0, v - rel) + Math.sqrt(14 * Math.max(0, a - 5.2)) + .5); }
+    let side = 0; for (const o of cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, a = dx * fx + dz * fz, l = dx * fz - dz * fx; if (Math.abs(a) < 5 && Math.abs(l) < 3) side += (l > 0 ? -1 : 1) * (3 - Math.abs(l)); }   // door to door: leave them room
+    D.lane += cl(D.want - D.lane, -2.4 * dt, 2.4 * dt);
+    const ahead = 5 + v * .36, j = (D.i + Math.round(ahead / STEP)) % N, j2 = (j + 1) % N, lx = C.x[j2] - C.x[j], lz = C.z[j2] - C.z[j], ll = Math.hypot(lx, lz) || 1, calm = 1 - cl(Math.abs(C.k[j]) * 22, 0, .75);   // no lane changes inside a corner
+    const lane = cl(D.lane * calm + side * .8, -2.4, 2.4), tx = C.x[j] + lz / ll * lane, tz = C.z[j] - lx / ll * lane, dx = tx - c.x, dz = tz - c.z, err = wrap(Math.atan2(dx, dz) - c.heading), ld = Math.max(4, Math.hypot(dx, dz));
+    // how fast: every corner within reach, and the room there is to brake for it
+    let vm = 70; const G2 = 12.2 * tune * K.v * K.v * D.k; for (let q = 0; q < 75; q++) { const i = (D.i + q) % N, k = Math.max(1 / 400, Math.abs(C.k[i])), d = Math.max(0, q * STEP - 3); const m = Math.sqrt(G2 / k + 2 * K.brake * d); if (m < vm) vm = m; } vm = Math.min(vm, block, Math.max(5, Math.sqrt(G2 * 1.25 * ld / Math.max(.02, 2 * Math.abs(Math.sin(err)))))); if (D.off > 4) vm = Math.min(vm, 13); if (Math.abs(err) > 1.2) vm = Math.min(vm, 5);   // knocked off the line: gently back to it
+    const L = Math.max(2.2, (c.len || 4.4) * .6), delta = Math.atan(2 * L * Math.sin(err) / ld) * 1.25, T = c.family === 'sport' ? 1.05 : c.family === 'utility' ? .88 : c.family === 'monster' ? .95 : 1, full = .62 / (1 + v / 10.5) * T;
+    const f = { ...f0, moveX: cl(-delta / full, -1, 1) }; let over = v - vm; f.carGas = over > 1.2 ? -cl(over / 6, .25, 1) : over > 0 ? 0 : K.gas * cl(-over / 2, .3, 1) * D.push; f.moveY = f.carGas;
+    if (V.boost && D.boost > .25 && K.b && vm - v > 9 && Math.abs(err) < .12) D.nitro = true; if (D.boost < .04 || vm - v < 3) D.nitro = false; f.carBoost = !!D.nitro && Math.random() < .3 + K.b;
+    // against something: back out, turning the other way
+    if (D.rev > 0) { D.rev -= dt; f.carGas = f.moveY = -.8; f.moveX = -Math.sign(err || 1) * .9; f.carBoost = false; if (D.rev <= 0) D.stuck = 0; }
+    else { D.stuck = Math.abs(u) < 1.6 ? D.stuck + dt : Math.max(0, D.stuck - dt * 2); if (D.stuck > 1.3) { D.rev = 1.1; D.tries = (D.tries || 0) + 1; } if (Math.abs(err) > 2 && v < 8) f.carHandbrake = false; }
+    D.lost = Math.abs(u) < 3 || D.off > 7 ? D.lost + dt : Math.max(0, D.lost - dt * .7); if (!D.lost) D.tries = 0; return f;
+  }
+  // before a car moves: your boost only works while there is some in the tank
+  function nitro(c, D, f, dt) {
+    if (!V || !V.boost) { if (f.carBoost) f = { ...f, carBoost: false }; return f; }
+    const on = f.carBoost && D.boost > 0 && (f.carGas ?? f.moveY ?? 0) > .1; D.on = on; if (on) D.boost = Math.max(0, D.boost - dt * .3); else { D.boost = Math.min(1, D.boost + dt * (.025 + (c.dl > 0 && Math.abs(c.slip || 0) > .15 ? .2 : 0))); if (f.carBoost) f = { ...f, carBoost: false }; } return f;
+  }
+  function after(c, D, dt) {
+    const C = V && V.C; if (!C) return; c.coasting = false; c.fuel = 100;
+    for (const k of vehicles._circles(c)) for (const w of C.walls) { const dx = k.x - w.x, dz = k.z - w.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const s = dx * w.nx + dz * w.nz, l = dx * w.nz - dz * w.nx, r = k.r + .35; if (Math.abs(l) > w.w + k.r * .4 || s > r || s < -3) continue;
+      c.x += w.nx * (r - s); c.z += w.nz * (r - s); k.x += w.nx * (r - s); k.z += w.nz * (r - s); const vn = c.vx * w.nx + c.vz * w.nz; if (vn < 0) { c.vx -= w.nx * vn * 1.3; c.vz -= w.nz * vn * 1.3; c.speed = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading); if (vn < -3) { vehicles.jolt(c, w.nx, w.nz, -vn, k); if (c === vehicles.driving) { rig.kick(Math.min(1.2, -vn * .06)); try { vehicles.ctx.audio.play('376874', Math.min(.6, -vn * .04), 'impact', .6); } catch (_) {} } } } vehicles._place(c); }
+    if (!V.boost) return; const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let got = false;
+    for (const p of C.pads) { const dx = c.x - p.x, dz = c.z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const s = Math.sin(p.yaw), k = Math.cos(p.yaw); if (Math.abs(dx * k - dz * s) < 1.3 + (c.wid || 2) * .35 && Math.abs(dx * s + dz * k) < 2.6) got = true; }
+    if (got && !(D.kick > .3)) { D.boost = Math.min(1, D.boost + .4); if (c === vehicles.driving) { try { sfx.play('whoosh_03', { vol: .7, rate: 1.2 }); } catch (_) {} rig.kick(.35); } } if (got) D.kick = .8;
+    if (D.kick > 0) { D.kick -= dt; if (Math.hypot(c.vx, c.vz) < 58) { c.vx += fx * 13 * dt; c.vz += fz * 13 * dt; } }
+  }
+  /** did it go through its next checkpoint in this step? */
+  function passed(C, n, x0, z0, x1, z1) { const g = C.gates[n % C.gates.length], a = (x0 - g.x) * g.dx + (z0 - g.z) * g.dz, b = (x1 - g.x) * g.dx + (z1 - g.z) * g.dz; return a < 0 && b >= 0 && Math.abs((x1 - g.x) * g.dz - (z1 - g.z) * g.dx) < 10; }
+  /** metres from the start line, for who is ahead of whom */
+  function metres(C, n, x, z) { const G = C.gates, g = G[n % G.length], left = Math.abs(g.x - x) + Math.abs(g.z - z); if (!n) return -left; const p = G[(n - 1) % G.length]; return Math.floor((n - 1) / G.length) * C.lap + p.d + p.gap * cl(1 - left / p.gap, 0, .999); }
+  /** the place to go back to: the last checkpoint, clear of the others */
+  function back(C, n, cars, me) { const g = n ? C.gates[(n - 1) % C.gates.length] : null, s = g || grid(C, 0); for (let i = 0; i < 6; i++) { const b = g ? 3 - i * 7 : -i * 7, dx = Math.sin(s.yaw), dz = Math.cos(s.yaw), x = s.x + dx * b, z = s.z + dz * b; if (i < 5 && cars.some(o => o !== me && Math.hypot(o.x - x, o.z - z) < 6)) continue; return { x, z, y: floor(x, z), yaw: s.yaw }; } }
+  function map(c, C, at, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < C.N; i += 3) { const p = at(C.x[i], C.z[i]); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.closePath(); c.stroke(); }
+  const nameOf = kind => { for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) if ('m:' + k.f === kind) return k.name; return ''; };
+  const load = cls => Promise.all((KINDS[cls] || []).map(k => gcaRides.warm(k))).catch(() => {});
+  return { course, follow, fits, pickCourse, lapsOf, grid, deal, car, put, sweep, show, hide, frame, driver, drive, nitro, after, passed, metres, back, map, load, nameOf, SHOW, SK, get on() { return !!V; }, get V() { return V; } };
+})();
+window.gcaRacing = gcaRacing;
 // ===================== v1.0.159: giants =====================
 // (owner: "build giant boss battle mode, where you fight giant bosses ... the boss creatures from Plushie Punch-Out, but make them huge,
 // like Godzilla, King Kong size"): the body of one. assets/bosses/<id>.glb is made from Plushie Punch-Out's own builder by
@@ -63432,6 +63607,11 @@ const GCA_RULES = {
   bset: ['Bosses', ['all', 'boss', 'hug', 'ram', 'baby', 'dino'], v => ({ all: 'All five', boss: 'Seamripper', hug: 'Huggernaut', ram: 'Ramhorn', baby: 'Big Baby', dino: 'Stitchasaurus' })[v]],
   bsize: ['Boss size', [26, 38, 55], v => ({ 26: 'Big (26 m)', 38: 'Giant (38 m)', 55: 'Colossal (55 m)' })[v]],
   gmap: ['Map', ['downtown', 'east', 'bank', 'airport', 'park', 'peak'], v => GCA_AREAS[v].n],   // the giants need the city's room
+  rmap: ['Course', Object.keys(GCA_TRACKS), v => GCA_TRACKS[v].n],   // v1.0.213: Racing
+  laps: ['Laps', [1, 2, 3, 5, 7, 10], v => v === 1 ? '1 lap' : v + ' laps'],
+  rcar: ['Cars', Object.keys(gcaRacing.SHOW), v => gcaRacing.SHOW[v]],
+  racers: ['Racers', [2, 4, 6, 8], v => v + ' racers'],
+  nitro: ['Boost', [1, 0], v => v ? 'On' : 'Off'],
   zmap: ['Map', Object.keys(GCA_ZMAPS), v => GCA_ZMAPS[v].n],   // v1.0.180: Zombies
   zdiff: ['Zombies', [0, 1, 2], v => ['Easy', 'Normal', 'Hard'][v]],
   zr: ['Start at round', [1, 5, 10, 15], v => 'Round ' + v],
@@ -63462,6 +63642,8 @@ const GCA_MODES = {
     d: { score: 15, time: 10, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, wait: 3 } },
   fiesta: { n: 'Fiesta', s: 'Two random weapons every time you come back. It could be a pistol, it could be a rocket launcher and a sword.',
     d: { score: 50, time: 12, teams: 1, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 75, life: 1, shield: 50, wait: 3, ff: 0, pow: 1 } },
+  race: { n: 'Racing', s: 'Laps round the city streets, with nothing in your way but the other cars. Go through every gate, save your boost for the straights and cross the line first.',   // v1.0.213
+    d: { rmap: 'dash', laps: 3, rcar: 'sport', racers: 8, bots: 1, diff: 1, nitro: 1 } },
   boss: { n: 'Giant Bosses', s: 'Plushies and a baby the size of skyscrapers. Team up, stay out of the red, break their shields, get your friends back on their feet and bring them all down.',   // v1.0.159
     d: { bset: 'all', bsize: 38, gmap: 'downtown', size: 4, bots: 1, diff: 1, time: 30, area: 110, gun: 'rifle', pick: 1, life: 1, shield: 100, rev: 1, wait: 10, veh: 1, city: 0, pow: 1 } },
   zombies: { n: 'Zombies', s: 'Board up the windows and hold out. Every round more of the dead climb in. Points buy guns, doors and power. How long can you last?',   // v1.0.180
@@ -63779,7 +63961,7 @@ const gcaBR = (() => {
   const me = () => S.ents.get(myId());
   const isBr = () => S.cfg && S.cfg.mode === 'br', teams = () => !!(S.cfg && (S.cfg.mode === 'tdm' || S.cfg.mode === 'boss' || S.cfg.mode === 'zombies' || isCtf() || isGrif() || isGf() || (S.cfg.mode === 'oddball' || S.cfg.mode === 'fiesta') && S.cfg.teams)), isBall = () => S.cfg && S.cfg.mode === 'oddball';
   const isCtf = () => !!S.cfg && S.cfg.mode === 'ctf', isGrif = () => !!S.cfg && S.cfg.mode === 'griffball', isObj = () => isBall() || isCtf() || isGrif() || isGf();   // v1.0.189: kills don't score in these
-  const isM = m => !!S.cfg && S.cfg.mode === m, isGg = () => isM('gungame'), isGf = () => isM('gunfight'), isStx = () => isM('sticks'), isFi = () => isM('fiesta'), onFeet = () => gcaArena.indoor || isGg() || isGf() || isStx() || isFi();   // v1.0.190: onFeet = you don't come out of the sky
+  const isM = m => !!S.cfg && S.cfg.mode === m, isGg = () => isM('gungame'), isGf = () => isM('gunfight'), isStx = () => isM('sticks'), isFi = () => isM('fiesta'), onFeet = () => isM('race') || gcaArena.indoor || isGg() || isGf() || isStx() || isFi();   // v1.0.190: onFeet = you don't come out of the sky
   // v1.0.177 (owner: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"): Battle Royale
   // in squads. teams() = Blue against Red (or everyone against the giants); sided() = anybody has teammates at all. e.team is the squad's number.
   const squads = () => !!(isBr() && S.cfg.sq > 1), sided = () => teams() || squads(), side = e => squads() ? 's' + e.team : e.pid, teamNo = v => Math.max(0, Math.min(31, fin(v) | 0));
@@ -63928,15 +64110,15 @@ const gcaBR = (() => {
   function feed(a, b, how) { S.feed.unshift({ a, b, how, t: S.t }); S.feed.length = Math.min(S.feed.length, 5); }
   const colour = e => !e ? '#fff' : teams() ? TEAM[e.team].c : e === me() ? '#ffd43b' : squads() && me() && e.team === me().team ? '#74c0fc' : '#ffffff';
   const clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const points = e => isBoss() ? Math.round(e.s).toLocaleString('en-US') : isBall() ? Math.floor(e.s) : isBr() || isGf() ? e.k : isGg() ? tier(e) + 1 : e.s;
-  const ranked = () => [...S.ents.values()].sort((a, b) => isBr() ? (a.place || 0) - (b.place || 0) || b.k - a.k : b.s - a.s || a.d - b.d);
-  const goalText = () => isZed() ? 'Board up the windows. Stay alive' : isBr() ? squads() ? 'Last squad standing' : 'Last one standing' : isBoss() ? (innerWidth < 500 ? 'Beat the giants' : 'Bring the giants down') : isBall() ? 'First to ' + S.cfg.hold + ' seconds' : isCtf() ? 'First to ' + GCA_RULES.flags[2](S.cfg.flags) : isGrif() ? 'First to ' + GCA_RULES.goals[2](S.cfg.goals) : isGf() ? 'First to ' + GCA_RULES.rounds[2](S.cfg.rounds) : isGg() ? 'First through all ' + LADDER.length : S.cfg.score ? 'First to ' + S.cfg.score : 'Most kills wins';
+  const points = e => isRace() ? racePoints(e) : isBoss() ? Math.round(e.s).toLocaleString('en-US') : isBall() ? Math.floor(e.s) : isBr() || isGf() ? e.k : isGg() ? tier(e) + 1 : e.s;
+  const ranked = () => isRace() ? raceOrder() : [...S.ents.values()].sort((a, b) => isBr() ? (a.place || 0) - (b.place || 0) || b.k - a.k : b.s - a.s || a.d - b.d);
+  const goalText = () => isRace() ? GCA_TRACKS[S.cfg.rmap].n + ', ' + GCA_RULES.laps[2](S.cfg.laps) : isZed() ? 'Board up the windows. Stay alive' : isBr() ? squads() ? 'Last squad standing' : 'Last one standing' : isBoss() ? (innerWidth < 500 ? 'Beat the giants' : 'Bring the giants down') : isBall() ? 'First to ' + S.cfg.hold + ' seconds' : isCtf() ? 'First to ' + GCA_RULES.flags[2](S.cfg.flags) : isGrif() ? 'First to ' + GCA_RULES.goals[2](S.cfg.goals) : isGf() ? 'First to ' + GCA_RULES.rounds[2](S.cfg.rounds) : isGg() ? 'First through all ' + LADDER.length : S.cfg.score ? 'First to ' + S.cfg.score : 'Most kills wins';
   function hudTick(dt) {
     if (!ui) return;
     ui.el.hidden = !S.on; if (!S.on) return;
     const M = me(); if (!M) return;
     const R = ranked(), alive = [...S.ents.values()].filter(e => !e.dead).length;
-    let znote = ''; if (isZed()) znote = zedHud(M);   // v1.0.180
+    let znote = ''; if (rui && !isRace()) rui.hidden = true; if (isRace()) raceHud(M); else if (isZed()) znote = zedHud(M);   // v1.0.180
     else if (isBr()) { put('at', ui.at, 'Alive'); put('av', ui.av, String(alive)); put('zt', ui.zt, 'Kills'); put('zv', ui.zv, String(M.k)); const Z = S.zone; put('ck', ui.clock, Z.wait > 0 ? clockText(Z.wait) : 'Darkness'); put('gl', ui.goal, Z.wait > 0 ? 'until it moves in' : 'Stay ahead of it'); }
     else {
       if (isBoss()) { const B = S.boss, n = giantList(S.cfg).length; put('at', ui.at, 'Standing'); put('av', ui.av, [...S.ents.values()].filter(e => !out(e)).length + '/' + S.ents.size); put('zt', ui.zt, 'Boss ' + Math.min(n, (S.bossI || 0) + (B && B.dead ? 0 : 1)) + ' of ' + n); put('zv', ui.zv, B ? Math.max(0, Math.ceil(B.hp / B.max * 100)) + '%' : '…'); }   // v1.0.159
@@ -63946,13 +64128,13 @@ const gcaBR = (() => {
     }
     ui.el.classList.toggle('teams', teams() && !isZed()); ui.el.classList.toggle('zed', isZed()); if (zui && !isZed()) zui.hidden = true; { const B = isBoss() && S.boss; ui.boss.hidden = !B; if (B) { put('bn', ui.bossN, B.name); ui.bossB.style.width = Math.max(0, B.hp / B.max * 100).toFixed(1) + '%'; ui.boss.classList.toggle('sh', !!B.shield); ui.boss.classList.toggle('no', B.noT > S.t); ui.boss.classList.toggle('stun', B.stun > 0); } const H = S.help, d = S.down; ui.rev.hidden = !H && !d || S.ended; if (H || d) { const v = H && S.ents.get(H.pid); put('rv', ui.revT, d ? d.self ? 'Second Wind is getting you up' : M.helpT > S.t ? (M.helper || 'Someone') + ' is getting you up' : 'You\'re down. A teammate can get you up' : 'Getting ' + (v ? v.name : 'them') + ' back up'); ui.revB.style.width = (d ? Math.max(0, d.t) / bleedFor() : H.t / HELP) * 100 + '%'; ui.rev.classList.toggle('help', !d || M.helpT > S.t); } }   // v1.0.159
     put('fd', ui.feed, S.feed.filter(f => S.t - f.t < 8).map(f => '<div>' + (f.a ? '<b style="color:' + colour(f.a) + '">' + esc(f.a.name) + '</b> ' : '') + esc(f.how) + (f.b ? ' <b style="color:' + colour(f.b) + '">' + esc(f.b.name) + '</b>' : '') + '</div>').join(''), 1);
-    if (!isBr()) put('bd', ui.board, R.slice(0, 5).map(e => '<div class="' + (e === M ? 'me' : '') + '"><span style="color:' + colour(e) + '">' + esc(e.name) + '</span><b>' + points(e) + '</b></div>').join(''), 1); else put('bd', ui.board, '', 1);
+    if (!isBr()) put('bd', ui.board, R.slice(0, isRace() ? 8 : 5).map((e, i) => '<div class="' + (e === M ? 'me' : '') + '"><span style="color:' + colour(e) + '">' + (isRace() ? i + 1 + '. ' : '') + esc(e.name) + '</span><b>' + points(e) + '</b></div>').join(''), 1); else put('bd', ui.board, '', 1);
     if (bigT > 0) { bigT -= dt; if (bigT <= 0) ui.big.classList.remove('on'); }
     const mx = maxShield(); ui.shield.hidden = !mx; ui.shB.style.width = mx ? Math.max(0, Math.min(100, S.armor / mx * 100)) + '%' : '0';
     { const n = Math.ceil(S.armor), none = n <= 0; ui.shield.classList.toggle('empty', none); put('shn', ui.shN, none ? (innerWidth < 500 || isGrif() ? 'No shield' : 'No shield. Find a blue shield on the map') : '<i style="font-style:normal">Shield</i><i style="font-style:normal">' + n + ' / ' + mx + '</i>', 1); }   // v1.0.157
     // the line under the score: where you must be, what to do
     let note = '', warn = false;
-    if (S.ended) note = ''; else if (isZed()) note = znote;
+    if (S.ended) note = ''; else if (isRace()) { const q = raceNote(M); note = q[0]; warn = !!q[1]; } else if (isZed()) note = znote;
     else if (S.can) note = (TOUCH ? 'Drag to aim. Jump launches you' : input.device === 'gamepad' ? 'Aim with the right stick. RT or A launches you' : 'Aim with the mouse. Click or Space launches you') + '  ·  ' + Math.max(1, Math.ceil(S.can.t));   // v1.0.167
     else if (S.dropping) note = S.shot ? 'Here you go!' : S.chute ? 'Steer to where you want to land' : (TOUCH ? 'Steer as you fall. Jump opens the parachute' : 'Steer as you fall. ' + (input.device === 'gamepad' ? 'A' : 'Space') + ' opens the parachute');
     else if (!M.dead && S.out > 0) { warn = true; note = isBr() ? 'You\'re in the darkness. Find your way out' : S.out < 6 ? 'Get back to the fight: ' + Math.ceil(6 - S.out) : 'Get back to the fight'; }
@@ -63961,9 +64143,9 @@ const gcaBR = (() => {
     else if (isGf()) note = S.g ? gfNote(M) : ''; else if (isGg() || isStx()) note = M.dead ? '' : partyNote(M);   // v1.0.190
     else if (isObj()) note = M.dead ? '' : objNote(M);   // v1.0.189
     put('nt', ui.note, note); ui.note.classList.toggle('warn', warn);
-    ui.dead.hidden = !M.dead || S.ended;
+    ui.dead.hidden = !M.dead || S.ended || isRace();
     if (M.dead && !S.ended) put('dd', ui.dead, isGf() ? 'You\'re out until the next round' + (S.spec ? '. Watching ' + S.spec.name : '') : isZed() ? 'They got you. You\'re back when this round is over' + (S.spec ? '. Watching ' + S.spec.name : '') : isBr() ? (S.ghost ? 'This match had already started. You\'re in the next one' : squads() ? M.place ? 'Your squad finished #' + M.place : 'You\'re out. Your squad is still in it' : 'You finished #' + (M.place || alive + 1)) + (S.spec ? '. Watching ' + S.spec.name : '') : S.killer ? S.killer + ' got you. Back in ' + Math.max(1, Math.ceil(S.respT)) : 'Back in ' + Math.max(1, Math.ceil(S.respT)));
-    document.body.classList.toggle('br-drive', !!vehicles.driving); ui.radar.hidden = S.dark > 0 && !M.dead; markTick(); if (!ui.radar.hidden) radar();
+    document.body.classList.toggle('br-drive', !!vehicles.driving); ui.radar.hidden = S.dark > 0 && !M.dead; markTick(); if (!ui.radar.hidden) isRace() ? raceMap() : radar(); ui.el.classList.toggle('race', isRace()); document.body.classList.toggle('gm-racing', isRace());
   }
   const mv = new THREE.Vector3();
   function objNote(M) {   // v1.0.189
@@ -64008,7 +64190,7 @@ const gcaBR = (() => {
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(C, C - 6); c.lineTo(C - 4, C + 4); c.lineTo(C + 4, C + 4); c.fill(); c.restore();
   }
   function drawMap(c, ox, oz, k) {
-    const Z = S.zone; if (!Z) return;
+    const Z = S.zone; if (!Z) return; if (isRace() && S.race) { gcaRacing.map(c, S.race.C, (x, z) => [ox + x * k, oz + z * k], '#ffcc00', 5); return; }   // v1.0.213
     c.save(); if (isBr()) { c.fillStyle = 'rgba(0,0,0,.82)'; c.beginPath(); c.rect(-10, -10, 1e4, 1e4); c.arc(ox + Z.x * k, oz + Z.z * k, Z.r * k, 0, TAU); c.fill('evenodd'); }
     c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(ox + Z.x * k, oz + Z.z * k, Z.r * k, 0, 7); c.stroke();
     if (isBr()) { c.strokeStyle = '#74c0fc'; c.setLineDash([6, 4]); c.beginPath(); c.arc(ox + Z.nx * k, oz + Z.nz * k, Z.nr * k, 0, 7); c.stroke(); c.setLineDash([]); }
@@ -64019,7 +64201,7 @@ const gcaBR = (() => {
   // ---------- starting and stopping ----------
   const maxShield = () => !S.cfg ? 0 : isBr() || isGrif() && held(myId()) ? 100 : S.cfg.shield || 0, newShield = () => isBr() || isGrif() ? 0 : maxShield();   // v1.0.189: in Griffball only whoever has the bomb
   // v1.0.150 (owner: "Cars should only spawn on the main city map until said otherwise"): none on the separate match maps
-  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; if (mode === 'gunfight') { out.size = out.side * 2; out.area = 60; } return out; };
+  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; if (mode === 'gunfight') { out.size = out.side * 2; out.area = 60; } if (mode === 'race') { out.size = out.racers; const k = gcaRacing.pickCourse(out.rmap); if (k) out.rmap = k; } return out; };
   function start(cfg) {   // you (alone with bots) or the host
     if (online() && !net.isHost) { hud.toast('Only the host can start a match.', 2); return false; }
     const token = ++S.token; let tries = 0; S.getting = { token, cfg: cleanCfg(cfg || S.cfg || { mode: 'br' }) };   // v1.0.164: a match is on its way
@@ -64032,10 +64214,12 @@ const gcaBR = (() => {
       if (C.mode === 'boss' && !giantList(C).every(gcaGiant.ready)) { getGiants(C, token, go); return; }   // v1.0.159
       if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.134: fetch the map first, then come back here
       if (online() && G && G.wait && performance.now() < G.until && [...G.wait].some(id => net.remotes.has(id))) { if (!G.told) { G.told = true; gcaHome.cover(GCA_MODES[C.mode].n, 'Waiting for everyone to load…'); } setTimeout(go, 100); return; }   // v1.0.166
-      const area = GCA_ZMAPS[own] || GCA_COURTS[own] ? { ...GCA_MAP_AT, r: gcaMapInfo(own).r } : GCA_AREAS[own || C.map || C.gmap], Z = own ? { x: area.x, z: area.z, r: area.r } : isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area };
+      if (C.mode === 'race' && !gcaRacing.fits(C.rmap)) { S.getting = null; gcaHome.coverOff(); gcaHome.open('There is no race course in this city yet.'); return; }   // v1.0.213
+      const area = C.mode === 'race' ? (q => ({ x: q.cx, z: q.cz, r: q.r }))(gcaRacing.course(C.rmap)) : GCA_ZMAPS[own] || GCA_COURTS[own] ? { ...GCA_MAP_AT, r: gcaMapInfo(own).r } : GCA_AREAS[own || C.map || C.gmap], Z = own ? { x: area.x, z: area.z, r: area.r } : isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area || area.r };
       const zone = { x: Z.x, z: Z.z, r: Z.r, nx: Z.x, nz: Z.z, nr: Z.r, wait: 50 / (C.storm || 1), phase: 0 };
       const list = [{ pid: myId(), name: playerName() }]; if (online()) for (const rp of net.remotes.values()) list.push({ pid: rp.id, name: rp.name });
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
+      if (C.mode === 'race') { list.length = Math.min(list.length, 8); raceList(C, list); }   // v1.0.213
       { const looks = gcaBots.deal(C.size); for (const p of list) if (p.bot) p.lk = looks.pop(); }   // v1.0.144
       const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] || C.mode === 'boss' || C.mode === 'zombies' ? 0 : 1; n[p.team]++; }
       S.cfg = C; S.zone = zone; const at = C.mode === 'ctf' || C.mode === 'griffball' ? basesFor(C, zone) : C.mode === 'gunfight' ? gfSpots(zone) : []; if (C.mode === 'gunfight') { const [a, b, m] = at; zone.x = zone.nx = m[0]; zone.z = zone.nz = m[1]; zone.r = zone.nr = +(Math.max(Math.hypot(a[0] - m[0], a[1] - m[1]), Math.hypot(b[0] - m[0], b[1] - m[1])) + 13).toFixed(1); }   // v1.0.189: where the flags or the goals are
@@ -64098,12 +64282,12 @@ const gcaBR = (() => {
       if (B.open && !isBr() && isHost() && !S.ended && (B.t -= dt) <= 0) { shutCrate(B); send({ o: 'crate', i, s: 1 }); }
     });
   }
-  const packStart = () => ({ cfg: S.cfg, zone: S.zone, at: S.at, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, down: e.down ? 1 : 0, rv: e.rv || 0, place: e.place || 0, ...(e.lk ? { lk: e.lk } : null) })),
+  const packStart = () => ({ cfg: S.cfg, zone: S.zone, at: S.at, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, down: e.down ? 1 : 0, rv: e.rv || 0, place: e.place || 0, ...(e.lk ? { lk: e.lk } : null), ...(isRace() ? { rc: packRacer(e) } : null) })),
     loot: S.loot.filter(L => !L.box).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, L.open ? L.things.reduce((n, q, k) => n | (q.off > 0 ? 2 << k : 0), 1) : 0, L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack(), doors: gcaDoors.pack(), wins: gcaWindows.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed(), gf: packGf() });
   function addEnt(p) {
     const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: teamNo(p.team), k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0, down: !!p.down, rv: fin(p.rv), helpT: 0, lk: p.bot && p.lk && typeof p.lk === 'object' ? p.lk : null,
       get hp() { return this.h + this.sh; } };
-    S.ents.set(e.pid, e); return e;
+    if (isRace()) racerIn(e, p.rc); S.ents.set(e.pid, e); return e;
   }
   // v1.0.166: the match went on while your map loaded (a giant came down, somebody was knocked out, things were picked up) and you'd have
   // missed all of it: ask the host how it stands now
@@ -64115,7 +64299,7 @@ const gcaBR = (() => {
     const C = cleanCfg(m.cfg), id = ownMap(C); if (S.on && gcaArena.id !== id) stop(false); const token = ++S.token; if (!hud.started) gcaHome.enter(); S.prep = token;
     gcaHome.cover(GCA_MODES[C.mode].n, id && gcaArena.id !== id ? 'Loading the map…' : 'Your party leader is starting a match…');
     const done = () => { if (token !== S.token) return; sendTo('h', { o: 'ready' }); gcaHome.cover(GCA_MODES[C.mode].n, 'Waiting for everyone to load…'); };
-    Promise.all([gcaArena.use(id), ...(C.mode === 'boss' ? giantList(C).map(gcaGiant.load) : [])]).then(done, e => { console.warn('GCA match prep:', e); done(); });
+    Promise.all([gcaArena.use(id), ...(C.mode === 'race' ? [gcaRacing.load(C.rcar)] : []), ...(C.mode === 'boss' ? giantList(C).map(gcaGiant.load) : [])]).then(done, e => { console.warn('GCA match prep:', e); done(); });
   }
   function begin(P) {   // v1.0.134: a friend's game: the map has to be here before the match can start
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => caughtUp(P, t0)); return; }
@@ -64145,9 +64329,9 @@ const gcaBR = (() => {
       S.g = { r: 1, ph: 'get', t: GF_GET + 1.5, k: 0, sw: 0, w: -1, why: '', cap: 0, ct: -1 }; if (P.gf) Object.assign(S.g, P.gf); else if (isHost()) { S.gfOrder = gfOrder(); S.g.k = S.gfOrder[0]; }
       const F = makeFlag(2); F.position.set(S.at[2][0], S.at[2][2], S.at[2][1]); F.userData.spin = { rotation: {} }; F.visible = false; const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.position.y = .08; F.add(ring); S.bases = [F]; }
     if (!onFeet()) cannons();   // v1.0.167
-    if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
+    if (isRace()) raceBegin(); else if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     if (isBoss()) { if (isHost()) giantGrid(); if (P.boss) bossIn(P.boss); }
-    const M = me(), late = (isBr() || isGf()) && M.dead; M.dead = false; S.ghost = false; S.prep = 0; if (late) { sitOut(M); return; } spawnMe(true);
+    const M = me(), late = isRace() ? M.rs < 0 : (isBr() || isGf()) && M.dead; M.dead = false; S.ghost = false; S.prep = 0; if (late) { sitOut(M); return; } spawnMe(true);
     big(GCA_MODES[S.cfg.mode].n, goalText(), 3.2); if (isGf() && S.g.r > 1) gfSay();
   }
   // v1.0.167: a cannon for everyone, teams side by side, turned by where the loot lies so that it is the same ring on every screen
@@ -64159,7 +64343,7 @@ const gcaBR = (() => {
   // while you ran about on your own screen)
   function sitOut(M) {
     clearTimeout(deathTimer); leaveCar(); S.inv = new Set(); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; S.armor = 0; selectCityWeapon(''); S.dropping = S.chute = false; S.down = S.help = null; S.ghost = true; M.dead = true; health.hp = 0; health.dead = true; health.stunUntil = performance.now() / 1000 + 1e9;
-    const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES[S.cfg.mode].n, isGf() ? 'You\'re in the next round' : 'You\'re in the next one', 3.2);
+    const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES[S.cfg.mode].n, isRace() ? 'You\'re in the next race' : isGf() ? 'You\'re in the next round' : 'You\'re in the next one', 3.2);
   }
   function clear() {
     gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = null; zedOut(); S.ghost = false; bossOut(); S.down = S.help = S.near = null;
@@ -64167,11 +64351,11 @@ const gcaBR = (() => {
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     for (const g of [...things().map(B => B.g), ...(S.bases || [])]) g.removeFromParent(); for (const q of rings.splice(0)) q.m.removeFromParent(); rocksOut(); S.g = null;
     NAV.clear(); EDGE.clear(); S.ents.clear(); S.loot = []; S.ball = S.flags = S.bases = null; S.dropping = false; S.chute = false;
-    leaveCar(); gcaRides.end(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
+    leaveCar(); raceStop(); gcaRides.end(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
   function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
-  function dropEnt(e) { if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
+  function dropEnt(e) { if (e.rcar) racerOut(e); if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
   function stop(free) { gcaNades.clear();   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
     window.gcaWantMode = 'freeroam'; if (!was) return;
@@ -64193,6 +64377,7 @@ const gcaBR = (() => {
   }
   function spawnMe(first) {
     const M = me(); clearTimeout(deathTimer); revive(); M.dead = M.down = false; S.down = S.help = null; S.spec = null; S.respT = 0; S.hurtT = 9; S.out = 0;
+    if (isRace()) { raceSpawn(M); return; }   // v1.0.213
     S.armor = newShield(); arm();
     const p = spawnSpot(M); S.quick = !isBr() && !first;
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
@@ -64339,7 +64524,7 @@ const gcaBR = (() => {
       A.sort((a, b) => a.place - b.place || b.k - a.k); finish(A[0] || null); return; }
     if (isZed()) { if (S.clock > 3 && [...S.ents.values()].every(out) && !(S.down && S.down.self)) finish(1); return; }   // v1.0.180: nobody left standing
     if (isBoss()) { if (S.limit && S.clock >= S.limit || S.ents.size > 1 && S.clock > 3 && [...S.ents.values()].every(out)) finish(1); return; }   // v1.0.159: everyone on the ground at once, or out of time
-    if (isGf()) return;   // v1.0.190: gfTick
+    if (isGf() || isRace()) return;   // v1.0.190: gfTick, raceTick
     const goal = isGg() ? LADDER.length * per() : isBall() ? S.cfg.hold : isCtf() ? S.cfg.flags : isGrif() ? S.cfg.goals : S.cfg.score, T = teams(), R = ranked(), a = T ? Math.max(...S.team) : R[0] ? R[0].s : 0, b = T ? Math.min(...S.team) : R[1] ? R[1].s : -1e9;
     if (goal && a >= goal || S.ot && Math.floor(a) > Math.floor(b)) return finish(T ? S.team[0] > S.team[1] ? 0 : 1 : R[0]);
     if (S.limit && S.clock >= S.limit && !S.ot) { if (Math.floor(a) > Math.floor(b)) finish(T ? S.team[0] > S.team[1] ? 0 : 1 : R[0]); else { S.ot = true; sendState(); } }
@@ -64349,18 +64534,120 @@ const gcaBR = (() => {
   function showEnd(win) {
     if (S.ended) return; S.ended = true; S.down = S.help = null; S.lost = win === 't1'; if (S.boss) endAct(S.boss); leaveCar(); S.dropping = false; S.can = S.shot = null; gcaCannon.unmark(); blackout(false, 9); const M = me();
     if (health.dead) { clearTimeout(deathTimer); }
-    const T = teams(), w = S.ents.get(win), sq = squads(), won = T ? win === 't' + M.team : win === M.pid || sq && !!w && w.team === M.team, R = ranked();
-    const title = !win ? 'Draw' : won ? sq ? 'Your squad wins' : 'You win' : T ? TEAM[+win.slice(1)].n + ' team wins' : (w ? w.name : 'Nobody') + (sq && w ? '\'s squad wins' : ' wins'), boss = isBoss(), nb = boss ? giantList(S.cfg).length : 0;   // v1.0.159
-    const row = e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td>' + (isBr() ? '<td>#' + (e.place || '?') + '</td>' : '<td>' + points(e) + '</td>') + '<td>' + (isBoss() ? e.rv || 0 : e.k) + '</td><td>' + e.d + '</td></tr>';
+    const T = teams(), w = S.ents.get(win), sq = squads(), won = isRace() ? M.fin > 0 && place(M) === 1 : T ? win === 't' + M.team : win === M.pid || sq && !!w && w.team === M.team, R = ranked();
+    const title = isRace() ? M.rs < 0 || !M.fin ? won || !S.ents.get(win) || M.rs >= 0 && !M.fin ? 'Out of time' : S.ents.get(win).name + ' wins' : won ? 'You win' : 'You finished ' + nth(place(M)) : !win ? 'Draw' : won ? sq ? 'Your squad wins' : 'You win' : T ? TEAM[+win.slice(1)].n + ' team wins' : (w ? w.name : 'Nobody') + (sq && w ? '\'s squad wins' : ' wins'), boss = isBoss(), nb = boss ? giantList(S.cfg).length : 0;   // v1.0.159
+    const row = isRace() ? e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + (e.rs < 0 ? '' : place(e) + '. ') + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td><td>' + (e.fin ? lapTime(e.fin) : e.rs < 0 ? 'Watched' : 'Not finished') + '</td><td>' + (e.bl ? lapTime(e.bl) : '') + '</td><td>' + (String(e.rk).startsWith('m:') && gcaRacing.nameOf(e.rk) || '') + '</td></tr>' : e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td>' + (isBr() ? '<td>#' + (e.place || '?') + '</td>' : '<td>' + points(e) + '</td>') + '<td>' + (isBoss() ? e.rv || 0 : e.k) + '</td><td>' + e.d + '</td></tr>';
     const zr = isZed() && S.z ? S.z.r : 0; let zb = ''; if (zr) { const D = settings.data, best = D.gcaZedBest | 0; zb = zr > best ? 'Your best yet' : 'Your best is round ' + best; if (zr > best) { D.gcaZedBest = zr; try { settings.save(); } catch (_) {} } }   // v1.0.180
     const host = isHost(), el = ui.end = document.createElement('div'); el.id = 'gm-end';
-    el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + '</p><div class="gm-tb"><table><tr><th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : isGg() ? 'Weapon' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th></tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
+    el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + (isRace() ? ' · ' + goalText() : '') + '</p><div class="gm-tb"><table><tr>' + (isRace() ? '<th>Racer</th><th>Time</th><th>Best lap</th><th>Car</th>' : '<th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : isGg() ? 'Weapon' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th>') + '</tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
     if (won && !M.dead) try { gcaMoves.cheer(); } catch (_) {}   // v1.0.143
     document.body.append(el); S.again = online() && net.public && host ? 15 : 0;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
     const a = el.querySelector('.again'); if (a) { a.onclick = again; a.focus(); } el.querySelector('.home').onclick = () => gcaHome.open();
   }
   function again() { S.again = 0; if (!TOUCH) try { input.requestLock(); } catch (_) {} start(S.cfg); }
+
+  // ---------- racing (v1.0.213, owner: "There shoud be a racing mode as well") ----------
+  // Everyone's own game drives their own car and counts its own checkpoints; the host drives the bots, keeps the places and ends the race.
+  // A racer: e.rs = place on the grid (-1: only watching), e.rk = the car, e.rn = checkpoints passed, e.fin = race time, e.bl = best lap,
+  // e.rcar = the car itself, e.D = the driver (gcaRacing.driver), e.rd = metres from the start line. S.race = { C, need, go, end, wrong }
+  const isRace = () => isM('race'), GO = 8, HOLD = 2, racers = () => [...S.ents.values()].filter(e => e.rs >= 0), raceCars = () => racers().map(e => e.rcar).filter(Boolean), raceT = () => Math.max(0, S.clock - GO), nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const lapTime = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }, raceOrder = () => [...S.ents.values()].sort((a, b) => (b.rs >= 0) - (a.rs >= 0) || (a.fin || 1e9) - (b.fin || 1e9) || (b.rd || 0) - (a.rd || 0));
+  const packRacer = e => { const c = e.rcar; return [e.rs, e.rk, e.rn, +(e.fin || 0).toFixed(2), +(e.bl || 0).toFixed(2), ...(c && (e.rn || S.clock > GO) ? [c.x, c.y, c.z, c.heading].map(v => +v.toFixed(2)) : [])]; };
+  function racerIn(e, q) { q = Array.isArray(q) ? q : [-1]; e.rs = Math.max(-1, Math.min(15, fin(q[0], -1) | 0)); e.rk = String(q[1] || ''); e.rn = fin(q[2]) | 0; e.fin = fin(q[3]); e.bl = fin(q[4]); e.rat = q.length > 8 && q.slice(5, 9).every(Number.isFinite) ? { x: q[5], y: q[6], z: q[7], yaw: q[8] } : null; e.rd = 0; e.rcar = null; e.rbusy = false; e.lapAt = 0; }
+  function raceList(C, list) {   // host: who starts where, in what. The bots are in front, so there is somebody to catch
+    const L = [...list.filter(p => p.bot).sort(() => Math.random() - .5), ...list.filter(p => !p.bot)], cars = gcaRacing.deal(C.rcar, L.length); L.forEach((p, i) => { p.rc = [i, cars[i], 0, 0, 0]; });
+  }
+  function raceBegin() {
+    const C = gcaRacing.course(S.cfg.rmap); S.race = { C, need: gcaRacing.lapsOf(C, S.cfg.laps), go: S.clock > HOLD, end: 0, wrong: 0, off: 0, said: 99, t0: performance.now(), mapFor: '' }; gcaRacing.show(C, S.cfg.nitro);
+    for (const e of racers()) { e.D = gcaRacing.driver(S.cfg.diff); const p = e.rat || gcaRacing.grid(C, e.rs); e.x = p.x; e.y = p.y; e.z = p.z; e.yaw = p.yaw; e.lapAt = S.clock; racerCar(e, p); }
+  }
+  function racerCar(e, p) {
+    if (e.rcar || e.rbusy || !S.race) return; e.rbusy = true; const R0 = S.race;
+    gcaRacing.car(e.rk, S.cfg.rcar, 'rc' + e.rs, p).then(c => { e.rbusy = false; if (!c) { e.rk = 'm:neon_drift'; e.tries = (e.tries || 0) + 1; return; } if (S.race !== R0 || S.ents.get(e.pid) !== e || S.ended && e === me()) { gcaRides.remove(c); return; } e.rcar = c; if (e === me()) seatMe(c); }).catch(er => { e.rbusy = false; e.tries = (e.tries || 0) + 1; console.warn('GCA race car:', er); });
+  }
+  function seatMe(c) { selectCityWeapon(''); vehicles.exitLock = 0; vehicles.enter(c, true); rig.yaw = c.heading; rig.pitch = .02; rig.pivotInit = false; ctrl.pos.x = c.x; ctrl.pos.y = c.y + .25; ctrl.pos.z = c.z; prev = ctrl.snapshot(); }
+  function raceSpawn(M) {   // you, on the grid, until your car is there
+    const p = M.rat || gcaRacing.grid(S.race.C, M.rs), x = p.x, z = p.z; ctrl.reset({ x, y: p.y + .02, z }, p.yaw); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = true; prev = ctrl.snapshot(); rig.yaw = p.yaw; rig.pitch = 0; rig.pivotInit = false; S.dropping = S.chute = false; S.inv = new Set(); S.nades = 0; S.armor = 0; selectCityWeapon(''); if (M.rcar) seatMe(M.rcar);
+  }
+  function racerOut(e) { const c = e.rcar; e.rcar = null; if (c) gcaRides.remove(c); }
+  function raceStop() { if (!S.race) return; S.race = null; document.body.classList.remove('gm-racing'); gcaRacing.hide(); }
+  const raceHeld = () => isRace() && S.race && !S.race.go && S.clock >= HOLD;   // the clock waits until everybody's car is there
+  function raceIn(f) {   // your wheel and pedals, before each step of your car
+    const M = S.on && isRace() && S.race && me(), c = vehicles.driving; if (!M || !c || c !== M.rcar) return f; const D = M.D, dt = 1 / 60; M.px = c.x; M.pz = c.z;
+    if (S.clock < GO) { c.vx = c.vz = c.speed = 0; return { ...f, carGas: 0, moveX: 0, moveY: 0, carBoost: false, carHandbrake: true, jumpHeld: true }; }
+    if (M.fin) return gcaRacing.nitro(c, D, { ...gcaRacing.drive(c, D, dt, raceCars()), carBoost: false }, dt);   // you're done: it drives itself round
+    return gcaRacing.nitro(c, D, f, dt);
+  }
+  function raceOut() { const M = S.on && isRace() && S.race && me(), c = vehicles.driving; if (!M || !c || c !== M.rcar || S.clock < GO) return; gcaRacing.after(c, M.D, 1 / 60); gateCheck(M, c, M.px, M.pz); }
+  function gateCheck(e, c, x0, z0) {
+    const R0 = S.race; if (e.fin || x0 == null || !gcaRacing.passed(R0.C, e.rn, x0, z0, c.x, c.z)) return; e.rn++; const n = R0.C.gates.length, mine = e === me(), over = (e.rn - 1) % n === 0; let best = false;
+    if (over && e.rn > 1) { const t = S.clock - e.lapAt; if (!e.bl || t < e.bl) { e.bl = t; best = e.rn > n + 1; } e.lapAt = S.clock; if (mine) lapDone(t, best); } else if (over) e.lapAt = GO;
+    if (e.rn >= R0.need) { e.fin = raceT(); if (mine) { try { gcaRace.beep(880, .5); } catch (_) {} } } else if (mine && !over) try { gcaRace.beep(660, .1); } catch (_) {}
+    if (mine && !isHost()) sendTo('h', { o: 'rc', n: e.rn, f: +(e.fin || 0).toFixed(2), b: +(e.bl || 0).toFixed(2) }); else if (isHost()) raceSaid(e);
+  }
+  function lapDone(t, best) {
+    const M = me(), n = S.race.C.gates.length, lap = (M.rn - 1) / n + 1, D = settings.data, B = D.gcaLapBest && typeof D.gcaLapBest === 'object' ? D.gcaLapBest : (D.gcaLapBest = {}), k = S.cfg.rmap, rec = !B[k] || t < B[k]; if (rec) { S.race.rec = !!B[k]; B[k] = +t.toFixed(2); try { settings.save(); } catch (_) {} }
+    if (M.rn < S.race.need) { big(lap === S.cfg.laps ? 'Final lap' : 'Lap ' + lap, lapTime(t) + (rec && S.race.rec ? ' · your best on this course' : best ? ' · best lap' : ''), 2.2); try { gcaRace.beep(lap === S.cfg.laps ? 990 : 780, .3); } catch (_) {} }
+  }
+  function raceSaid(e) {   // host: somebody went through a checkpoint
+    if (!e.fin || e.told) return; e.told = true; const p = racers().filter(q => q.fin && q.fin <= e.fin).length; if (S.race.end <= 0) S.race.end = 60; send({ o: 'rf', v: e.pid, t: e.fin, p }); raceDone(e, p); sendState();
+  }
+  function raceDone(e, p) { feed(e, null, 'finished ' + nth(p)); if (e === me()) big(p === 1 ? 'You win!' : nth(p) + ' place', lapTime(e.fin), 4); }
+  function raceMsg(m, from) { const e = S.ents.get(from); if (!isRace() || !S.race || !e || e.rs < 0 || e.fin || S.clock < GO) return; const n = fin(m.n) | 0; if (n <= e.rn || n > S.race.need) return; e.rn = n; e.bl = fin(m.b); if (n >= S.race.need) e.fin = Math.max(1, fin(m.f, raceT())); raceSaid(e); }   // from another player
+  function raceReset(e, c) { gcaRacing.put(c, gcaRacing.back(S.race.C, e.rn, raceCars(), c)); if (e.D) Object.assign(e.D, { i: -1, stuck: 0, rev: 0, lost: 0, kick: 0, tries: 0 }); if (c === vehicles.driving) { rig.yaw = c.heading; ctrl.pos.x = c.x; ctrl.pos.y = c.y + .25; ctrl.pos.z = c.z; S.race.wrong = S.race.off = 0; gcaChase.H.on = false; } }
+  function raceAct() {   // the use button in a race: back on the course when you need it, never out of the car
+    const M = me(), c = vehicles.driving, R0 = S.race; if (!R0 || !M || !c || c !== M.rcar || M.fin || S.clock < GO + 1) return null; return Math.abs(c.speed) < 5 && S.clock > GO + 4 || R0.wrong > 1 || R0.off > 1 ? { label: 'Back on the course', run: () => raceReset(M, c) } : null;
+  }
+  function raceTick(dt) {
+    const R0 = S.race, M = me(); if (!R0) return; const C = R0.C, host = isHost(), cars = raceCars(); gcaRacing.sweep(C, dt);
+    for (const e of racers()) if (!e.rcar && !e.rbusy && !(e.tries > 4) && !(S.ended && e === M)) racerCar(e, e.x != null ? { x: e.x, y: e.y, z: e.z, yaw: e.yaw } : gcaRacing.grid(C, e.rs));
+    if (host && !R0.go && S.clock >= HOLD && (racers().every(e => e.rcar || e.tries > 4) || performance.now() - R0.t0 > 25000)) { R0.go = true; sendState(); }
+    // three, two, one
+    const left = Math.ceil(GO - S.clock); if (R0.go && left !== R0.said && !S.ended) { if (left <= 3 && left > 0) { big(String(left), '', 1.1); try { gcaRace.beep(440, .25); } catch (_) {} } else if (left <= 0 && R0.said <= 3 && R0.said > 0) { big('GO!', '', 1.2); try { gcaRace.beep(880, .45); } catch (_) {} } R0.said = left; }
+    // the bots
+    const lead = Math.max(...racers().filter(e => !e.bot).map(e => e.rd || 0), -1e9);
+    for (const e of racers()) { const c = e.rcar; if (!c || !e.bot) continue; c.coasting = false;
+      if (host) { const D = e.D; if (S.clock < GO) { c.vx = c.vz = c.speed = 0; continue; }
+        const gap = lead > -1e8 ? e.rd - lead : 0; D.k = 1 + Math.max(-.1, Math.min(.12, -gap / 900)); D.push = gap > 90 ? .86 : 1;   // a little easier on you far behind, a little harder far ahead
+        D.acc = Math.min(.12, (D.acc || 0) + dt); while (D.acc >= 1 / 60) { D.acc -= 1 / 60; const h = 1 / 60, x0 = c.x, z0 = c.z, f = gcaRacing.nitro(c, D, gcaRacing.drive(c, D, h, cars), h); vehicles.advance(c, f, h); gcaRacing.after(c, D, h); gateCheck(e, c, x0, z0); if (D.lost > 3.2 || c.flooded || c.y < -2 || (D.tries || 0) > 2) raceReset(e, c); } }
+      else if (e.net) { const q = e.net, k = 1 - Math.exp(-9 * dt); q.x += q.vx * dt; q.z += q.vz * dt; if (Math.hypot(q.x - c.x, q.z - c.z) > 14) { c.x = q.x; c.z = q.z; c.y = q.y; c.heading = q.h; } else { c.x += q.vx * dt + (q.x - c.x) * k; c.z += q.vz * dt + (q.z - c.z) * k; c.y += (q.y - c.y) * k; c.heading = wrapA(c.heading + wrapA(q.h - c.heading) * k); } c.vx = q.vx; c.vz = q.vz; c.speed = q.vx * Math.sin(c.heading) + q.vz * Math.cos(c.heading); c._slope = 0; try { vehicles._place(c); } catch (_) {} } }
+    if (host && online() && (R0.tell = (R0.tell || 0) - dt) <= 0) { R0.tell = 1 / 15; send({ o: 'rb', c: racers().filter(e => e.bot && e.rcar).map(e => { const c = e.rcar; return [e.rs, c.x, c.y, c.z, c.heading, c.vx, c.vz].map(v => +v.toFixed(2)); }) }); }
+    for (const e of racers()) { const c = e.rcar; if (c) { e.x = c.x; e.y = c.y; e.z = c.z; e.yaw = c.heading; c.fuel = 100; } if (e.x != null) e.rd = gcaRacing.metres(C, e.rn, e.x, e.z); }
+    gcaRacing.frame(dt, M.rs < 0 ? 0 : M.rn, M.rs < 0 || M.fin ? 0 : R0.need - M.rn);
+    // you: thrown out of the car, in the sea, the wrong way
+    const c = M.rcar; if (c && !S.ended && !M.dead) {
+      if (vehicles.driving !== c && !vehicles.takeover) seatMe(c); if (c.flooded || c._inW && c._inW.k > .6 || c.y < -3) raceReset(M, c);
+      if (S.clock > GO && !M.fin) { const g = C.gates[M.rn % C.gates.length], D = M.D, sp = Math.hypot(c.vx, c.vz); gcaRacing.follow(C, D, c.x, c.z); const j = (D.i + 1) % C.N, tx = C.x[j] - C.x[D.i], tz = C.z[j] - C.z[D.i]; R0.wrong = sp > 4 && (c.vx * tx + c.vz * tz) / (sp * Math.hypot(tx, tz)) < -.4 ? R0.wrong + dt : Math.max(0, R0.wrong - dt * 3); R0.off = D.off > 18 ? R0.off + dt : 0; if (R0.off > 12) raceReset(M, c); }
+    }
+    if (M.rs < 0 && !S.ended) { const L = raceOrder().filter(e => e.x != null && e !== M); if (!S.spec || !L.includes(S.spec) || S.spec.fin) S.spec = L.find(e => !e.fin) || L[0] || null; }
+    if (host && !S.ended && S.clock > GO) { const H = racers().filter(e => !e.bot), all = racers(); if (all.length && all.every(e => e.fin) || H.length && H.every(e => e.fin)) R0.end = R0.done ? R0.end : Math.min(R0.end || 5, 5), R0.done = true; if (R0.end > 0 && (R0.end -= dt) <= 0 || raceT() > 1500 || !all.length) { raceOrder().forEach((e, i) => { e.place = i + 1; }); finish(raceOrder()[0] || null); } else if (R0.end > 0) R0.end = Math.max(.001, R0.end); }
+    else if (!host && R0.end > 0) R0.end = Math.max(.01, R0.end - dt);
+  }
+  function raceNet(m) { if (!S.race) return; if (m.o === 'rf') { const e = S.ents.get(String(m.v)); if (!e) return; e.fin = fin(m.t); raceDone(e, fin(m.p, 1)); return; } for (const q of Array.isArray(m.c) ? m.c : []) { if (!q.every(Number.isFinite)) continue; const e = racers().find(r => r.bot && r.rs === q[0]); if (e) e.net = { x: q[1], y: q[2], z: q[3], h: q[4], vx: q[5], vz: q[6] }; } }
+  function raceState(m) { if (!S.race || !Array.isArray(m.rc)) return; if (S.clock > HOLD) S.race.go = true; S.race.end = fin(m.re); for (const [id, n, f, b] of m.rc) { const e = S.ents.get(String(id)); if (!e || e === me() && fin(n) <= e.rn) continue; e.rn = fin(n); e.fin = fin(f) || e.fin; e.bl = fin(b); } }
+  function raceSwap(id, late) {   // host: somebody comes in during a race: into the seat of the last bot, or they watch
+    const B = raceOrder().filter(e => e.bot && e.rs >= 0 && !e.fin).pop(); if (!B || S.race && S.race.done) return null; const q = packRacer(B); racerOut(B); return { out: B, rc: q };
+  }
+  const place = e => raceOrder().filter(q => q.rs >= 0).indexOf(e) + 1;
+  function racePoints(e) { if (e.rs < 0) return 'Watching'; if (e.fin) return lapTime(e.fin); const L = raceOrder()[0]; if (S.clock < GO) return ''; return L === e ? 'Leader' : L.fin ? 'Lap ' + Math.min(S.cfg.laps, Math.max(1, Math.floor((e.rn - 1) / S.race.C.gates.length) + 1)) : '+' + Math.max(0, Math.round((L.rd || 0) - (e.rd || 0))) + ' m'; }
+  let rui = null, mph = null;
+  function raceHud(M) {
+    const R0 = S.race; if (!R0) return; const n = racers().length, W = M.rs < 0 ? S.spec || M : M, p = Math.max(1, place(W)), lap = Math.min(S.cfg.laps, Math.max(1, Math.floor((W.rn - 1) / R0.C.gates.length) + 1));
+    put('at', ui.at, 'Place'); put('av', ui.av, nth(p) + ' / ' + n); put('zt', ui.zt, 'Lap'); put('zv', ui.zv, lap + ' / ' + S.cfg.laps); put('ck', ui.clock, S.clock < GO ? 'Ready' : lapTime(M.fin || raceT()).slice(0, -1)); put('gl', ui.goal, GCA_TRACKS[S.cfg.rmap].n);
+    if (!rui) { rui = document.createElement('div'); rui.className = 'gm-nitro'; rui.innerHTML = '<b></b><span></span>'; mph = document.createElement('div'); mph.className = 'gm-mph'; mph.innerHTML = '<b></b><span>mph</span>'; ui.el.append(rui, mph); } mph.hidden = !M.rcar || S.ended; if (!mph.hidden) put('mph', mph.firstChild, String(Math.round(Math.hypot(M.rcar.vx, M.rcar.vz) * 2.237)));
+    rui.hidden = !S.cfg.nitro || M.rs < 0 || !!M.fin || S.ended; if (!rui.hidden && M.D) { rui.firstChild.style.width = (M.D.boost * 100).toFixed(1) + '%'; rui.classList.toggle('hot', !!M.D.on || M.D.kick > 0); put('nb', rui.lastChild, TOUCH ? 'Boost' : input.device === 'gamepad' ? 'Boost: hold X' : 'Boost: hold Shift'); }
+  }
+  function raceNote(M) {
+    const R0 = S.race; if (!R0) return ['']; if (M.rs < 0) return [S.spec ? 'You\'re in the next race. Watching ' + S.spec.name : 'You\'re in the next race']; if (!R0.go) return ['Waiting for the cars']; if (S.clock < GO) return S.cfg.nitro ? ['Blue strips on the road fill your boost. So does drifting'] : [''];
+    if (M.fin) return R0.end > 5 ? ['Race over in ' + Math.ceil(R0.end)] : ['']; if (R0.wrong > .8) return ['Wrong way', 1]; if (R0.off > 1) return ['Get back to the course', 1]; const c = vehicles.driving; if (R0.end > 0 && R0.end < 60) return ['Finish within ' + Math.ceil(R0.end), R0.end < 15]; if (c && Math.abs(c.speed) < 2 && S.clock > GO + 3) return [(TOUCH ? 'Use the button' : input.device === 'gamepad' ? 'Y' : 'E') + ' puts you back on the course']; return [''];
+  }
+  function raceMap() {   // where the radar is in the other modes: the whole course and everyone on it
+    const c = ui.radar.getContext('2d'), C = S.race.C, M = me(), k = 134 / Math.max(C.x1 - C.x0 + 20, C.z1 - C.z0 + 20), at = (x, z) => [75 + (x - C.cx) * k, 75 + (z - C.cz) * k];
+    c.clearRect(0, 0, 150, 150); c.lineCap = 'round'; gcaRacing.map(c, C, at, 'rgba(10,16,24,.8)', 9); gcaRacing.map(c, C, at, '#f1f3f5', 4); { const g = C.gates[0], a = at(g.x + g.dz * 9 / k / 1.6, g.z - g.dx * 9 / k / 1.6), b = at(g.x - g.dz * 9 / k / 1.6, g.z + g.dx * 9 / k / 1.6); c.strokeStyle = '#ffcc00'; c.lineWidth = 3; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }
+    for (const e of raceOrder().reverse()) { if (e.rs < 0 || e.x == null || e === M) continue; const p = at(e.x, e.z); c.fillStyle = e.bot ? '#ff6b6b' : '#4dabf7'; c.strokeStyle = '#101822'; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); c.stroke(); }
+    if (M.rs >= 0 && M.x != null) { const p = at(M.x, M.z), a = Math.PI - M.yaw; c.save(); c.translate(p[0], p[1]); c.rotate(a); c.fillStyle = '#ffcc00'; c.strokeStyle = '#101822'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -8); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+  }
 
   // ---------- the ball, the bomb and the flags (the host decides who has them) ----------
   // v1.0.189 (owner: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added)"): one thing to
@@ -64517,7 +64804,7 @@ const gcaBR = (() => {
   const GF_GET = 4, GF_OVER = 3.4, GF_OT = 20, CAP = 3, ROCK_WAIT = 6, nameOf = id => cityItems[id] ? cityItems[id][0] : id;
   const per = () => S.cfg.ggk || 1, tier = e => Math.max(0, Math.min(LADDER.length - 1, Math.floor(e.s / per())));
   const back = e => { e.s = Math.max(0, (tier(e) - 1) * per()); };
-  const calm = () => isGf() && S.g && S.g.ph !== 'play' && S.g.ph !== 'ot';   // between rounds nobody gets hurt
+  const calm = () => isRace() || isGf() && S.g && S.g.ph !== 'play' && S.g.ph !== 'ot';   // between rounds nobody gets hurt
   function partyArm() {   // what you start a life with: [weapons, grenades]; null in the other modes
     const M = me(); if (isGg()) { S.lad = tier(M); return [[LADDER[S.lad], 'bat'], 0]; }
     if (isStx()) { S.rock = 1; S.rockT = 0; return [['crossbow', 'bat', 'stone'], 0]; }
@@ -64675,7 +64962,7 @@ const gcaBR = (() => {
     darkEl.hidden = !(S.dark > 0); darkEl.style.opacity = S.dark.toFixed(3);
   }
   function zoneTick(dt) {
-    const Z = S.zone, br = isBr();
+    const Z = S.zone, br = isBr(); if (isRace()) { S.out = 0; if (S.wall) S.wall.visible = false; return; }   // v1.0.213
     if (br && isHost() && !S.ended) {
       if (Z.wait > 0) { Z.wait -= dt; if (Z.wait <= 0) { Z.r0 = Z.r; Z.x0 = Z.x; Z.z0 = Z.z; Z.u = 0;
         Z.dur = Math.max(12, (Z.r - Z.nr + Math.hypot(Z.nx - Z.x, Z.nz - Z.z)) / 4.2); } }   // the wall never comes faster than a jog
@@ -65047,11 +65334,11 @@ const gcaBR = (() => {
   function leader(b) { let L = null; for (const e of S.ents.values()) { if (e.team !== b.team || out(e) || e.x == null) continue; if (!e.bot) return e; if (!L) L = e; } return L === b ? null : L; }
   function nameTick() {
     const M = me(); for (const e of S.ents.values()) {
-      const show = e.bot && (squads() || isZed()) && !out(e) && e.x != null && !foe(M, e) && !S.ended; if (!show) { if (e.tagG) e.tagG.visible = false; continue; }
+      const show = isRace() ? e !== M && e.rcar && e.x != null && !S.ended && Math.hypot(e.x - ctrl.pos.x, e.z - ctrl.pos.z) < 140 : e.bot && (squads() || isZed()) && !out(e) && e.x != null && !foe(M, e) && !S.ended; if (!show) { if (e.tagG) e.tagG.visible = false; continue; }
       if (!e.tagG) {
         const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = 256; cv.height = 64; c.font = '800 38px system-ui, "Segoe UI", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.lineJoin = 'round'; c.strokeStyle = '#0a1018'; c.strokeText(e.name, 128, 32, 240); c.fillStyle = '#74c0fc'; c.fillText(e.name, 128, 32, 240);
         const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; e.tagG = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); e.tagG.center.set(.5, 0); e.tagG.renderOrder = 29; scene.add(e.tagG); }
-      const g = e.tagG, k = Math.max(.22, Math.min(7, camera.position.distanceTo(g.position) * .032)); g.visible = true; g.position.set(e.x, e.y + (e.height || 1.7) + .3, e.z); g.scale.set(k * 4, k, 1);
+      const g = e.tagG, k = Math.max(.22, Math.min(7, camera.position.distanceTo(g.position) * .032)); g.visible = true; g.position.set(e.x, e.y + (isRace() ? (e.rcar._hgt || 1.5) + .1 : e.height || 1.7) + .3, e.z); g.scale.set(k * 4, k, 1);
     }
   }
   // a bot sees to the nearest teammate who is down, one bot to each, unless somebody is shooting at it from close by
@@ -65551,13 +65838,13 @@ const gcaBR = (() => {
 
   // ---------- online ----------
   const GUN_IDS = Object.keys(BOT_GUN);
-  function sendState() { if (!online() || !isHost()) return; const Z = S.zone, B = S.ball; send({ o: 'st', c: +S.clock.toFixed(1), ot: S.ot ? 1 : 0, tm: S.team.map(v => +v.toFixed(1)), p: [...S.ents.values()].map(e => [e.pid, e.k, e.d, +e.s.toFixed(1), e.dead ? 1 : 0, e.team, e.down ? 1 : 0, e.rv || 0]), z: isBr() ? [Z.x, Z.z, Z.r, Z.nx, Z.nz, Z.nr, Z.wait, Z.phase].map(v => +v.toFixed(1)) : 0, b: B ? [B.by, +B.x.toFixed(2), +B.y.toFixed(2), +B.z.toFixed(2)] : 0, fl: S.flags ? S.flags.map(F => [F.by, +F.x.toFixed(2), +F.y.toFixed(2), +F.z.toFixed(2), F.home ? 1 : 0]) : 0 }); }
-  function sendBots() { const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
+  function sendState() { if (!online() || !isHost()) return; const Z = S.zone, B = S.ball; send({ o: 'st', c: +S.clock.toFixed(1), ot: S.ot ? 1 : 0, tm: S.team.map(v => +v.toFixed(1)), p: [...S.ents.values()].map(e => [e.pid, e.k, e.d, +e.s.toFixed(1), e.dead ? 1 : 0, e.team, e.down ? 1 : 0, e.rv || 0]), ...(isRace() && S.race ? { rc: racers().map(e => [e.pid, e.rn, +(e.fin || 0).toFixed(2), +(e.bl || 0).toFixed(2)]), re: +S.race.end.toFixed(1) } : null), z: isBr() ? [Z.x, Z.z, Z.r, Z.nx, Z.nz, Z.nr, Z.wait, Z.phase].map(v => +v.toFixed(1)) : 0, b: B ? [B.by, +B.x.toFixed(2), +B.y.toFixed(2), +B.z.toFixed(2)] : 0, fl: S.flags ? S.flags.map(F => [F.by, +F.x.toFixed(2), +F.y.toFixed(2), +F.z.toFixed(2), F.home ? 1 : 0]) : 0 }); }
+  function sendBots() { if (isRace()) return; const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
   function onNet(m) {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) { const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (m.c != null) hurtCore(S.boss && S.boss.cores && S.boss.cores[fin(m.c, -1)], n, from); else hurtBoss(n, from); } return true; }   // v1.0.159
     if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h, String(m.w || '')); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h, String(m.w || '')); return true; }
-    if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'crate' || m.o === 'door' || m.o === 'win' || m.o === 'down' || m.o === 'help' || m.o === 'rev' || m.o === 'zb') onHostMsg(m, from); else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); else if (m.o === 'ready') { if (S.getting && S.getting.wait) S.getting.wait.delete(from); } return true; }
+    if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'crate' || m.o === 'door' || m.o === 'win' || m.o === 'down' || m.o === 'help' || m.o === 'rev' || m.o === 'zb') onHostMsg(m, from); else if (m.o === 'rc') { if (S.on && !S.ended) raceMsg(m, from); } else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); else if (m.o === 'ready') { if (S.getting && S.getting.wait) S.getting.wait.delete(from); } return true; }
     if (!fromHost) return true;
     if (m.o === 'start') {
       S.token++; gcaHome.live(m.cfg && m.cfg.mode, m.cfg); if (!hud.started) gcaHome.enter();
@@ -65571,6 +65858,7 @@ const gcaBR = (() => {
     else if (m.o === 'goal') onGoal(m); else if (m.o === 'fret') onReturned(m);   // v1.0.189
     else if (m.o === 'z') onZed(m);   // v1.0.180
     else if (m.o === 'gf') gfIn(m.g);   // v1.0.190
+    else if (m.o === 'rb' || m.o === 'rf') raceNet(m);   // v1.0.213
     else if (m.o === 'down') onDown(m); else if (m.o === 'help') onHelp(m); else if (m.o === 'rev') onUp(m);   // v1.0.159
     else if (m.o === 'bb') { if (m.b && isBoss() && GIANTS.includes(m.b.id)) { S.bossI = fin(m.b.i); bossIn(m.b); if (S.bossI) restock(); } } else if (m.o === 'ba') { if (S.boss) S.boss.phase = fin(m.ph); startAct({ ...m, to: Array.isArray(m.q) ? m.q : [] }); } else if (m.o === 'bd') bossDead(m); else if (m.o === 'bc') setCores(m); else if (m.o === 'bk') coreGone(fin(m.i, -1));
     else if (m.o === 'bo') { const B = S.boss, p = m.p || []; if (B && !B.dead) { B.tx = fin(p[0]); B.tz = fin(p[1]); B.tyaw = fin(p[2]); B.sp = fin(p[3]); B.hp = fin(m.h); B.phase = fin(m.ph); if (B.cores && Array.isArray(m.c)) m.c.forEach((h, i) => { if (B.cores[i]) B.cores[i].hp = fin(h); }); } }
@@ -65578,10 +65866,10 @@ const gcaBR = (() => {
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)], mine = m.w === myId() && !(me() && me().dead); if (L) { L.off = 0; takeLoot(m.i, mine); } }
     else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.178
     else if (m.o === 'win') gcaWindows.set(fin(m.i, -1), m.d);   // v1.0.192
-    else if (m.o === 'join') { if (!S.ents.has(String(m.p.pid))) addEnt(m.p); }
+    else if (m.o === 'join') { if (!S.ents.has(String(m.p.pid))) { const e = addEnt(m.p); if (isRace()) { e.D = gcaRacing.driver(1); if (e.rat) Object.assign(e, { x: e.rat.x, y: e.rat.y, z: e.rat.z, yaw: e.rat.yaw }); } } }
     else if (m.o === 'gone') { const e = S.ents.get(String(m.pid)); if (e && e !== me()) { dropEnt(e); S.ents.delete(e.pid); } }
     else if (m.o === 'end') { for (const [id, pl] of m.pl || []) { const e = S.ents.get(id); if (e) e.place = pl; } showEnd(String(m.w || '')); }
-    else if (m.o === 'st') { S.clock = fin(m.c);   // v1.0.159: 'c', because a 't' in here replaced the message's own 't' and nobody online ever got the score, the clock, the ball or the darkness
+    else if (m.o === 'st') { if (!isRace() || Math.abs(S.clock - fin(m.c)) > .25) S.clock = fin(m.c); raceState(m);   // v1.0.159: 'c', because a 't' in here replaced the message's own 't' and nobody online ever got the score, the clock, the ball or the darkness
       S.ot = !!m.ot; S.team = [fin(m.tm[0]), fin(m.tm[1])]; for (const [id, k, d, s, dead, tm, dn, rv] of m.p) { const e = S.ents.get(id); if (!e) continue; e.k = k; e.d = d; e.s = s; e.team = teamNo(tm); e.rv = fin(rv); if (e !== me() && !e.bot) { e.dead = !!dead; e.down = !!dn && !dead; } }
       if (m.z) { const Z = S.zone; const q = m.z.map(v => fin(v)); Z.to = q.slice(0, 3); [Z.nx, Z.nz, Z.nr, Z.wait, Z.phase] = q.slice(3); if (Math.abs(Z.r - q[2]) + Math.hypot(Z.x - q[0], Z.z - q[1]) > 25) [Z.x, Z.z, Z.r] = Z.to; }
       if (m.b && S.ball) thingIn(S.ball, m.b); if (S.flags && Array.isArray(m.fl)) m.fl.slice(0, 2).forEach((q, i) => { if (Array.isArray(q)) thingIn(S.flags[i], q); }); }
@@ -65597,9 +65885,9 @@ const gcaBR = (() => {
     const bots = [...S.ents.values()].filter(e => e.bot && !held(e.pid)), full = S.ents.size >= S.cfg.size && bots.length, count = t => [...S.ents.values()].filter(e => e.team === t).length;
     const own = squads() ? new Set([...S.ents.values()].filter(e => !e.bot).map(e => e.team)) : null, room = own && (() => { let t = 0; while (count(t) >= S.cfg.sq) t++; return t; })();   // v1.0.177
     const late = isBr() && S.clock > 60, mate = own && late && [...S.ents.values()].find(e => !e.bot);   // you only watch: no living squadmate makes room for that
-    const out = full && !mate ? bots.sort((a, b) => own ? own.has(b.team) - own.has(a.team) || a.dead - b.dead : a.s - b.s)[0] : null, team = isBoss() || isZed() ? 0 : mate ? mate.team : own && !out ? room : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
-    const e = addEnt({ pid: id, name: rp.name, team, s: isZed() && S.z ? 500 * S.z.r : 0 }); if (late) { e.dead = true; e.place = mate ? mate.place : S.ents.size; } if (isGf()) { e.dead = true; e.dieAt = S.t + 8; }   // v1.0.190: in from the next round
-    send({ o: 'join', p: { pid: id, name: rp.name, team, dead: e.dead ? 1 : 0, place: e.place } }); sendTo(id, { o: 'start', ...packStart() }); feed(e, null, 'dropped in');
+    const swap = isRace() ? raceSwap(id) : null, out = isRace() ? null : full && !mate ? bots.sort((a, b) => own ? own.has(b.team) - own.has(a.team) || a.dead - b.dead : a.s - b.s)[0] : null, team = isBoss() || isZed() ? 0 : mate ? mate.team : own && !out ? room : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
+    if (swap) { gone(swap.out.pid); } const e = addEnt({ pid: id, name: rp.name, team, rc: swap ? swap.rc : null, s: isZed() && S.z ? 500 * S.z.r : 0 }); if (late) { e.dead = true; e.place = mate ? mate.place : S.ents.size; } if (isGf()) { e.dead = true; e.dieAt = S.t + 8; }   // v1.0.190: in from the next round
+    send({ o: 'join', p: { pid: id, name: rp.name, team, dead: e.dead ? 1 : 0, place: e.place, ...(isRace() ? { rc: packRacer(e) } : null) } }); if (isRace() && S.race && e.rs >= 0) { e.D = gcaRacing.driver(1); e.lapAt = S.clock; if (e.rat) Object.assign(e, { x: e.rat.x, y: e.rat.y, z: e.rat.z, yaw: e.rat.yaw }); } sendTo(id, { o: 'start', ...packStart() }); feed(e, null, 'dropped in');
   }
   // v1.0.164: a friend went to the home screen: out of the match, still in the party
   function wentHome(id) { const e = S.on && !S.ended && S.ents.get(id); if (!e) return; feed(e, null, 'left'); gone(id); check(); }
@@ -65613,35 +65901,35 @@ const gcaBR = (() => {
     if (!S.on) return;
     if (online()) { const n = performance.now(); dt = Math.min(.25, Math.max(0, (n - (S.last || n)) / 1000)); S.last = n; } else S.last = 0;   // online the match goes on while your menu is open
     S.wasClient = online() && !net.isHost; if (dt <= 0) { hudTick(0); return; }
-    const M = me(); if (!M) return; S.t += dt; if (!S.ended) S.clock += dt;
+    const M = me(); if (!M) return; S.t += dt; if (!S.ended && !raceHeld()) S.clock += dt;
     const vx = ctrl.horizSpeed || 0; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z; M.yaw = ctrl.facing; M.drop = S.dropping; M.mv = vx > 1; M.sp = vx;
     S.safeT = Math.max(0, S.safeT - dt); S.hurtT += dt;
     if (S.can) { const C = S.can; C.at += dt; gcaCannon.hold(C.c); if (C.c.shot) gcaCannon.draw(C.c.shot); if ((C.t -= dt) <= 0) fire(); }   // v1.0.167
-    M.down = !!S.down; reviveTick(dt); if (!S.on) return; nameTick(); bossTick(dt); if (!S.on) return; if (isZed()) { zedAll(dt); if (!S.on) return; }   // v1.0.159
+    M.down = !!S.down; reviveTick(dt); if (!S.on) return; if (isRace()) raceTick(dt); if (!S.on) return; nameTick(); bossTick(dt); if (!S.on) return; if (isZed()) { zedAll(dt); if (!S.on) return; }   // v1.0.159
     if (!isBr() && !isGf() && !M.dead && !S.down) { if (S.hurtT > (isZed() ? 4.5 : 8) && health.hp < health.max) {   // v1.0.157: health comes back slowly, a shield has to be found
       S.hpAcc = (S.hpAcc || 0) + dt * health.max * (isZed() ? .3 : .12); const n = Math.floor(S.hpAcc); if (n) { S.hpAcc -= n; health.hp = Math.min(health.max, health.hp + n); } } }
     if (online()) for (const rp of net.remotes.values()) { const e = S.ents.get(rp.id); if (!e) continue; const P = rp.view.root.position, g = rp.gx || {}; if (rp.view.loaded && rp.buf.length) { const v = Math.hypot(P.x - (e.x ?? P.x), P.z - (e.z ?? P.z)) / dt; e.sp = v; e.mv = v > 1; if (v > 2) e.noise = .4; e.x = P.x; e.y = P.y; e.z = P.z; e.yaw = rp.view.root.rotation.y; e.drop = !!g.dr; e.sh = fin(g.sh); e.h = fin(g.hp, 100); if (isHost() && !isBr() && !rp.dead && S.t - fin(e.dieAt, -9) > .8) e.dead = false; if (isHost() && !g.dn && e.down && S.t - (e.downAt || 0) > 2) e.down = false; if (!e.down) e.downAt = S.t; } }
-    for (const e of S.ents.values()) { e.noise = Math.max(0, (e.noise || 0) - dt); if (e.bot) { if (isHost()) { botTick(e, dt); if (e.mv && e.run) e.noise = Math.max(e.noise, .3); } else if (e.tx != null) { const k = 1 - Math.exp(-11 * dt); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k; turn(e, e.tyaw, dt, 11); if (e.mv) e.noise = Math.max(e.noise, .3); } } }
+    for (const e of S.ents.values()) { e.noise = Math.max(0, (e.noise || 0) - dt); if (e.bot && !isRace()) { if (isHost()) { botTick(e, dt); if (e.mv && e.run) e.noise = Math.max(e.noise, .3); } else if (e.tx != null) { const k = 1 - Math.exp(-11 * dt); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k; turn(e, e.tyaw, dt, 11); if (e.mv) e.noise = Math.max(e.noise, .3); } } }
     if (!S.on) return;
-    for (const e of S.ents.values()) if (e.bot) drawBot(e, dt);
+    if (!isRace()) for (const e of S.ents.values()) if (e.bot) drawBot(e, dt);
     if (!M.dead && !S.down && !S.ended) carHits(dt);   // v1.0.141: in every mode
     if (held(M.pid) && (gcaChopper.flying || gcaPlanes.flying)) dropBall();   // nobody hides in the sky with the ball
     gcaRides.tick(dt); ballTick(dt); if (!S.on) return; partyTick(dt); if (!S.on) return; ringTick(dt); crateTick(dt); lootTick(dt); zoneTick(dt);
-    if (M.dead && !S.ended) { if (isZed()) {} else if (!isBr() && !isGf()) { S.respT -= dt; if (S.respT <= 0) spawnMe(false); } else if (!S.spec || S.spec.dead) { const L = [...S.ents.values()].filter(e => !e.dead && e !== M); S.spec = L.find(e => !foe(e, M)) || L[0] || null; } }
+    if (M.dead && !S.ended) { if (isZed() || isRace()) {} else if (!isBr() && !isGf()) { S.respT -= dt; if (S.respT <= 0) spawnMe(false); } else if (!S.spec || S.spec.dead) { const L = [...S.ents.values()].filter(e => !e.dead && e !== M); S.spec = L.find(e => !foe(e, M)) || L[0] || null; } }
     if (isHost() && !S.ended) { S.sendT -= dt; if (S.sendT <= 0) { S.sendT = .5; sendState(); check(); } S.botT -= dt; if (online() && S.botT <= 0) { S.botT = .1; sendBots(); } }
     if (S.ended && S.again > 0) { S.again -= dt; const a = ui.end && ui.end.querySelector('.again'); if (a) a.textContent = 'Play again (' + Math.ceil(S.again) + ')'; if (S.again <= 0) start(S.cfg); }
     gcaCannon.tick(dt, S.ended); if (S.on) hudTick(dt);
   }
   function cam(camera) {   // out of a Battle Royale: watch whoever is left
-    const e = S.on && !S.ended && (isBr() || isZed() || isGf()) && me() && me().dead && S.spec; if (!e || e.x == null) return;
+    const e = S.on && !S.ended && (isBr() || isZed() || isGf() || isRace()) && me() && me().dead && S.spec; if (!e || e.x == null) return;
     const y = e.yaw || 0, c = S.specP || (S.specP = new THREE.Vector3(e.x, e.y + 3, e.z)); c.lerp(new THREE.Vector3(e.x - Math.sin(y) * 5.5, e.y + 3, e.z - Math.cos(y) * 5.5), c.distanceTo(camera.position) > 300 ? 1 : .08); camera.position.copy(c); camera.lookAt(e.x, e.y + 1.3, e.z);
   }
   // the host's tab in the background: the match goes on for the others. v1.0.166: by a worker's clock, because browsers slow a hidden page's
   // own timers to one a second, and everybody else's match ran at a quarter of its speed
   { const beat = () => { if (document.hidden && S.on && online() && net.isHost) try { const n = performance.now(), dt = Math.min(.25, Math.max(.01, (n - (S.beat || n)) / 1000)); S.beat = n; tick(0); net.update(dt); } catch (_) {} else S.beat = 0; };
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = beat; S.clockW = w; w.onerror = () => { if (S.clockW) { S.clockW = null; setInterval(beat, 250); } }; } catch (_) { setInterval(beat, 250); } }
-  const targets = () => { const M = me(); return S.on && M ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss, ...(S.boss.cores || []).filter(c => !c.dead)] : [], S.z ? [...S.zeds.values()].filter(z => !z.dead && (z.st !== 'rise' || z.t > .7)) : []) : []; };
-  return { start, stop, tick, dropStep, hit, blast, bucket, onDeath,
+  const targets = () => { const M = me(); return S.on && M && !isRace() ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss, ...(S.boss.cores || []).filter(c => !c.dead)] : [], S.z ? [...S.zeds.values()].filter(z => !z.dead && (z.st !== 'rise' || z.t > .7)) : []) : []; };
+  return { raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : 999, takeSpare(id, n) { if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
@@ -65948,7 +66236,7 @@ window.gcaCheats = gcaCheats;
 const gcaHome = (() => {
   const $ = id => document.getElementById(id), el = $('home'), cover = $('hm-cover'), H = { on: true, tab: 'play', modes: false, spin: .25, drag: null, t: 0, back: null, lobby: null, msg: '', busy: false, coverT: 0 };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta'], CARDS = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
+  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta', 'race'], CARDS = ['roam', 'br', 'race', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
   const info = m => m === 'roam' ? ROAM : GCA_MODES[m];
   // several modes on one card: S[its id] = the one played last. v1.0.190: the second one
   const GROUPS = { obj: { n: 'Objective', s: 'Oddball, Flag, Griffball', of: ['oddball', 'ctf', 'griffball'] }, fun: { n: 'Arcade', s: 'Gun Game, Gunfight, Sticks and Stones, Fiesta', of: ['gungame', 'gunfight', 'sticks', 'fiesta'] } }, groupOf = m => Object.keys(GROUPS).find(g => GROUPS[g].of.includes(m)) || '';
@@ -66001,8 +66289,8 @@ const gcaHome = (() => {
   function unstage() { if (hero.root && hero.root.parent === stage) { (H.back || scene).add(hero.root); hero.root.rotation.set(0, 0, 0); } for (const rp of net.remotes.values()) if (rp.view.root.parent === stage) scene.add(rp.view.root); if (cityModel) cityModel.visible = true; }
 
   // ---------- the panels ----------
-  const mapKey = m => m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : 'map';
-  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '13 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
+  const mapKey = m => m === 'race' ? 'rmap' : m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : 'map';
+  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return R('rmap') + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '13 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
@@ -66032,7 +66320,7 @@ const gcaHome = (() => {
   }
   $('hm-party').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act(b.dataset.do); });
   // every map with its picture: the owner's own maps first, then the places in Glitch City
-  const maps = (m, C) => { const k = mapKey(m), c = C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">Map <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
+  const maps = (m, C) => { const k = mapKey(m), c = C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">' + GCA_RULES[k][0] + ' <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].filter(id => m !== 'race' || gcaRacing.fits(id)).sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + (k === 'rmap' ? 'race-' : '') + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
   let drawnM = '', early = false;
   function drawModes() {
     const S = save(), m = S.mode, C = rules(m), pub = S.who === 'online' && !net.on, f = document.activeElement, M = $('hm-modes'), fk = f && f.dataset && f.closest('#hm-modes') ? f.dataset.f : '', roam = m === 'roam';
@@ -66512,6 +66800,7 @@ function installGcaCarSystem(ctx) {
 
   // ---------- damage, fire, explosions
   function damage(c, amount, kind, byPlayer, far) {   // far: v1.0.166, it happened on another player's screen (gcaNet)
+    if (c.race) return;   // v1.0.213
     ensure(c);
     if (c.wrecked || !(amount > 0)) return;
     if (!far && root.gcaNet && !root.gcaNet.carHit(c, amount, kind)) return;

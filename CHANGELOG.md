@@ -1,3 +1,17 @@
+## 2026-12-27 04:41 ET · Claude · GCA V1 v1.0.213: Racing, a new game mode
+L: "There shoud be a racing mode as well."
+- **Racing** is a new pick in the mode menu: up to 8 cars, laps round the city's streets, against bots and friends. Side streets are closed with barriers, and parked cars on the course are put away until the race is over.
+- **Five courses**: Downtown Dash, Glitch Speedway, Northside Zigzag, Peak City Run and The Grand Tour.
+- **Choices**: 1 to 10 laps, sports cars, street cars, pickups, monster trucks or all kinds, 2 to 8 racers, bot skill, boost on or off.
+- **Boost** (the run button) empties while you use it. Blue strips on the road and drifting fill it.
+- On screen: place, time, lap, gaps, speed and a map of the course. Your best lap on each course is saved. The use button puts you back on the course when you are stuck.
+- Online, everyone drives their own car, the host runs the bots. Somebody who joins late takes a bot's seat, or watches when there is none.
+- **For a new city**: courses are one list, `GCA_COURSES`, per city. A course whose streets aren't there is left out of the menu.
+- Files: `games/gca-v1/index.html` (new gcaRacing and a racing part in gcaBR; one line each in Vehicles, gcaRides, gcaRace, the rules and the home screen), `assets/modes/race.webp`, `assets/maps/race-*.webp`, `CHANGELOG.md`.
+- Checked headless: full 8-car races on all five courses and with every kind of car, the menu on a desktop and a phone-sized screen, one host and one client played through on one computer, other modes after a race. Not tested: by hand, a phone, a real controller, a real graphics card, two homes, joining late.
+- Known: bots sometimes hit a wall in a corner; they are put back on the course after about 3 seconds.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.213-racing`.
+
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
 - **Two pets**: a raccoon with a bandit mask and a stripy tail, and a possum with a pink nose and a curly tail. The pet sits on your left shoulder, looks around, blinks and rubs its hands.
