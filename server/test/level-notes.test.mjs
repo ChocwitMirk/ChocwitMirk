@@ -38,7 +38,7 @@ test('online the notes open at level 8 and 9, each once, and the server hears of
   g.env.inv.level = 9; g.look(); g.ok(); g.look();
   assert.deepEqual(g.shown.slice(1), ['LEVEL 9: ONE MORE LEVEL TO GO']);
   g.env.inv.level = 10; g.look();
-  assert.equal(g.shown.length, 2); assert.deepEqual(g.told, ['classes8', 'pvpSoon10', 'pvpOn10']); assert.equal(g.stored, 0, 'nothing is kept in the browser');
+  assert.equal(g.shown.length, 2); assert.deepEqual(g.told, ['classes8', 'pvpSoon10', 'pvpOn516', 'pvpOn10']); assert.equal(g.stored, 0, 'nothing is kept in the browser');
 });
 
 test('two notes at once come one after the other, and somebody with a class is not told to choose one', () => {
@@ -48,6 +48,22 @@ test('two notes at once come one after the other, and somebody with a class is n
   g.left = 0; g.look(); assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED', 'LEVEL 10: THE WORLD GETS DANGEROUS']);
   const k = game({ level: 9, cls: 'knight' }); k.look();
   assert.deepEqual(k.shown, ['LEVEL 9: ONE MORE LEVEL TO GO']); assert.ok(k.told.includes('classes8'));
+});
+
+test('F147: who had the note before the rules changed is told the new ones, once', () => {
+  const g = game({ level: 9, cls: 'knight' }); g.env.notices = { classes8: 1, pvpSoon10: 1 };
+  g.look(); assert.deepEqual(g.shown, [], 'not before they count');
+  g.env.inv.level = 10; g.look(); g.ok(); g.look();
+  assert.deepEqual(g.shown, ['NEW RULES FOR FIGHTS']); assert.ok(g.told.includes('pvpOn516'));
+  const off = game({ level: 12, cls: 'knight' }); off.env.notices = { classes8: 1, pvpSoon10: 1, pvpOn10: 1 }; off.env.net.pvpOff = true;
+  off.look(); assert.deepEqual(off.shown, [], 'nobody can fight on that server');
+  const alone = game({ online: false, level: 12, cls: 'knight' }); alone.env.notices = { classes8: 1, pvpSoon10: 1, pvpOn10: 1 };
+  alone.look(); assert.deepEqual(alone.shown, []);
+});
+
+test('F147: nothing says any more that you are safe in a town', () => {
+  const src = ['players', 'pvp', 'sleepers'].map((f) => fs.readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), 'utf8'));
+  for (const text of [page, ...src]) for (const old of ['in a town and on your own', 'in a bed, in a town', 'log out somewhere safe', 'You are in the wilderness']) assert.ok(!text.includes(old), old);
 });
 
 test('not in a fight, near something hostile, dead, or with a window open', () => {

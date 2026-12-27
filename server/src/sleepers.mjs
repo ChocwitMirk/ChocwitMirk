@@ -224,7 +224,7 @@ function wakeUp(ctx, session) {
   } catch (e) { c.data.sleep = sleep; ctx.log.error(`${c.name} could not wake up properly`, e); return; }
   wake(ctx, c.id);
   const now = staminaOf(session).m, got = now - before, f = sleep?.fate;
-  if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out somewhere safe.`, 'warn');
+  if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out in a bed, in a house in a town or on your own island.`, 'warn');
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
