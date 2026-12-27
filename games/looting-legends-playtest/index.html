@@ -51379,7 +51379,7 @@ function convertCmworld(d, opts = {}) {
   // v0.7.295: Zone markers set to "music area": their tag is the song (cemetery)
   out.musicAreas = (d.objects || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /music/i.test(String(o.metadata?.gm?.zone || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 20), song: String(o.metadata.gm.tag || 'cemetery').toLowerCase() }));
-  // v0.7.299 (Tim): Zone markers set to "safe zone": no wild creatures, no PvP outside a party (a circle, or an outline in gm.poly)
+  // v0.7.299 (Tim): Zone markers set to "safe zone": no wild creatures (players may fight there since v0.7.516) (a circle, or an outline in gm.poly)
   out.safeAreas = (d.objects || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /safe/i.test(String(o.metadata?.gm?.zone || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 20), name: String(o.metadata.gm.tag || 'a safe zone'), poly: Array.isArray(o.metadata.gm.poly) && o.metadata.gm.poly.length > 2 ? o.metadata.gm.poly : null }));
   // v0.7.439 (CM: "Make it safe"): Lootalulu's dwarven city, from the depot square up the mountain and through King's Street
@@ -51549,6 +51549,8 @@ __M["app/ui/menu.js"] = (() => {
 // Works with mouse, keyboard (Tab / Enter) and a controller (D-pad + A/B).
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { buildGuide } = __M["app/game/build.js"];
+/** F147: the rules for fights between players (levelNotices in the main script has them) */
+const fightHelp = (ctx) => `<div class="group"><h4>Fights between players</h4><p class="note">${(ctx.fightRules ? ctx.fightRules() : []).map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>`;
 const { MOVE } = __M["app/sim/config.js"];
 const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, Input } = __M["app/input/input.js"];
 // L59: Settings › Controls on a phone: what you tap instead of the keys
@@ -52075,6 +52077,7 @@ class Menu {
       parts = byTouch && dev !== 'gamepad' ? [
         { html: `<div class="group"><h4>By touch</h4><div class="help-grid">${TOUCH_HELP.map(([b, t]) => `<div class="hint"><b>${b}</b><span>${t}</span></div>`).join('')}</div>
           <p class="note">What you can do right now (talk, loot, open, climb…) shows as a button above the others: tap it.</p></div>` },
+        { html: fightHelp(this.ctx) },
         { html: buildGuide(null) },
       ] : [
         { html: `<div class="group"><h4>${dev === 'gamepad' ? 'Controller' : 'Keyboard & mouse'}</h4><div class="help-grid">${defaultRows(rig.mode, dev).map(row).join('')}</div>
@@ -52085,6 +52088,7 @@ class Menu {
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
+        { html: fightHelp(this.ctx) },
         // H7: how building works, which only the developer window showed
         { html: buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
       ];
@@ -61578,6 +61582,14 @@ function quietMoment() {
 // how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
 let noteQuiet = 0;
 function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
+// F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
+const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a house in a town or on your own island`;
+const FIGHT_RULES = [
+  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside the houses of the towns. The streets are not safe.`],
+  ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free.'],
+  ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
+];
+const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
 function levelNotices() {
   if (ONLINE && noteQuiet < 3) return;   // noticeStep asks again every second
   const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
@@ -61591,15 +61603,16 @@ function levelNotices() {
     if (ONLINE) return;   // the next note waits for a quiet moment of its own
   }
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
-    mark('pvpSoon' + PROTECT_LEVEL);
+    mark('pvpSoon' + PROTECT_LEVEL); if (ONLINE) mark(NEW_RULES);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
-      ['Player vs player', `From level ${PROTECT_LEVEL} other players can attack you, and you them, everywhere but on the Home Island and inside the houses of the towns. Attack somebody who did nothing and your eyes glow: then anyone may attack you, and no house in a town lets you in. Hitting back is free. A player who finds your sleeping body in the wild can kill it too, so log out in a bed, in a town or on your own island.`],
+      ...FIGHT_RULES,
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
       ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, trolls after your supplies, and worse later. Build strong walls. They stop when you sail for the Mainland.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
+  if (ONLINE && lv >= PROTECT_LEVEL && !seen(NEW_RULES) && !net.pvpOff) { mark(NEW_RULES); showReport('NEW RULES FOR FIGHTS', FIGHT_RULES, 'You find them again in the menu, under Controls.'); return; }
   if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen('raidsOn' + RAID_CONFIG.minLevel)) { mark('raidsOn' + RAID_CONFIG.minLevel); setTimeout(() => hud.toast(`Level ${RAID_CONFIG.minLevel}: Home raids can now happen.`, 4), notices['pvpSoon' + PROTECT_LEVEL] > Date.now() - 2000 ? 6000 : 0); }
 }
 setTimeout(() => levelNotices(), 4000);
@@ -71298,7 +71311,7 @@ function trainBar(T) {
 //    down a minute for every minute you hunt (a fight or a kill in the last minute), and comes back only while you're logged
 //    out, from 10 minutes after you go: 1 minute for every 3 offline up to 40 hours, then 1 for every 6 (Tibia). Asleep by a
 //    bed or sleeping bag (3 m) it comes back at that speed; anywhere else at a quarter of it.
-//  · Logging out (Menu → Log out, or just closing the game) is falling asleep where you stand. In a town's protection zone,
+//  · Logging out (Menu → Log out, or just closing the game) is falling asleep where you stand. In a house in a town (a protection zone),
 //    a map's safe zone, a no-PvP zone, on your own island (Home Island, Settler's Isle), or below level 10 your body vanishes.
 //    Anywhere else it stays asleep in the host's world (multiplayer): any player of level 10 or more can kill it there, even
 //    where PvP is off, and loot everything you carried (backpack, gold and worn gear; the safe pockets keep theirs). You
@@ -71348,7 +71361,7 @@ function sleepSpot() {
   const z = protectedAt(areaKey, P);
   if (z) return { safe: true, why: `${z.name[0].toUpperCase() + z.name.slice(1)} is a protection zone: your body vanishes while you're away.` };
   if (inNoPvpZone(areaKey, P.x, P.z)) return { safe: true, why: 'This is a safe zone: your body vanishes while you\'re away.' };
-  return { safe: false, why: 'You are in the wilderness: your body stays here asleep. Another player who finds it can kill it and take everything you carry.' };
+  return { safe: false, why: 'Your body stays here asleep. Another player who finds it can kill it and take everything you carry.' };
 }
 function writeSeen(extra) {
   try { localStorage.setItem(SEEN_KEY, JSON.stringify({ seen: Date.now(), bed: !!nearBed(), area: areaKey, ...(extra || {}) })); } catch (_) { /* storage off */ }
@@ -71498,7 +71511,7 @@ function logOut(sure = false) {
     const spot = sleepSpot();
     if (!spot.safe) {
       if (menu.open) menu.show(false);
-      askFirst('Log out here?', spot.why + (ONLINE ? ' You are safe in a bed, in a town and on your own islands.' : ' You are safe in a town and on your own islands.'), 'Log out anyway', 'Keep playing', () => logOut(true));
+      askFirst('Log out here?', `${spot.why} You are safe ${SAFE_BEDS}.`, 'Log out anyway', 'Keep playing', () => logOut(true));
       return;
     }
   }
@@ -71670,10 +71683,11 @@ function wokeUp(m) {
   inv.changed(); updateGear();
   const S = safeSpawn(SPAWN); ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
   const by = String(m.by || 'someone').slice(0, 24);
-  hud.toast(`While you slept, ${by} found you and killed you. They took everything you carried (${lost.length} thing${lost.length === 1 ? '' : 's'}).${pen.exp ? ` You lost ${pen.exp} experience.` : ''} You wake up in the temple. Next time, log out somewhere safe.`, 10);
+  hud.toast(`While you slept, ${by} found you and killed you. They took everything you carried (${lost.length} thing${lost.length === 1 ? '' : 's'}).${pen.exp ? ` You lost ${pen.exp} experience.` : ''} You wake up in the temple. Next time, log out ${SAFE_BEDS}.`, 10);
 }
 // ---- menu: Log out, and the developer tools
 menu.ctx.onLogout = () => logOut();
+menu.ctx.fightRules = () => (ONLINE && net && net.pvpOff ? [['Player vs player', 'Players can\'t fight each other on this server.'], ...FIGHT_RULES.slice(2)] : FIGHT_RULES);
 menu.ctx.sleepDevNote = () => `Stamina ${hm(stamina().m)} of 42:00 (x${staminaMul()} experience). Here: ${sleepSpot().safe ? 'safe' : 'wilderness'}${nearBed() ? ', by a bed' : ''}. Sleeping bodies kept by this game: ${sleepers.list.length}.`;
 menu.ctx.sleepDev = () => [
   ['l-st-full', 'Stamina: full (42:00, 2x)', () => { stamina().m = STAM.max; inv.save(); stamBar(); }],
@@ -73810,7 +73824,7 @@ function cartStep(dt, wx, wz, e) {
 }
 
 // v0.7.299 (Tim): the map's safe zones (Zone markers set to "safe zone"). Wild creatures keep out (creatures.keepOut) and
-// stop coming for you there. Players may fight there, but not in its houses (zones.js noFightAt). The status line says "Safe zone".
+// stop coming for you there. Players may fight there, but not in its houses (zones.js noFightAt).
 const calm = { world: null, list: [], cur: null };
 function calmZones() {
   if (calm.world === world) return calm.list;
