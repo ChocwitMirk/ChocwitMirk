@@ -1,15 +1,41 @@
-## 2026-12-27 05:00 ET · Claude · GCA V1 v1.0.212: smooth wrists and tidied outfits
-Owner: "clean up the players wrists where there hands connect. Also please clean up some of the outfits etc."
-- **Wrists**: the ledge between arm and hand is gone. The arm now runs into the palm in one shape, in every hand pose, on players, bots and people in town.
+## 2026-12-27 06:15 ET · Claude · GCA V1 v1.0.218: tidied outfits and costumes
+Owner: "Also please clean up some of the outfits etc."
 - **Every top**: the stray line across the chest and the threads under raised arms are gone.
 - **Hoodies** have a real hood on the back instead of a torn sheet, a front pocket and ribbed cuffs.
 - **Tank tops and vests** no longer have ragged holes at the sides. **The flannel** has no torn seam down the back.
 - **Jackets, trousers and shoes** have seams, zips, pockets, rubber soles and laces, drawn by the cloth's own shader so they follow the body. Trouser legs end in a straight hem over the shoe.
 - **Costumes**: the ninja's mask has no holes and covers the back of the head, the reaper has a whole robe, the unicorn a rainbow tail instead of a red scribble, and the panda one clean white tummy.
 - **First person**: leather and bomber jackets show their sleeves, and no shirt means no sleeves.
-- Files: `games/gca-v1/index.html` (new gcaTrim; changes in gcaBody, the clothes cutter, the DD wardrobe and first-person sleeves), `CHANGELOG.md`.
-- Checked headless: every costume, nine tops and jackets with arms down and up, trousers and shoes standing and running, five random bots, the police clothes, first and third person in town, and a phone-sized screen. Changing clothes takes about as long as before. Not tested: by hand, a real phone, a real graphics card, a controller, online with another player, the thinnest and widest builds.
-- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.212-wrists-outfits`.
+- Hands, wrists and faces are untouched: those are the update from PR 1167.
+- Files: `games/gca-v1/index.html` (new gcaTrim; changes in the clothes cutter, the DD wardrobe and first-person sleeves), `CHANGELOG.md`.
+- Checked headless, on top of PR 1167: every costume, nine tops and jackets with arms down and up, first person in town. Before that, on v1.0.208: trousers and shoes standing and running, five random bots, the police clothes, a phone-sized screen. Not tested: by hand, a real phone, a real graphics card, a controller, online with another player, the thinnest and widest builds.
+- Rollback revision: `4474e527`. Branch `claude/gca-v1.0.212-wrists-outfits`.
+
+## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
+3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
+- **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
+- **No more snapping on to people.** Holding aim on a controller used to turn you to the nearest person and hold on. Now you aim yourself; the stick slows down over a target and follows it lightly, as in first person. "Gun aim assist" still switches that off.
+- **A circle round the dot** is as wide as your bullets can stray. It opens as you shoot, move or jump, closes after a short pause, and is smallest when you crouch and aim. The first shot after a pause still goes exactly where you point.
+- **Recoil climbs** two to three times as much and only half of it settles by itself: pull down against it or fire short bursts. The arms and shoulder take the kick.
+- **Swap shoulders:** Z on the keyboard, or click the right stick while aiming. Otherwise the right stick click still changes the camera.
+- **Blocked shots show:** a red cross where your bullets really stop when a corner is in front of the gun.
+- **Moving:** with a gun out you jog instead of strolling, a bit faster while aiming with light guns, slower with heavy ones, and heavier guns take longer to come up.
+- Phones have no aim button, so their hip fire is steadier with less recoil. First person, damage and the bots are unchanged.
+- Files: `games/gca-v1/index.html` (`CameraRig.update`, `gcaGun`, the crosshair's CSS, the camera and Z buttons), `CHANGELOG.md`.
+- Checked headless with a pretend controller and keyboard: bursts of 4 with recoil held down land 19 or 20 of 20 at 10, 25 and 40 m with the AK and SMG; a held trigger with no correction lands about 5 of 20 at 25 m (was 12 to 20); a zombie and a Gunfight bot shot down; Team Deathmatch and Zombies indoors; an upright phone. Not tested: by hand, on a real phone or controller, online.
+- Rollback revision: `50220a3c`. Branch `claude/gca-v1.0.193-shooting-feel`.
+
+## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
+3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
+- **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
+- **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
+- **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- RB is the beam up there, so it never throws a grenade, and police can't cuff you in the UFO.
+- Free roam only. Friends online see your UFO while you fly it.
+- Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
+- Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
 
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
