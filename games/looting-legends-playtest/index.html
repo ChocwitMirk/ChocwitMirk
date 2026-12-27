@@ -29657,6 +29657,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       D.v += (Math.max(0, Math.min(on, real * 1.25 + 0.1)) - D.v) * Math.min(1, dt * 12);
     }
     D.x = r.x; D.z = r.z;
+    this._legsBack(r);
     if (r.ridden) { this._headBack(r); r.shown = null; if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); return; }
     // it is drawn turning with a little weight, and steps round as it turns on the spot (it swung round stiffly, like a compass needle)
     const Y = r.shown || (r.shown = { yaw: r.yaw, v: 0 }), n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; let off = Math.atan2(Math.sin(r.yaw - Y.yaw), Math.cos(r.yaw - Y.yaw));
@@ -29719,10 +29720,55 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewPose(r) {
     r.root.position.set(r.x, r.y, r.z);
     r.root.rotation.y = r.shown ? r.shown.yaw : r.yaw;
-    const lean = CM.lies(r); if (lean) this._onSlope(r, lean);
+    const lean = CM.lies(r); if (lean) this._onSlope(r, lean); else this._feetOnSlope(r);
+  }
+  /** F145: the bones of the two legs of what stands upright: thigh, shin, foot; none: it has four, or its model has no names for them */
+  _legsOf(r) {
+    if (r.legs && r.legs.of === r.model) return r.legs;
+    const L = r.legs = { of: r.model, on: [], down: 0, at: r.t }, names = r.type.file === 'demon' ? [['Bone_014', 'Bone_013', 'Bone_012'], ['Bone_019', 'Bone_018', 'Bone_017']] : ['L', 'R'].map((s) => [(r.type.file === 'stalker' ? 'leg' : 'thigh') + s, 'shin' + s, 'foot' + s]);
+    if (!r.model || r.type.float) return L;
+    for (const n of names) {
+      const b = n.map((x) => r.body.getObjectByName(x)), way = []; if (!b.every((x) => x && x.isBone) || b[1].parent !== b[0] || b[2].parent !== b[1]) { L.on = []; return L; }
+      for (let o = b[0].parent; o && o !== r.root; o = o.parent) way.unshift(o);
+      L.on.push({ b, way, was: b.map(() => new THREE.Quaternion()), bent: false });
+    }
+    return L;
+  }
+  /** before the clips move it: the legs as they left them (as _headBack) */
+  _legsBack(r) { if (r.legs) for (const g of r.legs.on) if (g.bent) { g.b.forEach((b, i) => b.quaternion.copy(g.was[i])); g.bent = false; } }
+  /** F145: what walks on two legs stays upright on a hill, with one foot in the ground and the other in the air. It now stands as low as its lower foot needs, bends the other knee, and lays both soles along the ground. Only how it's drawn */
+  _feetOnSlope(r) {
+    const L = this._legsOf(r); if (!L.on.length) return;
+    this._legsBack(r);
+    const P = this._player; if (P && Math.hypot(P.x - r.x, P.z - r.z) > 32) { L.down = 0; return; }
+    const S = this._onSlope(r, 1, false), dt = Math.max(0, Math.min(0.1, r.t - L.at)); L.at = r.t;
+    if (r.down || r.fall || r.air || r.ridden || Math.abs(S.x) + Math.abs(S.z) < 0.03) { L.down *= Math.max(0, 1 - dt * 10); r.root.position.y += L.down; return; }
+    const T = this._fq || (this._fq = { m: new THREE.Matrix4(), p: new THREE.Quaternion(), s: new THREE.Vector3(), v: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), q: new THREE.Quaternion(), i: new THREE.Quaternion(), t: new THREE.Quaternion(), e: new THREE.Euler(), J: [0, 1].map(() => [0, 1, 2].map(() => new THREE.Vector3())), Q: [0, 1].map(() => [0, 1, 2, 3].map(() => new THREE.Quaternion())) });
+    const tx = Math.tan(S.x), tz = Math.tan(S.z), big = r.root.scale.y || 1, rise = [0, 0]; let low = 0;
+    L.on.forEach((g, i) => {
+      T.m.identity(); for (const o of g.way) { o.updateMatrix(); T.m.multiply(o.matrix); }
+      T.m.decompose(T.v, T.Q[i][3], T.s);
+      g.b.forEach((b, k) => { b.updateMatrix(); T.m.multiply(b.matrix); T.m.decompose(T.J[i][k], T.Q[i][k], T.s); });
+      const f = T.J[i][2]; rise[i] = f.x * tz - f.z * tx; low = Math.min(low, rise[i]);
+    });
+    const tall = (r.height || 1) / big; low = Math.max(low, -tall * 0.14);
+    L.down += (low * big - L.down) * Math.min(1, dt * 10); r.root.position.y += L.down;
+    T.t.setFromEuler(T.e.set(S.x, 0, S.z, 'YXZ'));
+    L.on.forEach((g, i) => {
+      const [H, K, F] = T.J[i], Q = T.Q[i], a = H.distanceTo(K), b = K.distanceTo(F), up = Math.max(-tall * 0.05, Math.min(tall * 0.2, rise[i] - L.down / big));
+      // where the ankle has to go, and the knee between, bent the way it is bent already (forward if the leg is straight)
+      const to = T.v.copy(F); to.y += up; const way = T.a.copy(to).sub(H), d = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.999, way.length())); way.normalize(); to.copy(H).addScaledVector(way, d);
+      const out = T.b.copy(K).sub(H); out.addScaledVector(way, -out.dot(way)); if (out.length() < a * 0.05) { out.z += a * 0.1; out.addScaledVector(way, -out.dot(way)); } out.normalize();
+      const c = (a * a + d * d - b * b) / (2 * a * d), knee = way.multiplyScalar(a * c).addScaledVector(out, a * Math.sqrt(Math.max(0, 1 - c * c))).add(H);
+      g.b.forEach((x, k) => g.was[k].copy(x.quaternion)); g.bent = true;
+      T.q.setFromUnitVectors(T.s.copy(K).sub(H).normalize(), T.b.copy(knee).sub(H).normalize()); Q[0].premultiply(T.q);
+      T.q.setFromUnitVectors(T.s.copy(F).sub(K).normalize(), T.b.copy(to).sub(knee).normalize()); Q[1].premultiply(T.q);
+      Q[2].premultiply(T.t);
+      g.b.forEach((x, k) => x.quaternion.copy(T.i.copy(k ? Q[k - 1] : Q[3]).invert()).multiply(Q[k]));
+    });
   }
   /** F127, F130: it lies along a slope or a flight of stairs. It stayed level, so uphill its front went into the ground, and downhill it hung in the air. Only how it's drawn: x, y and z stay */
-  _onSlope(r, lean = 0) {
+  _onSlope(r, lean = 0, draw = true) {
     const S = r.slope || (r.slope = { t: -1, x: 0, z: 0, up: 0, wx: 0, wz: 0, wup: 0, at: r.t }), dt = Math.max(0, Math.min(0.1, r.t - S.at)); S.at = r.t;
     if (r.t - S.t > 0.06 || r.t < S.t) {      // looks at the ground around it, about 15 times a second
       S.t = r.t;
@@ -29740,6 +29786,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.2, Math.min(0.2, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down, and under a rider it stands a little behind them
     }
     const k = Math.min(1, dt * 10), o = r.root.rotation; S.x += (S.wx - S.x) * k; S.z += (S.wz - S.z) * k; S.up += (S.wup - S.up) * k;
+    if (!draw) return S;
     o.order = 'YXZ'; o.x = S.x; o.z = S.z; r.root.position.y += S.up;
     // its health bar and what it says stay straight above it
     for (const sp of [r.bar && r.bar.sp, r.say && r.say.sprite]) if (sp) sp.position.set(0, sp.position.length(), 0).applyQuaternion((this._q || (this._q = new THREE.Quaternion())).copy(r.root.quaternion).invert());
@@ -30342,7 +30389,7 @@ __M["app/view/foot-shade.js"] = (() => {
 // creature touches the ground, and it seemed to hover over it. All patches together are one draw, and cast nothing.
 const { restPick, restPoints } = __M["app/view/creatures.js"];
 const MOST = 48, FAR = 30, STRENGTH = 0.7, LIFT = 0.025;
-const PERSON = { x: 0, z: 0.03, rx: 0.2, rz: 0.17 };
+const PERSON = { x: 0, z: 0.03, rx: 0.3, rz: 0.24 };
 const plans = new Map();   // kind -> where its feet are and how far they reach, worked out once
 /** the middle of its feet and how far they reach from there, in the frame of its root */
 function feetOf(r) {
