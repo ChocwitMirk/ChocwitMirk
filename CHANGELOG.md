@@ -1,3 +1,14 @@
+## 2026-12-26 23:26 ET · Claude · GCA V1 v1.0.188: machine guns on the jets
+3: "The jet plan needs machine gun bullets"
+- **Both jets at the airport** (the Dart and the Prismatic) have two machine guns under the wings: 14 rounds a second with streaks you can follow, muzzle flashes, sound and dust where they land. No ammo to run out of.
+- **RB fires** on a controller, left click on the keyboard, the attack button on a phone. The right trigger is only the throttle.
+- **A ring on the screen** shows where the rounds go. It turns red when a car, person, animal, boss or police helicopter is within about 3 degrees of it, and the rounds bend to it. In the air the camera follows the nose up and down, so you can aim in a dive; moving the camera yourself still wins.
+- Rounds hurt cars, people, police helicopters and match bots, stop at buildings and hills, and the police hear them.
+- **Fixed on the way:** the throttle trigger or a click no longer fires the gun in your pocket while you fly any plane. On a phone, holding the attack button now also fires the tank, the fire truck's water and the cement mixer.
+- Files: `games/gca-v1/index.html` (`gcaPlanes`, input lines in the main loop, `shootHelis`), `CHANGELOG.md`.
+- Checked headless with a pretend controller, mouse click and the touch flag. Not tested: a real controller or phone, and online play.
+- Rollback revision: `83f16a93`. Branch `claude/gca-v1.0.184-jet-guns`.
+
 ## 2026-12-26 23:59 ET · Claude · GCA V1 v1.0.187: every car in one art style
 3: "The cars all need to match the same art style"
 - **The style is the owner's own uploads** (Neon Motors, Big Wheels): rounded, chunky, with painted seams, dark glass, lamps and fat tyres. The blocky vehicles were rebuilt to match them, not the other way round.
@@ -8,6 +19,7 @@
 - Files: `games/gca-v1/index.html` (new module `gcaCarKit`; small changes in `gcaPolishCar`, `lampSpots`, `libraryInfo`, `gcaSpray.recolor`, `armyPaint`, `pickupMesh`, `gcaWork`), `CHANGELOG.md`.
 - Checked headless: four turning wheels, two lamps and both front doors on every new model; drove a sedan; resprayed three; spawned a police car and an army truck; no page errors. The rebuilt cars are about 3% of the triangles drawn in the test view. Not tested: play by hand, a phone, online with a second player.
 - Rollback revision: `504f2679`. Branch `claude/gca-v1.0.187-one-car-style`.
+
 ## 2026-12-26 23:12 ET · Claude · It's Just a Dream: the author's pictures on the walls
 - Eight pictures from the author hang in real frames in Marigold House, in place of the drawn portraits: Nana's room, the main hallway, Hallways B, C and E, and the long room. Only the photographed frames were trimmed off.
 - The smiling lady in Hallway B gets bigger every time round. At night one family picture in Nana's room becomes another.
@@ -58,6 +70,7 @@
 - Files: `games/gca-v1/index.html` (`gcaWheels`, `gcaMoto`), `CHANGELOG.md`.
 - Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
 - Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
+
 
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
