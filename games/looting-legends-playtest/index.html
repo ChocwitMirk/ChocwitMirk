@@ -23858,6 +23858,7 @@ class Diving {
     if (this.trip || this.key !== 'underwater') return;
     const back = this.returnTo || { area: 'island' };
     if (reason) this.toast(reason, 2.6);
+    if (this.ready) this.ready(back.area);   // it can be built while you rise
     this.start('up', () => this.travel(back.area, back.x != null ? { x: back.x, y: back.y, z: back.z, facing: back.facing } : null));
   }
   start(dir, go) {
@@ -59807,11 +59808,24 @@ function prepareArea(key) {
   return areaLoads[key];
 }
 /** L58: for a trip with a boat on the screen: its map, and then its caves a little at a time, so that the picture hardly stops when you arrive */
-async function prepareTrip(key) {
+/** the falcon's veil or the diving screen hides the picture: it may come less often then, and you're there sooner */
+const covered = () => !!diving.trip || document.getElementById('falcon-veil')?.style.opacity === '1';
+/** nothing may hurt you behind a screen that hides it. Gives what ends that */
+function shelter() {
+  if (!covered()) return () => {};
+  const safe = health.safeUntil; health.safeUntil = Infinity;
+  return () => { health.safeUntil = Math.max(safe, performance.now() / 1000 + 1); };
+}
+const trips = new Map();   // place -> its preparing, while it goes on: whoever asks meanwhile waits for the same one
+function prepareTrip(key) {
+  if (!trips.has(key)) trips.set(key, getReady(key).finally(() => trips.delete(key)));
+  return trips.get(key);
+}
+async function getReady(key) {
   await prepareArea(key);
   const D = AREAS[key]?.land, M = D && D.meta;
   if (!M || key === areaKey && !(ONLINE && !hud.started)) return;   // L107: at the character list the Home Island is only its stand-in
-  const ms = () => (document.hidden ? Infinity : 9), rest = () => new Promise((r) => setTimeout(r, 5));   // nobody watches a hidden tab, and its timers hardly run
+  const ms = () => (document.hidden ? Infinity : covered() ? 40 : 9), rest = () => new Promise((r) => setTimeout(r, 5));   // nobody watches a hidden tab, and its timers hardly run
   try {
     if (M.caves) {
       const w = new World(); w.setTerrain({ heights: D.heights, n: M.n, x0: -M.half, z0: -M.half, cs: M.cs, waterLevel: M.water });
@@ -59859,10 +59873,11 @@ function* aheadSteps(me) {
   me.library = yield* librarySteps(me.world, me.group, me.infos);
 }
 function dropAhead() { const a = ahead; ahead = null; if (a) letGo(a.group); }
+const aheadFor = (key) => !!ahead && ahead.done && ahead.key === key && ahead.land === AREAS[key].land;
 /** what was built ahead for the place you arrive at, or null */
 function takeAhead(key) {
   const a = ahead;
-  if (!a || !a.done || a.key !== key || a.land !== AREAS[key].land) { dropAhead(); return null; }
+  if (!aheadFor(key)) { dropAhead(); return null; }
   ahead = null; return a;
 }
 /** what stands and lies on an island, on top of its land */
@@ -59892,11 +59907,21 @@ async function switchArea(key, at = null, again = false) {
   if (!AREAS[key] || (key === areaKey && !again) || areaLoading) return false;
   if ((AREAS[key].async && !AREAS[key].build) || (AREAS[key].map && !AREAS[key].mapReady)) {
     // Rookgaard loads its map file the first time
+    const open = shelter();
     areaLoading = true;
     hud.toast('Travelling to ' + AREAS[key].name + '…', 4);
     const slow = setInterval(() => hud.toast(AREAS[key].name + ' is still loading…', 4), 4000);
     try { await prepareArea(key); } catch (e) { console.error(e); hud.toast('Could not load ' + AREAS[key].name + ': ' + e.message, 3); return false; }
-    finally { clearInterval(slow); areaLoading = false; }
+    finally { clearInterval(slow); areaLoading = false; open(); }
+  }
+  // The golden falcon, a teleport or the way up from a dive brings no voyage to build the island in: the picture stood still for seconds.
+  // So it is built first, while you still are where you were. Online the server has moved you already, so there it isn't
+  if (!ONLINE && hud.started && AREAS[key].cmworld && key !== areaKey && !aheadFor(key)) {
+    const alive = !health.dead, open = shelter();
+    areaLoading = true;
+    hud.toast('Travelling to ' + AREAS[key].name + '…', 4);
+    try { await prepareTrip(key); } finally { areaLoading = false; open(); }
+    if (alive && health.dead) return false;   // you died here meanwhile, and wake up here
   }
   // whatever you're holding or dragging comes along only if it's an inventory-free prop; animals and bodies stay
   if (carry.held) carry.drop(ctrl.pos, ctrl.facing);
@@ -61065,6 +61090,7 @@ const diving = new Diving({
   here: () => ({ area: areaKey, x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }),
   travel: (key, at) => switchArea(key, at),
 });
+diving.ready = (key) => { if (AREAS[key] && AREAS[key].cmworld) prepareTrip(key).catch(() => { /* switchArea asks again, and says so */ }); };
 diving.onUnderwater = (sc, group, sk) => underwaterLook(sc, group, sk);
 diving.onDone = () => { if (!TOUCH && hud.started) input.requestLock(); };
 const VOYAGE_SECS = 5;
