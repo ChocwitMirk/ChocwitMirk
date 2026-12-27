@@ -6859,6 +6859,11 @@ function countName(n, name) {
   if (n > 1) return n + ' ' + (NO_PLURAL.test(one) ? /[^s]ss$/.test(one) ? one + 'es' : one : /(ch|sh|x|z|potato|tomato)$/i.test(one) ? one + 'es' : /[^aeiou]y$/i.test(one) ? one.slice(0, -1) + 'ies' : one + 's') + rest;
   return (NO_PLURAL.test(one) && !/([^s]ss|fish|perch|pike|trout|salmon|shrimp|cheese|ham)$/i.test(one) ? '' : /^[aeiou]/i.test(one) ? 'an ' : 'a ') + name;
 }
+const PAIRED = /(legs|boots|shoes|shorts|slippers|sandals|breeches|greaves|trousers|shears|hooks|seeds|peas|grapes|briquettes)$/i;
+/** one thing's name as you'd say it: "a brass helmet", "an apple", but "worn firewalker boots" and "some mushrooms" */
+function aThing(name) {
+  return (/^some /i.test(name) || PAIRED.test(name.replace(/ of .*$/, '')) ? '' : /^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
+}
 /** v0.7.458: what a list of [id, how many] is in words, the same things counted together: "2 hams", "a ham and grapes" */
 function countNames(list) {
   const got = new Map(); for (const [id, n] of list) got.set(id, (got.get(id) || 0) + n);
@@ -7465,7 +7470,7 @@ class Inventory {
   }
 }
 
-return { get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get aThing() { return aThing; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -30135,7 +30140,7 @@ class Hud {
       this.rnDis = el.querySelector('#rn-dis'); this.rnGem = el.querySelector('.rn-gem'); this.rnCd = el.querySelector('.cd'); this.rnBtn = el.querySelector('#rn-btn');
     }
     // v0.7.348: the disguise timer shows whatever is on the card (the Shapeshift spell needs no runes); the dev menu's has no end
-    const dis = st.disguise ? `Disguised as a ${st.disguiseName}` + (st.shapeDev ? '' : `: ${Math.ceil(st.disguiseLeft)} s`) : '';
+    const dis = st.disguise ? `Disguised as ${st.disguiseName}` + (st.shapeDev ? '' : `: ${Math.ceil(st.disguiseLeft)} s`) : '';
     if (this.rnDis.textContent !== dis) this.rnDis.textContent = dis;
     // v0.7.159: a spell on LB (controller): the card shows the spell
     if (st.spell) {
@@ -51489,7 +51494,7 @@ class Menu {
         // v0.7.348 (CM: "the developer menu needs an option to disguise yourself as a creature"): you become it, and others see it
         ...(this.ctx.disguiseAs ? [
           this.button('cr-disguise', `Disguise yourself as ${name}`, () => { this.show(false); this.ctx.disguiseAs(name); }),
-          ...(this.ctx.disguised() ? [this.button('cr-undisguise', `Stop being a ${this.ctx.disguised()}`, () => this.ctx.undisguise())] : []),
+          ...(this.ctx.disguised() ? [this.button('cr-undisguise', `Stop being ${this.ctx.disguised()}`, () => this.ctx.undisguise())] : []),
         ] : []),
         this.button('cr-export', 'Download this area as .glb', () => this.ctx.onExportArea()),
       ], 'Cycle with ◀ ▶. Hit points, speed, attacks, armour, resistances and voices come from the server\'s monster files. Bigger models take a moment to load the first time. Disguise turns you into the creature until you stop it here; other players see it too, and you can\'t attack while disguised.'));
@@ -55868,7 +55873,7 @@ const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { Inventory, findItem, itemById, aThing, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_REACH, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -57613,9 +57618,9 @@ function startDisguise(o, d, name, secs) {
   const wrap = wrapLook(o, d);
   hero.root.add(wrap);
   hero.body.visible = false;
-  runes.disguise = wrap; runes.disguiseLeft = secs; runes.disguiseName = name; runes.disguiseD = d; runes.disguiseTell = 4;
+  runes.disguise = wrap; runes.disguiseLeft = secs; runes.disguiseName = aThing(name); runes.disguiseD = d; runes.disguiseTell = 4;
   spellFx.burst(overPos(0.5), 'holy', 22, 0.8);
-  hud.toast('You look like a ' + name + (secs < 1000 ? ' (' + secs + ' s)' : ''), 2);   // v0.7.348: the dev menu's lasts until you take it off
+  hud.toast('You look like ' + aThing(name) + (secs < 1000 ? ' (' + secs + ' s)' : ''), 2);   // v0.7.348: the dev menu's lasts until you take it off
   tellDisguise();
 }
 // v0.7.348 (CM: "the developer menu needs an option to disguise yourself as a creature, there also needs to be a mage spell that
@@ -57837,7 +57842,7 @@ function useRune() {
       sfxOut('utility', {}, { x: cx, z: cz });
       let n = 0;
       if (rune.kind === 'destroyfield') n = clearFields(cx, cz, 1.6);
-      else if (rune.kind === 'destroywall') n = clearWalls(cx, cz, 1.8, true);
+      else if (rune.kind === 'destroywall') n = ONLINE ? 0 : clearWalls(cx, cz, 1.8, true);   // (online the server's word takes it away, on every screen)
       else {
         for (const c of creatures.list) if (creatures.lies(c) && Math.hypot(c.x - cx, c.z - cz) < 1.6) { if (!ONLINE) c.loot = []; creatures.crumble(c); n++; }   // what was in it goes too, or the body would stay for its loot
       }
@@ -57937,7 +57942,7 @@ const wallMats = {
   plant: new THREE.MeshStandardMaterial({ color: 0x3f8a2a, roughness: 0.9, flatShading: true }),
   thorn: new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.9, flatShading: true }),
 };
-function addWall(rune, x, z) {
+function addWall(rune, x, z, wait = 0) {   // wait: online, the seconds until the thrown stone lands: it stands in the way already, and shows then
   const y = groundY(x, z, ctrl.pos.y + 1);
   const g = new THREE.Group(); g.position.set(x, y, z);
   if (rune.look === 'magic') {
@@ -57957,16 +57962,18 @@ function addWall(rune, x, z) {
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.scale.setScalar(0.01);
   scene.add(g);
-  const w = { g, x, z, y, r: 0.6, left: rune.duration, look: rune.look, hp: rune.look === 'plant' ? 3 : Infinity, grow: 0 };
+  const w = { g, x, z, y, r: 0.6, left: rune.duration, look: rune.look, hp: rune.look === 'plant' ? 3 : Infinity, grow: 0, wait };
+  g.visible = !(wait > 0);
   walls.push(w);
   creatures.blockers.push(w);
-  spellFx.burst(new THREE.Vector3(x, y + 0.6, z), rune.look === 'plant' ? 'earth' : 'energy', 22, 1);
+  if (g.visible) wallBurst(w);
 }
+const wallBurst = (w) => spellFx.burst(new THREE.Vector3(w.x, w.y + 0.6, w.z), w.look === 'plant' ? 'earth' : 'energy', 22, 1);
 function removeWall(w, poof = true) {
   const i = walls.indexOf(w); if (i >= 0) walls.splice(i, 1);
   const j = creatures.blockers.indexOf(w); if (j >= 0) creatures.blockers.splice(j, 1);
   scene.remove(w.g);
-  if (poof) spellFx.burst(new THREE.Vector3(w.x, w.y + 0.6, w.z), w.look === 'plant' ? 'earth' : 'energy', 16, 0.8);
+  if (poof && w.g.visible) spellFx.burst(new THREE.Vector3(w.x, w.y + 0.6, w.z), w.look === 'plant' ? 'earth' : 'energy', 16, 0.8);
 }
 function clearWalls(x, z, r, any) { let n = 0; for (const w of walls.slice()) if (Math.hypot(w.x - x, w.z - z) < r && (any || w.look === 'plant')) { removeWall(w); n++; } return n; }
 function clearFields(x, z, r) {
@@ -57997,6 +58004,7 @@ function hitWalls(move) {
 }
 function updateWalls(dt) {
   for (const w of walls.slice()) {
+    if (w.wait > 0) { w.wait -= dt; if (w.wait > 0) continue; w.g.visible = true; net.unshared(() => wallBurst(w)); }
     w.grow = Math.min(1, w.grow + dt * 6);
     w.g.scale.setScalar(0.01 + 0.99 * (1 - Math.pow(1 - w.grow, 3)));
     if (w.look === 'magic') w.g.children[0].material.emissiveIntensity = 0.7 + Math.sin(performance.now() / 180) * 0.25;
@@ -66432,14 +66440,29 @@ if (ONLINE) {
     { const befriend = creatures.makeFriend; creatures.makeFriend = function (c, ...a) { if (!c.mirror || c.serverPet) befriend.call(this, c, ...a); }; }   // summons are the server's
     creatures.burn = () => {};                          // burning is the server's
     const lay = runeFx.addField.bind(runeFx); runeFx.addField = () => {};      // and so are the fields left on the ground
+    // the server says it as the rune is used; it shows when the thrown stone lands (`wait` seconds), on every screen
+    const waiting = new Set();
+    const asItLands = (m, what, draw) => {
+      if (!(m.wait > 0)) return draw();
+      const q = { m, what, area: areaKey };
+      waiting.add(q);
+      setTimeout(() => { if (waiting.delete(q) && q.area === areaKey && !areaLoading) net.unshared(draw); }, Math.min(2, m.wait) * 1000);
+    };
     net.ctx.field = (m) => {
       const F = FIELDS[m.kind]; if (!F || ![m.x, m.y, m.z].every(Number.isFinite) || !(m.secs > 0)) return;
-      clearFields(m.x, m.z, 0.3);                       // a new one takes the old one's place
-      lay(m.x, m.y, m.z, m.kind, { ...F, duration: m.secs });
+      asItLands(m, 'field', () => {
+        clearFields(m.x, m.z, 0.3);                     // a new one takes the old one's place
+        lay(m.x, m.y, m.z, m.kind, { ...F, duration: m.secs - (m.wait || 0) });
+      });
     };
     const raise = addWall; addWall = refundRune = () => {};
-    net.ctx.cleared = (m) => { if (![m.x, m.z, m.r].every(Number.isFinite)) return; if (m.what === 'wall') clearWalls(m.x, m.z, m.r, true); else clearFields(m.x, m.z, m.r); };
-    net.ctx.wall = (m) => { if (![m.x, m.z].every(Number.isFinite) || !(m.secs > 0)) return; clearWalls(m.x, m.z, 0.1, true); raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z); walls[walls.length - 1].until = performance.now() + m.secs * 1000; };   // by the clock: a slow computer's own count runs behind
+    net.ctx.cleared = (m) => {
+      if (![m.x, m.z, m.r].every(Number.isFinite)) return;
+      const before = [...waiting].filter((q) => q.what === m.what && Math.hypot(q.m.x - m.x, q.m.z - m.z) <= m.r);   // laid before this and still in the air: gone too
+      const old = m.what === 'wall' ? walls.filter((w) => Math.hypot(w.x - m.x, w.z - m.z) < m.r) : null;            // (not a wall put up while the stone flies)
+      asItLands(m, 'cleared', () => { for (const q of before) waiting.delete(q); if (old) for (const w of old) { if (walls.includes(w)) removeWall(w); } else clearFields(m.x, m.z, m.r); });
+    };
+    net.ctx.wall = (m) => { if (![m.x, m.z].every(Number.isFinite) || !(m.secs > 0)) return; clearWalls(m.x, m.z, 0.1, true); raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z, Math.min(2, +m.wait || 0)); walls[walls.length - 1].until = performance.now() + m.secs * 1000; };   // by the clock: a slow computer's own count runs behind
   }
   // spells: the game checks and draws them as before; as one goes off the server is asked, and it decides damage, healing and mana
   const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);
