@@ -1,4 +1,4 @@
-## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.211: guns on the ground like in Fortnite, and a case where somebody died
+## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.213: guns on the ground like in Fortnite, and a case where somebody died
 L: "Make sure that all of the weapons and everything show up on the map similar to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles and things or waypoints"
 L: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to what, like Apex."
 - **On the ground:** guns, grenades, shields, health, ammo and power-ups hang just off the ground at an angle over a soft shadow, and move up and down a little. No rings, no beams of light, no spinning. In town and in every match.
@@ -10,6 +10,18 @@ L: "When people die in the Battle Royale mode, they should drop a little case th
 - Files: `games/gca-v1/index.html` (new `gcaGround`; `gcaCrate`, `gcaLoot`, `gcaNades`, `gcaPower`, `gcaBR`), `CHANGELOG.md`.
 - Checked headless: every item by day and at night; guns in free roam; crates in town, Battle Royale, Slayer and Team Deathmatch; a giant boss match; two players online in Battle Royale with a player's case, bots' cases, opening one, and coming back in. The older test for calling out two quick kills fails, and fails the same way on the live version. Not tested: a real graphics card, a phone, a controller, two homes, a case dropped in water.
 - Rollback revision: `3e86f51d`. Branch `claude/project-thread-wozlzc`.
+
+## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
+3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
+- **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
+- **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
+- **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- RB is the beam up there, so it never throws a grenade, and police can't cuff you in the UFO.
+- Free roam only. Friends online see your UFO while you fly it.
+- Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
+- Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
 
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
