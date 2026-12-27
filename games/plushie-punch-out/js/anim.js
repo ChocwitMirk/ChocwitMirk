@@ -114,7 +114,7 @@ function applyPose(M, v, dir, off) {
   if (off.tl || off.tr) { // somersaults and rolls turn around the middle of the body: tl head over heels, tr sideways
     const c = _v.set(0, S.leg * .8 + S.torso * .45, 0).multiplyScalar(S.scale * (off.scale || 1)).applyQuaternion(M.group.quaternion), p = M.group.position.add(c); M.group.quaternion.multiply(_q.setFromEuler(_e.set((off.tl || 0) * D2R, 0, (off.tr || 0) * D2R * m))); p.sub(_v.set(0, S.leg * .8 + S.torso * .45, 0).multiplyScalar(S.scale * (off.scale || 1)).applyQuaternion(M.group.quaternion));
   }
-  if (off.sx) M.group.scale.multiply(_v.set(...off.sx));
+  if (off.sx) M.group.scale.multiply(_v.set(...off.sx)); M.U?.uSq.value.set(...(off.sx || [1, 1, 1])).max(_v.set(.03, .03, .03));
   // Guard: both forearms go up in front of the face, whatever the head shape. ikL and ikR reach for a point in the world.
   if (off.guard > .01) {
     const hr = S.head, sn = S.snout || 0, alone = B.armL.loose || B.armR.loose;
