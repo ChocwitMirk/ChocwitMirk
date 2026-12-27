@@ -1,3 +1,14 @@
+## 2026-12-27 00:36 ET · Claude · GCA V1 v1.0.195: rare superhero gear, gloves that fly like Santa's Slay
+3: "The super hero stuff needs to be very rare and not all over the map. The iron man gloves should make you fly like the santas slay game flys so really fast and superhero landing type stuff."
+- **Very rare:** one power-up (Web Slingers, Rocket Gloves or Rage Potion, picked at random) in the whole city at a time. The first turns up 4 to 8 minutes in, the next 10 to 18 minutes after you take one. Before, there were ten to thirteen, three of them by the starting place. They are off the map screen; a tall light shows where one is.
+- **Matches:** a single one for the whole match, and it doesn't come back. Before, three to six that came back every minute.
+- **Rocket Gloves fly by Santa's Slay's numbers:** you go where you look, 42 m/s, and Run winds up to 167 m/s (it was 14 and 27). In a match 24 and 58, because the maps are small. The body stretches out along the way you fly, one fist ahead when boosting, and banks in turns; the view widens; a ring of air at 120 m/s. You go up and over hills.
+- **Superhero landing:** Crouch dives, and any hard or fast landing ends on one knee with a fist down, a ring, dust and flying chunks. It knocks people and cars away, more the harder you land. Buildings are not damaged.
+- **Controls:** Jump twice (or hold it) to take off, hold Jump to climb, Run to boost, Crouch to slam down.
+- Files: `games/gca-v1/index.html` (`gcaPower`; one line in the controller; `gcaDrop` lends its bone aiming; match loot), `CHANGELOG.md`.
+- Checked headless: keyboard and a pretend controller, first person, the power running out at 230 m (no damage), over the mountain, into the sea, thirty town pickups one after another, Team Deathmatch, Battle Royale and Giant Bosses, and how another player's gloves are drawn. Not tested: by hand, a phone, a real controller, a real online match.
+- Rollback revision: `3555b33a`. Branch `claude/gca-v1.0.195-super-gear`.
+
 ## 2026-12-27 00:34 ET · Claude · GCA V1 v1.0.192: Nuketown's windows
 3: "the nuketown windows need to be clear and they also need to be able to be shot out and climbed through"
 - **Clear glass.** The map's windows were frames stuck on solid walls. All 16 are real holes now, with clear glass you can see and shoot through from both sides. Windows whose shutters were closed have them open beside the glass.
