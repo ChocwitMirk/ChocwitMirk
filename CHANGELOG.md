@@ -5,6 +5,7 @@ From the first evening on the server at `play.chocwitmirkgames.com`.
 - **The golden falcon** isn't free any more, online and alone. New characters and new classes start without one. Whoever has one keeps it. **Nothing sells or gives it yet**: Tim decides how it is earned.
 - Files: games/looting-legends-playtest/index.html, server/ (players, build, plants, falcon, inventory, tests), TASKS.md
 - Tried in the running page online: berries from three bushes, a rebuilt island, and bounces on three mushrooms. The server test hops on every springy mushroom of three maps with 6, 10 and 20 moves a second.
+- Checked: old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Full server tests 993 of 994; the last one still expected the free falcon, was corrected, and passes.
 - Not checked: a real phone, Firefox, Safari.
 - Rollback revision: `5ec028c9`.
 
