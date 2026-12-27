@@ -1,4 +1,4 @@
-## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.214: cleaner guns and gun parts
+## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
 - **Rebuilt:** Glock, Desert Eagle, Tactical firearm, AK-47, M4, Rifle, Sniper rifle, Shotgun and Autoloader shotgun. Shaped grips, closed trigger guards, rounded edges, open muzzles, curved magazines, shaped stocks, wood grain, top rails and proper front sights. The rocket launcher and crossbow got the new grip, guard, wood and edges.
 - **Sights and scopes:** a rounded holographic hood, a red dot with a real tube, scopes on ring mounts with knobs and clear glass, a rounded thermal scope.
@@ -7,7 +7,7 @@
 - Damage, aim, magazine sizes and where a sight lines up are unchanged.
 - Checked headless: every gun from several sides, in the hand and down the sights; firing and reloading; the menu; loadouts and loose parts with two players online; the older match checks. Not tested: a real phone, controller or graphics card.
 - Files: `games/gca-v1/index.html` (`gcaBuildGun`, `gcaMakeGun`, `gcaFit`), `CHANGELOG.md`.
-- Rollback revision: `50220a3c`. Branch `claude/project-thread-lhv9fb`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-lhv9fb`.
 
 ## 2026-12-27 04:19 ET · Claude · GCA V1 v1.0.210: loadouts, scopes and gun parts, and a thermal scope
 - Asked by L: customizable scopes for the guns like in Apex, a thermal scope among them, and a loadout menu by the Locker that works like Call of Duty's.
@@ -23,7 +23,21 @@
 - Checked headless: every sight in first person, scopes in third person, thermal by day and by night; starting, switching in the cannon and after a death; parts, magazines and rockets; Gun Game, Zombies, Griffball and a match with other starting weapons unchanged; two players online with a loadout each and the same parts on the ground; the menu on a computer and a phone both ways up; loadouts kept after a reload.
 - Not tested: a real phone, a real controller, a real graphics card, two homes.
 - Files: `games/gca-v1/index.html` (modules `gcaFit` and `gcaLoads`), `CHANGELOG.md`.
-- Rollback revision: `50220a3c`. Branch `claude/project-thread-lhv9fb`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-lhv9fb`.
+
+## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
+3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
+- **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
+- **No more snapping on to people.** Holding aim on a controller used to turn you to the nearest person and hold on. Now you aim yourself; the stick slows down over a target and follows it lightly, as in first person. "Gun aim assist" still switches that off.
+- **A circle round the dot** is as wide as your bullets can stray. It opens as you shoot, move or jump, closes after a short pause, and is smallest when you crouch and aim. The first shot after a pause still goes exactly where you point.
+- **Recoil climbs** two to three times as much and only half of it settles by itself: pull down against it or fire short bursts. The arms and shoulder take the kick.
+- **Swap shoulders:** Z on the keyboard, or click the right stick while aiming. Otherwise the right stick click still changes the camera.
+- **Blocked shots show:** a red cross where your bullets really stop when a corner is in front of the gun.
+- **Moving:** with a gun out you jog instead of strolling, a bit faster while aiming with light guns, slower with heavy ones, and heavier guns take longer to come up.
+- Phones have no aim button, so their hip fire is steadier with less recoil. First person, damage and the bots are unchanged.
+- Files: `games/gca-v1/index.html` (`CameraRig.update`, `gcaGun`, the crosshair's CSS, the camera and Z buttons), `CHANGELOG.md`.
+- Checked headless with a pretend controller and keyboard: bursts of 4 with recoil held down land 19 or 20 of 20 at 10, 25 and 40 m with the AK and SMG; a held trigger with no correction lands about 5 of 20 at 25 m (was 12 to 20); a zombie and a Gunfight bot shot down; Team Deathmatch and Zombies indoors; an upright phone. Not tested: by hand, on a real phone or controller, online.
+- Rollback revision: `50220a3c`. Branch `claude/gca-v1.0.193-shooting-feel`.
 
 ## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
 3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
