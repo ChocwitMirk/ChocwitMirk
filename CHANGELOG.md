@@ -1,3 +1,14 @@
+## 2026-12-27 15:25 ET · Claude · GCA V1 v1.0.240: the neon cars rebuilt to match the other cars
+L: "All the neon racer models need cleaned up so they match the rest of the other models and don't look out of place. They look a little glitchy and messed up."
+- **The five neon cars** (Neon Sunset Racer, Neon Turbo Sunset, Neon Drift Sunset, Vaporwave Velocity, Neon Samurai Ride) are built new in the style of the street cars: smooth bodies, the same dark glass, lamps, plates and wheels. The uploads were lumpy, squeezed narrow, and had red blocks floating behind them for tail lamps.
+- **Their neon look stays:** the sunsets, palms, mountains, grids and stripes are redrawn cleanly on the new bodies. The Samurai's brand lettering, which read backwards on one side, is gone.
+- They are about as long and wide as the street cars now (4.0 to 4.4 m; they were 3.9 to 4.1 m), and nothing has to download before they show up. Names, handling and saved cars are unchanged.
+- A respray changes the main colour and keeps the artwork.
+- The neon lot's bikes and the Big Wheels trucks are untouched. The old model files are still in `assets/vehicles`, unused.
+- Files: `games/gca-v1/index.html` (`gcaCarKit`: five shapes, `NEON`, `neonArt`; `gcaMeshy.model`; `gcaWheels` list; `gcaPolishCar`), `CHANGELOG.md`. Versions 1.0.235 to 1.0.239 are left for other open updates.
+- Checked headless: wheels, brake lamps, doors and a respray on all five, driving one in town, an 8-car race with bots. Not tested: by hand, a phone, a controller, a real graphics card, online with a second player.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-rgewd7`.
+
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
 - **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
