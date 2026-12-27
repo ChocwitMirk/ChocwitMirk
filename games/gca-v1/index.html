@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.197</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.208</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8383,6 +8383,7 @@ function normalize(st, dyes) {
   for (const s of ['costume', 'top', 'jacket', 'bottoms', 'shoes', 'extras']) if (!ITEM[o[s]] || ITEM[o[s]].slot !== s) o[s] = NONE[s];
   o.face = window.gcaFace.clean(o.face);   // v1.0.139: saved and sent with the rest of the look
   o.ink = window.gcaInk.clean(o.ink);   // v1.0.140: tattoos too
+  if (o.pet !== 'raccoon' && o.pet !== 'possum') o.pet = '';   // v1.0.208: the pet on your shoulder (gcaPets)
   return o;
 }
 /** the look DD's builder understands (lookFromOutfit), with GCA's "nothing" choices kept apart */
@@ -34852,7 +34853,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.197';   // v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.208';   // v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -43054,6 +43055,7 @@ function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
   if(vehicles.takeover||window.gcaBR&&gcaBR.downed)return;
   if(gcaPara.on)return;   // v1.0.175: both hands on the lines
+  gcaPets.sic();   // v1.0.208
   if(gcaPower.attack())return;   // v1.0.168
   if(gcaCritters.holding()){gcaCritters.throwPoop();return;}   // v1.0.22: holding a poop: attack throws it
   if(gcaIsland.riding)return;   // v1.0.44: hands on the jet ski
@@ -43357,6 +43359,7 @@ function spellTarget(range) {
 function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
+  gcaPets.mark(c);   // v1.0.208
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
   if (zmatch.on) dmg = Math.round(dmg * zmatch.m.dmgMul);
   if (power >= 0.7) opts = { ...opts, special: true };
@@ -46246,6 +46249,7 @@ function interaction() {
   { const rb = gcaBucks.interaction(); if (rb) return rb; }
   { const bd = gcaBalls.dropInteraction(); if (bd) return bd; }   // v1.0.44
   { const pp = cityPedestrians.pickInteraction(); if (pp) return pp; }   // v1.0.29: pickpocket    // v1.0.24: rob a bank or the gas station
+  { const pe = gcaPets.interaction(); if (pe) return pe; }   // v1.0.208: a stray raccoon or possum
   { const pp = gcaCritters.interaction(ctrl.pos); if (pp) return pp; }   // v1.0.22: Pick up poop
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -46710,7 +46714,7 @@ net = new Net({
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
   dressGear: (rig, g) => dressGear(rig, g),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
-  gx: () => gcaNet.mine(), gxShow: (rp, here, dt) => { gcaNet.show(rp, here, dt); gcaBR.remote(rp, here); try { gcaPower.remote(rp, here); } catch (e) { console.warn('GCA power:', e); } }, gxEvent: (m) => gcaNet.onEvent(m), gxDrop: (rp) => { gcaNet.drop(rp); gcaBR.dropRemote(rp); gcaPower.dropRemote(rp); },
+  gx: () => gcaNet.mine(), gxShow: (rp, here, dt) => { gcaNet.show(rp, here, dt); gcaBR.remote(rp, here); try { gcaPower.remote(rp, here); } catch (e) { console.warn('GCA power:', e); } try { gcaPets.remote(rp, here, dt); } catch (e) { console.warn('GCA pets:', e); } }, gxEvent: (m) => gcaNet.onEvent(m), gxDrop: (rp) => { gcaNet.drop(rp); gcaBR.dropRemote(rp); gcaPower.dropRemote(rp); gcaPets.dropRemote(rp); },
   full: () => gcaBR.full(), onPlayer: (id) => { gcaBR.onPlayer(id); gcaCrate.share(); net.skyT = 0; }, hour: () => sky.hour ?? 12, onLeave: (id) => gcaBR.onLeave(id), onEnd: () => gcaBR.onNetEnd(), onHost: () => gcaHome.tellParty(), atHome: () => gcaHome.on || gcaBR.ghost, onLost: (code) => gcaHome.lost(code),   // GCA V1 v1.0.45
 });
 net.installFx(spellFx, runeFx);
@@ -47258,7 +47262,7 @@ const gcaStyleDebug={get mouth(){return burpMouthMesh;},burp:(sec)=>gcaBurpMouth
   attach:()=>attachPlayerStyle(),update:()=>updatePlayerStyle()};
 extra.onchange=()=>{saveStyle();updatePlayerStyle();};
 // v1.0.20: the Customize panel: tabs like Downhill Delinquents' CUSTOMIZE screen, every item free
-const DD_TABS=[['hair','Hair'],['face','Face'],['ink','Tattoos'],['paint','Face paint'],['costume','Costumes'],['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['shoes','Shoes'],['extras','Extras']];
+const DD_TABS=[['hair','Hair'],['face','Face'],['ink','Tattoos'],['paint','Face paint'],['pet','Pets'],['costume','Costumes'],['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['shoes','Shoes'],['extras','Extras']];
 const ddHex=(c)=>'#'+(c>>>0).toString(16).padStart(6,'0').slice(-6);
 // v1.0.139 (owner: "some modifiable facial features"): eyes, brows, nose, mouth, ears, facial hair and skin, four sliders, colours
 function faceMenu(list){
@@ -47335,7 +47339,7 @@ function renderDD(){
     if(locked){b.disabled=true;b.title='Locked: a secret mission unlocks this';}
     b.onclick=()=>{if(locked)return;ddState[ddTab]=it.id;saveStyle();updatePlayerStyle();renderDD();};list.appendChild(b);
   }
-  if(ddTab==='face')faceMenu(list);if(ddTab==='ink')inkMenu(list);if(ddTab==='paint')paintMenu(list);
+  if(ddTab==='face')faceMenu(list);if(ddTab==='ink')inkMenu(list);if(ddTab==='paint')paintMenu(list);if(ddTab==='pet')gcaPets.menu(list);
   hc.hidden=ddTab!=='hair';document.getElementById('dd-gca-extra').hidden=ddTab!=='extras';
   const cos=DDW.ITEM[ddState.costume];
   note.hidden=!(cos&&cos.value.look&&ddTab!=='costume');note.textContent=cos&&cos.value.look?`Costume on: ${cos.name}. It goes over your other choices (Costumes → No Costume to take it off).`:'';
@@ -48598,6 +48602,180 @@ const gcaPower = (() => {
 })();
 window.gcaPower = gcaPower;
 
+// ===================== v1.0.208: a raccoon or a possum on your shoulder =====================
+// (owner: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack
+// people for you when you start attacking. They don't do a whole lot of damage, but they're cute."): pick one in Locker > Pets, or
+// take along one of the strays that turn up in town. It rides on your left shoulder. When you attack, it jumps off, runs at whoever
+// you hit (or the enemy in front of you), bites three times (BITE each) and comes back. Everybody online sees it: which pet is part
+// of your look (cityStyle.dd.pet), where it is biting goes with the ten-a-second state (gx.pe).
+// The animals are made here: one skinned mesh each, colours in the vertices, so a pet is one draw call.
+const gcaPets = (() => {
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), smooth = t => t * t * (3 - 2 * t);
+  const KINDS = { raccoon: { name: 'Raccoon', col: '#7f7a75', say: 'Bandit mask, stripy tail' }, possum: { name: 'Possum', col: '#d9d4cc', say: 'Pink nose, curly tail' } }, IDS = Object.keys(KINDS);
+  const BITE = 4, BITES = 3, REST = 2.5, REACH = 14, SPEED = 11, SEAT = V(.09, .01, -.005), BIG = 1.2;   // SEAT: from the shoulder joint, in the body's own metres
+  const inMatch = () => !!(window.gcaBR && gcaBR.on), mineId = () => KINDS[ddState.pet] ? ddState.pet : '';
+
+  // ---------- the animals ----------
+  // bones in the standing pose: name, parent, x, y, z in the animal's own metres (+z ahead, feet at 0)
+  const TAIL = 5, bonesFor = k => { const p = k === 'possum'; return [['body', -1, 0, .105, 0], ['head', 0, 0, .165, .118], ['fl', 0, .045, .085, .075], ['fr', 0, -.045, .085, .075], ['bl', 0, .05, .085, -.07], ['br', 0, -.05, .085, -.07], ['eyes', 1, 0, p ? .185 : .182, .17], ['jaw', 1, 0, p ? .143 : .142, .165],
+    ...Array.from({ length: TAIL }, (_, i) => ['t' + i, i ? 7 + i : 0, 0, .115, -.105 - i * .045])]; };
+  const C = {}, col = h => C[h] || (C[h] = new THREE.Color(h)), mix = (a, b, t) => col(a).clone().lerp(col(b), cl(t, 0, 1));
+  const geos = {};
+  function geometry(kind) {
+    if (geos[kind]) return geos[kind]; const pos = [], nor = [], colr = [], si = [], sw = [], B = bonesFor(kind).map(b => b[0]), n = V(), p = V(), hash = (x, y, z) => { const s = Math.sin(x * 917.3 + y * 1311.7 + z * 744.1) * 43758.5; return s - Math.floor(s); };
+    // one piece: a shape, where it goes (applied to the vertices), which bone moves it, and its colour (a value, or by the point on the unit shape)
+    const put = (g, m, bone, paint, weigh) => { const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position, N = q.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const c = typeof paint === 'function' ? paint(p.x, p.y, p.z) : col(paint), f = typeof paint === 'function' ? .93 + .12 * hash(p.x, p.y, p.z) : 1; colr.push(c.r * f, c.g * f, c.b * f); p.applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); const w = weigh ? weigh(p) : [B.indexOf(bone), 0, 0]; si.push(w[0], w[1], 0, 0); sw.push(1 - w[2], w[2], 0, 0); } };
+    const at = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz)), ball = (a = 20, b = 14) => new THREE.SphereGeometry(1, a, b), both = f => { f(1); f(-1); };
+    const coon = kind === 'raccoon', FUR = coon ? '#77716c' : '#b3aca4', TOP = coon ? '#4e4945' : '#7c756f', BELLY = coon ? '#b9afa2' : '#ece6dc', PAW = coon ? '#26211f' : '#e7a59c';
+    // body: a round back end, a smaller chest, a ruff at the neck
+    const coat = (x, y) => y > 0 ? mix(FUR, TOP, y * 1.15 - .1) : mix(FUR, BELLY, -y * 1.7 - .25);
+    { const g = ball(28, 30), P = g.attributes.position; g.rotateX(Math.PI / 2); const wide = z => .058 + .017 * Math.exp(-(((z + .42) / .42) ** 2)) - .012 * Math.exp(-(((z - .2) / .22) ** 2)) + .001 * z; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = Math.hypot(x, y), round = Math.pow(k, .8) / (k || 1); P.setXYZ(i, x * round * wide(z), y * round * wide(z) * .95 + .112 + .03 * Math.max(0, z) ** 1.5, z * .128); } g.computeVertexNormals();
+      put(g, at(0, 0, 0), 'body', (x, y, z) => coat(0, (y - .112 - .03 * Math.max(0, z / .128) ** 1.5) / .062)); }
+    // legs with little hands
+    for (const [b, x, z, fat] of [['fl', .045, .075, .021], ['fr', -.045, .075, .021], ['bl', .05, -.07, .028], ['br', -.05, -.07, .028]]) { const s = Math.sign(x); put(ball(10, 8), at(x, .068, z, fat, .046, fat * 1.15), b, (a, y) => y < -.35 ? mix(FUR, coon ? PAW : TOP, (-y - .35) * 2.2) : col(FUR)); put(ball(8, 6), at(x, .013, z + .012, .018, .012, .024), b, PAW); for (const t of [-1, 0, 1]) put(ball(5, 4), at(x + t * .011 + s * .001, .008, z + .036, .0055, .0055, .011), b, PAW); }
+    if (coon) {
+      // head: wide cheeks, the black mask, white brows and muzzle
+      const st = (a, b, v) => smooth(cl((v - a) / (b - a), 0, 1)), lay = (c, h, k) => c.lerp(col(h), k);
+      const face = (x, y, z) => { const e = Math.abs(x), front = st(-.2, 0, z), band = y - (.08 - .42 * Math.max(0, e - .32)), c = mix(FUR, TOP, y * .6); lay(c, '#f4eee4', front * st(-.14, -.2, band)); lay(c, '#f1ebe1', front * st(.17, .22, band) * st(.42, .36, band) * st(.05, .11, e)); lay(c, '#3a3532', front * st(.12, .07, e) * st(-.12, 0, y) * st(.75, .4, y)); lay(c, '#1b1817', front * st(.21, .165, Math.abs(band)) * st(.06, .12, e)); return c; };
+      put(ball(60, 44), at(0, .18, .13, .079, .066, .064), 'head', face); both(s => put(new THREE.ConeGeometry(1, 1, 10), at(s * .07, .158, .122, .022, .05, .02, 0, 0, s * -2.0), 'head', '#efe8dd'));
+      put(ball(18, 12), at(0, .158, .188, .03, .0235, .034), 'head', (x, y) => y > .55 && Math.abs(x) < .4 ? col('#4a4340') : col('#f4eee4')); put(ball(12, 9), at(0, .167, .221, .0115, .009, .009), 'head', '#0c0a0a'); put(ball(12, 8), at(0, .141, .187, .02, .0085, .024), 'jaw', '#e6ddd1');
+      both(s => { put(ball(14, 12), at(s * .053, .238, .112, .025, .03, .012, 0, 0, s * -.35), 'head', '#efe8dd'); put(ball(14, 12), at(s * .053, .235, .118, .018, .022, .0095, 0, 0, s * -.35), 'head', '#2c2624'); });
+    } else {
+      // head: white, long and pointed, thin black ears with pink tips
+      const face = (x, y, z) => { const e = Math.abs(x), eye = Math.hypot(e - .38, (y - .16) * 1.05); if (z > .1 && eye < .25) return mix('#6d6460', '#f3eee6', (eye - .14) * 8); if (z < -.1) return mix('#d9d3ca', FUR, -z * 1.3); return e < .1 && y > .2 ? col('#c9c1b8') : col('#f6f1e9'); };
+      put(ball(44, 32), at(0, .18, .125, .062, .057, .062), 'head', face); put(ball(24, 16), at(0, .165, .183, .031, .027, .048), 'head', '#f6f1e9'); put(ball(14, 10), at(0, .1685, .2295, .0125, .0105, .0095), 'head', '#ef8d92'); put(ball(12, 8), at(0, .143, .186, .02, .009, .036), 'jaw', '#ece5da');
+      both(s => { put(ball(14, 12), at(s * .046, .235, .11, .023, .027, .0065, 0, s * .3, s * -.4), 'head', (x, y) => y > .45 ? mix('#2a2424', '#f0a9a8', (y - .45) * 2.4) : col('#2a2424')); put(ball(10, 8), at(s * .026, .157, .192, .0095, .007, .012), 'head', '#fbd7d1'); });
+    }
+    // big shiny eyes with a light in them
+    both(s => { const x = coon ? .031 : .0265, y = coon ? .184 : .188, z = coon ? .185 : .178, r = coon ? .0145 : .0135; put(ball(16, 12), at(s * x, y, z, r, r * 1.1, r * .75), 'eyes', '#0a0808'); put(ball(8, 6), at(s * x + r * .33, y + r * .45, z + r * .62, r * .34), 'eyes', '#ffffff'); put(ball(6, 5), at(s * x - r * .36, y - r * .4, z + r * .6, r * .17), 'eyes', '#d9d9e0'); });
+    // tail: a soft tube, bent by its bones. The raccoon's has rings, the possum's is bare and pink
+    { const L = TAIL * .045 + .03, rings = 30, sides = 12, g = new THREE.CylinderGeometry(1, 1, 1, sides, rings, false), P = g.attributes.position, t0 = B.indexOf('t0');
+      for (let i = 0; i < P.count; i++) { const u = cl(.5 - P.getY(i), 0, 1), tip = Math.sqrt(cl(1 - ((u - .82) / .18) ** 2, 0, 1)), r = coon ? (.021 + .017 * Math.sin(Math.min(1, u * 1.5) * 1.57)) * (u > .82 ? tip : 1) : .0115 * (1 - u * .62) * (u > .97 ? .5 : 1), side = Math.hypot(P.getX(i), P.getZ(i)); P.setXYZ(i, P.getX(i) * r * (side > .01 ? 1 : 0), u, P.getZ(i) * r * (side > .01 ? 1 : 0)); }
+      g.computeVertexNormals(); const m = new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, 0, -L), V(0, 1, 0)).setPosition(0, .115, -.09);
+      put(g, m, 't0', coon ? (x, y) => y > .86 || Math.floor(y * 11) % 2 ? col('#2b2523') : col('#a69c91') : (x, y) => y < .16 ? mix('#6b625d', '#eaa79f', y * 6) : mix('#eaa79f', '#f7cdc6', y), q => { const u = cl((-q.z - .105) / .045 - .2, 0, TAIL - 1.001), i = Math.floor(u); return [t0 + i, Math.min(t0 + i + 1, t0 + TAIL - 1), smooth(u - i)]; }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); return geos[kind] = g;
+  }
+  let mat = null;
+  function build(kind) {
+    mat = mat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }); const g = new THREE.Group(), defs = bonesFor(kind), b = {}, list = []; g.name = 'gca-pet';
+    for (const [name, up, x, y, z] of defs) { const o = new THREE.Bone(), u = up < 0 ? null : defs[up]; o.position.set(x - (u ? u[2] : 0), y - (u ? u[3] : 0), z - (u ? u[4] : 0)); (up < 0 ? g : list[up]).add(o); b[name] = o; list.push(o); }
+    g.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(geometry(kind), mat); m.frustumCulled = false; m.castShadow = true; g.add(m); m.bind(new THREE.Skeleton(list), new THREE.Matrix4());
+    return { kind, g, b, m, y0: b.body.position.y, t: rnd(0, 9), sit: 1, ph: 0, bite: 0, look: 0, lookTo: 0, lookT: 1, up: 0, upTo: 0, blink: rnd(1, 4), mode: 'sit', mt: 0, pos: V(), yaw: 0, from: V(), dur: 1, h: 0, q: new THREE.Quaternion(), rest: 0 };
+  }
+  function drop(A) { if (!A) return; A.g.removeFromParent(); A.m.skeleton.dispose(); }
+
+  // how it holds itself: sat up (sit = 1), on all fours, running (go = 0..1), biting
+  function pose(A, dt, go, air) {
+    const b = A.b, want = A.mode === 'sit' || A.mode === 'stray' ? A.want ?? 1 : 0; A.t += dt; A.sit += (want - A.sit) * (1 - Math.exp(-9 * dt)); const s = A.sit, t = A.t, bt = A.mode === 'cling' ? Math.sin(t * 34) : 0; A.ph += dt * (6 + go * 17); const r = go * (1 - s), sw = Math.sin(A.ph) * r;
+    if ((A.lookT -= dt) <= 0) { A.lookT = rnd(.8, 2.8); A.lookTo = Math.random() < .35 ? 0 : rnd(-.85, .85); A.upTo = rnd(-.22, .3); } A.look += (A.lookTo * (1 - r) - A.look) * (1 - Math.exp(-7 * dt)); A.up += (A.upTo * (1 - r) - A.up) * (1 - Math.exp(-6 * dt)); if ((A.blink -= dt) < -.13) A.blink = rnd(1.5, 5);
+    const sit = -.95 * s, breathe = Math.sin(t * 2.6); b.body.rotation.set(sit + sw * .16 + (air ? -.25 : 0), 0, bt * .12); b.body.position.y = A.y0 - .02 * s + Math.abs(Math.cos(A.ph)) * .03 * r; b.body.scale.set(1 + breathe * .012, 1 + breathe * .016, 1);
+    b.head.rotation.set(-sit * .92 - A.up * .8 - sw * .12 + (A.mode === 'cling' ? .25 + bt * .3 : 0), A.look, A.look * .18 + bt * .18, 'YXZ'); b.jaw.rotation.x = A.mode === 'cling' ? .25 + .25 * bt : air ? .4 : 0; b.eyes.scale.y = A.blink < 0 ? .12 : 1;
+    const f = air ? -1.15 : 0, h = air ? 1.0 : 0, paw = Math.sin(t * 5.5) * .22 * (Math.sin(t * .7) > .55 ? 1 : 0) * s;   // now and then it rubs its hands
+    b.fl.rotation.set(.2 * s + sw * .95 + f + paw, 0, -.12 * s); b.fr.rotation.set(.2 * s + Math.sin(A.ph + .5) * r * .95 + f - paw, 0, .12 * s); b.bl.rotation.set(-.35 * s - sw * .9 + h, 0, .1 * s); b.br.rotation.set(-.35 * s - Math.sin(A.ph + .5) * r * .9 + h, 0, -.1 * s);
+    const curl = A.kind === 'possum'; for (let i = 0; i < TAIL; i++) { const o = b['t' + i], wag = Math.sin(t * (2.1 + r * 6) - i * .75) * (.1 + .05 * i); o.rotation.set(i ? (curl ? .5 * s + .24 : .3 * s + .05) + sw * .06 : -.25 * s + .15 * (1 - s), wag * (.6 + .4 * s), 0); }
+  }
+
+  // ---------- the shoulder ----------
+  const rigs = new WeakMap(), M4 = new THREE.Matrix4(), t1 = V(), t2 = V(), t3 = V(), q1 = new THREE.Quaternion(), UP = V(0, 1, 0);
+  function rigOf(model) {   // the chest bone and where the left shoulder is, in the body's bind pose
+    let R = rigs.get(model); if (R && R.chest.parent) return R; let mesh = null; model.traverse(o => { if (!mesh && o.isSkinnedMesh && o.skeleton && o.skeleton.bones.some(b => /^upper_arm\.?L$/.test(b.name))) mesh = o; }); if (!mesh) return null;
+    const S = mesh.skeleton, i = S.bones.findIndex(b => /^spine\.?003$/.test(b.name)), a = S.bones.findIndex(b => /^upper_arm\.?L$/.test(b.name)); if (i < 0 || a < 0) return null; const inv = k => new THREE.Matrix4().multiplyMatrices(S.boneInverses[k], mesh.bindMatrix);
+    R = { chest: S.bones[i], inv: inv(i), at: V().setFromMatrixPosition(inv(a).invert()).add(SEAT) }; rigs.set(model, R); return R;
+  }
+  // the seat now: place, turn, size. false = no body to sit on
+  const seat = { p: V(), q: new THREE.Quaternion(), s: V(1, 1, 1) };
+  function findSeat(model) { const R = rigOf(model); if (!R) return false; R.chest.updateWorldMatrix(true, false); M4.multiplyMatrices(R.chest.matrixWorld, R.inv).decompose(t1, seat.q, seat.s); seat.p.copy(R.at).applyMatrix4(M4); return Number.isFinite(seat.p.x) && seat.s.x > 1e-3; }
+
+  // ---------- one pet, one frame. o = { model, root, shown, goal() : where it should be biting (a Vector3) or null, onBite } ----------
+  const floorAt = (x, y, z) => { try { const g = world.surfaceAt(x, z, y + .9); return g && Number.isFinite(g.h) && g.h > y - 6 ? g.h : y; } catch (_) { return y; } };
+  const go = (A, m) => { A.mode = m; A.mt = 0; }, leap = (A, to, next, h) => { A.from.copy(A.pos); A.next = next; A.dur = cl(A.pos.distanceTo(to) / 8, .2, .55); A.h = h; go(A, 'leap'); };
+  const puff = p => { try { gcaGun.dust(V(p.x, p.y + .05, p.z), .35, 3); } catch (_) {} };
+  function update(A, dt, o) {
+    const have = findSeat(o.model); if (!o.shown || !have) { A.g.visible = false; go(A, 'sit'); return; }
+    if (A.g.parent !== o.root.parent) o.root.parent.add(A.g); A.g.visible = true; A.mt += dt; const goal = o.goal ? o.goal() : null, out = A.mode !== 'sit', home = seat.p; let run = 0;
+    if (!out) { A.pos.copy(home); if (goal && goal.distanceTo(home) < REACH + 6) { A.size = seat.s.x * BIG; chitter(home, A.kind); const near = goal.distanceTo(home) < 4; t2.copy(goal).sub(home).setY(0); if (t2.lengthSq() > .01) t2.normalize(); t2.multiplyScalar(2.2).add(home); t2.y = floorAt(t2.x, home.y, t2.z); A.spot = (A.spot || V()).copy(t2); A.yaw = Math.atan2(goal.x - home.x, goal.z - home.z); leap(A, near ? goal : A.spot, near ? 'cling' : 'run', .5); } }
+    if (out && A.pos.distanceTo(home) > 32) { go(A, 'sit'); A.pos.copy(home); puff(home); }   // left behind: it catches up in a puff
+    const face = (x, z, k = 14) => { if (Math.hypot(x - A.pos.x, z - A.pos.z) > .05) A.yaw = wrapAngle(A.yaw + wrapAngle(Math.atan2(x - A.pos.x, z - A.pos.z) - A.yaw) * (1 - Math.exp(-k * dt))); };
+    if (A.mode === 'leap') { const to = A.next === 'cling' ? goal : A.next === 'sit' ? home : A.spot; if (!to) go(A, 'home'); else { const k = Math.min(1, A.mt / A.dur); A.pos.lerpVectors(A.from, to, k); A.pos.y += Math.sin(k * Math.PI) * A.h; face(to.x, to.z); if (k >= 1) { const n = A.next; go(A, n); if (n === 'cling') A.nip = .15; } } }
+    else if (A.mode === 'run' || A.mode === 'home') {
+      const to = A.mode === 'run' ? goal : home; if (!to || A.mode === 'run' && A.mt > 3) { if (A.mode === 'run') go(A, 'home'); }
+      else { const dx = to.x - A.pos.x, dz = to.z - A.pos.z, d = Math.hypot(dx, dz); face(to.x, to.z); run = 1; if (A.mode === 'home' && (A.mt > 3.5 || Math.abs(to.y - A.pos.y) > 5)) { go(A, 'sit'); puff(A.pos); A.pos.copy(home); } else if (d < 1.7) leap(A, to, A.mode === 'run' ? 'cling' : 'sit', .35); else { const v = Math.min(d, SPEED * dt); A.pos.x += dx / d * v; A.pos.z += dz / d * v; const f = floorAt(A.pos.x, A.pos.y, A.pos.z); A.pos.y += (f - A.pos.y) * (1 - Math.exp(-16 * dt)); } } }
+    else if (A.mode === 'cling') { if (!goal || A.mt > 2) { A.pos.y = Math.max(A.pos.y - .4, floorAt(A.pos.x, A.pos.y, A.pos.z)); go(A, 'home'); } else { A.pos.lerp(goal, 1 - Math.exp(-22 * dt)); if ((A.nip -= dt) <= 0) { A.nip = .42; if (o.onBite) o.onBite(goal); } } }
+    pose(A, dt, run, A.mode === 'leap');
+    if (A.mode === 'sit') { A.size = seat.s.x * BIG; A.g.position.copy(home); A.g.quaternion.copy(seat.q); } else { A.g.position.copy(A.pos); A.g.quaternion.setFromAxisAngle(UP, A.yaw); if (A.mode === 'cling') { A.g.quaternion.multiply(q1.setFromAxisAngle(t3.set(1, 0, 0), -1.0)); A.g.position.y -= .19; } } A.g.scale.setScalar(A.size || BIG);
+  }
+
+  // ---------- its voice: a few quick chirps, made here ----------
+  function chitter(p, kind, v = 1) {
+    const c = sfx && sfx.ctx; if (!c || c.state !== 'running') return; const d = p.distanceTo(camera.position), g0 = .09 * v * cl(settings.data.sfxVolume ?? .8, 0, 1) / (1 + (d / 6) ** 2); if (g0 < .003) return; const low = kind === 'possum' ? .72 : 1, n = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) { const t = c.currentTime + i * .075, o = c.createOscillator(), g = c.createGain(), f = rnd(950, 1350) * low; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.7, t + .02); o.frequency.exponentialRampToValueAtTime(f * .8, t + .06); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(g0, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .065); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .07); }
+  }
+
+  // ---------- yours: who it goes for ----------
+  const Y = { A: null, foe: null, kind: '', n: 0, eager: 0, wait: 0, biting: false, hit: null, hitT: 0, goal: V() };
+  const gone = t => !t || t.dead || t.drop || t.extracting || t.jailGuard || t.figure || t.friend || t.down || t.core || t.shield;
+  // you hurt somebody (gcaFeel.dealt, cityPedestrians.hit, damageCreature)
+  function mark(t) { if (Y.biting || !Y.A || gone(t) || t.x == null) return; Y.hit = t; Y.hitT = 1.5; Y.eager = Math.max(Y.eager, .6); }
+  function sic() { if (Y.A && !health.dead) { if (Y.eager <= 0) Y.wait = .3; Y.eager = 1.2; } }   // the attack button: who you hit counts first, so give the blow a moment to land
+  const chest = (t, from, out) => { if (t.giant) { const d = Math.max(0, t.near(from.clone())); out.set(t.x - from.x, 0, t.z - from.z).normalize().multiplyScalar(d + .1).add(from); out.y = Math.max(from.y, t.y + .8); return out; } const h = (t.height || 1.5) * .62, a = Math.atan2(from.x - t.x, from.z - t.z); return out.set(t.x + Math.sin(a) * .24, t.y + h, t.z + Math.cos(a) * .24); };
+  const clear = (p, q) => { t2.subVectors(q, p); const l = t2.length(); if (l < .8) return true; t2.divideScalar(l); try { return world.raycast([p.x, p.y, p.z], [t2.x, t2.y, t2.z], l) > l - .6; } catch (_) { return true; } };
+  function choose() {
+    const eye = V(ctrl.pos.x, ctrl.pos.y + 1.1, ctrl.pos.z), g = V(), ok = t => !gone(t) && t.x != null && chest(t, eye, g).distanceTo(eye) < REACH && clear(eye, g);
+    if (Y.hitT > 0 && ok(Y.hit)) return Y.hit; if (Y.wait > 0) return null;   // nobody hit: the enemy you are facing. In town only somebody right in front of you, so it leaves passers-by alone
+    const d = camera.getWorldDirection(V()).setY(0).normalize(), m = inMatch(), cone = m ? .7 : .97; let best = null, bs = 1e9; const list = m ? gcaBR.targets().filter(t => { const M = gcaBR.S.ents.get(gcaBR.myId()); return t.giant || t.zed || !M || gcaBR.foe(M, t); }) : [...cityPedestrians.people, ...creatures.list];
+    for (const t of list) { if (gone(t) || t.x == null) continue; const x = t.x - eye.x, z = t.z - eye.z, l = Math.hypot(x, z); if (!t.giant && l > REACH || (x * d.x + z * d.z) / (l || 1) < cone || l >= bs) continue; if (ok(t)) { best = t; bs = l; } } return best;
+  }
+  const kindOf = t => inMatch() && (t.giant || t.zed || gcaBR.S.ents.has(t.pid)) ? 'match' : cityPedestrians.people.includes(t) ? 'person' : 'creature';
+  function bite(at) {
+    const t = Y.foe; if (gone(t)) { Y.foe = null; return; } Y.biting = true;
+    try { if (Y.kind === 'match') gcaBR.hit(t, BITE, false, 'pet', at.clone()); else if (Y.kind === 'person') { cityPedestrians.hit(t, BITE, 'melee'); blood.spray(at.clone(), 3, .3, 0, 'blood', false); } else damageCreature(t, BITE, { element: 'physical' }, .2); } catch (e) { console.warn('GCA pet bite:', e); } finally { Y.biting = false; }
+    if (Y.n === 0 || Math.random() < .4) chitter(at, Y.A.kind, .7); if (++Y.n >= BITES) Y.foe = null;
+  }
+  function frame(dt) {
+    Y.eager -= dt; Y.wait -= dt; Y.hitT -= dt; const id = mineId(); if ((Y.A && Y.A.kind) !== (id || null)) { drop(Y.A); Y.A = id ? build(id) : null; Y.foe = null; } const A = Y.A; if (!A) { strays(dt); return; }
+    const root = hero.root, shown = !!(hero.loaded && root && root.parent && root.visible !== false && !vehicles.driving && !health.dead && !state.flying), free = shown && !(inMatch() && (gcaBR.downed || gcaBR.dropping || gcaBR.S.ended || gcaBR.calm)) && !(window.gcaDrop && gcaDrop.on) && !gcaPara.on;
+    if (A.mode === 'sit' && !Y.foe) { A.rest -= dt; if (free && Y.eager > 0 && A.rest <= 0) { const t = choose(); if (t) { Y.foe = t; Y.kind = kindOf(t); Y.n = 0; Y.t = 0; A.rest = REST; Y.eager = 0; } } }
+    if (Y.foe) { Y.t += dt; if (!free || gone(Y.foe) || Y.t > 6) Y.foe = null; }
+    update(A, dt, { model: hero.model, root, shown, onBite: bite, goal: () => Y.foe ? chest(Y.foe, t3.set(ctrl.pos.x, ctrl.pos.y + 1, ctrl.pos.z).clone(), Y.goal) : null });
+    if (A.mode === 'sit' && rig.blend > .5) A.g.visible = false;   // first person: only seen when it is off your shoulder
+    strays(dt);
+  }
+
+  // ---------- other players ----------
+  function remote(rp, here, dt) {
+    const v = rp.view, id = rp.info && rp.info.dd && KINDS[rp.info.dd.pet] ? rp.info.dd.pet : ''; if ((rp.petA && rp.petA.kind) !== (id || undefined)) { drop(rp.petA); rp.petA = id && v && v.loaded && v.model ? build(id) : null; } const A = rp.petA; if (!A || !v.model) return;
+    const m = rp.gx || {}, pe = here && Array.isArray(m.pe) && m.pe.length === 3 && m.pe.every(Number.isFinite) ? m.pe : null, far = v.root.position.distanceTo(camera.position) > 70;
+    update(A, dt, { model: v.model, root: v.root, shown: here && !far && !!v.root.parent && v.root.visible !== false && !rp.dead && !m.car, goal: () => pe ? (rp.petG || (rp.petG = V())).set(pe[0], pe[1], pe[2]) : null });
+  }
+  function dropRemote(rp) { drop(rp.petA); rp.petA = null; }
+  const net_ = () => Y.foe && Y.A && Y.A.mode !== 'sit' ? { pe: [Y.goal.x, Y.goal.y, Y.goal.z].map(v => +v.toFixed(1)) } : null;
+  // the home screen: everybody stands still there, the pets just sit
+  function home(dt) { frame(dt); for (const rp of net.remotes.values()) try { if (rp.view.loaded) remote(rp, rp.view.root.visible, dt); } catch (e) { console.warn('GCA pets:', e); } }
+
+  // ---------- strays in town: one at a time, on a pavement near you ----------
+  const T = { A: null, wait: rnd(25, 60), world: null, at: V(), to: null, nap: 0 };
+  function clearStray(w) { drop(T.A); T.A = null; T.to = null; T.wait = w; }
+  function spot(x0, z0, r0, r1) { for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, r = rnd(r0, r1), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; let y = null; try { y = cityPedestrians.safe(x, z); } catch (_) {} if (y != null && Number.isFinite(y) && Math.abs(y - ctrl.pos.y) < 8) return V(x, y, z); } return null; }
+  function strays(dt) {
+    const ok = hud.started && !inMatch() && !(window.gcaHome && gcaHome.on) && world && world.gcaRoads && world.gcaRoads.length && areaKey !== 'underwater'; if (!ok || T.world !== world) { if (T.A) clearStray(20); T.world = world; if (!ok) return; }
+    if (!T.A) { if (vehicles.driving || (T.wait -= dt) > 0) return; T.wait = 5; const s = spot(ctrl.pos.x, ctrl.pos.z, 14, 34); if (!s) return; const k = mineId() === 'raccoon' ? 'possum' : mineId() === 'possum' ? 'raccoon' : IDS[Math.floor(Math.random() * 2)]; T.A = build(k); T.A.mode = 'stray'; T.A.size = BIG; T.A.pos.copy(s); T.nap = 3; scene.add(T.A.g); }
+    const A = T.A, d = Math.hypot(A.pos.x - ctrl.pos.x, A.pos.z - ctrl.pos.z); if (d > 75 || mineId() === A.kind) { clearStray(rnd(60, 150)); return; } let run = 0;
+    if (T.to) { const dx = T.to.x - A.pos.x, dz = T.to.z - A.pos.z, l = Math.hypot(dx, dz); if (l < .1 || d < 2.4) { T.to = null; T.nap = rnd(3, 8); } else { const v = Math.min(l, .9 * dt); A.pos.x += dx / l * v; A.pos.z += dz / l * v; A.pos.y = floorAt(A.pos.x, A.pos.y, A.pos.z); A.yaw = wrapAngle(A.yaw + wrapAngle(Math.atan2(dx, dz) - A.yaw) * (1 - Math.exp(-6 * dt))); run = .35; } }
+    else { if (d < 5) A.yaw = wrapAngle(A.yaw + wrapAngle(Math.atan2(ctrl.pos.x - A.pos.x, ctrl.pos.z - A.pos.z) - A.yaw) * (1 - Math.exp(-4 * dt))); else if ((T.nap -= dt) <= 0) { T.nap = 3; const s = spot(A.pos.x, A.pos.z, 1.5, 4); if (s && Math.abs(s.y - A.pos.y) < .3 && clear(V(A.pos.x, A.pos.y + .4, A.pos.z), V(s.x, s.y + .4, s.z))) T.to = s; } }   // close to you it sits up and looks at you
+    A.want = run ? 0 : 1; pose(A, dt, run, false); A.g.position.copy(A.pos); A.g.quaternion.setFromAxisAngle(UP, A.yaw); A.g.scale.setScalar(A.size);
+  }
+  function interaction() { const A = T.A; if (!A || vehicles.driving || health.dead || Math.abs(A.pos.y - ctrl.pos.y) > 1.5 || Math.hypot(A.pos.x - ctrl.pos.x, A.pos.z - ctrl.pos.z) > 1.9) return null; return { label: 'Take the ' + A.kind + ' with you', run: () => { const k = A.kind, p = A.pos.clone(), yaw = A.yaw; clearStray(rnd(60, 150)); choosePet(k); Y.A = build(k); Object.assign(Y.A, { yaw, size: BIG }); Y.A.pos.copy(p); Y.foe = null; if (findSeat(hero.model)) leap(Y.A, seat.p, 'sit', .4); chitter(p, k, 1.4); hud.toast('The ' + k + ' is yours. It attacks when you do.', 4); } }; }
+  function choosePet(id) { ddState.pet = KINDS[id] ? id : ''; saveStyle(); try { renderDD(); } catch (_) {} }
+
+  // Locker > Pets
+  function menu(list) {
+    for (const id of ['', ...IDS]) { const K = KINDS[id], b = document.createElement('button'), dot = document.createElement('i'); b.type = 'button'; b.dataset.id = 'pet-' + (id || 'none'); b.setAttribute('aria-pressed', String(mineId() === id)); dot.style.background = K ? K.col : '#444'; b.append(dot, document.createTextNode(K ? K.name : 'No pet')); b.onclick = () => { choosePet(id); if (id && Y.A !== null || id) try { chitter(camera.position, id, .8); } catch (_) {} }; list.appendChild(b); }
+    const p = document.createElement('p'); p.className = 'ink-say'; p.textContent = 'It rides on your shoulder and bites whoever you attack. Not very hard, though.'; list.appendChild(p);
+  }
+  return { KINDS, IDS, build, pose, frame, home, remote, dropRemote, mark, sic, net: net_, interaction, menu, set: choosePet, Y, T, BITE, BITES };
+})();
+window.gcaPets = gcaPets;
+
 // flying: free movement in the air, up with jump, down with the walk key (pad: B);
 // walls don't stop you, the ground does, and touching down while descending lands you
 let lastJumpTap = 0;
@@ -49326,7 +49504,7 @@ const cityPedestrians = (() => {
   }
   function hit(p,dmg,src){   // v1.0.22: src = 'melee' | 'gun' | 'car' when the player did it (the police hear about it)
     if(!p||p.dead)return false;
-    p.hp=Math.max(0,p.hp-dmg);p.react=.34;p.attackTime=0;
+    p.hp=Math.max(0,p.hp-dmg);p.react=.34;p.attackTime=0;if(src==='melee'||src==='gun')gcaPets.mark(p);   // v1.0.208
     if(p.mind)try{gcaMinds.hurt(p,dmg,src,p.hp<=0);}catch(_){}   // v1.0.69: they remember
     if(p.anim.kick)p.anim.kick.stop();if(p.anim.punch)p.anim.punch.stop();
     if(p.hp<=0){p.dead=true;p.mode='down';p.downFor=0;p.weight=0;try{gcaBucks.dropFrom(p);}catch(_){}try{gcaLoot.dropFrom(p);}catch(_){}   // v1.0.91: maybe their gun   // v1.0.24: their cash
@@ -55937,7 +56115,7 @@ const gcaNet=(()=>{
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
     try{const jk=gcaJunk.netState();if(jk)o.jk=jk;}catch(_){}   // v1.0.88: the crane on the pickup
     try{if(gcaGolf.active&&gcaGolf.R.ball){const b=gcaGolf.R.ball;o.golf=[r2(b.x),r2(b.y),r2(b.z)];}}catch(_){}
-    try{if(cityEquipped)o.g=cityEquipped;o.pt=r2(rig.pitch||0);Object.assign(o,gcaBR.net()||{},gcaPower.net()||{});if(gcaPara.on)o.ch=1;}catch(_){}   // v1.0.121: the gun in your hands, where you aim, your parachute
+    try{if(cityEquipped)o.g=cityEquipped;o.pt=r2(rig.pitch||0);Object.assign(o,gcaBR.net()||{},gcaPower.net()||{},gcaPets.net()||{});if(gcaPara.on)o.ch=1;}catch(_){}   // v1.0.121: the gun in your hands, where you aim, your parachute
     return o;
   }
   // the extra meshes for one remote player
@@ -61956,6 +62134,7 @@ function renderFrame(dt) {
   try { gcaPower.frame(dt, vis, facing); } catch (e) { console.warn('GCA power:', e); }   // v1.0.168
   try { gcaDrop.frame(dt, vis, facing); } catch (e) { console.warn('GCA drop:', e); }   // v1.0.151: falling, the parachute
   try { gcaSnow.frame(dt, vis, facing); gcaSnow.pose(dt); } catch (e) { console.warn('GCA snowboard:', e); }   // v1.0.94
+  try { gcaPets.frame(dt); } catch (e) { console.warn('GCA pets:', e); }   // v1.0.208: last, on the finished pose
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
   M('blood.update'); blood.update(wdt);
@@ -63380,7 +63559,7 @@ const gcaFeel = (() => {
     e.s.textContent = Math.round(e.n); e.kind = h.kind; e.el.hidden = false;
   }
   function dealt(key, at, h) {
-    if (!(h.n > 0)) return; if (at) number(key, at, h);
+    if (!(h.n > 0)) return; gcaPets.mark(key); if (at) number(key, at, h);
     play(h.kind, { gap: h.kind === 'head' ? 60 : 50 }); if (h.broke) play('crack', { gap: 120 });
     if (h.kind === 'shield' && at) try { gcaGun.shieldFx(at, h.broke); } catch (_) {}
     if (h.kill) kill();
@@ -64354,9 +64533,9 @@ const gcaBR = (() => {
     if (isGg()) { if (!k) back(v); else if (w === 'bat') back(v); else if (foe(k, v)) k.s++; return true; }
     if (isStx() && k && w === 'stone') v.s = 0; return false;
   }
-  function partyFeed(w) { return w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
+  function partyFeed(w) { return w === 'pet' ? 'let a pet loose on' : w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
   function partyBig(k, v, w) {   // everyone: after the usual words about a kill
-    const M = me(), f = partyFeed(w); if (!f || !k) return;
+    const M = me(), f = w !== 'pet' && partyFeed(w); if (!f || !k) return;
     if (k === M) big(isStx() ? 'Bankrupt!' : 'Set back!', isStx() ? v.name + ' is back to zero' : v.name + ' loses a gun', 2); else if (v === M) big(isStx() ? 'Bankrupt' : 'Set back', isStx() ? k.name + ' hit you with a stone. You\'re back to zero' : k.name + ' took a gun off you', 2.4);
   }
   function partyTick(dt) {
@@ -65813,9 +65992,10 @@ const gcaHome = (() => {
     const W = innerWidth, Hh = innerHeight, tall = W / Hh < .9, lock = H.tab === 'locker';
     if (hero.root) { if (hero.root.parent !== stage) H.back = hero.root.parent || scene; place(hero.root, 0, 0, H.spin); if (cityModel) cityModel.visible = false; }
     let i = 0; for (const rp of net.remotes.values()) { if (!rp.view.loaded || i >= SLOTS.length) continue; const s = SLOTS[i++]; place(rp.view.root, s[0], s[1], -s[0] * .13 + .1); if (rp.tag) { rp.tag.visible = true; } }
-    const face = ddTab === 'face' || ddTab === 'paint', close = lock && ['hair', 'extras', 'face', 'ink', 'paint'].includes(ddTab), arm = ddTab === 'ink' && !(ddState.ink.p[inkSel] && ddState.ink.p[inkSel].a === 'F'), D = close ? (face || ddTab === 'ink' ? tall ? 5.6 : 2.5 : tall ? 10 : 4.7) : tall ? 11 : lock ? 6.6 : 7.4, ty = (face || ddTab === 'ink') && lock ? arm ? .74 : 1.16 : close ? (tall ? 1.05 : 1.2) : .86, k = H.cy == null ? 1 : 1 - Math.exp(-dt * 7);
+    const face = ddTab === 'face' || ddTab === 'paint', close = lock && ['hair', 'extras', 'face', 'ink', 'paint', 'pet'].includes(ddTab), arm = ddTab === 'ink' && !(ddState.ink.p[inkSel] && ddState.ink.p[inkSel].a === 'F'), D = close ? (face || ddTab === 'ink' ? tall ? 5.6 : 2.5 : tall ? 10 : 4.7) : tall ? 11 : lock ? 6.6 : 7.4, ty = (face || ddTab === 'ink') && lock ? arm ? .74 : 1.16 : close ? (tall ? 1.05 : 1.2) : .86, k = H.cy == null ? 1 : 1 - Math.exp(-dt * 7);
     H.cd = H.cd == null ? D : H.cd + (D - H.cd) * k; H.cy = H.cy == null ? ty : H.cy + (ty - H.cy) * k; const sx = lock && !tall ? .23 : 0; H.sx = H.sx == null ? sx : H.sx + (sx - H.sx) * k;
     cam.aspect = W / Hh; cam.position.set(0, H.cy + .32, H.cd); cam.lookAt(0, H.cy, 0); cam.setViewOffset(W, Hh, H.sx * W, tall ? Hh * (close ? .265 : lock ? .23 : .16) : 0, W, Hh); cam.updateProjectionMatrix();
+    try { gcaPets.home(dt); } catch (e) { console.warn('GCA pets:', e); }   // v1.0.208
     const exp = renderer.toneMappingExposure; renderer.toneMappingExposure = 1; try { renderer.render(stage, cam); } finally { renderer.toneMappingExposure = exp; }
   }
   function unstage() { if (hero.root && hero.root.parent === stage) { (H.back || scene).add(hero.root); hero.root.rotation.set(0, 0, 0); } for (const rp of net.remotes.values()) if (rp.view.root.parent === stage) scene.add(rp.view.root); if (cityModel) cityModel.visible = true; }
