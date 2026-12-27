@@ -9,6 +9,15 @@ Owner: "The gust cannon should send people flying like Skyrim shout."
 - Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
 - Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
 
+## 2026-12-27 · Claude · Rippin' Racin': first-person view
+
+CM: "Add a first-person view."
+
+- New driver's-seat camera with the road in perspective, 3D buildings, trees, cars, people, sky, fog and day/night lighting, in the city and on the endless highway.
+- Switch with V, the right-stick click (wrench moved to B), the 🎥 button, or "View" in the pause menu. Top-down stays the default; your choice is remembered.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `58c6a04e`
+
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
 - **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
