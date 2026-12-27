@@ -41077,7 +41077,7 @@ const cityItems={
   minigun:['Grinder minigun',.75,14,.06,200],bouncer:['Bouncer',.6,50,.72,120],buzzdisc:['Buzz disc launcher',.6,45,.62,120],gust:['Gust cannon',.6,20,.85,14],
   skullbug:['Skullbug',.6,80,1.1,120],sunlance:['Sunlance',.8,160,.8,400],
   taser:['Taser',.3,8,.9,12],   // v1.0.243 (owner: "The taser needs to be a gun that a player can get"): see gcaTaser
-  nailgun:['Nail gun',.32,10,.115,110],   // v1.0.242 (owner: "There needs to be a nail gun weapon"): nails that fly and stay in what they hit
+  nailgun:['Nail gun',.32,10,.115,110],   // v1.0.256 (owner: "There needs to be a nail gun weapon"): nails that fly and stay in what they hit
   bat:['Baseball bat',.98,30,.62,2.1],
   crossbow:['Crossbow',.72,90,1.5,120],stone:['Stone',.12,60,.7,40],   // v1.0.190: Arcade modes only
   hammer:['Slam hammer',1.25,150,1.05,2.6],sword:['Light sword',1.1,150,.8,2.7],   // v1.0.189: Griffball's only
@@ -41345,7 +41345,7 @@ function gcaBuildGun(id, fit, only) {
     rocket = new THREE.Group(); body.add(rocket); cut(rocket, dark, .033, [[.102, .048], [.102, .096], [.142, .093], [.144, .051]]); for (const k of [-1, 1]) { box(rocket, accent, .0138, .032, .002, k * .0078, .072, .1445); cyl(rocket, metal, .0022, .008, k * .0078, .072, .148, .0005); }
     grip(rubber, .031); trigger(); notch(body, -.03, .099, .116); post(body, .084, .1, .116);
     muzzle = new THREE.Vector3(0, .072, .152); sight = new THREE.Vector3(0, .116, -.03);
-  } else if (id === 'nailgun') {   // v1.0.242: a builder's nailer: a fat cylinder, a nose that jumps back with every nail, a slanted magazine you can see empty, an air hose fitting under the grip
+  } else if (id === 'nailgun') {   // v1.0.256: a builder's nailer: a fat cylinder, a nose that jumps back with every nail, a slanted magazine you can see empty, an air hose fitting under the grip
     cyl(body, accent, .0335, .118, 0, .083, .018); cyl(body, dark, .0355, .014, 0, .083, .079); cyl(body, dark, .0335, .02, 0, .083, .096, .021); cyl(body, dark, .0355, .012, 0, .083, -.043); cyl(body, rubber, .0325, .026, 0, .083, -.061); add(body, new THREE.SphereGeometry(.0325, 28, 14), rubber, 0, .083, -.073).scale.z = .42;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, v = box(body, hole, .0045, .0022, .016, Math.sin(a) * .0325, .083 + Math.cos(a) * .0325, -.061); v.rotation.z = -a; const q = add(body, new THREE.CylinderGeometry(.0024, .0024, .008, 8), metal, Math.sin(a + .39) * .0285, .083 + Math.cos(a + .39) * .0285, .085); q.rotation.x = Math.PI / 2; }   // the exhaust, and the bolts of the front ring
     cut(body, dark, .03, [[-.052, .044], [-.05, .062], [.074, .062], [.074, .046], [.06, .038]]); sides(k => { box(body, dark, .0014, .017, .062, k * .0336, .083, .016); box(body, accent, .0018, .0035, .05, k * .0338, .083, .016); });
@@ -41766,7 +41766,7 @@ const GCA_GUN = {
   // v1.0.221: fire = something else than a bullet flies (gcaArsenal), burst = rounds a pull, hold = spins or charges up first, fx = the look of its shots
   volt:           { old: .3, len: .3, g: [0, 0], m: [.2, .08], s: [-.03, .13], cls: 'pistol', pistol: 1, fire: 'volt', fx: 'plasma', kick: .2, sounds: ['arm_volt_01', 'arm_volt_02'], vol: .5, spread: .012, adsSpread: .002, mag: 20, reload: 1.6, hit: 19, head: 1.5, adsT: .13 },
   taser:          { old: .3, len: .3, g: [0, 0], m: [.152, .072], s: [-.03, .116], cls: 'pistol', pistol: 1, fire: 'taser', fx: 'plasma', kick: .16, quiet: 1, sounds: ['arm_volt_01', 'arm_volt_02'], vol: .4, spread: .01, adsSpread: .002, mag: 1, box: 4, reload: 1.7, hit: 8, falloff: 12, far: 1, head: 1, adsT: .13 },   // v1.0.243: box = how many cartridges you find at a time
-  nailgun:        { old: .32, len: .32, g: [0, 0], m: [.19, .083], s: [-.03, .131], cls: 'pistol', pistol: 1, auto: 1, fire: 'nail', fx: 'none', heard: 70, kick: .2, sounds: ['arm_nail_01', 'arm_nail_02', 'arm_nail_03'], vol: .5, spread: .022, adsSpread: .005, mag: 40, reload: 1.8, hit: 20, head: 1.5, adsT: .13 },   // v1.0.242: heard = how far away it can be heard
+  nailgun:        { old: .32, len: .32, g: [0, 0], m: [.19, .083], s: [-.03, .131], cls: 'pistol', pistol: 1, auto: 1, fire: 'nail', fx: 'none', heard: 70, kick: .2, sounds: ['arm_nail_01', 'arm_nail_02', 'arm_nail_03'], vol: .5, spread: .022, adsSpread: .005, mag: 40, reload: 1.8, hit: 20, head: 1.5, adsT: .13 },   // v1.0.256: heard = how far away it can be heard
   swarm:          { old: .6, len: .6, g: [0, 0], f: [.19, .03], m: [.335, .058], s: [-.115, .152], cls: 'smg', auto: 1, fire: 'shard', fx: 'needle', kick: .16, sounds: ['arm_shard_01', 'arm_shard_02', 'arm_shard_03'], vol: .4, spread: .03, adsSpread: .012, mag: 28, reload: 1.9, hit: 9, head: 1.25, adsT: .13 },
   triad:          { old: .8, len: .8, g: [0, 0], f: [.24, .03], m: [.492, .066], s: [-.07, .136], cls: 'carbine', scope: 26, burst: 3, fx: 'heavy', kick: .27, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .52, spread: .016, adsSpread: .001, mag: 36, reload: 2.1, hit: 27, falloff: 80, far: .8, head: 1.6, adsT: .16 },
   'twin-shotgun': { old: .72, len: .72, g: [0, 0], f: [.17, .02], m: [.425, .077], s: [0, .1], cls: 'shotgun', pellets: 12, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .68, spread: .078, adsSpread: .06, mag: 2, reload: 1.75, hit: 11, falloff: 7, far: 0, head: 1.5, cap: 170, adsT: .15 },
@@ -44210,7 +44210,7 @@ const gcaArsenal = (() => {
       nail: mk(g => { me(g, nailGeo(), nailMat()); me(g, new THREE.CylinderGeometry(.002, .011, 1.3, 6).rotateX(-Math.PI / 2).translate(0, 0, -.7), B(0xeaf4ff, .3)); })
     }; return G;
   }
-  // ---------- nails (v1.0.242): they stay where they went in. In walls and on the ground they are one mesh of copies; one in a car or in
+  // ---------- nails (v1.0.256): they stay where they went in. In walls and on the ground they are one mesh of copies; one in a car or in
   // somebody hangs on the car or on the nearest bone, so it goes where they go
   const NAILS = 90, HUNG = 32, NAIL_T = 25, none = () => {}, bedded = [], hung = [], spareNails = []; let NG = null, wall = null, wallAt = 0, bedWorld = null, bedMatch = false;
   const nailGeo = () => NG || (NG = new THREE.LatheGeometry([[0, -.08], [.0075, -.056], [.0075, .064], [.021, .064], [.021, .076], [0, .077]].map(p => new THREE.Vector2(...p)), 10).rotateX(-Math.PI / 2));   // the point is at +z
