@@ -1,3 +1,21 @@
+## 2026-12-27 10:43 ET · Claude · GCA V1 v1.0.224: a new, smaller downtown
+3: "I think we should start rebuilding the city starting from a smaller downtown area that includes the hospital, the jail, a bank, an extreme sport store, a hot dog cart, a larger parking lot, the hip hugger, the bowling alley, foster park being on the west side with the skatepark and the whale" / "Biggest thing is I dont want just random buildings all over the place or gaps in the map" / "I want to be able to go inside all the buildings ive listed so far"
+- **Layout:** Monument Circle in the middle, a four-lane round road all the way round, streets east, south and north, and the airport by its own road to the north-east.
+- **Six buildings you walk into:** hospital, police station and jail, bank, Shred Shack (extreme sports, with the gun counter), Hip Hugger in the east, Glitch Lanes in the south. The hot dog cart stands on its own plaza, the large parking lot has a small gas station.
+- **Foster Park** is in the west, with the skatepark, the whale and a lake.
+- **Four race courses** made for it: The Ring, Monument Dash, East Side Sprint and Airport Run.
+- **Not in the new city:** school, junkyard, golf, ski mountain, beach and boats, sewers, fire station, paint shop, car lots, stunt ramps, basketball court, gang areas, walk-in houses.
+- **The old city is kept:** open the game with `?city=old`. Its code and files are untouched, and branch `backup/old-city-map` holds v1.0.222. The World Editor's city changes belong to the old city.
+- Files: `games/gca-v1/index.html` (new `gcaDowntown` and `gcaDowntownTown`; `gcaDowntown.on` in the places that belong to one of the two cities), `assets/maps/race-*.webp`, `CHANGELOG.md`.
+- Checked headless: every building in and out by walking, doctor, shop, bowling, a jail sentence, driving from the south street to the airport, traffic, police, matches in the city, races, the UFO, and with Levi's open updates (1158, 1161, 1162, 1163, 1167) as they were at v1.0.213. Not tested: by hand, a phone, a controller, online, robbing the new bank.
+- Rollback revision: `bc4b3045`. Branch `claude/gca-new-downtown`.
+
+## 2026-12-27 05:47 ET · Claude · It's Just a Dream: neck fix
+- The first lady in the sitting room no longer has her collar showing through her chin when her head turns backwards.
+- Files: `games/its-just-a-dream/js/ladies.js`, `CHANGELOG.md`.
+- Checked headless, in close-up, through the whole turn.
+- Rollback revision: `eca52d00`. Branch `claude/dream-neck`.
+
 ## 2026-12-27 05:28 ET · Claude · GCA V1 v1.0.222: Racing, a new game mode
 3: "There shoud be a racing mode as well."
 - **Racing** is a new pick in the mode menu: up to 8 cars, laps round the city's streets, against bots and friends. Side streets are closed with barriers, and parked cars on the course are put away until the race is over.
