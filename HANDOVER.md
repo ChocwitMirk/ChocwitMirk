@@ -28,9 +28,9 @@ CM's server is open to friends since December 25.
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.515 and server 0.0.206 hold every finished pull request for this game there was. The jobs on the board are what is left. Nothing is half done.
+**Done:** game v0.7.515 and server 0.0.206 hold every pull request for this game that was finished on December 27, 3 AM Eastern. Half done is only [1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153) (L141, by Levi's Claude). The jobs on the board are what is left.
 
-**On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, sewing,
+**On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
 
 **What comes next, in this order:**
