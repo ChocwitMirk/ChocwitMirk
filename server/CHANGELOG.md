@@ -3,6 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.206 (2026-12-27)
+
+- New characters start with nothing on (`inv.sewn`), and `sew { part }` makes a shirt, trousers or shoes from fiber on the Home Island. Characters without `sewn` are from before and keep everything.
+- Item 0, the Destroy Magic Wall rune, passes the message check: it can be dropped, moved and put in the chest.
+- The move check allows for places rounded to a centimetre at the edge of where you may swim (`swims` in `world/index.mjs`).
+- Creatures wander calmly: they pick a place ahead of them, rest longer, and look for a way home round what is in between after a chase, at most once in 20 seconds.
+- `craft` counts the place that the last of a material frees (`roomFor(list, spent)`).
+- `tools/wander.mjs` and `test/wander.test.mjs`: bodies of the game's own go over every map, and the move check must let them.
+- With game v0.7.515. The page and the server have to go out together: with an old page, sewing does nothing.
+
 ## 0.0.205 (2026-12-27)
 
 - `cs` says when the creatures were there (`at`), and the page draws them on that way, a moment behind, with their legs as fast as they really go. Before, they were pulled along in jerks and seemed to float.

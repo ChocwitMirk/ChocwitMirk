@@ -29,6 +29,7 @@ const BODY = [0.1, 0.5, 1];   // metres above the feet
 export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge']);
 const THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
 const SINK = 0.6;           // how far feet may be under a floor before it counts as going through it
+const ROUND = 0.02;          // metres: what rounding a place to a centimetre can shift it
 const DEEP = 0.6;           // the same for how far past the edge of deep water you may be
 
 /** the areas and the checks. game: the game's modules (loadGameModules().modules); dir: the game's folder */
@@ -91,6 +92,9 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
       to.x > b.min[0] - r && to.x < b.max[0] + r && to.z > b.min[2] - r && to.z < b.max[2] + r);
   }
 
+  /** in water you can swim in. Places come rounded to a centimetre, so along its edge that can be just outside */
+  const swims = (w, x, z) => !!(w.inSwimZone(x, z) || w.inSwimZone(x + ROUND, z) || w.inSwimZone(x - ROUND, z) || w.inSwimZone(x, z + ROUND) || w.inSwimZone(x, z - ROUND));
+
   function step(area, from, to) {
     const w = get(area).world;
     const top = Math.max(from.y, to.y), low = Math.min(from.y, to.y);
@@ -117,7 +121,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     const f = w.surfaceAt(to.x, to.z, top + 0.1);
     if (f.h - to.y > SINK && !(f.src && SOFT.has(f.src.tag))) return 'floor';
     // out into deep water where you can't swim
-    if (w.terrain && w.shoreDistance(to.x, to.z) < w.terrain.seaLimit - DEEP && w.isDeepWater(to.x, to.z, to.y) && !w.inSwimZone(to.x, to.z) &&
+    if (w.terrain && w.shoreDistance(to.x, to.z) < w.terrain.seaLimit - DEEP && w.isDeepWater(to.x, to.z, to.y) && !swims(w, to.x, to.z) &&
       !(w.isUnder && w.isUnder(to.x, to.z, to.y + 0.5)) && w.shoreDistance(to.x, to.z) < w.shoreDistance(from.x, from.z) - 0.02 && !offRock(w, from, to)) return 'water';
     return null;
   }

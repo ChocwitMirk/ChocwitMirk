@@ -1,3 +1,29 @@
+## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
+- **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
+- **By Freddy, dragons** walk, bite and claw with a mouth that opens, and breathe a real stream of fire. Dragon Lord, Wyrm and Hydra too. Looks only ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156)).
+- **By Freddy, the website is faster:** your character and the island load before sounds, music and pictures. On a slow line a new player stands on the island after 17 seconds, was 25 ([1155](https://github.com/ChocwitMirk/ChocwitMirk/pull/1155)).
+- **By Freddy, new players start with nothing on again**, and sew a shirt, trousers and shoes from fiber on the Home Island, now online too. Characters made before this keep their clothes ([1150](https://github.com/ChocwitMirk/ChocwitMirk/pull/1150)).
+- **By Freddy, raids in single player:** what fallen raiders took from your chest goes back there if you don't loot them, and a raid you close the game on gives its report later ([1147](https://github.com/ChocwitMirk/ChocwitMirk/pull/1147)).
+- **By Freddy:** the Destroy Magic Wall rune can be dropped and put in the chest online ([1151](https://github.com/ChocwitMirk/ChocwitMirk/pull/1151)).
+- **At the edge of the water online:** swimming along the edge of where you may swim no longer pulls you back.
+- **On a phone:** the next-rune, close and map buttons take a tap from a larger area, and the words on empty equipment slots are larger. Nothing moved (H12).
+- **The crafting bench** works with a full backpack when the last of a material frees the place, online and in single player.
+- `server/tools/wander.mjs` sends bodies over every map and finds where the server would pull a player back who did nothing wrong.
+- `HANDOVER.md` is rewritten for whoever takes over from Tim, with Tim's scripts. No new builds for CM's server for now, as CM asked.
+- Checked on all of it together: 1055 of 1055 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Tap areas measured at six sizes, and 3.3 million simulated moves over five maps.
+- Not checked: a real phone, Firefox, Safari, a real graphics card. Freddy tried the sewing, the dragons' fire and the walking creatures in the running page; Tim looked only at pictures of six creatures.
+- Rollback revision: `9184f75e`.
+
+## 2026-12-27 02:34 ET · Claude · The Leash of Dust: Chapter 2, a new house, and the code `LOD`
+- The orange book opens The Leash of Dust with `LOD` (capitals or not). `leash` still works.
+- The site's copy was from December 25 and had Chapter 1 only. It now has Chapters 1 and 2, the author's character models, recorded sounds and the smoggy street.
+- Chapter 1: a hazy, dreamlike picture underground; the necklace glows like a glow stick in Kyra's mouth; Willow's hands are the author's own model and hold the necklace in open palms; the "Kyra??" in the dark stands farther back. Willow's home has two storeys.
+- It's Just a Dream stays inside as a demo. That copy now keeps its own saves, apart from the one behind `dream`.
+- The written lines are still placeholders until the author replaces them.
+- Checked headless: the codes `LOD`, `leash`, `dream` and a wrong one on a desktop and a phone-sized homepage; every checkpoint loads; Chapter 2 from start to end; the demo opens. Not tested: a real phone, controller or graphics card, Firefox, Safari.
+- Files: `games/the-leash-of-dust/`, one line in `index.html`, `CHANGELOG.md`.
+- Rollback revision: `35b9a495`. Branch `claude/leash-of-dust-chapter-2`.
+
 ## 2026-12-27 02:40 ET · Tim · Looting Legends v0.7.514, server 0.0.205: creatures no longer float, faster islands, nothing lost
 - **Creatures seemed to float.** Three causes, all mended:
   - Online, their bodies jerked along while the legs kept a steady pace. Now they walk evenly and the legs go as fast as they do: feet slide 0% near you (was 32%) and 5% farther off (was 62%). By Tim.

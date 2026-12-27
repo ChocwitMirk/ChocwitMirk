@@ -107,13 +107,13 @@ test('the page loads what you cannot play without first, and no file under two n
   assert.match(page, /\}\)\.finally\(\(\) => heroCame\(\)\);/, 'also when the character did not load');
 });
 
-test('played from a server, the models leave a connection free for logging in (L39)', async () => {
-  const from = page.indexOf("(function () {\n  if (!document.querySelector('meta[name=\"ll-server\"]')) return;"), code = page.slice(from, page.indexOf('</script>', from));
+test('the models leave a connection free for logging in, from a server and on the website (L39)', async () => {
+  const from = page.indexOf("(function () {\n  if (location.protocol === 'file:') return;\n  const real = window.fetch.bind(window), line"), code = page.slice(from, page.indexOf('</script>', from));
   const open = [], asked = [], real = (u) => { asked.push(u); return new Promise((res, rej) => open.push({ u, res, rej })); };
-  const visit = (served) => { const window = { fetch: real }; vm.runInNewContext(code, { window, document: { querySelector: () => served }, Promise, Response }); return window.fetch; };
+  const visit = (protocol) => { const window = { fetch: real }; vm.runInNewContext(code, { window, location: { protocol }, Promise, Response }); return window.fetch; };
   const turn = () => new Promise((r) => setTimeout(r, 5)), end = async (i, r = new Response('model', { headers: { 'content-type': 'model/gltf-binary' } })) => { r instanceof Error ? open[i].rej(r) : open[i].res(r); await turn(); };
-  assert.equal(visit(null), real, 'single player loads as it always did');
-  const fetch = visit({}), got = Array.from({ length: 7 }, (_, i) => fetch(`assets/m${i}.glb`).catch((e) => e));
+  assert.equal(visit('file:'), real, 'from a folder there is no line');
+  const fetch = visit('https:'), got = Array.from({ length: 7 }, (_, i) => fetch(`assets/m${i}.glb`).catch((e) => e));
   await turn(); assert.equal(asked.length, 4);
   fetch('http://home/api/login'); fetch('assets/areas/a.cmworld'); fetch('assets/characters/leafling/leafling.glb');
   await turn(); assert.equal(asked.length, 7, 'the server, the maps and the character go straight through');
@@ -124,10 +124,10 @@ test('played from a server, the models leave a connection free for logging in (L
 });
 
 test('what you see first comes first, and the page knows how far the character and the maps are (L107)', async () => {
-  const from = page.indexOf("(function () {\n  if (!document.querySelector('meta[name=\"ll-server\"]')) return;"), code = page.slice(from, page.indexOf('</script>', from));
+  const from = page.indexOf("(function () {\n  if (location.protocol === 'file:') return;\n  const real = window.fetch.bind(window), line"), code = page.slice(from, page.indexOf('</script>', from));
   const visit = () => {
     const open = [], asked = [], window = { fetch: (u, init) => { asked.push(u); return new Promise((res, rej) => { open.push({ u, res }); init?.signal?.addEventListener('abort', () => rej(new Error('aborted'))); }); } };
-    vm.runInNewContext(code, { window, document: { querySelector: () => ({}) }, Promise, Response, ReadableStream, AbortController });
+    vm.runInNewContext(code, { window, location: { protocol: 'https:' }, Promise, Response, ReadableStream, AbortController });
     return { window, asked, answer: async (u, r = new Response('model')) => { open.splice(open.findIndex((o) => o.u === u), 1)[0].res(r); await turn(); } };
   };
   const turn = () => new Promise((r) => setTimeout(r, 5)), HERO = 'assets/characters/leafling/leafling.glb', MAP = 'assets/areas/a.cmworld';
@@ -161,6 +161,12 @@ test('what you see first comes first, and the page knows how far the character a
     assert.equal(await got, 'aborted', 'a character that stops coming in is given up, as before');
     await turn(); assert.deepEqual(asked, [HERO, 'assets/items.glb'], 'and the others go on');
   }
+});
+
+test('the pictures of the title screen do not go before the character', () => {
+  assert.ok(!/url\(assets\/tex\/(stone|dirt|sand|grass)\.jpg\)/.test(page), 'the big ground pictures are not asked for by the style sheet');
+  assert.match(page, /const tex = \(m, f, rep\) => \{ heroFirst\.then\(/);
+  assert.ok(readFileSync(new URL('../../games/looting-legends-playtest/assets/tex/stone_small.jpg', import.meta.url)).length < 100e3);
 });
 
 test('a connection that drops is made again, also while a map loads or the death screen is up', () => {
