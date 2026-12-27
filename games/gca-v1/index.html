@@ -29574,7 +29574,7 @@ const SHAPES={
     cab:{r0:-.86,f0:1.06,r1:-.68,f1:.44,y0:1.05,h:1.78,w0:.92,w1:.76},doors:[-.5,.84],lamp:'square',grille:1,bed:{z0:-2.6,z1:-.8,y0:.8,y1:1.16}},
   sport:{L:4.35,W:.96,r:.43,wz:[-1.28,1.36],sill:.2,top:[[-2.17,.74],[-1.85,.88],[-1.3,1.0],[.3,.99],[1.0,.94],[1.7,.84],[2.17,.62]],
     cab:{r0:-1.78,f0:.86,r1:-.62,f1:.1,y0:.9,h:1.45,w0:.84,w1:.62},doors:[-.56,.7],lamp:'oval',grille:0,fender:.07},
-  // v1.0.240 (owner: "All the neon racer models need cleaned up so they match the rest of the other models"): the five neon cars. neon: the
+  // v1.0.258 (owner: "All the neon racer models need cleaned up so they match the rest of the other models"): the five neon cars. neon: the
   // name of their paintwork (NEON). arch: how much body is over a wheel. skirt: a lip along the sills and under the nose. bull: a bar in front of the grille.
   sunset_racer:{neon:1,L:4.3,W:.99,r:.42,wz:[-1.2,1.3],sill:.2,arch:.045,skirt:1,top:[[-2.15,.86],[-1.9,.94],[-1.2,.98],[-.2,.95],[.7,.87],[1.4,.76],[2.15,.54]],
     cab:{r0:-1.8,f0:.86,r1:-.74,f1:-.08,y0:.88,h:1.34,w0:.85,w1:.6},doors:[-.5,.74],lamp:'pop',grille:0,wing:1,vents:1,fender:.06},
@@ -29811,7 +29811,7 @@ function paintCar(name,col,liv){
   for(const k in F){const [u,v]=swUV(k);put(x=>x.rect(u-9,v-14,18,28),...F[k]);}
   const map=new THREE.CanvasTexture(ca);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const orm=new THREE.CanvasTexture(cb);texs.set(key,{map,orm});return texs.get(key);}
-/** v1.0.240: the neon cars' pictures: a sunset over mountains and a grid, palms, stripes. The sides, the nose and the tail fade by height alike, so they meet at the corners */
+/** v1.0.258: the neon cars' pictures: a sunset over mountains and a grid, palms, stripes. The sides, the nose and the tail fade by height alike, so they meet at the corners */
 function neonArt(a,put,line,name,S,Y,base,nv){
   const C=S.cab,hw=S.L/2,cy='#6ff2f0',pk='#ff5fd0',top=C.y0+.02,bot=S.sill+.02,sw=768,sideH=Y.H*Y.s;
   const clip=(x,y,w,h,f)=>{a.save();a.beginPath();a.rect(x,y,w,h);a.clip();f();a.restore();};
@@ -29871,7 +29871,7 @@ function make(name,col,liv){const g=shape(name),m=new THREE.Mesh(g,material(name
     const d=new THREE.BufferGeometry();for(const [k,a,c] of [['position',P,3],['normal',N,3],['uv',U,2],['color',K,3]])d.setAttribute(k,new THREE.Float32BufferAttribute(a,c));d.setIndex(ix);
     const q=new THREE.Mesh(d,m.material);q.name='gca car word';o.add(q);}
   return o;}
-/** v1.0.240: one of the neon cars, in its own colours */
+/** v1.0.258: one of the neon cars, in its own colours */
 function neon(name){return make(name,NEON[name].c,'neon');}
 /** the same car in another colour (the paint shop, army trucks) */
 function repaint(mt,col){const u=mt.userData;if(!u||!u.gcaKit)return false;const t=paintCar(u.gcaKit,col,NEON[u.gcaKit]?'neon':'');mt.map=t.map;mt.needsUpdate=true;return true;}
@@ -29937,7 +29937,7 @@ const SKIP=/^(dozer|digger)$/;
 // in metres at the size they're sold on the lot, the same left and right. rim = how much of the radius is rim; the rest is a
 // clean round tyre laid over the lumpy one.
 const KNOWN={
-  // (v1.0.240: the five neon cars left this list: they are built by gcaCarKit now and have loose wheels)
+  // (v1.0.258: the five neon cars left this list: they are built by gcaCarKit now and have loose wheels)
   monster_a:{w:[[1.583,.8,.8],[-1.404,.8,.8]],rim:.52,knob:1},monster_b:{w:[[1.388,.77,.77],[-1.51,.77,.77]],rim:.46,knob:1},
   trailblazer:{w:[[1.24,.44,.44],[-1.042,.44,.44]],rim:.62,built:1,paint:0x8b9097,knob:1},ironhide:{w:[[1.051,.48,.48],[-1.263,.48,.48]],rim:.74},
   green_pickup:{w:[[1.593,.395,.395],[-1.295,.395,.395]],rim:.5,lugs:1},
@@ -62035,7 +62035,7 @@ const gcaMeshy=(()=>{
   // one model, turned nose-to-+z, scaled to len, its wheels on y 0 and centred; shared by every copy
   function model(f,len){
     const key=f+'@'+len;if(cache.has(key))return cache.get(key);
-    if(gcaCarKit.NEON[f]){   // v1.0.240: the neon cars are built like the street cars, nothing to load
+    if(gcaCarKit.NEON[f]){   // v1.0.258: the neon cars are built like the street cars, nothing to load
       const S=gcaCarKit.SHAPES[f],w=new THREE.Group(),o=gcaCarKit.neon(f);o.scale.setScalar(len/S.L);w.add(o);
       const p=Promise.resolve({obj:w,len,wid:(S.W+.02)*2*len/S.L,h:S.cab.h*len/S.L,own:true});cache.set(key,p);return p;}
     // v1.0.90 (owner: "the game runs a little slow and glitchy when you log in"): one model at a time, a short breather between them
