@@ -106,6 +106,18 @@ test('gathering by hand: plants, stones and blueberries, gone for everyone until
     p.send({ t: 'pluck', yaw: 0 });
     await until('berries', () => sys(/\+3 blueberries/));
     assert.ok(inv.L.bag.includes(2677));
+    // pressed on the way there: the server still has them a step behind, and goes by the bush the page showed
+    const pick = async (gap, at) => {
+      Object.assign(bush, { id: 2785, berryBack: 0 }); place(ctx, session, { area, x: bush.x, y: bush.y, z: bush.z - bush.r - gap }); session.pluckAt = 0; p.got.length = 0;
+      p.send({ t: 'pluck', yaw: 0, ...(at && { at: [bush.x, bush.z] }) });
+      return (await until('an answer', () => p.of('sys')[0])).text;
+    };
+    assert.match(await pick(2.1, true), /\+3 blueberries/);
+    assert.doesNotMatch(await pick(2.6, true), /blueberries/, 'not from any distance');
+    const room = inv.roomFor; inv.roomFor = () => false;
+    assert.doesNotMatch(await pick(0.5, true), /nothing here/, 'a full backpack says so');
+    assert.equal(bush.id, 2785, 'and the berries stay on the bush');
+    inv.roomFor = room; await pick(0.5, true);
     await until('the bush is bare for everyone', () => p.of('nodes').some((m) => m.down.some(([x, z]) => Math.abs(x - bush.x) < 0.01 && Math.abs(z - bush.z) < 0.01)));
     break;
   }

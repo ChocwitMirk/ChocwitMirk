@@ -3,7 +3,10 @@ BABY BATTLE CENTRAL — Chocwit Mirk Studios
 Meshy AI models (furniture, appliances, babies, doors, handgun, props): generated for Chocwit Mirk Studios.
 Model created with Meshy – CC BY 4.0.
 Babies: Baby A was shared on the Meshy community by Chocwit Mirk; Baby B and Baby C were made on Meshy for the studio.
-All three babies were repainted in flat toon colours (cleaned skin, new hair tones on A and C, their own diaper-tab colours).
+All the babies were repainted in flat toon colours (cleaned skin, new hair tones on A and C, their own diaper-tab colours);
+the Dec 25 clean-up smoothed the skin again and removed seam marks and stray specks.
+Baby D wears its own paint (warm skin, ginger hair, mint tabs) on Baby A's body.
+Baby C's arm motion is rebuilt from Baby A's arms in every clip, so its arms no longer sink into its body.
 The guitar amp model has had its brand logo removed from the grille.
 
 Licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) — optimised for the game
@@ -30,6 +33,8 @@ First-person fists: drawn by the game itself, tinted to each baby's skin.
 Trampolines, beach balls and pool noodles: drawn by the game itself.
 Little Explorer character + the shared animation set (Mixamo-style clips on a rigify rig) from the studio asset folder;
 his clips are retargeted by bone name onto Baby A and Baby B.
+Swimming, treading water and the mid-air fall come from the Looting Legends leafling's animation set (Meshy animation
+library, Chocwit Mirk Studios), retargeted onto every baby.
 Engine: three.js (MIT licence), loaded from the jsDelivr CDN.
 
 "Air Balloons" by leha_pu (CC BY 4.0), adapted as a single tethered balloon.

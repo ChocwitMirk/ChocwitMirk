@@ -119,8 +119,7 @@ export function change(ctx, sessions, fn, also = null) {
 
 // ---------- classes: each is a character of its own (setOutfit in the game's main script)
 
-const FALCON = 40300;
-/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with a golden falcon and a first weapon; one
+/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with a first weapon; one
  *  they played carries on with its own level, skills, things, gold and pets. The chest and the skill tree are shared. */
 export function becomeClass(ctx, session, key) {
   const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
@@ -128,7 +127,6 @@ export function becomeClass(ctx, session, key) {
   c.vocation = key;
   inv.setLegend(key);
   if (!((inv.L.exp || 0) >= start)) inv.L.exp = start;
-  if (!inv.L.falcon) { inv.L.falcon = true; if (!inv.give(FALCON, 1)) inv.data.chest.push(FALCON); }
   if (fresh) ctx.game['app/data/oracle.js'].giveFirstWeapon(inv);
   inv.changed();
   if (dress) c.data.dresses = dresses;     // each class's outfit stays as it was worn; the hat goes along
@@ -350,7 +348,7 @@ function takePack(ctx, session, inv, it) {
     return () => { g.delete(it.gid); for (const put of loose) put(); };
   });
   show();
-  if (wore) say(session, `You put on the ${name}.${left.length ? ` ${things(left.length)} didn't fit and lie on the ground.` : ''}`);
+  if (wore) say(session, `You put on the ${name}.${left.length ? ` ${things(left.length)} didn't fit and lie${left.length === 1 ? 's' : ''} on the ground.` : ''}`);
   else if (left.length) say(session, `${left.length < it.inside.length ? 'You take what fits.' : 'Your backpack is full.'} ${things(left.length)} still in the ${name}.`);
   else say(session, `You empty the ${name} into your own backpack${kept ? ' and take it too' : ''}.`);
 }
@@ -378,7 +376,12 @@ function act(session, msg, ctx) {
   if (what === 'drop:bag') {
     const at = inFront(ctx, session);
     if (!at) throw new Refuse('There is no room in front of you to drop this. Turn to a free spot.');
-    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at, { who: session.character.id }))();
+    let thing = ctx.game['app/game/inventory.js'].itemById(id).name;
+    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => { if (n > 1) thing = `${n} × ${thing}`; return dropAt(ctx, session.area, id, n, at, { who: session.character.id }); })();
+    // M35: there is no trade window. A friend beside you reads what you put down for them
+    const tell = (to, text) => to.send({ t: 'sys', kind: 'note', text }), { x, z } = session.pos;
+    tell(session, `You put down ${thing}.`);
+    for (const s of ctx.players.values()) if (s !== session && s.area === session.area && ctx.party?.same(s.character.id, session.character.id) && Math.hypot(s.pos.x - x, s.pos.z - z) < 10) tell(s, `${session.character.name} puts down ${thing}.`);
     return;
   }
   if (what === 'drop:slot' && rest === 'pack') { dropPack(ctx, session, inv, id); return; }
@@ -440,8 +443,9 @@ export function start(ctx) {
   });
   ctx.on('player:enter', (session) => { bagOf(ctx, session); sendChanges(ctx, session); sendStats(ctx, session); });
 }
+export const NEWS_EVERY = 5;     // ticks: four times a second they are told what changed without their asking (tools/lost-line.mjs waits for it)
 export function tick(ctx) {
-  if (ctx.tick.n % 5) return;   // four times a second
+  if (ctx.tick.n % NEWS_EVERY) return;
   if (ctx.tick.n % 100 === 0) crumble(ctx);
   for (const session of ctx.players.values()) { sendChanges(ctx, session); showGround(ctx, session); }
 }

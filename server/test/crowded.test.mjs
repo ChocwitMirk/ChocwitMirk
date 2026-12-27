@@ -31,7 +31,7 @@ test('a living creature that was put away is drawn again', async () => {
 test('only the one who got it reads "You take"', () => {
   const Items = Object.values(modules['app/net/server-items.js']).find((v) => typeof v === 'function' && v.prototype?.take);
   const said = [], waiting = new Map(), net = { area: 'island', ask(m, done, always) { waiting.set(m.gid, { done, always }); } };
-  const items = Object.assign(Object.create(Items.prototype), { net, asked: new Map(), ground: new Map(), carry: { area: 'island', remove() {} }, toast: (t) => said.push(t), coins() {} });
+  const items = Object.assign(Object.create(Items.prototype), { net, asked: new Map(), waits: new Map(), ground: new Map(), carry: { area: 'island', remove() {} }, toast: (t) => said.push(t), coins() {} });
   const grab = (gid, got) => { items.ground.set(gid, { row: [gid, 2376, 1, 0, 0, 0], area: 'island' }); items.take({ gid, name: 'sword' }); assert.ok(waiting.get(gid).always); if (!got) waiting.get(gid).done('That is gone. Someone else was faster.', 'warn'); items.items({ gone: [gid] }); };
   grab(1, false); assert.deepEqual(said, []);
   grab(2, true); assert.deepEqual(said, ['You take sword.']);

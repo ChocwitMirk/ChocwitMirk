@@ -55,11 +55,34 @@ function marigold(x, px, py, s, col = ['#d98a3d', '#c5702c', '#7f9468']) {
   for (let ring = 2; ring >= 0; ring--) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + ring * .35, R = 4 + ring * 4.4; x.fillStyle = ring % 2 ? col[1] : col[0]; x.beginPath(); x.ellipse(Math.cos(a) * R, Math.sin(a) * R, 5.4, 4, a, 0, 7); x.fill(); }
   x.restore();
 }
+// wing by wing: the same house, papered by someone who had never seen it
+const PAPER = {
+  care: { g: '#ece6d6', vine: 1 },
+  club: { g: '#d3c08c', s: '#c4ad76', f: ['#a8552d', '#8a3f22', '#6f7a4c'] } };
+function tiles(S, col, line, n, decay) { const c = canvas(S), x = c.getContext('2d'); x.fillStyle = line; x.fillRect(0, 0, S, S); const q = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = .93 + rnd() * .09; x.fillStyle = `rgb(${col.map(v => v * k | 0)})`; x.fillRect(i * q + 2, j * q + 2, q - 4, q - 4); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(i * q + 3, j * q + 3, q - 6, 3); if (rnd() < decay * .10) { x.strokeStyle = 'rgba(30,20,15,.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(i * q + rnd() * q, j * q); x.lineTo(i * q + rnd() * q, j * q + q * .5); x.lineTo(i * q + rnd() * q, j * q + q); x.stroke(); } } return c; }
+function scratched(S, col) { const c = canvas(S), x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, S, S); for (let g = 0; g < 26; g++) { const a = rnd() * S, b = rnd() * S, r = rnd() * 1.2 - .6, l = 50 + rnd() * 150; x.strokeStyle = `rgba(20,14,10,${.35 + rnd() * .4})`; x.lineWidth = 2.5; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(a + k * 13, b); x.quadraticCurveTo(a + k * 13 + r * l * .4, b + l * .5, a + k * 13 + r * l, b + l + rnd() * 24); x.stroke(); } }
+  for (let g = 0; g < 9; g++) { const a = rnd() * S, b = 340 + rnd() * 560; x.lineWidth = 3; x.strokeStyle = 'rgba(28,18,12,.5)'; for (let k = 0; k < 5 + rnd() * 6; k++) { x.beginPath(); x.moveTo(a + k * 11, b); x.lineTo(a + k * 11 + 2, b + 30); x.stroke(); } } return c; }
+export function gore() { // 2 x 2: a pool, a drag mark, a hand, a spatter
+  const c = canvas(1024), x = c.getContext('2d'), blob = (a, b, r, n = 26, k = .3) => { x.beginPath(); for (let i = 0; i <= n; i++) { const t = i / n * 6.283, q = r * (1 - k / 2 + k * Math.sin(t * 3 + a) * .5 + rnd() * k * .5); i ? x.lineTo(a + Math.cos(t) * q, b + Math.sin(t) * q) : x.moveTo(a + Math.cos(t) * q, b + Math.sin(t) * q); } x.fill(); };
+  const at = (i, fn) => { x.save(); x.translate(i % 2 * 512, (i >> 1) * 512); x.beginPath(); x.rect(4, 4, 504, 504); x.clip(); fn(); x.restore(); };
+  at(0, () => { x.fillStyle = 'rgba(66,6,5,.95)'; blob(256, 256, 170, 40, .35); x.fillStyle = 'rgba(110,12,9,.75)'; blob(240, 240, 120, 30, .3); for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = 170 + rnd() * 70; x.fillStyle = 'rgba(80,7,6,.9)'; blob(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 3 + rnd() * 13, 12); } });
+  at(1, () => { for (let k = 0; k < 90; k++) { const y = 90 + rnd() * 330; x.strokeStyle = `rgba(${70 + rnd() * 40 | 0},8,6,${.12 + rnd() * .5})`; x.lineWidth = 2 + rnd() * 20; x.lineCap = 'round'; const a = rnd() * 120, b = 280 + rnd() * 230; x.beginPath(); x.moveTo(a, y); x.bezierCurveTo(a + 100, y + rnd() * 30 - 15, b - 100, y + rnd() * 40 - 20, b, y + rnd() * 30 - 15); x.stroke(); } });
+  at(2, () => { x.fillStyle = 'rgba(92,9,7,.9)'; blob(256, 300, 74, 24, .16); for (let f = 0; f < 5; f++) { const a = f === 4 ? -.05 : -2.15 + f * .36, l = f === 4 ? 104 : 150 + (f === 1 || f === 2 ? 26 : 0), sx = 256 + Math.cos(a) * 66, sy = 300 + Math.sin(a) * 66; x.strokeStyle = 'rgba(92,9,7,.88)'; x.lineCap = 'round'; x.lineWidth = 30 - f % 4 * 2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(256 + Math.cos(a) * l, 300 + Math.sin(a) * l); x.stroke(); } for (let i = 0; i < 5; i++) { x.lineWidth = 4 + rnd() * 6; const a = 200 + rnd() * 110; x.beginPath(); x.moveTo(a, 340); x.lineTo(a + rnd() * 6, 400 + rnd() * 100); x.stroke(); } });
+  at(3, () => { for (let i = 0; i < 230; i++) { const a = rnd() * 6.28, r = Math.pow(rnd(), .6) * 236, s = (1 - r / 260) * 15 * rnd() + 1.5; x.fillStyle = `rgba(${80 + rnd() * 40 | 0},9,7,.92)`; x.save(); x.translate(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); x.rotate(a); x.beginPath(); x.ellipse(0, 0, s * 2.1, s, 0, 0, 7); x.fill(); x.restore(); } });
+  return tex(c, true, false);
+}
+export function sign(lines, o = {}) { const c = canvas(512, o.h || 320), x = c.getContext('2d'); x.fillStyle = o.bg || '#1f2a24'; x.fillRect(0, 0, 512, c.height); x.textAlign = 'center'; x.fillStyle = o.fg || '#ece6d2'; lines.forEach((l, i) => { x.font = (o.px || 40) + 'px ' + (o.font || 'Reenie, cursive'); x.fillStyle = Array.isArray(l) ? l[1] : o.fg || '#ece6d2'; x.fillText(Array.isArray(l) ? l[0] : l, 256, (o.top || 56) + i * (o.gap || 52)); }); return tex(c, true, false); }
+let drawn = null; export const setDrawn = d => { drawn = d && d.length ? d : null; };
 export function wallpaper(style, decay) {
+  if (style === 'med') return weather(tiles(1024, [208, 218, 206], '#7d8a80', 12, decay), rot(decay * .8, false)); if (style === 'dark') return weather(scratched(1024, '#6d6a5c'), rot(decay, true));
   const S = 1024, c = canvas(S), x = c.getContext('2d');
-  const P = style === 'maze' ? { g: '#cdb45c', s: '#c0a54b', f: ['#a98932', '#97772a', '#8d7f35'] } : { g: '#ecdfc2', s: '#e4d3b0', f: ['#d98a3d', '#c5702c', '#7f9468'] };
+  const P = PAPER[style] || (style === 'maze' ? { g: '#cdb45c', s: '#c0a54b', f: ['#a98932', '#97772a', '#8d7f35'] } : { g: '#ecdfc2', s: '#e4d3b0', f: ['#d98a3d', '#c5702c', '#7f9468'] });
   x.fillStyle = P.g; x.fillRect(0, 0, S, S); x.fillStyle = P.s; for (let i = 0; i < 16; i++) x.fillRect(i * 64, 0, 22, S);
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) marigold(x, i * 128 + (j % 2 ? 96 : 32), j * 128 + 40, .95, P.f);
+  if (P.vine) { x.fillStyle = P.g; x.fillRect(0, 0, S, S); x.strokeStyle = 'rgba(176,158,128,.35)'; x.lineWidth = 3; for (let i = -8; i < 16; i++) { x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128 + S, S); x.moveTo(i * 128 + S, 0); x.lineTo(i * 128, S); x.stroke(); } // after the author's hallway: white flowers and green leaves on a trellis
+    const lf = (a, b, r, s, c) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { if (a + ox < -40 || a + ox > S + 40 || b + oy < -40 || b + oy > S + 40) continue; x.save(); x.translate(a + ox, b + oy); x.rotate(r); x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(s * .5, -s * .42, s, 0); x.quadraticCurveTo(s * .5, s * .42, 0, 0); x.fill(); x.restore(); } };
+    for (let v = 0; v < 8; v++) for (let y = 0; y < S; y += 21) { const a = v * 128 + 34 * Math.sin(y / S * 12.566 + v), d = y % 42 ? 1 : -1; lf(a, y, (d > 0 ? .3 : 2.8) + rnd() * .8 - .4, 20 + rnd() * 17, ['#6f8f4e', '#87a062', '#557a45', '#9aae78'][rnd() * 4 | 0]); lf(a, y, 1.57 + rnd() * .5 - .25, 24, 'rgba(110,130,80,.35)'); }
+    for (let v = 0; v < 8; v++) for (let k = 0; k < 3; k++) { const a = v * 128 + 60, b = (k * 341 + v * 133) % S; for (let i = 0; i < 6; i++) lf(a, b, i * 1.047, 34, i % 2 ? '#fbf8ee' : '#e6dcc6'); lf(a - 4, b, 0, 9, '#d8b765'); } }
+  else for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) marigold(x, i * 128 + (j % 2 ? 96 : 32), j * 128 + 40, .95, P.f);
   return weather(c, rot(decay, true));
 }
 export function panelling(decay, col = '#8fa896') {
@@ -69,6 +92,7 @@ export function panelling(decay, col = '#8fa896') {
   return weather(c, rot(decay, false));
 }
 export function lino(style, decay) {
+  if (style === 'med') return weather(tiles(1024, [186, 190, 176], '#6b7068', 8, decay), rot(decay * .8, false));
   const S = 1024, c = canvas(S), x = c.getContext('2d');
   if (style === 'maze') {
     x.fillStyle = '#7d6a35'; x.fillRect(0, 0, S, S);
@@ -110,7 +134,8 @@ function plateFace(x, i, decay) {
   const g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, '#f8f4e8'); g.addColorStop(.72, '#f3ecda'); g.addColorStop(.78, '#cfc5ae'); g.addColorStop(.84, '#f5efdf'); g.addColorStop(1, '#ddd3bd');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   const cols = ['#c8322a', '#2b5fa8', '#d9861c', '#38834a', '#7a3f91', '#2c2622'], C = cols[i % 6];
-  if (i === 0) { // the one you made for Nana
+  if (i === 0 && drawn) for (const s of drawn) wob(x, s.p, s.w, s.c); // the one the player drew
+  else if (i === 0) { // the one you made for Nana
     scrib(x, 88, 104, 15, '#2b4f93'); scrib(x, 168, 100, 15, '#2b4f93'); wob(x, arc(128, 126, 66, 56, .25, 2.9), 9, '#c8322a');
     scrib(x, 62, 150, 14, '#e79a94', 5); scrib(x, 196, 148, 14, '#e79a94', 5); wob(x, [[124, 118], [120, 138], [132, 140]], 5, '#7a5a40');
   } else if (i === 1) { scrib(x, 84, 98, 10, '#2c2622'); scrib(x, 172, 98, 10, '#2c2622'); wob(x, arc(128, 120, 72, 60, .1, 3.04), 9, C); wob(x, arc(128, 124, 70, 40, .1, 3.04), 6, C); for (let k = 0; k < 9; k++) wob(x, [[70 + k * 14, 140 + 22 * Math.sin(k / 8 * 3.14)], [70 + k * 14, 150 + 30 * Math.sin(k / 8 * 3.14)]], 4, '#2c2622'); }
@@ -154,7 +179,7 @@ export function atlas(decay, hour) {
 }
 // what is outside. The same tree is at every window.
 export function outside(kind) {
-  const c = canvas(512), x = c.getContext('2d'), P = { day: ['#bfe0ee', '#fff3d2', '#9fbf6d', '#5f8a47'], dusk: ['#d9683c', '#ffc46e', '#6d5a34', '#3a2c20'], night: ['#0b1118', '#1a2630', '#0a0f0d', '#050706'] }[kind];
+  const c = canvas(512), x = c.getContext('2d'), P = { snow: ['#cbd8e2', '#f3ece2', '#f4f6f8', '#8d8580'], day: ['#bfe0ee', '#fff3d2', '#9fbf6d', '#5f8a47'], dusk: ['#d9683c', '#ffc46e', '#6d5a34', '#3a2c20'], night: ['#0b1118', '#1a2630', '#0a0f0d', '#050706'] }[kind];
   const g = x.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); x.fillStyle = g; x.fillRect(0, 0, 512, 512); x.fillStyle = P[2]; x.beginPath(); x.moveTo(0, 330); x.quadraticCurveTo(250, 290, 512, 335); x.lineTo(512, 512); x.lineTo(0, 512); x.fill();
   x.strokeStyle = kind === 'day' ? '#6d5136' : P[3]; x.lineCap = 'round'; const br = (a, b, l, r, w) => { if (w < 1) return; const e = a + Math.cos(r) * l, f = b + Math.sin(r) * l; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); if (w < 4 && kind === 'day') { x.fillStyle = rnd() > .5 ? '#86ad58' : P[3]; x.beginPath(); x.arc(e, f, 9 + rnd() * 9, 0, 7); x.fill(); } br(e, f, l * .76, r - .3 - rnd() * .35, w * .66); br(e, f, l * .74, r + .3 + rnd() * .35, w * .62); };
   br(256, 380, 72, -1.57, 19); return tex(c, true, false);

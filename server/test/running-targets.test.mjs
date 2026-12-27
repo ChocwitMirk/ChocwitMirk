@@ -35,11 +35,23 @@ test('a spear, and a wand or stone in first person, reach another player you may
     addScaledVector(d, s) { this.x += d.x * s; this.y += d.y * s; this.z += d.z * s; return this; } multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; } };
   const friend = { netPlayer: 1, x: 3, y: 0, z: 0, radius: 0.32, height: 1.7, hitH: 1 }, foe = { ...friend, netPlayer: 2, x: 6 }, sent = [], flyingSpears = [];
   const box = { Math, THREE: { Vector3: V }, creatures: { list: [] }, netFoes: () => [friend, foe], canHitPlayer: (p) => p === foe, groundBelow: () => 0, flyingSpears, STONE_G: 9.8, ONLINE: true, COMBAT_RULES: game['app/sim/combat-rules.js'], ctrl: { pos: { x: 0, y: 0, z: 0 } }, world: { surfaceAt: () => ({ h: 0 }), terrainHeight: () => 0 }, scene: { remove() {} }, sfxAt() {}, net: { attack: (c, ...a) => sent.push([c.netPlayer, ...a]) }, spearDown: () => sent.push('ground') };
-  const { updateSpears, traceRay } = vm.runInNewContext(`${cut('updateSpears')}\n${cut('traceRay')}\n({ updateSpears, traceRay })`, box);
+  const { updateSpears, traceRay } = vm.runInNewContext(`${cut('hovers')}\n${cut('atHeight')}\n${cut('updateSpears')}\n${cut('traceRay')}\n({ updateSpears, traceRay })`, box);
   flyingSpears.push({ p: new V(0, 1.4, 0), v: new V(20, 1, 0), t: 0, power: 0.7 });
   for (let i = 0; i < 60 && flyingSpears.length; i++) updateSpears(1 / 60);
   assert.equal(JSON.stringify(sent), JSON.stringify([[2, 'ranged', 'spearThrow', { power: 0.7 }]]));
   const at = (...more) => traceRay(new V(0, 1.2, 0), new V(1, 0, 0), 12, ...more).creature;
   assert.equal(at(), null); assert.equal(at(true), friend); assert.equal(at(box.canHitPlayer), foe);
   assert.match(cut('fireShot'), /traceRay\([^\n]*\(p\) => canHitPlayer\(p, false\)[,)]/);
+});
+
+test('L111: a rod, a wand, a spell and a bow pick the creature, not the friend who stands in front of it', () => {
+  const at = (x, z, more) => ({ x, y: 0, z, radius: 0.32, dead: false, ...more }), friend = at(0, 2, { netPlayer: 1 }), foe = at(0.4, 3, { netPlayer: 2 }), troll = at(0, 6), list = [];
+  let others = [friend];
+  const box = { Math, creatures: { list }, netFoes: () => others, canHitPlayer: (p) => p === foe, lockTarget: () => null, rig: { mode: 'third' }, ctrl: { facing: 0, pos: { x: 0, y: 0, z: 0 } }, shotReaches: () => true, boltReaches: () => true };
+  const { spellTarget } = vm.runInNewContext(`${cut('spellTarget')}\n({ spellTarget })`, box);
+  assert.equal(spellTarget(8), friend, 'nobody else there: you hear why it does nothing');
+  list.push(troll);
+  assert.equal(spellTarget(8), troll); assert.equal(spellTarget(8, true), troll);
+  others = [friend, foe]; assert.equal(spellTarget(8), foe, 'somebody you may fight counts as before');
+  list.length = 0; others = [friend, foe]; assert.equal(spellTarget(8), foe); others.reverse(); assert.equal(spellTarget(8), foe);
 });

@@ -2,7 +2,7 @@
 //
 // start(ctx) opens the file named in server.ini and puts the functions below on ctx.db:
 //   ctx.db.accounts     create, byId, byName, touchLogin, setPassHash, setAdmin, admins, ban, unban, count
-//   ctx.db.sessions     create, get, remove, removeForAccount, prune
+//   ctx.db.sessions     create, get, remove, removeForAccount, clear, prune
 //   ctx.db.characters   create, byId, byName, listForAccount, countForAccount, save, saveMany, remove
 //   ctx.db.worldObjects forArea, create, update, remove
 //   ctx.db.sleepers     put, get, forArea, remove
@@ -157,6 +157,7 @@ export function openDb(file, opts = {}) {
     },
     remove(token) { return q('DELETE FROM sessions WHERE token = ?').run(fingerprint(token)).changes > 0; },
     removeForAccount(accountId) { q('DELETE FROM sessions WHERE account_id = ?').run(accountId); },
+    clear() { return Number(q('DELETE FROM sessions').run().changes); },
     prune() { return Number(q('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now()).changes); },
   };
 

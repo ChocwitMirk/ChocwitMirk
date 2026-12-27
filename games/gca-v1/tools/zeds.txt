@@ -1,0 +1,4 @@
+Limping Walk 2 inplace=Zed_Limp
+run fast 8 inplace=Zed_Run
+run fast 10 inplace=Zed_Run_2
+Unarmed Vault=Zed_Vault

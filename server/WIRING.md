@@ -88,6 +88,7 @@ all, so a crash can't copy or lose an item. Don't edit `character.data.inv` any 
 | File | Exports | Task |
 |---|---|---|
 | `src/main.mjs`, `config.mjs`, `events.mjs`, `log.mjs`, `http.mjs`, `tick.mjs`, `ws.mjs` | runs everything | S01 |
+| `src/pace.mjs` | `createPace` (made in `http.mjs`, kept in `ctx.pace`): files wait for the game's own messages; `atHome(ip)` | L113 |
 | `src/db/index.mjs` | `start`, `stop`, table functions | S02 |
 | `src/accounts.mjs` | `routes` | S10 |
 | `src/characters.mjs` | `routes`, `start` (listens for `player:leave`, `save`) | S11 |

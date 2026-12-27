@@ -162,7 +162,7 @@ test('where you can\'t farm', async (t) => {
   bags.change(s.ctx, [town], () => { for (const n of Object.values(game['app/game/build.js'].BUILD_MATERIALS)) town.inv.give(n, 500); });
   Object.assign(town.pos, s.ctx.world.standSpot('rookgaard', FIELD.x + 6, FIELD.z + 5));
   build.messages.build(town, check({ t: 'build', kind: 'foundation', tier: 'wood', x: town.pos.x, y: town.pos.y, z: town.pos.z + 3, yaw: 0 }).msg, s.ctx);
-  assert.equal(a.farm('till', { yaw: 0 }), "That is too close to someone else's building. Stay 12 m away from it.");
+  assert.equal(a.farm('till', { yaw: 0 }), "That is too close to someone else's building. Stay 12 m away from it, or join their party.");
   assert.equal(town.farm('till', { yaw: 0 }), 'Something is built there.');
   a.character.hp = 0;
   assert.equal(a.farm('till', { yaw: 0 }), 'You are dead.');

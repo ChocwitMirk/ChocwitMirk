@@ -25,6 +25,7 @@ import { AREAS, swimZones } from './areas.mjs';
 import { inSpot, trips, ways } from './ways.mjs';
 
 // Things a player may have cut down or picked in the game while the server still has them, so moving through them is allowed.
+const BODY = [0.1, 0.5, 1];   // metres above the feet
 export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge']);
 const THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
 const SINK = 0.6;           // how far feet may be under a floor before it counts as going through it
@@ -79,6 +80,17 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     return game['app/sim/combat-rules.js'].hidden(get(area).world, a, b);   // the page's rule too
   }
 
+  /** is somebody at P already in this box (or in cave rock)? P can be in several at once: the big rocks overlap (L119) */
+  const inside = (w, hit, P) => (hit === 'rock' ? solidAt(w, P.x, P.y, P.z, { r: THIN, soft: false }) === hit : solidAt({ near: () => [hit] }, P.x, P.y, P.z, { r: THIN, soft: false }) === hit);
+
+  /** L119: stepping off a rock or a deck out at sea, or sliding along its side. The page brings you toward the shore from there, but not in a straight line */
+  function offRock(w, from, to) {
+    if (w.shoreDistance(from.x, from.z) < w.terrain.seaLimit - DEEP && !w.isDeepWater(from.x, from.z, from.y)) return true;
+    const r = MOVE.radius + 0.1;
+    return w.near(to.x, to.z).some((b) => !SOFT.has(b.tag) && b.tag !== 'ground' && b.max[1] > to.y - 0.5 && b.min[1] < to.y + MOVE.height &&
+      to.x > b.min[0] - r && to.x < b.max[0] + r && to.z > b.min[2] - r && to.z < b.max[2] + r);
+  }
+
   function step(area, from, to) {
     const w = get(area).world;
     const top = Math.max(from.y, to.y), low = Math.min(from.y, to.y);
@@ -88,8 +100,12 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
       const x = from.x + (to.x - from.x) * i / n, z = from.z + (to.z - from.z) * i / n;
       const hit = solidAt(w, x, top, z, { r: THIN, soft: false, step: MOVE.stepHeight + 0.05, head: MOVE.height - 0.3 - (top - low) });
       // already inside it (something was built or loaded over you): let you out
-      if (hit && hit !== solidAt(w, from.x, from.y, from.z, { r: THIN, soft: false })) return 'wall';
+      if (hit && !inside(w, hit, from)) return 'wall';
     }
+    // sinking out of a cave's air into its rock, from the feet to the chest (L139). The chest alone counts for nothing, nor does a jump:
+    // on a slope under a low roof the page lets you in a little, and from some low corners a jump is the way out
+    const C = w.caves, deep = (p) => BODY.every((h) => C.solid(p.x, p.y + h, p.z));
+    if (C && to.y < from.y && C.inBox(to.x, to.z) && deep(to) && !deep(from) && BODY.some((h) => C.under(from.x, from.y + h, from.z))) return 'wall';
     // up through a floor above you
     if (to.y - from.y > 0.3) {
       for (const b of w.near(to.x, to.z)) {
@@ -102,7 +118,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     if (f.h - to.y > SINK && !(f.src && SOFT.has(f.src.tag))) return 'floor';
     // out into deep water where you can't swim
     if (w.terrain && w.shoreDistance(to.x, to.z) < w.terrain.seaLimit - DEEP && w.isDeepWater(to.x, to.z, to.y) && !w.inSwimZone(to.x, to.z) &&
-      !(w.isUnder && w.isUnder(to.x, to.z, to.y + 0.5)) && w.shoreDistance(to.x, to.z) < w.shoreDistance(from.x, from.z)) return 'water';
+      !(w.isUnder && w.isUnder(to.x, to.z, to.y + 0.5)) && w.shoreDistance(to.x, to.z) < w.shoreDistance(from.x, from.z) - 0.02 && !offRock(w, from, to)) return 'water';
     return null;
   }
 

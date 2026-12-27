@@ -77,8 +77,10 @@ async function open(browser, { save, has }) {
     });
     if (!playing) return ['DEAD', 'Play does nothing', broke];
     const there = await until(PLAY / 2, () => page.evaluate((s) => { const L = window.__lab; try { return !!new Function('L', `return ${s}`)(L); } catch (e) { return false; } }, has));
-    const from = await page.evaluate(() => window.__frames); await wait(RUN);
-    const frames = await within(20e3, page.evaluate(() => window.__frames)) - from;
+    // L116: what lies about gets its look bit by bit after you arrive. Here all of it at once, so that a thing that can't be made is found
+    await until(PLAY / 2, () => page.evaluate(() => { try { return !window.__lab.dressThings?.(2000); } catch (e) { console.error(e.stack); return true; } }));
+    const from = await page.evaluate(() => window.__frames); await wait(RUN);      // the answer may take a while on a busy computer (L116: after 20 s it said "the page hangs"); a page that really hangs never answers
+    const frames = await within(60e3, page.evaluate(() => window.__frames)) - from;
     if (!frames) return ['DEAD', 'the game stands still', broke];
     if (!there) return ['WRONG', 'what was saved is not there: ' + has, broke];
     return broke.length ? ['WRONG', 'something broke', broke] : ['ok', '', broke];

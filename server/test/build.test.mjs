@@ -355,6 +355,24 @@ test('two friends on one base: each builds, opens and keeps their own, and hears
   assert.equal(b.have('wood'), wood); assert.equal(b.got.find((m) => m.t === 'sys').text, '2 of your building pieces fell: what held them up is gone.');
 });
 
+test('the page hears which pieces are a friend\'s, and again when that changes (L137)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil', { x: PLOT.x + 6, z: PLOT.z }), c = s.player('Cilla'); for (const p of [a, b, c]) p.give(LOTS);
+  let party = []; s.ctx.party = { same: (x, y) => party.includes(x) && party.includes(y) };
+  assert.equal(a.build('foundation', PLOT.x, a.pos.y, PLOT.z + 5), undefined); const hers = s.last();
+  // a free spot for the stranger, far enough away
+  const spot = [16, -16, 20, -20, 24, -24, 28, -28].flatMap((x) => [0, 8, -8].map((z) => ({ x: PLOT.x + x, z: PLOT.z + 5 + z }))).find((q) => { c.pos = { ...s.world.standSpot('rookgaard', q.x, q.z - 4), yaw: 0 }; return !c.build('foundation', q.x, c.pos.y, q.z); });
+  assert.ok(spot); const strange = s.last();
+  const heard = () => { b.got.length = 0; s.look(); return b.got.filter((m) => m.t === 'pieces').flatMap((m) => m.add).map((r) => [r[0], r[9], r[12]]); };
+  assert.deepEqual(heard().sort(), [[hers.id, false, false], [strange.id, false, false]].sort());
+  assert.deepEqual(heard(), [], 'nothing new');
+  party = [a, b].map((p) => p.character.id); assert.deepEqual(heard(), [[hers.id, false, true]], 'only the friend\'s');
+  b.pos = { ...a.pos }; assert.equal(b.build('wall', hers.x, hers.y, hers.z + 1.5), undefined); const own = s.last();
+  assert.deepEqual(heard(), [[own.id, true, false]], 'your own is yours, not a friend\'s');
+  b.pos = { ...c.pos }; assert.match(b.build('wall', strange.x, strange.y, strange.z + 1.5), /too close to someone/, 'in a party, but not with them');
+  party = []; heard(); b.pos = { ...a.pos }; heard();
+  assert.match(b.build('wall', hers.x, hers.y, hers.z - 1.5), /too close to someone/, 'and no longer with her');
+});
+
 test('a sleeping bag comes down with the floor under it (L51)', async (t) => {
   const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS); b.give(LOTS);
   s.ctx.party = { same: () => true };
@@ -465,6 +483,63 @@ test('a piece takes the nearest free spot; with none it says the spot is taken',
   const up = plan('roof', 0, 3.1, -0.8); assert.equal(up.why, null); assert.ok(up.at[1] > 3.2, 'on the ceiling over an outer wall, not in it');
   page.pieces = [page.pieces.find((q) => q.kind === 'foundation'), { kind: 'doorframe', tier: 'wood', x: PLOT.x, y: 20, z: PLOT.z - 1.5, a: 0 }, { kind: 'door', tier: 'wood', x: PLOT.x, y: 20, z: PLOT.z - 1.5, a: 0 }];
   assert.equal(plan('door', 0, 1.2, -1.4).why, 'Something is already built there');
+});
+
+test('on a corner a roof slopes up from the wall you aim at, whichever was built first (M16)', async (t) => {
+  const north = ['wall', 0, 0, -1.5], west = ['wall', -1.5, 0, 0, Math.PI / 2], up = (p) => [Math.sin(p.a), Math.cos(p.a)].map((v) => Math.round(v) + 0);
+  for (const walls of [[north, west], [west, north]]) {
+    const { plan } = await floorAbove(t, [['foundation', 0, 0, 0], ...walls]);
+    const n = plan('roof', 0, 2.9, -1.4), w = plan('roof', -1.4, 2.9, 0);
+    assert.deepEqual([n.at, n.why, up(n.p)], [[0, 3, 0], null, [0, 1]], 'aimed at the north wall it rises to the south');
+    assert.deepEqual([w.at, w.why, up(w.p)], [[0, 3, 0], null, [1, 0]], 'aimed at the west wall it rises to the east');
+  }
+});
+
+/** floorAbove, with its pieces standing in the world of the page */
+async function standing(t, kinds) {
+  const { page, plan } = await floorAbove(t, kinds), solid = () => page.pieces.flatMap((q) => q.boxes);
+  for (const q of page.pieces) q.boxes = page.aabbs(q).map(([min, max]) => ({ min, max }));
+  page.world = Object.assign(Object.create(page.world), { nearRect: solid, near: solid });
+  return { page, says(...where) { const { p, why } = plan(...where); assert.equal(why, null, 'it may go there'); return page.advice(p); } };
+}
+const FLOOR = [-3, 0, 3].flatMap((x) => [-3, 0, 3].map((z) => ['foundation', x, 0, z])), EAST = Math.PI / 2, TURN = 'No room to step on: turn it';
+
+test('a staircase with its foot against a wall says there is no room to step on, and may still go there (M18)', async (t) => {
+  const says = async (...extra) => { const { says } = await standing(t, [...FLOOR, ...extra]); return [0, 1, 2, 3].map((turn) => says('stairs', 0, 0, 0, turn)); };
+  assert.deepEqual(await says(), ['', '', '', '']);
+  const n = await says(['wall', 0, 0, -1.5]), w = await says(['wall', -1.5, 0, 0, EAST]);
+  for (const s of [n, w]) assert.deepEqual([...s].sort(), ['', '', '', TURN], 'only with the foot to the wall');
+  assert.notEqual(n.indexOf(TURN), w.indexOf(TURN));
+  // through a doorway you get on, also when the door is closed
+  assert.deepEqual(await says(['doorframe', 0, 0, -1.5], ['door', 0, 0, -1.5]), ['', '', '', '']);
+  assert.match(fs.readFileSync(GAME_PAGE, 'utf8'), /status\(why \|\| note \|\| cond/);
+});
+
+test('a staircase with its foot over the edge of a high floor says so too (M22)', async (t) => {
+  const { says } = await standing(t, [['foundation', 0, 0, 0], ['foundation', 3, 0, 0]]);
+  assert.deepEqual([0, 1, 2, 3].map((turn) => says('stairs', 0, 0, 0, turn)).sort(), ['', TURN, TURN, TURN], 'only one side has a floor in front of it');
+});
+
+test('what would shut off stairs that stand already says so, and may still go there (M22)', async (t) => {
+  const shut = 'This blocks the stairs', stairs = ['stairs', 0, 0, 0, 0], sides = [[0, -1.4], [0, 1.4], [-1.4, 0], [1.4, 0]];
+  const { says } = await standing(t, [...FLOOR, stairs]);
+  const front = (kind) => sides.map(([x, z]) => says(kind, x, 1.5, z));
+  assert.deepEqual(front('wall'), [shut, '', '', ''], 'only the side with the lowest step'); assert.deepEqual(front('window'), [shut, '', '', '']);
+  assert.deepEqual(front('doorframe'), ['', '', '', ''], 'a doorway leaves room');
+  assert.equal(says('pillar', -1.5, 1, -1.5), '', 'and so does a pillar at the corner');
+  const old = await standing(t, [...FLOOR, stairs, ['wall', 0, 0, -1.5]]);
+  assert.equal(old.says('wall', 0, 1.5, -4.4), '', 'nothing more to say about stairs that were shut off before');
+});
+
+test('a door goes in the doorway you look through, however far behind it the dot lands (M26)', async (t) => {
+  const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 0, 0, 3], ['doorframe', 0, 0, -1.5], ['doorframe', 0, 0, 4.5]]);
+  const from = (x, up, z) => { page.camera = { getWorldPosition: (v) => v.set(PLOT.x + x, 20 + up, PLOT.z + z) }; };
+  assert.equal(plan('door', 0, 0, -6).why, 'Doors go in a doorframe', 'no camera, nothing to look through');
+  from(0, 1.6, 2); const d = plan('door', 0, 0, -6); assert.deepEqual([d.at, d.why], [[0, 0, -1.5], null]);
+  assert.deepEqual(plan('door', 0.5, 0, 9).at, [0, 0, 4.5], 'the other way');
+  assert.equal(plan('door', 7, 0, -6).why, 'Doors go in a doorframe', 'past the side of it');
+  from(0, 1.6, 9); page.pieces.push({ kind: 'door', tier: 'wood', x: PLOT.x, y: 20, z: PLOT.z + 4.5, a: 0 });
+  assert.deepEqual(plan('door', 0, 0, -6).at, [0, 0, -1.5], 'two in a row: the one without a door');
 });
 
 test('two players on one spot: the second is refused, and nothing is built beside it', async (t) => {
@@ -582,4 +657,33 @@ test('L83: what lay on a floor falls when that goes, where everyone sees it and 
   await s.ctx.emit('save'); t.mock.restoreAll(); s = await server(t, db, clock);
   const b = s.player('Bertil'); s.ctx.tick.n = 5; bags.tick(s.ctx);
   assert.deepEqual(b.got.find((x) => x.t === 'items').add.map(([gid, , , , y]) => [gid, y]).sort(), [wall, low, far, pack].map((gid) => [gid, row(gid).y]).sort());
+});
+
+test('a turned roof hangs on the wall and slopes down over a balcony, online too (F134)', async (t) => {
+  const up = (p) => [Math.sin(p.a), Math.cos(p.a)].map((v) => Math.round(v) + 0);
+  for (const kind of ['wall', 'doorframe', 'window']) {
+    const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 0, 0, 3], [kind, 0, 0, 1.5]]);
+    for (const turn of [0, 2]) { const p = plan('roof', 0, 2.8, 1.3, turn); assert.deepEqual([p.at, p.why, up(p.p)], [[0, 3, 0], null, [0, -1]], 'as before: it rises away from the wall'); }
+    for (const turn of [1, 3]) {
+      const out = plan('roof', 0, 2.8, 1.3, turn), back = plan('roof', 0, 2.8, 1.7, turn);
+      assert.deepEqual([out.at, out.why, up(out.p)], [[0, 1.5, 0], null, [0, 1]], 'its upper edge is on top of the wall');
+      assert.deepEqual([back.at, back.why, up(back.p)], [[0, 1.5, 3], null, [0, -1]], 'on the other side of the wall');
+    }
+    const { p } = plan('roof', 0, 2.8, 1.3, 1); page.pieces.push(p);
+    assert.equal(plan('roof', 0, 2.8, 1.3, 1).p.z > PLOT.z + 1, true, 'taken on this side'); assert.ok(page.supported(p));
+    page.pieces = page.pieces.filter((q) => q.kind !== kind); assert.equal(page.supported(p), false, 'without the wall it falls');
+  }
+  // nothing but a wall holds it by that edge
+  const { page } = await floorAbove(t, [['foundation', 0, 0, 0], ['fence', 0, 0, 1.5]]);
+  assert.equal(page.supported({ kind: 'roof', x: PLOT.x, y: 21.5, z: PLOT.z, a: 0 }), false);
+  // the server builds it where the page shows it, and it comes down with its wall
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS); a.give(LOTS);
+  const x = PLOT.x, z = PLOT.z + 5, all = () => s.ctx.buildings.pieces('rookgaard'), roofs = () => all().filter((q) => q.kind === 'roof');
+  assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const top = s.last().y;
+  assert.equal(a.build('wall', x, top, z + 1.5), undefined); const wall = s.last();
+  assert.ok(a.build('roof', x, top + 1, z, 0), 'not halfway down the wall');
+  assert.equal(a.build('roof', x, top + 1.5, z, 0), undefined);
+  assert.deepEqual(roofs().map((q) => [+(q.y - top).toFixed(2), up(q)]), [[1.5, [0, 1]]]);
+  assert.equal(a.build('roof', x, top + 3, z + 3, 0), undefined, 'the roof of the house goes on from it');
+  assert.equal(a.piece('remove', wall), undefined); assert.equal(roofs().length, 0);
 });

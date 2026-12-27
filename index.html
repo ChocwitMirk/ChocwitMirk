@@ -93,6 +93,10 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     const enteredCode = code.value.trim().toLowerCase();
+    if (enteredCode === 'toolkit') {
+      window.location.assign('tools/toolkit/');
+      return;
+    }
     if (enteredCode === 'chocolate milk pad') {
       window.location.assign('apps/chocolate-milk-pad/');
       return;
@@ -155,6 +159,10 @@
     }
     if (enteredCode === 'bag') {
       window.location.assign('games/plastic-bag/');
+      return;
+    }
+    if (enteredCode === 'leash') {
+      window.location.assign('games/the-leash-of-dust/');
       return;
     }
     if (enteredCode === 'dream') {

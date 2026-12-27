@@ -18,7 +18,7 @@ function online(t) {
   const wire = () => ({ readyState: 1, closed: 0, send: (s) => sent.push(JSON.parse(s)), close() { this.closed++; } });
   Object.assign(net, { ws: wire(), welcomed: true, arrived: true, tries: 0, mode: 'online', heard: 0, remotes: new Map(), addr: { name: 'here' }, _forgetWild() {}, _renderUi() {}, _setStatus(s) { net.status = s; },
     _chatLine: (n, s) => said.push(s), ctx: { toast: (s) => said.push(s) }, lost: (s) => { net.over = s; net.closing = true; },
-    _open: () => { opened.push(Date.now()); return Promise.reject(Object.assign(new Error('This account is already playing.'), { code: net.why ?? 'network' })); } });
+    _open: () => { opened.push(Date.now()); return Promise.reject(Object.assign(new Error('This account is already playing.'), { code: net.why ?? 'network', playing: net.playing })); } });
   const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
   /** seconds go by, one after the other. `hears`: the server answers each ping */
   const go = async (secs, hears = false) => { for (let i = 0; i < secs; i++) { t.mock.timers.tick(1000); await settle(); if (hears && sent.length) { net.heard++; if (net.probe && sent.at(-1).n === net.probe.n) net.probe = null; } } };
@@ -43,6 +43,16 @@ test('waking up, the page asks at once and gives a dead connection up after 5 se
   net._wake(); net.heard++; await go(4); assert.equal(net.ws, ws); await go(2); assert.equal(net.ws, null);
 });
 
+test('in another tab the browser runs the clocks once a minute: each answer of the server brings on the next question (L135)', async (t) => {
+  const { net, phone, sent, go } = online(t), { ws } = net, asked = [];
+  net._watch(ws); clearInterval(net.pingI);      // the clocks as good as stand still
+  const minutes = async (n) => { for (let i = 0; i < n * 60; i++) { await go(1); for (const m of sent.splice(0)) if (m.t === 'ping') { asked.push(Date.now()); net._message({ t: 'pong', n: m.n }); } } };
+  phone.hidden = true; net._wake(); await minutes(10);
+  assert.ok(asked.length > 100, String(asked.length)); assert.ok(asked.every((at, i) => !i || at - asked[i - 1] <= 10000), 'never 30 seconds without a word');
+  phone.hidden = false; await go(6); asked.length = 0; sent.length = 0; await minutes(1); assert.equal(asked.length, 0, 'in front the page has its own clock');
+  phone.hidden = true; net._wake(); net._closed(ws); sent.length = 0; await go(60); assert.equal(sent.length, 0, 'and nothing without a connection');
+});
+
 test('while nobody looks no attempt is made or used up, and coming back it is made at once', async (t) => {
   const { net, phone, opened, go, settle } = online(t);
   phone.hidden = true; net._closed(net.ws);
@@ -58,6 +68,20 @@ test('while the server still counts you as playing, the page says so and asks ev
   assert.equal(said.filter((s) => /hasn't noticed yet/.test(s)).length, 2, 'once in the chat, once on the screen');
   assert.ok(!said.some((s) => /Still no answer/.test(s)));
   await go(60); assert.match(net.over, /already playing/);
+});
+
+test('L118: played in another window or on another device, the page stops asking after 10 seconds and says why', async (t) => {
+  const { net, opened, go } = online(t);
+  net.why = 'in_use'; net.playing = true; net._closed(net.ws);
+  await go(8); assert.equal(net.over, undefined, 'it may be our own old connection, which the server heard a moment ago'); assert.equal(opened.length, 3);
+  await go(3); assert.match(net.over, /already playing/); assert.equal(opened.length, 4);
+});
+
+test('L118: back from a longer break, it says so at once', async (t) => {
+  const { net, said, opened, go } = online(t);
+  net._closed(net.ws); await go(20); assert.equal(net.over, undefined);
+  net.why = 'in_use'; net.playing = true; const n = opened.length;
+  await go(15); assert.match(net.over, /already playing/); assert.equal(opened.length, n + 1); assert.ok(!said.some((s) => /hasn't noticed yet/.test(s)));
 });
 
 test('the messages you couldn\'t see are shown when you come back', () => {

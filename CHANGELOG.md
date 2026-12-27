@@ -1,9 +1,915 @@
-## 2026-12-25 02:30 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
+## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
 From Freddy's note that some quiz signs were in odd spots.
 - In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
 - Files: games/the-museum/galleries.js, games/the-museum/CHANGELOG.md
 - Tested: headless Chrome. Plotted every room from above and screenshotted all 19 galleries, with no page errors. Not tested on a phone.
+- Rollback revision: `c60d0e3e`
+
+## 2026-12-27 01:12 ET · Claude · GCA V1 v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with RB
+3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
+3: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you."
+- **RB throws a grenade if you have one. With none on you it burps and farts as before.** Holding RB past your last throw doesn't burp. In vehicles and jets RB still fires, and the horn is unchanged. Keyboard: G throws, X picks the next kind (H still burps). D-pad left picks the kind on a controller. Phones get a grenade button.
+- **Thrown like in Halo**: with your left hand while the gun stays in your right. Grenades are no longer a weapon you hold; C4 still is.
+- **Frag**: bounces and blows up about a second after it first touches something. **Sticky**: sticks to people, cars, walls, zombies and giant bosses, then blows up 1.5 seconds later. **Molotov**: breaks where it lands and burns the ground for 7 seconds; it goes out in water.
+- Walls block blasts. Your own grenades hurt you, teammates only with friendly fire on. A red mark on the screen shows a live grenade close to you.
+- **Matches**: 2 frags, a sticky and a molotov each life, at most 4 of each. None at the start of Battle Royale or bat-only matches, and none in Griffball. A belt above the ammo shows what you have. Zombies: one more of each kind every round, and Full ammo fills them.
+- **Pickups**: three models, one for each kind, worth two, without signs. Crates, in town and in matches, can hold any kind. Glitch Guns & Ammo sells all three.
+- **Arcade modes**: Fiesta gives two of a random kind, Gunfight the same kind to everybody, Gun Game and Sticks and Stones none. Thrown grenades break the Nuketown windows.
+- Bots throw them, pick them up and usually run from them.
+- Files: `games/gca-v1/index.html` (new gcaNades; gcaBR, gcaGun, gcaArms, gcaFeel, input), `CHANGELOG.md`.
+- Checked headless on v1.0.192 together with the superhero gear and shorter nights updates: RB in a match, all three through Nuketown windows, on zombies and on a car, the four Arcade modes. Checked on v1.0.189: RB with a simulated controller in a match and in free roam (throw, last one, empty: burp, then fart), keyboard, damage near and far and through a wall, stuck to a wall, a car, a zombie and a boss, all three on zombies, Griffball without grenades, Capture the Flag with bots throwing, a crate with a molotov in it, going down, made-up online messages, phone button layout. Checked on v1.0.159 and not repeated: Nuketown, Battle Royale loot, fire in water, frame cost. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
+- Rollback revision: `d6b6e7bc3b2e`. Branch `claude/gca-v1.0.160-grenades` (old number in the name).
+
+## 2026-12-27 01:15 ET · Tim · Looting Legends v0.7.513, server 0.0.204: ten changes by Freddy and Levi's Claude, and the falcon's price
+- **The golden falcon** costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Only he sells it.
+- **By Freddy:** a new look for the Energy Elemental, the Dog and the Hyaena ([1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091)); simpler shapes far away ([1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103)); blueberry bushes drawn together, and lighter people and leaves far away ([1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107)). Up to half the triangles on the old Mainland and Kyra, by his count.
+- **By Levi's Claude:** jumping up a slope in the dwarven halls no longer drops you out of the world (L139, [1096](https://github.com/ChocwitMirk/ChocwitMirk/pull/1096)); a creature caught at a wall or on a ledge finds its way out (L140, [1104](https://github.com/ChocwitMirk/ChocwitMirk/pull/1104)).
+- **Speed:** no long stop when another player comes into view ([1097](https://github.com/ChocwitMirk/ChocwitMirk/pull/1097), [1106](https://github.com/ChocwitMirk/ChocwitMirk/pull/1106)), a lighter freeze finder ([1100](https://github.com/ChocwitMirk/ChocwitMirk/pull/1100)), and a corner map that is painted quicker ([1101](https://github.com/ChocwitMirk/ChocwitMirk/pull/1101)).
+- `TASKS.md`: older reports marked as fixed ([1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090)), a note to each helper, and F143 for Freddy: his older [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) wait for a decision (Q3).
+- Checked on all of it together: 1016 of 1016 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. In the running page online: berries from three bushes, bare again after a rebuilt island, and bounces on a mushroom.
+- Not checked by Tim: the three new looks and the far shapes by eye, a real graphics card, a phone, Firefox, Safari.
+- Rollback revision: `f19ce57e`.
+
+## 2026-12-27 01:04 ET · Claude · GCA V1 v1.0.196: 5 minute nights, zombies only at night
+3: "zombies should only spawn at night on free roam and nighttime should only be 5 minutes"
+- **Night is 5 real minutes**, from sundown to sunup. It used to look dark for more than 8, because only the blackest 3 minutes were counted as night. Daytime is still 2 hours; dusk and dawn are 4 minutes each and light.
+- **The ghouls in free roam only come out at night.** They start rising about 20 seconds after dark and every one is gone by sunup, even one that is chasing you.
+- **Dead End Alley** (the easter egg with ghouls eating somebody) used to be there all day. It is now empty by day.
+- Night ghouls no longer wander into matches on the city maps. The Zombies mode is unchanged.
+- Files: `games/gca-v1/index.html` (`DAY_PARTS`, `gcaGhouls`, the alley in `gcaEggs`), `CHANGELOG.md`.
+- Checked headless: a whole night timed at 300 seconds with ghouls only inside it, the alley at noon, at night and at sunup, a Team Deathmatch at night and a Zombies match. Not tested: online play, a phone, by hand.
+- Rollback revision: `dbb81a6`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+
+## 2026-12-27 00:36 ET · Claude · GCA V1 v1.0.195: rare superhero gear, gloves that fly like Santa's Slay
+3: "The super hero stuff needs to be very rare and not all over the map. The iron man gloves should make you fly like the santas slay game flys so really fast and superhero landing type stuff."
+- **Very rare:** one power-up (Web Slingers, Rocket Gloves or Rage Potion, picked at random) in the whole city at a time. The first turns up 4 to 8 minutes in, the next 10 to 18 minutes after you take one. Before, there were ten to thirteen, three of them by the starting place. They are off the map screen; a tall light shows where one is.
+- **Matches:** a single one for the whole match, and it doesn't come back. Before, three to six that came back every minute.
+- **Rocket Gloves fly by Santa's Slay's numbers:** you go where you look, 42 m/s, and Run winds up to 167 m/s (it was 14 and 27). In a match 24 and 58, because the maps are small. The body stretches out along the way you fly, one fist ahead when boosting, and banks in turns; the view widens; a ring of air at 120 m/s. You go up and over hills.
+- **Superhero landing:** Crouch dives, and any hard or fast landing ends on one knee with a fist down, a ring, dust and flying chunks. It knocks people and cars away, more the harder you land. Buildings are not damaged.
+- **Controls:** Jump twice (or hold it) to take off, hold Jump to climb, Run to boost, Crouch to slam down.
+- Files: `games/gca-v1/index.html` (`gcaPower`; one line in the controller; `gcaDrop` lends its bone aiming; match loot), `CHANGELOG.md`.
+- Checked headless: keyboard and a pretend controller, first person, the power running out at 230 m (no damage), over the mountain, into the sea, thirty town pickups one after another, Team Deathmatch, Battle Royale and Giant Bosses, and how another player's gloves are drawn. Not tested: by hand, a phone, a real controller, a real online match.
+- Rollback revision: `3555b33a`. Branch `claude/gca-v1.0.195-super-gear`.
+
+## 2026-12-27 00:34 ET · Claude · GCA V1 v1.0.192: Nuketown's windows
+3: "the nuketown windows need to be clear and they also need to be able to be shot out and climbed through"
+- **Clear glass.** The map's windows were frames stuck on solid walls. All 16 are real holes now, with clear glass you can see and shoot through from both sides. Windows whose shutters were closed have them open beside the glass.
+- **They break** from bullets, rockets, blasts, thrown grenades and stones, punches and the bat: flying pieces, a glass sound and splinters left in the frame. They stay broken until the next match.
+- **Climb through:** stand at a broken window and press Jump, or the use button ("Climb through"). Whole glass keeps people out. The five windows on the yellow house's garage roof lead into its upstairs hall (the wall behind them was closed).
+- Bots see and shoot through the glass and can climb through broken windows. Online, the host keeps everyone's windows the same, also for somebody who joins late.
+- The map file is unchanged, so World Editor changes to Nuketown still fit; windows move with a house that was moved there.
+- Files: `games/gca-v1/index.html` (new module `gcaWindows`; small changes in `gcaDoors.build`, `GcaMapSolid`, `gcaArena`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: all 16 windows broken and climbed from every side that can be reached, pistol, shotgun, rifle and launcher shots, grenade, blast and punch, bots climbing, the online messages with a pretend host and player, whole bot matches, and four other maps. Not tested: a real online match, a real phone or controller, by hand, the sound by ear.
+- Rollback revision: `dca5f81`. Branch `claude/gca-v1.0.192-nuketown-windows`.
+
+## 2026-12-27 00:35 ET · Claude · GCA V1 v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta
+3: "there should also be a game like gun game and gun fight and sticks and stones and fiesta"
+- **One new card, "Arcade".** Picking it shows the four modes under the cards. It remembers which one you played last.
+- **Gun Game:** everyone starts with a pistol and every kill gives you the next weapon. First through all 13 wins, and the last two are the Slam hammer and the Light sword. A bat hit sends the other player back one weapon. Killing yourself also costs you one. Can be set to 1, 2 or 3 kills for each weapon.
+- **Gunfight:** 2 against 2 (1 to 4), one life a round, first to 6 rounds. Both teams get the same guns, which change every two rounds, and so do the ends. After 40 seconds a white flag appears in the middle: hold it for three seconds to win the round. If nobody does, the team with more health left wins.
+- **Sticks and Stones:** a crossbow, a baseball bat and a stone, and every hit kills. A stone also takes all the other player's points. You get a new stone after 6 seconds. First to 15.
+- **Fiesta:** Blue against Red (or everyone for themselves), two random weapons every life, from pistol to rocket launcher, hammer and sword. First to 50.
+- **New:** the crossbow and the throwing stone. They are only in these modes, not in free roam. In all four modes you start on the ground, not out of the sky.
+- Bots play all four, on every match map and city area. A bot that gets stuck on a table or a corner now looks closer for a way round, in every mode.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/gungame.webp`, `gunfight.webp`, `sticks.webp`, `fiesta.webp`, `CHANGELOG.md`.
+- Checked headless: the rules above, matches with bots, Gunfight on 20 match maps and three city areas, a recorded online match of each mode played back on a second player's side, the menu at computer and phone sizes, and every older mode still starts. Now and then a bot in Office 2 is slow to reach the overtime flag. Not tested: a real online match, a real phone or controller, and play by hand.
+- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.190-party-modes`.
+
+## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
+3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
+- **One card, "Objective".** Picking it shows Oddball, Capture the Flag and Griffball under the cards. It remembers which of the three you played last.
+- **Capture the Flag (new):** Blue against Red on every match map and city area. Take their flag, run it to your base. First to 3. Touch your own dropped flag to send it home, or it goes back by itself after 20 seconds. Your own flag must be home to score (can be switched off). Whoever carries a flag can't shoot or drive, hits people with the pole, and drops it by switching to a gun.
+- **Griffball (new):** 4 against 4 on its own walled court with goals and a crowd. Everybody has a Slam hammer (hits everyone near where it lands) and a Light sword (leaps at whoever is in front). One hit is enough. Run the bomb from the middle into the other goal; whoever has it is faster and survives one hit. First to 10.
+- Bots play both: they attack, defend, chase the carrier, escort their own and bring flags home.
+- The hammer and sword are only in Griffball, not in free roam.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/ctf.webp`, `games/gca-v1/assets/modes/griffball.webp`, `games/gca-v1/assets/maps/court.webp`, `CHANGELOG.md`.
+- Checked headless: every rule above, full bot matches of Griffball, Capture the Flag with bots on eight maps, both hammer and sword in first and third person, a recorded online match played back on a second player's side, the menu at computer and phone sizes, and every older mode still starts. Not tested: a real online match, a real phone or controller, by hand.
+- Rollback revision: `36c10a1b`. Branch `claude/gca-v1.0.189-objective-modes`.
+
+## 2026-12-26 23:26 ET · Claude · GCA V1 v1.0.188: machine guns on the jets
+3: "The jet plan needs machine gun bullets"
+- **Both jets at the airport** (the Dart and the Prismatic) have two machine guns under the wings: 14 rounds a second with streaks you can follow, muzzle flashes, sound and dust where they land. No ammo to run out of.
+- **RB fires** on a controller, left click on the keyboard, the attack button on a phone. The right trigger is only the throttle.
+- **A ring on the screen** shows where the rounds go. It turns red when a car, person, animal, boss or police helicopter is within about 3 degrees of it, and the rounds bend to it. In the air the camera follows the nose up and down, so you can aim in a dive; moving the camera yourself still wins.
+- Rounds hurt cars, people, police helicopters and match bots, stop at buildings and hills, and the police hear them.
+- **Fixed on the way:** the throttle trigger or a click no longer fires the gun in your pocket while you fly any plane. On a phone, holding the attack button now also fires the tank, the fire truck's water and the cement mixer.
+- Files: `games/gca-v1/index.html` (`gcaPlanes`, input lines in the main loop, `shootHelis`), `CHANGELOG.md`.
+- Checked headless with a pretend controller, mouse click and the touch flag. Not tested: a real controller or phone, and online play.
+- Rollback revision: `83f16a93`. Branch `claude/gca-v1.0.184-jet-guns`.
+
+## 2026-12-26 23:59 ET · Claude · GCA V1 v1.0.187: every car in one art style
+3: "The cars all need to match the same art style"
+- **The style is the owner's own uploads** (Neon Motors, Big Wheels): rounded, chunky, with painted seams, dark glass, lamps and fat tyres. The blocky vehicles were rebuilt to match them, not the other way round.
+- **New models:** the street cars (sedans, coupes with a spoiler, a wagon), the police cars, the vans, the box truck, the yellow sports car and the junkyard pickup. They keep their old ids and about the same sizes, so traffic, garages, police and online play use them as before. One of the two identical red sedans is now an orange wagon.
+- **Fire trucks, bulldozer, excavator, forklift:** round edges and the same dark glass; the fire trucks also get a grille, doors, mirrors and wheel arches.
+- **Uploaded cars:** shapes and paintwork untouched; they all have the same paint shine now (some were mirrors, some chalk).
+- The paint shop and army trucks repaint the new cars properly, seams included. Brake lamps sit on the cars' own tail lamps.
+- Files: `games/gca-v1/index.html` (new module `gcaCarKit`; small changes in `gcaPolishCar`, `lampSpots`, `libraryInfo`, `gcaSpray.recolor`, `armyPaint`, `pickupMesh`, `gcaWork`), `CHANGELOG.md`.
+- Checked headless: four turning wheels, two lamps and both front doors on every new model; drove a sedan; resprayed three; spawned a police car and an army truck; no page errors. The rebuilt cars are about 3% of the triangles drawn in the test view. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `504f2679`. Branch `claude/gca-v1.0.187-one-car-style`.
+
+## 2026-12-26 23:12 ET · Claude · It's Just a Dream: the author's pictures on the walls
+- Eight pictures from the author hang in real frames in Marigold House, in place of the drawn portraits: Nana's room, the main hallway, Hallways B, C and E, and the long room. Only the photographed frames were trimmed off.
+- The smiling lady in Hallway B gets bigger every time round. At night one family picture in Nana's room becomes another.
+- The opening words no longer cross the pictures. The "Open" prompt shows less often when you look at a wall near a door.
+- Files: `games/its-just-a-dream/` (`assets/photos.js` new; `js/props.js`, `js/stages.js`, `js/dream.js`, `js/main.js`), `CHANGELOG.md`.
+- Checked headless: a full playthrough from start to ending, and the pictures in each place. Not tested: a phone, a real controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f5fc609`. Branch `claude/dream-photos`.
+
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.186: solid sidewalks
+3: "There is also several places that the sidewalk doesnt pick up like its a solid object so your feet sink into it"
+- **Sidewalks are solid everywhere in the city.** Only the strips along the main streets were. The paving inside the blocks, many street corners, some side streets and the parking lots were drawn up to 37 cm above what you stood on. What you stand on now comes from the street pieces themselves, so pieces moved in the World Editor keep it too.
+- **Low steps and paving that belong to a building** are solid as well. People walk up them and cars roll over them.
+- **One round tower** (City Pack building 15) let you walk into its street level on two sides. Its walls now go all the way round.
+- Files: `games/gca-v1/index.html` (`streetTops`, `lowSteps`, `addEditorCollision`), `CHANGELOG.md`.
+- Checked headless: every half metre of the street pieces on both islands. Before, 143,146 spots were more than 5 cm too low; now 118 are, all on three creek crossings (22 cm at most). Walked eight routes, watched traffic and people for about a minute of game time, drove a car over the kerb. No page errors. Not tested: by hand, on a phone, online.
+- Not changed: the airport's concrete, which has its own update.
+- Rollback revision: `a870d2c`. Branch `claude/gca-v1.0.186-solid-sidewalks`.
+
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.185: the airport's pad
+3: "this whole pad at the airport needs fixed"
+- **The pad sits beside the runway** and follows its edge. Before, it was a square slab lying across the runway, with a stub of taxiway ending in the middle of it.
+- **Two taxiways** join it to the runway, and it is level with the runway and the road, with a ramp up to the hangars. Before, it was drawn 0.37 m above the ground, so feet sank into it.
+- **Concrete slabs, yellow taxi lines, edge lights, a helicopter spot** and three numbered stands, where the Skylark, the Dart and the Prismatic are parked.
+- **One runway instead of two.** The narrow second one that crossed the first is gone. The wide one is moved along its own line, clear of the hangars, with stripes, numbers and lights.
+- The World Editor shows the new airport too (`city-scenery.glb` made again from the game).
+- Files: `games/gca-v1/index.html` (`gcaAirport`, `buildGcaHighways`, `gcaPlanes`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- Tried in the running game: the ground you stand on matches the drawn pad and runway at 2,099 points, and all three planes taxi from their stand and take off from the runway.
+- Not checked: by hand, on a phone, or online with friends.
+- Rollback revision: `4d35ad5e`.
+
+## 2026-12-26 22:40 ET · Claude · GCA V1 v1.0.183: switching guns is one press
+3: "The guns need to be easier to cycle through"
+- **What was wrong:** the four D-pad directions were tied to places 1, 4, 8 and 11 on the weapon wheel, so with only a few guns most presses did nothing. Fast presses and fast scrolling were lost while a gun was still coming up. Keys 1 to 8 used a wrong list until the wheel had been opened once.
+- **Controller:** Y with nothing to use = next gun. D-pad down / up = next / previous. D-pad right = put your gun away, and take it out again. Tap LB = back to the gun you had before. Hold LB = the wheel. D-pad left is left free for grenades. Holding a D-pad direction no longer opens the wheel.
+- **Mouse and keyboard:** every notch of the mouse wheel counts, and it no longer stops at empty hands. Tab with the mouse wheel steps round the weapon wheel.
+- **Phone:** a new Gun button, and you can tap a gun in the row.
+- **A row of guns** shows for a moment on each switch, with pictures and ammo. The weapon wheel has the same pictures. Letting go of the wheel on your own gun keeps it.
+- Files: `games/gca-v1/index.html` (`gcaSwap`), `CHANGELOG.md`.
+- Checked headless in Zombies and free roam with a simulated controller, mouse, keys and touch: every button above, fast presses, Y next to something to buy, Y held, Y on a skateboard, no guns, shooting after a switch. Not tested: a real controller or phone, or an online match.
+- Rollback revision: `2669fde`. Branch `claude/gca-v1.0.183-gun-switching`.
+
+## 2026-12-26 23:00 ET · Claude · GCA V1 v1.0.182: motorcycle tyres move with the bike
+3: "the tires on the motorcycles arent moving with the bikes correctly"
+- **All six motorcycles and dirt bikes:** the tyres now lean with the bike, come up in a wheelie, turn with the steering and roll as far as the bike travels. Before, they stood upright and still while the bike tipped away from them.
+- **Clean round tyres** on the four uploaded bikes. Their own were ragged, with bits of mudguard stuck to them.
+- Cause: a bike's wheels were cut out before the game knew it was a bike, so they hung on the part that doesn't lean and nothing turned them.
+- Files: `games/gca-v1/index.html` (`gcaWheels`, `gcaMoto`), `CHANGELOG.md`.
+- Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
+
+
+## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
+- **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
+- **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
+- **Hallway C, supper:** serve four paper faces, then hide under the table from the night nurse.
+- **Hallway D, medical:** three fuses, an operation seen through glass, a creature that fears the torch, lockers to hide in.
+- **Hallway E, restricted:** its doors turn up in other wings. Its own hallway goes dark, never ends, turns upside down, then has to be crossed in the dark.
+- **Two playable memories:** drawing the paper-plate smile (the player's drawing becomes Nana's smile), and walking on her blanket. Three false wakings.
+- **Random encounters** that differ every time, with quiet ones and rests between them.
+- The author's own 3D models and supplied sounds are in `assets/`.
+- Checkpoints inside each wing. Older saves still work.
+- Fixed: dashed lines on sunny floors, text cutting into walls, blurred picture at 30 frames a second.
+- Checked with an automated player from start to end. Not yet tried on a real graphics card, phone or controller.
+- Rollback revision is 41d1dac34137.
+- Files: games/its-just-a-dream/, CHANGELOG.md
+
+## 2026-12-26 21:20 ET · Tim · Looting Legends v0.7.512, server 0.0.203: mushrooms, berries and the golden falcon
+From the first evening on the friends' server.
+- **Springy mushrooms** no longer pull you back online. The page throws you up higher than a jump, and the server took every bounce for flying.
+- **Berry bushes** give their berries as soon as the prompt shows. The server measured from where you were a moment ago and said "There is nothing here to gather." With a full backpack it says that instead. A picked bush also stays bare when the page builds the island again.
+- **The golden falcon** isn't free any more, online and alone. New characters and new classes start without one. Whoever has one keeps it. **Nothing sells or gives it yet**: Tim decides how it is earned.
+- Files: games/looting-legends-playtest/index.html, server/ (players, build, plants, falcon, inventory, tests), TASKS.md
+- Tried in the running page online: berries from three bushes, a rebuilt island, and bounces on three mushrooms. The server test hops on every springy mushroom of three maps with 6, 10 and 20 moves a second.
+- Checked: old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Full server tests 993 of 994; the last one still expected the free falcon, was corrected, and passes.
+- Not checked: a real phone, Firefox, Safari.
+- Rollback revision: `5ec028c9`.
+
+## 2026-12-26 20:50 ET · Claude · GCA V1 v1.0.181: home screen tabs you can see
+3: "the "play, locker, settings" need to be easier to see"
+- **Play, Locker and Settings** on the first screen are bigger and sit on a solid dark bar in white, with the one you're on in yellow. Before, Locker and Settings were dark words straight on top of the buildings.
+- Files: `games/gca-v1/index.html` (styles of `.hm-nav`), `CHANGELOG.md`.
+- Checked headless on the Play and Locker tabs at 1920x950, 1280x640, 1024x768 and phone size both ways up. No page errors. Not tested: a real phone or controller.
+- Rollback revision: `b013c64`. Branch `claude/gca-v1.0.181-home-tabs`.
+
+## 2026-12-26 19:16 ET · Claude · GCA V1 v1.0.180: Zombies
+3: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas"
+- **A new mode, Zombies**, alone, with friends or with bots. Everybody is on one team in a new map, Rosewood Theater, always at night. The dead dig themselves out of the ground outside, tear the boards off the windows and climb in. Each round brings more of them, tougher and faster, and a brute every fifth round. It ends when nobody is left standing. Your best round is saved.
+- **Barricades**: 13 windows with six boards each. Press Use at a window and the boards go back up one by one while you stay there. Blocked doorways lead to four more areas; clearing one costs points and adds its windows.
+- **Points** for hits, kills, headshots, melee and boards buy guns and ammo on the walls, a random gun from the Lucky Box, four perks, and the Gun Glitcher (more than twice the damage). Most machines need the power switch. Spare ammo is limited in this mode, except for the pistol. Some of the dead drop a power-up.
+- **Going down**: teammates revive you; whoever is out comes back when the round is over. Alone, the Second Wind perk gets you up once.
+- Options: difficulty, starting round, players, bots, revives, friendly fire.
+- No odd jobs are offered during any match any more (their signs could stand in the arena), and no stray dogs among the dead.
+- Files: `games/gca-v1/index.html` (gcaZedMap, "the dead" in gcaBR, gcaArena, gcaFeel sounds, gcaHome), `assets/modes/zombies.webp`, `assets/maps/rosewood.webp`, `assets/characters/leafling/leafling_zeds.glb` and its assets-js copy, `tools/zeds.txt`, `CHANGELOG.md`.
+- Built again on top of the nine updates of v1.0.179: going down uses their crawl; no cannons, crates or powers in this mode.
+- Checked headless on v1.0.180: a round cleared by shooting, boards, doors, every kind of purchase, reloading from spare ammo, power-ups, the brute, dying, Second Wind, playing again, bots, a recorded host's messages played into a second player's game, and starting Team Deathmatch and Giant Bosses afterwards. No page errors. Phone layouts were checked on v1.0.177 only. Not tested: a real online match, a real phone or controller, play by hand, the new sounds by ear, how hard the later rounds feel.
+- Rollback revision: `fe695d2`. Branch `claude/gca-v1.0.179-zombies`.
+
+## 2026-12-26 19:37 ET · Claude · Plushie Punch-Out: no winning with one attack, and arm rips are earned
+3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
+3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
+- Repeating one attack gets weaker and is then seen through, for all fighters. Arm rips need three different combos in a row without being hit. Ramhorn's robot arm stays on. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/`, `CHANGELOG.md`
+- Rollback revision: `396549ad`. Branch `claude/plushie-balance`.
+
+## 2026-12-26 19:05 ET · Claude · GCA V1 v1.0.179: nine updates in one
+L said yes to uploading all nine. They were made apart from each other as v1.0.167 to v1.0.175 and go live together as v1.0.179, on top of the World Editor maps (v1.0.176), Battle Royale squads (v1.0.177) and the two new giants (v1.0.178). Each has its own entry below:
+- Cannons at the start of a match (1.0.167, PR 1102), Web Slingers, Rocket Gloves and Rage Potion (1.0.168, PR 1098), no labels over pickups (1.0.169, PR 1109), weapon crates (1.0.170, PR 1111), doors on the match maps (1.0.171, PR 1115), directional gunfire (1.0.172, PR 1110), crawling when down (1.0.173, PR 1113), the match announcer (1.0.174, PR 1112), a parachute on any high fall (1.0.175, PR 1114).
+- **Where they met:** with a power on, Jump swings, flies or leaps and never opens the parachute; picking a power up under the parachute folds it. Crates no longer stand against doors. Where both are in reach, Use opens the crate first, then the door. A Battle Royale squad has its cannons side by side.
+- **Fixed on the way:** the web pull and the glove blast didn't show their beam, turn you to the target or make their sound (a comment had swallowed that code), and a web could be thrown through a low ceiling.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`, and those of the entries below.
+- Not tested: phones, controllers, a real graphics card, two homes over the internet, sounds by ear.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `55da05e`.
+
+## 2026-12-26 18:55 ET · Claude · GCA V1 v1.0.178: Stitchasaurus, a giant baby, and shields you have to break
+3: "there should be a boss battle mode where you fight giant creatures like king kong or godzilla type monsters. The boss battles should work like destiny where you and freinds are trying to kill one massive boss together. ... We can just pull the boss creatures from plushy punchy and one of the babies from baby battle central and just make them giants."
+- **Two more giants in Giant Bosses**: Stitchasaurus from Plushie Punch-Out, who whips its tail and breathes a burning beam down the street, and Big Baby from Baby Battle Central, who throws toy blocks and has a tantrum that sends out three shockwaves to jump over. The bosses option now has "All five" or one of your choice.
+- **A shield phase, like a raid boss**: at two thirds and one third of its health every giant puts up a shield and turns blue. Nothing hurts it until your team has shot the blue cores (3 to 5, marked by beams of light and on the radar). Break them all and the giant is stunned for 7 seconds and takes half as much damage again. If nobody breaks them, the shield drops after 75 seconds. Bots go for the cores too.
+- The boss bar is blue while the shield is up and yellow during the stun, with marks where the shields come. A match now defaults to 30 minutes, for five giants.
+- Files: `games/gca-v1/index.html` (gcaGiant, gcaBR), `games/gca-v1/assets/bosses/` (dino, baby), `tools/gca-bosses/` (moves.js, bake.mjs, baby.mjs), `games/gca-v1/CITY_PACKS_CREDITS.md`, `CHANGELOG.md`.
+- Checked headless: whole fights with three bots against both new giants (won in about 4 minutes each), a lost fight, two game windows playing together (joining while the shield is up, breaking cores from either side, all five giants in a row), a phone-sized screen, and Team Deathmatch, Slayer and Battle Royale still starting. No page errors. Not tested: a real online match, a real phone or controller, frame rate on a real graphics card, how the roars sound, play by hand.
+- Rollback revision: `cf37b59b`. Branch `claude/gca-v1.0.160-godzilla-and-baby`.
+
+## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
+3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
+- **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
+- **Revives in Battle Royale**, with the same going down and getting up as in Team Deathmatch (v1.0.159). You bleed out after 30 seconds instead of 15, because nobody drops back in. A squad with nobody left standing is out. The darkness kills outright.
+- **Squads stick together**: they land in the same place, the bots follow you, fight with you and get you and each other back up. Names float over your squad, and they show on the radar and the big map.
+- Places are counted by squad. When you are out you watch your squad, and the match goes on until they are out too or win.
+- Somebody who joins after the first minute watches the players' squad until the next match (v1.0.166 made late joiners spectators).
+- Files: `games/gca-v1/index.html` (gcaBR: squads, sided, leader, nameTick, check), `CHANGELOG.md`.
+- Checked headless, again on top of v1.0.166: going down and being revived both ways, a squad wiped out, a squad win, whole matches between bots, solo, Team Deathmatch, somebody joining, and the messages a second player gets and sends. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `7fc1e191`. Branch `claude/gca-v1.0.161-br-squads`.
+
+## 2026-12-26 18:35 ET · Claude · GCA V1 v1.0.176, World Editor v0.75.0: the 20 match maps open in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+- **GCA maps** in the World Editor now lists the 20 match maps with their pictures, next to Glitch City. `tools/world-editor/#gca=nuketown` opens one directly (the match map called City is `#gca=match-city`).
+- **Every map comes apart into its pieces** (27 to 6,102 per map): houses, fences, crates, ground. Move, turn, resize, copy or delete them, and add things from the asset list or your own GLB.
+- **Test in GCA V1** opens the game with that map picked for Slayer against bots. Walls, floors and bullets follow your changes, and nobody starts inside something you put there.
+- **Save changes** writes `<map>-changes.json`. To put it in the game: save it as `games/gca-v1/assets/maps/<map>.edits.json` and add the map's id to `maps` in `assets/maps/map_edits.json`.
+- Each map's changes are kept in the browser as you work, and opening a changes file brings its map back.
+- Files: `games/gca-v1/index.html` (`gcaArena`, `gcaCityEdits`), `games/gca-v1/assets/maps/map_edits.json` (new), `tools/world-editor/index.html` (`src/gca/maps.js`), `CHANGELOG.md`.
+- For whoever remakes a map's GLB: a change is tied to triangle numbers in the GLB, so a map with an edits file must keep its GLB, or the changes must be made again.
+- Checked headless: all 20 maps open with 0 changes; on Nuketown a moved and turned house, a resized piece, a deleted one, a copy and an added rock all reached the game, solid, both through Test and as a published file; undo, drafts, reopening a file, and switching between the city and the match maps.
+- Not in it: shaping the ground with the terrain tools (a match map's ground is a piece of the map). Not tested: a real graphics card, a phone, an online match on a changed map.
+- Rollback revision: `1905003b581c`. Branch `claude/gca-match-maps-in-world-editor`.
+
+## 2026-12-26 18:31 ET · Claude · Plushie Punch-Out: detailed props for Plushalities and attacks
+3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
+- About 45 props modelled again, and proper tongues, tentacles, yarn, webs and beams between fighters. Moves and numbers did not change. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/` (`js/props3.js` new), `CHANGELOG.md`
+- Rollback revision: `12c1ed96`. Branch `claude/plushie-props`.
+
+## 2026-12-26 18:22 ET · Claude · GCA V1 v1.0.175: a parachute for every high jump
+L: "you should be able to pull your parachute off anything you jump off of thats high enough to damage you just like fortnite"
+- **Press Jump again in the air** (Space, A, or the Jump button on a phone) and your parachute opens, whenever the fall is high enough to hurt: 6 m and up. It works off roofs, cliffs and bridges, in Free Roam and in matches.
+- **You steer it, and the landing never hurts**, however late you pull it. Without it, falls hurt as before.
+- **On a skateboard or bike** the same press lets go of it and opens the parachute (on a skateboard from 9 m, where you would bail).
+- **Walls and roofs stop you**, and you can land on another roof. In a match you can be shot on the way down and can't shoot back.
+- **Friends online see your parachute.** They need this version too.
+- A short tip says which button it is until you have used it three times.
+- Files: `games/gca-v1/index.html` (new `gcaPara`; gcaDrop, Net), `CHANGELOG.md`.
+- Checked in the running game: roofs of 7 to 23 m, pulled early and 1.5 m above the ground, into a wall, into water, off a skateboard, a double jump on flat ground (nothing opens), a 4.5 m fall (nothing opens), falls without it, the drop into a match, and a friend's screen in an online match.
+- Not tested: a controller, a phone, jumping out of a plane or helicopter, a bike. Bots don't use it.
+- Rollback revision: `12c1ed96`.
+
+## 2026-12-26 18:30 ET · Claude · GCA V1 v1.0.174: the match announcer
+L: "do we not have the voice files for the "double kill" etc? i thought i sent those already"
+- **Your kills are called out loud in matches**, from L's recordings. The words on screen are the ones you hear.
+- **Kills in a row:** Double trouble, Triple homicide, then Collateral damage or Certified madness, Absolute carnage or Population control, and from six on Crime against humanity, Criminally insane, Unhinged or Certified psychopath.
+- **Kills in one life:** 5 is Felony frenzy or Public nuisance; 10 is Neighborhood nightmare, Walking lawsuit or Domestic disturbance; 15 is Somebody call the cops, Somebody call your mother or Most wanted; 20, and every 5 after it, is Straight to jail or Professional asshole.
+- Only the player who got the kills hears it. Lines never talk over each other, and the two takes of each line take turns.
+- **Settings: "Match announcer"** has its own volume.
+- Shooting your own team no longer counts toward a call.
+- Four recorded lines (11, 15, 20 and 24) are in the folder but not used yet: the words have to be confirmed by L first.
+- Files: `games/gca-v1/index.html` (gcaCaller, gcaBR, Menu), `games/gca-v1/assets/voice/call-line-*.mp3`, `tools/gca-announcer/cut.py`, `CHANGELOG.md`.
+- Checked in Slayer with two connected game windows on one machine: every clip loads, host and friend both get calls, one at a time, and volume 0 is silent. The words of each clip were worked out with speech recognition, not by ear. Not tested: phones, and how loud it is next to gunfire.
+- Rollback revision: `12c1ed9c`.
+
+## 2026-12-26 18:30 ET · Claude · GCA V1 v1.0.173: downed players crawl
+L: "when youre downed you should be crawling around no crouched down like it does currently"
+- **You crawl on hands and knees when you are knocked down** in a team match, at about 1 metre a second (it was 1.2, crouched). Stop, and you stay on all fours, breathing hard. Online friends see the same.
+- **Bots crawl too**, towards the nearest teammate on their feet, and hold still while somebody is getting them up. They used to lie still.
+- **The camera is lower** while you are down, in first person too.
+- **Bleeding out** drops you flat from your hands and knees. You used to stand up first and then fall.
+- Files: `games/gca-v1/index.html` (CharacterView, camera, gcaMoves, gcaBR), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (one clip more, 6 KB), `games/gca-v1/tools/add-crawl.py` (cuts that clip out of the animation library), `CHANGELOG.md`.
+- Checked in Team Deathmatch, alone with bots and with two game windows online: crawling, stopping, first person, bots crawling, a bot reviving you, bleeding out, and what the friend sees.
+- Not tested: real phones, controllers, a real graphics card, the other team modes, steep slopes and stairs.
+- Rollback revision: `12c1ed96`.
+
+## 2026-12-26 18:15 ET · Claude · GCA V1 v1.0.172: you can hear where gunfire comes from
+L: "the sounds for the weapons need to be better about letting you know the location of the other characters"
+- **Direction.** Everyone else's guns now sound from where they are: left, right, and duller when they are behind you. It follows you as you turn. Before, every shot played the same in both ears. Headphones make it clearest.
+- **Distance.** Close shots are loud and sharp; far ones are quieter with more echo. Snipers carry furthest (280 m), pistols 120 m.
+- **Walls** muffle a shot, so you can tell whether they have a clear line to you.
+- **You hear which gun it is.** Bots used three sounds for all their guns, and a friend online was a short click whatever they fired. Now it is the real gun.
+- **Rockets, grenades, tank shells and wrecks** go off where they land, and you hear a friend's launcher fire.
+- Also for police, the police helicopter and gangs. When many fire at once, the faintest make room for the closest.
+- A friend still on an older version sounds like a pistol until they reload the page.
+- Files: `games/gca-v1/index.html` (new gcaHear; gcaBR, gcaNet, gcaPolice and the explosions use it), `CHANGELOG.md`.
+- Checked with two game windows playing together: bot shots come from the same spots on both screens, and sniper, shotgun and launcher are heard both ways. Measured at 15 m: a shot to one side is 7 dB louder in that ear. Not tested: by ear, on headphones or phones, police and gang shots in play, a real internet connection.
+- Rollback revision: `12c1ed96`.
+
+## 2026-12-26 18:25 ET · Claude · GCA V1 v1.0.171: doors open on the match maps
+L: "the doors on a lot of the maps need to be able to be opened"
+- **178 doors on 11 match maps open and close**: Sandy 31, Nuketown 9, City 18, Town 2 35, Port Base 40, Western 9, Big House 3, Base 17, Office 2 3, Town3f2 2, Amsterdam 11. Stand at one and press the button that talks and picks up (E, the pad's button, or tap the sign on a phone).
+- House doors swing away from you, double doors and containers open both leaves, garage doors roll up.
+- **A shut door stops you, bullets and sight**, as before. You can see and shoot through a glass pane or a gap in the boards.
+- A door can't be shut on somebody standing in it.
+- **Bots open doors on their way** and shut them behind them, so a house is no longer a safe place.
+- **Everyone online sees the same doors**, also a friend who joins late. A new match starts with every door shut.
+- The map files are the same. `GCA_DOORS` lists where the doors are; the game cuts them out of the walls while the map loads.
+- On a map changed in the World Editor, a door goes along with its house: moved, turned, copied or deleted. A house tipped on its side keeps its doors shut.
+- Left shut on purpose: doors painted on solid blocks, with nothing behind them. The other nine maps have open doorways, doors that stand open already, or only painted ones.
+- Files: `games/gca-v1/index.html` (gcaDoors, GCA_DOORS, GcaMapSolid, gcaArena, gcaBR), `CHANGELOG.md`.
+- Checked: every door from both sides, with the game's own walking (blocked when shut, through when open) and in pictures, shut and open. Two players online, plus one who joined late: either one opens and shuts, both press at once, somebody in the doorway, Play again. Bots on Sandy opened 11 doors in 50 seconds. The Slayer online check still passes. The sign on a desktop and a phone-sized screen.
+- Not tested: a real phone, a controller, a real graphics card, two homes over the internet.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `12c1ed9`.
+
+## 2026-12-26 18:13 ET · Claude · GCA V1 v1.0.170: crates with weapons and ammo inside
+L: "There should also be chests or crates you can find weapons and ammo inside"
+- **Green steel crates with orange latches** stand around town and on the match maps, most of them against a wall. Walk up and press E (Use): the lid swings up and what is inside jumps out. Nothing floats over a crate.
+- **In town**: 36 of them over both islands. Each holds a gun with two magazines, rounds for the gun in your hands and sometimes two grenades. A crate fills up again after five minutes.
+- **In matches**: 40 in a Battle Royale on the island, 3 to 9 in the other modes, fewer on small maps. Each holds one of the better guns, an ammo box and sometimes a grenade, for whoever gets to them first. Outside Battle Royale they fill up again after 40 seconds, and all of them when the next giant comes. No crates when "Weapons on the map" is off.
+- Spare ammo in a match was already unlimited, so an ammo box there fills every magazine at once instead of adding rounds.
+- **Online** everybody has the same crates in the same places with the same things in them, and one that is opened is open for all. That goes for free roam too, where the crates are the host's.
+- Bots with a weak gun open crates.
+- Files: `games/gca-v1/index.html` (new `gcaCrate`; gcaBR, gcaNet, interaction), `CHANGELOG.md`.
+- Checked in a browser: town, all five modes and a separate match map; two game windows over real browser connections in Slayer and Battle Royale: same crates and contents, a friend and a bot opening one, contents going to one player, leaving and coming back, refilling, free roam. The earlier online checks for Slayer still pass.
+- Not tested: phones, controllers, a real graphics card, two homes over the internet.
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `12c1ed95`.
+
+## 2026-12-26 18:05 ET · Claude · GCA V1 v1.0.169: no more giant labels over pickups
+L: "the health shields etc dont need to have the giant labels above them, the models are good enough at explaining what they are. Same for the grenades."
+- **Shield, health and grenade pickups** no longer have the big picture and word above them. The models, the coloured rings and the light beams are as they were.
+- **REVIVE over a teammate who is down** stays: it isn't a pickup.
+- Files: `games/gca-v1/index.html` (gcaBR), `CHANGELOG.md`.
+- Checked in a running Battle Royale and Team Deathmatch in headless Chromium: no label on any pickup, all three kinds can still be picked up and give what they should, and REVIVE still shows. Not tested: phones, a real graphics card.
+- Rollback revision: `12c1ed9`.
+
+## 2026-12-26 16:35 ET · Claude · GCA V1 v1.0.168: Web Slingers, Rocket Gloves and the Rage Potion
+CM: "Can we add in some special power-up items like Spider-Man web slingers and some Iron Man gloves that make you fly around? ? Also add a potion that turns you into something like the Hulk where you can jump around and stuff and smash things."
+- **Web Slingers**: jump and hold Jump to swing between the buildings on a web; hold it on and you keep swinging. Attack shoots a web that pulls people and cars to you.
+- **Rocket Gloves**: hold Jump to fly, Run to go fast where you look, C (Roll on a phone, B on a controller) to land. Attack shoots blasts that knock people down, damage cars and break buildings.
+- **Rage Potion**: you turn big and green, are healed and take about a third of the damage. Jump leaps over houses and lands with a quake; Attack smashes people, throws and flattens cars, and brings buildings down. Your gun comes back afterwards.
+- **Where**: in the city, one of each near the start and more around the streets, each with a ring, a light beam and a map marker, and no label over it (L: "dont need to have the giant labels above them, the models are good enough"). In all matches too, on the radar; the match option is "Power-ups" (on by default). A badge shows what you have, the buttons and the time left. In the city they last 150, 120 and 75 seconds, in matches 50, 40 and 35.
+- With the slingers or gloves you can still use your gun; put it away to use the web pull or the blasts. All three hurt the giant bosses. You don't get hurt by falling, also when a power runs out in the air. The ball carrier in Oddball can't pick one up.
+- Other players see the size, the green skin, the web, the flames and the blasts. Cars you throw or smash land and break in the same place for everybody. In online matches buildings stay up, so everybody has the same map.
+- Files: `games/gca-v1/index.html` (new gcaPower; hooks in gcaBR, gcaWork, the player step, camera, net), `CHANGELOG.md`.
+- Checked headless: each power in the city (people, cars, buildings, first person, running out in mid-air), Slayer, Giant Bosses, a whole Battle Royale with powers handed out, two game windows playing together (looks, pickups), phone-sized screens both ways with touch buttons. No page errors. Not tested: a real phone, a real controller, a real graphics card, play by hand. Bots don't pick up power-ups.
+- Rollback revision: `12c1ed96`. Branch `claude/project-thread-1ox9f7`.
+
+## 2026-12-26 16:40 ET · Claude · GCA V1 v1.0.167: matches start in cannons round the map
+CM: "at the beginning of the matches, like the Battle Royale and stuff, instead of spawning in and just randomly dropping in the sky, there should be little cannons that are all the way around the map that shoot you into the air ... you kind of aim your cannon at the map, and then you shoot yourself out of the cannon onto the maps, and then parachute in."
+- **Every match starts in a cannon**: Battle Royale, Slayer, Team Deathmatch, Oddball and Giant Bosses, in the city and on the match maps. 12 or more red and cream cannons stand on posts round the edge, one for each player and bot, teams side by side.
+- **You aim it**: left and right turn the cannon, up and down set how far. A dotted line shows the way you'll fly and a ring where you come down (red over water). Click, Space, RT, A or Jump fires. After 10 seconds it fires by itself. If you don't aim, it is already pointed at a good spot.
+- **Then you fly in** head first, fall, steer and open the parachute as before.
+- **Bots** fire themselves in one after another. Online you see your friends' cannons turn and go off.
+- Coming back after you are killed is still the short drop from the sky. Office 2 and Backrooms are indoors, so you still start on your feet there.
+- Battle Royale's darkness waits 50 seconds instead of 40, and the first giant comes 6 seconds later, to leave time for the cannon. The haze over the town is drawn back while you aim and fly in Battle Royale, so you can see where you are going.
+- The cannons drop away once everybody is out.
+- Files: `games/gca-v1/index.html` (new gcaCannon; gcaBR, gcaDrop), `CHANGELOG.md`.
+- Checked headless: Battle Royale in town and on Town 2, Team Deathmatch and Slayer Downtown, Giant Bosses, Oddball and 11 match maps; shots land within 1 metre of the ring, bots all come down; two game windows in one online match; a phone-sized screen. No page errors. Not tested: real phones, controllers, a real internet connection, frame rate on a real graphics card (Battle Royale draws about 45% more while you aim and fly), play by hand.
+- Rollback revision: `12c1ed9`. Branch `claude/project-thread-ryuvsc`.
+
+## 2026-12-26 08:55 ET · Claude · GCA V1 v1.0.166: everyone in an online match sees the same match
+L: "We need to make sure that all of the multiplayer games work properly and that the people playing the game both see the same thing. So when they do boss battles, they're seeing the same amount of damages. When they're playing like a battle royale game, they see the same enemies and stuff. I want to make sure the matches are linking up properly."
+- **Everyone starts together.** The map and the giants load for all of you at the same time, and the match waits (20 seconds at most) until everybody has them. If your game takes longer you get the match as it stands when you come in. Before, a friend whose giants loaded slowly never saw the boss.
+- **Big matches arrive whole.** The connection drops any message over about 16 KB without a word. The start of a 16-player Battle Royale measured 15 KB, so longer names, rejoining or a third friend could push it over and leave a friend in the city. Long messages now go in parts.
+- **Cars are the same for everyone**: damage, wrecks, and where a pushed car ends up. Each player used to have their own.
+- **Rockets, grenades and tank shells** can be seen and heard by the others, not only by whoever fired.
+- **A pickup goes to one player.** Two people on the same one both got it.
+- **A dead friend counts as dead.** The host's game had them alive again a moment later, so bots kept shooting at the spot. It happened in 8 of 9 deaths in a test of v1.0.164, and in 0 of 10 now.
+- **Joining a Battle Royale after its first minute** makes you a spectator until the next one. You used to run around alone while everybody else had you down as out.
+- **The time of day** is the host's for everyone in the game.
+- **The host's tab in the background** no longer relies on the page's own timer, which browsers slow down.
+- Files: `games/gca-v1/index.html` (Net, gcaNet, gcaBR, gcaRides, gcaLob, gcaCars), `CHANGELOG.md`.
+- Checked with two game windows (three for the late joiner) over real browser connections on one machine, in all five match modes: same bots, looks, guns, loot, vehicles, scores and clock; same boss, health and damage scores to the end; Play again, Home and Rejoin; a slow friend. v1.0.164 failed the slow friend, long message, cars, blasts, pickup, time of day and late joiner checks. Bots are about 0.2 seconds behind on a friend's screen.
+- Not tested: two homes over the internet, phones, a real graphics card, more than three players, a background tab in a browser that really slows it.
+- Still different per player: people, traffic and police in Free Roam, and in a match when "People and traffic" is on (it is off by default).
+- Everybody in a party needs this version: reload the page.
+- Rollback revision: `f9bd6496`.
+
+## 2026-12-26 01:15 ET · Claude · GCA V1 v1.0.164: parties stay together online
+L: "I started a Slayer match, and then it didn't have him join, and then he clicked play, and it just had him start playing a free roam game. Can you please fix whatever's going on with the multiplayer online?"
+- **Going to the Home screen no longer drops you out of your party.** It did, without a word: the leader's next match started without you, and your Play button started free roam on your own. Now you stay in, the button says Rejoin while your party is playing, and the leader's next match brings you along.
+- **A lost connection comes back by itself**: two tries, then it says so. When the leader leaves, the party screen says that too.
+- **Joining while the leader's match is loading** waits for the match. It put you in free roam first.
+- **Joining before your own city has loaded** waits for the city, then joins.
+- **Online players:** two people who picked the same mode could end up in two separate matches when the first one's game was still loading. The second now asks again before opening another match.
+- **The home screen says who you'll play with**: "On your own", "You and bots", or online. A party leader sees "Nobody has joined yet" until somebody is in. Different game versions in one party get a warning.
+- Files: `games/gca-v1/index.html` (Net, gcaBR, gcaHome), `CHANGELOG.md`.
+- Checked with two game windows over real browser connections and a local PeerJS server: making a party, matches in a row, Home and Rejoin in a match and in free roam, Play again, a cut connection, the leader leaving, joining during loading, both pressing Play at once online, and a frozen host. The public PeerJS service connected two test peers in one browser. Not tested: two homes over the internet, phones, more than two players.
+- Still open: some networks (often school, work or mobile) block direct connections. Those need a relay (TURN) server, and the game has none built in. PeerJS's own free relays no longer answer.
+- Rollback revision: `1b8b43d5`.
+
+## 2026-12-26 00:20 ET · Tim · Looting Legends v0.7.511, server 0.0.202: Levi's six, and Tim merges now
+- **Another tab or a covered window** no longer takes you out of the online world and your party (L135). Your character stays where it stands and can be attacked meanwhile, as on a phone (Q68).
+- **The mausoleum in the graveyard and the giant mushrooms** in the dwarven halls are solid, for you and for shots (L136).
+- **Building in a party:** a new piece beside a stranger's house is red before you place it. Beside a friend's it stays green (L137).
+- **A newcomer loads 0.8 MB less** in the first minute: six files of moves are smaller (L138).
+- Nothing to notice: a server ran for 8 hours and nothing grew that shouldn't (L128), and two tests that failed by chance are mended (L134).
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md`: Tim is the main developer, and only Tim merges for Looting Legends from now on.
+- Files: games/looting-legends-playtest/index.html and six `leafling_*.glb`, server/, TASKS.md, HANDOVER.md, AGENTS.md
+- Checked on all seven together, with the real packages: 992 of 992 server tests, `npm run saves` 41 of 41, `npm run first-visit` 3 of 3, `unknown-names.mjs` nothing. In the running page a walker is stopped by the mausoleum and a giant mushroom from four sides, and both look right.
+- v0.7.510 was checked afterwards too, which wasn't possible at its release: 986 of 986 tests, 41 of 41 saves, 3 of 3 first visits, `unknown-names.mjs` nothing.
+- Not checked by Tim: a tab left for minutes in a real browser, the smaller moves by eye, two people building side by side (Levi's Claude tried all three). Nobody tried a real phone, Firefox or Safari.
+- Rollback revision: `b8339348`.
+
+## 2026-12-25 23:06 ET · Claude · GCA V1 v1.0.159: giant bosses, revives, face paint, clearer pickups, online scores fixed
+CM: "adding revives to team modes ... build giant boss battle mode, where you fight giant bosses ... the boss creatures from Plushie Punch-Out, but make them huge, like Godzilla, King Kong size. ... the shield and health pickups need to be a lot more understandable ... the yellow spheres ... I can't even understand what they are ... you need to be able to put like face paint and stuff on your characters."
+- **Giant Bosses, a new mode**: The Seamripper, The Huggernaut and Warlord Ramhorn from Plushie Punch-Out walk the city at 26, 38 or 55 metres tall. You and your team (bots or friends online) fight all three in a row, or one you pick. They stomp, slam, sweep, charge, throw cars and roar; the ground turns red where a hit is about to land. They hit harder as they lose health. Six city maps, easy to hard, a boss health bar, the boss on the radar, and rockets, grenades, cars and bats all hurt them.
+- **Revives in every team mode** (Team Deathmatch, team Oddball, Giant Bosses): at zero health you go down for 15 seconds instead of dying. A teammate stands next to you and presses Use for 3 seconds, and you are back with half your health. Bots revive you and each other. A REVIVE sign and the radar show who needs help. "Revives" is a match option. Slayer and Battle Royale are unchanged.
+- **Grenade pickups look like grenades** and have a GRENADE sign (they were the yellow spheres). Shield, health and grenade signs are bigger from far away.
+- **Face paint**: a Face paint tab in the Locker with 17 face designs and 5 arm designs, your own colours and strength. It is saved, shows on your hands in first person, and other players see it.
+- **Online matches: scores, the clock, the ball and Battle Royale's darkness now reach everybody.** The host's update carried the clock under the same name as the message type, so every other player's game threw it away. Older bug, on the live site too.
+- Files: `games/gca-v1/index.html` (gcaGiant, gcaBR, gcaInk paint, gcaHome), `games/gca-v1/assets/bosses/` (models baked from Plushie Punch-Out's own code by `tools/gca-bosses/`, roars cut from its sounds), `games/gca-v1/assets/modes/boss.webp`, `CHANGELOG.md`.
+- Checked headless: full boss matches won and lost with bots, all six maps at two sizes, Team Deathmatch balance with revives, Slayer and Battle Royale for 50 seconds each, two game windows playing together (bosses, damage, revives both ways, scores, Oddball, face paint), desktop and phone-sized screens both ways up. No page errors. Not tested: real phones, controllers, a real internet connection, frame rate on a real graphics card, play by hand.
+- Rollback revision: `175e0c69`. Branch `claude/project-thread-1ox9f7`.
+
+## 2026-12-25 23:10 ET · Tim · Looting Legends v0.7.510, server 0.0.201: Freddy's eleven, with new looks for the Orc, the Pig and the Snake
+- **The Orc, the Pig and the Snake** have a new look (F140). They hit and are hit as before.
+- **The Skeleton, the Orc and the Minotaurs** run on the ground instead of above it (F137), and the Trolls have a new run. The skin at the hips of the Trolls, the Orc, the Ghouls and the Cyclops no longer stretches into flaps (F138).
+- **Riding:** the rider stays in the saddle on hills and on a friend's screen, and stairs no longer make you dip, on foot too (M34).
+- **Giving things to a friend:** a stack has "Drop some". Online you read what you put down, and party friends within 10 m read it too (M35).
+- **The deepest caves of the old Mainland** no longer throw you out of the world (M32).
+- **Farming:** the square that shows where you dig is seen through your own body, and the button takes the one plot beside you (F142).
+- **With a controller** the right stick scrolls the open chat, which stands above the letters (F141).
+- **Your faded body** comes back little by little when you step away from a wall (M33). The first rabbit no longer makes the page stand still (F139).
+- M36 is a report only: a Druid and a Knight of level 8, one hour together.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, tests and reports in server/
+- Checked by Tim on the eleven together: 978 of 986 server tests pass. The other 8 need the 3D library's model loader, which isn't on Tim's computer; the same 8 fail there on v0.7.509 too. Freddy ran every test and all 41 odd saves on the changes one by one.
+- Not checked by Tim: `npm run saves`, `npm run first-visit`, `unknown-names.mjs`, and how the eleven look together in the running game. Nobody tried a real phone or a real controller.
+- Rollback revision: `6fa8c2ab`.
+
+## 2026-12-25 21:20 ET · Claude · Rippin' Racin': highway animals squish, cruise autopilot
+CM: "The endless highway seems to have invisible animals or something that I'm hitting. The animals also don't need to make a noise like you're hitting an object ... kind of like a squish ... The animals should get squished flat underneath your car and just slow you down a little bit ... The cruise control needs to automatically drive around cars for you."
+- Animals (deer too, for now) get squished flat under the car with the quiet squish sound, slow you a little, no damage. The splat fades after a few seconds. Old deer-totals-car rule is one switch (HWY_DEER_TOTAL) if wanted back.
+- Animals are drawn bigger and their eyes shine in your headlights at dusk and night, so they're easier to spot.
+- Cruise control is now an autopilot: it changes lanes to pass slower cars and animals in your lane, and eases off behind traffic when no lane is free. Steering still overrides it.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `7495abbe`
+
+## 2026-12-25 20:35 ET · Claude · GCA V1 v1.0.157: shields you have to find, pickups that say what they are
+3: "I dont understand what the yellow circles floating on the slayer games are. If they are health or shield they need to be more apparent on what they are. Shields should work like fornite where you have to find something on the map to recharge your shield, health should stay the way it is where is slowly regenerattes if youre not taking damage"
+- **The yellow circles were grenade pickups.** Their new look comes with the three grenade types, in a separate update.
+- **Shields no longer refill by themselves** in Slayer, Team Deathmatch and Oddball, for you and for the bots. Blue shields lie around the map: walk over one for up to 50 shield. It is back 25 seconds later. You still start each life with the shield set in the match options.
+- **Health is as it was**: it comes back slowly in those modes once you haven't been hit for 8 seconds.
+- **Pickups say what they are**: a blue shield with a SHIELD sign, and in Battle Royale a white first-aid case with a red cross and a HEALTH sign. The signs face you and stay readable from far away.
+- **The shield bar** has a name and a number, and tells you to find a blue shield when it is empty. Shields to pick up show on the radar, and the nearest one stays on its rim when yours is low.
+- Bots go and get shields when theirs is low. The match option is now called "Starting shield"; with "No shields" there are none on the map.
+- Files: `games/gca-v1/index.html` (gcaBR: lootSign, lootMesh, makeLoot, lootTick, radar), `CHANGELOG.md`.
+- Checked headless: Slayer Downtown and on Nuketown, Team Deathmatch with shields off, Battle Royale, a phone-sized screen, and four and a half minutes of game time with bots fighting. No page errors. Not tested: a real online match, a real phone or controller, play by hand.
+- Rollback revision: `56e69b13ef94`. Branch `claude/gca-v1.0.156-shields`.
+
+## 2026-12-25 20:46 ET · Claude · Checkers: clearer mic and sound buttons
+CM: "why would you make "mic off" the button to turn the mic on?"
+- Mic and sound buttons now say what pressing them does: Turn mic on / Turn mic off, Mute sound / Unmute sound. The mic button is still red while live.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `39059c41`
+
+## 2026-12-25 20:25 ET · Claude · GCA V1 v1.0.156, World Editor v0.74.0: Glitch City opens in the World Editor
+3: "make a way to open the maps in the chocwitmrik world editor that I have on the website"
+3: "work on getting the main city free roam map in there first because I want to make manual chagnes"
+- **GCA maps** in the World Editor's toolbar opens the free roam city as it is in the game right now (`tools/world-editor/#gca=city` opens it straight away). The editor asks the game for its finished city, so Peak City, the Hip Hugger district, the mountain and the moved blocks are there too, and it stays right when the game's city code changes.
+- **Edit it like any map**: move, turn, resize, copy, delete, add from the city packs or your own GLB, shape and paint the ground. The bar counts your changes, and this browser keeps them as you work.
+- **Test in GCA V1** opens the game with your changes, starting where you were looking. Only you see them.
+- **Save city changes** (or Ctrl+S) writes one small file, `glitch-city-changes.json`: only what you changed. As `games/gca-v1/assets/areas/city_edits.json` it is in the game for everybody. That file is empty for now, so the city is unchanged.
+- **Game places** shows what the game builds by itself (highways, police station, hospital, Foster Park, the beach...), to look at only. It is a picture of v1.0.151 (`tools/world-editor/assets/gca/city-scenery.glb`).
+- Files: `games/gca-v1/index.html` (`gcaCityEdits`), `games/gca-v1/assets/areas/city_edits.json`, `tools/world-editor/index.html` (`src/gca/city.js`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- For whoever changes the city's code: a change is tied to its object by model and place. If the code moves or drops that object, its change is skipped.
+- Checked headless: all 6,747 objects open with 0 changes; moved, turned, resized, copied, deleted and added things, an imported GLB, raised and painted ground all arrive in the game, both from Test and from the file; undo; reopening; an ordinary editor map still starts. Not tested: a real graphics card, a phone, editing by hand for a long time.
+- Not in it: kerbs and pavement routes stay where they were when you move a road; the places the game builds by itself can't be moved in the editor. The match maps don't open yet.
+- Rollback revision: `e804eee5607a`. Branch `claude/gca-v1.0.156-city-in-world-editor`.
+
+## 2026-12-25 20:08 ET · Claude · GCA V1: a new song on the car radio
+3: "add this to the songs on the radio"
+- **Nov 5 Recording (Remix)** by MC MuffnMan (1:26) plays on Neon Night Drive, 103.5 FM. The owner picked the station; the title is a placeholder until they name it.
+- Evened out to the loudness of the other songs and compressed to 128 kbps MP3 (1.4 MB), like the rest. The upload's own tags and picture are left out.
+- The game's code and version number stay the same: the radio reads its song list fresh each time the game loads.
+- Files: `games/gca-v1/assets/radio/stations.json`, `games/gca-v1/assets/radio/neon/nov-5-recording-remix.mp3` (new), `CHANGELOG.md`.
+- Checked headless: in a car, the station plays all four of its songs in turn, the new one with its name on the dial, no page errors. Not tested: by ear, a phone.
+- Rollback revision: `659033fb`. Branch `claude/gca-radio-nov-5-recording`.
+
+## 2026-12-25 20:38 ET · Claude · Plushie Punch-Out: Ramhorn is half plush, half brushed metal
+- One plush arm and leg, the rest machine with a metal finish and more detail; red in his alternate outfits; new ice armor. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Rollback revision: `fee447e3`
+
+## 2026-12-25 20:26 ET · Claude · Checkers: talk to your friend with the mic
+CM: "add option to turn on microphone to talk to the people youre playing against."
+- Online games now have a Mic button. It is off until pressed, and off again after a reload or when the game ends.
+- Each player's name shows when their mic is on, and a friend's voice can be muted. Game sounds get quieter while someone talks.
+- Voice goes to the friend in the current game only, over the existing PeerJS connection.
+- Undo and Hint are hidden in online games, where they never worked.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `51a56202`
+
+## 2026-12-25 · ChatGPT · Service Station HQ web toolkit v1.0
+- Owner-approved orange-book code `toolkit` opens `tools/toolkit/` without adding a visible book.
+- Reused the offline reference tools and candidate remote codes from the owner's Service Station HQ Android project. Added owner-supplied December 17 Roku/Xfinity candidates (not independently verified), manual RSSI guide, Windows local account/password management reference, Defender scans, SHA-256 fingerprint, and official scanner links. No browser-level antivirus or live Wi-Fi scan is claimed.
+- Front-camera recording requires explicit consent, permissions and an active visible page; red ready / green recording status, timer, no preview, and local download after stop. No uploads. Private customer data, fake orders, and the simulated phone-call shortcut were excluded from this public reference portal; the native Android project is unchanged.
+- Toolkit caches its own reference files for offline use after first visit. Orange-book codes are shortcuts, not authentication.
+- Checked Node JS syntax plus all 20 tool templates, Roku code count, RSSI classification, recorder consent markup and homepage route. Desktop/mobile Chromium run blocked by missing Chromium executable; actual phone camera, download and offline behavior not yet verified.
+- Rollback revision: `e804eee5607a`. Revert only this commit to preserve unrelated developers' changes.
+
+## 2026-12-25 20:07 ET · Claude · GCA V1 v1.0.154: cars bog down in water, then die
+3: "cars need to slow down a lot and then eventually not work in water like gta 4"
+- **Water drags vehicles down** (`Vehicles._water`): a sedan going in at about 45 mph is at walking pace some three seconds later. The engine is weak in water and boost doesn't work.
+- **Then the engine drowns.** It coughs and cuts out, and after about 5 to 6 seconds in deep water it dies for good. Get out of the water sooner and it dries off and recovers.
+- **Cars float for a few seconds while they fill, then sink** with bubbles coming up. Turning back early can still get you out. Motorcycles, monster trucks and the heavy work vehicles don't float, and the tall ones can wade deeper before they stall.
+- It counts for everything with an engine on wheels or tracks, for police cars and for an empty car that rolls in. Get out and you swim. A drowned car can't be taken again. Bikes, monster trucks, the tank and work vehicles come back to their lot later; in a match a drowned vehicle goes back to its bay.
+- Dry sewers don't count as water. Boats and jet skis are not affected.
+- Files: `games/gca-v1/index.html` (Vehicles, gcaCars, gcaRides, gcaMeshy, gcaMoto, gcaWork), `CHANGELOG.md`.
+- Checked headless: sedan, pickup, sports car, motorcycle, monster truck, tank and fire truck driven into the sea, backing out of the shallows, a drop into deep water, jumping out first, getting out while it floats, a sewer, a motorcycle and a match vehicle coming back. No page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `495cf6b335f0`. Branch `claude/gca-v1.0.154-cars-in-water`.
+
+## 2026-12-25 20:21 ET · Levi's Claude · Looting Legends: Tim is the main developer
+L: "cm had tim take over as the main dev so make sure thats all updated to him in the changelog or wheverever you are updating things"
+- `TASKS.md`, `HANDOVER.md` and `AGENTS.md` now name Tim as the main developer in CM's place. Helpers write their questions under "For Tim", and Tim takes them to CM.
+- Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
+- Only text: no change to the game or the server, and no new version number.
+- Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
+
+
+## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
+3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
+- **Why ollies hurt.** Three causes, all reproduced. Fall damage was measured from your last real fall, even the sky drop, so an ollie off a 1.5 m ledge took 80 health and one off 5 m killed you. Steering a little during an ollie turned the board half sideways, which counted as a fall. Holding the flick a moment too long started a second flip you couldn't land.
+- **Landing never hurts now.** You are only hurt when you come off: mid-flip, truly sideways, into a wall at speed, or a drop of more than 9 m (15 m is still fatal).
+- **Air:** one steady gravity in place of the walking one, which pulled you down 1.5 times faster than you rose. A tap pops about 0.9 m, a full crouch and a quick flick about 1.3 m. The left stick spins you, a nudge does nothing, and the board lines itself up before it lands. Flips fit the air you have left, with your feet clear of the board.
+- **Ground:** you lean in and out of turns, pushes swell and ease, back to one side is a powerslide, a glancing wall turns you along it, and landing backwards or running out of speed on a hill rolls you on fakie without snapping round.
+- **Ramps and hills:** the board lies along the ground, and you fly off the top of a ramp or a crest at speed. Knees soak up a big landing.
+- **Camera:** follows the way you roll, eased, and widens a little at speed. With a mouse or touch it swings in behind you a second after you stop looking around.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaFall, Controller, CameraRig), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 60 random ollies and flips, ollies off ledges, drops from 6 to 20 m, 20 street rides, hills up and down, the Foster Park quarter pipe, funbox and rail, a wall. Not tested: a real controller, a phone, play by hand.
+- Rollback revision: `51f9dd706578`. Branch `claude/gca-v1.0.153-skate`.
+
+## 2026-12-25 19:55 ET · Claude · GCA V1 v1.0.152: RB fires in vehicles, the right trigger only drives
+3: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the throttle button so RB on xbox controll works for firing and right trigger still does throttle"
+- **RB fires** in the battle tank (cannon), the fire truck (water), the cement mixer (cement) and the excavator (bucket smash). The right trigger is only the throttle there. Before, one pull did both.
+- **The horn** was on RB. In those four vehicles it is now a click of the left stick (L3). Every other vehicle keeps the horn or siren on RB.
+- The excavator's RB goes straight from driving to smashing once you've stopped, like a mouse click does.
+- Holding RB while you climb out does nothing: no horn and no burp. Mouse and keyboard controls are the same. On-screen hints say RB, and the fire truck has one now.
+- Files: `games/gca-v1/index.html` (gcaCarFires = the list of vehicles that fire), `CHANGELOG.md`.
+- Checked headless with a simulated Xbox controller: throttle alone, throttle with RB, RB alone, L3, getting out and the mouse, in all four vehicles, and a pickup truck that is unchanged. No page errors. Not tested: a real controller, a phone, a real online match.
+- Rollback revision: `2aaa7b3ae303`. Branch `claude/gca-v1.0.152-vehicle-fire`.
+
+## 2026-12-25 20:15 ET · Claude · Plushie Punch-Out: one shared version and its own changelog
+3: "youre supposed to be working on this with L and the other developers. Please make sure there is a changelog so that you are not redoing work or working on different versions"
+- `games/plushie-punch-out/` now has its own `CHANGELOG.md`, with a list of who is working on what, and an `AGENTS.md` with the working rules. `tools/plushie-punch-out/claude_version.py` makes the claude.ai copy from the website copy, so the two stay the same. The game itself did not change.
+- Rollback revision: `51f9dd70`
+
+## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
+3: "the falling / parachuting in needs too look better and be smoother"
+- **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
+- **The parachute** streams out, fills and swings: nine cells, lines, your weight under it. It used to pop out at full size and shake against your body. You touch down on bent knees and it folds up beside you.
+- **The camera** trails behind you, widens with speed and settles back when you land. A drop is always seen from behind; first person comes back on the ground.
+- Wind that grows with speed, streaks, a thump when the parachute fills, a rumble on a controller.
+- The same for match bots, online players, the first jump into the city and the skyfall cheat. Bots have parachutes in their own colors.
+- Files: `games/gca-v1/index.html` (gcaDrop, gcaSkyDrop, gcaBR, gcaCheats), `CHANGELOG.md`.
+- Checked headless, on film: drops into Downtown, Nuketown and the Battle Royale island with bots, the first jump into the city, the skyfall cheat in first person, a made-up online player, B in the air (no crouch), a match stopped in mid-air, Office 2 (starts on your feet). No parachutes left behind, no page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `00616eabaff8`. Branch `claude/gca-v1.0.151-parachute`.
+
+## 2026-12-25 20:04 ET · Claude · Plushie Punch-Out: Warlord Ramhorn is a cyborg ram
+3: "lord ramithorn needs to be a cyborg similar to this", "but still a ram"
+- Half his face is metal with a glowing red eye and a mechanical horn; the other half keeps its wool and real horn. White armor, blue circuit panels, big metal fists and boots, a matching hammer, new taunts and ending. His other outfits show the machine head and one metal arm. Moves and numbers are the same.
+- L's fighters, arenas and outfits are untouched.
+- Checked headless on this version: specials against every fighter, x-ray, arm rip, computer matches, and online by code with a local server. Not tested on a real phone.
+- Files: games/plushie-punch-out/js/bosses.js, js/stage.js, index.html, CHANGELOG.md
+- Rollback revision: `2aaa7b3a`
+
+## 2026-12-25 19:45 ET · Claude · GCA V1 v1.0.150: shots land where you aim, a real shotgun, bursting heads, tap B to crouch
+3: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone and it wont shoot htem sometimes and other times it does. The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up. I want the guns to feel similar to fornite as far as damages"
+3: "tapping be needs to crouch so you can be hidden behind objects. Cars should only spawn on the main city map until said otherwise"
+3: "if the last shot is a headshot the head should explode"
+- **Why shots missed.** Measured on people in plain sight, aimed at a spot on their body that is on screen: 80% counted in town, 64% (first person) and 54% (third person) on Nuketown with cars. The body was an upright box that ignored the pose, a car stopped bullets as a box as tall as its aerial, the city's collision boxes stick out past the walls you see, and a second line from the muzzle could catch on something beside the gun. Now (`gcaAim`) one line through the crosshair decides, people are hit on their real head, trunk, arms and legs, and a car or a city wall only stops the bullet if it is drawn there: 99% in both places. The red crosshair asks the same question.
+- **Accuracy.** The first shot after a short pause goes exactly where the crosshair is while you stand, walk or aim. Less spread from the hip.
+- **Shotguns.** A fixed pattern of 10 (pump) or 8 (auto) pellets, added up into one hit and one number. Pump from the hip at a match bot: 110 at 2 m, 91 at 7 m, 58 at 10 m, 22 at 15 m, 4 at 25 m, nothing at 33 m. Bots' shotguns also hurt more up close.
+- **Damage and rate of fire like Fortnite's rare guns** (100 health plus shield): AK 36, M4 30, SMG 18, Glock 26, Desert Eagle 75, hunting rifle 90, sniper 105, pump up to 110 (head 175), auto shotgun up to 80 (head 140). Head x1.5 on automatic rifles, x2 on pistols, x2.5 on scoped rifles.
+- **A headshot that kills bursts the head** on match bots, online players, people in town and the police: skull, brain and blood fly and land, and the neck pumps for a moment. You too, in third person.
+- **Tap B to crouch** (controller B or keyboard B; a quick tap of C or Ctrl too) and tap again to stand. Running or jumping stands you up. The dodge roll is now B twice quickly; B while sprinting still slides. The camera goes lower. Bots and police lose sight of you when you are down behind a wall or a car, and bots no longer see through cars.
+- **Cars only on the city map.** None on the separate match maps, and their Vehicles option is hidden. Downtown, the island and Free Roam keep them.
+- Files: `games/gca-v1/index.html` (gcaAim, gcaCrouch, cityAttack, GCA_GUN, gcaGore.burst), `CHANGELOG.md`.
+- Checked headless: 176 to 182 aimed shots in town and 70 to 139 on Nuketown per run, damage for every gun at several distances, real trigger pulls in a match, crouch with the keyboard and a simulated controller, a bot across a car (sees you standing, not crouched), cars on Nuketown and Downtown, bodies whole again after coming back. Not tested: a real online match, a phone, a real controller, play by hand, the new sound by ear.
+- Rollback revision: `6df8443dbd4f`. Branch `claude/gca-v1.0.150-shooting`.
+
+## 2026-12-25 19:02 ET · Claude · Looting Legends v0.7.509, server 0.0.200: nothing hurts you before you see the place, and animals lie along a hill
+- **On a slow computer nothing can hurt you until you see the place.** Creatures could kill you while "Getting ... ready" was still up. The page waits for its first picture, a minute at most, before it tells the server you're there (M30).
+- **When every picture takes more than half a second,** the game asks once if you want the Low setting. It changes nothing by itself (L132). "Getting ... ready" no longer counts past 100% (L133).
+- **What a friend writes stays on the screen** for 30 seconds while you hunt, and the open chat scrolls through all 60 lines (F135).
+- **Animals lie along a hill**, with a rider too (F130). **The Cyclops, the Trolls, the Ghoul, the Skeleton and the Stalker** walk on their feet, each in a way of its own (F131, F132). **The Rabbit** has fur, and the Silver Rabbit is white (F133).
+- **In the graveyard** you shoot between the bars of the fence, and gravestones stop you and your shots. A shot past a berry bush no longer stops in the air (L130).
+- **Your own body fades** when a wall pushes the camera up against it (F136).
+- **Building:** a sloped roof can hang on a wall and slope down over a balcony (F134). Beside a stranger's building the piece is red before you place it (M31).
+- **Farming:** a dry plant is watered with one tap, and tapping your seeds plants them (M29).
+- **Creatures that hover:** spears, numbers and smoke are on them and not under them (M27). Spider and rat trophies look right, and a pet's ring goes around its feet (M28).
+- "Load all animations" loads 4 MB instead of 9 (L131).
+- Checked: all 971 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox.
+- Rollback revision: `65bd8a4`.
+
+## 2026-12-25 18:55 ET · Claude · GCA V1 v1.0.148: shots you can feel
+3: "gameplay shooting and getting shot needs to feel a little more like fornite as far as the feedback you get when shooting someone or getting shot by someone"
+- **Your shots:** a damage number on whoever you hit, counting up while you keep hitting: blue on a shield, white on health, yellow for the head. Hit, shield and headshot each have their own sound and hit marker. A shield that breaks bursts into blue glass with a crack and a broken-shield badge, and a kill has its own knock and chime. In Free Roam too, where third person only marked kills.
+- **Getting shot:** an arc round the crosshair points at who shot you and turns with the view (blue while the shield holds, red when it's your health), the screen edge flashes blue or red, the thump comes from that side, the view tilts, and your shield bar flashes and shatters. Bullets that just miss crack past your ear. A heartbeat and a red edge under 30% health in a match.
+- **Controller vibration** when you shoot, kill and are hit. Settings, Camera, Comfort turns it off.
+- **A little less health:** shields start at 50 instead of 100 in Team Deathmatch, Slayer and Oddball (150 in all, was 200). In Battle Royale, bots land without a shield, like you. The Shields option still goes to 200%.
+- **Bots aim better.** To kill someone who keeps strafing 10 to 35 m away, a Normal bot now needs about 12 to 17 s (before: not within 30 s), Hard about 8 to 10 s, Legendary 4 to 11 s, Easy still close to 30 s. Their first shots go wide, then they find you; several bots on you each aim a little worse; misses fly past into the wall behind.
+- Fixed: a hit that didn't count (Headshots only) still showed a hit marker.
+- Checked headless: rifle, sniper, shotgun and rocket on bots, a person in town, hits from left, right and behind in first and third person, bot fights in Team Deathmatch and Battle Royale. Not tested: how it sounds by ear, a real controller, a phone, a real online match, play by hand.
+- Rollback revision: `6ad4fd9729bf7b838b01448acee2a51b0791fe90`
+
+## 2026-12-25 18:34 ET · Claude · Looting Legends v0.7.508: a place gets ready quickly in a covered window too
+- "Getting Home Island ready" could take a minute or more in a window that is partly covered, because the page took the rare pictures for a slow graphics card. Now it tells the two apart. Without a graphics card, the first picture came after 15 seconds instead of more than 100 at one picture a second, and after 10 instead of 24 at full speed. The longest standstill stayed the same, 2 to 3 seconds.
+- **CM's server** moved from 0.0.194 to 0.0.199 with game v0.7.507 at 6:32 PM ET, with CM's yes. Nobody was playing, there is a backup, and accounts, characters and the world were the same afterwards.
+- Checked: 939 of 940 server tests passed in the full run. The one that failed cuts the line right after an answer (`lost-line.test.mjs`, "put it away"). It passed four times out of four when it ran again, and 225 more cuts of that kind lost nothing. This version changes nothing it covers. Why it can fail is job L134. All 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real graphics card, a real slow computer, and a real click in the server's window. Each time was measured once.
+- Rollback revision: `03e9ee1`.
+
+## 2026-12-25 17:37 ET · Claude · Looting Legends server 0.0.199: a click in the server's window no longer freezes it
+- On Windows, a click in the server's window marked text, and Windows then stopped the server until somebody pressed Esc. CM's server stood still for six hours like that, and nobody could play. The server now turns that off for its own window at the start. Commands are typed as before, and the window gets its old way back when the server ends.
+- `server/HOSTING.md` says how to recognise a stopped window and what to do.
+- The game's page is the same (v0.7.507).
+- Checked: all 939 server tests pass. The finished Windows program ran under Wine, a stand-in for Windows: the setting was off while it ran and back afterwards, and typed commands worked.
+- Not checked: a real click on a real Windows computer.
+- Rollback revision: `c041490`.
+
+## 2026-12-25 14:55 ET · Claude · Looting Legends v0.7.507, server 0.0.198: a quicker first minute, furry rats, and birds you can hit
+- **A slow computer no longer stands still after entering.** A new place is made ready a little at a time, and says how far it is. The longest standstill went from 14 to 24 seconds down to 5 to 7. The server waits longer for a page that has just entered, as long as its browser answers (L129).
+- **When the server's own line breaks,** nothing hurts the friends from outside until they are back, and their party waits 15 minutes. The server's window says what happened. This is a new rule, and CM said yes to it (L127, Q90).
+- **The character file is a third of the size**, 1.5 MB instead of 4.8, and looks the same (L125). Over `https://` the page itself goes out a fifth smaller (L126).
+- **The Rat and the Cave Rat** have fur, ears, eyes, teeth and paws (F126). **The Goblin, the Earth Elemental and the Quara Hydromancer** have a walk of their own (F124).
+- **Standing still:** Goblins, Skeletons and spiders breathe, chickens peck, sheep graze, tortoises look about (F125). Rabbits, rats and spiders lie along a slope (F127).
+- **Riding:** when a friend dies in the saddle, the horse stays by the body (F123), they fall beside any mount, and in first person your view falls with you (F128).
+- **What hovers is hit where you see it.** In first person no arrow ever hit a Seagull. A body beside a fence lies on the ground (M23).
+- **Building:** a door goes in the doorway you look through (M26). A staircase over an edge says so, and so does a wall that blocks stairs (M22).
+- "Only dust" and its like are said once in ten minutes, and tools explain themselves twice (M24).
+- **The World Editor** shows rocks, town houses and bushes as the game does, and no longer stops drawing at a blueberry bush. Saved maps are the same files (F129).
+- Checked: all 937 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox, and the World Editor by hand.
+- Rollback revision: `0a3d2c0`.
+
+## 2026-12-25 11:50 ET · Claude · Looting Legends v0.7.506, server 0.0.197: moving to a new address, bears that stand, and shots past boulders
+- **A server that moves shows its friends the way:** with `moved_to` in `server.ini`, the old address shows the new one, and a button takes settings, keys and the uncovered map along. Without that line nothing changes (L121).
+- **Eight friends who come at once play sooner:** the first after 34 seconds instead of 60 on a 10 megabit line, the last after 70 instead of 80 (L123).
+- **Shots go past a boulder, a leaning tree or an ore vein when you see past it.** Walking is as before (L124).
+- **Bears stand on all fours and breathe** (F116), **the Orc has a walk of its own** (F117), and **rabbits, rats, small spiders, the Bug and the Quara Pincher leap when they run** (F118). Speeds are the same.
+- **Riding:** your arms cast in the saddle, numbers and spells are where you sit, you slide off when you die, and "Get off" is beside you (F121).
+- **Water:** pools end at the rock, falls begin where their river ends, and mist thins out toward the ground (F119). The World Editor shows the same water, and saves the same maps (F120).
+- **Building:** a staircase nobody could step on says so while you aim (M18), and on a phone "Hold to demolish" only comes while you build (M19).
+- "Friendly fire is off" and "Your backpack is full" come once in ten minutes (M20). In an upright window you see the arrow while you draw (F122).
+- **A frightened animal finds its way out of a corner** (M21). With that, a bow brings home more than before and an axe less.
+- Tried: updating a full world from 0.0.194 to 0.0.196 and going back, with and without the backup (L122).
+- Checked: all 912 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, and the World Editor by hand.
+- Rollback revision: `8c71518`.
+
+## 2026-12-25 08:57 ET · Claude · Looting Legends v0.7.505, server 0.0.196: riding, waterfalls, steps that fit, and friends who drop out
+- **Riding:** you sit on the animal's back with a leg on each side, move with it, and hop on and off. Asked for by Freddy.
+- **Waterfalls** flow down again. The longer the page was open, the more they looked like ripples (Freddy).
+- **Creatures' feet stay on the ground:** bears and wolves paddled, dragons and the Demon glided. Their speeds are the same (F112).
+- **In a party your wand, rod, spells and bow go for the creature**, not for the friend in front of it (L111).
+- **When somebody's internet drops out, friends read "lost the connection"**, and a window whose character is played elsewhere says so within seconds (L118).
+- **Stepping off a rock at sea you drift ashore** instead of being thrown up to 17 metres (L119).
+- **Music needs about a sixth of the memory** after a tour through nine places: 95 MB instead of 559 (L120).
+- **Building by touch:** a lower panel, furniture turns, and a roof slopes from the wall you aim at (M16).
+- **Animals run when they're shot from far off, and a dog when it's hit** (F113). Claude chose this while CM was away, and it's one merge that can be taken back alone.
+- The Demon, the Quara Mantassins, the Zombie, the Mummy and the Ghoul lie better when dead (F114). The whole bow is in an upright picture (F115). Paralyze ends on everybody's screen, and Mass Healing looks the same online (F107). Lions cost a third of the drawing (F110).
+- Played and written down: three friends of level 20 for an hour (F109), a mage behind walls (M14), a Druid who heals a Knight (F108), and two hours with friends through a tunnel (L111).
+- Checked: all 899 server tests pass, all 41 odd saves start, new players get onto the Home Island, and a rider on a running bear was looked at.
+- Not checked: a real phone, a real graphics card, and the music with ears.
+- Rollback revision: `d8333fd`.
+
+## 2026-12-25 04:27 ET · Claude · Looting Legends v0.7.504, server 0.0.195: out of the water, a safer house, and a quicker way home
+- **Climbing out of the water onto a steep bank no longer pulls you back in** online (L117).
+- **Before you demolish something that holds up other pieces, the game says how many will be lost** and asks you to do it again (M15).
+- **Close the game during a raid's warning, and the raid doesn't come** (M17).
+- **Coming home to a house with hundreds of different things no longer stands still for seconds** (L116). Those furthest away may be a sack for a moment.
+- The server no longer warns about the join password because of the example file's own comment.
+- **CM's server** moved from 0.0.192 to 0.0.194 (game v0.7.503) at 4:32 AM Eastern, with CM's yes. Characters and the world were the same as in the backup afterwards, and it stayed open to friends.
+- Checked: all 878 server tests pass, all 41 odd saves start, new players get onto the Home Island, and ten bots walked among houses without one correction.
+- Not checked: climbing out of the water in a real browser, a real phone, a real graphics card.
+- Rollback revision: `d6fea08`.
+
+## 2026-12-25 03:20 ET · Claude · GCA V1 v1.0.146: better blood and getting shot
+3: "make the blood and gettin shot animations look better as well"
+- **Blood.** A bullet sends a fine mist and a cone of drops out of the far side, blood hits a wall behind within 3.5 m and runs down it, drops are drawn-out streaks, stains start wet and darken, and a pool spreads under a body.
+- **Fixed: blood was hidden on roads and pavements.** They are drawn 2 to 4 cm above the ground the game measures, so the stains lay underneath.
+- **Wounds.** The bullet leaves a mark on the skin or clothes where it went in; it bends with the body and soaks outwards. At most 7 per body and 36 in all; they fade after 40 s and go when you respawn.
+- **Getting shot.** The part that was hit jerks the way the bullet flew, on top of the hit clips, and the clip fits the part (head, body, legs). Killed from the front you go over backwards, from behind onto your face. A shotgun within 7 m throws people off their feet.
+- **Thrown bodies** stop at a wall instead of sliding into the building, and no longer vanish from view when thrown far.
+- Works on people in town, cops, match bots and you (in first person the blood goes behind you).
+- Speed: all blood is four draw calls (it was one per drop and per stain), and its shaders are built while the game loads.
+- Checked headless: AK and shotgun, hits on head, chest, arm and leg, deaths from the front and behind, on grass, road, pavement, by a wall and in water; you being shot in third and first person; knock-downs and getting up; a 7-bot team match; a simulated online player. Not tested: a real online match, a phone, play by hand.
+- Rollback revision: `6957422895c2dff801a8041aeea39d1582eb0beb`
+
+## 2026-12-25 04:30 ET · Claude · Baby Battle Central: cleaner babies, a fourth baby, smoother animations, real swimming
+
+- **Cleaner babies:** all three babies were repainted again.
+  - Smoother, flatter skin; Baby C's dark specks are gone; the scan's unpainted seam pixels are rebuilt; no white streaks in the hair.
+  - The baby outline is slimmer and pushed back in depth only, so it no longer shows through chin and ear creases or sits off to one side.
+- **Baby D:** a new fourth baby (warm skin, ginger hair, mint diaper tabs). It wears its own paint on Baby A's body, a 350 KB texture instead of another 10 MB model. It's in the picker, the menu and bot skins, and has its own first-person fist colour.
+- **Swimming:**
+  - Babies now do a real swim stroke when moving in the pool and tread water when still, instead of crawling.
+  - The body sits at the right depth for each: flat near the surface when swimming, shoulders at the surface when treading.
+  - Clips are retargeted from the Looting Legends leafling's 753-clip Meshy set onto every baby's skeleton, including Baby B's Mixamo bone names, in a shared 480 KB file.
+- **Baby C's arms:** its own clips held the arms pinned against or sunk into its chubby body (behind its back when standing, hands stuck on the diaper when walking). The arms in all 50 clips are rebuilt from Baby A's arm motion, matched to Baby C's chest, so Baby C keeps its own legs and body movement.
+- **Smaller baby files:** unused leftover data removed from the three baby files: Baby A 10.3 → 9.5 MB, Baby B 12.0 → 11.3 MB, Baby C 9.5 → 7.7 MB. Renders are pixel-identical.
+- **Falling and jumping:** a long drop now plays a tucked mid-air fall. Little steps down no longer flash the jump pose.
+- **Smoother walking:** walk → run → sprint now keeps the stride's phase, so the feet don't skip, with a longer blend. Speeds hovering near a threshold no longer flicker between clips.
+- The band corner changes from Dec 24 are in this release too.
+- **Tests:**
+  - Self-tests passed in all 4 houses, along with the smoke test and the two-player sync check.
+  - Clip-switching checks passed (no flicker; clean walk/run/sprint, swim/tread and jump/fall changes).
+  - Screenshots were checked of the babies, faces, pool swimming and the picker on desktop and phone.
+- Rollback revision: `0900989e` (main before this release).
+
+## 2026-12-24 · Claude · Baby Battle Central: tidy band corners, no band in the default house
+
+- The band set is now 8 separate instruments plus a stage rug. In the Grand House and the Garden House they are set up in an L in a living room corner instead of one jumbled model in the middle of a room:
+  - the drums sit angled in the corner;
+  - the keyboard runs along one wall;
+  - the bass, guitar and DJ deck stand along the other wall;
+  - the sax, mic and trumpet stand out front.
+- The default house has no band now. Its old office spot is gone, and a garage line-up was tried and dropped at the owner's request. The garage, living room and office are unchanged from the last release.
+- The keyboard and sax stand were rotated square. Stands have slim pole colliders so babies don't snag on tripod legs. Every instrument still plays when punched or bumped.
+- **Tests:**
+  - Self-tests passed in all 4 houses, along with the smoke test, the Lava bot sims (no stuck bots) and the two-player sync check.
+  - Every instrument can be punched in both houses, and screenshots of both corners were checked.
+- Rollback revision: `5bc9df4` (main before this release).
+
+## 2026-12-25 03:59 ET · Claude · Looting Legends server 0.0.194: an evening with friends, from the server's window
+- The server's window uses this computer's time, says when a friend tries a wrong join password, says after a crash that it was cut off, and stays open after `restore` or an error (L115).
+- `ban Bob 2 h` bans for two hours. It used to ban for good.
+- `server/HOSTING.md` has a table of what to do when something comes up, and what friends see.
+- Checked: all 863 server tests pass. Not checked: the window on Windows itself.
+- The game page is unchanged.
+- Rollback revision: `de83d98`.
+
+## 2026-12-25 03:50 ET · Claude · Looting Legends v0.7.503: smaller music
+- **The first ten minutes load 5 MB less** (L114). The songs and long sounds have a smaller copy. A browser that can't play it gets the old file.
+- Checked: all 860 server tests pass, and all 41 odd saves start. Loudness, length and loops were measured by the helper.
+- **Not checked: nobody has listened yet**, and no real iPhone, Safari or Firefox. If a song sounds different, take its name out of `SMALL` in the page, and it is the old file again.
+- The server's code is the same as in 0.0.193.
+- Rollback revision: `6df8e17`.
+
+## 2026-12-25 03:17 ET · Claude · GCA V1 v1.0.145: the people in town look like the new bots
+3: "this is what all the civilians need to look like as well"
+- **People in town, drivers pulled out of cars, gang members, shopkeepers and club staff** are the current character with random faces, skin tones, builds, heights, hair and clothes. About one in five is old: shorter, grey hair, a cane. Gangs keep their colours and hats, and the Santa hats stay on until December 25. Cops keep their uniform and look.
+- **Speed.** Dressing one character took 115 to 260 ms, so they are made in small steps on the home screen and while you play, kept in stock (up to 26, 14 on touch screens) and used again. If none is ready, nobody appears until one is, and after 60 tries one of the old plain people does.
+- **Fixed:** since v1.0.143 old people's canes stuck up through their backs. Canes stay upright now.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: first 25 seconds in town had 24 to 29 slow frames, against 31 and 32 without this change; 35 to 40 shots and blows into the crowd, with lost limbs and heads, after which every body came back whole; gangs, shopkeepers, old people, Santa hats, and taking a car from its driver. Not tested: online, a phone, a controller, or play by hand.
+- Rollback revision: `6df8e171`
+
+## 2026-12-25 03:38 ET · Claude · Looting Legends v0.7.502, server 0.0.193: smooth play while a friend loads, and creatures that lie down properly
+- **While a friend loads the game, it stays smooth for those who play** (L113). On a home upload, blows and steps came a fifth to half a second late meanwhile. Now files wait for the game's own messages. Nothing to set.
+- **A first visit loads 5 MB less** (L112): the rune and item models take half the bytes and look the same.
+- **New Centipede, Sheep and Black Sheep** (F104). The Centipede rolls onto its back and curls up when it dies.
+- **Dead creatures lie on the ground** (F105), not half in it, on their head or on their tail. All 91 were looked at.
+- **Drunkenness, Destroy Field and Destroy Magic Wall** show what they do (F106): bubbles and stars, a closing ring of light, and breaking glass. Looks only.
+- **First person** (F111): no big left fist beside your weapon, the whole crossbow on an upright phone, and your real bow or crossbow at once when you come in.
+- Checked: all 856 server tests pass, all 41 odd saves start, and new players get onto the Home Island. Creatures alive and dead were looked at in the page.
+- Not checked: a real phone, a real graphics card, and L113 on CM's own upload.
+- Whoever has the page open from before must reload it, or item models that load later may be missing.
+- Rollback revision: `69aeab8`.
+
+## 2026-12-25 03:27 ET · Claude · Tim takes over
+- Tim merges and releases from now on, as CM decided. `HANDOVER.md` is up to date for that: what is merged, what waits, what comes next, and what Tim needs from CM.
+- New in the repository: the scripts for checking a server build and for taking pictures, in `server/handoff/release-scripts`. They were only in CM's project before.
+- No change to the game or the server.
+
+## 2026-12-25 03:22 ET · Claude · CM's server is open to friends
+- With CM's final yes, CM's server (still 0.0.192) is open to friends through a Cloudflare quick tunnel. Everybody needs the join password to sign in. Characters and the world are unchanged, and there is a backup.
+- Checked through the outside address: the page and the island's map load, the game connection works, signing in and signing up are refused without the join password, and the private files that were tried can't be read.
+- Not tried yet: a character playing through it, a phone, and two people from different homes (T4).
+- To close it: close the tunnel's window on the server's computer. To open it again: `Open to friends.bat` there. The address changes each time.
+
+## 2026-12-25 03:19 ET · Claude · CM's server moved to 0.0.192
+- CM's server went from 0.0.190 to 0.0.192 (game v0.7.501). A backup was made first, and characters and the world were identical to it afterwards.
+- `behind_proxy = true` is set, so that the server can tell visitors apart once friends come through a tunnel.
+- The check for new players passed on a copy of the world on the same computer.
+- `cloudflared` 2026.12.2 is there and checked, but not running. Nothing in the firewall, network or router was changed. The server stays closed to the internet until CM's final yes.
+
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.144: match bots that look and move like people
+3: "the bots / ai computers especially in the free for all / battle royal need to be smarter and move around more like real people. They run sideways and seem very gltichy. They also look like the old models instead of the updated models. Give them all ranom faces, skin colors, and body builds"
+- **Looks.** Every bot is the current player model with a random face, one of ten skin tones, height, build, hair and clothes. The host deals the looks, so everybody online is sent the same bots. In team matches they wear the team's shirt.
+- **Running.** Bots face the way they run. Speed builds up and bends in turns, and their legs follow the direction they move. They hold guns in both hands.
+- **Smarter.** They only see what is in front of them, hear shots and footsteps, remember where you were and go looking, take cover when hurt or reloading, and in a fight they strafe, stand to aim, or sprint to a new spot. In Battle Royale they move before the darkness does. They step up kerbs and walk round cars.
+- Bots hurt each other 1.5 times as much as before, so their fights end. Damage to you is unchanged.
+- Shopkeepers, club staff and other people made the same way (gcaTown.figure) have their faces and hands back; v1.0.139 had hidden them.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: Slayer, Team Deathmatch, Oddball, bats, and Battle Royale, on Downtown, the island, Nuketown, Office 2, Western, Backrooms and Mine, several matches in a row, and one Battle Royale down to the last bot. Downtown: running sideways with a forward-run animation 73% of the time before, 3 to 7% of fast running now; sudden turns 53 a minute before, 18 now. Not tested: a real online match, a phone, a controller, or play by hand.
+- Known: the locker's shirts show small spikes at the collar when the arms are raised, on you as well. Bots do not wear jackets or hoodies because of it.
+- In the walk-in houses (v1.0.142) they use the door, the stairs and the upstairs.
+- Rollback revision: `666c6951`
+
+## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.143: twenty-two new animations
+- From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
+- You: crouching and sliding have a pose in third person (before, you walked or ran upright), a real backwards walk, falling the way the shot pushes you, getting up from your face, a proper throw for grenades, a doubled-over stagger, shaking when tased, a cheer when you win a match, looking around when you stand idle with empty hands.
+- People in town, cops and match bots: anyone knocked out climbs back to their feet from how they lay (before, they were standing the next instant), three hit reactions, three falls, women and old people have their own walk, hands move in a chat.
+- Online, friends see you crouch and slide. Until the file has loaded, the old animations play.
+- `games/gca-v1/tools/make-moves.py` and `moves.txt` make the file; add a line to take another clip.
+- Checked headless: hero moves in frame strips, with and without a gun, first person, townspeople and cops getting up, one killed while getting up, a team deathmatch with 7 bots (score pushed to the limit to reach the end screen), and a simulated online player. Not tested: two real machines online, a phone, a real controller, play by hand.
+- Rollback revision: `d1f2cfee1764a9ebcd6f2c6322434fd994e27a8d`
+
+## 2026-12-25 02:54 ET · Claude · Looting Legends v0.7.501, server 0.0.192: new players online get their island
+- **Fixed: a new player online started on an empty sea instead of the Home Island**, if they took a moment over their name. It came with the quicker first visit in v0.7.499 (L107): the map was read before they went in, and the page took that for being there already. Players who came back were not affected.
+- New: `npm run first-visit` in `server/` signs up on a real server with the real page, quickly and slowly, and comes back once. It fails on v0.7.500 and passes now. A small test for the same thing is in `page.test.mjs`.
+- Checked: all 827 server tests pass and all 41 odd saves start in the real page.
+- The server's own code is unchanged. It is 0.0.192 so that the new build has a number of its own.
+- Rollback revision: `3ad1c1c`, which has the bug. v0.7.498 is the last version before it.
+
+## 2026-12-25 · Claude · CM's server: 0.0.191 held back
+- Server 0.0.191 was tested on CM's computer and held back because of the bug with new players. The real server is unchanged at 0.0.190.
+
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.142: houses you can walk into
+3: "make some of the houses on the main city explorable"
+- **24 houses downtown** are open: 19 on the two rows of blocks by the Safe House and 5 in the north. They replace painted-box houses on the same lots and are bigger (10 x 8.8 m), so there is room for rooms.
+- Three kinds: one floor; two floors with stairs, two bedrooms and a bathroom upstairs; and one floor with stairs to a roof terrace. All have a living room and kitchen, and eight colour schemes.
+- The front door swings open when somebody comes near. You can see and shoot through the windows, but not climb through them. The lamps come on round you, and windows glow at night.
+- They are on the map (M) as "House you can explore". They can still be bought, with the same price and save; the sign stands by the front door.
+- The bulldozer and excavator still knock them down, stairs included, and they come back later like other buildings.
+- Match bots find their way in through the door and up the stairs. Every player online gets the same houses.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: walked every room and stair of all 24 with the keys; excavator bucket on one, one brought down with the player upstairs, and its return; bots sent to a player upstairs in four houses; 30 seconds each of Team Deathmatch downtown, Slayer on Nuketown and Battle Royale; day and night. Not tested: a real online match, a phone, a controller, or play by hand.
+- Rollback revision: `3ad1c1c1`
+
+## 2026-12-25 02:50 ET · Claude · GCA V1 v1.0.141: every vehicle drives in every match type
+3: "Make sure players can drive all of the vehicles in all of the match types. Every single match type unless they turn off vehicles in the settings before the game"
+- **Every mode.** You can drive in Team Deathmatch, Slayer, Oddball and Battle Royale. Before this only Battle Royale let you drive, and the 20 match maps had no vehicles at all.
+- **Every map.** The fleet is parked around each match: the neon sports cars, motorbikes, monster trucks, tank, cement mixer, pickups, bulldozer, excavator, forklift, fire truck, city cars, a police car and the police helicopter. Each one gets a clear bay it can drive out of. Office 2 and Backrooms are indoors, so they get the bikes and the forklift. Mine is tight, so the biggest trucks don't fit there.
+- Planes work where there is a runway (Airport and the whole-island Battle Royale). Jet skis, speedboats and surfboards work at the island's shore and are free in a match.
+- **Vehicles option** (On or Off) in the settings of every mode. Off means no vehicles are placed and nothing can be driven.
+- Cars hit the walls of the match maps, drive up their ramps and don't climb furniture. Tank shells stop at walls.
+- Running a rival over counts as your kill in every mode; teammates are safe unless friendly fire is on. Leaving the map in the air or on wheels gets the same "Get back to the fight" countdown as on foot. You drop the ball if you fly.
+- Vehicles are small white squares on the radar. A wrecked one is back in its bay after about 20 seconds, one in the water or off the map after about 6. All of them are gone when the match ends.
+- Online, the host places the vehicles and sends them to everyone, and others see you fly.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: vehicle placement on all 20 maps and the 6 city areas; got into, drove and got out of all 27 ground vehicles; full-speed driving on every match map; the helicopter in all four modes; planes, jet ski, speedboat and surfboard; wrecks and lost cars coming back; the option in every mode at computer and phone size; the end of a match; driving in free roam. Not tested: a real online match, a real phone, a controller, play by hand. Bots don't drive.
+- Rollback revision: `2f681de`
+
+## 2026-12-25 03:00 ET · Claude · GCA V1 v1.0.140: make your own tattoos, and cleaner hairstyles
+3: "clean up the hairstyles a bit and then also let the player customize tattoos like black ops cod emblems where you can make your own and place it on the characters arms or face"
+- **Tattoo maker** (Locker, Tattoos tab). Build a tattoo from more than 120 shapes, letters and numbers, up to 24 layers each. Every layer can be moved, sized, stretched, turned, flipped, copied, mirrored, coloured and made see-through, with undo. Works with a mouse, a keyboard or fingers. Keep up to 6 designs, or start from one of 8 ready-made ones.
+- **Wear it** on the left arm, right arm or face (anywhere on the head), up to 8 at once, with sliders for place, size and turn. The camera turns to show it.
+- Tattoos bend with the arm, hide under sleeves, show on your arms in first person, are saved, and are sent to other players.
+- **Hair.** 16 of the 22 hairstyles are rebuilt to fit the head: bob, long, buzz, bowl, curtains, pompadour, ponytail, bun, afro, coils, puffs, dreads, braids, mohawk, spiky and horseshoe.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Looked at headless in Chrome: every rebuilt hairstyle from three sides, the maker with mouse and keys on a computer and a phone size, saving, tattoos on arms and head, another player's model with tattoos, first person. Not tested: a real online match, a real phone, by hand.
+- Rollback revision: `1bd7846`
+
+## 2026-12-25 02:25 ET · Freddy and Claude · Looting Legends v0.7.500: chicken farm fixes, and walks for the Hornwing and the Bug
+- Feeding a farm animal uses up one piece of food. A chick's health grows with it. (F102, PR 951)
+- The button says how warm an egg lies and how far along it is, and what would become of it where you put it down. A message says when one goes bad. (F102)
+- With something in your arms, the button puts it down, also beside the Farmer's Catalog. (F102)
+- The Hornwing and the Bug move their legs when they walk. The Energy Elemental, the Seagull and the Parrot have strikes of their own; when and how hard they hit is as before. (F103, PR 953)
+- Checked: all 826 server tests pass and all 41 odd saves start in the real page. Not tested on a real phone or graphics card.
+- Page only. The server stays 0.0.191.
+- Rollback revision: `83f37bc`
+
+## 2026-12-25 · Claude · CM's server: getting ready for friends over the internet
+- `cloudflared` 2026.12.2 was downloaded and checked. No tunnel has been opened, and the server is closed to the internet until CM's final yes.
+- The join password, visitor addresses, two players at once and saving were tested on a copy of the world with server 0.0.190.
+- The live server and its world are unchanged.
+
+## 2026-12-25 · Claude · Plushie Punch-Out: frog, owl, monkey, spider and goose
+- Five new playable fighters using 3's recorded sounds: Croakley (frog), Hoodini (owl), Bongo (monkey), Madame Webster (spider) and Goosifer (goose), each with their own specials, combos, three outfits and a Plushality.
+- The wet squish sound plays when frog slime or a web hits someone. The fighter select screen fits 21 fighters.
+- Checked headless: specials, combos, Plushalities, computer matches, brawls, online by code in a simulated room, and phone-sized screens. Not tested on a real phone, and nobody at Claude's end can hear the sounds.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Rollback revision: `b431fa60`
+
+## 2026-12-25 02:20 ET · Claude · New game: The Leash of Dust, Chapter 1 prototype
+- The orange book has a new code, `leash`. It opens The Leash of Dust, a first-person story game: Chapter 1, the consciousness scene, and It's Just a Dream as a demo inside it.
+- It's Just a Dream itself and its code `dream` are unchanged.
+- The German Shepherd is Chocwit Mirk Studios' own model.
+- The written lines in Chapter 1 are placeholders until the author replaces them.
+- Checked headless: the code on a desktop and a phone-sized homepage, the chapter from start to end, all checkpoints, a simulated controller, and the demo and back. Not tested on a real phone, controller or graphics card.
+- Files: games/the-leash-of-dust/, one new code in index.html, CHANGELOG.md
+- Rollback revision: `83c52d3d`
+
+## 2026-12-25 01:54 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.499, server 0.0.191: new animals, spells that look like what they do, and ready for friends over the internet
+- **New Lion with a mane, Hyaena, Frog, Toad, both Tortoises, Seagull and Parrot**, in the style of the trolls. (F94, F97 and F98, PRs 935, 940 and 934)
+- **Strikes of their own** for the Hornwing, Bug, Wasp, Bonelord, Beholder, Snake, Centipede, frogs and tortoises. When and how hard they hit is as before. (F92, PR 931)
+- Dead rotworms lie down, dead chickens go limp, and the egg and the feather are the hen's own. (F94 and F100, PRs 935 and 943)
+- **Spells look like what they do:** stone spikes, icicles, a shaft of light, bands that hold, waves of ice, lightning and stone. In the dark they no longer shine white, and other players see them at the right height. (F85 and F95, PRs 930 and 939)
+- First person: whoever attacks you no longer stands with their head round your eyes. They stop 15 cm further away and hit as often as before. No more rags and gaps at the sleeves. (F96 and F99, PRs 938 and 942)
+- **A first visit is quicker:** at 25 megabit you walk after 7 seconds instead of 11, and the screen says how far it is. (L107, PR 925)
+- **On a slow line** a second press no longer drinks two potions, shuts the door again or says that someone else was faster, and clicks in shops no longer get lost. (L108, PR 923)
+- **Friends can come in through a tunnel:** each counts by their own address, and the server window says when `behind_proxy` is missing. (L106, PR 928)
+- The server limits what one address may ask, and a new join password counts at once for everybody. **With a join password set, everybody signs in once more after this update.** (L109, PR 922)
+- Meat keeps Freddy's red drumstick. (F100)
+- Chickens further away cost about a third to draw. (L110, PR 927)
+- A creature right in the middle of a ship's deck walks about too, and two tests that failed by chance are steady. (L103, PR 912)
+- Reports: a mage hunting with a Knight, aboard with the pirates, a chicken farm, and corrected gold numbers. (F71, F96, F101 and F70, PRs 936, 938, 941 and 937)
+- Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
+- Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
+
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
@@ -37,6 +943,56 @@ From Freddy's note that some quiz signs were in odd spots.
 - Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
 - Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
 
+## 2026-12-25 03:19 ET · Claude · Plushie Punch-Out: one tile per animal, 3's versions worn as outfits
+L: "lets use 3s as alternate outfits", "make sure 3 didnt do any good fighting updates that we are removing by doing this"
+- Bongo, Goosifer, Croakley, Madame Webster, Clawdius, Lord Stinkerton and Hoodini are now a fifth outfit on Ragz, The Honkfather, Ribbit Riot, Webster, Pinchy, Stinkbomb and Hoots. They are open from the start.
+- Wearing one brings all of 3's fighter: body, voice and recorded sounds, stats, combos, variations, specials and Plushality. 3's shared changes (Trunkston's trunk moves, squish and splash sounds, the guard fix) were checked line by line and are all still in.
+- Not reachable for now: the three extra outfits each of 3's seven had. Their code is still in `outfits.js`.
+- Wins and tower clears earned with 3's seven move to the fighter that wears them. Fighter numbers did not change.
+- Checked headless: saves, select screen on desktop and phone sizes, tower, computer matches, simulated online play. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (outfits, outfits2, fight, main, net), css/game.css, index.html
+- Rollback revision: `a02e727`
+
+## 2026-12-25 02:46 ET · Claude · Plushie Punch-Out: the expansion joined with 3's frog, owl, monkey, spider and goose
+- 3's five newest fighters (Croakley, Hoodini, Bongo, Madame Webster, Goosifer) and L's own frog, owl, monkey, spider and goose are all playable. With the skunks and crabs that makes seven animals that appear twice. L: "go ahead and keep them and ill make the decision on which one to keep."
+- 3's keep their ids and saved numbers. L's now go by `ribbit`, `hoots`, `ragz`, `webster` and `honkfather`, and their props and finishers have names of their own.
+- Checked headless: every special of all ten, Plushalities of five, a computer match for each pair, simulated online play, and the select screen on desktop and phone sizes. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (roster2, outfits2, specials2, props2, plush, fight, net, newcomers), index.html
+- Rollback revision: `1bd7846`
+
+## 2026-12-25 01:43 ET · Claude · Plushie Punch-Out: the expansion joined with 3's skunk and crab
+- Lord Stinkerton and Clawdius (3's, already live) and Stinkbomb and Pinchy (L's) are all playable side by side. 3's two keep their saved numbers and sounds. L's two now go by the ids `stinkbomb` and `pinchy`. So there are two skunks and two crabs until L and 3 choose.
+- Trunkston's new trunk moves and the slower washer tune are in too.
+- Checked: every special and Plushality of the four, computer matches, and simulated online games.
+- Files: games/plushie-punch-out/js (newcomers, roster2, outfits2, specials2, props2, arenas2, fight, net, main), index.html
+- Rollback revision: `24d4909`
+
+## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
+L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
+- Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
+- Checked: his four outfits, X-ray, arm rip and sewing, throws, two computer matches, a brawl and a simulated online game.
+- Files: games/plushie-punch-out (js/plush.js, js/roster2.js, js/outfits2.js, index.html)
+- Rollback revision: `851292e`
+
+## 2026-12-25 00:30 ET · Claude · Plushie Punch-Out: 12 new arenas with hazards that strike
+L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 12 fighting arenas."
+- **New small arenas:** The Icebox, The Dollhouse, The Aquarium, The Toy Railroad, The Sandbox, The Arcade, The Witch's Workshop, The Snow Globe, The Toy Soldier Battlefield, The Lost and Found, Under the Bed, and Christmas Fireplace (Season's Beatings). There are 18 small arenas now, plus the four brawl maps.
+- **Hazards strike by themselves:** icicles, slamming doors and a falling staircase, a giant tentacle, trains, cave-ins and a digger, a giant pinball, exploding potions and a boiling cauldron, a hand that shakes the globe, toy artillery, falling boxes, a vacuum cleaner, and burning logs. Each shows a warning at the top of the screen and a mark or a clear approach before it hits. Computer fighters try to get out of the way too.
+- The Icebox floor is slippery, the Arcade has bumpers at its edges, and fire leaves a plushie charred and smoking for a few seconds.
+- Under the Bed has seven dust bunnies that wander, chase each other, hide, and run from fighters and the vacuum.
+- **Lint is a secret fighter.** Win a fight Under the Bed to unlock him. Until then his tile shows "???", and he never turns up as a random opponent.
+- Tower floors use the new arenas. Bosses still wait in The Stuffing Works. Online play has the new fighters, arenas and hazards.
+- Checked: a full computer match in each of the 12 new arenas, matches in the six old ones, four brawls with the new fighters, every hazard for warning, hit and a way to dodge it, a simulated online game (host and guest compared), and the menus at desktop and phone size. Not tested on a real phone, on a real graphics card, or over a real online connection.
+- Files: games/plushie-punch-out (new: js/arenas2.js, js/hazards2.js, js/props2.js, img/ for the 12 arenas; changed: main, net, fight, audio, stage, css/game.css, index.html)
+- Rollback revision: `90807f0`
+
+## 2026-12-25 00:25 ET · Claude · Plushie Punch-Out: 10 new fighters
+- **New fighters:** Ragz the sock monkey, Captain Squish the octopus, The Honkfather the goose, Ribbit Riot the frog, Shellshock the turtle, Webster the spider, Pinchy the crab, Stinkbomb the skunk, Hoots the owl, and Lint the dust bunny. No animal repeated one in the game when they were made, except that Lint is a dust bunny and Hopscotch is a rabbit.
+- Each has its own stance and way of moving, normal attacks, four combos, four specials (one changes with the variation), an X-ray, a way to rip arms off, a Plushality, a voice, and three outfits to unlock.
+- They tear, lose stuffing, shed loose threads, lose arms and get sewn up like the first 14. The selection grid shows regular fighters first, then bosses, then the secret one.
+- Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.
+- Files: games/plushie-punch-out (new: js/roster2.js, js/moves2.js, js/outfits2.js, js/specials2.js; changed: plush, anim, fight, brawl, index.html)
+- Rollback revision: `90807f0`
 ## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
 - The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
 - The washing machine's end tune starts half a second later.

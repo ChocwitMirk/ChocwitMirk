@@ -2,6 +2,7 @@
 import WebSocket from 'ws';
 import { loadGameModules } from '../../shared/game-modules.mjs';
 import { createWorld } from '../../src/world/index.mjs';
+import { Houses } from './houses.mjs';
 
 const SENDS = 15, WORDS = ['hello', 'anyone selling a sword?', 'rats this way', 'brb', 'lol', 'where is the temple'];
 const game = loadGameModules().modules;
@@ -20,8 +21,8 @@ const FIGHT = {
 };
 const LOOK_FOR = 45, SPELL_EVERY = 2.2;
 
-const zero = () => ({ sent: 0, hits: 0, blows: 0, refused: {}, casts: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
-let stats = zero(), world, bots = [];
+const zero = () => ({ sent: 0, hits: 0, hitsBy: {}, blows: 0, refused: {}, casts: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
+let stats = zero(), world, houses, bots = [];
 
 async function post(url, body, token, ok = [200]) {
   const r = await fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
@@ -31,15 +32,15 @@ async function post(url, body, token, ok = [200]) {
 }
 
 class Bot {
-  constructor(n) { this.n = n; this.seq = 0; this.turnIn = 0; this.angle = 0; this.sayIn = 5 + Math.random() * 25; this.pingAt = null; this.closed = false; this.wild = new Map(); this.hitIn = this.castIn = 0; this.stuck = 0; }
+  constructor(n) { this.n = n; this.seq = 0; this.turnIn = 0; this.angle = 0; this.sayIn = 5 + Math.random() * 25; this.pingAt = null; this.closed = false; this.wild = new Map(); this.hitIn = this.castIn = 0; this.stuck = this.aside = 0; }
 
   async login(url, token) {
     if (token) this.token = token;
     else {
       const who = { account: `loadbot_${this.n}`, password: `load test ${this.n} bot` };
-      const old = await post(`${url}/api/login`, who, null, [200, 401]);
-      if (!old.token) await post(`${url}/api/register`, who);
-      const { token: t, characters } = old.token ? old : await post(`${url}/api/login`, who);
+      // a new account first: the server lets nobody fail more than 5 logins a minute. From an earlier run it is there already
+      await post(`${url}/api/register`, who, null, [200, 201, 400, 409, 429]);
+      const { token: t, characters } = await post(`${url}/api/login`, who);
       this.token = t; this.id = characters[0]?.id;
     }
     this.id ??= (await post(`${url}/api/characters`, { name: `Tester ${letters(this.n)}`, vocation: ['knight', 'paladin', 'sorcerer', 'druid'][this.n % 4], look: {} }, this.token)).character.id;
@@ -57,15 +58,17 @@ class Bot {
         if (m.t === 'st') stats.updates++;
         else if (m.t === 'chat') stats.chat++;
         else if (m.t === 'pong') { stats.pings.push(performance.now() - this.pingAt); this.pingAt = null; }
-        else if (m.t === 'sys' && m.kind === 'warn') stats.refused[m.text] = (stats.refused[m.text] || 0) + 1;
+        else if (m.t === 'sys' && m.kind === 'warn') { stats.refused[m.text] = (stats.refused[m.text] || 0) + 1; if (/^(Something is in the way|No creature in range)/.test(m.text)) this.giveUp(); }
         else if (m.t === 'fix') { stats.corrected++; this.body.reset({ x: m.x, y: m.y, z: m.z }, this.body.facing); }
         else if (m.t === 'cspawn') this.wild.set(m.nid, { x: m.x, y: m.y, z: m.z, mine: false });
         else if (m.t === 'cs') { for (const [nid, x, y, z] of m.c) { const w = this.wild.get(nid); if (w) { w.x = x; w.y = y; w.z = z; } } }
         else if (m.t === 'cgone') { if (m.dead && this.prey === m.nid) this.send({ t: 'loot', corpse: m.nid, all: true }); this.wild.delete(m.nid); }
-        else if (m.t === 'hit') { if (m.from.player === this.id && m.dmg) stats.hits++; }
-        else if (m.t === 'area') { this.area = m.area; this.wild.clear(); this.body = new Controller(world.get(m.area).world, MOVE); this.body.reset(m.pos, m.pos.yaw); }
+        else if (m.t === 'hit') { if (m.from.player === this.id && m.dmg) { stats.hits++; stats.hitsBy[this.fights] = (stats.hitsBy[this.fights] || 0) + 1; } }
+        else if (m.t === 'pieces' || m.t === 'decor') houses.hear(this, m);
+        else if (m.t === 'area') { houses.forget(this); this.area = m.area; this.wild.clear(); this.body = new Controller(world.get(m.area).world, MOVE); this.body.reset(m.pos, m.pos.yaw); }
         else if (m.t === 'refuse') no(new Error(`bot ${this.n} was refused: ${m.message}`));
         else if (m.t === 'welcome') {
+          houses.forget(this);
           this.area = m.area;
           this.body = new Controller(world.get(m.area).world, MOVE);
           this.body.reset(m.pos, m.pos.yaw);
@@ -77,8 +80,16 @@ class Bot {
 
   send(m) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
 
+  /** a wall or a tree is in between: walk to one side for a second or two, and leave that creature alone for a while */
+  giveUp() {
+    if (this.aside > 0) return;
+    const w = this.wild.get(this.prey); if (w) w.not = this.seq + 300;
+    this.stuck = 0; this.aside = 15 + Math.random() * 20; this.angle += (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random()); this.rest = false; this.gait = 'sprint';
+  }
+
   /** go to the nearest creature and fight it; false when there's none about */
   hunt() {
+    if (this.aside > 0) { this.aside--; return true; }
     const P = this.body.pos, F = FIGHT[this.fights];
     let r = null, best = LOOK_FOR;
     for (const [nid, w] of this.wild) { const d = Math.hypot(w.x - P.x, w.z - P.z) + Math.abs(w.y - P.y) * 4; if (d < best && !(w.not > this.seq)) { best = d; r = w; this.prey = nid; } }
@@ -86,7 +97,7 @@ class Bot {
     const d = Math.hypot(r.x - P.x, r.z - P.z), was = this.near ?? Infinity;
     this.gait = 'sprint'; this.angle = Math.atan2(r.x - P.x, r.z - P.z); this.rest = d < F.reach;
     // something is in the way: look for another one for a while
-    if (this.rest || this.nearest !== this.prey || d < was - 0.5) { this.near = d; this.nearest = this.prey; this.stuck = 0; } else if (++this.stuck > 45) { r.not = this.seq + 300; this.stuck = 0; }
+    if (this.rest || this.nearest !== this.prey || d < was - 0.5) { this.near = d; this.nearest = this.prey; this.stuck = 0; } else if (++this.stuck > 30) { this.giveUp(); return true; }
     this.hitIn -= 1 / SENDS; this.castIn -= 1 / SENDS;
     if (!this.rest) return true;
     this.body.facing = this.angle;
@@ -126,6 +137,7 @@ function playAll() {
 async function enter({ url, first, n, logins, hunt }) {
   home = url;
   world = await createWorld({ game });
+  houses = new Houses(game, world);
   bots = Array.from({ length: n }, (_, i) => new Bot(first + i));
   if (hunt) for (const b of bots) b.fights = Object.keys(FIGHT)[(b.n - 1) % 4];   // the class server.mjs gives them
   // one at a time, because the server only lets a few connections per address wait at the door
@@ -134,9 +146,12 @@ async function enter({ url, first, n, logins, hunt }) {
   return { ready: true };
 }
 
-async function play(seconds) {
+/** all: go on until each class has landed a blow, for `all` seconds at most. How far the next creature is, is luck */
+async function play(seconds, all) {
   stats = zero();
+  const end = performance.now() + all * 1000, classes = new Set(bots.map((b) => b.fights).filter(Boolean));
   await sleep(seconds * 1000);
+  while (performance.now() < end && [...classes].some((c) => !stats.hitsBy[c])) await sleep(100);
   return { ...stats, online: bots.filter((b) => !b.closed).length };
 }
 
@@ -157,6 +172,6 @@ async function again() {
 }
 
 process.on('message', async (m) => {
-  try { process.send(m.enter ? await enter(m.enter) : m.away ? await away() : m.again ? await again() : m.play ? await play(m.play) : await leave()); } catch (e) { process.send({ error: e.message }); }
+  try { process.send(m.enter ? await enter(m.enter) : m.away ? await away() : m.again ? await again() : m.play ? await play(m.play, m.all || 0) : await leave()); } catch (e) { process.send({ error: e.message }); }
 });
 process.on('disconnect', () => process.exit(0));

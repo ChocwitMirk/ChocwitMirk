@@ -30,6 +30,21 @@ test('a wolf notices a player, chases and bites', () => {
   assert.ok(bites > 0, 'it bit');
 });
 
+test('whoever attacks you keeps their head out of your eyes, and still hits (F96)', () => {
+  for (const kind of ['Pirate Corsair', 'Orc', 'Troll', 'Rat']) {
+    const C = sim();
+    let bites = 0;
+    C.onBite = () => { bites++; };
+    const r = C.spawnData(kind, 3, 0);
+    const player = { x: 0, y: 0, z: 0, alive: true };
+    r.aggro = true;
+    run(C, player, 12);
+    const d = Math.hypot(r.x, r.z) - r.radius;
+    assert.ok(d >= 0.49 && d <= 0.7, `${kind}: its body's edge is ${d.toFixed(2)} m away`);
+    assert.ok(bites >= 3, `${kind}: ${bites} bites in 12 s`);
+  }
+});
+
 test('blows kill a rat and the body goes away', () => {
   const C = sim();
   const rat = C.spawnData('Rat', 3, 3);

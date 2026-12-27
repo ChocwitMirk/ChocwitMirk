@@ -10,6 +10,7 @@ const REQUIRED = [
   'app/game/inventory.js', 'app/game/bank.js', 'app/game/zones.js', 'app/game/lava-edge.js', 'app/game/combat-controller.js', 'app/game/npc.js',
   'app/game/clock.js', 'app/data/npcs.js', 'app/data/class-access.js', 'app/view/hair.js', 'app/view/clothes.js', 'app/ui/skin-palette.js', 'app/game/pvp.js', 'app/game/corpses.js', 'app/net/party.js',
   'app/data/creature-types.js', 'app/sim/creature-ai.js', 'app/sim/combat-rules.js',
+  'app/sim/small-models.js',
 ];
 
 const r = loadGameModules();

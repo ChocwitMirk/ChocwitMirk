@@ -8,6 +8,14 @@ import { change, inventoryOf, Refuse, giveOrChest } from './inventory.mjs';
 const EVERY = { mine: 700, pan: 1400 };   // ms between goes: a swing of the pickaxe, and the pan's own wait in the game
 const ready = new WeakMap();              // session -> when the next go is allowed
 
+const saidNothing = new WeakMap();        // session -> what they have been told lately (nothingNews in farm-tools.js)
+/** M24: nothing found. The page always gets its answer (it shows the sand fly up), the player reads it only the first time and after ten minutes */
+function foundNothing(ctx, session, what, text, kind = 'note') {
+  if (!saidNothing.has(session)) saidNothing.set(session, {});
+  const news = ctx.game['app/game/farm-tools.js'].nothingNews(saidNothing.get(session), what, Date.now());
+  session.send({ t: 'sys', kind: news ? kind : 'quiet', text });
+}
+
 const bagCount = (inv, id) => (inv.bagIndex(id) >= 0 ? inv.count(id) : 0);
 /** who sells what a player is told they need (test/refusals.test.mjs checks it against the shops) */
 export const SELLERS = { hoe: 'Farmer John', 'watering can': 'Farmer John', pickaxe: 'Farmer John', scythe: 'Farmer John', pan: 'Farmer John', 'milk pail': 'Farmer John', shovel: 'Fickle', bucket: 'Fickle', net: 'Captain Seahorse', 'soul shard': 'Xodet' };
@@ -105,7 +113,7 @@ function dig(ctx, session, { op, yaw }) {
   ready.set(session, now + EVERY[op]);
   const luck = op === 'pan' ? FT.panLuck(inv.L) : FT.pickLuck(inv.L);
   const got = roll(op === 'pan' ? FT.PAN_FINDS(luck) : FT.CLIFF_FINDS(luck));
-  if (!got) { session.send({ t: 'sys', kind: 'note', text: op === 'pan' ? 'Only silt and pebbles.' : 'Only dust. Try again.' }); return; }
+  if (!got) return foundNothing(ctx, session, op, op === 'pan' ? 'Only silt and pebbles.' : 'Only dust. Try again.');
   const id = got, n = got !== 3976 && Math.random() < FT.bonus(inv.L, kind, 'plenty') ? 2 : 1, { name } = itemById(id);
   change(ctx, [session], () => give(inv, id, n));
   session.send({ t: 'sys', kind: 'loot', text: `You found ${n > 1 ? `${n} ${name}s` : (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name}.` });
@@ -149,7 +157,10 @@ function mineVein(ctx, session, inv, v) {
   if (v.kind === 'iron') id = roll([[0.5 + luck * 0.3, 5880], [0.05 + luck * 0.05, 2157], [0.015 + luck * 0.02, 5892]]);
   else { const got = roll([[0.22 + luck * 0.2, 'small'], [0.012 + luck * 0.02, 'big']]); id = got === 'small' ? pickW(VEIN_SMALL) : got === 'big' ? pickW(VEIN_BIG) : null; }
   const last = v.until > now ? ' That was the last of this vein for now.' : '';
-  if (!id) return say((v.kind === 'iron' ? 'Only rock dust. Keep at it.' : 'Chips of stone. The glitter is in there somewhere.') + last);
+  if (!id) {
+    const text = v.kind === 'iron' ? 'Only rock dust. Keep at it.' : 'Chips of stone. The glitter is in there somewhere.';
+    return last ? say(text + last) : foundNothing(ctx, session, v.kind, text);
+  }
   let chest = false;
   change(ctx, [session], () => { chest = !giveOrChest(ctx, inv, id, 1); });
   const { name } = itemById(id);
@@ -240,7 +251,7 @@ function sandDig(ctx, session, inv, x, z, now) {
   if (now < (ready.get(session) ?? 0)) return;
   ready.set(session, now + 600);
   const got = ctx.game['app/sim/shovel.js'].sandFind(Math.random()), say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
-  if (!got) return say('You sift through the sand and find nothing.');
+  if (!got) return foundNothing(ctx, session, 'sand', 'You sift through the sand and find nothing.', 'info');
   if (got === 'gold') { change(ctx, [session], () => { inv.addGold(1); inv.changed(); }); return say('You find a gold coin!', 'loot'); }
   const id = got === 'bone' ? 2230 : 3976, { itemById } = ctx.game['app/game/inventory.js'], { name } = itemById(id);
   change(ctx, [session], () => { giveOrChest(ctx, inv, id, 1); inv.changed(); });

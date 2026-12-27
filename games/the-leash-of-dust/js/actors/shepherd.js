@@ -1,0 +1,24 @@
+// The studio's German Shepherd, brought to life by the same planted feet, wandering eyes and moods as every other companion.
+import { THREE, dreamMat } from '../engine/world.js';
+import { Quadruped, DOG } from './quadruped.js';
+import D from './shepherd-data.js';
+const buf = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }, H = D.H, n = D.n; let geometry = null; const T = {};
+function make() {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(buf(D.pos)), at = (k, a, s, q) => g.setAttribute(k, new THREE.BufferAttribute(a, s, q)); at('position', pos, 3); at('bind', pos, 3); at('normal', new Int16Array(buf(D.nor)), 3, true); at('uv', new Float32Array(buf(D.uv)), 2); at('skinIndex', new Uint8Array(buf(D.si)), 4); at('skinWeight', new Uint8Array(buf(D.sw)), 4, true); at('color', new Float32Array(n * 3).fill(1), 3);
+  const fur = new Float32Array(n), ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; for (let i = 0; i < n; i++) { const y = pos[i * 3 + 1], z = pos[i * 3 + 2]; fur[i] = (.18 + .82 * ss(.12, .34, y)) * (1 - .72 * ss(H.head[2] - .035, H.head[2] + .045, z)) * (1 - ss(.455, .50, z)) * (z < -.42 ? 1.35 : 1); } at('fur', fur, 1); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf(D.idx)), 1)); geometry = g;
+}
+const image = (k, srgb) => { if (T[k]) return T[k]; const t = T[k] = new THREE.Texture(); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; const i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; }; i.src = D[k]; T.ready = Promise.all([T.ready, new Promise(r => i.addEventListener('load', r))]); return t; };
+export const ready = () => T.ready;
+// coat: 'black' keeps Margaux as the book has her; 'natural' is the model's own saddle and tan
+export function shepherd({ coat = 'natural', shells = 9 } = {}) {
+  if (!geometry) make(); const black = coat === 'black', lid = { value: 0 }, open = { value: 0 };
+  const model = { H, geometry, params: { map: image('map', true), normalMap: image('normal'), normalScale: new THREE.Vector2(.45, .45), roughness: black ? .64 : .70 }, spec: { hip: H.pelvis[1], sho: H.chest[1], len: H.chest[2] - H.pelvis[2], hipX: H.huL[0], shoX: H.fuL[0], neck: Math.hypot(H.head[1] - H.neck[1], H.head[2] - H.neck[2]), neckDir: [0, H.head[1] - H.neck[1], H.head[2] - H.neck[2]], fur: .013, tail: [0, 1, 2, 3, 4, 5].map(i => i < 5 ? Math.hypot(H['tail' + (i + 1)][1] - H['tail' + i][1], H['tail' + (i + 1)][2] - H['tail' + i][2]) : .05), tailRest: -.45, stride: 1.05, ffz: H.fpL[2] + .019, bfz: H.hpL[2], mouth: [0, -.105, .175], nose: .60, jawShut: -.35, lieSho: .285, liePel: .245, lieAng: .42 },
+    // painted eyes get a wet shine, a warmer amber and real blinks; black coats keep their pink tongue
+    hook: s => { s.uniforms.uLid = lid; s.uniforms.uOpen = open; s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\nuniform float uLid,uOpen; float gEye;').replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 e=vB.x>0.?vec3(.0428,.8179,.473):vec3(-.0491,.8209,.467); vec2 q=(vB.xy-e.xy)/vec2(.0125,.0100); gEye=smoothstep(1.15,.85,length(q))*step(.43,vB.z); vec3 raw=diffuseColor.rgb;
+        ${black ? 'float l=dot(raw,vec3(.3,.59,.11)), pink=smoothstep(-.01,.05,raw.b-raw.g*.93)*smoothstep(.08,.2,raw.r-raw.g)*step(.33,vB.z); vec3 b=vec3(.0095,.0088,.0094)+vec3(.024,.022,.022)*pow(l,.6); diffuseColor.rgb=mix(b,raw*.75,pink);' : ''}
+        float gum=smoothstep(-.01,.05,raw.b-raw.g*.93)*smoothstep(.08,.2,raw.r-raw.g)*step(.39,vB.z)*step(vB.y,.745); diffuseColor.rgb*=mix(1.,.10+.90*uOpen,gum); float am=smoothstep(.10,.30,raw.r-raw.b); vec3 eye=mix(raw*.5,vec3(1.25,.55,.07)*(.45+raw.r*1.2),am); float shut=smoothstep(-.12,.12,q.y-(1.25-2.5*uLid)); vec3 lidc=${black ? 'vec3(.010)' : 'vec3(.030,.024,.020)'}; diffuseColor.rgb=mix(diffuseColor.rgb,mix(eye,lidc,shut),gEye); gEye*=1.-shut; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.06,gEye);').replace('#include <opaque_fragment>', '{ vec3 r=reflect(-normalize(vViewPosition),normal); { float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.); vec3 L=lampRGB(uDL)+uDD.x*uDayCol+uAmb; outgoingLight+=(1.-gEye)*L*' + (black ? '.045' : '.02') + '*pow(1.-nv,1.6)*vec3(1.,.96,.95); } outgoingLight+=gEye*(lampRGB(uDL)+uDD.x*uDayCol+uAmb)*smoothstep(.80,.93,dot(r,normalize(vec3(-.3,.72,.62))))*1.6; }\n#include <opaque_fragment>'); },
+    face: q => { q.lidU = lid; q.openU = open; q.blink = 2; } };
+  return new Quadruped(DOG, { model, shells, key: coat, furLen: 1 });
+}

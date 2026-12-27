@@ -6,6 +6,7 @@
 //   - At home (on the Home Island): the game's short warning, then the raid itself, wave after wave.
 //   - Away (signed in, somewhere else for a while): the game's 15-minute warning. Come home in time and you fight it;
 //     stay away and it is worked out without you, as in the game. Sign off before it comes and it is called off.
+//   - A connection that went quiet during the warning: the raid waits. Back on it in time, it comes; else it is called off (M17).
 //   - Signing off during a raid ends it: the raiders leave, and nothing more is taken.
 //
 // "Your base" is the building pieces you own on the Home Island; the stash is the Home Island's stash chest, with your own
@@ -357,6 +358,9 @@ function second(ctx, session, now) {
   const home = session.area === HOME;
   const pend = R.s.pending;
   if (pend && !pend.resolved && now >= pend.at) {
+    // M17: whoever closed the game counts as here until their dead connection is noticed. So it comes at the first sign of life
+    // after the warning (pings are 2 s apart), and if there is none, leave() calls it off
+    if ((session.lineAt ?? now) < pend.at) return;
     if (home && !R.live) R.startLive(pend.type, pend.id, true);
     else if (!home) {
       let rep;

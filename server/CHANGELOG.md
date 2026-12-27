@@ -3,6 +3,104 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.204 (2026-12-27)
+
+- Zafir the Saffron at Kyra's pyramid bazaar sells the golden falcon for 1,000,000 gold.
+- Jumping up a slope in the dwarven halls no longer drops you out of the world, and a body that sinks into cave rock is refused, also from an old page (L139).
+- A creature caught at a wall or on a ledge finds its way out after a few seconds (L140).
+- With game v0.7.513: no long stop when a player comes into view, and fewer triangles far away.
+
+## 0.0.203 (2026-12-26)
+
+- Springy mushrooms: the move check knows how high they throw you (`padAt` in `players.mjs`). Before, every bounce online was refused as "flying".
+- `pluck` for a berry bush goes by the bush in `at`, with 0.8 m of slack for the steps still on their way. A full backpack says so.
+- Nobody is given a golden falcon any more, neither a new character nor a new class. Whoever has one keeps it.
+- With game v0.7.512, whose page sends that bush and keeps picked bushes bare when it builds an area again.
+
+## 0.0.202 (2026-12-26)
+
+- Each piece of a building says whether it belongs to somebody in your party, and says it again when that changes (`friend` in `pieces` and `decor`, L137). Who may do what is unchanged.
+- The mausoleum and the giant mushrooms are solid for creatures, players and shots, with the page's own code (L136).
+- `tools/bots/evening.mjs --day`: a server that runs all day. In 8 hours nothing grew that shouldn't (L128).
+- Two tests that failed by chance are mended (L134).
+- With game v0.7.511. Its page keeps its line to the server while nobody looks at the tab (L135).
+
+## 0.0.201 (2026-12-25)
+
+- Whoever puts something down is told what, and so are the members of their party within 10 m (M35).
+- With game v0.7.510. Its page no longer takes a player in the deepest caves of the old Mainland for fallen out of the world (M32).
+
+## 0.0.200 (2026-12-25)
+
+- Gravestones in the graveyard are solid, the iron fence lets shots through between its bars, and berry bushes stop shots by their leaves (L130).
+- A sloped roof may hang on a wall by its upper edge (F134).
+- "Too close to someone else's building" also says that you can join their party (M31).
+- With game v0.7.509. Its page tells the server that you're there only after its first picture, so nothing hurts you before (M30).
+
+## 0.0.199 (2026-12-25)
+
+- Windows: a click in the server's window no longer marks text there, which stopped the whole server until Esc was pressed (`src/window.mjs`). When Windows refuses, the window says what to do.
+- With game v0.7.507.
+
+## 0.0.198 (2026-12-25)
+
+- In the first 2 minutes after entering, a page may be silent for 90 seconds instead of 30, as long as its browser answers the server's pings (L129).
+- When nobody from outside is heard any more, nothing hurts them until they are, and after 14 seconds they leave the world, so they get back in at the first try. A party whose members are all away waits 15 minutes. The window tells the host (`src/outage.mjs`, L127).
+- The page goes out packed with Brotli to browsers that read it, which they say only over `https://`. It is packed once, in the background (L126).
+- `sys` has a new kind, `quiet`: a try that found nothing, said again within ten minutes. Only the page reads it (M24).
+- `tools/small-character.mjs` makes the character's file small and turns it back (L125).
+- With game v0.7.507.
+
+## 0.0.197 (2026-12-25)
+
+- `moved_to` in `server.ini`: whoever still opens an old address is shown the new one. `/api/info` says it as `movedTo` (L121).
+- When many load at once, the page goes first, then what you need to walk, then the rest, one friend after the other (L123).
+- Shots, bites and blasts go by the shape of boulders, trees and ore veins, with the page's own code (L124).
+- "Friendly fire is off" and "Your backpack is full" are sent once in ten minutes (M20). A frightened animal finds its way out of a corner (M21).
+- HOSTING.md: moving to a new address, and going back to the old version after an update (L121, L122).
+- With game v0.7.506.
+
+## 0.0.196 (2026-12-25)
+
+- Whoever loses the line is said to have "lost the connection". `refuse` with `in_use` tells whether somebody really plays there (L118).
+- Beside rocks at sea the server goes along with the page's way to the shore. From a beach out to sea is still refused (L119).
+- Mass Healing shows its own look on the friends it heals (F107).
+- An animal that is shot from far off runs, and so does a dog that is hit (F113).
+- `tools/lag.mjs --all` slows the page itself too, for use in front of `tools/tunnel.mjs` (L111). The log test no longer needs a computer on UTC.
+- With game v0.7.505.
+
+## 0.0.195 (2026-12-25)
+
+- Climbing out of the water, as the page does it, is no longer corrected. Everything else is checked as before (L117).
+- A raid waits when its owner's connection has gone quiet, and is called off if they don't come back (M17).
+- No false warning about the join password when the example file's comment stands behind it.
+- With game v0.7.504.
+
+## 0.0.194 (2026-12-25)
+
+- The window and the log use this computer's time. The log starts a new file at midnight here.
+- The window says whether joining needs a password, when somebody tried a wrong one, and whether the server was cut off last time. It stays open after `restore` or an error.
+- `ban` understands `2 h`, `2 hours` and `45 min`, and asks about a number it doesn't understand.
+- A warning when a ` #` or ` ;` cuts the join password short.
+- With game v0.7.503 (smaller music).
+
+## 0.0.193 (2026-12-25)
+
+- While somebody from outside the server's home plays, files are sent no faster than the upload takes them, so nobody's blows and steps wait behind a friend who is loading (`src/pace.mjs`, L113).
+- With game v0.7.502.
+
+## 0.0.192 (2026-12-25)
+
+- With game v0.7.501: new players start on the Home Island again, not on an empty sea. The server's own code is as in 0.0.191.
+- `npm run first-visit` checks that with a real server and the real page.
+
+## 0.0.191 (2026-12-25)
+
+- Limits on what one address may ask before and after signing in, and a new join password ends every login. With a join password set, everybody signs in once more after this update. (L109, PR 922)
+- Friends through a tunnel or proxy: own addresses, lines that stay open, pages not sent twice, a warning when `behind_proxy` is missing. `tools/tunnel.mjs` is a small tunnel for testing. (L106, PR 928)
+- Zipped files say how big they are unzipped, so that the page can show how far it is. (L107, PR 925)
+- Creatures stop 0.5 m from you instead of 0.35 m, still within their reach. (F96, PR 938)
+
 ## 0.0.190 (2026-12-24)
 
 - Lava streams don't burn people in a cave below them. (F90, PR 907)

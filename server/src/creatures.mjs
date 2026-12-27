@@ -213,7 +213,7 @@ export function fastSim(CreatureSim) {
             this._nudge(b, nx * push * kb, nz * push * kb);
           }
           if (player && player.alive && it === 0) {
-            const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
+            const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + this.armsLength;
             if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) { moved = true; this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d)); }
           }
         }

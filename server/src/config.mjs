@@ -13,6 +13,16 @@ const bool = (def) => ({
     throw new Error('must be true or false');
   },
 });
+/** L121: a web address, kept without its path. Empty: none */
+const address = () => ({
+  def: '',
+  read: (v) => {
+    if (!v) return '';
+    let u = null; try { u = new URL(v); } catch { /* said below */ }
+    if (!u || !/^https?:$/.test(u.protocol) || !u.hostname || u.username || u.password) throw new Error('must be a whole address, such as https://play.example.com');
+    return u.origin;
+  },
+});
 const number = (def, min, max, whole = false) => ({
   def,
   read: (v) => {
@@ -27,7 +37,7 @@ const number = (def, min, max, whole = false) => ({
 export const SETTINGS = {
   server: {
     name: text('Looting Legends'), port: number(7171, 0, 65535, true), motd: text('Welcome to Looting Legends!'),
-    max_players: number(50, 1, 1000, true), password: text(''), behind_proxy: bool(false),
+    max_players: number(50, 1, 1000, true), password: text(''), behind_proxy: bool(false), moved_to: address(),
   },
   world: {
     start_area: text('island'), pvp: bool(true),
@@ -48,7 +58,7 @@ export function parseConfig(ini = '') {
   let section = null;
   ini.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw, i) => {
     // a comment starts the line or follows a space, so "a;b" can still be a password
-    const line = raw.replace(/(^|\s)[;#].*$/, '').trim();
+    const line = raw.replace(/(^|\s)[;#].*$/, '').trim(), after = /\s([;#].*)$/.exec(raw)?.[1];
     if (!line) return;
     const head = /^\[(.+)\]$/.exec(line);
     if (head) {
@@ -62,6 +72,8 @@ export function parseConfig(ini = '') {
     if (section === null) { errors.push(`line ${i + 1}: "${key}" comes before any [section]`); return; }
     if (!Object.hasOwn(SETTINGS, section)) return;
     if (!Object.hasOwn(SETTINGS[section], key)) { warnings.push(`line ${i + 1}: unknown setting "${key}" in [${section}]`); return; }
+    // "password = blue #1 dragon" would quietly be "blue". The value itself stays out of the log. (The example file's own comment is no part of it)
+    if (key === 'password' && value && after && !/^; empty: no join password\s*$/.test(after)) warnings.push(`line ${i + 1}: the join password ends before "${after[0]}", because a ${after[0]} after a space starts a comment. Pick one without that if you meant it as part of the password`);
     try { config[section][key] = SETTINGS[section][key].read(value); }
     catch (e) { errors.push(`line ${i + 1}: ${key} ${e.message} (got "${value}")`); }
   });

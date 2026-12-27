@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db/index.mjs';
-import { routes, requireAccount, addressKey, Limiter, hashPassword, checkPassword } from '../src/accounts.mjs';
+import { start, routes, requireAccount, addressKey, Limiter, hashPassword, checkPassword } from '../src/accounts.mjs';
 
 function server(t, config = {}) {
   const ctx = { db: openDb(':memory:'), config: { server: config } };
@@ -81,6 +81,20 @@ test('a join password is needed when the server has one', async (t) => {
   await call('/api/register', { ...bob, serverPassword: 'friends' });
   await assert.rejects(call('/api/login', { ...bob, serverPassword: 'enemies' }), { code: 'bad_server_password' });
   await call('/api/login', { ...bob, serverPassword: 'friends' });
+});
+
+test('a new join password counts for who logged in before it too (L109)', async (t) => {
+  const { ctx, call } = server(t, { password: '' }), restart = async (password) => { ctx.config.server.password = password; await start(ctx); };
+  await restart('');
+  await call('/api/register', bob);
+  const { json: { token } } = await call('/api/login', bob), who = () => requireAccount({ token }, ctx).name;
+  await restart(''); assert.equal(who(), 'Bob_1');
+  await restart('friends'); assert.throws(who, { code: 'bad_token' });
+  const again = (await call('/api/login', { ...bob, serverPassword: 'friends' })).json.token;
+  await restart('friends'); assert.equal(requireAccount({ token: again }, ctx).name, 'Bob_1', 'the same one changes nothing');
+  await restart(''); assert.equal(requireAccount({ token: again }, ctx).name, 'Bob_1', 'nor does taking it away');
+  await restart('others'); assert.throws(() => requireAccount({ token: again }, ctx), { code: 'bad_token' });
+  assert.ok(!JSON.stringify(ctx.db.kv.get('join_password')).includes('others'), 'kept as a hash');
 });
 
 test('limits run out and come back; one IPv6 home is one address', () => {

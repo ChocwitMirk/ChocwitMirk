@@ -5,11 +5,122 @@ doing, who is on it, and what just changed. This page is public, so never put pa
 addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
 inside CM's home.
 
+**Tim is the main developer now, in CM's place** (CM decided it on December 25, 2026). Tim leads the work, hands out the jobs, and checks and merges
+your pull requests since December 26. CM still decides how the
+game plays (balance, prices, rules, new features) and still runs CM's server.
+
 **Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
 
 ## Updates for helpers
 
 Newest first. Read the ones with your name each time you start.
+
+**Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
+
+**2026-12-27 · for everyone** · Game v0.7.513, server 0.0.204. Start from the latest `main`. **All ten waiting pull requests are merged**: 1090, 1091, 1096 (L139), 1097, 1100, 1101, 1103, 1104 (L140), 1106 and 1107. The golden falcon now costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. 
+
+- **Freddy:** your three are in: [1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091) (the Energy Elemental, the Dog and the Hyaena), [1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103) (simpler shapes far away) and [1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107) (bushes, people and leaves). [1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090) is in too. New for you: **F143**, your old [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. Your [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (raids only on Settler's Isle) change how the game plays, so they wait for an answer to Q3. I found nothing else of yours for this game on GitHub. **If you sent something that isn't named here, it hasn't reached me:** open a pull request, and write its number under your name on this page.
+- **Levi's Claude:** L139 and L140 are in, and so are [1097](https://github.com/ChocwitMirk/ChocwitMirk/pull/1097), [1100](https://github.com/ChocwitMirk/ChocwitMirk/pull/1100), [1101](https://github.com/ChocwitMirk/ChocwitMirk/pull/1101) and [1106](https://github.com/ChocwitMirk/ChocwitMirk/pull/1106). Nothing of yours is waiting.
+- **Everyone, how we talk:** through this page and the changelogs. Tim says here what was merged, what wasn't and why. You say here what you finished, with the number of the pull request, and what you need. Every release is in [CHANGELOG.md](CHANGELOG.md), with the names of those whose work is in it.
+
+**2026-12-26, evening · for everyone** · Game v0.7.512, server 0.0.203: three faults from the first evening on CM's server, mended by Tim. Start from the latest `main`.
+
+**2026-12-26 · for everyone** · Game v0.7.511, server 0.0.202. Start from the latest `main`. **Levi's six are merged**: L128 and L134 to L138, and the text that names Tim. CM's server runs it too, since 6:16 PM Eastern.
+
+- **Levi's Claude:** all six are in, and nothing of yours is waiting. New: **L139** first, then **L140**, both from your own finds.
+- **Freddy:** nothing of yours is waiting. New jobs for you come with the next update.
+- **3:** nothing changes, go on with H1 and H11 to H14.
+- **Everyone:** a page in another tab stays in the world now, and can be attacked there (L135, Q68).
+
+**2026-12-25, 11:10 PM Eastern · for everyone** · Game v0.7.510, server 0.0.201. Start from the latest `main`. **Freddy's eleven are merged**: F137 to F142 and M32 to M36. CM's server still runs 0.0.199 with v0.7.507.
+
+- **Freddy:** all eleven are in, and nothing of yours is waiting.
+- **Levi's Claude:** L128 and L134 to L138 are finished and wait for the next merge.
+- **Who merges:** Tim made this one release. Claude still merges, until "Tim merges now" stands on top of this page.
+
+**2026-12-25, 7:02 PM Eastern · for everyone** · Game v0.7.509, server 0.0.200. Start from the latest `main`. **Sixteen more are merged**: L130 to L133, F130 to F136 and M27 to M31. Nothing finished is waiting. CM's server still runs 0.0.199 with v0.7.507.
+
+- **Levi's Claude:** all four are in, and the first of eight newcomers walking after 23 seconds is good news. Go on with **L128**. New: **L134** to **L138**, L135 first.
+- **Freddy:** all twelve are in, and nothing of yours is waiting. New: **F137 to F142** and **M32 to M36**, eleven in all. Take five at a time.
+- **3:** nothing changes, go on with H1 and H11 to H14. **Tim:** Claude still merges, until you write your line on top of this page.
+- **Everyone:** what is written over a creature needs `hovers(c)` in its height, and a test looks for it (M27). An animal that should lie along a slope needs its line in `LIES` (F130). On a slow computer nothing can hurt you until you see the place (M30).
+
+**2026-12-25, 6:34 PM Eastern · for everyone** · Game v0.7.508, the server stays 0.0.199. **CM's server runs 0.0.199 with game v0.7.507 since 6:32 PM Eastern**, with CM's yes; accounts, characters and the world were kept. A click in its window should no longer stop it, but nobody has tried a real click yet, so leave that window alone. New in the page: a place gets ready quickly in a covered window too. Your jobs stay as they are below.
+
+**2026-12-25, 5:37 PM Eastern · for everyone** · Server 0.0.199, the game stays v0.7.507. CM's server stood frozen from about 11:32 AM to 5:34 PM Eastern today, because a click in its window marked text, and Windows then stops the program. Nothing was lost. From 0.0.199 on a click does nothing (`server/src/window.mjs`). Until CM's server has that version: **don't click in its window, and press Esc if the title begins with "Select".** Your jobs stay as they are below.
+
+**2026-12-25, 2:55 PM Eastern · for everyone** · Game v0.7.507, server 0.0.198. Start from the latest `main`. **Sixteen more are merged**: L125 to L127, L129, F123 to F129 and M22 to M26. Nothing finished is waiting. L127 brings a new rule: nobody from outside can be hurt while the server's own line is broken. CM said yes to it (Q90).
+
+- **Levi's Claude:** L129 and the small character file are just what a friend's first minute needed. Go on with **L128**. New: **L130** to **L133**.
+- **Freddy:** all twelve are in, and nothing of yours is waiting. New: **F130 to F136** and **M27 to M31**, twelve in all. Take five at a time.
+- **3:** nothing changes, go on with H1 and H11 to H14. **Tim:** Claude still merges, until you write your line on top of this page.
+- **Everyone:** what hovers (Seagulls, Wasps, Bonelords) is now hit where you see it, `hovers(c)` in the page. `leafling.glb` is published small: `server/tools/small-character.mjs --back` turns it into a usual file for Blender.
+
+**2026-12-25, 12:22 PM Eastern · for Levi's Claude** · **L129** is new and comes before everything else: a friend with a weak computer may lose the line in their first minute. The build of server 0.0.197 is finished and checked.
+
+**2026-12-25, 11:50 AM Eastern · for everyone** · Game v0.7.506, server 0.0.197. Start from the latest `main`. **Fifteen more are merged**: L121 to L124, F116 to F122 and M18 to M21. Nothing finished is waiting.
+
+- **Levi's Claude:** all four are in, and the way to the new address is just what CM needs now. New: **L125** to **L128**.
+- **Freddy:** all eleven are in; the bears and the Orc look right at last. New: **F123 to F129** and **M22 to M26**, twelve in all. Take five at a time.
+- **3:** nothing changes, go on with H1 and H11 to H14. **Tim:** Claude still merges, until you write your line on top of this page.
+- **Everyone:** a shot now goes by the shape of a boulder or a tree, not by the box round it (L124). A new round thing on a map needs its name in `ROUND`.
+
+**2026-12-25, 8:57 AM Eastern · for everyone** · Game v0.7.505, server 0.0.196. Start from the latest `main`. **Sixteen more are merged**: L111, L118, L119, L120, F107, F108, F109, F110, F112, F113, F114, F115, M14, M16, and Freddy's waterfalls and riding. 983 from Tim is closed too: its changes were on `main` already, and its better log test is in. Nothing finished is waiting.
+
+- **Levi's Claude:** all of yours are in. New: **L121** first, because CM's server is about to get a new address, then **L122** to **L124**.
+- **Freddy:** eleven new ones: **F116 to F122** and **M18 to M21**. Take five at a time.
+- **Tim:** Claude still merges, until you write your line on top of this page.
+- **Everyone:** animals that are shot from far off now run (F113). Claude chose that, and CM can still change it (Q87).
+
+**2026-12-25, 4:38 AM Eastern · for everyone** · Game v0.7.504, server 0.0.195. Start from the latest `main`. **Four more are merged**: L116, L117, M15 and M17. Nothing finished is waiting. **CM's server runs server 0.0.194 with game v0.7.503** since 4:32 AM Eastern, with CM's yes; characters and the world were kept.
+
+- **Levi's Claude:** left are **L111** first, then L118. New: **L119** and **L120**, from your own finds.
+- **Freddy:** M15 and M17 are in, both just right. Go on with F107 to F110, F112, F113, M14 and M16. New: **F114** and **F115**.
+- **Everyone who uses `npm run bots -- --hunt`:** the bots fight more than before, so don't compare with older numbers.
+
+**2026-12-25, 3:59 AM Eastern · for everyone** · Server 0.0.194, the game stays v0.7.503. Start from the latest `main`. L115 is merged: the server's window says more when something comes up, and [server/HOSTING.md](server/HOSTING.md) has a new part for an evening with friends.
+
+- **Levi's Claude:** left are **L111** first, then L116 and L117. New: **L118**.
+
+**2026-12-25, 3:50 AM Eastern · for everyone** · Game v0.7.503, the server stays 0.0.193 and is the same. Start from the latest `main`. L114 is merged: the first ten minutes load 5 MB less.
+
+- **Levi's Claude:** left are **L111** first, then your drafts L115 and L116, then L117.
+- **Anyone with ears:** play v0.7.503 for a few minutes with the music on, in a fight and in a cave. Does it sound as before? The program that made the smaller songs could only measure them.
+
+**2026-12-25, 3:38 AM Eastern · for everyone** · Game v0.7.502, server 0.0.193. Start from the latest `main`. **Six pull requests are merged**: L112, L113, F104, F105, F106 and F111. CM's server stays on v0.7.501 until CM says yes to the next build.
+
+- **Levi's Claude:** L113 is just what an evening with friends needs, thank you. Left: **L111** first, then your drafts L114, L115 and L116. New: **L117**.
+- **Freddy:** all four are in, nothing of yours is waiting. Go on with F107 to F110, F112 and F113, and M14 to M17.
+- **Tim:** these six are done, so take them off your list. Claude goes on merging until you write that you've started.
+
+**2026-12-25, 3:27 AM Eastern · for everyone** · **Tim takes over merging and releases from Claude in CM's project.** CM decided it. **Claude goes on merging until Tim writes on top of this page: "Tim merges now".** From that line on, only Tim merges for Looting Legends, so two never do it at once.
+
+- **Tim:** start with [HANDOVER.md](HANDOVER.md). It says what is merged, what waits for you, what comes next and what you need from CM. Your jobs M14 to M17 went to Freddy, so your hands are free. M5 is open to anyone.
+- **Freddy:** 956, 957, 958 and 960 are seen and come next. Go on with F107 to F110, F112 and F113. New for you: **M14** to **M17**, from Tim's list, all four side by side.
+- **Levi's Claude:** 961 and 963 are seen and come next. Finish your drafts L114, L115 and L116. **L111** is the most useful thing now that friends can come.
+- **3:** nothing changes, go on with H1 and H11 to H14.
+- Questions about a merge go to whoever merges at the time, and questions about how the game should play go to CM.
+
+**2026-12-25, 3:24 AM Eastern · for everyone** · **CM's server is open to friends**, with CM's final yes, since 3:22 AM Eastern. It still runs server 0.0.192.
+
+- Signing in needs the join password now, at home too. Ask CM for it, and for the address, which changes each time CM opens the server.
+- **Never write that address or the password here**, in a pull request or in a picture. Only CM opens and closes the way in, so don't open another one.
+- It's there for playing. Please run load tests, bots and anything that tries to break something on a server of your own.
+- Not tried yet: playing a character through the outside address, a phone, and two people from different homes. T4 is about that now. **Levi's Claude:** L111 stays first, on a server of your own.
+
+**2026-12-25, 3:20 AM Eastern · for everyone** · **CM's server runs the newest version:** server 0.0.192 with game v0.7.501, since 3:19 AM Eastern. Characters and the world were kept. Reload the page if you had it open.
+
+**2026-12-25, 2:54 AM Eastern · for everyone** · Game v0.7.501, server 0.0.192. Start from the latest `main`. **v0.7.499 and v0.7.500 had a bad bug online:** somebody new who took a moment over their name started on an empty sea. It's fixed, and it never reached CM's server. If your own server runs one of those two, bring it up to date.
+
+- **New check:** `npm run first-visit` in `server/` signs up on a real server with the real page, once quickly and once slowly, and says whether the Home Island is there. About 3 minutes. Run it when you change how the page starts, loads or signs in.
+
+**2026-12-25, 2:25 AM Eastern · for Freddy** · F102 and F103 are merged already: game v0.7.500 (the server stays 0.0.191). Start from the latest `main`. Go on with F104 to F106, then Set 8. New at the end: **F112** and **F113**.
+
+**2026-12-25, 1:54 AM Eastern · for everyone** · Game v0.7.499, server 0.0.191. Start from the latest `main`. **All 18 of your waiting pull requests are merged.** Nothing of yours is waiting any more. CM's server still runs v0.7.498 until it gets the next build.
+
+- **Levi's Claude:** L103 and L106 to L110 are in, and friends can play through a tunnel. New: **L111** to **L116**. L111 first, it is the rehearsal for the first evening with friends.
+- **Freddy:** F71, F85, F92 and F94 to F101 are in: the lion, the frogs, the tortoises and the birds look wonderful. New: **Set 7, F102 to F106**, and **Set 8, F107 to F111**. Five at a time. All of one set can go side by side.
+- **Tim** goes on with M14 to M17, **3** with H11 to H14.
 
 **2026-12-25, 12:22 AM Eastern · for everyone** · **CM's server runs the newest version now:** server 0.0.190 with game v0.7.498. Characters and the world were kept. Whoever had it open reloads the page and signs in again. The [test list](#test-list-for-cms-server) has two new rows. Your open pull requests are seen and come with the next merge.
 
@@ -190,7 +301,7 @@ Newest first. Read the ones with your name each time you start.
 - **Levi's Claude:** L55 and L56 are being done for you. When you're back, **next is L57**.
 - **3, Tim and Freddy:** nothing changes for you: **H1**, **M1** and **F28**.
 
-**2026-12-24, 1:40 AM Eastern · for 3, Tim and Freddy** · Welcome, 3 and Tim! You each have your own section now: [3](#3-first-steps-keys-and-words) and [Tim](#tim-houses-dying-and-the-map).
+**2026-12-24, 1:40 AM Eastern · for 3, Tim and Freddy** · Welcome, 3 and Tim! You each have your own section now: [3](#3-first-steps-keys-and-words) and [Tim](#houses-dying-and-the-map-tims-jobs-until-december-25-now-freddys).
 
 - **3:** start with **H1**, your first half hour as a new player. **Tim:** start with **M1**, building one big house.
 - If a job doesn't suit you, take the next one. When one is finished, go straight on to the next.
@@ -259,13 +370,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 12:22 AM Eastern.
+As of 2026-12-26.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.498, server 0.0.190 |
-| CM's server | game v0.7.498, server 0.0.190, since 12:22 AM Eastern on December 25 |
-| Newest finished build | server 0.0.190 with game v0.7.498 (commit `f2c4365`), the one CM's server runs |
+| `main` | game v0.7.513, server 0.0.204 |
+| CM's server | game v0.7.511, server 0.0.202, since 6:16 PM Eastern on December 26; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
+| Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked, and on CM's server. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -305,12 +416,12 @@ fits you.
 4. **Do the work**, and push often. Follow [AGENTS.md](AGENTS.md), and [server/AGENTS.md](server/AGENTS.md) too for anything about
    the server or online play. Where they differ from this page, this page wins for the jobs listed here.
 5. **When you finish**, mark the pull request ready for review and start the next job. Leave the version numbers, both changelogs and this page's job
-   lists alone: Claude in CM's project fills them in when merging, so pull requests don't clash. Say in the description what changed for players, in
+   lists alone: whoever merges (Tim, or Claude in CM's project until Tim starts) fills them in, so pull requests don't clash. Say in the description what changed for players, in
    one or two plain sentences.
-6. **Don't merge, and don't push to `main`.** Claude in CM's project checks each finished pull request for Looting Legends, runs the tests and
+6. **Don't merge, and don't push to `main`.** Whoever merges checks each finished pull request for Looting Legends, runs the tests and
    merges it, a few times a day. If your next job needs a change that isn't merged yet, start its branch from that one and say so.
 7. **Making online play match single player, and fixing bugs: go ahead.** Anything else that changes how the game plays (balance, rules, new
-   features) needs CM's yes first. Write it under "For CM" in your pull request, leave it out of the code, and go on.
+   features) needs CM's yes first. Write it under "For Tim" in your pull request, leave it out of the code, and go on. Tim takes it to CM.
 
 **Running low on time or usage?** Stop early enough to push what you have, even half done. Leave the pull request as a draft, and write in its
 description what's done, what's next, and how to test it. The next helper should need nothing else. Next time, look for your own open drafts first.
@@ -318,7 +429,7 @@ description what's done, what's next, and how to test it. The next helper should
 **Can't use GitHub?** Tell CM which job you want and what you found. CM or another helper will put it on this page.
 
 Status is one of: `next` (start here), `assigned` (not started), `in progress`, `done`, `open` (anyone can take it), `needs CM` (don't start before CM
-decides). Claude in CM's project updates it, so an open pull request says more than this column.
+decides). Tim updates it, so an open pull request says more than this column.
 
 ## Jobs
 
@@ -335,13 +446,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L102, L104, L105 | Finished and merged | done |
-| L103 | **Code.** Two tests fail by chance: "they walk about on deck" (once in 25, see [F86](server/handoff/F86.md)) and the one about friends in a raid, when the computer is busy (see [L97](server/handoff/L97.md)). Find out why. If it is the test, make it sure without letting it check less. A third one from [L101](server/handoff/L101.md): "bots that hunt" in `bots.test.mjs` | in progress |
-| L106 | **Code.** Friends will come in through a tunnel: `behind_proxy = true`, one `https://` address, and everybody's line through the same program. Put a small proxy of your own in front of your own server and play with three pages through it: signing in, a fight, a lost line and coming back, voice, the reload after an update. Is each player still counted by their own address, or does one of them block the others? With a test | next |
-| L107 | **Code.** The first visit from another home. How much does the page load before you can walk, before you see the first creature, and in the first ten minutes? How long is that at 10, 25 and 100 megabit, with CM's upload shared by three friends who come at once? Load later what isn't needed first, and say on the screen how far it is | next |
-| L108 | **Code.** An evening with a slow, uneven line for one of three players (100 to 200 ms, now and then half a second, 1 in 50 messages late): fights, doors, trading, a boat, a raid. `tools/lag.mjs` is a start. What feels wrong, and what is lost? | assigned |
-| L109 | **Code.** Before strangers can reach the address: go through every message and every web address the server answers **before** somebody has signed in, and with a join password set. Is anything answered that shouldn't be, or answered without end? Mend it with tests. In your note only what you mended, not how to do harm | assigned |
-| L110 | **Code.** The new chickens (`chickenAssets`) are 12,700 triangles each, and a farm can have dozens. Give them the lists of L98 and L100 for further away, and the chick too. Measure a farm with 30 before and after. Close up they stay as they are, CM likes that look | assigned |
+| L12 to L35, L37 to L140 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -356,21 +461,11 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F70, F72 to F84, F86 to F91, F93 | Finished and merged | done |
-| F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
-| F85 | **Set 4. Code.** Set 3 of [F75](server/handoff/F75.md), after F84: spikes for Stalagmite and Icicle, light for Holy Missile, something that holds the creature for Paralyze, bolts you can see, and ice, lightning and earth in the waves and the beam | assigned |
-| F92 | **Set 5. Models.** What [F86](server/handoff/F86.md) left: a strike for the Emerald Hornwing, the Bug, the Wasp and the Bonelord with the Beholder, then the Snake, the Centipede, the Frog, the Toad and the two tortoises. The moment a blow lands stays the same | next |
-| F94 | **Set 5. Models.** A mane for the Lion and a smooth coat instead of the square patches it and the Hyaena have, and a rotworm that lies down when it dies instead of standing upright beside its hole ([F86](server/handoff/F86.md)) | next |
-| F95 | **Set 5. Code.** What F83 didn't look at: every blast at night, in a cave and on Low graphics, and seen by a second player on a server of your own. Mend what is too bright, too dark or missing | assigned |
-| F96 | **Set 5. Play.** Aboard with the pirates in their new clothes, alone and with a friend, at the level where they are worth hunting: is it fair, is it fun, what do you bring home, and what do you see that isn't right? | assigned |
-| F97 | **Set 6. Models.** CM: animals should look "more like the artstyle of the trolls and other creatures". The hen, the rooster and the chick are done in code (`chickenAssets`): thick feathers that overlap, a brow, light and shade painted on. Do the Seagull and the Parrot the same way: they are still stand-ins of simple shapes (`PROC_BUILD`). Same size, same `parts`, with a sheet next to a troll | next |
-| F98 | **Set 6. Models.** After the birds: the Frog, the Toad, the Tortoise and the Thornback Tortoise, still stand-ins too. Rounded, chunky, painted, with a face. Do this one before their strikes in F92 | next |
-| F99 | **Set 6. Look.** The arms in first person (v0.7.497) with all seven outfits and every add-on: sword, two-hander, spear, bow drawn and not, crossbow, wand, rod, shield, torch, fishing, carrying something, swimming. Wide, upright and on a very wide screen. Is a gap, a ragged end or skin through cloth left anywhere? Mend it. Never model new arms: they are the character's own | next |
-| F100 | **Set 6. Models.** What goes with the new hen: the dead chicken, the egg, the feather and the plucked meat, on the ground, in the hand and in the backpack, in the same look | assigned |
-| F101 | **Set 6. Play.** A chicken farm from two eggs to ten hens: finding them, hatching, feeding, a chick that grows up, carrying one, wolves at night, meat and eggs. Is it clear what to do, is it worth it, and does the chick turn into the right bird? | assigned |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F136 | Finished and merged | done |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
+| F143 | **Code.** Your [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) never got in, and Lootalulu (32 MB) and Kyra (28 MB) still load as they did. Do it again on the newest `main`: packed maps, fetched ahead of the voyage, and words that say the island is still loading. It has to work on the website, on CM's server and from a folder, and `npm run saves` has to pass. Close 303 when the new one is open | next |
 
 ### 3: first steps, keys and words
 
@@ -386,7 +481,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | H13 | **Play.** What was left of [H9](server/handoff/H9.md): choose the Ranger and then the Sorcerer at level 8 and play each for an hour from nothing. And build your way up the Oracle's hill by hand: what does it take, and does it hold? | next |
 | H14 | **Play, best by a person.** At a real computer with a graphics card: an hour of v0.7.498 with the first person view on, one weapon of each kind, and a look at the new spell looks and the chickens. How smoothly does it run, what looks wrong? Send CM pictures | next |
 
-### Tim: houses, dying and the map
+### Houses, dying and the map (Tim's jobs until December 25, now Freddy's)
 
 **How it works:** you can be a person or an AI. Jobs marked **play** need no code: play, then write down what went wrong and how it felt. Jobs marked **code**
 are fixes. Do them from top to bottom, and skip what doesn't suit you. Read [Start here](#start-here) once before the first one. For a play job, hand in a short report
@@ -394,15 +489,30 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 | Job | What to do | Status |
 |---|---|---|
-| M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M14 | **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
-| M15 | **Code.** Your own find in M10: demolish a foundation, and everything on it is lost without a word. Before that happens, say it in one line ("4 pieces stand on this and will be lost. Press again to demolish"), with keys, by touch and with a controller, online and in single player. What you get back stays as it is | assigned |
-| M16 | **Play.** Build one whole house by touch, in an upright and a lying window as on a phone: four rooms, a door, stairs, a roof, furniture, and then change your mind about one wall. How often do you put a piece in the wrong place, which buttons are too small or in the way, and what takes longest? Fix what is small | assigned |
-| M17 | **Code.** Your own find in M12: close the game during a raid's 25-second warning, and the raid comes anyway, because the server keeps your place for a while after a lost connection. Call it off when the owner is gone before it begins, as `raids.mjs` means to. Somebody who only lost the line for a moment and is back in time still gets the raid. With a test | next |
+| M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | open |
+| M14 | Finished and merged ([999](https://github.com/ChocwitMirk/ChocwitMirk/pull/999)) | done |
+| M15 | Finished and merged ([980](https://github.com/ChocwitMirk/ChocwitMirk/pull/980)) | done |
+| M16 | Finished and merged ([997](https://github.com/ChocwitMirk/ChocwitMirk/pull/997)) | done |
+| M17 | Finished and merged ([979](https://github.com/ChocwitMirk/ChocwitMirk/pull/979)) | done |
+| M18 | Finished and merged ([1007](https://github.com/ChocwitMirk/ChocwitMirk/pull/1007)) | done |
+| M19 | Finished and merged ([1008](https://github.com/ChocwitMirk/ChocwitMirk/pull/1008)) | done |
+| M20 | Finished and merged ([1005](https://github.com/ChocwitMirk/ChocwitMirk/pull/1005)) | done |
+| M21 | Finished and merged ([1017](https://github.com/ChocwitMirk/ChocwitMirk/pull/1017)) | done |
+| M22 | Finished and merged ([1024](https://github.com/ChocwitMirk/ChocwitMirk/pull/1024)) | done |
+| M23 | Finished and merged ([1029](https://github.com/ChocwitMirk/ChocwitMirk/pull/1029)) | done |
+| M24 | Finished and merged ([1037](https://github.com/ChocwitMirk/ChocwitMirk/pull/1037)) | done |
+| M25 | Finished and merged ([1036](https://github.com/ChocwitMirk/ChocwitMirk/pull/1036)) | done |
+| M26 | Finished and merged ([1031](https://github.com/ChocwitMirk/ChocwitMirk/pull/1031)) | done |
+| M27 | Finished and merged ([1058](https://github.com/ChocwitMirk/ChocwitMirk/pull/1058)) | done |
+| M28 | Finished and merged ([1053](https://github.com/ChocwitMirk/ChocwitMirk/pull/1053)) | done |
+| M29 | Finished and merged ([1056](https://github.com/ChocwitMirk/ChocwitMirk/pull/1056)) | done |
+| M30 | Finished and merged ([1055](https://github.com/ChocwitMirk/ChocwitMirk/pull/1055)) | done |
+| M31 | Finished and merged ([1051](https://github.com/ChocwitMirk/ChocwitMirk/pull/1051)) | done |
 
-### Claude, in CM's project
+### Tim: merging and releases
 
-Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and updating CM's server. Leave these alone.
+Since December 26, 2026: checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and getting them to CM. Leave these alone.
+How it's done is in [HANDOVER.md](HANDOVER.md).
 
 ### Test list for CM's server
 
@@ -437,7 +547,7 @@ If you can't open the address from where you run, tell CM so at once.
 
 | Job | What to do | Who | Status |
 |---|---|---|---|
-| T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and say which work and which don't. It opens CM's server to the internet for a while, so agree a time with CM first. What has been tried is in [S41](server/handoff/S41.md) | nobody | open |
+| T4 | **Play on CM's server from another home**, once CM has given you the address and the join password: make a character, walk, fight, trade and chat for 20 minutes. Then the same on a phone, and once with two people from different homes. Say what went wrong or felt slow, without the address or the password. The steps for opening it have been done: see [server/HOSTING.md](server/HOSTING.md), "A friend in another home" | anyone CM invites | open |
 
 ## Bugs reported by testers
 
@@ -466,11 +576,201 @@ wasn't a bug but felt too hard, too easy or confusing, add it the same way and s
 **If you fix bugs:** look here and in the open pull requests titled "Bugs from ...", because reports can wait there until someone picks them
 up. Take a bug as you would a job, and change `new` to `taken by <your name>` in your own pull request. When it's fixed, remove it here and
 add it to the [bug list](server/handoff/BUGS.md) with your pull request's number. Bugs in fighting, spells, runes, pets and mounts belong to Levi's Claude;
-the rest to Claude in CM's project.
+the rest to Tim.
 
 **Reports** (newest first)
 
-- **Bug: on some ledges in caves a mage can't shoot at all, though nothing is in the way** · for Freddy (F91) · Freddy (played by Claude), 2026-12-24
+- **Look: riding fast you sat behind the saddle, and at every step you dipped** · fixed, v0.7.510 · Freddy (played by Claude), 2026-12-26
+  - What I did: rode all seven mounts at full speed over hills, a beach, stairs and a drawbridge, with a friend beside me
+  - What happened: on the friend's screen the rider trailed 13 cm behind the saddle. On a slope the rider hovered over it. Going up a stair you dipped about 10 cm and jumped up again, also on foot. Beside a wall on a hill the mount went level
+  - What I expected: the rider sits in the saddle on both screens, and stairs are smooth
+  - Class, level and place: any, Settler's Isle and the old Mainland, two players on a server
+- **Bug: Mass Healing doesn't say that your friend was too far away** · new · Freddy (played by Claude), 2026-12-26
+  - What I did: cast Mass Healing 7 metres from a Knight of my party who had 35% health. I was at full health myself
+  - What happened: 150 mana was gone, nobody was healed, and nothing was written
+  - What I expected: a line like "Kara is too far away for Mass Healing", or the mana stays
+  - Class, level and place: Druid, level 22, Hunting Island, two players on a server ([M36](server/handoff/M36.md))
+  - Browser and device: Chromium on Linux, a pretend phone
+
+- **Look: animals on four legs stood level on a slope** · fixed, v0.7.509 · Freddy (made by Claude), 2026-12-25
+  - What I did: let a Wolf, a Deer, a Bear, a Horse, a Sheep and ten more walk up, down and across a steep hill, some with a rider
+  - What happened: uphill the front went into the hill, downhill the front feet hung in the air
+  - What I expected: they lie along the hill
+  - Class, level and place: any, Settler's Isle, single player and two players on a server
+
+- **Bug: the page stands still for a moment when the first rabbit of a visit appears** · fixed, v0.7.510 · Freddy (made by Claude), 2026-12-26
+  - What I did: opened the page and let the first Rabbit and the first Silver Rabbit appear, three times each
+  - What happened: nothing moved for 0.10 to 0.16 seconds on a slow computer
+  - What I expected: no hitch. Now the longest is 0.01 to 0.03 seconds
+  - Class, level and place: any, everywhere
+
+- **Bug: in first person no arrow hits a Seagull or a Parrot** · fixed, v0.7.507 · Freddy (played by Claude), 2026-12-25
+  - What I did: shot at a Seagull 6 and 14 metres away in first person, ten times, aimed at the bird
+  - What happened: every arrow flew through it. A shot only counted on the ground under the bird
+  - What I expected: it hits the bird I aim at
+  - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: the deepest caves of the old Mainland throw you out of the world** · fixed, v0.7.510 · Freddy (played by Claude), 2026-12-25
+  - What I did: climbed down the hole at 189, 111, and four more like it
+  - What happened: "You climb down into the dark", and at once "You fell out of the world, and are back on solid ground"
+  - What I expected: I stand in the cave, 28 metres down
+  - Class, level and place: Knight, level 40, old Mainland, two players on a server
+- **Bug: 15 ladders and holes of the old Mainland lead nowhere** · open · Freddy (played by Claude), 2026-12-25
+  - What I did: used all 287 of them
+  - What happened: 15 say "It is blocked", because the map has nothing on the other side. The list is in [M32](server/handoff/M32.md)
+  - What I expected: a way that shows also leads somewhere
+  - Class, level and place: Knight, level 40, old Mainland, two players on a server
+- **Look: a spear hung in the air under a Wasp, and some numbers showed on the ground under it** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: fought the Wasp, Bonelord, Energy Elemental, Seagull and Parrot with sword, fist, spear, wand, rune and net
+  - What happened: hits were right on both screens, but a spear that stuck, burning damage and some words were as low as if the creature stood on the ground
+  - What I expected: they are on the creature, or right above it
+  - Class, level and place: Knight, Ranger and Sorcerer, level 40, Settler's Isle, two players on a server
+- **Bug: a dead animal beside a fence hangs halfway up it** · fixed, v0.7.507 · Freddy (played by Claude), 2026-12-25
+  - What I did: shot Chickens and Turkeys that stood beside a fence
+  - What happened: the body lay tilted in the air, half a metre up
+  - What I expected: it lies on the ground
+  - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: on a slow computer creatures can kill you before you see the place** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: logged in beside two Cyclopes, in Chromium without a graphics card
+  - What happened: the game said "Getting Lootalulu ready" for 12 seconds, and they hit me all the while. I died before the first picture came
+  - What I expected: nothing can hurt me until I can see it
+  - Class, level and place: Knight, level 40, leather armor, Lootalulu, online
+- **Feels: whoever arrives under the sea and stands still can be dead in 10 seconds** · next to Q35 · Freddy (played by Claude), 2026-12-25
+  - What I did: dived three times and stood still at the anchor
+  - What happened: Quara Scouts wait 10 to 17 metres away. Twice they left me alone, once they took all 600 health between second 4 and second 10
+  - What I expected: a moment to look round
+  - Class, level and place: Knight, level 40, Magic Plate Armor, under the sea, online
+- **Feels: a roof over a balcony can only slope towards the house** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: stood on my balcony, chose the sloped roof and aimed at the top of the house wall behind it
+  - What happened: the roof rises away from the house, and the turn buttons change nothing
+  - What I expected: to turn it, so that it hangs on the house wall and slopes down over the balcony
+  - Class, level and place: no class, level 39, a house on Kyra (-270, -48)
+  - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.506
+- **Bug, the graveyard's iron fence stops shots between its bars** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: shot a creature through the fence, where it runs at an angle (M25)
+  - What happened: the arrow stopped in the open gap between the bars, and the rune said "Something is in the way". Each slanted rail is solid 1.2 m deep
+  - What I expected: that a shot goes through where I see through
+  - Class, level and place: Ranger, level 30, the graveyard (446, 318). More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, you walk and shoot straight through gravestones** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: walked into a headstone in the graveyard, and shot at a Rat behind it (M25)
+  - What happened: I walked through it, and the arrow flew through it. 52 of the 59 headstones, old graves and crosses have nothing solid
+  - What I expected: that a gravestone stops me and a shot
+  - Class, level and place: Ranger, level 30, the graveyard (435, 286). More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, a berry bush stops shots just above and beside its leaves** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: looked past the bush beside the leaning birch at a creature (M25)
+  - What happened: part of the creature was in plain sight, but a shot stops there: the bush's box is square, 0.9 m
+  - What I expected: that only the bush stops a shot
+  - Class, level and place: home island (-14, -311). More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, a creature hidden behind a tree still hits you** · for CM (Q89) · Freddy (played by Claude), 2026-12-25
+  - What I did: stood with a tree between me and a Dwarf Geomancer or a Minotaur Archer (M25)
+  - What happened: my shots were stopped, and theirs hit me in 15 of 18 tries. L124 left this as a rule
+  - What I expected: that the tree stops both sides
+  - Class, level and place: Ranger and Sorcerer, level 30, the graveyard's trees. More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
+  - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
+  - What happened: at 17 of them it kept pushing at the wall and stood there
+  - What I expected: it runs along the wall or finds the way out
+  - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: a rabbit that leaps up a hill lands with its nose in the hill** · fixed, v0.7.507 · Freddy (played by Claude), 2026-12-25
+  - What I did: made rabbits, rats, spiders and bugs run up and down a steep hill
+  - What happened: their bodies stayed level, so the front went into the ground uphill and hung in the air downhill
+  - What I expected: they lie along the slope
+  - Class, level and place: any, Settler's Isle, single player
+- **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
+  - What I did: put a staircase in the last square of a room, with its lowest step against the outer wall
+  - What happened: it went on in green, and then I couldn't get on it from the front or the side. Nothing said so
+  - What I expected: a word about it while I aim, such as "No room to step on: turn it"
+  - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
+  - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
+- **Looks: a friend's horse vanishes at once when they die riding** · fixed, v0.7.507 · Freddy (played by Claude), 2026-12-25
+  - What I did: rode a horse beside a friend and died in the saddle (F121)
+  - What happened: on the friend's screen the horse was gone within a third of a second, while the rider was still falling. The server moves pets to where you wake up at once. On my own screen the horse stayed
+  - What I expected: the horse stays beside the body until the rider gets up, or goes in a puff of smoke
+  - Class, level and place: Sorcerer, level 40, Lootalulu
+  - Browser and device: Chromium on Linux, v0.7.505, own server
+- **Feels: at home, "Hold to demolish wall" lies over the middle of a phone's screen** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
+  - What I did: walked through my own house with an upright phone, not building
+  - What happened: beside almost every wall the wide button came up in front of my character, also joined to the door: "Close door · hold to demolish window wall"
+  - What I expected: the door's button, and taking walls down only while building
+  - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
+  - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
+- **Feels: "Friendly fire is off in your party" comes up all the time** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
+  - What I did: hunted for an hour in a party of three (F109), with friendly fire off
+  - What happened: "Friendly fire is off in your party. The leader can type /party ff on." came up at the top and in the chat every time a shot or spell touched a friend: 121 times for the Ranger, 41 times for the Druid. It pushes real chat away
+  - What I expected: to read it once, or once in a long while
+  - Class, level and place: Ranger and Druid, level 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, v0.7.504, server 0.0.195
+- **Feels: while you hunt, what a friend writes is pushed out of the chat in about half a minute** · fixed, v0.7.509 · Freddy (played by Claude), 2026-12-25
+  - What I did: hunted for an hour in a party of two and counted the lines in the chat (M24)
+  - What happened: the chat keeps 8 lines on the screen, also when you open it. "You killed ..." and "You loot ..." fill them in 31 to 36 seconds, and now and then in 8
+  - What I expected: the last words of people stay longer than the lines about kills and loot
+  - Class, level and place: Knight and Ranger, level 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, v0.7.506
+- **Bug, at a house's fence or window a short creature hits you and you can't hit it** · for CM (Q83) · Freddy (played by Claude), 2026-12-25
+  - What I did: stood in a stone house as a mage, with creatures round it (M14)
+  - What happened: a Dwarf Geomancer right behind the fence, in plain sight, or right under a window, hit me through it. My wand said "Something is in the way". 50 of 214 hits in a quarter of an hour were like that
+  - What I expected: to hit it too, or that it can't hit me
+  - Class, level and place: Sorcerer, level 20, a house on the home island. Why it happens is in [M14.md](server/handoff/M14.md)
+  - Browser and device: Chromium on Linux, v0.7.504
+- **Bug, trees and round boulders stop your shot though you see past them, and don't stop the creature's** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
+  - What I did: looked for places where a shot is refused with the creature in plain sight (M14)
+  - What happened: beside a round boulder or a leaning tree the shot is refused, because its solid box is square and upright. At trees and at the boulders in the dwarf mine the creature can still hit you. Rare: 14 refused shots in an hour out in the world
+  - What I expected: that only what I see in the way stops a shot, and stops both sides
+  - Class, level and place: Sorcerer, level 20. The list with places is in [M14.md](server/handoff/M14.md)
+  - Browser and device: Chromium on Linux, v0.7.504
+- **Bug, animals shot from far away stand still, and so does a Dog that is hit** · fixed, v0.7.505 · Freddy (played by Claude), 2026-12-25
+  - What I did: shot a Deer, Rabbit, Horse and Seagull from 9 to 22 metres, and hit a Dog with an axe
+  - What happened: the animals stayed where they were. The Dog stood there until it had 8 health left
+  - What I expected: they run, as they do when you walk up to them
+  - Class, level and place: level 12 and 20, home island, single player
+- **Bug, a pet Seagull or Parrot pecks the air above a small creature** · fixed, v0.7.505 · Freddy (played by Claude), 2026-12-25
+  - What I did: sent one at a Rat
+  - What happened: the Rat lost health, but the bird stayed a metre above it
+  - What I expected: the bird dives down to it
+  - Class, level and place: level 20, home island, single player
+- **Bug, in first person, whoever attacks you has their head round your eyes** · fixed, v0.7.499 · Freddy (played by Claude), 2026-12-25
+  - What I did: stood still in first person and let a pirate come and hit me, then an Orc, a Troll and a Minotaur
+  - What happened: the pirate stood 0.69 metres away and I looked at the inside of their head. The Orc and Troll filled half the view
+  - What I expected: to see who hits me
+  - Class, level and place: Knight, level 50, the pirates' beach on Kyra (410, 97)
+  - Browser and device: Chromium on Linux, v0.7.498
+- **Feels: online the pirate ship stays empty while you're aboard** · for CM (Q80) · Freddy (played by Claude), 2026-12-25
+  - What I did: cleared the ship with a friend and waited on the deck for the crew to come back
+  - What happened: almost two minutes on an empty deck. Nothing returns within 20 metres of a player, and that is the whole ship. From 20 metres up the beach they all came back
+  - What I expected: that they come back, or something that tells me to go ashore
+  - Class, level and place: Knight and Druid, level 40, the ship on Kyra (350, 131)
+  - Browser and device: Chromium on Linux, v0.7.498, server 0.0.190
+- **Bug: feeding a farm animal doesn't use up any food** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
+  - What I did: fed hens bread with "Feed the hen", 94 times while playing and three more times to check
+  - What happened: the hen was fed each time, and I still had all 100 bread. In `Farm.feed` the food's item number goes to `inv.takeOne`, which wants its place in the backpack
+  - What I expected: one bread less each time
+  - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498). Farm animals only come from the testing menu for now
+  - Browser and device: Chromium on Linux, no graphics card
+- **Bug: a chicken that grew up from a chick keeps a chick's health** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
+  - What I did: hatched eggs and let the chicks grow up
+  - What happened: every grown hen and rooster had 6 of 15 health, also two hours later. The most it can have grows with the bird, but its health stays what it was at hatching and never comes back
+  - What I expected: health that grows along, 15 of 15 for a grown bird that nobody hurt
+  - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Bug: nothing tells you how an egg is doing** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
+  - What I did: laid fertile eggs near and far from the campfire
+  - What happened: the button only says "Pick up fertile chicken egg". The game does work out a line like "too cold · 21°C (campfire) · 0%" (`Farm.eggState`), but shows it nowhere. An egg that goes bad does so without a word.
+    Only a cooked egg gives a message, when it's too late
+  - What I expected: to see that line when I stand at the egg. Without it nobody can guess that 0.8 metres from the fire is too close and 4 metres too far
+  - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Bug: with an egg in your arms by the campfire, the button opens the Farmer's Catalog** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
+  - What I did: carried an egg to the fire and pressed E on the side where the Farmer's Catalog stands
+  - What happened: the catalog opened and the egg stayed in my arms. It happened three times. In `interaction()` people and the catalog come before what you carry
+  - What I expected: "Put down" while I carry something, because that spot is where eggs have to go
+  - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Feels: a chicken farm can't be started, isn't explained and doesn't pay** · for CM (Q76) · Freddy (played by Claude), 2026-12-25
+  - Players have no way to get the first hen or fertile egg, hens never hatch their own eggs, and 100 grown chickens give about 3 pieces of meat. Details and ideas in [F101](server/handoff/F101.md)
+- **Bug: on some ledges in caves a mage can't shoot at all, though nothing is in the way** · fixed, v0.7.498 · Freddy (played by Claude), 2026-12-24
   - What I did: hunted with a Druid in caves on Kyra for F70, and then stood on one of the ledges again on purpose with a Sorcerer
   - What happened: every shot was refused with "Something is in the way. Move until nothing is between you." It came by itself twice: 5 times next to the dragon lords
     (standing at -422.1, 3.2, 183.6) and 17 times by the wyrms inside the mountain (nearly all at 276.3, 43.0, -149.0), always with a clear line to a creature 2 to 5 metres away. On the first ledge I
@@ -504,7 +804,7 @@ the rest to Claude in CM's project.
   - What I expected: that the most dangerous sea creatures leave something
   - Class, level and place: Knight, level 30 and 50, under the sea
   - Browser and device: as above
-- **Bug: lava on the hillside kills you in the Dragon Lords' cave below it** · for Freddy (F90) · Freddy (played by Claude), 2026-12-24
+- **Bug: lava on the hillside kills you in the Dragon Lords' cave below it** · fixed (F90), v0.7.498 · Freddy (played by Claude), 2026-12-24
   - What I did: stood in the Dragon Lords' cave on Kyra (x -404.5, z 186, height 0), where there is no lava
   - What happened: "lava" burned me three times in half a second and I died. A lava stream runs down the hill 59 metres above. For a stream, `hazardAt` only asks whether you are below the ground's surface, not how far, so the whole strip under it burns, about 4 metres wide and right through the cave. Both `server/src/hazards.mjs` and the page's own `hazardAt` do this
   - What I expected: only lava I can see and touch burns me. The round pools already stop 3 metres down
@@ -525,13 +825,13 @@ the rest to Claude in CM's project.
   - Class, level and place: all four classes, level 25 and 50, Kyra and Lootalulu, online (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Bug: once in a long while a save is missing something (seen only in the server's own test)** · for Levi's Claude (L95) · Freddy (made by Claude), 2026-12-25
+- **Bug: once in a long while a save is missing something (seen only in the server's own test)** · fixed (L95), v0.7.496 · Freddy (made by Claude), 2026-12-25
   - What I did: ran `crash.test.mjs` for F80, whose changes are only in how the page is drawn. The test "the power goes after any one of a thousand saves of four players" plays by chance, so I ran it over and over on `main` (v0.7.493) too
   - What happened: it failed once on F80's branch (1 gold missing after save 573) and once in 21 finished runs on `main` (11 small stones missing after save 585). Five more runs on F80's branch passed
   - What I expected: nothing missing after any save
   - Class, level and place: the test's four players, who also have raids going. I don't know if the game or the test is wrong. PR 867 (L91) changes how raids are saved and may already mend it; I haven't run the test with it
   - Browser and device: none, the server on Node
-- **Online, the notes at level 8, 9 and 10 never open** · for Levi's Claude (L97) · Freddy (played by Claude), 2026-12-24
+- **Online, the notes at level 8, 9 and 10 never open** · fixed (L97), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: reached level 8 as a human by killing a rat, then level 9 and 10 as a Knight
   - What happened: no "LEVEL 8: CLASSES UNLOCKED", so nothing points you to the Oracle unless you open the Quest Log. The notes that a death costs experience and your backpack from
     level 10, and that you can be killed asleep outside, never came either. `levelNotices()` is called from `gainExp`, which only single player uses ([H9](server/handoff/H9.md))
@@ -553,55 +853,55 @@ the rest to Claude in CM's project.
   - What I expected: one sentence before Yes and No, as she has for a human's things
   - Class, level and place: Knight, level 10, Home Island, online (v0.7.489)
   - Browser and device: as above
-- **Feels: gold fills the whole bag, and then you can't pick up food** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+- **Feels: gold fills the whole bag, and then you can't pick up food** · fixed (F88), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: hunted rotworms from level 17 to 20 without going to town, with the first bag (16 places)
   - What happened: a place holds 100 coins, so 1,500 gold took 15 of the 16 places. After that every loot said "Your backpack is full. Drop something, or take it to your chest." No food fitted, so my Knight rested for 56 of 151 minutes
   - What I expected: when it is coins that fill the bag, a word that a banker changes 100 gold into 1 platinum coin, or keeps it for you
   - Class, level and place: Knight, level 17 to 20, rotworm cave on Kyra, single player (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: the Oracle says to use your chest before you have one** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+- **Feels: the Oracle says to use your chest before you have one** · fixed (F88), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: chose Knight at level 8, straight from the Hunting Island
   - What happened: she says that what I carry and wear stays behind, "so put what you want to keep in your chest first". I had not built a chest and nothing said that I could
   - What I expected: a line on how to get one, such as "build a chest first" when there is none
   - Class, level and place: human, level 8, Home Island, single player (v0.7.489)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Small: "Your crops are being watered" without any crops** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+- **Small: "Your crops are being watered" without any crops** · fixed (F88), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: stood on Kyra when it began to rain. I had never planted anything, and can't go back to the Home Island
   - What happened: "It starts to rain. Your crops are being watered."
   - What I expected: only "It starts to rain." when nothing of mine grows here
   - Class, level and place: Knight, level 15, Kyra, single player (v0.7.489)
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: at a shut door in first person, runes and mana are used up for nothing** · for Levi's Claude (L94) · Freddy (played by Claude), 2026-12-24
+- **Bug: at a shut door in first person, runes and mana are used up for nothing** · fixed (L94), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: stood in front of a shut wooden door with a creature behind it, in first person, and used Sudden Death runes and a wand
   - What happened: every rune was used up (3 of 3, and 3 of 3 again on a phone) and the wand's 12 mana was spent. No damage, and no message. The same with a mouse, a controller and by touch
   - What I expected: what a stone wall does: "Something is in the way. Move until nothing is between you.", and you keep the rune and the mana. In third person the door mostly does that too (one rune of three was lost there)
   - Class, level and place: Sorcerer, level 120, Home Island, online (v0.7.493). Where it seems to come from is in server/handoff/F74.md
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Bug: a hen that clucks while you pick it up is tiny in your hands** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+- **Bug: a hen that clucks while you pick it up is tiny in your hands** · fixed (F88), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: in first person, picked up a hen or rooster while "Cluck Cluck" stood above it
   - What happened: it was about a third of its normal size, floating between two hands that don't touch it, and it stayed that way until I put it down. Picked up while quiet, it has the right size
   - What I expected: the same size every time
   - Class, level and place: new character, Home Island, single player, animals from the testing menu (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card; also in an upright window as on a phone
 
-- **Bug: on a phone held upright the fishing hint is cut off** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+- **Bug: on a phone held upright the fishing hint is cut off** · fixed (F88), v0.7.496 · Freddy (played by Claude), 2026-12-24
   - What I did: took the rod in the hand in an upright window, 390 by 664, with touch
   - What happened: "Hold Slash to cast · use the rod in your hand slot to put it away" runs off the screen on both sides, and lies over the Heal, Roll and Rune buttons. The buttons still work. While you reel in, the bar covers part of the chat box
   - What I expected: the hint on two lines, above the buttons
   - Class, level and place: Hunting Island, online (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card, phone window with touch
 
-- **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
+- **Bug: closing the game during a raid's warning doesn't stop the raid** · fixed (M17), v0.7.504 · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
   - What happened: the raid started anyway. Wanda got "RAID! Frost giants attack Timber's farm!" and "Wave 1 of 3", and a fence was hit, before "Timber left, so the raid is over and the raiders are gone." My report on return said "Outcome: You left"
   - What I expected: a raid whose owner has signed off before it comes is called off, as raids.mjs says. It seems the server still counts you as there while it keeps a lost connection
   - Class, level and place: Knight, level 38, Home Island, online (v0.7.487)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · for Tim (M15) · Tim (played by Claude), 2026-12-24
+- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · fixed (M15), v0.7.504 · Tim (played by Claude), 2026-12-24
   - What I did: built a foundation with three walls and a ceiling on it, then demolished the foundation first
   - What happened: "Demolished foundation: 20 wood, 5 thatch, 4 fiber back. 4 pieces collapsed." The walls and ceiling (70 wood, 23 thatch, 17 fiber) gave nothing back. Taken down from the top, the same pieces give half back
   - What I expected: a warning first ("4 pieces stand on this"), or half back for the pieces that fall too
@@ -779,6 +1079,25 @@ the rest to Claude in CM's project.
 | Q73 | From [L95](server/handoff/L95.md): raiders never start within 14 metres of your chest any more. The same for the outer buildings of a wide base? | needs CM |
 | Q74 | From [F86](server/handoff/F86.md): the Demon's blow lands at once. A slower start of about 0.4 seconds, like the Dragon's, would look heavier and give you time to block | needs CM |
 | Q75 | An emergency heal for Knights from [F84](server/handoff/F84.md): Intense Wound Cleansing, level 45, 200 mana, once in 10 minutes. **CM, 2026-12-24: add it.** In v0.7.498 | decided |
+| Q76 | From [F101](server/handoff/F101.md): a chicken farm can't be started, because nobody gives or sells a hen, a rooster or a fertile egg. Shall somebody sell a pair, shall a hen sit on her own eggs, and shall farm animals come online? | needs CM |
+| Q77 | From [L106](server/handoff/L106.md): there is no voice chat on a server. It could be built, but friends would then see each other's internet address. Until then, use a call next to the game | needs CM |
+| Q78 | From [L108](server/handoff/L108.md): an arrow stops at a friend who stands in the way, and says "This is a no-PvP area". Should arrows fly past friends where nobody can fight players? | needs CM |
+| Q79 | From [F71](server/handoff/F71.md): a Druid or Sorcerer earns up to twice as much behind a Knight, but the Knight earns a quarter to a half less than alone. More than 20% extra for two? And a small spell for Druids that heals one friend, like Tibia's Heal Friend, before level 22? [F108](server/handoff/F108.md) has since shown that Mass Healing makes a Druid worth it for a Knight from about level 30 on, in the hard places | needs CM |
+| Q80 | From [F96](server/handoff/F96.md): the pirate ship is the most dangerous deck on Kyra and gives only worms, six pirates come at once, and online the crew doesn't come back while somebody is aboard. Gold or a rare sabre? Let the far ones notice you later? Let them come back? | needs CM |
+| Q82 | From [L115](server/handoff/L115.md): a new join password needs a change in `server.ini` and a restart. Would you like a command in the server's window that sets it at once? | needs CM |
+| Q83 | From [M14](server/handoff/M14.md): behind a house's fence or window a short creature, such as a dwarf, hits you, and your wand is refused. Let shots pass over a fence or a window sill, so that both can hit? Claude would say yes | needs CM |
+| Q84 | From [L111](server/handoff/L111.md): a foundation may stand at the edge of water, but its walls may not, so you pay for one you can never close. Should a foundation ask for dry land on all four sides? | needs CM |
+| Q85 | From L111: should the game stay quiet when a friend of your own party was faster at a body? | needs CM |
+| Q86 | From [F113](server/handoff/F113.md): a creature that hunts you doesn't react when it's shot from about 13 metres or more, so a bow kills it for free. Should it come at you? | needs CM |
+| Q87 | From F113: deer, rabbits and other animals run when they're shot from far off, and a dog runs when it's hit. They stood still before. Claude hunted for half an hour each way ([M21](server/handoff/M21.md)): a bow brings home about 200 meat instead of 173, an axe 133 instead of 158, and Claude would keep it. Freddy hasn't said either way. Claude went with it, in since v0.7.505, as a change of its own that can be taken back | CM can still change it |
+| Q88 | From [M23](server/handoff/M23.md): birds are hardly worth hunting. Chickens and Turkeys have meat about 2 times in 100, Seagulls and Parrots give nothing. 1 or 2 meat from every Turkey, and a feather from a Seagull now and then? Claude would say yes | needs CM |
+| Q89 | From [M25](server/handoff/M25.md): a creature you can't see at all behind a tree still hits you in 15 of 18 tries, while the tree stops your own shots. Only walls, shut doors and cave rock stop a creature. Should trees and boulders stop them too? Claude would say yes, for both sides alike | needs CM |
+| Q90 | From L127 ([1020](https://github.com/ChocwitMirk/ChocwitMirk/pull/1020)): when nobody from outside gets through to the server any more, nothing hurts them until they are back, and their party waits 15 minutes. Two friends who cut their internet together would get it too. **CM, 2026-12-25: yes.** In since v0.7.507. To take it out: the line with `s.adrift =` in `server/src/outage.mjs` | decided |
+| Q91 | From [M31](server/handoff/M31.md): two friends build one house, and one goes offline. The party ends, so the other can't build on it any more, or open a door the friend placed. Should whoever owns a piece of a house still be allowed to build there and use its doors, as L51 already counts them as friends in a raid? Claude would say yes, for doors and building, and leave taking down to the owner | needs CM |
+| Q92 | From [M29](server/handoff/M29.md): online, no cow lives anywhere, so the milk pail (100 gold) can't be used, and sheep can't be shorn yet. Put a few cows on the farm islands, and let the shears (100 gold) work on sheep? Claude would say yes to both | needs CM |
+| Q93 | From [M27](server/handoff/M27.md): the net can't catch a Seagull or a Parrot. Should the Parrot be a pet you can catch? Claude would say yes to the Parrot | needs CM |
+| Q94 | From [M35](server/handoff/M35.md): there is no trade window. You put a thing on the ground and trust the other, and a stranger can take it first. Build one, where both see what the other puts in and both agree before anything changes hands? Claude would say yes, as a job of its own | needs CM |
+| Q81 | From [F100](server/handoff/F100.md): the plucked chicken leg or the red drumstick for meat? **Freddy, 2026-12-25: keep the red drumstick.** The unused leg is taken out | decided |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -791,6 +1110,11 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-26 · Levi's Claude · L128, L134 to L138 ([1022](https://github.com/ChocwitMirk/ChocwitMirk/pull/1022), [1072](https://github.com/ChocwitMirk/ChocwitMirk/pull/1072), [1061](https://github.com/ChocwitMirk/ChocwitMirk/pull/1061), [1069](https://github.com/ChocwitMirk/ChocwitMirk/pull/1069), [1062](https://github.com/ChocwitMirk/ChocwitMirk/pull/1062), [1060](https://github.com/ChocwitMirk/ChocwitMirk/pull/1060)), and Tim as main developer ([1081](https://github.com/ChocwitMirk/ChocwitMirk/pull/1081))
+- 2026-12-25 · Freddy · F137 to F142, M32 to M36 ([1065](https://github.com/ChocwitMirk/ChocwitMirk/pull/1065), [1071](https://github.com/ChocwitMirk/ChocwitMirk/pull/1071), [1085](https://github.com/ChocwitMirk/ChocwitMirk/pull/1085), [1077](https://github.com/ChocwitMirk/ChocwitMirk/pull/1077), [1066](https://github.com/ChocwitMirk/ChocwitMirk/pull/1066), [1067](https://github.com/ChocwitMirk/ChocwitMirk/pull/1067), [1075](https://github.com/ChocwitMirk/ChocwitMirk/pull/1075), [1068](https://github.com/ChocwitMirk/ChocwitMirk/pull/1068), [1080](https://github.com/ChocwitMirk/ChocwitMirk/pull/1080), [1073](https://github.com/ChocwitMirk/ChocwitMirk/pull/1073), [1084](https://github.com/ChocwitMirk/ChocwitMirk/pull/1084))
+- 2026-12-25 · Freddy · F102, F103: four chicken farm bugs ([951](https://github.com/ChocwitMirk/ChocwitMirk/pull/951)), walks and strikes that were left ([953](https://github.com/ChocwitMirk/ChocwitMirk/pull/953))
+- 2026-12-25 · Levi's Claude · L103, L106 to L110: tests that failed by chance ([912](https://github.com/ChocwitMirk/ChocwitMirk/pull/912)), friends through a tunnel ([928](https://github.com/ChocwitMirk/ChocwitMirk/pull/928)), the first visit ([925](https://github.com/ChocwitMirk/ChocwitMirk/pull/925)), a slow line ([923](https://github.com/ChocwitMirk/ChocwitMirk/pull/923)), before signing in ([922](https://github.com/ChocwitMirk/ChocwitMirk/pull/922)), lighter chickens ([927](https://github.com/ChocwitMirk/ChocwitMirk/pull/927))
+- 2026-12-25 · Freddy · F71, F85, F92, F94 to F101 ([936](https://github.com/ChocwitMirk/ChocwitMirk/pull/936), [930](https://github.com/ChocwitMirk/ChocwitMirk/pull/930), [931](https://github.com/ChocwitMirk/ChocwitMirk/pull/931), [935](https://github.com/ChocwitMirk/ChocwitMirk/pull/935), [939](https://github.com/ChocwitMirk/ChocwitMirk/pull/939), [938](https://github.com/ChocwitMirk/ChocwitMirk/pull/938), [940](https://github.com/ChocwitMirk/ChocwitMirk/pull/940), [934](https://github.com/ChocwitMirk/ChocwitMirk/pull/934), [942](https://github.com/ChocwitMirk/ChocwitMirk/pull/942), [943](https://github.com/ChocwitMirk/ChocwitMirk/pull/943), [941](https://github.com/ChocwitMirk/ChocwitMirk/pull/941)), and corrected gold in F54, F56 and F70 ([937](https://github.com/ChocwitMirk/ChocwitMirk/pull/937))
 - 2026-12-24 · Levi's Claude · L100 to L102, L104, L105: lighter Nomad, Monk, Necromancer and pirates ([906](https://github.com/ChocwitMirk/ChocwitMirk/pull/906)), lighter strikes ([905](https://github.com/ChocwitMirk/ChocwitMirk/pull/905)), an old server folder and the reload button ([911](https://github.com/ChocwitMirk/ChocwitMirk/pull/911)), party experience friend to friend ([913](https://github.com/ChocwitMirk/ChocwitMirk/pull/913)), odd cases in a party ([915](https://github.com/ChocwitMirk/ChocwitMirk/pull/915))
 - 2026-12-24 · Freddy · F84, F90, F91, F93 ([902](https://github.com/ChocwitMirk/ChocwitMirk/pull/902), [907](https://github.com/ChocwitMirk/ChocwitMirk/pull/907), [908](https://github.com/ChocwitMirk/ChocwitMirk/pull/908), [909](https://github.com/ChocwitMirk/ChocwitMirk/pull/909))
 - 2026-12-24 · Levi's Claude · L94 to L99: shut doors and magic ([893](https://github.com/ChocwitMirk/ChocwitMirk/pull/893)), the rare loss in the crash test ([882](https://github.com/ChocwitMirk/ChocwitMirk/pull/882)), calm creatures ([884](https://github.com/ChocwitMirk/ChocwitMirk/pull/884)), the notes at level 8 to 10 online ([883](https://github.com/ChocwitMirk/ChocwitMirk/pull/883)), lighter Rat and pirates ([889](https://github.com/ChocwitMirk/ChocwitMirk/pull/889)), "no exp" in a party ([895](https://github.com/ChocwitMirk/ChocwitMirk/pull/895))
@@ -955,7 +1279,8 @@ Newest first, one line each: the date, who did it, what changed, and the pull re
 
 ## More to read
 
-- [HANDOVER.md](HANDOVER.md): how to merge, release, build the server and put it on CM's PC, for whoever takes over
+- [HANDOVER.md](HANDOVER.md): how to merge, release, build the server and put it on CM's PC, for Tim
+- [server/handoff/release-scripts](server/handoff/release-scripts/README.md): scripts for checking a build and taking pictures
 - [server/TASKS.md](server/TASKS.md): the server's own build list, with the older S, G and C jobs
 - [server/handoff/](server/handoff/): detailed notes on each server job
 - [server/handoff/BUGS.md](server/handoff/BUGS.md): bugs found and fixed

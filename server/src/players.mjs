@@ -56,7 +56,9 @@ function crawl(ctx, session) {
 // ---------- could they have got there
 
 /** nothing can hurt them: they have just died, and their screen hasn't cleared yet or did a moment ago (combat.mjs die) */
-export const safe = (session) => Date.now() < (session.safeUntil || 0);
+const rose = (session) => Date.now() < (session.safeUntil || 0);
+/** nothing can hurt them: only just up again, or nobody from outside gets through to the server (outage.mjs) */
+export const safe = (session) => rose(session) || !!session.adrift;
 
 const startMoving = (session, now) => { session.motion = { at: now, since: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
 
@@ -78,6 +80,81 @@ function bankAbove(w, x, y, z) {
 const inTown = (ctx, area, { x, z }) => !!ctx.game['app/game/zones.js'].inSafeZone(area, x, z);
 /** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying', 'boat' (Captain Seahorse won't sail you yet) */
 export function checkMove(ctx, session, to, now) {
+  const m = session.motion, before = m.at, why = judge(ctx, session, to, now);
+  if (!why) { waded(ctx, session, now); return null; }
+  if (to.area !== session.area || why === 'zone' || !climbing(ctx, session, to, now)) return why;
+  if (ctx.wallAt?.(session.area, to.x, to.y, to.z)) return why;
+  Object.assign(m, { at: now, groundY: to.y, air: 0, first: false, badSince: null, budget: Math.max(3, m.budget + Math.min(1.5, (now - before) / 1000)) });
+  session.pos = { x: to.x, y: to.y, z: to.z, yaw: to.yaw };
+  return null;
+}
+
+// Climbing out of the water (climbOut in app/sim/controller.js, L117): whoever pushes into a bank too steep to walk up is lifted onto
+// it, and after 2.5 seconds without one, onto the nearest dry land, up to 40 m away and past whatever stands in between. The page
+// decides where to with the functions below, so the server asks the same ones.
+const SHORE = 1.25, TRAPPED = 1.5, CLIMB_MS = 6000;   // metres over the water that still count as in it; seconds in it before the far way (the page: 2.5); longer than any climb
+const climbers = new WeakMap();                       // world -> a body of the game's own to ask
+
+/** remember where they last were in the water, and where they last pushed into its bank for a moment: a climb starts from there */
+function waded(ctx, session, now) {
+  const m = session.motion, P = session.pos, w = ctx.world.get(session.area).world, W = m.wet;
+  if (!w.terrain?.heights) return;
+  const wl = w.waterAt(P.x, P.z, P.y);
+  if (wl === undefined || P.y > wl + SHORE) return;
+  const still = W && Math.hypot(P.x - W.x, P.z - W.z) < 0.06;
+  if (still && P.y > W.y + 0.05) return;   // going up on the spot: that's the climb
+  if (still && now - W.at < 500) { Object.assign(W, { x: P.x, y: P.y, z: P.z, at: now, ways: null }); return; }
+  if (W && W.at - W.first >= 100) m.bank = W;
+  m.wet = { x: P.x, y: P.y, z: P.z, at: now, first: now, since: W && now - W.at < 500 ? W.since : now, ways: null };
+}
+/** is this a place on the way from the water up to where the page would put them? */
+const climbing = (ctx, session, to, now) => [session.motion.wet, session.motion.bank].some((f) => f && climbFrom(f, ctx, session, to, now));
+function climbFrom(f, ctx, session, to, now) {
+  if (now - f.at > CLIMB_MS + lull(session, now) * 1000) return false;
+  const w = ctx.world.get(session.area).world, dx = to.x - f.x, dz = to.z - f.z, far = Math.hypot(dx, dz);
+  if (!climbers.has(w)) climbers.set(w, new ctx.game['app/sim/controller.js'].Controller(w, ctx.game['app/sim/config.js'].MOVE));
+  const early = 500 + lull(session, now) * 1000;   // moves don't come evenly
+  const body = climbers.get(w), back = Math.hypot(session.pos.x - f.x, session.pos.z - f.z), on = (t) => {
+    const L = Math.hypot(t.x - f.x, t.z - f.z) || 1, along = (dx * (t.x - f.x) + dz * (t.z - f.z)) / L, aside = Math.sqrt(Math.max(0, far * far - along * along));
+    if (along / L > (now - f.at + early) / 1000 / (0.35 + Math.max(0, t.y - f.y) * 0.17 + L * 0.04)) return false;   // no faster than the page lifts them
+    return along > -0.05 && along < L + 0.1 && aside < 0.15 && far > back - 0.1 && to.y > Math.min(f.y, t.y) - 0.1 && to.y < Math.max(f.y, t.y) + 0.1;
+  };
+  body.pos = { x: f.x, y: f.y, z: f.z };
+  if (!f.ways) {   // looked for once for each spot in the water
+    f.ways = [];
+    for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, t = body.climbOutTarget(Math.sin(a), Math.cos(a)); if (t) f.ways.push(t); }
+    const t = f.at - f.since >= TRAPPED * 1000 ? body.nearestDryLand() : null;
+    if (t) f.ways.push(t);
+  }
+  if (f.ways.some(on)) return true;
+  if (far < 0.05) return false;
+  for (const [x, z] of [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]]) {   // exactly the way they go. Places come rounded: against a wall that can be just too near
+    body.pos.x = f.x + x; body.pos.z = f.z + z;
+    const t = body.climbOutTarget(dx / far, dz / far);
+    if (t && on(t)) return true;
+  }
+  return false;
+}
+
+// Springy mushrooms (updateBouncers in the game's main script): whoever lands on a cap is thrown up, higher than anybody jumps
+const PAD_CELL = 4, PAD_NEAR = 0.6, RISE = 22;        // metres; metres past the cap, as moves come a few times a second; config.js gravityUp
+const pads = new WeakMap();                           // world -> Map(cell -> its mushrooms)
+function padAt(w, from, to) {
+  if (!w.bouncers?.length) return null;
+  let M = pads.get(w);
+  if (!M) {
+    pads.set(w, M = new Map());
+    for (const b of w.bouncers) { const k = Math.floor(b.x / PAD_CELL) + ',' + Math.floor(b.z / PAD_CELL); if (!M.has(k)) M.set(k, []); M.get(k).push(b); }
+  }
+  const cx = Math.floor(to.x / PAD_CELL), cz = Math.floor(to.z / PAD_CELL), dx = to.x - from.x, dz = to.z - from.z, L = dx * dx + dz * dz;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of M.get((cx + i) + ',' + (cz + j)) || []) {
+    const u = L ? Math.max(0, Math.min(1, ((b.x - from.x) * dx + (b.z - from.z) * dz) / L)) : 0;   // where on the way they were nearest to it
+    if (Math.hypot(from.x + dx * u - b.x, from.z + dz * u - b.z) < b.r + PAD_NEAR && Math.min(from.y, to.y) < b.top + 1 && Math.max(from.y, to.y) > b.top - 0.45) return b;
+  }
+  return null;
+}
+
+function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
   if (session.eyes && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35)
@@ -86,7 +163,7 @@ export function checkMove(ctx, session, to, now) {
   const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));
   const len = Math.hypot(to.x - from.x, to.z - from.z);
   const accept = () => { session.pos = { x: to.x, y: to.y, z: to.z, yaw: to.yaw }; m.at = now; m.first = false; m.badSince = null; return null; };
-  const land = (y = to.y) => { m.groundY = y; m.air = 0; };
+  const land = (y = to.y) => { m.groundY = y; m.air = 0; m.pad = 0; };
 
   if (m.first && len <= NUDGE && Math.abs(to.y - from.y) <= NUDGE && !ctx.world.blocked(area, to.x, to.y, to.z, { r: 0.15, soft: false })) { land(); m.budget = Math.max(m.budget, lull(session, now) * session.topSpeed * SLACK); return accept(); }
 
@@ -122,12 +199,15 @@ export function checkMove(ctx, session, to, now) {
   }
 
   // height: on something, or in the air no higher than a jump from where you last stood, and coming down again
-  const { world: w, floaty } = ctx.world.get(area), jump = floaty ? FLOAT : JUMP, hang = floaty ? FLOAT_HANG : HANG;
+  const { world: w, floaty } = ctx.world.get(area), hang = floaty ? FLOAT_HANG : HANG;
   const high = Math.max(from.y, to.y) + 0.42;
   const water = w.inSwimZone(to.x, to.z) ? w.waterAt(to.x, to.z, to.y) : undefined;
   const floor = Math.max(w.groundUnder(to.x, to.z, 0.3, high).h, water ?? -Infinity);
-  if (to.y - floor <= 0.6) land(floor);
-  else {
+  const pad = floaty ? null : padAt(w, from, to);
+  if (pad) { land(Math.max(floor, pad.top)); m.pad = pad.power ** 2 / (2 * RISE) + 0.2; }   // from here as high as it throws you
+  else if (to.y - floor <= 0.6) land(floor);
+  const jump = Math.max(floaty ? FLOAT : JUMP, m.pad || 0);
+  if (!pad && to.y - floor > 0.6) {
     const air = m.air + Math.min(dt, 0.2);
     if (to.y > floor + jump && to.y > m.groundY + jump - 1.2 * Math.max(0, air - hang)) {
       const wl = w.waterAt(to.x, to.z, m.groundY);
@@ -235,12 +315,20 @@ const gone = new WeakSet();       // sessions whose connection has closed
 const BACK_MS = 120000;           // whoever reloads or loses the connection while getting up keeps what is left of it this long
 const rising = new WeakMap();     // ctx -> Map: character id -> { wakes, until, left }, for whoever left while nothing could hurt them
 
+const ALIVE_MS = 5000;             // a page answers every 2 seconds (ws.mjs): heard from this lately, somebody is there
+/** why nobody else can come in with the account that `s` plays: { code, message, playing }. playing: that page still answers, so it's no lost connection (L118) */
+export function inUse(s) {
+  const name = s.character?.name || 'A character of this account', playing = Date.now() - (s.lineAt ?? 0) < ALIVE_MS;
+  return { code: 'in_use', playing, message: playing ? `${name} is being played right now, in another window or on another device. Log out there first.`
+    : `${name}'s connection was cut a moment ago, and the server keeps the place for half a minute. Try again then.` };
+}
+
 const OLD_PAGE = 'The game was updated, and this page still has the old version. Reload the page to go on. Your character is safe.';
 
 async function enter(session, msg, ctx) {
   if (session.entering) return;
   session.entering = true;
-  const refuse = (code, message) => { session.send({ t: 'refuse', code, message }); session.close(4000, code); };
+  const refuse = (code, message, playing) => { session.send({ t: 'refuse', code, message, ...(playing && { playing }) }); session.close(4000, code); };
   if (msg.protocol !== (ctx.protocolVersion ?? 1)) return refuse('old_version', OLD_PAGE);
   // A page that stayed open while the server was updated still runs the old game, and page and server only fit together in one version.
   // Only for a page from this server: there a reload surely brings the right one.
@@ -257,9 +345,10 @@ async function enter(session, msg, ctx) {
     r = { ok: false, code: 'server_error', message: 'Your character could not be loaded. Try again in a moment.' };
   } finally { count(-1); }
   if (gone.has(session)) return;
-  if (!r.ok) return refuse(r.code, r.message);
+  if (r.ok || r.code === 'in_use') session.known = true;   // someone with an account here, such as after a lost line, and no stranger (ws.mjs)
+  if (!r.ok) return refuse(r.code, r.message, r.playing);
   // someone may have come in with the same character or account while this one was loading
-  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing. Log out there first. If your connection was cut, wait a minute and try again.');
+  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) { const u = inUse(s); return refuse(u.code, u.message, u.playing); }
 
   const { area, ...at } = arrival(ctx, r.character);
   session.account = r.account;
@@ -290,7 +379,7 @@ function leave(ctx, session) {
   gone.add(session);
   const c = session.character;
   if (!c || ctx.players.get(c.id) !== session) return undefined;
-  if (safe(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
+  if (rose(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
   // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)

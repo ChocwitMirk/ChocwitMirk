@@ -67,3 +67,24 @@ test('L100: a hat of cloth and gold is one piece, seen from both sides as before
   assert.ok(out[0].length < index.length / 2);
   const zs = new Set([...out[0]].map((v) => one.geometry.attributes.position.getZ(v))); assert.deepEqual([...zs].sort(), [0, 1], 'both parts are still there');
 });
+
+test('L110: a hen, a rooster and a chick are plainer birds further away, of the same size and colors, and whole up close', () => {
+  const { Creatures, makeChicken } = modules['app/view/creatures.js'], r = Object.assign(makeChicken(), { x: 0, y: 0, z: 0, height: 0.5, type: { proc: 'chicken' } });
+  const cam = new THREE.PerspectiveCamera(60), birds = { camera: cam, list: [r] }, see = (d) => { cam.position.set(0, r.height / 2, d); cam.updateMatrixWorld(); Creatures.prototype._lite.call(birds); };
+  const meshes = () => [r.body.children[0], ...['lL', 'lR', 'aL', 'aR', 'tail'].map((n) => r.parts[n].children[0])], shapes = () => meshes().map((m) => m.geometry), tris = (S) => S.reduce((n, g) => n + g.index.count / 3, 0);
+  const look = (S) => { const box = new THREE.Box3(), c = [0, 0, 0]; let n = 0; r.root.updateMatrixWorld(true);
+    meshes().forEach((m, i) => { S[i].computeBoundingBox(); box.union(S[i].boundingBox.clone().applyMatrix4(m.matrixWorld)); const C = S[i].attributes.color; for (let v = 0; v < C.count; v++, n++) for (let k = 0; k < 3; k++) c[k] += C.getComponent(v, k); });
+    return { size: box.getSize(new THREE.Vector3()), color: c.map((x) => x / n) }; };
+  for (const kind of ['chick', 'hen', 'rooster']) {
+    see(30); Creatures.prototype.chickenLook(r, kind);      // it grows up while it's far away
+    const whole = shapes(), W = look(whole);
+    see(1); assert.deepEqual(shapes().map((g, i) => g === whole[i]), whole.map(() => true), `${kind}: whole up close`);
+    for (const [d, share] of [[5.5, 0.65], [12, 0.2]]) {
+      see(d); const S = shapes(), P = look(S); assert.ok(tris(S) < tris(whole) * share, `${kind} at ${d} m: ${tris(S)} of ${tris(whole)}`);
+      for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(P.size[k] / W.size[k] - 1) < 0.06, `${kind} at ${d} m, size ${k}: ${P.size[k]} and ${W.size[k]}`);
+      P.color.forEach((c, k) => assert.ok(Math.abs(c - W.color[k]) < 0.12, `${kind} at ${d} m, color: ${P.color} and ${W.color}`));
+      for (const g of S) for (const i of g.index.array) assert.ok(i < g.attributes.position.count);
+    }
+    see(1); assert.equal(shapes()[0], whole[0], 'and whole again');
+  }
+});

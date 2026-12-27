@@ -15,7 +15,7 @@ const WORDS = { m: 'minute', h: 'hour', d: 'day' };
 class Oops extends Error {}
 const need = (ok, message) => { if (!ok) throw new Oops(message); return ok; };
 
-const when = (ms) => new Date(ms).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });   // this computer's time
+const when = (ms) => new Date(ms).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });   // this computer's time
 const players = (ctx) => [...ctx.players.values()];
 
 function kick(session, message) {
@@ -41,6 +41,19 @@ function accountOf(words, ctx) {
   need(!a || a.id === c.hit.accountId, `"${words[0]}" is one player's account and part of another's character name. Write @${words[0]} for the account${c.hit.name.includes(' ') ? '' : `, or @${accounts.byId(c.hit.accountId).name} for the owner of the character ${c.hit.name}`}.`);
   return { account: accounts.byId(c.hit.accountId), rest: c.rest };
 }
+
+/** Stop the server, after the answer is sent. say: what the players read; hold: leave the window open, there's something to do next */
+function stopNow(ctx, { say, hold = false } = {}) {
+  const s = states.get(ctx);
+  clearInterval(s.countdown); s.countdown = null;
+  setImmediate(async () => { await ctx.shutdown(say); ctx.log.info('Everything is saved. Goodbye!'); if (hold) await ctx.hold?.(); });
+}
+/** What a host may look for that isn't a command */
+const INSTEAD = {
+  who: 'Type: players', online: 'Type: players', stop: 'Type: shutdown', exit: 'Type: shutdown', quit: 'Type: shutdown',
+  restart: 'Type shutdown, and then start the server again yourself.',
+  password: 'The join password is in server.ini, after "password =". Change it there, then stop and start the server. For a player\'s own password: account <name> <password>',
+};
 
 const COMMANDS = {
   help: { use: 'help', does: 'this list', run: (words, ctx, by) => Object.values(COMMANDS).filter((c) => (by ? !c.windowOnly : !c.gameOnly)).map((c) => `${c.use}: ${c.does}`).join('\n') },
@@ -75,12 +88,15 @@ const COMMANDS = {
       need(words.length, 'Ban who?');
       const { account, rest } = accountOf(words, ctx);
       need(!by || !account.isAdmin, 'Admins can only be banned from the server window.');
-      const time = /^([1-9]\d{0,5})([mhd])$/i.exec(rest[0] || ''), unit = time && time[2].toLowerCase();
-      if (time) rest.shift();
+      // "2h", but also "2 h" and "2 hours": taken for a reason, those would ban for good
+      const one = /^([1-9]\d{0,5})(m|mins?|minutes?|h|hours?|d|days?)$/i, joined = one.exec(rest[0] || ''), time = joined || one.exec(rest.slice(0, 2).join(''));
+      need(time || !/^\d/.test(rest[0] || ''), `How long is "${rest[0]}"? Write 30m, 12h or 7d after the name, or no number for good.`);
+      const unit = time && time[2][0].toLowerCase();
+      if (time) rest.splice(0, joined ? 1 : 2);
       ctx.db.accounts.ban(account.id, Date.now() + (time ? time[1] * UNIT[unit] : FOREVER_MS), rest.join(' ') || null);
       const message = banMessage(ctx.db.accounts.byId(account.id));
       for (const s of players(ctx)) if (s.account.id === account.id) kick(s, message);
-      return `Banned the account ${account.name} ${time ? `for ${time[1]} ${WORDS[unit]}${time[1] === '1' ? '' : 's'}` : 'for good'}.`;
+      return `Banned the account ${account.name} ${time ? `for ${time[1]} ${WORDS[unit]}${time[1] === '1' ? '' : 's'}` : 'for good'}. To lift it: unban @${account.name}`;
     },
   },
   unban: {
@@ -103,8 +119,8 @@ const COMMANDS = {
       const passHash = await hashPassword(password), old = ctx.db.accounts.byName(name);
       if (!old) {
         ctx.db.accounts.create({ name, passHash });
-        setAdmins(ctx);
-        return `Made the account ${name}.`;
+        setAdmins(ctx, name);
+        return `Made the account ${name}.${ctx.db.accounts.byName(name).isAdmin ? ' It may use the admin commands.' : ''}`;
       }
       ctx.db.accounts.setPassHash(old.id, passHash);
       ctx.db.sessions.removeForAccount(old.id);   // whoever was logged in with the old one has to log in again
@@ -159,7 +175,7 @@ const COMMANDS = {
       const b = need(s.restore?.n === n && list.find((x) => x.file === s.restore.file), `First type: restore ${n}`);
       try { ctx.db.restoreNext(b); } catch (e) { throw new Oops(`That copy can't be used: ${e.message}`); }
       s.restore = null;
-      COMMANDS.shutdown.run([], ctx);
+      stopNow(ctx, { say: `The server goes back to how it was on ${when(b.at)}. It will be back soon.`, hold: true });
       return `Shutting down. Start the server again, and it's back at ${when(b.at)}.`;
     },
   },
@@ -176,16 +192,15 @@ const COMMANDS = {
       need(/^\d{1,4}$/.test(word), 'Write: shutdown, shutdown <minutes> or shutdown cancel');
       clearInterval(s.countdown); s.countdown = null;
       const minutes = Number(word);
-      const stopNow = () => { clearInterval(s.countdown); s.countdown = null; setImmediate(async () => { await ctx.shutdown(); ctx.log.info('Everything is saved. Goodbye!'); }); };   // after the answer is sent
-      if (!minutes) { stopNow(); return 'Shutting down...'; }
+      if (!minutes) { stopNow(ctx); return 'Shutting down...'; }
       let left = minutes;
       const tell = () => COMMANDS.say.run([`The server shuts down in ${left} minute${left === 1 ? '' : 's'}.`], ctx);
       tell();
       s.countdown = setInterval(() => {
         left--;
-        if (left <= 0) stopNow(); else if (left <= 5 || left % 10 === 0) tell();
+        if (left <= 0) stopNow(ctx); else if (left <= 5 || left % 10 === 0) tell();
       }, 60_000);
-      return `Shutting down in ${minutes} minutes. "shutdown cancel" stops that.`;
+      return `Shutting down in ${minutes} minute${minutes === 1 ? '' : 's'}. "shutdown cancel" stops that.`;
     },
   },
 };
@@ -194,6 +209,7 @@ const COMMANDS = {
 export async function command(line, ctx, by = null) {
   const words = line.trim().split(/\s+/), name = words.shift().toLowerCase();
   const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
+  if (!by && Object.hasOwn(INSTEAD, name)) return INSTEAD[name];
   if (!c || (by ? c.windowOnly : c.gameOnly)) return `There is no command "${name}". Try "help".`;
   try {
     const answer = await c.run(words, ctx, by);
@@ -223,8 +239,8 @@ function chat(session, text, ctx) {
   return true;
 }
 
-/** Exactly the accounts in server.ini are admins. */
-function setAdmins(ctx) {
+/** Exactly the accounts in server.ini are admins. made: an account just made in this window, so it's theirs */
+function setAdmins(ctx, made = null) {
   const missing = [], want = new Set();
   for (const name of ctx.config.admin?.accounts || []) {
     const a = ctx.db.accounts.byName(name);
@@ -235,6 +251,7 @@ function setAdmins(ctx) {
     const a = ctx.db.accounts.byId(id);
     if (a.isAdmin) continue;
     ctx.db.accounts.setAdmin(id, true);
+    if (a.name === made) continue;
     // someone may have taken that name before server.ini named it
     ctx.log.warn(`The account "${a.name}" is an admin from now on. If it isn't yours, take it over by typing here: account ${a.name} <password>`);
   }

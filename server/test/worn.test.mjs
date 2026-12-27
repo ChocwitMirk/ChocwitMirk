@@ -168,3 +168,24 @@ test('things that lie still are drawn together, and by themselves as soon as the
   for (const o of [...all, arrow]) carry.remove(o);
   assert.equal(shown(), 0);
 });
+
+// L116: two shapes that are each other's mirror have the same numbers but for their signs
+test('things are only drawn together when their shapes are the same, mirrored ones too', () => {
+  const { Together } = modules['app/view/cull.js'], scene = new THREE.Group(), T = new Together(scene), mat = new THREE.MeshStandardMaterial();
+  const shape = (f) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array([1, 2, 3, 4, 5, 6, 7, 8, 10].map(f)), 3)); return g; };
+  const add = (geo) => { const g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat)); scene.add(g); assert.ok(T.add(g)); return T.kinds.size; };
+  assert.equal(add(shape((v) => v)), 1); assert.equal(add(shape((v) => v)), 1, 'two of one shape');
+  assert.equal(add(shape((v, i) => (i % 3 ? v : -v))), 2, 'mirrored'); assert.equal(add(shape((v, i) => (i === 0 || i === 3 ? -v : v))), 3); assert.equal(add(shape((v) => -v)), 4, 'turned inside out');
+  assert.equal(add(shape((v, i) => v + (i === 8 ? 1e-5 : 0))), 5, 'a hair longer');
+  const odd = shape((v) => v); odd.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(9).fill(9), 3, true)); assert.equal(add(odd), 6, 'nine bytes of color'); });
+
+test('L116: when hundreds of things come to lie at once, some are drawn together each frame until all are', () => {
+  const scene = new THREE.Group(), mat = new THREE.MeshStandardMaterial(), geo = new THREE.BoxGeometry(1, 1, 1); let slow = true;
+  const carry = new Carry({ scene, artFor: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat)); return g; } }); carry.save = () => {};
+  carry.attach({ surfaceAt: () => ({ h: 0 }), nearRect: () => [] }, scene, 'island');
+  const lay = carry.lay; carry.lay = function (o, m) { const t = performance.now(); while (slow && performance.now() - t < 3); lay.call(carry, o, m); };
+  for (let k = 0; k < 30; k++) carry.addItem(2148, 1, k, 0, { save: false, y: 0 });
+  const laid = () => carry.objs.filter((o) => o.laid).length, frame = () => carry.update(0.016, { x: 9, y: 0, z: 9 }, 0, false);
+  frame(); assert.ok(laid() >= 1 && laid() < 10, `${laid()} in the first frame`);
+  slow = false; for (let n = 0; laid() < 30; n++) { frame(); assert.ok(n < 40); }
+});

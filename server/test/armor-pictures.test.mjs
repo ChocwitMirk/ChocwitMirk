@@ -23,7 +23,7 @@ function stage() {
 function pictures(S) {
   S.card = 0; S.fresh = new Set();
   const flag = () => ({ at: S.now + S.card });
-  Object.assign(S.box, { icons: new Map(), queue: [], src: {}, passed: (f) => S.now >= f.at,
+  Object.assign(S.box, { icons: new Map(), queue: [], src: {}, mayRead: () => true, passed: (f) => S.now >= f.at,
     stageIcon: (k) => { S.work('stage ' + k, 0); return S.fresh.has(k) ? flag() : null; }, drawIcon: (k) => { S.work('draw ' + k, 5); return flag(); }, readIcon: (k) => { S.work('read ' + k, 4); S.box.icons.set(k, 'data:' + k); } });
   vm.runInNewContext('let pumping = false, made = null, iconVersion = 0;\n' + cut('let shot = null;', 'const runeIcon = ') + '\nglobalThis.iconFor = iconFor;', S.box);
   return S.box.iconFor;
@@ -164,6 +164,19 @@ test('L83: what lies on the ground before the page has read all of itself is a s
   loaded = true; S.box.dressPlainThings(0.1); assert.equal(a.mesh, 'sack', 'not every frame');
   S.box.dressPlainThings(1); assert.deepEqual([a.mesh.of, b.mesh.of], ['potion', 'potion']);
   asked = 0; for (let i = 0; i < 5; i++) S.box.dressPlainThings(1); assert.equal(asked, 0, 'and then it is over');
+});
+
+test('L116: where hundreds of things lie you arrive at once, and they get their looks a few a frame, the nearest first', () => {
+  const S = stage(), objs = [], itemModel = (it) => { S.now += 10; return { of: it.name }; };
+  const carry = { objs, attach: () => { for (let i = 0; i < 200; i++) { const it = { id: i, name: 'thing ' + i }; objs.push({ it, item: i, x: 200 - i, z: 0, mesh: S.box.groundModel(it, 1) || 'sack' }); } }, reshape: (o) => { const m = S.box.groundModel(o.it, 1); if (m) o.mesh = m; } };
+  Object.assign(S.box, { armourLib: () => ({ made: () => true }), hasArmour: () => false, itemModel, carry, world: 0, areaGroup: 0, key: 0 });
+  const start = S.now;
+  vm.runInNewContext(cut('const lateArmour = new Map();', 'const carry = new Carry(') + '\nObject.assign(globalThis, { groundModel, dressPlainThings }); pageReady = true;\n' + cut('  arriving = performance.now()', '// L116'), S.box);
+  const sacks = () => objs.filter((o) => o.mesh === 'sack').length, began = S.now;
+  assert.ok(began - start < 460, `${began - start} ms`); assert.ok(sacks() > 150 && sacks() < 165, `${sacks()} sacks`);
+  S.box.dressPlainThings(0.01, { x: 0, z: 0 });
+  assert.notEqual(objs[199].mesh, 'sack', 'the nearest one'); assert.ok(S.now - began <= 20, 'and no more in this frame');
+  let n = 1; while (sacks()) { S.box.dressPlainThings(0.01, { x: 0, z: 0 }); assert.ok(++n < 200); }
 });
 
 test('L83: the page only says it is ready once everything is declared', () => {

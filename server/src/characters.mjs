@@ -5,6 +5,7 @@
 // What a character owns and has learned is `character.data.inv`, the same shape as the game's own save, so the game's
 // Inventory class can work on it. The experience in there is the real one: `xp` and `level` are copied from it on save.
 
+import { inUse } from './players.mjs';
 import { accountForToken, confirmPassword, fail, requireAccount } from './accounts.mjs';
 
 export const MAX_CHARACTERS = 10;
@@ -208,7 +209,7 @@ export function loadForEnter(ctx, { token, characterId }) {
   const c = Number.isSafeInteger(characterId) ? ctx.db.characters.byId(characterId) : null;
   if (!c || c.accountId !== account.id) return { ok: false, code: 'bad_token', message: 'You have no such character.' };
   for (const s of ctx.players.values()) {
-    if (s.account?.id === account.id) return { ok: false, code: 'in_use', message: `${s.character?.name || 'A character'} of this account is already in the world. Log out there first. If your connection was cut, wait a minute and try again.` };
+    if (s.account?.id === account.id) return { ok: false, ...inUse(s) };
   }
   readProgress(c, ctx);
   if (!(c.hp > 0)) { const { x, y, z, yaw } = ctx.world.spawnPoint(); Object.assign(c, { area: ctx.config.world.start_area, x, y, z, yaw, hp: maxHp(c, ctx) }); }

@@ -5,6 +5,7 @@
 
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
+import { addressKey, Limiter } from './limiter.mjs';
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -12,6 +13,7 @@ const SESSION_MS = 24 * 3600_000;
 export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
 
+export { addressKey, Limiter };
 export const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const badRequest = (message) => fail(400, 'bad_request', message);
 
@@ -47,34 +49,10 @@ let dummy = null;
 const dummyHash = () => (dummy ||= hashPassword(crypto.randomBytes(16).toString('hex')));
 
 // ---------- limits
-/** At most `max` tries per key in `windowMs`. take() counts one try, or returns false when there are none left. */
-export class Limiter {
-  constructor(max, windowMs) { this.max = max; this.windowMs = windowMs; this.tries = new Map(); }
-  _live(key, now) { return (this.tries.get(key) || []).filter((t) => now - t < this.windowMs); }
-  take(key, now = Date.now()) {
-    if (this.tries.size > 10_000) this.sweep(now);
-    const list = this._live(key, now);
-    if (list.length >= this.max) { this.tries.set(key, list); return false; }
-    list.push(now); this.tries.set(key, list);
-    return true;
-  }
-  /** take back the last try (it turned out fine) */
-  giveBack(key) { const l = this.tries.get(key); if (l) { l.pop(); if (!l.length) this.tries.delete(key); } }
-  sweep(now = Date.now()) { for (const k of this.tries.keys()) if (!this._live(k, now).length) this.tries.delete(k); }
-}
-/** One home counts as one address: an IPv6 home has a whole /64 of them. */
-export function addressKey(ip) {
-  const s = String(ip || 'unknown').replace(/^::ffff:(?=\d+\.)/i, '');
-  if (!s.includes(':')) return s;
-  const [head, tail] = s.split('%')[0].toLowerCase().split('::'), h = head ? head.split(':') : [];
-  if (tail !== undefined) { const t = tail ? tail.split(':') : []; while (h.length + t.length < 8) h.push('0'); h.push(...t); }
-  return h.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
-}
-
 const limits = new WeakMap();   // ctx -> its limiters
 function limitsFor(ctx) {
   let l = limits.get(ctx);
-  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000) });
+  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000), told: new Limiter(1, 60_000) });
   return l;
 }
 const tooMany = (message) => fail(429, 'too_many_tries', message);
@@ -91,19 +69,22 @@ export async function confirmPassword(account, password, ctx) {
 export const isPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
 const isObject = (b) => b && typeof b === 'object' && !Array.isArray(b);
 
-function checkServerPassword(body, ctx) {
+function checkServerPassword(body, ctx, ip) {
   const want = String(ctx.config?.server?.password ?? '');
   if (!want) return;
   const sum = (s) => crypto.createHash('sha256').update(s).digest();
   if (typeof body.serverPassword !== 'string' || !crypto.timingSafeEqual(sum(body.serverPassword), sum(want))) {
+    // a friend who can't get in calls the host: then the window has said why
+    if (body.serverPassword && limitsFor(ctx).told.take(addressKey(ip))) ctx.log?.info(`Somebody at ${ip} tried a wrong join password.`);
     throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right. Ask whoever runs the server for it.');
   }
 }
 
 export function banMessage(account, now = Date.now()) {
   if (!(account.bannedUntil > now)) return null;
-  const days = (account.bannedUntil - now) / 86_400_000;
-  const until = days > 3650 ? '' : ` until ${new Date(account.bannedUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  const mins = Math.ceil((account.bannedUntil - now) / 60_000), days = mins / 1440;
+  const [n, word] = mins < 120 ? [mins, 'minute'] : mins < 2880 ? [Math.round(mins / 60), 'hour'] : [Math.round(days), 'day'];
+  const until = days > 3650 ? '' : ` until ${new Date(account.bannedUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC (${n} more ${word}${n === 1 ? '' : 's'})`;
   return `This account is banned${until}.${account.banReason ? ` Reason: ${account.banReason}` : ''}`;
 }
 
@@ -129,7 +110,7 @@ async function register(req, body, ctx) {
   if (email !== null && (typeof email !== 'string' || !EMAIL.test(email))) throw badRequest('That email address doesn\'t look right.');
   const { register: limit } = limitsFor(ctx), key = addressKey(req.ip);
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
-  checkServerPassword(body, ctx);
+  checkServerPassword(body, ctx, req.ip);
   // a taken name doesn't use up a try, but asking for name after name to find out who plays here does run out
   const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken. Pick another one.'); };
   // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
@@ -178,7 +159,7 @@ async function login(req, body, ctx) {
   const { login: limit } = limitsFor(ctx), key = addressKey(req.ip);
   // counted before the slow password check, so many tries sent at once can't slip past; given back when it's right
   if (!limit.take(key)) throw tooMany('Too many failed logins. Wait a minute and try again.');
-  checkServerPassword(body, ctx);
+  checkServerPassword(body, ctx, req.ip);
   const known = ACCOUNT_NAME.test(body.account) ? ctx.db.accounts.byName(body.account) : null;
   const right = await checkPassword(isPassword(body.password) ? body.password : '', known ? known.passHash : await dummyHash());
   if (!known || !right) {
@@ -210,6 +191,15 @@ export const routes = [
   { method: 'POST', path: '/api/password', handler: changePassword },
 ];
 
+/** A new join password counts for everybody, also for who logged in before it (L109): they log in once more, with it. */
+async function joinPasswordChanged(ctx) {
+  const now = String(ctx.config?.server?.password ?? ''), was = ctx.db.kv.get('join_password');
+  if (now ? was && await checkPassword(now, was) : !was) return;
+  ctx.db.kv.set('join_password', now ? await hashPassword(now) : null);
+  if (now && ctx.db.sessions.clear()) ctx.log?.info('The join password is new, so everybody has to log in again.');
+}
+
 export async function start(ctx) {
   await dummyHash();   // made now, so the first wrong login isn't slower than the rest
+  await joinPasswordChanged(ctx);
 }

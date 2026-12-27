@@ -33,7 +33,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------- filling
 
 /** flat dry spots at least `apart` metres from each other, nearest first */
-function* spots(world, key, home, size, apart) {
+export function* spots(world, key, home, size, apart) {
   const w = world.get(key).world, c = home ?? world.get(key).spawn;
   for (let ring = 1; ring < 60; ring++) for (let i = 0; i < ring * 6; i++) {
     const a = i / (ring * 6) * Math.PI * 2, x = Math.round(c.x + Math.cos(a) * ring * apart), z = Math.round(c.z + Math.sin(a) * ring * apart), hs = [];
@@ -43,7 +43,7 @@ function* spots(world, key, home, size, apart) {
 }
 
 /** a house of 4 x 4 floors: walls round it with a door, a ceiling, a bed. 16 + 16 + 1 + 16 + 1 pieces */
-function* house({ x, y, z }, rep) {
+export function* house({ x, y, z }, rep) {
   const N = 4, at = (i) => (i - (N - 1) / 2) * 3, piece = (kind, dx, h, dz, a = 0) => ({ kind, tier: 'wood', x: x + dx, y: +(y + h).toFixed(3), z: z + dz, a, rep });
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) yield piece('foundation', at(i), 0, at(j));
   for (let i = 0; i < N; i++) for (const [dx, dz, a] of [[at(i), -6, Math.PI], [at(i), 6, 0], [-6, at(i), Math.PI * 1.5], [6, at(i), Math.PI / 2]]) {
