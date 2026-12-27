@@ -1,11 +1,11 @@
-## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.223: five updates together
+## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.225: five updates together
 - All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
 - **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
-- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet. With the ten new weapons (v1.0.221): each keeps its own moving and glowing parts now that guns are joined and copied, and hits a boss as hard as on the live game (Bouncer and Sunlance: not measured alike); they lie on the ground without a glow and are in the crates; cases, loadouts, Slayer and crates online, rockets, Zombies again. They take no scopes or parts and aren't in the loadout menu yet. With Racing (v1.0.222): a race alone and with two players (own car, bots drive off, same clock), then cases and loadouts again. A race offers no loadouts.
+- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet. With the ten new weapons (v1.0.221): each keeps its own moving and glowing parts now that guns are joined and copied, and hits a boss as hard as on the live game (Bouncer and Sunlance: not measured alike); they lie on the ground without a glow and are in the crates; cases, loadouts, Slayer and crates online, rockets, Zombies again. They take no scopes or parts and aren't in the loadout menu yet. With Racing (v1.0.222): a race alone and with two players (own car, bots drive off, same clock), then cases and loadouts again. A race offers no loadouts. In the new downtown (v1.0.224): six places by day and night and five buildings inside next to the live game, death cases (one in water), loadouts, crates, Slayer, Battle Royale and a race with two players, rockets, town pickups, pets, Zombies, a boss match, and the old city with `?city=old`.
 - Two older checks fail here and on the live game alike: "two quick kills are called out", and "a dead friend counts as dead for the host" in Battle Royale.
 - Not tested: a real graphics card, phone or controller, two homes, and skateboarding, explosions and the new weapons by hand in this mix.
 - Taking one out: each update is one merge commit (`git revert -m 1`). Hands come out without conflicts; the others leave a few to sort out by hand. Its changelog entry goes by hand.
-- Rollback revision: `eca52d00`. Branch `claude/project-thread-wozlzc`.
+- Rollback revision: `9d766d6e`. Branch `claude/project-thread-wozlzc`.
 
 ## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
@@ -85,6 +85,24 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
 - Rollback revision: `50220a3ce55b`.
 
+## 2026-12-27 10:43 ET · Claude · GCA V1 v1.0.224: a new, smaller downtown
+3: "I think we should start rebuilding the city starting from a smaller downtown area that includes the hospital, the jail, a bank, an extreme sport store, a hot dog cart, a larger parking lot, the hip hugger, the bowling alley, foster park being on the west side with the skatepark and the whale" / "Biggest thing is I dont want just random buildings all over the place or gaps in the map" / "I want to be able to go inside all the buildings ive listed so far"
+- **Layout:** Monument Circle in the middle, a four-lane round road all the way round, streets east, south and north, and the airport by its own road to the north-east.
+- **Six buildings you walk into:** hospital, police station and jail, bank, Shred Shack (extreme sports, with the gun counter), Hip Hugger in the east, Glitch Lanes in the south. The hot dog cart stands on its own plaza, the large parking lot has a small gas station.
+- **Foster Park** is in the west, with the skatepark, the whale and a lake.
+- **Four race courses** made for it: The Ring, Monument Dash, East Side Sprint and Airport Run.
+- **Not in the new city:** school, junkyard, golf, ski mountain, beach and boats, sewers, fire station, paint shop, car lots, stunt ramps, basketball court, gang areas, walk-in houses.
+- **The old city is kept:** open the game with `?city=old`. Its code and files are untouched, and branch `backup/old-city-map` holds v1.0.222. The World Editor's city changes belong to the old city.
+- Files: `games/gca-v1/index.html` (new `gcaDowntown` and `gcaDowntownTown`; `gcaDowntown.on` in the places that belong to one of the two cities), `assets/maps/race-*.webp`, `CHANGELOG.md`.
+- Checked headless: every building in and out by walking, doctor, shop, bowling, a jail sentence, driving from the south street to the airport, traffic, police, matches in the city, races, the UFO, and with Levi's open updates (1158, 1161, 1162, 1163, 1167) as they were at v1.0.213. Not tested: by hand, a phone, a controller, online, robbing the new bank.
+- Rollback revision: `bc4b3045`. Branch `claude/gca-new-downtown`.
+
+## 2026-12-27 05:47 ET · Claude · It's Just a Dream: neck fix
+- The first lady in the sitting room no longer has her collar showing through her chin when her head turns backwards.
+- Files: `games/its-just-a-dream/js/ladies.js`, `CHANGELOG.md`.
+- Checked headless, in close-up, through the whole turn.
+- Rollback revision: `eca52d00`. Branch `claude/dream-neck`.
+
 ## 2026-12-27 05:28 ET · Claude · GCA V1 v1.0.222: Racing, a new game mode
 3: "There shoud be a racing mode as well."
 - **Racing** is a new pick in the mode menu: up to 8 cars, laps round the city's streets, against bots and friends. Side streets are closed with barriers, and parked cars on the course are put away until the race is over.
@@ -122,6 +140,11 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - Files: `games/gca-v1/index.html` (new module `gcaFx`; the drawing functions of `gcaGun`; callers in `cityAttack`, `gcaPolice`, `gcaBR`, `gcaNet`, `gcaPlanes`, the tank and the car blasts), `CHANGELOG.md`.
 - Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.219 (rifle in both views, rocket, all three grenades), and on top of the open updates 1158, 1161, 1162, 1163 and 1167 one at a time: rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
 - Rollback revision: `28d403f0`. Branch `claude/gca-v1.0.202-effects`.
+
+## 2026-12-27 05:17 ET · Claude · Plushie Punch-Out: sharper graphics for the Plushalities
+L asked for better graphics on the finishers, mainly Goosifer's and the Honkfather's. Furry geese, goslings, calves and tentacles, better flattened, frozen and torn toys. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Tested headless: all 31 finishers, matches, online play. Not tested on a real phone.
+- Rollback revision: `b0f3f804`
 
 ## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
 - **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
