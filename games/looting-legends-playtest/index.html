@@ -18625,7 +18625,7 @@ class ServerNet extends Net {
       case 'cstun': { const w = this.wild.get(m.nid); if (w) { w.stun = { until: performance.now() / 1000 + m.secs, worn: !!m.worn }; if (w.r) this._stunned(w); } break; }
       case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.434
       case 'hit': this._hit(m); break;
-      case 'thrown': { const w = this.wild.get(m.from), rp = m.to === this.myId ? null : this.remotes.get(m.to); if (w && w.r && this.ctx.thrown && (rp || m.to === this.myId)) this.ctx.thrown(w.r, rp && rp.view.root.position, m.look, m.secs, m.big); break; }   // v0.7.421
+      case 'thrown': { const w = this.wild.get(m.from), rp = m.to === this.myId ? null : this.remotes.get(m.to); if (w && w.r && this.ctx.thrown && (rp || m.to === this.myId)) { this._after(w, m.to); this.ctx.thrown(w.r, rp && rp.view.root.position, m.look, m.secs, m.big); } break; }   // v0.7.421
       case 'stats': this._stats(m); break;
       case 'skill': this.ctx.skillUp(String(m.skill), m.level); break;
       case 'died': this._died(m); break;
@@ -18869,10 +18869,13 @@ class ServerNet extends Net {
     this.attack(c, s.kind, s.move, { ...(s.power === undefined ? {} : { power: s.power }), ...(s.aimed ? { aimed: true } : {}) });
     return dmg;
   }
+  /** a creature bites or shoots at a player: its head turns to them (CreatureSystem._afterWhom). It turned to whoever was looking on */
+  _after(w, id) { const friend = id === this.myId ? null : this.remotes.get(id); if (friend || id === this.myId) w.after = { t: performance.now() / 1000, friend }; }
   _hit(m) {
     const from = m.from || {}, to = m.to || {}, dmg = Math.max(0, +m.dmg || 0), me = this.myId;
     const wf = from.nid !== undefined ? this.wild.get(from.nid) : null, pf = from.player !== undefined && from.player !== me ? this.remotes.get(from.player) : null;
     const at = wf ? wf.r || wf : pf ? pf.view.root.position : this.ctx.myPos();
+    if (wf && to.player !== undefined) this._after(wf, to.player);
     if (wf && (m.kind === 'melee' || m.kind === 'special') && !(performance.now() / 1000 - wf.actAt < 1.5)) this._act(wf, 'attack');   // unless you saw it swing already
     if (to.nid !== undefined) {
       const w = this.wild.get(to.nid), r = w ? w.r : this.bodies.get(to.nid);
@@ -29770,14 +29773,19 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
   /** before the clips move it: the head as they left it, so a turn is never added twice */
   _headBack(r) { if (r.look) for (const j of r.look.bones) if (j.turned) { j.b.quaternion.copy(j.was); j.turned = false; } }
-  /** it looks at you when you are near: always when it is after you, now and then when it isn't */
+  /** online: where the player is whom it bit or shot at a moment ago, you or a friend. null: nobody, as far as this page knows */
+  _afterWhom(r) {
+    const A = r.net && r.net.wild && r.net.wild.after; if (!A || performance.now() / 1000 - A.t > 5) return null;
+    return A.friend ? A.friend.view.root.position : this._player;
+  }
+  /** it looks at you when you are near: always when it is after you, now and then when it isn't. After a friend, it looks at them */
   _lookAt(r, dt) {
-    const L = this._headOf(r), P = this._player; if (!L.bones.length) return;
+    const L = this._headOf(r), foe = this._afterWhom(r), P = foe || this._player; if (!L.bones.length) return;
     let a = 0, p = 0;
     if (P && P.alive !== false && !r.asleep && !(r.onceT > 0) && !(r.bite > 0.05)) {
       const dx = P.x - r.x, dz = P.z - r.z, d = Math.hypot(dx, dz);
       if (r.t > L.until || r.t < L.until - 9) { L.on = !L.on; L.until = r.t + (L.on ? 2 + Math.random() * 3 : 2 + Math.random() * 5); }
-      if (d > 0.3 && d < 8 && (r.aggro || L.on)) {
+      if (d > 0.3 && d < 8 && (r.aggro || foe || L.on)) {
         const to = Math.atan2(dx, dz) - r.shown.yaw, side = Math.atan2(Math.sin(to), Math.cos(to));
         if (Math.abs(side) < 2) { a = Math.max(-1, Math.min(1, side)); p = Math.max(-0.35, Math.min(0.35, -Math.atan2((P.y ?? r.y) + 1.5 - r.y - (r.height || 0.3) * 0.9, Math.max(1, d)))); }
       }
@@ -29797,7 +29805,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _sway(r, dt) {
     const S = r.sway || (r.sway = { x: 0, z: 0, vx: 0, vz: 0, was: 0 });
     if (r.flinch > S.was + 0.04) {
-      const P = this._player, push = Math.hypot(r.kx || 0, r.kz || 0) > 0.05, a = (push ? Math.atan2(r.kx, r.kz) : P ? Math.atan2(r.x - P.x, r.z - P.z) : r.shown.yaw + Math.PI) - r.shown.yaw;
+      const P = r.net && r.net.wild && r.net.wild.hitFrom || this._player, push = Math.hypot(r.kx || 0, r.kz || 0) > 0.05, a = (push ? Math.atan2(r.kx, r.kz) : P ? Math.atan2(r.x - P.x, r.z - P.z) : r.shown.yaw + Math.PI) - r.shown.yaw;
       const hard = 5.5 * Math.min(1, 0.55 + r.flinch * 0.45) / Math.max(1, r.radius * 2.2); S.vx += Math.cos(a) * hard; S.vz -= Math.sin(a) * hard;
     }
     S.was = r.flinch;
@@ -30135,8 +30143,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       const L = fa.look[i];
       L.t -= dt;
       if (L.t <= 0) { L.t = 0.5 + Math.random() * 1.8; L.tx = (Math.random() - 0.5) * (i === 4 ? 0.5 : 0.9); L.ty = (Math.random() - 0.5) * (i === 4 ? 0.35 : 0.7); }
-      if (i === 4 && r.aggro && this._player) {
-        let a = Math.atan2(this._player.x - r.x, this._player.z - r.z) - r.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+      const foe = i === 4 ? this._afterWhom(r) || (r.aggro ? this._player : null) : null;
+      if (foe) {
+        let a = Math.atan2(foe.x - r.x, foe.z - r.z) - r.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
         L.tx = Math.max(-0.3, Math.min(0.3, a * 0.6)); L.ty = -0.05;
       }
       const k = Math.min(1, dt * 14); L.x += (L.tx - L.x) * k; L.y += (L.ty - L.y) * k;
@@ -30208,7 +30217,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.body.rotation.z = 0;
     r.mixer.update(dt);
     r.body.position.y += r.liftY = CM.floor(r);
-    if (V && V.M.own) { const P = this._player; r.eye = P && P.alive !== false && !r.friend && Math.hypot(P.x - r.x, P.z - r.z) < (r.aggro ? 14 : 8) && Math.abs(P.y - r.y) < 6 ? { x: P.x, y: P.y + 1.3, z: P.z } : null; }
+    if (V && V.M.own) { const foe = this._afterWhom(r), P = foe || this._player; r.eye = P && P.alive !== false && !r.friend && Math.hypot(P.x - r.x, P.z - r.z) < (r.aggro || foe ? 14 : 8) && Math.abs(P.y - r.y) < 6 ? { x: P.x, y: P.y + 1.3, z: P.z } : null; }
     if (V) { const N = CM.pose(r, dt); r.body.position.y += (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
   }
 
