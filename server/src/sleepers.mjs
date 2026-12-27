@@ -5,7 +5,8 @@
 //   - in a town, a safe zone, on your own islands or below level 10: you vanish in a puff of smoke that those nearby see
 //     (`leave` with `puff`), and get no rest while you're away (S72: CM said they don't get the beds' recovery);
 //   - nobody signs off or sleeps within 60 seconds of a battle, with a creature or a player (S73): `bye` is refused (players.mjs).
-//     Closing the game can't be stopped, so then a bed only protects once those seconds are over;
+//     Closing the game can't be stopped, so then a bed only protects once those seconds are over, unless nobody could have
+//     attacked them there awake either: below level 10, on the Home Island or in a house in a town (L145);
 //   - anywhere else your body stays, and a player of level 10 or more can kill it: everything you carried falls to the
 //     ground there (the safe pockets keep theirs), and you find out when you come back;
 //   - when the server itself stops, nobody chose to leave: whoever is outside leaves no body, as after a crash, and comes back where
@@ -101,6 +102,9 @@ function bodyKinds(game) {
   }
 }
 
+/** L145: could nobody attack them there if they were awake? Then nobody can hurt their body in a bed either, not even right after a battle */
+const spareAwake = (ctx, row, c) => c.level < protectedLevel(ctx) || ctx.game['app/game/zones.js'].noFightAt(row.area, row);
+
 /** put the body of a sleeping character (a row of `sleepers`) into the world */
 function lieDown(ctx, row, c) {
   const C = ctx.creatures?.get(row.area);
@@ -108,7 +112,7 @@ function lieDown(ctx, row, c) {
   wake(ctx, c.id);
   const r = C.add(`Sleeping ${VOC.includes(c.vocation) ? c.vocation : 'knight'}`, row.x, row.z, c.yaw, row.y);
   r.y = row.y;
-  r.asleep = { id: c.id, name: c.name, bed: !!c.data.sleep?.bed, until: c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
+  r.asleep = { id: c.id, name: c.name, bed: !!c.data.sleep?.bed, until: spareAwake(ctx, row, c) ? 0 : c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
   r.hp = r.maxHp = 185 + 5 * Math.max(8, c.level);
   states.get(ctx).bodies.set(c.id, { creature: r, area: row.area });
 }
@@ -222,6 +226,7 @@ function wakeUp(ctx, session) {
     // vanished (no body, no bed): no rest at all (CM, S72). A body in a bed rests fully, one in the wild a quarter.
     change(ctx, [session], () => { if (!sleep?.gone) staminaOf(session).m = rested(before, away, !!sleep?.bed); delete c.data.sleep; inventoryOf(ctx, session).changed(); }, () => ctx.db.sleepers.remove(c.id));
   } catch (e) { c.data.sleep = sleep; ctx.log.error(`${c.name} could not wake up properly`, e); return; }
+  if (sleep?.fate && sleep.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');   // killed, closed the page on the death screen, and then found asleep: they hear of both (L145)
   wake(ctx, c.id);
   const now = staminaOf(session).m, got = now - before, f = sleep?.fate;
   if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out somewhere safe.`, 'warn');

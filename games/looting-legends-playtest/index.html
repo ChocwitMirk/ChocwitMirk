@@ -18937,6 +18937,7 @@ class ServerNet extends Net {
   }
   /** you died: the death screen first; the server has already put you somewhere safe (its messages wait until you get up) */
   async _died(m) {
+    this.battleUntil = 0;   // L145: a death ends the battle, on the server too: you may log out once you are up again
     const ws = this.ws;
     this.animStop();   // out of the beach chair: it is told for as long as it's held, so they saw you lie down wherever you went after that
     this.arrived = false; this.early = [];
@@ -71338,7 +71339,7 @@ function nearBed() {
 }
 /** is where you stand safe to log out (your body vanishes), and why */
 function sleepSpot() {
-  const P = ctrl.pos;
+  const cm = (v) => Math.round(v * 100) / 100, P = { x: cm(ctrl.pos.x), y: cm(ctrl.pos.y), z: cm(ctrl.pos.z) };   // L145: as the server hears it. On a doorstep half a centimetre decides
   // v0.7.414 (CM: "if a player logs off in a bed they are protected"): online, wherever the bed is, with a bed's full rest (the server's
   // sleepers.mjs). Peer-to-peer rooms keep their old rule: a body in a bed in the wild can still be found there
   if (ONLINE && nearBed()) return { safe: true, bed: true, why: 'You are by a bed: you sleep in it while you\'re away, where nobody can hurt you, and get a bed\'s full rest.' };
@@ -71458,7 +71459,7 @@ function sleeperZs() {
 function sleeperLocked(say) {
   const P = ctrl.pos, warn = (t) => { if (say && !(sleeperLocked.t > performance.now())) { sleeperLocked.t = performance.now() + 3000; hud.toast(t, 2.4); } return true; };
   if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
-  if (inSafeZone(areaKey, P.x, P.z)) return warn('You can\'t attack from inside a protection zone.');
+  if (protectedAt(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');   // L145: the houses in the towns too
   return false;
 }
 // the body dies (here: the host's game, or a test): what it held goes into it, and the sleeper finds out when they come back
