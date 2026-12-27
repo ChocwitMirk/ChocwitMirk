@@ -1,4 +1,4 @@
-## 2026-12-27 15:05 ET · Claude · GCA V1 v1.0.240: the nail gun
+## 2026-12-27 15:05 ET · Claude · GCA V1 v1.0.242: the nail gun
 Asked by L: "There needs to be a nail gun weapon."
 - **The nail gun**: a lime builder's nailer. Hold fire and it goes on shooting, about nine nails a second, 40 in the magazine. The strip of nails on it gets shorter as you shoot, and the nose jumps back with every nail.
 - **Nails stay in what they hit.** In walls and the ground for 25 seconds, in cars and people for 15, and those move with the car or the body. They are real flying nails, so somebody running far away can be missed.
@@ -8,7 +8,16 @@ Asked by L: "There needs to be a nail gun weapon."
 - Checked headless: finding one in town, people, a car, the ground, a bot in a match, a bot shooting you, a zombie, a giant boss, reloading, and two players online shooting each other and seeing each other's nails; the older loadout and crate checks.
 - Not tested: a real phone, controller or graphics card, two homes, and how it feels and sounds by hand.
 - Files: `games/gca-v1/index.html` (gcaArsenal, gcaBuildGun, the gun lists), `games/gca-v1/assets/gca-audio/arm_nail_*.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
-- Rollback revision: `58c6a04e`. Branch `claude/project-thread-r2i91e`.
+- Rollback revision: `194f3f1e`. Branch `claude/project-thread-r2i91e`.
+
+## 2026-12-27 · Claude · Rippin' Racin': first-person view
+
+CM: "Add a first-person view."
+
+- New driver's-seat camera with the road in perspective, 3D buildings, trees, cars, people, sky, fog and day/night lighting, in the city and on the endless highway.
+- Switch with V, the right-stick click (wrench moved to B), the 🎥 button, or "View" in the pause menu. Top-down stays the default; your choice is remembered.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `58c6a04e`
 
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".

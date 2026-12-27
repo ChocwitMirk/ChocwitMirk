@@ -43,4 +43,4 @@ shotgun also keep some of their v1.0.21 clip. The recordings behind the v1.0.21 
 | gun_shotgun_02 | universfield-shotgun-blast-352038.mp3 (snd_fx) | https://pixabay.com/sound-effects/shotgun-blast-352038/ |
 | gun_autoshotgun_01, gun_autoshotgun_02 | sovetsky_rastov72-usas-12-sound-effect-353937.mp3 (snd_fx) | https://pixabay.com/sound-effects/usas-12-sound-effect-353937/ |
 
-The `arm_*.mp3` sounds (v1.0.221, the ten new weapons, and v1.0.240, the nail gun) are not recordings. `tools/gca-arsenal/bake.py` makes them from scratch.
+The `arm_*.mp3` sounds (v1.0.221, the ten new weapons, and v1.0.242, the nail gun) are not recordings. `tools/gca-arsenal/bake.py` makes them from scratch.
