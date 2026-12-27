@@ -61367,20 +61367,30 @@ function jobRows() {
   return rows;
 }
 function questRows() {
-  const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : ''}`;
+  const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : voyageMeat() < 5 ? '. Rats drop meat.' : '. That is everything: talk to Captain Seahorse and sail.'}`;
   return [
     ...(inv.data.leftTutorial ? [] : [      // v0.7.409: you can't go back to these once you sailed for the Mainland
       ['Voyage Supplies', supplies],
-      ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the Home Island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
+      ['Hunting Island', voyageQuest.completed ? 'Captain Seahorse sails you there and back whenever you like. Hunt there, and bring building materials back to the Home Island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
+      ...(!voyageQuest.completed ? [] : [['The Mainland', readyToLeave() ? 'The ship is ready. Talk to Captain Seahorse on the Home Island when you want to go. It is a one-way trip: he never brings you back.'
+        : `Reach level ${LEAVE_LEVEL}. Then Captain Seahorse can take you there from the Home Island. Current level ${inv.level}.`]]),
     ]),
     ...hqRows(),
     ...jobRows(),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands on your Home Island and in every town.`]
-      : ['Choose a class', classOpen() ? 'Unlocked. Talk to the Oracle on your Home Island or in any town.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
+      : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
+}
+/** the corner box while you are on the first islands: the one thing to do next (the Quest Log says how) */
+function nextStep() {
+  const rats = voyageQuest.rats, meat = Math.min(5, voyageMeat());
+  if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' : `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
+  if (readyToLeave()) return 'The ship to the Mainland is open';
+  if (classKey() !== 'none') return `Next: reach level ${LEAVE_LEVEL}`;
+  return classOpen() ? 'Next: choose a class' : `Next: reach level ${CLASS_LEVEL}`;
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
@@ -61900,11 +61910,12 @@ function pvpLocked(say, other) {
 function maxLevel() { return Math.max(inv.level, ...Object.entries(inv.data.legends || {}).filter(([key]) => allowedClass(key)).map(([, L]) => levelFor(L?.exp || 0))); }
 const NOTICE_KEY = 'll-notices-v1';
 let notices = {}; try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) || '{}') || {}; } catch (_) { notices = {}; }
-// L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment.
+// L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment,
+// alone as well: the level 8 note used to open in the middle of a fight and take the mouse away.
 const NOTE_QUIET = 10, NOTE_FOE = 12;   // seconds since the last blow, given or taken, and metres to the nearest hostile creature (it sees you from 8)
 function quietMoment() {
   if (ONLINE && (!net || !net.on) || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
-  if (!reportEl.hidden || menu.open || invUI.open || craftUI.open || wheel.isOpen || build.active || npcs.talking || voyage || askEl || petUi.renaming || sleepState.on || !net.chatInput.hidden || cartRide || ctrl.glide) return false;
+  if (!reportEl.hidden || menu.open || invUI.open || craftUI.open || wheel.isOpen || build.active || npcs.talking || voyage || askEl || petUi.renaming || sleepState.on || (net && !net.chatInput.hidden) || cartRide || ctrl.glide) return false;
   const p = ctrl.pos;
   return !creatures.list.some((r) => !r.dead && !r.friend && !r.pet && (r.aggro || (r.def && r.def.flags && r.def.flags.hostile)) && Math.abs(r.y - p.y) < 5 && Math.hypot(r.x - p.x, r.z - p.z) < NOTE_FOE);
 }
@@ -61920,16 +61931,16 @@ const FIGHT_RULES = [
 ];
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
 function levelNotices() {
-  if (ONLINE && noteQuiet < 3) return;   // noticeStep asks again every second
+  if (noteQuiet < 3) return;   // noticeStep asks again every second
   const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
-  if (ONLINE && lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
+  if (lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
       ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
-    if (ONLINE) return;   // the next note waits for a quiet moment of its own
+    return;   // the next note waits for a quiet moment of its own
   }
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL); if (ONLINE) mark(NEW_RULES);
@@ -61944,7 +61955,7 @@ function levelNotices() {
   if (ONLINE && lv >= PROTECT_LEVEL && !seen(NEW_RULES) && !net.pvpOff) { mark(NEW_RULES); showReport('NEW RULES FOR FIGHTS', FIGHT_RULES, 'You find them again in the menu, under Controls.'); return; }
   if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen('raidsOn' + RAID_CONFIG.minLevel)) { mark('raidsOn' + RAID_CONFIG.minLevel); setTimeout(() => hud.toast(`Level ${RAID_CONFIG.minLevel}: Home raids can now happen.`, 4), notices['pvpSoon' + PROTECT_LEVEL] > Date.now() - 2000 ? 6000 : 0); }
 }
-setTimeout(() => levelNotices(), 4000);
+setInterval(noticeStep, 1000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
@@ -67386,7 +67397,6 @@ net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearH
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
   notices = {};   // what this browser has seen says nothing about this character (L97)
-  setInterval(noticeStep, 1000);
   net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
   net.ctx.dress = () => {
     const key = state.outfit; if (!outfits.piecesOf(key)) return undefined;   // no class outfit on (yet): the server keeps what it has
@@ -68299,7 +68309,7 @@ function setOutfit(key, quiet) {
   if (key && key !== 'none' && !classOpen() && !isDev()) { if (!quiet) hud.toast(`Classes unlock at level ${CLASS_LEVEL}.`, 1.6); return Promise.resolve(); }
   // v0.7.49 (owner): you change class only on your Home Island (loading a saved game may put your class back anywhere)
   if (!quiet && key !== state.outfit && !oracleChoosing && !isDev()) {   // v0.7.191: the developer window's outfit check can
-    hud.toast('Speak to the Oracle on your Home Island or at the temple in any town to change vocation.', 2.4); return Promise.resolve(); }
+    hud.toast(`Speak to the Oracle ${inv.data.leftTutorial ? '' : 'on your Home Island or '}at the temple in any town to change vocation.`, 2.4); return Promise.resolve(); }
   const o = OUTFITS.find((x) => x.key === key) || OUTFITS[0];
   state.outfitLoading = o.key;
   if (!quiet) hud.toast(o.key === 'none' ? 'Outfit off' : 'Putting on ' + o.name + '…', 1.2);
@@ -72074,7 +72084,7 @@ function gainExp(c) {
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
   if (c.def && !c.friend) hqKill(c);   // v0.7.328: the home island quest's guardian and camps
   if (c.def && !c.friend) { const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400); }   // v0.7.220: the Oracle's outfit hunts
-  setTimeout(() => levelNotices(), 400);
+  noteQuiet = 0;   // a note about a new level waits until the fight is over
   let xp = Math.round(c.def?.experience || 0);   // v0.7.284: Hunter's Eye's old +6% XP is gone (L's new ranks)
   const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
   const stamXp = xp; xp = staminaExp(xp);   // v0.7.333: hunting stamina (Tibia): bonus at the start, half when tired, none when empty
@@ -74703,8 +74713,7 @@ function renderFrame(dt) {
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
     if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = (hqRows()[0] || ['Quest log'])[0]; }
-    const task = inv.data.leftTutorial ? homeTask : voyageQuest.completed ? 'Voyage Supplies completed' :
-      `Voyage Supplies · Rats ${voyageQuest.rats}/3 · Meat ${Math.min(5, voyageMeat())}/5`;
+    const task = inv.data.leftTutorial ? homeTask : nextStep();
     hud.questSummary(place, safety, task, input.device);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
