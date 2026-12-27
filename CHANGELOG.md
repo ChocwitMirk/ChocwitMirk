@@ -5,7 +5,7 @@
 - Checked together, headless, with Moonie's farm and the downed heads (v1.0.249) in the mix: both new guns in town, a match, online and (before the farm was merged) against zombies; the gun wheel, grenade wheel, skateboard and C4 with a simulated controller; poles, benches and the gas station; a race in neon cars; Battle Royale with two players. Checked on v1.0.235, before the farm: stealing and crashing a helicopter, walking into the whale, levels, crates, loadouts, Slayer online.
 - Three older checks fail here: "two quick kills are called out", "a dead friend counts as dead for the host" in Battle Royale, and the solo crate check for Giant Bosses. The last was run on the live game too and fails there as well; the first two were noted as failing there in v1.0.225.
 - Not tested: a real graphics card, phone or controller, or two homes.
-- Taking one out: each update is one merge commit (`git revert -m 1`); a few conflicts and its changelog entry go by hand.
+- Taking one out: `git revert -m 1` of its "Merge ..." commit (for the levels, also of "Merge the latest player levels"); a few conflicts and its changelog entry go by hand.
 - Rollback revision: `64af06d3`. Branch `claude/project-thread-tal3hm`.
 
 ## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.248: a grenade wheel on the right bumper
