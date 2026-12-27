@@ -1,3 +1,11 @@
+## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.243: downed players' heads stay put
+Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
+- **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
+- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.242 are left for other open updates.
+- Files: `games/gca-v1/index.html` (CharacterView.update), `CHANGELOG.md`.
+- Checked headless in Team Deathmatch, old and new side by side, with downed bots standing still for up to 10 seconds. Not tested: a real online match, a phone, a real graphics card.
+- Rollback revision: `11da067`. Branch `claude/gca-v1.0.243-downed-heads`.
+
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
 - **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
