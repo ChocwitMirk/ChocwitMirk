@@ -41,7 +41,10 @@ test('the golden falcon and /goto', async (t) => {
   const tryIt = async () => { p.send({ t: 'falcon' }); await new Promise((r) => setTimeout(r, 1100)); };
   const rested = () => change(ctx, [session], () => { inv.L.falconAt = 0; inv.changed(); });
 
-  assert.equal(have(FALCON), 1, 'every character gets one');
+  assert.equal(have(FALCON), 0, 'nobody gets one for free');
+  await tryIt();
+  assert.ok(sys(/You have no golden falcon/));
+  change(ctx, [session], () => { inv.give(FALCON, 1); inv.changed(); });
   // home without a bed: the start area's spawn
   const far = ctx.world.standSpot(area, S.x + 60, S.z + 30);
   place(ctx, session, { area, ...far }); quiet();

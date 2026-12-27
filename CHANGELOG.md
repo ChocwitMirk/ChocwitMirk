@@ -1,3 +1,14 @@
+## 2026-12-26 21:20 ET · Tim · Looting Legends v0.7.512, server 0.0.203: mushrooms, berries and the golden falcon
+From the first evening on the server at `play.chocwitmirkgames.com`.
+- **Springy mushrooms** no longer pull you back online. The page throws you up higher than a jump, and the server took every bounce for flying.
+- **Berry bushes** give their berries as soon as the prompt shows. The server measured from where you were a moment ago and said "There is nothing here to gather." With a full backpack it says that instead. A picked bush also stays bare when the page builds the island again.
+- **The golden falcon** isn't free any more, online and alone. New characters and new classes start without one. Whoever has one keeps it. **Nothing sells or gives it yet**: Tim decides how it is earned.
+- Files: games/looting-legends-playtest/index.html, server/ (players, build, plants, falcon, inventory, tests), TASKS.md
+- Tried in the running page online: berries from three bushes, a rebuilt island, and bounces on three mushrooms. The server test hops on every springy mushroom of three maps with 6, 10 and 20 moves a second.
+- Checked: old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Full server tests 993 of 994; the last one still expected the free falcon, was corrected, and passes.
+- Not checked: a real phone, Firefox, Safari.
+- Rollback revision: `5ec028c9`.
+
 ## 2026-12-26 20:50 ET · Claude · GCA V1 v1.0.181: home screen tabs you can see
 3: "the "play, locker, settings" need to be easier to see"
 - **Play, Locker and Settings** on the first screen are bigger and sit on a solid dark bar in white, with the one you're on in yellow. Before, Locker and Settings were dark words straight on top of the buildings.

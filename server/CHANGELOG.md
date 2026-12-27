@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.203 (2026-12-26)
+
+- Springy mushrooms: the move check knows how high they throw you (`padAt` in `players.mjs`). Before, every bounce online was refused as "flying".
+- `pluck` for a berry bush goes by the bush in `at`, with 0.8 m of slack for the steps still on their way. A full backpack says so.
+- Nobody is given a golden falcon any more, neither a new character nor a new class. Whoever has one keeps it.
+- With game v0.7.512, whose page sends that bush and keeps picked bushes bare when it builds an area again.
+
 ## 0.0.202 (2026-12-26)
 
 - Each piece of a building says whether it belongs to somebody in your party, and says it again when that changes (`friend` in `pieces` and `decor`, L137). Who may do what is unchanged.
