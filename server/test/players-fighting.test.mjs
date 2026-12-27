@@ -111,7 +111,7 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
   change(ctx, [d.me], () => { d.inv.L.exp = ctx.game['app/game/inventory.js'].expForLevel(60); d.inv.changed(); });
   a.send({ t: 'party', op: 'invite', id: d.id }); await until('an invitation', () => d.got.some((m) => m.t === 'pinv')); d.send({ t: 'party', op: 'accept' });
   await until('three of them', () => ctx.party.same(b.id, d.id));
-  const mass = async () => { await sleep(80); for (const p of [a, b, c, d]) { p.me.character.hp = 20; p.got.length = 0; } d.me.magic = null; d.me.character.mana = 500; d.send({ t: 'cast', spell: 'massHealing' }); await until('Dagny is healed', () => hp(d) > 25); await sleep(80); };
+  const mass = async (then) => { await sleep(80); for (const p of [a, b, c, d]) { p.me.character.hp = 20; p.got.length = 0; } then?.(); d.me.magic = null; d.me.character.mana = 500; d.send({ t: 'cast', spell: 'massHealing' }); await until('Dagny is healed', () => hp(d) > 25); await sleep(80); };
   a.to(WILD[0] + 1, WILD[1]); d.to(...WILD); c.to(WILD[0], WILD[1] + 1); b.to(WILD[0] + 12, WILD[1]);
   a.me.buffs = { paralyze: { from: 0, until: Infinity, mul: 0.5 } };
   await mass();
@@ -119,5 +119,13 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
   assert.ok(hp(b) <= 25, 'Bertil is too far off'); assert.ok(hp(c) <= 25, 'Cecilia is not in the party');
   assert.ok(a.said(/Dagny's Mass Healing: \+\d+/)); assert.ok(d.said(/Mass Healing: Anna \+\d+/));
   for (const p of [a, c, d]) assert.ok(p.got.some((m) => m.t === 'fx' && m.n === 'heal' && m.a[1].look === 'heal' && m.a[1].n === 2), 'everyone near sees it, in the look of the spell (F107)');
-  b.to(WILD[0], WILD[1] - 1); b.me.dead = true; await mass(); assert.equal(hp(b), 20); b.me.dead = false;
+  // L148: the mana is gone, so the caster reads which hurt member got nothing; not about strangers, the healthy, the dead or those far from here
+  const missed = () => d.got.filter((m) => m.t === 'sys' && m.kind === 'note').map((m) => m.text);
+  assert.deepEqual(missed(), ['Bertil is too far away for Mass Healing. It reaches 4 metres.']);
+  assert.ok(!a.said(/too far/) && !b.said(/too far/), 'only the caster reads it');
+  a.to(WILD[0] - 9, WILD[1]); await mass(); assert.deepEqual(missed(), ['Anna and Bertil are too far away for Mass Healing. It reaches 4 metres.']);
+  a.to(WILD[0] + 1, WILD[1]); b.to(WILD[0] + 45, WILD[1]); await mass(); assert.deepEqual(missed(), [], '45 metres off, he is not with them');
+  b.to(WILD[0] + 12, WILD[1]); await mass(() => { b.me.character.hp = 1e6; }); assert.deepEqual(missed(), [], 'he needs no healing');
+  b.to(WILD[0], WILD[1] - 1); await mass(() => { b.me.pos.y += 4; }); assert.deepEqual(missed(), ['Bertil is too far above or below you for Mass Healing. It reaches 4 metres.']);
+  b.to(WILD[0], WILD[1] - 1); b.me.dead = true; await mass(); assert.equal(hp(b), 20); assert.deepEqual(missed(), []); b.me.dead = false;
 });
