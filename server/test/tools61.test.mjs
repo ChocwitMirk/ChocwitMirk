@@ -40,7 +40,7 @@ test('the milk pail, the shovel at a grave and the pick at a vein', async (t) =>
   assert.ok(page.includes(`const GRAVE_LOOT = ${JSON.stringify(T.GRAVE_LOOT).replace(/,/g, ', ')};`));
   assert.ok(page.includes(`const VEIN = { blows: ${T.VEIN.blows}, back: 10 * 60 * 1000 };`));
   assert.ok(page.includes(`const VEIN_SMALL = ${JSON.stringify(T.VEIN_SMALL).replace(/,/g, ', ')};`) && page.includes(`const VEIN_BIG = ${JSON.stringify(T.VEIN_BIG).replace(/,/g, ', ')};`));
-  assert.ok(page.includes("cow.milkAt = now + 600;") && page.includes('inv.give(40205, n)'));
+  assert.ok(page.includes("cow.milkAt = now + 600;") && page.includes('inv.giveOrStore(40205, n)'));
   const answers = () => p.of('sys').length, next = async (what, k) => until(what, () => p.of('sys').length > k);
   // milk: needs the pail, then a cow, then once per 10 minutes
   const spot = ctx.world.spawnPoint('island');

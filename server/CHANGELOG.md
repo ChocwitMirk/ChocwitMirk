@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.205 (2026-12-27)
+
+- `cs` says when the creatures were there (`at`), and the page draws them on that way, a moment behind, with their legs as fast as they really go. Before, they were pulled along in jerks and seemed to float.
+- `wall`, `field` and `cleared` say how long the thrown rune still flies (`wait`), so the page shows them when it lands.
+- Reads packed maps and sends them as before (F143). `tools/pack-map.mjs` packs or unpacks a map.
+- A level, magic level or skill won back after dying gives its points only once. Points people already have stay.
+- The blueberry test no longer fails by chance.
+- With game v0.7.514.
+
 ## 0.0.204 (2026-12-27)
 
 - Zafir the Saffron at Kyra's pyramid bazaar sells the golden falcon for 1,000,000 gold.
