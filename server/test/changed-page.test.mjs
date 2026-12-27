@@ -85,7 +85,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
   change(ctx, [cheat.me], () => { const inv = cheat.inv(); inv.L.exp = 200000; inv.L.points = 0; inv.L.bag.length = 0; inv.changed(); });
   await wait(300); calm(); await cheat.done();
   const C0 = cheat.me.pos, theirs = () => JSON.stringify({ ...owner.inv().data, raids: null }), chest = theirs(),   // raids: it counts the seconds played
-    mine = () => { const { L, data } = cheat.inv(); return JSON.stringify([L.bag, L.stack, L.equip, L.gold, L.exp, L.points, L.attackSkill, L.skills, L.mlvl, L.stars, L.constellation, L.pets ?? [], L.shardPets ?? [], L.homeQuest?.step ?? 0, L.upg, data.chest, data.chestStack, data.constellation, data.kitno?.m ?? 0]); }, had = mine();
+    mine = () => { const { L, data } = cheat.inv(); return JSON.stringify([L.bag, L.stack, L.equip, L.gold, L.exp, L.points, L.attackSkill, L.skills, L.mlvl, L.stars, L.constellation, L.pets ?? [], L.shardPets ?? [], L.homeQuest?.step ?? 0, L.upg, data.sewn, data.chest, data.chestStack, data.constellation, data.kitno?.m ?? 0]); }, had = mine();
   const rows = () => JSON.stringify(ctx.db.worldObjects.forArea('rookgaard').map((r) => [r.id, r.kind, r.ownerId]).sort((a, b) => a[0] - b[0])), stood = rows();
   const tries = {
     move: [{ seq: 1, x: C0.x + 60, y: C0.y, z: C0.z, yaw: 0, vx: 0, vz: 0, anim: '', area: 'rookgaard' }, { seq: 2, x: C0.x, y: C0.y + 40, z: C0.z, yaw: 0, vx: 0, vz: 0, anim: '', area: 'rookgaard' }, { seq: 3, x: C0.x, y: C0.y, z: C0.z, yaw: 0, vx: 0, vz: 0, anim: '', area: 'homestead' }],
@@ -98,7 +98,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
     hq: [{ act: 'chart' }, { act: 'light' }, { act: 'cave' }], chest: [{}], bridge: [{ i: 0 }, { i: 999 }], airdrop: [{}], pluck: [{ yaw: 0 }],
     dis: [{ d: { k: 'l', n: 'Demon' } }, { d: { k: 'i', id: 2400, n: 1e9 } }],
     decor: [{ d: 'c_iron', x: C0.x, y: C0.y, z: C0.z + 1, yaw: 0 }, { d: 'stand', x: C0.x, y: C0.y, z: C0.z + 1, yaw: 0, it: 2400 }, { d: 'constructor', x: C0.x, y: C0.y, z: C0.z, yaw: 0 }],
-    craft: [{ id: 40301 }, { slot: 'weapon' }, {}], train: [{ station: 'melee', on: true }, { station: 'magic', on: true }],
+    craft: [{ id: 40301 }, { slot: 'weapon' }, {}], sew: [{ part: 'shirt' }, { part: 'constructor' }], train: [{ station: 'melee', on: true }, { station: 'magic', on: true }],
     fish: [{ caught: true, kind: 2669, x: C0.x, z: C0.z }], block: [{ on: true, held: true }, { on: false }],
     inv: [{ op: 'equip', from: 'bag:99', item: 2400 }, { op: 'move', from: 'chest:0', to: 'bag', item: 2400 }, { op: 'drop', from: 'bag:0', item: 2148, count: 1000000 }, { op: 'use', from: 'slot:constructor', item: 1 }, { op: 'drop', from: 'chest:0', item: 2400 }],
     pickup: [{ gid }, { gid: floor.id }, { gid: 999999 }],

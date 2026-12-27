@@ -28,6 +28,7 @@ const GOOD = {
   dis: { t: 'dis', d: { k: 'l', n: 'Wolf' } },
   decor: { t: 'decor', d: 'w_bench', x: 1, y: 0.3, z: 2, yaw: 0 },
   craft: { t: 'craft', slot: 'weapon' },
+  sew: { t: 'sew', part: 'shirt' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
   rune: { t: 'rune', rune: 'sd', target: { nid: 4 } },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },
