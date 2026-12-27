@@ -60922,6 +60922,12 @@ npcs.onTravel = (key, route) => {
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 };
 let voyageHtml = '';
+/** Online: the server puts you in `area` (null: you died) while you are at sea. Unless that is where the ship docks, the trip is over: it said that the
+ *  harbour can't be reached, and the game stood still under it until you pressed Stay here, also over your own death */
+function offTheShip(area) {
+  if (!voyage || (voyage.docking && area === voyage.key)) return;
+  voyage = null; voyageEl.hidden = true; voyageHtml = '';
+}
 function updateVoyage() {
   if (!voyage) { voyageEl.hidden = true; return false; }
   const v = voyage;
@@ -66635,6 +66641,7 @@ if (ONLINE) {
   };
   // the server put you somewhere else: a trip you asked for, an admin's teleport, waking up after a death
   net.ctx.goArea = async (area, p) => {
+    offTheShip(area);
     await goTo(area);
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
   };
@@ -66753,7 +66760,7 @@ if (ONLINE) {
   hitNetPlayer = (p, dmg) => net.remoteHit(p, dmg);   // a shot of ours reached another player
   const tellFate = (text, secs) => { hud.toast(text, secs); if (document.hidden) net._chatLine(null, text); };   // L92: for whoever isn't looking, in the chat too, where it stays
   net.ctx.died = async (by, lost) => {
-    clearTimeout(deathTimer);
+    clearTimeout(deathTimer); offTheShip(null);
     health.hp = 0; health.dead = true; cureParalyze(true); health.dazedUntil = 0; health.stunUntil = 1e9;
     combat.cancel(); hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 }); updateGear();
     const player = [...net.remotes.values()].some((rp) => rp.name === by);
