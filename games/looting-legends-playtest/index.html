@@ -24857,6 +24857,15 @@ const stalk = (S) => (q, w) => {
   o.belly = [2 * w, -yaw * 0.6, -tilt]; o.chest = [3 * w, -yaw * 1.6, -tilt]; o.head = [-4 * w, yaw, 0];
   return o;
 };
+/** F157: a sidestep, made from the walk while it is drawn (_sidestep in app/view/creatures.js): what each foot swings to the front and back, it swings to the side, and hip and knee follow.
+    legs: hip, knee and foot; at: where the foot is in the middle of its swing, to the side and to the front, in body heights (measured on the walk clips); keep: how much of a walking step it takes sideways, so the feet don't cross */
+const twoLegs = (x, z, keep) => ({ keep, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], at: [[x, z], [-x, z]] });
+const SIDE = {
+  orc: twoLegs(0.161, -0.039, 1), troll: twoLegs(0.155, -0.015, 0.95), ghoul: twoLegs(0.133, -0.143, 0.9), skeleton: twoLegs(0.118, -0.007, 0.95), goblin: twoLegs(0.115, -0.112, 0.7), cyclops: twoLegs(0.114, -0.008, 0.65),
+  earth_elemental: twoLegs(0.186, -0.059, 1), quara_hydromancer: twoLegs(0.142, 0.001, 1),
+  wolf_grey: { keep: 0.5, legs: [['frontUprL', 'frontLwrL', 'frontFootL'], ['frontUprR', 'frontLwrR', 'frontFootR'], ['rearLegL_01', 'rearLwrL', 'rearFootL'], ['rearLegR_01', 'rearLwrR', 'rearFootR']], at: [[0.03, 0.353], [-0.2, 0.33], [0.22, -0.064], [-0.045, -0.116]] },
+  spider: { keep: 0.75, legs: [['frontleg0', 'frontleg1', 'frontleg2'], ['R_frontleg0', 'R_frontleg1', 'R_frontleg2'], ['backleg0', 'backleg1', 'backleg2'], ['R_backleg0', 'R_backleg1', 'R_backleg2']], at: [[0.445, 0.241], [-0.468, 0.201], [0.431, -0.472], [-0.459, -0.452]] },
+};
 /** F112: how fast the feet of a model's own walk and run go back along the ground at normal clip speed, in metres a second for a model 1 m high: the clip is played so that they match the ground. Measured for every
     model with clips, while a foot is on the ground (server/handoff/creatures-alive.md says how). from: it runs from this speed on, where walk and run are equally far from their own pace. most: never play a clip faster than this many
     times, or the legs only flicker (3.3 where it isn't said) */
@@ -25124,7 +25133,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get GAIT() { return GAIT; }, get bound() { return bound; }, get lies() { return lies; }, get floor() { return floor; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get SIDE() { return SIDE; }, get bound() { return bound; }, get lies() { return lies; }, get floor() { return floor; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/dragon-moves.js
@@ -30063,6 +30072,14 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       // pushed back or aside, by you or by the others round you: it steps that way (it slid there with its legs still)
       const push = Math.hypot(D.on, D.by), pushed = push > 0.2 && (D.on < 0.6 * push || push > real * 1.25 + 0.25) && !r.air && !r.down && !r.dead;
       if (pushed) { go = Math.max(go, Math.min(push, this._strollOf(r))); r.back = D.on < -0.5 * Math.abs(D.by); }
+      const S = r.type && (CM.SIDE[r.type.file] || r.type.proc === 'rat'), W = r.aside || (r.aside = { w: 0, x: 0, z: 1, less: 1 });      // F157
+      if (S) {
+        const share = push > 0.2 && !r.air && !r.down && !r.dead ? Math.abs(D.by) / push : 0, u = Math.max(0, Math.min(1, (share - 0.25) / 0.35));
+        W.w += ((r.cur && r.cur !== 'walk' && r.cur !== 'idle' ? 0 : u * u * (3 - 2 * u)) - W.w) * Math.min(1, dt * 9);
+        if (push > 0.2) { W.x = D.by / push; W.z = D.on / push; }
+        W.less = 1 + ((S.keep ? 1 / Math.hypot(W.x / S.keep, W.z) : 1) - 1) * W.w;
+        if (u > 0) go = Math.max(go, Math.min(push, this._strollOf(r)) * u);
+      }
       D.v += (go - D.v) * k;
     }
     D.x = r.x; D.z = r.z;
@@ -30076,6 +30093,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     this._headBack(r);
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
     r.speed = real;
+    this._sidestep(r);
     this._lookAt(r, dt); this._sway(r, dt);
   }
   /** the fastest it walks before it breaks into a run (_animateModel) */
@@ -30150,12 +30168,51 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     }
     return L;
   }
+  /** F157: moved to the side, it steps that way: each foot's swing to the front and back is turned to where it goes. It used the ordinary walk, and its feet slipped across. Only how it's drawn */
+  _sidestep(r) {
+    const W = r.aside, D = r.type && CM.SIDE[r.type.file]; if (!D || !W || W.w < 0.01 || r.cur !== 'walk' || r.dead) return;
+    const P = this._player; if (P && Math.hypot(P.x - r.x, P.z - r.z) > 32) return;
+    let L = r.sideLegs;
+    if (!L || L.of !== r.model) {
+      L = r.sideLegs = { of: r.model, on: [] };
+      D.legs.forEach((n, i) => {
+        const b = n.map((x) => r.body.getObjectByName(x)), way = [], mid = []; if (!b.every((x) => x && x.isBone)) return;
+        for (let o = b[0].parent; o && o !== r.root; o = o.parent) way.unshift(o);
+        for (let o = b[2]; o !== b[0] && o; o = o.parent) mid.unshift(o);      // knee to foot, with what is between
+        if (mid[0] === b[1]) L.on.push({ b, way, mid, at: D.at[i], on2: D.legs.length === 2, was: b.map(() => new THREE.Quaternion()) });
+      });
+    }
+    const T = this._sq || (this._sq = { m: new THREE.Matrix4(), H: new THREE.Vector3(), K: new THREE.Vector3(), F: new THREE.Vector3(), to: new THREE.Vector3(), way: new THREE.Vector3(), out: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), s: new THREE.Vector3(), q: new THREE.Quaternion(), i: new THREE.Quaternion(), p: new THREE.Quaternion(), h: new THREE.Quaternion(), k: new THREE.Quaternion(), f: new THREE.Quaternion(), kp: new THREE.Quaternion(), fp: new THREE.Quaternion() });
+    const tall = (r.height || 1) / (r.root.scale.y || 1), turn = r.back ? -1 : 1;
+    for (const g of L.on) {
+      T.m.identity(); for (const o of g.way) { o.updateMatrix(); T.m.multiply(o.matrix); } T.m.decompose(T.H, T.p, T.s);
+      g.b[0].updateMatrix(); T.m.multiply(g.b[0].matrix); T.m.decompose(T.H, T.h, T.s);
+      for (const o of g.mid) {
+        if (o === g.b[2]) T.m.decompose(T.a, T.fp, T.s);      // how what the foot hangs on is turned
+        o.updateMatrix(); T.m.multiply(o.matrix); if (o === g.b[1]) T.m.decompose(T.K, T.k, T.s);
+      }
+      T.m.decompose(T.F, T.f, T.s);
+      const { H, K, F, to, way, out } = T, a = H.distanceTo(K), b = K.distanceTo(F), swing = (F.z - g.at[1] * tall) * turn * W.less;
+      to.set(F.x + (g.at[0] * tall + swing * W.x - F.x) * W.w, F.y, F.z + (g.at[1] * tall + swing * W.z - F.z) * W.w);
+      way.copy(to).sub(H); const d = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.999, way.length())); way.normalize(); to.copy(H).addScaledVector(way, d);
+      T.a.copy(F).sub(H).normalize(); out.copy(K).sub(H); out.addScaledVector(T.a, -out.dot(T.a)); if (g.on2) out.z += a * 0.08;      // the knee stays bent the way it is, forward when the leg is nearly straight
+      out.applyQuaternion(T.q.setFromUnitVectors(T.a, way)); out.addScaledVector(way, -out.dot(way)).normalize();
+      const c = (a * a + d * d - b * b) / (2 * a * d), knee = way.multiplyScalar(a * c).addScaledVector(out, a * Math.sqrt(Math.max(0, 1 - c * c))).add(H);
+      g.b.forEach((x, k) => g.was[k].copy(x.quaternion)); g.bent = true;
+      T.q.setFromUnitVectors(T.a.copy(K).sub(H).normalize(), T.b.copy(knee).sub(H).normalize()); T.h.premultiply(T.q);
+      g.b[0].quaternion.copy(T.i.copy(T.p).invert()).multiply(T.h);
+      T.q.setFromUnitVectors(T.a.copy(F).sub(K).normalize(), T.b.copy(to).sub(knee).normalize()); T.k.premultiply(T.q); T.fp.premultiply(T.q);
+      g.b[1].quaternion.copy(T.i.copy(T.h).invert()).multiply(T.k);
+      g.b[2].quaternion.copy(T.i.copy(T.fp).invert()).multiply(T.f);      // the foot stays as flat as it was
+    }
+  }
   /** before the clips move it: the legs as they left them (as _headBack) */
-  _legsBack(r) { if (r.legs) for (const g of r.legs.on) if (g.bent) { g.b.forEach((b, i) => b.quaternion.copy(g.was[i])); g.bent = false; } }
+  _legsBack(r) { this._slopeLegsBack(r); if (r.sideLegs) for (const g of r.sideLegs.on) if (g.bent) { g.b.forEach((b, i) => b.quaternion.copy(g.was[i])); g.bent = false; } }
+  _slopeLegsBack(r) { if (r.legs) for (const g of r.legs.on) if (g.bent) { g.b.forEach((b, i) => b.quaternion.copy(g.was[i])); g.bent = false; } }
   /** F145: what walks on two legs stays upright on a hill, with one foot in the ground and the other in the air. It now stands as low as its lower foot needs, bends the other knee, and lays both soles along the ground. Only how it's drawn */
   _feetOnSlope(r) {
     const L = this._legsOf(r); if (!L.on.length) return;
-    this._legsBack(r);
+    this._slopeLegsBack(r);
     const P = this._player; if (P && Math.hypot(P.x - r.x, P.z - r.z) > 32) { L.down = 0; return; }
     const S = this._onSlope(r, 1, false), dt = Math.max(0, Math.min(0.1, r.t - L.at)); L.at = r.t;
     if (r.down || r.fall || r.air && !r.person || r.ridden || Math.abs(S.x) + Math.abs(S.z) < 0.03) { L.down *= Math.max(0, 1 - dt * 10); r.root.position.y += L.down; return; }
@@ -30544,6 +30601,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
       if (r.back && r.cur === 'walk') A.walk.timeScale *= -1;        // pushed backwards, it steps backwards
+      if (r.aside && r.aside.w > 0.01 && r.cur === 'walk') A.walk.timeScale /= r.aside.less;        // F157: shorter steps to the side, so more of them
     }
     const V = CM.letGo(r);   // F86
     // rabbits have no attack clip: a quick lunge of the body
@@ -30680,6 +30738,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       for (const [n, a] of [['lL', hind], ['lR', hind], ['aL', fore], ['aR', fore]]) if (P[n]) P[n].rotation.x += (a - P[n].rotation.x) * J.w;
       r.body.position.y += J.y - r.body.position.y * J.w; r.body.rotation.x += J.rx - r.body.rotation.x * J.w;
     }
+    const W = r.aside, aside = W && rat ? Math.max(W.w, r.back ? 1 : 0) : 0;      // F157: pushed to the side or back, its feet go that way
+    for (const n of ['lL', 'lR', 'aL', 'aR']) if (P[n]) { const a = P[n].rotation.x; P[n].rotation.z = -a * (W ? W.x : 0) * aside; P[n].rotation.x = a * (1 + ((W ? W.z : 1) - 1) * aside); }
     r.body.rotation.z = 0;
     if (P.tail) { P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2; P.tail.rotation.x = J ? -Math.min(0, J.rx) + 0.3 * J.w : 0; }   // its tail went into the ground as it leapt
     if (r.kind !== 'Rat' && r.kind !== 'Cave Rat') {
