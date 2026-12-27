@@ -1,4 +1,4 @@
-## 2026-12-27 16:19 ET · Claude · GCA V1 v1.0.265: runes in the crates, no Skills menu
+## 2026-12-27 16:23 ET · Claude · GCA V1 v1.0.265: runes in the crates, no Skills menu
 Owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads. They do not require magic level in this game. The skills menu and skill tree should not be visible in this game for now either"
 - **40 runes**, all but the blank one, with the stones, effects and sounds of Looting Legends v0.7.515. No level or magic needed.
 - **In crates:** about 6 in 10 crates in town and half of those in matches hold one. Death cases drop the runes their owner carried.
@@ -9,7 +9,16 @@ Owner: "add the runes from the latest version of looting legends that you can fi
 - The runes you carry are on the grenade wheel too (hold G or RB).
 - Files: `games/gca-v1/index.html` (gcaRunes; motes, blasts, hits, runefx, runes data; hooks in gcaNades, gcaCrate, gcaBR), `CHANGELOG.md`.
 - Checked headless: every rune in town, crates, pickups and the main runes in matches with bots, the giant boss and Zombies, simulated online messages, a simulated controller, a phone-sized screen. Not tested: a real online match, a real phone or controller, sounds by ear.
-- Rollback revision: `ac1a2334`. Branch `claude/gca-v1.0.248-runes`.
+- Rollback revision: `981b095f`. Branch `claude/gca-v1.0.248-runes`.
+
+## 2026-12-27 16:22 ET · Claude · GCA V1 v1.0.264: fight music that builds, and a new radio song
+Owner, with the song "Samurai Spirit (Cursed Oni)": "this needs to be a random radio song and the quiet background song for slayer / team death match when two people start fighting it slowly gets louder the more intense the fighting gets similar to skyrim"
+- **Slayer and Team Deathmatch** play the song quietly in the background instead of the usual music. It gets louder over a few seconds when a fight starts near you, and louder still the harder the fighting: shots, blasts and kills count more the closer they are, and every hit you take or land counts in full. It sinks back slowly when things calm down, and is quiet again on the win screen.
+- **Car radio:** the song is on Neon Night Drive (103.5), in its random order.
+- It follows the Music slider and the "Music while playing" switch. In a car the radio plays instead, as before. The other modes and free roam keep their music.
+- Files: `games/gca-v1/index.html` (gcaBattle, ambience), `assets/radio/stations.json`, `assets/radio/neon/samurai-spirit-cursed-oni.mp3` (PhatPhrogStudio), `CHANGELOG.md`.
+- Checked headless: Slayer and Team Deathmatch with 8 players, Oddball, free roam, the radio, the music switch. Not tested: by ear, a phone, two homes.
+- Rollback revision: `ac1a233`. Branch `claude/gca-v1.0.252-battle-music`.
 
 ## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.263: climb by holding Jump
 L: "You need to be able to jump and climb things if you hold A, similar to like Apex or the newer version of Fortnite."
