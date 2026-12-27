@@ -7149,8 +7149,9 @@ class Inventory {
     const L = this.L, st = L.stack || (L.stack = {});
     if (isHundreds(id)) { if (n > this.coinRoom(id)) return false; st[id] = (st[id] || 0) + n; syncCoinSlots(L.bag, st, id); this.changed(); return true; }
     if (it.stack && L.bag.includes(id)) { st[id] = (st[id] || 1) + n; this.changed(); return true; }
-    if (L.bag.length >= this.bagSize()) return false;
-    L.bag.push(id); if (it.stack) st[id] = n; this.changed(); return true;
+    if (L.bag.length + (it.stack ? 1 : n) > this.bagSize()) return false;
+    if (it.stack) { L.bag.push(id); st[id] = n; } else for (let k = 0; k < n; k++) L.bag.push(id);   // (of a Demon's 5 assassin stars, which don't stack, you got one)
+    this.changed(); return true;
   }
   /** give, but nothing is ever lost: what doesn't fit in the backpack goes to the chest at home, all n of it, joining its stack there. false: it's in the chest */
   giveOrStore(id, n = 1) {
@@ -7175,8 +7176,8 @@ class Inventory {
       const it = itemById(id); if (!it) continue;
       if (isHundreds(id)) { if (n > this.coinRoom(id)) return false; continue; }
       if (it.stack && seen.has(id)) continue;
-      if (free <= 0) return false;
-      free--; seen.add(id);
+      free -= it.stack ? 1 : n; seen.add(id);
+      if (free < 0) return false;
     }
     return true;
   }
@@ -65460,7 +65461,7 @@ function onPlayerDeath(by, what) {
       if (slot === 'pack') continue;
       if ((slot === 'safe' || slot === 'safe2') && !pen.all) continue;   // the safe pockets keep their items, unless you're wanted
       if (isHundreds(L.equip[slot])) continue;   // v0.7.392: stones held for throwing are in the backpack: no extra one falls
-      if (pen.all || Math.random() * 100 < pen.equipPct) { lost.push({ id: L.equip[slot], n: inv.pocketCount(slot) }); if (L.safeN) delete L.safeN[slot]; lostEquip.push(L.equip[slot]); delete L.equip[slot]; }
+      if (pen.all || Math.random() * 100 < pen.equipPct) { lost.push({ id: L.equip[slot], n: inv.pocketCount(slot), ...(/^safe/.test(slot) ? {} : { worn: slot }) }); if (L.safeN) delete L.safeN[slot]; lostEquip.push(L.equip[slot]); delete L.equip[slot]; }
     }
     // blessings are used up by a death (as in Tibia)
     if (bless) L.bless = [];
@@ -71908,6 +71909,12 @@ function lootAll() {
     // L48: your own backpack first, back on your back, so there is room for the rest
     const pack = own && !inv.L.equip.pack ? c.loot.find((l) => l.pack) || c.loot.findLast((l) => itemById(l.id)?.slot === 'pack') : null;
     if (pack) { inv.L.equip.pack = pack.id; inv.changed(); updateGear(); got.set(pack.id, 1); c.loot = c.loot.filter((l) => l !== pack); }
+    // and what you wore goes back on where nothing is worn now: with a full backpack your armour stayed in your body
+    if (own) for (const l of c.loot.filter((l) => l.worn && !inv.L.equip[l.worn])) {
+      const E = inv.L.equip, two = (id) => itemById(id)?.slotType === 'two-handed';
+      if ((l.worn === 'shield' && two(E.weapon)) || (l.worn === 'weapon' && two(l.id) && E.shield) || inv.canEquip?.(itemById(l.id))) continue;
+      E[l.worn] = l.id; c.loot.splice(c.loot.indexOf(l), 1); got.set(l.id, (got.get(l.id) || 0) + 1); inv.onEquip?.(l.worn); inv.changed(); updateGear();
+    }
     for (const l of c.loot) {
       if (!lootFrom(c, l.id)) { left.push(l); skipped++; continue; }   // v0.7.320: smart looting leaves it in the body
       // v0.7.140: coins go in the backpack like any item (100 to a slot); the "+N gold" shows what they're worth

@@ -17,6 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Several of a thing that does not stack (a Demon's assassin stars, throwing knives) came as one when you looted them (1211)
+- Your armour stayed in your body when you came back for it with a full backpack (1211)
 - Changing coins at a banker with a full backpack lost them (1207)
 - The old chest in the lighthouse cave was missing after you lit the lighthouse, until you left the island and came back (1207)
 - The house chest on Settler's Isle stood in your doorway if you had built your house by the campfire (1207)
