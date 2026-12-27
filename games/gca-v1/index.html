@@ -3489,7 +3489,7 @@ const DEFAULT_BINDINGS = {
 const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
   sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll', crouch: 'Crouch (tap or hold) / slide (while sprinting)',
-  camera: 'Switch first / third person', runeNext: 'Swap shoulder (gun out, third person)', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
+  camera: 'Switch first / third person', runePrev: 'Swap shoulder (gun out, third person)', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
   equip: 'Cycle test equipment',
   outfit: 'Change outfit',
   attack: 'Attack (sword slash)',
@@ -34841,7 +34841,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.193';   // v1.0.193: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (X, or the right stick click while aiming). v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.193';   // v1.0.193: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -47702,8 +47702,8 @@ function frameBody(now) {
   if (cityEquipped && f.attackHeld && GCA_GUN[cityEquipped] && GCA_GUN[cityEquipped].auto && !wheel.isOpen && !vehicles.driving && !menu.open && !health.dead) attackPress('L');   // v1.0.21: hold to fire (AK, M4, SMG)
   else if (gcaGun.queued() && !wheel.isOpen && !vehicles.driving && !menu.open && !health.dead) attackPress('L');   // v1.0.116: the shot that was waiting for the gun
   if (input.takeUiEdge('rune')) useRune();
-  if (input.takeUiEdge('runeNext') && !gcaGun.swapSide()) cycleRune(1);   // v1.0.193: X = the camera over the other shoulder
-  if (input.takeUiEdge('runePrev')) cycleRune(-1);
+  if (input.takeUiEdge('runeNext')) cycleRune(1);
+  if (input.takeUiEdge('runePrev') && !gcaGun.swapSide()) cycleRune(-1);   // v1.0.193: Z = the camera over the other shoulder
   if (input.takeUiEdge('spell')) { if (cityEquipped && GCA_GUN[cityEquipped]) { gcaGun.reload(); if (cityEquipped === 'paintball') gcaPaint.nextColor(); } else castSpell('attack'); }   // v1.0.21: R reloads a gun
   if (input.takeUiEdge('heal')) castSpell('heal');
   if (input.takeUiEdge('zoomCycle')) hud.toast('Camera: ' + rig.cyclePreset(), 1.2);
