@@ -1,3 +1,17 @@
+## 2026-12-27 15:26 ET · Claude · GCA V1 v1.0.251: knocked out of Battle Royale, you fire the cannons
+L: "if you get knocked out, you, instead of just dying and ending the game, you spawn at that cannon, and you can shoot cannonballs in at the map at people. If you knock somebody out, you take their place, and they take your place at the cannon."
+- **Knocked out for good in Battle Royale**, you stand at one of the start cannons at the edge of the map. The cannons now stay up for the whole match.
+- **Three cannonballs a minute**: each one comes back 60 seconds after you fired it. Aim with the mouse, the right stick or a finger, fire with attack or Jump, and hold aim to look closely at the spot.
+- **A cannonball that lands on somebody knocks them out**, shield or not. Up to 7 m away it only hurts, and not through walls. Its shadow and a whistle warn whoever is under it.
+- **Knock somebody out and you trade places**: the cannon shoots you to where they stood, and they get your cannon.
+- **Bots do it too**, with worse aim, and never more than one ball every few seconds between them.
+- In squads you can still be revived while you are down. If you'd rather not wait, Use gives up and takes you to a cannon.
+- The match goes on while a player is at a cannon. 25 seconds after the circle reaches its smallest size the cannons stop, so that a match ends.
+- Coming into a match late puts you at a cannon instead of only watching. Indoor maps have no cannons and work as before.
+- Files: `games/gca-v1/index.html` (gcaBR, gcaCannon, gcaDrop, gcaFeel), `CHANGELOG.md`.
+- Checked headless: alone and in squads, on the island and Nuketown, two players online trading places both ways, leaving and coming back in. Not tested: a real controller, a phone, a real graphics card, two homes.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-jdne3z`.
+
 ## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
 Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
 - **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
