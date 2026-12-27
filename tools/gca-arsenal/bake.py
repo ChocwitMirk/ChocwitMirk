@@ -1,4 +1,4 @@
-# Makes the sounds of GCA V1's v1.0.215 guns (volt pistol, Shardstorm, Sunlance, Skullbug, buzz disc, bouncer, gust cannon).
+# Makes the sounds of GCA V1's v1.0.221 guns (volt pistol, Shardstorm, Sunlance, Skullbug, buzz disc, bouncer, gust cannon).
 # All of them are synthesised here, nothing is sampled. Needs ffmpeg and numpy. Run from the repo root: python3 tools/gca-arsenal/bake.py
 import subprocess, numpy as np, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))

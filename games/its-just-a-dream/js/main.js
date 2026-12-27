@@ -2,6 +2,8 @@ import { THREE, CS, H, U } from './world.js';
 import { buildStage, LOOK } from './stages.js';
 import * as A from './audio.js';
 import * as Pad from './pad.js';
+import { makeLens } from './lens.js';
+import { makeGlitch } from './glitch.js';
 import * as D from './dream.js';
 import * as M from './models.js';
 import { photosReady } from './props.js';
@@ -9,31 +11,20 @@ import { setDrawn } from './textures.js';
 const $ = i => document.getElementById(i), cv = $('c'), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, R = (a, b) => a + Math.random() * (b - a);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('marigold.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('marigold.' + k, JSON.stringify(v)); } catch {} } };
 const opt = { sens: store.get('sens', 1), vol: store.get('vol', .8), rumble: store.get('rumble', true), calm: store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
-const touch = matchMedia('(pointer: coarse)').matches; if (touch) $('keys').textContent = 'Left thumb to walk, right thumb to look, tap a thing to use it. Headphones help. Contains flickering lights, a chase and sudden scares.';
+const touch = matchMedia('(pointer: coarse)').matches; if (touch) $('keys').textContent = 'Left thumb to walk, right thumb to look, tap a thing to use it. Headphones help. Contains quick flashing images, flickering lights, a chase and sudden scares. "Softer flashing" tones them down.';
 
 // ---------- renderer + the dream lens ----------
 const rn = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); rn.shadowMap.enabled = true; rn.shadowMap.type = THREE.PCFSoftShadowMap; rn.autoClear = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .04, 90); scene.add(cam); cam.rotation.order = 'YXZ';
 const torch = new THREE.SpotLight(0xffe2b0, 0, 14, .46, .75, 1.3); torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = .15; torch.shadow.bias = -.002; torch.position.set(-.26, -.02, .12); torch.target.position.set(0, -.12, -3); torch.visible = false; cam.add(torch, torch.target);
-const post = { uniforms: { t0: { value: null }, tp: { value: null }, uR: { value: new THREE.Vector2() }, uT: { value: 0 }, expo: { value: 1 }, sat: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, grain: { value: 0 }, ca: { value: 0 }, vig: { value: 0 }, eye: { value: 0 }, ghost: { value: 0 }, wob: { value: 0 }, flash: { value: 0 }, black: { value: 0 } } };
-const fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: post.uniforms, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `
-varying vec2 v; uniform sampler2D t0,tp; uniform vec2 uR; uniform float uT,expo,sat,grain,ca,vig,eye,ghost,wob,flash,black; uniform vec3 tint;
-float h(vec2 p){p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){ vec2 c=v-.5, u=v; float r2=dot(c,c);
- u+=wob*vec2(sin(v.y*7.+uT*.9)*.006+sin(v.y*19.-uT*1.3)*.002,cos(v.x*6.+uT*.7)*.006); u=.5+(u-.5)*(1.-wob*.03);
- vec2 k=c*ca*(.0015+r2*.009); vec3 col=vec3(texture2D(t0,u+k).r,texture2D(t0,u).g,texture2D(t0,u-k).b);
- vec3 gl=vec3(0.); for(int i=0;i<8;i++){float a=float(i)*.785; vec2 o=vec2(cos(a),sin(a)*1.6)*(i%2==0?.012:.026); gl+=max(texture2D(t0,u+o).rgb-.8,0.);} col+=min(gl,vec3(12.))*.03;
- col=mix(col,texture2D(tp,.5+(u-.5)*.992).rgb,ghost);
- col=aces(col*expo); col=pow(col,vec3(1./2.2)); float l=dot(col,vec3(.3,.59,.11)); col=mix(vec3(l),col,sat)*tint; col+=vec3(-.012,-.004,.016)*(1.-l);
- vec2 q=floor(gl_FragCoord.xy/max(1.,uR.y/540.)); float n=h(q+fract(uT*7.13)*vec2(97.,41.))-.5; col+=n*grain*(1.15-l*.7);
- col*=1.-vig*smoothstep(.12,.72,r2*1.5);
- float lid=abs(c.y)*2.+c.x*c.x*.7*(1.-eye); col*=1.-smoothstep(eye*1.35-.16,eye*1.35+.02,lid)*step(eye,.995);
- col=mix(col,vec3(1.,.96,.88),flash); col*=1.-black; gl_FragColor=vec4(col,1.); }` })); fsq.frustumCulled = false;
-const ps = new THREE.Scene(); ps.add(fsq); const pc = new THREE.Camera(); let rt = [], ri = 0, scale = 1, auto = 1, vw = 0, vh = 0;
-function resize() { const d = Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.5); vw = innerWidth; vh = innerHeight; rn.setPixelRatio(d); rn.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix(); const s = scale * auto, w = Math.max(320, vw * d * s | 0), h = Math.max(200, vh * d * s | 0); rt.forEach(r => r.dispose()); rt = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: s > .7 && !touch ? 4 : 0 })); post.uniforms.uR.value.set(vw * d, vh * d); }
+const lens = makeLens(rn, touch), post = lens; let scale = 1, auto = 1, vw = 0, vh = 0;
+// ways the picture can come apart. A scene asks for them with X.fx({ melt: .4 }, seconds); they drift there and back
+const FX0 = { melt: 0, echo: 0, spin: 0, swirl: 0, oil: 0, mirror: 0, beat: 0, red: 0, eyes: 0, vein: 0, trip: 0 }, FX = { ...FX0 }, fxTo = { ...FX0 }, fxK = {}; let fxDir = 1;
+const fx = (o, s = 1.5) => { for (const k in o) { if (k === 'dir') { fxDir = o[k]; continue; } fxTo[k] = o[k]; fxK[k] = 3 / Math.max(.05, s); } }, fxOff = () => { Object.assign(FX, FX0); Object.assign(fxTo, FX0); fxDir = 1; };
+function resize() { const d = Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.5); vw = innerWidth; vh = innerHeight; rn.setPixelRatio(d); rn.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix(); const s = scale * auto, w = Math.max(320, vw * d * s | 0), h = Math.max(200, vh * d * s | 0); lens.size(w, h, vw * d, vh * d, s > .7); }
 addEventListener('resize', resize);
-function render() { const a = rt[ri], b = rt[1 - ri]; rn.setRenderTarget(a); rn.clear(); rn.render(scene, cam); post.uniforms.t0.value = a.texture; post.uniforms.tp.value = b.texture; rn.setRenderTarget(null); rn.render(ps, pc); ri = 1 - ri; }
+const Z = makeGlitch(rn, lens, cam, () => X);
+function render() { lens.draw(scene, cam, Z.hold); }
 
 // ---------- state ----------
 let S = null, n = 0, mode = 'title', T = 0, st = 0; // st: seconds in this stage
@@ -71,7 +62,6 @@ const script = [
     W(9.2, 1.75, 4.2, 'Marigold House is for people|who are nearly finished.', [7.2, 3.6], 1.3); W(12.6, 1.95, 4.4, 'At Christmas we made smiles|for the ones who forgot how.', [10.6, 3.6], 1.3); W(16.6, 1.75, 2.75, 'Mr Alder is waiting|for a bus.', [14.6, 3.7], 1.3);
     W(17.2, 1.75, 7.6, 'Nobody turned round.|Nobody ever does.', [17.0, 5.8], 1.3); W(14.4, 1.2, 11.0, 'She left them by the telly.', [15.2, 11.2], 1.4);
     put('glasses', [13.6, .635, 10.55], [0, 1.9, 0], 'Nana\'s glasses', () => { floatText('She can\'t have gone far.|She can\'t see far.', 15.4, 1.35, 11.6); after(5, () => { A.play('chime'); say('"Visiting time is over. Visiting time is over."', 4); }); W(26.4, 1.85, 16.4, 'This is the way out.|I remember it.', [26.4, 13.4], 1.6); });
-    S.tick = () => { if (Math.random() < .004) A.play('bird'); };
   },
   () => { // 1: dusk
     S.need = 'teeth'; S.lay0 = 'glasses'; A.mix({ room: .14, buzz: .035, drone: .10, high: 0, breath: 0, static: .16 }, 3);
@@ -123,10 +113,10 @@ function drift(s = 1.1) { if (mode !== 'play') return; mode = 'leave'; G.nurse =
 function lightNurse() { const N = S.nurse; for (const u of N.userData.us) { S.plan.sample(N.position.x, 1.4, N.position.z, u); } }
 function farFrom(min) { // somewhere behind you: further from the humming than you are
   const g = S.goal, len = (x, z, u, v) => S.plan.path(x, z, u, v)?.length ?? 0, me = len(P.x, P.z, ...g); let b = null, bd = 1e9; for (const strict of [true, false]) { for (let z = 1; z < S.plan.D; z += 2) for (let x = 1; x < S.plan.W; x += 2) { const X = x * CS + .1, Z = z * CS + .1, q = len(P.x, P.z, X, Z); if (q > min && q < bd && (!strict || len(X, Z, ...g) > me + 4)) { bd = q; b = [x * CS, z * CS]; } } if (b) return b; } return [P.x, P.z + 6]; }
-function wakeNurse(x, z, o) { if (goal() && n === 3) return; const N = S.nurse; N.position.set(x, 0, z); N.visible = true; G.nurse = { ...o, darkFor: o.dark, t: o.lit * .7, dark: false, step: 0 }; lightNurse(); A.play('swell'); A.mix({ drone: .36, high: .14, breath: .05 }, 2); }
+function wakeNurse(x, z, o) { if (goal() && n === 3) return; const N = S.nurse; N.position.set(x, 0, z); N.visible = true; G.nurse = { ...o, darkFor: o.dark, t: o.lit * .7, dark: false, step: 0 }; lightNurse(); A.play('swell'); A.play('gasp', .55); A.mix({ drone: .36, high: .14, breath: .05 }, 2); }
 const looking = (x, y, z, c) => { const f = new THREE.Vector3(); cam.getWorldDirection(f); const v = new THREE.Vector3(x - cam.position.x, y - cam.position.y, z - cam.position.z).normalize(); return f.dot(v) > 1 - c * .3 && S.plan.vis(P.x, P.z, x, z); };
 function caught() {
-  if (mode !== 'play') return; G.hid = null; mode = 'caught'; Pad.rumble(1, 1, 900); const N = S.nurse; const dx = P.x - N.position.x, dz = P.z - N.position.z, d = Math.hypot(dx, dz) || 1; N.position.set(P.x - dx / d * .92, -.98, P.z - dz / d * .92); N.rotation.y = Math.atan2(dx, dz); N.pose(1.05, 0); N.userData.neck.rotation.x = .75; N.userData.head.rotation.x = -.5; for (const u of N.userData.us) { u.uDL.value.set(1.2, 0, 0, 0); u.uDD.value.set(0, 1); } G.face = Math.atan2(dx, dz); G.dark = 0; G.lampForce = 1; A.play('sting', 1); A.play('rustle', [N.position.x, 1.3, N.position.z]); G.shake = opt.calm ? .15 : 1; G.nurse = null;
+  if (mode !== 'play') return; G.hid = null; mode = 'caught'; fx({ swirl: .7, echo: .8, spin: .8, red: .35, dir: -1 }, .2); Pad.rumble(1, 1, 900); const N = S.nurse; const dx = P.x - N.position.x, dz = P.z - N.position.z, d = Math.hypot(dx, dz) || 1; N.position.set(P.x - dx / d * .92, -.98, P.z - dz / d * .92); N.rotation.y = Math.atan2(dx, dz); N.pose(1.05, 0); N.userData.neck.rotation.x = .75; N.userData.head.rotation.x = -.5; for (const u of N.userData.us) { u.uDL.value.set(1.2, 0, 0, 0); u.uDD.value.set(0, 1); } G.face = Math.atan2(dx, dz); G.dark = 0; G.lampForce = 1; A.play('sting', 1); A.play('rustle', [N.position.x, 1.3, N.position.z]); G.shake = opt.calm ? .15 : 1; G.nurse = null;
   after(1.15, () => { G.black = G.blackTo = 1; A.humStop(.02); A.mix({ drone: 0, high: 0, buzz: 0, breath: 0 }, .1); }); after(2.6, () => { G.lampForce = 0; load(n, true); });
 }
 // anything that is not the nurse
@@ -137,18 +127,19 @@ function hide(h) { const N = S.nurse; if (G.nurse) G.nurse.knows = Math.hypot(N.
 function comeOut() { const h = G.hid; if (!h) return; G.hid = null; [P.x, P.z] = h.back; A.play('rustle', [h.x, .8, h.z]); }
 function hideAt(x, z, yaw, kind = 'locker', o = {}) { const h = { x, z, yaw, kind, y: kind === 'bed' ? .34 : 1.02, ...o }; S.hides.push(h); S.inter.push({ p: [x, kind === 'bed' ? .45 : 1, z], r: 1.8, wide: true, label: kind === 'bed' ? 'Hide under it' : kind === 'table' ? 'Hide under the table' : 'Hide', on: () => !G.hid && mode === 'play' && (!h.on || h.on()), fn: () => hide(h) }); return h; }
 function finale() {
-  mode = 'watch'; P.lock = 1; const N = S.nana, face = (x, z, yw = 0) => { N.position.set(x, 0, z); N.rotation.y = Math.atan2(P.x - x, P.z - z) + yw; for (const u of N.userData.us) u.uDL.value.set(.9, 0, 0, 0); }; A.mix({ drone: .05, high: .16, breath: .16, buzz: 0 }, .5);
+  mode = 'watch'; P.lock = 1; fx({ echo: .35, beat: .5, melt: .08 }, 6); const N = S.nana, face = (x, z, yw = 0) => { N.position.set(x, 0, z); N.rotation.y = Math.atan2(P.x - x, P.z - z) + yw; for (const u of N.userData.us) u.uDL.value.set(.9, 0, 0, 0); }; A.mix({ drone: .05, high: .16, breath: .16, buzz: 0 }, .5);
   after(1.4, () => { lampsOut(1.7); }); after(2.6, () => { S.group.traverse(o => { if (o.userData.u && placedMeshes.includes(o)) o.visible = false; }); for (const m of placedMeshes) m.visible = false; N.visible = true; N.userData.body.position.y = 0; face(S.bed.x, S.bed.z + .15); N.position.y = .12; G.turnTo = [N.position.x, 1.3, N.position.z]; });
-  after(3.6, () => { A.play('creak', [1.5, 1, S.bed.z]); }); after(5, () => say('"There you are."', 2.6)); after(7.6, () => lampsOut(1.2)); after(8.3, () => { const f = [P.x - Math.sin(P.yaw) * 1.45, P.z - Math.cos(P.yaw) * 1.45]; face(...f); N.position.y = 0; G.turnTo = [f[0], 1.2, f[1]]; }); after(9.8, () => say('"Did you have a bad dream, poppet?"', 3)); after(12.6, () => { lampsOut(.9); A.play('heart'); });
-  after(13.4, () => { const f = [P.x - Math.sin(P.yaw) * .55, P.z - Math.cos(P.yaw) * .55]; face(...f); N.position.y = -.08; G.dark = 0; Pad.rumble(1, 1, 800); A.play('sting', 1.1); G.shake = opt.calm ? .15 : 1; N.userData.head.scale.setScalar(1.25); }); after(14.3, () => { G.flash = 1; }); after(14.5, () => { G.black = 1; G.blackTo = 1; G.flash = 0; }); after(16.4, () => load(5));
+  after(3.6, () => { A.play('creak', [1.5, 1, S.bed.z]); }); after(5, () => { say('"There you are."', 2.6); A.play('nana', 'there', [N.position.x, 1.2, N.position.z], 1.5); }); after(7.6, () => lampsOut(1.2)); after(8.3, () => { const f = [P.x - Math.sin(P.yaw) * 1.45, P.z - Math.cos(P.yaw) * 1.45]; face(...f); N.position.y = 0; G.turnTo = [f[0], 1.2, f[1]]; }); after(9.8, () => say('"Did you have a bad dream, poppet?"', 3)); after(12.6, () => { lampsOut(.9); A.play('heart'); });
+  after(13.4, () => { const f = [P.x - Math.sin(P.yaw) * .55, P.z - Math.cos(P.yaw) * .55]; face(...f); N.position.y = -.08; G.dark = 0; Pad.rumble(1, 1, 800); fx({ swirl: .9, echo: .85, red: .4, spin: 1, dir: -1 }, .2); A.play('sting', 1.1); G.shake = opt.calm ? .15 : 1; N.userData.head.scale.setScalar(1.25); }); after(14.3, () => { G.flash = 1; }); after(14.5, () => { G.black = 1; G.blackTo = 1; G.flash = 0; }); after(16.4, () => load(5));
 }
 let placedMeshes = [];
 function ending() { mode = 'end'; document.exitPointerLock?.(); $('end').hidden = false; $('dot').hidden = true; A.mix({ room: 0, drone: .12, high: 0 }, 2); store.set('stage', 0); store.set('at', null); }
 
 // ---------- loading a stage ----------
 function load(i, again) {
-  timers = []; live.forEach(l => l.m.removeFromParent()); live = []; if (S) { S.group.removeFromParent(); S.dispose(); } A.humStop(.1);
-  n = i; S = buildStage(i, rn); const L = LOOK[i]; scene.add(S.group); S.inter = []; S.hides = []; st = 0; if (i !== 0 && i !== 5) store.set('at', [i, G.cp || 0]); if (i > 0 && i < 5) store.set('stage', i); U.uBend.value.set(0, 0, 0, 0); G.flip = 0; G.hid = null; G.quiet = 0;
+  fxOff(); Z.clear(); G.fear = 0;
+  timers = []; live.forEach(l => l.m.removeFromParent()); live = []; if (S) { S.group.removeFromParent(); S.dispose(); } A.humStop(.1); U.uRot.value = 0; A.mix({ squirm: 0 }, .2);
+  n = i; if (i === 0) { store.set('wound', 0); store.set('heard', 0); } S = buildStage(i, rn); const L = LOOK[i]; scene.add(S.group); S.inter = []; S.hides = []; st = 0; if (i !== 0 && i !== 5) store.set('at', [i, G.cp || 0]); if (i > 0 && i < 5) store.set('stage', i); U.uBend.value.set(0, 0, 0, 0); G.flip = 0; G.hid = null; G.quiet = 0;
   U.uDayCol.value.setRGB(...L.day); U.uLampCol.value.setRGB(...L.lamp); U.uAmb.value.setRGB(...L.amb); U.uGrid.value = S.gridTex; U.uGridSize.value.set(S.plan.W * CS, S.plan.D * CS); U.uWet.value = L.wet; U.uTrip.value = L.trip; scene.fog = new THREE.FogExp2(new THREE.Color(L.fog[0]).multiplyScalar(L.sun && i !== 1 ? .8 : 1), L.fog[1]); scene.background = new THREE.Color(...(L.sky ? L.sky : i === 0 || i === 5 ? [1.6, 1.7, 1.5] : i === 1 ? [1.2, .5, .2] : L.fog[0] ? new THREE.Color(L.fog[0]).toArray() : [0, 0, 0]));
   for (const k of ['expo', 'sat', 'grain', 'ca', 'vig']) post.uniforms[k].value = L[k]; post.uniforms.tint.value.set(...L.tint); scale = L.scale; resize();
   Object.assign(G, { black: 1, blackTo: 0, eye: 0, eyeTo: 1, wob: 0, wobTo: L.warp * .5, ghost: 0, dark: 0, nurse: null, flick: 0, shake: 0, turnTo: null, lampForce: 0, flash: 0, face: undefined });
@@ -157,7 +148,7 @@ function load(i, again) {
   G.held = [...(D.HELD[i] || [])]; const done = i >= 1 && i <= 4 ? NEED.slice(0, Math.min(i - 1, 2)) : []; const place0 = S.place; S.place = k => { const m = place0(k); placedMeshes.push(m); return m; }; if (i !== 3) for (const k of done) S.place(k);
   G.torchOn = i === 3 || i === 4 || (i === 2 && !!again) || !!L.torch; if (i >= 10) D.scripts[i](X); else script[i](); showHeld(); D.haunt(X, !!again);
   if (S.roomDoor && i > 0 && i < 5) S.roomDoor.locked = true; else if (S.roomDoor && i === 0) S.roomDoor.locked = false;
-  for (const d of S.doors) S.inter.push({ p: [d.cx, 1.0, d.cz], r: 1.7, door: d, label: () => d === S.exitL || d === S.exitR ? 'The way out' : d.open < .3 ? 'Open' : '', on: () => d.want === 0 && mode === 'play' && !d.room, fn: () => useDoor(d) });
+  for (const d of S.doors) S.inter.push({ p: [d.cx, 1.0, d.cz], r: 1.7, door: d, label: () => d === S.exitL || d === S.exitR ? 'The way out' : d.open < .3 ? 'Open' : '', on: () => d.want < .3 && mode === 'play' && !d.room, fn: () => useDoor(d) });
   if (S.tv) A.staticAt(S.tv.x, .4, S.tv.z); if (again) after(2.5, () => say('Only a bad dream.', 3)); if (mode !== 'title') mode = 'play';
 }
 function useDoor(d) {
@@ -172,12 +163,13 @@ async function grab() { if (!canLock || noLock) return; try { await cv.requestPo
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === cv; if (locked) everLocked = true; if (was && !locked && !['title', 'end', 'draw'].includes(mode)) pause(); });
 document.addEventListener('pointerlockerror', refuse);
 addEventListener('mousemove', e => { if (locked) turn(e.movementX, e.movementY, .0021); else if (drag && !touch) { turn(e.clientX - drag.x, e.clientY - drag.y, .0042); drag.m += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; } });
-function turn(dx, dy, k) { if (mode === 'title' || mode === 'draw' || paused || P.lock || mode === 'caught') return; dx = clamp(dx, -220, 220); dy = clamp(dy, -220, 220); if (G.flip > .5) { dx = -dx; dy = -dy; } P.yaw -= dx * k * opt.sens; P.pitch = clamp(P.pitch - dy * k * opt.sens, -1.35, 1.35); }
-cv.addEventListener('mousedown', e => { if (mode === 'title' || touch) return; if (locked) use(); else { drag = { x: e.clientX, y: e.clientY, m: 0 }; if (!noLock) grab(); } });
+function turn(dx, dy, k) { if (mode === 'title' || mode === 'draw' || mode === 'crash' || paused || P.lock || mode === 'caught') return; if (Z.ctl) [dx, dy] = Z.ctl.look(dx, dy); dx = clamp(dx, -220, 220); dy = clamp(dy, -220, 220); if (G.flip > .5) { dx = -dx; dy = -dy; } P.yaw -= dx * k * opt.sens; P.pitch = clamp(P.pitch - dy * k * opt.sens, -1.35, 1.35); }
+cv.addEventListener('mousedown', e => { if (mode === 'title' || touch) return; if (S.leg && mode === 'play' && !paused) { e.preventDefault(); if (!locked) { drag = { x: e.clientX, y: e.clientY, m: 9 }; if (!noLock) grab(); } S.leg(e.button === 2 ? 1 : 0); return; } if (locked) use(); else { drag = { x: e.clientX, y: e.clientY, m: 0 }; if (!noLock) grab(); } });
 addEventListener('mouseup', () => { if (drag && drag.m < 6 && !locked) use(); drag = null; });
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; key[e.code] = true; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && mode !== 'title') e.preventDefault(); if ((e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && !e.repeat && mode === 'play' && !paused) use(); if (e.code === 'Escape' && !locked && !['title', 'end'].includes(mode) && !paused) pause(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (S?.leg && mode === 'play' && !paused && !e.repeat) { if (e.code === 'KeyA' || e.code === 'ArrowLeft') S.leg(0); if (e.code === 'KeyD' || e.code === 'ArrowRight') S.leg(1); } key[e.code] = true; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && mode !== 'title') e.preventDefault(); if ((e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && !e.repeat && mode === 'play' && !paused) use(); if (e.code === 'Escape' && !locked && !['title', 'end'].includes(mode) && !paused) pause(); });
 addEventListener('keyup', e => key[e.code] = false); addEventListener('blur', () => { for (const k in key) key[k] = false; });
-cv.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) { if (t.clientX < vw * .42 && !stick) { stick = { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }; const s = $('stick'); s.style.cssText = `display:block;left:${t.clientX}px;top:${t.clientY}px`; } else if (!lookT) lookT = { id: t.identifier, x: t.clientX, y: t.clientY, m: 0 }; } }, { passive: false });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) { if (S.leg && mode === 'play' && !paused) { S.leg(t.clientX < vw / 2 ? 0 : 1); if (!lookT) lookT = { id: t.identifier, x: t.clientX, y: t.clientY, m: 99 }; continue; } if (t.clientX < vw * .42 && !stick) { stick = { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }; const s = $('stick'); s.style.cssText = `display:block;left:${t.clientX}px;top:${t.clientY}px`; } else if (!lookT) lookT = { id: t.identifier, x: t.clientX, y: t.clientY, m: 0 }; } }, { passive: false });
 cv.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { if (stick?.id === t.identifier) { stick.dx = clamp((t.clientX - stick.x) / 48, -1, 1); stick.dy = clamp((t.clientY - stick.y) / 48, -1, 1); $('stick').firstChild.style.transform = `translate(${stick.dx * 36}px,${stick.dy * 36}px)`; } else if (lookT?.id === t.identifier) { turn(t.clientX - lookT.x, t.clientY - lookT.y, .006); lookT.m += Math.abs(t.clientX - lookT.x) + Math.abs(t.clientY - lookT.y); lookT.x = t.clientX; lookT.y = t.clientY; } } }, { passive: false });
 const tend = e => { for (const t of e.changedTouches) { if (stick?.id === t.identifier) { if (Math.hypot(stick.dx, stick.dy) < .1) use(); stick = null; $('stick').style.display = 'none'; } if (lookT?.id === t.identifier) { if (lookT.m < 9) use(); lookT = null; } } }; cv.addEventListener('touchend', tend); cv.addEventListener('touchcancel', tend);
 let aim = null;
@@ -185,7 +177,7 @@ function pick() {
   aim = null; if (mode !== 'play' || paused || G.hid) return; const f = new THREE.Vector3(); cam.getWorldDirection(f); let best = 0;
   for (const i of S.inter) { if (!i.on()) continue; const v = new THREE.Vector3(i.p[0] - cam.position.x, i.p[1] - cam.position.y, i.p[2] - cam.position.z); if (i.door) v.y = clamp(f.y * Math.hypot(v.x, v.z), -.8, 1); const d = v.length(); if (Math.hypot(i.p[0] - P.x, i.p[2] - P.z) > i.r) continue; const c = f.dot(v) / d - (i.door ? .1 : 0), need = i.door ? .7 : i.wide ? .62 : .8; if (c > need && c > best && (i.door || S.plan.vis(P.x, P.z, i.p[0], i.p[2]))) { best = c; aim = i; } }
 }
-const use = () => { if (mode === 'draw' && !paused) { D.finishDrawing(); return; } if (paused || mode !== 'play') return; if (G.hid) { comeOut(); return; } pick(); if (aim) aim.fn(); };
+const use = () => { if (S.leg && mode === 'play') return; if (mode === 'draw' && !paused) { D.finishDrawing(); return; } if (paused || mode !== 'play') return; if (G.hid) { comeOut(); return; } pick(); if (aim) aim.fn(); };
 
 // ---------- each moment ----------
 const v3 = new THREE.Vector3();
@@ -195,7 +187,7 @@ function tick(dt) {
   if (sayT && T > sayT) { $('say').style.opacity = 0; sayT = 0; }
   // walking on short legs
   let mx = 0, mz = 0; const free = (mode === 'play' && !P.lock && !G.hid && st > 1.6); if (free) { mz = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0); mx = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0); if (stick) { mx = stick.dx; mz = -stick.dy; } if (Pad.now.mx || Pad.now.my) { mx = Pad.now.mx; mz = -Pad.now.my; } } if (G.walk) { mz = .6; const tx = 26.4, a = Math.atan2(-(tx - P.x), -(24 - P.z)); P.yaw += Math.atan2(Math.sin(a - P.yaw), Math.cos(a - P.yaw)) * dt * 4; }
-  if (G.flip > .5) mx = -mx; const l = Math.hypot(mx, mz), run = key.ShiftLeft || key.ShiftRight || (stick && l > .97) || (Pad.now.run && l > .3); if (l > 1) { mx /= l; mz /= l; } const sp = (run ? 2.95 : 1.75) * (S.slow || 1), s = Math.sin(P.yaw), c = Math.cos(P.yaw), k = 1 - Math.exp(-dt * 9);
+  if (Z.ctl && free) { Z.ctl.tick(dt); [mx, mz] = Z.ctl.move(mx, mz); } if (S.leg) mx = mz = 0; if (G.flip > .5) mx = -mx; const l = Math.hypot(mx, mz), run = key.ShiftLeft || key.ShiftRight || (stick && l > .97) || (Pad.now.run && l > .3); if (l > 1) { mx /= l; mz /= l; } const sp = (run ? 2.95 : 1.75) * (S.slow || 1) * Z.slow, s = Math.sin(P.yaw), c = Math.cos(P.yaw), k = 1 - Math.exp(-dt * 9);
   P.vx = lerp(P.vx, (mx * c - mz * s) * sp, k); P.vz = lerp(P.vz, (-mx * s - mz * c) * sp, k); P.x += P.vx * dt; P.z += P.vz * dt; if (!G.walk && !G.hid) S.plan.collide(P, .24); if (G.hid) { P.x = G.hid.x; P.z = G.hid.z; const a = Math.atan2(Math.sin(P.yaw - G.hid.yaw), Math.cos(P.yaw - G.hid.yaw)); P.yaw = G.hid.yaw + clamp(a, -.55, .55); P.pitch = clamp(P.pitch, -.3, .35); } mask.visible = !!G.hid && mode === 'play'; S.move?.(dt);
   const v = Math.hypot(P.vx, P.vz); P.bob += v * dt * 4.4; P.step += v * dt; if (P.step > (run ? .82 : .6)) { P.step = 0; A.play('step', n === 3 || !!L.soft || (P.x < 6 && n < 10), run, n === 13 || n === 14); }
   P.eye = lerp(P.eye, G.hid ? G.hid.y : S.eye || 1.03, 1 - Math.exp(-dt * (st < 4 ? 1.1 : 6))); P.tilt = lerp(P.tilt, 0, 1 - Math.exp(-dt * 1.3));
@@ -208,14 +200,14 @@ function tick(dt) {
   const near = G.nurse || (S.nurse?.visible) ? clamp(1 - Math.hypot(P.x - S.nurse.position.x, P.z - S.nurse.position.z) / 9, 0, 1) : 0;
   G.eye = lerp(G.eye, G.eyeTo, 1 - Math.exp(-dt * (G.eyeTo ? 1.0 : 1.8))); if (G.eyeTo && G.eye > .97) G.eye = 1; G.black = Math.abs(G.black - G.blackTo) < .01 ? G.blackTo : lerp(G.black, G.blackTo, 1 - Math.exp(-dt * 4)); G.wob = lerp(G.wob, G.wobTo + near * .8, 1 - Math.exp(-dt * 1.5));
   const blink = st < 5 && G.eyeTo ? 1 - .75 * Math.exp(-(((st - 2.0) / .22) ** 2)) - .5 * Math.exp(-(((st - 3.3) / .16) ** 2)) : 1;
-  const u = post.uniforms; u.uT.value = T % 100; u.eye.value = G.eye * blink; u.black.value = G.black; u.wob.value = G.wob * calm; u.ghost.value = clamp((L.warp * .55 + near * .3) * calm, 0, .72) * (dt > 0 ? 1 : 0); u.flash.value = (G.flash || 0) * (opt.calm ? .4 : 1); u.ca.value = L.ca + near * 5; u.vig.value = L.vig + near * .25; U.uWarp.value = (L.warp + near * .6) * calm;
+  const u = post.uniforms; lens.uT.value = T % 200; { const c = opt.calm ? .28 : 1, nb = near * near; for (const k in FX) FX[k] += (fxTo[k] - FX[k]) * (1 - Math.exp(-dt * (fxK[k] || 2))); const e = Math.max(FX.echo, nb * .55); lens.E.echo = Math.min(.95, e) * c; lens.E.spin = FX.spin * c; lens.E.dir = fxDir; u.melt.value = FX.melt * c; u.swirl.value = FX.swirl * c; u.oil.value = Math.max(FX.oil, nb * .18) * c; u.mirror.value = opt.calm ? 0 : FX.mirror; u.beat.value = Math.max(FX.beat, nb * .7) * c; u.red.value = FX.red; U.uEyes.value = Math.max(FX.eyes, G.nurse ? near : 0); U.uVeinA.value = FX.vein; U.uTrip.value = L.trip + FX.trip * c; } u.eye.value = G.eye * blink; u.black.value = G.black; u.wob.value = G.wob * calm; u.ghost.value = clamp((L.warp * .55 + near * .3) * calm, 0, .72) * (dt > 0 ? 1 : 0); u.flash.value = (G.flash || 0) * (opt.calm ? .4 : 1); u.ca.value = L.ca + near * 5; u.vig.value = L.vig + near * .25; U.uWarp.value = (L.warp + near * .6) * calm;
   // mains electricity
   const F = G.flick || 0, dark = T < G.dark, nz = (a, b) => .5 + .5 * Math.sin(T * a + Math.sin(T * b) * 4), o = U.uLampOn.value; let g2 = 1, g3 = 1; if (F && !opt.calm) { g2 = nz(2.1, 1.3) < .22 * F + .1 ? (Math.sin(T * 47) > 0 ? .2 : .9) : 1; g3 = nz(1.1, .7) < .55 ? .06 : (Math.sin(T * 31) > -.3 ? .8 : .15); } else if (F) { g2 = .85; g3 = .5; } G.lamp = lerp(G.lamp, dark ? 0 : 1, dark ? (opt.calm ? dt * 5 : 1) : Math.min(1, dt * (opt.calm ? 3 : 14))); const pre = G.nurse && !G.nurse.dark && G.nurse.t < .9 && !opt.calm ? (Math.sin(T * 38) > 0 ? 1 : .35) : 1; const m = G.lampForce ? 1 : G.lamp * pre; o.set(m, m * (n === 3 ? .92 + .08 * Math.sin(T * 9) : 1), m * g2, m * g3); if (S.lampK) { o.x *= S.lampK[0]; o.y *= S.lampK[1]; o.z *= S.lampK[2]; o.w *= S.lampK[3]; } if (dark && !G.wasDark) G.wasDark = 1; if (!dark && G.wasDark) { G.wasDark = 0; A.play('on'); }
   torch.visible = G.torchOn && n >= 2 && n !== 5; torch.intensity = torch.visible ? (dark ? (n === 4 ? .5 : 2.2 + R(-.8, .8) * calm) : 9) * (S.torchK ?? 1) : 0; torch.target.position.set(Math.sin(P.bob) * .06, -.12 + Math.sin(P.bob * 2) * .03, -3);
   // doors
   for (const d of S.doors) { const p = d.open; d.open += clamp(d.want - d.open, -dt * (d.speed || 1.1), dt * (d.speed || 1.1)); if (p !== d.open) { const e = d.open * d.open * (3 - 2 * d.open); d.g.rotation.y = d.ry + (d === S.hairDoor || d.o === 'v' ? 1 : -1) * d.s * e * 1.75 * (d === S.roomDoor ? -1 : d === S.bathDoor ? 1 : 1) * (d.turn || 1); } if (d.shake > 0) { d.shake -= dt; d.g.rotation.y = d.ry + (d.shake > 0 ? R(-.022, .022) : 0); } }
   // residents
-  for (const r of S.residents) { const dx = P.x - r.x, dz = P.z - r.z, d = Math.hypot(dx, dz), seen = d < 14 && looking(r.x, 1.2, r.z, 1.4); let w = r.yaw; const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - r.base), Math.cos(Math.atan2(dx, dz) - r.base)); if (r.stare) w = clamp(rel, -2.3, 2.3); else if (r.sneak && !seen && d < 7) w = clamp(rel, -1.7, 1.7); const sp = r.stare ? (seen ? .5 : 4) : seen ? 0 : 2; r.yaw += clamp(w - r.yaw, -dt * sp, dt * sp); r.g.rotation.set(n ? .04 * Math.sin(T * .8 + r.x) : .16 + .03 * Math.sin(T * .6 + r.x), r.base + r.yaw, n > 1 ? .12 * Math.sin(r.x * 9) : .05 * Math.sin(r.x * 5), 'YXZ'); }
+  for (const r of S.residents) { const dx = P.x - r.x, dz = P.z - r.z, d = Math.hypot(dx, dz), seen = d < 14 && looking(r.x, 1.2, r.z, 1.4); let w = r.yaw; const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - r.base), Math.cos(Math.atan2(dx, dz) - r.base)); if (r.stare) w = clamp(rel, -2.3, 2.3); else if (r.sneak && !seen && d < 7) w = clamp(rel, -1.7, 1.7); const sp = r.stare ? (seen ? .5 : 4) : seen ? 0 : 2; r.yaw += clamp(w - r.yaw, -dt * sp, dt * sp); r.g.rotation.set(n ? .04 * Math.sin(T * .8 + r.x) : .16 + .03 * Math.sin(T * .6 + r.x) + (S.sync ? .10 * Math.sin(T * 1.55) ** 3 : 0), r.base + r.yaw, n > 1 ? .12 * Math.sin(r.x * 9) : .05 * Math.sin(r.x * 5), 'YXZ'); }
   if (S.nana?.visible) { const h = S.nana.userData.head; if (n === 5) { h.rotation.y = lerp(h.rotation.y, S.turned === 2 ? Math.atan2(Math.sin(Math.atan2(P.x - S.nana.position.x, P.z - S.nana.position.z) - Math.PI), Math.cos(Math.atan2(P.x - S.nana.position.x, P.z - S.nana.position.z) - Math.PI)) : 0, dt * 1.1); h.rotation.x = S.turned ? 0 : .12 + .02 * Math.sin(T * 2); } else h.rotation.z = .16 * Math.sin(T * .7); }
   // the night nurse: still in the light, quick in the dark
   if (G.nurse && mode === 'play') { const N = S.nurse, q = G.nurse, dx = P.x - N.position.x, dz = P.z - N.position.z, d = Math.hypot(dx, dz); q.t -= dt;
@@ -223,7 +215,9 @@ function tick(dt) {
     if (q.dark) { const lost = G.hid && !q.knows; if (lost) { q.lost = (q.lost || 0) + dt; q.at ||= [G.hid.back, farFrom(7)]; } else q.lost = 0, q.at = null; let tx = P.x, tz = P.z; if (lost) [tx, tz] = q.lost < 2.6 ? q.at[0] : q.at[1]; const path = S.plan.path(N.position.x, N.position.z, tx, tz); if (path && path.length > 1) [tx, tz] = path[0]; const ax = tx - N.position.x, az = tz - N.position.z, a = Math.hypot(ax, az) || 1, mv = Math.min(q.speed * dt, a); N.position.x += ax / a * mv; N.position.z += az / a * mv; N.rotation.y = Math.atan2(ax, az); N.pose(.35 + .2 * Math.sin(T * 9), T); q.step += mv; if (q.step > .75) { q.step = 0; A.play('squeak', [N.position.x, .1, N.position.z]); A.play('walk', [N.position.x, .1, N.position.z], .5); } }
     else N.userData.head.rotation.z = .22 * Math.sin(T * .4 + 2);
     if (q.lost > 7 && d > 4) { G.nurse = null; N.visible = false; G.dark = 0; q.onLost?.(); } else if (d < .95 && !(G.hid && !q.knows)) caught(); if (d < 7 && (q.beat = (q.beat || 0) + dt) > clamp(d / 7, .42, 1)) { q.beat = 0; A.play('heart'); Pad.rumble(.5 * (1 - d / 9), .1, 110); } }
-  S.watch?.(dt); S.tick?.(dt); if (mode === 'play') D.hauntTick(X, dt);
+  S.watch?.(dt); S.tick?.(dt); S.slip?.(dt);
+  // out of breath: when something is close, when you are running from it, and for a while after a fright
+  G.fear = Math.max(0, (G.fear || 0) - dt * .16); if ((G.pantT = (G.pantT || 0) - dt) < 0) { G.pantT = .25; let q = 0; if (mode === 'play') { q = Math.max(G.fear, S.puff || 0); if (G.nurse && !G.hid) { const N = S.nurse.position, d = Math.hypot(P.x - N.x, P.z - N.z); q = Math.max(q, 1.1 - d / 9); if (d < 5 && (G.nurse.puff = (G.nurse.puff || 0) - .25) < 0) { G.nurse.puff = 3; A.play('heavy', [N.x, 1.8, N.z], .9); } } } A.mix({ pant: Math.min(1, Math.max(0, q)) * .55 }, .7); } if (mode === 'play') D.hauntTick(X, dt);
   if (S.tv && !S.tv.off) { const { t, dt: b, w, h } = S.tv; if ((S.tv.k = (S.tv.k || 0) + dt) > .06) { S.tv.k = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, r = Math.random(), cx = (x - w / 2) / 11, cy = (y - h / 2) / 13, f = n && ((Math.hypot(cx, cy) < 1 && !(Math.hypot(Math.abs(cx) - .36, cy - .22) < .16) && !(Math.abs(Math.hypot(cx, cy) - .62) < .09 && cy < -.2))) ? 1 : 0, q = n ? r * 120 + f * (60 + 70 * n / 2) : 90 + r * 60 + 60 * Math.sin(y * .3 + T); b[i] = q * (n ? .85 : 1); b[i + 1] = q * (n ? 1 : .92); b[i + 2] = q * (n ? 1.1 : .78); b[i + 3] = 255; } t.needsUpdate = true; } }
   if (S.dust) S.dust.material.uniforms.o.value.copy(cam.position);
   // words
@@ -231,13 +225,16 @@ function tick(dt) {
   for (const w of live.slice()) { w.t += dt; w.m.material.uniforms.a.value = clamp(w.t / w.s, 0, 1); w.m.material.uniforms.f.value = clamp((w.t - w.d) / 1.8, 0, 1); w.m.position.y += dt * .006; if (w.t > w.d + 1.8) { w.m.removeFromParent(); w.m.material.uniforms.t.value.dispose(); live.splice(live.indexOf(w), 1); } }
   // what you carry
   for (const m of G.heldMesh) { S.plan.sample(P.x, 1, P.z, m.userData.u); m.userData.u.uDD.value.y = n < 2 ? 1.2 : 3; m.position.y = (-.255 + Math.sin(P.bob * 2 + 1) * .008) * .36; m.visible = mode === 'play'; m.userData.u.uTint.value.setScalar(n < 2 ? 1.15 : 1.1); }
-  pick(); const lb = G.hid && mode === 'play' ? 'Come out' : aim ? (typeof aim.label === 'function' ? aim.label() : aim.label) : ''; $('dot').classList.toggle('on', !!aim || !!G.hid); $('hint').textContent = (lb && Pad.now.used ? '(A) ' : '') + lb || $('hint').textContent; $('hint').style.opacity = lb ? 1 : 0;
-  cam.updateMatrixWorld(); cam.getWorldDirection(v3); A.ear(cam.position, v3); A.update(); const fv = 72 + (n > 1 ? 4 * Math.sin(T * .19) * L.warp * calm : 0) + near * 14 * calm; if (Math.abs(fv - cam.fov) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
+  pick(); const lb = G.hid && mode === 'play' ? 'Come out' : aim ? (typeof aim.label === 'function' ? aim.label() : aim.label) : ''; $('dot').classList.toggle('on', !!aim || !!G.hid); $('hint').textContent = (lb && Pad.now.used ? '(A) ' : '') + lb || $('hint').textContent; $('hint').style.opacity = lb ? 1 : 0; { const w = Z.ctl?.hint(); if (w) { $('hint').textContent = w; $('hint').style.opacity = .9; } }
+  cam.updateMatrixWorld(); cam.getWorldDirection(v3); A.ear(cam.position, v3); A.update(); S.zoom = (S.zoom || 0) + ((S.zoomTo || 0) - (S.zoom || 0)) * Math.min(1, dt * 1.5); const fv = 72 - S.zoom + (n > 1 ? 4 * Math.sin(T * .19) * L.warp * calm : 0) + near * 14 * calm; if (Math.abs(fv - cam.fov) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
+  Z.tick(dt); if (mode === 'title' && (titleT -= dt) < 0) { titleT = R(9, 17); Z.tear(R(.15, .3), .5, 0); }
 }
+let titleT = 7;
 
 // ---------- menus ----------
 let paused = false;
-const X = { P, G, A, U, Pad, opt, key, R, THREE, CS, H, after, say, floatText, W, lampsOut, wakeNurse, farFrom, looking, lightNurse, hold, put, showHeld, next, drift, grabbed, hideAt, comeOut, sighting, store, setDrawn, cam, torch, timers: () => timers, grab: () => grab(), setMode: m => { mode = m; }, get S() { return S; }, get n() { return n; }, get T() { return T; }, get st() { return st; }, get mode() { return mode; }, get live() { return live; }, get dark() { return T < G.dark; } };
+const scare = (v = 1) => { G.fear = Math.max(G.fear || 0, v); };
+const X = { fx, FX, Z, scare, P, G, A, U, Pad, opt, key, R, THREE, CS, H, after, say, floatText, W, lampsOut, wakeNurse, farFrom, looking, lightNurse, hold, put, showHeld, next, drift, grabbed, hideAt, comeOut, sighting, store, setDrawn, cam, torch, timers: () => timers, grab: () => grab(), setMode: m => { mode = m; }, get S() { return S; }, get n() { return n; }, get T() { return T; }, get st() { return st; }, get mode() { return mode; }, get live() { return live; }, get dark() { return T < G.dark; } };
 function pause() { paused = true; for (const k in key) key[k] = false; $('title').hidden = false; $('lead').textContent = 'Paused. The lights stay on while you wait.'; $('go').textContent = 'Keep going'; $('cont').hidden = false; $('cont').textContent = 'Start from the beginning'; $('dot').hidden = true; A.suspend(true); }
 function resume(pad) { paused = false; $('title').hidden = true; $('dot').hidden = false; A.suspend(false); if (!pad) grab(); }
 const resumeAt = () => { const a = store.get('at', null); return Array.isArray(a) && D.ORDER.includes(a[0]) ? a : [store.get('stage', 0), 0]; };
@@ -247,7 +244,7 @@ $('go').onclick = () => paused ? resume(byPad) : start(0, byPad); $('cont').oncl
 for (const k of ['sens', 'vol']) { $(k).value = opt[k]; $(k).oninput = e => { opt[k] = +e.target.value; store.set(k, opt[k]); if (k === 'vol') A.volume(opt.vol); }; } $('calm').checked = opt.calm; $('calm').onchange = e => { opt.calm = e.target.checked; store.set('calm', opt.calm); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !['title', 'end'].includes(mode) && !paused) { document.exitPointerLock?.(); pause(); } });
 $('rumble').checked = opt.rumble; $('rumble').onchange = e => { opt.rumble = Pad.now.rumbleOn = e.target.checked; store.set('rumble', opt.rumble); Pad.rumble(.6, .6, 200); }; Pad.now.rumbleOn = opt.rumble;
-const mouseKeys = $('keys').textContent, padKeys = 'Left stick to walk, right stick to look, A to use things, hold LT or click the left stick to run, Menu to pause. Headphones help. Contains flickering lights, a chase and sudden scares.';
+const mouseKeys = $('keys').textContent, padKeys = 'Left stick to walk, right stick to look, A to use things, hold LT or click the left stick to run, Menu to pause. Headphones help. Contains quick flashing images, flickering lights, a chase and sudden scares. "Softer flashing" tones them down.';
 Pad.onChange((on, blocked) => { $('keys').textContent = blocked ? mouseKeys + ' This browser is not letting the game read a controller.' : on ? padKeys : mouseKeys; $('rumbleL').hidden = !on; if (!on) { document.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); if (!paused && !['title', 'end'].includes(mode)) pause(); } });
 // some browsers only let sound start from a click or key, not from a controller
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!paused && mode !== 'title') A.suspend(false); });
@@ -262,10 +259,10 @@ function menuPad(p) {
 function padFrame(dt) {
   const p = Pad.poll(dt); if (!p.on) return; const menu = paused || mode === 'title' || mode === 'end';
   if (menu) { if (p.used) { const was = mode; menuPad(p); if (was !== mode && A.S.ctx) setTimeout(() => { if (A.S.ctx.state !== 'running' && !paused) say('Click the game once to turn the sound on.', 6); }, 700); } return; }
-  if (p.menu) { document.exitPointerLock?.(); pause(); return; }
+  if (p.menu) { document.exitPointerLock?.(); pause(); return; } if (S.leg) { if (p.lt) S.leg(0); if (p.rt) S.leg(1); }
   if (p.lx || p.ly) { const slow = aim ? .6 : 1; turnPad(p.lx * 2.9 * slow * dt, p.ly * 1.9 * slow * dt); } if (p.use) use();
 }
-function turnPad(a, b) { if (P.lock || mode === 'caught' || mode === 'draw') return; if (G.flip > .5) { a = -a; b = -b; } P.yaw -= a * opt.sens; P.pitch = clamp(P.pitch - b * opt.sens, -1.35, 1.35); }
+function turnPad(a, b) { if (P.lock || mode === 'caught' || mode === 'draw' || mode === 'crash') return; if (Z.ctl) [a, b] = Z.ctl.look(a, b); if (G.flip > .5) { a = -a; b = -b; } P.yaw -= a * opt.sens; P.pitch = clamp(P.pitch - b * opt.sens, -1.35, 1.35); }
 let last = 0, slow = 0, fast = 0; const dev = { hold: false }; window.marigold = { P, G, X, D, M, next, tick, render, load, start, dev, padFrame, Pad, use, key, get S() { return S; }, get mode() { return mode; }, get n() { return n; } };
 function frame(t) { requestAnimationFrame(frame); if (dev.hold) return; const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; padFrame(dt); if (paused || mode === 'end') return; tick(dt); render();
   if (raw < .3 && st > 3) { if (raw > .042) { if (++slow > 90 && auto > .7) { auto = Math.max(.7, auto - .15); slow = 0; resize(); } } else slow = Math.max(0, slow - .5); } }
