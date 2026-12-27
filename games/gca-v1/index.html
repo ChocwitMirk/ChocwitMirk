@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.212</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.214</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5760,7 +5760,8 @@ const FAT_MAX = 0.06, THIN_MAX = 0.032;            // metres at full slider, bef
 const BONE_FAT = {
   'spine': 0.95, 'spine001': 1, 'spine002': 1, 'spine003': 0.8, 'spine004': 0.35,
   'thigh': 0.8, 'shin': 0.45, 'foot': 0.12,
-  'shoulder': 0.55, 'upper_arm': 0.6, 'forearm': 0.4, 'hand': 0.08,
+  'shoulder': 0.55, 'upper_arm': 0.6, 'forearm': 0.4, 'hand': 0,   // (v1.0.214: the hands don't grow, so the wrist mustn't either)
+ 
 };
 function boneFat(name) {
   const n = name.replace(/[._]?[LR]$/, '');
@@ -6094,6 +6095,7 @@ function cutPiece(body, part, fullIndex) {
   if (partLike(part) === 'shirt') { shoulderWeights(pts, body.skeleton.bones, EXTRA_PARTS[part] ? EXTRA_PARTS[part].armMax : Infinity); blurWeights(pts, 0.06); smoothWeights(pts, tris, 6); smoothShape(pts, tris, 12);
     // v1.0.137 (owner: "Fix the arms"): a short sleeve ends above the elbow, so it stays on the upper arm whole; the bend used to tear it
     if (part === 'shirt') for (const s of ['L', 'R']) { const bn = body.skeleton.bones, up = bn.findIndex((b) => b.name === 'upper_arm' + s), fo = bn.findIndex((b) => b.name === 'forearm' + s); if (up >= 0) for (const q of pts) q.j = q.j.map((j) => (j === fo ? up : j)); } }
+  if (partLike(part) === 'pants') easeGroin(pts, tris);   // v1.0.214
   // smooth normals from the faces (area weighted, shared by points at the same place: no seams), then lift
   // each point off the skin along its normal
   const m = pts.length, key = (j) => `${Math.round(pts[j].p[0] * 2000)},${Math.round(pts[j].p[1] * 2000)},${Math.round(pts[j].p[2] * 2000)}`;
@@ -6343,6 +6345,18 @@ function smoothShape(pts, tris, iters) {
   };
   for (let it = 0; it < iters; it++) { step(0.5); step(-0.53); }
   for (let i = 0; i < pts.length; i++) { const g = gid[i]; pts[i].p = [P[g * 3], P[g * 3 + 1], P[g * 3 + 2]]; }
+}
+
+// v1.0.214 (owner: "clean up the models of the characters in general"): the deep fold between belly and thigh, which looked like briefs over
+// the trousers, is evened out: every point there moves to the middle of its neighbours, a number of times
+function easeGroin(pts, tris) {
+  const { gid, count: G } = weld(pts), nb = Array.from({ length: G }, () => new Set()), rim = new Uint8Array(G), P = new Float64Array(G * 3), W = new Float32Array(G), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  pts.forEach((q, i) => P.set(q.p, gid[i] * 3));
+  for (const e of openEdges(pts, tris, gid)) rim[gid[e.a]] = rim[gid[e.b]] = 1;
+  for (let t = 0; t < tris.length; t += 3) for (let k = 0; k < 3; k++) { const a = gid[tris[t + k]], b = gid[tris[t + (k + 1) % 3]]; if (a !== b) { nb[a].add(b); nb[b].add(a); } }
+  for (let g = 0; g < G; g++) W[g] = rim[g] ? 0 : .6 * ss(.40, .47, P[g * 3 + 1]) * ss(.70, .62, P[g * 3 + 1]);
+  for (let it = 0; it < 60; it++) { const Q = P.slice(); for (let g = 0; g < G; g++) { if (!W[g] || !nb[g].size) continue; for (let c = 0; c < 3; c++) { let s = 0; for (const o of nb[g]) s += Q[o * 3 + c]; P[g * 3 + c] += W[g] * (s / nb[g].size - Q[g * 3 + c]); } } }
+  pts.forEach((q, i) => { const g = gid[i] * 3; q.p = [P[g], P[g + 1], P[g + 2]]; });
 }
 
 // the turned-in hem: for each open edge a strip from the cloth's edge down to `depth` along the normal (toward
@@ -6971,14 +6985,12 @@ function skullTexture(bg) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const x = c.getContext('2d');
-  const bgCss = `#${bg.toString(16).padStart(6, '0')}`;
   const lum = ((bg >> 16) & 255) * 0.3 + ((bg >> 8) & 255) * 0.59 + (bg & 255) * 0.11;
   const ink = lum > 128 ? '#1a1a1a' : '#f2f2f2';
-  x.fillStyle = bgCss; x.fillRect(0, 0, 128, 128);
-  x.fillStyle = ink;
+  x.fillStyle = ink;   // v1.0.214: only the skull, on the shirt's own cloth (it sat on a disc in another shade)
   x.beginPath(); x.ellipse(64, 56, 34, 32, 0, 0, Math.PI * 2); x.fill();
   x.fillRect(46, 74, 36, 22);
-  x.fillStyle = bgCss;
+  x.globalCompositeOperation = 'destination-out';
   x.beginPath(); x.ellipse(50, 58, 9, 10, 0, 0, Math.PI * 2); x.fill();
   x.beginPath(); x.ellipse(78, 58, 9, 10, 0, 0, Math.PI * 2); x.fill();
   x.beginPath(); x.moveTo(64, 68); x.lineTo(59, 78); x.lineTo(69, 78); x.fill();
@@ -7034,7 +7046,7 @@ class CharacterProcedural {
       sole: mat(C.sole, 0.7),
       lace: mat(C.lace, 0.5),
       metal: new THREE.MeshStandardMaterial({ color: C.metal, roughness: 0.3, metalness: 0.8 }),
-      skull: new THREE.MeshStandardMaterial({ map: skullTexture(C.shirt), roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }),
+      skull: new THREE.MeshStandardMaterial({ map: skullTexture(C.shirt), transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }),
       waist: mat(C.shorts, 0.8),                 // waistband: the pants colour, a shade darker
       seam: mat(0x1a1c22, 0.9),                  // stitching / fly line / pocket openings
       belt: mat(0x2a1c14, 0.55),
@@ -7924,7 +7936,7 @@ class CharacterProcedural {
       const logo = top.logo === 'dd';
       this.skull.visible = !!top.skull || logo;
       this.skull.geometry = logo ? (this._ddGeo ||= new THREE.PlaneGeometry(0.15, 0.0864)) : (this._skullGeo ||= this._skullGeo0);
-      M.skull.transparent = logo;
+      M.skull.transparent = true;
       if (logo) { M.skull.map = ddLogoTexture(); M.skull.needsUpdate = true; }
       else if (top.skull) { M.skull.map = skullTexture(top.color); M.skull.needsUpdate = true; }
     }
@@ -34853,7 +34865,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.212';   // v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.214';   // v1.0.214: smoother hands, wrists and faces. v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -40222,10 +40234,11 @@ const GCA_THROW_SOUND = 'gun_throw_01';
 function gcaPellet(m) { const P = [[7, 1], [10, .78], [15, .49], [31, 0]]; if (m <= 7) return 1; for (let i = 1; i < P.length; i++) if (m <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (m - a[0]) / (b[0] - a[0]); } return 0; }
 // v1.0.126 (owner: "The fps models need cleaned up a bit more"): hands sculpted in one piece. parts = [radius, from, to, radius at 'to']:
 // tapered rods melted together, skinned with a smooth mesh (surface nets), darker in the creases between the fingers.
-function gcaSculpt(parts, melt = .0042, cell = .0026) {
-  const P = parts.map(([r, a, b, r2]) => ({ r, d: (r2 ?? r) - r, a, v: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l: Math.max(1e-9, (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2) }));
-  const dist = (x, y, z) => { let m = 1; for (const p of P) { const px = x - p.a[0], py = y - p.a[1], pz = z - p.a[2], t = Math.max(0, Math.min(1, (px * p.v[0] + py * p.v[1] + pz * p.v[2]) / p.l)), e = Math.hypot(px - p.v[0] * t, py - p.v[1] * t, pz - p.v[2] * t) - p.r - p.d * t, h = Math.max(melt - Math.abs(m - e), 0) / melt; m = Math.min(m, e) - h * h * melt * .25; } return m; };
-  const lo = [1, 1, 1], hi = [-1, -1, -1]; for (const [r, a, b, r2] of parts) for (const q of [a, b]) for (let i = 0; i < 3; i++) { const R = Math.max(r, r2 ?? r) + cell * 2; lo[i] = Math.min(lo[i], q[i] - R); hi[i] = Math.max(hi[i], q[i] + R); }
+// v1.0.214: a part's fifth value is how softly it runs into the rest (melt when left out); k = the size it is made at (1 = first person)
+function gcaSculpt(parts, melt = .0042, cell = .0026, k = 1) {
+  const P = parts.map(([r, a, b, r2, soft]) => ({ r, s: soft ?? melt, d: (r2 ?? r) - r, a, v: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l: Math.max(1e-9, (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2) }));
+  const dist = (x, y, z) => { let m = 1; for (const p of P) { const px = x - p.a[0], py = y - p.a[1], pz = z - p.a[2], t = Math.max(0, Math.min(1, (px * p.v[0] + py * p.v[1] + pz * p.v[2]) / p.l)), e = Math.hypot(px - p.v[0] * t, py - p.v[1] * t, pz - p.v[2] * t) - p.r - p.d * t, h = Math.max(p.s - Math.abs(m - e), 0) / p.s; m = Math.min(m, e) - h * h * p.s * .25; } return m; };
+  const lo = [1, 1, 1], hi = [-1, -1, -1]; for (const [r, a, b, r2, soft] of parts) for (const q of [a, b]) for (let i = 0; i < 3; i++) { const R = Math.max(r, r2 ?? r) + cell * 2 + (soft ?? 0) * .3; lo[i] = Math.min(lo[i], q[i] - R); hi[i] = Math.max(hi[i], q[i] + R); }
   const [nx, ny, nz] = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), at = (i, j, k) => i + nx * (j + ny * k), f = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) f[at(i, j, k)] = dist(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
   const pos = [], nor = [], col = [], idx = [], c = new Float32Array(8);
@@ -40233,8 +40246,8 @@ function gcaSculpt(parts, melt = .0042, cell = .0026) {
     let mask = 0; for (let n = 0; n < 8; n++) { c[n] = f[at(i + (n & 1), j + (n >> 1 & 1), k + (n >> 2))]; if (c[n] < 0) mask |= 1 << n; } if (!mask || mask === 255) continue;
     let x = 0, y = 0, z = 0, w = 0; for (let n = 0; n < 8; n++) for (const b of [1, 2, 4]) { const m = n | b; if (m === n || (c[n] < 0) === (c[m] < 0)) continue; const t = c[n] / (c[n] - c[m]); x += (n & 1) + (b === 1 ? t : 0); y += (n >> 1 & 1) + (b === 2 ? t : 0); z += (n >> 2) + (b === 4 ? t : 0); w++; }
     x = lo[0] + (i + x / w) * cell; y = lo[1] + (j + y / w) * cell; z = lo[2] + (k + z / w) * cell;
-    const e = .0012, g = [dist(x + e, y, z) - dist(x - e, y, z), dist(x, y + e, z) - dist(x, y - e, z), dist(x, y, z + e) - dist(x, y, z - e)], l = Math.hypot(...g) || 1, n = g.map(v => v / l);
-    const open = Math.max(0, Math.min(1, dist(x + n[0] * .007, y + n[1] * .007, z + n[2] * .007) / .007)); id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(...n); col.push(.62 + .38 * open, .48 + .52 * open, .44 + .56 * open);
+    const e = .0012 * k, o = .007 * k, g = [dist(x + e, y, z) - dist(x - e, y, z), dist(x, y + e, z) - dist(x, y - e, z), dist(x, y, z + e) - dist(x, y, z - e)], l = Math.hypot(...g) || 1, n = g.map(v => v / l);
+    const open = Math.max(0, Math.min(1, dist(x + n[0] * o, y + n[1] * o, z + n[2] * o) / o)); id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(...n); col.push(.62 + .38 * open, .48 + .52 * open, .44 + .56 * open);
   }
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = f[at(i, j, k)] < 0;
     for (const [o, u, v] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]]]) { if ((f[at(i + o[0], j + o[1], k + o[2])] < 0) === a) continue;
@@ -40257,35 +40270,48 @@ const gcaBody = (() => {
   // where the held thing's middle sits from the hand bone (left hand; mirrored in x for the right). A cupped hand holds from below
   const SOCK = { cup: [.013 * K, .06 * K, .047 * K] }, sock = pose => SOCK[pose] || [.01, GRIP, 0];
   const GEO = {};
+  // v1.0.214 (owner: "Seems like the hands and the wrists still need cleaned up"): the hands are sculpted in the hand bone's own space,
+  // on a wrist that lies exactly in the line of the forearm and has its thickness, and the palm grows out of it in one soft curve.
+  // pose = [the fingers and palm, how they are turned, the middle of the palm the wrist runs into]
   function shapes() {
-    const S = gcaGun.handShapes, k = 1.15 / K, wrist = L => [...L, [.0205, [0, 0, -.066], [-.002, 0, -.05], .021]];
-    const open = [], y = [.0275, .0095, -.0085, -.0255], len = [.041, .046, .042, .033], r = [.0098, .0103, .0099, .0088];
+    const S = gcaGun.handShapes, k = 1.15 / K, own = (L, n) => L.filter((_, i) => i !== n);   // the first-person shapes without their own wrist
+    const open = [], y = [.0262, .0092, -.0082, -.0245], len = [.041, .046, .042, .033], r = [.0098, .0103, .0099, .0088];
     for (let i = 0; i < 4; i++) {
       const z = [.004, .008, .005, -.002][i], a = [.12, .16, .2, .26][i], b = a + .5, k1 = [0, y[i], z], k2 = [Math.sin(a) * len[i] * .56, y[i] * 1.05, z + Math.cos(a) * len[i] * .56], k3 = [k2[0] + Math.sin(b) * len[i] * .5, y[i] * 1.06, k2[2] + Math.cos(b) * len[i] * .5];
-      open.push([.0165, [0, y[i] * .55, -.052], [0, y[i] * .92, z - .006], .0125], [r[i] + .0008, k1, k2, r[i]], [r[i], k2, k3, r[i] - .0014]);
+      open.push([.0148, [0, y[i] * .55, -.036], [0, y[i] * .95, z - .006], .0122, .0085], [r[i] + .0006, k1, k2, r[i]], [r[i], k2, k3, r[i] - .0014]);
     }
-    open.push([.0165, [.006, .014, -.046], [.011, .036, -.022], .0125], [.0122, [.011, .036, -.022], [.019, .044, .008], .0095]);
+    open.push([.0135, [.003, .01, -.036], [.010, .034, -.018], .0122, .011], [.0118, [.010, .034, -.018], [.0165, .043, .008], .0093]);
     // the fist is modelled palm down: turned so the back of the hand is -x and the thumb +y (a right hand)
-    const fist = S.fist().map(([a, p, q, b]) => [a, [-p[1], -p[0], p[2]], [-q[1], -q[0], q[2]], b]);
-    return { open: [wrist(open), STRAIGHT], fist: [wrist(fist), STRAIGHT], bar: [wrist(S.wrap(.0165, 4, .028)), STRAIGHT], ball: [wrist(S.wrap(.03, 4, .028)), STRAIGHT],
-      grip: [wrist(S.wrap(.0145 * k, 3, .012, true)), TILT], hold: [wrist(S.wrap(.027 * k, 4, .012)), TILT], cup: [[...S.flip(S.cup(.0195 * k)), [.0205, [-.013, -.028, -.066], [-.012, -.024, -.05], .021]], TILT] };
+    const fist = S.fist().map(([a, p, q, b]) => [a, [-p[1], -p[0], p[2]], [-q[1], -q[0], q[2]], b]), wrap = (h, n, y0, point) => [own(S.wrap(h, n, y0, point), 2), [-.010, y0 - .02, -.034]];
+    const pose = ([L, palm], turn) => [L, turn, palm];
+    return { open: [open, STRAIGHT, [0, 0, -.026]], fist: [fist, STRAIGHT, [.002, 0, -.026]], bar: pose(wrap(.0165, 4, .028), STRAIGHT), ball: pose(wrap(.03, 4, .028), STRAIGHT),
+      grip: pose(wrap(.0145 * k, 3, .012, true), TILT), hold: pose(wrap(.027 * k, 4, .012), TILT), cup: [S.flip(own(S.cup(.0195 * k), 2)), TILT, [-.002, -.019, -.012]] };
   }
   // one shared geometry per side and pose, in the hand bone's space
   function geo(side, pose) {
     const id = side + pose; if (GEO[id]) return GEO[id];
-    const [parts, turn] = (GEO.src || (GEO.src = shapes()))[pose], g = gcaSculpt(side === 'L' ? gcaGun.handShapes.flip(parts) : parts, .0042, .0034);
-    g.applyMatrix4(new THREE.Matrix4().makeTranslation(side === 'L' ? sock(pose)[0] : -sock(pose)[0], sock(pose)[1], sock(pose)[2]).multiply(turn).multiply(new THREE.Matrix4().makeScale(K, K, K)));
+    let [parts, turn, palm] = (GEO.src || (GEO.src = shapes()))[pose]; const sg = side === 'L' ? 1 : -1; if (sg > 0) { parts = gcaGun.handShapes.flip(parts); palm = [-palm[0], palm[1], palm[2]]; }
+    const M = new THREE.Matrix4().makeTranslation(sg * sock(pose)[0], sock(pose)[1], sock(pose)[2]).multiply(turn).multiply(new THREE.Matrix4().makeScale(K, K, K)), to = p => new THREE.Vector3(...p).applyMatrix4(M).toArray();
+    const L = parts.map(([r, a, b, r2, soft], i) => { const joint = i && a.every((v, n) => v === parts[i - 1][2][n]); return [r * K, to(a), to(b), (r2 ?? r) * K, (soft ?? (joint ? .0016 : .0042)) * K]; });   // (a finger's own joints hardly melt: that made rings)
+    // the wrist: as wide and as flat as the end of the arm (shape()), and just inside it where the arm starts
+    const x = -.0025 * sg, z = -.0035, heel = to(palm), W = [];
+    for (const f of [1, -1]) W.push([.0365, [x, -.002, z + f * .0065], [x, .026, z + f * .0065], .0404], [.0404, [x, .026, z + f * .0065], [heel[0], heel[1], heel[2] + f * .02], .0270, .006]);
+    L[0][4] = Math.max(L[0][4], .014);
+    const g = gcaSculpt([...W, ...L], .0042 * K, .0034 * K, K);
+    // round the wrist the light falls on it just as on the arm it comes out of, so no edge shows
+    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { const k = 1 - ss(.014, .05, P.getY(i)); if (k <= 0) continue; const u = new THREE.Vector3(P.getX(i) - x, 0, (P.getZ(i) - z) / 1.34).normalize(); u.y = .13; u.normalize(); n.fromBufferAttribute(N, i).lerp(u, k).normalize(); N.setXYZ(i, n.x, n.y, n.z); C.setXYZ(i, C.getX(i) + (1 - C.getX(i)) * k, C.getY(i) + (1 - C.getY(i)) * k, C.getZ(i) + (1 - C.getZ(i)) * k); }
     g.computeBoundingSphere(); return GEO[id] = g;
   }
   const bodyOf = m => { let b = null; m.traverse(o => { if (!b && o.isSkinnedMesh && !o.userData.outfit) b = o; }); return b; };
   // The arm in the file is a thick tube with a point every few centimetres and a mitten full of them. It is slimmed from the shoulder
   // down, and from X0 out it is a new, evenly spaced tube made of the mitten's points, with an elbow and a wrist that bend smoothly.
   // Shirts are cut from this mesh, so their sleeves get the same clean rings. The vertex and triangle counts don't change
-  const X0 = .255, END = .622, CY = .9495, CZ = -.0135, RINGS = 46, SEG = 30;
-  const THICK = [[.17, .0905], [.25, .087], [.32, .078], [.39, .069], [.44, .068], [.52, .056], [.58, .046], [.6, .0445], [.612, .038], [END, .012]];
+  const X0 = .255, END = .627, CY = .9495, CZ = -.0135, RINGS = 46, SEG = 30;
+  const THICK = [[.17, .0905], [.25, .087], [.32, .078], [.39, .069], [.44, .068], [.52, .0555], [.57, .0465], [.6, .0425], [.62, .0398], [.7, .034]];
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const line = x => { if (x <= THICK[0][0]) return THICK[0][1]; for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return THICK[THICK.length - 1][1]; };
-  const thick = x => { if (x > .575) return line(x); let t = 0; for (let k = -4; k <= 4; k++) t += line(Math.min(.6, x + k * .009)); return t / 9; };
+  const thick = x => { let t = 0; for (let k = -4; k <= 4; k++) t += line(x + k * .009); const e = Math.max(0, (x - .608) / (END + .001 - .608)); return t / 9 * Math.sqrt(Math.max(.05, 1 - e * e)); };
   function shape(model) {
     const body = bodyOf(model), g = body && body.geometry, P = g && g.attributes.position, I = g && g.index;
     if (!P || !I || !model.getObjectByName('handL')) return;
@@ -40326,10 +40352,10 @@ const gcaBody = (() => {
       if (loop.length) for (let i = 0; i < n; i++) if (Math.abs(P.getX(i) * sg - X0) < .02 && same.has(key(i))) { J.setXYZW(i, up, near3[0][0], near3[1][0], near3[2][0]); W.setXYZW(i, 1 - wn[0] - wn[1] - wn[2], ...wn); }
       for (let r = 0; r < RINGS; r++) {
         const x = r < RINGS - 6 ? from + (.6 - from) * r / (RINGS - 6) : .6 + (END - .6) * (r - RINGS + 6) / 5, R = thick(x) - (r ? 0 : .002), slope = (thick(x + .002) - thick(x - .002)) / .004;
-        const f = ss(.36, .43, x), h = ss(.565, .612, x);
+        const f = ss(.36, .43, x), h = ss(.535, .606, x), flat = 1.06 + .1 * ss(.47, .59, x);   // v1.0.214: from the crease on, all of the wrist turns with the hand
         for (let k = 0; k < SEG; k++) {
           const q = k / SEG * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), i = free[r * SEG + k], l = Math.hypot(1, Math.max(-2.5, slope));
-          P.setXYZ(i, sg * x, CY + c * R, CZ + s * R * 1.06); N.setXYZ(i, -sg * Math.max(-2.5, slope) / l, c / l, s / l); UV.setXY(i, uv[0], uv[1]);
+          P.setXYZ(i, sg * x, CY + c * R, CZ + s * R * flat); N.setXYZ(i, -sg * Math.max(-2.5, slope) / l, c / l, s / l); UV.setXY(i, uv[0], uv[1]);
           J.setXYZW(i, up, fo, ha, 0); W.setXYZW(i, 1 - f, f * (1 - h), f * h, 0);
           if (x < .35) { const b = 1 - ss(from, .35, x), w = near3.map(e => e[1] * b); J.setXYZW(i, up, near3[0][0], near3[1][0], near3[2][0]); W.setXYZW(i, 1 - w[0] - w[1] - w[2], w[0], w[1], w[2]); }
         }
@@ -40532,8 +40558,8 @@ const gcaFace = (() => {
       const len = .068 * (1 - .13 * bell(aa(a, -2.3), .6) + (kind === 'pointed' ? .62 * bell(aa(a, 1.95), .3) : .05 * bell(aa(a, 1.9), .6))), wid = .044 * (1 - .22 * ss(-.2, -1, sn));
       for (let k = 0; k < rows; k++) {
         const t = Math.min(1, k / K), z = cs * wid * t, y = sn * len * t, fold = 1 - ss(.7, 1.5, aa(a, Math.PI * .72) - .6), rimmed = 1 - .85 * bell(aa(a, -Math.PI / 2 - .1), .75) - .5 * bell(aa(a, 0), .7);
-        let h = .038 - z * .5 + .0085 * bell(t - .9, .13) * rimmed + .0065 * bell(t - .56, .15) * fold - .012 * bell(Math.hypot((z - .004) / .02, (y + .008) / .026), 1) + .008 * bell(Math.hypot((z - .031) / .009, (y + .008) / .013), 1) + .004 * bell(Math.hypot(z / .02, (y + .052) / .016), 1), g = 1;
-        if (k > K) { const b = k - K; h -= [0, .006, .012, .02, .08][b]; g = [1, 1.0, .95, .8, .7][b]; }
+        let h = .029 - z * .5 + .0085 * bell(t - .9, .13) * rimmed + .0065 * bell(t - .56, .15) * fold - .012 * bell(Math.hypot((z - .004) / .02, (y + .008) / .026), 1) + .008 * bell(Math.hypot((z - .031) / .009, (y + .008) / .013), 1) + .004 * bell(Math.hypot(z / .02, (y + .052) / .016), 1), g = 1;
+        if (k > K) { const b = k - K; h -= [0, .007, .013, .022, .075][b]; g = [1, .98, .84, .6, .42][b]; }   // v1.0.214: the back of the ear draws in to the head (from the front it was a trumpet)
         const dark = Math.max(.55, 1 - .4 * bell(Math.hypot((z - .004) / .02, (y + .008) / .026), 1) - .22 * bell(t - .74, .08) * fold);
         o.p.push(sd * (q[0] + h * S), q[1] + y * g * S - z * .16, q[2] + z * g * S); o.c.push(dark, dark * .93, dark * .9); o.uv.push(.004, .996);
       }
@@ -40568,7 +40594,7 @@ const gcaFace = (() => {
       const h = p.mode ? 0 : p.holes(x, y); if (h > .02) mul(o, .22, .1, .08, Math.min(1, h * 1.25));
       if (f.marks === 'blush') mul(o, 1, .6, .6, .75 * bell(a - .165, .06) * bell(y - 1.225, .045));
       if (!p.mode) mul(o, 1, .86, .84, .5 * bell(a - .15, .07) * bell(y - 1.22, .05) + .6 * bell(x, .035) * bell(y - p.tip, .03));   // a little life in the cheeks and the nose
-      if (beard) { const m = Math.min(1, beard(x, y, p)); if (m > 0) mul(o, .42, .38, .38, m * ss(0, .2, Math.min(i % TX, TX - i % TX) / TX) * ss(0, .2, 1 - i / TX / TY) * (.35 + .5 * noise(i % TX, Math.floor(i / TX)))); }
+      if (beard) { const m = Math.min(1, beard(x, y, p)); if (m > 0) mul(o, .42, .38, .38, m * ss(0, .34, Math.min(i % TX, TX - i % TX) / TX) * ss(0, .2, 1 - i / TX / TY) * (.35 + .5 * noise(i % TX, Math.floor(i / TX)))); }
       for (const s of spots) { const e = Math.hypot(x - s[0], y - s[1]); if (e < s[2] * 1.5) mul(o, .5, .3, .2, s[3] * (1 - ss(s[2] * .6, s[2] * 1.5, e))); }
       if (f.marks === 'scar') { const t = (y - 1.16) / .13, c = -.165 + t * .045 + .003 * Math.sin(t * 9); if (t > 0 && t < 1) mul(o, .82, .5, .47, bell(x - c, .0032 * Math.sin(t * 3.14) + .001) + .5 * bell(x - c, .012) * bell((t * 5 % 1) - .5, .16)); }
       for (let k = 0; k < 3; k++) d[c * 4 + k] = 255 * Math.min(1, o[k]) ** (1 / 2.2); d[c * 4 + 3] = 255;
@@ -40579,21 +40605,23 @@ const gcaFace = (() => {
   const BEARDS = {   // 0 .. 1: how much hair there is at this spot
     moustache: (x, y, p) => { const a = Math.abs(x), t = a / (p.mw * 1.12), c = p.mouth(x, y); return ss(1.2, .7, t) * ss(-.002, .008, c.dy - p.m[5] - p.m[2] * .55 + t * t * .022) * ss(p.base + .001 - t * t * .03, p.base - .013 - t * t * .03, y); },
     goatee: (x, y, p) => Math.max(BEARDS.moustache(x, y, p), ss(1.05, .78, Math.hypot(x / (p.mw * 1.5), (y - 1.12) / .11)) * ss(MOUTH + .03, MOUTH + .005, y) * around(x, y, p)),
-    full: (x, y, p) => Math.max(BEARDS.moustache(x, y, p), ss(1.24, 1.16, y - .5 * Math.max(0, Math.abs(x) - .13) - .9 * Math.max(0, Math.abs(x) - .27)) * around(x, y, p) * (Math.abs(x) < p.mw * 1.05 ? ss(MOUTH + .012, MOUTH - .004, y) : 1)),
-    strap: (x, y, p) => { const e = Math.hypot(x / 1.17, y - 1.3); return ss(.222, .245, e) * ss(1.3, 1.265, y) * ss(.337, .325, Math.abs(x)); },
+    full: (x, y, p) => { const a = Math.abs(x), k = ss(p.mw * .85, p.mw * 1.2, a); return Math.max(BEARDS.moustache(x, y, p), ss(1.225, 1.165, y - .3 * Math.max(0, a - .12) - 2.4 * Math.max(0, a - .295)) * around(x, y, p) * (k + (1 - k) * ss(MOUTH + .012, MOUTH - .004, y))); },
+    strap: (x, y, p) => { const e = Math.hypot(x / 1.13, y - 1.3); return ss(.236, .262, e) * ss(1.375, 1.335, y); },
   };
   const BROWS = { soft: [.0105, .014, .35], straight: [.0115, .004, .45], arched: [.0095, .02, .6], thick: [.018, .012, .4], thin: [.0055, .02, .5], angry: [.0135, .012, .55] };
   function hairGeo(p, hair, fine) {
     const o = pack(), f = p.f, base = new THREE.Color(hair), lum = base.r * .3 + base.g * .6 + base.b * .1, tint = k => [Math.min(1, base.r * k + .004), Math.min(1, base.g * k + .003), Math.min(1, base.b * k + .003)];
     const beard = f.beard !== 'stubble' && BEARDS[f.beard];
-    const floor = x => .99 + .065 * ss(.09, .19, Math.abs(x));   // it stops under the chin, short of the neck
-    if (beard) { const tall = f.beard === 'full' ? .03 : .017, st = (lon, lat) => Math.sin(lon * 1.9 + Math.sin(lat * .35) * 2.2) * .5 + Math.sin(lon * 4.3 + lat * .5) * .3;
-      sheet(o, -80, 80, -60, 2, fine ? .62 : 1.2, (x, y, lon, lat) => { const m = beard(x, y, p) * ss(floor(x) - .01, floor(x) + .045, y); return (Math.abs(lon) < LON && lat > LAT0 ? p.skin(x, y) * ss(3, 9, Math.min(LON - Math.abs(lon), lat - LAT0)) : 0) - .008 - .09 * ss(floor(x) + .03, floor(x) - .01, y) + m * (.007 + tall * (.55 + .45 * ss(1.15, 1.05, y)) + .002 * st(lon, lat)); }, (x, y, lon, lat) => tint(1 + .28 * st(lon, lat)), (x, y) => [-.014, 0, .014].some(u => [-.014, 0, .014].some(v => y + v > floor(x) - .01 && beard(x + u, y + v, p) > 0))); }
+    const floor = x => .99 + .065 * ss(.05, .27, Math.abs(x));   // it stops under the chin, short of the neck
+    if (beard) { const tall = f.beard === 'full' ? .024 : .014, st = (lon, lat) => Math.sin(lon * 1.9 + Math.sin(lat * .35) * 2.2) * .5 + Math.sin(lon * 4.3 + lat * .5) * .3;
+      // v1.0.214: it thins out towards the ears and ends in a sideburn (it was a slab, cut off straight)
+      const side = lon => ss(86, 75, Math.abs(lon)), thin = lon => 1 - .55 * ss(35, 78, Math.abs(lon));
+      sheet(o, -88, 88, -60, 8, fine ? .62 : 1.2, (x, y, lon, lat) => { const m = beard(x, y, p) * ss(floor(x) - .01, floor(x) + .045, y) * side(lon); return (Math.abs(lon) < LON && lat > LAT0 ? p.skin(x, y) * ss(3, 9, Math.min(LON - Math.abs(lon), lat - LAT0)) : 0) - .008 - .09 * ss(floor(x) + .03, floor(x) - .01, y) + m * (.0115 + tall * thin(lon) * (.5 + .5 * ss(1.15, 1.05, y)) + .002 * st(lon, lat) * ss(.55, 1, m)); }, (x, y, lon, lat) => tint(1.2 + .5 * st(lon, lat)), (x, y) => [-.014, 0, .014].some(u => [-.014, 0, .014].some(v => y + v > floor(x) - .01 && beard(x + u, y + v, p) > 0))); }
     const b = BROWS[f.brows];
     if (b) for (const s of [1, -1]) {
       const x0 = p.ex - .064, x1 = p.ex + .072, mid = t => { const y = 1.424 + (p.es - 1) * .05 + b[1] * (t < b[2] ? ss(0, 1, t / b[2]) : 1 - 1.15 * ss(0, 1, (t - b[2]) / (1 - b[2])) ** 1.3) + (f.brows === 'angry' ? .034 * t - .014 : 0); return [x0 + (x1 - x0) * t, y]; };
-      const wide = t => b[0] * (t < .15 ? .75 + .25 * t / .15 : 1 - .72 * ((t - .15) / .85) ** 1.5), M = 26, K = 6, id = o.p.length / 3;
-      for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++) { const t = i / M, v = k / K * 2 - 1, [x, y] = mid(t), yy = y + v * wide(t), q = p.skin(x, yy), st = .5 + .5 * Math.sin(t * 95 - v * 4.5), end = Math.min(1, t * 9 + .1, (1 - t) * 9); o.p.push(...on(s * x, yy, q - .003 + (.0032 + .0085 * Math.sqrt(1 - v * v * .98) + .0022 * st * (1 - v * v)) * end)); o.c.push(...tint(.75 + .5 * st)); }
+      const wide = t => b[0] * (t < .3 ? .4 + .6 * Math.sin(t / .3 * Math.PI / 2) : 1 - .82 * ((t - .3) / .7) ** 1.6), M = 34, K = 6, id = o.p.length / 3;
+      for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++) { const t = i / M, v = k / K * 2 - 1, [x, y] = mid(t), yy = y + v * wide(t), q = p.skin(x, yy), st = .5 + .5 * Math.sin(t * 95 - v * 4.5), end = Math.min(1, t * 9 + .1, (1 - t) * 9); o.p.push(...on(s * x, yy, q - .003 + (.0032 + .0048 * Math.sqrt(1 - v * v * .98) + .0018 * st * (1 - v * v)) * end)); o.c.push(...tint(.85 + .85 * st)); }
       for (let i = 0; i < M; i++) for (let k = 0; k < K; k++) { const a = id + i * (K + 1) + k, c = a + K + 1; s > 0 ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
     }
     if (p.m[5]) {   // teeth, set back between the lips
@@ -40618,12 +40646,12 @@ const gcaFace = (() => {
           for (let k = 0; k <= K; k++) { const t = k / K; put(s, b, e0 + (top ? 2.5 : -2.5) + (far - e0 - (top ? 2.5 : -2.5)) * t, r1 - (top ? .006 : .012) * ss(.15, 1, t) + .0012 * Math.sin(Math.min(1, t * 4) * Math.PI), top ? [.97, .9 + .1 * t, .88 + .1 * t] : [.98, .92, .9]); } }
         for (let i = 0; i < M; i++) for (let k = 0; k < rows - 1; k++) { const a = id + i * rows + k, c = a + rows; (s > 0) === !!top ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
         if (p.f.lashes === 'none') continue;
-        const long = p.f.lashes === 'long', n = top ? long ? 17 : 13 : long ? 11 : 0, len = (top ? long ? .024 : .0125 : .008) * 2.2 ** p.f.lashSize;
+        const long = p.f.lashes === 'long', n = top ? long ? 27 : 21 : long ? 17 : 0, len = (top ? long ? .0165 : .0095 : .0055) * 2.2 ** p.f.lashSize;
         // a dark line along the edge, and the lashes
         if (top) { const q = o.p.length / 3; for (let i = 0; i <= M; i++) { const b = -B + 2 * B * i / M, [u, l] = edge(b), e0 = u + (l + (u - l) * .12 - u) * shut, w = (long ? 3.4 : 2) * (1 - (b / B) ** 6 * .8); put(s, b, e0 - .3, r1 * 1.004, [.03, .02, .02]); put(s, b, e0 + w * .5, r1 * 1.03, [.03, .02, .02]); put(s, b, e0 + w, r1 * 1.006, [.03, .02, .02]); }
           for (let i = 0; i < M; i++) for (let k = 0; k < 2; k++) { const a = q + i * 3 + k, c = a + 3; s > 0 ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); } }
         for (let j = 0; j < n; j++) { const t = (j + .5) / n, b = -B * .82 + 1.74 * B * t, [u, l] = edge(b), low = l + (u - l) * .12, e0 = top ? u + (low - u) * shut : l + (low - l) * shut, q = o.p.length / 3, L = len * (.6 + .6 * t), sg = top ? 1 : -1, curl = top ? 13 - 30 * shut : -9, fan = (t - .35) * 16;
-          for (let h = 0; h < 5; h++) { const v = h / 4, w = 1.25 * (1 - v * .95); for (const side of [-1, 1]) put(s, b + fan * v * L / .024 + side * w, e0 + sg * .8 + curl * v * v * (L / .02), r1 + L * v * (1 - .18 * v), [.03, .02, .02]); }
+          for (let h = 0; h < 5; h++) { const v = h / 4, w = .8 * (1 - v * .95); for (const side of [-1, 1]) put(s, b + fan * v * L / .024 + side * w, e0 + sg * .8 + curl * v * v * (L / .02), r1 + L * v * (1 - .18 * v), [.03, .02, .02]); }
           for (let h = 0; h < 4; h++) { const a = q + h * 2; o.i.push(a, a + 1, a + 3, a, a + 3, a + 2, a, a + 3, a + 1, a, a + 2, a + 3); } }
       }
       return o;
@@ -40834,7 +40862,7 @@ const gcaHair = (() => {
     },
     horseshoe(o) {
       const top = lon => 25 - 5 * ss(110, 170, Math.abs(lon)) - 13 * ss(92, 62, Math.abs(lon)), low = lon => 9 - 33 * ss(104, 130, Math.abs(lon)), fluff = (L, lat) => { const lon = Math.abs(L); return Math.sin(lat * .55 + Math.sin(lon * .11) * 1.5 + lon * .06) * .6 + Math.sin(lat * 1.3 + lon * .13) * .4; };
-      for (const [a, b] of [[64, 180], [-180, -64]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 64) * .5); return -.01 + ss(-.4, 7, e) * (.036 + .007 * fluff(lon, lat)); }, (lon, lat) => .88 + .17 * fluff(lon, lat), 1.8, a, b);
+      for (const [a, b] of [[64, 180], [-180, -64]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 77) * .4); return -.01 + ss(-.4, 7, e) * (.036 + .007 * fluff(lon, lat)); }, (lon, lat) => .88 + .17 * fluff(lon, lat), 1.8, a, b);
       for (let k = 0; k < 5; k++) lock(o, [on(-88, 12 + k * 1.5, .012), on(-60 + k * 12, 62 - k * 2, .012), on(20 - k * 4, 78 - k * 4, .012), on(56, 60 - k * 5, .011)], t => .0042 * Math.sin(Math.PI * (.08 + .88 * t)), { seg: 30, round: 5, groove: 0 });   // the last brave strands
     },
   };
@@ -41264,7 +41292,7 @@ const gcaGun = (() => {
   let hold = '', sprintW = 0, slideW = 0, kickRoll = 0, airDip = 0, airG = true, airVy = 0;
   const shells = [];
   // v1.0.137: out here so the characters' own hands (gcaBody) are made from the same shapes
-  const flip = L => L.map(([r, a, b, r2]) => [r, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], r2]);
+  const flip = L => L.map(([r, a, b, ...more]) => [r, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], ...more]);
   // the hands, in the gun's frame (+z muzzle, +y up, -x the right side). wrap: a fist round a handle of radius h along y, n fingers
   // from y0 down, with the palm behind and on the right; point = the first finger along the frame, by the trigger
   const wrap = (h, n, y0, point) => { const L = [[.021, [-.011, y0 + .002, -.034], [-.01, y0 - .044, -.042], .019], [.016, [-.02, y0 - .002, -.02], [-.019, y0 - .044, -.027], .0145], [.02, [-.012, y0 - .02, -.044], [-.013, y0 - .032, -.07], .0205]];
@@ -51174,7 +51202,7 @@ const gcaPolice=(()=>{
       copTpl={model:m,clips:t.clips,height,dd};log('cop template ready (DD pieces: '+dd+')');
     }).catch(e=>{copFailed=true;console.warn('GCA police: cop model',e);}).finally(()=>{copPending=false;});
   }
-  const capMats=()=>({navy:new THREE.MeshStandardMaterial({color:COP_LOOK.cap,roughness:.55}),black:new THREE.MeshStandardMaterial({color:COP_LOOK.band,roughness:.15,metalness:.3}),
+  const capMats=()=>({navy:new THREE.MeshStandardMaterial({color:COP_LOOK.cap,roughness:.55}),black:new THREE.MeshStandardMaterial({color:COP_LOOK.band,roughness:.42,metalness:.1}),
     gold:new THREE.MeshStandardMaterial({color:COP_LOOK.gold,roughness:.3,metalness:.8,emissive:0x442a00,emissiveIntensity:.35}),
     shade:new THREE.MeshStandardMaterial({color:0x0b0b0e,roughness:.12,metalness:.5})});
   // DD's setHat('cop') (CharacterProcedural.js), in units of the head radius R; plus DD's shades and a chest badge
@@ -51190,7 +51218,7 @@ const gcaPolice=(()=>{
     const bill=new THREE.Mesh(new THREE.CylinderGeometry(R*.82,R*.82,.022,20,1,false,-Math.PI/2,Math.PI),M.black);bill.position.set(0,-R*.12,R*.7);bill.scale.set(1,1,.95);bill.rotation.x=.42;g.add(bill);
     const strap=new THREE.Mesh(new THREE.TorusGeometry(R*.88,.012,6,24,Math.PI*.9),M.gold);strap.position.y=-R*.06;strap.rotation.set(Math.PI/2,0,Math.PI*.05);g.add(strap);
     const badge=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.014,6),M.gold);badge.rotation.x=Math.PI/2-.25;badge.position.set(0,R*.32,R*1.03);g.add(badge);
-    g.position.y=R*.55;g.rotation.x=.05;
+    g.position.y=R*.62;g.rotation.x=.05;g.scale.set(1.17,1.08,1.17);   // v1.0.214: as wide as the head (the forehead stuck out between the band and the peak)
     const shades=new THREE.Group();
     for(const sx of [-1,1]){const lens=new THREE.Mesh(new THREE.BoxGeometry(R*.42,R*.2,R*.06),M.shade);lens.position.set(sx*R*.27,0,0);shades.add(lens);}
     const bridge=new THREE.Mesh(new THREE.BoxGeometry(R*.16,R*.05,R*.05),M.shade);shades.add(bridge);

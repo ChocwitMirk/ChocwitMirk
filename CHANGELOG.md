@@ -1,3 +1,14 @@
+## 2026-12-27 04:51 ET · Claude · GCA V1 v1.0.214: smoother hands, wrists and faces
+L: "Seems like the hands and the wrists still need cleaned up." and "Clean up all the face models of the characters and clean up the models of the characters in general."
+- **Hands and wrists**: the hand grows out of the forearm at the arm's own width, without the step and the lump. Fingers and knuckles are softer. The same in every grip, on every build and for everybody in town. First-person hands are as they were.
+- **Faces**: ears lie closer to the head, full beards and chin straps end in sideburns instead of a cut-off slab, brows taper, lashes are finer, stubble fades out, and the ring of hair on a bald head starts behind the ear.
+- **Bodies and clothes**: the crease that looked like briefs over trousers is evened out, the skull print sits straight on the shirt without a disc behind it, and the police cap is as wide as the head.
+- Clothes themselves (collars, hoods, seams, tank tops, chains) are left to PR 1164. That one also changes the wrists: where the two meet, in `gcaBody` and `THICK`, keep this version's lines (tried: the result works).
+- Files: `games/gca-v1/index.html` (gcaSculpt, gcaBody, gcaFace, gcaHair, easeGroin, skullTexture, the police cap, BONE_FAT), `CHANGELOG.md`.
+- Checked headless with close-up pictures: light and dark skin, thin to heavy builds, eight people from town, police, pistol, rifle, bat and empty hands, six faces, a Slayer match with bots, also together with PR 1164. Not tested: by hand, a phone, a controller, a real graphics card, online with another player.
+- Known: a faint line can still be seen round a relaxed wrist from very close.
+- Rollback revision: `50220a3`. Branch `claude/project-thread-h2vliy`.
+
 ## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
 3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
 - **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
