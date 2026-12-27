@@ -2,7 +2,7 @@
 - All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
 - **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
 - Each update is one merge commit on the branch, so one can be taken out with `git revert -m 1`.
-- Rollback revision: `4474e527`. Branch `claude/project-thread-wozlzc`.
+- Rollback revision: `28d403f`. Branch `claude/project-thread-wozlzc`.
 
 ## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
@@ -81,6 +81,30 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
 - In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
 - Rollback revision: `50220a3ce55b`.
+
+## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
+- **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
+- **Glitches:** quick face flashes, glimpses of the room as it really is, and takeovers. "Softer flashing and swaying" tones them down. The title screen warns about flashing images.
+- **New places:** the soft floor (one button per leg), the sitting room with the three ladies (full-circle head, floor crawl, broken walk), the maggot waking, the hallways that change.
+- **Blue screen:** a pretend crash in Hallway C. It is only a picture drawn by the game and touches no files or saves.
+- **Sound:** 11 new recordings and Nana's voice from the author (`assets/sounds2.js`).
+- **Also from 27 December:** the woods outside the windows, seated ladies, room 4, the blood room, the clock, the crawler on walls and ceilings, the new lens.
+- **Fixed:** curtains no longer pass through the sill and paneling. They hang on a rod in front of the wall.
+- Files: `games/its-just-a-dream/` (new: `js/glitch.js`, `js/slip.js`, `js/crash.js`, `js/mire.js`, `js/ladies.js`, `js/lens.js`, `js/lady.js`, `js/maggots.js`, `js/blood.js`, `js/turn.js`, `js/clock.js`, `js/roach.js`, `assets/views.js`, `assets/sounds2.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `351b3f47`. Branch `claude/dream-opening`.
+
+## 2026-12-27 05:05 ET · Claude · GCA V1 v1.0.219: skateboarding, second pass
+3: "The skateboarding also still needs some work."
+- **Falls.** You go down the way you were rolling, slide, get up and step straight back on in 2 seconds, while the board runs on without you. Before, the board vanished and you had to pull it out again.
+- **Grind the city.** Come down along a curb, ledge, low wall or rail and you lock on, with sparks and a scrape. Come in sideways, or hold the stick to a side, for a slide. Ollie out, run off the end, or lean the stick over to drop off. Only edges you can see count.
+- **Manuals:** hold the right stick half way down or up (C on a keyboard). **Grabs:** LT or RT in the air (right mouse button). Tricks linked by a grind or a manual count as one line, worth more the longer it is.
+- **The rider** looks where you're going, keeps their arms out for balance, swings them with the push and soaks up landings. The gun is put away until you shoot.
+- **Camera** lower and closer behind the board. **Sounds** made from wood, wheels and concrete noise instead of beeps, on the game's volume. Vibration for pops, landings and grinds.
+- Files: `games/gca-v1/index.html` (gcaSkate, CameraRig, gcaIsland.handsOn), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 14 curbs, the Foster Park rail and ramps, 60 random ollies (no damage while riding), 20 street rides, hills, falls, dying in a fall, getting on and off in the middle of a fall, shooting from the board, a raccoon and a possum on your shoulder, and together with the open pull requests 1158, 1161, 1162, 1163 and 1167 (only the version lines and the changelog overlap). Not tested: a real controller, a phone, how it sounds by ear, play by hand.
+- Rollback revision: `4474e527b709`. Branch `claude/gca-v1.0.200-skate`.
 
 ## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
 3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"

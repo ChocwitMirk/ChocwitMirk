@@ -4485,7 +4485,7 @@ class CameraRig {
     this.pivot.y += (target.y - this.pivot.y) * (1 - Math.exp(-(grounded ? 12 : 20) * dt));
 
     // zoomed out in third person, look down a little more for an overview
-    const tilt = (1 - smooth(this.blend)) * Math.min(1, Math.max(0, (this.dist - 3.6) / 8.4)) * 0.3 * (1 - this.aim) * (1 - this.gunK);
+    const tilt = (1 - smooth(this.blend)) * Math.min(1, Math.max(0, (this.dist - 3.6) / 8.4)) * 0.3 * (1 - this.aim) * (1 - this.gunK) * (1 - (this.skateK || 0));   // v1.0.200: skateK = on a skateboard, low and close behind the board
     const vp = Math.max(-1.35, this.pitch - tilt), cvp = Math.cos(vp);
     const fwd = new THREE.Vector3(Math.sin(this.yaw) * cvp, Math.sin(vp), Math.cos(this.yaw) * cvp);
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
@@ -4497,8 +4497,8 @@ class CameraRig {
     const gk = this.gunK, fit = Math.max(.75, Math.min(1, this.cam.aspect / 1.2)), run = window.__lab && window.__lab.ctrl && window.__lab.ctrl.gait === 'sprint' && speed > 6 ? .45 : 0;
     const shoulder = ((0.34 + 0.24 * gk) + (gun ? 0.78 - (0.34 + 0.24 * gk) : 0.38) * this.aim) * this.side * (gun || gk > .01 ? fit : 1);
     this.runBack = (this.runBack || 0) + (run - (this.runBack || 0)) * (1 - Math.exp(-4 * dt));
-    const far = this.dist + (Math.min(this.dist, 2.35 + .1 * this.dist) + this.runBack - this.dist) * gk;
-    const wantDist = gun ? (far + (Math.min(far, 1.85) - far) * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) : gk > .01 ? far : this.dist * (1 - 0.42 * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1);   // v1.0.168
+    const sd = this.dist * (1 - 0.42 * (this.skateK || 0)), far = sd + (Math.min(sd, 2.35 + .1 * this.dist) + this.runBack - sd) * gk;
+    const wantDist = gun ? (far + (Math.min(far, 1.85) - far) * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) : gk > .01 ? far : this.dist * (1 - 0.42 * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) * (1 - 0.42 * (this.skateK || 0));   // v1.0.168
     const Ctl = window.__lab && window.__lab.ctrl;
     const slideK = (Ctl && Ctl.slideMove) ? 1 : 0;
     const crouchK = Ctl ? (Ctl.crouchAmt || 0) : 0;
@@ -4512,6 +4512,7 @@ class CameraRig {
     // keep the shoulder offset itself from poking through walls
     const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2, 0.05);
     if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
+    if (this.skateK > 0.001) origin.y -= 0.3 * this.skateK;
     const back = fwd.clone().negate();
     const hit = this.world.raycast(origin.toArray(), back.toArray(), wantDist + 0.3, 0.22);
     const allowed = Math.max(0.35, Math.min(wantDist, hit - 0.08));
@@ -48516,6 +48517,7 @@ function frameBody(now) {
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
   gcaBR.downFrame(f); gcaBR.canFrame(f);   // v1.0.159, v1.0.167
   lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) || (window.gcaPlanes && gcaPlanes.armed) || gcaUfo.on ? !!(f.attackKey || f.padDown.has('RB') || input.touchFire) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
+  try { gcaSkate.control(f); } catch (e) { console.warn('GCA skate:', e); }   // v1.0.200: grabs on the triggers, manuals
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -54155,7 +54157,7 @@ const gcaSkate=(()=>{
   const TR={kickflip:{name:'Kickflip',pts:100,dur:.4,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.4,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.36,shove:1},
     fsshove:{name:'Frontside Shove-It',pts:75,dur:.36,shove:-1},varial:{name:'Varial Kickflip',pts:150,dur:.46,flip:1,shove:1},
     tre:{name:'360 Flip',pts:200,dur:.54,flip:1,shove:2},hardflip:{name:'Hardflip',pts:175,dur:.48,flip:-1,shove:-1}};
-  const S={yo:0,base:0,turn:0,slide:0,spinV:0,ttl:9,absorb:.4,gP:0,gR:0,pushCd:0,lookT:9,crouch:0,crouchWant:0,popT:9,landT:9,stroke:null,turnRate:0,lean:0,grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
+  const S={calm:9,man:null,manP:0,manKey:false,grab:0,grabWant:0,grabT:0,grabSide:1,grabHold:false,line:[],lineT:0,grindCd:0,side:0,autoS:1,autoQ:false,fall:null,loose:null,look:0,arm:0,yo:0,base:0,turn:0,slide:0,spinV:0,ttl:9,absorb:.4,gP:0,gR:0,pushCd:0,lookT:9,crouch:0,crouchWant:0,popT:9,landT:9,stroke:null,turnRate:0,lean:0,grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
   const deckH=()=>(S.model?S.model.deckHeight:.074)*SC+.02;
   function build(){
     const d=settings.data.gcaBoard||'classic';
@@ -54175,21 +54177,21 @@ const gcaSkate=(()=>{
     if(window.gcaSnow&&gcaSnow.busy)return 'Take off your snowboard first';   // v1.0.95
     return null;
   }
-  function on(){
-    if(window.gcaGear&&!gcaGear.needs('skate'))return;   // v1.0.50: you need a board
+  function on(again){
+    if(!again&&window.gcaGear&&!gcaGear.needs('skate'))return;   // v1.0.50: you need a board
     const why=blocked();if(why){hud.toast(why,1.2);return;}
-    try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
+    try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();if(S.fall)hero.stopPreview();S.fall=S.loose=null;S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
     S.yo=S.base=S.turn=S.slide=S.spinV=S.gP=S.gR=0;S.stroke=null;S.crouchWant=0;ctrl.skateG=GRAV;ctrl.skateSnap=.24;ctrl.slideMove=null;
     ctrl.skateStep=step;S.grp.visible=true;
-    if(!settings.data.gcaSkateHelp2||(input.device==='gamepad'&&!settings.data.gcaStickHelp)){settings.data.gcaSkateHelp=1;settings.data.gcaSkateHelp2=1;if(input.device==='gamepad')settings.data.gcaStickHelp=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: A or the left stick pushes. Right stick: hold down to crouch, flick up to Ollie (up-left Kickflip, up-right Heelflip, sweep sideways Shove-It)':'Skateboard: hold forward to push, Shift to push harder, back to brake. Hold Jump to crouch, let go to ollie. Jump in the air = kickflip, Q = shove-it',6);}
-    else hud.toast('🛹 Skating',.9);
+    if(!settings.data.gcaSkateHelp3||(input.device==='gamepad'&&!settings.data.gcaStickHelp3)){settings.data.gcaSkateHelp=1;settings.data.gcaSkateHelp3=1;if(input.device==='gamepad')settings.data.gcaStickHelp3=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: A or the left stick pushes. Right stick: hold down to crouch, flick up to Ollie (up-left Kickflip, up-right Heelflip, sweep sideways Shove-It). LT / RT in the air grab, the stick held half way is a manual, and you can grind curbs and ledges':'Skateboard: hold forward to push, Shift to push harder, back to brake. Hold Jump to crouch, let go to ollie. Jump in the air = kickflip, Q = shove-it, right mouse = grab, hold C = manual. Land on a curb or ledge to grind',7);}
+    else if(!again)hud.toast('🛹 Skating',.9);
   }
   function off(msg){
-    S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;S.grind=null;S.grinds=[];S.auto=0;if(S.grp)S.grp.visible=false;
+    S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;S.grind=null;S.grinds=[];S.auto=0;S.man=null;S.manP=0;S.grab=S.grabWant=0;S.grabHold=false;S.line=[];if(S.fall)hero.stopPreview();S.fall=null;S.loose=null;if(S.grp)S.grp.visible=false;
     ctrl.skateG=ctrl.skateSnap=0;S.slide=0;try{rig.skateFov=0;hero.root.rotation.z=0;}catch(_){}
     if(msg)hud.toast(msg,1);
   }
-  function toggle(){S.on?off('Board away'):on();}
+  function toggle(){S.on||S.fall?off('Board away'):on();}
   function cycleDesign(){const i=DESIGNS.indexOf(settings.data.gcaBoard||'classic');settings.data.gcaBoard=DESIGNS[(i+1)%DESIGNS.length];try{settings.save();}catch(_){}build();if(S.on)S.grp.visible=true;hud.toast('Board: '+ddBoard.BOARD_DESIGNS[settings.data.gcaBoard].name,1.2);}
   // v1.0.153 (owner: "The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"): the way you roll
   // (S.dir) and the way the board points (S.dir + S.yo) are two things now. Steering leans you in and out of a carve instead of
@@ -54211,7 +54213,7 @@ const gcaSkate=(()=>{
   // runs inside Controller.step in place of walking
   function step(input,mx,mz,mag,dt){
     const c=ctrl;
-    if(S.grind){yawBoard(dt,14);c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
+    if(S.grind){yawBoard(dt,12);c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
     if(c.grounded){
       const d=mag>.1?wrap(Math.atan2(mx,mz)-S.dir):0,ad=Math.abs(d);
       S.braking=false;S.pushing=false;S.pushCd=Math.max(0,S.pushCd-dt);let turn=0,slide=0;
@@ -54222,9 +54224,10 @@ const gcaSkate=(()=>{
         turn=cl(d/1.05,-1,1)*(S.speed<1.2?4.6:3.1-Math.min(1.35,S.speed*.115));
         // v1.0.93 (owner: "the pushing looks terrible"): holding forward kicks the board along in strokes, like Skate 3: the back
         // foot steps off, plants beside the front truck, kicks back past the tail and comes back up. Speed comes in on the kick.
-        if(ad<1.3&&!S.stroke&&S.pushCd<=0&&S.crouch<.2){const hard=input.gait==='sprint';if(S.speed<(hard?11.5:8.5)-.3)startStroke(hard);}
+        if(ad<1.3&&!S.stroke&&!S.man&&S.pushCd<=0&&S.crouch<.2){const hard=input.gait==='sprint';if(S.speed<(hard?11.5:8.5)-.3)startStroke(hard);}
       }
-      if(slide&&!S.slide)blip(1500,.16,.03,'sawtooth');
+      if(S.man)turn*=.6;
+      if(slide&&!S.slide){endMan();nz(.35,'bandpass',1500,.8,.16);rum(.12,.3,160);}
       S.slide=slide;
       S.turn+=(turn-S.turn)*(1-Math.exp(-(S.speed<1.5?14:turn?7:9)*dt));S.turnRate=S.turn;
       S.dir=wrap(S.dir+S.turn*dt);
@@ -54274,7 +54277,7 @@ const gcaSkate=(()=>{
   // quick snap pops higher than a slow push. Down then flick up-left / up-right = Kickflip / Heelflip; down then sweep to the left /
   // right side = Pop / Frontside Shove-It; down, round the left side and up = 360 Flip; down, round the right side and up = Varial
   // Kickflip (up-right at the end = Hardflip). Hold up and flick down = Nollie. In the air a flick adds a flip or a shove-it.
-  const G={mode:null,t0:0,rel:0,side:null,sideT:0,cool:0};
+  const G={m0:0,mode:null,t0:0,rel:0,side:null,sideT:0,cool:0};
   function readFlick(){
     const r=(input.device==='gamepad'&&input.rawRight)||null;if(!r){G.mode=null;return null;}
     const [x,y]=r,m=Math.hypot(x,y),t=performance.now()/1000;
@@ -54282,6 +54285,11 @@ const gcaSkate=(()=>{
     if(t<G.cool)return null;
     const fin=(k,pow)=>{G.mode=null;G.free=false;G.cool=t+.15;S.crouchWant=0;return {k,pow};};
     if(!G.mode){
+      // v1.0.200: half way down or up and held there = a manual (on two wheels); push on past it to load an ollie out of it
+      if(ctrl.grounded&&!S.grind){const ay=Math.abs(y),sg=Math.sign(y);
+        if(S.man&&S.man.pad){if(ay<.13||Math.abs(x)>.6||sg!==S.man.sg)endMan();}
+        else if(ay>.2&&ay<=.55&&Math.abs(x)<.35&&S.speed>1.5){if(!G.m0)G.m0=t;else if(t-G.m0>.13)startMan(sg,true);}else G.m0=0;
+        if(S.man&&ay<.74)return null;}
       if(ctrl.grounded||S.grind){
         if(y>.55&&Math.abs(x)<.75){G.mode='down';G.t0=t;G.rel=0;G.side=null;}
         else if(y<-.55&&Math.abs(x)<.6){G.mode='up';G.t0=t;G.rel=0;}
@@ -54331,7 +54339,7 @@ const gcaSkate=(()=>{
   function startTrick(k){if(S.ttl<.14)return;S.trick={k,t:0,dur:Math.max(.2,Math.min(TR[k].dur,S.ttl*.82))};flick();}
   function popNow(name,pow){
     pow=pow||1;
-    if(S.grind){const g=S.grind;S.grinds.push({name:g.r.kind==='rail'?'50-50 Grind':'5-0 Ledge Grind',pts:Math.round((g.r.kind==='rail'?60:45)+g.t*70)});S.grind=null;}
+    endMan();if(S.grind)endGrind();
     const load=.5*S.crouch+.5*cl((pow-.86)/.36,0,1);   // v1.0.153: how long you crouched and how fast you flicked: 0.85 to 1.35 m
     ctrl.vel.y=5.05+1.3*load+(ctrl.grounded&&S.grade>0?Math.min(1.2,S.speed*S.grade*.6):0);ctrl.apexY=ctrl.pos.y;   // apexY: without it a landing was measured from your last real fall, even the sky drop, and hurt
     S.spinV=0;S.slide=0;S.ttl=.7;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;
@@ -54345,10 +54353,10 @@ const gcaSkate=(()=>{
   function startStroke(hard){
     const top=hard?11.5:9,add=S.speed<1?3.2:hard?2.9:2.5,fk=S.base!==0;setBase(false);   // v1.0.153: rolling fakie, swing round to the nose first
     S.stroke={t:fk?-.24:0,dur:hard?.5:.58,add,top,hard};S.pushSide=1;
-    setTimeout(()=>{try{if(S.on&&S.stroke)blip(150,.08,.05,'triangle');}catch(_){}},180);
+    setTimeout(()=>{try{if(S.on&&S.stroke){nz(.07,'lowpass',500,.7,.16);nz(.2,'bandpass',900,.6,.07,.03);}}catch(_){}},fk?380:150);
   }
   function pushNow(){
-    const t=performance.now()/1000;if(t<PUSH.cd||!ctrl.grounded||S.grind)return false;
+    const t=performance.now()/1000;if(t<PUSH.cd||!ctrl.grounded||S.grind)return false;endMan();
     if(S.stroke&&S.stroke.t/S.stroke.dur<.75)return false;
     startStroke(lastInput&&lastInput.gait==='sprint');PUSH.cd=t+.3;return true;
   }
@@ -54380,20 +54388,44 @@ const gcaSkate=(()=>{
       else if(e.dodge)k='shove';
       if(k)startTrick(k);
     }
+    if(S.manKey&&ctrl.grounded&&!S.grind&&!S.man&&S.speed>1.5)startMan(1,false);else if(S.man&&!S.man.pad&&!S.manKey)endMan();
     // crouch eases in while you load an ollie, out when you stand
     S.crouch+=((S.crouchWant&&(ctrl.grounded||S.grind)?1:0)-S.crouch)*Math.min(1,dt*(S.crouchWant?7:9));
     return {dodge:false,noJump:true};
   }
+  // v1.0.200 (owner: "The skateboarding also still needs some work"): coming off is a real fall now. You go down the way you were rolling and slide,
+  // the board runs on without you, you get up and step straight back on. (The board used to vanish, and you had to pull it out again.)
+  const FALL=2,DOWN=.95;
+  function tumble(input,mx,mz,mag,dt){
+    const F=S.fall,c=ctrl;if(!F){if(c.skateStep===tumble)c.skateStep=null;return;}
+    if(c.grounded)F.v=Math.max(0,F.v-(5+F.v*.5)*dt);c.vel.x=Math.sin(F.dir)*F.v;c.vel.z=Math.cos(F.dir)*F.v;
+  }
+  function fallTick(dt){
+    const F=S.fall;if(!F)return;
+    if(health.dead||vehicles.driving||ctrl.skateStep!==tumble||state.flying||ctrl.medium||ctrl.wadeDepth>.2){if(ctrl.skateStep===tumble)ctrl.skateStep=null;off(null);return;}
+    if(ctrl.grounded||F.t>.4)F.t+=dt;else F.air=(F.air||0)+dt;if(F.air>.5&&F.t<=.4)F.t=.41;
+    if(!F.up&&F.t>DOWN){F.up=true;gcaMoves.play('Rise_From_Front',{from:.3,speed:2.1,fade:12})||hero.playPreview('Arise',false,false,true);}
+    if(F.t>=FALL&&ctrl.grounded){hero.stopPreview();ctrl.skateStep=null;S.fall=null;S.loose=null;ctrl.facing=F.dir;if(blocked()){off(null);return;}on(true);S.speed=1.2;S.landT=0;S.absorb=.5;nz(.06,'bandpass',900,1,.25);}
+  }
+  // the board on its own: it runs on, flips over and lies there until you're back
+  function looseTick(dt){
+    const L=S.loose;if(!L||!S.grp)return;L.t+=dt;const P=L.p;P.x+=L.vx*dt;P.z+=L.vz*dt;L.vy-=GRAV*dt;P.y+=L.vy*dt;
+    const h=hAt(P.x,P.z,P.y+.4),k=Math.exp(-1.5*dt);if(Number.isFinite(h)&&P.y<=h+.02){if(L.vy<-1.5){nz(.05,'bandpass',800,1,.22);L.vy*=-.3;}else L.vy=0;P.y=h+.02;L.vx*=k;L.vz*=k;L.spin*=Math.exp(-3*dt);L.roll+=(L.goal-L.roll)*(1-Math.exp(-7*dt));}else L.roll+=L.rv*dt;
+    if(Math.hypot(ctrl.pos.x-P.x,ctrl.pos.z-P.z)>9){L.vx*=k;L.vz*=k;}
+    L.yaw+=L.spin*dt;S.grp.visible=true;S.grp.position.set(P.x,P.y+Math.abs(Math.sin(L.roll))*.12+(Math.cos(L.roll)<0?.14:0),P.z);S.grp.rotation.set(0,L.yaw,L.roll,'YXZ');S.model.trick.rotation.set(0,0,0);S.model.update(dt,Math.hypot(L.vx,L.vz)/SC);
+  }
   function bail(msg){
     // v1.0.64 (owner: "the skate physics and falls need to work like the downhill delinquents in the sense as when you fall in scrapes
     // your arms head body, cltohes etc."): a bail hurts by how fast you were going and leaves scrapes and torn clothes (gcaScrapes)
-    {const sp=Math.max(S.speed,Math.hypot(ctrl.vel.x,ctrl.vel.z)),wet=/water/i.test(msg||'');
-      if(!wet&&sp>1.2)try{gcaScrapes.fall(Math.min(1,sp/11),ctrl.facing);}catch(e){console.warn('GCA scrapes:',e);}}
+    const wet=/water/i.test(msg||''),sp=Math.max(S.speed,Math.hypot(ctrl.vel.x,ctrl.vel.z)),wall=/wall/.test(msg||''),dir=wall?wrap(S.dir+Math.PI):S.dir,from=S.dir,yaw=ctrl.facing;
+    if(!wet&&sp>1.2)try{gcaScrapes.fall(Math.min(1,sp/11),yaw);}catch(e){console.warn('GCA scrapes:',e);}
     off(null);S.lastBail=performance.now();
-    const now=performance.now()/1000;health.stunUntil=Math.max(health.stunUntil||0,now+1.3);
-    try{hero.playPreview('Shot_and_Blown_Back',false,false,true);}catch(_){}
-    ctrl.vel.x*=.3;ctrl.vel.z*=.3;
-    hud.toast('BAIL! '+(msg||''),1.6);thud();
+    if(wet||health.dead){ctrl.vel.x*=.3;ctrl.vel.z*=.3;if(!health.dead)hud.toast('BAIL! '+(msg||''),1.6);return;}
+    const now=performance.now()/1000,v=wall?Math.min(2,sp*.2):sp*.75;health.stunUntil=Math.max(health.stunUntil||0,now+FALL);
+    S.fall={t:0,v,dir,up:false};ctrl.facing=from;ctrl.skateStep=tumble;ctrl.slideMove=null;ctrl.apexY=ctrl.pos.y;
+    try{if(hero.clips.Fall_Front)hero.playPreview('Fall_Front',false,true,true,{from:.55,speed:1.7,fade:22});else hero.playPreview('Shot_and_Blown_Back',false,false,true);}catch(_){}
+    if(S.grp){const a=dir+(Math.random()-.5)*.7,b=wall?1.5:sp*.9+1;S.loose={t:0,p:{x:ctrl.pos.x,y:ctrl.pos.y+.05,z:ctrl.pos.z},vx:Math.sin(a)*b,vz:Math.cos(a)*b,vy:2.2,yaw,spin:(Math.random()-.5)*9,roll:0,rv:(Math.random()<.5?-1:1)*7,goal:Math.random()<.5?0:Math.PI};}
+    hud.toast('BAIL! '+(msg||''),1.6);thud();rum(.8,.6,260);
   }
   // v1.0.153 (owner: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall"): a landing never hurts,
   // only a bail does: mid-flip, truly sideways, into a wall, or off something more than 9 m high.
@@ -54401,27 +54433,113 @@ const gcaSkate=(()=>{
     const ev=ctrl.events.find(e=>e.type==='land'),drop=ev?ev.height||0:0;
     S.landT=0;S.popT=9;S.absorb=cl((ev?ev.speed:4)/11,.3,1);
     if(S.trick){if(S.trick.t/S.trick.dur<.6){bail('Landed mid-flip');return;}S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}   // nearly caught: sketchy but counts
-    if(drop>=9&&drop<15&&!state.god&&!(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling))){bail('That was a long way down');return;}
+    if(!S.grind&&drop>=9&&drop<15&&!state.god&&!(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling))){bail('That was a long way down');return;}
     const yo=wrap(ctrl.facing-S.dir),fk=Math.abs(yo)>Math.PI/2,err=fk?Math.PI-Math.abs(yo):Math.abs(yo);
-    if(err>1.15&&S.speed>1.5){bail('Landed sideways');return;}
-    S.yo=yo;setBase(fk);S.speed*=1-.22*err;S.spinV=0;S.turn=0;   // backwards rolls on fakie; a bit crooked swings straight and costs a little speed
+    if(!S.grind&&err>1.15&&S.speed>1.5){bail('Landed sideways');return;}
+    S.yo=yo;setBase(fk);if(S.grind){if(S.side)S.base=(yo>=0?1:-1)*Math.PI/2;}else{S.speed*=1-.22*err;clack(S.absorb);}S.spinV=0;S.turn=0;   // backwards rolls on fakie; a bit crooked swings straight and costs a little speed
     const names=[];let pts=0;
     if(S.pop&&S.airT>.3){names.push(S.popName||'Ollie');pts+=S.popName==='Nollie'?35:S.popName==='Air'?60:25;}
     for(const k of S.done){names.push(TR[k].name);pts+=TR[k].pts;}
     for(const g of S.grinds||[]){names.push(g.name);pts+=g.pts;}S.grinds=[];
     const sp=Math.abs(S.spin)*180/Math.PI;
+    if(S.grabT>.15){names.push(S.grabSide===1?'Melon Grab':'Indy Grab');pts+=Math.round(40+S.grabT*90);}S.grabT=0;
     if(sp>=500){names.push('540');pts+=250;}else if(sp>=320){names.push('360');pts+=150;}else if(sp>=150){names.push('180');pts+=75;}
-    if(pts){try{window.gcaVoices&&gcaVoices.trick(pts);}catch(_){}   // v1.0.73
-      if(S.done.length>1)pts=Math.round(pts*(1+.25*(S.done.length-1)));
-      const best=settings.data.gcaSkateBest||0;
-      hud.toast(names.join(' + ')+'  ·  '+pts+(pts>best?'  NEW BEST!':''),1.8);
-      if(pts>best){settings.data.gcaSkateBest=pts;try{settings.save();}catch(_){}}
-    }
+    if(pts)S.line.push([names,Math.round(pts*(1+.25*Math.max(0,S.done.length-1)))]);S.lineT=0;   // v1.0.200: tricks you link with a grind or a manual count as one line
     S.pop=0;S.popName=null;S.done=[];S.spin=0;S.airT=0;
+  }
+  // a line is over once you've rolled for a moment without a trick
+  function flush(){
+    const L=S.line;if(!L.length)return;S.line=[];let pts=0;const names=[];for(const [n,p] of L){names.push(...n);pts+=p;}
+    pts=Math.round(pts*(1+.25*(L.length-1)));
+    try{window.gcaVoices&&gcaVoices.trick(pts);}catch(_){}   // v1.0.73
+    const best=settings.data.gcaSkateBest||0,t=names.length>7?names.slice(0,3).join(' + ')+' + '+(names.length-3)+' more':names.join(' + ');
+    hud.toast(t+'  ·  '+pts+(pts>best?'  NEW BEST!':''),2);
+    if(pts>best){settings.data.gcaSkateBest=pts;try{settings.save();}catch(_){}}
+  }
+  function startMan(sg,pad){if(S.man||S.stroke&&S.stroke.t/S.stroke.dur<.7)return;S.man={t:0,sg,pad};S.stroke=null;S.lineT=0;nz(.05,'bandpass',700,1,.1);}
+  function endMan(){const m=S.man;if(!m)return;S.man=null;G.m0=0;if(m.t>.3)S.line.push([[m.sg>0?'Manual':'Nose Manual'],Math.round(15+m.t*50)]);S.lineT=0;clack(.15);}
+  // ---- grinding: any straight edge you come down on along its length (curbs, ledges, low walls, rails)
+  const RC=new THREE.Raycaster(),DN=new THREE.Vector3(0,-1,0),NO=/ceiling|trunk|junkcar|hotdogcart|sewer/;
+  // collision boxes can be bigger than what's drawn: only grind where there is something to see (looked up once per spot)
+  function drawn(b,k,x,y,z){
+    const C=b._gr||(b._gr={}),now=performance.now();if(C[k]===true||C[k]>now)return C[k]===true;let ok=false;
+    try{RC.camera=camera;RC.set(new THREE.Vector3(x,y+.4,z),DN);RC.near=0;RC.far=.56;const skip=new Set([S.grp,hero.root,SPK.m]);
+      for(const h of RC.intersectObjects(scene.children.filter(o=>o.visible&&!skip.has(o)),true)){const o=h.object;if(!o.visible||o.isSprite||o.isPoints||o.isSkinnedMesh)continue;ok=Math.abs(h.point.y-y)<.13;if(ok)break;}}catch(_){}
+    C[k]=ok||now+3000;return ok;
+  }
+  function findEdge(from){
+    const P=ctrl.pos,dx=Math.sin(S.dir),dz=Math.cos(S.dir),ax=from?from.ax:Math.abs(dx)>Math.abs(dz)?'x':'z',i=ax==='x'?0:2,o=2-i,al=ax==='x'?dx:dz,sg=Math.sign(al),p=ax==='x'?P.x:P.z,q=ax==='x'?P.z:P.x;
+    let best=null,bl=9;
+    if(ax==='x'&&Math.abs(al)>.62)for(const R of (window.gcaFoster&&gcaFoster.rails)||[]){const l=Math.abs(q-R.z);if(p<R.x0-.1||p>R.x1+.1||l>(from?.15:.7)||l>=bl||P.y<R.y-.35||P.y>R.y+.2)continue;best={ax,c:R.z,a0:R.x0,a1:R.x1,y:R.y,kind:R.kind,rail:R};bl=l;}
+    if(best||Math.abs(al)<.87)return best;
+    const px=p+(from?sg*.25:0),near=[];
+    for(const b of world.nearRect(P.x-1,P.z-1,P.x+1,P.z+1)){
+      const top=b.max[1],w=b.max[o]-b.min[o];
+      if(from?Math.abs(top-from.y)>.07:top<P.y-.16||top>P.y+.3)continue;
+      if(NO.test(b.tag||'')||b.max[i]-b.min[i]<(from?.4:1.3)||px<b.min[i]-.05||px>b.max[i]+.05||!from&&(sg>0?b.max[i]-p:p-b.min[i])<.4)continue;
+      const cs=w<.7?[[(b.min[o]+b.max[o])/2,0]]:[[b.max[o]-.05,1],[b.min[o]+.05,-1]];
+      for(const [c,n] of cs){const l=Math.abs(q-c);if(l<=(from?.16:n?((q-c)*n>0?.62:.3):.42+w/2))near.push([l,b,c,n,w,top]);}}
+    near.sort((a,b)=>a[0]-b[0]);
+    for(const [l,b,c,n,w,top] of near){
+      const at=(k)=>ax==='x'?[px,c+k]:[c+k,px],m=at(0);
+      if(world.surfaceAt(m[0],m[1],top+.9).h>top+.06)continue;   // something stands on it
+      let open=false;for(const d of n?[n]:[-1,1]){const e=at(d*((n?0:w/2)+.35)),g=world.surfaceAt(e[0],e[1],top+.9).h;if(!(top-g<.2))open=true;}
+      if(!open||!drawn(b,n+':'+Math.round(px/5),m[0],top,m[1]))continue;
+      best={ax,c,a0:b.min[i],a1:b.max[i],y:top,kind:w<.25?'rail':'ledge',n};break;}
+    return best;
+  }
+  function tryGrind(){
+    if(!S.air||S.speed<2||ctrl.vel.y>.6||S.airT<.12||S.grindCd>0||S.auto>0)return false;
+    const e=findEdge();if(!e)return false;const P=ctrl.pos,sgn=Math.sign(e.ax==='x'?Math.sin(S.dir):Math.cos(S.dir));
+    if(S.trick){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}
+    S.dir=e.ax==='x'?sgn*Math.PI/2:sgn>0?0:Math.PI;P.y=e.y;ctrl.vel.y=0;ctrl.grounded=true;S.air=false;S.grind={r:e,sgn,t:0,push:0,n:e.kind==='rail'?'':'Ledge '};
+    const yo=Math.abs(wrap(ctrl.facing-S.dir));S.side=Math.abs(yo-Math.PI/2)<.62||Math.abs(S.latS||0)>.6?1:0;S.grind.side=S.side;land();
+    S.side=0;clack(.6);rum(.4,.5,120);return true;
+  }
+  function endGrind(){
+    const g=S.grind;if(!g)return;S.grind=null;S.grindCd=.28;const rail=g.r.kind==='rail';
+    S.grinds.push({name:g.side?(rail?'Boardslide':'Ledge Slide'):rail?'50-50 Grind':'Curb Grind',pts:Math.round((rail?60:40)+(g.side?20:0)+g.t*70)});
+    if(g.side){S.auto=Math.abs(S.yo);S.autoS=-Math.sign(S.yo);S.autoQ=true;}   // swing the board straight again
+  }
+  function leaveGrind(up){endGrind();const c=ctrl;c.grounded=false;c.jumping=false;c.apexY=c.pos.y;c.vel.y=up;S.air=true;S.airT=0;S.spin=S.spinV=0;S.done=[];S.trick=null;S.pop=0;S.popT=9;S.ttl=.3;}
+  function grindTick(dt){
+    const g=S.grind,P=ctrl.pos,r=g.r,X=r.ax==='x';g.t+=dt;
+    const a=X?P.x:P.z;
+    if(g.sgn>0?a>r.a1:a<r.a0){const n=findEdge(r);if(n)g.r=n;else{leaveGrind(.7);return;}}
+    // lean the stick well to one side to drop off that side
+    g.push=Math.abs(S.latS)>.8&&g.t>.25&&!g.side?g.push+dt:0;if(g.push>.16){const l=Math.sign(S.latS);leaveGrind(1.4);S.dir=wrap(S.dir+l*.4);return;}
+    const k=(g.r.c-(X?P.z:P.x))*Math.min(1,dt*16);if(X)P.z+=k;else P.x+=k;P.y=g.r.y;ctrl.vel.y=0;ctrl.grounded=true;S.dir=X?g.sgn*Math.PI/2:g.sgn>0?0:Math.PI;S.speed=Math.max(2.2,S.speed-.5*dt);
+    g.fx=(g.fx||0)+dt;if(g.fx>.03){g.fx=0;spark(P.x-Math.sin(S.dir)*.3,P.y+.05,P.z-Math.cos(S.dir)*.3);}
+    g.rb=(g.rb||0)+dt;if(g.rb>.1){g.rb=0;rum(.12,.3,110);}
+  }
+  // ---- sparks
+  const SPK={n:40,i:0,m:null,v:null,l:null};
+  function spark(x,y,z){
+    if(!SPK.m){const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(SPK.n*3).fill(-999),3));SPK.v=new Float32Array(SPK.n*3);SPK.l=new Float32Array(SPK.n);
+      SPK.m=new THREE.Points(ge,new THREE.PointsMaterial({color:0xffc861,size:.05,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));SPK.m.frustumCulled=false;}
+    if(SPK.m.parent!==scene)scene.add(SPK.m);SPK.m.visible=true;const p=SPK.m.geometry.attributes.position.array;
+    for(let k=0;k<2;k++){const i=SPK.i=(SPK.i+1)%SPK.n;p[i*3]=x;p[i*3+1]=y;p[i*3+2]=z;const a=S.dir+Math.PI+(Math.random()-.5)*1.4,v=1+Math.random()*2.5;SPK.v[i*3]=Math.sin(a)*v+Math.sin(S.dir)*S.speed*.5;SPK.v[i*3+1]=.6+Math.random()*2;SPK.v[i*3+2]=Math.cos(a)*v+Math.cos(S.dir)*S.speed*.5;SPK.l[i]=.18+Math.random()*.25;}
+  }
+  function sparkTick(dt){
+    if(!SPK.m||!SPK.m.visible)return;const p=SPK.m.geometry.attributes.position.array;let live=0;
+    for(let i=0;i<SPK.n;i++){if(SPK.l[i]<=0)continue;SPK.l[i]-=dt;if(SPK.l[i]<=0){p[i*3+1]=-999;continue;}live++;SPK.v[i*3+1]-=9*dt;for(let k=0;k<3;k++)p[i*3+k]+=SPK.v[i*3+k]*dt;}
+    SPK.m.geometry.attributes.position.needsUpdate=true;if(!live)SPK.m.visible=false;
+  }
+  // each frame, before anything else reads the buttons: in the air the triggers grab the board, C is a manual
+  function control(f){
+    if(!S.on)return;const pad=input.device==='gamepad',air=S.air&&!S.grind,L=!!f.aim,R=pad&&!!f.attackHeld;
+    S.manKey=!pad&&!!f.crouch;if(f.crouch||input.latched.crouch){f.crouch=false;ctrl._crouchHeld=false;input.latched.crouch=false;}
+    if(!L&&!R)S.grabHold=false;else if(air&&S.airT>.08)S.grabHold=true;
+    S.grabWant=air&&S.grabHold&&S.airT>.08&&S.ttl>.15?(L?1:2):0;if(S.grabWant)S.grabSide=S.grabWant;
+    S.calm=(L||f.attackHeld||input.latched.attack)&&!S.grabHold?0:S.calm+1/60;
+    if(S.grabHold){f.aim=false;if(pad){f.attackHeld=f.attackRaw=false;input.latched.attack=false;}}
   }
   // after each controller step
   function post(p,dt){
     if(!S.on)return;
+    S.grindCd=Math.max(0,S.grindCd-dt);{const w=ctrl.wish,y=typeof rig!=='undefined'&&rig?rig.yaw:S.dir;S.latS=w.x*Math.cos(y)-w.z*Math.sin(y);}
+    if(S.man){S.man.t+=dt;if(S.speed<1||!ctrl.grounded)endMan();}
+    if(S.air||S.man||S.grind)S.lineT=0;else if((S.lineT+=dt)>.4)flush();
     const moved=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z),exp=S.speed*dt;
     if(ctrl.grounded&&exp>1e-4){
       if(S.speed>5.5&&moved<exp*.35){bail('Slammed into a wall');return;}
@@ -54435,8 +54553,10 @@ const gcaSkate=(()=>{
       if(S.trick){const d=TR[S.trick.k];S.trick.t+=dt;const u=Math.min(1,S.trick.t/S.trick.dur),ez=u<.5?2*u*u:1-2*(1-u)*(1-u);
         S.flip=(d.flip||0)*ez*Math.PI*2;S.shove=(d.shove||0)*ez*Math.PI;
         if(u>=1){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}}
-      if(ctrl.grounded){S.air=false;land();}
+      if(S.grabWant)S.grabT+=dt;
+      if(!tryGrind()&&ctrl.grounded){S.air=false;land();}
     }
+    if(!S.on)return;
     try{park(dt);}catch(e){console.warn('GCA skatepark:',e);}
     if(ctrl.wadeDepth>.25||ctrl.medium)bail('Into the water');
   }
@@ -54445,22 +54565,8 @@ const gcaSkate=(()=>{
   // Rails and ledges (gcaFoster.rails, all along x): ollie onto one (or roll up a ledge) going along it and you lock into a grind.
   function park(dt){
     const P=ctrl.pos,now=performance.now()/1000;
-    if(S.auto>0){const st=Math.min(S.auto,Math.max(5,S.auto/Math.max(.1,S.ttl*.8))*dt);ctrl.facing=wrap(ctrl.facing+st);S.spin+=st;S.auto-=st;if(ctrl.grounded)S.auto=0;}
-    const rails=(window.gcaFoster&&gcaFoster.rails)||[];
-    if(S.grind){const g=S.grind,r=g.r;g.t+=dt;
-      const off=P.x<r.x0-.15||P.x>r.x1+.15||P.y<r.y-.25||ctrl.vel.y>.5;
-      if(off){S.grinds.push({name:r.kind==='rail'?'50-50 Grind':'5-0 Ledge Grind',pts:Math.round((r.kind==='rail'?60:45)+g.t*70)});S.grind=null;
-        if(ctrl.grounded&&P.y>r.y-.25){ctrl.grounded=false;}return;}
-      P.z+=(r.z-P.z)*Math.min(1,dt*16);P.y=r.y;ctrl.vel.y=0;ctrl.grounded=true;S.dir=g.sgn>0?Math.PI/2:-Math.PI/2;S.speed=Math.max(2.2,S.speed-.5*dt);
-      if(now-(g.snd||0)>.11){g.snd=now;blip(1800+Math.random()*900,.06,.025,'sawtooth');}
-      return;}
-    if(S.speed>1.4&&ctrl.vel.y<=.6)for(const r of rails){
-      if(P.x<r.x0-.1||P.x>r.x1+.1||Math.abs(P.z-r.z)>.75||P.y<r.y-.35||P.y>r.y+.45)continue;
-      const sx=Math.sin(S.dir);if(Math.abs(sx)<.62)continue;
-      if(ctrl.grounded&&Math.abs(P.y-r.y)>.06)continue;   // rolling past it on the flat
-      if(S.trick){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}
-      S.grind={r,sgn:Math.sign(sx),t:0};P.y=r.y;ctrl.vel.y=0;S.dir=sx>0?Math.PI/2:-Math.PI/2;
-      if(S.air){S.air=false;land();}else{S.yo=wrap(ctrl.facing-S.dir);setBase(Math.abs(S.yo)>Math.PI/2);}if(!S.on)return;ctrl.grounded=true;blip(700,.08,.08,'square');return;}
+    if(S.auto>0){const st=Math.min(S.auto,Math.max(5,S.auto/Math.max(.1,S.ttl*.8))*dt);ctrl.facing=wrap(ctrl.facing+st*S.autoS);if(!S.autoQ)S.spin+=st;S.auto-=st;if(ctrl.grounded)S.auto=0;}
+    if(S.grind){grindTick(dt);return;}
     if(!ctrl.grounded)return;
     const s=world.surfaceAt(P.x,P.z,P.y+.06),src=s.src;
     if(src&&src.kind==='ramp'&&/^skp/.test(src.tag||'')){
@@ -54472,7 +54578,7 @@ const gcaSkate=(()=>{
     // off the top of a quarter pipe with speed: launch
     if(S.lipT&&now-S.lipT<.18&&S.speed>4.2&&P.y>S.lipTop-.22){
       const v=S.speed;S.lipT=0;ctrl.vel.y=Math.min(8.5,v*.85);ctrl.apexY=P.y;S.spinV=0;S.popT=9;ctrl.grounded=false;ctrl.jumping=false;S.air=true;S.airT=0;S.spin=0;S.done=[];S.pop=1;S.popName='Air';S.trick=null;
-      S.speed=.7;S.dir=wrap(S.dir+Math.PI);S.auto=Math.PI;pop();
+      S.speed=.7;S.dir=wrap(S.dir+Math.PI);S.auto=Math.PI;S.autoS=1;S.autoQ=false;pop();
     }
   }
   // sounds (WebAudio, made here)
@@ -54481,13 +54587,26 @@ const gcaSkate=(()=>{
     const C=ac();if(!C||S.snd)return S.snd;
     const n=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=n.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.96+(Math.random()*2-1)*.04;d[i]=b*3+(Math.random()*2-1)*.05*(i%1200<40?1:0);}
     const src=C.createBufferSource();src.buffer=n;src.loop=true;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=C.createGain();g.gain.value=0;
-    src.connect(f);f.connect(g);g.connect(C.destination);src.start();S.snd={g,f};return S.snd;
+    src.connect(f);f.connect(g);g.connect(out());src.start();
+    const s2=C.createBufferSource(),f2=C.createBiquadFilter(),g2=C.createGain();s2.buffer=n;s2.loop=true;s2.playbackRate.value=1.7;f2.type='bandpass';f2.Q.value=1.1;g2.gain.value=0;s2.connect(f2);f2.connect(g2);g2.connect(out());s2.start();S.snd={g,f,g2,f2};return S.snd;
   }
-  function blip(freq,len,vol,type){const C=ac();if(!C)return;const o=C.createOscillator(),g=C.createGain();o.type=type||'square';o.frequency.setValueAtTime(freq,C.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.4,C.currentTime+len);g.gain.setValueAtTime(vol,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+len);o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+len+.02);}
-  let camW=0;const pop=()=>blip(420,.07,.12),flick=()=>blip(900,.09,.05,'triangle'),thud=()=>blip(120,.25,.25,'sine');
+  const out=()=>sfx.master||ac().destination;
+  function blip(freq,len,vol,type){const C=ac();if(!C)return;const o=C.createOscillator(),g=C.createGain();o.type=type||'square';o.frequency.setValueAtTime(freq,C.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.4,C.currentTime+len);g.gain.setValueAtTime(vol,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+len);o.connect(g);g.connect(out());o.start();o.stop(C.currentTime+len+.02);}
+  // v1.0.200: a burst of noise through a filter: wood, wheels and concrete (they were beeps)
+  let nb=null;
+  function nz(len,type,freq,q,vol,when){const C=ac();if(!C||C.state!=='running')return;
+    if(!nb){nb=C.createBuffer(1,C.sampleRate,C.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+    const t=C.currentTime+(when||0),s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();s.buffer=nb;f.type=type;f.frequency.value=freq*(.93+Math.random()*.14);f.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f);f.connect(g);g.connect(out());s.start(t,Math.random()*.6,len+.02);}
+  const rum=(a,b,ms)=>{try{gcaFeel.rumble(a,b,ms);}catch(_){}};
+  let camW=0;
+  // the tail smacks the ground; two wheels, then the other two, on landing
+  const pop=()=>{nz(.05,'bandpass',2100,1.4,.9);nz(.09,'lowpass',480,.8,.75);blip(210,.07,.22,'sine');rum(.35,.5,70);},flick=()=>nz(.13,'highpass',3200,.5,.05),
+    clack=k=>{nz(.05,'bandpass',1150,1.6,.35+.5*k);nz(.06,'bandpass',950,1.6,.3+.45*k,.028);nz(.12,'lowpass',260,.7,.4+.7*k);rum(.2+.6*k,.3+.3*k,60+90*k);},thud=()=>{nz(.22,'lowpass',210,.8,1.3);nz(.3,'bandpass',600,.6,.25,.05);};
   let wasGround=true;
   // each frame: place the board under the rider
   function frame(dt,vis,facing){
+    sparkTick(dt);if(S.fall)fallTick(dt);if(S.fall)looseTick(dt);
+    if(typeof rig!=='undefined'&&rig){const w=S.on||S.fall?1:0;rig.skateK=(rig.skateK||0)+(w-(rig.skateK||0))*(1-Math.exp(-3.5*dt));if(!w&&rig.skateK<.002)rig.skateK=0;}
     // v1.0.64: the camera swings round behind the board. v1.0.153: behind the way you roll (a spin no longer drags it round), eased in and out,
     // quicker at speed, level with the board on a controller, and with a mouse or touch too once you haven't looked around for a second
     if(S.on&&typeof rig!=='undefined'&&rig){
@@ -54495,16 +54614,17 @@ const gcaSkate=(()=>{
       S.lookT=busy?0:S.lookT+dt;
       const w=wrap(S.dir-rig.yaw),go=S.speed>.6&&(pad||S.lookT>1)?cl(w*(1.9+Math.min(1.6,S.speed*.17)),-3.4,3.4):0;
       camW+=(go-camW)*(1-Math.exp(-9*dt));rig.yaw+=camW*dt;
-      if(pad&&rig.blend<.5&&S.speed>.6)rig.pitch+=(-.17-rig.pitch)*(1-Math.exp(-1.6*dt));
+      if(pad&&rig.blend<.5&&S.speed>.6)rig.pitch+=(-.2-rig.pitch)*(1-Math.exp(-1.6*dt));
       rig.skateFov=(rig.skateFov||0)+(cl((S.speed-5)/8,0,1)*7-(rig.skateFov||0))*(1-Math.exp(-3*dt));
     }
     if(S.on&&blocked()&&!vehicles.driving)off(null);
     if(S.on&&vehicles.driving)off(null);
     const snd=S.snd||(S.on?rollSound():null);
-    if(snd){const C=ac();const v=S.on&&ctrl.grounded?Math.min(.22,S.speed*.022):0;snd.g.gain.setTargetAtTime(v,C.currentTime,.05);snd.f.frequency.setTargetAtTime(500+S.speed*90+(S.slide?2600:0),C.currentTime,.1);}
-    if(S.on&&ctrl.grounded&&!wasGround&&!S.air)blip(160,.12,.15,'sine');
+    if(snd){const C=ac();const v=S.on&&ctrl.grounded&&!S.grind?Math.min(.22,S.speed*.022)*(S.man?.6:1):0;snd.g.gain.setTargetAtTime(v,C.currentTime,.05);snd.f.frequency.setTargetAtTime(500+S.speed*90+(S.slide?2600:0),C.currentTime,.1);
+      const gr=S.on&&S.grind;snd.g2.gain.setTargetAtTime(gr?.9:0,C.currentTime,.03);if(gr)snd.f2.frequency.setTargetAtTime((S.grind.r.kind==='rail'?3000:1300)+S.speed*60,C.currentTime,.06);}
     wasGround=ctrl.grounded;
     if(!S.on||!S.grp)return;
+    S.lookY=(S.lookY||0)+dt;
     if(!S.placed)placeBoard(dt,vis,facing);S.placed=false;
     S.model.update(dt,S.speed/SC);
   }
@@ -54518,6 +54638,7 @@ const gcaSkate=(()=>{
     const m=hero&&hero.model;if(!m)return null;if(lowModel===m&&lowBones)return lowBones;
     lowBones=[];m.traverse(o=>{if(o.isBone&&LOW.test(o.name))lowBones.push(o);});lowModel=m;stance.clear();guard.clear();return lowBones;
   }
+  let upB=null,upM=null;function upper(){const m=hero.model;if(upM!==m||!upB){upM=m;upB=[];m.traverse(o=>{if(o.isBone&&/^(spine00[1-5]|(upper_arm|forearm|hand)[LR])$/.test(o.name))upB.push(o);});}return upB;}
   // v1.0.93: the board's place and tilt each frame: the tail snaps down and the nose comes up on the pop, the front foot levels it
   // out, the board rises up to your tucked feet at the top of the ollie, and it rolls a little as you carve.
   const V3=()=>new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),tv=V3(),fF=V3(),fB=V3(),hip=V3(),ax=V3(),fwd=V3(),side=V3(),pole=V3(),gnd=V3();
@@ -54531,6 +54652,8 @@ const gcaSkate=(()=>{
       const v=Math.min(1,Math.max(0,S.airT/Math.max(.3,S.airT+S.ttl)));lift=Math.sin(Math.PI*v)*.16*Math.min(1,S.airT/.1);}
     else if(S.crouch>.05&&ctrl.grounded)pitch=0;
     if(S.landT<.18)pitch+=.06*Math.sin(Math.PI*S.landT/.18);
+    S.manP+=((S.man?-.3*S.man.sg-.03*Math.sin(performance.now()/170):0)-S.manP)*(1-Math.exp(-(S.man?11:16)*dt));
+    S.grab+=((S.grabWant?1:0)-S.grab)*(1-Math.exp(-(S.grabWant?13:17)*dt));lift+=.17*S.grab;
     S.tuck=lift;
     // v1.0.153: the board lies along the ground: nose up a hill, tilted across one, and turning to meet the slope you're about to land on
     {const fx=Math.sin(facing),fz=Math.cos(facing),n=ctrl.grounded&&!S.grind,near=!n&&S.air&&S.ttl<.22;let tp=0,tr=0;
@@ -54538,9 +54661,9 @@ const gcaSkate=(()=>{
         if(Math.abs(p)<.8)tp=-Math.atan2(p,.76);if(Math.abs(q)<.3)tr=Math.atan2(q,.32);}
       const e=1-Math.exp(-(n?16:near?12:3)*dt);S.gP+=(tp-S.gP)*e;S.gR+=(tr-S.gR)*e;}
     const half=.42;   // half the board's length: the tail stays on the road while the nose lifts
-    S.grp.position.set(vis.x,vis.y+.02+lift+Math.abs(Math.sin(pitch))*half*(pitch<0?1:0),vis.z);
+    S.grp.position.set(vis.x,vis.y+.02+lift+Math.abs(Math.sin(pitch))*half*(pitch<0?1:0)+Math.abs(Math.sin(S.manP))*.3,vis.z);
     if(pitch<0){S.grp.position.x-=Math.sin(facing)*half*(1-Math.cos(pitch));S.grp.position.z-=Math.cos(facing)*half*(1-Math.cos(pitch));}
-    S.grp.rotation.set(pitch+S.gP,facing,S.lean*.55+S.gR,'YXZ');
+    S.grp.rotation.set(pitch+S.gP+S.manP+.16*S.grab*(S.grabSide===1?-1:1),facing,S.lean*.55+S.gR,'YXZ');
     S.model.trick.rotation.set(0,S.shove,S.flip);
     S.placed=true;
   }
@@ -54553,23 +54676,27 @@ const gcaSkate=(()=>{
     const B=bones();if(!B||!B.length)return;
     if(vis)placeBoard(dt,vis,facing);
     // bones the clip leaves alone keep last frame's write: put back what was there before we touched them, so nothing piles up
+    const U=upper();for(const b of U){const g=guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
     for(const b of B){const g=guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
+    for(const b of U){let g=guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};guard.set(b,g);}g.b.copy(b.quaternion);}
     for(const b of B){let g=guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};guard.set(b,g);}g.b.copy(b.quaternion);}
     const attacking=(typeof combat!=='undefined'&&combat.busy)||!!(hero.preview&&hero.preview.w>.02&&!hero.preview.loop)||!!hero.fadeAct;
     if(!attacking){for(const b of B){let s0=stance.get(b);if(!s0){s0={q:new THREE.Quaternion(),p:new THREE.Vector3()};stance.set(b,s0);}s0.q.copy(b.quaternion);s0.p.copy(b.position);}}
     else{for(const b of B){const s0=stance.get(b);if(s0){b.quaternion.copy(s0.q);b.position.copy(s0.p);}}}
     try{rider(dt,facing,attacking);}catch(e){if(!S.ikErr){S.ikErr=1;console.warn('GCA skate rider:',e);}}
     for(const b of B){const g=guard.get(b);if(g)g.w.copy(b.quaternion);}
+    for(const b of U){const g=guard.get(b);if(g)g.w.copy(b.quaternion);}
   }
   function rider(dt,facing,attacking){
     const L=gcaLegIK.bones(hero.model),R=hero.root;if(!L.ok||!R)return;
     const st=S.stroke,u=st?Math.max(0,Math.min(1,st.t/st.dur)):-1,sm=v=>v<=0?0:v>=1?1:v*v*(3-2*v),k=st?sm(u/.2)*(1-sm((u-.74)/.26)):0;   // held down through the kick
     // body: crouch for the pop, tuck in the air, absorb on landing, drop onto the front knee while pushing
     const aT=.24+.2*S.absorb,absorb=S.landT<aT?Math.sin(Math.PI*Math.pow(S.landT/aT,.7))*.19*S.absorb:0;   // v1.0.153: knees soak up a big landing more than a small one
-    const drop=.035+S.crouch*.21+absorb+k*.17+(S.grind?.04:0)+(S.slide?.07:0);
+    const drop=.07+Math.min(.04,S.speed*.004)+S.crouch*.19+S.grab*.1+Math.abs(S.manP)*.12+absorb+k*.17+(S.grind?.04:0)+(S.slide?.07:0);
     R.position.y-=drop;
     // hips turn toward the nose while pushing; lean into carves (toward your toes or heels)
-    R.rotation.order='YXZ';R.rotation.y+=.75*k;R.rotation.x=S.lean+.1*k;R.rotation.z=-S.gP*.55;
+    R.rotation.order='YXZ';R.rotation.y+=.75*k;R.rotation.x=S.lean+.1*k;R.rotation.z=-S.gP*.55-S.manP*.25;
+    if(S.manP){R.position.x-=Math.sin(facing)*S.manP*-.25;R.position.z-=Math.cos(facing)*S.manP*-.25;}   // weight over the wheels that stay down
     R.updateMatrixWorld(true);
     fwd.set(Math.sin(facing),0,Math.cos(facing));side.set(-Math.cos(facing),0,Math.sin(facing));   // board nose, toe side
     // which foot is in front: the thigh nearer the nose
@@ -54600,14 +54727,29 @@ const gcaSkate=(()=>{
     const qFt=qR.clone().multiply(qF),qBt=st&&!attacking&&u>.2&&u<.75?qB:qR.clone().multiply(qB);
     gcaLegIK.leg(tF,sF,ftF,fF,pole,qFt);
     gcaLegIK.leg(tB,sB,ftB,fB,pole,qBt);
-    // upper body: lean over the front foot while pushing and when crouched; arms out a touch for balance
-    const sp=L.spine002||L.spine001;
-    if(sp){ax.crossVectors(UP,side).normalize();gcaLegIK.turn(sp,ax,-(.28*k+.22*S.crouch));
-      ax.crossVectors(UP,fwd).normalize();gcaLegIK.turn(sp,ax,-.15*k);}
-    if(!attacking&&!(typeof gcaGun!=='undefined'&&gcaGun.strafe&&gcaGun.strafe())){
-      const arm=.35+.4*Math.min(1,(S.tuck||0)*8)+.15*S.crouch;
-      if(L.upper_armL)gcaLegIK.turn(L.upper_armL,fwd,(leftFront?-1:1)*0);
-      for(const [b,sg] of [[L.upper_armL,1],[L.upper_armR,-1]])if(b){ax.copy(fwd);gcaLegIK.turn(b,ax,0);b.rotateZ(sg*arm*.6);}
+    // upper body: lean over the front foot while pushing and when crouched, fold down to the board for a grab
+    const sp=L.spine002||L.spine001,sp3=L.spine003,neck=L.spine004,head=L.spine005;
+    // v1.0.200: chest half open to where you're going, eyes on the road ahead (you used to stare off to the side, arms stiff)
+    {const want=attacking?0:cl(wrap(S.dir-(facing-Math.PI/2)),-1.45,1.45);S.look+=(want-S.look)*(1-Math.exp(-7*dt));}
+    if(sp){ax.crossVectors(UP,side).normalize();gcaLegIK.turn(sp,ax,-(.12+.28*k+.3*S.crouch+.75*S.grab+.12*Math.min(1,(S.tuck||0)*6)));
+      ax.crossVectors(UP,fwd).normalize();gcaLegIK.turn(sp,ax,-.15*k);
+      gcaLegIK.turn(sp,UP,S.look*.2);if(sp3)gcaLegIK.turn(sp3,UP,S.look*.14);if(neck)gcaLegIK.turn(neck,UP,S.look*.22);if(head){gcaLegIK.turn(head,UP,S.look*.3);ax.crossVectors(UP,side).normalize();gcaLegIK.turn(head,ax,.1+.35*S.grab+.12*S.crouch);}}
+    const away=S.calm>1.4;
+    if(!attacking&&(away||!(typeof gcaGun!=='undefined'&&gcaGun.strafe&&gcaGun.strafe()))){
+      // arms out for balance, by where the hands go: higher in the air and on two wheels, swinging with the push, down to the board for a grab
+      const T=S.lookY||0,air=Math.min(1,(S.tuck||0)*6),land=S.landT<.45?Math.sin(Math.PI*S.landT/.45)*S.absorb:0,arm=Math.max(air,land,S.man?.8:0,S.grind?.75:0,S.slide?.7:0);
+      S.arm+=(arm-S.arm)*(1-Math.exp(-11*dt));
+      const armed=!away&&typeof cityEquipped!=='undefined'&&cityEquipped;
+      for(const s of ['L','R']){
+        const u0=L['upper_arm'+s],f0=L['forearm'+s],h0=L['hand'+s];if(!u0||!f0||!h0||armed&&s==='R')continue;
+        const front=(s==='L')===leftFront,d=front?1:-1;
+        u0.getWorldPosition(fF);f0.getWorldPosition(fB);h0.getWorldPosition(hip);const len=fF.distanceTo(fB)+fB.distanceTo(hip);
+        const sway=Math.sin(T*2.1+(front?0:1.9))*.035+Math.sin(T*3.7+(front?1:0))*.02,sw=k*(u-.45)*1.3;
+        hip.copy(fF).addScaledVector(fwd,len*(d*(.42+.33*S.arm-.1*S.crouch)-sw*(front?1:-1)*.5-S.crouch*.12*d)).addScaledVector(side,len*(.3+.1*S.crouch-S.lean*.5)).addScaledVector(UP,len*(-.62+.72*S.arm-.12*S.crouch+sway+S.lean*d*.3));
+        if(S.grab>.02&&front===(S.grabSide===1)){tv.set(d*0,0,0);S.model.group.localToWorld(tv);tv.addScaledVector(fwd,d*.02).addScaledVector(side,S.grabSide===1?-.16:.17);tv.y+=.05;hip.lerp(tv,S.grab);}
+        pole.copy(side).multiplyScalar(-.7).addScaledVector(UP,-.6).addScaledVector(fwd,d*.4).normalize();
+        gcaLegIK.leg(u0,f0,h0,hip,pole,null);
+      }
     }
   }
   // the 🛹 button
@@ -54627,11 +54769,11 @@ const gcaSkate=(()=>{
     if(!ok){padY=0;padYDone=false;return;}
     const t=performance.now();if(!padY)padY=t;
     if(!padYDone&&t-padY>450){padYDone=true;
-      if(S.on)off('Board away');else if(window.gcaBike&&gcaBike.on)gcaBike.toggle();
+      if(S.on||S.fall)off('Board away');else if(window.gcaBike&&gcaBike.on)gcaBike.toggle();
       else if(!window.gcaGear||gcaGear.owns('skate')||!gcaGear.owns('bike'))on();else gcaBike.toggle();}
   }
   function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;try{padHold();}catch(_){}}
-  return {classify,toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH,pose,pushNow,PUSH,bones};
+  return {classify,toggle,start:()=>on(),stop:off,control,findEdge,get away(){return !!S.fall||S.on&&S.calm>1.4;},pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH,pose,pushNow,PUSH,bones};
 })();
 window.gcaSkate=gcaSkate;
 // ===== GCA V1 1.0.64: scrapes and torn clothes from falls (skateboard and bike bails). Each fall hurts (3-18 HP, by speed) and leaves
@@ -56519,7 +56661,8 @@ const gcaIsland=(()=>{
   }
   return {comicPop,tick,interaction,rideStep,
     get riding(){return !!I.ride;},
-    get handsOn(){return !!(I.ride&&I.ride.r.kind!=='surf');},   // v1.0.123: both hands on the bars: guns and the bat are put away
+    get handsOn(){return !!(I.ride&&I.ride.r.kind!=='surf')||!!(window.gcaSkate&&gcaSkate.away);},   // v1.0.200: on a skateboard the gun is away until you shoot
+      // v1.0.123: both hands on the bars: guns and the bat are put away
     clubSpot(){return I.builtFor===world&&I.club?I.club:null;},
     deckH(){return I.ride?(this.paddling?-.22:RIDE[I.ride.r.kind].deck):0;},
     yawOff(){return I.ride&&I.ride.r.kind==='surf'&&!this.paddling?-Math.PI/2:0;},
