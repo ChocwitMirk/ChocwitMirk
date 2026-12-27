@@ -167,6 +167,7 @@ const CLIENT = {
   dis: { d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })) },
   decor: { d: code, x: exact, y: exact, z: exact, yaw: angle, it: opt(id) },
   craft: { id: opt(id), slot: opt(oneOf('weapon', 'shield', 'head', 'body', 'legs', 'feet')) },
+  sew: { part: oneOf('shirt', 'pants', 'shoes') },
   train: { station: oneOf('melee', 'archery', 'spar', 'magic'), on: bool },
   fish: { caught: bool, kind: opt(id), x: coord, z: coord, bait: opt(bool) },
   block: { on: bool, held: opt(bool) },

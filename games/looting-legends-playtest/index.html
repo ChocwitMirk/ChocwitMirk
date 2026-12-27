@@ -66144,7 +66144,7 @@ if (ONLINE) {
       if (!d.inv && c.xp > 0) { inv.L.exp = c.xp; inv.changed(); }
       const k = c.look && typeof c.look === 'object' ? c.look : {};
       setLook({ height: k.height ?? 1, build: k.build || 0, skin: k.skin || APPEARANCE_DEFAULTS.skin });
-      if (k.worn && typeof k.worn === 'object') { const W = wardrobe(); for (const q of Object.keys(CLOTH_PARTS)) if (k.worn[q]) { W.owned[q] = true; W.colors[q] = k.worn[q]; } W.wear = k.wear !== false; settings.save(); }
+      if (k.worn && typeof k.worn === 'object') { const W = wardrobe(); W.owned = {}; for (const q of Object.keys(CLOTH_PARTS)) if (k.worn[q]) { W.owned[q] = true; W.colors[q] = k.worn[q]; } W.wear = k.wear !== false; settings.save(); }
       if (k.hair && typeof k.hair === 'object') { settings.data.hair = { style: k.hair.style || null, color: k.hair.color || HAIR_COLORS[1], beard: k.hair.beard || null }; settings.save(); }
       if (k.dress && typeof k.dress === 'object' && outfits.piecesOf(c.vocation)) {      // v0.7.405: the outfit as it was worn last time
         const D = settings.data, d = k.dress;
@@ -66746,6 +66746,20 @@ if (ONLINE) {
         made = null; spellFx.heal(overPos(0), { color: 0xffc94a }); spellFx.text(overPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
       }
       if (craftUI.open) renderCraft();
+    };
+  }
+  // the first clothes: the server takes the fiber and remembers what you sewed, and it goes on once it says so
+  {
+    let sewing = null;
+    menu.ctx.clothes.sew = (part) => { sewing = part; net.ask({ t: 'sew', part }); return false; };
+    const show = items._show; items._show = function () {
+      const p = sewing;
+      if (p && inv.data.sewn && inv.data.sewn[p]) {
+        const W = wardrobe();
+        sewing = null; W.owned[p] = true; W.colors[p] = W.colors[p] || CLOTH_PARTS[p].color; W.wear = true;
+        settings.save(); refreshClothes(); menu.refreshOutfits();
+      }
+      show.call(this);
     };
   }
   // quests: the server keeps them, and these follow what it says
@@ -72084,7 +72098,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   setLook(settings.data.look || APPEARANCE_DEFAULTS, false);
   hud.loading(null);
   refreshClothes();
-  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(function tip() { if (window.__homeOpen) setTimeout(tip, 10000); else if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 4); }, 25000);
+  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(function tip() { if (window.__homeOpen) setTimeout(tip, 10000); else if (Object.values(wardrobe().owned).some(Boolean)) return; else if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 4); }, 25000);
   menu.refreshRig();
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)

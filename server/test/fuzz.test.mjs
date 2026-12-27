@@ -36,6 +36,7 @@ function message(ctx, me) {
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
     decor: () => ({ d: one(['w_bench', 't_rat', 'stand', 'f_table', 'nope']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: rnd() * 6, ...(rnd() < 0.3 && { it: item }) }),
     craft: () => (rnd() < 0.5 ? { id: one([40310, 40301, 1, item]) } : { slot: one(['weapon', 'shield', 'head']) }),
+    sew: () => ({ part: one(['shirt', 'pants', 'shoes', 'hat']) }),
     chest: () => ({}),
     bridge: () => ({ i: one([0, 1, 7]) }),
     airdrop: () => ({}),
