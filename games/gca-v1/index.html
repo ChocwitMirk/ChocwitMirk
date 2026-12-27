@@ -64904,13 +64904,32 @@ const GCA_COURSES = [
       peak: { n: 'Peak City Run', at: [[172, -400], [172, 80], [112, 80], [112, 200], [-8, 200], [-8, 80], [52, 80], [52, -520], [112, -520], [112, -400]] },
       tour: { n: 'The Grand Tour', at: g([0, 0], [6, 0], [6, 5], [9, 5], [9, 11], [4, 11], [4, 8], [2, 8], [2, 11], [0, 11]) },
     }; })() },
+  // The new downtown (gcaDowntown): round roads. legs = [points, half the road's width, how wide the corner after it is cut], in driving order,
+  // as metres east and south of the monument. start = where the start line is, 0 to 1 of a lap. walls = [u, v, facing u, facing v, turn]:
+  // turn 1 or -1 puts arrow boards to the left or right on it, 'two' = it stands between two directions. pads = where along the lap, 0 to 1
+  { city: 'New downtown', list: (() => {
+    const D = typeof gcaDowntown === 'object' && gcaDowntown.on ? gcaDowntown : null; if (!D) return {}; const PI = Math.PI, H = PI / 2, sp = Object.fromEntries(D.SPOKES.map(s => [s.id, s])), at = D.at;
+    const ring = (a, b) => D.arc(0, 0, 120, a, b, Math.ceil((b - a) * 60)), round = (a, b) => D.arc(0, 0, 17, a, b, Math.ceil(Math.abs(b - a) * 9)), out = s => [at(sp[s], 17, 0), at(sp[s], 120, 0)], into = s => out(s).reverse();
+    const mouth = s => [...at(sp[s], 103.5, 0), sp[s].c, sp[s].s], mouthC = s => [...at(sp[s], 28, 0), -sp[s].c, -sp[s].s], air = () => { const n = { c: Math.cos(ne), s: Math.sin(ne) }; return [n.c * 139, n.s * 139, -n.c, -n.s]; };
+    const across = (a, dir, turn, rr = [115.2, 124.8]) => rr.map(q => [Math.cos(a) * q, Math.sin(a) * q, Math.sin(a) * dir, -Math.cos(a) * dir, turn]);   // a barrier right across a round road. dir 1: it faces those who come clockwise
+    const edge = (s, turn) => [-9.9, 0, 9.9].map(o => [...at(sp[s], 130, o), -sp[s].c, -sp[s].s, turn]);   // where a street ends on the ring
+    const L = D.LOOP, ne = Math.atan2(L.v, L.u), gates = { east: [[64, 5.8, 0, -1]], south: [[5.8, 49, -1, 0], [-5.8, 49, 1, 0]], north: [[5.8, -54, -1, 0]] };   // the ways into the parking lots
+    const mid = D.airRoad.filter(p => Math.hypot(p[0], p[1]) > 133), side = o => mid.map((p, i) => { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(mid.length - 1, i + 1)], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv); return [p[0] - dv / l * o, p[1] + du / l * o]; });
+    const between = []; { let d = 0; const M = mid.filter(p => { const r = Math.hypot(p[0], p[1]); return r > 146 && r < 206; }); for (let i = 1; i < M.length; i++) { const [a, b] = [M[i - 1], M[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); while (d < l) { between.push([a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l, -(b[1] - a[1]) / l, (b[0] - a[0]) / l, 'two']); d += 9.9; } d -= l; } }
+    const J = [Math.cos(ne) * 120, Math.sin(ne) * 120], back = ne + PI;
+    return {
+      ring: { n: 'The Ring', legs: [[ring(-H, H * 3), 8, 0]], start: .62, pads: [.1, .35, .6, .85], walls: [mouth('north'), mouth('east'), mouth('south'), air()] },
+      moon: { n: 'Monument Dash', legs: [[into('north'), 4, 9], [round(-H, -H * 3), 4.5, 9], [out('south'), 4, 24], [ring(H, H * 3), 8, 24]], start: .7, pads: [.13, .55, .85], walls: [...gates.north, ...gates.south, ...edge('south', -1), ...across(H - .13, -1, 0), ...across(-H + .13, 1, -1), [Math.cos(-.8) * 17, Math.sin(-.8) * 17, Math.sin(-.8), -Math.cos(-.8), 1], [Math.cos(.8) * 17, Math.sin(.8) * 17, -Math.sin(.8), Math.cos(.8), 0], [-25, 0, 1, 0]] },
+      east: { n: 'East Side Sprint', legs: [[into('north'), 4, 9], [round(-H, 0), 4.5, 9], [out('east'), 4, 24], [ring(0, H * 3), 8, 24]], start: .62, pads: [.1, .45, .8], walls: [...gates.north, ...gates.east, mouth('south'), ...edge('east', -1), ...across(-.13, -1, 0), ...across(-H + .13, 1, -1), [Math.cos(.8) * 17, Math.sin(.8) * 17, Math.sin(.8), -Math.cos(.8), 1], [Math.cos(-2.4) * 17, Math.sin(-2.4) * 17, -Math.sin(-2.4), Math.cos(-2.4), 0]] },
+      air: { n: 'Airport Run', legs: [[[J, ...side(-2.4), ...D.arc(L.u, L.v, 9.3, back + .5, back + PI * 2 - .5, 30), ...side(2.4).reverse(), J], 1.6, 34], [ring(ne, ne + PI * 2), 8, 34]], start: .72, pads: [.35, .55, .85], walls: [mouth('north'), mouth('east'), mouth('south'), ...between, ...across(ne, 1, 1, [111.5]), ...across(ne + .003, -1, 0, [111.5]), [L.u, L.v - 16.5, 0, 1, 0]] },
+    }; })() },
 ];
-const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block }]))));
+const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block, city: C.city }]))));
 const gcaRacing = (() => {
   const STEP = 2, OUT = 2, R = 17, ROAD = 4, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rnd = (a, b) => a + Math.random() * (b - a);
   const courses = {};
   function course(id) {
-    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash, B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
+    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash; if (T.legs) return roundCourse(id, T); const B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
     const D = W.map((w, i) => dir(w, W[(i + 1) % n]));   // D[i]: the street from corner i to the next
     // the racing line: wide into a corner, close to the inside kerb, wide out of it
     let P = []; const push = (x, z) => { const q = P[P.length - 1]; if (q) { const d = Math.hypot(x - q[0], z - q[1]), m = Math.max(1, Math.round(d / STEP)); for (let i = 1; i <= m; i++) P.push([q[0] + (x - q[0]) * i / m, q[1] + (z - q[1]) * i / m]); } else P.push([x, z]); };
@@ -64930,12 +64949,34 @@ const gcaRacing = (() => {
     { const xs = W.map(w => w[0]), zs = W.map(w => w[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); Object.assign(C, { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 }); }
     if (world && world.gcaRoads && world.gcaRoads.length) courses[id] = C; return C;   // kept once the streets are known: the walls depend on them
   }
+  /** a course on round roads, from its legs */
+  function roundCourse(id, T) {
+    const X = gcaDowntown.X, Z = gcaDowntown.Z, even = P => { const o = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP)); for (let k = 1; k <= m; k++) o.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, 0]); } return o; };
+    const L = T.legs.map(([P, h, cut]) => ({ P: even(P).map(p => [p[0], p[1], h]), h, cut })), n = L.length;
+    // the corner from one leg into the next: both are shortened and a curve goes in between
+    const cuts = L.map((a, i) => { const b = L[(i + 1) % n], k = Math.round(a.cut / STEP); if (!k) return []; const c = a.P[a.P.length - 1], p = a.P[a.P.length - 1 - k], q = b.P[k], m = Math.ceil(k * 1.6); return Array.from({ length: m - 1 }, (_, j) => { const t = (j + 1) / m, u = 1 - t; return [0, 1].map(e => p[e] * u * u + c[e] * 2 * u * t + q[e] * t * t).concat(Math.min(a.h, b.h)); }); });
+    let P = []; L.forEach((a, i) => { const k0 = Math.round(L[(i + n - 1) % n].cut / STEP), k1 = Math.round(a.cut / STEP); P.push(...a.P.slice(k0, a.P.length - k1), ...cuts[i]); }); if (Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 1) P.pop();
+    P = even([...P, P[0]]).map((p, i) => p); P.pop(); { const all = L.flatMap(l => l.P); P = P.map(p => { let h = 4, d = 1e9; for (const q of all) { const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (e < d) { d = e; h = q[2]; } } return [p[0], p[1], h]; }); }
+    const N = P.length; for (let k = 0; k < 14; k++) P = P.map((p, i) => { const a = P[(i + N - 1) % N], b = P[(i + 1) % N]; return [0, 1, 2].map(e => (a[e] + p[e] * 2 + b[e]) / 4); });
+    const C = { id, n: T.n, N, round: true, x: P.map(p => X(p[0])), z: P.map(p => Z(p[1])), hw: P.map(p => p[2]), s: [0], k: [], gates: [], pads: [], walls: [] }; for (let i = 1; i <= N; i++) C.s.push(C.s[i - 1] + Math.hypot(C.x[i % N] - C.x[i - 1], C.z[i % N] - C.z[i - 1])); C.L = C.lap = C.s.pop();
+    for (let i = 0; i < N; i++) { const a = (i + N - 3) % N, b = (i + 3) % N, h0 = Math.atan2(C.x[i] - C.x[a], C.z[i] - C.z[a]), h1 = Math.atan2(C.x[b] - C.x[i], C.z[b] - C.z[i]); C.k.push(wrap(h1 - h0) / (3 * STEP)); }
+    // checkpoints: about every 110 m, moved a little to where the road is straightest
+    const m = Math.max(5, Math.round(C.L / 110)), bend = i => Math.max(...[-6, -3, 0, 3, 6].map(q => Math.abs(C.k[(i + q + N) % N])));
+    for (let g = 0; g < m; g++) { let i = Math.round((T.start + g / m) % 1 * N) % N; if (g) { let b = i; for (let q = 1; q <= 9; q++) for (const w of [1, -1]) { const j = (i + q * w + N) % N; if (bend(j) < bend(b) - .004) b = j; } i = b; } const p = along(C, C.s[i], 0); C.gates.push({ x: p.x, z: p.z, yaw: p.yaw, dx: Math.sin(p.yaw), dz: Math.cos(p.yaw), i, hw: C.hw[i] > 6 ? 8.8 : C.hw[i] < 3 ? 2.1 : 6.1 }); }
+    { const G = C.gates; G.forEach((g, q) => { g.d = (C.s[g.i] - C.s[G[0].i] + C.L) % C.L; g.gap = (C.s[G[(q + 1) % m].i] - C.s[g.i] + C.L) % C.L; }); }
+    (T.pads || []).forEach((f, q) => { const s = f * C.L, h = C.hw[Math.floor(f * N) % N]; C.pads.push(along(C, s, (q % 2 ? 1 : -1) * (h > 6 ? 3.4 : h < 3 ? 0 : 1.9))); });
+    for (const [u, v, nx, nz, t] of T.walls) C.walls.push({ x: X(u), z: Z(v), nx, nz, w: 4.9, two: t === 'two', tall: t === 1 || t === -1, turn: t === 1 || t === -1 ? t : 0 });
+    { const x0 = Math.min(...C.x), x1 = Math.max(...C.x), z0 = Math.min(...C.z), z1 = Math.max(...C.z); Object.assign(C, { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 }); }
+    return courses[id] = C;
+  }
+  /** the place s metres along the line, o metres to its left */
+  function along(C, s, o) { s = (s % C.L + C.L) % C.L; let i = Math.min(C.N - 1, Math.floor(s / C.L * C.N)); while (i > 0 && C.s[i] > s) i--; while (i < C.N - 1 && C.s[i + 1] <= s) i++; const j = (i + 1) % C.N, dx = C.x[j] - C.x[i], dz = C.z[j] - C.z[i], l = Math.hypot(dx, dz) || 1, t = s - C.s[i]; return { x: C.x[i] + dx / l * t + dz / l * o, z: C.z[i] + dz / l * t - dx / l * o, yaw: Math.atan2(dx, dz) }; }
   /** are this course's streets in the city that is loaded? */
-  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
+  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; const nd = typeof gcaDowntown === 'object' && gcaDowntown.here(); if (T.legs) return nd; if (nd) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
   const pickCourse = id => fits(id) ? id : Object.keys(GCA_TRACKS).find(fits) || '';
   const lapsOf = (C, laps) => laps * C.gates.length + 1;   // how many checkpoints a race is: over the start line once more than there are laps
   const floor = (x, z, y = 4) => { const g = world.surfaceAt(x, z, y).h; return Number.isFinite(g) ? g : 1.96; };
-  function grid(C, i) { const g = C.gates[0], b = 7 + i * 4.3, o = i % 2 ? 1.9 : -1.9, x = g.x - g.dx * b + g.dz * o, z = g.z - g.dz * b - g.dx * o; return { x, z, y: floor(x, z), yaw: g.yaw }; }
+  function grid(C, i) { const g = C.gates[0], b = 7 + i * 4.3, o = i % 2 ? 1.9 : -1.9; if (C.round) { const p = along(C, C.s[g.i] - b, o); return { ...p, y: floor(p.x, p.z) }; } const x = g.x - g.dx * b + g.dz * o, z = g.z - g.dz * b - g.dx * o; return { x, z, y: floor(x, z), yaw: g.yaw }; }
 
   // ---------- the cars ----------
   const KINDS = { sport: ['m:sunset_racer', 'm:turbo_sunset', 'm:neon_drift', 'm:vaporwave', 'm:samurai'], truck: ['m:trailblazer', 'm:ironhide', 'm:green_pickup'], monster: ['m:monster_a', 'm:monster_b'] }, FAM = { sport: 'sport', truck: 'utility', monster: 'monster', street: 'sedan' };
@@ -64967,12 +65008,12 @@ const gcaRacing = (() => {
   function show(C, boost) {
     hide(); G = new THREE.Group(); G.name = 'GCA race course'; scene.add(G); V = { C, pads: [], t: 0 }; const y0 = floor(C.gates[0].x, C.gates[0].z), std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: .6, ...o }), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     // the start and finish: an arch over the road, a chequered line, the grid's bays
-    { const g = C.gates[0], S = new THREE.Group(); S.position.set(g.x, y0, g.z); S.rotation.y = g.yaw; G.add(S); const A = arch(.5, 6.3, 7, std(0xffcc00, { roughness: .45 })); A.castShadow = true; S.add(A);
+    { const g = C.gates[0], S = new THREE.Group(); S.position.set(g.x, y0, g.z); S.rotation.y = g.yaw; G.add(S); const hw = g.hw > 7 ? 9.2 : 6.3, A = arch(.5, hw, 7, std(0xffcc00, { roughness: .45 })); A.castShadow = true; S.add(A);
       const t = tex(1024, 160, (c, w, h) => { c.fillStyle = '#14181f'; c.fillRect(0, 0, w, h); check(c, 0, 0, w, 32, 16); check(c, 0, h - 32, w, 32, 16); c.fillStyle = '#ffcc00'; c.font = '400 86px "Lilita One", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('START  ·  FINISH', w / 2, h / 2 + 4); });
       for (const k of [1, -1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 1.47), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); b.position.set(0, 6.95, k * .56); b.rotation.y = k > 0 ? 0 : Math.PI; S.add(b); }
       const flat = (w, h, mat, x, z, y = .035) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), mat); f.position.set(x, y, z); f.receiveShadow = true; S.add(f); return f; }, off = { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 };
-      flat(7.8, 1.95, std(0xffffff, { map: tex(256, 64, (c, w, h) => check(c, 0, 0, w, h, 16)), ...off }), 0, 0);
-      const line = std(0xf1f3f5, off); for (let i = 0; i < 8; i++) { const b = 7 + i * 4.3 - 2.7, o = i % 2 ? 1.9 : -1.9; flat(2.7, .14, line, o, -b); for (const s of [-1.35, 1.35]) flat(.14, 1.3, line, o + s, -b - .6); } }
+      flat(hw > 7 ? 15.6 : 7.8, 1.95, std(0xffffff, { map: tex(hw > 7 ? 512 : 256, 64, (c, w, h) => check(c, 0, 0, w, h, 16)), ...off }), 0, 0);
+      const line = std(0xf1f3f5, off); for (let i = 0; i < 8; i++) { const p = grid(C, i), B = new THREE.Group(); B.position.set(p.x, p.y - y0, p.z).sub(new THREE.Vector3(g.x, 0, g.z)).applyAxisAngle(UP, -g.yaw); B.rotation.y = p.yaw - g.yaw; S.add(B); for (const f of [flat(2.7, .14, line, 0, 2.7), flat(.14, 1.3, line, -1.35, 2.1), flat(.14, 1.3, line, 1.35, 2.1)]) B.add(f); } }
     // checkpoints: the next one glows, the one after it is faint
     V.gate = [0x3bf0ff, 0xffffff].map((col, i) => { const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: i ? .28 : .9, toneMapped: false, fog: false }), a = new THREE.Group(); a.add(arch(.16, 6.1, 6, m)); const w = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: i ? .03 : .1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); w.position.y = 3; a.add(w); a.visible = false; G.add(a); return a; });
     // red and white barriers, and arrow boards at the corners
@@ -64995,7 +65036,7 @@ const gcaRacing = (() => {
   }
   function frame(dt, n, left) {   // n: checkpoints you have passed, left: how many are still to come
     if (!V) return; V.t += dt; if (V.padT) V.padT.offset.y = -(V.t * 1.1 % 1); const Q = V.C.gates;
-    V.gate.forEach((g, i) => { g.visible = left > i; if (!g.visible) return; const q = Q[(n + i) % Q.length]; if (g.userData.q !== q) { g.userData.q = q; g.position.set(q.x, floor(q.x, q.z), q.z); g.rotation.y = q.yaw; } });
+    V.gate.forEach((g, i) => { g.visible = left > i; if (!g.visible) return; const q = Q[(n + i) % Q.length]; if (g.userData.q !== q) { g.userData.q = q; g.position.set(q.x, floor(q.x, q.z), q.z); g.rotation.y = q.yaw; g.scale.x = (q.hw || 6.1) / 6.1; } });
   }
 
   // ---------- driving ----------
@@ -65014,7 +65055,7 @@ const gcaRacing = (() => {
     let side = 0; for (const o of cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, a = dx * fx + dz * fz, l = dx * fz - dz * fx; if (Math.abs(a) < 5 && Math.abs(l) < 3) side += (l > 0 ? -1 : 1) * (3 - Math.abs(l)); }   // door to door: leave them room
     D.lane += cl(D.want - D.lane, -2.4 * dt, 2.4 * dt);
     const ahead = 5 + v * .36, j = (D.i + Math.round(ahead / STEP)) % N, j2 = (j + 1) % N, lx = C.x[j2] - C.x[j], lz = C.z[j2] - C.z[j], ll = Math.hypot(lx, lz) || 1, calm = 1 - cl(Math.abs(C.k[j]) * 22, 0, .75);   // no lane changes inside a corner
-    const lane = cl(D.lane * calm + side * .8, -2.4, 2.4), tx = C.x[j] + lz / ll * lane, tz = C.z[j] - lx / ll * lane, dx = tx - c.x, dz = tz - c.z, err = wrap(Math.atan2(dx, dz) - c.heading), ld = Math.max(4, Math.hypot(dx, dz));
+    const wide = C.hw ? cl((C.hw[j] - 1.6) / 2.4, 0, 1.7) : 1, lane = cl(D.lane * calm + side * .8, -2.4, 2.4) * wide, tx = C.x[j] + lz / ll * lane, tz = C.z[j] - lx / ll * lane, dx = tx - c.x, dz = tz - c.z, err = wrap(Math.atan2(dx, dz) - c.heading), ld = Math.max(4, Math.hypot(dx, dz));
     // how fast: every corner within reach, and the room there is to brake for it
     let vm = 70; const G2 = 12.2 * tune * K.v * K.v * D.k; for (let q = 0; q < 75; q++) { const i = (D.i + q) % N, k = Math.max(1 / 400, Math.abs(C.k[i])), d = Math.max(0, q * STEP - 3); const m = Math.sqrt(G2 / k + 2 * K.brake * d); if (m < vm) vm = m; } vm = Math.min(vm, block, Math.max(5, Math.sqrt(G2 * 1.25 * ld / Math.max(.02, 2 * Math.abs(Math.sin(err)))))); if (D.off > 4) vm = Math.min(vm, 13); if (Math.abs(err) > 1.2) vm = Math.min(vm, 5);   // knocked off the line: gently back to it
     const L = Math.max(2.2, (c.len || 4.4) * .6), delta = Math.atan(2 * L * Math.sin(err) / ld) * 1.25, T = c.family === 'sport' ? 1.05 : c.family === 'utility' ? .88 : c.family === 'monster' ? .95 : 1, full = .62 / (1 + v / 10.5) * T;
@@ -65032,8 +65073,8 @@ const gcaRacing = (() => {
   }
   function after(c, D, dt) {
     const C = V && V.C; if (!C) return; c.coasting = false; c.fuel = 100;
-    for (const k of vehicles._circles(c)) for (const w of C.walls) { const dx = k.x - w.x, dz = k.z - w.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const s = dx * w.nx + dz * w.nz, l = dx * w.nz - dz * w.nx, r = k.r + .35; if (Math.abs(l) > w.w + k.r * .4 || s > r || s < -3) continue;
-      c.x += w.nx * (r - s); c.z += w.nz * (r - s); k.x += w.nx * (r - s); k.z += w.nz * (r - s); const vn = c.vx * w.nx + c.vz * w.nz; if (vn < 0) { c.vx -= w.nx * vn * 1.3; c.vz -= w.nz * vn * 1.3; c.speed = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading); if (vn < -3) { vehicles.jolt(c, w.nx, w.nz, -vn, k); if (c === vehicles.driving) { rig.kick(Math.min(1.2, -vn * .06)); try { vehicles.ctx.audio.play('376874', Math.min(.6, -vn * .04), 'impact', .6); } catch (_) {} } } } vehicles._place(c); }
+    for (const k of vehicles._circles(c)) for (const w of C.walls) { const dx = k.x - w.x, dz = k.z - w.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const f = w.two && dx * w.nx + dz * w.nz < 0 ? -1 : 1, nx = w.nx * f, nz = w.nz * f, s = dx * nx + dz * nz, l = dx * nz - dz * nx, r = k.r + .35; if (Math.abs(l) > w.w + k.r * .4 || s > r || s < -3) continue;
+      c.x += nx * (r - s); c.z += nz * (r - s); k.x += nx * (r - s); k.z += nz * (r - s); const vn = c.vx * nx + c.vz * nz; if (vn < 0) { c.vx -= nx * vn * 1.3; c.vz -= nz * vn * 1.3; c.speed = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading); if (vn < -3) { vehicles.jolt(c, nx, nz, -vn, k); if (c === vehicles.driving) { rig.kick(Math.min(1.2, -vn * .06)); try { vehicles.ctx.audio.play('376874', Math.min(.6, -vn * .04), 'impact', .6); } catch (_) {} } } } vehicles._place(c); }
     if (!V.boost) return; const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let got = false;
     for (const p of C.pads) { const dx = c.x - p.x, dz = c.z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const s = Math.sin(p.yaw), k = Math.cos(p.yaw); if (Math.abs(dx * k - dz * s) < 1.3 + (c.wid || 2) * .35 && Math.abs(dx * s + dz * k) < 2.6) got = true; }
     if (got && !(D.kick > .3)) { D.boost = Math.min(1, D.boost + .4); if (c === vehicles.driving) { try { sfx.play('whoosh_03', { vol: .7, rate: 1.2 }); } catch (_) {} rig.kick(.35); } } if (got) D.kick = .8;
@@ -65042,9 +65083,12 @@ const gcaRacing = (() => {
   /** did it go through its next checkpoint in this step? */
   function passed(C, n, x0, z0, x1, z1) { const g = C.gates[n % C.gates.length], a = (x0 - g.x) * g.dx + (z0 - g.z) * g.dz, b = (x1 - g.x) * g.dx + (z1 - g.z) * g.dz; return a < 0 && b >= 0 && Math.abs((x1 - g.x) * g.dz - (z1 - g.z) * g.dx) < 10; }
   /** metres from the start line, for who is ahead of whom */
-  function metres(C, n, x, z) { const G = C.gates, g = G[n % G.length], left = Math.abs(g.x - x) + Math.abs(g.z - z); if (!n) return -left; const p = G[(n - 1) % G.length]; return Math.floor((n - 1) / G.length) * C.lap + p.d + p.gap * cl(1 - left / p.gap, 0, .999); }
+  function metres(C, n, x, z) { const G = C.gates, g = G[n % G.length]; if (C.round) return metresRound(C, n, x, z); const left = Math.abs(g.x - x) + Math.abs(g.z - z); if (!n) return -left; const p = G[(n - 1) % G.length]; return Math.floor((n - 1) / G.length) * C.lap + p.d + p.gap * cl(1 - left / p.gap, 0, .999); }
+  function metresRound(C, n, x, z) { const G = C.gates, N = C.N, g = G[n % G.length], p = n ? G[(n - 1) % G.length] : null, i0 = p ? p.i : (g.i - 40 + N) % N, m = p ? (g.i - p.i + N) % N : 40; let b = 0, bd = 1e9; for (let q = 0; q <= m; q++) { const i = (i0 + q) % N, d = (C.x[i] - x) ** 2 + (C.z[i] - z) ** 2; if (d < bd) { bd = d; b = q; } } const i = (i0 + b) % N, j = (i + 1) % N, l = Math.hypot(C.x[j] - C.x[i], C.z[j] - C.z[i]) || 1, s = b * C.L / N + ((x - C.x[i]) * (C.x[j] - C.x[i]) + (z - C.z[i]) * (C.z[j] - C.z[i])) / l; return p ? Math.floor((n - 1) / G.length) * C.lap + p.d + cl(s, 0, p.gap * .999) : s - 40 * C.L / N; }
   /** the place to go back to: the last checkpoint, clear of the others */
-  function back(C, n, cars, me) { const g = n ? C.gates[(n - 1) % C.gates.length] : null, s = g || grid(C, 0); for (let i = 0; i < 6; i++) { const b = g ? 3 - i * 7 : -i * 7, dx = Math.sin(s.yaw), dz = Math.cos(s.yaw), x = s.x + dx * b, z = s.z + dz * b; if (i < 5 && cars.some(o => o !== me && Math.hypot(o.x - x, o.z - z) < 6)) continue; return { x, z, y: floor(x, z), yaw: s.yaw }; } }
+  function back(C, n, cars, me) {
+    if (C.round) { const s0 = C.s[C.gates[n ? (n - 1) % C.gates.length : 0].i]; for (let i = 0; i < 6; i++) { const p = along(C, s0 + (n ? 3 : -7) - i * 7, 0); if (i < 5 && cars.some(o => o !== me && Math.hypot(o.x - p.x, o.z - p.z) < 6)) continue; return { ...p, y: floor(p.x, p.z) }; } }
+    const g = n ? C.gates[(n - 1) % C.gates.length] : null, s = g || grid(C, 0); for (let i = 0; i < 6; i++) { const b = g ? 3 - i * 7 : -i * 7, dx = Math.sin(s.yaw), dz = Math.cos(s.yaw), x = s.x + dx * b, z = s.z + dz * b; if (i < 5 && cars.some(o => o !== me && Math.hypot(o.x - x, o.z - z) < 6)) continue; return { x, z, y: floor(x, z), yaw: s.yaw }; } }
   function map(c, C, at, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < C.N; i += 3) { const p = at(C.x[i], C.z[i]); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.closePath(); c.stroke(); }
   const nameOf = kind => { for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) if ('m:' + k.f === kind) return k.name; return ''; };
   const load = cls => Promise.all((KINDS[cls] || []).map(k => gcaRides.warm(k))).catch(() => {});
@@ -67869,7 +67913,7 @@ const gcaHome = (() => {
 
   // ---------- the panels ----------
   const mapKey = m => m === 'race' ? 'rmap' : m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : 'map';
-  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return R('rmap') + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
+  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
@@ -67899,7 +67943,7 @@ const gcaHome = (() => {
   }
   $('hm-party').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act(b.dataset.do); });
   // every map with its picture: the owner's own maps first, then the places in Glitch City
-  const maps = (m, C) => { const k = mapKey(m), c = C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">' + GCA_RULES[k][0] + ' <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].filter(id => m !== 'race' || gcaRacing.fits(id)).sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + (k === 'rmap' ? 'race-' : '') + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
+  const maps = (m, C) => { const k = mapKey(m), c = k === 'rmap' ? gcaRacing.pickCourse(C[k]) || C[k] : C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">' + GCA_RULES[k][0] + ' <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].filter(id => m !== 'race' || gcaRacing.fits(id)).sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + (k === 'rmap' ? 'race-' : '') + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
   let drawnM = '', early = false;
   function drawModes() {
     const S = save(), m = S.mode, C = rules(m), pub = S.who === 'online' && !net.on, f = document.activeElement, M = $('hm-modes'), fk = f && f.dataset && f.closest('#hm-modes') ? f.dataset.f : '', roam = m === 'roam';
