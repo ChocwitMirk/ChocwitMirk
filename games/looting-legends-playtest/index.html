@@ -25170,13 +25170,14 @@ function setUp(V, skeleton) {
   for (const J of V.J) { const i = skeleton.bones.indexOf(J.b); V.at[J.k] = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skeleton.boneInverses[i]).invert()); J.turn = new THREE.Quaternion(); }
   for (const k of ORDER) V.G[k] = { q: new THREE.Quaternion(), t: new THREE.Vector3() };
   const m = skeleton.bones.indexOf(V.B.head.b); V.mouth = new THREE.Vector3(0.003, 1.135, 0.72).applyMatrix4(skeleton.boneInverses[m]);
+  V.feet = LEGS.map(([n]) => [V.at[n + 3].x / TALL, V.at[n + 3].z / TALL]); V.lay = LEGS.map(() => 0); V.roll = 0;      // F151: where its feet are (in body heights), and how much higher or lower the ground is there
   Object.assign(V, { run: 0, look: 0, tilt: 0, sway: 0, yawed: null, calm: Math.random() * 60, once: undefined });
 }
 /** the middle of its open mouth, in the world */
 function mouthOf(r, out = new THREE.Vector3()) { const V = r.mv; if (!V || !V.M.own) return out.set(r.x, r.y + r.hitH, r.z); V.B.head.b.updateWorldMatrix(true, false); return out.copy(V.mouth).applyMatrix4(V.B.head.b.matrixWorld); }
 
 /** one leg: hip, knee and heel worked out from where its foot is to be. to: the ankle's place in the model; tip: how far its foot is tipped; fold: 1 the leg as it was made, less: drawn up */
-function leg(V, n, fore, to, tip, fold) {
+function leg(V, n, fore, to, tip, fold, roll = 0) {
   const G = V.G[fore ? 'chest' : 'loin'], A = V.at[n + 0], E = V.at[n + 1], K = V.at[n + 2], C = V.at[n + 3], T = _v.copy(to).sub(G.t).applyQuaternion(_p.copy(G.q).invert());
   // sideways first, then all in the plane it bends in
   T.sub(A); const side = atan2(T.x, -T.y) - atan2(C.x - A.x, A.y - C.y); T.applyQuaternion(_q.setFromAxisAngle(Z, -side));
@@ -25188,7 +25189,7 @@ function leg(V, n, fore, to, tip, fold) {
   const hip = turned(h1 - dir(E.y - A.y, E.z - A.z)), ky = l1 * cos(h1), kz = l1 * sin(h1), k = d / reach, knee = turned(dir(T.y / k - ky, T.z / k - kz) - dir(cy - E.y, cz - E.z)) - hip;
   const J = V.B; J[n + 0].turn.setFromAxisAngle(Z, side).multiply(_q.setFromAxisAngle(X, hip)); J[n + 1].turn.setFromAxisAngle(X, knee); J[n + 2].turn.setFromAxisAngle(X, bend);
   // its foot lies as it is to lie, whatever the leg does
-  J[n + 3].turn.copy(G.q).multiply(J[n + 0].turn).multiply(_q.setFromAxisAngle(X, knee + bend)).invert().multiply(_q.setFromAxisAngle(X, tip * D2R));
+  J[n + 3].turn.copy(G.q).multiply(J[n + 0].turn).multiply(_q.setFromAxisAngle(X, knee + bend)).invert().multiply(_q.setFromAxisAngle(Z, roll)).multiply(_q.setFromAxisAngle(X, tip * D2R));
   for (let i = 0; i < 4; i++) J[n + i].set = true;
 }
 
@@ -25224,6 +25225,11 @@ function pose(r, dt, poseAt) {
   const act = {}; if (V.S && V.t < V.S.dur) poseAt(V.S, V.t, act); const C = V.cast; if (C) poseAt(C.S, C.t, act);
   for (const n in act) if (n !== 'wing' && n !== 'fwd' && n !== 'up' && !/^paw/.test(n)) add(o, n, ...act[n]);
   if (act.wing) wings(o, ...act.wing); lift += act.up || 0; fwd += act.fwd || 0;
+  // on uneven ground each foot goes where the ground is, and the body comes down so that the lowest foot still reaches it
+  const S = r.slope, soon = min(1, dt * 10); let low = 0;
+  for (let i = 0; i < V.lay.length; i++) { V.lay[i] += ((S && S.feet ? S.feet[i] / H * TALL : 0) - V.lay[i]) * soon; low = min(low, V.lay[i]); }
+  V.roll += ((S && S.roll || 0) - V.roll) * soon; lift += min(0, low + 0.03) / TALL;
+  if (S && !r.dead) { const nod = -clamp(S.x / D2R, -40, 40); add(o, 'neck', nod * 0.22, 0, 0); add(o, 'neck2', nod * 0.22, 0, 0); add(o, 'head', nod * 0.2, 0, 0); }      // uphill and downhill it holds its head more level
   // it looks at you, and turns its whole neck to what it breathes fire at
   const P = C && C.at || r.eye; let yaw = 0, tilt = 0; const aim = C && C.at ? ease(C.t / 0.1) * ease((C.S.dur - C.t) / 0.4) : 0;
   if (P) { const dx = P.x - r.x, dz = P.z - r.z, far = hypot(dx, dz); yaw = clamp(turned(atan2(dx, dz) - r.yaw), -1.25, 1.25) / D2R * (abs(turned(atan2(dx, dz) - r.yaw)) > 2.2 ? 0 : 1); tilt = clamp(atan2(r.y + H * 0.68 - P.y, max(0.6, far - H * 0.42)) / D2R, -25, 62); }
@@ -25241,15 +25247,15 @@ function pose(r, dt, poseAt) {
     const G = V.G[k], U = FROM[k] && V.G[FROM[k]], p = V.at[k]; if (U) { G.q.copy(U.q); G.t.copy(U.t); } else { G.q.identity(); G.t.set(0, 0, 0); }
     if (B[k].set) { G.t.add(_v.copy(p).applyQuaternion(G.q)); G.q.multiply(B[k].turn); G.t.sub(_v.copy(p).applyQuaternion(G.q)); }
   }
-  for (const [n, fore, s] of LEGS) {
+  for (const [i, [n, fore, s]] of LEGS.entries()) {
     const A = V.at[n + 3], u = (V.q + mixed(...BEAT[n], g)) % 1, far = stride * TALL * duty / 2 * w, up = u > duty ? sin((u - duty) / (1 - duty) * PI) : 0, along = u > duty ? -cos((u - duty) / (1 - duty) * PI) : 1 - 2 * u / duty;
     const roll = (u < duty ? ease((u / duty - 0.72) / 0.28) : 1 - ease((u - duty) / (1 - duty) / 0.75)) * (fore ? 34 : 30) * w, tz = TOES[fore ? 'fore' : 'hind'];
     // it rolls over its toes as it leaves the ground, which carries the ankle up and forward
     _w.set(A.x * (1 - 0.12 * w), A.y + tz * sin(roll * D2R) + (fore ? 0.12 : 0.1) * mixed(1, 1.25, g) * up * w, A.z + tz * (1 - cos(roll * D2R)) + far * along + (fore ? -0.02 : 0.03) * w);
     let tip = roll, fold = 1 - (fore ? 0.2 : 0.12) * up * w; const paw = act['paw' + s];
     if (fore && paw) { _w.y += paw[0]; _w.z += paw[1]; _w.x += paw[2]; tip += paw[3]; fold -= paw[0] * 0.5; }
-    _w.y -= lift * TALL; _w.z -= fwd * TALL;      // the whole body goes up and forward, its feet stay
-    leg(V, n, fore, _w, tip, fold);
+    V.feet[i][1] = _w.z / TALL; _w.y += V.lay[i] - lift * TALL; _w.z -= fwd * TALL;      // the whole body goes up and forward, its feet stay
+    leg(V, n, fore, _w, tip, fold, V.roll);
     // its toes lie flat while the foot tips over them
     if (roll > 0.5 && u < duty) { const J = B[n + 4]; J.turn.setFromAxisAngle(X, -roll * D2R * 0.8); J.set = true; } else if (up * w > 0.02) { const J = B[n + 4]; J.turn.setFromAxisAngle(X, 24 * up * w * D2R); J.set = true; }
   }
@@ -29558,6 +29564,13 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     }
     if (T.worm && r.uniforms) { r.wT = (r.wT || 0) + dt * (1 + r.speed * 0.8); const mv = Math.min(1, r.speed); for (const un of r.uniforms) if (un.uWT) { un.uWT.value = r.wT; un.uWMove.value += (mv - un.uWMove.value) * Math.min(1, dt * 3); } }
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
+    this._puppetOnSlope(r);
+  }
+  /** F151: a creature you are disguised as lies along a hill or stands on it as a real one does. It stayed level */
+  _puppetOnSlope(r) {
+    const you = r.root.parent && r.root.parent.parent; if (!you) return;      // the player's own body carries it
+    r.x = you.position.x; r.y = you.position.y; r.z = you.position.z; r.yaw = you.rotation.y; r.root.position.y = 0;
+    const lean = CM.lies(r); if (lean) this._onSlope(r, lean); else if (r.model) this._feetOnSlope(r);
   }
   dropPuppet(r) {
     if (!r) return;
@@ -29981,12 +29994,25 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       const [F, B] = on ? pair(s, c) : [null, null], ok = F != null, [W, E] = on && lean ? pair(c, -s) : [null, null];
       S.wx = ok ? tilt(B, F) : 0; S.wz = W != null ? tilt(W, E) * lean : 0;
       S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.2, Math.min(0.2, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down, and under a rider it stands a little behind them
+      if (draw && r.mv && r.mv.feet) this._underFeet(r, S, on, lean);
     }
     const k = Math.min(1, dt * 10), o = r.root.rotation; S.x += (S.wx - S.x) * k; S.z += (S.wz - S.z) * k; S.up += (S.wup - S.up) * k;
     if (!draw) return S;
     o.order = 'YXZ'; o.x = S.x; o.z = S.z; r.root.position.y += S.up;
     // its health bar and what it says stay straight above it
     for (const sp of [r.bar && r.bar.sp, r.say && r.say.sprite]) if (sp) sp.position.set(0, sp.position.length(), 0).applyQuaternion((this._q || (this._q = new THREE.Quaternion())).copy(r.root.quaternion).invert());
+  }
+  /** F151: a dragon's legs reach for the ground under each foot (dragon-moves.js). Leaning with the slope alone left two feet in the rock and two in the air on a steep hill.
+      S.feet: how much higher than the body's own floor the ground is there, in metres; S.roll: how much further the ground tips sideways than the body does */
+  _underFeet(r, S, on, lean) {
+    const feet = r.mv.feet, T = this._uf || (this._uf = { p: new THREE.Vector3(), e: new THREE.Euler() }), s = r.height || 1; if (!S.feet) S.feet = feet.map(() => 0);
+    T.e.set(S.wx, r.puppet ? r.yaw : r.root.rotation.y, S.wz, 'YXZ');
+    for (let i = 0; i < feet.length; i++) {
+      T.p.set(feet[i][0] * s, 0, feet[i][1] * s).applyEuler(T.e);
+      const y = r.y + S.wup + T.p.y, g = on ? this.ground(r.x + T.p.x, r.z + T.p.z, y + 0.3) : null, up = g == null ? 0 : g - y;
+      S.feet[i] = Math.abs(up) > s * 0.32 ? 0 : up;      // over an edge, or against a wall: it stays as it is
+    }
+    S.roll = lean ? S.wz * (1 / lean - 1) : 0;
   }
   // lying where it fell, then up again (on top of whatever the animation does with the body)
   _knockedDown(r, dt) {
