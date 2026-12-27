@@ -1,4 +1,4 @@
-## 2026-12-27 04:18 ET · Claude · GCA V1 v1.0.209: better graphics, and a smoother city
+## 2026-12-27 05:00 ET · Claude · GCA V1 v1.0.213: better graphics, and a smoother city
 L: "spend some time on the overall graphics and the overall gameplay of everything. Make sure everything runs smoothly"
 - **Sky:** drifting clouds, a glow round the sun, and a horizon that melts into the haze. You see 50 m further (not on phones).
 - **Sunsets and sunrises:** the orange and purple that were always in the game never showed, because of a mistake in how the hour's colours were worked out. They show now. Night haze is a deep blue.
@@ -9,7 +9,20 @@ L: "spend some time on the overall graphics and the overall gameplay of everythi
 - **New setting, Camera > Graphics:** Auto (the default), High, Medium, Low. Auto lowers the sharpness a little while the game runs under 50 frames a second and raises it again later.
 - Files: `games/gca-v1/index.html` (new `gcaLook` and `gcaCull`; `Sky`, `buildScene`, `attachLibraryObjects`, `gcaWheels`, `gcaFace`, `gcaBots`, `gcaFarCull`, `makeWall`, the frame), `CHANGELOG.md`.
 - Checked headless: before and after pictures from the same spots by day, at sunset and at night; cars and wheels up close; Nuketown, Western, Office 2, Rosewood; the home screen; a phone-sized touch screen; the Auto setting with made-up slow machines; all 6,564 placed city objects still in place. The processor's part of a frame in the city went from about 18 to 12 ms on the test machine. Not tested: a real graphics card's frame rate, a real phone, online, by hand. The first time each kind of clothing is cut for people in town still causes a short stutter.
-- Rollback revision: `8eabd3f`. Branch `claude/project-thread-mwsclx`.
+- With the UFO (v1.0.212): a wreck it carries out of the junkyard stays in sight in town, though the junkyard itself is too far away to draw.
+- Rollback revision: `50220a3`. Branch `claude/project-thread-mwsclx`.
+
+## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
+3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
+- **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
+- **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
+- **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- RB is the beam up there, so it never throws a grenade, and police can't cuff you in the UFO.
+- Free roam only. Friends online see your UFO while you fly it.
+- Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
+- Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
 
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
