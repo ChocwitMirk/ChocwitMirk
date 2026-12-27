@@ -1,3 +1,12 @@
+## 2026-12-26 23:12 ET · Claude · It's Just a Dream: the author's pictures on the walls
+- Eight pictures from the author hang in real frames in Marigold House, in place of the drawn portraits: Nana's room, the main hallway, Hallways B, C and E, and the long room. Only the photographed frames were trimmed off.
+- The smiling lady in Hallway B gets bigger every time round. At night one family picture in Nana's room becomes another.
+- The opening words no longer cross the pictures. The "Open" prompt shows less often when you look at a wall near a door.
+- Files: `games/its-just-a-dream/` (`assets/photos.js` new; `js/props.js`, `js/stages.js`, `js/dream.js`, `js/main.js`), `CHANGELOG.md`.
+- Checked headless: a full playthrough from start to ending, and the pictures in each place. Not tested: a phone, a real controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f5fc609`. Branch `claude/dream-photos`.
+
 ## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.186: solid sidewalks
 3: "There is also several places that the sidewalk doesnt pick up like its a solid object so your feet sink into it"
 - **Sidewalks are solid everywhere in the city.** Only the strips along the main streets were. The paving inside the blocks, many street corners, some side streets and the parking lots were drawn up to 37 cm above what you stood on. What you stand on now comes from the street pieces themselves, so pieces moved in the World Editor keep it too.
