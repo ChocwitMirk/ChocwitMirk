@@ -99,6 +99,7 @@ const yaw = (v) => {                      // any angle, brought back to -pi..pi
   return Math.round((a - TAU * Math.round(a / TAU)) * 100) / 100 + 0;
 };
 const id = int(1, Number.MAX_SAFE_INTEGER);
+const itemId = int(0, Number.MAX_SAFE_INTEGER);   // the Destroy Magic Wall rune is item 0
 const seq = int(0, Number.MAX_SAFE_INTEGER);
 const clock = int(0, 99999);                      // a player's own clock in ms, starting over
 const areaKey = str(1, 32, /^[A-Za-z0-9_-]+$/);
@@ -167,12 +168,13 @@ const CLIENT = {
   dis: { d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })) },
   decor: { d: code, x: exact, y: exact, z: exact, yaw: angle, it: opt(id) },
   craft: { id: opt(id), slot: opt(oneOf('weapon', 'shield', 'head', 'body', 'legs', 'feet')) },
+  sew: { part: oneOf('shirt', 'pants', 'shoes') },
   train: { station: oneOf('melee', 'archery', 'spar', 'magic'), on: bool },
   fish: { caught: bool, kind: opt(id), x: coord, z: coord, bait: opt(bool) },
   block: { on: bool, held: opt(bool) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
   rune: { rune: word, target: opt(target), x: opt(coord), y: opt(height), z: opt(coord) },
-  inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
+  inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: itemId, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
   build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
   piece: { op: oneOf('remove', 'repair', 'open', 'close', 'sleep'), id },
@@ -231,7 +233,7 @@ const SERVER = {
   leave: { id, puff: opt(bool) },
   cpoly: { nid: id, secs: num(0, 3600) },
   cstun: { nid: id, secs: num(0, 3600), worn: opt(bool) },
-  cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
+  cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000), at: opt(clock) },
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cdoes: { nid: id, say: opt(str(1, 100)), heal: opt(num(0, 1e6)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
@@ -241,8 +243,8 @@ const SERVER = {
   thrown: { from: id, to: id, look: oneOf('stone', 'spear', 'arrow', 'eye', 'fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical', 'lifedrain', 'manadrain'), secs: num(0, 60), big: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
-  wall: { look: oneOf('magic', 'plant'), x: coord, y: height, z: coord, secs: num(0, 1e6) },
-  field: { kind: word, x: coord, y: height, z: coord, secs: num(0, 1e6) },
+  wall: { look: oneOf('magic', 'plant'), x: coord, y: height, z: coord, secs: num(0, 1e6), wait: opt(num(0, 60)) },
+  field: { kind: word, x: coord, y: height, z: coord, secs: num(0, 1e6), wait: opt(num(0, 60)) },
   buff: { kind: word, secs: num(0, 1e6), mul: opt(num(0, 100)), name: opt(word) },
   unspent: { spell: opt(word), rune: opt(word) },
   battle: { secs: int(0, 60), stay: opt(bool) },
@@ -251,8 +253,8 @@ const SERVER = {
   fell: { id, x: coord, y: height, z: coord, yaw: num(-10, 10) },
   class: { vocation: str(1, 24), legend: json({ depth: 8, entries: 4000, text: 1000 }), look, fresh: bool },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
-  items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)), leans: opt(list(row(id, num(-10, 10), num(-10, 10)), 1000)) },
-  body: { corpse: id, x: coord, y: height, z: coord, items: list(row(int(0, 999), id, int(1, 1e9)), 200) },
+  items: { add: list(row(id, itemId, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)), leans: opt(list(row(id, num(-10, 10), num(-10, 10)), 1000)) },
+  body: { corpse: id, x: coord, y: height, z: coord, items: list(row(int(0, 999), itemId, int(1, 1e9)), 200) },
   pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool, bool, bool, bool), 1000), gone: list(id, 1000), hits: opt(list(row(id, int(0, 1e6)), 60)) },
   bridge: { i: int(0, 1000), down: bool },
   dis: { id, d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })), l: int(0, 1e6) },
@@ -261,7 +263,7 @@ const SERVER = {
   decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool, bool, bool, bool), 500) },
   nodes: { down: spots, up: spots },
   plants: { down: spots, up: spots },
-  cleared: { what: oneOf('field', 'wall'), x: coord, z: coord, r: num(0, 20) },
+  cleared: { what: oneOf('field', 'wall'), x: coord, z: coord, r: num(0, 20), wait: opt(num(0, 60)) },
   plots: { gone: list(plotId, 1000), add: list(row(plotId, coord, coord, int(0, 1000000), int(0, 3), int(0, 1e9), int(0, 1e9), num(0, 1), bool), 1000) },
   npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), sail: opt(oneOf('hunt', 'home', 'mainland')), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   party: { leader: int(0, Number.MAX_SAFE_INTEGER), ff: bool, members: list(shape({ id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), hpPct: int(0, 100), area: areaKey, x: coord, z: coord, online: bool }), 20) },

@@ -3,6 +3,32 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.206 (2026-12-27)
+
+- New characters start with nothing on (`inv.sewn`), and `sew { part }` makes a shirt, trousers or shoes from fiber on the Home Island. Characters without `sewn` are from before and keep everything.
+- Item 0, the Destroy Magic Wall rune, passes the message check: it can be dropped, moved and put in the chest.
+- The move check allows for places rounded to a centimetre at the edge of where you may swim (`swims` in `world/index.mjs`).
+- Creatures wander calmly: they pick a place ahead of them, rest longer, and look for a way home round what is in between after a chase, at most once in 20 seconds.
+- `craft` counts the place that the last of a material frees (`roomFor(list, spent)`).
+- `tools/wander.mjs` and `test/wander.test.mjs`: bodies of the game's own go over every map, and the move check must let them.
+- With game v0.7.515. The page and the server have to go out together: with an old page, sewing does nothing.
+
+## 0.0.205 (2026-12-27)
+
+- `cs` says when the creatures were there (`at`), and the page draws them on that way, a moment behind, with their legs as fast as they really go. Before, they were pulled along in jerks and seemed to float.
+- `wall`, `field` and `cleared` say how long the thrown rune still flies (`wait`), so the page shows them when it lands.
+- Reads packed maps and sends them as before (F143). `tools/pack-map.mjs` packs or unpacks a map.
+- A level, magic level or skill won back after dying gives its points only once. Points people already have stay.
+- The blueberry test no longer fails by chance.
+- With game v0.7.514.
+
+## 0.0.204 (2026-12-27)
+
+- Zafir the Saffron at Kyra's pyramid bazaar sells the golden falcon for 1,000,000 gold.
+- Jumping up a slope in the dwarven halls no longer drops you out of the world, and a body that sinks into cave rock is refused, also from an old page (L139).
+- A creature caught at a wall or on a ledge finds its way out after a few seconds (L140).
+- With game v0.7.513: no long stop when a player comes into view, and fewer triangles far away.
+
 ## 0.0.203 (2026-12-26)
 
 - Springy mushrooms: the move check knows how high they throw you (`padAt` in `players.mjs`). Before, every bounce online was refused as "flying".

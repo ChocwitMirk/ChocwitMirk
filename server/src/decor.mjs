@@ -9,6 +9,8 @@
 //   upgrades      `craft { slot }` at the bench: +1 to +3 for what you wear or hold, per kind of item for this character
 //                 (L.upg[item id], as in the game). The game's inventory.js reads it through upgradeHook (attack, defence,
 //                 armour), so the server's own fights count it.
+//   sewing        `sew { part }` on the Home Island: a shirt, trousers or shoes from fiber (main.js sewClothes). What was sewn is
+//                 kept in inv.sewn, which reaches the game in `invset`; characters.mjs lets nobody wear anything else.
 //   loot chests   a wooden or iron-bound loot chest of yours opens your chest storage (inventory.mjs asks ctx.homeChest).
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
@@ -71,7 +73,7 @@ export function decorChoice(ctx, session, inv, id, it) {
 
 // ---------- the crafting bench (main.js CRAFT and UPGRADE)
 
-const MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012, iron: 5880, gold: 2157 };
+export const MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012, iron: 5880, gold: 2157 };
 const MAT_NAME = { wood: 'wood', thatch: 'thatch', fiber: 'fiber', stone: 'stone', iron: 'iron ore', gold: 'gold nugget' };
 export const GLIDER_ID = 40301;
 export const CRAFT = [
@@ -129,7 +131,8 @@ function craft(session, msg, ctx) {
       const it = itemById(r.id);
       if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) throw new Refuse(`You already have a ${it.name}.`);
       const miss = missing(inv, r.cost); if (miss) throw new Refuse('Needs ' + miss + '.');
-      if (!inv.roomFor([[r.id, 1]])) throw new Refuse(inv.fullText());
+      const spent = Object.keys(r.cost).filter((m) => have(inv, m) === r.cost[m]).map((m) => MAT[m]);   // the last of a material frees its place
+      if (!inv.roomFor([[r.id, 1]], spent)) throw new Refuse(inv.fullText());
       change(ctx, [session], () => { pay(inv, r.cost); if (!inv.give(r.id, 1)) throw new Refuse('Your backpack is full.'); });
       return say(`You craft ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}.`);
     }
@@ -149,7 +152,24 @@ function craft(session, msg, ctx) {
   }
 }
 
-export const messages = { craft };
+// ---------- the first clothes (main.js sewClothes)
+function sew(session, msg, ctx) {
+  if (!session.character || session.dead) return;
+  const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
+  try {
+    const inv = inventoryOf(ctx, session), P = ctx.game['app/view/clothes.js'].CLOTH_PARTS[msg.part], sewn = inv.data.sewn;
+    if (!sewn || sewn[msg.part]) throw new Refuse(`You already have ${msg.part === 'shirt' ? 'a shirt' : P.name}.`);   // no `sewn`: a character from before, who has them all
+    if (session.area !== 'island') throw new Refuse('You can sew clothes on your Home Island.');
+    if (have(inv, 'fiber') < P.fiber) throw new Refuse(`You need ${P.fiber} fiber (you have ${have(inv, 'fiber')}). Pull it from bushes.`);
+    change(ctx, [session], () => { inv.data.sewn = { ...sewn, [msg.part]: true }; pay(inv, { fiber: P.fiber }); });
+    return say(`You sewed ${{ shirt: 'a shirt', pants: 'a pair of trousers', shoes: 'a pair of shoes' }[msg.part]}!`);
+  } catch (e) {
+    if (!(e instanceof Refuse)) { ctx.log.error(`${session.character.name}: sewing failed and was undone`, e); return say("That didn't work. Try again.", 'warn'); }
+    return say(e.message, 'warn');
+  }
+}
+
+export const messages = { craft, sew };
 
 // ---------- the game's inventory.js asks how far an item is upgraded (upgradeHook.fn); main.js answers for its one player.
 // Here the answer is the inventory that is asking: Inventory's equipped() and stats() say who, while they run.

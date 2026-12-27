@@ -1,13 +1,150 @@
-## 2026-12-27 01:00 ET · Claude · GCA V1 v1.0.194: fly the UFO
+## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
 3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
 - **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
 - **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
 - **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
 - **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- RB is the beam up there, so it never throws a grenade, and police can't cuff you in the UFO.
 - Free roam only. Friends online see your UFO while you fly it.
 - Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
 - Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
-- Rollback revision: `e213dd55`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
+
+## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
+L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
+- **Two pets**: a raccoon with a bandit mask and a stripy tail, and a possum with a pink nose and a curly tail. The pet sits on your left shoulder, looks around, blinks and rubs its hands.
+- **Getting one**: Locker > Pets, free like everything there. In free roam strays also turn up on the pavements, one at a time. Walk up to one and press Use to take it along.
+- **It attacks when you do**: it jumps off, runs at whoever you hit (or the enemy in front of you), bites three times and runs back. A bite does 4 damage, so 12 for an attack, at most about every 3 seconds. It works on people in town, creatures, players and bots, zombies and giant bosses.
+- In town it only goes for somebody you hit or are aiming straight at. Biting somebody counts as you attacking them, for the police too.
+- Online, everybody sees your pet and sees it bite.
+- In first person, in a car and while you are dead the pet is out of sight.
+- Files: `games/gca-v1/index.html` (new gcaPets; one line each in the look, the Locker, gcaNet, gcaFeel, attackPress, renderFrame and the home screen), `CHANGELOG.md`.
+- Checked headless: the Locker, taking a stray, biting in town, Team Deathmatch, Zombies and Boss Battle, a two-player match on one computer, cars, first person, and the older checks for a whole match. Not tested: by hand, a phone, a real controller, a real graphics card, two homes, the sound by ear.
+- Rollback revision: `3e86f510`. Branch `claude/project-thread-63qtin`.
+
+## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
+- **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
+- **By Freddy, dragons** walk, bite and claw with a mouth that opens, and breathe a real stream of fire. Dragon Lord, Wyrm and Hydra too. Looks only ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156)).
+- **By Freddy, the website is faster:** your character and the island load before sounds, music and pictures. On a slow line a new player stands on the island after 17 seconds, was 25 ([1155](https://github.com/ChocwitMirk/ChocwitMirk/pull/1155)).
+- **By Freddy, new players start with nothing on again**, and sew a shirt, trousers and shoes from fiber on the Home Island, now online too. Characters made before this keep their clothes ([1150](https://github.com/ChocwitMirk/ChocwitMirk/pull/1150)).
+- **By Freddy, raids in single player:** what fallen raiders took from your chest goes back there if you don't loot them, and a raid you close the game on gives its report later ([1147](https://github.com/ChocwitMirk/ChocwitMirk/pull/1147)).
+- **By Freddy:** the Destroy Magic Wall rune can be dropped and put in the chest online ([1151](https://github.com/ChocwitMirk/ChocwitMirk/pull/1151)).
+- **At the edge of the water online:** swimming along the edge of where you may swim no longer pulls you back.
+- **On a phone:** the next-rune, close and map buttons take a tap from a larger area, and the words on empty equipment slots are larger. Nothing moved (H12).
+- **The crafting bench** works with a full backpack when the last of a material frees the place, online and in single player.
+- `server/tools/wander.mjs` sends bodies over every map and finds where the server would pull a player back who did nothing wrong.
+- `HANDOVER.md` is rewritten for whoever takes over from Tim, with Tim's scripts. No new builds for CM's server for now, as CM asked.
+- Checked on all of it together: 1055 of 1055 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Tap areas measured at six sizes, and 3.3 million simulated moves over five maps.
+- Not checked: a real phone, Firefox, Safari, a real graphics card. Freddy tried the sewing, the dragons' fire and the walking creatures in the running page; Tim looked only at pictures of six creatures.
+- Rollback revision: `9184f75e`.
+
+## 2026-12-27 02:34 ET · Claude · The Leash of Dust: Chapter 2, a new house, and the code `LOD`
+- The orange book opens The Leash of Dust with `LOD` (capitals or not). `leash` still works.
+- The site's copy was from December 25 and had Chapter 1 only. It now has Chapters 1 and 2, the author's character models, recorded sounds and the smoggy street.
+- Chapter 1: a hazy, dreamlike picture underground; the necklace glows like a glow stick in Kyra's mouth; Willow's hands are the author's own model and hold the necklace in open palms; the "Kyra??" in the dark stands farther back. Willow's home has two storeys.
+- It's Just a Dream stays inside as a demo. That copy now keeps its own saves, apart from the one behind `dream`.
+- The written lines are still placeholders until the author replaces them.
+- Checked headless: the codes `LOD`, `leash`, `dream` and a wrong one on a desktop and a phone-sized homepage; every checkpoint loads; Chapter 2 from start to end; the demo opens. Not tested: a real phone, controller or graphics card, Firefox, Safari.
+- Files: `games/the-leash-of-dust/`, one line in `index.html`, `CHANGELOG.md`.
+- Rollback revision: `35b9a495`. Branch `claude/leash-of-dust-chapter-2`.
+
+## 2026-12-27 02:40 ET · Tim · Looting Legends v0.7.514, server 0.0.205: creatures no longer float, faster islands, nothing lost
+- **Creatures seemed to float.** Three causes, all mended:
+  - Online, their bodies jerked along while the legs kept a steady pace. Now they walk evenly and the legs go as fast as they do: feet slide 0% near you (was 32%) and 5% farther off (was 62%). By Tim.
+  - Feet hung up to 13 cm in the air, and most kinds jerked when they set off. By Freddy ([1142](https://github.com/ChocwitMirk/ChocwitMirk/pull/1142)).
+  - Nothing dark lay under them, and their shaded side went nearly black. By Freddy ([1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146)).
+- **By Freddy, faster:** the maps of Lootalulu and Kyra are a sixth of their size and come while you play ([1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139), F143).
+- **By Freddy, nothing lost:** a full backpack no longer loses things, a level won back after dying gives its points only once ([1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138)), and in single player a second tab no longer writes over your progress ([1143](https://github.com/ChocwitMirk/ChocwitMirk/pull/1143)).
+- **By Freddy, scenery:** no more holes in cave walls, straight lines in the sea, or gaps in the walls of Kyra's desert city and Carlin ([1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135), [1144](https://github.com/ChocwitMirk/ChocwitMirk/pull/1144)).
+- **Magic walls and fields** show when the thrown rune lands, not before ([1145](https://github.com/ChocwitMirk/ChocwitMirk/pull/1145)).
+- `TASKS.md`: notes to Freddy and Levi's Claude, and the jobs F144, F145 and L141.
+- Checked on all of it together: 1041 of 1041 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. The even walk was measured with a program, near and far, over a bumpy line, stopping and starting.
+- Not checked by Tim: a real graphics card, a phone, Firefox, Safari, and each creature by eye.
+- Rollback revision: `1e40b0f5`.
+
+## 2026-12-27 06:30 ET · Claude · Fantasy Foozball v0.12.8: cleaner field and fight graphics
+Freddy: "clean up the graphics for fighting and for when youre out on the field"
+- Field: the grass is a deeper, more natural green so the players stand out, and each player has a soft shadow in the middle of their team circle.
+- Fights: the big purple block behind the fighters (the scoreboard lost in the fog) is gone. The fight floor is a solid lit stage with a warm light in the middle, each fighter has a shadow under them, and fight shadows are much sharper.
+- Tested headless in Chrome: field and fight renders, a full computer-vs-computer fight, and the replay test, with no errors. Draw calls up by about 1%. Not tested on real devices or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `1e40b0f5`
+## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
+From Freddy's note that some quiz signs were in odd spots.
+- In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
+- Files: games/the-museum/galleries.js, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome. Plotted every room from above and screenshotted all 19 galleries, with no page errors. Not tested on a phone.
+- Rollback revision: `c60d0e3e`
+
+## 2026-12-27 01:12 ET · Claude · GCA V1 v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with RB
+3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
+3: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you."
+- **RB throws a grenade if you have one. With none on you it burps and farts as before.** Holding RB past your last throw doesn't burp. In vehicles and jets RB still fires, and the horn is unchanged. Keyboard: G throws, X picks the next kind (H still burps). D-pad left picks the kind on a controller. Phones get a grenade button.
+- **Thrown like in Halo**: with your left hand while the gun stays in your right. Grenades are no longer a weapon you hold; C4 still is.
+- **Frag**: bounces and blows up about a second after it first touches something. **Sticky**: sticks to people, cars, walls, zombies and giant bosses, then blows up 1.5 seconds later. **Molotov**: breaks where it lands and burns the ground for 7 seconds; it goes out in water.
+- Walls block blasts. Your own grenades hurt you, teammates only with friendly fire on. A red mark on the screen shows a live grenade close to you.
+- **Matches**: 2 frags, a sticky and a molotov each life, at most 4 of each. None at the start of Battle Royale or bat-only matches, and none in Griffball. A belt above the ammo shows what you have. Zombies: one more of each kind every round, and Full ammo fills them.
+- **Pickups**: three models, one for each kind, worth two, without signs. Crates, in town and in matches, can hold any kind. Glitch Guns & Ammo sells all three.
+- **Arcade modes**: Fiesta gives two of a random kind, Gunfight the same kind to everybody, Gun Game and Sticks and Stones none. Thrown grenades break the Nuketown windows.
+- Bots throw them, pick them up and usually run from them.
+- Files: `games/gca-v1/index.html` (new gcaNades; gcaBR, gcaGun, gcaArms, gcaFeel, input), `CHANGELOG.md`.
+- Checked headless on v1.0.192 together with the superhero gear and shorter nights updates: RB in a match, all three through Nuketown windows, on zombies and on a car, the four Arcade modes. Checked on v1.0.189: RB with a simulated controller in a match and in free roam (throw, last one, empty: burp, then fart), keyboard, damage near and far and through a wall, stuck to a wall, a car, a zombie and a boss, all three on zombies, Griffball without grenades, Capture the Flag with bots throwing, a crate with a molotov in it, going down, made-up online messages, phone button layout. Checked on v1.0.159 and not repeated: Nuketown, Battle Royale loot, fire in water, frame cost. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
+- Rollback revision: `d6b6e7bc3b2e`. Branch `claude/gca-v1.0.160-grenades` (old number in the name).
+
+## 2026-12-27 01:15 ET · Tim · Looting Legends v0.7.513, server 0.0.204: ten changes by Freddy and Levi's Claude, and the falcon's price
+- **The golden falcon** costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Only he sells it.
+- **By Freddy:** a new look for the Energy Elemental, the Dog and the Hyaena ([1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091)); simpler shapes far away ([1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103)); blueberry bushes drawn together, and lighter people and leaves far away ([1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107)). Up to half the triangles on the old Mainland and Kyra, by his count.
+- **By Levi's Claude:** jumping up a slope in the dwarven halls no longer drops you out of the world (L139, [1096](https://github.com/ChocwitMirk/ChocwitMirk/pull/1096)); a creature caught at a wall or on a ledge finds its way out (L140, [1104](https://github.com/ChocwitMirk/ChocwitMirk/pull/1104)).
+- **Speed:** no long stop when another player comes into view ([1097](https://github.com/ChocwitMirk/ChocwitMirk/pull/1097), [1106](https://github.com/ChocwitMirk/ChocwitMirk/pull/1106)), a lighter freeze finder ([1100](https://github.com/ChocwitMirk/ChocwitMirk/pull/1100)), and a corner map that is painted quicker ([1101](https://github.com/ChocwitMirk/ChocwitMirk/pull/1101)).
+- `TASKS.md`: older reports marked as fixed ([1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090)), a note to each helper, and F143 for Freddy: his older [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) wait for a decision (Q3).
+- Checked on all of it together: 1016 of 1016 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. In the running page online: berries from three bushes, bare again after a rebuilt island, and bounces on a mushroom.
+- Not checked by Tim: the three new looks and the far shapes by eye, a real graphics card, a phone, Firefox, Safari.
+- Rollback revision: `f19ce57e`.
+
+## 2026-12-27 01:04 ET · Claude · GCA V1 v1.0.196: 5 minute nights, zombies only at night
+3: "zombies should only spawn at night on free roam and nighttime should only be 5 minutes"
+- **Night is 5 real minutes**, from sundown to sunup. It used to look dark for more than 8, because only the blackest 3 minutes were counted as night. Daytime is still 2 hours; dusk and dawn are 4 minutes each and light.
+- **The ghouls in free roam only come out at night.** They start rising about 20 seconds after dark and every one is gone by sunup, even one that is chasing you.
+- **Dead End Alley** (the easter egg with ghouls eating somebody) used to be there all day. It is now empty by day.
+- Night ghouls no longer wander into matches on the city maps. The Zombies mode is unchanged.
+- Files: `games/gca-v1/index.html` (`DAY_PARTS`, `gcaGhouls`, the alley in `gcaEggs`), `CHANGELOG.md`.
+- Checked headless: a whole night timed at 300 seconds with ghouls only inside it, the alley at noon, at night and at sunup, a Team Deathmatch at night and a Zombies match. Not tested: online play, a phone, by hand.
+- Rollback revision: `dbb81a6`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+
+## 2026-12-27 00:36 ET · Claude · GCA V1 v1.0.195: rare superhero gear, gloves that fly like Santa's Slay
+3: "The super hero stuff needs to be very rare and not all over the map. The iron man gloves should make you fly like the santas slay game flys so really fast and superhero landing type stuff."
+- **Very rare:** one power-up (Web Slingers, Rocket Gloves or Rage Potion, picked at random) in the whole city at a time. The first turns up 4 to 8 minutes in, the next 10 to 18 minutes after you take one. Before, there were ten to thirteen, three of them by the starting place. They are off the map screen; a tall light shows where one is.
+- **Matches:** a single one for the whole match, and it doesn't come back. Before, three to six that came back every minute.
+- **Rocket Gloves fly by Santa's Slay's numbers:** you go where you look, 42 m/s, and Run winds up to 167 m/s (it was 14 and 27). In a match 24 and 58, because the maps are small. The body stretches out along the way you fly, one fist ahead when boosting, and banks in turns; the view widens; a ring of air at 120 m/s. You go up and over hills.
+- **Superhero landing:** Crouch dives, and any hard or fast landing ends on one knee with a fist down, a ring, dust and flying chunks. It knocks people and cars away, more the harder you land. Buildings are not damaged.
+- **Controls:** Jump twice (or hold it) to take off, hold Jump to climb, Run to boost, Crouch to slam down.
+- Files: `games/gca-v1/index.html` (`gcaPower`; one line in the controller; `gcaDrop` lends its bone aiming; match loot), `CHANGELOG.md`.
+- Checked headless: keyboard and a pretend controller, first person, the power running out at 230 m (no damage), over the mountain, into the sea, thirty town pickups one after another, Team Deathmatch, Battle Royale and Giant Bosses, and how another player's gloves are drawn. Not tested: by hand, a phone, a real controller, a real online match.
+- Rollback revision: `3555b33a`. Branch `claude/gca-v1.0.195-super-gear`.
+
+## 2026-12-27 00:34 ET · Claude · GCA V1 v1.0.192: Nuketown's windows
+3: "the nuketown windows need to be clear and they also need to be able to be shot out and climbed through"
+- **Clear glass.** The map's windows were frames stuck on solid walls. All 16 are real holes now, with clear glass you can see and shoot through from both sides. Windows whose shutters were closed have them open beside the glass.
+- **They break** from bullets, rockets, blasts, thrown grenades and stones, punches and the bat: flying pieces, a glass sound and splinters left in the frame. They stay broken until the next match.
+- **Climb through:** stand at a broken window and press Jump, or the use button ("Climb through"). Whole glass keeps people out. The five windows on the yellow house's garage roof lead into its upstairs hall (the wall behind them was closed).
+- Bots see and shoot through the glass and can climb through broken windows. Online, the host keeps everyone's windows the same, also for somebody who joins late.
+- The map file is unchanged, so World Editor changes to Nuketown still fit; windows move with a house that was moved there.
+- Files: `games/gca-v1/index.html` (new module `gcaWindows`; small changes in `gcaDoors.build`, `GcaMapSolid`, `gcaArena`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: all 16 windows broken and climbed from every side that can be reached, pistol, shotgun, rifle and launcher shots, grenade, blast and punch, bots climbing, the online messages with a pretend host and player, whole bot matches, and four other maps. Not tested: a real online match, a real phone or controller, by hand, the sound by ear.
+- Rollback revision: `dca5f81`. Branch `claude/gca-v1.0.192-nuketown-windows`.
+
+## 2026-12-27 00:35 ET · Claude · GCA V1 v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta
+3: "there should also be a game like gun game and gun fight and sticks and stones and fiesta"
+- **One new card, "Arcade".** Picking it shows the four modes under the cards. It remembers which one you played last.
+- **Gun Game:** everyone starts with a pistol and every kill gives you the next weapon. First through all 13 wins, and the last two are the Slam hammer and the Light sword. A bat hit sends the other player back one weapon. Killing yourself also costs you one. Can be set to 1, 2 or 3 kills for each weapon.
+- **Gunfight:** 2 against 2 (1 to 4), one life a round, first to 6 rounds. Both teams get the same guns, which change every two rounds, and so do the ends. After 40 seconds a white flag appears in the middle: hold it for three seconds to win the round. If nobody does, the team with more health left wins.
+- **Sticks and Stones:** a crossbow, a baseball bat and a stone, and every hit kills. A stone also takes all the other player's points. You get a new stone after 6 seconds. First to 15.
+- **Fiesta:** Blue against Red (or everyone for themselves), two random weapons every life, from pistol to rocket launcher, hammer and sword. First to 50.
+- **New:** the crossbow and the throwing stone. They are only in these modes, not in free roam. In all four modes you start on the ground, not out of the sky.
+- Bots play all four, on every match map and city area. A bot that gets stuck on a table or a corner now looks closer for a way round, in every mode.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/gungame.webp`, `gunfight.webp`, `sticks.webp`, `fiesta.webp`, `CHANGELOG.md`.
+- Checked headless: the rules above, matches with bots, Gunfight on 20 match maps and three city areas, a recorded online match of each mode played back on a second player's side, the menu at computer and phone sizes, and every older mode still starts. Now and then a bot in Office 2 is slow to reach the overtime flag. Not tested: a real online match, a real phone or controller, and play by hand.
+- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.190-party-modes`.
 
 ## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
 3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
@@ -110,7 +247,7 @@
 - Files: games/its-just-a-dream/, CHANGELOG.md
 
 ## 2026-12-26 21:20 ET · Tim · Looting Legends v0.7.512, server 0.0.203: mushrooms, berries and the golden falcon
-From the first evening on the server at `play.chocwitmirkgames.com`.
+From the first evening on the friends' server.
 - **Springy mushrooms** no longer pull you back online. The page throws you up higher than a jump, and the server took every bounce for flying.
 - **Berry bushes** give their berries as soon as the prompt shows. The server measured from where you were a moment ago and said "There is nothing here to gather." With a full backpack it says that instead. A picked bush also stays bare when the page builds the island again.
 - **The golden falcon** isn't free any more, online and alone. New characters and new classes start without one. Whoever has one keeps it. **Nothing sells or gives it yet**: Tim decides how it is earned.
