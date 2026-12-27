@@ -1,3 +1,15 @@
+## 2026-12-27 15:05 ET · Claude · GCA V1 v1.0.240: the nail gun
+Asked by L: "There needs to be a nail gun weapon."
+- **The nail gun**: a lime builder's nailer. Hold fire and it goes on shooting, about nine nails a second, 40 in the magazine. The strip of nails on it gets shorter as you shoot, and the nose jumps back with every nail.
+- **Nails stay in what they hit.** In walls and the ground for 25 seconds, in cars and people for 15, and those move with the car or the body. They are real flying nails, so somebody running far away can be missed.
+- 20 damage a nail, 30 on the head. It puffs air instead of fire and can be heard 70 m away (other small guns 120 m).
+- **Where to get it**: Glitch Guns & Ammo ($650, 80 nails for $50), lying about town, weapon crates, on the ground in matches and Battle Royale, Fiesta, the Zombies mystery box, and as the second gun of a loadout. Bots use it too. Not in Gun Game or Gunfight, whose lists stay as they were.
+- New sounds, made from scratch by `tools/gca-arsenal/bake.py`.
+- Checked headless: finding one in town, people, a car, the ground, a bot in a match, a bot shooting you, a zombie, a giant boss, reloading, and two players online shooting each other and seeing each other's nails; the older loadout and crate checks.
+- Not tested: a real phone, controller or graphics card, two homes, and how it feels and sounds by hand.
+- Files: `games/gca-v1/index.html` (gcaArsenal, gcaBuildGun, the gun lists), `games/gca-v1/assets/gca-audio/arm_nail_*.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
+- Rollback revision: `58c6a046`. Branch `claude/project-thread-r2i91e`.
+
 ## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
 L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
 - **C4 has no timer any more** (it went off 2 s after the throw). It stays where it lands until you press RB, G on a keyboard or the grenade button on a phone. All the charges you have out go off, one right after the other.
