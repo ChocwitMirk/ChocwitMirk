@@ -4,6 +4,7 @@ import * as A from './audio.js';
 import * as Pad from './pad.js';
 import * as D from './dream.js';
 import * as M from './models.js';
+import { photosReady } from './props.js';
 import { setDrawn } from './textures.js';
 const $ = i => document.getElementById(i), cv = $('c'), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, R = (a, b) => a + Math.random() * (b - a);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('marigold.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('marigold.' + k, JSON.stringify(v)); } catch {} } };
@@ -65,7 +66,7 @@ const W = (x, y, z, t, at, r, o) => S.word(x, y, z, t, at, r, o);
 const script = [
   () => { // 0: afternoon
     S.need = 'glasses'; A.mix({ room: .10, buzz: 0, drone: 0, high: 0, breath: 0, static: .10 }, 2);
-    after(1.2, () => floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.28, 3.1)); after(5.5, () => floatText('It was only a bad dream.', 2.3, 1.62, 2.7));
+    after(1.2, () => floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1)); after(5.5, () => floatText('It was only a bad dream.', 2.3, 1.62, 2.7));
     W(1.9, 1.35, 5.0, 'Her bed was|still warm.', [2.4, 3.9], 1.5); W(5.7, 1.3, 3.5, 'Nana never goes anywhere|without her glasses.', [4.7, 4.1], 1.2);
     W(9.2, 1.75, 4.2, 'Marigold House is for people|who are nearly finished.', [7.2, 3.6], 1.3); W(12.6, 1.95, 4.4, 'At Christmas we made smiles|for the ones who forgot how.', [10.6, 3.6], 1.3); W(16.6, 1.75, 2.75, 'Mr Alder is waiting|for a bus.', [14.6, 3.7], 1.3);
     W(17.2, 1.75, 7.6, 'Nobody turned round.|Nobody ever does.', [17.0, 5.8], 1.3); W(14.4, 1.2, 11.0, 'She left them by the telly.', [15.2, 11.2], 1.4);
@@ -74,7 +75,7 @@ const script = [
   },
   () => { // 1: dusk
     S.need = 'teeth'; S.lay0 = 'glasses'; A.mix({ room: .14, buzz: .035, drone: .10, high: 0, breath: 0, static: .16 }, 3);
-    after(1, () => floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.28, 3.1)); after(5, () => floatText('It got late very quickly.', 2.4, 1.62, 2.9)); needLay('Put her glasses on the pillow');
+    after(1, () => floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1)); after(5, () => floatText('It got late very quickly.', 2.4, 1.62, 2.9)); needLay('Put her glasses on the pillow');
     W(8.6, 1.75, 4.3, 'I was sure|I had woken up.', [6.9, 3.6], 1.2); W(16.6, 1.85, 2.8, 'The bus is not coming,|Mr Alder.', [14.4, 3.7], 1.3); W(17.4, 1.75, 8.6, 'They were all being|punished for something.', [17.2, 6.0], 1.4); W(23.8, 1.6, 16.2, 'Nana takes her teeth out|to tell the truth.', [24.4, 16.2], .9);
     put('teeth', [21.6, .925, 14.63], [0, .3, 0], 'Nana\'s teeth', () => { A.play('takeBad'); G.wobTo = .5; after(3, () => G.wobTo = .12); after(.8, () => { A.play('slam', [25.2, 1, 16.2]); S.bathDoor.want = 0; S.bathDoor.speed = 9; lampsOut(1.8); }); after(3.4, () => { for (const r of S.residents) r.stare = true; sitOutside(); floatText('Someone has been|standing here.', 24.2, 1.55, 16.6); }); after(5.5, () => { A.play('chime', true); say('"All residents to their beds. All residents to their beds."', 4); }); }, 1.5);
     S.tick = () => { if (Math.random() < .0012) A.play('whisper', [P.x + R(-3, 3), 1, P.z + R(-3, 3)]); if (Math.random() < .0008) A.play('far'); };
@@ -82,7 +83,7 @@ const script = [
   },
   () => { // 2: night
     S.need = 'hair'; S.lay0 = 'teeth'; A.mix({ room: .16, buzz: .10, drone: .26, high: .05, breath: 0, static: .3 }, 3); G.flick = 1;
-    after(1, () => floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.28, 3.1, { col: '#e9d6c0' })); after(5, () => floatText('Something is in her bed.', 1.9, 1.5, 4.0, { col: '#e9d6c0' })); needLay('Put her teeth on the pillow');
+    after(1, () => floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1, { col: '#e9d6c0' })); after(5, () => floatText('Something is in her bed.', 1.9, 1.5, 4.0, { col: '#e9d6c0' })); needLay('Put her teeth on the pillow');
     if (!G.torchOn) { S.torchItem = S.thing(b => { b.add('paint', new THREE.CylinderGeometry(.018, .018, .12, 14), undefined, undefined, 1, 0xc8322a); b.add('metal', new THREE.CylinderGeometry(.03, .02, .04, 14), [0, .07, 0], undefined, 1, 0xd9c27a); }, [2.36, .625, 5.42], [1.57, .5, 0]); S.inter.push({ p: [2.36, .62, 5.42], r: 1.7, label: 'My torch', on: () => !G.torchOn, fn: () => { G.torchOn = true; S.torchItem.visible = false; A.play('take'); floatText('My torch.|I left it at home.', 2.7, 1.35, 4.9); } }); }
     W(7.3, 1.7, 4.3, 'The night nurse walks|when the lights go out.', [6.5, 3.7], 1.0, { fn: () => sighting() });
     put('hair', [10.9, .84, 9.6], [0, -2.2, 0], 'Nana\'s hair', () => { A.play('takeBad'); after(.9, () => { lampsOut(2.6); A.play('boom'); }); after(2.2, () => { floatText('Run.', P.x - Math.sin(P.yaw) * 1.6, 1.25, P.z - Math.cos(P.yaw) * 1.6, { size: .34, col: '#ff9a7a' }); }); after(3.6, () => wakeNurse(3.0, 4.2, { lit: 3.6, dark: 2.0, speed: 5.0 })); }, 1.1);
@@ -182,7 +183,7 @@ const tend = e => { for (const t of e.changedTouches) { if (stick?.id === t.iden
 let aim = null;
 function pick() {
   aim = null; if (mode !== 'play' || paused || G.hid) return; const f = new THREE.Vector3(); cam.getWorldDirection(f); let best = 0;
-  for (const i of S.inter) { if (!i.on()) continue; const v = new THREE.Vector3(i.p[0] - cam.position.x, i.p[1] - cam.position.y, i.p[2] - cam.position.z); if (i.door) v.y = clamp(f.y * Math.hypot(v.x, v.z), -.8, 1); const d = v.length(); if (Math.hypot(i.p[0] - P.x, i.p[2] - P.z) > i.r) continue; const c = f.dot(v) / d - (i.door ? .1 : 0), need = i.door || i.wide ? .62 : .8; if (c > need && c > best && (i.door || S.plan.vis(P.x, P.z, i.p[0], i.p[2]))) { best = c; aim = i; } }
+  for (const i of S.inter) { if (!i.on()) continue; const v = new THREE.Vector3(i.p[0] - cam.position.x, i.p[1] - cam.position.y, i.p[2] - cam.position.z); if (i.door) v.y = clamp(f.y * Math.hypot(v.x, v.z), -.8, 1); const d = v.length(); if (Math.hypot(i.p[0] - P.x, i.p[2] - P.z) > i.r) continue; const c = f.dot(v) / d - (i.door ? .1 : 0), need = i.door ? .7 : i.wide ? .62 : .8; if (c > need && c > best && (i.door || S.plan.vis(P.x, P.z, i.p[0], i.p[2]))) { best = c; aim = i; } }
 }
 const use = () => { if (mode === 'draw' && !paused) { D.finishDrawing(); return; } if (paused || mode !== 'play') return; if (G.hid) { comeOut(); return; } pick(); if (aim) aim.fn(); };
 
@@ -268,4 +269,4 @@ function turnPad(a, b) { if (P.lock || mode === 'caught' || mode === 'draw') ret
 let last = 0, slow = 0, fast = 0; const dev = { hold: false }; window.marigold = { P, G, X, D, M, next, tick, render, load, start, dev, padFrame, Pad, use, key, get S() { return S; }, get mode() { return mode; }, get n() { return n; } };
 function frame(t) { requestAnimationFrame(frame); if (dev.hold) return; const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; padFrame(dt); if (paused || mode === 'end') return; tick(dt); render();
   if (raw < .3 && st > 3) { if (raw > .042) { if (++slow > 90 && auto > .7) { auto = Math.max(.7, auto - .15); slow = 0; resize(); } } else slow = Math.max(0, slow - .5); } }
-document.fonts.load('40px Reenie').catch(() => {}).then(() => { resize(); setDrawn(store.get('smile', null)); load(0); timers = []; G.eye = 1; G.black = 1; st = 9; if (resumeAt()[0] > 0) $('cont').hidden = false; $('go').disabled = false; $('go').textContent = 'Wake up'; if (location.hash === '#hold') dev.hold = true; else requestAnimationFrame(frame); window.ready = true; });
+document.fonts.load('40px Reenie').catch(() => {}).then(() => photosReady).then(() => { resize(); setDrawn(store.get('smile', null)); load(0); timers = []; G.eye = 1; G.black = 1; st = 9; if (resumeAt()[0] > 0) $('cont').hidden = false; $('go').disabled = false; $('go').textContent = 'Wake up'; if (location.hash === '#hold') dev.hold = true; else requestAnimationFrame(frame); window.ready = true; });
