@@ -375,8 +375,8 @@ As of 2026-12-26.
 | | Version |
 |---|---|
 | `main` | game v0.7.513, server 0.0.204 |
-| CM's server | game v0.7.511, server 0.0.202, since 6:16 PM Eastern on December 26; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
-| Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked, and on CM's server. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
+| CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
+| Newest finished build | server 0.0.204 with game v0.7.513, from `d6b6e7bc`, checked, and on CM's server. sha256 of the zip: `b3817cd9fc3bc9cb7fb20664a3af05d90b17f10b72416e3d655e21132f105ad3` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
