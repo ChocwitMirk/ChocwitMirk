@@ -92,7 +92,7 @@ export function checkMove(ctx, session, to, now) {
 // Climbing out of the water (climbOut in app/sim/controller.js, L117): whoever pushes into a bank too steep to walk up is lifted onto
 // it, and after 2.5 seconds without one, onto the nearest dry land, up to 40 m away and past whatever stands in between. The page
 // decides where to with the functions below, so the server asks the same ones.
-const SHORE = 1.25, TRAPPED = 1.5, CLIMB_MS = 6000;   // metres over the water that still count as in it; seconds in it before the far way (the page: 2.5); longer than any climb
+const SHORE = 1.25, TRAPPED = 1.5, CLIMB_MS = 6000, HOP = 3000, DRY = 600;   // metres over the water that still count as in it; seconds in it before the far way (the page: 2.5); longer than any climb, and than a jump in the water, which doesn't start the waiting again, nor does a roll over a dry spot (L142)
 const climbers = new WeakMap();                       // world -> a body of the game's own to ask
 
 /** remember where they last were in the water, and where they last pushed into its bank for a moment: a climb starts from there */
@@ -100,12 +100,20 @@ function waded(ctx, session, now) {
   const m = session.motion, P = session.pos, w = ctx.world.get(session.area).world, W = m.wet;
   if (!w.terrain?.heights) return;
   const wl = w.waterAt(P.x, P.z, P.y);
+  if ((wl === undefined || P.y > wl + 0.2) && P.y - m.groundY < 0.05) { m.dryFrom ??= now; if (now - m.dryFrom >= DRY) m.dryAt = now; } else m.dryFrom = null;   // on their feet out of the water
   if (wl === undefined || P.y > wl + SHORE) return;
   const still = W && Math.hypot(P.x - W.x, P.z - W.z) < 0.06;
-  if (still && P.y > W.y + 0.05) return;   // going up on the spot: that's the climb
+  const up = still && P.y > W.y + 0.05, last = m.wetSpot, same = last && P.x === last.x && P.z === last.z;
+  m.wetSpot = { x: P.x, y: P.y, z: P.z };
+  if (up && !(same && P.y === last.y)) {   // going up on the spot: that's the climb, and it began where they were just before (L142)
+    if (same && P.y > last.y) { if (!W.up) Object.assign(W, last, { up: true, ways: null }); return; }
+    if (W.up || Math.hypot(P.x - W.x, P.z - W.z) < 0.35 * (P.y - W.y)) return;
+  }
+  // (creeping up the bottom, or only up to the surface, is no climb, but one can start from there)
+  if (up) { Object.assign(W, { x: P.x, y: P.y, z: P.z, at: now, ways: null, up: false }); return; }
   if (still && now - W.at < 500) { Object.assign(W, { x: P.x, y: P.y, z: P.z, at: now, ways: null }); return; }
-  if (W && W.at - W.first >= 100) m.bank = W;
-  m.wet = { x: P.x, y: P.y, z: P.z, at: now, first: now, since: W && now - W.at < 500 ? W.since : now, ways: null };
+  if (W && (W.up || W.at - W.first >= 100)) m.bank = W;
+  m.wet = { x: P.x, y: P.y, z: P.z, at: now, first: now, since: W && now - W.at < HOP && !(m.dryAt > W.at) ? W.since : now, ways: null };
 }
 /** is this a place on the way from the water up to where the page would put them? */
 const climbing = (ctx, session, to, now) => [session.motion.wet, session.motion.bank].some((f) => f && climbFrom(f, ctx, session, to, now));
@@ -122,16 +130,22 @@ function climbFrom(f, ctx, session, to, now) {
   body.pos = { x: f.x, y: f.y, z: f.z };
   if (!f.ways) {   // looked for once for each spot in the water
     f.ways = [];
-    for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, t = body.climbOutTarget(Math.sin(a), Math.cos(a)); if (t) f.ways.push(t); }
-    const t = f.at - f.since >= TRAPPED * 1000 ? body.nearestDryLand() : null;
-    if (t) f.ways.push(t);
+    for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2, t = body.climbOutTarget(Math.sin(a), Math.cos(a)); if (t) f.ways.push(t); }
+    // (the climb may be a few centimetres up already when the first word of it comes, and height counts in what is nearest)
+    if (f.at - f.since >= TRAPPED * 1000) for (const down of [0, 0.01, 0.02, 0.03]) {
+      body.pos.y = f.y - down;
+      const t = body.nearestDryLand(); if (t && !f.ways.some((q) => q.x === t.x && q.z === t.z)) f.ways.push(t);
+    }
+    body.pos.y = f.y;
   }
   if (f.ways.some(on)) return true;
   if (far < 0.05) return false;
   for (const [x, z] of [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]]) {   // exactly the way they go. Places come rounded: against a wall that can be just too near
     body.pos.x = f.x + x; body.pos.z = f.z + z;
-    const t = body.climbOutTarget(dx / far, dz / far);
-    if (t && on(t)) return true;
+    for (const turn of [0, 0.02, -0.02, 0.05, -0.05]) {   // (and a hair to either side: a place that only just fits is found from one centimetre and not from the next, L142)
+      const a = Math.atan2(dx, dz) + turn, t = body.climbOutTarget(Math.sin(a), Math.cos(a));
+      if (t && on(t)) { f.ways.push(t); return true; }
+    }
   }
   return false;
 }
@@ -152,6 +166,20 @@ function padAt(w, from, to) {
     if (Math.hypot(from.x + dx * u - b.x, from.z + dz * u - b.z) < b.r + PAD_NEAR && Math.min(from.y, to.y) < b.top + 1 && Math.max(from.y, to.y) > b.top - 0.45) return b;
   }
   return null;
+}
+
+/** L142: hopping over a crate or along a fence, somebody touches it for a sixtieth of a second and jumps again, and no message comes from
+ *  just then: the top of what they came past at the height of their feet, or -Infinity */
+function brushed(w, from, to) {
+  const lo = Math.min(from.y, to.y) - 0.1, hi = Math.max(from.y, to.y) + 0.1; let top = -Infinity;
+  for (const b of w.near(to.x, to.z)) {
+    const y = b.max[1]; if (y < lo || y > hi || y <= top) continue;
+    for (let i = 0; i <= 4; i++) {
+      const x = from.x + (to.x - from.x) * i / 4, z = from.z + (to.z - from.z) * i / 4;
+      if (Math.hypot(x - Math.max(b.min[0], Math.min(x, b.max[0])), z - Math.max(b.min[2], Math.min(z, b.max[2]))) < 0.23) { top = y; break; }
+    }
+  }
+  return top;
 }
 
 function judge(ctx, session, to, now) {
@@ -202,7 +230,8 @@ function judge(ctx, session, to, now) {
   const { world: w, floaty } = ctx.world.get(area), hang = floaty ? FLOAT_HANG : HANG;
   const high = Math.max(from.y, to.y) + 0.42;
   const water = w.inSwimZone(to.x, to.z) ? w.waterAt(to.x, to.z, to.y) : undefined;
-  const floor = Math.max(w.groundUnder(to.x, to.z, 0.3, high).h, water ?? -Infinity);
+  let floor = Math.max(w.groundUnder(to.x, to.z, 0.38, high).h, water ?? -Infinity);
+  if (to.y - floor > 0.6) floor = Math.max(floor, brushed(w, from, to));
   const pad = floaty ? null : padAt(w, from, to);
   if (pad) { land(Math.max(floor, pad.top)); m.pad = pad.power ** 2 / (2 * RISE) + 0.2; }   // from here as high as it throws you
   else if (to.y - floor <= 0.6) land(floor);
