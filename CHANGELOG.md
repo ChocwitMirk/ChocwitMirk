@@ -9,7 +9,7 @@ Owner: "the light sword needs to work like halos sword and send you lunging forw
 - Where it is: Griffball, Gun Game (last step), Fiesta.
 - Files: `games/gca-v1/index.html` (makeSword, gcaSword, gcaMelee, gcaGun, gcaBR), `games/gca-v1/assets/gca-audio/swd_*.mp3`, `tools/gca-arsenal/sword.py`, `CHANGELOG.md`.
 - Checked headless: lunges from 2 to 8 m, up a ledge, at a runner, a wall between, out of reach, switching weapon and dying in the middle of one, bots against you and each other, the bat and the hammer. Not tested: a real online match, a graphics card, a phone, a controller, the sounds by ear.
-- Rollback revision: `15fdc468`. Branch `claude/gca-v1.0.269-light-sword`.
+- Rollback revision: `e9a29236`. Branch `claude/gca-v1.0.269-light-sword`.
 
 ## 2026-12-27 18:20 ET · Claude · GCA V1 v1.0.268: a crossbow sight you can see through
 Owner: "the cross bow site needs to be clean so you can see threw it"
@@ -17,7 +17,7 @@ Owner: "the cross bow site needs to be clean so you can see threw it"
 - It shows the reticle and colour you picked for your sights in the loadout menu. A newly picked reticle now also shows on a gun that was built before you changed it.
 - Files: `games/gca-v1/index.html` (gcaBuildGun, gcaMakeGun, gcaFit), `CHANGELOG.md`.
 - Checked headless in town: from the hip, aiming, after a shot, reloading, another reticle, third person. Not tested: a real graphics card, a phone, a controller, an online match.
-- Rollback revision: `471116d2`. Branch `claude/gca-v1.0.268-crossbow-sight`.
+- Rollback revision: `8b658c05`. Branch `claude/gca-v1.0.268-crossbow-sight`.
 
 ## 2026-12-27 18:09 ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
 Twenty-one pull requests by Freddy and Levi's Claude.
