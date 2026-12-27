@@ -1,3 +1,14 @@
+## 2026-12-27 01:00 ET · Claude · GCA V1 v1.0.194: fly the UFO
+3: "if you let yourself get abducted by a ufo you can fly the ufo"
+- **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
+- **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard and picks up a car, which falls when you let go.
+- **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- Free roam only. Friends online see your UFO while you fly it.
+- Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
+- Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
+- Rollback revision: `e213dd55`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
+
 ## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
 3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
 - **One card, "Objective".** Picking it shows Oddball, Capture the Flag and Griffball under the cards. It remembers which of the three you played last.
