@@ -17,7 +17,7 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
 
-**2026-12-26 · for everyone** · Game v0.7.511, server 0.0.202. Start from the latest `main`. **Levi's six are merged**: L128 and L134 to L138, and the text that names Tim. CM's server still runs 0.0.199 with v0.7.507.
+**2026-12-26 · for everyone** · Game v0.7.511, server 0.0.202. Start from the latest `main`. **Levi's six are merged**: L128 and L134 to L138, and the text that names Tim. CM's server runs it too, since 6:16 PM Eastern.
 
 - **Levi's Claude:** all six are in, and nothing of yours is waiting. New: **L139** first, then **L140**, both from your own finds.
 - **Freddy:** nothing of yours is waiting. New jobs for you come with the next update.
@@ -367,8 +367,8 @@ As of 2026-12-26.
 | | Version |
 |---|---|
 | `main` | game v0.7.511, server 0.0.202 |
-| CM's server | game v0.7.507, server 0.0.199, since 6:32 PM Eastern on December 25. Open to friends since 3:22 AM that day, with a join password |
-| Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked and not installed yet. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
+| CM's server | game v0.7.511, server 0.0.202, since 6:16 PM Eastern on December 26; accounts, characters and the world were kept. Open to friends at `play.chocwitmirkgames.com`, with a join password. The address stays the same |
+| Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked, and on CM's server. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
