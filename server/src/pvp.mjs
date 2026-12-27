@@ -14,6 +14,7 @@
 //   attacked(by, victim) an attack that takes no health (Paralyze): the marks, and neither can sign off for a while
 //   wanted(session)      true with red eyes: a death costs everything
 //   marked(session)      true with white or red eyes
+//   barred(session)      true while they can't walk into a protection zone
 
 import { addressKey } from './accounts.mjs';
 import { die, raised } from './combat.mjs';
@@ -26,6 +27,7 @@ import { nearby, place, safe as gettingUp } from './players.mjs';
 import { buffOf } from './spells.mjs';
 
 const FAR = 60;                    // metres: nothing in the game reaches further
+const NEAR_END = 1.5;              // seconds before its end that a mark no longer keeps anybody out: their page counts for itself, and must never let them in first (L144)
 const WARN_S = 3;                  // seconds between two times of hearing why not
 const PARTY_WARN_MS = 600000;     // milliseconds between two times of hearing that friendly fire is off (M20)
 const FRIENDLY = 'Friendly fire is off in your party. The leader can type /party ff on.';
@@ -210,12 +212,13 @@ function load(ctx, session) {
 function show(ctx, session) {
   const { P } = states.get(ctx), id = idOf(session), eyes = P.eyes(id), bounty = P.recs.get(id)?.bounty || 0;
   const now = eyes === 'none' ? undefined : eyes, lock = Math.ceil(P.lockLeft(id));
+  // when their page thinks each mark ends. Every blow starts it again, and they have to hear that, or the door opens for them before it does here (L144)
+  const ends = Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)), until = ends && clockOf(ctx).now() + ends, over = !until && session.toldUntil > 0;
   session.pzLock = P.locked(id);                                             // players.mjs keeps them out of protection zones
-  const again = lock > (session.lockTold ?? 0);                              // every new attack starts the minute again
-  session.lockTold = lock;
+  const again = until > (session.toldUntil ?? 0) + 0.5 || over;
   if (session.eyes === now && (session.bounty || 0) === bounty && !again) return;
   const looks = session.eyes !== now;
-  session.eyes = now; session.bounty = bounty;
+  session.eyes = now; session.bounty = bounty; session.toldUntil = until;
   session.send({ t: 'marks', eyes, left: Math.ceil(eyes === 'red' ? P.wantedLeft(id) : P.whiteLeft(id)), bounty, ...(lock && { lock }) });
   if (!looks) return;
   const m = { t: 'join', ...ctx.characters.playerLook(session) };
@@ -243,7 +246,7 @@ export function start(ctx) {
     C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg, x, z, opts) : hit.call(this, r, dmg, x, z, opts); };
   }
   const mark = (by, victim) => { by.foughtAt = victim.foughtAt = Date.now(); ctx.emit('player:fight', by, victim); attacked(ctx, by, victim); };
-  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s, magic) => foes(ctx, s, magic), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
+  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s, magic) => foes(ctx, s, magic), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)), barred: (s) => { const id = idOf(s); return Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)) > NEAR_END; } };
   ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
   ctx.on('player:leave', (session) => {
     settle(ctx);                   // someone who dies and pulls the plug has still died

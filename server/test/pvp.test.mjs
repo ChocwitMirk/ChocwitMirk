@@ -92,6 +92,11 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   b.hit(a);
   await until('Anna is hurt', () => hp(a) < full);
   assert.equal(b.me.eyes, undefined);
+  // L144: every blow starts the time again, and her page has to hear of it, or it opens a door the server still keeps shut
+  const { clock } = ctx.game['app/game/clock.js'], marks = () => a.got.filter((m) => m.t === 'marks').at(-1);
+  clock.play += 20; a.got.length = 0; b.me.character.hp = 150; a.hit(b);
+  assert.deepEqual((({ eyes, left, lock }) => [eyes, left > 898, lock > 58])(await until('told again', marks)), ['white', true, true]);
+  assert.equal(ctx.pvp.barred(a.me), true); assert.equal(ctx.pvp.barred(b.me), false, 'hitting back shuts no door');
   // a stone and a spell hit players as well
   change(ctx, [b.me], () => b.inv.give(STONE, 20));
   let was = hp(a); await until('a stone hits', () => { b.hit(a, 'ranged', 'stoneThrow'); return hp(a) < was; });
@@ -191,6 +196,16 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   c.to(0, 52); c.me.magic.group = {};
   c.send({ t: 'rune', rune: 'magicprison', x: 0, z: 46 });
   await until('not in a town', () => c.said(/can't do that in a protection zone/));
+  // L144: laid just outside, they stop at its edge, as across the doorway of a house
+  const { protectedAt } = ctx.game['app/game/zones.js'], { RUNES: R } = ctx.game['app/data/runes.js'], bomb = R.find((r) => r.id === 'firebomb');
+  const line = [...Array(80).keys()].map((i) => ({ x: 0, y: 0, z: 44 + i * 0.1 })).find((q) => !protectedAt('rookgaard', q)).z;
+  change(ctx, [c.me], () => c.inv.give(bomb.item, 2));
+  for (const [rune, all, of] of [['firebomb', 9, ctx.fields], ['magicprison', 8, ctx.walls]]) {
+    of.clear(); c.to(0, line + 5); c.me.magic = null; c.send({ t: 'rune', rune, x: 0, y: c.me.pos.y, z: line + 0.5 });
+    const laid = await until(rune + ' lies there', () => of.get('rookgaard')?.length && of.get('rookgaard'));
+    assert.ok(laid.length < all, `${laid.length} of ${all}`); assert.ok(laid.every((o) => !protectedAt('rookgaard', o)));
+  }
+  ctx.fields.clear(); ctx.walls.get('rookgaard').length = 0; ctx.creatures.get('rookgaard').sim.blockers.length = 0;
   c.to(WILD[0] + 1, WILD[1]);
 
   // Paralyze (L7): Bertil crawls, his healing ends it, and it's an attack like any other

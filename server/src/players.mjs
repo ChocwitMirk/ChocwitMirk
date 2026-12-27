@@ -185,7 +185,7 @@ function brushed(w, from, to) {
 function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
-  if ((session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
+  if ((ctx.pvp?.barred ? ctx.pvp.barred(session) : session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const save = Math.max(1.5, lull(session, now) + 0.5);     // seconds of walking that may arrive at once: more after a break in the connection (late.mjs)
   const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));
@@ -439,7 +439,7 @@ function move(session, msg, ctx) {
   }
   if (now - m.fixAt < QUIET_MS) return;
   m.fixAt = now;
-  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." }); }
+  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: session.eyes ? "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." : "This is a protection zone: you attacked a player, so you can't enter for a minute." }); }
   if (++m.refused % 20 === 0) ctx.log.warn(`${session.character.name}: ${m.refused} moves corrected, the last one: ${why}`);
   send(ctx, session, msg.seq);
 }
