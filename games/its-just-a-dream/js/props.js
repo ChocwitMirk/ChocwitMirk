@@ -2,6 +2,8 @@
 import { THREE, rbox, limb, Batch, dynUniforms, H } from './world.js';
 import { rnd, AT } from './textures.js';
 import * as PH from '../assets/photos.js';
+import * as VW from '../assets/views.js';
+import { body as ladyBody, headOf, lady, ready as ladyReady } from './lady.js';
 const cyl = (r1, r2, h, s = 14) => new THREE.CylinderGeometry(r1, r2, h, s), sph = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), tor = (R, r, a = 8, b = 26, arc = 6.283) => new THREE.TorusGeometry(R, r, a, b, arc);
 // put atlas picture i on a geometry whose uvs run 0..1
 export function pic(geo, i) { const g = geo.clone(), u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, (i % 8 + .01 + .98 * u.getX(k)) / 8, 1 - ((i >> 3) + 1 - .01 - .98 * u.getY(k)) / 8); return g; }
@@ -61,9 +63,11 @@ export function armchair(b, col = 0xb5764f) {
   for (const s of [-1, 1]) { c(rbox(.15, .36, .7, .07, 3), [s * .36, .46, .02], undefined, 1, col); c(rbox(.13, .34, .2, .07, 3), [s * .35, .94, -.26], [-.1, 0, s * .1], 1, col); b.add('wood', cyl(.02, .015, .13), [s * .32, .065, .3], undefined, 1, 0x4a2f1f); }
   c(quad(.36, .3, 6, 6), [0, 1.0, -.215], [-.13, 0, 0], 1, 0xf0e8d8);
 }
+// a blanket that lies over two knees and hangs down in front and at the sides
+function lap(b, col, i) { const nx = 34, nz = 30, g = new THREE.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const u = p.getX(k) * 2, v = .5 - p.getY(k), a = Math.abs(u) * .34, over = Math.max(0, a - .205), l = v * .56, down = Math.max(0, l - .30), x = Math.sign(u) * (Math.min(a, .205) + .030 * Math.min(1, over * 14) + over * .10), hem = Math.sin(u * 9 + i) * .5 + Math.sin(v * 13 + i * 2) * .5; let y = .700 - .040 * Math.exp(-((a / .035) ** 2)) - .02 * Math.max(0, .10 - l) * 10 * 0 + .010 * Math.sin(u * 7 + v * 5 + i); y -= over * .95 + down * .93; const z = .045 + Math.min(l, .30) * .97 + .045 * Math.min(1, down * 12) + down * .22 + (over + down) * .10 * hem; p.setXYZ(k, x + down * .05 * Math.sin(v * 9 + u * 6), y, z); } g.computeVertexNormals(); b.add('cloth2', f2(g, col, (c, x, y, z) => c), undefined, undefined, 1); const q = g.attributes.uv, C = new THREE.Color(col), arr = b.lists.cloth2[b.lists.cloth2.length - 1].attributes, cc = arr.color, uu = arr.uv; for (let k = 0; k < cc.count; k++) { const m = ((Math.floor(uu.getX(k) * 8.999) + Math.floor(uu.getY(k) * 7.999)) % 2) ? .70 : 1; cc.setXYZ(k, C.r * m, C.g * m, C.b * m); uu.setXY(k, uu.getX(k) * .7, uu.getY(k) * .6); } }
 // someone who lives here. returns where the head goes.
 export function resident(b, o = {}) {
-  const cardigan = o.col ?? [0x6f8aa0, 0x9a5b62, 0x7d8f63, 0xb58d4f, 0x77648c][(o.i || 0) % 5], blanket = o.blanket ?? [0x8f4a42, 0x4f6f72, 0xc29a55][(o.i || 0) % 3], sk = 0xd3ab92;
+  const cardigan = o.col ?? [0x6f8aa0, 0x9a5b62, 0x7d8f63, 0xb58d4f, 0x77648c][(o.i || 0) % 5], blanket = o.blanket ?? [0x8f4a42, 0x4f6f72, 0xc29a55][(o.i || 0) % 3], sk = 0xd3ab92; if (lady.d) { if ((o.i || 0) % 4 !== 2 || o.nana) lap(b, blanket, o.i || 0); return; }
   b.add('cloth', limb([0, .5, -.12], [0, .98, -.16], .175, .135, 14), undefined, undefined, [1.12, 1, .82], cardigan); b.add('cloth', limb([-.15, .99, -.15], [.15, .99, -.15], .078, .078, 10), undefined, undefined, 1, cardigan);
   b.add('skin', limb([0, 1.0, -.13], [0, 1.13, -.085], .042, .036, 10), undefined, undefined, 1, sk);
   for (const s of [-1, 1]) {
@@ -76,7 +80,9 @@ export function resident(b, o = {}) {
 }
 // moving things carry their own light values
 export function dyn(mats, fill) { const b = new Batch(), u = dynUniforms(), g = new THREE.Group(); fill(b); for (const k in b.lists) { const m = new THREE.Mesh(b.merged(k), mats(k, u)); m.castShadow = k !== 'blob'; g.add(m); } g.userData.u = u; return g; }
+export const residentBody = o => ladyBody(o);
 export function residentHead(mats, o = {}) {
+  const real = headOf(o); if (real) { if (o.plate !== undefined) { const m = dyn(mats, b => { b.add('pic', plate(o.plate, .135), [0, .095, .150]); b.add('cloth', tor(.121, .0025, 5, 36), [0, .10, .005], [Math.PI / 2, 0, 0], [1, 1.16, 1], 0x9c4a3a); }); for (const c of m.children) for (const k of ['uDL', 'uDD']) m.userData.u[k].value = real.userData.u[k].value; real.add(m); } return real; }
   return dyn(mats, b => { b.add('skin', head(o), [0, .1, .02]); const w = [0xd8d4cf, 0xb9b3ab, 0xe6e1d6][(o.i || 0) % 3]; b.push([0, .115, .015], [0, 0, 0], 1); perm(b, w, 80); b.pop(); for (const s of [-1, 1]) b.add('skin', sph(.022), [s * .076, .1, .012], undefined, [.45, 1.2, .8], 0xcfa58b); if (o.plate !== undefined) { b.add('pic', plate(o.plate, .135), [0, .1, .125]); b.add('cloth', tor(.1, .0025, 5, 30), [0, .105, .02], [Math.PI / 2, 0, 0], [.95, 1.1, 1], 0x9c4a3a); } });
 }
 // ---------- the night nurse ----------
@@ -105,9 +111,9 @@ export function nurse(mats) {
 }
 // Nana, put back together
 export function nana(mats, { parts = true, knit = false } = {}) {
-  const root = new THREE.Group(), body = dyn(mats, b => { resident(b, { col: 0xc9b6cf, blanket: 0xc98a4b }); if (knit) { b.add('cloth', rbox(.26, .16, .05, .03, 3), [0, .66, .34], [-.7, 0, 0], 1, 0xc8322a); for (const s of [-1, 1]) b.add('metal', limb([s * .1, .68, .22], [-s * .05, .78, .42], .004, .003, 5), undefined, undefined, 1, 0xb9b9b0); } });
+  const root = new THREE.Group(), body = dyn(mats, b => { resident(b, { col: 0xc9b6cf, blanket: 0xc98a4b, nana: 1 }); if (knit) { b.add('cloth', rbox(.26, .16, .05, .03, 3), [0, .66, .34], [-.7, 0, 0], 1, 0xc8322a); for (const s of [-1, 1]) b.add('metal', limb([s * .1, .68, .22], [-s * .05, .78, .42], .004, .003, 5), undefined, undefined, 1, 0xb9b9b0); } });
   const hd = dyn(mats, b => { b.add('skin', head({ blank: 1, old: .3 }), [0, .1, .02]); b.push([0, .115, .015]); perm(b, 0xe3dfd8, 100); b.pop(); if (parts) { b.add('pic', plate(0, .125), [0, .1, .118]); b.push([0, .122, .15], [0, 0, 0], 1.35); glasses(b); b.pop(); b.push([0, .043, .118], [0, 0, 0], 1.05); teeth(b, .012); b.pop(); } });
-  hd.position.set(0, 1.12, -.08); root.add(body, hd); root.userData = { us: [body.userData.u, hd.userData.u], head: hd, body }; return root;
+  hd.position.set(0, 1.12, -.08); const own = ladyBody({ i: 0, col: 0xc9b6cf }); if (own) body.add(own); root.add(body, hd); root.userData = { us: [body.userData.u, hd.userData.u, ...(own ? [own.userData.u] : [])], head: hd, body }; return root;
 }
 
 export function bed(b, lump = 0, neat = true) { // head at -z, centred
@@ -129,9 +135,11 @@ export function trolley(b) { bob(b, 0, 0, .8, 1); for (const y of [.25, .75]) { 
 export function plant(b) { b.add('paint', cyl(.15, .11, .26, 18), [0, .13, 0], undefined, 1, 0xa4583a); for (let i = 0; i < 15; i++) { const a = i * 2.4, l = .45 + rnd() * .4, g = new THREE.PlaneGeometry(.075, l, 2, 8), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const t = p.getY(k) / l + .5, w = Math.sin(Math.min(1, t * 1.05) * 3.1) + .1; p.setXYZ(k, p.getX(k) * w, t * l * (1 - t * .25), t * t * l * .55 + Math.abs(p.getX(k)) * .4); } g.computeVertexNormals(); b.add('leaf', g, [0, .24, 0], [0, a, 0], 1, i % 2 ? 0x55743f : 0x6f8a4d); } }
 export function bath(b) { bob(b, 0, 0, 1.1, 2); const pts = [[0, .16], [.22, .17], [.3, .28], [.335, .55], [.365, .57], [.36, .54], [.33, .25], [.24, .12], [0, .11]].map(a => new THREE.Vector2(a[0] + .0001, a[1])); b.add('enamel', new THREE.LatheGeometry(pts, 40), undefined, undefined, [1, 1, 2.15], 0xe9e4d6); for (const x of [-1, 1]) for (const z of [-1, 1]) b.add('metal', sph(.045), [x * .2, .06, z * .5], undefined, [1, 1.4, 1], 0x9a7d48); for (const s of [-1, 1]) b.add('metal', limb([s * .06, .57, -.76], [s * .06, .68, -.7], .013, .016), undefined, undefined, 1, 0xb5b9b8); }
 export function sink(b) { b.add('enamel', cyl(.075, .1, .62, 18), [0, .31, 0], undefined, 1, 0xe9e4d6); const pts = [[0, .64], [.12, .65], [.18, .7], [.21, .78], [.235, .78], [.215, .68], [.12, .6], [0, .59]].map(a => new THREE.Vector2(a[0] + .0001, a[1])); b.add('enamel', new THREE.LatheGeometry(pts, 32), undefined, undefined, [1.15, 1, .92], 0xefeadd); b.add('metal', limb([0, .78, -.2], [0, .9, -.17], .013, .012), undefined, undefined, 1, 0xb5b9b8); b.add('metal', limb([0, .9, -.17], [0, .88, -.05], .012, .01), undefined, undefined, 1, 0xb5b9b8); }
-export function curtain(b, w, h, col) { const g = new THREE.PlaneGeometry(w, h, 40, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) / w * 34) * .032 * (1 - .3 * (p.getY(i) / h + .5))); g.computeVertexNormals(); b.add('cloth2', g, undefined, undefined, 1, col); }
+export function curtain(b, w, h, col) { const g = new THREE.PlaneGeometry(w, h, 90, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) / w * 34) * .032 * (1 - .3 * (p.getY(i) / h + .5))); g.computeVertexNormals(); b.add('cloth2', g, undefined, undefined, 1, col); }
 export function frame(b, i, w = .3, h = .36) { b.add('wood', rbox(w + .06, h + .06, .03, .008), [0, 0, .015], undefined, 1, 0x5e3b25); b.add('pic', pic(quad(w, h), i), [0, 0, .033]); }
-const wallpic = new THREE.Texture(new Image()); wallpic.colorSpace = THREE.SRGBColorSpace; wallpic.anisotropy = 8; export const photoMap = wallpic; export const photosReady = new Promise(ok => { wallpic.image.onload = () => { wallpic.needsUpdate = true; ok(); }; wallpic.image.onerror = ok; wallpic.image.src = PH.src; });
+const wallpic = new THREE.Texture(new Image()); wallpic.colorSpace = THREE.SRGBColorSpace; wallpic.anisotropy = 8; export const photoMap = wallpic; const picReady = new Promise(ok => { wallpic.image.onload = () => { wallpic.needsUpdate = true; ok(); }; wallpic.image.onerror = ok; wallpic.image.src = PH.src; });
+// the author's woods, outside the windows. The same trees by day, at sunset and at night
+export const views = {}; export const photosReady = Promise.all([picReady, ladyReady, ...['day', 'walk', 'dusk', 'night'].map(k => new Promise(ok => { const t = views[k] = new THREE.Texture(new Image()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.image.onload = () => { t.userData.k = t.image.width / t.image.height; t.needsUpdate = true; ok(); }; t.image.onerror = ok; t.image.src = VW[k]; }))]);
 // one of the author's pictures, in a real frame: four rails, a gilt slip, the picture set back inside
 export function photo(b, i, w, col = 0x4a2a1a) { const [x, y, W, H, k] = PH.at[i], h = w / k, t = .018 + w * .055, g = quad(w, h), u = g.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, x + W * (.004 + .992 * u.getX(q)), y + H * (.004 + .992 * u.getY(q))); for (const s of [-1, 1]) { b.add('wood', rbox(w + t * 2, t, .034, .008), [0, s * (h / 2 + t / 2), .017], undefined, 1, col); b.add('wood', rbox(t, h, .034, .008), [s * (w / 2 + t / 2), 0, .017], undefined, 1, col); b.add('metal', rbox(w, .006, .008, .002, 1), [0, s * (h / 2 - .003), .024], undefined, 1, 0xb08a42); b.add('metal', rbox(.006, h, .008, .002, 1), [s * (w / 2 - .003), 0, .024], undefined, 1, 0xb08a42); } b.add('photo', g, [0, 0, .016]); }
 export function clock(b) { b.add('wood', cyl(.2, .2, .05, 32), [0, 0, .025], [Math.PI / 2, 0, 0], 1, 0x4a3223); const g = new THREE.CircleGeometry(.18, 32); b.add('pic', pic(g, AT.clock), [0, 0, .053]); }

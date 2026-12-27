@@ -3,29 +3,32 @@ import { THREE, CS, H, DADO, Batch, Plan, dreamMat, rbox, limb, U } from './worl
 import * as T from './textures.js';
 import * as P from './props.js';
 import * as Q from './props2.js';
-import { LOOKS, furnish } from './dream.js';
+import { LOOKS, furnish, light } from './dream.js';
 const { AT, rnd } = T;
 
 export const LOOK = [
   { day: [1.55, 1.28, .95], lamp: [.42, .33, .2], amb: [.05, .045, .04], sun: [0xffd79a, 11, [.38, -.78, .95]], decay: 0, hour: 3.1, out: 'day', fog: [0xe9d9b8, .008], expo: 1.0, sat: 1.05, tint: [1.04, 1.0, .93], grain: .035, ca: .5, vig: .35, scale: 1, warp: 0, trip: 0, wet: .5 },
   { day: [1.25, .50, .24], lamp: [.62, .50, .26], amb: [.045, .035, .06], sun: [0xff6a2a, 13, [.55, -.5, .9]], decay: .3, hour: 3.1, out: 'dusk', fog: [0x7a3f28, .022], expo: .95, sat: .95, tint: [1.05, .97, .95], grain: .07, ca: 1.0, vig: .55, scale: .9, warp: .12, trip: .35, wet: .6 },
-  { day: [.035, .06, .085], lamp: [.62, .74, .60], amb: [.007, .009, .011], sun: null, decay: .82, hour: 3.1, out: 'night', fog: [0x030504, .055], expo: 1.05, sat: .62, tint: [.95, 1.03, .96], grain: .13, ca: 1.7, vig: .85, scale: .75, warp: .4, trip: .7, wet: 1.0 },
-  { day: [0, 0, 0], lamp: [.92, .76, .36], amb: [.012, .010, .004], sun: null, decay: .5, hour: 3.1, out: 'night', fog: [0x0b0802, .062], expo: 1.0, sat: .85, tint: [1.05, 1.02, .82], grain: .16, ca: 2.2, vig: .8, scale: .6, warp: .7, trip: 1.1, wet: .12 },
-  { day: [0, 0, 0], lamp: [.95, .62, .45], amb: [.010, .006, .007], sun: null, decay: 1, hour: 3.1, out: 'night', fog: [0x060202, .045], expo: 1.0, sat: .7, tint: [1.08, .94, .9], grain: .15, ca: 2.0, vig: .95, scale: .7, warp: .55, trip: 1.4, wet: .9 },
+  { gore: 1, day: [.035, .06, .085], lamp: [.62, .74, .60], amb: [.007, .009, .011], sun: null, decay: .82, hour: 3.1, out: 'night', fog: [0x030504, .055], expo: 1.05, sat: .62, tint: [.95, 1.03, .96], grain: .13, ca: 1.7, vig: .85, scale: .9, warp: .4, trip: .7, wet: 1.0 },
+  { day: [0, 0, 0], lamp: [.92, .76, .36], amb: [.012, .010, .004], sun: null, decay: .5, hour: 3.1, out: 'night', fog: [0x0b0802, .062], expo: 1.0, sat: .85, tint: [1.05, 1.02, .82], grain: .16, ca: 2.2, vig: .8, scale: .8, warp: .7, trip: 1.1, wet: .12 },
+  { day: [0, 0, 0], lamp: [.95, .62, .45], amb: [.010, .006, .007], sun: null, decay: 1, hour: 3.1, out: 'night', fog: [0x060202, .045], expo: 1.0, sat: .7, tint: [1.08, .94, .9], grain: .15, ca: 2.0, vig: .95, scale: .85, warp: .55, trip: 1.4, wet: .9 },
   { day: [1.55, 1.28, .95], lamp: [.42, .33, .2], amb: [.05, .045, .04], sun: [0xffd79a, 11, [.38, -.78, .95]], decay: 0, hour: 3.1, out: 'day', fog: [0xe9d9b8, .008], expo: 1.05, sat: 1.1, tint: [1.04, 1.0, .93], grain: .035, ca: .5, vig: .35, scale: 1, warp: .05, trip: .25, wet: .5 },
 ];
 for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
 
-function materials(style, L) {
+export function materials(style, L) {
   T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = T.cloth(), pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
+  // the author's woods; Christmas keeps its snow
+  const woods = (k, o) => [{ map: P.views[k]?.userData.k ? P.views[k] : T.outside(o), roughness: 1, side: THREE.DoubleSide }, { view: P.views[k]?.userData.k || 0, mist: { day: [.30, .36, .27], dusk: [.42, .20, .09], night: [.016, .034, .052] }[o], glow: { day: 2.0, snow: 2.0, dusk: 1.7 }[o] || (P.views[k] ? 2.4 : .9) }];
   const D = L.decay, d = THREE.DoubleSide, bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#999'); gr.addColorStop(1, '#000'); bx.fillStyle = gr; bx.fillRect(0, 0, 64, 64);
   const defs = {
-    wall: [{ map: wp.map, bumpMap: wp.bump, bumpScale: 1 + D * 3, roughness: .8 - D * .2 }, { wall: true }], wains: [{ map: wn.map, bumpMap: wn.bump, bumpScale: 1 + D * 2, roughness: .5 }, { wall: true }],
-    floor: [{ map: fl.map, bumpMap: fl.bump, bumpScale: 1 + D * 2, roughness: style === 'maze' ? 1 : .38 }, { floor: true }], ceil: [{ map: ce.map, bumpMap: ce.bump, bumpScale: 1.5, roughness: 1 }],
+    wall: [{ map: wp.map, bumpMap: wp.bump, bumpScale: 1 + D * 3, roughness: .8 - D * .2 }, { wall: true, vein: true, eyes: !['care', 'med', 'dark'].includes(style) }], wains: [{ map: wn.map, bumpMap: wn.bump, bumpScale: 1 + D * 2, roughness: .5 }, { wall: true, vein: true }],
+    floor: [{ map: fl.map, bumpMap: fl.bump, bumpScale: 1 + D * 2, roughness: style === 'maze' ? 1 : .38 }, { floor: true, vein: true }], ceil: [{ map: ce.map, bumpMap: ce.bump, bumpScale: 1.5, roughness: 1 }, { vein: true }],
     wood: [{ map: wd.map, roughness: .45 }], cloth: [{ map: cl.map, bumpMap: cl.bump, bumpScale: 1.2, roughness: 1 }], cloth2: [{ map: cl.map, roughness: 1, side: d }], paint: [{ map: pa.map, roughness: .5 }], paint2: [{ roughness: .9, side: d }],
     metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }],
-    blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: [{ map: T.outside(L.out), roughness: 1, side: d }, { glow: L.out === 'day' || L.out === 'snow' ? 2.0 : L.out === 'dusk' ? 1.5 : .9 }],
+    blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
   };
+  if (L.rot) for (const k in defs) if (!['out', 'out2', 'glass', 'blob', 'gore', 'panel'].includes(k)) defs[k][1] = { ...defs[k][1], rot: true };
   const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
   mats.dispose = () => { for (const k in defs) for (const q of ['map', 'bumpMap', 'alphaMap']) defs[k][0][q]?.dispose(); }; return mats;
 }
@@ -37,14 +40,15 @@ function gridPlane(b, mat, x0, x1, y0, y1, ou, su, sv, z = 0) {
 }
 function wallStrip(b, x0, x1, y0, y1, ou) { if (y0 === 0) y0 = -.03; if (y1 === H) y1 = H + .03; gridPlane(b, 'wains', x0, x1, y0, Math.min(y1, DADO), ou, 1.2, DADO); gridPlane(b, 'wall', x0, x1, Math.max(y0, DADO), y1, ou, 2.4, 2.4); }
 const doorCol = [0xc9a06b, 0xb98956, 0x8a5b3d];
-function leaf(b, num, col, hinge = 0) { // centred at x=hinge offset, closed, facing +z
+export function leaf(b, num, col, hinge = 0) { // centred at x=hinge offset, closed, facing +z
   b.push([hinge, 0, 0]); b.add('wood', rbox(.96, 2.1, .05, .01), [0, 1.06, 0], undefined, 1, col);
   for (const s of [-1, 1]) { for (const [y, h] of [[.52, .7], [1.5, .9]]) b.add('wood', rbox(.7, h, .016, .008), [0, y, s * .027], undefined, 1, new THREE.Color(col).multiplyScalar(.86).getHex()); b.add('metal', limb([.4, 1.02, s * .06], [.29, 1.02, s * .065], .012, .012), undefined, undefined, 1, 0xb59b63); b.add('metal', limb([.4, 1.02, s * .02], [.4, 1.02, s * .06], .02, .014), undefined, undefined, 1, 0xb59b63); if (num >= 0) b.add('pic', P.pic(P.quad(.17, .17), AT.num + num), [0, 1.42, s * .04], [0, s < 0 ? Math.PI : 0, 0]); }
   b.pop();
 }
-function architecture(b, plan, style) {
+export function architecture(b, plan, style, only) { // only: which cells to build, when it is not all of them
   const DW = .5, DH = 2.14, WY0 = .72, WY1 = 2.36, WW = .52, white = { maze: 0xa8924e, med: 0xc4cdc4, dark: 0x565244 }[style] || 0xefe6d2;
   for (let z = 0; z < plan.D; z++) for (let x = 0; x < plan.W; x++) {
+    if (only && !only(x, z)) continue;
     const id = plan.at(x, z); if (!id) continue; const cx = (x + .5) * CS, cz = (z + .5) * CS;
     b.push([cx, 0, cz], [-Math.PI / 2, 0, 0]); { const g = new THREE.PlaneGeometry(CS, CS, 4, 4), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (cx + p.getX(i)) / 2.4, (cz - p.getY(i)) / 2.4); b.add('floor', g); } b.pop();
     b.push([cx, H, cz], [Math.PI / 2, 0, 0]); { const g = new THREE.PlaneGeometry(CS, CS, 4, 4), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (cx + p.getX(i)) / 1.2, (cz + p.getY(i)) / 1.2); b.add('ceil', g); } b.pop();
@@ -58,7 +62,7 @@ function architecture(b, plan, style) {
         wallStrip(b, -h, -WW, 0, H, ou); wallStrip(b, WW, h, 0, H, ou); wallStrip(b, -WW, WW, 0, WY0, ou); wallStrip(b, -WW, WW, WY1, H, ou);
         for (const sx of [-1, 1]) { b.add('paint', rbox(.07, WY1 - WY0 + .1, .2, .01), [sx * WW, (WY0 + WY1) / 2, -.07], undefined, 1, white); } for (const y of [WY0, WY1]) b.add('paint', rbox(WW * 2 + .14, .06, y < 1 ? .28 : .2, .01), [0, y, y < 1 ? -.03 : -.07], undefined, 1, white);
         b.add('paint', rbox(.03, WY1 - WY0, .04, .006), [0, (WY0 + WY1) / 2, -.12], undefined, 1, white); b.add('paint', rbox(WW * 2, .035, .04, .006), [0, 1.78, -.12], undefined, 1, white);
-        b.add('out', P.quad(plan.rails.has(id) ? 2.36 : 1.75, 2.6), [0, 1.62, -.34]); if (!plan.rails.has(id)) for (const sx of [-1, 1]) { b.push([sx * .56, 1.5, .08]); P.curtain(b, .34, 2.0, 0xc8803f); b.pop(); }
+        b.add(id === 'N' ? 'out' : 'out2', P.quad(plan.rails.has(id) ? 2.36 : 1.75, 2.6), [0, 1.62, -.34]); if (!plan.rails.has(id)) { const y0 = WY0 + .075, y1 = 2.47; b.add('wood', limb([-h + .02, y1 + .02, .150], [h - .02, y1 + .02, .150], .013, .013, 12), undefined, undefined, 1, 0x6b4229); for (const sx of [-1, 1]) { b.add('wood', limb([sx * (h - .05), y1 + .02, 0], [sx * (h - .05), y1 + .02, .15], .010, .010, 8), undefined, undefined, 1, 0x6b4229); b.push([sx * .425, (y0 + y1) / 2, .150]); P.curtain(b, .29, y1 - y0, 0xc8803f); b.pop(); for (let i = 0; i < 5; i++) b.add('metal', new THREE.TorusGeometry(.019, .0035, 6, 16), [sx * .425 + (i - 2) * .062, y1 + .018, .150], [0, Math.PI / 2, 0], 1, 0xb59b63); } }
       } else if (s === 6) { wallStrip(b, -h, h, 0, WY0, ou); wallStrip(b, -h, h, WY1, H, ou); for (const y of [WY0, WY1]) b.add('paint', rbox(CS, .06, .2, .01), [0, y, -.07], undefined, 1, white); b.add('paint', rbox(.04, WY1 - WY0, .12, .01), [-h, (WY0 + WY1) / 2, -.07], undefined, 1, white); b.add('glass', P.quad(CS, WY1 - WY0), [0, (WY0 + WY1) / 2, -.07]);
       } else if (s === 3 || s === 5) {
         wallStrip(b, -h, -DW, 0, H, ou); wallStrip(b, DW, h, 0, H, ou); wallStrip(b, -DW, DW, DH, H, ou); for (const sx of [-1, 1]) b.add('wood', rbox(.08, DH + .04, .19, .01), [sx * (DW + .005), DH / 2, -.055], undefined, 1, 0x86583a); b.add('wood', rbox(DW * 2 + .09, .08, .19, .01), [0, DH + .02, -.055], undefined, 1, 0x86583a);
@@ -70,10 +74,10 @@ function architecture(b, plan, style) {
   }
   const solid = (o, x, z) => { const s = plan.edge(o, x, z); return s && s !== 4; };
   for (let z = 0; z <= plan.D; z++) for (let x = 0; x <= plan.W; x++) { // posts where walls end or turn
-    const e = [solid('v', x, z - 1), solid('v', x, z), solid('h', x - 1, z), solid('h', x, z)], n = e.filter(Boolean).length; if (!n || (n === 2 && ((e[0] && e[1]) || (e[2] && e[3])))) continue;
+    const e = [solid('v', x, z - 1), solid('v', x, z), solid('h', x - 1, z), solid('h', x, z)], n = e.filter(Boolean).length; if (!n || (n === 2 && ((e[0] && e[1]) || (e[2] && e[3])))) continue; if (only && ![[x, z], [x - 1, z], [x, z - 1], [x - 1, z - 1]].some(([i, j]) => plan.at(i, j) && only(i, j))) continue;
     b.push([x * CS, 0, z * CS]); for (let k = 0; k < 4; k++) { b.push([0, 0, 0], [0, k * Math.PI / 2, 0]); gridPlane(b, 'wains', -.075, .075, 0, DADO, x + z, 1.2, DADO, .075); gridPlane(b, 'wall', -.075, .075, DADO, H, x + z, 2.4, 2.4, .075); b.pop(); } b.pop();
   }
-  for (const l of plan.lamps) if (l.panel) { b.add('metal', rbox(1.32, .07, .72, .012), [l.x, H - .035, l.z], undefined, 1, 0xb9b4a4); b.add('panel', P.quad(1.22, .62), [l.x, H - .072, l.z], [Math.PI / 2, 0, 0], 1, 0xffffff, l.g); }
+  for (const l of plan.lamps) if (l.panel && (!only || only(Math.floor(l.x / CS), Math.floor(l.z / CS)))) { b.add('metal', rbox(1.32, .07, .72, .012), [l.x, H - .035, l.z], undefined, 1, 0xb9b4a4); b.add('panel', P.quad(1.22, .62), [l.x, H - .072, l.z], [Math.PI / 2, 0, 0], 1, 0xffffff, l.g); }
 }
 
 // ---------- stage assembly ----------
@@ -85,7 +89,7 @@ export function buildStage(n, renderer) {
   const heads = [];
   const sit = (x, z, ry, o = {}) => { // a resident in a wheelchair
     b.push([x, 0, z], [0, ry, 0]); if (o.chair === 'arm') P.armchair(b, 0x7f6a52); else P.wheelchair(b); P.resident(b, o); b.pop(); plan.boxes.push([x - .33, z - .33, x + .33, z + .33]);
-    const c = Math.cos(ry), s = Math.sin(ry), hx = x - .08 * s, hz = z - .08 * c; heads.push({ x: hx, z: hz, ry, o });
+    const c = Math.cos(ry), s = Math.sin(ry), hx = x - .08 * s, hz = z - .08 * c; heads.push({ x: hx, z: hz, ry, o, cx: x, cz: z });
   };
   const box = (x, z, w, d) => plan.boxes.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
   let plan;
@@ -117,6 +121,8 @@ export function buildStage(n, renderer) {
     for (const x of [1, 2, 3]) plan.set('h', x, 0, 2); for (const x of [7, 9, 11, 13, 15, 17, 19]) plan.set('h', x, 2, 2); for (const x of [12, 14, 16]) plan.set('h', x, 11, 2);
     plan.set('v', 5, 3, 5); for (const x of [13, 14, 15]) plan.set('h', x, 4, 4); plan.set('v', 21, 13, 5); plan.set('h', 21, 18, 5).set('h', 22, 18, 5);
     const wrong = n === 2; plan.set('h', 7, 4, n === 2 ? 5 : 3, 4).set('h', 10, 4, 3, wrong ? 9 : 5).set('h', 19, 4, 3, wrong ? 9 : 6); plan.set('v', 23, 5, 3, wrong ? 9 : 7).set('v', 23, 8, 3, n === 1 ? 6 : 8).set('v', 23, 11, 3, wrong ? 9 : 1).set('v', 23, 15, 3, wrong ? 9 : 2).set('v', 21, 6, 3, wrong ? 9 : 3).set('v', 21, 9, 3, wrong ? 9 : 4);
+    if (n <= 1) { plan.rect('Q', 19, 8, 2, 4); plan.set('v', 21, 9, 5); plan.lamp(20, 9.5, 0, 1.15); } // room 4: 22.8..25.2, 9.6..14.4
+    if (n === 2) { plan.rect('V', 19, 5, 2, 3); plan.set('v', 21, 6, 5); plan.lamp(20, 6.5, 0, .75); } // the room that drips: 22.8..25.2, 6..9.6
     const f = n === 2 ? [2, 0, 2, 1, 3, 2, 0, 2, 3, 1] : [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], dim = n === 0 || n === 5 ? .5 : 1; [7, 10, 13, 16, 19].forEach((x, i) => plan.lamp(x, 3, f[i], dim)); [3, 6, 9, 12, 15, 17].forEach((z, i) => plan.lamp(22, z, f[4 + i] ?? 1, dim * (n === 2 && i > 3 ? 1.2 : 1)));
     [[13, 6], [17, 6], [13, 9], [17, 9]].forEach(([x, z], i) => plan.lamp(x, z, n === 2 ? [3, 2, 0, 3][i] : 0, dim * (n === 2 ? .8 : 1))); plan.lamp(18.5, 14, n === 2 ? 2 : 1, 1.7).lamp(8, 6.5, 0, 1); plan.lamp(2.48 / CS, 5.6 / CS, 0, n === 0 || n === 5 ? .25 : .42, 1.0, false);
     plan.finish();
@@ -138,6 +144,7 @@ export function buildStage(n, renderer) {
     if (n === 0) { [[16.6, 8.0], [17.3, 9.1], [16.6, 10.3], [18.6, 8.5], [18.6, 10.0]].forEach(([x, z], i) => sit(x, z, tv + (z - 9.2) * .16, { i })); sit(16.3, 2.98, Math.PI, { i: 5 }); }
     if (n === 1) { sit(14.4, 12.75, 0, { i: 0 }); sit(16.8, 12.75, 0, { i: 1 }); sit(19.2, 12.75, 0, { i: 2 }); sit(22.35, 8.9, Math.PI / 2, { i: 3 }); sit(15.7, 5.35, Math.PI, { i: 4 }); sit(16.3, 2.98, Math.PI, { i: 5 }); sit(22.4, 2.98, Math.PI, { i: 7 }); }
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
+    if (n <= 1) { b.push([23.35, 0, 10.2], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 10.2, .7, .7); b.push([23.3, 0, 13.7], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 13.7, .74, .5); }
     // washroom: 19.2..25.2, 14.4..19.2
     for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); b.add('metal', rbox(.42, .56, .02, .008), [0, 0, 0], undefined, 1, n ? 0x4f5652 : 0xaebfc4); b.pop(); } b.push([20.0, 0, 17.6]); P.bath(b); b.pop(); box(20.0, 17.6, .75, 1.6); b.push([20.75, 1.35, 17.6], [0, Math.PI / 2, 0]); P.curtain(b, 1.7, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
     b.push([24.6, 0, 18.5], [0, 2.4, 0]); P.wheelchair(b); b.pop(); box(24.6, 18.5, .7, .7);
@@ -172,8 +179,9 @@ export function buildStage(n, renderer) {
 
   if (n >= 10) furnish(n, { S, b, L, group, mats, sit, box, plates, nanaRoom, T, P, Q, AT, rnd, setPlan: p => plan = p });
   if (!S.noArch) architecture(b, plan, style); S.plan = plan;
-  for (const k in b.lists) { const g = b.merged(k); plan.bake(g); const m = new THREE.Mesh(g, mats(k)); m.castShadow = !['blob', 'out', 'floor', 'gore', 'glass'].includes(k); m.receiveShadow = k !== 'out'; if (k === 'blob') m.renderOrder = 1; if (k === 'gore') m.renderOrder = 2; if (k === 'glass') m.renderOrder = 4; group.add(m); }
-  for (const h of heads) { const g = P.residentHead(mats, h.o); g.position.set(h.x, 1.12, h.z); g.rotation.y = h.ry; plan.sample(h.x, 1.25, h.z, g.userData.u); g.traverse(m => m.receiveShadow = true); group.add(g); S.residents.push({ g, x: h.x, z: h.z, base: h.ry, yaw: 0 }); }
+  for (const k in b.lists) { const g = b.merged(k); plan.bake(g); const m = new THREE.Mesh(g, mats(k)); m.castShadow = !['blob', 'out', 'out2', 'floor', 'gore', 'glass'].includes(k); m.receiveShadow = k !== 'out' && k !== 'out2'; if (k === 'blob') m.renderOrder = 1; if (k === 'gore') m.renderOrder = 2; if (k === 'glass') m.renderOrder = 4; group.add(m); }
+  for (const h of heads) { var bd = P.residentBody(h.o); if (bd) { bd.position.set(h.cx, 0, h.cz); bd.rotation.y = h.ry; light(plan, h.cx, h.cz, bd.userData.u, L.sun); group.add(bd); }
+    const g = P.residentHead(mats, h.o); g.position.set(h.x, 1.12, h.z); g.rotation.y = h.ry; light(plan, h.x, h.z, g.userData.u, L.sun); g.traverse(m => m.receiveShadow = true); group.add(g); S.residents.push({ g, x: h.x, z: h.z, base: h.ry, yaw: 0, body: bd }); }
 
   // ---------- light through the windows ----------
   if (L.sun) {
@@ -197,6 +205,8 @@ export function buildStage(n, renderer) {
   S.place = k => { const [p, r] = S.lay[k]; return thing(S.make[k], [S.bed.x + p[0], p[1], S.bed.pz + p[2]], r, k === 'hair' ? 1.25 : k === 'glasses' ? 1.4 : 1.15); };
   if (n <= 2 || n === 5) S.roomDoor = door('v', 5, 3, 9, { flip: true });
   if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); S.exitL = door('h', 21, 18, -1); S.exitR = door('h', 22, 18, -1, { flip: true }); }
+  if (n <= 1) S.four = door('v', 21, 9, 4, { flip: true });
+  if (n === 2) S.wetDoor = door('v', 21, 6, 9, { flip: true });
   if (n === 2) { S.hairDoor = door('h', 7, 4, 4); }
   S.door = door; S.dyn = fill => P.dyn(mats, fill); S.doorsFn?.(door);
   if (n === 2 || maze || L.nurse) { S.nurse = P.nurse(mats); group.add(S.nurse); }

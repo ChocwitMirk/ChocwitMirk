@@ -1,4 +1,4 @@
-## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.212: new gunfire and explosions
+## 2026-12-27 05:13 ET · Claude · GCA V1 v1.0.220: new gunfire and explosions
 3: "The bullets on guns could use some work too. Grenade and gun fx need improved."
 - **Bullets:** glowing streaks, a flash at the muzzle that lights up what is around it, a wisp of smoke, sparks and flying bits where they land, and bullet holes that stay for 26 seconds. Sparks on cars, splashes in water. Empty cases fly out in third person too.
 - **Explosions:** a ball of fire that turns into dark smoke, a ring along the ground, dust, sparks, smoking pieces, embers and scorched ground. Grenades, rockets, the tank, helicopters and cars all use them. Rockets leave a trail of fire and smoke.
@@ -7,8 +7,58 @@
 - **For new guns:** `fx: 'plasma'` in `GCA_GUN` picks a look: bullet, heavy, pellet, plasma, plasmaGreen, plasmaRed, needle, beam, shock, gold. Blasts come in fire, plasma, pink, green and electric.
 - Damage, aim and rate of fire are unchanged.
 - Files: `games/gca-v1/index.html` (new module `gcaFx`; the drawing functions of `gcaGun`; callers in `cityAttack`, `gcaPolice`, `gcaBR`, `gcaNet`, `gcaPlanes`, the tank and the car blasts), `CHANGELOG.md`.
-- Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.208 (rifle, rocket, all three grenades): rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
-- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.202-effects`.
+- Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.219 (rifle in both views, rocket, all three grenades), and on top of the open updates 1158, 1161, 1162, 1163 and 1167 one at a time: rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
+- Rollback revision: `28d403f0`. Branch `claude/gca-v1.0.202-effects`.
+
+## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
+- **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
+- **Glitches:** quick face flashes, glimpses of the room as it really is, and takeovers. "Softer flashing and swaying" tones them down. The title screen warns about flashing images.
+- **New places:** the soft floor (one button per leg), the sitting room with the three ladies (full-circle head, floor crawl, broken walk), the maggot waking, the hallways that change.
+- **Blue screen:** a pretend crash in Hallway C. It is only a picture drawn by the game and touches no files or saves.
+- **Sound:** 11 new recordings and Nana's voice from the author (`assets/sounds2.js`).
+- **Also from 27 December:** the woods outside the windows, seated ladies, room 4, the blood room, the clock, the crawler on walls and ceilings, the new lens.
+- **Fixed:** curtains no longer pass through the sill and paneling. They hang on a rod in front of the wall.
+- Files: `games/its-just-a-dream/` (new: `js/glitch.js`, `js/slip.js`, `js/crash.js`, `js/mire.js`, `js/ladies.js`, `js/lens.js`, `js/lady.js`, `js/maggots.js`, `js/blood.js`, `js/turn.js`, `js/clock.js`, `js/roach.js`, `assets/views.js`, `assets/sounds2.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `351b3f47`. Branch `claude/dream-opening`.
+
+## 2026-12-27 05:05 ET · Claude · GCA V1 v1.0.219: skateboarding, second pass
+3: "The skateboarding also still needs some work."
+- **Falls.** You go down the way you were rolling, slide, get up and step straight back on in 2 seconds, while the board runs on without you. Before, the board vanished and you had to pull it out again.
+- **Grind the city.** Come down along a curb, ledge, low wall or rail and you lock on, with sparks and a scrape. Come in sideways, or hold the stick to a side, for a slide. Ollie out, run off the end, or lean the stick over to drop off. Only edges you can see count.
+- **Manuals:** hold the right stick half way down or up (C on a keyboard). **Grabs:** LT or RT in the air (right mouse button). Tricks linked by a grind or a manual count as one line, worth more the longer it is.
+- **The rider** looks where you're going, keeps their arms out for balance, swings them with the push and soaks up landings. The gun is put away until you shoot.
+- **Camera** lower and closer behind the board. **Sounds** made from wood, wheels and concrete noise instead of beeps, on the game's volume. Vibration for pops, landings and grinds.
+- Files: `games/gca-v1/index.html` (gcaSkate, CameraRig, gcaIsland.handsOn), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 14 curbs, the Foster Park rail and ramps, 60 random ollies (no damage while riding), 20 street rides, hills, falls, dying in a fall, getting on and off in the middle of a fall, shooting from the board, a raccoon and a possum on your shoulder, and together with the open pull requests 1158, 1161, 1162, 1163 and 1167 (only the version lines and the changelog overlap). Not tested: a real controller, a phone, how it sounds by ear, play by hand.
+- Rollback revision: `4474e527b709`. Branch `claude/gca-v1.0.200-skate`.
+
+## 2026-12-27 04:49 ET · Claude · GCA V1 v1.0.213: third-person shooting rebuilt
+3: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"
+- **Camera:** with a gun out it stays close behind your shoulder (about 3 m, was up to 7), and aiming brings it right up to the shoulder. Putting the gun away gives your own distance back. A little further back at a sprint, and each shot shoves it.
+- **No more snapping on to people.** Holding aim on a controller used to turn you to the nearest person and hold on. Now you aim yourself; the stick slows down over a target and follows it lightly, as in first person. "Gun aim assist" still switches that off.
+- **A circle round the dot** is as wide as your bullets can stray. It opens as you shoot, move or jump, closes after a short pause, and is smallest when you crouch and aim. The first shot after a pause still goes exactly where you point.
+- **Recoil climbs** two to three times as much and only half of it settles by itself: pull down against it or fire short bursts. The arms and shoulder take the kick.
+- **Swap shoulders:** Z on the keyboard, or click the right stick while aiming. Otherwise the right stick click still changes the camera.
+- **Blocked shots show:** a red cross where your bullets really stop when a corner is in front of the gun.
+- **Moving:** with a gun out you jog instead of strolling, a bit faster while aiming with light guns, slower with heavy ones, and heavier guns take longer to come up.
+- Phones have no aim button, so their hip fire is steadier with less recoil. First person, damage and the bots are unchanged.
+- Files: `games/gca-v1/index.html` (`CameraRig.update`, `gcaGun`, the crosshair's CSS, the camera and Z buttons), `CHANGELOG.md`.
+- Checked headless with a pretend controller and keyboard: bursts of 4 with recoil held down land 19 or 20 of 20 at 10, 25 and 40 m with the AK and SMG; a held trigger with no correction lands about 5 of 20 at 25 m (was 12 to 20); a zombie and a Gunfight bot shot down; Team Deathmatch and Zombies indoors; an upright phone. Not tested: by hand, on a real phone or controller, online.
+- Rollback revision: `50220a3c`. Branch `claude/gca-v1.0.193-shooting-feel`.
+
+## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
+3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
+- **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
+- **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
+- **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- RB is the beam up there, so it never throws a grenade, and police can't cuff you in the UFO.
+- Free roam only. Friends online see your UFO while you fly it.
+- Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
+- Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
 
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
