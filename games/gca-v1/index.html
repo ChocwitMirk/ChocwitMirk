@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.252</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.258</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5771,7 +5771,14 @@ class CharacterView {
       if (this.headBone) this.headBone.scale.setScalar(s.hideHead || this.headGone ? 0.0001 : gcaBody.HEAD);
       return;
     }
+    // v1.0.249 (owner: "when players are downed and crawling around their heads are rolling backwards"): the head and chest
+    // turns below are laid over the clip's pose. While a clip holds still (down on hands and knees, waiting for help) the mixer
+    // leaves those bones alone and the turns piled up, frame after frame. So put the clip's own pose back first.
+    const L = this.laid && this.laid.mixer === this.mixer ? this.laid : (this.laid = { mixer: this.mixer, set: false, bones: [this.headBone, ...this.twistBones].filter(Boolean).map((b) => ({ b, q: new THREE.Quaternion() })) });
+    if (L.set) for (const e of L.bones) e.b.quaternion.copy(e.q);
     this.mixer.update(dt);
+    for (const e of L.bones) e.q.copy(e.b.quaternion);
+    L.set = true;
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0) + (W.crawl || 0));
 
     // ---- after-animation adjustments
@@ -29562,7 +29569,7 @@ const SHAPES={
     cab:{r0:-.86,f0:1.06,r1:-.68,f1:.44,y0:1.05,h:1.78,w0:.92,w1:.76},doors:[-.5,.84],lamp:'square',grille:1,bed:{z0:-2.6,z1:-.8,y0:.8,y1:1.16}},
   sport:{L:4.35,W:.96,r:.43,wz:[-1.28,1.36],sill:.2,top:[[-2.17,.74],[-1.85,.88],[-1.3,1.0],[.3,.99],[1.0,.94],[1.7,.84],[2.17,.62]],
     cab:{r0:-1.78,f0:.86,r1:-.62,f1:.1,y0:.9,h:1.45,w0:.84,w1:.62},doors:[-.56,.7],lamp:'oval',grille:0,fender:.07},
-  // v1.0.252 (owner: "All the neon racer models need cleaned up so they match the rest of the other models"): the five neon cars. neon: the
+  // v1.0.258 (owner: "All the neon racer models need cleaned up so they match the rest of the other models"): the five neon cars. neon: the
   // name of their paintwork (NEON). arch: how much body is over a wheel. skirt: a lip along the sills and under the nose. bull: a bar in front of the grille.
   sunset_racer:{neon:1,L:4.3,W:.99,r:.42,wz:[-1.2,1.3],sill:.2,arch:.045,skirt:1,top:[[-2.15,.86],[-1.9,.94],[-1.2,.98],[-.2,.95],[.7,.87],[1.4,.76],[2.15,.54]],
     cab:{r0:-1.8,f0:.86,r1:-.74,f1:-.08,y0:.88,h:1.34,w0:.85,w1:.6},doors:[-.5,.74],lamp:'pop',grille:0,wing:1,vents:1,fender:.06},
@@ -29799,7 +29806,7 @@ function paintCar(name,col,liv){
   for(const k in F){const [u,v]=swUV(k);put(x=>x.rect(u-9,v-14,18,28),...F[k]);}
   const map=new THREE.CanvasTexture(ca);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const orm=new THREE.CanvasTexture(cb);texs.set(key,{map,orm});return texs.get(key);}
-/** v1.0.252: the neon cars' pictures: a sunset over mountains and a grid, palms, stripes. The sides, the nose and the tail fade by height alike, so they meet at the corners */
+/** v1.0.258: the neon cars' pictures: a sunset over mountains and a grid, palms, stripes. The sides, the nose and the tail fade by height alike, so they meet at the corners */
 function neonArt(a,put,line,name,S,Y,base,nv){
   const C=S.cab,hw=S.L/2,cy='#6ff2f0',pk='#ff5fd0',top=C.y0+.02,bot=S.sill+.02,sw=768,sideH=Y.H*Y.s;
   const clip=(x,y,w,h,f)=>{a.save();a.beginPath();a.rect(x,y,w,h);a.clip();f();a.restore();};
@@ -29859,7 +29866,7 @@ function make(name,col,liv){const g=shape(name),m=new THREE.Mesh(g,material(name
     const d=new THREE.BufferGeometry();for(const [k,a,c] of [['position',P,3],['normal',N,3],['uv',U,2],['color',K,3]])d.setAttribute(k,new THREE.Float32BufferAttribute(a,c));d.setIndex(ix);
     const q=new THREE.Mesh(d,m.material);q.name='gca car word';o.add(q);}
   return o;}
-/** v1.0.252: one of the neon cars, in its own colours */
+/** v1.0.258: one of the neon cars, in its own colours */
 function neon(name){return make(name,NEON[name].c,'neon');}
 /** the same car in another colour (the paint shop, army trucks) */
 function repaint(mt,col){const u=mt.userData;if(!u||!u.gcaKit)return false;const t=paintCar(u.gcaKit,col,NEON[u.gcaKit]?'neon':'');mt.map=t.map;mt.needsUpdate=true;return true;}
@@ -29925,7 +29932,7 @@ const SKIP=/^(dozer|digger)$/;
 // in metres at the size they're sold on the lot, the same left and right. rim = how much of the radius is rim; the rest is a
 // clean round tyre laid over the lumpy one.
 const KNOWN={
-  // (v1.0.252: the five neon cars left this list: they are built by gcaCarKit now and have loose wheels)
+  // (v1.0.258: the five neon cars left this list: they are built by gcaCarKit now and have loose wheels)
   monster_a:{w:[[1.583,.8,.8],[-1.404,.8,.8]],rim:.52,knob:1},monster_b:{w:[[1.388,.77,.77],[-1.51,.77,.77]],rim:.46,knob:1},
   trailblazer:{w:[[1.24,.44,.44],[-1.042,.44,.44]],rim:.62,built:1,paint:0x8b9097,knob:1},ironhide:{w:[[1.051,.48,.48],[-1.263,.48,.48]],rim:.74},
   green_pickup:{w:[[1.593,.395,.395],[-1.295,.395,.395]],rim:.5,lugs:1},
@@ -35256,7 +35263,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.252';   // v1.0.252: the five neon cars rebuilt to match the street cars. v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.258';   // v1.0.258: the five neon cars rebuilt to match the street cars. v1.0.249: heads stay put while you are down and crawling. v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -61397,7 +61404,7 @@ const gcaMeshy=(()=>{
   // one model, turned nose-to-+z, scaled to len, its wheels on y 0 and centred; shared by every copy
   function model(f,len){
     const key=f+'@'+len;if(cache.has(key))return cache.get(key);
-    if(gcaCarKit.NEON[f]){   // v1.0.252: the neon cars are built like the street cars, nothing to load
+    if(gcaCarKit.NEON[f]){   // v1.0.258: the neon cars are built like the street cars, nothing to load
       const S=gcaCarKit.SHAPES[f],w=new THREE.Group(),o=gcaCarKit.neon(f);o.scale.setScalar(len/S.L);w.add(o);
       const p=Promise.resolve({obj:w,len,wid:(S.W+.02)*2*len/S.L,h:S.cab.h*len/S.L,own:true});cache.set(key,p);return p;}
     // v1.0.90 (owner: "the game runs a little slow and glitchy when you log in"): one model at a time, a short breather between them

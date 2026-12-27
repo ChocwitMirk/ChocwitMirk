@@ -1,4 +1,4 @@
-## 2026-12-27 15:25 ET · Claude · GCA V1 v1.0.252: the neon cars rebuilt to match the other cars
+## 2026-12-27 15:25 ET · Claude · GCA V1 v1.0.258: the neon cars rebuilt to match the other cars
 L: "All the neon racer models need cleaned up so they match the rest of the other models and don't look out of place. They look a little glitchy and messed up."
 - **The five neon cars** (Neon Sunset Racer, Neon Turbo Sunset, Neon Drift Sunset, Vaporwave Velocity, Neon Samurai Ride) are built new in the style of the street cars: smooth bodies, the same dark glass, lamps, plates and wheels. The uploads were lumpy, squeezed narrow, and had red blocks floating behind them for tail lamps.
 - **Their neon look stays:** the sunsets, palms, mountains, grids and stripes are redrawn cleanly on the new bodies. The Samurai's brand lettering, which read backwards on one side, is gone.
@@ -8,6 +8,14 @@ L: "All the neon racer models need cleaned up so they match the rest of the othe
 - Files: `games/gca-v1/index.html` (`gcaCarKit`: five shapes, `NEON`, `neonArt`; `gcaMeshy.model`; `gcaWheels` list; `gcaPolishCar`), `CHANGELOG.md`. Lower free numbers are left for other open updates.
 - Checked headless: wheels, brake lamps, doors and a respray on all five, driving one in town, an 8-car race with bots. Not tested: by hand, a phone, a controller, a real graphics card, online with a second player.
 - Rollback revision: `58c6a04`. Branch `claude/project-thread-rgewd7`.
+
+## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.249: downed players' heads stay put
+Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
+- **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
+- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.245, 1.0.247 and 1.0.248 are left for other open updates.
+- Files: `games/gca-v1/index.html` (CharacterView.update), `CHANGELOG.md`.
+- Checked headless in Team Deathmatch, old and new side by side, with downed bots standing still for up to 10 seconds. Not tested: a real online match, a phone, a real graphics card.
+- Rollback revision: `de063c0`. Branch `claude/gca-v1.0.243-downed-heads`.
 
 ## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
 Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
