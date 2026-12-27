@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.181</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.185</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34457,7 +34457,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.181';   // v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.185';   // v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -39048,12 +39048,155 @@ const gcaCityEdits = (() => {
   return { run, start, startMap, apply, keys, turn, S };
 })();
 window.gcaCityEdits = gcaCityEdits;
+// ===================== v1.0.185: the airport's pad =====================
+// (owner, with a picture of it: "this whole pad at the airport needs fixed"): the pad was one square slab lying across the runway,
+// 0.37 m above the ground you walk on, with a stub of taxiway ending in the middle of the runway, and a second, narrower runway for the
+// planes crossed both. Now there is one runway, moved along its own line so its end is clear of the hangars (its other end stops short of the sewer entrance), and a pad beside it
+// that follows its edge: joined by two taxiways, level with the runway and the road, with a ramp up to the hangars.
+//  · shape(data): on the map's own data before the world is built, like the mountain, so walking, cars, planes and the World Editor see it.
+//  · draw(w, holder): the concrete, paint and lights, called by buildGcaHighways. The runway itself is still a road of the map.
+const gcaAirport = (() => {
+  const LOW = 1.96, HIGH = 2.31;                                       // the ground under roads, and beside them
+  const W = 22.5, LEN = 246, A = { x: 1582.5, z: -811.75 }, dx = 220 / Math.hypot(220, 150), dz = 150 / Math.hypot(220, 150);   // half width, length, west end, direction
+  const X0 = 1688, X1 = 1832, FRONT = -616, BACK = -646, GAP = 8;      // the pad: west, east, hangar side, its side past the runway's end, grass between it and the runway
+  const OLD = { x: 1616, z: -789, len: 266.3, pad: [1696, -704, 1826, -609] };
+  const at = (t, o) => [A.x + dx * t - dz * o, A.z + dz * t + dx * o];   // t metres along the runway from its west end, o metres to its pad side
+  const edgeZ = (x, o) => A.z + (x - A.x) * dz / dx + o / dx, edgeX = (z, o) => A.x + (z - A.z - o / dx) * dx / dz;   // the line o metres to the side of its middle
+  const TAXI = [162, 208];
+  const runway = [at(0, -W), at(LEN, -W), at(LEN, W), at(0, W)];
+  const apron = [[X0, FRONT], [X1, FRONT], [X1, BACK], [edgeX(BACK, W + GAP), BACK], [X0, edgeZ(X0, W + GAP)]];
+  const taxi = TAXI.map((t) => [at(t - 12, W), at(t - 7, W + 3.5), at(t - 7, W + GAP - 2), at(t - 9, W + GAP + .2), at(t + 9, W + GAP + .2), at(t + 7, W + GAP - 2), at(t + 7, W + 3.5), at(t + 12, W)]);
+  const paved = [runway, apron, ...taxi];
+  const STANDS = [['skylark', 1776], ['dart', 1794], ['prism', 1812]], STAND_Z = -625, LINE_Z = -638;   // where the planes are parked, and the yellow line past them
+  let on = false;
+
+  /** metres from (x, z) to a shape, 0 inside it */
+  function dist(P, x, z) {
+    let inside = false, best = 1e9;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, az] = P[j], [bx, bz] = P[i], ex = bx - ax, ez = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
+      best = Math.min(best, Math.hypot(x - ax - ex * k, z - az - ez * k));
+      if ((az > z) !== (bz > z) && x < ax + (z - az) / (bz - az) * (bx - ax)) inside = !inside;
+    }
+    return inside ? 0 : best;
+  }
+  const away = (x, z) => Math.min(...paved.map((P) => dist(P, x, z)));
+
+  function shape(data) {
+    const G = data.gca, M = data.meta, H = data.heights, C = data.colors, r = G && (G.roads || []).find((q) => q.kind === 'runway');
+    if (!r || Math.hypot(r.pts[0][0] - OLD.x, r.pts[0][2] - OLD.z) > 2) return false;   // a map with another airport is left alone
+    const n = 67; r.pts = Array.from({ length: n }, (_, i) => { const p = at(LEN * i / (n - 1), 0); return [p[0], LOW, p[1]]; });
+    G.pads = (G.pads || []).filter((p) => p.kind !== 'apron').concat({ id: 'apron', kind: 'apron', poly: apron, x0: X0, z0: apron[4][1], x1: X1, z1: FRONT, y: LOW });
+    const idx = (x, z) => Math.round((z + M.half) / M.cs) * M.n + Math.round((x + M.half) / M.cs), c0 = C && C.slice();
+    for (let x = 1540; x <= 1856; x += M.cs) for (let z = -864; z <= (x > X1 + 6 ? -600 : FRONT); z += M.cs) {
+      const k = idx(x, z), d = away(x, z);
+      if (d < 5.7) {   // every square of ground that touches the concrete is level
+        H[k] = LOW; if (C) { C[k * 3] = 150; C[k * 3 + 1] = 148; C[k * 3 + 2] = 141; }
+      } else if (x > 1682 || z < -712) {   // the old runway's end and the old pad's corners go back to grass; the streets west of here stay
+        const px = x - OLD.x, pz = z - OLD.z, t = px * dx + pz * dz, o = Math.abs(pz * dx - px * dz), P = OLD.pad;
+        if (!(t > -12 && t < OLD.len + 16 && o < 38) && !(x > P[0] - 16 && x < P[2] + 16 && z > P[1] - 16 && z < P[3] + 16)) continue;
+        if (H[k] < HIGH) H[k] = HIGH;
+        if (C) { const g = idx(1632 + (x - 1540) % 64, -848 + (z + 864) % 24); for (let i = 0; i < 3; i++) C[k * 3 + i] = c0[g * 3 + i]; }   // the grass north of it
+      }
+    }
+    for (const x of [1728, 1732, 1736]) H[idx(x, FRONT + M.cs)] = LOW;   // the road comes in level (there was a bump where it met the pad)
+    return on = true;
+  }
+
+  function concrete() {   // 32 m of it: 8 m slabs, each a little lighter or darker, with joints and a few old stains
+    const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'); let s = 185; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 146 + rnd() * 12 | 0; c.fillStyle = `rgb(${v},${v - 2},${v - 7})`; c.fillRect(i * 128, j * 128, 128, 128); }
+    for (let i = 0; i < 5200; i++) { c.fillStyle = rnd() < .5 ? 'rgba(60,58,54,.10)' : 'rgba(225,222,214,.10)'; c.fillRect(rnd() * S, rnd() * S, 2, 2); }
+    for (let i = 0; i < 9; i++) { const x = 60 + rnd() * 392, y = 60 + rnd() * 392, r = 14 + rnd() * 34, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(52,50,48,.20)'); g.addColorStop(1, 'rgba(52,50,48,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    c.fillStyle = 'rgba(70,68,64,.75)'; for (let i = 0; i < 4; i++) { c.fillRect(i * 128, 0, 2, S); c.fillRect(0, i * 128, S, 2); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+  }
+
+  function draw(w, holder) {
+    if (!on) return;
+    const mesh = (name, pos, uv, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = name; m.receiveShadow = true; holder.add(m); return m; };
+    const flat = (o, po) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: po, polygonOffsetUnits: po }, o));
+    // ---------- the concrete ----------
+    const pos = [], uv = [], put = (x, y, z) => { pos.push(x, y, z); uv.push(x / 32, z / 32); };
+    for (const P of [apron, ...taxi]) for (const f of THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(p[0], p[1])), [])) {
+      const [a, b, c] = f.map((i) => P[i]), up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0; for (const p of up ? [a, b, c] : [a, c, b]) put(p[0], LOW + .05, p[1]);
+    }
+    // the ramp up to the hangars and level through to the road, lying on the ground
+    const top = (x, z) => w.terrainHeight(x, z) + .05;
+    for (let x = X0; x < X1; x++) for (let z = FRONT; z < (x >= 1726 && x < 1738 ? -610 : -611); z++) for (const [i, j] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) put(x + i, top(x + i, z + j), z + j);
+    mesh('gca airport concrete', pos, uv, flat({ map: concrete() }, -2));
+    // ---------- the paint ----------
+    const Y = LOW + .08, yellow = [], white = [];
+    const quad = (to, a, b, c, d) => { for (const p of [a, b, c, a, c, d]) to.push(p[0], Y, p[1]); };
+    function line(to, P, wide, closed) {   // a painted line through the points, its corners joined
+      const n = P.length, L = [], R = [];
+      for (let i = 0; i < n; i++) {
+        const a = P[closed ? (i + n - 1) % n : Math.max(0, i - 1)], p = P[i], b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1;
+        if (lu === 1 && !u[0] && !u[1]) { u[0] = v[0] / lv; u[1] = v[1] / lv; } else { u[0] /= lu; u[1] /= lu; } if (!v[0] && !v[1]) { v[0] = u[0]; v[1] = u[1]; } else { v[0] /= lv; v[1] /= lv; }
+        let mx = -(u[1] + v[1]), mz = u[0] + v[0]; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; const k = wide / 2 / Math.max(.35, mx * -u[1] + mz * u[0]);
+        L.push([p[0] - mx * k, p[1] - mz * k]); R.push([p[0] + mx * k, p[1] + mz * k]);
+      }
+      for (let i = 0; i < (closed ? n : n - 1); i++) { const j = (i + 1) % n; quad(to, L[i], R[i], R[j], L[j]); }
+    }
+    const bend = (a, b, c, r) => {   // from a round the corner b to c
+      const p = (q) => { const l = Math.hypot(q[0] - b[0], q[1] - b[1]); return [b[0] + (q[0] - b[0]) * r / l, b[1] + (q[1] - b[1]) * r / l]; }, s = p(a), e = p(c), out = [a];
+      for (let i = 0; i <= 8; i++) { const k = i / 8, m = 1 - k; out.push([m * m * s[0] + 2 * m * k * b[0] + k * k * e[0], m * m * s[1] + 2 * m * k * b[1] + k * k * e[1]]); }
+      out.push(c); return out;
+    };
+    // the pad's edge: a double line just inside it, open at the taxiways
+    const side = W + GAP + 1, NE = [X1 - 1, BACK + 1], SE = [X1 - 1, FRONT - .6], SW = [X0 + 1, FRONT - .6], tOf = (x) => (x - A.x + dz * side) / dx;
+    const cut = [tOf(X0 + 1), ...TAXI.flatMap((t) => [t - 9, t + 9]), tOf(edgeX(BACK + 1, side))];
+    for (const o of [0, .45]) {
+      line(yellow, [at(cut[0], side + o), at(cut[1], side + o)], .18); line(yellow, [at(cut[2], side + o), at(cut[3], side + o)], .18);
+      line(yellow, [at(cut[4], side + o), at(cut[5], side + o), [NE[0] - o, NE[1] + o], [SE[0] - o, SE[1]]], .18);
+      line(yellow, [[SW[0] + o, SW[1]], [at(cut[0], side)[0] + o, at(cut[0], side)[1] + o]], .18);
+    }
+    // the line planes follow: past the stands, along the runway's side, out by either taxiway
+    const lane = W + GAP + 8, corner = [edgeX(LINE_Z, lane), LINE_Z], west = at(TAXI[0] + 9, lane);
+    line(yellow, bend([X1 - 6, LINE_Z], corner, west, 10), .3);
+    for (const t of TAXI) {
+      const J = at(t, lane), mid = at(t, 12); for (const s of t === TAXI[0] ? [1] : [-1, 1]) line(yellow, bend(at(t + s * 9, lane), J, mid, 8), .3);
+      line(yellow, bend(mid, at(t, 0), at(t - 12, 0), 9), .3);
+      for (const [o, wide] of [[W + 3.6, .3], [W + 4.3, .3]]) line(yellow, [at(t - 6.8, o), at(t + 6.8, o)], wide);   // stop here before the runway
+      for (let q = -6.4; q < 6.4; q += 1.8) for (const o of [W + 2.2, W + 2.9]) line(yellow, [at(t + q, o), at(t + q + .9, o)], .3);
+    }
+    STANDS.forEach(([, x]) => {
+      line(yellow, [[x, LINE_Z], [x, STAND_Z + 5.5]], .3); line(yellow, [[x - 1.6, STAND_Z + 5.5], [x + 1.6, STAND_Z + 5.5]], .3);
+      for (const s of [-1, 1]) for (const z of [STAND_Z - 7, STAND_Z + 6.4]) { line(white, [[x + s * 7, z], [x + s * 5, z]], .22); line(white, [[x + s * 7, z], [x + s * 7, z + (z < STAND_Z ? 2 : -2)]], .22); }
+    });
+    // a landing spot for the helicopter on the open west side
+    const HX = 1712, HZ = -640, ring = (r) => Array.from({ length: 48 }, (_, i) => [HX + Math.cos(i / 24 * Math.PI) * r, HZ + Math.sin(i / 24 * Math.PI) * r]);
+    line(white, ring(8), .5, true); for (const s of [-1, 1]) line(white, [[HX + s * 2, HZ - 3.2], [HX + s * 2, HZ + 3.2]], .8); line(white, [[HX - 2, HZ], [HX + 2, HZ]], .8);
+    // the way in from the road
+    line(white, [[1728.6, FRONT - .8], [1735.4, FRONT - .8]], .5);
+    // both ends of the runway: the piano keys and its number
+    for (const [t, s] of [[0, 1], [LEN, -1]]) for (let i = 0; i < 6; i++) for (const q of [-1, 1]) line(white, [at(t + s * 4, q * (3 + i * 3)), at(t + s * 18, q * (3 + i * 3))], 1.5);
+    mesh('gca airport white', white, null, flat({ color: 0xeeeeea, roughness: .8 }, -5)); mesh('gca airport yellow', yellow, null, flat({ color: 0xf0c02c, roughness: .8 }, -5));
+    const text = (s, p, size, turn, color) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = color; c.font = '900 104px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 64, 68, 124);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flat({ map: tx, transparent: true, depthWrite: false }, -6)); m.rotation.set(-Math.PI / 2, 0, turn); m.position.set(p[0], Y + .01, p[1]); m.name = 'gca airport number'; m.receiveShadow = true; holder.add(m);
+    };
+    const east = Math.atan2(-dx, -dz); text('12', at(27, 0), 12, east, '#eeeeea'); text('30', at(LEN - 27, 0), 12, east + Math.PI, '#eeeeea');   // read when landing: its heading in tens
+    STANDS.forEach(([, x], i) => text(String(i + 1), [x + 4.6, STAND_Z - 9.6], 3.4, 0, '#f0c02c'));
+    // ---------- the lights ----------
+    const lamps = [], lamp = (p, c) => lamps.push([p[0], p[1], c]);
+    for (let i = 0; i <= 14; i++) for (const s of [-1, 1]) { const t = LEN * i / 14; if (s > 0 && TAXI.some((q) => Math.abs(q - t) < 12)) continue; lamp(at(t, s * (W + .7)), i === 0 || i === 14 ? 0xff6b6b : 0xfff3bf); }
+    const blue = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 9)); for (let i = 0; i <= n; i++) lamp([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n], 0x4dabf7); };
+    const rim = W + GAP - .5; blue(at(cut[0] - 1.8, rim), at(TAXI[0] - 10, rim)); blue(at(TAXI[0] + 10, rim), at(TAXI[1] - 10, rim)); blue([edgeX(BACK - .5, rim), BACK - .5], [X1 + .5, BACK - .5]); blue([X1 + .5, BACK + 8], [X1 + .5, FRONT]); blue([X0 - .5, edgeZ(X0, rim) + 9], [X0 - .5, FRONT]);
+    const L = new THREE.InstancedMesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial(), lamps.length), m4 = new THREE.Matrix4(), col = new THREE.Color();
+    lamps.forEach(([x, z, c], i) => { L.setMatrixAt(i, m4.makeTranslation(x, w.terrainHeight(x, z) + .22, z)); L.setColorAt(i, col.setHex(c)); }); L.name = 'gca airport lights'; L.computeBoundingSphere(); holder.add(L);
+  }
+  return { shape, draw, away, at, LEN, stands: STANDS.map(([k, x]) => [k, x, STAND_Z]), middle: at(LEN / 2, 0), get on() { return on; } };
+})();
+window.gcaAirport = gcaAirport;
 const cityData = await loadCityOnly();
 try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
 try { gcaHipDistrict(cityData); } catch (e) { console.warn('GCA Hip Hugger district:', e); }
 try { gcaOpenHouses.pick(cityData); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142    // v1.0.112: streets, parking and buildings round the Hip Hugger
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.109: trim empty land round the mountain and Peak City
+try { gcaAirport.shape(cityData); } catch (e) { console.warn('GCA airport:', e); }   // v1.0.185: one runway and a pad beside it
 await gcaCityEdits.run(cityData);   // v1.0.156: changes made by hand in the World Editor, last, on the finished city
 cityMapStatus.remove();
 const AREAS = { island: { name: 'Glitch City', build: () => buildCityWorld(cityData), spawn: citySpawn(cityData), mapReady:true } };
@@ -49138,7 +49281,7 @@ function buildGcaHighways(w, group) {
       if (r.kind === 'runway') {
         strip(buf.runway, pts, c, -h, h, 0.05, 0, 0);
         strip(buf.white, pts, c, -h + 1, -h + 1.6, 0.08, 0, 0); strip(buf.white, pts, c, h - 1.6, h - 1, 0.08, 0, 0);
-        strip(buf.white, pts, c, -0.45, 0.45, 0.08, 12, 10);
+        strip(buf.white, gcaAirport.on ? pts.slice(10, -10) : pts, c, -0.45, 0.45, 0.08, 12, 10);   // v1.0.185: its numbers are at the ends
         continue;
       }
       const lift = r.kind === 'ramp' ? 0.07 : 0.05;
@@ -49149,7 +49292,7 @@ function buildGcaHighways(w, group) {
         strip(buf.white, pts, c, -3.8, -3.6, lift + 0.03, 3, 6); strip(buf.white, pts, c, 3.6, 3.8, lift + 0.03, 3, 6);
       } else if (r.kind === 'road') strip(buf.yellow, pts, c, -0.1, 0.1, lift + 0.03, 3, 5);
     }
-    for (const p of G.pads || []) box(buf.concrete, p.x0, (p.y ?? 2.33) - 0.3, p.z0, p.x1, p.y ?? 2.33, p.z1);
+    for (const p of G.pads || []) if (!p.poly) box(buf.concrete, p.x0, (p.y ?? 2.33) - 0.3, p.z0, p.x1, p.y ?? 2.33, p.z1);
     for (const d of G.decks || []) {
       const th = d.th || 0.6;
       if (d.kind === 'bridge') {
@@ -49161,6 +49304,7 @@ function buildGcaHighways(w, group) {
         box(buf.concrete, d.x0 - 0.4, d.top, d.z0, d.x0, d.top + 0.9, d.z1); box(buf.concrete, d.x1, d.top, d.z0, d.x1 + 0.4, d.top + 0.9, d.z1);
       }
     }
+    gcaAirport.draw(w, holder);   // v1.0.185
     const mats = {
       asphalt: { color: 0x3a3c41, roughness: 0.93, po: -2 }, ramp: { color: 0x404247, roughness: 0.93, po: -3 }, runway: { color: 0x35373b, roughness: 0.95, po: -2 },
       white: { color: 0xeeeeea, roughness: 0.8, po: -4 }, yellow: { color: 0xf0c02c, roughness: 0.8, po: -4 }, concrete: { color: 0x9c9a94, roughness: 0.9, po: 0 } };
@@ -56448,7 +56592,7 @@ const gcaFill=(()=>{
     if(x>R.start-16&&x<R.finish+16&&Math.abs(z-R.z)<16)return true; // Glitch Run
     if(Math.hypot(x-P.base.x,z-P.base.z)<22)return true;
     if(x>500&&x<790&&z>-160&&z<90)return true;                   // Kokomo Beach play area
-    if(x>1688&&x<1760&&z>-740&&z<-680)return true;               // airport apron
+    if(x>1540&&x<1860&&z>-870&&z<-580&&gcaAirport.away(x,z)<14)return true;   // v1.0.185: the airport
     if(Math.hypot(x-1801,z+108)<16)return true;                  // spawn / safe house
     try{const ramps=window.gcaSewer&&gcaSewer.S&&gcaSewer.S.ramps;if(ramps)for(const R of ramps){
       if(x>Math.min(R.x0,R.x1)-12&&x<Math.max(R.x0,R.x1)+12&&z>Math.min(R.z0,R.z1)-12&&z<Math.max(R.z0,R.z1)+12)return true;}}catch(_){}
@@ -56737,7 +56881,7 @@ const gcaChopper=(()=>{
 window.gcaChopper=gcaChopper;
 
 // ===================== v1.0.72: planes at the airport =====================
-// (owner, asked if they want planes at the airport: "Yes"): a runway north of the hangars and two planes parked at its south end,
+// (owner, asked if they want planes at the airport: "Yes"): two planes parked on the airport's pad (the runway and pad: gcaAirport),
 // the Skylark (a high-wing prop plane, forgiving) and the Dart (a small jet, fast, needs more runway). Walk up, E steals one
 // (2 stars). Arcade flying: Space / A / RT opens the throttle, C / B / LT closes it (and brakes on the ground); the stick or WASD
 // steers on the ground, and in the air left / right banks you into a turn while forward / back pushes the nose down / pulls it up.
@@ -56745,7 +56889,6 @@ window.gcaChopper=gcaChopper;
 // gently (wings level, nose not down, not falling fast) on any flat ground; E gets out once you've stopped, or bails out in the air.
 // Hitting a building, the water or the ground too hard wrecks it; a wreck (or one left far away) is back at the airport later.
 const gcaPlanes=(()=>{
-  const RUNWAY={x:1790,z0:-868,z1:-640,w:22};
   const TYPES={
     skylark:{name:'Skylark',thrust:10,vmax:58,stall:19,rotate:23,turn:1,path:2.6,color:0xf8f9fa,trim:0xd6336c,len:8.4,span:11},
     dart:{name:'Dart',thrust:16,vmax:92,stall:31,rotate:37,turn:.9,path:1.9,color:0xadb5bd,trim:0x1c7ed6,len:10.5,span:8.4,jet:true},
@@ -56797,21 +56940,14 @@ const gcaPlanes=(()=>{
   function glbMesh(T){
     const m=dartMesh(T),keep=new Set([m.fire,m.glow,m.light]);for(const o of m.g.children)if(!keep.has(o))o.visible=false;
     // v1.0.90: the model loads once you're near the airport (or after a minute), not while the game is starting up
-    const near=()=>{try{return Math.hypot(ctrl.pos.x-RUNWAY.x,ctrl.pos.z-(RUNWAY.z0+RUNWAY.z1)/2)<400;}catch(_){return true;}};
+    const near=()=>{try{return Math.hypot(ctrl.pos.x-gcaAirport.middle[0],ctrl.pos.z-gcaAirport.middle[1])<400;}catch(_){return true;}};
     let waited=0;const go=()=>new Promise(r=>{const t=()=>{waited+=2;if(near()||waited>60)r();else setTimeout(t,2000);};setTimeout(t,2000);});
     go().then(()=>gcaMeshy.model(T.glb,T.len)).then(M=>{if(!M)return;m.g.add(M.obj.clone(true));const tail=-M.len/2,y=M.h*.32;
       m.fire.position.set(0,y,tail+.15);m.glow.position.set(0,y,tail+.05);m.light.position.set(0,y,tail-.9);});
     return m;}
-  // ---------- the runway ----------
-  function runway(g){const Y=world.terrainHeight(RUNWAY.x,(RUNWAY.z0+RUNWAY.z1)/2),L=RUNWAY.z1-RUNWAY.z0;
-    const cv=document.createElement('canvas');cv.width=64;cv.height=512;const c=cv.getContext('2d');c.fillStyle='#343a40';c.fillRect(0,0,64,512);c.fillStyle='#f1f3f5';
-    for(let y=40;y<472;y+=40)c.fillRect(30,y,4,20);for(let x=6;x<58;x+=8){c.fillRect(x,6,4,22);c.fillRect(x,484,4,22);}
-    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(RUNWAY.w,L),new THREE.MeshStandardMaterial({map:t,roughness:.9}));m.rotation.x=-Math.PI/2;m.position.set(RUNWAY.x,Y+.04,(RUNWAY.z0+RUNWAY.z1)/2);m.receiveShadow=true;g.add(m);
-    for(let z=RUNWAY.z0;z<=RUNWAY.z1;z+=19)for(const s of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:z===RUNWAY.z0||z>RUNWAY.z1-19?0xff6b6b:0x8ce99a}));l.position.set(RUNWAY.x+s*(RUNWAY.w/2+.4),Y+.25,z);g.add(l);}}
   function build(){
-    const g=new THREE.Group();g.name='GCA airport planes';scene.add(g);P.g=g;runway(g);
-    const spots=[['skylark',RUNWAY.x-20,RUNWAY.z1+8],['dart',RUNWAY.x+20,RUNWAY.z1+8],['prism',RUNWAY.x+36,RUNWAY.z1+8]];
+    const g=new THREE.Group();g.name='GCA airport planes';scene.add(g);P.g=g;
+    const spots=gcaAirport.stands;   // v1.0.185: on the pad's three stands, in front of the hangars
     for(const [k,x,z] of spots){const T=TYPES[k],mm=T.glb?glbMesh(T):k==='dart'?dartMesh(T):skylarkMesh(T);scene.add(mm.g);
       const p={k,T,M:mm,home:{x,z,yaw:Math.PI},x,z,y:0,yaw:Math.PI,pitch:0,roll:0,speed:0,vy:0,thr:0,ground:true,wreckT:0,awayT:0,flying:false};park(p);P.list.push(p);}
     P.built=true;}
@@ -56941,7 +57077,7 @@ const gcaPlanes=(()=>{
         p.awayT=far?p.awayT+dt:0;if(p.awayT>60)park(p);}}
   }
   function net(a,t){const p=P.list[a[0]];if(!p||p===P.cur)return;[,p.x,p.y,p.z,p.yaw,p.pitch,p.roll]=a;p.gam=p.pitch;p.flying=true;p.ground=true;p.thr=.8;p.wreckT=0;p.netT=t;place(p);}   // v1.0.141
-  return {tick,step,interaction,enter,exit,net,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
+  return {tick,step,interaction,enter,exit,net,P,get flying(){return !!P.cur;},bail(){exit(true);},
     spots(){return P.list.map(p=>({n:p.T.name,x:p.home.x,z:p.home.z}));}};
 })();
 window.gcaPlanes=gcaPlanes;
