@@ -1,3 +1,14 @@
+## 2026-12-27 00:34 ET · Claude · GCA V1 v1.0.192: Nuketown's windows
+3: "the nuketown windows need to be clear and they also need to be able to be shot out and climbed through"
+- **Clear glass.** The map's windows were frames stuck on solid walls. All 16 are real holes now, with clear glass you can see and shoot through from both sides. Windows whose shutters were closed have them open beside the glass.
+- **They break** from bullets, rockets, blasts, thrown grenades, punches and the bat: flying pieces, a glass sound and splinters left in the frame. They stay broken until the next match.
+- **Climb through:** stand at a broken window and press Jump, or the use button ("Climb through"). Whole glass keeps people out. The five windows on the yellow house's garage roof lead into its upstairs hall (the wall behind them was closed).
+- Bots see and shoot through the glass and can climb through broken windows. Online, the host keeps everyone's windows the same, also for somebody who joins late.
+- The map file is unchanged, so World Editor changes to Nuketown still fit; windows move with a house that was moved there.
+- Files: `games/gca-v1/index.html` (new module `gcaWindows`; small changes in `gcaDoors.build`, `GcaMapSolid`, `gcaArena`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: all 16 windows broken and climbed from every side that can be reached, pistol, shotgun, rifle and launcher shots, grenade, blast and punch, bots climbing, the online messages with a pretend host and player, whole bot matches, and four other maps. Not tested: a real online match, a real phone or controller, by hand, the sound by ear.
+- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.192-nuketown-windows`.
+
 ## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
 3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
 - **One card, "Objective".** Picking it shows Oddball, Capture the Flag and Griffball under the cards. It remembers which of the three you played last.
