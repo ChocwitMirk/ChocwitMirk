@@ -38,4 +38,4 @@ export function crawler(mats) {
   root.userData = { us, head: hd, body }; root.pose = (t, k) => { L.forEach((l, i) => { const a = Math.sin(t * 9 + (i % 3 ? PI : 0)); l.up.rotation.x = a * .38 * k; l.lo.rotation.x = -a * .25 * k; l.lo.rotation.z = Math.sign(l.x) * .05 * Math.cos(t * 9); }); hd.rotation.z = Math.sin(t * 13) * .25 * k + Math.sin(t * .9) * .3; body.rotation.z = Math.sin(t * 9) * .08 * k; }; root.pose(0, 0); return root;
 }
 // somebody in a wheelchair who is only ever still
-export function sitter(mats, o = {}) { const g = new THREE.Group(), us = [], c = P.dyn(mats, b => { P.wheelchair(b); P.resident(b, o); }), h = P.residentHead(mats, o); h.position.set(0, 1.12, -.08); g.add(c, h); us.push(c.userData.u, h.userData.u); g.userData = { us, head: h }; return g; }
+export function sitter(mats, o = {}) { const g = new THREE.Group(), us = [], c = P.dyn(mats, b => { P.wheelchair(b); P.resident(b, o); }), h = P.residentHead(mats, o), w = P.residentBody(o); h.position.set(0, 1.12, -.08); g.add(c, h); us.push(c.userData.u, h.userData.u); if (w) { g.add(w); us.push(w.userData.u); } g.userData = { us, head: h }; return g; }

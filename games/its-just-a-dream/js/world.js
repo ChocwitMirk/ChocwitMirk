@@ -8,7 +8,7 @@ export const U = {
   uT: { value: 0 }, uWarp: { value: 0 }, uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, uTrip: { value: 0 },
   uLampCol: { value: new THREE.Color(1, 1, 1) }, uLampOn: { value: new THREE.Vector4(1, 1, 1, 1) },
   uDayCol: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0, 0, 0) },
-  uGrid: { value: null }, uGridSize: { value: new THREE.Vector2(1, 1) }, uWet: { value: 0.5 },
+  uGrid: { value: null }, uGridSize: { value: new THREE.Vector2(1, 1) }, uWet: { value: 0.5 }, uRot: { value: 0 }, uEyes: { value: 0 }, uVeinA: { value: 0 }, uVeinC: { value: new THREE.Vector4(0, 1, 0, 3) }, uKeep: { value: new THREE.Vector4(0, -99, 0, 1) },
 };
 // Space itself bends: everything beyond arm's reach sways, tilts and twists with uWarp.
 THREE.ShaderChunk.project_vertex += `
@@ -22,12 +22,61 @@ THREE.ShaderChunk.project_vertex += `
   gl_Position=projectionMatrix*mvPosition; }
 #endif`;
 
-export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, lit = false } = {}) {
+// every flower on the paper has an eye in it. They open a few at a time, blink, and look at you
+const EYES = `
+      uniform float uEyes; float eH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      void eyesAll(inout vec3 c, vec2 uv){
+        vec2 g=vec2(uv.x,1.-uv.y)*8.; float j=floor(g.y-.3125+.5), of=mod(j,2.)>.5?.75:.25, i=floor(g.x-of+.5); vec2 d=vec2(g.x-(i+of),g.y-(j+.3125)), id=vec2(i,j); float r=eH(id+3.), op=smoothstep(r*.82,r*.82+.18,uEyes); if(op<=0.) return;
+        float bl=fract(uT*(.11+.09*r)+r*7.), lid=op*(1.-smoothstep(.0,.012,bl)*smoothstep(.045,.03,bl)); float s=.36; d/=s; float up=.50*(1.-d.x*d.x)*lid, lo=.40*(1.-d.x*d.x)*lid, ed=max(-d.y-up,d.y-lo); if(abs(d.x)>1.15) return;
+        vec3 N=normalize(cross(dFdx(vW),dFdy(vW))), V=cameraPosition-vW; if(dot(N,V)<0.) N=-N; vec3 T=normalize(cross(vec3(0.,1.,0.),N)); vec2 ga=vec2(dot(V,T),-V.y)/length(V); ga*=.34; ga+=.03*vec2(eH(id+floor(uT*(1.5+r))),eH(id+9.+floor(uT*(1.5+r))))-.015;
+        vec2 q=d-ga; float R=length(q), an=atan(q.y,q.x); vec3 w=vec3(.80,.74,.62)*(1.-.45*smoothstep(.3,1.,abs(d.x))); float vv=abs(sin(d.y*17.+sin(d.x*9.+r*20.)*2.2)); w=mix(w,vec3(.62,.12,.08),smoothstep(.10,.0,vv)*smoothstep(.38,.95,abs(d.x))*.8);
+        vec3 ir=mix(vec3(.80,.30,.05),vec3(.30,.10,.02),smoothstep(.10,.30,R))*(.75+.35*sin(an*23.+r*30.)); vec3 e=mix(ir,w,smoothstep(.29,.32,R)); e=mix(vec3(.008),e,smoothstep(.115,.14,R)); e=mix(vec3(.02),e,.35+.65*smoothstep(.0,.05,abs(R-.305))); e+=vec3(.9)*smoothstep(.055,.03,length(q-vec2(-.09,-.10)));
+        e*=.55+.45*smoothstep(.0,.22,-ed); float in1=smoothstep(.02,-.02,ed); c=mix(c,vec3(.16,.06,.04),smoothstep(.13,.02,ed)*op*step(abs(d.x),1.1)*.85); c=mix(c,e,in1*step(abs(d.x),1.)); }`;
+// blood vessels under the wall, reaching out from uVeinC as far as uVeinA lets them, with a pulse going down them
+const VEIN = `
+      uniform float uVeinA; uniform vec4 uVeinC; float vH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float vN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(vH(i),vH(i+vec2(1,0)),f.x),mix(vH(i+vec2(0,1)),vH(i+vec2(1,1)),f.x),f.y); }
+      float vR(vec2 p,float w){ p+=vec2(vN(p*1.7+4.),vN(p*1.7+11.))*.9; float n=min(abs(vN(p)*2.-1.),abs(vN(p*1.31+7.)*2.-1.)*1.25); return smoothstep(w,w*.2,n)*(.55+.45*vN(p*.8+2.)); }
+      void veinAll(inout vec3 c){ vec3 N=abs(normalize(cross(dFdx(vW),dFdy(vW)))); vec2 p=N.y>.7?vW.xz:N.x>N.z?vW.zy:vW.xy; float ds=length(vW-uVeinC.xyz), reach=uVeinA*uVeinC.w*1.35-ds+1.1*(vN(p*2.3)-.5); if(reach<=0.) return;
+        float pu=.5+.5*sin(ds*5.-uT*5.2), a=vR(p*1.7,.075+.035*pu), b=vR(p*4.3+3.,.085+.03*pu)*.8*smoothstep(.2,.9,reach), k=smoothstep(0.,.5,reach); c=mix(c,c*vec3(.86,.60,.56),k*.45); c=mix(c,vec3(.16,.012,.016)+vec3(.30,.01,.01)*pu*a,max(a,b*.8)*k*.92); }`;
+const MIST = `
+      float mstH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float mstN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mstH(i),mstH(i+vec2(1,0)),f.x),mix(mstH(i+vec2(0,1)),mstH(i+vec2(1,1)),f.x),f.y); }
+      float mstF(vec2 p){ return mstN(p)*.52+mstN(p*2.1+vec2(3.7,1.9))*.29+mstN(p*4.3+vec2(8.1,5.3))*.19; }`;
+// Maggots, drawn a cell at a time: each is a bent, ringed, tapering body that turns and flexes. They come out of the ceiling, run down the walls in drips and reach the floor last.
+const ROT = `
+      uniform float uRot; uniform vec4 uKeep;
+      vec3 mH(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
+      float mN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mH(i).x,mH(i+vec2(1,0)).x,f.x),mix(mH(i+vec2(0,1)).x,mH(i+vec2(1,1)).x,f.x),f.y); }
+      void mLay(vec2 p, float lift, inout float top, inout vec3 col, inout float sp){
+        vec2 c=floor(p);
+        for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+          vec2 g=c+vec2(float(i),float(j)); vec3 r=mH(g+lift*71.); float k=uT*(1.1+r.z*1.6)+r.x*40.;
+          vec2 o=g+.5+(r.xy-.5)*.86+.07*vec2(sin(k*.7),cos(k*.9)); float a=r.z*12.566+.45*sin(k*.8); float ca=cos(a),sa=sin(a);
+          vec2 d=p-o; d=vec2(ca*d.x+sa*d.y,-sa*d.x+ca*d.y); d.x*=1.+.12*sin(k*2.); d.y+=(d.x*d.x-.09)*.85*sin(k+r.y*9.);
+          float x=d.x/.6; if(abs(x)>1.) continue; float w=.235*sqrt(1.-x*x*x*x)*(1.-.42*smoothstep(-.1,1.,x)); float q=d.y/w; if(abs(q)>1.) continue;
+          float z=sqrt(1.-q*q), h=lift+z*w*1.6+r.y*.22; if(h<top) continue; top=h;
+          float ring=sin(d.x*40.+q*q*1.4); vec2 n2=vec2(-sa,ca)*q+vec2(ca,sa)*(x*x*x*.6+ring*.12); vec3 n=normalize(vec3(n2,z+.15));
+          col=mix(vec3(1.,.90,.66),vec3(.78,.57,.30),r.x*r.x)*(.80+.20*ring); col=mix(col,vec3(.62,.30,.16),.35*smoothstep(.3,1.,q*q)); col=mix(col,vec3(.07,.03,.015),smoothstep(.80,.93,x)); col=mix(col,vec3(.30,.17,.10),.5*smoothstep(.5,.0,abs(x+.45))*smoothstep(.55,.0,abs(q)));
+          col*=.34+.78*max(0.,dot(n,normalize(vec3(.25,.65,.7))))+lift*.25; sp=pow(max(0.,dot(n,normalize(vec3(.1,.5,.86)))),46.)*.75; } }
+      void rotAll(inout vec3 c, inout float sp){
+        vec3 N=abs(normalize(cross(dFdx(vW),dFdy(vW)))); bool flatY=N.y>.7; vec2 p=flatY?vW.xz:N.x>N.z*4.?vec2(vW.z,vW.y):vec2(vW.x,vW.y);
+        float along=flatY?0.:p.x, drip=flatY?.5:mN(vec2(along*7.,3.))*.6+mN(vec2(along*19.,8.))*.4, hy=clamp(vW.y/${H.toFixed(2)},0.,1.);
+        float big=mN(p*1.9+3.7), e=uRot*2.25-.12-.75*smoothstep(.62,.86,big)-.55*mN(p*1.6+uT*.02)-.25*mN(p*6.)-(1.-hy)*(.55+.55*drip); e-=2.6*smoothstep(1.,.72,length((vW-uKeep.xyz)*vec3(1.,.62,1.))/uKeep.w+.25*mN(p*5.)); // how long this spot has been turning. They leave the way out alone
+        c*=mix(1.,.30,smoothstep(-.16,.0,e)); sp+=.18*smoothstep(-.16,-.02,e)*smoothstep(.09,.0,e)*smoothstep(.5,.75,mN(p*24.+vec2(0.,uT*.6)));
+        if(e<=0.) return; if(!flatY) p.y+=uT*.035; float top=-1.,s=0.; vec3 m=vec3(.045,.022,.012);
+        mLay(p*13.+7.3,0.,top,m,s); mLay(p*10.5+3.1,.30,top,m,s); mLay(p*9.,.60,top,m,s); float lump=mN(p*3.3+11.); m*=.40+1.0*smoothstep(.12,.75,lump); s*=lump; float k=smoothstep(0.,.05,e+(top-.4)*.16); c=mix(c,m,k); sp=mix(sp,s,k); }`;
+
+export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, lit = false, view = 0, mist = null, rot = false, eyes = false, vein = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true, shadowSide: THREE.DoubleSide, ...params });
   m.defines = { ...m.defines, DREAM: 1 };
   if (floor) m.defines.D_FLOOR = 1;
   if (dyn) m.defines.D_DYN = 1;
   if (wall) m.defines.D_WALL = 1; if (lit) m.defines.D_LIT = 1;
+  if (rot) m.defines.D_ROT = 1; // everything this covers can turn to maggots, as far as uRot says
+  if (eyes) m.defines.D_EYES = 1; if (vein) m.defines.D_VEIN = 1; // flowers that open, and what runs under the paper
+  if (view) m.defines.D_VIEW = view.toFixed(3); // the picture stands well back from the glass, so it slides as you walk; view = its width / height
+  if (view && mist) m.defines.D_MIST = `vec3(${mist.map(v => v.toFixed(3))})`; // low cloud drifting between the trees, in this colour
   if (glow) m.defines.D_GLOW = glow.toFixed(2);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -52,6 +101,16 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
       #ifdef D_LIT
       uniform vec3 uLD;
       #endif
+      #endif${rot ? ROT : ''}${mist ? MIST : ''}${eyes ? EYES : ''}${vein ? VEIN : ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      #if defined(D_EYES)&&defined(USE_MAP)
+        if(uEyes>.001) eyesAll(diffuseColor.rgb,muv);
+      #endif
+      #ifdef D_VEIN
+        if(uVeinA>.001) veinAll(diffuseColor.rgb);
+      #endif
+      #ifdef D_ROT
+        float mSpec=0.; if(uRot>0.) rotAll(diffuseColor.rgb,mSpec);
       #endif`)
       .replace('#include <map_fragment>', `
       #ifdef USE_MAP
@@ -59,8 +118,18 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
         #if defined(D_WALL)||defined(D_FLOOR)
           muv+=uTrip*.02*vec2(sin(vW.y*5.+uT*.6+vW.x*2.)+sin(vW.y*11.-uT*.4),cos((vW.x+vW.z)*4.+uT*.5));
         #endif
+        #ifdef D_VIEW
+          { vec3 d=vW-cameraPosition; float sg=d.z<0.?1.:-1.; vec2 k=d.xy/max(abs(d.z),.05)*3.; k.x=k.x/(1.+abs(k.x)/14.);
+            float h=(vW.y+k.y-1.7)/3.3; muv=vec2(.5+sg*(vW.x+k.x-3.)/(6.6*D_VIEW),.5+.5*h); }
+        #endif
         vec4 sampledDiffuseColor=texture2D(map,muv);
         diffuseColor*=sampledDiffuseColor;
+        #ifdef D_MIST
+          { vec3 d=vW-cameraPosition; vec2 k=d.xy/max(abs(d.z),.05); float t=uT; vec2 a=vW.xy+k*3., b=vW.xy+k*1.3; // one bank among the far trees, one that rolls by nearer the glass
+            float f=mstF(vec2(a.x*.42+t*.050,a.y*.95-t*.012)), n=mstF(vec2(b.x*.60-t*.085+9.,b.y*1.35+3.+.3*sin(t*.07)));
+            float far=clamp(.05+smoothstep(.38,.82,f)*.80*exp(-max(0.,a.y-.9)*.50),0.,.58), nr=smoothstep(.46,.88,n)*exp(-max(0.,b.y-.9)*1.5)*.55;
+            vec3 mc=D_MIST*(.82+.36*f); diffuseColor.rgb=mix(mix(diffuseColor.rgb,mc,far),mc*1.08,nr); }
+        #endif
       #endif`)
       .replace('#include <opaque_fragment>', `
       { vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
@@ -75,7 +144,9 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
         #else
           vec3 bk=dot(vL,uLampOn)*uLampCol+vD.x*uDayCol+uAmb*vD.y;
         #endif
+        #ifndef D_VIEW
         outgoingLight+=diffuseColor.rgb*bk*bmp;
+        #endif
         #ifdef D_FLOOR
           vec3 V=normalize(vW-cameraPosition); vec3 R=vec3(V.x,max(-V.y,.04),V.z);
           float gr=sampledDiffuseColor.g;
@@ -83,6 +154,9 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
           vec4 g=vec4(0.); for(int i=-2;i<=2;i++) g+=texture2D(uGrid,(hp+dir*float(i))/uGridSize)*.2;
           float fr=.035+.5*pow(1.-max(-V.y,0.),4.);
           outgoingLight+=dot(g,uLampOn)*uLampCol*fr*uWet*(.35+gr)*3.2*smoothstep(16.,4.,length(hp-vW.xz));
+        #endif
+        #ifdef D_ROT
+          outgoingLight+=mSpec*(bk+.12);
         #endif
         #ifdef D_GLOW
           outgoingLight+=diffuseColor.rgb*float(D_GLOW);
