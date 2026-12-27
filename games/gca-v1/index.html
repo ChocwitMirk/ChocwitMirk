@@ -44076,6 +44076,11 @@ const gcaArsenal = (() => {
     if (!wall) { wall = new THREE.InstancedMesh(nailGeo(), nailMat(), NAILS); wall.name = 'nails'; wall.frustumCulled = false; wall.raycast = none; for (let i = 0; i < NAILS; i++) wall.setMatrixAt(i, ZERO); }   // never in the way of a bullet
     if (wall.parent !== scene) scene.add(wall); wall.setMatrixAt(wallAt, new THREE.Matrix4().compose(h.point, q, V(1, 1, 1))); wall.instanceMatrix.needsUpdate = true; bedded[wallAt] = NAIL_T; wallAt = (wallAt + 1) % NAILS;
   }
+  // the open ground of the city is not in world.raycast (a match map's is): where a nail on its way from a to b goes into it, or null
+  function soil(a, b) {
+    const low = p => p.y < world.surfaceAt(p.x, p.z, a.y + .3).h; if (!low(b) || low(a)) return null; let u = 0, v = 1; const p = V();
+    for (let i = 0; i < 7; i++) { const m = (u + v) / 2; if (low(p.lerpVectors(a, b, m))) v = m; else u = m; } p.lerpVectors(a, b, v); return { point: p, dist: p.distanceTo(a), ground: true };
+  }
   function nailTick(dt) {
     const gone = bedWorld !== world || bedMatch !== inMatch(); bedWorld = world; bedMatch = inMatch();   // another map, or a match that starts or ends
     if (wall) for (let i = 0; i < bedded.length; i++) if (bedded[i] > 0 && ((bedded[i] -= dt) <= 0 || gone)) { bedded[i] = 0; wall.setMatrixAt(i, ZERO); wall.instanceMatrix.needsUpdate = true; }
@@ -44133,7 +44138,7 @@ const gcaArsenal = (() => {
       o.v.addScaledVector(n, -2 * o.v.dot(n)).multiplyScalar(.96); o.p.copy(at).addScaledVector(n, .1); o.seen.clear(); const D = o.v.clone().normalize();   // off the wall, and at whoever is about that way
       if (o.own) { const q = seek(o.p, D, 18, .55); if (q) { const l = o.v.length(); o.v.copy(mid(q).sub(o.p).normalize().multiplyScalar(l)); } } return false; }
     if (o.kind === 'nail') {
-      bed(o, h, t); say('arm_nail_hit_0' + (1 + (Math.random() * 2 | 0)), at, t ? .28 : .4, 60); if (!t) try { gcaGun.impact(at, normalAt(o.p, d, h.dist), 'bullet', d, h.car ? { car: true } : undefined); } catch (_) {}
+      bed(o, h, t); say('arm_nail_hit_0' + (1 + (Math.random() * 2 | 0)), at, t ? .28 : .4, 60); if (!t) try { gcaGun.impact(at, h.ground ? UP : normalAt(o.p, d, h.dist), 'bullet', d, h.car ? { car: true } : undefined); } catch (_) {}
       if (h.car && o.own) try { gcaCars.bullet(h.car.car, cityItems[o.id][2], at, false); } catch (_) {} if (t) { if (o.bot) land(o, t, o.dmg, h.head); else strike(o, t, G.hit, at, h.head); } return true; }
     const c = o.kind === 'shard' ? COL.swarm : COL.volt, big = o.kind === 'orb'; sparks(at, c, big ? 26 : 5, big ? 7 : 3, big ? .28 : .13);
     if (big) { ring(at, UP, c, 2.6); say('arm_volt_big', at, .55, 120); try { gcaGun.explode(at, 1.3, 'electric'); } catch (_) {} } else if (!t) try { gcaGun.impact(at, normalAt(o.p, d, h.dist), STYLE[o.kind]); } catch (_) {}
@@ -44155,7 +44160,7 @@ const gcaArsenal = (() => {
     for (let i = 0; i < 4 && go > 1e-4; i++) {
       const d = o.v.clone().normalize(), len = go + .08; let h = gcaAim.trace(o.p, d, len, o.own ? gcaAim.shootable().filter(t => !o.seen.has(t) && !t.friend) : []), t = h.victim;
       if (o.bot || o.ghost) { const q = o.q0; if (q && there(q) && !o.seen.has(q)) { const m = mid(q), k = cl(m.clone().sub(o.p).dot(d), 0, Math.min(len, h.dist)), at = o.p.clone().addScaledVector(d, k); if (at.distanceTo(m) < (q.giant ? (q.radius || 2) + .5 : .72)) { t = q; h = { dist: k, point: at, head: !!o.head, car: null, miss: false }; } } }
-      if (h.miss || !t && !h.car && h.dist >= len) { const to = o.p.clone().addScaledVector(d, go); try { gcaWindows.through(o.p, to); } catch (_) {} o.p.copy(to); break; }
+      if (h.miss || !t && !h.car && h.dist >= len) { const to = o.p.clone().addScaledVector(d, go); if (o.kind === 'nail') { const g = soil(o.p, to); if (g) { meet(o, g, null); return end(o); } } try { gcaWindows.through(o.p, to); } catch (_) {} o.p.copy(to); break; }
       try { gcaWindows.through(o.p, h.point); } catch (_) {}
       if (o.ghost && t) { if (o.kind === 'bug') { meet(o, h, t); return; } if (o.kind === 'nail') { meet(o, h, t); return end(o); } sparks(h.point, STYLE[o.kind] === 'needle' ? COL.swarm : 0xcfe8ff, 5, 3); if (o.kind !== 'disc') return end(o); o.seen.add(t); o.p.copy(h.point); go -= h.dist; continue; }
       if (o.kind === 'nade' && !t && !h.car) {   // it bounces
