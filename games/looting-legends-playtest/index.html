@@ -22130,7 +22130,7 @@ const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt, mapTree } =
 const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, realisticGroundSteps, resetGroundSound, swapGround } = __M["app/view/ground-tex.js"], { atOnce } = __M["app/view/turns.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
-const { buildCaveMesh, caveMeshSteps, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
+const { caveMeshSteps, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
 const { buildSea, seaSteps, SHELF } = __M["app/view/water.js"];
 const { splitMesh, splitSteps } = __M["app/view/cull.js"];
 
@@ -22239,7 +22239,7 @@ function buildScene(scene, world, made = null) {
 
   if (world.underwater) buildUnderwaterView(group, world, { hemi, sun });   // v0.7.87: diving (view/underwater-view.js)
   else if (world.rook) { if (!made) buildRook(group, world); scene.fog.near = 70; scene.fog.far = 210; }
-  else if (world.terrain) { buildIsland(group, world); if (world.home) { scene.fog.near = 80; scene.fog.far = 260; } }
+  else if (world.terrain) { if (!made) buildIsland(group, world); if (world.home) { scene.fog.near = 80; scene.fog.far = 260; } }
 
   for (const b of made ? made.boxes : world.boxes) {
     if (b.color === 'none' || b.tag === 'dock' || b.tag === 'boat') {  // drawn by buildIsland
@@ -22393,7 +22393,7 @@ function addRookDetail(group, D, world, water) {
   return n;
 }
 // v0.7.123: the trees, bushes, rocks, plants, lamps, posts, props, walls and floors of a converted map (sim/cmworld.js), for
-// imported maps (buildRook) and the Home Island map (buildHomeView)
+// imported maps (buildRook) and the Home Island map (homeSteps)
 function addMapScenery(group, world, M) {
   const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.88, ...extra });
   const white = std(0xffffff);
@@ -22490,7 +22490,6 @@ function seaShelf(pos, col, n, water, land) {
   return m;
 }
 /** L24: the caves and their stalactites in squares */
-function splitCaves(mesh) { return atOnce(splitCavesSteps(mesh)); }
 function* splitCavesSteps(mesh) { const kids = mesh.children.slice(), out = []; mesh.clear(); for (const m of [mesh, ...kids]) { yield; out.push(...yield* splitSteps(m)); } return out; }
 /** the island of a map. F144: a bit at a time, so that it can be built while you sail there (main.js buildAhead) */
 function buildRook(group, world) { atOnce(rookSteps(group, world)); }
@@ -22560,39 +22559,46 @@ function* rookSteps(group, world) {
 
 // the Home Island from the map (sim/island.js buildHomeIsland): its terrain with the World Editor's painted
 // colours under the realistic textures, the sea, and the map's own rocks, cliffs, bridge and grass
-function buildHomeView(group, world) {
+function* homeSteps(group, world) {
   const H = world.home, M = H.meta, n = M.n, t = world.terrain;
   const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3);
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     pos[k * 3] = t.x0 + i * t.cs; pos[k * 3 + 1] = Math.max(-6, t.heights[k]); pos[k * 3 + 2] = t.z0 + j * t.cs;
     col[k * 3] = H.colors[k * 3] / 255; col[k * 3 + 1] = H.colors[k * 3 + 1] / 255; col[k * 3 + 2] = H.colors[k * 3 + 2] / 255;
   }
+  yield;
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
   for (let j = 0, q = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
     const a = j * n + i, b = a + 1, c2 = a + n, d = c2 + 1;
     idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
   }
+  yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.setAttribute('normal', new THREE.BufferAttribute(landNormals(pos, idx), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(yield* normalSteps(pos, idx), 3));
   const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   land.receiveShadow = true; land.frustumCulled = false;
-  realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) });   // v0.7.106: cave mouths cut through the ground
-  group.add(...splitMesh(land));   // L24
-  if (world.caves) { const cm = buildCaveMesh(world.caves); if (cm) group.add(...splitCaves(cm)); }   // v0.7.106: caves dug in the World Editor
+  yield;
+  yield* realisticGroundSteps(land, { water: M.water, holes: caveHoleMask(world.caves) });   // v0.7.106: cave mouths cut through the ground
+  group.add(...yield* splitSteps(land));   // L24
+  if (world.caves) { const cm = yield* caveMeshSteps(world.caves); if (cm) group.add(...yield* splitCavesSteps(cm)); }   // v0.7.106: caves dug in the World Editor
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
+  yield;
   const shelf = seaShelf(pos, col, n, M.water, land);
   if (shelf) group.add(shelf);
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
-  const sea = buildSea(world, M.water, M.half * 2 + 600, 200, 0, 0, !!shelf);
+  const sea = yield* seaSteps(world, M.water, M.half * 2 + 600, 200, 0, 0, !!shelf);
   group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
+  yield;
   if (H.detail) addRookDetail(group, H.detail, world, M.water);
   else if (M.fromMap) addMapScenery(group, world, M);   // v0.7.123: the map's own trees and scenery (editor models come from view/editor-objects.js)
+  yield;
+  drawDockBoatTrees(group, world);
 }
 function buildIsland(group, world) {
-  if (world.home) { buildHomeView(group, world); drawDockBoatTrees(group, world); return; }
+  if (world.home) { atOnce(homeSteps(group, world)); return; }
   const t = world.terrain;
   const C = {
     grassA: new THREE.Color(0x7cc35a), grassB: new THREE.Color(0x92d066), grassDark: new THREE.Color(0x67ad4b),
@@ -22721,7 +22727,7 @@ function makeCapsuleDebug(radius, height) {
   return g;
 }
 
-return { get seaShelf() { return seaShelf; }, get addRookDetail() { return addRookDetail; }, get PALETTE() { return PALETTE; }, get buildScene() { return buildScene; }, get rookSteps() { return rookSteps; }, get makeCapsuleDebug() { return makeCapsuleDebug; } };
+return { get seaShelf() { return seaShelf; }, get addRookDetail() { return addRookDetail; }, get PALETTE() { return PALETTE; }, get buildScene() { return buildScene; }, get rookSteps() { return rookSteps; }, get homeSteps() { return homeSteps; }, get makeCapsuleDebug() { return makeCapsuleDebug; } };
 })();
 
 // ===== app/view/outfits.js
@@ -56503,7 +56509,7 @@ const { Net } = __M["app/net/p2p.js"];
 const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { ServerItems } = __M["app/net/server-items.js"];
-const { buildScene, rookSteps, makeCapsuleDebug } = __M["app/view/scene.js"];
+const { buildScene, rookSteps, homeSteps, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { ViewCull, joinWorn, onePiece } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
@@ -59845,9 +59851,10 @@ async function getReady(key) {
 // F144: the island you're sailing to, built while you're at sea, a little at a time: { key, land: its map, world, group, ground, boxes, dressed, done }.
 // It used to be built in one go as you arrived, and the picture stood still for a second and more
 var ahead = null;
+const canAhead = (A) => !!A && !!(A.cmworld || (A.map && A.mapReady));   // the Home Island too, once its map is there
 async function buildAhead(key, ms, rest) {
   const A = AREAS[key];
-  if (!A.cmworld || !A.build || key === areaKey || A.land.meta.tibia) return;
+  if (!canAhead(A) || !A.build || key === areaKey || A.land.meta.tibia) return;
   if (ahead && ahead.key === key && ahead.land === A.land && ahead.done) return;
   dropAhead();
   const infos = await libraryAhead(A.land.meta);
@@ -59867,7 +59874,7 @@ async function buildAhead(key, ms, rest) {
 }
 function* aheadSteps(me) {
   me.world = AREAS[me.key].build(); yield;
-  yield* rookSteps(me.group, me.world); me.boxes = me.world.boxes.slice(); yield;
+  yield* (me.world.home ? homeSteps : rookSteps)(me.group, me.world); me.boxes = me.world.boxes.slice(); yield;
   yield* groundMixSteps();
   me.dressed = yield* dressArea(me.world, me.group, me.key);
   me.library = yield* librarySteps(me.world, me.group, me.infos);
@@ -59916,7 +59923,7 @@ async function switchArea(key, at = null, again = false) {
   }
   // The golden falcon, a teleport or the way up from a dive brings no voyage to build the island in: the picture stood still for seconds.
   // So it is built first, while you still are where you were. Online the server has moved you already, so there it isn't
-  if (!ONLINE && hud.started && AREAS[key].cmworld && key !== areaKey && !aheadFor(key)) {
+  if (!ONLINE && hud.started && canAhead(AREAS[key]) && key !== areaKey && !aheadFor(key)) {
     const alive = !health.dead, open = shelter();
     areaLoading = true;
     hud.toast('Travelling to ' + AREAS[key].name + '…', 4);
@@ -61090,7 +61097,7 @@ const diving = new Diving({
   here: () => ({ area: areaKey, x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }),
   travel: (key, at) => switchArea(key, at),
 });
-diving.ready = (key) => { if (AREAS[key] && AREAS[key].cmworld) prepareTrip(key).catch(() => { /* switchArea asks again, and says so */ }); };
+diving.ready = (key) => { if (AREAS[key] && (AREAS[key].cmworld || AREAS[key].map)) prepareTrip(key).catch(() => { /* switchArea asks again, and says so */ }); };
 diving.onUnderwater = (sc, group, sk) => underwaterLook(sc, group, sk);
 diving.onDone = () => { if (!TOUCH && hud.started) input.requestLock(); };
 const VOYAGE_SECS = 5;
