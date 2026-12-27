@@ -1,11 +1,11 @@
-## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.222: five updates together
+## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.223: five updates together
 - All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
 - **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
-- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet. With the ten new weapons (v1.0.221): each keeps its own moving and glowing parts now that guns are joined and copied, and hits a boss as hard as on the live game (Bouncer and Sunlance: not measured alike); they lie on the ground without a glow and are in the crates; cases, loadouts, Slayer and crates online, rockets, Zombies again. They take no scopes or parts and aren't in the loadout menu yet.
+- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet. With the ten new weapons (v1.0.221): each keeps its own moving and glowing parts now that guns are joined and copied, and hits a boss as hard as on the live game (Bouncer and Sunlance: not measured alike); they lie on the ground without a glow and are in the crates; cases, loadouts, Slayer and crates online, rockets, Zombies again. They take no scopes or parts and aren't in the loadout menu yet. With Racing (v1.0.222): a race alone and with two players (own car, bots drive off, same clock), then cases and loadouts again. A race offers no loadouts.
 - Two older checks fail here and on the live game alike: "two quick kills are called out", and "a dead friend counts as dead for the host" in Battle Royale.
-- Not tested: a real graphics card, phone or controller, two homes, and skateboarding explosions and the new weapons by hand in this mix.
-- Taking one out: each update is one merge commit (`git revert -m 1`). Rocket launchers and hands come out without conflicts; loadouts, graphics and ground items leave one to three small ones. Its changelog entry goes by hand.
-- Rollback revision: `a11995ac`. Branch `claude/project-thread-wozlzc`.
+- Not tested: a real graphics card, phone or controller, two homes, and skateboarding, explosions and the new weapons by hand in this mix.
+- Taking one out: each update is one merge commit (`git revert -m 1`). Hands come out without conflicts; the others leave a few to sort out by hand. Its changelog entry goes by hand.
+- Rollback revision: `eca52d00`. Branch `claude/project-thread-wozlzc`.
 
 ## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
@@ -84,6 +84,20 @@ L: "Rocket launchers need to do significantly more damage, especially on boss ba
 - Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
 - In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
 - Rollback revision: `50220a3ce55b`.
+
+## 2026-12-27 05:28 ET · Claude · GCA V1 v1.0.222: Racing, a new game mode
+3: "There shoud be a racing mode as well."
+- **Racing** is a new pick in the mode menu: up to 8 cars, laps round the city's streets, against bots and friends. Side streets are closed with barriers, and parked cars on the course are put away until the race is over.
+- **Five courses**: Downtown Dash, Glitch Speedway, Northside Zigzag, Peak City Run and The Grand Tour.
+- **Choices**: 1 to 10 laps, sports cars, street cars, pickups, monster trucks or all kinds, 2 to 8 racers, bot skill, boost on or off.
+- **Boost** (the run button) empties while you use it. Blue strips on the road and drifting fill it.
+- On screen: place, time, lap, gaps, speed and a map of the course. Your best lap on each course is saved. The use button puts you back on the course when you are stuck.
+- Online, everyone drives their own car, the host runs the bots. Somebody who joins late takes a bot's seat, or watches when there is none.
+- **For a new city**: courses are one list, `GCA_COURSES`, per city. A course whose streets aren't there is left out of the menu.
+- Files: `games/gca-v1/index.html` (new gcaRacing and a racing part in gcaBR; one line each in Vehicles, gcaRides, gcaRace, the rules and the home screen), `assets/modes/race.webp`, `assets/maps/race-*.webp`, `CHANGELOG.md`.
+- Checked headless: full 8-car races on all five courses and with every kind of car, the menu on a desktop and a phone-sized screen, one host and one client played through on one computer, other modes after a race. Not tested: by hand, a phone, a real controller, a real graphics card, two homes, joining late.
+- Known: bots sometimes hit a wall in a corner; they are put back on the course after about 3 seconds.
+- Rollback revision: `a11995ac`. Branch `claude/gca-v1.0.213-racing` (PR 1165).
 
 ## 2026-12-27 05:22 ET · Claude · GCA V1 v1.0.221: ten new weapons
 3: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons."
