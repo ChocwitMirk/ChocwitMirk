@@ -1,4 +1,4 @@
-## 2026-12-27 00:25 ET · Claude · GCA V1 v1.0.191: frag grenades, sticky grenades and molotov cocktails, thrown with RB
+## 2026-12-27 00:57 ET · Claude · GCA V1 v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with RB
 3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
 3: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you."
 - **RB throws a grenade if you have one. With none on you it burps and farts as before.** Holding RB past your last throw doesn't burp. In vehicles and jets RB still fires, and the horn is unchanged. Keyboard: G throws, X picks the next kind (H still burps). D-pad left picks the kind on a controller. Phones get a grenade button.
@@ -7,10 +7,35 @@
 - Walls block blasts. Your own grenades hurt you, teammates only with friendly fire on. A red mark on the screen shows a live grenade close to you.
 - **Matches**: 2 frags, a sticky and a molotov each life, at most 4 of each. None at the start of Battle Royale or bat-only matches, and none in Griffball. A belt above the ammo shows what you have. Zombies: one more of each kind every round, and Full ammo fills them.
 - **Pickups**: three models, one for each kind, worth two, without signs. Crates, in town and in matches, can hold any kind. Glitch Guns & Ammo sells all three.
+- **Arcade modes**: Fiesta gives two of a random kind, Gunfight the same kind to everybody, Gun Game and Sticks and Stones none. Thrown grenades break the Nuketown windows.
 - Bots throw them, pick them up and usually run from them.
 - Files: `games/gca-v1/index.html` (new gcaNades; gcaBR, gcaGun, gcaArms, gcaFeel, input), `CHANGELOG.md`.
-- Checked headless on v1.0.189: RB with a simulated controller in a match and in free roam (throw, last one, empty: burp, then fart), keyboard, damage near and far and through a wall, stuck to a wall, a car, a zombie and a boss, all three on zombies, Griffball without grenades, Capture the Flag with bots throwing, a crate with a molotov in it, going down, made-up online messages, phone button layout. Checked on v1.0.159 and not repeated: Nuketown, Battle Royale loot, fire in water, frame cost. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
-- Rollback revision: `e213dd55813c`. Branch `claude/gca-v1.0.160-grenades` (old number in the name).
+- Checked headless on v1.0.192 together with the superhero gear and shorter nights updates: RB in a match, all three through Nuketown windows, on zombies and on a car, the four Arcade modes. Checked on v1.0.189: RB with a simulated controller in a match and in free roam (throw, last one, empty: burp, then fart), keyboard, damage near and far and through a wall, stuck to a wall, a car, a zombie and a boss, all three on zombies, Griffball without grenades, Capture the Flag with bots throwing, a crate with a molotov in it, going down, made-up online messages, phone button layout. Checked on v1.0.159 and not repeated: Nuketown, Battle Royale loot, fire in water, frame cost. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
+- Rollback revision: `3555b33a9dcf`. Branch `claude/gca-v1.0.160-grenades` (old number in the name).
+
+## 2026-12-27 00:34 ET · Claude · GCA V1 v1.0.192: Nuketown's windows
+3: "the nuketown windows need to be clear and they also need to be able to be shot out and climbed through"
+- **Clear glass.** The map's windows were frames stuck on solid walls. All 16 are real holes now, with clear glass you can see and shoot through from both sides. Windows whose shutters were closed have them open beside the glass.
+- **They break** from bullets, rockets, blasts, thrown grenades and stones, punches and the bat: flying pieces, a glass sound and splinters left in the frame. They stay broken until the next match.
+- **Climb through:** stand at a broken window and press Jump, or the use button ("Climb through"). Whole glass keeps people out. The five windows on the yellow house's garage roof lead into its upstairs hall (the wall behind them was closed).
+- Bots see and shoot through the glass and can climb through broken windows. Online, the host keeps everyone's windows the same, also for somebody who joins late.
+- The map file is unchanged, so World Editor changes to Nuketown still fit; windows move with a house that was moved there.
+- Files: `games/gca-v1/index.html` (new module `gcaWindows`; small changes in `gcaDoors.build`, `GcaMapSolid`, `gcaArena`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: all 16 windows broken and climbed from every side that can be reached, pistol, shotgun, rifle and launcher shots, grenade, blast and punch, bots climbing, the online messages with a pretend host and player, whole bot matches, and four other maps. Not tested: a real online match, a real phone or controller, by hand, the sound by ear.
+- Rollback revision: `dca5f81`. Branch `claude/gca-v1.0.192-nuketown-windows`.
+
+## 2026-12-27 00:35 ET · Claude · GCA V1 v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta
+3: "there should also be a game like gun game and gun fight and sticks and stones and fiesta"
+- **One new card, "Arcade".** Picking it shows the four modes under the cards. It remembers which one you played last.
+- **Gun Game:** everyone starts with a pistol and every kill gives you the next weapon. First through all 13 wins, and the last two are the Slam hammer and the Light sword. A bat hit sends the other player back one weapon. Killing yourself also costs you one. Can be set to 1, 2 or 3 kills for each weapon.
+- **Gunfight:** 2 against 2 (1 to 4), one life a round, first to 6 rounds. Both teams get the same guns, which change every two rounds, and so do the ends. After 40 seconds a white flag appears in the middle: hold it for three seconds to win the round. If nobody does, the team with more health left wins.
+- **Sticks and Stones:** a crossbow, a baseball bat and a stone, and every hit kills. A stone also takes all the other player's points. You get a new stone after 6 seconds. First to 15.
+- **Fiesta:** Blue against Red (or everyone for themselves), two random weapons every life, from pistol to rocket launcher, hammer and sword. First to 50.
+- **New:** the crossbow and the throwing stone. They are only in these modes, not in free roam. In all four modes you start on the ground, not out of the sky.
+- Bots play all four, on every match map and city area. A bot that gets stuck on a table or a corner now looks closer for a way round, in every mode.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/gungame.webp`, `gunfight.webp`, `sticks.webp`, `fiesta.webp`, `CHANGELOG.md`.
+- Checked headless: the rules above, matches with bots, Gunfight on 20 match maps and three city areas, a recorded online match of each mode played back on a second player's side, the menu at computer and phone sizes, and every older mode still starts. Now and then a bot in Office 2 is slow to reach the overtime flag. Not tested: a real online match, a real phone or controller, and play by hand.
+- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.190-party-modes`.
 
 ## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
 3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
