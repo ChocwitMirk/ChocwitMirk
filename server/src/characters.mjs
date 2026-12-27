@@ -79,13 +79,15 @@ export function cleanLook(look, character, ctx) {
   const { HAIR_STYLES, BEARD_STYLES, STUDIO_HAIR_COLOR } = ctx.game['app/view/hair.js'];
   const { CLOTH_PARTS, CLOTH_COLORS } = ctx.game['app/view/clothes.js'];
   const dress = isObject(l.dress) ? cleanDress(l.dress, character, ctx) : character.look?.dress;   // left out: as it was
+  // new characters own only the clothes they sewed (inv.sewn, decor.mjs). Those from before it existed were all given the full set, and keep it
+  const sewn = character.data?.inv?.sewn, owns = (part) => !isObject(sewn) || sewn[part] === true;
   const one = (list, id) => (list.some((x) => x.id === id) ? id : null);
   return {
     height: between(l.height, 0.9, 1.1, 1),
     build: between(l.build, -1, 1, 0),
     skin: typeof l.skin === 'string' && HEX.test(l.skin) && ownsSkin(l.skin, character, ctx) ? l.skin.toLowerCase() : DEFAULT_SKIN,
     hair: { style: one(HAIR_STYLES, hair.style), beard: one(BEARD_STYLES, hair.beard), color: typeof hair.color === 'string' && HEX.test(hair.color) ? hair.color.toLowerCase() : STUDIO_HAIR_COLOR },
-    worn: Object.fromEntries(Object.entries(CLOTH_PARTS).map(([part, p]) => [part, CLOTH_COLORS.includes(worn[part]) ? worn[part] : p.color])),
+    worn: Object.fromEntries(Object.entries(CLOTH_PARTS).filter(([part]) => owns(part)).map(([part, p]) => [part, CLOTH_COLORS.includes(worn[part]) ? worn[part] : p.color])),
     wear: l.wear !== false,
     outfit: l.outfit === character.vocation ? character.vocation : 'none',
     ...(dress && { dress }),
@@ -139,6 +141,7 @@ function create(req, body, ctx) {
   const name = cleanName(body.name, ctx), vocation = 'none';
   if (ctx.db.characters.countForAccount(account.id) >= MAX_CHARACTERS) throw fail(409, 'full', `An account can have ${MAX_CHARACTERS} characters. Delete one to make room.`);
   const c = { accountId: account.id, name, vocation, data: { inv: structuredClone(openInventory(ctx, {}, vocation).data) }, area: ctx.config.world.start_area };
+  c.data.inv.sewn = {};   // nothing on: the first clothes are sewn from fiber
   readProgress(c, ctx);
   c.look = cleanLook(body.look, c, ctx);
   c.hp = maxHp(c, ctx); c.mana = maxMana(c, ctx);

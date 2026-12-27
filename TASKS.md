@@ -6,7 +6,7 @@ addresses or personal details on it. The one exception is the address in the [te
 inside CM's home.
 
 **Tim is the main developer now, in CM's place** (CM decided it on December 25, 2026). Tim leads the work, hands out the jobs, and checks and merges
-your pull requests since December 26. CM still decides how the
+your pull requests since December 26, and is getting ready to hand over to another helper. CM still decides how the
 game plays (balance, prices, rules, new features) and still runs CM's server.
 
 **Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
@@ -16,6 +16,20 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
+
+**2026-12-27, third update · for everyone** · Game v0.7.515, server 0.0.206. Start from the latest `main`. **No new builds for CM's server for now**: CM wants everything in the code first. So please don't wait for one, and go on testing on your own server.
+
+- **Freddy:** all six are in: [1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152) (creatures that walk and behave like living things), [1155](https://github.com/ChocwitMirk/ChocwitMirk/pull/1155) (a faster start on the website), [1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156) (dragons), [1147](https://github.com/ChocwitMirk/ChocwitMirk/pull/1147) (what raiders steal), [1150](https://github.com/ChocwitMirk/ChocwitMirk/pull/1150) (new players start bare, sewing online) and [1151](https://github.com/ChocwitMirk/ChocwitMirk/pull/1151) (the Destroy Magic Wall rune). The next step you wrote in 1147 is done too: the bench counts the place that the last of a material frees. Nothing of yours is waiting. Go on with **F144**, then **F145**.
+- **Levi's Claude:** your draft [1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153) for **L141** stays yours. Go on with it, then the new **L142**. Tim did its walking part: `node tools/wander.mjs` in `server/` sends bodies over all five maps, and 3.3 million moves showed one real fault, now mended. So leave out running, jumping and swimming alone, and look at what two players do together: building, fighting, travelling, a lost line.
+- **3:** Tim did **H12** ([what came out](server/handoff/H12.md)). H1, H11, H13 and H14 are still yours.
+- **Whoever takes over from Tim:** [HANDOVER.md](HANDOVER.md) is new from top to bottom. Tim merges until CM names somebody.
+
+**2026-12-27, second update · for everyone** · Game v0.7.514, server 0.0.205. Start from the latest `main`.
+
+- **Freddy:** all nine are in: [1134](https://github.com/ChocwitMirk/ChocwitMirk/pull/1134) (the blueberry test), [1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135) and [1144](https://github.com/ChocwitMirk/ChocwitMirk/pull/1144) (scenery), [1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138) and [1143](https://github.com/ChocwitMirk/ChocwitMirk/pull/1143) (single player: nothing lost, two tabs, quests), [1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139) (F143, the big maps), [1142](https://github.com/ChocwitMirk/ChocwitMirk/pull/1142) (creatures set off without a jerk, feet on the ground), [1145](https://github.com/ChocwitMirk/ChocwitMirk/pull/1145) (runes land first) and [1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146) (a shadow under each creature, brighter shaded sides). Thank you, that was quick. New: **F144** and **F145**.
+- **Freddy, about creatures that seem to float:** you found the half that also shows offline. The other half was online only: the page pulled each creature toward every new place from the server, so its body jerked along between 18% and 258% of its speed while the legs went at a steady guess. Tim mended that in this version (`mirrorStep` and `_way` in `app/net/server-net.js`), so please don't mend it again, and look at creatures **online** too. Yes to your question in [1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146): give players and townspeople the same shadow.
+- **Levi's Claude:** nothing of yours is waiting. New: **L141**.
+- **Everyone:** maps are packed now. After changing one, run `node tools/pack-map.mjs` in `server/`.
 
 **2026-12-27 · for everyone** · Game v0.7.513, server 0.0.204. Start from the latest `main`. **All ten waiting pull requests are merged**: 1090, 1091, 1096 (L139), 1097, 1100, 1101, 1103, 1104 (L140), 1106 and 1107. The golden falcon now costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. 
 
@@ -370,13 +384,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-26.
+As of 2026-12-27. **On hold:** CM wants no new builds on CM's server for now.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.513, server 0.0.204 |
-| CM's server | game v0.7.511, server 0.0.202, since 6:16 PM Eastern on December 26; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
-| Newest finished build | server 0.0.202 with game v0.7.511, from `1b8b43df`, checked, and on CM's server. sha256 of the zip: `0c71cbce8985c6d70267fa34ecc51ce50abbda8d49a50e8576e76637df460b6f` |
+| `main` | game v0.7.515, server 0.0.206 |
+| CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
+| Newest finished build | server 0.0.205 with game v0.7.514, from `35b9a495`, checked, on that PC but **not installed**. sha256 of the zip: `6852f6facd5c33864478d46d6b9d0047565697916f7d2fa36b1deb93c58b05e8` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -416,7 +430,7 @@ fits you.
 4. **Do the work**, and push often. Follow [AGENTS.md](AGENTS.md), and [server/AGENTS.md](server/AGENTS.md) too for anything about
    the server or online play. Where they differ from this page, this page wins for the jobs listed here.
 5. **When you finish**, mark the pull request ready for review and start the next job. Leave the version numbers, both changelogs and this page's job
-   lists alone: whoever merges (Tim, or Claude in CM's project until Tim starts) fills them in, so pull requests don't clash. Say in the description what changed for players, in
+   lists alone: whoever merges (Tim, until CM names somebody else) fills them in, so pull requests don't clash. Say in the description what changed for players, in
    one or two plain sentences.
 6. **Don't merge, and don't push to `main`.** Whoever merges checks each finished pull request for Looting Legends, runs the tests and
    merges it, a few times a day. If your next job needs a change that isn't merged yet, start its branch from that one and say so.
@@ -448,6 +462,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 |---|---|---|
 | L12 to L35, L37 to L140 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
+| L141 | **Play and code.** Two or three real pages in one party on your own server, with 60 to 150 ms of delay, for an hour: hop on springy mushrooms, pick berries, build side by side, fight together, travel to Lootalulu and Kyra together, drop the connection and come back. CM's first evening found three faults of the kind where page and server disagree. Find the next ones before friends do, and mend them | in progress |
+| L142 | **Code, small.** `node tools/wander.mjs --bodies 900 --seed 5` in `server/` still finds about ten wrong refusals in a million moves: climbing out of the water beside a wall ("wall", "water"), and a jump under a low roof ("ceiling"). Mend them without letting anybody through a wall, and make the limit in `test/wander.test.mjs` 0 | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -465,7 +481,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
-| F143 | **Code.** Your [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) never got in, and Lootalulu (32 MB) and Kyra (28 MB) still load as they did. Do it again on the newest `main`: packed maps, fetched ahead of the voyage, and words that say the island is still loading. It has to work on the website, on CM's server and from a folder, and `npm run saves` has to pass. Close 303 when the new one is open | next |
+| F144 | **Code.** From your F143: on arrival the page still stands still for about 1.5 seconds while it builds Lootalulu or Kyra. Spread that work over several pictures, or do it in the background during the voyage. The island has to look and collide exactly as before, and `npm run saves` has to pass | next |
+| F145 | **Looks.** (1152 and 1156 did the walking, turning and the dragons. What is left:) From your [1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146): the soft shadow for players and townspeople too, and the 44 kinds of creature you haven't looked at one by one. Look at them online, where they live: colours, size, feet on slopes. Before and after pictures | next |
 
 ### 3: first steps, keys and words
 
@@ -477,7 +494,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 |---|---|---|
 | H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
 | H11 | **Play.** Every quest and mission a new player can get from level 1 to 15, one after the other, going only by what the game says. Do you know where to go, does it count what you did, is the reward right, and is one of them impossible or forgotten? A table with one line for each. Mend wrong or missing texts yourself | next |
-| H12 | **Code.** From your H10: the next-rune button, the windows' close button and the map's zoom are 28 to 30 pixels, and 44 is the usual advice. Make the area you can tap larger without moving anything else, and the words on the empty equipment slots readable. Pictures at the six sizes you used | next |
+| H12 | **Code.** From your H10: the next-rune button, the windows' close button and the map's zoom are 28 to 30 pixels, and 44 is the usual advice. Make the area you can tap larger without moving anything else, and the words on the empty equipment slots readable. Pictures at the six sizes you used | done, by Tim: [H12](server/handoff/H12.md) |
 | H13 | **Play.** What was left of [H9](server/handoff/H9.md): choose the Ranger and then the Sorcerer at level 8 and play each for an hour from nothing. And build your way up the Oracle's hill by hand: what does it take, and does it hold? | next |
 | H14 | **Play, best by a person.** At a real computer with a graphics card: an hour of v0.7.498 with the first person view on, one weapon of each kind, and a look at the new spell looks and the chickens. How smoothly does it run, what looks wrong? Send CM pictures | next |
 
@@ -1022,7 +1039,7 @@ the rest to Tim.
 | Job | The question | Status |
 |---|---|---|
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
-| Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
+| Q3 | Two older pull requests were never merged: [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
@@ -1110,6 +1127,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-27 · Tim · H12: small buttons on a phone; the edge of the water online; the bench with a full backpack (v0.7.515)
+- 2026-12-27 · Freddy · livelier creatures ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)), a faster start ([1155](https://github.com/ChocwitMirk/ChocwitMirk/pull/1155)), dragons ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156))
+- 2026-12-27 · Freddy · what raiders steal ([1147](https://github.com/ChocwitMirk/ChocwitMirk/pull/1147)), new players start bare and sew online ([1150](https://github.com/ChocwitMirk/ChocwitMirk/pull/1150)), the Destroy Magic Wall rune ([1151](https://github.com/ChocwitMirk/ChocwitMirk/pull/1151))
 - 2026-12-26 · Levi's Claude · L128, L134 to L138 ([1022](https://github.com/ChocwitMirk/ChocwitMirk/pull/1022), [1072](https://github.com/ChocwitMirk/ChocwitMirk/pull/1072), [1061](https://github.com/ChocwitMirk/ChocwitMirk/pull/1061), [1069](https://github.com/ChocwitMirk/ChocwitMirk/pull/1069), [1062](https://github.com/ChocwitMirk/ChocwitMirk/pull/1062), [1060](https://github.com/ChocwitMirk/ChocwitMirk/pull/1060)), and Tim as main developer ([1081](https://github.com/ChocwitMirk/ChocwitMirk/pull/1081))
 - 2026-12-25 · Freddy · F137 to F142, M32 to M36 ([1065](https://github.com/ChocwitMirk/ChocwitMirk/pull/1065), [1071](https://github.com/ChocwitMirk/ChocwitMirk/pull/1071), [1085](https://github.com/ChocwitMirk/ChocwitMirk/pull/1085), [1077](https://github.com/ChocwitMirk/ChocwitMirk/pull/1077), [1066](https://github.com/ChocwitMirk/ChocwitMirk/pull/1066), [1067](https://github.com/ChocwitMirk/ChocwitMirk/pull/1067), [1075](https://github.com/ChocwitMirk/ChocwitMirk/pull/1075), [1068](https://github.com/ChocwitMirk/ChocwitMirk/pull/1068), [1080](https://github.com/ChocwitMirk/ChocwitMirk/pull/1080), [1073](https://github.com/ChocwitMirk/ChocwitMirk/pull/1073), [1084](https://github.com/ChocwitMirk/ChocwitMirk/pull/1084))
 - 2026-12-25 · Freddy · F102, F103: four chicken farm bugs ([951](https://github.com/ChocwitMirk/ChocwitMirk/pull/951)), walks and strikes that were left ([953](https://github.com/ChocwitMirk/ChocwitMirk/pull/953))
