@@ -1,10 +1,10 @@
-## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.240: no skateboard while you board up a window
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.241: no skateboard while you board up a window
 L: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes. So we need to disable the skateboard while you're rebuilding Windows."
 - **Cause:** on a controller Y is both "use" and, held for half a second, "get on the skateboard". Holding it at a window did both.
 - **At a window in Zombies the skateboard stays away**, whether you hold Y, press Y on a keyboard or tap the skateboard button. This also covers the moment after the last board goes on: a hold that began at a window does nothing else until you let go.
 - If you ride up to a window on the skateboard and start boarding, you step off it.
 - Away from the windows, and in every other mode, the skateboard works as before.
-- Files: `games/gca-v1/index.html` (gcaSkate, gcaBR), `CHANGELOG.md`. Versions 1.0.235 to 1.0.239 are left for other open updates.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaBR), `CHANGELOG.md`. Versions 1.0.235 to 1.0.240 are left for other open updates.
 - Checked headless with a simulated controller, before and after the change. Not tested: a real controller, a phone.
 - Rollback revision: `58c6a04`. Branch `claude/project-thread-th52f3`.
 
