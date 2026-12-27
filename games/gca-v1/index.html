@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.185</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.186</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3185,6 +3185,40 @@ const { World } = __M["app/sim/world.js"];
 const { addLevels } = __M["app/sim/levels.js"];
 const { gunzipMaybe } = __M["app/sim/gz.js"];
 
+// v1.0.186: what you stand on where the city's street pieces are drawn: [x0, z0, x1, z1, top]. Pieces of the City Pack "streets"
+// library, by part: 0 road (east-west), 1 crossing, 2 road (north-south), 7 paving, 8 gas station ground, 9 parking lot. Sizes are for scale 1.
+const STREET_KERB = 0.327, STREET_HALF = 6.4935, STREET_IN = 4 / 0.924, STREET_FLAT = { 7: [6.4935, 6.4935], 8: [32.43, 25.95], 9: [32.43, 32.43] };
+function streetTops(list, ground) {
+  const out = [];
+  for (const o of list || []) {
+    if (o.lib !== 'builtin_city-citypack-streets' || !o.position || !o.position.every(Number.isFinite)) continue;
+    const [x, y, z] = o.position, r = o.rotation || [0, 0, 0], s = o.scale || [1, 1, 1], q = Math.round((r[1] || 0) / (Math.PI / 2));
+    if (Math.abs(r[1] - q * Math.PI / 2) > 0.02 || Math.abs(r[0] || 0) > 0.02 || Math.abs(r[2] || 0) > 0.02) continue;   // turned by hand to an odd angle: no box fits it
+    const put = (a0, b0, a1, b1, top) => {   // the piece's own metres, turned a quarter as often as the piece is
+      const c = Math.round(Math.cos(q * Math.PI / 2)), n = Math.round(Math.sin(q * Math.PI / 2)), X = [a0, a1].map((v) => v * s[0]), Z = [b0, b1].map((v) => v * s[2]);
+      const P = X.flatMap((u) => Z.map((v) => [x + u * c + v * n, z - u * n + v * c])), xs = P.map((v) => v[0]), zs = P.map((v) => v[1]);
+      out.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), y + top].map((v) => Math.round(v * 1000) / 1000));
+    };
+    const H = STREET_HALF, I = STREET_IN, top = STREET_KERB * s[1], flat = STREET_FLAT[o.part];
+    if (flat) { put(-flat[0], -flat[1], flat[0], flat[1], 0.002); continue; }
+    if (o.part === 0) { put(-H, -H, H, -I, top); put(-H, I, H, H, top); }
+    else if (o.part === 2) { put(-H, -H, -I, H, top); put(I, -H, H, H, top); }
+    else if (o.part === 1) for (const [a0, a1] of [[-H, -I], [I, H]]) for (const [b0, b1] of [[-H, -I], [I, H]]) put(a0, b0, a1, b1, top);
+    else continue;
+    // a road over ground that dips away under it
+    let low = Infinity; for (const a of [-5, 0, 5]) for (const b of [-5, 0, 5]) low = Math.min(low, ground(x + a, z + b));
+    if (low < y - 0.1) put(-H, -H, H, H, 0.002);
+  }
+  // join pieces that touch, first along x, then along z: a street's kerb is one box
+  const join = (L, a, b, c, d) => {
+    const by = new Map(), res = [];
+    for (const k of L) { const id = k[b] + ',' + k[d] + ',' + k[4]; if (!by.has(id)) by.set(id, []); by.get(id).push(k); }
+    for (const g of by.values()) { g.sort((p, q) => p[a] - q[a]); let m = null; for (const k of g) if (m && k[a] <= m[c] + 0.02) m[c] = Math.max(m[c], k[c]); else res.push(m = k.slice()); }
+    return res;
+  };
+  return join(join(out, 0, 1, 2, 3), 1, 0, 3, 2);
+}
+
 function buildCityWorld(data) {
   const { meta: M, heights } = data;
   const w = new World();
@@ -3213,7 +3247,11 @@ function buildCityWorld(data) {
   // v1.0.21 (owner: "when you walk on the sidewalk your feet clip through the ground like its not a solid object"): the street
   // tiles' pavements are drawn 0.335 m above the asphalt, but they had no collision and the terrain under them is the road
   // height, so feet sank into them. meta.gca.kerbs (tools/make-gca-map.py) are solid pavement tops: [x0, z0, x1, z1, top].
-  for (const k of (data.gca && Array.isArray(data.gca.kerbs) ? data.gca.kerbs : [])) {
+  // v1.0.186 (owner: "several places that the sidewalk doesnt pick up like its a solid object so your feet sink into it"): that list
+  // only had the strips along the streets. The paving inside the blocks, corners, side streets and parking lots had nothing under them, and
+  // some listed strips ran on where no pavement is drawn. The solid tops now come from the street pieces themselves (streetTops).
+  const tops = streetTops(M.libraryObjects, (x, z) => w.terrainHeight(x, z));
+  for (const k of tops.length ? tops : (data.gca && Array.isArray(data.gca.kerbs) ? data.gca.kerbs : [])) {
     if (k.length >= 5 && k.every(Number.isFinite)) add(k[0], k[4] - 0.45, k[1], k[2], k[4], k[3], 'kerb');
   }
   // caves, cellars, stairs and openings (before the upper floors: openings take floor tiles away)
@@ -28959,6 +28997,45 @@ function objectMatrix(o) {
   return new THREE.Matrix4().compose(_p, _q, _s);
 }
 
+// v1.0.186: the low steps, porches and paving that are part of a building's model (5 to 52 cm above its base, a step you walk up) were
+// left out of its walls and had nothing to stand on, so feet sank into them. Boxes [x0, z0, x1, z1, top] from the model's own base, with
+// what lies under the walls left out; worked out once for each model, size and turn.
+const LOW_STEPS = new Map();
+function lowSteps(geo, Mx, base, wall) {
+  const e = Mx.elements, ox = e[12], oz = e[14], C = 0.25, key = geo.uuid + [0, 1, 2, 4, 5, 6, 8, 9, 10].map((i) => e[i].toFixed(3)).join() + (base - e[13]).toFixed(2);
+  let L = LOW_STEPS.get(key); if (L) return L;
+  const pos = geo.attributes.position, ix = geo.index, n = ix ? ix.count : pos.count, cells = new Map(), v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i + 2 < n; i += 3) {
+    let ok = true;
+    for (let k = 0; k < 3; k++) {
+      const j = ix ? ix.getX(i + k) : i + k, x = pos.getX(j), y = pos.getY(j), z = pos.getZ(j), h = e[1] * x + e[5] * y + e[9] * z + e[13] - base;
+      if (h < 0.05 || h > 0.52) { ok = false; break; }
+      v[k][0] = e[0] * x + e[4] * y + e[8] * z; v[k][1] = h; v[k][2] = e[2] * x + e[6] * y + e[10] * z;
+    }
+    if (!ok) continue;
+    const [a, b, c] = v, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2], d = ux * wz - uz * wx;
+    if (Math.abs(d) < 1e-6 || Math.abs(d) < 0.8 * Math.hypot(uy * wz - uz * wy, d, ux * wy - uy * wx)) continue;   // flat enough to stand on (either way up: some models are mirrored)
+    const i0 = Math.ceil(Math.min(a[0], b[0], c[0]) / C - 0.5), i1 = Math.floor(Math.max(a[0], b[0], c[0]) / C - 0.5), j0 = Math.ceil(Math.min(a[2], b[2], c[2]) / C - 0.5), j1 = Math.floor(Math.max(a[2], b[2], c[2]) / C - 0.5);
+    for (let p = i0; p <= i1; p++) for (let q = j0; q <= j1; q++) {
+      const px = (p + 0.5) * C - a[0], pz = (q + 0.5) * C - a[2], s = (px * wz - pz * wx) / d, t = (ux * pz - uz * px) / d;
+      if (s < -1e-6 || t < -1e-6 || s + t > 1 + 1e-6) continue;
+      const X = (p + 0.5) * C + ox, Z = (q + 0.5) * C + oz; if (wall && X > wall[0] && X < wall[2] && Z > wall[1] && Z < wall[3]) continue;
+      const h = Math.round((a[1] + s * uy + t * wy) * 50) / 50, k = p + ',' + q; if (!(cells.get(k) >= h)) cells.set(k, h);
+    }
+  }
+  L = [];
+  for (const [k, h] of cells) {   // the largest strips first come, first served: along x, then as deep as the whole strip goes
+    if (!cells.has(k)) continue;
+    let [p, q] = k.split(',').map(Number); while (cells.get((p - 1) + ',' + q) === h) p--;
+    let p1 = p; while (cells.get((p1 + 1) + ',' + q) === h) p1++;
+    const row = (r) => { for (let u = p; u <= p1; u++) if (cells.get(u + ',' + r) !== h) return false; return true; };
+    let q0 = q, q1 = q; while (row(q0 - 1)) q0--; while (row(q1 + 1)) q1++;
+    for (let r = q0; r <= q1; r++) for (let u = p; u <= p1; u++) cells.delete(u + ',' + r);
+    if ((p1 - p + 1) * (q1 - q0 + 1) >= 3) L.push([p * C, q0 * C, (p1 + 1) * C, (q1 + 1) * C, h]);
+  }
+  LOW_STEPS.set(key, L); return L;
+}
+
 /** Collision for one placed object, from the parts of its model (world-space boxes). */
 function addEditorCollision(world, o, def, parts, M) {
   const mode = o.collision || (def && def.collision) || 'box';
@@ -29002,9 +29079,12 @@ function addEditorCollision(world, o, def, parts, M) {
         // was 6 cm wide): people, cars and bikes went straight through their bottom 2.6 m. When the street level box is missing
         // or much smaller than the walls above it, the walls above now go down to the ground.
         const la = lx1 > lx0 && lz1 > lz0 ? (lx1 - lx0) * (lz1 - lz0) : 0, ua = ux1 > ux0 && uz1 > uz0 ? (ux1 - ux0) * (uz1 - uz0) : 0;
-        if (ua > 4 && la < ua * 0.3) { lx0 = ux0; lx1 = ux1; lz0 = uz0; lz1 = uz1; }
+        if (ua > 4 && la < ua * 0.32) { lx0 = ux0; lx1 = ux1; lz0 = uz0; lz1 = uz1; }
         if (lx1 > lx0 && lz1 > lz0) { world.addBox(lx0, y0, lz0, lx1, Math.min(y1, band), lz1, { color: 'none', tag: 'editor' }); added++; }
         if (ux1 > ux0 && uz1 > uz0 && y1 > band) { world.addBox(ux0, band, uz0, ux1, y1, uz1, { color: 'none', tag: 'editor' }); added++; }
+        if (/buildings#/.test(o.assetId)) for (const q of lowSteps(geo, Mx, _b.min.y, lx1 > lx0 && lz1 > lz0 ? [lx0, lz0, lx1, lz1] : null)) {
+          world.addBox(e[12] + q[0], _b.min.y, e[14] + q[1], e[12] + q[2], _b.min.y + q[4], e[14] + q[3], { color: 'none', tag: 'step' }); added++;   // v1.0.186
+        }
         continue;
       }
     }
@@ -29534,7 +29614,7 @@ class Vehicles {
   _blocked(x, z, y, r) {
     const ar = this.ctx.world.arena; if (ar && ar.over(x, z) && !ar.clear(x, z, r, y + .4, y + 1.6)) return true;   // v1.0.141: a match map's walls
     for (const b of this.ctx.world.near(x, z)) {
-      if (b.max[1] < y + 0.35 || b.min[1] > y + 1.6) continue;
+      if (b.max[1] < y + 0.35 || b.min[1] > y + 1.6 || b.tag === 'step') continue;
       const cx = Math.max(b.min[0], Math.min(x, b.max[0])), cz = Math.max(b.min[2], Math.min(z, b.max[2]));
       if (Math.hypot(x - cx, z - cz) < r) return true;
     }
@@ -29754,7 +29834,7 @@ class Vehicles {
       for (const k of this._circles(c, nx, nz, nh)) {
         if (arena) { const w = this._wall(arena, k, c.y + .45, c.y + clamp(c._hgt || 1.6, 1.4, 3), c.vx, c.vz); if (w) { nx += w.x * w.d; nz += w.z * w.d; k.x += w.x * w.d; k.z += w.z * w.d; impact(w.x, w.z, null, k); hit = true; } }
         for (const b of world.near(k.x, k.z)) {
-          if (b.max[1] < c.y + 0.4 || b.min[1] > c.y + 1.8) continue;
+          if (b.max[1] < c.y + 0.4 || b.min[1] > c.y + 1.8 || b.tag === 'step') continue;   // v1.0.186: a car rolls over a building's low steps
           const px = Math.max(b.min[0], Math.min(k.x, b.max[0])), pz = Math.max(b.min[2], Math.min(k.z, b.max[2]));
           let dx = k.x - px, dz = k.z - pz, d = Math.hypot(dx, dz);
           if (d >= k.r) continue;
@@ -34472,7 +34552,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.185';   // v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.186';   // v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -48310,7 +48390,7 @@ const cityPedestrians = (() => {
     if(x>900&&world.terrain){const wl=world.waterAt?world.waterAt(x,z):world.terrain.waterLevel;if(Number.isFinite(wl)&&floor.h<wl+.02)return null;}
     for(const b of world.nearRect(x-.28,z-.28,x+.28,z+.28)){
       if(b.max[0]<x-.28||b.min[0]>x+.28||b.max[2]<z-.28||b.min[2]>z+.28)continue;
-      if(b.max[1]>floor.h+.06&&b.min[1]<floor.h+1.72)return null;
+      if(b.max[1]>floor.h+(b.tag==='step'?.53:.06)&&b.min[1]<floor.h+1.72)return null;   // v1.0.186: people walk up a building's low steps
     }
     if(world.arena&&world.arena.over(x,z)&&!world.arena.clear(x,z,.28,floor.h+.5,floor.h+1.72))return null;   // v1.0.134: match maps
     return floor.h;
@@ -57970,7 +58050,7 @@ const gcaWork=(()=>{
   let tagged=0;
   function tagBuildings(){const L=globalThis.gcaPlaced;if(!L||L.length===tagged)return;
     for(let k=tagged;k<L.length;k++){const e=L[k];if(e.boxes&&KEEP.test(e.name||''))for(const b of e.boxes)b.gcaTough=true;if(!e.boxes||!e.boxes.length||!BLD.test(e.name||'')||KEEP.test(e.name||''))continue;
-      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const b of e.boxes){b.gcaBld=e;x0=Math.min(x0,b.min[0]);x1=Math.max(x1,b.max[0]);y0=Math.min(y0,b.min[1]);y1=Math.max(y1,b.max[1]);z0=Math.min(z0,b.min[2]);z1=Math.max(z1,b.max[2]);}
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const b of e.boxes){if(b.tag!=='step')b.gcaBld=e;x0=Math.min(x0,b.min[0]);x1=Math.max(x1,b.max[0]);y0=Math.min(y0,b.min[1]);y1=Math.max(y1,b.max[1]);z0=Math.min(z0,b.min[2]);z1=Math.max(z1,b.max[2]);}
       e.bb={x0,x1,y0,y1,z0,z1};const area=(x1-x0)*(z1-z0);e.maxHp=e.hp=cl(area*.9+(y1-y0)*6,70,520);e.bld=true;}
     tagged=L.length;}
   const _m=new THREE.Matrix4(),_t=new THREE.Matrix4(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
