@@ -1313,7 +1313,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
 
 <dialog id="city-armory" style="background:#252525;color:#fff4d2;border:2px solid #edb834;border-radius:10px;padding:20px">
 <h2 style="margin:0 0 12px">City loadout</h2><label>Weapon <select id="city-weapon"></select></label>
-<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car; in a vehicle that fires, RB fires and L3 is the horn) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
+<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · Hold RB or G for the grenade wheel · H, or RB with no grenades, to burp or fart (horn in a car; in a vehicle that fires, RB fires and L3 is the horn) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
@@ -3574,7 +3574,7 @@ const ACTION_LABELS = {
   god: 'God mode',
   talk: 'Interact (talk, loot, pick up / drop, use, doors)',
   heavy: 'Heavy attack',
-  nade: 'Throw a grenade · set off C4', nadeNext: 'Next kind of grenade',
+  nade: 'Throw a grenade · set off C4 · hold: grenade wheel', nadeNext: 'Next kind of grenade',
   wheel: 'Weapon wheel (hold)',
   lookLeft: 'Turn camera left', lookRight: 'Turn camera right', lookUp: 'Tilt camera up', lookDown: 'Tilt camera down',
   hot1: 'Put your gun away', hot2: 'Your 1st gun', hot3: 'Your 2nd gun', hot4: 'Your 3rd gun',
@@ -18812,7 +18812,7 @@ function glyphFor(action, device, bindings) {
   return bindings[action] && bindings[action].length ? k(action) : '';
 }
 function defaultRows(mode, device) {
-  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4'], ['nadeNext', 'Next grenade'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
+  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
     ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
@@ -44685,7 +44685,7 @@ const gcaLob = (() => {
 // ===================== v1.0.197: frag grenades, sticky grenades, molotov cocktails =====================
 // (owner: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove
 // cocktails should all be a thing"): a grenade is no longer a weapon you take out. One button throws one with your left hand while you keep
-// your gun: G, RB on a controller, the grenade button on a phone. X, D-pad left or the small arrow picks which kind goes next.
+// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.245). X, D-pad left or the small arrow picks which kind goes next.
 //   frag      bounces and rolls; blows up 1.15 s after it first touches something
 //   sticky    sticks to whatever it hits, people and cars too, and blows up 1.5 s later. Stuck on somebody, it kills
 //   molotov   breaks where it lands and sets the ground on fire for 7 s; it goes out in water
@@ -44734,9 +44734,46 @@ const gcaNades = (() => {
   // ---------- your throw ----------
   const special = () => gcaUfo.on || vehicles.driving || vehicles.takeover || build.active || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || gcaIsland.handsOn || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || carry.held || corpses.dragging || gcaCritters.holding() || gcaBalls.held || gcaBowl.active || gcaGolf.active || catchNet.out || fishing.mode || gcaDrop.on || gcaBR.dropping || gcaBR.carrying || (window.gcaPlanes && gcaPlanes.flying) || (window.gcaChopper && gcaChopper.flying) || (inBR() && (gcaBR.S.can || gcaBR.S.ghost)) || (inBR() && (gcaBR.S.ended || gcaBR.calm)) || (window.gcaCheats && gcaCheats.skyfalling) || (window.gcaHome && gcaHome.on);
   const down = () => inBR() && !!gcaBR.S.down;   // waiting for a teammate to pick you up
-  const able = () => !down() && hud.started && hero.loaded && !health.dead && now() / 1000 >= health.stunUntil && !menu.open && !invUI.open && !armory.open && !wheel.isOpen && !special();
-  function input_(pad) {   // once a frame, before the attack button
-    const go = input.takeUiEdge('nade'), nx = input.takeUiEdge('nadeNext'); if (go && gcaLob.ready) { gcaLob.detonate(); return; } if (!able()) return; if (nx) next(); if (go) press(pad);
+  const free = () => !down() && hud.started && hero.loaded && !health.dead && now() / 1000 >= health.stunUntil && !menu.open && !invUI.open && !armory.open && !special();
+  const able = () => free() && !wheel.isOpen;
+  // v1.0.245 (L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the
+  // weapon wheel"): a short press of G / RB throws, or sets off C4, as you let go; a longer one opens the wheel, and letting go picks.
+  // Nothing to pick from, in a car, or on a phone's button: the press counts at once, as before.
+  const HOLD = .25;
+  let held = -1, wheelIds = null, wheelC4 = 0;   // held: seconds down, -1 = up, -2 = used up, wait until it's let go
+  const c4 = () => gcaArms.has('charge') && gcaArms.reserve('charge') > 0;
+  function input_(pad, f, dt) {   // once a frame, before the attack button
+    const go = input.takeUiEdge('nade'), nx = input.takeUiEdge('nadeNext'), isDown = pad ? f.padDown.has(padLayout().nade) : input.held('nade');
+    if (wheelIds) {
+      if (wheel.isOpen && free() && isDown) { if (wheelC4 !== gcaLob.placed) wheel.refresh(entries()); steerWheel(f, pad); return; }
+      const cancelled = !wheel.isOpen, i = wheel.close(), k = wheelIds[i]; wheelIds = null; held = isDown ? -2 : -1;   // B, a menu or dying closes it without picking
+      if (!cancelled && free() && k) pick(k); return;
+    }
+    if (held === -2) { if (!isDown) held = -1; return; }
+    if (held >= 0) {
+      if (!able()) { held = isDown ? -2 : -1; return; }
+      if (!isDown) { held = -1; tap(pad); } else if ((held += dt) >= HOLD && wheelHold < 0) open(pad);
+      return;
+    }
+    if (go && isDown && able() && (kinds().length || c4())) { held = 0; return; }
+    if (go && gcaLob.ready) { gcaLob.detonate(); return; } if (!able()) return; if (nx) next(); if (go) press(pad);
+  }
+  function tap(pad) { if (gcaLob.ready) gcaLob.detonate(); else press(pad); }
+  function pick(k) {
+    if (k === 'charge') { if (c4() && cityEquipped !== k) { lastCityWeapon = cityEquipped || lastCityWeapon; selectCityWeapon(k); } return; }   // C4 goes in your hand; RB stays the button that sets it off
+    if (k !== cur() && count(k) > 0) { select(k); try { gcaFeel.play('tink', { vol: .5 }); } catch (_) {} }
+  }
+  const TIP = { grenade: 'Bounces and rolls, then blows up', sticky: 'Sticks to walls, cars and people', molotov: 'Sets the ground on fire' };
+  const pics = {}, pic = k => pics[k] || (pics[k] = 'data:image/svg+xml,' + encodeURIComponent((k === 'charge' ? C4 : svg(k)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')));
+  function entries() {   // the three grenades keep their places, with none left greyed out; C4 only when you have some
+    const btn = input.device === 'gamepad' ? padLayout().nade : keyName((settings.data.bindings.nade || ['KeyG'])[0]), out = wheelC4 = gcaLob.placed;
+    return wheelIds.map(k => { const q = k === 'charge', n = q ? gcaArms.reserve(k) : count(k), amount = n > 99 ? '99+' : '× ' + n;
+      return { name: q ? 'C4' : SPEC[k].n, img: pic(k), cost: amount, sub: '', lock: !n, block: n ? '' : 'You have none', equipped: q ? cityEquipped === k : k === cur(),
+        info: out ? 'First, ' + btn + ' sets off the C4 you have out' : q ? 'Takes it in your hand. ' + btn + ' sets it off' : TIP[k] }; });
+  }
+  function open(pad) {
+    wheelIds = c4() ? [...KINDS, 'charge'] : [...KINDS]; wheelDir = '';
+    wheel.open(entries(), Math.max(0, wheelIds.indexOf(cur() || 'charge')), pad ? 'Grenades · point a stick, or D-pad, and release to pick · B cancels' : 'Grenades · move the mouse or scroll, and release to pick');
   }
   function press(pad) {
     if (T || now() < readyAt) return; const k = cur();
@@ -45032,7 +45069,7 @@ const gcaNades = (() => {
     fireTick(dt); hudTick(); warnTick();
   }
   function clear() { for (const n of [...live]) end(n); fires.length = 0; burning.clear(); if (T && T.m) T.m.removeFromParent(); T = null; }
-  return { KINDS, SPEC, MAX, input: input_, press, next, select, tick, pose, model, deal, botTick, danger, onNet, clear, count, get cur() { return cur(); }, get busy() { return !!T; }, get armed() { return kinds().length > 0; }, get able() { return able(); },
+  return { KINDS, SPEC, MAX, input: input_, press, next, select, tick, pose, model, deal, botTick, danger, onNet, clear, count, get cur() { return cur(); }, get busy() { return !!T; }, get armed() { return kinds().length > 0; }, get able() { return able(); }, get wheelOn() { return !!wheelIds; },
     get throwing() { return T; }, get live() { return live; }, get fires() { return fires; }, DUR, LET, _spawn: spawn, _arc: arc };
 })();
 window.gcaNades = gcaNades;
@@ -45808,6 +45845,16 @@ function openWheel(start) {
 function closeWheel(equip = true) {
   const i = wheel.close();
   if (equip && i >= 0) equipWheel(i, true);
+}
+// point at a slot with a stick, the D-pad, the mouse or its wheel (the weapon wheel and the grenade wheel)
+function steerWheel(f, pad) {
+  const rs = Math.hypot(f.rStickX, f.rStickY), ls = pad ? Math.hypot(f.moveX, f.moveY) : 0;
+  if (rs > 0.3) wheel.steer(f.rStickX, f.rStickY);
+  else if (ls > 0.3) wheel.steer(f.moveX, f.moveY);
+  else if (f.dpadHeld !== wheelDir) { wheelDir = f.dpadHeld; const st = /down|right/.test(wheelDir) ? 1 : wheelDir ? -1 : 0, n = wheel.slots.length; if (st) wheel.pick((wheel.sel + st + n) % n); }
+  else if (f.zoom) { const n = wheel.slots.length; wheel.pick((wheel.sel + (f.zoom > 0 ? 1 : -1) + n) % n); wheel.vx = wheel.vy = 0; }
+  else if (!pad) wheel.mouse(f.mouseRawX, f.mouseRawY);
+  f.lookX = f.lookY = 0; f.moveX = f.moveY = 0;      // the sticks / mouse steer the wheel, not you
 }
 function updateMagic(dt) {
   if (dt <= 0) return;
@@ -48675,7 +48722,7 @@ function hintContext(act) {
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
   if (invUI.open) return { title: invUI.pickHook ? 'Grinder: pick an item' : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? 'Feed it to the grinder' : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', 'Material'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
-  if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], ['wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
+  if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], [gcaNades.wheelOn ? 'nade' : 'wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
   if (carry.held) return { title: 'Carrying ' + carry.held.name, rows: [['talk', act ? act.label : 'Put down'], ['throwIt', 'Throw'], ['move', 'Move'], ['look', 'Look'], ['jump', 'Jump'], ['sprint', 'Run'], ['menu', 'Menu']] };
   if (corpses.dragging) return { title: 'Dragging a body', rows: [['talk', act ? act.label : 'Let go'], ['move', 'Move (slowly)'], ['look', 'Look'], ['menu', 'Menu']] };
   // v0.7.128 (owner: "there are still 2 menus that pop up for farmers catalog"): the big prompt above the bars (or the NPC's
@@ -50196,6 +50243,7 @@ function frameBody(now) {
   if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
   if (input.takeUiEdge('god')) setGod(!state.god);
   if(vehicles.driving){f.wheelHeld=false;f.dpadHeld="";}
+  if(gcaNades.wheelOn)f.wheelHeld=false;   // v1.0.245: one wheel at a time
   // ---- hotkeys and the wheel: hold LB / a D-pad direction / Tab. Taps: LB quick heal, D-pad equip.
   {
     const pad = input.device === 'gamepad';
@@ -50205,15 +50253,7 @@ function frameBody(now) {
       else if (wheelHold < 0) { wheelHold = 0; wheelSrc = src; }
       if (wheelHold >= 0) wheelHold += real;
       if (wheelHold >= 0 && !wheel.isOpen && (wheelSrc === 'key' || wheelHold >= WHEEL_TAP)) openWheel(null);
-      if (wheel.isOpen) {
-        const rs = Math.hypot(f.rStickX, f.rStickY), ls = pad ? Math.hypot(f.moveX, f.moveY) : 0;
-        if (rs > 0.3) wheel.steer(f.rStickX, f.rStickY);
-        else if (ls > 0.3) wheel.steer(f.moveX, f.moveY);
-        else if (f.dpadHeld !== wheelDir) { wheelDir = f.dpadHeld; const st = /down|right/.test(wheelDir) ? 1 : wheelDir ? -1 : 0, n = wheel.slots.length; if (st) wheel.pick((wheel.sel + st + n) % n); }
-        else if (f.zoom) { const n = wheel.slots.length; wheel.pick((wheel.sel + (f.zoom > 0 ? 1 : -1) + n) % n); wheel.vx = wheel.vy = 0; }
-        else if (!pad) wheel.mouse(f.mouseRawX, f.mouseRawY);
-        f.lookX = f.lookY = 0; f.moveX = f.moveY = 0;      // the sticks / mouse steer the wheel, not you
-      }
+      if (wheel.isOpen) steerWheel(f, pad);
     } else if (wheelHold === -2) wheelHold = -1;
     else if (wheelHold >= 0) {
       if (wheel.isOpen) closeWheel(true);
@@ -50232,7 +50272,7 @@ function frameBody(now) {
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
   if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying) || gcaUfo.on) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
-  try { gcaNades.input(input.device === 'gamepad'); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
+  try { gcaNades.input(input.device === 'gamepad', f, real); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
   // standard pad layout: tap RT for a light attack (on release), hold it for a heavy one (fires as soon as it's charged)
   // hands full: the attack button throws what you hold (or does nothing while dragging a body)
   if (catchNet.out && !wheel.isOpen && !carry.held && !corpses.dragging) {
@@ -64248,7 +64288,7 @@ const gcaArms=(()=>{
   const reserve=id=>inMatch()?(id==='stone'?gcaBR.rocks():cityNade(id)?gcaBR.nades(id):gcaBR.spare(id)):id==='paintball'?999:(window.gcaCheats&&gcaCheats.infiniteAmmo?999:(S().gcaAmmo[id]|0));
   function save(){try{settings.save();}catch(_){}}
   function takeAmmo(id,n){if(id==='paintball')return n;if(inMatch())return gcaBR.takeSpare(id,n);if(window.gcaCheats&&gcaCheats.infiniteAmmo)return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
-  const nadeHow=()=>input.device==='gamepad'?'RB throws it, D-pad left picks the kind.':input.device==='touch'?'The grenade button throws it.':keyName((settings.data.bindings.nade||['KeyG'])[0])+' throws it, '+keyName((settings.data.bindings.nadeNext||['KeyX'])[0])+' picks the kind.';   // v1.0.197
+  const nadeHow=()=>input.device==='gamepad'?'RB throws it, hold RB to pick the kind.':input.device==='touch'?'The grenade button throws it.':keyName((settings.data.bindings.nade||['KeyG'])[0])+' throws it, hold it or press '+keyName((settings.data.bindings.nadeNext||['KeyX'])[0])+' to pick the kind.';   // v1.0.197
   function outOfAmmo(id){if(inMatch()){hud.toast('No ammo left for the '+cityItems[id][0]+'. Buy more at a wall, or switch guns.',2);return;}hud.toast('Out of ammo for the '+cityItems[id][0]+'. Buy more at Glitch Guns & Ammo downtown, or pick up a dropped gun.',2.6);}
   function useThrowable(id){if(!THROW[id])return true;if(inMatch())return gcaBR.useNade(id);if(cityNade(id)&&window.gcaCheats&&gcaCheats.infiniteAmmo)return true;const n=reserve(id);if(n<=0){outOfAmmo(id);return false;}S().gcaAmmo[id]=n-1;
     if(n-1<=0){delete S().gcaArms[id];if(!cityNade(id))setTimeout(()=>{try{selectCityWeapon(has('bat')?'bat':'');}catch(_){}},400);hud.toast('That was your last '+cityItems[id][0].toLowerCase()+'.',1.6);}save();refresh();return true;}
