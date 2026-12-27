@@ -131,7 +131,8 @@ function craft(session, msg, ctx) {
       const it = itemById(r.id);
       if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) throw new Refuse(`You already have a ${it.name}.`);
       const miss = missing(inv, r.cost); if (miss) throw new Refuse('Needs ' + miss + '.');
-      if (!inv.roomFor([[r.id, 1]])) throw new Refuse(inv.fullText());
+      const spent = Object.keys(r.cost).filter((m) => have(inv, m) === r.cost[m]).map((m) => MAT[m]);   // the last of a material frees its place
+      if (!inv.roomFor([[r.id, 1]], spent)) throw new Refuse(inv.fullText());
       change(ctx, [session], () => { pay(inv, r.cost); if (!inv.give(r.id, 1)) throw new Refuse('Your backpack is full.'); });
       return say(`You craft ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}.`);
     }
