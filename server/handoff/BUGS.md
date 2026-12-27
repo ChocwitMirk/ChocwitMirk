@@ -17,6 +17,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The level 8 note opened in the middle of a fight, and the corner box never said what to do after the first voyage (PRNUM)
 - A Quara Hydromancer Scout's ice blast did nothing (1218)
 - No stamina came back while the phone was locked or the laptop shut with the game open (1214)
 - Thrown spears were lost when you travelled or closed the game while they flew or were stuck in a creature (1213)
