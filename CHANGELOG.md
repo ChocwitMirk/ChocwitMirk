@@ -1,3 +1,13 @@
+## 2026-12-27 01:04 ET · Claude · GCA V1 v1.0.196: 5 minute nights, zombies only at night
+3: "zombies should only spawn at night on free roam and nighttime should only be 5 minutes"
+- **Night is 5 real minutes**, from sundown to sunup. It used to look dark for more than 8, because only the blackest 3 minutes were counted as night. Daytime is still 2 hours; dusk and dawn are 4 minutes each and light.
+- **The ghouls in free roam only come out at night.** They start rising about 20 seconds after dark and every one is gone by sunup, even one that is chasing you.
+- **Dead End Alley** (the easter egg with ghouls eating somebody) used to be there all day. It is now empty by day.
+- Night ghouls no longer wander into matches on the city maps. The Zombies mode is unchanged.
+- Files: `games/gca-v1/index.html` (`DAY_PARTS`, `gcaGhouls`, the alley in `gcaEggs`), `CHANGELOG.md`.
+- Checked headless: a whole night timed at 300 seconds with ghouls only inside it, the alley at noon, at night and at sunup, a Team Deathmatch at night and a Zombies match. Not tested: online play, a phone, by hand.
+- Rollback revision: `dbb81a6`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+
 ## 2026-12-27 00:36 ET · Claude · GCA V1 v1.0.195: rare superhero gear, gloves that fly like Santa's Slay
 3: "The super hero stuff needs to be very rare and not all over the map. The iron man gloves should make you fly like the santas slay game flys so really fast and superhero landing type stuff."
 - **Very rare:** one power-up (Web Slingers, Rocket Gloves or Rage Potion, picked at random) in the whole city at a time. The first turns up 4 to 8 minutes in, the next 10 to 18 minutes after you take one. Before, there were ten to thirteen, three of them by the starting place. They are off the map screen; a tall light shows where one is.

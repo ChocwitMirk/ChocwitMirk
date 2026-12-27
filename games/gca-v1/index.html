@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.195</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.196</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4234,7 +4234,7 @@ const DEFAULTS = {
   layoutV: 4,
   dayNight: false,         // day and night cycle
   dayMinutes: 12,          // real minutes for a whole day
-  dayCycle: true,          // v0.7.25: the game's day: 3 real hours (2 h day, 15 min dusk, 30 min night, 15 min dawn)
+  dayCycle: true,          // v0.7.25: the game's day: 2 h 13 min (2 h day, 4 min dusk, 5 min night, 4 min dawn)
   dayOffset: 0,            // seconds added to the play clock to set the time of day (developer window)
   hour: 12,                // time of day when the cycle is off (0-24)
   renderCap: 0,            // 0 = uncapped, else fps
@@ -34178,16 +34178,15 @@ const { clock } = __M["app/game/clock.js"];
 
 // v0.7.25: the game's day lasts 3 real hours of play (owner's design): 2 hours of daytime, 15 minutes of
 // dusk, 30 minutes of night and 15 minutes of dawn. A new game starts in the morning. Each part maps onto
-// the sky's colour keys below: day 8:30–16:00, dusk 16:00–20:24, night 20:24–4:30, dawn 4:30–8:30.
+// the sky's colour keys below.
 const DAY_PARTS = [
   { name: 'day', secs: 7200, from: 8.5, to: 16 },
-  { name: 'dusk', secs: 300, from: 16, to: 20.4 },
-  { name: 'night', secs: 180, from: 20.4, to: 28.5 },
-  { name: 'dawn', secs: 300, from: 28.5, to: 32.5 },
+  { name: 'dusk', secs: 240, from: 16, to: 18 },
+  { name: 'night', secs: 300, from: 18, to: 30 },
+  { name: 'dawn', secs: 240, from: 30, to: 32.5 },
 ];
-// v1.0.84 (owner: "Nighttime needs to last only like 5 minutes"): it is dark for about 5 real minutes (was about 37):
-// 3 minutes of night, and dusk and dawn are 5 minutes each (was 15), of which the dark ends (19:18-20:24 and 4:30-5:24)
-// take about 1 minute each. Daytime is still 2 hours.
+// v1.0.196 (owner: "nighttime should only be 5 minutes"): night is 18:00-6:00, sundown to sunup, in exactly 5 real minutes.
+// v1.0.84 only counted the blackest part, so it looked dark for more than 8. Dusk and dawn are 4 minutes each and light.
 const DAY_SECS = DAY_PARTS.reduce((n, p) => n + p.secs, 0);   // 7980 s = 2 h 13 min
 // seconds into the day -> { hour (0-24), phase }
 function dayHour(t) {
@@ -34826,7 +34825,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.195';   // v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.196';   // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -35457,7 +35456,7 @@ class Menu {
     if (this.tab === 'lab' && this.ctx.sky) {
       const sky = this.ctx.sky;
       parts.unshift(this.group('Day & night', [
-        this.toggle('l-dc', 'Game day (day 2 h, dusk 5 min, night 3 min, dawn 5 min)', () => S.dayCycle !== false, (v) => { S.dayCycle = v; save(); }),
+        this.toggle('l-dc', 'Game day (day 2 h, dusk 4 min, night 5 min, dawn 4 min)', () => S.dayCycle !== false, (v) => { S.dayCycle = v; save(); }),
         this.toggle('l-rain', 'Rain sound (no rain weather yet: layers the rain loop on top)', () => !!S.rain, (v) => { S.rain = v; save(); }),
         this.slider('l-hr', 'Time of day', 0, 24, 0.25, () => Math.round((S.hour ?? 12) * 4) / 4, (v) => {
           S.hour = v; sky.hour = v;
@@ -42602,10 +42601,15 @@ const gcaNightLights = (() => {
 // v1.0.30 (owner: "zombie survival should spawn the ghouls from looting legends on the map at nighttime"): at night in Glitch City
 // Looting Legends' ghouls (its model, assets/creatures/ghoul.glb, and its Ghoul stats) come out: up to 4 at a time (6 after
 // midnight), rising 22-40 m away, usually behind you. They hunt you like any monster. At dawn the ones out of sight crumble away.
+// v1.0.196 (owner: "zombies should only spawn at night on free roam"): they rise from 18:42 to 5:30, all of them are gone by
+// 6:00, and there are none in matches. The ones from Dead End Alley (gcaEggs) are in `live` too, so they follow the same rule.
 const gcaGhouls = (() => {
   const live = [];let clock = 3, wasNight = false, failed = false;
   const inCity = () => !!(world && world.gcaRoads && world.gcaRoads.length);
   function cleanup() { for (let i = live.length - 1; i >= 0; i--) { const r = live[i]; if (!creatures.list.includes(r) || r.dead) live.splice(i, 1); } }
+  const hour = () => typeof sky !== 'undefined' && sky.hour != null ? sky.hour : 12;
+  const out = () => { const h = hour(); return !gcaBR.on && (h >= 18.7 || h < 5.5); };
+  function crumble(r) { if (r.compiling) return; try { creatures.poof(r.x, r.y + .6, r.z, .8); } catch (_) {} creatures.despawn(r); live.splice(live.indexOf(r), 1); }   // never while its shaders are still compiling (three would throw)
   async function rise() {
     const back = (typeof rig !== 'undefined' ? rig.yaw : ctrl.facing) + Math.PI;
     for (let i = 0; i < 12; i++) {
@@ -42618,22 +42622,23 @@ const gcaGhouls = (() => {
     return null;
   }
   function tick(dt) {
-    if (failed || !hud.started || !inCity() || health.dead || gcaBR.zed) return;
+    if (!hud.started) return;
     cleanup();
-    const k = gcaNightLights.nightK(), night = k > .85;
-    if (night && !wasNight) { try { hud.toast('Night has fallen. The ghouls are rising...', 3); } catch (_) {} clock = 4; }
-    wasNight = night;
-    if (!night) {   // daylight: ghouls nobody is looking at crumble
-      for (const r of [...live]) { if (r.compiling) continue;   // never while its shaders are still compiling (three would throw)
-        const d = Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z); if (d > 18 || k < .2) { creatures.despawn(r); live.splice(live.indexOf(r), 1); } }
-      return;
+    const h = hour(), night = out();
+    if (!night) {   // daylight: the ones nobody is near crumble first, then all of them. A match: all at once
+      const all = gcaBR.on || h >= 6 && h < 18;
+      for (const r of [...live]) if (all || Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) > 18) crumble(r);
+      wasNight = false; return;
     }
-    const h = typeof sky !== 'undefined' ? sky.hour : 22, cap = h < 5 ? 6 : 4;
+    if (failed || !inCity() || health.dead) return;
+    if (!wasNight) { try { hud.toast('Night has fallen. The ghouls are rising...', 3); } catch (_) {} clock = 4; }
+    wasNight = true;
+    const cap = h < 12 ? 6 : 4;
     for (const r of [...live]) if (!r.compiling && Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) > 90) { creatures.despawn(r); live.splice(live.indexOf(r), 1); }
     clock -= dt;
     if (clock <= 0 && live.length < cap) { clock = 6 + Math.random() * 6; rise().catch((e) => { failed = true; console.warn('GCA ghouls:', e); }); }
   }
-  return { tick, live, rise, get failed() { return failed; } };
+  return { tick, live, rise, get out() { return out(); }, get failed() { return failed; } };
 })();
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
@@ -56745,7 +56750,7 @@ window.gcaJunk=gcaJunk;
 // ===== GCA V1 1.0.53 (owner: "fun easter eggs around town like a guy being abducted by aliens or a random alley way that has
 //  someone getting eaten by zombies ... like the GTA and red dead easter eggs"): six hidden scenes, some only at certain hours.
 //  The Abduction (a farmer in a UFO's beam, nights, in a field at the edge of town), Dead End Alley (ghouls hunched over a
-//  body; get close and they come for you), Moonie on the Roof (Moonie the cow from Moonie's Fun Farm, somehow up on a
+//  body, nights only since v1.0.196; get close and they come for you), Moonie on the Roof (Moonie the cow from Moonie's Fun Farm, somehow up on a
 //  rooftop), The Lady by the Lamp (a ghost, after midnight), Glitchsquatch (a big hairy thing at the treeline, dawn and
 //  dusk), and The Glitch (a man T-posing high above a crossroads). Each one found pays $50 the first time.
 const gcaEggs=(()=>{
@@ -56809,13 +56814,15 @@ const gcaEggs=(()=>{
     for(const [u,v] of [[.5,-2.2],[-1.3,-3.3],[.4,-4]]){const p=A.W(u,v),z=fig(p.x,A.y,p.z,Math.atan2(vb.x-p.x,vb.z-p.z),{shirt:pick(['#495057','#5c3d1e','#364fc7']),pants:'#212529',shoes:'#212529'});
       if(z){tint(z,m=>{if(m.color)m.color.lerp(new THREE.Color(0x6a8f4e),.55);});z.ph=rnd(0,6);A.zs.push(z);}}}
   function alleyTick(dt){const A=E.s.alley;if(!A)return;const t=performance.now()/1000;A.lamp.intensity=Math.random()<.06?.2:2.2;
+    if(!gcaGhouls.out){if(A.state!=='gone'){for(const z of A.zs)dropFig(z);A.zs=[];dropFig(A.body);A.body=null;A.state='gone';}return;}   // v1.0.196: the alley is empty by day
+    if(A.state==='gone'){if(t<A.again)return;alleySetup(A);}
     if(A.state==='feast'){if(A.body){pose(A.body,dt,false,0);A.body.root.rotation.set(0,A.body.yaw,Math.PI/2);A.body.root.position.y=A.y+.25;}
       for(const z of A.zs){pose(z,dt,false,0);z.root.rotation.set(.75+Math.sin(t*5+z.ph)*.15,z.yaw,0,'YXZ');z.root.position.y=A.y-.35;}
       const d=dist(A.x,A.z);if(d<22&&Math.random()<dt*.4)say(A.x,A.y+2,A.z,pick(['*crunch*','*slurp*','*munch munch*','mmmrrgh...']),'#c3fae8',1.6);
       if(d<8.5){found('alley');A.state='rise';A.t=0;for(const z of A.zs)say(z.x,z.y+1.8,z.z,'!','#ff6b6b',1);}}
     else if(A.state==='rise'){A.t+=dt;for(const z of A.zs){z.yaw=Math.atan2(ctrl.pos.x-z.x,ctrl.pos.z-z.z);pose(z,dt,false,0);z.root.rotation.set(Math.max(0,.75-A.t*.8),z.yaw,0,'YXZ');z.root.position.y=A.y-.35*Math.max(0,1-A.t);}
       // the real ghouls take a moment to load: until each one is up, its stand-in shambles after you
-      if(A.t>1.2){A.state='hunt';A.again=t+600;for(const z of A.zs){z.waiting=true;creatures.spawn('Ghoul',z.x,z.z,z.yaw).then(r=>{if(r){r.eggGhoul=true;r.x=z.x;r.z=z.z;}dropFig(z);A.zs=A.zs.filter(q=>q!==z);}).catch(()=>{dropFig(z);A.zs=A.zs.filter(q=>q!==z);});}}}
+      if(A.t>1.2){A.state='hunt';A.again=t+600;for(const z of A.zs){z.waiting=true;creatures.spawn('Ghoul',z.x,z.z,z.yaw).then(r=>{if(r){r.eggGhoul=true;r.x=z.x;r.z=z.z;gcaGhouls.live.push(r);}dropFig(z);A.zs=A.zs.filter(q=>q!==z);}).catch(()=>{dropFig(z);A.zs=A.zs.filter(q=>q!==z);});}}}
     else if(A.state==='hunt'){for(const z of A.zs){z.yaw=Math.atan2(ctrl.pos.x-z.x,ctrl.pos.z-z.z);if(dist(z.x,z.z)>1.4){z.x+=Math.sin(z.yaw)*1.3*dt;z.z+=Math.cos(z.yaw)*1.3*dt;}pose(z,dt,true,1.3);z.root.rotation.set(.18,z.yaw,0,'YXZ');}
       if(A.body){pose(A.body,dt,false,0);A.body.root.rotation.set(0,A.body.yaw,Math.PI/2);A.body.root.position.y=A.y+.25;}if(t>A.again&&dist(A.x,A.z)>120){dropFig(A.body);A.body=null;alleySetup(A);}}}
   // ---------- 3. Moonie on the Roof ----------
@@ -56865,7 +56872,7 @@ const gcaEggs=(()=>{
     const g=E.g=new THREE.Group();g.name='GCA easter eggs';scene.add(g);
     // the field for the abduction: a flat spot well out from downtown
     {const lot=gcaTown.findLot(1350,-60,10,10,60,420);if(lot){E.s.abduct={x:lot.x,y:lot.y,z:lot.z,ufo:null,man:null,done:false};const c=E.s.abduct.circle=cropCircle(lot.x,lot.y,lot.z);g.add(c);}}
-    {const A=buildAlley();if(A){E.s.alley=A;alleySetup(A);}}
+    {const A=buildAlley();if(A){A.state='gone';E.s.alley=A;}}
     {const r=roofSpot();if(r){const mg=moonieMesh();mg.position.set(r.x,r.y,r.z);mg.rotation.y=rnd(0,6);g.add(mg);E.s.moonie={x:r.x,y:r.y,z:r.z,g:mg,moo:0};}}
     {const lot=gcaTown.findLot(1820,-260,1,1,8,300);if(lot){const lampPole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,4.6,8),M(0x212529));lampPole.position.set(lot.x+1,lot.y+2.3,lot.z);g.add(lampPole);
       const l=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:0xdbe4ff}));l.position.set(lot.x+1,lot.y+4.6,lot.z);g.add(l);E.s.ghost={x:lot.x,y:lot.y,z:lot.z,p:null,lamp:l};}}
