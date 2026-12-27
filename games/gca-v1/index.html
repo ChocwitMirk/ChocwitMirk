@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.210</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.211</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34853,7 +34853,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.210';   // v1.0.210: guns and pickups lie on the ground without rings or beams, and in Battle Royale whoever dies leaves a case with their things. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.211';   // v1.0.211: guns and pickups lie on the ground without rings or beams, and in Battle Royale whoever dies leaves a case with their things. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -48299,7 +48299,7 @@ const gcaPower = (() => {
     fly(c, x, y, r) { disc(c, x, y, r); c.fillStyle = '#e8590c'; c.beginPath(); c.roundRect(x - r * .34, y - r * .5, r * .68, r * .62, r * .16); c.fill(); for (let i = 0; i < 4; i++) { c.beginPath(); c.roundRect(x - r * .34 + i * r * .175, y - r * .78, r * .145, r * .4, r * .07); c.fill(); } c.beginPath(); c.arc(x, y - r * .18, r * .17, 0, 7); c.fillStyle = '#66d9e8'; c.fill(); for (const [k, q] of [[1, '#ffa94d'], [.55, '#ffe066']]) { c.fillStyle = q; c.beginPath(); c.moveTo(x - r * .28 * k, y + r * .16); c.quadraticCurveTo(x, y + r * 1.25 * k, x + r * .28 * k, y + r * .16); c.fill(); } },
     rage(c, x, y, r) { disc(c, x, y, r); c.fillStyle = '#2f9e44'; c.beginPath(); c.roundRect(x - r * .6, y - r * .36, r * 1.12, r * .86, r * .22); c.fill(); c.strokeStyle = '#1b5e2b'; c.lineWidth = r * .07; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x - r * .6 + i * r * .28, y - r * .34); c.lineTo(x - r * .6 + i * r * .28, y + r * .1); c.stroke(); } c.fillStyle = '#40c057'; c.beginPath(); c.roundRect(x - r * .3, y + r * .02, r * .88, r * .3, r * .14); c.fill(); c.stroke(); },
   };
-  // the thing on the ground, like any other (v1.0.210: no ring and no light)
+  // the thing on the ground, like any other (v1.0.211: no ring and no light)
   const mesh = id => gcaGround.item('power ' + id, () => pickupModel(id), { size: .8 });
 
   // ---------- what a power looks like on a body (yours or another player's) ----------
@@ -48557,7 +48557,7 @@ const gcaPower = (() => {
     ui.querySelector('u').style.width = (100 * cl(P.t / P.dur, 0, 1)).toFixed(1) + '%';
   }
 
-  // ---------- in town (v1.0.195): one in the whole city at a time, never two, and a long wait for the next. Nothing on the map and no light over it (v1.0.210), so it lies nearer to you than it used to ----------
+  // ---------- in town (v1.0.195): one in the whole city at a time, never two, and a long wait for the next. Nothing on the map and no light over it (v1.0.211), so it lies nearer to you than it used to ----------
   const T = { list: [], world: null, wait: rnd(240, 480) }, SEEN = 450;
   function lay(id, x, y, z) { const g = mesh(id); g.position.set(x, y, z); g.rotation.y = gcaGround.face(x, z); scene.add(g); T.list.push({ id, x, y, z, g }); }
   function wipe() { for (const L of T.list) L.g.removeFromParent(); T.list.length = 0; }
@@ -60822,7 +60822,7 @@ const gcaArms=(()=>{
   return {has,reserve,nadeHow,takeAmmo,outOfAmmo,useThrowable,refresh,tick,interaction,open,close,give,A,SHOP};
 })();
 window.gcaArms=gcaArms;
-// ===== GCA V1 1.0.210: how things lie on the ground (owner: "make sure that all of the weapons and everything show up on the map similar
+// ===== GCA V1 1.0.211: how things lie on the ground (owner: "make sure that all of the weapons and everything show up on the map similar
 // to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles")
 //  · A thing hangs just over the ground at its own angle, muzzle up a little, rising and sinking slowly, with a soft shadow under it.
 //    No ring, no beam of light, no turning. Free roam (gcaLoot), matches (gcaBR), grenades and power-ups all use this.
@@ -60885,7 +60885,7 @@ const gcaCrate=(()=>{
   function model(){
     parts();const g=new THREE.Group(),b=new THREE.Mesh(geo.base,mat),lid=new THREE.Mesh(geo.lid,mat);b.castShadow=b.receiveShadow=lid.castShadow=true;
     lid.position.set(0,.46,-HD);g.add(b,lid);g.name='GCA weapon crate';g.userData={lid,k:0};return g;}
-  // v1.0.210 (owner: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to
+  // v1.0.211 (owner: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to
   // Apex"): a small dark hard case with steel corners, red latches and a handle in front; the lid opens like a crate's
   function caseModel(){
     parts();if(!caseGeo){const G=0x343b45,D=0x1d2127,S=0x9aa5b1,R=0xd63a2f,W=.78,H=.46,b=[[W,.04,H,0,.04,0,D],[W,.2,.035,0,.14,H/2-.018,G],[W,.2,.035,0,.14,-H/2+.018,G],[.035,.2,H-.07,-W/2+.018,.14,0,G],[.035,.2,H-.07,W/2-.018,.14,0,G],[W-.07,.02,H-.07,0,.075,0,D]],l=[[W,.035,H,0,.095,H/2,G],[W,.09,.035,0,.045,H-.018,G],[W,.09,.035,0,.045,.018,G],[.035,.09,H-.07,-W/2+.018,.045,H/2,G],[.035,.09,H-.07,W/2-.018,.045,H/2,G]];
@@ -60959,7 +60959,7 @@ const gcaCrate=(()=>{
 window.gcaCrate=gcaCrate;
 // ===== GCA V1 1.0.91 (owner: "guns should be found in random spots around town or after killing someone")
 //  · Finds: a handful of guns lie around town on the sidewalks, parks and plazas, always a few within a short walk of you.
-//    They hang just off the ground over a soft shadow, without a glow or a ring (v1.0.210, gcaGround).
+//    They hang just off the ground over a soft shadow, without a glow or a ring (v1.0.211, gcaGround).
 //    Take one and another turns up somewhere else in town a while later.
 //  · Drops: anyone you kill can leave a gun behind. Gang members and cops always drop theirs (a pistol, now and then a cop's
 //    shotgun); anyone else sometimes was carrying one.
@@ -63876,7 +63876,7 @@ const gcaBR = (() => {
     const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .05 }), add = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); }, white = M(0xf4f6f8), red = M(0xe03131), grey = M(0x6b7480);
     add(.64, .44, .24, 0, 0, 0, white); add(.65, .02, .25, 0, .1, 0, grey); for (const x of [-1, 1]) { add(.05, .45, .25, x * .3, 0, 0, M(0xd5dbe1)); add(.05, .1, .06, x * .12, .25, 0, grey); add(.07, .06, .02, x * .19, .1, .125, grey); } add(.29, .05, .07, 0, .3, 0, grey); add(.27, .09, .27, 0, -.04, 0, red); add(.09, .27, .27, 0, -.04, 0, red); return g;
   }
-  function lootMesh(kind, id) {   // v1.0.210: gcaGround puts them on the ground. No rings, beams or signs
+  function lootMesh(kind, id) {   // v1.0.211: gcaGround puts them on the ground. No rings, beams or signs
     const g = kind === 'nade' ? gcaGround.nade(cityNade(id) ? id : 'grenade') : kind === 'pow' ? gcaPower.mesh(POW.includes(id) ? id : 'web') : kind === 'armor' ? gcaGround.item('shield', shieldModel, { up: .15, size: .88 }) : kind === 'med' ? gcaGround.item('health', medModel, { up: .1, roll: .06 })
       : kind === 'ammo' ? gcaGround.item('ammo', gcaCrate.ammoModel, { size: 1.05 }) : gcaGround.gun(id); scene.add(g); return g;
   }
@@ -64080,7 +64080,7 @@ const gcaBR = (() => {
       const L = { kind, id: kind === id ? '' : id, x, y: h === null || Math.abs(h - B.y) > .8 ? B.y : h, z, g: lootMesh(kind, id), off: 1e9, box: B }; L.g.rotation.y = B.yaw + (kind === 'gun' ? Math.PI / 2 : 0) + (k % 3 - 1) * .3; L.g.visible = false; S.loot.push(L); return L; });
     if (B.was & 1) { B.open = true; B.t = 40; B.things.forEach((L, k) => { if (!(B.was & 2 << k)) L.off = 0; }); }
   }
-  // ---------- what somebody leaves behind in Battle Royale (v1.0.210) ----------
+  // ---------- what somebody leaves behind in Battle Royale (v1.0.211) ----------
   // A small case where they fell, with their guns, grenades, a shield if they had found one, and ammo. It is a crate like the others (the same
   // button, messages and bots) with .cs = whose it is. The host says where it stands and what is in it in the 'kill' message (cs), and
   // everybody adds it to the end of S.loot in the same order; packStart() keeps them apart from the crates so that this stays true for

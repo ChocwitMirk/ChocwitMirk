@@ -1,4 +1,4 @@
-## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.210: guns on the ground like in Fortnite, and a case where somebody died
+## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.211: guns on the ground like in Fortnite, and a case where somebody died
 L: "Make sure that all of the weapons and everything show up on the map similar to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles and things or waypoints"
 L: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to what, like Apex."
 - **On the ground:** guns, grenades, shields, health, ammo and power-ups hang just off the ground at an angle over a soft shadow, and move up and down a little. No rings, no beams of light, no spinning. In town and in every match.
