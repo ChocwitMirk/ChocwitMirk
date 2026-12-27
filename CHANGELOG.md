@@ -1,3 +1,13 @@
+## 2026-12-26 23:59 ET · Claude · GCA V1 v1.0.187: every car in one art style
+3: "The cars all need to match the same art style"
+- **The style is the owner's own uploads** (Neon Motors, Big Wheels): rounded, chunky, with painted seams, dark glass, lamps and fat tyres. The blocky vehicles were rebuilt to match them, not the other way round.
+- **New models:** the street cars (sedans, coupes with a spoiler, a wagon), the police cars, the vans, the box truck, the yellow sports car and the junkyard pickup. They keep their old ids and about the same sizes, so traffic, garages, police and online play use them as before. One of the two identical red sedans is now an orange wagon.
+- **Fire trucks, bulldozer, excavator, forklift:** round edges and the same dark glass; the fire trucks also get a grille, doors, mirrors and wheel arches.
+- **Uploaded cars:** shapes and paintwork untouched; they all have the same paint shine now (some were mirrors, some chalk).
+- The paint shop and army trucks repaint the new cars properly, seams included. Brake lamps sit on the cars' own tail lamps.
+- Files: `games/gca-v1/index.html` (new module `gcaCarKit`; small changes in `gcaPolishCar`, `lampSpots`, `libraryInfo`, `gcaSpray.recolor`, `armyPaint`, `pickupMesh`, `gcaWork`), `CHANGELOG.md`.
+- Checked headless: four turning wheels, two lamps and both front doors on every new model; drove a sedan; resprayed three; spawned a police car and an army truck; no page errors. The rebuilt cars are about 3% of the triangles drawn in the test view. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `504f2679`. Branch `claude/gca-v1.0.187-one-car-style`.
 ## 2026-12-26 23:12 ET · Claude · It's Just a Dream: the author's pictures on the walls
 - Eight pictures from the author hang in real frames in Marigold House, in place of the drawn portraits: Nana's room, the main hallway, Hallways B, C and E, and the long room. Only the photographed frames were trimmed off.
 - The smiling lady in Hallway B gets bigger every time round. At night one family picture in Nana's room becomes another.
