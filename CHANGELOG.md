@@ -1,3 +1,13 @@
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.227: the Gust cannon sends people flying
+Owner: "The gust cannon should send people flying like Skyrim shout."
+- **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
+- **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
+- **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
+- Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
+- Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
+- Checked headless: town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `fc60963`. Branch `claude/project-thread-at68e4`.
+
 ## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
 - Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
 - **The orange book** now takes the code `cam`, which opens `games/cam/`. No other code or game changed.
