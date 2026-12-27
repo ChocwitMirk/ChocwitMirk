@@ -17,6 +17,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- No stamina came back while the phone was locked or the laptop shut with the game open (1214)
 - Thrown spears were lost when you travelled or closed the game while they flew or were stuck in a creature (1213)
 - A pet was lost if you travelled or closed the game while it came out of its soul shard (1213)
 - Several of a thing that does not stack (a Demon's assassin stars, throwing knives) came as one when you looted them (1211)
