@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.189</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.190</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1072,12 +1072,13 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .hm-pick { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); padding: clamp(14px, 2.6vh, 30px) clamp(16px, 2.2vw, 44px) 0; }
 .hm-mhead { display: flex; align-items: center; gap: 18px; margin-bottom: clamp(10px, 1.8vh, 20px); } .hm-modes .hm-mhead h2 { margin: 0; font-size: clamp(28px, 3vw, 46px); line-height: 1; color: #fff; text-shadow: 0 3px 0 #0006; }
 #home .hm-back { width: 48px; height: 48px; flex: none; border-radius: 12px; background: #0b1220c9; font-size: 21px; font-weight: 800; } #home .hm-back:hover { background: var(--paper); color: var(--ink); }
-.hm-cards { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); }
+.hm-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); }
 #home .hm-card { position: relative; height: clamp(150px, 33vh, 380px); padding: 0; border-radius: 16px; overflow: hidden; background: var(--night); box-shadow: 0 6px 0 #0005; transition: transform .16s ease-out; }
 .hm-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hm-card b { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 4px 13px; text-align: center; font: 400 clamp(15px, 1.5vw, 27px)/1.02 var(--big); color: #fff; background: linear-gradient(transparent, #0b1220e6 72%); }
+.hm-card b { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 4px 13px; text-align: center; font: 400 clamp(13px, 1.28vw, 25px)/1.04 var(--big); color: #fff; background: linear-gradient(transparent, #0b1220e6 72%); }
 .hm-pick.obj { grid-template-rows: auto auto auto auto minmax(0, 1fr); } .hm-card b small { display: block; margin-top: 5px; font: 700 clamp(10px, .78vw, 13px)/1.2 system-ui, sans-serif; opacity: .92; }   /* v1.0.189: three modes on one card */
 .hm-subs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); margin-top: clamp(16px, 2.4vh, 24px); }
+.hm-subs.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* v1.0.190 */
 #home .hm-sub { position: relative; height: clamp(58px, 10vh, 104px); padding: 0; border-radius: 13px; overflow: hidden; background: var(--night); box-shadow: 0 4px 0 #0005; } .hm-sub img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
 .hm-sub b { position: absolute; inset: 0; display: flex; align-items: center; padding: 4px 34% 4px 16px; font: 400 clamp(18px, 1.6vw, 28px)/1 var(--big); color: #fff; text-align: left; background: linear-gradient(90deg, #0b1220e6 30%, #0b122000 78%); } #home .hm-sub:hover { box-shadow: 0 0 0 3px #fff; } #home .hm-sub[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--sun); } .hm-sub[aria-pressed="true"] b { background: linear-gradient(90deg, #ffcc00 48%, #ffcc0000 76%); color: var(--ink); }
 #home .hm-card:hover { transform: translateY(-5px); }
@@ -1104,9 +1105,9 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
   .hm-locker { left: 0; width: auto; top: 43%; padding-top: 12px; overflow: hidden; } #dd-items { flex: 1; min-height: 0; overflow: auto; } #dd-tabs { flex: none; flex-wrap: nowrap; overflow-x: auto; } #home #dd-tabs button { flex: none; } .hm-lockfoot { position: static; padding-bottom: 0; } #home.locker .hm-name { display: none; } }
 /* phones and small windows: the mode screen is one page that scrolls, with Play always in reach */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 760px) { .hm-modes, .hm-modes.roam { display: block; overflow: auto; background: linear-gradient(180deg, #0b122099, #0b1220eb 46%), var(--art, none) center top / auto 62vh no-repeat, #0b1220; } .hm-pick { display: block; padding: 12px 0 0; } .hm-mhead { padding: 0 14px; gap: 12px; } #home .hm-back { width: 44px; height: 44px; }
-  .hm-cards, .hm-maps { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; gap: 10px; margin: 0; padding: 10px 14px 12px; scrollbar-width: none; } #home .hm-card { flex: 0 0 132px; height: 176px; } .hm-card b { font-size: 20px; } .hm-modes .hm-maph { margin: 8px 14px 0; font-size: 21px; } #home .hm-maps button { flex: 0 0 148px; } .hm-subs { margin: 2px 14px 6px; gap: 9px; } #home .hm-sub { height: 74px; } .hm-sub b { inset: auto 0 0; justify-content: center; text-align: center; font-size: 17px; padding: 22px 3px 7px; background: linear-gradient(transparent, #0b1220e6 74%); } .hm-sub[aria-pressed="true"] b { background: var(--sun); padding-top: 7px; }
+  .hm-cards, .hm-maps { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; gap: 10px; margin: 0; padding: 10px 14px 12px; scrollbar-width: none; } #home .hm-card { flex: 0 0 132px; height: 176px; } .hm-card b { font-size: 20px; } .hm-modes .hm-maph { margin: 8px 14px 0; font-size: 21px; } #home .hm-maps button { flex: 0 0 148px; } .hm-subs { margin: 2px 14px 6px; gap: 9px; } .hm-subs.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #home .hm-sub { height: 74px; } .hm-sub b { inset: auto 0 0; justify-content: center; text-align: center; font-size: 17px; padding: 22px 3px 7px; background: linear-gradient(transparent, #0b1220e6 74%); } .hm-sub[aria-pressed="true"] b { background: var(--sun); padding-top: 7px; }
   .hm-side { display: block; background: none; padding: 14px 14px 0; } .hm-side h3 { font-size: 32px; } .hm-opts { overflow: visible; margin: 12px 0 0; padding: 0; } .hm-mfoot { position: sticky; bottom: 0; margin: 0 -14px; padding: 10px 14px 14px; background: linear-gradient(transparent, #0b1220 26%); } #home .hm-reset { position: relative; } }
-@media (orientation: landscape) and (max-height: 560px) and (min-width: 761px) { .hm-modes { grid-template-columns: minmax(0, 1fr) 316px; } .hm-pick { padding: 10px 0 0 14px; } .hm-mhead { margin-bottom: 6px; } .hm-modes .hm-mhead h2 { font-size: 26px; } #home .hm-back { width: 40px; height: 40px; } #home .hm-card { height: 128px; border-radius: 12px; } .hm-cards { padding: 6px 12px 0 4px; gap: 8px; } .hm-card b { font-size: 16px; } .hm-subs { margin: 11px 12px 0 4px; gap: 8px; } #home .hm-sub { height: 44px; border-radius: 10px; } .hm-sub b { font-size: 15px; padding: 2px 28% 2px 9px; } .hm-card b small { display: none; } .hm-card.grp b { font-size: 14px; } .hm-pick.obj .hm-maph { margin-top: 8px; } .hm-modes .hm-maph { margin: 14px 0 2px 4px; font-size: 19px; }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 761px) { .hm-modes { grid-template-columns: minmax(0, 1fr) 316px; } .hm-pick { padding: 10px 0 0 14px; } .hm-mhead { margin-bottom: 6px; } .hm-modes .hm-mhead h2 { font-size: 26px; } #home .hm-back { width: 40px; height: 40px; } #home .hm-card { height: 128px; border-radius: 12px; } .hm-cards { padding: 6px 12px 0 4px; gap: 6px; } .hm-card b { font-size: 10.5px; padding-left: 1px; padding-right: 1px; } .hm-subs { margin: 11px 12px 0 4px; gap: 8px; } #home .hm-sub { height: 44px; border-radius: 10px; } .hm-sub b { font-size: 15px; padding: 2px 28% 2px 9px; } .hm-card b small { display: none; } .hm-card.grp b { font-size: 11.5px; } .hm-pick.obj .hm-maph { margin-top: 8px; } .hm-modes .hm-maph { margin: 14px 0 2px 4px; font-size: 19px; }
   .hm-maps { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding: 6px 12px 10px 4px; margin: 0; scrollbar-width: none; } #home .hm-maps button { flex: 0 0 138px; } .hm-side { padding: 12px 14px 10px; } .hm-side h3 { font-size: 26px; margin-bottom: 4px; } .hm-side p { font-size: 13px; line-height: 1.35; } #home .hm-side p.hm-hint { display: none; } .hm-who { margin: 8px 0 0; } #home .hm-who button { padding: 9px 6px; font-size: 14px; } .hm-opts { margin-top: 6px; } .hm-opt { min-height: 42px; font-size: 14px; } .hm-opt output { width: 92px; } .hm-mfoot { grid-template-columns: auto 1fr; align-items: center; padding-top: 8px; } #home .hm-go { font-size: 28px; padding: 8px 16px 9px; grid-column: 2; } }
 @media (prefers-reduced-motion: reduce) { #home *, #gm-hud * { animation: none !important; transition: none !important; } }
 /* ---- in a match ---- */
@@ -34825,7 +34826,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.189';   // v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.190';   // v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -39659,7 +39660,7 @@ vehicleSink.add = (c) => vehicles.add(c);
 //   at(clip, at, opts)     any clip: { vol, ref: metres to about half as loud, range: metres to silence, rate }
 //   load(clip)             decodes a clip ahead: { b: buffer or null } (gcaGun's own shots use it too)
 const gcaHear=(()=>{
-  const RANGE={pistol:120,smg:120,magnum:160,shotgun:150,autoshotgun:150,launcher:160,rifle:170,carbine:170,huntrifle:240,sniper:280};
+  const RANGE={crossbow:45,pistol:120,smg:120,magnum:160,shotgun:150,autoshotgun:150,launcher:160,rifle:170,carbine:170,huntrifle:240,sniper:280};
   const MAX=14,bufs={},live=[],ear=new THREE.Vector3(),inv=new THREE.Quaternion(),v=new THREE.Vector3();
   let bus=null,echo=null,ready=false,busWant=1;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -39898,13 +39899,14 @@ const cityItems={
   launcher:['RPG launcher',.94,36,1.2,150,3],grenade:['Grenade',.21,60,.95,12,5],
   charge:['C4 charge',.31,32,1.15,5,3],
   bat:['Baseball bat',.98,30,.62,2.1],
+  crossbow:['Crossbow',.72,90,1.5,120],stone:['Stone',.12,60,.7,40],   // v1.0.190: Arcade modes only
   hammer:['Slam hammer',1.25,150,1.05,2.6],sword:['Light sword',1.1,150,.8,2.7],   // v1.0.189: Griffball's only
   paintball:['Paintball marker',.6,0,.16,40]};   // v1.0.40: paint, not bullets (gcaPaint)   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
 let cityWant='';   // v1.0.183: the gun being drawn while weaponSelect is disabled
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
 const armory=document.getElementById('city-armory'),weaponSelect=document.getElementById('city-weapon'),weaponStatus=document.getElementById('city-weapon-status');
 weaponSelect.add(new Option('Regular equipment',''));
-for(const [id,item] of Object.entries(cityItems)){const o=new Option(item[0],id);o.hidden=id==='hammer'||id==='sword';weaponSelect.add(o);}
+for(const [id,item] of Object.entries(cityItems)){const o=new Option(item[0],id);o.hidden=/^(hammer|sword|crossbow|stone)$/.test(id);weaponSelect.add(o);}
 const waiting=new Map();
 window.gcaWeaponBytes=(id,data)=>waiting.get(id)?.(data);
 const loadingPacks=new Map();
@@ -39939,7 +39941,7 @@ function gcaMakeGun(id) {
     glock: [0x2ec4b6, { roughness: .38 }], 'desert-eagle': [0xf0c14a, { metalness: .72, roughness: .26 }],
     tactical: [0xff9f1c, { roughness: .38 }], ak: [0xe8590c, { roughness: .45 }], m4: [0x4dabf7, { roughness: .38 }],
     rifle: [0x69db7c, { roughness: .42 }], shotgun: [0xff6b6b, { roughness: .42 }], 'auto-shotgun': [0xda77f2, { roughness: .4 }],
-    sniper: [0x74c0fc, { roughness: .32 }], launcher: [0x8ce99a, { roughness: .42 }]
+    sniper: [0x74c0fc, { roughness: .32 }], launcher: [0x8ce99a, { roughness: .42 }], crossbow: [0xe03131, { roughness: .4 }]
   }[id] || [0xf2b53a]));
   const root = new THREE.Group(); root.name = 'gca gun ' + id;
   const body = new THREE.Group(); root.add(body);
@@ -40076,6 +40078,17 @@ function gcaMakeGun(id) {
     rocket = new THREE.Group(); body.add(rocket); cyl(rocket, green, .02, .06, 0, .08, .36, .036); cyl(rocket, green, .036, .05, 0, .08, .415, .04); cyl(rocket, green, .04, .1, 0, .08, .49, .008); cyl(rocket, accent, .041, .01, 0, .08, .44); cyl(rocket, metal, .007, .02, 0, .08, .55, .004);
     notch(body, .1, .112, .168); post(body, .3, .112, .168);
     muzzle = new THREE.Vector3(0, .08, .36); sight = new THREE.Vector3(0, .168, .1); fore = new THREE.Vector3(0, .012, .14);
+  } else if (id === 'crossbow') {   // v1.0.190: a wooden stock, bent limbs across the front, the string drawn back to the lock, a bolt on top (gone until it is reloaded)
+    cut(body, wood, .034, [[-.3, .066], [-.308, -.046], [-.284, -.05], [-.16, .008], [-.09, .02], [-.02, .034], [.12, .036], [.3, .042], [.31, .062], [-.08, .066], [-.14, .052]]); cut(body, rubber, .035, [[-.299, .067], [-.31, .067], [-.319, -.047], [-.306, -.047]]);
+    grip(wood, .028); trigger(); box(body, dark, .02, .008, .36, 0, .067, .14); box(body, metal, .03, .022, .05, 0, .07, -.03); seam(.034, .05, -.07, .28); pins(.034, [-.05, .05, .0036], [.1, .048, .0036]);
+    cut(body, dark, .046, [[.27, .034], [.27, .074], [.33, .074], [.336, .05], [.32, .034]]); add(body, new THREE.TorusGeometry(.034, .0045, 8, 22), metal, 0, .05, .372);
+    for (const k of [-1, 1]) { const P = [[.018, .305], [.09, .312], [.165, .285], [.232, .225]].map(q => new THREE.Vector3(k * q[0], .058, q[1])), limb = add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 22, .0115, 10), accent, 0, 0, 0); limb.scale.y = 1; add(body, new THREE.SphereGeometry(.0135, 12, 8), dark, P[3].x, .058, P[3].z);
+      const a = P[3], b = new THREE.Vector3(0, .073, -.005), l = a.distanceTo(b), str = add(body, new THREE.CylinderGeometry(.0019, .0019, l, 6), M(0xf1f3f5, { roughness: .7 }), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
+    rocket = new THREE.Group(); body.add(rocket); cyl(rocket, wood, .0048, .34, 0, .077, .17); cyl(rocket, metal, .009, .04, 0, .077, .358, .0008); for (const a of [0, 2.1, 4.2]) { const v = box(rocket, accent, .0016, .02, .055, Math.sin(a) * .011, .077 + Math.cos(a) * .011, .03); v.rotation.z = -a; }
+    scope(.121, .02, .13, .0165); fore = new THREE.Vector3(0, .03, .2); muzzle = new THREE.Vector3(0, .077, .39); sight = new THREE.Vector3(0, .121, -.06);
+  } else if (id === 'stone') {
+    const geo = new THREE.IcosahedronGeometry(.05, 1), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + .13 * Math.sin(x * 90 + 1) * Math.cos(z * 70) + .08 * Math.sin(y * 110); P.setXYZ(i, x * k * 1.1, y * k * .82, z * k); } geo.computeVertexNormals();
+    add(body, geo, M(0x8d949c, { roughness: .95, metalness: 0, flatShading: true }), 0, .02, 0); muzzle = new THREE.Vector3(0, .02, .055); sight = new THREE.Vector3(0, .08, 0);
   } else if (id === 'grenade') {
     const s = add(body, new THREE.SphereGeometry(.046, 18, 14), M(0x4c8a3a, { roughness: .52 }), 0, .02, 0); s.scale.y = 1.18;
     for (const y of [-.006, .02, .046]) add(body, new THREE.TorusGeometry(y === .02 ? .046 : .041, .0025, 6, 24), dark, 0, y, 0, Math.PI / 2);
@@ -40090,7 +40103,7 @@ function gcaMakeGun(id) {
     cut(body, poly, .036, [[-.06, .036], [-.06, .086], [.16, .086], [.16, .04]]); cyl(body, metal, .011, .16, 0, .068, .22); grip(rubber);
     muzzle = new THREE.Vector3(0, .068, .31); sight = new THREE.Vector3(0, .1, -.02);
   }
-  root.scale.setScalar(id === 'grenade' || id === 'charge' ? 1.28 : id === 'glock' || id === 'desert-eagle' ? 1.42 : 1.22);
+  root.scale.setScalar(id === 'grenade' || id === 'charge' || id === 'stone' ? 1.28 : id === 'glock' || id === 'desert-eagle' ? 1.42 : 1.22);
   root.userData.gun = { id, muzzle, sight, fore, mag, slide, bolt, pump, rocket, styled: 1 };
   root.userData.styled = 1;
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -40166,6 +40179,7 @@ const GCA_GUN = {
   shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 10, kick: .88, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .62, spread: .062, adsSpread: .045, mag: 5, reload: 2.6, pump: 1, hit: 11, falloff: 7, far: 0, head: 1.85, cap: 175, adsT: .17 },
   'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 8, kick: .74, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .56, spread: .068, adsSpread: .05, mag: 8, reload: 2.4, hit: 10, falloff: 7, far: 0, head: 1.75, cap: 140, adsT: .16 },
   sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.0, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .66, spread: .038, adsSpread: 0, mag: 5, reload: 2.45, bolt: 1, hit: 105, falloff: 200, far: 0.9, head: 2.5, adsT: .22 },
+  crossbow:       { old: .7, len: .7, g: [-.021, -.035], f: [.22, .03], m: [.47, .06], s: [-.05, .12], cls: 'crossbow', kick: .34, sounds: ['gun_throw_01'], vol: .75, spread: .02, adsSpread: 0, mag: 1, reload: 1.45, hit: 130, falloff: 90, far: 0.9, head: 1.5, adsT: .17 },   // v1.0.190
   paintball:      { old: .6, len: .6, g: [0, 0], m: [.6, .095], s: [-.12, .2], f: [.3, .04], cls: 'smg', auto: 1, kick: .12, sounds: ['gun_throw_01'], vol: .1, spread: .03, mag: 60, reload: 1.6, falloff: 28, head: 1, adsT: .12 },   // v1.0.40: built in code
   launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.5, falloff: 40, head: 1, adsT: .2 },
 };
@@ -40331,7 +40345,7 @@ const gcaBody = (() => {
       if (steer) set(hero.model, 'bar', 'bar');
       else if (gun) set(hero.model, gun, 'grip');
       else if (GCA_CLUBS[cityEquipped]) set(hero.model, gcaMelee.swinging ? 'bar' : null, null);
-      else if (cityEquipped === 'grenade' || cityEquipped === 'charge') set(hero.model, null, 'ball');
+      else if (cityEquipped === 'grenade' || cityEquipped === 'charge' || cityEquipped === 'stone') set(hero.model, null, 'ball');
       else if (!cityEquipped && guard > 0) set(hero.model, 'fist', 'fist');
       else set(hero.model, null, null);
     }
@@ -41317,12 +41331,12 @@ const gcaGun = (() => {
   }
   function misc(dt) {
     const c = combat.cur, blow = c && (c.move.trail === 'swipe' || c.move.trail === 'fist') ? c : null; if (blow) M.guard = 2.2; M.guard = Math.max(0, M.guard - dt); M.threw += dt;
-    const held = cityModel && (GCA_CLUBS[cityEquipped] || cityEquipped === 'grenade' || cityEquipped === 'charge') ? cityEquipped : '', kind = held || (!cityEquipped && M.guard > 0 ? 'fists' : '');
+    const held = cityModel && (GCA_CLUBS[cityEquipped] || cityEquipped === 'grenade' || cityEquipped === 'charge' || cityEquipped === 'stone') ? cityEquipped : '', kind = held || (!cityEquipped && M.guard > 0 ? 'fists' : '');
     const on = !!kind && FPV() && rig.blend > .5 && hud.started && !special() && !vehicles.takeover && !gcaIsland.handsOn && !health.dead && !carry.held && !corpses.dragging && !gcaCritters.holding() && !gcaBalls.held;
     // the one in your real hand hides while the first-person one shows
     if (M.hid && (!on || M.hid !== cityModel)) { M.hid.visible = true; M.hid = null; } if (on && held && !M.hid) { M.hid = cityModel; cityModel.visible = false; }
     if (kind !== M.kind) { M.kind = kind; M.up = 0; M.fresh = true; }
-    M.on = on; foldArms(on); for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge']) if (M[k]) M[k].visible = false; if (!on) { M.up = 0; M.fresh = true; return; }
+    M.on = on; foldArms(on); for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge', 'stone']) if (M[k]) M[k].visible = false; if (!on) { M.up = 0; M.fresh = true; return; }
     vmEnsure(); vmLook(); M.up = Math.min(1, M.up + dt / .24);
     if (held && !M[held]) { const g = M[held] = GCA_CLUBS[held] ? makeClub(held) : gcaMakeGun(held); if (!GCA_CLUBS[held]) g.scale.setScalar(held === 'charge' ? .62 : .8); else g.scale.set(.95, .84, .95); g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); vmScene.add(g); }
     const cq = camera.getWorldQuaternion(Q()), E = camera.getWorldPosition(V()), hs = ctrl.horizSpeed || 0, spd = Math.min(1.8, hs / 4.6); vmTrail(cq, dt); swayT += dt; bobPh += dt * hs * 1.8 * (ctrl.grounded ? 1 : 0);
@@ -41367,7 +41381,7 @@ const gcaGun = (() => {
   const shellGeo = new THREE.CylinderGeometry(.0045, .0045, .02, 8).rotateX(Math.PI / 2), shellBigGeo = new THREE.CylinderGeometry(.008, .008, .034, 10).rotateX(Math.PI / 2);
   const brass = new THREE.MeshStandardMaterial({ color: 0xe0b04a, roughness: .35, metalness: .7 }), redShell = new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: .5 });
   function eject(d) {
-    if (d.shoulder || cityEquipped === 'paintball' || gun.parent !== vmScene || !gun.visible) return;
+    if (d.shoulder || cityEquipped === 'paintball' || d.cls === 'crossbow' || gun.parent !== vmScene || !gun.visible) return;
     const o = new THREE.Mesh(d.pellets ? shellBigGeo : shellGeo, d.pellets ? redShell : brass);
     o.position.copy(V().set(-.024, .075, d.pistol ? .03 : .06).applyMatrix4(gun.matrixWorld)); o.quaternion.copy(gun.quaternion); o.frustumCulled = false; vmScene.add(o);
     shells.push({ o, t: 0, v: V().set(-1.1 - Math.random() * .5, 1.1 + Math.random() * .5, -.2 + Math.random() * .3).applyQuaternion(gun.quaternion), s: Math.random() * 20 });
@@ -41565,7 +41579,7 @@ const gcaGun = (() => {
     shellTick(dt);
     if (gun && !on && cityModel !== gun) gun = null;
     const d = GCA_GUN[cityEquipped];
-    if (on) { if (M.on || M.hid) { M.on = false; M.kind = ''; if (M.hid) M.hid.visible = true; M.hid = null; for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge']) if (M[k]) M[k].visible = false; } } else misc(dt);
+    if (on) { if (M.on || M.hid) { M.on = false; M.kind = ''; if (M.hid) M.hid.visible = true; M.hid = null; for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge', 'stone']) if (M[k]) M[k].visible = false; } } else misc(dt);
     if (!on) { aimOn = false; adsT = upW = upHold = wantT = rcP = rcY = rcAcc = 0; zoomK = 1; if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; }
     const id = cityEquipped;
     // input: reload (R key is the old spell key, X on the controller is free on foot)
@@ -42290,6 +42304,7 @@ window.gcaCrouch = gcaCrouch;
 function cityAttack(){
   if(GCA_CLUBS[cityEquipped]){gcaMelee.swing();return;}   // v1.0.21: the baseball bat
   const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead)return;
+  if(cityEquipped==='stone'){gcaBR.throwRock();return;}   // v1.0.190
   if(performance.now()<cityReady){if(GCA_GUN[cityEquipped]&&!GCA_GUN[cityEquipped].auto)gcaGun.queue(true);return;}   // v1.0.116: a click a moment early still fires
   // v1.0.21: real gunshots (assets/gca-audio/gun_*.mp3, a little pitch and volume variation), spread, pellets, plain tracers
   const G=GCA_GUN[cityEquipped], thrown=!G, id0=cityEquipped;
@@ -42362,7 +42377,7 @@ function cityAttack(){
     }
     {let ah=null;try{ah=gcaCritters.shot(from,dir,impact.miss&&!gcaCarHit?item[4]:from.distanceTo(to),pellets>1?.6:1);}catch(err){console.warn('GCA animal shot:',err);}   // v1.0.61
       if(ah){to.copy(ah.point);gcaCarHit=null;impact.victim=null;impact.miss=true;}}
-    if(i===0)gcaGun.flash(from,G&&G.pistol?.26:.38);
+    if(i===0&&G.cls!=='crossbow')gcaGun.flash(from,G&&G.pistol?.26:.38);
     gcaGun.tracer(from,to,pellets===1&&(G.cls==='sniper'||G.cls==='huntrifle'));
     if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
     else if(impact.victim){
@@ -55504,7 +55519,7 @@ const gcaNet=(()=>{
     else if(m.k==='cars'){try{carsFrom(m);}catch(e){console.warn('GCA net cars:',e);}}   // v1.0.166
     else if(m.k==='boom'){try{boomSeen(m.p,m.r);}catch(e){console.warn('GCA net blast:',e);}}
     else if(m.k==='rocket'){try{const a=new THREE.Vector3(...m.a);if(m.g==='tank')gcaHear.blast(a,.7,1.25);else gcaHear.gun('launcher',a);gcaGun.flash(a,.5);gcaGun.projectile('rocket',a,new THREE.Vector3(...m.b),()=>boomSeen(m.b,m.r));}catch(e){console.warn('GCA net rocket:',e);}}
-    else if(m.k==='toss'){try{gcaLob.seen(m.g==='c4'?'c4':'grenade',m.p,m.v);}catch(e){console.warn('GCA net grenade:',e);}}
+    else if(m.k==='toss'){try{if(m.g==='stone')gcaBR.rockSeen(m.p,m.v);else gcaLob.seen(m.g==='c4'?'c4':'grenade',m.p,m.v);}catch(e){console.warn('GCA net grenade:',e);}}
     else if(m.k==='shot'){try{const a=new THREE.Vector3(...m.a),b=new THREE.Vector3(...m.b);gcaFeel.near(a,b);const geo=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:.9}));scene.add(l);
         setTimeout(()=>{l.removeFromParent();geo.dispose();},90);if(m.g!=='none')gcaHear.gun(m.g,a);   // v1.0.172: their own gun, from where they are (a rocket has its own message, a throw is silent)
       }catch(e){console.warn('GCA net shot:',e);}}
@@ -60088,7 +60103,7 @@ const gcaArms=(()=>{
     if(!d.gcaBatFind){d.gcaBatFind=1;delete d.gcaArms.bat;}return d;};   // v1.0.126: the bat everyone was given is gone once; find one
   const inMatch=()=>!!(window.gcaBR&&gcaBR.on);
   const has=id=>inMatch()?!id||gcaBR.has(id):!id||id==='paintball'||!!S().gcaArms[id];   // v1.0.121: in a match, only the guns you were given or found
-  const reserve=id=>inMatch()?(id==='grenade'?gcaBR.nades():gcaBR.spare(id)):id==='paintball'?999:(window.gcaCheats&&gcaCheats.infiniteAmmo?999:(S().gcaAmmo[id]|0));
+  const reserve=id=>inMatch()?(id==='stone'?gcaBR.rocks():id==='grenade'?gcaBR.nades():gcaBR.spare(id)):id==='paintball'?999:(window.gcaCheats&&gcaCheats.infiniteAmmo?999:(S().gcaAmmo[id]|0));
   function save(){try{settings.save();}catch(_){}}
   function takeAmmo(id,n){if(id==='paintball')return n;if(inMatch())return gcaBR.takeSpare(id,n);if(window.gcaCheats&&gcaCheats.infiniteAmmo)return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
   function outOfAmmo(id){if(inMatch()){hud.toast('No ammo left for the '+cityItems[id][0]+'. Buy more at a wall, or switch guns.',2);return;}hud.toast('Out of ammo for the '+cityItems[id][0]+'. Buy more at Glitch Guns & Ammo downtown, or pick up a dropped gun.',2.6);}
@@ -62565,6 +62580,11 @@ const GCA_RULES = {
   goals: ['Goals to win', [1, 3, 5, 7, 10, 15], v => v === 1 ? '1 goal' : v + ' goals'],
   fhome: ['Your flag must be home to score', [1, 0], v => v ? 'Yes' : 'No'],
   fret: ['A dropped flag goes home after', [10, 20, 30, 60], v => v + ' seconds'],
+  // v1.0.190 (owner: "there should also be a game like gun game and gun fight and sticks and stones and fiesta")
+  ggk: ['Kills for each weapon', [1, 2, 3], v => v === 1 ? '1 kill' : v + ' kills'],
+  side: ['Teams', [1, 2, 3, 4], v => v + ' against ' + v],
+  rounds: ['Rounds to win', [1, 3, 4, 6, 8], v => v === 1 ? '1 round' : v + ' rounds'],
+  rtime: ['Round length', [30, 40, 60, 90], v => v + ' seconds'],
   gbmap: ['Map', Object.keys(GCA_COURTS), v => GCA_COURTS[v].n],
   time: ['Time limit', [3, 5, 8, 10, 12, 15, 20, 30, 0], v => v ? v + ' minutes' : 'No limit'],
   size: ['Players', [2, 4, 6, 8, 10, 12, 16], v => v + ' players'],
@@ -62607,6 +62627,14 @@ const GCA_MODES = {
     d: { flags: 3, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, fhome: 1, fret: 20, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 5, rev: 1, ff: 0, veh: 1, city: 0, pow: 1 } },
   griffball: { n: 'Griffball', s: 'Hammers and swords, and one hit is all it takes. Pick up the bomb in the middle and run it into the other team\'s goal.',
     d: { gbmap: 'court', goals: 10, time: 10, size: 8, bots: 1, diff: 1, wait: 3, ff: 0 } },
+  gungame: { n: 'Gun Game', s: 'Every kill gives you the next weapon. Get through all 13 first to win. Hit somebody with your bat and they go back one.',   // v1.0.190
+    d: { ggk: 1, time: 10, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, life: 1, wait: 3 } },
+  gunfight: { n: 'Gunfight', s: 'Small teams, short rounds, one life each. Both sides get the same guns, and they change every two rounds. If time runs out, take the flag in the middle.',
+    d: { rounds: 6, rtime: 40, side: 2, bots: 1, diff: 1, map: 'nuketown', life: 1, ff: 0 } },
+  sticks: { n: 'Sticks and Stones', s: 'A crossbow, a baseball bat and a stone. Every hit kills. Get hit by a stone and you lose all your points.',
+    d: { score: 15, time: 10, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, wait: 3 } },
+  fiesta: { n: 'Fiesta', s: 'Two random weapons every time you come back. It could be a pistol, it could be a rocket launcher and a sword.',
+    d: { score: 50, time: 12, teams: 1, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 75, life: 1, shield: 50, wait: 3, ff: 0, pow: 1 } },
   boss: { n: 'Giant Bosses', s: 'Plushies and a baby the size of skyscrapers. Team up, stay out of the red, break their shields, get your friends back on their feet and bring them all down.',   // v1.0.159
     d: { bset: 'all', bsize: 38, gmap: 'downtown', size: 4, bots: 1, diff: 1, time: 30, area: 110, gun: 'rifle', pick: 1, life: 1, shield: 100, rev: 1, wait: 10, veh: 1, city: 0, pow: 1 } },
   zombies: { n: 'Zombies', s: 'Board up the windows and hold out. Every round more of the dead climb in. Points buy guns, doors and power. How long can you last?',   // v1.0.180
@@ -62901,7 +62929,7 @@ const gcaBR = (() => {
   const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper'], PICK_GUNS = ['shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
   const START = { rifle: ['m4','glock'], pistol: ['glock'], smg: ['tactical','glock'], shotgun: ['shotgun','glock'], sniper: ['sniper','desert-eagle'], rocket: ['launcher','glock'], bat: ['bat'] };
   // bots: [damage, seconds between shots, range, aim in close]
-  const BOT_GUN = { glock: [14,.5,38], 'desert-eagle': [30,.95,42], tactical: [8,.17,26], ak: [12,.27,46], m4: [11,.23,48], rifle: [42,1.5,80], shotgun: [48,1.15,13], 'auto-shotgun': [36,.75,13], sniper: [72,2.5,110], launcher: [60,2.8,45], bat: [38,.85,2.1], hammer: [150,1.3,2.5], sword: [150,1.05,2.4] };
+  const BOT_GUN = { glock: [14,.5,38], 'desert-eagle': [30,.95,42], tactical: [8,.17,26], ak: [12,.27,46], m4: [11,.23,48], rifle: [42,1.5,80], shotgun: [48,1.15,13], 'auto-shotgun': [36,.75,13], sniper: [72,2.5,110], launcher: [60,2.8,45], bat: [38,.85,2.1], hammer: [150,1.3,2.5], sword: [150,1.05,2.4], crossbow: [120,1.9,60] };
   // v1.0.148 (owner: "the bots are also really bad at shooting. Dont make them too good but also make them somewhat hard"): a Normal bot
   // needed over half a minute to kill somebody who kept moving. settle = seconds on you until its aim is at its best
   const SKILL = [{ acc: .3, cd: 1.35, react: 1, dmg: .9, settle: 2.2 }, { acc: .5, cd: 1, react: .55, dmg: 1.15, settle: 1.4 }, { acc: .64, cd: .9, react: .36, dmg: 1.25, settle: 1 }, { acc: .78, cd: .78, react: .2, dmg: 1.35, settle: .6 }];
@@ -62913,8 +62941,9 @@ const gcaBR = (() => {
   const fin = (v, d = 0) => Number.isFinite(+v) ? +v : d;
   const online = () => !!(net && net.on), isHost = () => !online() || net.isHost, myId = () => online() ? net.myId : 'h';
   const me = () => S.ents.get(myId());
-  const isBr = () => S.cfg && S.cfg.mode === 'br', teams = () => !!(S.cfg && (S.cfg.mode === 'tdm' || S.cfg.mode === 'boss' || S.cfg.mode === 'zombies' || isCtf() || isGrif() || S.cfg.mode === 'oddball' && S.cfg.teams)), isBall = () => S.cfg && S.cfg.mode === 'oddball';
-  const isCtf = () => !!S.cfg && S.cfg.mode === 'ctf', isGrif = () => !!S.cfg && S.cfg.mode === 'griffball', isObj = () => isBall() || isCtf() || isGrif();   // v1.0.189: kills don't score in these
+  const isBr = () => S.cfg && S.cfg.mode === 'br', teams = () => !!(S.cfg && (S.cfg.mode === 'tdm' || S.cfg.mode === 'boss' || S.cfg.mode === 'zombies' || isCtf() || isGrif() || isGf() || (S.cfg.mode === 'oddball' || S.cfg.mode === 'fiesta') && S.cfg.teams)), isBall = () => S.cfg && S.cfg.mode === 'oddball';
+  const isCtf = () => !!S.cfg && S.cfg.mode === 'ctf', isGrif = () => !!S.cfg && S.cfg.mode === 'griffball', isObj = () => isBall() || isCtf() || isGrif() || isGf();   // v1.0.189: kills don't score in these
+  const isM = m => !!S.cfg && S.cfg.mode === m, isGg = () => isM('gungame'), isGf = () => isM('gunfight'), isStx = () => isM('sticks'), isFi = () => isM('fiesta'), onFeet = () => gcaArena.indoor || isGg() || isGf() || isStx() || isFi();   // v1.0.190: onFeet = you don't come out of the sky
   // v1.0.177 (owner: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"): Battle Royale
   // in squads. teams() = Blue against Red (or everyone against the giants); sided() = anybody has teammates at all. e.team is the squad's number.
   const squads = () => !!(isBr() && S.cfg.sq > 1), sided = () => teams() || squads(), side = e => squads() ? 's' + e.team : e.pid, teamNo = v => Math.max(0, Math.min(31, fin(v) | 0));
@@ -62946,6 +62975,7 @@ const gcaBR = (() => {
   }
   function spawnSpot(e) {   // the one of a few random spots that is farthest from your enemies
     if (isZed()) return zspot();   // v1.0.180
+    if (isGf()) return gfSpot(e);   // v1.0.190
     const Z = S.zone; let best = null, bd = -1; const at = squads() && S.at && S.at[e.team]; if (at) return landSpot(fin(at[0]), fin(at[1]), 14, 25);   // v1.0.177: a squad comes down together
     const own = (isCtf() || isGrif()) && S.at && S.at[e.team]; if (own && isGrif()) return { x: own[0] + (e.team ? -1 : 1) * rnd(-.5, 3), z: own[1] + rnd(-9, 9), y: own[2] };   // v1.0.189: at your own end
     for (let i = 0; i < 6; i++) {
@@ -63066,9 +63096,9 @@ const gcaBR = (() => {
   function feed(a, b, how) { S.feed.unshift({ a, b, how, t: S.t }); S.feed.length = Math.min(S.feed.length, 5); }
   const colour = e => !e ? '#fff' : teams() ? TEAM[e.team].c : e === me() ? '#ffd43b' : squads() && me() && e.team === me().team ? '#74c0fc' : '#ffffff';
   const clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const points = e => isBoss() ? Math.round(e.s).toLocaleString('en-US') : isBall() ? Math.floor(e.s) : isBr() ? e.k : e.s;
+  const points = e => isBoss() ? Math.round(e.s).toLocaleString('en-US') : isBall() ? Math.floor(e.s) : isBr() || isGf() ? e.k : isGg() ? tier(e) + 1 : e.s;
   const ranked = () => [...S.ents.values()].sort((a, b) => isBr() ? (a.place || 0) - (b.place || 0) || b.k - a.k : b.s - a.s || a.d - b.d);
-  const goalText = () => isZed() ? 'Board up the windows. Stay alive' : isBr() ? squads() ? 'Last squad standing' : 'Last one standing' : isBoss() ? (innerWidth < 500 ? 'Beat the giants' : 'Bring the giants down') : isBall() ? 'First to ' + S.cfg.hold + ' seconds' : isCtf() ? 'First to ' + GCA_RULES.flags[2](S.cfg.flags) : isGrif() ? 'First to ' + GCA_RULES.goals[2](S.cfg.goals) : S.cfg.score ? 'First to ' + S.cfg.score : 'Most kills wins';
+  const goalText = () => isZed() ? 'Board up the windows. Stay alive' : isBr() ? squads() ? 'Last squad standing' : 'Last one standing' : isBoss() ? (innerWidth < 500 ? 'Beat the giants' : 'Bring the giants down') : isBall() ? 'First to ' + S.cfg.hold + ' seconds' : isCtf() ? 'First to ' + GCA_RULES.flags[2](S.cfg.flags) : isGrif() ? 'First to ' + GCA_RULES.goals[2](S.cfg.goals) : isGf() ? 'First to ' + GCA_RULES.rounds[2](S.cfg.rounds) : isGg() ? 'First through all ' + LADDER.length : S.cfg.score ? 'First to ' + S.cfg.score : 'Most kills wins';
   function hudTick(dt) {
     if (!ui) return;
     ui.el.hidden = !S.on; if (!S.on) return;
@@ -63079,8 +63109,8 @@ const gcaBR = (() => {
     else {
       if (isBoss()) { const B = S.boss, n = giantList(S.cfg).length; put('at', ui.at, 'Standing'); put('av', ui.av, [...S.ents.values()].filter(e => !out(e)).length + '/' + S.ents.size); put('zt', ui.zt, 'Boss ' + Math.min(n, (S.bossI || 0) + (B && B.dead ? 0 : 1)) + ' of ' + n); put('zv', ui.zv, B ? Math.max(0, Math.ceil(B.hp / B.max * 100)) + '%' : '…'); }   // v1.0.159
       else if (teams()) { put('at', ui.at, 'Blue' + (M.team === 0 ? ' (you)' : '')); put('av', ui.av, String(Math.floor(S.team[0]))); put('zt', ui.zt, 'Red' + (M.team === 1 ? ' (you)' : '')); put('zv', ui.zv, String(Math.floor(S.team[1]))); }
-      else { const o = R.find(e => e !== M); put('at', ui.at, 'You · #' + (R.indexOf(M) + 1)); put('av', ui.av, String(points(M))); put('zt', ui.zt, o ? o.name : 'Nobody'); put('zv', ui.zv, o ? String(points(o)) : '0'); }
-      put('ck', ui.clock, S.ot ? 'Overtime' : S.limit ? clockText(S.limit - S.clock) : clockText(S.clock)); put('gl', ui.goal, S.ot ? 'Next point wins' : goalText());
+      else { const o = R.find(e => e !== M); put('at', ui.at, (isGg() ? 'Weapon · #' : 'You · #') + (R.indexOf(M) + 1)); put('av', ui.av, String(points(M))); put('zt', ui.zt, o ? o.name : 'Nobody'); put('zv', ui.zv, o ? String(points(o)) : '0'); }
+      put('ck', ui.clock, S.ot ? 'Overtime' : S.limit ? clockText(S.limit - S.clock) : clockText(S.clock)); put('gl', ui.goal, S.ot ? 'Next point wins' : goalText()); if (isGf() && S.g) gfHud(M);
     }
     ui.el.classList.toggle('teams', teams() && !isZed()); ui.el.classList.toggle('zed', isZed()); if (zui && !isZed()) zui.hidden = true; { const B = isBoss() && S.boss; ui.boss.hidden = !B; if (B) { put('bn', ui.bossN, B.name); ui.bossB.style.width = Math.max(0, B.hp / B.max * 100).toFixed(1) + '%'; ui.boss.classList.toggle('sh', !!B.shield); ui.boss.classList.toggle('no', B.noT > S.t); ui.boss.classList.toggle('stun', B.stun > 0); } const H = S.help, d = S.down; ui.rev.hidden = !H && !d || S.ended; if (H || d) { const v = H && S.ents.get(H.pid); put('rv', ui.revT, d ? d.self ? 'Second Wind is getting you up' : M.helpT > S.t ? (M.helper || 'Someone') + ' is getting you up' : 'You\'re down. A teammate can get you up' : 'Getting ' + (v ? v.name : 'them') + ' back up'); ui.revB.style.width = (d ? Math.max(0, d.t) / bleedFor() : H.t / HELP) * 100 + '%'; ui.rev.classList.toggle('help', !d || M.helpT > S.t); } }   // v1.0.159
     put('fd', ui.feed, S.feed.filter(f => S.t - f.t < 8).map(f => '<div>' + (f.a ? '<b style="color:' + colour(f.a) + '">' + esc(f.a.name) + '</b> ' : '') + esc(f.how) + (f.b ? ' <b style="color:' + colour(f.b) + '">' + esc(f.b.name) + '</b>' : '') + '</div>').join(''), 1);
@@ -63096,10 +63126,11 @@ const gcaBR = (() => {
     else if (!M.dead && S.out > 0) { warn = true; note = isBr() ? 'You\'re in the darkness. Find your way out' : S.out < 6 ? 'Get back to the fight: ' + Math.ceil(6 - S.out) : 'Get back to the fight'; }
     else if (isBoss() && !M.dead && !S.down) { const B = S.boss, A = B && B.act; note = !B ? 'Get ready. Find a gun and a shield' : B.dead ? '' : A && mine() && A.zones.some(z => !z.done && z.g && inZone(z, ctrl.pos.x, ctrl.pos.y, ctrl.pos.z, .5)) ? 'Get out of the red' : A && A.wave && A.wave.g ? 'Jump over the shockwave' : B.shield ? 'Shielded. Shoot the blue cores: ' + B.cores.filter(c => !c.dead).length + ' left' : B.stun > 0 ? 'Stunned! It takes extra damage' : ''; warn = note === 'Get out of the red'; }   // v1.0.159
     else if (isBall() && S.ball) { const h = S.ents.get(S.ball.by); note = !h ? 'The ball is loose. Grab it' : h === M ? 'You have the ball. Hit people with it, or switch to a gun to drop it' : teams() && h.team === M.team ? h.name + ' has the ball. Protect them' : h.name + ' has the ball. Take it from them'; }
+    else if (isGf()) note = S.g ? gfNote(M) : ''; else if (isGg() || isStx()) note = M.dead ? '' : partyNote(M);   // v1.0.190
     else if (isObj()) note = M.dead ? '' : objNote(M);   // v1.0.189
     put('nt', ui.note, note); ui.note.classList.toggle('warn', warn);
     ui.dead.hidden = !M.dead || S.ended;
-    if (M.dead && !S.ended) put('dd', ui.dead, isZed() ? 'They got you. You\'re back when this round is over' + (S.spec ? '. Watching ' + S.spec.name : '') : isBr() ? (S.ghost ? 'This match had already started. You\'re in the next one' : squads() ? M.place ? 'Your squad finished #' + M.place : 'You\'re out. Your squad is still in it' : 'You finished #' + (M.place || alive + 1)) + (S.spec ? '. Watching ' + S.spec.name : '') : S.killer ? S.killer + ' got you. Back in ' + Math.max(1, Math.ceil(S.respT)) : 'Back in ' + Math.max(1, Math.ceil(S.respT)));
+    if (M.dead && !S.ended) put('dd', ui.dead, isGf() ? 'You\'re out until the next round' + (S.spec ? '. Watching ' + S.spec.name : '') : isZed() ? 'They got you. You\'re back when this round is over' + (S.spec ? '. Watching ' + S.spec.name : '') : isBr() ? (S.ghost ? 'This match had already started. You\'re in the next one' : squads() ? M.place ? 'Your squad finished #' + M.place : 'You\'re out. Your squad is still in it' : 'You finished #' + (M.place || alive + 1)) + (S.spec ? '. Watching ' + S.spec.name : '') : S.killer ? S.killer + ' got you. Back in ' + Math.max(1, Math.ceil(S.respT)) : 'Back in ' + Math.max(1, Math.ceil(S.respT)));
     document.body.classList.toggle('br-drive', !!vehicles.driving); ui.radar.hidden = S.dark > 0 && !M.dead; markTick(); if (!ui.radar.hidden) radar();
   }
   const mv = new THREE.Vector3();
@@ -63111,6 +63142,7 @@ const gcaBR = (() => {
   }
   function marks(M) {   // what to find, on screen and at its edge: [x, y, z, colour, words]
     const L = []; for (const B of things()) if (B.by !== M.pid) L.push([B.x, B.y + (B.by ? 1.1 : B.k === 'flag' ? 1.6 : .5), B.z, B.k === 'flag' ? TEAM[B.team].c : B.k === 'bomb' ? '#ff922b' : '', '']);
+    if (isGf() && S.g && S.g.ph === 'ot' && S.at[2]) L.push([S.at[2][0], S.at[2][2] + 1.8, S.at[2][1], '#ffffff', 'Flag ']);   // v1.0.190
     const mine = held(M.pid); if (mine && mine.k !== 'ball') { const t = mine.k === 'flag' ? M.team : 1 - M.team, a = S.at[t]; if (a) { if (mine.k === 'flag' && S.flags[t].home) L.length = 0; L.push([a[0], a[2] + 1.6, a[1], TEAM[t].c, 'Score here ']); } }
     return L;
   }
@@ -63155,7 +63187,7 @@ const gcaBR = (() => {
   // ---------- starting and stopping ----------
   const maxShield = () => !S.cfg ? 0 : isBr() || isGrif() && held(myId()) ? 100 : S.cfg.shield || 0, newShield = () => isBr() || isGrif() ? 0 : maxShield();   // v1.0.189: in Griffball only whoever has the bomb
   // v1.0.150 (owner: "Cars should only spawn on the main city map until said otherwise"): none on the separate match maps
-  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; return out; };
+  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; if (mode === 'gunfight') { out.size = out.side * 2; out.area = 60; } return out; };
   function start(cfg) {   // you (alone with bots) or the host
     if (online() && !net.isHost) { hud.toast('Only the host can start a match.', 2); return false; }
     const token = ++S.token; let tries = 0; S.getting = { token, cfg: cleanCfg(cfg || S.cfg || { mode: 'br' }) };   // v1.0.164: a match is on its way
@@ -63174,7 +63206,7 @@ const gcaBR = (() => {
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
       { const looks = gcaBots.deal(C.size); for (const p of list) if (p.bot) p.lk = looks.pop(); }   // v1.0.144
       const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] || C.mode === 'boss' || C.mode === 'zombies' ? 0 : 1; n[p.team]++; }
-      S.cfg = C; S.zone = zone; const at = C.mode === 'ctf' || C.mode === 'griffball' ? basesFor(C, zone) : [];   // v1.0.189: where the flags or the goals are
+      S.cfg = C; S.zone = zone; const at = C.mode === 'ctf' || C.mode === 'griffball' ? basesFor(C, zone) : C.mode === 'gunfight' ? gfSpots(zone) : []; if (C.mode === 'gunfight') { const [a, b, m] = at; zone.x = zone.nx = m[0]; zone.z = zone.nz = m[1]; zone.r = zone.nr = +(Math.max(Math.hypot(a[0] - m[0], a[1] - m[1]), Math.hypot(b[0] - m[0], b[1] - m[1])) + 13).toFixed(1); }   // v1.0.189: where the flags or the goals are
      
       if (squads()) { list.forEach((p, i) => { p.team = Math.floor(i / C.sq); });   // v1.0.177: the players come first in the list, so friends share a squad
         for (let t = 0; t <= list[list.length - 1].team; t++) { let best = null, bd = -1; for (let k = 0; k < 5; k++) { const p = landSpot(zone.x, zone.z, zone.r * .85, 25), d = at.length ? Math.min(...at.map(q => Math.hypot(q[0] - p.x, q[1] - p.z))) : 1; if (d > bd) { bd = d; best = p; } } at.push([+best.x.toFixed(1), +best.z.toFixed(1)]); } }
@@ -63235,7 +63267,7 @@ const gcaBR = (() => {
     });
   }
   const packStart = () => ({ cfg: S.cfg, zone: S.zone, at: S.at, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, down: e.down ? 1 : 0, rv: e.rv || 0, place: e.place || 0, ...(e.lk ? { lk: e.lk } : null) })),
-    loot: S.loot.filter(L => !L.box).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, L.open ? L.things.reduce((n, q, k) => n | (q.off > 0 ? 2 << k : 0), 1) : 0, L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack(), doors: gcaDoors.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed() });
+    loot: S.loot.filter(L => !L.box).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, L.open ? L.things.reduce((n, q, k) => n | (q.off > 0 ? 2 << k : 0), 1) : 0, L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack(), doors: gcaDoors.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed(), gf: packGf() });
   function addEnt(p) {
     const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: teamNo(p.team), k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0, down: !!p.down, rv: fin(p.rv), helpT: 0, lk: p.bot && p.lk && typeof p.lk === 'object' ? p.lk : null,
       get hp() { return this.h + this.sh; } };
@@ -63263,7 +63295,7 @@ const gcaBR = (() => {
       for (const f of [() => gcaSkyDrop.end(), () => gcaCheats.reset(true), () => gcaSkate.on && gcaSkate.stop(null), () => gcaBike.on && gcaBike.stop(null), () => gcaIsland.riding && gcaIsland.stop(), () => gcaSnow.busy && gcaSnow.bail(), () => gcaPlanes.flying && gcaPlanes.bail(), () => gcaChopper.flying && gcaChopper.bail(), () => gcaLoot.clear()]) try { f(); } catch (_) {}
     }
     clear(); S.on = true; S.ended = false; S.cfg = cleanCfg(P.cfg); S.zone = { ...P.zone }; S.at = Array.isArray(P.at) ? P.at : []; S.clock = fin(P.clock); S.limit = (S.cfg.time || 0) * 60; S.team = [fin(P.team && P.team[0]), fin(P.team && P.team[1])]; S.ot = !!P.ot;
-    S.feed = []; S.t = 0; S.out = 0; S.streak = 0; S.multi = 0; S.spec = null; S.killer = ''; S.ball = S.flags = S.bases = null; S.pause = 0; S.before = ''; S.down = S.help = S.near = null; S.bossT = 12; S.bossI = fin(P.bossI); S.lost = false; ui.memo = {};
+    S.feed = []; S.t = 0; S.out = 0; S.streak = 0; S.multi = 0; S.spec = null; S.killer = ''; S.ball = S.flags = S.bases = null; S.pause = 0; S.before = ''; S.g = null; S.lad = 0; S.rock = 1; S.rockT = 0; S.down = S.help = S.near = null; S.bossT = 12; S.bossI = fin(P.bossI); S.lost = false; ui.memo = {};
     window.gcaWantMode = 'match';
     try { gcaPolice.setWanted(0); gcaPolice.enabled = false; gcaPolice.prepareFigure(); } catch (_) {}
     for (const p of P.list || []) addEnt(p);
@@ -63276,11 +63308,14 @@ const gcaBR = (() => {
     gcaDoors.reset(P.doors);   // v1.0.178
     if (isBall() || isGrif()) { S.ball = { k: isGrif() ? 'bomb' : 'ball', by: '', x: S.zone.x, y: isGrif() ? S.at[0][2] : 0, z: S.zone.z, cool: 0, loose: 0, g: isGrif() ? makeBomb() : makeBall(), smash: 0 }; if (isHost()) resetBall(); }
     if (isCtf()) { S.bases = [0, 1].map(makeBase); S.flags = [0, 1].map(t => ({ k: 'flag', team: t, by: '', g: makeFlag(t), smash: 0 })); S.flags.forEach(resetBall); }   // v1.0.189
-    if (!gcaArena.indoor) cannons();   // v1.0.167
+    if (isGf()) {   // v1.0.190: the first round, or the one that is on when you join
+      S.g = { r: 1, ph: 'get', t: GF_GET + 1.5, k: 0, sw: 0, w: -1, why: '', cap: 0, ct: -1 }; if (P.gf) Object.assign(S.g, P.gf); else if (isHost()) { S.gfOrder = gfOrder(); S.g.k = S.gfOrder[0]; }
+      const F = makeFlag(2); F.position.set(S.at[2][0], S.at[2][2], S.at[2][1]); F.userData.spin = { rotation: {} }; F.visible = false; const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.position.y = .08; F.add(ring); S.bases = [F]; }
+    if (!onFeet()) cannons();   // v1.0.167
     if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     if (isBoss()) { if (isHost()) giantGrid(); if (P.boss) bossIn(P.boss); }
-    const M = me(), late = isBr() && M.dead; M.dead = false; S.ghost = false; S.prep = 0; if (late) { sitOut(M); return; } spawnMe(true);
-    big(GCA_MODES[S.cfg.mode].n, goalText(), 3.2);
+    const M = me(), late = (isBr() || isGf()) && M.dead; M.dead = false; S.ghost = false; S.prep = 0; if (late) { sitOut(M); return; } spawnMe(true);
+    big(GCA_MODES[S.cfg.mode].n, goalText(), 3.2); if (isGf() && S.g.r > 1) gfSay();
   }
   // v1.0.167: a cannon for everyone, teams side by side, turned by where the loot lies so that it is the same ring on every screen
   function cannons() {
@@ -63291,13 +63326,13 @@ const gcaBR = (() => {
   // while you ran about on your own screen)
   function sitOut(M) {
     clearTimeout(deathTimer); leaveCar(); S.inv = new Set(); S.nades = 0; S.armor = 0; selectCityWeapon(''); S.dropping = S.chute = false; S.down = S.help = null; S.ghost = true; M.dead = true; health.hp = 0; health.dead = true; health.stunUntil = performance.now() / 1000 + 1e9;
-    const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES.br.n, 'You\'re in the next one', 3.2);
+    const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES[S.cfg.mode].n, isGf() ? 'You\'re in the next round' : 'You\'re in the next one', 3.2);
   }
   function clear() {
     gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = null; zedOut(); S.ghost = false; bossOut(); S.down = S.help = S.near = null;
     for (const e of S.ents.values()) dropEnt(e);
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
-    for (const g of [...things().map(B => B.g), ...(S.bases || [])]) g.removeFromParent(); for (const q of rings.splice(0)) q.m.removeFromParent();
+    for (const g of [...things().map(B => B.g), ...(S.bases || [])]) g.removeFromParent(); for (const q of rings.splice(0)) q.m.removeFromParent(); rocksOut(); S.g = null;
     NAV.clear(); EDGE.clear(); S.ents.clear(); S.loot = []; S.ball = S.flags = S.bases = null; S.dropping = false; S.chute = false;
     leaveCar(); gcaRides.end(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
@@ -63318,6 +63353,7 @@ const gcaBR = (() => {
   // ---------- your lives ----------
   function revive() { health.dead = false; health.hp = health.max; health.stunUntil = 0; try { hero.stopPreview(); } catch (_) {} }
   function arm() {
+    const own = partyArm(); if (own) { if (S.z) S.z.my = null; S.nades = own[1]; S.inv = new Set(own[0]); if (S.nades) S.inv.add('grenade'); gcaGun.fillMags(); selectCityWeapon(own[0][0]); return; }   // v1.0.190
     const g = isGrif() ? ['hammer','sword'] : S.cfg.gun === 'random' ? [pick(BR_GUNS), 'glock'] : START[S.cfg.gun] || START.pistol; if (S.z) S.z.my = null; S.inv = new Set(); S.nades = isBr() || isGrif() || S.cfg.gun === 'bat' ? 0 : 2; if (S.nades) S.inv.add('grenade');
     if (isBr()) { selectCityWeapon(''); return; }   // v1.0.126: you land with your fists
     for (const id of g) S.inv.add(id); gcaGun.fillMags(); selectCityWeapon(g[0]);
@@ -63329,8 +63365,8 @@ const gcaBR = (() => {
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
     rig.yaw = ctrl.facing; rig.pitch = -.55; rig.pivotInit = false; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z;
     S.dropping = true; S.chute = false; S.dropT = 0; S.can = S.shot = null; S.rim = 0; gcaCannon.unmark();
-    { const c = first && !gcaArena.indoor && gcaCannon.on && gcaCannon.give(M.pid, -1, 1); if (c) { const L = gcaCannon.lookAt(c, p); rig.yaw = L.yaw; rig.pitch = L.pitch; S.can = { c, t: gcaCannon.WAIT, at: 0 }; loaded(0); } }   // v1.0.167: aimed at that spot until you aim it yourself
-    if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.134: indoors you start on your feet
+    { const c = first && !onFeet() && gcaCannon.on && gcaCannon.give(M.pid, -1, 1); if (c) { const L = gcaCannon.lookAt(c, p); rig.yaw = L.yaw; rig.pitch = L.pitch; S.can = { c, t: gcaCannon.WAIT, at: 0 }; loaded(0); } }   // v1.0.167: aimed at that spot until you aim it yourself
+    if (onFeet()) { ctrl.pos.y = p.y + .02; rig.pitch = 0; if (isGf()) rig.yaw = ctrl.facing = Math.atan2(S.at[2][0] - p.x, S.at[2][1] - p.z); prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = isGf() ? 0 : 2; }   // v1.0.134: indoors you start on your feet
   }
   // v1.0.167: you in the barrel, and the shot
   function loaded(dt) { const c = S.can.c; gcaCannon.aim(c, dt); const p = gcaCannon.seat(c); Object.assign(ctrl.pos, p); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.facing = c.yaw; ctrl.grounded = false; if (!dt) prev = ctrl.snapshot(); }
@@ -63339,7 +63375,7 @@ const gcaBR = (() => {
     S.can = null; S.shot = { q, t: 0 }; S.dropT = 0; S.rim = 1e9; gcaCannon.unmark(); try { gcaFeel.rumble(1, .8, 380); } catch (_) {} rig.kick(.6); rig.pitch = .3;
   }
   function canFrame(f) {   // before anything else reads your buttons, so the click that fires the cannon doesn't fire a gun
-    const C = S.can; if (!C) return; const go = input.takeUiEdge('attack') | (input.latched.jump ? 1 : 0); f.attackHeld = f.aim = f.sprint = false; for (const k of ['jump', 'dodge']) input.latched[k] = false; for (const k of ['heavy', 'spell', 'heal', 'rune', 'equip']) input.takeUiEdge(k); if (go && C.at > .5) fire();
+    gfFreeze(f); const C = S.can; if (!C) return; const go = input.takeUiEdge('attack') | (input.latched.jump ? 1 : 0); f.attackHeld = f.aim = f.sprint = false; for (const k of ['jump', 'dodge']) input.latched[k] = false; for (const k of ['heavy', 'spell', 'heal', 'rune', 'equip']) input.takeUiEdge(k); if (go && C.at > .5) fire();
   }
   function flight(wx, wz, dt) {
     const F = S.shot, q = F.q, n = Math.min(dt, q.T - F.t); F.t += dt; ctrl.vel.x = q.vx += wx * 7 * dt; ctrl.vel.z = q.vz += wz * 7 * dt; const v = q.vy - q.g * F.t; ctrl.pos.x += q.vx * n; ctrl.pos.z += q.vz * n; ctrl.pos.y += (v + q.g * dt / 2) * dt; ctrl.vel.y = v; ctrl.facing = Math.atan2(q.vx, q.vz); ctrl.grounded = false;
@@ -63359,7 +63395,7 @@ const gcaBR = (() => {
   }
   // damage coming in, before it reaches your health: 0 = none of it does (still dropping, just landed, the shield took it)
   function incoming(n, opts) {
-    if (S.ended || S.dropping || S.safeT > 0 && !opts.storm) return 0;
+    if (S.ended || S.dropping || S.safeT > 0 && !opts.storm || calm()) return 0;
     if (S.down) { S.down.t -= n / 7; if (S.down.t <= 0) bleedOut(); return 0; }   // v1.0.159: hits on somebody who is down cost them time
     S.hurtT = 0; if (S.armor > 0 && !opts.storm) { const s = Math.min(S.armor, n); S.armor -= s; n -= s; }
     return n > 0 ? Math.max(1, n * health.max / (100 * (S.cfg.life || 1))) : 0;
@@ -63367,7 +63403,7 @@ const gcaBR = (() => {
   function onDeath(by) {
     const M = me(); if (!S.on || !M || M.dead) return; clearTimeout(deathTimer);
     leaveCar(); M.dead = true; S.respT = Math.max(1.6, S.cfg.wait == null ? 3 : S.cfg.wait); S.streak = 0; const k = by && by.pid && S.ents.get(by.pid); S.down = S.help = null; M.down = false; S.killer = k ? k.name : by && giantName(by.pid); S.spec = isBr() && k && !k.dead && !squads() ? k : null;
-    report({ o: 'die', v: M.pid, kr: k ? k.pid : by && by.pid === 'zed' ? 'zed' : by && giantName(by.pid) ? 'boss' : '', h: by && by.head ? 1 : 0, dk: isBr() && !k && S.out > 0 ? 1 : 0, p: [ctrl.pos.x, ctrl.pos.y, ctrl.pos.z].map(v => +v.toFixed(2)) });
+    report({ o: 'die', v: M.pid, kr: k ? k.pid : by && by.pid === 'zed' ? 'zed' : by && giantName(by.pid) ? 'boss' : '', h: by && by.head ? 1 : 0, w: by && by.w || '', dk: isBr() && !k && S.out > 0 ? 1 : 0, p: [ctrl.pos.x, ctrl.pos.y, ctrl.pos.z].map(v => +v.toFixed(2)) });
   }
   function report(o) { if (isHost()) onHostMsg(o, myId()); else sendTo('h', o); }
 
@@ -63376,30 +63412,31 @@ const gcaBR = (() => {
     const M = me(); if (!t || t.dead || t.drop || !M || S.ended || S.dropping || !foe(M, t) && !S.cfg.ff) return;
     if (S.cfg.hs && !head && how !== 'ball') return;
     if (t.zed) return hitZed(t, dmg, head, how, at);   // v1.0.180
+    if (calm()) return; const w = how === 'gun' ? GCA_CLUBS[cityEquipped] ? 'launcher' : cityEquipped : how === 'bat' ? cityEquipped : how || ''; if (w === 'bat' && (isStx() || isGg())) dmg = 150;   // v1.0.190: w = what did it
     const n = Math.max(1, Math.min(400, Math.round(dmg)));
     if (t.giant) { const p = at || t.near && new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z); if (t.shield) { t.noT = S.t + .25; return; } const stun = t.stun > 0 ? 1.5 : 1; if (isHost()) { if (t.core) hurtCore(t, n, M.pid); else hurtBoss(n, M.pid); } else { t.G.flash = 1; sendTo('h', { o: 'hit', v: 'boss', n, h: head ? 1 : 0, ...(t.core ? { c: t.i } : null) }); } try { gcaGun.dust(p, .5, 2); gcaFeel.dealt(t, p, { n: Math.round(n * stun), kind: head ? 'head' : t.core ? 'shield' : 'hit' }); if (how !== 'gun') gcaGun.hitmark('hit'); } catch (_) {} return head ? 'head' : 'hit'; }   // v1.0.159
     if (how !== 'gun') try { blood.spray({ x: t.x, y: t.y + (t.down ? .4 : 1.1), z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     const s0 = t.sh || 0, sh = Math.min(s0, n), broke = sh > 0 && sh >= s0 && !(t.brokeT > S.t), kind = head ? 'head' : sh > 0 ? 'shield' : 'hit'; if (broke) t.brokeT = S.t + .6;
-    if (t.bot && isHost()) hurtBot(t, n, M.pid, head); else { t.sh = s0 - sh; sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n, h: head ? 1 : 0 }); }
+    if (t.bot && isHost()) hurtBot(t, n, M.pid, head, w); else { t.sh = s0 - sh; sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n, h: head ? 1 : 0, w }); }
     try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + (t.down ? .5 : 1.2), z: t.z }, { n, kind, broke }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
     return kind;
   }
-  function hurtBot(b, n, by, head) {
-    if (b.dead || b.drop || S.ended) return;
+  function hurtBot(b, n, by, head, w) {
+    if (b.dead || b.drop || S.ended || calm()) return;
     if (b.down) { b.bleed -= n / 7; if (b.bleed <= 0) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy, p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
     b.hurtT = 0; const s = Math.min(b.sh, n); b.sh -= s; b.h -= (n - s) / (S.cfg.life || 1);
     const a = S.ents.get(by); if (a && !a.dead && (!b.prey || b.prey.dead || Math.random() < .5)) { b.prey = a; b.react = Math.min(b.react || 0, .25); b.think = Math.min(b.think, .15); if (a.x != null) b.last = { x: a.x, y: a.y, z: a.z, t: S.t }; b.idle = 0; }   // v1.0.144: turns to where it came from
    
     if (b.h <= 0 && canRevive() && mateUp(b)) botDown(b, by);
-    else if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, p: [b.x, b.y, b.z] }, b.pid);
+    else if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, w: w || '', p: [b.x, b.y, b.z] }, b.pid);
   }
-  function hurtEnt(v, n, by, head) {   // host: a bot's shot landed
+  function hurtEnt(v, n, by, head, w = by.gun) {   // host: a bot's shot landed
     if (v.giant) { if (v.core) hurtCore(v, Math.round(n * 1.6), by.pid); else hurtBoss(Math.round(n * 1.6), by.pid); return; }
     if (v.bot && !v.dead && v.x != null && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 45) try { const D = new THREE.Vector3(v.x - by.x, v.y - by.y, v.z - by.z).normalize(); gcaGore.shot(v, new THREE.Vector3(v.x + rnd(-.12, .12), v.y + (head ? 1.45 : rnd(.8, 1.2)), v.z + rnd(-.12, .12)).addScaledVector(D, -.2), D, { power: .5, head }); } catch (_) {}   // v1.0.146
     if (v.zed) { hurtZed(v, Math.round(n * (1 + S.z.r * .1)), by.pid, head, by.gun === 'bat' ? 'bat' : 'gun'); return; }   // v1.0.180
-    if (v.bot) hurtBot(v, n, by.pid, head); else if (v === me()) hurtMe(n, by, head); else sendTo(v.pid, { o: 'hit', v: v.pid, n, h: head ? 1 : 0, by: by.pid });
+    if (v.bot) hurtBot(v, n, by.pid, head, w); else if (v === me()) hurtMe(n, by, head, w); else sendTo(v.pid, { o: 'hit', v: v.pid, n, h: head ? 1 : 0, by: by.pid, w });
   }
-  function hurtMe(n, by, head) { if (health.dead || !S.on) return; hurt(n, Math.atan2(ctrl.pos.x - by.x, ctrl.pos.z - by.z), { by: { def: { name: by.name }, pid: by.pid, head }, noShield: true, shot: !GCA_CLUBS[by.gun] }); }
+  function hurtMe(n, by, head, w) { if (health.dead || !S.on) return; hurt(n, Math.atan2(ctrl.pos.x - by.x, ctrl.pos.z - by.z), { by: { def: { name: by.name }, pid: by.pid, head, w }, noShield: true, shot: !GCA_CLUBS[by.gun] }); }
 
   // v1.0.125: a car you drive runs people over; a blast (the tank's shell, a car blowing up) reaches them too
   function carHits(dt) {
@@ -63430,10 +63467,11 @@ const gcaBR = (() => {
       v.dead = true; v.down = false; v.dieAt = S.t; v.d++; v.rt = Math.max(1.6, S.cfg.wait == null ? 3 : S.cfg.wait) + rnd(0, .8);
       if (squads()) { const A = [...S.ents.values()].filter(e => !e.dead); if (!A.some(e => e.team === v.team)) { const pl = new Set(A.map(side)).size + 1; for (const e of S.ents.values()) if (e.team === v.team) e.place = pl; } }
       else if (isBr()) v.place = [...S.ents.values()].filter(e => !e.dead).length + 1;
-      if (k) { const bad = sided() && k.team === v.team; if (!bad) k.k++; if (!isObj() && !isBr()) { k.s += bad ? -1 : 1; if (teams()) S.team[k.team] += bad ? -1 : 1; } }
+      const w = String(m.w || ''); if (partyKill(k, v, w)) { if (k && foe(k, v)) k.k++; }   // v1.0.190
+      else if (k) { const bad = sided() && k.team === v.team; if (!bad) k.k++; if (!isObj() && !isBr()) { k.s += bad ? -1 : 1; if (teams()) S.team[k.team] += bad ? -1 : 1; } }
       else if (!isBr() && !isObj() && !isBoss() && !isZed()) { v.s--; if (teams()) S.team[v.team]--; }
       { const B = held(v.pid); if (B) looseBall(B, Array.isArray(m.p) ? m.p : [v.x, v.y, v.z]); }
-      const o = { o: 'kill', v: v.pid, kr: k ? k.pid : m.kr === 'boss' || m.kr === 'zed' ? m.kr : '', h: m.h ? 1 : 0, pl: v.place || 0, dk: m.dk ? 1 : 0 }; send(o); onKill(o); sendState(); check();
+      const o = { o: 'kill', v: v.pid, kr: k ? k.pid : m.kr === 'boss' || m.kr === 'zed' ? m.kr : '', h: m.h ? 1 : 0, pl: v.place || 0, dk: m.dk ? 1 : 0, w }; send(o); onKill(o); sendState(); check();
     } else if (m.o === 'drop') { const B = held(from), e = S.ents.get(from); if (B && e) { looseBall(B, [e.x, e.y, e.z]); sendState(); } }
     else if (m.o === 'crate') { if (S.ents.has(from)) hostOpen(fin(m.i, -1)); }
     else if (m.o === 'door') gcaDoors.asked(m, from);   // v1.0.171
@@ -63443,14 +63481,15 @@ const gcaBR = (() => {
     const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
     v.dead = true; v.down = false; if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
     if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
-    feed(k, v, k ? m.h ? 'headshot' : held(k.pid) ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : giantName(m.kr) ? giantName(m.kr) + (m.kr === 'zed' ? ' got' : ' flattened') : 'is out:');
-    if (isGrif() && k && k !== M && !(k.bot && isHost()) && (k.bot ? k.gun : ((net.remotes.get(k.pid) || {}).gx || {}).g) === 'hammer' && v.x != null) slamFx(v);   // v1.0.189: somebody else's hammer
+    feed(k, v, k ? partyFeed(m.w) ? partyFeed(m.w) : m.h ? 'headshot' : held(k.pid) ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : giantName(m.kr) ? giantName(m.kr) + (m.kr === 'zed' ? ' got' : ' flattened') : 'is out:');
+    if ((isGrif() || isGg() || isFi()) && k && k !== M && !(k.bot && isHost()) && (k.bot ? k.gun : ((net.remotes.get(k.pid) || {}).gx || {}).g) === 'hammer' && v.x != null) slamFx(v);   // v1.0.189: somebody else's hammer
     if (S.spec === v) S.spec = k && !k.dead && !squads() ? k : null;
     if (k === M && v !== M && foe(M, v)) {   // v1.0.174: shooting your own team earns nothing
       S.streak++; S.multi = S.multi && S.t - S.multiT < gcaCaller.WINDOW ? S.multi + 1 : 1; S.multiT = S.t;
       const medal = gcaCaller.kill(S.multi, S.streak);   // v1.0.174
       big(medal || (m.h ? 'Headshot' : 'Eliminated'), v.name, medal ? 2.2 : 1.4); try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {}
     }
+    partyBig(k, v, m.w);   // v1.0.190
   }
   function check() {
     if (!S.on || S.ended || !isHost()) return;
@@ -63461,7 +63500,8 @@ const gcaBR = (() => {
       A.sort((a, b) => a.place - b.place || b.k - a.k); finish(A[0] || null); return; }
     if (isZed()) { if (S.clock > 3 && [...S.ents.values()].every(out) && !(S.down && S.down.self)) finish(1); return; }   // v1.0.180: nobody left standing
     if (isBoss()) { if (S.limit && S.clock >= S.limit || S.ents.size > 1 && S.clock > 3 && [...S.ents.values()].every(out)) finish(1); return; }   // v1.0.159: everyone on the ground at once, or out of time
-    const goal = isBall() ? S.cfg.hold : isCtf() ? S.cfg.flags : isGrif() ? S.cfg.goals : S.cfg.score, T = teams(), R = ranked(), a = T ? Math.max(...S.team) : R[0] ? R[0].s : 0, b = T ? Math.min(...S.team) : R[1] ? R[1].s : -1e9;
+    if (isGf()) return;   // v1.0.190: gfTick
+    const goal = isGg() ? LADDER.length * per() : isBall() ? S.cfg.hold : isCtf() ? S.cfg.flags : isGrif() ? S.cfg.goals : S.cfg.score, T = teams(), R = ranked(), a = T ? Math.max(...S.team) : R[0] ? R[0].s : 0, b = T ? Math.min(...S.team) : R[1] ? R[1].s : -1e9;
     if (goal && a >= goal || S.ot && Math.floor(a) > Math.floor(b)) return finish(T ? S.team[0] > S.team[1] ? 0 : 1 : R[0]);
     if (S.limit && S.clock >= S.limit && !S.ot) { if (Math.floor(a) > Math.floor(b)) finish(T ? S.team[0] > S.team[1] ? 0 : 1 : R[0]); else { S.ot = true; sendState(); } }
     else if (S.ot && S.clock > S.limit + 90) finish(null);
@@ -63475,7 +63515,7 @@ const gcaBR = (() => {
     const row = e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td>' + (isBr() ? '<td>#' + (e.place || '?') + '</td>' : '<td>' + points(e) + '</td>') + '<td>' + (isBoss() ? e.rv || 0 : e.k) + '</td><td>' + e.d + '</td></tr>';
     const zr = isZed() && S.z ? S.z.r : 0; let zb = ''; if (zr) { const D = settings.data, best = D.gcaZedBest | 0; zb = zr > best ? 'Your best yet' : 'Your best is round ' + best; if (zr > best) { D.gcaZedBest = zr; try { settings.save(); } catch (_) {} } }   // v1.0.180
     const host = isHost(), el = ui.end = document.createElement('div'); el.id = 'gm-end';
-    el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + '</p><div class="gm-tb"><table><tr><th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th></tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
+    el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + '</p><div class="gm-tb"><table><tr><th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : isGg() ? 'Weapon' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th></tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
     if (won && !M.dead) try { gcaMoves.cheer(); } catch (_) {}   // v1.0.143
     document.body.append(el); S.again = online() && net.public && host ? 15 : 0;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
@@ -63560,8 +63600,8 @@ const gcaBR = (() => {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, 14, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .3, depthWrite: false, fog: false })); beam.position.y = 7.4; g.add(beam); g.userData.beam = beam; g.traverse(o => { o.castShadow = o !== beam; }); scene.add(g); return g;
   }
   function makeFlag(t) {
-    const g = new THREE.Group(), C = TEAM[t]; g.rotation.order = 'YXZ'; const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .034, 2.7, 10).translate(0, 1.35, 0), new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: .4, metalness: .3 })), knob = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 8).translate(0, 2.74, 0), new THREE.MeshStandardMaterial({ color: 0xffc93c, roughness: .35, metalness: .4 }));
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c = cv.getContext('2d'); c.fillStyle = C.shirt; c.fillRect(0, 0, 256, 160); c.fillStyle = C.pants; c.fillRect(0, 128, 256, 32); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = i % 2 ? 20 : 48; c.lineTo(128 + Math.sin(a) * r, 66 - Math.cos(a) * r); } c.fill(); const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.Group(), C = TEAM[t] || { shirt: '#f8f9fa', pants: '#ffc93c', c: '#ffffff' }; g.rotation.order = 'YXZ'; const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .034, 2.7, 10).translate(0, 1.35, 0), new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: .4, metalness: .3 })), knob = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 8).translate(0, 2.74, 0), new THREE.MeshStandardMaterial({ color: 0xffc93c, roughness: .35, metalness: .4 }));
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c = cv.getContext('2d'); c.fillStyle = C.shirt; c.fillRect(0, 0, 256, 160); c.fillStyle = C.pants; c.fillRect(0, 128, 256, 32); c.fillStyle = TEAM[t] ? '#fff' : '#ffc93c'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = i % 2 ? 20 : 48; c.lineTo(128 + Math.sin(a) * r, 66 - Math.cos(a) * r); } c.fill(); const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
     const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.25, .78, 10, 1).translate(.65, 2.28, 0).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: .85, emissive: C.shirt, emissiveIntensity: .18 })); cloth.frustumCulled = false;   // it flies out behind whoever runs with it
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 40, 8, 1, true), new THREE.MeshBasicMaterial({ color: C.c, transparent: true, opacity: .3, depthWrite: false, fog: false })); beam.position.y = 20;
     for (const o of [pole, knob, cloth]) { o.castShadow = true; g.add(o); } g.add(beam); g.userData = { beam, cloth }; scene.add(g); return g;
@@ -63622,6 +63662,145 @@ const gcaBR = (() => {
   function carryPose() {   // your own arm, seen from outside: round the flag's pole, or up with the ball or the bomb
     const B = S.on && held(myId()); if (!B || rig.blend > .5 || !hero.rig || health.dead) return; const b = n => hero.rig.bone(n), f = ctrl.facing, P = hero.root.position, up = B.k !== 'flag'; try { gcaPolice.pointArm({ arm: b('upper_arm.R'), fore: b('forearm.R'), hand: b('hand.R') }, P.x + Math.sin(f) * (up ? 3 : 9) - (up ? 0 : Math.cos(f) * 3), P.y + (up ? 20 : -.5), P.z + Math.cos(f) * (up ? 3 : 9) + (up ? 0 : Math.sin(f) * 3)); } catch (_) {}
   }
+
+  // ---------- Gun Game, Gunfight, Sticks and Stones, Fiesta (v1.0.190) ----------
+  // (owner: "there should also be a game like gun game and gun fight and sticks and stones and fiesta"). What they share: you come back on your
+  // feet, not out of the sky, and there are no guns, cars or crates lying about.
+  //  · Gun Game: LADDER is the way up. e.s = kills that counted, tier(e) = the gun that makes. A bat sends whoever it hits back one gun.
+  //  · Sticks and Stones: crossbow, bat and one stone. A stone takes all the other one's points (m.w === 'stone' on a kill).
+  //  · Fiesta: two weapons drawn from FIESTA every life.
+  //  · Gunfight: rounds. S.g = { r, ph: 'get' | 'play' | 'ot' | 'over', t, k: which of KITS, sw: ends swapped, w: who won it, cap, ct }. The host
+  //    decides (gfHost) and says so with 'gf'; everybody, the host too, does what it means in gfIn. S.at = blue's end, red's end, the flag between.
+  // Kills carry m.w = what did it (a cityItems id, 'stone'), from hit() / hurtEnt() through the one who dies to the host.
+  const LADDER = ['glock', 'desert-eagle', 'tactical', 'auto-shotgun', 'shotgun', 'm4', 'ak', 'rifle', 'sniper', 'crossbow', 'launcher', 'hammer', 'sword'];
+  const FIESTA = ['glock', 'desert-eagle', 'tactical', 'shotgun', 'auto-shotgun', 'ak', 'm4', 'rifle', 'sniper', 'crossbow', 'launcher', 'hammer', 'sword'];
+  const KITS = [['m4', 'glock', 1], ['shotgun', 'desert-eagle', 0], ['ak', 'glock', 1], ['sniper', 'desert-eagle', 0], ['tactical', 'glock', 2], ['rifle', 'bat', 0], ['auto-shotgun', 'glock', 1], ['crossbow', 'bat', 1], ['desert-eagle', 'bat', 0], ['launcher', 'glock', 0], ['glock', 'bat', 2]];
+  const GF_GET = 4, GF_OVER = 3.4, GF_OT = 20, CAP = 3, ROCK_WAIT = 6, nameOf = id => cityItems[id] ? cityItems[id][0] : id;
+  const per = () => S.cfg.ggk || 1, tier = e => Math.max(0, Math.min(LADDER.length - 1, Math.floor(e.s / per())));
+  const back = e => { e.s = Math.max(0, (tier(e) - 1) * per()); };
+  const calm = () => isGf() && S.g && S.g.ph !== 'play' && S.g.ph !== 'ot';   // between rounds nobody gets hurt
+  function partyArm() {   // what you start a life with: [weapons, grenades]; null in the other modes
+    const M = me(); if (isGg()) { S.lad = tier(M); return [[LADDER[S.lad], 'bat'], 0]; }
+    if (isStx()) { S.rock = 1; S.rockT = 0; return [['crossbow', 'bat', 'stone'], 0]; }
+    if (isFi()) { const a = pick(FIESTA), b = pick(FIESTA.filter(id => id !== a && !(GCA_CLUBS[a] && GCA_CLUBS[id]))); return [[a, b], 2]; }
+    if (isGf()) { const K = KITS[S.g.k] || KITS[0]; return [[K[0], K[1]], K[2]]; } return null;
+  }
+  const botGun = b => isGg() ? LADDER[tier(b)] : isStx() ? 'crossbow' : isFi() ? pick(FIESTA) : isGf() ? (KITS[S.g.k] || KITS[0])[0] : '';
+  // the score of a kill, in the modes that count it their own way: true = done here
+  function partyKill(k, v, w) {
+    if (isGf()) { if (k && foe(k, v)) k.s++; return true; }
+    if (isGg()) { if (!k) back(v); else if (w === 'bat') back(v); else if (foe(k, v)) k.s++; return true; }
+    if (isStx() && k && w === 'stone') v.s = 0; return false;
+  }
+  function partyFeed(w) { return w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
+  function partyBig(k, v, w) {   // everyone: after the usual words about a kill
+    const M = me(), f = partyFeed(w); if (!f || !k) return;
+    if (k === M) big(isStx() ? 'Bankrupt!' : 'Set back!', isStx() ? v.name + ' is back to zero' : v.name + ' loses a gun', 2); else if (v === M) big(isStx() ? 'Bankrupt' : 'Set back', isStx() ? k.name + ' hit you with a stone. You\'re back to zero' : k.name + ' took a gun off you', 2.4);
+  }
+  function partyTick(dt) {
+    const M = me(); tossTick(dt);
+    if (isStx() && S.rock < 1 && !M.dead && (S.rockT -= dt) <= 0) { S.rock = 1; hud.toast('You have a stone again', 1.2); }
+    if (isGg() && !M.dead && !S.ended && S.lad !== tier(M)) {   // up a gun, or down one
+      const up = tier(M) > S.lad; S.lad = tier(M); const g = LADDER[S.lad]; S.inv = new Set([g, 'bat']); gcaGun.fillMags(); selectCityWeapon(g);
+      if (up) { big(nameOf(g), S.lad === LADDER.length - 1 ? 'Last one. Win it with this' : 'Weapon ' + (S.lad + 1) + ' of ' + LADDER.length, 2); try { sfx.play('skill_up', { vol: .45 }); } catch (_) {} }
+    }
+    if (isGf() && S.g) gfTick(dt);
+  }
+  function partyNote(M) {
+    if (isGg()) { const n = S.lad ?? tier(M), more = per() - M.s % per(), nx = LADDER[n + 1]; return (nx ? 'Next: ' + nameOf(nx) : 'Last weapon. One more to win'.replace('One more', more > 1 ? more + ' more' : 'One more')) + (nx && per() > 1 ? ' in ' + more + (more === 1 ? ' kill' : ' kills') : ''); }
+    if (isStx()) return S.t < 14 ? 'Hit somebody with a stone and they lose every point' : ''; return '';
+  }
+  // ---- stones: thrown flat and fast, one at a time. Yours is followed through the air here; a bot's has made up its mind when it leaves the hand
+  const tossed = [];
+  function rockFly(from, vel, o) { const g = new THREE.Group(); const m = gcaMakeGun('stone'); m.scale.multiplyScalar(1.25); g.add(m); g.position.copy(from); scene.add(g); tossed.push({ g, p: from.clone(), v: vel.clone(), t: 0, ...o }); }
+  function throwRock() {   // cityAttack, with a stone in hand
+    if (performance.now() < cityReady || S.dropping || S.ended || S.down) return; if (S.rock < 1) { cityReady = performance.now() + 300; hud.toast('Your next stone is ready in ' + Math.ceil(S.rockT) + ' s', 1.1); return; }
+    cityReady = performance.now() + 700; S.rock = 0; S.rockT = ROCK_WAIT; const a = camera.getWorldDirection(new THREE.Vector3()), eye = gcaAim.eye(null, a), from = new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + 1.5, ctrl.pos.z).addScaledVector(a, .35);
+    ctrl.facing = Math.atan2(a.x, a.z); gcaGun.threw(); try { gcaMoves.toss(); sfx.play('whoosh_04', { vol: .5 }); } catch (_) {}
+    let d = 60; try { d = Math.max(4, Math.min(60, gcaAim.trace(eye, a, 60, targets(), true).dist)); } catch (_) {}   // at what the crosshair is on, lifted for the drop on the way
+    const to = eye.addScaledVector(a, d), dir = to.sub(from), T = dir.length() / 34, vel = dir.divideScalar(T || 1); vel.y += 4.9 * T; rockFly(from, vel, { mine: true });
+    if (online()) gcaNet.event({ k: 'toss', g: 'stone', p: from.toArray().map(v => +v.toFixed(2)), v: vel.toArray().map(v => +v.toFixed(2)) });
+    setTimeout(() => { if (S.on && isStx() && cityEquipped === 'stone' && !health.dead) selectCityWeapon('crossbow'); }, 420);
+  }
+  function rockSeen(p, v) { if (S.on && Array.isArray(p) && Array.isArray(v)) rockFly(new THREE.Vector3(...p.map(n => fin(n))), new THREE.Vector3(...v.map(n => fin(n))), {}); }   // somebody else's
+  function botRock(b, q, hitIt) {   // host
+    const from = new THREE.Vector3(b.x + Math.sin(b.yaw) * .4, b.y + 1.5, b.z + Math.cos(b.yaw) * .4), to = new THREE.Vector3(q.x, q.y + 1.1, q.z); if (!hitIt) wide(from, to); const D = to.sub(from), T = Math.min(D.length(), 40) / 30, vel = D.normalize().multiplyScalar(30); vel.y += 4.9 * T; b.swing = .35;
+    rockFly(from, vel, { by: b, q: hitIt ? q : null, T }); if (online()) gcaNet.event({ k: 'toss', g: 'stone', p: from.toArray().map(v => +v.toFixed(2)), v: vel.toArray().map(v => +v.toFixed(2)) });
+  }
+  const rd = new THREE.Vector3();
+  function tossTick(dt) {
+    for (let i = tossed.length - 1; i >= 0; i--) {
+      const r = tossed[i]; r.t += dt; let end = r.t > 4, at = null;
+      if (r.by && r.t >= r.T) { if (r.q && !out(r.q) && !r.by.gone && !S.ended) hurtEnt(r.q, 250, r.by, false, 'stone'); end = true; at = r.p; }
+      if (!end) { r.v.y -= 9.8 * dt; const l = r.v.length() * dt; rd.copy(r.v).normalize(); let h = null; try { h = gcaAim.trace(r.p, rd, l + .05, r.mine ? targets() : [], true); } catch (_) {}
+        if (h && !h.miss) { end = true; at = h.point; if (r.mine && h.victim) { const v = h.victim; hit(v, 250, false, 'stone', at.clone()); try { sfx.play('punch_final', { vol: .7, rate: 1.2 }); } catch (_) {} } else if (r.by && r.q && r.t > r.T - .12) { hurtEnt(r.q, 250, r.by, false, 'stone'); } } else r.p.addScaledVector(r.v, dt); }
+      r.g.position.copy(r.p); r.g.rotation.x += dt * 13; r.g.rotation.z += dt * 8; if (end) { if (at) try { gcaGun.dust(at, .22, 3); } catch (_) {} r.g.removeFromParent(); r.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); tossed.splice(i, 1); }
+    }
+  }
+  const rocksOut = () => { for (const r of tossed.splice(0)) r.g.removeFromParent(); };
+
+  // ---- Gunfight
+  // two ends about 35 m apart with a way between them, out of each other's sight if there is such a pair, and a place for the flag halfway
+  function gfSpots(Z) {
+    let N = []; if (gcaArena.on) { const A = gcaArena.S, inn = gcaArena.indoor, all = A.spots.filter(s => inn || s[3]).map(s => ({ x: A.X + s[0] / 100, y: A.Y + s[1] / 100, z: A.Z + s[2] / 100 })).filter(p => Math.hypot(p.x - Z.x, p.z - Z.z) < Z.r - 6), roomy = all.filter(p => A.solid.clear(p.x, p.z, 1.2, p.y + .5, p.y + 2)); N = roomy.length > 20 ? roomy : all; }
+    else for (let i = 0; i < 46; i++) N.push(landSpot(Z.x, Z.z, Z.r * .85, 6));
+    const L = [], len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); if (N.length > 2) for (let i = 0; i < 900; i++) { const a = pick(N), b = pick(N), d = len(a, b); if (d < 12 || d > 48) continue; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; let c = null, cd = 9; for (let k = 0; k < 24; k++) { const q = pick(N), e = Math.hypot(q.x - mx, q.z - mz) + Math.abs(len(q, a) - len(q, b)) * .5 + Math.abs(q.y - (a.y + b.y) / 2); if (e < cd) { cd = e; c = q; } } if (c) L.push([Math.abs(d - 35) + Math.abs(a.y - b.y) * 4 + cd * 1.5, a, b, c]); }
+    L.sort((a, b) => a[0] - b[0]); const T = L.slice(0, 40); for (const c of T) if (los(c[1], c[2])) c[0] += 9; T.sort((a, b) => a[0] - b[0]); NAV.clear();
+    const out3 = c => c.slice(1).map(p => [+p.x.toFixed(2), +p.z.toFixed(2), +p.y.toFixed(2)]); for (const c of T.slice(0, 10)) if (walk(c[1], c[3]) && walk(c[2], c[3]) && walk(c[3], c[1]) && walk(c[3], c[2])) return out3(c);
+    if (T.length) return out3(T[0]); const p = () => landSpot(Z.x, Z.z, Z.r * .6); return out3([0, p(), p(), p()]);
+  }
+  const gfEnd = t => S.at[(t + (S.g ? S.g.sw : 0)) & 1];
+  function gfSpot(e) {   // side by side at your end
+    const a = gfEnd(e.team), m = S.at[2], f = Math.atan2(m[0] - a[0], m[1] - a[1]), i = [...S.ents.values()].filter(q => q.team === e.team).indexOf(e);
+    for (const k of [[0, 1.3, 2.6, -1.3, -2.6][i % 5] - .65, 0]) for (const b of [Math.floor(i / 5) * 1.4, 1, -1]) { const x = a[0] + Math.cos(f) * k + Math.sin(f) * b, z = a[1] - Math.sin(f) * k + Math.cos(f) * b, y = foot(x, z, a[2]); if (y !== null && Math.abs(y - a[2]) < .6) return { x, y, z }; }
+    return { x: a[0], y: a[2], z: a[1] };
+  }
+  const gfOrder = () => KITS.map((_, i) => i).sort(() => Math.random() - .5);
+  const packGf = () => S.g ? { r: S.g.r, ph: S.g.ph, t: +S.g.t.toFixed(2), k: S.g.k, sw: S.g.sw, w: S.g.w, why: S.g.why, cap: +S.g.cap.toFixed(2), ct: S.g.ct } : null;
+  function gfSet(o) { const m = { ...packGf(), ...o }; send({ o: 'gf', g: m }); gfIn(m); }   // host
+  function gfIn(m) {   // everyone: how the round stands
+    const g = S.g; if (!g || !m) return; const r = g.r, ph = g.ph; Object.assign(g, { r: fin(m.r, 1), ph: String(m.ph), t: fin(m.t), k: fin(m.k), sw: fin(m.sw) & 1, w: fin(m.w, -1), why: String(m.why || ''), cap: fin(m.cap), ct: fin(m.ct, -1) });
+    if (g.r !== r) { gfRound(); return; } if (g.ph === ph || S.ended) return; const M = me(), snd = (n, o) => { try { gcaFeel.play(n, o); } catch (_) {} };
+    if (g.ph === 'play') { big('Fight!', '', 1); snd('zround', { gap: 300 }); }
+    else if (g.ph === 'ot') { big('Overtime', 'Take the flag in the middle', 2.4); snd('zpower', { gap: 300 }); }
+    else if (g.ph === 'over') { big(g.w < 0 ? 'Nobody wins that one' : g.w === M.team ? 'Round won' : 'Round lost', { out: '', flag: 'The flag was taken', hp: 'More health left when time ran out', tie: 'All even' }[g.why] || '', 2.8); snd(g.w === M.team ? 'zpower' : 'zdoor', { gap: 300 }); }
+  }
+  function gfRound() {   // everyone: both teams back at their ends, whole, with the next guns
+    S.ghost = false; for (const e of S.ents.values()) { e.dead = false; e.down = false; e.dieAt = -9; } rocksOut();
+    if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, false); spawnMe(false); gfSay();
+  }
+  function gfSay() { const K = KITS[S.g.k] || KITS[0]; big('Round ' + S.g.r, nameOf(K[0]) + ' and ' + nameOf(K[1]).toLowerCase().replace(/^glock/, 'Glock'), 3); }
+  function gfWin(w, why) { if (w >= 0) S.team[w]++; sendState(); gfSet({ ph: 'over', t: GF_OVER, w, why }); }
+  function gfTick(dt) {
+    const g = S.g, F = S.bases && S.bases[0], M = me(); if (S.ended) { if (F) F.visible = false; return; } g.t = Math.max(0, g.t - dt);
+    if (F) { F.visible = g.ph === 'ot'; if (F.visible) wave(F.userData.cloth, S.t); }
+    if (!isHost()) return; const T = [0, 1].map(t => [...S.ents.values()].filter(e => e.team === t)), up = T.map(L => L.filter(e => !e.dead));
+    if (g.ph === 'get') { if (g.t <= 0) gfSet({ ph: 'play', t: S.cfg.rtime }); return; }
+    if (g.ph === 'over') {
+      if (g.t > 0) return; const goal = S.cfg.rounds; if (Math.max(...S.team) >= goal) { finish(S.team[0] > S.team[1] ? 0 : 1); return; }
+      const r = g.r + 1, n = r - 1 >> 1; gfSet({ r, ph: 'get', t: GF_GET, k: S.gfOrder[n % S.gfOrder.length], sw: n & 1, w: -1, why: '', cap: 0, ct: -1 }); return; }
+    if (T[0].length && T[1].length && (!up[0].length || !up[1].length)) { gfWin(!up[0].length && !up[1].length ? -1 : up[0].length ? 0 : 1, up[0].length || up[1].length ? 'out' : 'tie'); return; }
+    if (g.ph === 'play') { if (g.t <= 0) gfSet({ ph: 'ot', t: GF_OT, cap: 0, ct: -1 }); return; }
+    const a = S.at[2], on = up.map(L => L.filter(e => e.x != null && Math.hypot(e.x - a[0], e.z - a[1]) < 2.4 && Math.abs(e.y - a[2]) < 2.2).length), t = on[0] && !on[1] ? 0 : on[1] && !on[0] ? 1 : -1;
+    if (t >= 0) { if (g.ct !== t) { g.ct = t; g.cap = 0; } g.cap += dt / CAP; } else if (!on[0]) g.cap = Math.max(0, g.cap - dt / CAP);
+    if (g.cap >= 1) { gfWin(g.ct, 'flag'); return; }
+    if (g.t <= 0 && !(t >= 0)) { const h = up.map(L => L.reduce((n, e) => n + Math.max(0, e === M ? health.hp / health.max * 100 : e.h || 0), 0)), d = h[0] - h[1]; gfWin(Math.abs(d) < 1 ? -1 : d > 0 ? 0 : 1, Math.abs(d) < 1 ? 'tie' : 'hp'); return; }
+    if (online() && (S.gfT = (S.gfT || 0) - dt) <= 0) { S.gfT = .2; send({ o: 'gf', g: packGf() }); }
+  }
+  function gfNote(M) {
+    const g = S.g, K = KITS[g.k] || KITS[0], n = t => [...S.ents.values()].filter(e => e.team === t && !e.dead).length;
+    if (g.ph === 'get') return 'Round ' + g.r + ' starts in ' + Math.max(1, Math.ceil(g.t)); if (g.ph === 'over') return '';
+    if (g.ph === 'ot') return g.cap > 0 ? (g.ct === M.team ? 'Taking the flag: ' : 'They\'re taking the flag: ') + Math.min(100, Math.round(g.cap * 100)) + '%' : 'Stand by the flag to win the round';
+    return M.dead ? '' : n(M.team) + ' of you against ' + n(1 - M.team);
+  }
+  function gfHud(M) { const g = S.g; put('ck', ui.clock, g.ph === 'get' ? 'Ready' : g.ph === 'over' ? 'Round ' + g.r : clockText(g.t)); put('gl', ui.goal, g.ph === 'ot' ? 'Overtime' : 'First to ' + S.cfg.rounds + ' rounds'); }
+  function gfFreeze(f) { if (!S.on || !isGf() || !S.g || S.g.ph !== 'get' || S.ended) return; f.moveX = f.moveY = 0; f.sprint = f.attackHeld = f.attackRaw = false; for (const k of ['jump', 'dodge']) input.latched[k] = false; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune']) input.takeUiEdge(k); }
+  function gfThink(b, seen, d, to) {   // overtime: to the flag, whoever is about. One that is stuck on the way walks off somewhere near and tries again
+    if (S.g.ph !== 'ot') return false; const a = S.at[2]; if (Math.hypot(b.x - a[0], b.z - a[1]) < 1.3) { b.goal = null; return true; }
+    if ((b.offT || 0) > S.t) return true; if (!b.was || Math.hypot(b.was[0] - b.x, b.was[1] - b.z) > .7) b.was = [b.x, b.z, S.t];
+    else if (S.t - b.was[2] > 3) { b.was = null; b.offT = S.t + 1.8; to(spotNear(b)); return true; } to({ x: a[0], z: a[1], y: a[2] }); return true;
+  }
+  function spotNear(b) { for (let i = 0; i < 12; i++) { const t = Math.random() * 6.3, r = rnd(3, 7), x = b.x + Math.sin(t) * r, z = b.z + Math.cos(t) * r, y = foot(x, z, b.fs); if (y !== null) return { x, z, y }; } return { x: b.x, z: b.z, y: b.y }; }
 
   // ---------- things to pick up ----------
   function takeLoot(i, mine) { const L = S.loot[i]; if (!L || L.off > 0) return; L.off = isBr() || L.box ? 1e9 : L.kind === 'pow' ? 60 : 25; L.g.visible = false; if (!mine) return;
@@ -63689,9 +63868,9 @@ const gcaBR = (() => {
   function spawnBot(b, first) {
     const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: newShield(), lock: 0, prey: null, goal: null, path: null, line: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false, down: false, save: null, helpT: 0,
       fy: p.y, fs: p.y, up: 0, vy: 0, vx: 0, vz: 0, sees: false, last: null, hide: null, hideT: 0, idle: 0, scan: 0, scanT: 0, rl: 0, dash: null, burst: 0, trap: 0, want: '', heard: null, err: 0 });
-    if (gcaArena.indoor) { b.drop = false; b.y = p.y; }   // v1.0.134: no sky to drop from
+    if (onFeet()) { b.drop = false; b.y = p.y; if (isGf()) b.yaw = Math.atan2(S.at[2][0] - p.x, S.at[2][1] - p.z); }   // v1.0.134: no sky to drop from
     b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.167
-    b.gun = isBr() ? 'glock' : isGrif() ? Math.random() < .6 ? 'hammer' : 'sword' : S.cfg.gun === 'random' ? pick(BR_GUNS) : (START[S.cfg.gun] || START.pistol)[0]; b.mag = magOf(b.gun);
+    b.gun = botGun(b) || (isBr() ? 'glock' : isGrif() ? Math.random() < .6 ? 'hammer' : 'sword' : S.cfg.gun === 'random' ? pick(BR_GUNS) : (START[S.cfg.gun] || START.pistol)[0]); b.mag = magOf(b.gun);
     b.who = b.who || { nerve: rnd(.15, .95), hop: rnd(0, 1), side: Math.random() < .5 ? 1 : -1, range: rnd(.75, 1.3) };   // everyone plays a little differently
   }
   // what a bot notices: people in front of it, very near ones, and the noise of shots and running feet
@@ -63731,6 +63910,7 @@ const gcaBR = (() => {
     if (isBr() && Z.wait < 16 && Math.hypot(b.x - Z.nx, b.z - Z.nz) > Z.nr - 3 && !(seen && d < 25)) {   // the darkness is about to move: be inside the next circle first
       if (!b.safeAt || Math.hypot(b.safeAt.x - Z.nx, b.safeAt.z - Z.nz) > Z.nr) { const a = rnd(0, TAU), k = Math.sqrt(Math.random()) * Z.nr * .7; b.safeAt = { x: Z.nx + Math.sin(a) * k, z: Z.nz + Math.cos(a) * k }; } to(b.safeAt); return; }
     if ((isCtf() || isGrif()) && objThink(b, seen, d, to)) return;   // v1.0.189
+    if (isGf() && gfThink(b, seen, d, to)) return;   // v1.0.190
     if (B && !carry) {
       if (!B.by) { to(B); return; }
       const h = S.ents.get(B.by); if (h && foe(b, h) && h !== seen && !(seen && d < 12)) { to(B); return; }
@@ -63810,7 +63990,7 @@ const gcaBR = (() => {
   }
   // can it walk straight there? (looks every 45 cm, the way its feet would go)
   function clearWay(b, x, z, ty) {
-    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home ? .2 : .45)); let y = b.fy;   // stairs: on at the foot, not over the side
+    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home ? .2 : b.redo ? .1 : .45)); let y = b.fy;   // v1.0.190: one that got stuck looks closer.   // stairs: on at the foot, not over the side
     for (let i = 1; i <= n; i++) { const px = b.x + (x - b.x) * i / n, pz = b.z + (z - b.z) * i / n, h = foot(px, pz, y); if (h === null || !can(h, y, px, pz) || home && Math.abs(h - y) > .3 || carList.length && carAt(px, pz, h)) return false; y = h; } return ty == null || gcaArena.on || !inHouse(x, z) || Math.abs(ty - y) < 1;
   }
   function hopUp(b, v) { if (b.up > 0 || b.vy > 0) return; b.vy = v; b.up = .001; b.airT = 0; }
@@ -63864,7 +64044,7 @@ const gcaBR = (() => {
     b.sp = Math.hypot(b.vx, b.vz); b.mv = b.sp > .4; b.run = b.sp > 4; b.dir = Math.atan2(b.vx, b.vz);
   }
   function shotSeen(a, b, gun) {   // a bot's shot: the streak and the sound, here and for everyone online
-    try { gcaGun.tracer(a, b, false); gcaGun.flash(a, .2); gcaFeel.near(a, b); } catch (_) {} try { gcaHear.gun(gun, a); } catch (_) {}
+    try { gcaGun.tracer(a, b, false); if (gun !== 'crossbow') gcaGun.flash(a, .2); gcaFeel.near(a, b); } catch (_) {} try { gcaHear.gun(gun, a); } catch (_) {}
     if (online()) gcaNet.event({ k: 'shot', g: gun, a: a.toArray().map(v => +v.toFixed(1)), b: b.toArray().map(v => +v.toFixed(1)) });
   }
   // where a bot looks: at who it fights, at where they were a moment ago, else along its way with a glance to the side now and then
@@ -63891,14 +64071,16 @@ const gcaBR = (() => {
     if (b.rl > 0) { b.rl -= dt; if (b.rl <= 0) b.mag = magOf(b.gun); } else if (b.mag <= 0 || !q && b.mag < magOf(b.gun) * .5) b.rl = ((GCA_GUN[b.gun] || {}).reload || 1.5) * 1.15;
     b.aim = !!(q && !b.dash && !carry && !GCA_CLUBS[b.gun] && b.rl <= 0 && (b.sees || b.last && S.t - b.last.t < 1.6 && !b.hide)); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-(b.aim ? 11 : 6) * dt));
     if (q !== b.lockOn) { b.lockOn = q; b.lock = 0; } b.lock = q && b.sees ? Math.min(9, (b.lock || 0) + dt) : Math.max(0, (b.lock || 0) - dt * .7);   // v1.0.148: the first shots go wide, then it finds you
+    if (isStx() && q) { const l = Math.hypot(q.x - b.x, q.z - b.z), g = b.gun === 'bat' ? l > 4 ? 'crossbow' : 'bat' : l < 2.3 && b.sees ? 'bat' : 'crossbow'; if (g !== b.gun) { b.gun = g; b.mag = magOf(g); b.rl = 0; b.cd = Math.max(b.cd, .45); } }   // v1.0.190
     if (!q || out(q) || q.drop || !b.sees) return;
     const d = Math.max(1, Math.hypot(q.x - b.x, q.z - b.z) - (q.giant ? q.radius : 0)), W = carry ? [400, .9, 2] : BOT_GUN[b.gun] || BOT_GUN.glock, K = SKILL[S.cfg.diff ?? 1], club = carry || !!GCA_CLUBS[b.gun];
     if (b.react > 0 || b.cd > 0 || d > W[2] || off > (club ? .7 : .22) || !club && (b.rl > 0 || b.raise < .7)) return;
     b.cd = W[1] * K.cd * rnd(.85, 1.3); b.noise = 1.5; if (W[1] < .4) { b.burst = (b.burst || 0) + 1; if (b.burst > 6) { b.burst = 0; b.cd += rnd(.3, .75); } }
-    if (club) { b.swing = .35; if (!carry && b.gun === 'hammer') slamFx(q); hurtEnt(q, W[0], b, false); return; }
+    if (club) { b.swing = .35; if (!carry && b.gun === 'hammer') slamFx(q); hurtEnt(q, isStx() ? 150 : W[0], b, false); return; }
     b.mag--;
     const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = q.giant ? .92 : Math.max(.05, Math.min(.9, K.acc * (1.35 - d / W[2] * .8) * (.5 + .5 * Math.min(1, b.lock / K.settle)) * (1 - Math.min(.4, mv * .055)) * (b.up > 0 ? .6 : b.sp < .5 ? 1.12 : 1) / (1 + .3 * crowd(b, q)))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
     const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (lowOf(q) ? head ? .95 : .65 : head ? 1.5 : 1.1), q.z); if (q.giant) q.G.somewhere(to); if (!hitIt) wide(from, to); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
+    if (isStx() && d > 5 && d < 24 && S.t > (b.rockT || 6) && Math.random() < .3) { b.rockT = S.t + rnd(9, 18); botRock(b, q, hitIt); return; }   // v1.0.190
     shotSeen(from, to, b.gun);
     if (hitIt && (!S.cfg.hs || head)) hurtEnt(q, Math.max(1, Math.round(W[0] * (/shotgun/.test(b.gun) && !carry ? Math.max(.35, gcaPellet(d) * 1.35) : 1) * K.dmg * (q.bot ? 1.2 : 1) * (head ? 1.6 : 1) * rnd(.85, 1.15))), b, head);
   }
@@ -63906,14 +64088,16 @@ const gcaBR = (() => {
   const turn = (b, a, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, dt * k); };
   function botTick(b, dt) {
     if (S.ended) { b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
-    if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && !isZed() && (b.rt -= dt) <= 0) spawnBot(b); return; }
+    if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && !isZed() && !isGf() && (b.rt -= dt) <= 0) spawnBot(b); return; }
+    if (isGf() && S.g && S.g.ph === 'get') { b.vx = b.vz = b.sp = 0; b.mv = b.aim = false; b.y = b.fs; b.up = 0; return; }   // v1.0.190
+    if (isGg() && b.gun !== LADDER[tier(b)]) { b.gun = LADDER[tier(b)]; b.mag = magOf(b.gun); b.rl = 0; b.cd = Math.max(b.cd, .7); }
     if (b.down) { botCrawl(b, dt); if (!(b.helpT > S.t)) b.bleed -= dt; if (b.bleed <= 0 || !mateUp(b)) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy || '', p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
     if (b.can) { const c = b.can.c; gcaCannon.hold(c); if ((b.can.t -= dt) <= 0) { const q = b.can.q; q.x = b.x; q.y = b.y; q.z = b.z; b.shot = { q, t: 0, tx: b.can.q.to.x, tz: b.can.q.to.z }; b.can = null; } return; }   // v1.0.167
     if (b.shot) { const F = b.shot, q = F.q; F.t = Math.min(q.T, F.t + dt); gcaCannon.at(q, F.t, b); if (F.t >= q.T) { b.shot = null; b.vd = 0; b.gl = { x: b.x, z: b.z, tx: F.tx, tz: F.tz, t: 0 }; } return; }
     if (b.drop && b.gl) { const G = b.gl; G.t += dt; const k = 1 - Math.exp(-gcaCannon.DRIFT * G.t); b.x = G.x + (G.tx - G.x) * k; b.z = G.z + (G.tz - G.z) * k; if (G.t > 3) { b.x = G.tx; b.z = G.tz; b.gl = null; } }
     if (b.drop) { if (b.y - b.land < 32) b.chute = true; b.vd = (b.vd || 0) + ((b.chute ? b.y - b.land < 4 ? 4.5 : 7 : 27) - (b.vd || 0)) * (1 - Math.exp(-(b.chute ? 3 : 1.8) * dt)); b.y -= b.vd * dt; if (b.y <= b.land) { b.y = b.land; b.drop = b.chute = false; b.landV = 7; b.vd = 0; } return; }
     dt = Math.min(dt, .1);
-    b.hurtT += dt; if (!isBr() && b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12);
+    b.hurtT += dt; if (!isBr() && !isGf() && b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12);
     b.think -= dt; if (b.think <= 0) { const el = b.thinkN || .3; b.think = b.thinkN = rnd(.22, .38); botThink(b, el); }
     if (b.save) saveTick(b, dt);
     botMove(b, dt); botShoot(b, dt);
@@ -64527,7 +64711,7 @@ const gcaBR = (() => {
   function onNet(m) {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) { const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (m.c != null) hurtCore(S.boss && S.boss.cores && S.boss.cores[fin(m.c, -1)], n, from); else hurtBoss(n, from); } return true; }   // v1.0.159
-    if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h); return true; }
+    if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h, String(m.w || '')); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h, String(m.w || '')); return true; }
     if (isHost()) { if (m.o === 'die' || m.o === 'drop' || m.o === 'loot' || m.o === 'crate' || m.o === 'door' || m.o === 'down' || m.o === 'help' || m.o === 'rev' || m.o === 'zb') onHostMsg(m, from); else if (m.o === 'away') wentHome(from); else if (m.o === 'back') onPlayer(from); else if (m.o === 'ready') { if (S.getting && S.getting.wait) S.getting.wait.delete(from); } return true; }
     if (!fromHost) return true;
     if (m.o === 'start') {
@@ -64541,6 +64725,7 @@ const gcaBR = (() => {
     else if (m.o === 'kill') onKill(m);
     else if (m.o === 'goal') onGoal(m); else if (m.o === 'fret') onReturned(m);   // v1.0.189
     else if (m.o === 'z') onZed(m);   // v1.0.180
+    else if (m.o === 'gf') gfIn(m.g);   // v1.0.190
     else if (m.o === 'down') onDown(m); else if (m.o === 'help') onHelp(m); else if (m.o === 'rev') onUp(m);   // v1.0.159
     else if (m.o === 'bb') { if (m.b && isBoss() && GIANTS.includes(m.b.id)) { S.bossI = fin(m.b.i); bossIn(m.b); if (S.bossI) restock(); } } else if (m.o === 'ba') { if (S.boss) S.boss.phase = fin(m.ph); startAct({ ...m, to: Array.isArray(m.q) ? m.q : [] }); } else if (m.o === 'bd') bossDead(m); else if (m.o === 'bc') setCores(m); else if (m.o === 'bk') coreGone(fin(m.i, -1));
     else if (m.o === 'bo') { const B = S.boss, p = m.p || []; if (B && !B.dead) { B.tx = fin(p[0]); B.tz = fin(p[1]); B.tyaw = fin(p[2]); B.sp = fin(p[3]); B.hp = fin(m.h); B.phase = fin(m.ph); if (B.cores && Array.isArray(m.c)) m.c.forEach((h, i) => { if (B.cores[i]) B.cores[i].hp = fin(h); }); } }
@@ -64567,7 +64752,7 @@ const gcaBR = (() => {
     const own = squads() ? new Set([...S.ents.values()].filter(e => !e.bot).map(e => e.team)) : null, room = own && (() => { let t = 0; while (count(t) >= S.cfg.sq) t++; return t; })();   // v1.0.177
     const late = isBr() && S.clock > 60, mate = own && late && [...S.ents.values()].find(e => !e.bot);   // you only watch: no living squadmate makes room for that
     const out = full && !mate ? bots.sort((a, b) => own ? own.has(b.team) - own.has(a.team) || a.dead - b.dead : a.s - b.s)[0] : null, team = isBoss() || isZed() ? 0 : mate ? mate.team : own && !out ? room : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
-    const e = addEnt({ pid: id, name: rp.name, team, s: isZed() && S.z ? 500 * S.z.r : 0 }); if (late) { e.dead = true; e.place = mate ? mate.place : S.ents.size; }
+    const e = addEnt({ pid: id, name: rp.name, team, s: isZed() && S.z ? 500 * S.z.r : 0 }); if (late) { e.dead = true; e.place = mate ? mate.place : S.ents.size; } if (isGf()) { e.dead = true; e.dieAt = S.t + 8; }   // v1.0.190: in from the next round
     send({ o: 'join', p: { pid: id, name: rp.name, team, dead: e.dead ? 1 : 0, place: e.place } }); sendTo(id, { o: 'start', ...packStart() }); feed(e, null, 'dropped in');
   }
   // v1.0.164: a friend went to the home screen: out of the match, still in the party
@@ -64587,7 +64772,7 @@ const gcaBR = (() => {
     S.safeT = Math.max(0, S.safeT - dt); S.hurtT += dt;
     if (S.can) { const C = S.can; C.at += dt; gcaCannon.hold(C.c); if (C.c.shot) gcaCannon.draw(C.c.shot); if ((C.t -= dt) <= 0) fire(); }   // v1.0.167
     M.down = !!S.down; reviveTick(dt); if (!S.on) return; nameTick(); bossTick(dt); if (!S.on) return; if (isZed()) { zedAll(dt); if (!S.on) return; }   // v1.0.159
-    if (!isBr() && !M.dead && !S.down) { if (S.hurtT > (isZed() ? 4.5 : 8) && health.hp < health.max) {   // v1.0.157: health comes back slowly, a shield has to be found
+    if (!isBr() && !isGf() && !M.dead && !S.down) { if (S.hurtT > (isZed() ? 4.5 : 8) && health.hp < health.max) {   // v1.0.157: health comes back slowly, a shield has to be found
       S.hpAcc = (S.hpAcc || 0) + dt * health.max * (isZed() ? .3 : .12); const n = Math.floor(S.hpAcc); if (n) { S.hpAcc -= n; health.hp = Math.min(health.max, health.hp + n); } } }
     if (online()) for (const rp of net.remotes.values()) { const e = S.ents.get(rp.id); if (!e) continue; const P = rp.view.root.position, g = rp.gx || {}; if (rp.view.loaded && rp.buf.length) { const v = Math.hypot(P.x - (e.x ?? P.x), P.z - (e.z ?? P.z)) / dt; e.sp = v; e.mv = v > 1; if (v > 2) e.noise = .4; e.x = P.x; e.y = P.y; e.z = P.z; e.yaw = rp.view.root.rotation.y; e.drop = !!g.dr; e.sh = fin(g.sh); e.h = fin(g.hp, 100); if (isHost() && !isBr() && !rp.dead && S.t - fin(e.dieAt, -9) > .8) e.dead = false; if (isHost() && !g.dn && e.down && S.t - (e.downAt || 0) > 2) e.down = false; if (!e.down) e.downAt = S.t; } }
     for (const e of S.ents.values()) { e.noise = Math.max(0, (e.noise || 0) - dt); if (e.bot) { if (isHost()) { botTick(e, dt); if (e.mv && e.run) e.noise = Math.max(e.noise, .3); } else if (e.tx != null) { const k = 1 - Math.exp(-11 * dt); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k; turn(e, e.tyaw, dt, 11); if (e.mv) e.noise = Math.max(e.noise, .3); } } }
@@ -64595,14 +64780,14 @@ const gcaBR = (() => {
     for (const e of S.ents.values()) if (e.bot) drawBot(e, dt);
     if (!M.dead && !S.down && !S.ended) carHits(dt);   // v1.0.141: in every mode
     if (held(M.pid) && (gcaChopper.flying || gcaPlanes.flying)) dropBall();   // nobody hides in the sky with the ball
-    gcaRides.tick(dt); ballTick(dt); if (!S.on) return; ringTick(dt); crateTick(dt); lootTick(dt); zoneTick(dt);
-    if (M.dead && !S.ended) { if (isZed()) {} else if (!isBr()) { S.respT -= dt; if (S.respT <= 0) spawnMe(false); } else if (!S.spec || S.spec.dead) { const L = [...S.ents.values()].filter(e => !e.dead && e !== M); S.spec = L.find(e => !foe(e, M)) || L[0] || null; } }
+    gcaRides.tick(dt); ballTick(dt); if (!S.on) return; partyTick(dt); if (!S.on) return; ringTick(dt); crateTick(dt); lootTick(dt); zoneTick(dt);
+    if (M.dead && !S.ended) { if (isZed()) {} else if (!isBr() && !isGf()) { S.respT -= dt; if (S.respT <= 0) spawnMe(false); } else if (!S.spec || S.spec.dead) { const L = [...S.ents.values()].filter(e => !e.dead && e !== M); S.spec = L.find(e => !foe(e, M)) || L[0] || null; } }
     if (isHost() && !S.ended) { S.sendT -= dt; if (S.sendT <= 0) { S.sendT = .5; sendState(); check(); } S.botT -= dt; if (online() && S.botT <= 0) { S.botT = .1; sendBots(); } }
     if (S.ended && S.again > 0) { S.again -= dt; const a = ui.end && ui.end.querySelector('.again'); if (a) a.textContent = 'Play again (' + Math.ceil(S.again) + ')'; if (S.again <= 0) start(S.cfg); }
     gcaCannon.tick(dt, S.ended); if (S.on) hudTick(dt);
   }
   function cam(camera) {   // out of a Battle Royale: watch whoever is left
-    const e = S.on && !S.ended && (isBr() || isZed()) && me() && me().dead && S.spec; if (!e || e.x == null) return;
+    const e = S.on && !S.ended && (isBr() || isZed() || isGf()) && me() && me().dead && S.spec; if (!e || e.x == null) return;
     const y = e.yaw || 0, c = S.specP || (S.specP = new THREE.Vector3(e.x, e.y + 3, e.z)); c.lerp(new THREE.Vector3(e.x - Math.sin(y) * 5.5, e.y + 3, e.z - Math.cos(y) * 5.5), c.distanceTo(camera.position) > 300 ? 1 : .08); camera.position.copy(c); camera.lookAt(e.x, e.y + 1.3, e.z);
   }
   // the host's tab in the background: the match goes on for the others. v1.0.166: by a worker's clock, because browsers slow a hidden page's
@@ -64614,7 +64799,7 @@ const gcaBR = (() => {
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : 999, takeSpare(id, n) { if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
-    drawMap, targets, incoming, smash, dropBall, slam, lunge, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
+    throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, targets, incoming, smash, dropBall, slam, lunge, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => S.inv.has(id), nades: () => S.nades, useNade() { if (S.nades <= 0) return false; S.nades--; if (!S.nades) { S.inv.delete('grenade'); setTimeout(() => { if (S.on) selectCityWeapon([...S.inv].find(i => i !== 'bat') || [...S.inv][0] || ''); }, 400); } return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
     net: () => S.on ? { dr: S.dropping ? 1 : 0, cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0 } : null,
@@ -64653,7 +64838,7 @@ const gcaCheats = (() => {
     MOVE.maxFallSpeed = S.moon ? MOVE0.maxFallSpeed * 0.55 : MOVE0.maxFallSpeed;
   }
   function fillGuns() {
-    const ids = Object.keys(cityItems).filter((id) => id !== 'paintball' && id !== 'hammer' && id !== 'sword');
+    const ids = Object.keys(cityItems).filter((id) => id !== 'paintball' && id !== 'hammer' && id !== 'sword' && id !== 'crossbow' && id !== 'stone');
     for (const id of ids) { try { gcaArms.give(id, 999); } catch (_) {} }
     try { gcaGun.fillMags && gcaGun.fillMags(); } catch (_) {}
     try { gcaArms.refresh && gcaArms.refresh(); } catch (_) {}
@@ -64917,11 +65102,13 @@ window.gcaCheats = gcaCheats;
 const gcaHome = (() => {
   const $ = id => document.getElementById(id), el = $('home'), cover = $('hm-cover'), H = { on: true, tab: 'play', modes: false, spin: .25, drag: null, t: 0, back: null, lobby: null, msg: '', busy: false, coverT: 0 };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball'], OBJ = ['oddball', 'ctf', 'griffball'], CARDS = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'obj'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
+  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta'], CARDS = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
   const info = m => m === 'roam' ? ROAM : GCA_MODES[m];
+  // several modes on one card: S[its id] = the one played last. v1.0.190: the second one
+  const GROUPS = { obj: { n: 'Objective', s: 'Oddball, Flag, Griffball', of: ['oddball', 'ctf', 'griffball'] }, fun: { n: 'Arcade', s: 'Gun Game, Gunfight, Sticks and Stones, Fiesta', of: ['gungame', 'gunfight', 'sticks', 'fiesta'] } }, groupOf = m => Object.keys(GROUPS).find(g => GROUPS[g].of.includes(m)) || '';
   // v1.0.135: the modes' pictures are the game's own characters and city (assets/modes)
   const art = m => 'assets/modes/' + m + '.webp', setArt = (e, m) => { if (e.dataset.art !== m) { e.dataset.art = m; e.style.setProperty('--art', 'url("' + art(m) + '")'); } };
-  const save = () => { const D = settings.data, S = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); if (!MODES.includes(S.mode)) S.mode = 'roam'; if (OBJ.includes(S.mode)) S.obj = S.mode; else if (!OBJ.includes(S.obj)) S.obj = OBJ[0]; if (S.who !== 'online') S.who = 'bots'; if (!S.rules || typeof S.rules !== 'object') S.rules = {}; return S; };
+  const save = () => { const D = settings.data, S = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); if (!MODES.includes(S.mode)) S.mode = 'roam'; for (const g in GROUPS) { const L = GROUPS[g].of; if (L.includes(S.mode)) S[g] = S.mode; else if (!L.includes(S[g])) S[g] = L[0]; } if (S.who !== 'online') S.who = 'bots'; if (!S.rules || typeof S.rules !== 'object') S.rules = {}; return S; };
   const rules = m => m === 'roam' ? null : { mode: m, ...GCA_MODES[m].d, ...(save().rules[m] || {}) };
   const client = () => net.on && !net.isHost, ready = () => !!world && !!(hero.loaded || hero.error);
   const keep = () => { try { settings.save(); } catch (_) {} };
@@ -64968,7 +65155,7 @@ const gcaHome = (() => {
 
   // ---------- the panels ----------
   const mapKey = m => m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : 'map';
-  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); }
+  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '13 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
@@ -65006,9 +65193,9 @@ const gcaHome = (() => {
     const SC = ['.hm-cards', '.hm-maps', '.hm-opts'], same = drawnM === m, at = [M, ...SC.map(q => M.querySelector(q))].map((e, i) => e && (same || i < 2) ? [e.scrollTop, e.scrollLeft] : [0, 0]); drawnM = m; setArt(M, m); M.classList.toggle('roam', roam);
     const hint = net.on ? 'Leave your party to play with people you don\'t know.' : pub ? roam ? 'You\'ll be in the city with people you don\'t know. They see your character\'s name.' : 'You\'ll play with people you don\'t know. They see your character\'s name.' : 'Make a party on the first screen to ' + (roam ? 'roam' : 'play') + ' with friends.';
     // v1.0.189: Oddball, Capture the Flag and Griffball are one card; picking it shows the three under the cards
-    const inObj = OBJ.includes(m), card = id => { const g = id === 'obj', k = g ? S.obj : id; return '<button type="button" class="hm-card' + (g ? ' grp' : '') + '" data-f="' + id + '" data-m="' + k + '" aria-pressed="' + (g ? inObj : id === m) + '"><img src="' + art(k) + '" alt=""><b>' + (g ? 'Objective<small>Oddball, Flag, Griffball</small>' : info(id).n) + '</b></button>'; };
-    const subs = inObj ? '<div class="hm-subs" role="group" aria-label="Objective mode">' + OBJ.map(id => '<button type="button" class="hm-sub" data-f="sub' + id + '" data-m="' + id + '" aria-pressed="' + (id === m) + '"><img src="' + art(id) + '" alt=""><b>' + info(id).n + '</b></button>').join('') + '</div>' : '';
-    M.innerHTML = '<div class="hm-pick' + (inObj ? ' obj' : '') + '"><div class="hm-mhead"><button type="button" class="hm-back" data-f="bk" data-back="1" aria-label="Back">◀</button><h2>Choose a game mode</h2></div>'
+    const inG = groupOf(m), card = id => { const G = GROUPS[id], k = G ? S[id] : id; return '<button type="button" class="hm-card' + (G ? ' grp' : '') + '" data-f="' + id + '" data-m="' + k + '" aria-pressed="' + (G ? inG === id : id === m) + '"><img src="' + art(k) + '" alt=""><b>' + (G ? G.n + '<small>' + G.s + '</small>' : info(id).n) + '</b></button>'; };
+    const subs = inG ? '<div class="hm-subs n' + GROUPS[inG].of.length + '" role="group" aria-label="' + GROUPS[inG].n + ' mode">' + GROUPS[inG].of.map(id => '<button type="button" class="hm-sub" data-f="sub' + id + '" data-m="' + id + '" aria-pressed="' + (id === m) + '"><img src="' + art(id) + '" alt=""><b>' + info(id).n + '</b></button>').join('') + '</div>' : '';
+    M.innerHTML = '<div class="hm-pick' + (inG ? ' obj' : '') + '"><div class="hm-mhead"><button type="button" class="hm-back" data-f="bk" data-back="1" aria-label="Back">◀</button><h2>Choose a game mode</h2></div>'
       + '<div class="hm-cards">' + CARDS.map(card).join('') + '</div>' + subs + (roam ? '' : maps(m, C)) + '</div>'
       + '<div class="hm-side"><h3>' + info(m).n + '</h3><p>' + info(m).s + '</p><div class="hm-who" role="group" aria-label="Who you play with"><button type="button" data-f="w1" data-w="bots" aria-pressed="' + !pub + '">' + (roam || C.bots === 0 ? net.on ? 'My party' : 'On my own' : net.on ? 'Party and bots' : 'Bots') + '</button><button type="button" data-f="w2" data-w="online" aria-pressed="' + pub + '"' + (net.on ? ' disabled' : '') + '>Online players</button></div><p class="hm-hint">' + hint + '</p>'
       + (roam ? '' : pub ? '<div class="hm-opts"><p>Online matches all use the same rules: ' + esc(short(m, { mode: m, ...GCA_MODES[m].d }).replace(/^[^,]*, /, '')) + '. You play on your map if nobody else\'s match is open, or on theirs if you join one.' + (GCA_MODES[m].d.bots ? ' Bots fill the empty places until people join.' : '') + '</p></div>'
