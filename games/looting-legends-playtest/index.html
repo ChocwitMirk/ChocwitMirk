@@ -25034,7 +25034,7 @@ function pose(r, dt) {
   V.last = r.bite || 0; V.t += dt;
   if (M.walk) {
     const want = min(1, (r.speed || 0) / (0.6 * (r.height || 1))); V.w += (want - V.w) * min(1, dt * 8);
-    V.q = (V.q + dt * min(M.quick || 99, (r.speed || 0) / (M.pace * (r.height || 1) * max(0.3, want))) * PI * 2) % (PI * 2);   // a slow walk has shorter steps, so more of them
+    V.q = (V.q + (r.back ? -dt : dt) * min(M.quick || 99, (r.speed || 0) / (M.pace * (r.height || 1) * max(0.3, want))) * PI * 2 + PI * 2) % (PI * 2);   // a slow walk has shorter steps, so more of them
     if (V.w > 0.01) { const p = M.walk(V.q, V.w); for (const n in p) mix(out, n, p[n], 1); }
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
     if (r.bw && M.leap) for (const n in M.leap) mix(out, n, M.leap[n], r.bw);   // F118
@@ -25203,7 +25203,7 @@ function pose(r, dt, poseAt) {
   const rate = dt > 0 && V.yawed != null ? turned(r.yaw - V.yawed) / dt : 0; V.yawed = r.yaw;
   V.w += (ease(vh / 0.16) - V.w) * min(1, dt * 9); V.run += (ease((vh - 0.5) / 0.4) - V.run) * min(1, dt * 6); V.sway += (clamp(rate, -2.5, 2.5) - V.sway) * min(1, dt * 5);
   const w = V.w, g = V.run, stride = 0.5 + 0.58 * clamp(vh - 0.366, -0.25, 1.2), duty = mixed(0.64, 0.4, g);
-  V.q = (V.q + dt * vh / stride) % 1; const q = V.q * TAU, rest = 1 - w, W = w * (1 - g), R = w * g;
+  V.q = (V.q + (r.back ? -dt : dt) * vh / stride + 1) % 1; const q = V.q * TAU, rest = 1 - w, W = w * (1 - g), R = w * g;
   // standing: it breathes, shifts its weight and looks about; now and then it stretches its wings and snorts
   V.calm += dt * (r.aggro ? 0.6 : 1); const c = V.calm % 17, air = sin(t * 1.55), stretch = (ease((c - 9) / 0.9) - ease((c - 11.4) / 1.1)) * rest * (V.cast || V.t < 1 ? 0 : 1), snort = (ease((c - 3) / 0.25) - ease((c - 3.5) / 0.5)) * rest;
   if (c > 3.1 && !V.puffed && rest > 0.5) { V.puffed = true; V.snort = 1; } if (c < 3) V.puffed = false;
@@ -29854,10 +29854,15 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewAnimate(r, dt) { this._inStep(r, dt); }
   /** the legs go by how far it really came, not by how fast it means to go: held up by a tree, pushed, or shown on another player's page, its feet slid */
   _inStep(r, dt) {
-    const real = r.speed || 0, D = r.came || (r.came = { x: r.x, z: r.z, v: real });
+    const real = r.speed || 0, D = r.came || (r.came = { x: r.x, z: r.z, v: real, on: real, by: 0 });
     if (dt > 1e-4) {
-      const on = ((r.x - D.x) * Math.sin(r.yaw) + (r.z - D.z) * Math.cos(r.yaw)) / dt;
-      D.v += (Math.max(0, Math.min(on, real * 1.25 + 0.1)) - D.v) * Math.min(1, dt * 12);
+      const sin = Math.sin(r.yaw), cos = Math.cos(r.yaw), dx = (r.x - D.x) / dt, dz = (r.z - D.z) / dt, on = dx * sin + dz * cos, k = Math.min(1, dt * 12), far = Math.hypot(dx, dz) > 12;      // far: it was put somewhere else
+      D.on += ((far ? 0 : on) - D.on) * k; D.by += ((far ? 0 : dx * cos - dz * sin) - D.by) * k;
+      let go = Math.max(0, Math.min(on, real * 1.25 + 0.1)); r.back = false;
+      // pushed back or aside, by you or by the others round you: it steps that way (it slid there with its legs still)
+      const push = Math.hypot(D.on, D.by), pushed = push > 0.2 && (D.on < 0.6 * push || push > real * 1.25 + 0.25) && !r.air && !r.down && !r.dead;
+      if (pushed) { go = Math.max(go, Math.min(push, this._strollOf(r))); r.back = D.on < -0.5 * Math.abs(D.by); }
+      D.v += (go - D.v) * k;
     }
     D.x = r.x; D.z = r.z;
     this._legsBack(r);
@@ -29872,6 +29877,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.speed = real;
     this._lookAt(r, dt); this._sway(r, dt);
   }
+  /** the fastest it walks before it breaks into a run (_animateModel) */
+  _strollOf(r) { const G = r.type && CM.GAIT[r.type.file || r.type.puppet] || {}, h = r.height || 1; return 0.95 * (G.from ? G.from * h : 1.9 * Math.max(0.25, h / 1.7)); }
   /** the bones of its head and neck, the head first; none: the model has no names for them, or its head is moved by its own code */
   _headOf(r) {
     if (r.look && r.look.of === r.model) return r.look;
@@ -30324,6 +30331,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = G.walk ? Math.max(0.15, Math.min(most, r.speed / (G.walk * r.height))) : Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
+      if (r.back && r.cur === 'walk') A.walk.timeScale *= -1;        // pushed backwards, it steps backwards
     }
     const V = CM.letGo(r);   // F86
     // rabbits have no attack clip: a quick lunge of the body
