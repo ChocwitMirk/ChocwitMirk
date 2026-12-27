@@ -1,4 +1,4 @@
-## 2026-12-26 22:41 ET · Claude · GCA V1 v1.0.184: machine guns on the jets
+## 2026-12-26 23:26 ET · Claude · GCA V1 v1.0.188: machine guns on the jets
 3: "The jet plan needs machine gun bullets"
 - **Both jets at the airport** (the Dart and the Prismatic) have two machine guns under the wings: 14 rounds a second with streaks you can follow, muzzle flashes, sound and dust where they land. No ammo to run out of.
 - **RB fires** on a controller, left click on the keyboard, the attack button on a phone. The right trigger is only the throttle.
@@ -7,7 +7,70 @@
 - **Fixed on the way:** the throttle trigger or a click no longer fires the gun in your pocket while you fly any plane. On a phone, holding the attack button now also fires the tank, the fire truck's water and the cement mixer.
 - Files: `games/gca-v1/index.html` (`gcaPlanes`, input lines in the main loop, `shootHelis`), `CHANGELOG.md`.
 - Checked headless with a pretend controller, mouse click and the touch flag. Not tested: a real controller or phone, and online play.
-- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.184-jet-guns`.
+- Rollback revision: `83f16a93`. Branch `claude/gca-v1.0.184-jet-guns`.
+
+## 2026-12-26 23:59 ET · Claude · GCA V1 v1.0.187: every car in one art style
+3: "The cars all need to match the same art style"
+- **The style is the owner's own uploads** (Neon Motors, Big Wheels): rounded, chunky, with painted seams, dark glass, lamps and fat tyres. The blocky vehicles were rebuilt to match them, not the other way round.
+- **New models:** the street cars (sedans, coupes with a spoiler, a wagon), the police cars, the vans, the box truck, the yellow sports car and the junkyard pickup. They keep their old ids and about the same sizes, so traffic, garages, police and online play use them as before. One of the two identical red sedans is now an orange wagon.
+- **Fire trucks, bulldozer, excavator, forklift:** round edges and the same dark glass; the fire trucks also get a grille, doors, mirrors and wheel arches.
+- **Uploaded cars:** shapes and paintwork untouched; they all have the same paint shine now (some were mirrors, some chalk).
+- The paint shop and army trucks repaint the new cars properly, seams included. Brake lamps sit on the cars' own tail lamps.
+- Files: `games/gca-v1/index.html` (new module `gcaCarKit`; small changes in `gcaPolishCar`, `lampSpots`, `libraryInfo`, `gcaSpray.recolor`, `armyPaint`, `pickupMesh`, `gcaWork`), `CHANGELOG.md`.
+- Checked headless: four turning wheels, two lamps and both front doors on every new model; drove a sedan; resprayed three; spawned a police car and an army truck; no page errors. The rebuilt cars are about 3% of the triangles drawn in the test view. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `504f2679`. Branch `claude/gca-v1.0.187-one-car-style`.
+
+## 2026-12-26 23:12 ET · Claude · It's Just a Dream: the author's pictures on the walls
+- Eight pictures from the author hang in real frames in Marigold House, in place of the drawn portraits: Nana's room, the main hallway, Hallways B, C and E, and the long room. Only the photographed frames were trimmed off.
+- The smiling lady in Hallway B gets bigger every time round. At night one family picture in Nana's room becomes another.
+- The opening words no longer cross the pictures. The "Open" prompt shows less often when you look at a wall near a door.
+- Files: `games/its-just-a-dream/` (`assets/photos.js` new; `js/props.js`, `js/stages.js`, `js/dream.js`, `js/main.js`), `CHANGELOG.md`.
+- Checked headless: a full playthrough from start to ending, and the pictures in each place. Not tested: a phone, a real controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f5fc609`. Branch `claude/dream-photos`.
+
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.186: solid sidewalks
+3: "There is also several places that the sidewalk doesnt pick up like its a solid object so your feet sink into it"
+- **Sidewalks are solid everywhere in the city.** Only the strips along the main streets were. The paving inside the blocks, many street corners, some side streets and the parking lots were drawn up to 37 cm above what you stood on. What you stand on now comes from the street pieces themselves, so pieces moved in the World Editor keep it too.
+- **Low steps and paving that belong to a building** are solid as well. People walk up them and cars roll over them.
+- **One round tower** (City Pack building 15) let you walk into its street level on two sides. Its walls now go all the way round.
+- Files: `games/gca-v1/index.html` (`streetTops`, `lowSteps`, `addEditorCollision`), `CHANGELOG.md`.
+- Checked headless: every half metre of the street pieces on both islands. Before, 143,146 spots were more than 5 cm too low; now 118 are, all on three creek crossings (22 cm at most). Walked eight routes, watched traffic and people for about a minute of game time, drove a car over the kerb. No page errors. Not tested: by hand, on a phone, online.
+- Not changed: the airport's concrete, which has its own update.
+- Rollback revision: `a870d2c`. Branch `claude/gca-v1.0.186-solid-sidewalks`.
+
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.185: the airport's pad
+3: "this whole pad at the airport needs fixed"
+- **The pad sits beside the runway** and follows its edge. Before, it was a square slab lying across the runway, with a stub of taxiway ending in the middle of it.
+- **Two taxiways** join it to the runway, and it is level with the runway and the road, with a ramp up to the hangars. Before, it was drawn 0.37 m above the ground, so feet sank into it.
+- **Concrete slabs, yellow taxi lines, edge lights, a helicopter spot** and three numbered stands, where the Skylark, the Dart and the Prismatic are parked.
+- **One runway instead of two.** The narrow second one that crossed the first is gone. The wide one is moved along its own line, clear of the hangars, with stripes, numbers and lights.
+- The World Editor shows the new airport too (`city-scenery.glb` made again from the game).
+- Files: `games/gca-v1/index.html` (`gcaAirport`, `buildGcaHighways`, `gcaPlanes`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- Tried in the running game: the ground you stand on matches the drawn pad and runway at 2,099 points, and all three planes taxi from their stand and take off from the runway.
+- Not checked: by hand, on a phone, or online with friends.
+- Rollback revision: `4d35ad5e`.
+
+## 2026-12-26 22:40 ET · Claude · GCA V1 v1.0.183: switching guns is one press
+3: "The guns need to be easier to cycle through"
+- **What was wrong:** the four D-pad directions were tied to places 1, 4, 8 and 11 on the weapon wheel, so with only a few guns most presses did nothing. Fast presses and fast scrolling were lost while a gun was still coming up. Keys 1 to 8 used a wrong list until the wheel had been opened once.
+- **Controller:** Y with nothing to use = next gun. D-pad down / up = next / previous. D-pad right = put your gun away, and take it out again. Tap LB = back to the gun you had before. Hold LB = the wheel. D-pad left is left free for grenades. Holding a D-pad direction no longer opens the wheel.
+- **Mouse and keyboard:** every notch of the mouse wheel counts, and it no longer stops at empty hands. Tab with the mouse wheel steps round the weapon wheel.
+- **Phone:** a new Gun button, and you can tap a gun in the row.
+- **A row of guns** shows for a moment on each switch, with pictures and ammo. The weapon wheel has the same pictures. Letting go of the wheel on your own gun keeps it.
+- Files: `games/gca-v1/index.html` (`gcaSwap`), `CHANGELOG.md`.
+- Checked headless in Zombies and free roam with a simulated controller, mouse, keys and touch: every button above, fast presses, Y next to something to buy, Y held, Y on a skateboard, no guns, shooting after a switch. Not tested: a real controller or phone, or an online match.
+- Rollback revision: `2669fde`. Branch `claude/gca-v1.0.183-gun-switching`.
+
+## 2026-12-26 23:00 ET · Claude · GCA V1 v1.0.182: motorcycle tyres move with the bike
+3: "the tires on the motorcycles arent moving with the bikes correctly"
+- **All six motorcycles and dirt bikes:** the tyres now lean with the bike, come up in a wheelie, turn with the steering and roll as far as the bike travels. Before, they stood upright and still while the bike tipped away from them.
+- **Clean round tyres** on the four uploaded bikes. Their own were ragged, with bits of mudguard stuck to them.
+- Cause: a bike's wheels were cut out before the game knew it was a bike, so they hung on the part that doesn't lean and nothing turned them.
+- Files: `games/gca-v1/index.html` (`gcaWheels`, `gcaMoto`), `CHANGELOG.md`.
+- Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
+
 
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.

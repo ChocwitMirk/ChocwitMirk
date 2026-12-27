@@ -23,7 +23,7 @@ function materials(style, L) {
     wall: [{ map: wp.map, bumpMap: wp.bump, bumpScale: 1 + D * 3, roughness: .8 - D * .2 }, { wall: true }], wains: [{ map: wn.map, bumpMap: wn.bump, bumpScale: 1 + D * 2, roughness: .5 }, { wall: true }],
     floor: [{ map: fl.map, bumpMap: fl.bump, bumpScale: 1 + D * 2, roughness: style === 'maze' ? 1 : .38 }, { floor: true }], ceil: [{ map: ce.map, bumpMap: ce.bump, bumpScale: 1.5, roughness: 1 }],
     wood: [{ map: wd.map, roughness: .45 }], cloth: [{ map: cl.map, bumpMap: cl.bump, bumpScale: 1.2, roughness: 1 }], cloth2: [{ map: cl.map, roughness: 1, side: d }], paint: [{ map: pa.map, roughness: .5 }], paint2: [{ roughness: .9, side: d }],
-    metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }],
+    metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }],
     blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: [{ map: T.outside(L.out), roughness: 1, side: d }, { glow: L.out === 'day' || L.out === 'snow' ? 2.0 : L.out === 'dusk' ? 1.5 : .9 }],
   };
   const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
@@ -97,8 +97,8 @@ export function buildStage(n, renderer) {
     if (o.long) return;
     const [ax, az, ar] = o.chair || [4.85, 1.15, -.8]; b.push([ax, 0, az], [0, ar, 0]); P.armchair(b); b.pop(); if (!o.chair) box(ax, az, .8, .8); else box(ax, az, .75, .75); S.chair = { x: ax, z: az, r: ar };
     b.push([5.6, 0, 5.32], [0, -Math.PI / 2, 0]); P.wardrobe(b); b.pop(); box(5.6, 5.32, .6, 1); b.push([3.0, 0, .2]); P.radiator(b); b.pop();
-    b.push([5.55, 0, 2.4], [0, -Math.PI / 2, 0]); P.table(b, .7, .4, .62); for (const [i, x, w] of [[2, -.18, .2], [4, .14, .15]]) { b.push([x, .75, 0], [-.16, .15 * (x > 0 ? -1 : 1), 0]); P.frame(b, AT.photo + i, w, w * 1.2); b.pop(); } b.pop(); box(5.55, 2.4, .4, .7);
-    [[2.0, 1.65, 0, .34], [2.55, 1.45, 1, .26], [2.6, 1.9, 5, .24], [3.05, 1.68, 3, .32], [1.45, 1.5, 6, .26]].forEach(([z, y, i, w]) => { b.push([.075, y, z], [0, Math.PI / 2, 0]); P.frame(b, AT.photo + i, w, w * 1.22); b.pop(); });
+    b.push([5.55, 0, 2.4], [0, -Math.PI / 2, 0]); P.table(b, .7, .4, .62); for (const [i, x, w] of [[n === 0 || n === 15 || n === 5 ? 5 : 6, -.16, .22], [1, .17, .12]]) { b.push([x, .75, 0], [-.16, .15 * (x > 0 ? -1 : 1), 0]); P.photo(b, i, w); b.pop(); } b.pop(); box(5.55, 2.4, .4, .7);
+    [[1.72, 1.56, 7, .44], [2.42, 1.70, 8, .62], [3.14, 1.58, n === 0 || n === 15 || n === 5 ? 6 : 5, .46]].forEach(([z, y, i, w]) => { b.push([.075, y, z], [0, Math.PI / 2, 0]); P.photo(b, i, w); b.pop(); });
     b.push([5.925, 2.38, 3.2], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     const rug = [0xb5564a, 0xe9dcc0, 0xc98a4b, 0x7d9a86, 0xe9dcc0, 0xb5564a, 0x5f7382]; for (let i = 0; i < 7; i++) b.add('cloth', new THREE.TorusGeometry(.09 + i * .13, .075, 5, 44), [3.35, .004, 2.7], [Math.PI / 2, 0, 0], [1, 1, .22], rug[i]);
     b.push([.42, 0, .5]); P.plant(b); b.pop(); box(.42, .5, .3, .3);
@@ -123,7 +123,7 @@ export function buildStage(n, renderer) {
     nanaRoom({ lump: [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
     // corridor
     b.push([6.075, 1.55, 2.9], [0, Math.PI / 2, 0]); b.pop(); const sw = 4.73;
-    [[13.8, 0], [14.7, 3], [20.7, 6], [21.8, 1]].forEach(([x, i]) => { b.push([x, 1.62, sw], [0, Math.PI, 0]); P.frame(b, AT.photo + i, .42, .5); b.pop(); });
+    [[14.25, 2, 1.0], [20.75, 4, .74], [21.75, 1, .44]].forEach(([x, i, w]) => { b.push([x, 1.62, sw], [0, Math.PI, 0]); P.photo(b, i, w); b.pop(); });
     b.push([6.65, 1.45, sw], [0, Math.PI, 0]); b.add('wood', rbox(.86, .66, .03, .01), [0, 0, .015], undefined, 1, 0x86583a); b.add('pic', P.pic(P.quad(.78, .58), AT.notice), [0, 0, .035]); b.pop();
     const pf = n === 2 ? [3, 1, 3, 4, 1, 3, 1] : [1, 2, 3, 4, 2, 1, 4]; [[10.0, 1.42], [10.45, 1.3], [10.9, 1.45], [11.35, 1.33], [11.8, 1.44]].forEach(([x, y], i) => plates([[x, y, sw - .01, Math.PI, pf[i]]]));
     if (n !== 2) { P.chain(b, [6.2, 2.55, 3.6], [12, 2.55, 3.6]); P.chain(b, [12, 2.55, 3.6], [18, 2.55, 3.6]); }
@@ -167,7 +167,7 @@ export function buildStage(n, renderer) {
   if (n === 4) {
     plan = new Plan(5, 22); plan.rect('N', 0, 0, 5, 22); const bz = 22 * CS - 1.35; for (let z = 3; z < 20; z += 3) plan.lamp(2.5, z, z % 2 ? 2 : 3, .95); plan.lamp(1.4, 20, 0, 1.5); plan.set('h', 2, 0, 3, 9); plan.finish(); nanaRoom({ bz, lump: 1, long: true });
     for (let i = 0; i < 9; i++) { const z = 3.4 + i * 2.2; sit(.75, z, Math.PI / 2, { i, plate: 1 + i % 4 }); sit(5.25, z + .5, -Math.PI / 2, { i: i + 2, plate: 1 + (i + 2) % 4 }); }
-    for (let i = 0; i < 14; i++) { const z = 2 + i * 1.55, s = i % 2; b.push([s ? .075 : 5.925, 1.75 + rnd() * .5, z], [rnd() * .1, s ? Math.PI / 2 : -Math.PI / 2, (rnd() - .5) * .5]); P.frame(b, AT.photo + i % 8, .34, .42); b.pop(); }
+    for (let i = 0; i < 14; i++) { const z = 2 + i * 1.55, s = i % 2; b.push([s ? .075 : 5.925, 1.75 + rnd() * .5, z], [rnd() * .1, s ? Math.PI / 2 : -Math.PI / 2, (rnd() - .5) * .5]); P.photo(b, [5, 7, 1, 8, 7, 5, 2][i % 7], i % 7 === 2 ? .34 : .48); b.pop(); }
   }
 
   if (n >= 10) furnish(n, { S, b, L, group, mats, sit, box, plates, nanaRoom, T, P, Q, AT, rnd, setPlan: p => plan = p });
