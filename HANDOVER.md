@@ -28,7 +28,7 @@ CM's server is open to friends since December 25.
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.517 and server 0.0.208 hold every pull request for this game that was finished on December 27, 5 PM Eastern. Nothing is half done. The jobs on the board are what is left.
+**Done:** game v0.7.517 and server 0.0.208 hold every pull request for this game that was finished on December 27, 5:30 PM Eastern. Half done are only the drafts 1223, 1226 and 1228 of Levi's Claude. The jobs on the board are what is left.
 
 **On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
@@ -38,8 +38,9 @@ the edge of the water) reaches friends only with the next build. **The page and 
 1. What CM or a friend reports from playing. On the first evening CM found three faults of the kind where page and server disagree: berries that couldn't be picked, springy mushrooms, a falcon that was free. That kind comes before everything else.
 2. **L144** and **H15**: the new fighting rules between players (Q16, since v0.7.516), on real pages with two players. They were tested by script only.
 3. **L143** (the check of walls) and **F146** (showing which houses are protection zones).
-4. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice these first: Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
-5. Nobody has tried yet: a real phone, Firefox, Safari, two friends from different homes, a real click in the server's window (0.0.199 made it harmless), and an hour on a real graphics card.
+4. **L152**: a test once found a thing twice after the server was killed. Find it before friends lose or double anything.
+5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice these first: Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
+6. Nobody has tried yet: a real phone, Firefox, Safari, two friends from different homes, a real click in the server's window (0.0.199 made it harmless), and an hour on a real graphics card.
 
 **What you need from CM:**
 

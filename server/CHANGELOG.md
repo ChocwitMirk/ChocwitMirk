@@ -9,6 +9,8 @@ pull request. The game's own changes stay in the game page's version notes and t
 - The depot at your house on Settler's Isle opens within 16 m of its usual place, because the chest now stands clear of what you built.
 - Pets and summons walk the way you went (`_yourWay`), over steps up to 1 m high, into players' houses.
 - Changing coins with a full backpack, and several of the same thing in one body, no longer lose anything (code shared with the page).
+- Mass Healing sends a note that names hurt party members it didn't reach (`partyMissed`).
+- A body in a bed is safe at once where nobody could attack the player awake (`spareAwake`), and whoever dies twice in a row hears of both.
 - The notes at a door and after dying asleep tell the rules of 0.0.207.
 - With game v0.7.517. The page and the server have to go out together.
 

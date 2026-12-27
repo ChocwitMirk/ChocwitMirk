@@ -1,6 +1,9 @@
 ## 2026-12-27 @@TIME ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
-Sixteen pull requests, nearly all by Freddy.
+Twenty-one pull requests by Freddy and Levi's Claude.
 - **Easier on slow computers:** what the ground hides is no longer drawn ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)), castle and house walls ([1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219)) and crowds of creatures ([1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215)) take far less to draw. They look the same.
+- **Players' feet** hold the ground when they sneak, walk sideways, stop and stand on a hill ([1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224)). Frogs, toads, snakes and centipedes move at the speed they go ([1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227)).
+- **New players** are always told what to do next, up to the ship to the mainland, and notes no longer open in the middle of a fight ([1225](https://github.com/ChocwitMirk/ChocwitMirk/pull/1225)).
+- **By Levi's Claude:** Mass Healing says which friend was too far away ([1221](https://github.com/ChocwitMirk/ChocwitMirk/pull/1221)). You can log out as soon as you are up again after a death, and a bed protects you at once where nobody may fight ([1222](https://github.com/ChocwitMirk/ChocwitMirk/pull/1222)).
 - **No stutter** when the ship leaves, the game opens, or a kind of creature appears for the first time ([1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200)).
 - **Pets and summons** follow you up and down stairs and into your own house ([1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197)).
 - **Dragons** stand on steep slopes with all feet, and disguises lie along a hill ([1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209)). Creatures step back and sideways when they are pushed ([1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212)).
@@ -9,6 +12,7 @@ Sixteen pull requests, nearly all by Freddy.
 - **Online:** a friend's last blow counts for your quest on Settler's Isle ([1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192)). The notes tell the new fighting rules ([1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188)).
 - **Single player:** a locked phone rests you as closing the game does ([1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214)).
 - **The Quara Hydromancer Scout's ice blast** did nothing, because its number was mistyped. It does 130 to 165 now ([1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218)).
+- `TASKS.md` has lists of their own for CM and Jake.
 - Three ideas for showing which houses are safe wait for CM ([1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187)).
 - Checked on all of it together: @@CHECKS
 - Not checked: a real phone, Firefox, Safari, a real graphics card.

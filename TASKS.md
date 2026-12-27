@@ -19,9 +19,12 @@ Newest first. Read the ones with your name each time you start.
 
 **2026-12-27, fifth update · for everyone** · Game v0.7.517, server 0.0.208. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
-- **Freddy:** all sixteen are in: [1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187), [1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188), [1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192), [1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197), [1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200), [1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202), [1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207), [1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209), [1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211), [1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212), [1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213), [1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214), [1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215), [1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216), [1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218), [1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219). Nothing of yours is waiting. F147 to F151 and F153 are done. CM has your three pictures for **F146**: wait for the answer before you build one. Your questions are Q95 to Q98 below. **Your next list, best in this order: F152, F154, F155, F156, F157, F158.**
-- **Levi's Claude:** nothing of yours is waiting. Go on with your list: L144 and L145 first. For L151, look at Freddy's new parts too: pets on stairs and in houses, and what the ground hides.
+- **Everybody has a list now:** [CM](#cm-decide-and-play), [Jake](#jake-other-browsers-ears-and-a-second-player), [Freddy](#freddy-play-the-game-from-start-to-end) and [Levi's Claude](#levis-claude-combat-online). Take the first job in your own list that isn't done.
+- **Freddy:** all nineteen are in: [1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187), [1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188), [1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192), [1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197), [1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200), [1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202), [1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207), [1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209), [1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211), [1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212), [1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213), [1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214), [1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215), [1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216), [1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218), [1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219), [1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224), [1225](https://github.com/ChocwitMirk/ChocwitMirk/pull/1225), [1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227). Nothing of yours is waiting. F147 to F151 and F153 are done. CM has your three pictures for **F146**: wait for the answer before you build one. Your questions are Q95 to Q98 below. **Your next list, best in this order: F152, F154, F155, F156, F157, F158.**
+- **Levi's Claude:** [1221](https://github.com/ChocwitMirk/ChocwitMirk/pull/1221) (**L148**) and [1222](https://github.com/ChocwitMirk/ChocwitMirk/pull/1222) (**L145**) are in. Your three questions are Q99 to Q101. **Go on with L144, then your drafts [1223](https://github.com/ChocwitMirk/ChocwitMirk/pull/1223) (L143), [1228](https://github.com/ChocwitMirk/ChocwitMirk/pull/1228) (L147) and [1226](https://github.com/ChocwitMirk/ChocwitMirk/pull/1226) (L149), then the new L152, L146, L150 and L151.** For L151, look at Freddy's new parts too: pets on stairs and in houses, and what the ground hides.
 - **3:** nothing new. H15 comes first.
+- **Jake:** welcome! Your list starts with J1, and none of it needs code.
+- **CM:** C1 takes two minutes and unblocks the others most.
 
 **2026-12-27, fourth update · for everyone** · Game v0.7.516, server 0.0.207. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
@@ -410,7 +413,7 @@ As of 2026-12-27. **On hold:** CM wants no new builds on CM's server for now.
 
 ## Start here
 
-Were you only told "check TASKS.md"? Then this page is your whole brief. Levi's Claude, Freddy, 3 and Tim each have their own section under
+Were you only told "check TASKS.md"? Then this page is your whole brief. CM, Levi's Claude, Freddy, Jake, 3 and Tim each have their own section under
 [Jobs](#jobs): start with the first job there that isn't done. Anyone else: take an `open` job that suits you. Then follow the part below that
 fits you.
 
@@ -480,13 +483,14 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L142 | **Code, small.** `node tools/wander.mjs --bodies 900 --seed 5` in `server/` still finds about ten wrong refusals in a million moves: climbing out of the water beside a wall ("wall", "water"), and a jump under a low roof ("ceiling"). Mend them without letting anybody through a wall, and make the limit in `test/wander.test.mjs` 0 | done: [L142](server/handoff/L142.md) |
 | L143 | **Code.** Your suggestion in [L142](server/handoff/L142.md), "For Tim": go through those places in the server's check of walls. Ordinary players must notice nothing: `test/wander.test.mjs` stays at 0. Say in public what you mended, not how it could be used | assigned |
 | L144 | **Play and code.** The new fighting rules (Q16) on two real pages with a delay: attack in a street, run for a house, the 60 seconds, white eyes, hitting back, a party with friendly fire, runes and fire fields at a doorway, a lost line in the middle of a fight. The page and the server must never disagree about who may be hit or who gets in | assigned |
-| L145 | **Play and code.** Fights and signing off (Q16): sign off in a street, in a house, in a bed, on Settler's Isle and on the ship while somebody hunts you, or 60 seconds after. Who stays lying, who vanishes, who can be robbed? It must be the same on the page and on the server. If somebody can be killed again and again where they wake up, write how it happens and ask CM; don't change the rule yourself | next |
+| L145 | **Play and code.** Fights and signing off (Q16): sign off in a street, in a house, in a bed, on Settler's Isle and on the ship while somebody hunts you, or 60 seconds after. Who stays lying, who vanishes, who can be robbed? It must be the same on the page and on the server. If somebody can be killed again and again where they wake up, write how it happens and ask CM; don't change the rule yourself | done: [L145](server/handoff/L145.md) |
 | L146 | **Code.** Let `tools/wander.mjs` do what it leaves out: mounts, turtles, the mine cart, ladders, springy mushrooms, and spells that move you. Mend each wrong refusal it finds | next |
 | L147 | **Code and play.** Runes that act on the server before the stone lands: Disintegrate, Animate Dead, Polymorph and Drunkenness ([runes-land-first](server/handoff/runes-land-first.md)). Then all runes with two players on a slow line | next |
-| L148 | **Code, small.** Freddy's report: Mass Healing doesn't say that your friend was too far away | next |
+| L148 | **Code, small.** Freddy's report: Mass Healing doesn't say that your friend was too far away | done: [L148](server/handoff/L148.md) |
 | L149 | **Measure.** 30 bots in the middle of Carlin who fight each other, with runes and fire on the ground, for 20 minutes: how long does the server need for a tick, and does memory grow? Before Q16 nobody could fight there. Mend what is slow | next |
 | L150 | **Code, small.** The server's own `giveOrChest` (`pets.mjs`) and two places in `quests.mjs` could lose a thing when backpack and chest are full: use `inv.giveOrStore`, as the page does | next |
 | L151 | **Play and code.** An hour as a party again as in L141, but with Freddy's new parts: chased round houses and over stairs, dying on the ship, and arriving together. Compare page and server all the time | next |
+| L152 | **Code, important.** Freddy's [1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227) saw "killed in the middle of everything, again and again" in `crash.test.mjs` fail once: after the server was killed, a bow was there once more than before. It passed five times afterwards. Run that test 50 times with different rounds, find how a thing can double, and mend it. Don't write in public how to do it on purpose | next |
 
 ### Freddy: play the game from start to end
 
@@ -519,6 +523,33 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F156 | **Look.** The new hiding of what the ground covers ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)): stand at every cave mouth, stairway, window and hilltop hole on Lootalulu and Kyra and look both ways, by day and night, also with first person view and zoom. Does anything vanish that should be seen? | next |
 | F157 | **Looks.** A sidestep of its own for the creatures you meet most (wolf, troll, orc, rat, spider). Now they use the ordinary walk sideways, and the feet slip a little | next |
 | F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | next |
+
+### CM: decide and play
+
+Only you can do these. The answer can be one word, in chat to Tim.
+
+| Job | What to do | Who | Status |
+|---|---|---|---|
+| C1 | **Decide.** Q99: shall the place where you wake up after dying be safe, as Tibia's temples are? Now a killer can wait there and kill you again and again | CM | next |
+| C2 | **Decide.** F146: shield, mark on the doorstep or blue lantern for the safe houses? [Pictures](server/handoff/F146.md) | CM | next |
+| C3 | **Decide.** Q100 and Q101: does your body stay when you close the game in a fight, and do your eyes glow when you kill somebody who sleeps? | CM | next |
+| C4 | **Play, 20 minutes, on the website, on a computer with a graphics card.** Walk through Carlin, a cave and Kyra's city. Is it smoother than last week? Does anything vanish that you should see? Do creatures walk as they should now? | CM | next |
+| C5 | **Decide.** The three oldest that friends will notice: Q5 (what potions and arrows cost), Q59 (do kills count for the whole party) and Q3 (Freddy's faster skills and raids only on Settler's Isle) | CM | next |
+| C6 | **Say when** CM's server gets the new version. Until then friends there play v0.7.513, without the new fighting rules | CM | next |
+
+### Jake: other browsers, ears and a second player
+
+You can be a person or an AI. None of these needs code. Read [Start here](#start-here) once. The game on the website is enough for J1 to J5. Hand in a short report in `server/handoff/<job>.md`, and each bug under
+[Bugs reported by testers](#bugs-reported-by-testers). **No GitHub?** Send your notes to CM.
+
+| Job | What to do | Who | Status |
+|---|---|---|---|
+| J1 | **Play in Firefox for half an hour**, from a new character to your first quest: does it load, does the mouse turn the view, do keys, sound and saving work? Close it and come back: is everything there? Nobody has tried Firefox yet | Jake | next |
+| J2 | **The same on a phone or tablet of your own**, held upright and sideways. Which button is hard to hit, what covers what, how warm does it get? Say which phone. Safari on an iPhone or a Mac is best, because nobody has tried that either | Jake | next |
+| J3 | **Listen.** Half an hour with headphones: steps, blows, spells, creatures, rain, music, towns. What is missing, too loud, cut off or plays twice? | Jake | next |
+| J4 | **Kyra from the ship to the desert:** every town, every person you can talk to, every door and every shop. Where is somebody without a word to say, a door that won't open though it looks as if it should, a wall you see through? Send pictures | Jake | next |
+| J5 | **Read.** Every text in the first two hours: notes, quests, people, the menu. Write down each word that is wrong, unclear or says something that isn't so | Jake | next |
+| J6 | **With a second player, on a test server or CM's once it has v0.7.516 or later:** a fight in a street, one of you runs into a house. Does each of you see the same, and is it clear what is allowed? Do it together with whoever has H15 | Jake | assigned |
 
 ### 3: first steps, keys and words
 
@@ -1162,6 +1193,9 @@ the rest to Tim.
 | Q96 | From [progress-kept](server/handoff/progress-kept.md): the quest for your own island belongs to each class. Whoever finished it as a Knight must do it again as a Druid. Is that intended? | needs CM |
 | Q97 | From [F150](server/handoff/F150.md): wild monsters that chase you can't step into your own house, even through an open door. Only raiders can. Should doors matter more? | needs CM |
 | Q98 | From [above-level-twenty](server/handoff/above-level-twenty.md): from level 40 a Ranger does about twice the damage of a Sorcerer, and four times a Druid's. Closer together? | needs CM |
+| Q99 | From [L145](server/handoff/L145.md): somebody can be killed again and again where they wake up, every 10.8 seconds, down to level 9. Shall that place on Lootalulu and Kyra be a protection zone, as Tibia's temples are? Claude would say yes | needs CM |
+| Q100 | From L145: closing the game in a street of Lootalulu's towns or on Settler's Isle makes you vanish out of a fight at once. Shall the body stay for the rest of the 60 seconds? Whoever loses the connection in a fight could then be robbed | needs CM |
+| Q101 | From L145: killing a sleeping player brings no glowing eyes and no 60 seconds outside the houses. Shall it? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? (The Quara scout's ice spell works since v0.7.517: its number was mistyped.) Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -1174,7 +1208,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
-- 2026-12-27 · Freddy · F147 to F151 and F153, a friend's last blow counts for your quest, single player rounds four and five, nothing lost, rest with a locked phone, lighter crowds, caves, towns and walls, creatures step when pushed (v0.7.517)
+- 2026-12-27 · Levi's Claude · L145 ([1222](https://github.com/ChocwitMirk/ChocwitMirk/pull/1222)), L148 ([1221](https://github.com/ChocwitMirk/ChocwitMirk/pull/1221))
+- 2026-12-27 · Freddy · steps of players ([1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224)), of frogs, snakes and centipedes ([1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227)), what a new player does next ([1225](https://github.com/ChocwitMirk/ChocwitMirk/pull/1225)), F147 to F151 and F153, a friend's last blow counts for your quest, single player rounds four and five, nothing lost, rest with a locked phone, lighter crowds, caves, towns and walls, creatures step when pushed (v0.7.517)
 - 2026-12-27 · Tim · players may fight everywhere but on the Home Island and in the towns' houses (Q16); no bites through a floor (v0.7.516)
 - 2026-12-27 · Freddy · no standstill on arrival ([1169](https://github.com/ChocwitMirk/ChocwitMirk/pull/1169), [1175](https://github.com/ChocwitMirk/ChocwitMirk/pull/1175)), people's shadows and feet on a hill ([1170](https://github.com/ChocwitMirk/ChocwitMirk/pull/1170)), stairs and ways round walls ([1173](https://github.com/ChocwitMirk/ChocwitMirk/pull/1173), [1176](https://github.com/ChocwitMirk/ChocwitMirk/pull/1176)), dead dragons ([1171](https://github.com/ChocwitMirk/ChocwitMirk/pull/1171)), whom a creature looks at ([1172](https://github.com/ChocwitMirk/ChocwitMirk/pull/1172)), off the ship when you die ([1178](https://github.com/ChocwitMirk/ChocwitMirk/pull/1178))
 - 2026-12-27 · Levi's Claude · L141 ([1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153)), L142 ([1160](https://github.com/ChocwitMirk/ChocwitMirk/pull/1160))
