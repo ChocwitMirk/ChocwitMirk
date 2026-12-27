@@ -42623,14 +42623,6 @@ const gcaNades = (() => {
     return g;
   }
   const neck = V(0, .14, 0);
-  // the big one that floats over the ground for you to pick up
-  function pickup(kind) {
-    if (!SPEC[kind]) kind = 'grenade'; const g = new THREE.Group(), m = model(kind); m.scale.setScalar(kind === 'molotov' ? 4 : 5.6); m.position.y = .62; m.rotation.z = .2; g.add(m);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .8, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SPEC[kind].c, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide })); ring.position.y = .1; g.add(ring);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 5, 6, 1, true), new THREE.MeshBasicMaterial({ color: SPEC[kind].c, transparent: true, opacity: .4, depthWrite: false })); beam.position.y = 2.5; g.add(beam);   // like the shields; no sign (owner, v1.0.169: "the models are good enough")
-    return g;
-  }
-
   // ---------- your throw ----------
   const special = () => gcaUfo.on || vehicles.driving || vehicles.takeover || build.active || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || gcaIsland.handsOn || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || carry.held || corpses.dragging || gcaCritters.holding() || gcaBalls.held || gcaBowl.active || gcaGolf.active || catchNet.out || fishing.mode || gcaDrop.on || gcaBR.dropping || gcaBR.carrying || (window.gcaPlanes && gcaPlanes.flying) || (window.gcaChopper && gcaChopper.flying) || (inBR() && (gcaBR.S.can || gcaBR.S.ghost)) || (inBR() && (gcaBR.S.ended || gcaBR.calm)) || (window.gcaCheats && gcaCheats.skyfalling) || (window.gcaHome && gcaHome.on);
   const down = () => inBR() && !!gcaBR.S.down;   // waiting for a teammate to pick you up
@@ -42933,7 +42925,7 @@ const gcaNades = (() => {
     fireTick(dt); hudTick(); warnTick();
   }
   function clear() { for (const n of [...live]) end(n); fires.length = 0; burning.clear(); if (T && T.m) T.m.removeFromParent(); T = null; }
-  return { KINDS, SPEC, MAX, input: input_, press, next, select, tick, pose, model, pickup, deal, botTick, danger, onNet, clear, count, get cur() { return cur(); }, get busy() { return !!T; }, get armed() { return kinds().length > 0; }, get able() { return able(); },
+  return { KINDS, SPEC, MAX, input: input_, press, next, select, tick, pose, model, deal, botTick, danger, onNet, clear, count, get cur() { return cur(); }, get busy() { return !!T; }, get armed() { return kinds().length > 0; }, get able() { return able(); },
     get throwing() { return T; }, get live() { return live; }, get fires() { return fires; }, DUR, LET, _spawn: spawn, _arc: arc };
 })();
 window.gcaNades = gcaNades;
@@ -48352,12 +48344,8 @@ const gcaPower = (() => {
     fly(c, x, y, r) { disc(c, x, y, r); c.fillStyle = '#e8590c'; c.beginPath(); c.roundRect(x - r * .34, y - r * .5, r * .68, r * .62, r * .16); c.fill(); for (let i = 0; i < 4; i++) { c.beginPath(); c.roundRect(x - r * .34 + i * r * .175, y - r * .78, r * .145, r * .4, r * .07); c.fill(); } c.beginPath(); c.arc(x, y - r * .18, r * .17, 0, 7); c.fillStyle = '#66d9e8'; c.fill(); for (const [k, q] of [[1, '#ffa94d'], [.55, '#ffe066']]) { c.fillStyle = q; c.beginPath(); c.moveTo(x - r * .28 * k, y + r * .16); c.quadraticCurveTo(x, y + r * 1.25 * k, x + r * .28 * k, y + r * .16); c.fill(); } },
     rage(c, x, y, r) { disc(c, x, y, r); c.fillStyle = '#2f9e44'; c.beginPath(); c.roundRect(x - r * .6, y - r * .36, r * 1.12, r * .86, r * .22); c.fill(); c.strokeStyle = '#1b5e2b'; c.lineWidth = r * .07; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x - r * .6 + i * r * .28, y - r * .34); c.lineTo(x - r * .6 + i * r * .28, y + r * .1); c.stroke(); } c.fillStyle = '#40c057'; c.beginPath(); c.roundRect(x - r * .3, y + r * .02, r * .88, r * .3, r * .14); c.fill(); c.stroke(); },
   };
-  // the thing on the ground, its ring and its light. No sign over it (owner: "dont need to have the giant labels above them")
-  function mesh(id, tall) {
-    const K = KINDS[id], g = new THREE.Group(); g.add(pickupModel(id));
-    const flat = o => new THREE.MeshBasicMaterial({ color: K.glow, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, ...o });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.75, 1, 36), flat({ opacity: .8 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .1; g.add(ring); const beam = new THREE.Mesh(new THREE.CylinderGeometry(tall ? .9 : .16, tall ? .9 : .16, tall ? 60 : 9, 8, 1, true), flat({ opacity: tall ? .42 : .35 })); beam.position.y = tall ? 30 : 4.5; g.add(beam); return g;
-  }
+  // the thing on the ground, like any other (v1.0.216: no ring and no light)
+  const mesh = id => gcaGround.item('power ' + id, () => pickupModel(id), { size: .8 });
 
   // ---------- what a power looks like on a body (yours or another player's) ----------
   const rigs = new WeakMap(), bonesOf = model => { let R = rigs.get(model); if (!R || !R.hR || !R.hR.parent) { const f = n => model.getObjectByName(n) || model.getObjectByName(n.replace('.', '')); R = { hL: f('hand.L'), hR: f('hand.R'), aL: f('forearm.L'), aR: f('forearm.R'), uL: f('upper_arm.L'), uR: f('upper_arm.R') }; rigs.set(model, R); } return R; };
@@ -48614,16 +48602,16 @@ const gcaPower = (() => {
     ui.querySelector('u').style.width = (100 * cl(P.t / P.dur, 0, 1)).toFixed(1) + '%';
   }
 
-  // ---------- in town (v1.0.195): one in the whole city at a time, never two, and a long wait for the next. Nothing on the map: a tall light gives it away ----------
+  // ---------- in town (v1.0.195): one in the whole city at a time, never two, and a long wait for the next. Nothing on the map and no light over it (v1.0.216), so it lies nearer to you than it used to ----------
   const T = { list: [], world: null, wait: rnd(240, 480) }, SEEN = 450;
-  function lay(id, x, y, z) { const g = mesh(id, true); g.position.set(x, y, z); scene.add(g); T.list.push({ id, x, y, z, g }); }
+  function lay(id, x, y, z) { const g = mesh(id); g.position.set(x, y, z); g.rotation.y = gcaGround.face(x, z); scene.add(g); T.list.push({ id, x, y, z, g }); }
   function wipe() { for (const L of T.list) L.g.removeFromParent(); T.list.length = 0; }
   function town(dt) {
     const go = hud.started && !inMatch() && !(window.gcaHome && gcaHome.on) && world && world.gcaRoads && world.gcaRoads.length && areaKey !== 'underwater'; if (!go) { if (T.list.length) wipe(); return; }
     if (T.world !== world) { wipe(); T.world = world; }
-    if (!T.list.length) { if (P.id) return; T.wait -= dt; if (T.wait <= 0) { T.wait = 3; const s = spot(ctrl.pos.x, ctrl.pos.z, 170, 420); if (s) lay(IDS[Math.floor(Math.random() * IDS.length)], s.x, s.y, s.z); } return; }
+    if (!T.list.length) { if (P.id) return; T.wait -= dt; if (T.wait <= 0) { T.wait = 3; const s = spot(ctrl.pos.x, ctrl.pos.z, 60, 180); if (s) lay(IDS[Math.floor(Math.random() * IDS.length)], s.x, s.y, s.z); } return; }
     const p = ctrl.pos, L = T.list[0], d = Math.hypot(L.x - p.x, L.z - p.z); L.g.visible = d < SEEN; if (d > 1100) { wipe(); T.wait = 90; return; }   // left far behind: it turns up somewhere else
-    L.g.rotation.y += dt * 1.3; L.g.position.y = L.y + Math.sin(now() * 2.4 + L.x) * .07;
+    gcaGround.hover(L.g, now(), L.x);
     if (d < 1.6 && Math.abs(L.y - p.y) < 2.2 && !vehicles.driving && !health.dead && !busy()) { wipe(); T.wait = rnd(600, 1080); give(L.id); }
   }
   function spot(x0, z0, r0, r1) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, r = rnd(r0, r1), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; let y = null; try { y = cityPedestrians.safe(x, z); } catch (_) {} if (y == null || !Number.isFinite(y)) continue; try { if (world.raycast([x, y + .5, z], [0, 1, 0], 8) < 7.5) continue; } catch (_) {} return { x, y, z }; } return null; }
@@ -61041,6 +61029,40 @@ const gcaArms=(()=>{
   return {has,reserve,nadeHow,takeAmmo,outOfAmmo,useThrowable,refresh,tick,interaction,open,close,give,A,SHOP};
 })();
 window.gcaArms=gcaArms;
+// ===== GCA V1 1.0.216: how things lie on the ground (owner: "make sure that all of the weapons and everything show up on the map similar
+// to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles")
+//  · A thing hangs just over the ground at its own angle, muzzle up a little, rising and sinking slowly, with a soft shadow under it.
+//    No ring, no beam of light, no turning. Free roam (gcaLoot), matches (gcaBR), grenades and power-ups all use this.
+//  · Every kind is built once and its parts are joined, so a gun is one or two draw calls and not thirty; the copies share that.
+const gcaGround=(()=>{
+  const KINDS={},MATS={},v=new THREE.Vector3(),c=new THREE.Color();let blob=null,blobMat=null;
+  // paint comes from the vertices; k = how much of its own colour a thing keeps in the dark
+  function paint(metal,k){const id=metal+'/'+k;if(MATS[id])return MATS[id];const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:metal?.36:.55,metalness:metal?.6:.1});
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vColor.rgb * '+k.toFixed(3)+';');};m.customProgramCacheKey=()=>'gca-ground-'+k;return MATS[id]=m;}
+  function join(src){   // everything in src, with its places and colours, as a few meshes
+    const B=new Map();src.updateMatrixWorld(true);
+    src.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry.attributes.position)return;const m=Array.isArray(o.material)?o.material[0]:o.material,own=!!(m.map||m.transparent||m.isMeshBasicMaterial),lit=m.emissive&&m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b)>.3;
+      let mat;if(own){mat=m.clone();if(mat.emissiveIntensity>.3)mat.emissiveIntensity=.3;}else mat=paint(m.metalness>.5,lit?.3:.07);
+      const key=own?m:mat;let b=B.get(key);if(!b)B.set(key,b={mat,own,p:[],n:[],c:[],u:[]});
+      let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();if(!g.attributes.normal)g.computeVertexNormals();g.applyMatrix4(o.matrixWorld);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,V=!own&&m.vertexColors?g.attributes.color:null;
+      for(let i=0;i<P.count;i++){b.p.push(P.getX(i),P.getY(i),P.getZ(i));b.n.push(N.getX(i),N.getY(i),N.getZ(i));b.u.push(U?U.getX(i):0,U?U.getY(i):0);c.copy(m.color);if(V)c.setRGB(c.r*V.getX(i),c.g*V.getY(i),c.b*V.getZ(i));b.c.push(c.r,c.g,c.b);}g.dispose();});
+    return [...B.values()].map(b=>{const g=new THREE.BufferGeometry(),f=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));f('position',b.p,3);f('normal',b.n,3);if(b.own)f('uv',b.u,2);else f('color',b.c,3);return {g,m:b.mat};});}
+  function shade(){if(blob)return;const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.5,'rgba(0,0,0,.22)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+    blob=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);blobMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
+  // item(key, build, o): build() gives the model once; o: up = muzzle or front raised, roll, size
+  function item(key,build,{up=0,roll=0,size=1}={}){
+    let K=KINDS[key];if(!K){const h=new THREE.Group(),t=new THREE.Group(),m=build();t.add(m);h.add(t);t.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(t);b.getCenter(v);m.position.sub(v);t.rotation.set(-up,0,roll,'YXZ');t.scale.setScalar(size);
+      h.updateMatrixWorld(true);b.setFromObject(h);b.getSize(v);K=KINDS[key]={parts:join(h),w:v.x,l:v.z,y:v.y/2+.14};}
+    shade();const root=new THREE.Group(),bob=new THREE.Group();for(const q of K.parts)bob.add(new THREE.Mesh(q.g,q.m));bob.position.y=K.y;
+    const s=new THREE.Mesh(blob,blobMat);s.scale.set(K.w*.9+.3,1,K.l*.9+.3);s.position.y=.025;root.add(s,bob);root.name='on the ground: '+key;root.userData={bob,shadow:s,y:K.y};return root;}
+  const PISTOL={glock:1,'desert-eagle':1};
+  const gun=id=>id==='bat'?item('bat',gcaBat,{up:.3,roll:.1,size:1.2}):item(id,()=>gcaMakeGun(id),{up:.2,roll:.16,size:PISTOL[id]?2:1.45});
+  const nade=id=>item(id,()=>gcaNades.model(id),{up:.12,roll:.22,size:id==='molotov'?2.5:3.1});
+  // t = a clock in seconds, seed = anything, so that they don't all move together
+  const hover=(g,t,seed)=>{const u=g.userData;u.bob.position.y=u.y+Math.sin(t*1.9+seed)*.03;u.shadow.visible=true;};
+  const face=(x,z)=>(Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1)*Math.PI*2;   // the same way round on every screen
+  return {item,gun,nade,hover,face};
+})();
 // ===== GCA V1 1.0.170: weapon crates (owner: "There should also be chests or crates you can find weapons and ammo inside")
 //  · Green steel crates with orange latches stand around town and on the match maps, most of them with their back to a wall. Walk up
 //    and press Use: the lid swings up and what was in it jumps out. No sign over them.
@@ -61051,7 +61073,7 @@ const gcaCrate=(()=>{
   const rnd=(a,b)=>a+Math.random()*(b-a),HW=.58,HD=.34,REACH=1.9,REFILL=300,WANT=36;
   const L={list:[],fx:[],from:'',next:0,tries:0,shown:false};
   // ---------- the look ----------
-  let geo=null,mat=null,glow=null,ammoGeo=null;
+  let geo=null,mat=null,ammoGeo=null,caseGeo=null;
   function merged(parts){   // [w, h, d, x, y, z, colour] boxes in one geometry with vertex colours: one draw call
     const pos=[],nor=[],col=[],idx=[],c=new THREE.Color();
     for(const [w,h,d,x,y,z,k] of parts){const b=new THREE.BoxGeometry(w,h,d),p=b.attributes.position,n=b.attributes.normal,o=pos.length/3;c.set(k);
@@ -61066,12 +61088,18 @@ const gcaCrate=(()=>{
     base.push([.5,.05,.02,0,.2,HD+.006,D],[.5,.05,.02,0,.28,HD+.006,D]);
     const lid=[[W+.03,.05,Z+.03,0,.12,HD,G],[W+.03,.12,.05,0,.06,Z-.01,G],[W+.03,.12,.05,0,.06,.01,G],[.05,.12,Z-.06,-HW+.01,.06,HD,G],[.05,.12,Z-.06,HW-.01,.06,HD,G]];
     for(const x of [-1,1])lid.push([.09,.055,Z+.05,x*.3,.123,HD,S],[.12,.1,.04,x*.3,.05,Z+.03,O]);lid.push([.3,.03,.05,0,.16,HD,D]);
-    geo={base:merged(base),lid:merged(lid)};
-    glow=new THREE.MeshBasicMaterial({color:0xffc46b,transparent:true,opacity:.8,depthWrite:false,toneMapped:false});geo.glow=new THREE.PlaneGeometry(W-.12,Z-.12).rotateX(-Math.PI/2);}
+    geo={base:merged(base),lid:merged(lid)};}
   function model(){
-    parts();const g=new THREE.Group(),b=new THREE.Mesh(geo.base,mat),lid=new THREE.Mesh(geo.lid,mat),w=new THREE.Mesh(geo.glow,glow);b.castShadow=b.receiveShadow=lid.castShadow=true;
-    lid.position.set(0,.46,-HD);w.position.y=.3;w.visible=false;g.add(b,lid,w);g.name='GCA weapon crate';g.userData={lid,glow:w,k:0};return g;}
-  function swing(g,open,dt){const u=g.userData,to=open?1:0;if(u.k===to)return;u.k=open?Math.min(1,u.k+dt/.32):Math.max(0,u.k-dt/.5);const e=1-(1-u.k)**3;u.lid.rotation.x=-1.35*e;u.glow.visible=u.k>.05;}
+    parts();const g=new THREE.Group(),b=new THREE.Mesh(geo.base,mat),lid=new THREE.Mesh(geo.lid,mat);b.castShadow=b.receiveShadow=lid.castShadow=true;
+    lid.position.set(0,.46,-HD);g.add(b,lid);g.name='GCA weapon crate';g.userData={lid,k:0};return g;}
+  // v1.0.216 (owner: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to
+  // Apex"): a small dark hard case with steel corners, red latches and a handle in front; the lid opens like a crate's
+  function caseModel(){
+    parts();if(!caseGeo){const G=0x343b45,D=0x1d2127,S=0x9aa5b1,R=0xd63a2f,W=.78,H=.46,b=[[W,.04,H,0,.04,0,D],[W,.2,.035,0,.14,H/2-.018,G],[W,.2,.035,0,.14,-H/2+.018,G],[.035,.2,H-.07,-W/2+.018,.14,0,G],[.035,.2,H-.07,W/2-.018,.14,0,G],[W-.07,.02,H-.07,0,.075,0,D]],l=[[W,.035,H,0,.095,H/2,G],[W,.09,.035,0,.045,H-.018,G],[W,.09,.035,0,.045,.018,G],[.035,.09,H-.07,-W/2+.018,.045,H/2,G],[.035,.09,H-.07,W/2-.018,.045,H/2,G]];
+      for(const x of [-1,1]){for(const z of [-1,1]){b.push([.07,.21,.07,x*(W/2-.028),.135,z*(H/2-.028),S]);l.push([.07,.105,.07,x*(W/2-.028),.054,H/2+z*(H/2-.028),S]);}b.push([.085,.075,.03,x*.23,.205,H/2+.008,R]);l.push([.085,.06,.03,x*.23,.035,H+.008,R],[.03,.012,H-.12,x*.23,.117,H/2,D]);}
+      b.push([.24,.025,.03,0,.165,H/2+.045,D],[.025,.025,.05,-.11,.165,H/2+.02,D],[.025,.025,.05,.11,.165,H/2+.02,D]);l.push([.2,.012,.14,0,.117,H/2,R]);caseGeo={base:merged(b),lid:merged(l)};}
+    const g=new THREE.Group(),b=new THREE.Mesh(caseGeo.base,mat),lid=new THREE.Mesh(caseGeo.lid,mat);b.castShadow=b.receiveShadow=lid.castShadow=true;lid.position.set(0,.24,-.23);g.add(b,lid);g.name='GCA death case';g.userData={lid,k:0};return g;}
+  function swing(g,open,dt){const u=g.userData,to=open?1:0;if(u.k===to)return;u.k=open?Math.min(1,u.k+dt/.32):Math.max(0,u.k-dt/.5);const e=1-(1-u.k)**3;u.lid.rotation.x=-1.35*e;}
   function ammoModel(){   // an open box of brass rounds
     if(!ammoGeo){const p=[[.5,.3,.34,0,.15,0,0x5c6b2f],[.52,.05,.36,0,.29,0,0x3f4a20],[.3,.12,.35,0,.14,0,0xf2c230],[.42,.02,.26,0,.32,0,0x15181c]];for(let i=0;i<5;i++)for(let k=0;k<3;k++)p.push([.05,.12,.05,-.16+i*.08,.37,-.08+k*.08,0xd9a441],[.03,.05,.03,-.16+i*.08,.45,-.08+k*.08,0xb5651d]);ammoGeo=merged(p);parts();}
     return new THREE.Mesh(ammoGeo,mat);}
@@ -61133,12 +61161,12 @@ const gcaCrate=(()=>{
     for(const c of L.list){const d=Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z);if(d>150){if(c.m)c.m.visible=false;continue;}
       if(!c.m){c.m=model();c.m.position.set(c.x,c.y,c.z);c.m.rotation.y=c.yaw;scene.add(c.m);if(c.left>0)swing(c.m,true,9);}
       c.m.visible=true;swing(c.m,c.left>0,dt);if(d<1.4)solid(c);}}
-  return {model,ammoModel,swing,spot,solid,reach,noise,draw,tick,interaction,open,onNet,share,L};
+  return {model,caseModel,ammoModel,swing,spot,solid,reach,noise,draw,tick,interaction,open,onNet,share,L};
 })();
 window.gcaCrate=gcaCrate;
 // ===== GCA V1 1.0.91 (owner: "guns should be found in random spots around town or after killing someone")
 //  · Finds: a handful of guns lie around town on the sidewalks, parks and plazas, always a few within a short walk of you.
-//    They float a little off the ground, turning, with a soft glow under them so you can spot one from down the street.
+//    They hang just off the ground over a soft shadow, without a glow or a ring (v1.0.216, gcaGround).
 //    Take one and another turns up somewhere else in town a while later.
 //  · Drops: anyone you kill can leave a gun behind. Gang members and cops always drop theirs (a pistol, now and then a cop's
 //    shotgun); anyone else sometimes was carrying one.
@@ -61151,34 +61179,17 @@ const gcaLoot=(()=>{
   const FIND={glock:30,'desert-eagle':14,shotgun:14,tactical:12,ak:8,m4:6,rifle:6,'auto-shotgun':4,sniper:3,grenade:5,sticky:4,molotov:5};
   // what a dead civilian might have had on them
   const CARRY={glock:40,'desert-eagle':16,shotgun:12,tactical:12,ak:6,m4:4,'auto-shotgun':3,grenade:4,sticky:2,molotov:4};
-  const PISTOL={glock:1,'desert-eagle':1};
   const L={items:[],builtFor:null,wantFinds:7,nextFind:0,hint:0,civChance:.35};
   function weighted(T){let s=0;for(const k in T)if(cityItems[k])s+=T[k];let r=Math.random()*s;for(const k in T){if(!cityItems[k])continue;r-=T[k];if(r<=0)return k;}return 'glock';}
-  // ---------- the look: a simple gun shape, bigger than life so it reads on the ground, and a glow under it ----------
-  const MAT=()=>L.mat||(L.mat={metal:new THREE.MeshStandardMaterial({color:0x1d1f24,roughness:.4,metalness:.65,emissive:0x111318,emissiveIntensity:.4}),
-    wood:new THREE.MeshStandardMaterial({color:0x5c3b1e,roughness:.75}),olive:new THREE.MeshStandardMaterial({color:0x3f4a2a,roughness:.6}),
-    green:new THREE.MeshStandardMaterial({color:0x2f6b2f,roughness:.6}),
-    glow:new THREE.MeshBasicMaterial({color:0xff922b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide})});
-  const box=(g,m,w,h,d,x,y,z,rx)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);if(rx)me.rotation.x=rx;g.add(me);return me;};
-  function gunShape(id){
-    if (id!=='bat'&&typeof gcaMakeGun==='function') { const g=gcaMakeGun(id); g.scale.multiplyScalar(PISTOL[id]?1.15:1); return g; }
-    const g=new THREE.Group(),M=MAT();
-    if(id==='bat'){const b=gcaBat();b.position.z=-.42;g.add(b);return g;}
-    return g;}
-  function mesh(id){
-    const root=new THREE.Group(),spin=new THREE.Group(),gun=gunShape(id);
-    gun.scale.setScalar(PISTOL[id]?3:cityNade(id)?3.4:id==='bat'?1.25:2);gun.rotation.y=Math.PI/2;spin.add(gun);spin.position.y=.5;root.add(spin);
-    const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.55,28).rotateX(-Math.PI/2),MAT().glow);ring.position.y=.03;root.add(ring);
-    root.userData.spin=spin;root.userData.ring=ring;root.name='gca loot '+id;return root;}
+  const mesh=id=>cityNade(id)?gcaGround.nade(id):gcaGround.gun(id);
   // ---------- on the ground ----------
   function place(id,x,y,z,why){
     let gy=y;try{const f=world.surfaceAt(x,z,y+.8);if(f&&Number.isFinite(f.h)&&Math.abs(f.h-y)<1.5)gy=f.h;}catch(_){}
-    const m=mesh(id);m.position.set(x,gy,z);m.userData.spin.rotation.y=rnd(0,TAU);scene.add(m);
+    const m=mesh(id);m.position.set(x,gy,z);m.rotation.y=rnd(0,TAU);scene.add(m);
     const it={id,x,y:gy,z,m,why,t:0,ph:rnd(0,TAU)};L.items.push(it);
     if(L.items.length>24){const o=L.items.find(q=>q.why==='drop')||L.items[0];remove(o);}
     return it;}
-  function remove(it){const i=L.items.indexOf(it);if(i>=0)L.items.splice(i,1);it.m.removeFromParent();
-    it.m.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  function remove(it){const i=L.items.indexOf(it);if(i>=0)L.items.splice(i,1);it.m.removeFromParent();}   // its geometry is shared (gcaGround)
   function clear(){for(const it of [...L.items])remove(it);}
   // somewhere people walk (pavements, parks, plazas), 40 to 260 m from you
   function findSpot(){
@@ -61223,10 +61234,10 @@ const gcaLoot=(()=>{
     L.nextFind-=dt;
     if(L.nextFind<=0){L.nextFind=L.items.filter(q=>q.why==='find').length<3?2:rnd(20,40);
       if(L.items.filter(q=>q.why==='find').length<L.wantFinds){const s=findSpot();if(s)place(!gcaArms.has('bat')&&!L.items.some(q=>q.id==='bat')?'bat':weighted(FIND),s.x,s.y,s.z,'find');}}
-    // spin, bob, glow; walk over one to pick it up
+    // up and down a little; walk over one to pick it up
     const canTake=!vehicles.driving&&!health.dead&&!(window.gcaJail&&gcaJail.inside);
     for(const it of [...L.items]){const d=Math.hypot(it.x-P.x,it.z-P.z);
-      if(d<90){it.m.visible=true;const s=it.m.userData.spin;s.rotation.y+=dt*1.6;s.position.y=.5+Math.sin(now*2.2+it.ph)*.07;it.m.userData.ring.scale.setScalar(.9+Math.sin(now*3+it.ph)*.1);}
+      if(d<90){it.m.visible=true;gcaGround.hover(it.m,now,it.ph);}
       else it.m.visible=d<260;
       if(canTake&&d<1.3&&Math.abs(P.y-it.y)<2&&!(it.id==='bat'&&gcaArms.has('bat')))take(it);}
   }
@@ -64063,30 +64074,19 @@ const gcaBR = (() => {
   }
   const POW = ['web', 'fly', 'rage'];   // v1.0.168: gcaPower's pickups
   const emit = (col, k, more) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: k, roughness: .3, ...more });
-  // a shield is a plate of blue light in a shield's shape; health is a white first-aid case with a red cross
+  // a shield is a steel-rimmed blue shield; health is a white first-aid case with a red cross
   function shieldModel() {
     const sh = r => { const s = new THREE.Shape(); shieldPath({ beginPath() {}, closePath() {}, moveTo: (x, y) => s.moveTo(x, -y), quadraticCurveTo: (a, b, x, y) => s.quadraticCurveTo(a, -b, x, -y) }, 0, 0, r); return s; };
-    const g = new THREE.Group(), plate = (r, d, m) => { const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh(r), { depth: d, bevelEnabled: false, curveSegments: 8 }), m); o.position.z = -d / 2; g.add(o); };
-    plate(.44, .1, emit(0x0a4fd0, .7)); plate(.35, .16, emit(0x1c9bff, .8)); plate(.15, .2, emit(0xffffff, .7)); g.position.y = .55; return g;
+    const M = (c, metalness, roughness) => new THREE.MeshStandardMaterial({ color: c, metalness, roughness }), g = new THREE.Group(), plate = (r, d, m) => { const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh(r), { depth: d, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 10 }), m); o.position.z = -d / 2; g.add(o); };
+    plate(.4, .1, M(0xc3ccd6, .7, .3)); plate(.34, .14, M(0x1f6fe0, .2, .35)); plate(.17, .17, M(0xf1f5f9, .1, .4)); return g;
   }
   function medModel() {
-    const g = new THREE.Group(), add = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); }, white = emit(0xf8f9fa, .2), red = emit(0xe03131, .5), grey = emit(0x868e96, .1);
-    add(.72, .5, .3, 0, 0, 0, white); add(.3, .06, .1, 0, .33, 0, grey); add(.06, .1, .1, -.13, .28, 0, grey); add(.06, .1, .1, .13, .28, 0, grey); add(.34, .11, .33, 0, 0, 0, red); add(.11, .34, .33, 0, 0, 0, red); g.position.y = .5; return g;
+    const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .05 }), add = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); }, white = M(0xf4f6f8), red = M(0xe03131), grey = M(0x6b7480);
+    add(.64, .44, .24, 0, 0, 0, white); add(.65, .02, .25, 0, .1, 0, grey); for (const x of [-1, 1]) { add(.05, .45, .25, x * .3, 0, 0, M(0xd5dbe1)); add(.05, .1, .06, x * .12, .25, 0, grey); add(.07, .06, .02, x * .19, .1, .125, grey); } add(.29, .05, .07, 0, .3, 0, grey); add(.27, .09, .27, 0, -.04, 0, red); add(.09, .27, .27, 0, -.04, 0, red); return g;
   }
-  function lootMesh(kind, id) {
-    if (kind === 'nade') { const g = gcaNades.pickup(id); scene.add(g); return g; }   // v1.0.197
-    const g = new THREE.Group(), col = { armor: 0x4dabf7, med: 0x51cf66, gun: 0xff922b }[kind];
-    if (kind === 'pow') { const p = gcaPower.mesh(POW.includes(id) ? id : 'web'); scene.add(p); return p; }   // v1.0.168
-    if (kind !== 'gun') {
-      g.add({ armor: shieldModel, med: medModel }[kind]());   // v1.0.169 (owner: "dont need to have the giant labels above them, the models are good enough"): no signs
-      const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .8, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide, fog: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .1; g.add(ring);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 5, 6, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .4, depthWrite: false })); beam.position.y = 2.5; g.add(beam);
-      scene.add(g); return g;
-    }
-    if (kind === 'gun' && id === 'bat') { const b = gcaBat(); b.position.set(0, .5, -.42); const h = new THREE.Group(); h.rotation.y = Math.PI / 2; h.scale.setScalar(1.15); h.add(b); g.add(h); }
-    else if (kind === 'gun') { try { const gun = gcaMakeGun(id); gun.scale.multiplyScalar(GCA_GUN[id] && GCA_GUN[id].pistol ? 2.4 : 1.6); gun.position.y = .5; gun.rotation.y = Math.PI / 2; g.add(gun); } catch (_) {} }
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3,6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .45, depthWrite: false })); beam.position.y = 1.6; g.add(beam);
-    scene.add(g); return g;
+  function lootMesh(kind, id) {   // v1.0.216: gcaGround puts them on the ground. No rings, beams or signs
+    const g = kind === 'nade' ? gcaGround.nade(cityNade(id) ? id : 'grenade') : kind === 'pow' ? gcaPower.mesh(POW.includes(id) ? id : 'web') : kind === 'armor' ? gcaGround.item('shield', shieldModel, { up: .15, size: .88 }) : kind === 'med' ? gcaGround.item('health', medModel, { up: .1, roll: .06 })
+      : kind === 'ammo' ? gcaGround.item('ammo', gcaCrate.ammoModel, { size: 1.05 }) : gcaGround.gun(id); scene.add(g); return g;
   }
   function makeBall() {
     const g = new THREE.Group(), core = new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1), new THREE.MeshStandardMaterial({ color: 0xffd43b, emissive: 0xffa200, emissiveIntensity: .9, roughness: .3, flatShading: true })); g.add(core);
@@ -64282,15 +64282,31 @@ const gcaBR = (() => {
   // until it is opened), so the first to reach a thing gets it, as with any pickup. The crate's own off stays 1e9: nobody walks over it.
   // The host says when one opens ('crate' i) and, outside Battle Royale, when it is shut and full again ('crate' i, s: 1).
   const CRATE_BR = { ak: 20, m4: 20, rifle: 16, 'auto-shotgun': 16, sniper: 14, tactical: 8, launcher: 6 }, CRATE_GUNS = { ak: 18, m4: 18, sniper: 14, 'auto-shotgun': 14, rifle: 12, 'desert-eagle': 10, launcher: 8 };
-  function unpackCrates() {
-    for (const B of S.loot.filter(L => L.kind === 'crate')) {
-      B.things = String(B.id).split(',').slice(0, 5).filter(id => id === 'ammo' || cityNade(id) || GCA_GUN[id]).map((id, k, A) => {
-        const a = B.yaw + (k - (A.length - 1) / 2) * .75, x = B.x + Math.sin(a) * 1.35, z = B.z + Math.cos(a) * 1.35, h = safe(x, z, B.y + .1), kind = cityNade(id) ? 'nade' : GCA_GUN[id] ? 'gun' : id;
-        const L = { kind, id: kind === 'ammo' ? '' : id, x, y: h === null || Math.abs(h - B.y) > .8 ? B.y : h, z, g: kind === 'ammo' ? ammoMesh() : lootMesh(kind, id), off: 1e9, box: B }; L.g.visible = false; S.loot.push(L); return L; });
-      if (B.was & 1) { B.open = true; B.t = 40; B.things.forEach((L, k) => { if (!(B.was & 2 << k)) L.off = 0; }); }
-    }
+  function unpack(B) {
+    B.things = String(B.id).split(',').slice(0, 16).filter(id => id === 'ammo' || id === 'armor' || cityNade(id) || GCA_GUN[id] || id === 'bat').map((id, k, A) => {
+      const a = B.yaw + (k - (A.length - 1) / 2) * Math.min(.75, 5.5 / A.length), r = A.length > 7 && k % 2 ? 2 : 1.35, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r, h = safe(x, z, B.y + .1), kind = cityNade(id) ? 'nade' : id === 'ammo' || id === 'armor' ? id : 'gun';
+      const L = { kind, id: kind === id ? '' : id, x, y: h === null || Math.abs(h - B.y) > .8 ? B.y : h, z, g: lootMesh(kind, id), off: 1e9, box: B }; L.g.rotation.y = B.yaw + (kind === 'gun' ? Math.PI / 2 : 0) + (k % 3 - 1) * .3; L.g.visible = false; S.loot.push(L); return L; });
+    if (B.was & 1) { B.open = true; B.t = 40; B.things.forEach((L, k) => { if (!(B.was & 2 << k)) L.off = 0; }); }
   }
-  function ammoMesh() { const g = new THREE.Group(), m = gcaCrate.ammoModel(); m.position.y = .22; m.scale.setScalar(1.15); g.add(m); scene.add(g); return g; }
+  // ---------- what somebody leaves behind in Battle Royale (v1.0.216) ----------
+  // A small case where they fell, with their guns, grenades, a shield if they had found one, and ammo. It is a crate like the others (the same
+  // button, messages and bots) with .cs = whose it is. The host says where it stands and what is in it in the 'kill' message (cs), and
+  // everybody adds it to the end of S.loot in the same order; packStart() keeps them apart from the crates so that this stays true for
+  // somebody who comes in later.
+  const myThings = () => [...S.inv, ...gcaNades.KINDS.filter(k => S.belt[k] > 0), ...(S.vest ? ['armor'] : [])].join();
+  function caseRow(v, p, it) {
+    if (!isBr()) return null; const P = Array.isArray(p) && p.length > 2 ? p : [v.x, v.y, v.z]; if (!P.every(Number.isFinite)) return null;
+    const own = v.bot ? [v.gun, ...(v.nd || []), v.vest ? 'armor' : ''] : String(it || '').split(','), ids = [...new Set(own)].filter(id => id === 'armor' || id === 'bat' || cityNade(id) || GCA_GUN[id]).slice(0, 15);
+    let [x, y, z] = P, h = null; const a0 = Math.random() * TAU; y = ground(x, z, y);
+    for (let i = 0; i < 8 && h === null; i++) { const a = a0 + i * TAU / 8, X = x + Math.sin(a) * .75, Z = z + Math.cos(a) * .75, H = safe(X, Z, y + .1); if (H !== null && Math.abs(H - y) < .5) { h = H; x = X; z = Z; } }   // beside the body, not in it
+    if (h === null) { h = y; try { const w = world.waterAt && world.waterAt(x, z); if (Number.isFinite(w) && w > h) h = w - .12; } catch (_) {} }   // it floats
+    return [[...ids, 'ammo'].join(), +x.toFixed(2), +h.toFixed(2), +z.toFixed(2), 0, +(Math.random() * TAU).toFixed(2), v.name];
+  }
+  function addCase(q, fresh) {
+    if (!Array.isArray(q)) return; const g = gcaCrate.caseModel(), B = { kind: 'crate', id: String(q[0]), x: fin(q[1]), y: fin(q[2]), z: fin(q[3]), was: fin(q[4]), yaw: fin(q[5]), cs: String(q[6] || 'Player').slice(0, 24), g, off: 1e9, open: false, things: [], fall: fresh ? 0 : 1 };
+    g.position.set(B.x, B.y, B.z); g.rotation.y = B.yaw; scene.add(g); S.loot.push(B); unpack(B);
+  }
+  const taken = L => L.open ? L.things.reduce((n, q, k) => n | (q.off > 0 ? 2 << k : 0), 1) : 0;
   function openCrate(B) { if (!B || B.kind !== 'crate' || B.open) return false; B.open = true; B.t = 40; for (const L of B.things) { L.off = 0; L.born = S.t; L.ask = 0; } gcaCrate.noise(B); return true; }
   function shutCrate(B) { if (!B || B.kind !== 'crate') return; B.open = false; for (const L of B.things) { L.off = 1e9; L.g.visible = false; } }
   function hostOpen(i) { if (openCrate(S.loot[i])) send({ o: 'crate', i }); }
@@ -64298,16 +64314,16 @@ const gcaBR = (() => {
   function crateAct() {   // the Use button
     const M = me(); if (!M || M.dead || S.down || S.dropping || S.ended || S.ghost || vehicles.driving) return null;
     const i = S.loot.findIndex(L => L.kind === 'crate' && !L.open && gcaCrate.reach(L)); if (i < 0) return null;
-    return { label: 'Open the crate', run: () => { if (isHost()) hostOpen(i); else if (!(S.loot[i].ask > S.t)) { S.loot[i].ask = S.t + .7; sendTo('h', { o: 'crate', i }); } } };
+    const cs = S.loot[i].cs; return { label: cs ? 'Open ' + cs + '\'s case' : 'Open the crate', run: () => { if (isHost()) hostOpen(i); else if (!(S.loot[i].ask > S.t)) { S.loot[i].ask = S.t + .7; sendTo('h', { o: 'crate', i }); } } };
   }
   function crateTick(dt) {
     S.loot.forEach((B, i) => {
-      if (B.kind !== 'crate') return; const d = Math.hypot(B.x - ctrl.pos.x, B.z - ctrl.pos.z); B.g.visible = d < 150; gcaCrate.swing(B.g, B.open, dt); if (d < 1.4 && !S.dropping && !me().dead) gcaCrate.solid(B);
+      if (B.kind !== 'crate') return; const d = Math.hypot(B.x - ctrl.pos.x, B.z - ctrl.pos.z); B.g.visible = d < 150; gcaCrate.swing(B.g, B.open, dt); if (B.fall < 1) { B.fall = Math.min(1, B.fall + dt / .45); B.g.position.y = B.y + .9 * (1 - B.fall * B.fall); } if (!B.cs && d < 1.4 && !S.dropping && !me().dead) gcaCrate.solid(B);
       if (B.open && !isBr() && isHost() && !S.ended && (B.t -= dt) <= 0) { shutCrate(B); send({ o: 'crate', i, s: 1 }); }
     });
   }
   const packStart = () => ({ cfg: S.cfg, zone: S.zone, at: S.at, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, down: e.down ? 1 : 0, rv: e.rv || 0, place: e.place || 0, ...(e.lk ? { lk: e.lk } : null) })),
-    loot: S.loot.filter(L => !L.box).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, L.open ? L.things.reduce((n, q, k) => n | (q.off > 0 ? 2 << k : 0), 1) : 0, L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack(), doors: gcaDoors.pack(), wins: gcaWindows.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed(), gf: packGf() });
+    cases: S.loot.filter(L => L.cs).map(L => [L.id, L.x, L.y, L.z, taken(L), L.yaw, L.cs]), loot: S.loot.filter(L => !L.box && !L.cs).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, taken(L), L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack(), doors: gcaDoors.pack(), wins: gcaWindows.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed(), gf: packGf() });
   function addEnt(p) {
     const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: teamNo(p.team), k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0, down: !!p.down, rv: fin(p.rv), helpT: 0, lk: p.bot && p.lk && typeof p.lk === 'object' ? p.lk : null,
       get hp() { return this.h + this.sh; } };
@@ -64343,7 +64359,8 @@ const gcaBR = (() => {
     if (isZed()) zedIn(P.zed);   // v1.0.180: before anybody is put on the map
     for (const L of P.loot || []) if (L[0] === 'crate') { const g = gcaCrate.model(); g.position.set(fin(L[2]), fin(L[3]), fin(L[4])); g.rotation.y = fin(L[6]); scene.add(g); S.loot.push({ kind: 'crate', id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), yaw: fin(L[6]), g, off: 1e9, open: false, was: fin(L[5]), things: [] }); }
     else S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
-    unpackCrates();
+    for (const L of S.loot) if (L.kind !== 'crate') L.g.rotation.y = gcaGround.face(L.x, L.z);
+    for (const B of S.loot.filter(L => L.kind === 'crate')) unpack(B); for (const q of P.cases || []) addCase(q); S.vest = false;
     if (S.cfg.veh) gcaRides.set(P.cars);
     gcaDoors.reset(P.doors);   // v1.0.178
     gcaWindows.reset(P.wins);   // v1.0.192
@@ -64444,7 +64461,7 @@ const gcaBR = (() => {
   function onDeath(by) {
     const M = me(); if (!S.on || !M || M.dead) return; clearTimeout(deathTimer);
     leaveCar(); M.dead = true; S.respT = Math.max(1.6, S.cfg.wait == null ? 3 : S.cfg.wait); S.streak = 0; const k = by && by.pid && S.ents.get(by.pid); S.down = S.help = null; M.down = false; S.killer = k ? k.name : by && giantName(by.pid); S.spec = isBr() && k && !k.dead && !squads() ? k : null;
-    report({ o: 'die', v: M.pid, kr: k ? k.pid : by && by.pid === 'zed' ? 'zed' : by && giantName(by.pid) ? 'boss' : '', h: by && by.head ? 1 : 0, w: by && by.w || '', dk: isBr() && !k && S.out > 0 ? 1 : 0, p: [ctrl.pos.x, ctrl.pos.y, ctrl.pos.z].map(v => +v.toFixed(2)) });
+    report({ o: 'die', v: M.pid, kr: k ? k.pid : by && by.pid === 'zed' ? 'zed' : by && giantName(by.pid) ? 'boss' : '', h: by && by.head ? 1 : 0, w: by && by.w || '', dk: isBr() && !k && S.out > 0 ? 1 : 0, ...(isBr() ? { it: myThings() } : null), p: [ctrl.pos.x, ctrl.pos.y, ctrl.pos.z].map(v => +v.toFixed(2)) });
   }
   function report(o) { if (isHost()) onHostMsg(o, myId()); else sendTo('h', o); }
 
@@ -64517,7 +64534,7 @@ const gcaBR = (() => {
       else if (k) { const bad = sided() && k.team === v.team; if (!bad) k.k++; if (!isObj() && !isBr()) { k.s += bad ? -1 : 1; if (teams()) S.team[k.team] += bad ? -1 : 1; } }
       else if (!isBr() && !isObj() && !isBoss() && !isZed()) { v.s--; if (teams()) S.team[v.team]--; }
       { const B = held(v.pid); if (B) looseBall(B, Array.isArray(m.p) ? m.p : [v.x, v.y, v.z]); }
-      const o = { o: 'kill', v: v.pid, kr: k ? k.pid : m.kr === 'boss' || m.kr === 'zed' ? m.kr : '', h: m.h ? 1 : 0, pl: v.place || 0, dk: m.dk ? 1 : 0, w }; send(o); onKill(o); sendState(); check();
+      const cs = caseRow(v, m.p, m.it), o = { o: 'kill', ...(cs ? { cs } : null), v: v.pid, kr: k ? k.pid : m.kr === 'boss' || m.kr === 'zed' ? m.kr : '', h: m.h ? 1 : 0, pl: v.place || 0, dk: m.dk ? 1 : 0, w }; send(o); onKill(o); sendState(); check();
     } else if (m.o === 'drop') { const B = held(from), e = S.ents.get(from); if (B && e) { looseBall(B, [e.x, e.y, e.z]); sendState(); } }
     else if (m.o === 'crate') { if (S.ents.has(from)) hostOpen(fin(m.i, -1)); }
     else if (m.o === 'door') gcaDoors.asked(m, from);   // v1.0.171
@@ -64525,7 +64542,7 @@ const gcaBR = (() => {
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)]; if (!L || from !== myId() && L.off > 0) return; if (from !== myId()) takeLoot(m.i, false); send({ o: 'loot', i: m.i, w: from }); }   // v1.0.166: one of you gets it, the first to reach the host
   }
   function onKill(m) {   // everyone: the feed, the banner, your medals
-    const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
+    if (m.cs) addCase(m.cs, true); const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
     v.dead = true; v.down = false; if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
     if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
     feed(k, v, k ? partyFeed(m.w) ? partyFeed(m.w) : m.h ? 'headshot' : held(k.pid) ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : giantName(m.kr) ? giantName(m.kr) + (m.kr === 'zed' ? ' got' : ' flattened') : 'is out:');
@@ -64854,7 +64871,7 @@ const gcaBR = (() => {
   // ---------- things to pick up ----------
   function takeLoot(i, mine) { const L = S.loot[i]; if (!L || L.off > 0) return; L.off = isBr() || L.box || L.kind === 'pow' ? 1e9 : 25; L.g.visible = false; if (!mine) return;
     if (L.kind === 'gun') { const swap = !cityEquipped || L.id !== 'bat' && (cityEquipped === 'bat' || !isBr()); S.inv.add(L.id); gcaGun.fillMags(); if (swap && !held(myId())) selectCityWeapon(L.id); hud.toast(cityItems[L.id][0], 1.2); }
-    else if (L.kind === 'armor') { const n = Math.min(50, maxShield() - S.armor); S.armor += n; hud.toast('Shield +' + Math.ceil(n), 1.1); }
+    else if (L.kind === 'armor') { const n = Math.min(50, maxShield() - S.armor); S.armor += n; S.vest = true; hud.toast('Shield +' + Math.ceil(n), 1.1); }
     else if (L.kind === 'med') { health.hp = Math.min(health.max, Math.round(health.hp + health.max * .4)); hud.toast('Health +40', 1.1); }
     else if (L.kind === 'pow') gcaPower.give(L.id);
     else if (L.kind === 'ammo') { gcaGun.fillMags(); hud.toast('Ammo: every magazine is full', 1.4); }
@@ -64865,8 +64882,8 @@ const gcaBR = (() => {
     S.loot.forEach((L, i) => {
       if (L.kind === 'crate') return; if (L.off > 0) { if (!L.box) L.off -= dt; L.g.visible = false; return; }
       const d = Math.hypot(L.x - P.x, L.z - P.z); L.g.visible = d < 110; if (!L.g.visible) return;
-      L.g.position.set(L.x, L.y + Math.sin(S.t * 3 + L.x) * .06, L.z); L.g.rotation.y += dt * 1.4;
-      if (L.box && S.t - L.born < .5) { const u = (S.t - L.born) / .5, B = L.box; L.g.position.set(B.x + (L.x - B.x) * u, L.y + .35 * (1 - u) + Math.sin(u * Math.PI) * .9, B.z + (L.z - B.z) * u); return; }   // out of a crate, in an arc
+      L.g.position.set(L.x, L.y, L.z); gcaGround.hover(L.g, S.t, L.x);
+      if (L.box && S.t - L.born < .5) { const u = (S.t - L.born) / .5, B = L.box; L.g.userData.shadow.visible = false; L.g.position.set(B.x + (L.x - B.x) * u, L.y + .35 * (1 - u) + Math.sin(u * Math.PI) * .9, B.z + (L.z - B.z) * u); return; }   // out of a crate, in an arc
       if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
     });
   }
@@ -64999,7 +65016,7 @@ const gcaBR = (() => {
       if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
     b.want = b.calm ? 'jog' : 'sprint';
   }
-  const wants = (b, L) => L.kind === 'crate' ? (RANK[b.gun] || 0) < 4 : L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : L.kind === 'nade' ? !isGrif() && (b.nd || []).length < 3 : L.kind === 'armor' ? b.sh < maxShield() * .75 : isBr() && L.kind === 'med' && b.h < 75;
+  const wants = (b, L) => L.kind === 'crate' ? L.cs ? L.things.some(q => q.kind !== 'ammo' && wants(b, q)) : (RANK[b.gun] || 0) < 4 : L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : L.kind === 'nade' ? !isGrif() && (b.nd || []).length < 3 : L.kind === 'armor' ? b.sh < maxShield() * .75 : isBr() && L.kind === 'med' && b.h < 75;
   // the way round buildings: A* over the ground in steps of 1.25 m. What is walkable is looked up once per match (NAV), at most one
   // search a frame, and a far goal gets the best way so far (the bot looks again when it gets there).
   const CELL = 1.25, NAV = new Map(), DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42]]; let navT = -1;
@@ -65156,7 +65173,7 @@ const gcaBR = (() => {
     if (isBr() && inDark(b)) { b.h -= darkHurt() / (S.cfg.life || 1) * dt; if (b.h <= 0) { onHostMsg({ o: 'die', v: b.pid, kr: '', dk: 1, p: [b.x, b.y, b.z] }, b.pid); return; } }
     if (held(b.pid)) return;
     S.loot.forEach((L, i) => { if (L.kind === 'crate') { if (!L.open && Math.hypot(L.x - b.x, L.z - b.z) < 1.8 && Math.abs(L.y - b.y) < 1.5 && wants(b, L)) hostOpen(i); return; }
-      if (L.off > 0 || Math.abs(L.x - b.x) > 1.6 || Math.hypot(L.x - b.x, L.z - b.z) > 1.6 || Math.abs(L.y - b.y) > 2 || !wants(b, L)) return; if (L.kind === 'gun') { b.gun = L.id; b.mag = magOf(L.id); b.rl = 0; b.cd = Math.max(b.cd, .5); } else if (L.kind === 'nade') { b.nd = b.nd || []; b.nd.push(L.id || 'grenade'); if (!(b.ndT > 2)) b.ndT = rnd(2, 5); } else if (L.kind === 'armor') b.sh = Math.min(maxShield(), b.sh + 50); else if (L.kind === 'med') b.h = Math.min(100, b.h + 40); takeLoot(i, false); send({ o: 'loot', i }); });
+      if (L.off > 0 || Math.abs(L.x - b.x) > 1.6 || Math.hypot(L.x - b.x, L.z - b.z) > 1.6 || Math.abs(L.y - b.y) > 2 || !wants(b, L)) return; if (L.kind === 'gun') { b.gun = L.id; b.mag = magOf(L.id); b.rl = 0; b.cd = Math.max(b.cd, .5); } else if (L.kind === 'nade') { b.nd = b.nd || []; b.nd.push(L.id || 'grenade'); if (!(b.ndT > 2)) b.ndT = rnd(2, 5); } else if (L.kind === 'armor') { b.sh = Math.min(maxShield(), b.sh + 50); b.vest = true; } else if (L.kind === 'med') b.h = Math.min(100, b.h + 40); takeLoot(i, false); send({ o: 'loot', i }); });
   }
   const FALLS = [['Fall_Back', { from: 1, speed: 1.35 }], ['Fall_Back_2', { from: .4, speed: 1.1 }], ['Fall_Front', { from: .3, speed: 1.25 }]]; let dressAt = -9;
   function drawBot(b, dt) {
