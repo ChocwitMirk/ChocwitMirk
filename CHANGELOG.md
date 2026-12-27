@@ -1,3 +1,14 @@
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.263: climb by holding Jump
+L: "You need to be able to jump and climb things if you hold A, similar to like Apex or the newer version of Fortnite."
+- **Jump at a wall and keep Jump held** (A, Space or the jump button on a phone): you climb it hand over hand and pull yourself over the edge. Fences and other low things you hop over. Let go, or pull the stick away, and you drop.
+- **How high:** about 8 m, which gets you onto most houses. On anything taller you slip off with "Too high to climb".
+- **The parachute** is still a second press of Jump in the air. If that press pushes you at a wall you can climb, you grab the wall instead, also from under the parachute.
+- Works in town, on cars and on the match maps. Your gun is away while you climb. Other players online see you climb.
+- Not in Zombies, on the Griffball court or in jail, and not over the fence at the very edge of a match map. Not with a power-up, on a board or bike, or under 10% health. Bots don't climb.
+- Files: `games/gca-v1/index.html` (gcaClimb, the character's poses), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (three new clips, cut with `tools/add-climb.py`), `CHANGELOG.md`.
+- Checked headless: 37,000 tries at walls in town and thousands on ten match maps, again on top of v1.0.262, letting go, tall walls, the parachute, a friend's screen online, pictures of each move. Not tested: a real controller, a phone, a real graphics card.
+- Rollback revision: `402db188`. Branch `claude/project-thread-5do40o`.
+
 ## 2026-12-27 15:59 ET · Claude · GCA V1 v1.0.262: knocked out of Battle Royale, you fire the cannons
 L: "if you get knocked out, you, instead of just dying and ending the game, you spawn at that cannon, and you can shoot cannonballs in at the map at people. If you knock somebody out, you take their place, and they take your place at the cannon."
 - **Knocked out for good in Battle Royale**, you stand at one of the start cannons at the edge of the map. The cannons now stay up for the whole match.
