@@ -37,7 +37,7 @@ About 140 pictures from spots all over Kyra, Lootalulu and the old Mainland, a c
 
 - `npm test`: 999 of 999, with 5 new ones in `test/scenery.test.mjs`.
 - `npm run saves`: 41 ok.
-- It merges without conflicts with PR 1103 and PR 1107.
+- Both on v0.7.511. After merging v0.7.513 (with PR 1103 and PR 1107) the tests about maps, caves and drawing were run again and pass.
 
 ## Not checked
 
