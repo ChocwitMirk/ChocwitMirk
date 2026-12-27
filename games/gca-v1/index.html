@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.246</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.252</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4162,17 +4162,18 @@ const LOOPS = {
   swim:       ['amb_underwater_move', 43.552, 2.2],
   // v1.0.22: Looting Legends v0.7.144's ocean waves by the open sea (the owner's audiovisuaiseu clip, 66.2 s loop)
   ocean:      ['amb_ocean', 66.1757, 0.75],
+  // v1.0.252: Samurai Spirit (Cursed Oni), the fight music of Slayer and Team Deathmatch (gcaBattle says how loud). The same file the
+  // car radio plays. It starts on its first beat, so it loops from 0 (4th number) to where its last hit has rung out.
+  battle:     ['samurai-spirit-cursed-oni', 176.2, 1.6, 0],
 };
-const MUSIC = new Set(['gca']);
+const MUSIC = new Set(['gca', 'battle']);
 // v1.0.17: where a loop's file lives when it isn't in assets/sfx (no extension)
-const LOOP_PATH = { gca: 'assets/gca-audio/music/gca_theme' };
+const LOOP_PATH = { gca: 'assets/gca-audio/music/gca_theme', battle: 'assets/radio/neon/samurai-spirit-cursed-oni' };
 // v1.0.17: every area plays GCA's own music (an area not listed has 'gca' too). underwater stays null:
 // v0.7.116 (owner: "Underwater area shouldn't have bird sounds"): under the sea only the sea plays (null: no music).
 const AREA_MUSIC = { island: 'gca', underwater: null };
-// v0.7.112 (owner): "the batttle music should fade in and out like skyrim and morrowind does": it swells in over
-// about 2 s when a fight starts, plays on for a few seconds after it ends (main.js holds it), then fades out over
-// about 6 s while the area's music comes back. Fade speeds per second (up, down); the rest use the old speed.
-const FADE = { battle: [1.0, 0.2], cave: [0.5, 0.45] };
+// Fade speeds per second (up, down); the rest use the old speed. v1.0.252: battle only smooths the steps here, the slow swell is gcaBattle's.
+const FADE = { battle: [0.7, 0.7], cave: [0.5, 0.45] };
 // these start again from the top each time they have faded out completely (a new fight, a new trip underground)
 const RESTART = new Set(['battle', 'cave']);
 
@@ -4203,7 +4204,7 @@ class Ambience {
     const L = this.layers[name] || (this.layers[name] = { level: 0, want: 0, gain: null, src: null, loading: false });
     if (L.src || L.loading) return;
     L.loading = true;
-    const [file, period] = LOOPS[name];
+    const [file, period, , pre = PRE] = LOOPS[name];
     const base = LOOP_PATH[name] || `assets/sfx/${file}`;   // v1.0.17: GCA music lives in assets/gca-audio/music
     let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
     if (!buf) for (const u of [`${base}.mp3.wasm`, `${base}.mp3`]) {
@@ -4214,10 +4215,10 @@ class Ambience {
     L.buf = buf;
     const g = L.gain || C.createGain(); g.gain.value = 0; if (!L.gain) g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
     const s = C.createBufferSource(); s.buffer = buf; s.loop = true;
-    s.loopStart = PRE; s.loopEnd = Math.min(buf.duration - 0.01, PRE + period);
+    s.loopStart = pre; s.loopEnd = Math.min(buf.duration - 0.01, pre + period);
     s.connect(g);
     // music starts at the top; ambience at a random point so it never sounds the same twice
-    s.start(0, MUSIC.has(name) ? PRE : PRE + Math.random() * period * 0.9);
+    s.start(0, MUSIC.has(name) ? pre : pre + Math.random() * period * 0.9);
     L.gain = g; L.src = s;
   }
   // targets: { name: 0..1 } for every layer that should be heard; the rest fade out
@@ -4233,7 +4234,7 @@ class Ambience {
       if (Math.abs(L.level - want) < 0.002) L.level = want;
       L.gain.gain.value = L.level * LOOPS[name][2];
       // v0.7.112: silent and not wanted: stop it, so next time it starts from the top
-      if (RESTART.has(name) && L.level === 0 && want === 0 && L.src) { try { L.src.stop(); } catch (e) { /* stopped */ } L.src.disconnect(); L.src = null; }
+      if (RESTART.has(name) && L.level === 0 && want === 0 && L.src) { try { L.src.stop(); } catch (e) { /* stopped */ } L.src.disconnect(); L.src = null; if (name === 'battle') L.buf = null; }   // v1.0.252: a whole song is about 70 MB once decoded; the browser still has the file
     }
   }
 }
@@ -4245,7 +4246,9 @@ function ambienceTargets(env) {
   // v0.7.96 (owner): music while you play (menu: "Music while playing", volume on the Music slider)
   // v1.0.17 (owner): one GCA track everywhere, the same one as the title screen, so it carries on without a restart
   // when you press Play. No separate battle or cave songs any more (those were Looting Legends music).
-  if (env.music) {
+  // v1.0.252: in Slayer and Team Deathmatch the fight music plays instead (env.fight 0..1, from gcaBattle)
+  if (env.music && env.fight != null) t.battle = env.fight;
+  else if (env.music) {
     const song = env.area in AREA_MUSIC ? AREA_MUSIC[env.area] : 'gca';
     if (song) t[song] = 1;
   }
@@ -35181,7 +35184,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.246';   // v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.252';   // v1.0.252: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -40583,11 +40586,11 @@ const gcaHear=(()=>{
   }
   let n=0;
   function gun(gid,p,vol,quiet){   // v1.0.210: quiet = a silencer: a cough, gone after 40 m
-
+    if(window.gcaBattle)gcaBattle.shot(gid,p,quiet);
     const G=Object.prototype.hasOwnProperty.call(GCA_GUN,gid)?GCA_GUN[gid]:GCA_GUN.glock,name=G.sounds[Math.floor(Math.random()*G.sounds.length)];
     play(name,p,{vol:vol??(gid==='paintball'?.3:G.vol*(quiet?.4:1.15)),range:quiet?40:gid==='paintball'?50:RANGE[G.cls]||140,rate:.96+Math.random()*.08},'far'+(n++%5));
   }
-  function blast(p,vol=.8,rate=1){play('6288',p,{vol,ref:45,range:320,rate},'blast');}
+  function blast(p,vol=.8,rate=1){if(window.gcaBattle)gcaBattle.boom(p);play('6288',p,{vol,ref:45,range:320,rate},'blast');}
   function tick(){
     const c=sfx.ctx;if(!c||c.state!=='running')return;
     if(!ready&&hud.started){ready=true;for(const k in GCA_GUN)for(const s of GCA_GUN[k].sounds)load(s);load('6288');load('fx_car_explode');load('fx_retro_explode');}
@@ -45106,6 +45109,7 @@ setInterval(() => {
     ambience.update(0.1, ambienceTargets({
       title, area: areaKey, hour: sky.hour != null ? sky.hour : 12, rain: !!settings.data.rain,
       music: settings.data.musicInGame !== false,
+      fight: window.gcaBattle ? gcaBattle.level() : null,   // v1.0.252
       battle: battleHold > 0, underground: !title && deepUnderground(p, ground),
       indoor: ground != null && ground > -1e3 && p.y < ground - 2,
       shore: world && world.terrain && world.shoreDistance ? Math.max(0, world.shoreDistance(p.x, p.z)) : null,
@@ -65173,6 +65177,7 @@ function renderFrame(dt) {
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
     try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
+    try{gcaBattle.tick(dt);}catch(e){console.warn('GCA battle music:',e);}   // v1.0.252
     try{gcaDoors.tick(dt);}catch(e){console.warn('GCA doors:',e);}   // v1.0.178
     try{gcaWindows.tick(dt);}catch(e){console.warn('GCA windows:',e);}   // v1.0.192
     try{if(window.gcaCheats)window.gcaCheats.tick(dt);}catch(e){console.warn('GCA cheats:',e);}   // v1.0.112
@@ -66776,7 +66781,7 @@ const gcaFeel = (() => {
     e.s.textContent = Math.round(e.n); e.kind = h.kind; e.el.hidden = false;
   }
   function dealt(key, at, h) {
-    if (!(h.n > 0)) return; gcaPets.mark(key); if (at) number(key, at, h);
+    if (!(h.n > 0)) return; if (window.gcaBattle) gcaBattle.hurt(h.n); gcaPets.mark(key); if (at) number(key, at, h);
     play(h.kind, { gap: h.kind === 'head' ? 60 : 50 }); if (h.broke) play('crack', { gap: 120 });
     if (h.kind === 'shield' && at) try { gcaGun.shieldFx(at, h.broke); } catch (_) {}
     if (h.kill) kill();
@@ -66792,7 +66797,7 @@ const gcaFeel = (() => {
   }
   const again = (el, c) => { if (!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
   function taken(h) {
-    const n = h.sh + h.hp; if (!(n > 0)) return; build(); const p = cl(n / 40, .12, 1); let pan = 0; sinceHurt = 0;
+    const n = h.sh + h.hp; if (!(n > 0)) return; if (window.gcaBattle) gcaBattle.hurt(n); build(); const p = cl(n / 40, .12, 1); let pan = 0; sinceHurt = 0;
     if (h.from != null) { const a = bearing(h.from); pan = Math.sin(a) * .75; point(h.from, p, h.hp <= 0); if (settings.data.cameraShake !== false) roll = cl(roll - Math.sin(a) * (.014 + .03 * p) + (Math.random() - .5) * .008, -.05, .05); }
     if (h.sh > 0) { blueA = Math.max(blueA, h.broke ? .95 : .3 + p * .45); play('mineShield', { pan, vol: .7 + p * .3, gap: 60 }); again(document.querySelector('.gm-shield'), 'hit'); try { if (rig.blend < .5) gcaGun.shieldFx(chestPos(1.05), h.broke); } catch (_) {} }
     if (h.hp > 0) { redA = Math.max(redA, .35 + p * .6); play('mine', { pan, vol: .7 + p * .3, gap: 60 }); again(document.getElementById('v-hp'), 'gf-hit'); }
@@ -66977,6 +66982,32 @@ const gcaCaller = (() => {
   }
   return { WINDOW, ready, kill, hush, setVolume: v => { if (bus) bus.gain.value = v; }, _dbg: () => ({ bufs, wait, playing: src, turn }) };
 })();
+// v1.0.252 (owner: "this needs to be ... the quiet background song for slayer / team death match when two people start fighting it slowly
+// gets louder the more intense the fighting gets similar to skyrim"): how loud the fight music is in a match.
+//   Everything that happens in a fight adds to heat: shots, blasts and kills, less the farther they are from you, and every hit you take
+//   or land in full. Heat fades within seconds. The music climbs slowly towards it, and comes down even more slowly when it goes quiet.
+//   level() = 0..1 for the ambience's battle layer, QUIET when nobody is fighting; null outside these modes (the usual music plays)
+const gcaBattle = (() => {
+  const MODES = new Set(['slayer', 'tdm']), QUIET = .28, COOL = 4.5, UP = 4, DOWN = 8;   // the last three in seconds
+  let heat = 0, k = 0, was = false;
+  const on = () => !!(window.gcaBR && gcaBR.on && MODES.has(gcaBR.S.cfg.mode) && !(window.gcaHome && gcaHome.on));
+  const add = n => { if (on() && !gcaBR.S.ended && Number.isFinite(n)) heat = Math.min(8, heat + n); };
+  const close = p => { const d = Math.hypot(p.x - ctrl.pos.x, p.y - ctrl.pos.y, p.z - ctrl.pos.z), c = Math.max(0, Math.min(1, 1 - (d - 12) / 60)); return c * c; };   // all of it within 12 m, a quarter at 42, nothing from 72
+  return {
+    shot(id, p, quiet) { const G = GCA_GUN[id]; add((G && G.auto ? .09 : .28) * (quiet ? .5 : 1) * close(p)); },   // somebody else's; yours count when they hit
+    boom(p) { add(.6 * close(p)); },
+    hurt(n) { add(Math.min(150, n) / 90); },
+    kill(v) { if (v.x != null) add(.6 * close(v)); },
+    tick(dt) {
+      const o = on(); if (o !== was) { was = o; heat = k = 0; } if (!o) return;
+      heat = gcaBR.S.ended ? 0 : heat * Math.exp(-dt / COOL);
+      const want = 1 - Math.exp(-heat * .35); k += (want - k) * (1 - Math.exp(-dt / (want > k ? UP : DOWN)));
+    },
+    level: () => on() ? QUIET * Math.pow(1 / QUIET, k) : null,   // even steps to the ear
+    _dbg: () => ({ heat, k }),
+  };
+})();
+window.gcaBattle = gcaBattle;
 const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
   const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper','volt','triad','twin-shotgun','swarm','buzzdisc','bouncer'], PICK_GUNS = ['swarm','skullbug','triad','buzzdisc','bouncer','sunlance','twin-shotgun','gust','minigun','volt','shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
@@ -67552,7 +67583,7 @@ const gcaBR = (() => {
   }
   function onKill(m) {   // everyone: the feed, the banner, your medals
     if (m.cs) addCase(m.cs, true); const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
-    v.dead = true; v.down = false; if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
+    gcaBattle.kill(v); v.dead = true; v.down = false; if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
     if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
     feed(k, v, k ? partyFeed(m.w) ? partyFeed(m.w) : m.h ? 'headshot' : held(k.pid) ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : giantName(m.kr) ? giantName(m.kr) + (m.kr === 'zed' ? ' got' : ' flattened') : 'is out:');
     if ((isGrif() || isGg() || isFi()) && k && k !== M && !(k.bot && isHost()) && (k.bot ? k.gun : ((net.remotes.get(k.pid) || {}).gx || {}).g) === 'hammer' && v.x != null) slamFx(v);   // v1.0.189: somebody else's hammer

@@ -1,3 +1,12 @@
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.252: fight music that builds, and a new radio song
+Owner, with the song "Samurai Spirit (Cursed Oni)": "this needs to be a random radio song and the quiet background song for slayer / team death match when two people start fighting it slowly gets louder the more intense the fighting gets similar to skyrim"
+- **Slayer and Team Deathmatch** play the song quietly in the background instead of the usual music. It gets louder over a few seconds when a fight starts near you, and louder still the harder the fighting: shots, blasts and kills count more the closer they are, and every hit you take or land counts in full. It sinks back slowly when things calm down, and is quiet again on the win screen.
+- **Car radio:** the song is on Neon Night Drive (103.5), in its random order.
+- It follows the Music slider and the "Music while playing" switch. In a car the radio plays instead, as before. The other modes and free roam keep their music.
+- Files: `games/gca-v1/index.html` (gcaBattle, ambience), `assets/radio/stations.json`, `assets/radio/neon/samurai-spirit-cursed-oni.mp3` (PhatPhrogStudio), `CHANGELOG.md`.
+- Checked headless: Slayer and Team Deathmatch with 8 players, Oddball, free roam, the radio, the music switch. Not tested: by ear, a phone, two homes.
+- Rollback revision: `de063c0`. Branch `claude/gca-v1.0.252-battle-music`.
+
 ## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
 Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
 - **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
