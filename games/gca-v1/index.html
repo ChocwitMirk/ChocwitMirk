@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.181</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.184</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34457,7 +34457,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.181';   // v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.184';   // v1.0.184: machine guns on the jets at the airport (RB, click or the attack button). v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -35329,7 +35329,7 @@ class TouchControls {
     };
     btn('#t-jump', () => { this.input.latched.jump = true; this.state.jumpHeld = true; }, () => { this.state.jumpHeld = false; });
     btn('#t-roll', () => { this.input.latched.dodge = true; });
-    btn('#t-attack', () => { this.input.latched.attack = true; });
+    btn('#t-attack', () => { this.input.latched.attack = true; this.input.touchFire = true; }, () => { this.input.touchFire = false; });   // v1.0.184: held, for the jet's guns, the tank and the hoses
     btn('#t-spell', () => { this.input.touchVocal = true; }, () => { this.input.touchVocal = false; });   // v1.0.19: horn / burp / fart
     btn('#t-heal', () => { this.input.latched.heal = true; });
     btn('#t-rune', () => { this.input.latched.rune = true; });
@@ -39089,9 +39089,9 @@ const streetSound=(()=>{
     // v1.0.19 (owner: "A different button needs to be the horn / fart / burp"): H (Keys: vocal) or RB on the controller, or the
     // touch Burp button. L3 is sprint only now. Not while building (RB turns the piece there).
     // v1.0.152: in a vehicle that fires, RB is the fire button and the horn is a click of L3
-    const fires=gcaCarFires(c),rb=!!f.padDown?.has('RB');
+    const jet=!!(window.gcaPlanes&&gcaPlanes.armed),fires=gcaCarFires(c)||jet,rb=!!f.padDown?.has('RB');   // v1.0.184: the jets fire with RB too
     if(fires&&rb)rbFired=true;else if(!rb)rbFired=false;   // still holding RB as you climb out: no horn, no burp
-    const padVocal=fires?'L3':rbFired?null:padLayout().vocal;
+    const padVocal=jet?null:fires?'L3':rbFired?null:padLayout().vocal;
     const held=!build.active&&(input.held('vocal')||input.keys.has('KeyH')||!!(padVocal&&f.padDown?.has(padVocal))||!!input.touchVocal);
     const down=held&&!pressed,up=!held&&pressed;pressed=held;
     const blocked=document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead||
@@ -46866,7 +46866,7 @@ function frameBody(now) {
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
   gcaBR.downFrame(f); gcaBR.canFrame(f);   // v1.0.159, v1.0.167
-  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) ? !!(f.attackKey || f.padDown.has('RB')) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
+  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) || (window.gcaPlanes && gcaPlanes.armed) ? !!(f.attackKey || f.padDown.has('RB') || input.touchFire) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -46975,7 +46975,7 @@ function frameBody(now) {
     if (rb || (hit && !rt)) gcaWork.smash();   // v1.0.152: RB, a click or the touch button; never the throttle
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
-  if (vehicles.driving) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
+  if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying)) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
   // standard pad layout: tap RT for a light attack (on release), hold it for a heavy one (fires as soon as it's charged)
   // hands full: the attack button throws what you hold (or does nothing while dragging a body)
   if (catchNet.out && !wheel.isOpen && !carry.held && !corpses.dragging) {
@@ -50684,8 +50684,8 @@ const gcaPolice=(()=>{
     rotorSnd.g.gain.setTargetAtTime(.5*k*vol,ctx.currentTime,.15);
   }
   // shooting a helicopter (any gun ray that passes near one): cityAttack calls this
-  function shootHelis(from,dir,dmg){
-    for(const h of [...helis]){if(h.leave)continue;const c=new THREE.Vector3(h.x,h.y+1.2,h.z),t=c.clone().sub(from).dot(dir);if(t<0||t>200)continue;
+  function shootHelis(from,dir,dmg,far=200){
+    for(const h of [...helis]){if(h.leave)continue;const c=new THREE.Vector3(h.x,h.y+1.2,h.z),t=c.clone().sub(from).dot(dir);if(t<0||t>far)continue;
       const close=from.clone().addScaledVector(dir,t).distanceTo(c);if(close>2.2)continue;
       h.hp-=dmg;try{gcaGun.impact(from.clone().addScaledVector(dir,t));}catch(_){}
       if(h.hp<=0){try{gcaGun.explode(c,4);}catch(_){}try{gcaHear.blast(c,.9);}catch(_){}try{window.gcaCars&&gcaCars.blastAt(new THREE.Vector3(h.x,ctrl.pos.y,h.z),6,200);}catch(_){}
@@ -56748,9 +56748,9 @@ const gcaPlanes=(()=>{
   const RUNWAY={x:1790,z0:-868,z1:-640,w:22};
   const TYPES={
     skylark:{name:'Skylark',thrust:10,vmax:58,stall:19,rotate:23,turn:1,path:2.6,color:0xf8f9fa,trim:0xd6336c,len:8.4,span:11},
-    dart:{name:'Dart',thrust:16,vmax:92,stall:31,rotate:37,turn:.9,path:1.9,color:0xadb5bd,trim:0x1c7ed6,len:10.5,span:8.4,jet:true},
+    dart:{name:'Dart',thrust:16,vmax:92,stall:31,rotate:37,turn:.9,path:1.9,color:0xadb5bd,trim:0x1c7ed6,len:10.5,span:8.4,jet:true,guns:[2.5,1.02,.35]},
     // v1.0.89: the owner's Prismatic Jet (Meshy model, assets/vehicles/jet.glb): a bit quicker than the Dart and turns harder
-    prism:{name:'Prismatic',thrust:18,vmax:100,stall:32,rotate:38,turn:1.05,path:2,color:0xadb5bd,trim:0xf08c00,len:11,span:10,jet:true,glb:'jet'}};
+    prism:{name:'Prismatic',thrust:18,vmax:100,stall:32,rotate:38,turn:1.05,path:2,color:0xadb5bd,trim:0xf08c00,len:11,span:10,jet:true,glb:'jet',guns:[2.1,.62,-.2]}};
   const P={list:[],cur:null,built:false,hud:null,camDist:null,told:{}};
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{}));
@@ -56799,7 +56799,7 @@ const gcaPlanes=(()=>{
     // v1.0.90: the model loads once you're near the airport (or after a minute), not while the game is starting up
     const near=()=>{try{return Math.hypot(ctrl.pos.x-RUNWAY.x,ctrl.pos.z-(RUNWAY.z0+RUNWAY.z1)/2)<400;}catch(_){return true;}};
     let waited=0;const go=()=>new Promise(r=>{const t=()=>{waited+=2;if(near()||waited>60)r();else setTimeout(t,2000);};setTimeout(t,2000);});
-    go().then(()=>gcaMeshy.model(T.glb,T.len)).then(M=>{if(!M)return;m.g.add(M.obj.clone(true));const tail=-M.len/2,y=M.h*.32;
+    go().then(()=>gcaMeshy.model(T.glb,T.len)).then(M=>{if(!M)return;m.g.add(M.obj.clone(true));if(m.guns)m.guns.visible=true;const tail=-M.len/2,y=M.h*.32;
       m.fire.position.set(0,y,tail+.15);m.glow.position.set(0,y,tail+.05);m.light.position.set(0,y,tail-.9);});
     return m;}
   // ---------- the runway ----------
@@ -56812,7 +56812,7 @@ const gcaPlanes=(()=>{
   function build(){
     const g=new THREE.Group();g.name='GCA airport planes';scene.add(g);P.g=g;runway(g);
     const spots=[['skylark',RUNWAY.x-20,RUNWAY.z1+8],['dart',RUNWAY.x+20,RUNWAY.z1+8],['prism',RUNWAY.x+36,RUNWAY.z1+8]];
-    for(const [k,x,z] of spots){const T=TYPES[k],mm=T.glb?glbMesh(T):k==='dart'?dartMesh(T):skylarkMesh(T);scene.add(mm.g);
+    for(const [k,x,z] of spots){const T=TYPES[k],mm=T.glb?glbMesh(T):k==='dart'?dartMesh(T):skylarkMesh(T);if(T.guns)addGuns(mm,T);scene.add(mm.g);
       const p={k,T,M:mm,home:{x,z,yaw:Math.PI},x,z,y:0,yaw:Math.PI,pitch:0,roll:0,speed:0,vy:0,thr:0,ground:true,wreckT:0,awayT:0,flying:false};park(p);P.list.push(p);}
     P.built=true;}
   function groundAt(x,z,y){const s=world.surfaceAt(x,z,y+1.5);return s;}
@@ -56832,10 +56832,10 @@ const gcaPlanes=(()=>{
     P.cur=p;p.flying=true;P.camDist=rig.distTarget;
     if(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3)try{gcaPolice.crime('stealPlane',{x:p.x,y:p.y,z:p.z});}catch(e){console.warn('GCA plane crime:',e);}
     const pad=input.device==='gamepad';
-    if(!P.told[p.k]){P.told[p.k]=1;hud.toast('✈ '+p.T.name+': '+(pad?'RT or A throttle up, LT or B down / brake, left stick steers; in the air left / right banks, up / down pitches. Get to speed down the runway, then pull back.':'Space throttle up, C down / brake, A / D steer; in the air A / D bank, W nose down, S pull up. Get to speed down the runway, then pull back (S).'),8);}
-    else hud.toast('✈ '+p.T.name,1);}
+    if(!P.told[p.k]){P.told[p.k]=1;hud.toast('✈ '+p.T.name+': '+(p.T.guns?(pad?'RB':input.device==='touch'?'the attack button':'Click')+' fires the machine guns. ':'')+(pad?'RT or A throttle up, LT or B down / brake, left stick steers; in the air left / right banks, up / down pitches. Get to speed down the runway, then pull back.':'Space throttle up, C down / brake, A / D steer; in the air A / D bank, W nose down, S pull up. Get to speed down the runway, then pull back (S).'),8);}
+    else hud.toast('✈ '+p.T.name+(p.T.guns?' · '+(pad?'RB':input.device==='touch'?'attack':'click')+' fires':''),1.4);}
   function exit(quiet){
-    const p=P.cur;if(!p)return;P.cur=null;p.flying=false;rig.distTarget=P.camDist??rig.distTarget;
+    const p=P.cur;if(!p)return;P.cur=null;p.flying=false;vehicles.waitForAttackRelease=true;rig.distTarget=P.camDist??rig.distTarget;
     const s=Math.sin(p.yaw+Math.PI/2),c=Math.cos(p.yaw+Math.PI/2),x=p.x+s*3,z=p.z+c*3;
     const g=world.surfaceAt(x,z,p.y+2).h;ctrl.reset({x,y:(p.ground&&Number.isFinite(g)?g:p.y)+.05,z},p.yaw);
     if(!p.ground){const v=fwd(p);ctrl.vel.x=v.x*p.speed*.3;ctrl.vel.z=v.z*p.speed*.3;}
@@ -56922,6 +56922,98 @@ const gcaPlanes=(()=>{
     const alt=Math.max(0,p.y-(world.waterLevel||0));P.hud.hidden=false;
     P.hud.textContent=`${p.T.name} · throttle ${Math.round(p.thr*100)}% · ${Math.round(p.speed*3.6)} km/h · ${Math.round(alt)} m${!p.ground&&p.speed<p.T.stall?' · STALL':''}`;
     P.hud.style.color=!p.ground&&p.speed<p.T.stall?'#ff8787':'#e9ecef';}
+  // ---------- v1.0.184 (owner: "The jet plan needs machine gun bullets"): two machine guns on each jet ----------
+  // Hold RB / left click / the attack button: the guns under the wings take turns, 14 rounds a second, along the nose. RT stays the
+  // throttle (the owner's rule for anything that fires). The ring on the screen shows where the rounds go; it turns red when
+  // something you can hit is within about 3 degrees of it, and the rounds bend to it. A round flies at 700 m/s and does its
+  // damage when it lands. There is no ammo to run out of. The camera looks along the nose so you can aim in a dive.
+  const GN={rate:14,range:450,speed:700,zero:300,lock:.055,person:60,match:34,car:160,heli:60};
+  const G={t:0,n:0,rounds:[],pool:[],ring:null,target:null,lookT:9,heardAt:-9,netAt:-9,voices:[],on:false,hits:0};
+  const armed=()=>!!(P.cur&&P.cur.T.guns&&P.cur.wreckT<=0);
+  function addGuns(m,T){
+    const g=new THREE.Group(),dark=M(0x2b3035,{metalness:.7,roughness:.35}),[x,y,z]=T.guns;g.name='guns';
+    const glow=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    m.muzzles=[];m.flash=[];
+    for(const s of [-1,1]){
+      box(g,.3,.3,1.7,dark,s*x,y,z);
+      for(const o of [-.07,.07]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,10).rotateX(Math.PI/2),dark);b.position.set(s*x+o,y,z+1.3);g.add(b);}
+      const f=new THREE.Group();f.position.set(s*x,y,z+1.8);f.visible=false;g.add(f);
+      for(const [r,l,c] of [[.55,2.8,0xff8a2a],[.28,1.6,0xfff0c0]]){const geo=new THREE.ConeGeometry(r,l,9,1,true);geo.translate(0,l/2,0);geo.rotateX(Math.PI/2);f.add(new THREE.Mesh(geo,glow(c)));}
+      m.muzzles.push(new THREE.Vector3(s*x,y,z+1.85));m.flash.push(f);}
+    g.visible=!T.glb;m.guns=g;m.g.add(g);}   // a model still on its way: its guns come with it
+  const nose=p=>{const c=Math.cos(p.pitch);return new THREE.Vector3(Math.sin(p.yaw)*c,Math.sin(p.pitch),Math.cos(p.yaw)*c);};
+  const front=(p,d)=>new THREE.Vector3(p.x,p.y+1.5,p.z).addScaledVector(d,p.T.len*.5+1);   // traces start clear of the jet's own body
+  // what the guns bend to: the car, person, animal or boss nearest the line of the nose
+  function lock(p){
+    const d=nose(p),o=front(p,d);let best=null,bs=GN.lock;
+    const look=(x,y,z,t)=>{const dx=x-o.x,dy=y-o.y,dz=z-o.z,l=Math.hypot(dx,dy,dz);if(l<12||l>GN.range)return;
+      const k=(dx*d.x+dy*d.y+dz*d.z)/l;if(k<.99)return;const a=Math.acos(Math.min(1,k));if(a<bs){bs=a;best={x,y,z,t};}};
+    for(const c of vehicles.list)if(!c.wrecked&&c.obj&&c.obj.visible)look(c.x,c.y+Math.min(1.1,(c._hgt||1.5)*.5),c.z,c);
+    for(const h of gcaPolice.helis||[])if(!h.leave)look(h.x,h.y+1.2,h.z,h);
+    for(const q of [...cityPedestrians.people,...creatures.list,...(gcaBR.on?[...gcaBR.inSight(),...gcaBR.giants()]:[])])if(!q.dead&&!q.extracting)look(q.x,q.y+(q.height||1.6)*(q.giant?.5:.6),q.z,q);
+    return best;}
+  function gunSound(at){
+    const c=sfx.ctx,n='gun_rifle_0'+(1+G.n%3),b=c&&c.state==='running'?gcaHear.load(n).b:null;
+    if(!b){if(G.n%3===0)streetSound.play(n,.4,'jetgun',.05);return;}
+    // the rifle shots pitched down, each cut short by the next, so the burst hammers instead of blurring; the last one rings out
+    const t=c.currentTime,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.68+Math.random()*.06;g.gain.value=.42;s.connect(g);g.connect(sfx.master);s.start(t);
+    const v={s,g};s.onended=()=>{const i=G.voices.indexOf(v);if(i>=0)G.voices.splice(i,1);g.disconnect();};G.voices.push(v);
+    if(G.voices.length>2){const o=G.voices.shift();o.g.gain.setTargetAtTime(0,t,.03);try{o.s.stop(t+.15);}catch(_){}}}
+  // how far along the ray the hills and streets are (world.raycast only knows buildings), or Infinity
+  function ground(o,d,max){
+    let a=0;const over=t=>{const h=world.terrainHeight(o.x+d.x*t,o.z+d.z*t);return !Number.isFinite(h)||o.y+d.y*t>h;};
+    if(!over(0))return Infinity;
+    for(let t=4;t<=max+4;t+=4){if(!over(t)){let b=t;for(let i=0;i<7;i++){const m=(a+b)/2;if(over(m))a=m;else b=m;}return b<=max?b:Infinity;}a=t;}
+    return Infinity;}
+  function fireRound(p){
+    const side=G.n++%2,d=nose(p),o=front(p,d),aim=G.target?new THREE.Vector3(G.target.x,G.target.y,G.target.z):o.clone().addScaledVector(d,GN.zero);
+    const dir=aim.sub(o).normalize(),sp=G.target?.002:.004;dir.x+=(Math.random()-.5)*2*sp;dir.y+=(Math.random()-.5)*2*sp;dir.z+=(Math.random()-.5)*2*sp;dir.normalize();
+    const h=gcaAim.trace(o,dir,GN.range);let far=h.dist,wet=false;
+    {const g=ground(o,dir,far);if(g<far-1.5){far=g;h.car=h.victim=null;h.miss=false;}}
+    {const wl=world.waterLevel||0;if(dir.y<0&&o.y>wl){const t=(o.y-wl)/-dir.y;if(t<far-.3){far=t;wet=true;}}}
+    let heli=null;for(const q of gcaPolice.helis||[]){if(q.leave)continue;const x=q.x-o.x,y=q.y+1.2-o.y,z=q.z-o.z,t=x*dir.x+y*dir.y+z*dir.z;if(t>0&&t<far&&x*x+y*y+z*z-t*t<4.8){far=t;heli=q;wet=false;}}
+    p.M.g.updateMatrixWorld(true);const from=p.M.muzzles[side].clone().applyMatrix4(p.M.g.matrixWorld),to=o.clone().addScaledVector(dir,far);
+    {const f=p.M.flash[side];f.visible=true;f.userData.t=.035;f.rotation.z=Math.random()*6.28;f.scale.setScalar(.8+Math.random()*.5);}
+    let m=G.pool.pop();if(!m){m=new THREE.Mesh(G.geo||(G.geo=new THREE.BoxGeometry(.2,.2,1).translate(0,0,.5)),G.mat||(G.mat=new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:.95,depthWrite:false,fog:false})));m.name='jet round';}
+    m.position.copy(from);m.lookAt(to);m.scale.z=.01;scene.add(m);
+    G.rounds.push({m,from,to,dir,o,len:from.distanceTo(to),d:0,h,wet,heli,miss:h.miss&&!wet});
+    gunSound(from);rig.kick(.012);try{gcaFeel.rumble(.25,.4,55);}catch(_){}
+    const t=performance.now()/1000;if(t-G.netAt>.095){G.netAt=t;const r=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];gcaNet.event({k:'shot',g:'ak',a:r(from),b:r(to)});}}
+  function landRound(r){
+    const at=r.to,h=r.h,t=h.victim;
+    if(r.heli){const q=r.heli;if(gcaPolice.helis.includes(q)){G.hits++;gcaPolice.shootHelis(new THREE.Vector3(q.x,q.y+1.2,q.z).addScaledVector(r.dir,-1),r.dir,GN.heli,2);gcaGun.hitmark(gcaPolice.helis.includes(q)?'hit':'kill');}return;}
+    if(r.miss)return;
+    if(r.wet){gcaGun.dust(at,1.3,3);return;}
+    {const now=performance.now()/1000;if(now-G.heardAt>.5){G.heardAt=now;gcaPolice.onShot({x:at.x,y:at.y,z:at.z});}}   // people near where it lands run, and the police hear it
+    if(h.car){G.hits++;if(!h.car.car.wrecked){gcaCars.bullet(h.car.car,GN.car,at,false);gcaGun.hitmark(h.car.car.wrecked?'kill':'hit');}gcaGun.impact(at);return;}
+    if(t&&!t.dead){G.hits++;
+      if(gcaBR.isBot&&gcaBR.isBot(t)){const got=gcaBR.hit(t,GN.match,h.head,'gun',at);if(!t.giant)gcaGore.shot(t,at,r.dir,{power:1,head:h.head});if(got)gcaGun.hitmark(got);return;}
+      if(cityPedestrians.people.includes(t)){if(!t.root.parent)return;
+        gcaGore.aim(t,r.dir,h.head,at);cityPedestrians.hit(t,GN.person,'gun');gcaFeel.dealt(t,at,{n:GN.person,kind:h.head?'head':'hit',kill:t.dead});gcaGore.shot(t,at,r.dir,{power:1,head:h.head});
+      }else damageCreature(t,GN.person,{element:'physical'},.3);
+      gcaGun.hitmark(t.dead||t.hp<=0?'kill':h.head?'head':'hit');return;}
+    gcaGun.impact(at);gcaGun.dust(at,1.1,3);}
+  function gunTick(c,dt){
+    for(const p of P.list)if(p.M.flash)for(const f of p.M.flash)if(f.visible&&(f.userData.t-=dt)<0)f.visible=false;
+    for(let i=G.rounds.length-1;i>=0;i--){const r=G.rounds[i];r.d+=GN.speed*dt;
+      if(r.d>=r.len){r.m.removeFromParent();G.pool.push(r.m);G.rounds.splice(i,1);try{landRound(r);}catch(e){console.warn('GCA jet round:',e);}continue;}
+      r.m.position.copy(r.from).addScaledVector(r.dir2||(r.dir2=r.to.clone().sub(r.from).normalize()),r.d);r.m.scale.z=Math.min(45,r.len-r.d);
+      r.m.scale.x=r.m.scale.y=Math.max(1,r.m.position.distanceTo(camera.position)*.035);}   // far rounds stay a few dots wide, so you can follow them down
+    if(!armed()||health.dead){G.target=null;G.on=false;G.t=0;return;}
+    const L=lastInput||{};G.lookT=Math.abs(L.lookX||0)+Math.abs(L.lookY||0)>.0005?0:G.lookT+dt;
+    if(!c.ground&&G.lookT>.7){const want=rig.mode==='first'?c.pitch:c.pitch*.85+.09;rig.pitch+=(want-rig.pitch)*(1-Math.exp(-3*dt));}
+    G.target=lock(c);G.on=!!L.attackRaw&&!wheel.isOpen&&!menu.open;
+    G.t=Math.max(G.on?-.1:0,G.t-dt);if(G.on){let n=0;while(G.t<=0&&n++<3){fireRound(c);G.t+=1/GN.rate;}}}
+  // the ring, once the camera has moved this frame
+  function sight(){
+    const c=P.cur,on=armed()&&hud.started&&!menu.open&&!health.dead;
+    if(!G.ring){if(!on)return;const e=G.ring=document.createElement('div');e.id='gca-jet-sight';e.style.cssText='position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid;border-radius:50%;box-sizing:border-box;filter:drop-shadow(0 0 2px rgba(0,0,0,.8));pointer-events:none;z-index:39';
+      e.innerHTML='<i style="position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:currentColor"></i>';document.body.appendChild(e);}
+    if(!on){G.ring.hidden=true;return;}
+    const d=nose(c),v=(G.target?new THREE.Vector3(G.target.x,G.target.y,G.target.z):front(c,d).addScaledVector(d,GN.zero));
+    camera.updateMatrixWorld();v.project(camera);const out=v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1;G.ring.hidden=out;if(out)return;
+    const R=renderer.domElement.getBoundingClientRect();G.ring.style.color=G.target?'#ff5a4d':'#f4fce3';
+    G.ring.style.transform=`translate(${(R.left+(v.x+1)/2*R.width).toFixed(1)}px,${(R.top+(1-v.y)/2*R.height).toFixed(1)}px)`;}
   // ---------- each frame ----------
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island')return;
@@ -56929,6 +57021,7 @@ const gcaPlanes=(()=>{
     const c=P.cur;
     if(c){if(health.dead||vehicles.driving)exit(true);else{if(hero.root)hero.root.visible=false;hudUpdate(c);
       rig.distTarget=15+Math.min(8,c.speed*.08);rig.yaw+=wrap(c.yaw-rig.yaw)*(1-Math.exp(-2.4*dt));}}
+    try{gunTick(P.cur,dt);}catch(e){console.warn('GCA jet guns:',e);}
     for(const p of P.list){
       if(p.M.prop)p.M.prop.rotation.z+=(p.flying||p.thr>0?6+p.thr*50:0)*dt;
       if(p.M.glow)p.M.glow.material.opacity=p.flying?.25+p.thr*.6:0;
@@ -56941,7 +57034,7 @@ const gcaPlanes=(()=>{
         p.awayT=far?p.awayT+dt:0;if(p.awayT>60)park(p);}}
   }
   function net(a,t){const p=P.list[a[0]];if(!p||p===P.cur)return;[,p.x,p.y,p.z,p.yaw,p.pitch,p.roll]=a;p.gam=p.pitch;p.flying=true;p.ground=true;p.thr=.8;p.wreckT=0;p.netT=t;place(p);}   // v1.0.141
-  return {tick,step,interaction,enter,exit,net,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
+  return {tick,step,interaction,enter,exit,net,P,RUNWAY,sight,GN,guns:G,get armed(){return armed();},get flying(){return !!P.cur;},bail(){exit(true);},
     spots(){return P.list.map(p=>({n:p.T.name,x:p.home.x,z:p.home.z}));}};
 })();
 window.gcaPlanes=gcaPlanes;
@@ -60860,9 +60953,10 @@ function renderFrame(dt) {
   M('sun.target.position.set'); sun.target.position.set(x, y, z);
 
   M('laneTimer'); laneTimer(x, z);
-  state.weaponReticle=!!cityEquipped && cityEquipped!=='bat' && !vehicles.driving && !wheel.isOpen && !menu.open && !health.dead;
+  state.weaponReticle=!!cityEquipped && cityEquipped!=='bat' && !vehicles.driving && !gcaPlanes.flying && !wheel.isOpen && !menu.open && !health.dead;
   M('hud.update'); hud.update({ ctrl, rig, hero, input, state, f: lastInput, fps, ticksPerSec, settings, vis });
   if (gcaPower.auto && gcaPower.id !== 'rage' && hud.el && hud.el.cross && !vehicles.driving && !wheel.isOpen && !menu.open && !health.dead) hud.el.cross.hidden = false;   // v1.0.168: aim web pulls and blasts
+  try { gcaPlanes.sight(); if (gcaPlanes.flying && hud.el && hud.el.cross) hud.el.cross.hidden = true; } catch (e) { console.warn('GCA jet sight:', e); }   // v1.0.184
   if (gcaHoodCam.on && hud.el && hud.el.cross) hud.el.cross.hidden = true;   // v1.0.77: no crosshair over the hood
   if (cityEquipped && GCA_GUN[cityEquipped] && hud.el && hud.el.cross && document.getElementById('gca-gun-cross') && !document.getElementById('gca-gun-cross').hidden) hud.el.cross.hidden = true;   // v1.0.21: the gun's own crosshair
   // while the outfit / character screens are docked on the right, shift the view so he stands in the open space

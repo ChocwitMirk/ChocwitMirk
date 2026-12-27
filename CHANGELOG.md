@@ -1,3 +1,14 @@
+## 2026-12-26 22:41 ET · Claude · GCA V1 v1.0.184: machine guns on the jets
+3: "The jet plan needs machine gun bullets"
+- **Both jets at the airport** (the Dart and the Prismatic) have two machine guns under the wings: 14 rounds a second with streaks you can follow, muzzle flashes, sound and dust where they land. No ammo to run out of.
+- **RB fires** on a controller, left click on the keyboard, the attack button on a phone. The right trigger is only the throttle.
+- **A ring on the screen** shows where the rounds go. It turns red when a car, person, animal, boss or police helicopter is within about 3 degrees of it, and the rounds bend to it. In the air the camera follows the nose up and down, so you can aim in a dive; moving the camera yourself still wins.
+- Rounds hurt cars, people, police helicopters and match bots, stop at buildings and hills, and the police hear them.
+- **Fixed on the way:** the throttle trigger or a click no longer fires the gun in your pocket while you fly any plane. On a phone, holding the attack button now also fires the tank, the fire truck's water and the cement mixer.
+- Files: `games/gca-v1/index.html` (`gcaPlanes`, input lines in the main loop, `shootHelis`), `CHANGELOG.md`.
+- Checked headless with a pretend controller, mouse click and the touch flag. Not tested: a real controller or phone, and online play.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.184-jet-guns`.
+
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
 - **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
