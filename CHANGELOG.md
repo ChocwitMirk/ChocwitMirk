@@ -1,3 +1,10 @@
+## 2026-12-26 20:50 ET · Claude · GCA V1 v1.0.181: home screen tabs you can see
+3: "the "play, locker, settings" need to be easier to see"
+- **Play, Locker and Settings** on the first screen are bigger and sit on a solid dark bar in white, with the one you're on in yellow. Before, Locker and Settings were dark words straight on top of the buildings.
+- Files: `games/gca-v1/index.html` (styles of `.hm-nav`), `CHANGELOG.md`.
+- Checked headless on the Play and Locker tabs at 1920x950, 1280x640, 1024x768 and phone size both ways up. No page errors. Not tested: a real phone or controller.
+- Rollback revision: `b013c64`. Branch `claude/gca-v1.0.181-home-tabs`.
+
 ## 2026-12-26 19:16 ET · Claude · GCA V1 v1.0.180: Zombies
 3: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas"
 - **A new mode, Zombies**, alone, with friends or with bots. Everybody is on one team in a new map, Rosewood Theater, always at night. The dead dig themselves out of the ground outside, tear the boards off the windows and climb in. Each round brings more of them, tougher and faster, and a brute every fifth round. It ends when nobody is left standing. Your best round is saved.

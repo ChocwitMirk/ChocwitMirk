@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.180</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.181</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1002,9 +1002,10 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .hm-top { left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 26px; padding: 14px 26px; pointer-events: none; }
 .hm-top > * { pointer-events: auto; }
 .hm-logo { margin: 0; line-height: 0; } .hm-logo img { width: clamp(150px, 19vw, 270px); height: auto; filter: drop-shadow(0 4px 0 #0003); }
-.hm-nav { display: flex; gap: 6px; }
-#home .hm-nav button { font: 400 clamp(19px, 2vw, 27px)/1 var(--big); letter-spacing: .03em; padding: 10px 18px 11px; border-radius: 10px; color: var(--ink); }
-#home .hm-nav button:hover { background: #fff6; } #home .hm-nav button.on { background: var(--ink); color: var(--sun); }
+/* v1.0.181 (owner: "the play, locker, settings need to be easier to see"): the tabs sit on a solid bar, so the buildings behind never show through the words */
+.hm-nav { display: flex; gap: 6px; padding: 6px; border-radius: 16px; background: var(--ink); box-shadow: 0 4px 0 #0004; }
+#home .hm-nav button { font: 400 clamp(22px, 2.1vw, 32px)/1 var(--big); letter-spacing: .03em; padding: 11px 22px 12px; border-radius: 11px; color: #fff; }
+#home .hm-nav button:hover { background: #4d4433; } #home .hm-nav button.on { background: var(--sun); color: var(--ink); }
 .hm-bucks { margin-left: auto; font: 800 19px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #9be7a5; font-variant-numeric: tabular-nums; }
 .hm-name { left: 50%; top: 14.5%; width: min(270px, 60vw); transform: translateX(-50%); text-align: center; transition: left .35s; }
 .hm-name label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1081,9 +1082,9 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .hm-mfoot { display: grid; gap: 10px; margin-top: auto; padding-top: 14px; } #home .hm-reset { justify-self: center; font-size: 14px; font-weight: 700; color: #dbe4ee; text-decoration: underline; padding: 5px 10px; } #home .hm-go { font-size: clamp(38px, 3.4vw, 56px); padding: 14px 20px 16px; border: 0; box-shadow: 0 6px 0 #a87f00; } #home .hm-go:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87f00; }
 #hm-cover { position: fixed; inset: 0; z-index: 1001; display: grid; place-content: center; gap: 8px; text-align: center; background: #58b7ee; color: #211c12; padding: 20px; } #hm-cover b { font: 400 clamp(40px, 7vw, 84px)/1 var(--big); } #hm-cover span { font: 700 18px/1.4 system-ui, sans-serif; max-width: 34em; }
 /* small and tall screens */
-@media (max-width: 900px), (max-height: 560px) { .hm-top { padding: 8px 12px; gap: 10px; } .hm-logo img { width: 120px; } #home .hm-nav button { font-size: 18px; padding: 10px 11px; } .hm-bucks { font-size: 15px; padding: 8px 10px; } .hm-party { left: 12px; bottom: 34px; width: 210px; padding: 10px 12px 12px; } .hm-play { right: 12px; bottom: 34px; width: 240px; gap: 8px; } #home #hm-mode { padding: 12px 14px; background: linear-gradient(90deg, #0b1220 34%, #0b122099), var(--art, none) center 30% / cover, var(--night); } #hm-mode b { font-size: 23px; } #home #play-btn { font-size: 36px; padding: 9px; } .hm-foot { left: 14px; bottom: 6px; } .hm-party p { font-size: 13px; } .hm-code { font-size: 24px; } .hm-locker { padding: 62px 12px 10px; gap: 8px; } .cr-row { margin-bottom: 6px; }
+@media (max-width: 900px), (max-height: 560px) { .hm-top { padding: 8px 12px; gap: 10px; } .hm-logo img { width: 120px; } .hm-nav { padding: 4px; gap: 4px; border-radius: 13px; } #home .hm-nav button { font-size: 20px; padding: 8px 14px; border-radius: 9px; } .hm-bucks { font-size: 15px; padding: 8px 10px; } .hm-party { left: 12px; bottom: 34px; width: 210px; padding: 10px 12px 12px; } .hm-play { right: 12px; bottom: 34px; width: 240px; gap: 8px; } #home #hm-mode { padding: 12px 14px; background: linear-gradient(90deg, #0b1220 34%, #0b122099), var(--art, none) center 30% / cover, var(--night); } #hm-mode b { font-size: 23px; } #home #play-btn { font-size: 36px; padding: 9px; } .hm-foot { left: 14px; bottom: 6px; } .hm-party p { font-size: 13px; } .hm-code { font-size: 24px; } .hm-locker { padding: 62px 12px 10px; gap: 8px; } .cr-row { margin-bottom: 6px; }
   .hm-locker { overflow: auto; } #dd-items { flex: none; overflow: visible; } #dd-swatches { flex-wrap: nowrap; overflow-x: auto; padding: 6px; } #home #dd-swatches button { flex: none; } .hm-lockfoot { position: sticky; bottom: -10px; background: var(--night); padding: 8px 0 10px; margin-top: auto; } }
-@media (max-width: 680px) and (orientation: portrait) { .hm-top { flex-wrap: wrap; } .hm-logo img { width: 132px; } .hm-nav { order: 3; width: 100%; } #home .hm-nav button { flex: 1; background: #fff6; } #home .hm-nav button.on { background: var(--ink); } .hm-name { top: 124px; } .hm-play { left: 12px; right: 12px; width: auto; bottom: 34px; } .hm-party { left: 12px; right: 12px; width: auto; bottom: 226px; } .hm-party.none > p { display: none; }
+@media (max-width: 680px) and (orientation: portrait) { .hm-top { flex-wrap: wrap; } .hm-logo img { width: 132px; } .hm-nav { order: 3; width: 100%; box-sizing: border-box; } #home .hm-nav button { flex: 1; font-size: 21px; padding: 12px 4px; } .hm-name { top: 124px; } .hm-play { left: 12px; right: 12px; width: auto; bottom: 34px; } .hm-party { left: 12px; right: 12px; width: auto; bottom: 226px; } .hm-party.none > p { display: none; }
   .hm-locker { left: 0; width: auto; top: 43%; padding-top: 12px; overflow: hidden; } #dd-items { flex: 1; min-height: 0; overflow: auto; } #dd-tabs { flex: none; flex-wrap: nowrap; overflow-x: auto; } #home #dd-tabs button { flex: none; } .hm-lockfoot { position: static; padding-bottom: 0; } #home.locker .hm-name { display: none; } }
 /* phones and small windows: the mode screen is one page that scrolls, with Play always in reach */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 760px) { .hm-modes, .hm-modes.roam { display: block; overflow: auto; background: linear-gradient(180deg, #0b122099, #0b1220eb 46%), var(--art, none) center top / auto 62vh no-repeat, #0b1220; } .hm-pick { display: block; padding: 12px 0 0; } .hm-mhead { padding: 0 14px; gap: 12px; } #home .hm-back { width: 44px; height: 44px; }
@@ -34456,7 +34457,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.180';   // v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.181';   // v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
