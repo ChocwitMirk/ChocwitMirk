@@ -4,5 +4,8 @@ export const CHAPTERS = Array.from({ length: 33 }, (_, i) => ({ n: i + 1, id: 'c
 // To add a chapter: write js/chapters/chNN/index.js and point its slot here.
 const add = (n, load, points) => Object.assign(CHAPTERS[n - 1], { load, points });
 add(1, () => import('./ch01/index.js'), [['start', 'The underground'], ['pump', 'The pump room'], ['tunnel', 'The long tunnel'], ['home', 'Home']]);
-add(2, () => import('./ch02/index.js'), [['street', 'Outside'], ['garage', 'The garage'], ['shadow', 'Shadow hour']]);
+add(2, () => import('./ch02/index.js'), [['street', 'Outside'], ['garage', 'Milo and Onyx'], ['shadow', 'The static']]);
+add(3, () => import('./ch03/index.js'), [['couch', 'The green couch'], ['family', 'What Milo told them'], ['tea', 'Tea']]);
+add(4, () => import('./ch04/index.js'), [['hall', 'The gate'], ['table', 'The examination table'], ['infusion', 'The infusion'], ['out', 'The Pin']]);
+add(5, () => import('./ch05/index.js'), [['street', 'After the cold'], ['hum', 'The Hum']]);
 export const VISION = { id: 'vision', title: 'The consciousness scene', load: () => import('./vision/index.js') };
