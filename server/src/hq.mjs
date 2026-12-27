@@ -196,19 +196,26 @@ function wake(ctx, session) {
   }
 }
 
-/** a creature died (main.js hqKill): the chart's guardian, or one of the camps */
+/** a creature died (main.js hqKill): the chart's guardian, or one of the camps. It counts for who it was woken for, also when a friend
+ *  helps and gives it the last blow (else it came back, and they had to do it all again), and for a killer who is at the same point */
 function killed(ctx, creature, killer) {
   if (!killer?.character || creature.hqCamp === 'cave') return;
-  const inv = inventoryOf(ctx, killer), s = hqState(inv);
-  if (creature.hqBoss && killer.area === 'newisland' && s.step === 3 && !s.boss) {
-    change(ctx, [killer], () => { s.boss = true; inv.changed(); });
-    say(killer, s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.', 'note');
+  const mine = creature.hqBoss || creature.hqFor; if (!mine) return;
+  const owner = [...ctx.players.values()].find((q) => q.character?.id === mine && q.area === killer.area);
+  for (const session of new Set([owner, killer])) if (session) counts(ctx, creature, session);
+}
+function counts(ctx, creature, session) {
+  const inv = inventoryOf(ctx, session), s = hqState(inv);
+  if (creature.hqBoss) {
+    if (session.area !== 'newisland' || s.step !== 3 || s.boss) return;
+    change(ctx, [session], () => { s.boss = true; inv.changed(); });
+    say(session, s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.', 'note');
     return;
   }
-  const camp = creature.hqCamp && HQ_CAMPS.find((q) => q[0] === creature.hqCamp);
-  if (camp && killer.area === 'homestead' && s.step === 4) {
-    change(ctx, [killer], () => { s.camps[camp[0]] = Math.min(campTotal(camp), (s.camps[camp[0]] || 0) + 1); inv.changed(); });
-    say(killer, campsLeft(s).length ? `${camp[1][0].toUpperCase() + camp[1].slice(1)}: ${s.camps[camp[0]]}/${campTotal(camp)}` : 'The island is clear! Light the old lighthouse on the hill.', 'note');
+  const camp = HQ_CAMPS.find((q) => q[0] === creature.hqCamp);
+  if (camp && session.area === 'homestead' && s.step === 4) {
+    change(ctx, [session], () => { s.camps[camp[0]] = Math.min(campTotal(camp), (s.camps[camp[0]] || 0) + 1); inv.changed(); });
+    say(session, campsLeft(s).length ? `${camp[1][0].toUpperCase() + camp[1].slice(1)}: ${s.camps[camp[0]]}/${campTotal(camp)}` : 'The island is clear! Light the old lighthouse on the hill.', 'note');
   }
 }
 
