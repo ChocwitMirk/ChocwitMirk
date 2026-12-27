@@ -1,3 +1,14 @@
+## 2026-12-27 17:51 ET · Claude · The Leash of Dust: Chapters 1 to 5
+Tim: "can you update the website with the latest version"
+- **New to play:** Chapter 3 (Echoes in the Static), Chapter 4 (Pins and Needles) and Chapter 5 (After the Cold). Chapters 1 and 2 now follow the novel. The game was at Chapters 1 and 2 here.
+- **People:** Marvin and Lilly have their own models, Dr. Carter and a technician are new. Hands fit what they hold, and people and dogs walk round furniture.
+- **Willow has a voice** in important lines, with its own volume in Settings.
+- Faces, clothes and dogs are drawn sharper. The demo of It's Just a Dream is still inside.
+- Orange book, code `lod` or `leash`, as before.
+- Checked headless on this copy: all 16 checkpoints load, voice files load, the demo opens, the menu fits a phone on its side. Chapters 2 to 5 were played through by script in the working copy. Not checked: a real graphics card, a real phone, a controller, the sound by ear.
+- Files: `games/the-leash-of-dust/`, `CHANGELOG.md`.
+- Rollback revision: `b76f4ff6`. Branch `claude/leash-of-dust-chapter-5`.
+
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
 CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
 - **Fights between players** are allowed everywhere from level 10, except on the Home Island and inside the houses of the towns. Before, they worked only on the old mainland, where no ship goes.
