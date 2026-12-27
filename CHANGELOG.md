@@ -1,3 +1,12 @@
+## 2026-12-27 02:20 ET · Claude · Eyewitness Museum: graphics upgrade
+From Freddy's request to update the models and improve the graphics of everything in the museum.
+- The museum now has image-based lighting, so every model and surface gets soft skylight and gentle reflections. The building's 2,800 untextured parts now have proper materials: polished terrazzo floors, fine plaster walls and ceilings, charcoal satin trims and arches, and a dark ribbed planetarium wall in the T. rex dome.
+- Soft contact shadows sit under 137 exhibits, plinths, fact stands and kiosks, all drawn in one pass, so nothing looks like it floats. Textures stay sharp at an angle, and on DETAIL: HIGH screens up to 2x pixel density are used.
+- DETAIL: FAST turns the reflections and shadows off again for slower computers and phones.
+- Files: games/the-museum/graphics.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome. Compared before and after screenshots of all 19 galleries and switched between HIGH and FAST, with no page errors. Not tested on a phone or a real graphics card, so speed on slow devices is not measured.
+- Rollback revision: `1e40b0f5`
+
 ## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
 From Freddy's note that some quiz signs were in odd spots.
 - In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
