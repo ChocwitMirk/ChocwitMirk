@@ -60269,7 +60269,7 @@ async function switchArea(key, at = null, again = false) {
   // whatever you're holding or dragging comes along only if it's an inventory-free prop; animals and bodies stay
   if (carry.held) carry.drop(ctrl.pos, ctrl.facing);
   if (corpses.dragging) corpses.release();
-  farm.detach(); crops.detach(); corpses.save();
+  farm.detach(); crops.detach(); corpses.save(); if (hud.started) spearsBack();   // (as the game opens your class isn't on yet: checkPets does it then)
   if (areaKey === 'arena' && zmatch.on) zmatch.stop('quit');
   const was = areaKey;
   areaKey = key;
@@ -62156,10 +62156,11 @@ async function petBodies() {
 }
 let petsSpawning = false;
 // v0.7.292 (Tim): a pet you own that isn't about (lost some other way) comes back to you
-let petCheckT = 0;
+let petCheckT = 0, spearsAsked = false;
 function checkPets(dt) {
   if ((petCheckT -= dt) > 0) return; petCheckT = 4;
   if (petsSpawning || !hud.started || health.dead || areaLoading || !creatures.world) return;
+  if (!spearsAsked) { spearsAsked = true; spearsBack(); }   // the game was closed with spears still out (your class is on by now)
   petBodies().catch((e) => console.warn('pet body', e));
   const want = petList().filter(petHere).length;   // v0.7.334: pets told to wait in another area stay there
   if (creatures.pets.length < Math.min(MAX_FOLLOWERS, want) && !creatures.list.some((c) => c.pet && !c.dead && !c.petRec)) spawnPets();
@@ -62917,8 +62918,10 @@ function useShard(i, it) {
     const a = ctrl.facing, x = ctrl.pos.x + Math.sin(a) * 1.3, z = ctrl.pos.z + Math.cos(a) * 1.3;
     spellFx.heal({ x, y: ctrl.pos.y, z }, { color: 0x6ad8ff });
     const SP = inv.L.shardPets || (inv.L.shardPets = []), si = SP.findIndex((r) => r.kind === kind), rec = si >= 0 ? SP.splice(si, 1)[0] : newPetRec(kind);
-    creatures.spawn(kind, x, z, a + Math.PI).then((c) => { creatures.makePet(c); applyPetStats(c, addPet(rec), false); creatures.poof(c.x, c.y + 0.2, c.z, 0.8); })
-      .catch((e) => { console.warn('shard', e); inv.giveOrStore(it.id, 1); });
+    // yours at once: closing the game or travelling while its model loaded lost it. If it can't be made now, checkPets tries again
+    addPet(rec); petsSpawning = true;
+    creatures.spawn(kind, x, z, a + Math.PI).then((c) => { creatures.makePet(c); applyPetStats(c, rec, false); creatures.poof(c.x, c.y + 0.2, c.z, 0.8); })
+      .catch((e) => console.warn('shard', e)).finally(() => { petsSpawning = false; });
     hud.toast(`The ${kind.toLowerCase()} bursts out of the soul shard and follows you.`, 2);
     return null;
   }
@@ -72175,6 +72178,7 @@ function throwSpear(power, move) {
   const wear = takeSpearWear(w.id) + 1;
   const breaks = wear >= SPEAR.maxThrows || (wear >= SPEAR.minThrows && Math.random() < spearBreakChance(sk));
   delete inv.L.equip.weapon;
+  if (!breaks) spearOut(w.id, 1);
   const bi = inv.bagIndex(w.id); if (bi >= 0) inv.equipFromBag(bi);
   inv.changed(); updateGear();
   const mesh = spearMesh(w); if (mesh) { mesh.position.copy(from); scene.add(mesh); }
@@ -72199,6 +72203,7 @@ const _sq = new THREE.Quaternion(), _sz = new THREE.Vector3(0, 0, 1), _sd = new 
 function spearDown(S, x, y, z, how) {
   scene.remove(S.mesh);
   if (ONLINE) { if (S.power !== undefined) net.request({ t: 'shoot', move: 'spearThrow', power: S.power, x, z }); return; }   // v0.7.421: the server puts it there (`items`)
+  if (!S.breaks) spearOut(S.w.id, -1);
   if (S.breaks) {
     try { spellFx.burst(new THREE.Vector3(x, y + 0.1, z), 'physical', 10, 0.5); } catch (e) { /* no sparks */ }
     sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.6);
@@ -72207,7 +72212,7 @@ function spearDown(S, x, y, z, how) {
   }
   let obj = null;
   try { obj = carry.addItem(S.w.id, 1, x, z, { pickup: true, y }); } catch (e) { /* nowhere to put it */ }
-  if (!obj) return;
+  if (!obj) { inv.giveOrStore(S.w.id, 1); return; }
   obj.wear = S.wear; carry.save();
   const m = spearMesh(S.w); if (!m) return;
   _sd.copy(S.v).normalize();
@@ -72244,6 +72249,16 @@ function stickSpear(S, c) {
   (c.spears || (c.spears = [])).push({ id: S.w.id, wear: S.wear, mesh: m });
   return true;
 }
+// Spears in the air or stuck in a creature are nowhere in the save: travelling or closing the game then lost them. So how many of
+// each are out is written down (inv.data.spearsOut), and whoever leaves them behind gets them back.
+function spearOut(id, d) { const O = inv.data.spearsOut || (inv.data.spearsOut = {}); O[id] = Math.max(0, (O[id] || 0) + d); if (!O[id]) delete O[id]; }
+function spearsBack() {
+  const O = inv.data.spearsOut; if (ONLINE || !O) return;
+  for (const S of flyingSpears.splice(0)) scene.remove(S.mesh);
+  for (const c of creatures.list) c.spears = null;
+  delete inv.data.spearsOut;
+  for (const [id, n] of Object.entries(O)) if (itemById(+id) && n > 0) inv.giveOrStore(+id, n);
+}
 function dropStuckSpears(r) {
   if (!r || !r.spears) return;
   for (const s of r.spears) {
@@ -72255,6 +72270,8 @@ function dropStuckSpears(r) {
   r.spears = null;
 }
 creatures.onDeath = ((orig) => (r, opts) => { if (orig) orig(r, opts); try { dropStuckSpears(r); } catch (e) { console.warn('stuck spears', e); } })(creatures.onDeath);
+// one that goes away alive (too far from home, caught in a net) leaves them behind too
+creatures._remove = ((orig) => function (r) { try { dropStuckSpears(r); } catch (e) { console.warn('stuck spears', e); } return orig.call(this, r); })(creatures._remove);
 function updateSpears(dt) {
   for (let i = flyingSpears.length - 1; i >= 0; i--) {
     const S = flyingSpears[i]; let done = false;
@@ -72291,7 +72308,7 @@ function updateSpears(dt) {
         sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.45);
         spearDown(S, x, ground, z, 'stick');
         done = true;
-      } else if ((!Number.isFinite(ground) && S.t > 0.5) || S.t > 9) { scene.remove(S.mesh); done = true; }
+      } else if ((!Number.isFinite(ground) && S.t > 0.5) || S.t > 9) { scene.remove(S.mesh); if (!ONLINE && !S.breaks) { spearOut(S.w.id, -1); inv.giveOrStore(S.w.id, 1); } done = true; }
     }
     if (S.mesh && !done) {
       // point first along its path, with a little shiver from the throw
