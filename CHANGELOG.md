@@ -1,3 +1,14 @@
+## 2026-12-27 17:40 ET · Claude · GCA V1 v1.0.267: a flamethrower and a bow
+Owner: "there needs to be a flamethrower and a bow weapon"
+- **Flamethrower:** hold fire for a stream of flame about 10 m long. Whoever it touches is hurt ten times a second and goes on burning for a moment, and the ground where it lands burns for 3 seconds. 100 in the tank.
+- **Bow:** hold fire to draw it, let go to shoot. A full draw (0.75 s) hits for 115, more to the head; a quick press is a weak shot. Arrows drop on the way and stay stuck in people, cars, walls and the ground. It doesn't bring the police.
+- Both work on players, match bots, zombies, giant bosses and people in town, in first and third person. Bots can use both on you.
+- **Where:** gun shop (flamethrower $3,000, bow $600), crates and pickups, on the street, Fiesta, the zombies box. Not in Gun Game or the Gunfight kits.
+- Somebody who leaves town while burning no longer causes an error (also with a molotov).
+- Files: `games/gca-v1/index.html` (gcaFlame, gcaBow; GCA_GUN, gcaBuildGun, gcaArsenal, gcaNades), `games/gca-v1/assets/gca-audio/arm_bow*.mp3, arm_arrow_hit*.mp3, arm_flame_on.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
+- Checked headless: town, matches with bots, being hit by both, zombies, a giant, the shop, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
+- Rollback revision: `b3860009`. Branch `claude/gca-v1.0.267-flamethrower-bow`.
+
 ## 2026-12-27 17:51 ET · Claude · The Leash of Dust: Chapters 1 to 5
 Tim: "can you update the website with the latest version"
 - **New to play:** Chapter 3 (Echoes in the Static), Chapter 4 (Pins and Needles) and Chapter 5 (After the Cold). Chapters 1 and 2 now follow the novel. The game was at Chapters 1 and 2 here.
