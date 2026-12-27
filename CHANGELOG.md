@@ -6,9 +6,29 @@
 - **Even for everyone:** normal health and speed in anything online, and in Slayer, Battle Royale, Gun Game, Sticks and Stones, Griffball, Racing, and Oddball or Fiesta without teams. You still earn experience there.
 - **Your level counts** in the city, and offline with bots in Team Deathmatch, Capture the Flag, Gunfight, Zombies, Giant Bosses, and Oddball or Fiesta with teams.
 - **Where you see it:** in the health bar (level, a gold line, what you just earned), on the first screen, and in the inventory. The old Looting Legends level no longer shows.
-- Checked headless: kills, jobs, levelling up, sprinting and walking pace, kept after a reload; six modes with bots; two players online at level 11 and level 1; the first screen and match screen on a computer and a phone both ways up. Not tested: by hand, a real phone, a controller, two homes, and robberies, races and the junkyard played through.
+- Checked headless: kills, jobs, levelling up, sprinting and walking pace, kept after a reload; six modes with bots; two players online at level 11 and level 1; people in the city shot with a rocket launcher, Bouncer, Skullbug and Gust cannon; the first screen and match screen on a computer and a phone both ways up. Not tested: by hand, a real phone, a controller, two homes, and robberies, races and the junkyard played through.
 - Files: `games/gca-v1/index.html` (new `gcaLevel`), `CHANGELOG.md`.
-- Rollback revision: `58c6a04`. Branch `claude/project-thread-b2mbts`.
+- Rollback revision: `11da067`. Branch `claude/project-thread-b2mbts`.
+
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
+Owner: "The gust cannon should send people flying like Skyrim shout."
+- **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
+- **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
+- **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
+- Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
+- Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
+- Thrown bots fly over ponds, benches and the like, and stop at walls and cars.
+- Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
+
+## 2026-12-27 · Claude · Rippin' Racin': first-person view
+
+CM: "Add a first-person view."
+
+- New driver's-seat camera with the road in perspective, 3D buildings, trees, cars, people, sky, fog and day/night lighting, in the city and on the endless highway.
+- Switch with V, the right-stick click (wrench moved to B), the 🎥 button, or "View" in the pause menu. Top-down stays the default; your choice is remembered.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `58c6a04e`
 
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
