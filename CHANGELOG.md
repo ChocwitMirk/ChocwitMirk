@@ -1,3 +1,15 @@
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.185: the airport's pad
+3: "this whole pad at the airport needs fixed"
+- **The pad sits beside the runway** and follows its edge. Before, it was a square slab lying across the runway, with a stub of taxiway ending in the middle of it.
+- **Two taxiways** join it to the runway, and it is level with the runway and the road, with a ramp up to the hangars. Before, it was drawn 0.37 m above the ground, so feet sank into it.
+- **Concrete slabs, yellow taxi lines, edge lights, a helicopter spot** and three numbered stands, where the Skylark, the Dart and the Prismatic are parked.
+- **One runway instead of two.** The narrow second one that crossed the first is gone. The wide one is moved along its own line, clear of the hangars, with stripes, numbers and lights.
+- The World Editor shows the new airport too (`city-scenery.glb` made again from the game).
+- Files: `games/gca-v1/index.html` (`gcaAirport`, `buildGcaHighways`, `gcaPlanes`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- Tried in the running game: the ground you stand on matches the drawn pad and runway at 2,099 points, and all three planes taxi from their stand and take off from the runway.
+- Not checked: by hand, on a phone, or online with friends.
+- Rollback revision: `4d35ad5e`.
+
 ## 2026-12-26 22:40 ET · Claude · GCA V1 v1.0.183: switching guns is one press
 3: "The guns need to be easier to cycle through"
 - **What was wrong:** the four D-pad directions were tied to places 1, 4, 8 and 11 on the weapon wheel, so with only a few guns most presses did nothing. Fast presses and fast scrolling were lost while a gun was still coming up. Keys 1 to 8 used a wrong list until the wheel had been opened once.
