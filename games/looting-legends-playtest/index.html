@@ -28203,6 +28203,64 @@ function liteLists(geo, shares) {
   return q;
 }
 /**
+ * A wall of the building kit is a fine grid, because it used to be painted point by point. Under a wall texture (cmWall, view of the editor's wall-tex.js)
+ * that paint isn't seen, so here every flat stretch of one texture becomes as few faces as have the same outline, the same texture and the same light.
+ * The points are the old ones, only the list of triangles is new. Gives `geo` itself when there is little to win.
+ */
+const flat = new WeakMap();
+function bigFaces(geo) { const it = bigFacesSteps(geo); for (;;) { const q = it.next(); if (q.done) return q.value; } }
+function* bigFacesSteps(geo) {
+  if (flat.has(geo)) return flat.get(geo);
+  const done = (g) => { flat.set(geo, g); return g; }, A = geo.attributes, P = A.position, N = A.normal, W = A.cmWall, I = geo.index && geo.index.array;
+  if (!I || !N || !W || geo.groups.length > 1 || Object.keys(geo.morphAttributes).length) return done(geo);
+  const v = (a, i) => new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i)), near = (q) => Math.round(q * 500), rest = [], planes = new Map(), box = new THREE.Box3().setFromBufferAttribute(P).getSize(new THREE.Vector3()), eps = Math.max(box.x, box.y, box.z) * 1e-5;
+  const up = Int32Array.from({ length: P.count }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };      // a wall round a window is several stretches, each with a grid of its own
+  for (let t = 0; t < I.length; t += 3) { up[top(I[t])] = top(I[t + 1]); up[top(I[t + 1])] = top(I[t + 2]); }
+  for (let t = 0; t < I.length; t += 3) {
+    if (t % 1500 === 0) yield;
+    const T = [I[t], I[t + 1], I[t + 2]], layer = W.getZ(T[0]), [a, b, c] = T.map((i) => v(P, i)), n = b.clone().sub(a).cross(c.clone().sub(a));
+    if (n.length() < eps * eps) continue;                       // no surface at all
+    n.normalize(); if (!(layer > 0.5) || T.some((i) => W.getZ(i) !== layer || W.getW(i) !== W.getW(T[0]))) { rest.push(...T); continue; }
+    // its square corner, with the two sides that meet there along the grid
+    const k = [0, 1, 2].find((i) => { const q = [a, b, c], e = q[(i + 1) % 3].clone().sub(q[i]).normalize(), f = q[(i + 2) % 3].clone().sub(q[i]).normalize(); return Math.abs(e.dot(f)) < 1e-3; });
+    if (k === undefined) { rest.push(...T); continue; }
+    const id = [near(n.x), near(n.y), near(n.z), near(n.dot(a) / 2), top(T[0]), layer, W.getW(T[0])].join();
+    let F = planes.get(id); if (!F) { const x = [a, b, c][(k + 1) % 3].clone().sub([a, b, c][k]).normalize(); planes.set(id, (F = { x, y: n.clone().cross(x), T: [] })); }
+    F.T.push(T);
+  }
+  const idx = [], flats = [];
+  for (const { x, y, T } of planes.values()) {
+    const q = Math.max(eps * 4, 1e-6), at = new Map(), cells = new Map(), where = new Map(), xy = (i) => { let c = where.get(i); if (!c) { const p = v(P, i); where.set(i, (c = [Math.round(p.dot(x) / q), Math.round(p.dot(y) / q)])); } return c; }; let ok = true, n = 0;
+    const put = (p, i) => { const k = p.join(); if (!at.has(k)) at.set(k, i); };
+    for (const t of T) { if (++n % 300 === 0) yield; const p = t.map(xy), b = [Math.min(...p.map((c) => c[0])), Math.min(...p.map((c) => c[1])), Math.max(...p.map((c) => c[0])), Math.max(...p.map((c) => c[1]))], k = b.join(); p.forEach((c, i) => { put(c, t[i]); if ((c[0] !== b[0] && c[0] !== b[2]) || (c[1] !== b[1] && c[1] !== b[3])) ok = false; }); if (!cells.has(k)) cells.set(k, { b, n: 0 }); cells.get(k).n++; }
+    if (!ok || [...cells.values()].some((c) => c.n !== 2)) { for (const t of T) rest.push(...t); continue; }
+    // the lines the outline turns at; between them it is all wall or none
+    const merge = (L, a, b) => { const by = new Map(); for (const c of L) { const k = c[a] + ',' + c[a + 2]; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } const out = []; for (const l of by.values()) { l.sort((p, r) => p[b] - r[b]); let o = null; for (const c of l) if (o && o[b + 2] === c[b]) o[b + 2] = c[b + 2]; else out.push((o = c.slice())); } return out; };
+    const big = merge(merge([...cells.values()].map((c) => c.b), 1, 0), 0, 1), xs = [...new Set(big.flatMap((c) => [c[0], c[2]]))].sort((a, b) => a - b), ys = [...new Set(big.flatMap((c) => [c[1], c[3]]))].sort((a, b) => a - b), L = [], faces = [];
+    for (const c of big) for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+      if (xs[i] < c[0] || xs[i + 1] > c[2] || ys[j] < c[1] || ys[j + 1] > c[3]) continue;
+      const f = [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]].map((p) => at.get(p.join())); if (f.includes(undefined)) { ok = false; continue; }
+      L.push(f[0], f[1], f[2], f[0], f[2], f[3]); faces.push([xs[i], ys[j], xs[i + 1], ys[j + 1], f]);
+    }
+    // texture and light have to run on evenly over what is one face now
+    const even = (i, [x0, y0, x1, y1, f]) => { const [a, b] = xy(i), s = (a - x0) / (x1 - x0), t = (b - y0) / (y1 - y0), w = [(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t]; return [[W, 'getX'], [W, 'getY'], [N, 'getX'], [N, 'getY'], [N, 'getZ']].every(([m, g]) => Math.abs(f.reduce((o, c, k) => o + m[g](c) * w[k], 0) - m[g](i)) < 0.002); };
+    if (ok) for (const t of T) { if (++n % 300 === 0) yield; const m = [0, 1].map((k) => t.reduce((o, i) => o + xy(i)[k], 0) / 3), f = faces.find((f) => m[0] > f[0] && m[0] < f[2] && m[1] > f[1] && m[1] < f[3]); if (!f || !t.every((i) => even(i, f))) { ok = false; break; } }
+    if (ok && L.length <= T.length * 3) for (const f of faces) flats.push(f[4]); else for (const t of T) rest.push(...t);
+  }
+  // Where two walls of a tower meet, the end of one lies in the front of the other, and the two flickered. A face wholly inside another that looks the same way goes.
+  const Q = flats.map((f) => { const [a, b, , d] = f.map((i) => v(P, i)), e = b.clone().sub(a), g = d.clone().sub(a), n = e.clone().cross(g), size = n.length(); return { f, a, e, g, n: n.normalize(), size, d: n.dot(a) }; });
+  yield;
+  for (const q of Q) {
+    const out = Q.some((o) => o !== q && !o.gone && o.size > q.size && o.n.dot(q.n) > 0.9999 && Math.abs(o.d - q.n.dot(q.a)) < eps * 4 && q.f.every((i) => { const p = v(P, i).sub(o.a), s = p.dot(o.e) / o.e.lengthSq(), t = p.dot(o.g) / o.g.lengthSq(); return s > -1e-4 && s < 1.0001 && t > -1e-4 && t < 1.0001; }));
+    if (out) q.gone = true; else idx.push(q.f[0], q.f[1], q.f[2], q.f[0], q.f[2], q.f[3]);
+  }
+  for (const i of rest) idx.push(i);
+  if (idx.length > I.length * 0.7) return done(geo);
+  const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]);
+  g.setIndex(new THREE.BufferAttribute(P.count > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx), 1)); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; g.name = geo.name; Object.assign(g.userData, geo.userData);
+  return done(g);
+}
+/**
  * A lighter copy of a shape that is mostly loose leaves (trees, bushes, grass). Leaving points out makes a crown thin, so here every leaf
  * becomes two triangles that cover as much as it did. (Leaving out every other leaf and making the rest bigger was visible.) Null: it isn't made of leaves.
  */
@@ -28252,7 +28310,7 @@ function liteLevel(steps, is, far) {
   return n;
 }
 
-return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get leafLists() { return leafLists; }, get liteLevel() { return liteLevel; } };
+return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get leafLists() { return leafLists; }, get bigFaces() { return bigFaces; }, get bigFacesSteps() { return bigFacesSteps; }, get liteLevel() { return liteLevel; } };
 })();
 
 // ===== app/view/creatures.js
@@ -44200,6 +44258,7 @@ function* editorObjectSteps(world, group) {
           im.computeBoundingSphere();
           im.userData.sharedMapItem = true;   // the geometry belongs to the editor's cached template: don't dispose it with the area
           im.name = id;
+          if (part.mat.userData.wallTex) simplify(lib, im);
           holder.add(im);
         }
       }
@@ -44235,6 +44294,27 @@ function* editorObjectSteps(world, group) {
   if (boxes) world._grid = null;
   if (waters.length) lib.Waterfall.join(waters);
   return result;
+}
+
+/** Once the walls' textures are there, a wall is drawn with a few big faces (lite-models.js bigFaces). A few milliseconds at a time: a castle tower has 80,000 triangles.
+ *  Only what is drawn changes; what stops you was worked out before, from the whole model. */
+let plain = null;
+function simplify(lib, im) {
+  if (plain) { plain.push(im); return; }
+  plain = [im]; let work = null;
+  const { bigFacesSteps } = __M["app/view/lite-models.js"];
+  const go = () => {
+    const t = performance.now();
+    while (performance.now() - t < 3) {
+      if (!work) { const m = plain.shift(); if (!m) { plain = null; return; } work = { m, of: m.geometry, it: bigFacesSteps(m.geometry) }; }
+      let q; try { q = work.it.next(); } catch (e) { console.warn('big faces', e); work = null; continue; }
+      if (q.done) { if (work.m.geometry === work.of) work.m.geometry = q.value; work = null; }
+    }
+    setTimeout(go, 20);
+  };
+  const wait = () => { const U = lib.WallTex && lib.WallTex.uniforms(); if (U && U.uWallReady.value > 0.5) go(); else setTimeout(wait, 500); };
+  if (typeof document === 'undefined') { plain = null; return; }      // the server draws nothing
+  setTimeout(wait, 500);
 }
 
 return { get editorLibrary() { return editorLibrary; }, get editorLibraryInfo() { return editorLibraryInfo; }, get hasEditorAsset() { return hasEditorAsset; }, get GATHER() { return GATHER; }, get addEditorCollision() { return addEditorCollision; }, get inCave() { return inCave; }, get attachEditorObjects() { return attachEditorObjects; }, get editorObjectSteps() { return editorObjectSteps; } };
