@@ -27,7 +27,7 @@ import { inSpot, trips, ways } from './ways.mjs';
 // Things a player may have cut down or picked in the game while the server still has them, so moving through them is allowed.
 const BODY = [0.1, 0.5, 1];   // metres above the feet
 export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge']);
-const THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
+const PRESSED = 0.1, THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
 const SINK = 0.6;           // how far feet may be under a floor before it counts as going through it
 const ROUND = 0.02;          // metres: what rounding a place to a centimetre can shift it
 const DEEP = 0.6;           // the same for how far past the edge of deep water you may be
@@ -82,11 +82,20 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   /** is somebody at P already in this box (or in cave rock)? P can be in several at once: the big rocks overlap (L119) */
-  const inside = (w, hit, P) => (hit === 'rock' ? solidAt(w, P.x, P.y, P.z, { r: THIN, soft: false }) === hit : solidAt({ near: () => [hit] }, P.x, P.y, P.z, { r: THIN, soft: false }) === hit);
+  const inside = (w, hit, P, r = THIN) => (hit === 'rock' ? solidAt(w, P.x, P.y, P.z, { r, soft: false }) === hit : solidAt({ near: () => [hit] }, P.x, P.y, P.z, { r, soft: false }) === hit);
+
+  /** L142: between a wall and a bush, a bank or the edge of the water the page presses you a little nearer to the wall than THIN. As
+   *  long as you stay outside it, that's no way through. In a slit, with something close on the other side too, it stays forbidden */
+  function pressed(w, x, y, z, o) {
+    if (solidAt(w, x, y, z, { ...o, r: PRESSED })) return false;
+    const sides = w.near(x, z).filter((b) => solidAt({ near: () => [b] }, x, y, z, o)).map((b) => [x - Math.max(b.min[0], Math.min(x, b.max[0])), z - Math.max(b.min[2], Math.min(z, b.max[2]))]);
+    return !sides.some((p) => sides.some((q) => p[0] * q[0] + p[1] * q[1] < 0));
+  }
 
   /** L119: stepping off a rock or a deck out at sea, or sliding along its side. The page brings you toward the shore from there, but not in a straight line */
   function offRock(w, from, to) {
-    if (w.shoreDistance(from.x, from.z) < w.terrain.seaLimit - DEEP && !w.isDeepWater(from.x, from.z, from.y)) return true;
+    if (w.shoreDistance(from.x, from.z) < w.terrain.seaLimit && !w.isDeepWater(from.x, from.z, from.y)) return true;
+    if (w.surfaceAt(from.x, from.z, from.y + 0.1).h > Math.max(w.terrainHeight(from.x, from.z), w.terrain.waterLevel ?? 0) + 0.3) return true;   // jumping off one nearer to the shore (L142)
     const r = MOVE.radius + 0.1;
     return w.near(to.x, to.z).some((b) => !SOFT.has(b.tag) && b.tag !== 'ground' && b.max[1] > to.y - 0.5 && b.min[1] < to.y + MOVE.height &&
       to.x > b.min[0] - r && to.x < b.max[0] + r && to.z > b.min[2] - r && to.z < b.max[2] + r);
@@ -102,9 +111,12 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     const len = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.ceil(len / 0.1));
     for (let i = 1; i <= n; i++) {
       const x = from.x + (to.x - from.x) * i / n, z = from.z + (to.z - from.z) * i / n;
-      const hit = solidAt(w, x, top, z, { r: THIN, soft: false, step: MOVE.stepHeight + 0.05, head: MOVE.height - 0.3 - (top - low) });
-      // already inside it (something was built or loaded over you): let you out
-      if (hit && !inside(w, hit, from)) return 'wall';
+      const o = { r: THIN, soft: false, step: MOVE.stepHeight + 0.05, head: MOVE.height - 0.3 - (top - low) }, hit = solidAt(w, x, top, z, o);
+      if (!hit) continue;
+      // already inside it (something was built or loaded over you): let you out. Whoever is only pressed against it can go along it and
+      // away from it, no nearer: they aren't inside, or everybody could walk through a wall in two steps (L142)
+      if (inside(w, hit, from, PRESSED)) continue;
+      if (inside(w, hit, from) ? solidAt(w, x, top, z, { ...o, r: PRESSED }) : !pressed(w, x, top, z, o)) return 'wall';
     }
     // sinking out of a cave's air into its rock, from the feet to the chest (L139). The chest alone counts for nothing, nor does a jump:
     // on a slope under a low roof the page lets you in a little, and from some low corners a jump is the way out
@@ -114,15 +126,21 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     if (to.y - from.y > 0.3) {
       for (const b of w.near(to.x, to.z)) {
         if (SOFT.has(b.tag) || b.min[1] < from.y + 1 || b.min[1] > to.y + 1) continue;
+        // a level's roof that your head is in already doesn't stop you in the page: where the land over it is lower, at the edge of the water (L142)
+        if (b.tag === 'ceiling' && to.y < b.min[1] && from.y + MOVE.height > b.min[1] + 0.1 && from.x > b.min[0] && from.x < b.max[0] && from.z > b.min[2] && from.z < b.max[2]) continue;
         if (to.x > b.min[0] + THIN && to.x < b.max[0] - THIN && to.z > b.min[2] + THIN && to.z < b.max[2] - THIN) return 'ceiling';
       }
     }
     // down through the floor or the land
     const f = w.surfaceAt(to.x, to.z, top + 0.1);
-    if (f.h - to.y > SINK && !(f.src && SOFT.has(f.src.tag))) return 'floor';
+    // (the page lets you in under a flight of stairs from behind: whoever was lower than it before didn't fall through it, L142)
+    const R = f.src && f.src.kind === 'ramp' ? f.src : null, into = (v, k) => Math.max(R.min[k], Math.min(v, R.max[k]));
+    const behind = R && w.rampHeight(R, into(from.x, 0), into(from.z, 2)) - from.y > SINK;
+    if (f.h - to.y > SINK && !behind && !(f.src && SOFT.has(f.src.tag))) return 'floor';
     // out into deep water where you can't swim
     if (w.terrain && w.shoreDistance(to.x, to.z) < w.terrain.seaLimit - DEEP && w.isDeepWater(to.x, to.z, to.y) && !swims(w, to.x, to.z) &&
-      !(w.isUnder && w.isUnder(to.x, to.z, to.y + 0.5)) && w.shoreDistance(to.x, to.z) < w.shoreDistance(from.x, from.z) - 0.02 && !offRock(w, from, to)) return 'water';
+      !(w.isUnder && w.isUnder(to.x, to.z, to.y + 0.5)) && w.shoreDistance(to.x, to.z) < w.shoreDistance(from.x, from.z) - 0.02 &&
+      !offRock(w, from, to) && !(to.y > w.terrain.waterLevel + 0.2 && swims(w, from.x, from.z))) return 'water';   // (a jump over the ropes: in the air the page only drifts you back)
     return null;
   }
 
@@ -148,6 +166,20 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   function ride(area, from, to) {
     for (const r of get(area).rides) if (r.near(from) && r.near(to)) return { name: r.name, speed: r.speed(to) };
     return null;
+  }
+
+  /** where to get off for someone whose line broke on a ride (L141): the nearest turtle's pier out at sea, or beside a mine cart's
+   *  rails where its tunnel is too low to stand in. null: not on a ride, or nowhere near */
+  function offRide(area, p) {
+    const { rides, world: w } = get(area), on = rides.filter((r) => r.near(p)), piers = on.flatMap((r) => r.piers || []);
+    if (!on.length) return null;
+    if (piers.length) {
+      const [q] = piers.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      return { ...standSpot(area, q.x, q.z, { y: q.y }), yaw: q.facing || 0 };
+    }
+    const inCave = !!(w.caves && w.caves.inBox(p.x, p.z, 0.5) && w.caves.under(p.x, p.y + 0.6, p.z));
+    const s = standSpot(area, p.x, p.z, { y: p.y + 0.2, keepY: true, allowRoof: true, inCave, maxR: 12 });
+    return Math.abs(s.y - p.y) < 3 && !blocked(area, s.x, s.y, s.z, { soft: false, r: 0.15 }) ? { ...s, yaw: p.yaw || 0 } : null;
   }
 
   function trip(area, to, pos) {
@@ -182,7 +214,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   return {
-    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, trip,
+    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, offRide, trip,
     inSafeZone: (area, x, z) => zones.inSafeZone(area, x, z) || calmAt(area, x, z),
     creatureSpawns: (area) => get(area).meta.spawns || [],
   };

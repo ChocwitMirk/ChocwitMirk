@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.207 (2026-12-27)
+
+- `spared()` in `pvp.mjs` goes by `noFightAt` and `protectedAt` in the page's `zones.js`: strangers may fight in every area but the Home Island, and never in or from a house in a town (`HOUSES`, made by `tools/find-houses.mjs`).
+- `marks` has a new field `lock`: seconds until whoever attacked a player may enter a protection zone. `checkMove` refuses the way in with `zone`. It is kept in the character's record.
+- Rune walls and fields work in the streets of a town and hurt there, and not in its houses. Whoever signs off in a house is safe.
+- Creatures don't bite or cast through the floor of a house (`_floorBetween`).
+- From the pull requests: ways round walls and over stairs, voyages and rides after a lost line, more room for fights on an uneven line, the last wrong refusals at the water and under low roofs.
+- With game v0.7.516. The page and the server have to go out together.
+
 ## 0.0.206 (2026-12-27)
 
 - New characters start with nothing on (`inv.sewn`), and `sew { part }` makes a shirt, trousers or shoes from fiber on the Home Island. Characters without `sewn` are from before and keep everything.
