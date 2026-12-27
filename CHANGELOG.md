@@ -10,6 +10,11 @@
 - Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.219 (rifle in both views, rocket, all three grenades), and on top of the open updates 1158, 1161, 1162, 1163 and 1167 one at a time: rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
 - Rollback revision: `28d403f0`. Branch `claude/gca-v1.0.202-effects`.
 
+## 2026-12-27 05:17 ET · Claude · Plushie Punch-Out: sharper graphics for the Plushalities
+L asked for better graphics on the finishers, mainly Goosifer's and the Honkfather's. Furry geese, goslings, calves and tentacles, better flattened, frozen and torn toys. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Tested headless: all 31 finishers, matches, online play. Not tested on a real phone.
+- Rollback revision: `b0f3f804`
+
 ## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
 - **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
 - **Glitches:** quick face flashes, glimpses of the room as it really is, and takeovers. "Softer flashing and swaying" tones them down. The title screen warns about flashing images.
