@@ -1,3 +1,10 @@
+## 2026-12-27 16:33 ET · Claude · Crash Test Party: disc golf
+- Asked by Freddy: a disc golf game where you throw a disc and play 9 holes.
+- **Disc Golf** is on the menu of `games/cam/` (orange book, code `cam`): nine holes with trees, two ponds and one windy hole. Point an arm to aim, hold still, then fling the arm outwards. Fewest throws wins. One or two players at a computer, or an online room.
+- Checked headless: full rounds by a scripted golfer (right hand, left hand, sloppy, two players, nobody throwing), an online room of four, and every other game. Not tested: a person throwing in front of a webcam.
+- Files: `games/cam/index.html`, `CHANGELOG.md`.
+- Rollback revision: `e2f803aa`. Branch `claude/cam-disc-golf`.
+
 ## 2026-12-27 16:23 ET · Claude · GCA V1 v1.0.265: runes in the crates, no Skills menu
 Owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads. They do not require magic level in this game. The skills menu and skill tree should not be visible in this game for now either"
 - **40 runes**, all but the blank one, with the stones, effects and sounds of Looting Legends v0.7.515. No level or magic needed.
