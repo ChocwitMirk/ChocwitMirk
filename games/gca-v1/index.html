@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.268</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.269</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -264,6 +264,11 @@ body.touch #load-bar button { pointer-events: auto; } body.touch #load-bar i { d
 #gca-ammo { position: fixed; right: 24px; bottom: 70px; color: var(--cream, #fff6e4); font: 700 20px system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.8); pointer-events: none; z-index: 30; }
 #gca-gun-cross.busy i { opacity: .35; }
 /* v1.0.109: COD-style hitmarkers, GTA-style third-person aim dot, Battle Royale HUD */
+#gca-sword-cross { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 30; }
+#gca-sword-cross i { position: absolute; top: -17px; width: 13px; height: 34px; box-sizing: border-box; border: 2.5px solid #bdf0ff; filter: drop-shadow(0 0 1px #04263f) drop-shadow(0 0 3px #1b9dff); transition: transform .09s ease-out, border-color .06s; }
+#gca-sword-cross i:nth-child(1) { left: -23px; border-right: 0; border-radius: 17px 0 0 17px / 17px 0 0 17px; } #gca-sword-cross i:nth-child(2) { left: 10px; border-left: 0; border-radius: 0 17px 17px 0 / 0 17px 17px 0; }
+#gca-sword-cross b { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #e6faff; box-shadow: 0 0 0 1px rgba(4,38,63,.7); }
+#gca-sword-cross.hot i { border-color: #ff4a3d; filter: drop-shadow(0 0 1px #3b0500) drop-shadow(0 0 4px #ff3a2a); } #gca-sword-cross.hot i:nth-child(1) { transform: translateX(5px); } #gca-sword-cross.hot i:nth-child(2) { transform: translateX(-5px); } #gca-sword-cross.hot b { background: #ff4a3d; }
 #gca-hitmark { position: fixed; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; z-index: 31; opacity: 0; transform: scale(.72); }
 #gca-hitmark i { position: absolute; width: 9px; height: 2.5px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 6px rgba(255,255,255,.35); border-radius: 1px; }
 #gca-hitmark i:nth-child(1) { left: 3px; top: 8px; transform: rotate(45deg); }
@@ -36072,7 +36077,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.268';   // v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.269';   // v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -42314,7 +42319,7 @@ async function selectCityWeapon(id){
       weaponStatus.textContent='Loading '+cityItems[id][0]+'…';
       if(GCA_CLUBS[id]){   // v1.0.21: Levi's Meshy bat, decimated (assets/gca-weapons/bat.js); the knob just below your hand, the barrel along the fist
         // v1.0.31: the decimated Meshy bat read as a grey lump; a clean turned-wood bat built in code instead
-        held=new THREE.Group();held.add(gcaClub(id));
+        held=new THREE.Group();held.add(gcaClub(id));if(id==='sword'){held.children[0].rotation.x=-Math.PI/2;gcaSword.say('swd_on',gcaSword.pos(),.45);}   // v1.0.269: the handle in the fist, the blades on from the forearm
       }else if(id==='paintball'){held=gcaPaint.marker();   // v1.0.40: the paintball marker, built in code (already in the gun's frame)
       }else if(typeof gcaMakeGun==='function' && id!=='bat'){held=gcaMakeGun(id,gcaFit.of(id));   // v1.0.112: stylized GCA V1 weapon silhouettes
       }else{
@@ -42805,7 +42810,7 @@ const gcaBody = (() => {
       const steer = vehicles.driving || gcaBike.on || (window.gcaMoto && gcaMoto.riding), gun = !steer && gcaGun.hold;
       if (steer) set(hero.model, 'bar', 'bar');
       else if (gun) set(hero.model, gun, 'grip');
-      else if (GCA_CLUBS[cityEquipped]) set(hero.model, gcaMelee.swinging ? 'bar' : null, null);
+      else if (GCA_CLUBS[cityEquipped]) set(hero.model, gcaMelee.swinging && cityEquipped !== 'sword' ? 'bar' : null, cityEquipped === 'sword' ? 'bar' : null);
       else if (cityEquipped === 'grenade' || cityEquipped === 'charge' || cityEquipped === 'stone') set(hero.model, null, 'ball');
       else if (!cityEquipped && guard > 0) set(hero.model, 'fist', 'fist');
       else set(hero.model, null, null);
@@ -44024,7 +44029,7 @@ const gcaGun = (() => {
     // the one in your real hand hides while the first-person one shows
     if (M.hid && (!on || M.hid !== cityModel)) { M.hid.visible = true; M.hid = null; } if (on && held && !M.hid) { M.hid = cityModel; cityModel.visible = false; }
     if (kind !== M.kind) { M.kind = kind; M.up = 0; M.fresh = true; }
-    M.on = on; foldArms(on); for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge', 'stone']) if (M[k]) M[k].visible = false; if (!on) { M.up = 0; M.fresh = true; return; }
+    if (kind !== 'sword' || !on) gcaSword.arc('eye', scene, -1); M.on = on; foldArms(on); for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge', 'stone']) if (M[k]) M[k].visible = false; if (!on) { M.up = 0; M.fresh = true; return; }
     vmEnsure(); vmLook(); M.up = Math.min(1, M.up + dt / .24);
     if (held && !M[held]) { const g = M[held] = GCA_CLUBS[held] ? makeClub(held) : gcaMakeGun(held); if (!GCA_CLUBS[held]) g.scale.setScalar(held === 'charge' ? .62 : .8); else g.scale.set(.95, .84, .95); g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); vmScene.add(g); }
     const cq = camera.getWorldQuaternion(Q()), E = camera.getWorldPosition(V()), hs = ctrl.horizSpeed || 0, spd = Math.min(1.8, hs / 4.6); vmTrail(cq, dt); swayT += dt; bobPh += dt * hs * 1.8 * (ctrl.grounded ? 1 : 0);
@@ -44034,7 +44039,12 @@ const gcaGun = (() => {
     const frameOn = (u, f) => { const Y = V().set(u[0], u[1], -u[2]).normalize(), X = V().crossVectors(Y, V().set(f[0], f[1], -f[2])).normalize(); return Q().copy(cq).multiply(Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, V().crossVectors(X, Y)))); };
     const armFor = (a, h, wrist, ex, ey, ez) => { const w = V().fromArray(wrist).applyQuaternion(h.quaternion).add(h.position); a.visible = h.visible = true; armTo(a, w, cam(ex, ey, ez).add(E)); };   // from an elbow that stays below the picture
     handL.visible = armL.visible = handR.visible = armR.visible = false;
-    if (GCA_CLUBS[kind]) {
+    if (kind === 'sword') {   // v1.0.269
+      const t = gcaMelee.t, K = gcaSword.at(gcaSword.FP, Math.max(0, t)), g = M.sword; if (M.fresh || t >= 0 || !M.bar) { M.pos.copy(K.p); M.dir.copy(K.d); M.bar = K.b.clone(); M.fresh = false; } else { const k = 1 - Math.exp(-13 * dt); M.pos.lerp(K.p, k); M.dir.lerp(K.d, k).normalize(); M.bar.lerp(K.b, k); }
+      const calm = t >= 0 ? .3 : 1, sprint = t < 0 ? smooth(Math.max(0, Math.min(1, (hs - 5) / 1.6))) : 0, d = V().set(M.dir.x + bx * calm - .1 * sprint, M.dir.y + by * calm - .12 * sprint, -M.dir.z).normalize(), u = V().set(M.bar.x, M.bar.y, -M.bar.z); u.addScaledVector(d, -u.dot(d)).normalize(); const q = Q().copy(cq).multiply(gcaSword.frame(u, d));
+      g.visible = true; g.scale.setScalar(.86); g.quaternion.copy(q); put(g, M.pos.x + bx * calm, M.pos.y + by * calm, M.pos.z); gcaSword.lit(g, smooth(gcaMelee.born)); pose(handR, 'wrap'); handR.quaternion.copy(q); handR.position.copy(g.position); armFor(armR, handR, [-.013, -.004, -.07], .3, -.4, .16);
+      gcaSword.arc('eye', vmScene, t, (s, a, b) => { const k = gcaSword.at(gcaSword.FP, s); a.copy(k.p).addScaledVector(k.d, .22); b.copy(k.p).addScaledVector(k.d, .87); for (const p of [a, b]) { p.z = -p.z; p.applyQuaternion(cq).add(E); } });
+    } else if (GCA_CLUBS[kind]) {
       const t = gcaMelee.t, p = V(), d = V(), [mid, hiR, hiL] = HOLD[kind]; batPose(Math.max(0, t), p, d, SWINGS[kind]);
       if (M.fresh || t >= 0) { M.pos.copy(p); M.dir.copy(d); M.fresh = false; } else { const k = 1 - Math.exp(-11 * dt); M.pos.lerp(p, k); M.dir.lerp(d, k).normalize(); }
       const calm = t >= 0 ? .3 : 1, D = M.dir, q = frameOn([D.x + bx * calm, D.y + by * .6 * calm + low * .6, D.z], Math.abs(D.z) > .9 ? [-.1, -.9, .3] : [-.25, -.1, 1]), b = M[kind];
@@ -44266,7 +44276,7 @@ const gcaGun = (() => {
     if (gun && !on && cityModel !== gun) gun = null;
     const d = GCA_GUN[cityEquipped];
     if (on) { if (M.on || M.hid) { M.on = false; M.kind = ''; if (M.hid) M.hid.visible = true; M.hid = null; for (const k of ['bat', 'hammer', 'sword', 'grenade', 'charge', 'stone']) if (M[k]) M[k].visible = false; } } else misc(dt);
-    if (!on) { aimOn = false; adsT = upW = upHold = wantT = rcP = rcY = rcAcc = 0; zoomK = 1; if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; }
+    if (!on) { aimOn = false; adsT = upW = upHold = wantT = rcP = rcY = rcAcc = 0; zoomK = 1; if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; } gcaSword.arc('eye', scene, -1);
     const id = cityEquipped;
     // input: reload (R key is the old spell key, X on the controller is free on foot)
     const pd = !!(lastInput && lastInput.padDown && lastInput.padDown.has && lastInput.padDown.has('X'));
@@ -44772,18 +44782,127 @@ function makeHammer() {
   add(new THREE.BoxGeometry(.2, .21, .3), steel, 0, 1.04, .02); add(new THREE.BoxGeometry(.25, .26, .075), dark, 0, 1.04, .195); add(new THREE.BoxGeometry(.19, .2, .03), glow, 0, 1.04, .235); add(new THREE.BoxGeometry(.216, .05, .22), glow, 0, 1.04, .02);
   add(new THREE.ConeGeometry(.1, .24, 4), steel, 0, 1.04, -.24, -Math.PI / 2); add(new THREE.CylinderGeometry(.05, .08, .07, 4), gold, 0, 1.17, .02); return g;
 }
+// ===================== v1.0.269: the light sword (gcaSword) =====================
+// (owner: "the light sword needs to work like halos sword and send you lunging forward at the person youre aiming at. IT also needs to look better")
+// makeSword() is held across the fist like a push dagger: the handle along Y with the fist round the origin, two blades of light running
+// forward along +Z, one above and one below. A hand holds it with the handle in the fist and the blades straight on from the forearm.
+// The lunge is in gcaMelee: whoever is under the crosshair within LUNGE metres. gcaSword = the look, the poses, the arc a cut leaves, the sight.
+const SWORD_U = { uT: { value: 0 } };
+const SWORD_VERT = `varying vec2 vU; varying vec3 vN, vP; void main(){ vU = uv; vec4 m = modelViewMatrix * vec4(position, 1.); vP = m.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * m; }`;
+const SWORD_NOISE = `float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + vec2(1., 1.)), f.x), f.y); }`;
+// u = across the blade (0 the inside, 1 the cutting edge), v = along it
+const swordMats = (() => {
+  let L = null; return () => {
+    if (L) return L; const base = { vertexShader: SWORD_VERT, uniforms: SWORD_U, transparent: true, toneMapped: false };
+    const blade = new THREE.ShaderMaterial({ ...base, fragmentShader: `uniform float uT; varying vec2 vU; varying vec3 vN, vP; ${SWORD_NOISE}
+      void main(){ float u = vU.x, v = vU.y, a = ns(vec2(u * 3. - uT * .7, v * 9. - uT * 5.)), b = ns(vec2(u * 6. + uT, v * 22. - uT * 9.)), n = a * .65 + b * .35;
+        float edge = smoothstep(.6, .97, u + (n - .5) * .16), inner = smoothstep(.2, .0, u + (n - .5) * .1), vein = pow(1. - abs(a * 2. - 1.), 7.) * .5, root = smoothstep(.14, 0., v), tip = smoothstep(.72, 1., v);
+        vec3 deep = vec3(.01, .13, .78), mid = vec3(.04, .45, 1.), hot = vec3(.87, .98, 1.); vec3 c = mix(deep, mid, smoothstep(.15, .85, u * .7 + n * .5));
+        c = mix(c, hot, clamp(edge + inner * .55 + vein + root * .8 + tip * .6, 0., 1.)); gl_FragColor = vec4(c, clamp(.9 + edge * .1 + inner * .2 + root + vein * .3, 0., 1.));
+        #include <colorspace_fragment>
+      }` });
+    const halo = new THREE.ShaderMaterial({ ...base, depthWrite: false, fragmentShader: `uniform float uT; varying vec2 vU; varying vec3 vN, vP; ${SWORD_NOISE}
+      void main(){ float f = abs(dot(normalize(vN), normalize(vP))), n = ns(vec2(vU.x * 4., vU.y * 7. - uT * 4.)); gl_FragColor = vec4(mix(vec3(.05, .4, 1.), vec3(.3, .8, 1.), f), pow(f, 2.2) * (.3 + .2 * n) * smoothstep(1., .93, vU.y));
+        #include <colorspace_fragment>
+      }` });
+    blade.color = new THREE.Color(0x54c6ff); halo.color = null;   // color: for the little pictures (gcaSwap)
+    const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, ...o });
+    return L = { blade, halo, shell: M(0x5d6a86, { metalness: .75, roughness: .32 }), dark: M(0x1c2230, { metalness: .35, roughness: .6 }), trim: M(0xb9c6dc, { metalness: .85, roughness: .22 }), lit: new THREE.MeshBasicMaterial({ color: 0x9be8ff, toneMapped: false }) };
+  };
+})();
+const SWORD_LEN = 1.02;
+// one blade: s = +1 above, -1 below. The middle of it and half its width at v = 0..1, a lens in section; fat = how much bigger all round (the glow)
+const swordBlade = (() => {
+  const made = {}; return (s, fat) => {
+    const key = s + ':' + fat; if (made[key]) return made[key]; const N = 40, K = 12, P = [], U = [], I = [], z0 = .085, L = SWORD_LEN - z0, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const line = v => { const out = .086 + .078 * Math.sin(Math.PI * Math.min(1, v * 1.05) ** .72) - .06 * v * v, w = (.026 + .04 * sm(v / .34)) * Math.pow(Math.max(0, 1 - Math.pow(v, 3.1)), .85); return [out, w, z0 + L * v - (fat ? .012 * (1 - v) : 0)]; };
+    for (let i = 0; i <= N; i++) { const v = i / N, [o, w, z] = line(v), W = w + fat, T = Math.min(.0125, w * .3 + .0004) + fat * .8;
+      for (let k = 0; k < K; k++) { const a = k / K * Math.PI * 2, y = Math.cos(a), x = Math.sin(a), e = fat ? 1 : Math.abs(x) ** .4 * Math.sign(x || 1) * Math.abs(x); P.push(T * (fat ? x : x * (1 - .35 * y * y)), s * (o + W * y), z + (fat ? fat * v : 0) + 0 * e); U.push((y + 1) / 2, v); } }
+    for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) { const a = i * K + k, b = i * K + (k + 1) % K, c = a + K, d = b + K; s > 0 ? I.push(a, c, b, b, c, d) : I.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return made[key] = g;
+  };
+})();
 function makeSword() {
-  const g = new THREE.Group(); g.name = 'light sword'; const add = (ge, m) => { const o = new THREE.Mesh(ge, m); g.add(o); return o; };
-  const grip = new THREE.MeshStandardMaterial({ color: 0x3a4350, roughness: .5, metalness: .4 }), edge = new THREE.MeshBasicMaterial({ color: 0x46c8ff, toneMapped: false, transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide }), core = new THREE.MeshBasicMaterial({ color: 0xe2faff, toneMapped: false });
-  add(new THREE.CylinderGeometry(.021, .021, .2, 14).translate(0, .11, 0), grip).castShadow = true; add(new THREE.BoxGeometry(.05, .035, .17).translate(0, .215, 0), grip).castShadow = true; add(new THREE.SphereGeometry(.027, 12, 8).translate(0, .015, 0), grip);
-  // two curved blades side by side, open in the middle
-  for (const s of [-1, 1]) for (const [w, th, m] of [[1, .03, edge], [.45, .036, core]]) {
-    const sh = new THREE.Shape(), k = .034 * w, c = .062; sh.moveTo(s * (c - k), .235); sh.quadraticCurveTo(s * (c + .045 - k), .56, s * .035, 1.08 - (1 - w) * .12); sh.quadraticCurveTo(s * (c + .085 + k * .4), .6, s * (c + k), .235); sh.closePath();
-    add(new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -th / 2).rotateY(Math.PI / 2), m); }
+  const g = new THREE.Group(), M = swordMats(), add = (ge, m, to = g) => { const o = new THREE.Mesh(ge, m); o.castShadow = m !== M.blade && m !== M.halo && m !== M.lit; to.add(o); return o; }; g.name = 'light sword';
+  // the handle: a waisted grip with ribs, and an arm at each end that sweeps forward round the knuckles to where a blade starts
+  add(new THREE.LatheGeometry([[0, -.074], [.017, -.074], [.0195, -.06], [.0165, -.03], [.0155, 0], [.0165, .03], [.0195, .06], [.017, .074], [0, .074]].map(p => new THREE.Vector2(...p)), 20), M.dark);
+  for (const y of [-.042, -.021, 0, .021, .042]) add(new THREE.TorusGeometry(.0165, .0022, 6, 20).rotateX(Math.PI / 2).translate(0, y, 0), M.shell);
+  for (const s of [-1, 1]) {
+    const c = new THREE.CatmullRomCurve3([[0, .064, -.03], [0, .083, -.014], [0, .092, .025], [0, .088, .07], [0, .084, .108]].map(([x, y, z]) => new THREE.Vector3(x, s * y, z))), t = new THREE.TubeGeometry(c, 22, .0205, 12), p = t.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * 1.12); t.computeVertexNormals(); add(t, M.shell);
+    add(new THREE.SphereGeometry(.0225, 16, 10).scale(1.05, .8, 1).translate(0, s * .066, -.031), M.trim);
+    const T = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, .1, -.02], [0, .1135, .025], [0, .1095, .07]].map(([x, y, z]) => new THREE.Vector3(x, s * y, z))), 14, .0042, 6); for (const x of [-.009, .009]) add(T.clone().translate(x, -s * .001, 0), M.lit);
+    add(new THREE.CylinderGeometry(.031, .0245, .03, 18).rotateX(Math.PI / 2).scale(.86, 1.12, 1).translate(0, s * .084, .104), M.trim); add(new THREE.CylinderGeometry(.0215, .0215, .006, 18).rotateX(Math.PI / 2).scale(.8, 1.1, 1).translate(0, s * .084, .121), M.lit);
+    add(new THREE.CylinderGeometry(.006, .012, .05, 10).rotateX(Math.PI / 2 * .82 * s).translate(0, s * .083, -.045), M.shell);
+  }
+  const lit = new THREE.Group(); lit.name = 'blades'; g.add(lit); g.userData.blades = lit;
+  for (const s of [-1, 1]) { const b = add(swordBlade(s, 0), M.blade, lit), h = add(swordBlade(s, .021), M.halo, lit); b.renderOrder = 2; h.renderOrder = 3; h.raycast = () => {}; b.onBeforeRender = () => { SWORD_U.uT.value = performance.now() / 1000 % 500; }; }
   return g;
 }
+const gcaSword = (() => {
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), up = V(0, 1, 0), smooth = k => k * k * (3 - 2 * k), LUNGE = 8.5, FAST = 27, NEAR = 1.45;
+  // [time, the fist, where the blades point, where the top of the handle points]. .3 = drawn back (and the lunge), .38 = the hit
+  // seen from outside: [forward, up, right] of the right shoulder; TP rests low at your side with the blades forward
+  const TP = [[0, [.2, -.3, .1], [.86, .16, .34], [.1, .62, -.78]], [.3, [.16, .06, .3], [.5, .34, .74], [-.5, .8, -.1]], [.345, [.4, .02, .2], [.9, .12, .42], [-.3, .5, -.75]], [.385, [.46, -.04, -.02], [.98, 0, -.16], [.1, .3, -.95]], [.45, [.36, -.1, -.24], [.5, -.12, -.86], [.8, .25, .5]], [.54, [.24, -.16, -.26], [.3, -.12, -.92], [.8, .35, .3]], [.72, [.2, -.3, .1], [.86, .16, .34], [.1, .62, -.78]]];
+  // through your own eyes: [right, up, forward]
+  const FP = [[0, [.27, -.235, .55], [-.2, .36, .9], [.8, .6, 0]], [.3, [.33, -.1, .5], [.34, .62, .7], [.86, -.45, -.02]], [.345, [.24, -.12, .58], [.12, .3, .95], [.9, .3, -.2]], [.385, [.06, -.16, .64], [-.35, .06, .93], [.75, .5, .25]], [.45, [-.14, -.19, .56], [-.9, .02, .42], [.36, .5, .78]], [.54, [-.2, -.22, .5], [-.95, .12, .28], [.3, .6, .74]], [.72, [.27, -.235, .55], [-.2, .36, .9], [.8, .6, 0]]];
+  function at(K, t, out) {
+    let i = 1; while (i < K.length - 1 && K[i][0] < t) i++; const a = K[i - 1], b = K[i], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), k = i === 1 || i === K.length - 1 ? smooth(u) : u;
+    out = out || { p: V(), d: V(), b: V() }; const q = V(); out.p.fromArray(a[1]).lerp(q.fromArray(b[1]), k); out.d.fromArray(a[2]).normalize().lerp(q.fromArray(b[2]).normalize(), k).normalize(); out.b.fromArray(a[3]).normalize().lerp(q.fromArray(b[3]).normalize(), k); out.b.addScaledVector(out.d, -out.b.dot(out.d)).normalize(); return out;
+  }
+  const mtx = new THREE.Matrix4(), frame = (bar, d) => { const X = V().crossVectors(bar, d).normalize(); return Q().setFromRotationMatrix(mtx.makeBasis(X, bar, d)); };   // the sword's own axes: Y = bar, Z = d
+  // ---- the arc a cut leaves: worked out from the pose, so it is smooth at any frame rate
+  const N = 22, arcs = new Map(); let arcMat = null;
+  function arcFor(key, parent) {
+    let o = arcs.get(key); if (o) { if (o.parent !== parent) parent.add(o); return o; }
+    if (!arcMat) arcMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'varying vec2 vU; void main(){ float a = vU.x * vU.x * smoothstep(0., .4, vU.y), e = smoothstep(.72, .97, vU.y); gl_FragColor = vec4(mix(vec3(.08, .5, 1.), vec3(.85, .98, 1.), e * vU.x), a * (.55 + .45 * e));\n#include <colorspace_fragment>\n}' });
+    const g = new THREE.BufferGeometry(), U = [], I = []; for (let i = 0; i <= N; i++) { U.push(i / N, 0, i / N, 1); if (i < N) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 6), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); o = new THREE.Mesh(g, arcMat); o.frustumCulled = false; o.renderOrder = 4; o.raycast = () => {}; parent.add(o); arcs.set(key, o); return o;
+  }
+  function arc(key, parent, t, put) {   // put(t, a, b): where the root and the tip of the blade were at t
+    const on = t > .31 && t < .62, old = arcs.get(key); if (!on) { if (old) old.visible = false; return; } const o = arcFor(key, parent), P = o.geometry.attributes.position, a = V(), b = V(), t1 = Math.min(t, .54), t0 = Math.max(.3, Math.min(t1 - .001, t - .11)); o.visible = true;
+    for (let i = 0; i <= N; i++) { put(t0 + (t1 - t0) * i / N, a, b); P.setXYZ(i * 2, a.x, a.y, a.z); P.setXYZ(i * 2 + 1, b.x, b.y, b.z); } P.needsUpdate = true;
+  }
+  function unarc(key) { const o = arcs.get(key); if (o) { o.removeFromParent(); o.geometry.dispose(); arcs.delete(key); } }
+  // ---- somebody's right arm, seen from outside: you, a bot, another player. A, B, C = its bones; h = how tall they are; sword = the model to put in the fist (yours is already there)
+  function arm(key, A, B, C, fac, t, h, sway = 0, sword = null) {
+    if (!A || !B || !C) return; const F = V(Math.sin(fac), 0, Math.cos(fac)), R = V(-Math.cos(fac), 0, Math.sin(fac)), S = A.getWorldPosition(V()), w = ([f, u, r]) => V().addScaledVector(F, f).addScaledVector(up, u).addScaledVector(R, r), T = t < 0 ? 0 : t, K = at(TP, T);
+    const p = w(K.p.toArray()).multiplyScalar(h).add(S), d = w(K.d.toArray()), b = w(K.b.toArray()); if (t < 0) p.addScaledVector(F, .04 * sway).addScaledVector(up, -.02 * Math.abs(sway));
+    const y = d, z = b, x = V().crossVectors(y, z).normalize(), hq = Q().setFromRotationMatrix(mtx.makeBasis(x, y, z)), s = V().setFromMatrixScale(C.matrixWorld).x, off = V(-.01, .115, 0).multiplyScalar(s).applyQuaternion(hq), k = t < 0 ? 0 : t < .3 ? smooth(t / .3) : t < .5 ? 1 : 1 - smooth(Math.min(1, (t - .5) / .22));
+    gcaGun._ik(A, B, C, V().subVectors(p, off), V().copy(S).addScaledVector(up, -1 + .9 * k).addScaledVector(R, .75 + .5 * k).addScaledVector(F, -.1), hq);
+    if (sword) { const g = C.getWorldPosition(V()).add(off), pa = sword.parent; if (pa) { pa.updateWorldMatrix(true, false); sword.position.copy(pa.worldToLocal(g)); sword.quaternion.copy(pa.getWorldQuaternion(Q()).invert().multiply(frame(b, d))); sword.scale.setScalar(1 / (pa.getWorldScale(V()).x || 1)); } }
+    arc(key, scene, t, (q, a, e) => { const k = at(TP, q), o = w(k.p.toArray()).multiplyScalar(h).add(S), n = w(k.d.toArray()); a.copy(o).addScaledVector(n, .25); e.copy(o).addScaledVector(n, SWORD_LEN); });
+  }
+  // the blades come out as you draw it
+  const lit = (g, k) => { const b = g && (g.userData.blades || g.getObjectByName('blades')); if (b) { b.scale.z = Math.max(.02, k); b.visible = k > .02; } };
+  const say = (name, p, vol = .5, o = {}) => { try { gcaHear.at(name, p, { vol, ref: 7, range: 50, rate: .95 + Math.random() * .1, ...o }); } catch (_) {} };
+  const pos = () => V(ctrl.pos.x, ctrl.pos.y + 1.1, ctrl.pos.z);
+  // ---- who you would lunge at: the one nearest the crosshair, within reach, with nothing solid between you
+  function prey() {
+    if (!(window.gcaBR && gcaBR.on) || gcaBR.S.ended || gcaBR.S.dropping || gcaBR.downed) return null; const E = camera.getWorldPosition(V()), D = camera.getWorldDirection(V()), P = ctrl.pos, L = [], soft = input.device === 'gamepad' || input.device === 'touch' ? 1.6 : 1;
+    for (const t of gcaBR.targets()) {
+      if (t.giant) continue; const dx = t.x - P.x, dy = t.y - P.y, dz = t.z - P.z, d = Math.hypot(dx, dy, dz); if (d > LUNGE || Math.abs(dy) > 4) continue; let m = 1e9;
+      for (const h of t.down ? [.3] : [.35, .8, 1.25, 1.6]) { const x = t.x - E.x, y = t.y + h - E.y, z = t.z - E.z, l = x * D.x + y * D.y + z * D.z; if (l > .2) m = Math.min(m, Math.sqrt(Math.max(0, x * x + y * y + z * z - l * l)) / ((.42 + .045 * l) * soft)); }
+      if (m < 1) L.push([m + d * .04, t]);
+    }
+    L.sort((a, b) => a[0] - b[0]); for (const [, t] of L) if (clear(P, t)) return t; return null;
+  }
+  function clear(P, t) { const o = [P.x, P.y + 1.15, P.z], x = t.x - o[0], y = t.y + (t.down ? .4 : 1.05) - o[1], z = t.z - o[2], l = Math.hypot(x, y, z) || 1; try { return !(world.raycast(o, [x / l, y / l, z / l], l) < l - .35); } catch (_) { return true; } }
+  // ---- the sight: two brackets and a dot, red and closed in when a swing will take you to somebody
+  let el = null, found = null; function sight(show, t) {
+    found = show ? t : null; if (!el) { if (!show) return; el = document.createElement('div'); el.id = 'gca-sword-cross'; el.className = 'hud'; el.innerHTML = '<i></i><i></i><b></b>'; document.body.append(el); }
+    el.hidden = !show; if (!show) return; el.classList.toggle('hot', !!t); if (hud.el && hud.el.cross) hud.el.cross.hidden = true;
+  }
+  // somebody else online swings: the sound where they are, and their arm
+  const swings = new Map();
+  function seen(m) { const p = Array.isArray(m.p) ? m.p.map(Number) : []; if (p.length < 3 || !p.every(Number.isFinite)) return; const P = V(p[0], p[1] + 1.1, p[2]); if (P.distanceTo(ctrl.pos) > 70) return; say(m.l ? 'swd_lunge' : 'swd_swing', P, .6); let b = null, bd = 4; for (const r of net.remotes.values()) { const o = r.view && r.view.root; if (!o || ((r.gx || {}).g) !== 'sword') continue; const d = o.position.distanceTo(P); if (d < bd) { bd = d; b = r; } } if (b) swings.set(b.id, performance.now()); }
+  function swingOf(id) { const a = swings.get(id); if (a === undefined) return -1; const t = .3 + (performance.now() - a) / 1000; if (t > .72) { swings.delete(id); return -1; } return t; }
+  return { LUNGE, FAST, NEAR, FP, at, frame, arc, unarc, arm, lit, say, pos, prey, clear, sight, seen, swingOf, get target() { return found; } };
+})();
 const makeClub = id => id === 'hammer' ? makeHammer() : id === 'sword' ? makeSword() : makeBat();
-function gcaClub(id) { if (!GCA_CLUBS[id] || id === 'bat') return gcaBat(); const b = makeClub(id); b.scale.setScalar(cityItems[id][1] / GCA_CLUBS[id]); b.rotation.x = Math.PI / 2; b.position.z = -.2; return b; }
+function gcaClub(id) { if (!GCA_CLUBS[id] || id === 'bat') return gcaBat(); if (id === 'sword') return makeSword();   // v1.0.269: blades along +Z already
+  const b = makeClub(id); b.scale.setScalar(cityItems[id][1] / GCA_CLUBS[id]); b.rotation.x = Math.PI / 2; b.position.z = -.2; return b; }
 function gcaBat() { const b = makeBat(); b.scale.setScalar(cityItems.bat[1] / .822); b.rotation.x = Math.PI / 2; b.position.z = -.16; return b; }
 const gcaMelee = (() => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
@@ -44792,16 +44911,35 @@ const gcaMelee = (() => {
   const RATE = { bat: 1, hammer: .85, sword: 1.15 }; let leap = null;   // v1.0.189: the same swing, slower or faster; leap = the sword's jump at somebody
   const active = () => !!GCA_CLUBS[cityEquipped] && !!cityModel && !vehicles.driving && !gcaIsland.handsOn && !health.dead && !(window.gcaHome && gcaHome.on);
   function swing() {
-    if (!active() || t >= 0 && t < .6 || performance.now() < cityReady) return;
+    if (!active() || t >= 0 && t < .6 || performance.now() < cityReady) return; if (cityEquipped === 'sword') return cut();   // v1.0.269
     nSwing++; t = 0; struck = false; cityReady = performance.now() + (cityItems[cityEquipped][3] * 1000);
     const pool = ['whoosh_02', 'whoosh_05', 'whoosh_08', 'whoosh_11'].filter(n => n !== lastWhoosh); lastWhoosh = pool[Math.floor(Math.random() * pool.length)];
     setTimeout(() => { try { sfx.play(lastWhoosh, { vol: .55 }); } catch (_) {} }, 240);
     const aim = camera.getWorldDirection(V()); if (rig.blend > .5 || cityEquipped !== 'bat' || (lastInput && lastInput.aim)) ctrl.facing = Math.atan2(aim.x, aim.z);
-    leap = null; if (cityEquipped === 'sword' && window.gcaBR && gcaBR.on) { const q = gcaBR.lunge(ctrl.facing); if (q) leap = { q, t: .34 }; }
   }
-  function leapStep(dt) {   // the controller damps this away, so it is given again every frame
-    const L = leap; if (!L) return; const dx = L.q.x - ctrl.pos.x, dz = L.q.z - ctrl.pos.z, d = Math.hypot(dx, dz); if ((L.t -= dt) <= 0 || L.q.dead || !active()) { leap = null; return; }
-    ctrl.facing = Math.atan2(dx, dz); const v = d > 1.5 ? Math.min(17, (d - 1.2) / Math.max(dt, .016)) : 0; ctrl.vel.x = dx / (d || 1) * v; ctrl.vel.z = dz / (d || 1) * v;
+  // v1.0.269 (owner: "the light sword needs to work like halos sword and send you lunging forward at the person youre aiming at"): with somebody under
+  // the crosshair (gcaSword.prey, up to 8.5 m) a swing throws you at them, over ledges and through the air too, and cuts them down when you get there.
+  // It runs in the controller's own steps (skateStep), so walls, floors and ledges stop you as they do on foot. Nobody there: a cut where you stand.
+  let mark = null, born = 0; const W = gcaSword, free = () => !(window.gcaTaser && gcaTaser.frozen) && !(window.gcaBR && gcaBR.downed) && !gcaClimb.on;
+  function cut() {
+    if (!free()) return; nSwing++; t = 0; struck = false; mark = null; land(); cityReady = performance.now() + cityItems.sword[3] * 1000; const aim = camera.getWorldDirection(V()); ctrl.facing = Math.atan2(aim.x, aim.z);
+    const q = W.prey(), d = q ? Math.hypot(q.x - ctrl.pos.x, q.z - ctrl.pos.z) : 0; if (q) { mark = q; ctrl.facing = Math.atan2(q.x - ctrl.pos.x, q.z - ctrl.pos.z); }
+    if (q && (d > W.NEAR + .35 || Math.abs(q.y - ctrl.pos.y) > 1.2) && !ctrl.skateStep) { leap = { q, t: .55, best: 1e9, idle: 0 }; ctrl.slideMove = ctrl.dodge = null; ctrl.skateStep = fly; ctrl.skateG = 1e-6; cityReady += 200; try { rig.kick(.05); } catch (_) {} }
+    W.say(leap ? 'swd_lunge' : 'swd_swing', W.pos(), leap ? .6 : .45); if (net && net.on) gcaNet.event({ k: 'swd', p: [ctrl.pos.x, ctrl.pos.y, ctrl.pos.z].map(v => +v.toFixed(1)), l: leap ? 1 : 0 });
+  }
+  function land() { leap = null; if (ctrl.skateStep === fly) { ctrl.skateStep = null; ctrl.skateG = 0; } }
+  function fly(input, mx, mz, mag, dt) {   // one step of the lunge
+    const L = leap; if (!L || cityEquipped !== 'sword' || L.q.dead || health.dead || ctrl.medium) { land(); return; }
+    const dx = L.q.x - ctrl.pos.x, dy = L.q.y - ctrl.pos.y, dz = L.q.z - ctrl.pos.z, d = Math.hypot(dx, dz), far = Math.max(0, d - W.NEAR), all = Math.hypot(far, dy); L.t -= dt; if (all < L.best - .05) { L.best = all; L.idle = 0; } else L.idle += dt;
+    if (far < .12 && Math.abs(dy) < 1.3 || L.t <= 0 || L.idle > .12) { ctrl.vel.x *= .12; ctrl.vel.z *= .12; ctrl.vel.y = Math.min(0, ctrl.vel.y); ctrl.apexY = ctrl.pos.y; L.there = true; land(); return; }
+    ctrl.facing = Math.atan2(dx, dz); const v = Math.min(W.FAST, far / dt), T = Math.max(dt, all / W.FAST); ctrl.vel.x = dx / (d || 1) * v; ctrl.vel.z = dz / (d || 1) * v; ctrl.vel.y = Math.abs(dy) < (ctrl.grounded ? .45 : .1) ? 0 : Math.max(-22, Math.min(22, dy / T)); L.eta = all / W.FAST;
+  }
+  function swordHit() {
+    const f = ctrl.facing, P = ctrl.pos, sx = Math.sin(f), sz = Math.cos(f), I = cityItems.sword; if (!(window.gcaBR && gcaBR.on)) return; let n = 0; const F = new THREE.Vector3(sx, 0, sz);
+    for (const b of gcaBR.targets()) { if (b.giant) { if (b.near(new THREE.Vector3(P.x + sx, P.y + 1.2, P.z + sz)) < 1.4) { gcaBR.hit(b, I[2], false, 'bat'); n++; } continue; }
+      const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz), it = b === mark; if (Math.abs(b.y - P.y) > (it ? 2 : 1.8) || d > I[4] + (it ? .3 : 0) || !(it || d < .6 || (dx * sx + dz * sz) / d > .35) || !W.clear(P, b)) continue;
+      gcaBR.hit(b, it ? 400 : I[2], false, 'bat'); n++; try { gcaFx.hit(new THREE.Vector3(b.x, b.y + (b.down ? .4 : 1.1), b.z), F, 'plasma', { normal: F.clone().negate() }); } catch (_) {} }
+    mark = null; if (n) { W.say('swd_hit', W.pos(), .7); rig.kick(.1); }
   }
   function clubHit() {   // v1.0.189: Griffball's: the hammer hits everyone round where it lands, the sword whoever is in front
     const f = ctrl.facing, P = ctrl.pos, sx = Math.sin(f), sz = Math.cos(f), I = cityItems[cityEquipped]; if (!(window.gcaBR && gcaBR.on)) return;
@@ -44811,7 +44949,7 @@ const gcaMelee = (() => {
   }
   function strike() {
     gcaWindows.punch(1.7);   // v1.0.192
-    if (cityEquipped !== 'bat') { clubHit(); return; }
+    if (cityEquipped === 'sword') { swordHit(); return; } if (cityEquipped !== 'bat') { clubHit(); return; }
     const fac = ctrl.facing, fx = Math.sin(fac), fz = Math.cos(fac), item = cityItems.bat;
     const P = ctrl.pos; let hits = 0; const dbg = dbgLast = { fac: +fac.toFixed(2), P: [+P.x.toFixed(1), +P.z.toFixed(1)], c: [] };
     const inArc = (x, z, y) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > item[4] || Math.abs(y - P.y) > 1.3) return false; return d < .5 || (dx * fx + dz * fz) / d > Math.cos(75 * Math.PI / 180); };
@@ -44836,16 +44974,22 @@ const gcaMelee = (() => {
       rig.kick(.06);
     }
   }
+  function twist(rb, turn) {   // the shoulders turn with the cut, the head stays on what you hit
+    const sp = rb.bone('spine.002'), hb = hero.headBone; if (!sp || !turn) return; const hw = hb && hb.getWorldQuaternion(Q()); sp.quaternion.copy(sp.parent.getWorldQuaternion(Q()).invert().multiply(Q().setFromAxisAngle(up, turn).multiply(sp.getWorldQuaternion(Q())))); sp.updateWorldMatrix(false, true);
+    if (hb) { hb.quaternion.copy(hb.parent.getWorldQuaternion(Q()).invert().multiply(hw)); hb.updateWorldMatrix(false, true); }
+  }
   // the arms: the bat rests on the right shoulder; a swing winds up behind, then sweeps flat round in front
   function frame(dt) {
-    if (!active()) { t = -1; leap = null; return; } leapStep(dt);
+    if (!active()) { t = -1; if (leap) land(); W.sight(false); W.arc('me', scene, -1); born = 0; return; }
+    const sw = cityEquipped === 'sword'; if (!sw) { if (leap) land(); W.arc('me', scene, -1); W.sight(false); born = 0; } else { born = Math.min(1, born + dt / .26); W.lit(cityModel, smooth(born)); W.sight(hud.started && !menu.open && !wheel.isOpen && !invUI.open, leap ? leap.q : W.prey()); }   // v1.0.269
     if (pin >= 0) { t = pin; struck = true; }   // test renders only
-    else if (t >= 0) { t += dt * RATE[cityEquipped]; if (!struck && t >= HIT) { struck = true; strike(); } if (t >= DUR) t = -1; }
+    else if (t >= 0) { t += dt * (sw && t < .3 ? 2.6 : RATE[cityEquipped]); if (leap) t = Math.min(t, (leap.eta ?? 1) < .05 ? .34 : .3); if (!struck && t >= HIT) { struck = true; strike(); } if (t >= DUR) t = -1; }
     if (rig.blend > .5 || !hero.rig || dt <= 0 || hero.root.visible === false) return;
     const rb = hero.rig, A = rb.bone('upper_arm.R'), B = rb.bone('forearm.R'), C = rb.bone('hand.R');
     const A2 = rb.bone('upper_arm.L'), B2 = rb.bone('forearm.L'), C2 = rb.bone('hand.L');
     if (!A || !B || !C) return;
     const fac = (lastHeroState && Number.isFinite(lastHeroState.facing)) ? lastHeroState.facing : ctrl.facing;
+    if (sw) { const T = t < 0 ? 0 : t < .3 ? .5 * smooth(t / .3) : t < .45 ? .5 - 1.05 * smooth((t - .3) / .15) : -.55 * (1 - smooth(Math.min(1, (t - .45) / (DUR - .45)))); twist(rb, -T); W.arm('me', A, B, C, fac, t, hero.model.scale.y, Math.sin((hero.phase || 0) * Math.PI * 2) * Math.min(1, (ctrl.horizSpeed || 0) / 6)); return; }   // v1.0.269
     const F = V().set(Math.sin(fac), 0, Math.cos(fac)), R = V().set(-Math.cos(fac), 0, Math.sin(fac));
     // v1.0.126: the shoulders turn with a swing (round behind you, then through to the front), the head stays on what you hit
     const ham = cityEquipped === 'hammer', turn = t < 0 || ham ? 0 : t < .3 ? -.95 * smooth(t / .3) : t < .48 ? -.95 + 1.7 * smooth((t - .3) / .18) : .75 * (1 - smooth(Math.min(1, (t - .48) / (DUR - .48))));
@@ -44888,7 +45032,7 @@ const gcaMelee = (() => {
       if (lw < 1) { [A2, B2, C2].forEach((b, i) => b.quaternion.copy(was[i].slerp(b.quaternion, lw))); A2.updateWorldMatrix(false, true); }
     }
   }
-  return { swing, frame, get swinging() { return t >= 0; }, get t() { return t; }, get _dbg() { return JSON.stringify({ nSwing, t: +t.toFixed(2), last: dbgLast, ready: cityReady - performance.now() }); }, set _pin(v) { pin = v; if (v < 0) t = -1; } };
+  return { swing, frame, get swinging() { return t >= 0; }, get t() { return t; }, get leap() { return leap; }, get born() { return born; }, get _dbg() { return JSON.stringify({ nSwing, t: +t.toFixed(2), last: dbgLast, ready: cityReady - performance.now() }); }, set _pin(v) { pin = v; if (v < 0) t = -1; } };
 })();
 
 // ===================== v1.0.150: what a bullet hits =====================
@@ -60318,6 +60462,7 @@ const gcaNet=(()=>{
     else if(m.k==='cars'){try{carsFrom(m);}catch(e){console.warn('GCA net cars:',e);}}   // v1.0.166
     else if(m.k==='arm'){try{gcaArsenal.seen(m);}catch(e){console.warn('GCA net arsenal:',e);}}   // v1.0.221
     else if(m.k==='c4off')gcaLob.gone(m.i);
+    else if(m.k==='swd'){try{gcaSword.seen(m);}catch(e){console.warn('GCA net sword:',e);}}   // v1.0.269
     else if(m.k==='boom'){try{gcaLob.gone(m.i);boomSeen(m.p,m.r);}catch(e){console.warn('GCA net blast:',e);}}
     else if(m.k==='rocket'){try{const a=new THREE.Vector3(...m.a);if(m.g==='tank')gcaHear.blast(a,.7,1.25);else gcaHear.gun('launcher',a);gcaGun.flash(a,.5,'bullet',new THREE.Vector3(...m.b).sub(a));gcaGun.projectile('rocket',a,new THREE.Vector3(...m.b),()=>boomSeen(m.b,m.r));}catch(e){console.warn('GCA net rocket:',e);}}
     else if(m.k==='toss'){try{if(m.g==='stone')gcaBR.rockSeen(m.p,m.v);else gcaLob.seen(m.g==='c4'?'c4':'grenade',m.p,m.v,m.i,m.id);}catch(e){console.warn('GCA net grenade:',e);}}
@@ -69453,8 +69598,9 @@ const gcaBR = (() => {
     if (!v || !v.loaded) return;
     if (!rp.gmB) rp.gmB = bones(v.model);
     const armed = here && v.root.visible && !rp.dead && !m.car && !m.ch && !m.dr && !m.cw ? m.g || '' : '', a = fin(m.pt), f = v.root.rotation.y, dir = new THREE.Vector3(Math.sin(f) * Math.cos(a), Math.sin(a), Math.cos(f) * Math.cos(a));
+    if (armed === 'sword' && v.rig) { holdGun(rp.gmB, v.root, armed, dir); const t = gcaSword.swingOf(rp.id); gcaSword.arm(rp.id, v.rig.bone('upper_arm.R'), v.rig.bone('forearm.R'), v.rig.bone('hand.R'), f, t, v.model.scale.y, 0, rp.gmB.gunG); }   // v1.0.269
     if (armed && GCA_GUN[armed]) { const P = v.root.position; try { gcaPolice.pointArm(rp.gmB, P.x + dir.x * 20, P.y + 1.35 + dir.y * 20, P.z + dir.z * 20); } catch (_) {} }
-    holdGun(rp.gmB, v.root, armed, dir);
+    if (armed !== 'sword') { holdGun(rp.gmB, v.root, armed, dir); if (gcaSword.swingOf(rp.id) < 0) gcaSword.unarc(rp.id); }
     { const g = here && inMatch && Array.isArray(m.po) && gcaCannon.S.list[m.po[0]]; if (g) { g.yaw = fin(m.po[1]); g.el = fin(m.po[2], .85); } }   // v1.0.262: at a cannon after being knocked out
     const c = m.dr && here && inMatch && Array.isArray(m.cn) && gcaCannon.S.list[m.cn[0]]; if (c) gcaCannon.hold(c, fin(m.cn[1]), fin(m.cn[2], .85));   // v1.0.167
     if ((m.dr || m.ch) && here || rp.dropS) gcaDrop.follow(rp, v, { on: !!((m.dr || m.ch) && here && !rp.dead), chute: !!m.ch, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z, yaw: f, above: 99, ...(c ? { ...gcaCannon.seat(c), yaw: c.yaw, tilt: gcaCannon.tilt(c) } : null) }, Math.min(.1, Math.max(0, (performance.now() - (rp.dropAt || performance.now())) / 1000))); rp.dropAt = performance.now();   // v1.0.151
@@ -69740,7 +69886,7 @@ const gcaBR = (() => {
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
   function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaUfo.on) gcaUfo.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
-  function dropEnt(e) { if (e.rcar) racerOut(e); if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
+  function dropEnt(e) { gcaSword.unarc(e.pid); if (e.rcar) racerOut(e); if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
   function stop(free) { gcaNades.clear();   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
     window.gcaWantMode = 'freeroam'; if (!was) return;
@@ -70156,8 +70302,6 @@ const gcaBR = (() => {
     const m = new THREE.Mesh(new THREE.RingGeometry(.78, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.position.set(at.x, at.y + .07, at.z); m.scale.setScalar(.3); scene.add(m); rings.push({ m, t: 0 });
   }
   function ringTick(dt) { for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / .38; if (k >= 1) { r.m.removeFromParent(); r.m.geometry.dispose(); r.m.material.dispose(); rings.splice(i, 1); } else { r.m.scale.setScalar(.3 + 2.4 * (1 - (1 - k) * (1 - k))); r.m.material.opacity = .9 * (1 - k); } } }
-  // the sword's leap: who is in front of you, near enough to jump at
-  function lunge(yaw) { let b = null, bd = 5.6; for (const t of targets()) { if (t.giant) continue; const dx = t.x - ctrl.pos.x, dz = t.z - ctrl.pos.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(t.y - ctrl.pos.y) < 1.8 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / (d || 1) > .82) { bd = d; b = t; } } return b; }
   // ---- what a bot does about it: true = it knows where to go. A third of each team stays back, the rest go for it
   function objThink(b, seen, d, to) {
     const mine = [...S.ents.values()].filter(e => e.team === b.team), i = mine.indexOf(b), back = mine.length > 2 && i % 3 === 2, far = p => Math.hypot(p.x - b.x, p.z - b.z), at = t => ({ x: S.at[t][0], z: S.at[t][1], y: S.at[t][2] }), near = seen && d < 9;
@@ -70652,9 +70796,10 @@ const gcaBR = (() => {
     if (!q || out(q) || q.drop || !b.sees) return;
     const d = Math.max(1, Math.hypot(q.x - b.x, q.z - b.z) - (q.giant ? q.radius : 0)), W = carry ? [400, .9, 2] : BOT_GUN[b.gun] || BOT_GUN.glock, K = SKILL[S.cfg.diff ?? 1], club = carry || !!GCA_CLUBS[b.gun];
     if (gcaVacuum.armless(b)) return;   // v1.0.266
+    if (b.gun === 'sword' && !carry && !q.giant && b.react <= 0 && b.cd <= 0 && d > W[2] && d < 3.9 + .6 * (S.cfg.diff ?? 1) && off < .5 && !(b.up > 0) && Math.abs(q.y - b.y) < 1.5 && gcaSword.clear(b, q)) { b.lg = { q, t: .5 }; b.cd = .1; gcaSword.say('swd_lunge', new THREE.Vector3(b.x, b.y + 1.1, b.z), .6); if (online()) gcaNet.event({ k: 'swd', p: [b.x, b.y, b.z].map(v => +v.toFixed(1)), l: 1 }); return; }   // v1.0.269
     if (b.react > 0 || b.cd > 0 || d > W[2] || off > (club ? .7 : .22) || !club && (b.rl > 0 || b.raise < .7)) return;
     b.cd = W[1] * K.cd * rnd(.85, 1.3); b.noise = 1.5; if (W[1] < .4) { b.burst = (b.burst || 0) + 1; if (b.burst > 6) { b.burst = 0; b.cd += rnd(.3, .75); } }
-    if (club) { b.swing = .35; if (!carry && b.gun === 'hammer') slamFx(q); hurtEnt(q, isStx() ? 150 : W[0], b, false); return; }
+    if (club) { b.swing = .35; if (!carry && b.gun === 'hammer') slamFx(q); if (!carry && b.gun === 'sword') gcaSword.say('swd_hit', new THREE.Vector3(q.x, q.y + 1.1, q.z), .6); hurtEnt(q, isStx() ? 150 : W[0], b, false); return; }
     b.mag--;
     const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = q.giant ? .92 : Math.max(.05, Math.min(.9, K.acc * (1.35 - d / W[2] * .8) * (.5 + .5 * Math.min(1, b.lock / K.settle)) * (1 - Math.min(.4, mv * .055)) * (b.up > 0 ? .6 : b.sp < .5 ? 1.12 : 1) / (1 + .3 * crowd(b, q)))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
     const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (lowOf(q) ? head ? .95 : .65 : head ? 1.5 : 1.1), q.z); if (q.giant) q.G.somewhere(to); wide.look = gcaFx.styleOf(b.gun); if (!hitIt) wide(from, to); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
@@ -70662,6 +70807,13 @@ const gcaBR = (() => {
     if (gcaArsenal.flies(b.gun)) { gcaArsenal.botFire(b, from, to, q, hitIt && (!S.cfg.hs || head), Math.max(1, Math.round(W[0] * K.dmg * (q.bot ? 1.2 : 1) * rnd(.85, 1.15) * (head ? 1.4 : 1))), head); return; }   // v1.0.221
     shotSeen(from, to, b.gun);
     if (hitIt && (!S.cfg.hs || head)) hurtEnt(q, Math.max(1, Math.round(W[0] * (/shotgun/.test(b.gun) && !carry ? Math.max(.35, gcaPellet(d) * 1.35) : 1) * K.dmg * (q.bot ? 1.2 : 1) * (head ? 1.6 : 1) * rnd(.85, 1.15))), b, head);
+  }
+  function botLunge(b, dt) {   // v1.0.269: at whoever it was looking at, a little slower than you
+    const L = b.lg, q = L.q; b.cd -= dt; if ((L.t -= dt) <= 0 || !q || out(q) || q.drop || b.gun !== 'sword' || held(b.pid)) { b.lg = null; b.cd = Math.max(b.cd, .6); return; }
+    const dx = q.x - b.x, dz = q.z - b.z, d = Math.hypot(dx, dz) || 1; b.yaw = b.dir = Math.atan2(dx, dz); let l = Math.min(21 * dt, Math.max(0, d - 1.4)); const v = l / dt;
+    while (l > .001) { const s = Math.min(.25, l), x = b.x + dx / d * s, z = b.z + dz / d * s, y = foot(x, z, b.fy); if (y === null || !can(y, b.fy, x, z) || carList.length && carAt(x, z, y)) { L.t = 0; break; } b.x = x; b.z = z; b.fy = y; l -= s; }
+    b.fs = b.fy; b.y = b.fy; b.vx = dx / d * Math.min(6, v); b.vz = dz / d * Math.min(6, v); b.sp = Math.min(8, v); b.mv = b.run = true; b.path = b.line = null; b.lineT = 0; b.stuck = 0;
+    if (Math.hypot(q.x - b.x, q.z - b.z) < 1.6 && Math.abs(q.y - b.y) < 1.8) { b.lg = null; b.swing = .35; b.noise = 1.5; b.cd = BOT_GUN.sword[1] * SKILL[S.cfg.diff ?? 1].cd * rnd(1, 1.4); gcaSword.say('swd_hit', new THREE.Vector3(q.x, q.y + 1.1, q.z), .6); hurtEnt(q, BOT_GUN.sword[0], b, false); }
   }
   function muzzleOf(b) { const g = b.fig && b.fig.gunG, u = g && g.visible && g.userData.gun; return u && u.muzzle ? g.localToWorld(u.muzzle.clone()) : new THREE.Vector3(b.x + Math.sin(b.yaw) * .6, b.y + 1.2, b.z + Math.cos(b.yaw) * .6); }
   const turn = (b, a, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, dt * k); };
@@ -70680,7 +70832,7 @@ const gcaBR = (() => {
     b.hurtT += dt; if (!isBr() && !isGf() && b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12);
     if (b.zapT > S.t && !b.fl) { b.cd = Math.max(b.cd, .3); if (b.up > 0 || b.vy > 0) { b.vx = b.vz = 0; b.path = b.line = b.goal = null; botMove(b, dt); } b.vx = b.vz = b.sp = 0; b.mv = b.run = b.aim = false; b.raise = Math.max(0, (b.raise || 0) - dt * 5); return; }   // v1.0.243: tased
     b.think -= dt; if (b.think <= 0) { const el = b.thinkN || .3; b.think = b.thinkN = rnd(.22, .38); botThink(b, el); }
-    if (b.fl) flyStep(b, dt); else { if (b.save) saveTick(b, dt); botMove(b, dt); botShoot(b, dt); gcaNades.botTick(b, dt); }
+    if (b.fl) { b.lg = null; flyStep(b, dt); } else if (b.lg) botLunge(b, dt); else { if (b.save) saveTick(b, dt); botMove(b, dt); botShoot(b, dt); gcaNades.botTick(b, dt); }
     if (isBr() && inDark(b)) { b.h -= darkHurt() / (S.cfg.life || 1) * dt; if (b.h <= 0) { onHostMsg({ o: 'die', v: b.pid, kr: '', dk: 1, p: [b.x, b.y, b.z] }, b.pid); return; } }
     if (held(b.pid)) return;
     S.loot.forEach((L, i) => { if (L.kind === 'crate') { if (!L.open && Math.hypot(L.x - b.x, L.z - b.z) < 1.8 && Math.abs(L.y - b.y) < 1.5 && wants(b, L)) hostOpen(i); return; }
@@ -70709,7 +70861,8 @@ const gcaBR = (() => {
     const id = carry || b.drop || b.dead || b.down || b.fl || gcaVacuum.armless(b) ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
     const q = b.prey, f = b.yaw, dir = new THREE.Vector3(Math.sin(f), isHost() ? 0 : b.pt || 0, Math.cos(f)); if (isHost()) { if (q && q.x != null && b.sees) dir.y = Math.max(-.8, Math.min(q.giant ? 1.6 : .8, (q.y + (q.giant ? q.H * .55 : 0) - b.y) / Math.max(1, Math.hypot(q.x - b.x, q.z - b.z)))); b.pt = dir.y; } dir.normalize();
     let hl = null, hr = null;
-    if (GCA_CLUBS[id]) { const s = b.swing > 0 ? Math.sin(b.swing / .35 * Math.PI) : 0; dir.y += .9 - s * 1.5; dir.normalize(); if (s) gcaPolice.pointArm(p, b.x + dir.x * 20, b.y + 1.2 + dir.y * 20, b.z + dir.z * 20); if (!p.bat) p.bat = { hand: p.hand }; holdGun(p.bat, V.root, id, dir); hr = 'bar'; }
+    if (id === 'sword') { if (!p.bat) p.bat = { hand: p.hand }; holdGun(p.bat, V.root, id, dir); const B = V.rig; gcaSword.arm(b.pid, B.bone('upper_arm.R'), B.bone('forearm.R'), B.bone('hand.R'), b.yaw, b.swing > 0 ? .3 + (1 - b.swing / .35) * .42 : b.lg ? .3 : -1, V.model.scale.y, Math.sin((V.phase || 0) * Math.PI * 2) * Math.min(1, (b.sp || 0) / 6), p.bat.gunG); hr = 'bar'; }   // v1.0.269
+    else if (GCA_CLUBS[id]) { const s = b.swing > 0 ? Math.sin(b.swing / .35 * Math.PI) : 0; dir.y += .9 - s * 1.5; dir.normalize(); if (s) gcaPolice.pointArm(p, b.x + dir.x * 20, b.y + 1.2 + dir.y * 20, b.z + dir.z * 20); if (!p.bat) p.bat = { hand: p.hand }; holdGun(p.bat, V.root, id, dir); hr = 'bar'; }
     else { if (p.bat) holdGun(p.bat, V.root, '', dir); if (id && p.gunG) { p.gunG.visible = true; hl = gcaGun.carry(V, p, f, new THREE.Vector3(b.x, b.y + 1.1, b.z).addScaledVector(dir, 20), b.raise || 0, t); hr = 'grip'; } else if (carry && carry.k === 'flag') { gcaPolice.pointArm(p, b.x + Math.sin(f) * 9 - Math.cos(f) * 3, b.y - .5, b.z + Math.cos(f) * 9 + Math.sin(f) * 3); hr = 'bar'; } else if (carry) gcaPolice.pointArm(p, b.x + Math.sin(f) * 3, b.y + 20, b.z + Math.cos(f) * 3); }
     gcaBody.set(p.model, hl, hr);
   }
@@ -71516,7 +71669,7 @@ const gcaBR = (() => {
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
-    throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, lunge, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
+    throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => id in S.belt ? S.belt[id] > 0 : S.inv.has(id), nades: id => S.belt[id] || 0, botNades, get calm() { return calm(); }, foe, myId, hosting: isHost, hurtBy, useNade(k) { if (!(S.belt[k] > 0)) return false; S.belt[k]--; return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
     net: () => S.on ? { dr: S.dropping && !S.post ? 1 : 0, ...(S.post ? { po: [S.post.c.i, +S.post.c.yaw.toFixed(2), +S.post.c.el.toFixed(2)] } : null), cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0 } : null,
