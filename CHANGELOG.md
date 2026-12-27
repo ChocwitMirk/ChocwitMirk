@@ -1,4 +1,4 @@
-## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.227: the Gust cannon sends people flying
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.228: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
 - **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
 - **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
@@ -6,7 +6,18 @@ Owner: "The gust cannon should send people flying like Skyrim shout."
 - Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
 - Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
 - Checked headless: town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
-- Rollback revision: `fc60963`. Branch `claude/project-thread-at68e4`.
+- Rollback revision: `5bdd704`. Branch `claude/project-thread-at68e4`.
+
+## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
+L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
+- **C4 has no timer any more** (it went off 2 s after the throw). It stays where it lands until you press RB, G on a keyboard or the grenade button on a phone. All the charges you have out go off, one right after the other.
+- While any C4 is out, that button is C4's: it throws no grenade and does not burp or honk. With none out it works as before.
+- It also works after you switch weapons, after your last charge, and from a car. Not in vehicles where RB fires (tank, fire truck, digger, cement mixer, jets, UFO) or while building.
+- The grenade counter shows a C4 block with how many are out, and the first throw tells you which button sets it off.
+- Online, the others see your charges until you set them off. Charges are cleared when a match starts or ends, when the map changes, and, for the others, when you leave.
+- Files: `games/gca-v1/index.html` (gcaLob, gcaNades), `CHANGELOG.md`.
+- Checked headless with two players online: a simulated controller, the keyboard, from a car, the last charge, a friend's screen, starting a match. Not tested: a real controller, a phone, a real graphics card, two homes.
+- Rollback revision: `fc60963`. Branch `claude/project-thread-wpmme6`.
 
 ## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
 - Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
