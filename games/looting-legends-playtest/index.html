@@ -17451,7 +17451,7 @@ class Net {
       case 'st': {      // a player's movement state
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id);
-        rp.area = m.a; rp.dead = !!m.d; if (m.l > 0) rp.level = +m.l;   // L104: a party shares by level
+        rp.area = m.a; rp.dead = !!m.d; rp.hurt = !!m.h; if (m.l > 0) rp.level = +m.l;   // L104: a party shares by level
         rp.buf.push({ t: performance.now() / 1000, s: m.s });
         if (rp.buf.length > 20) rp.buf.shift();
         if (this.isHost) this._relay(from, m);
@@ -17609,7 +17609,7 @@ class Net {
   /** say where we are. Also right before a spell or rune (net/server.js), which would else count from up to 0.1 s ago (L86) */
   _here() {
     const c = this.ctx, s = c.heroState();
-    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0, l: c.level ? c.level() : undefined,
+    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0, h: c.hurt && c.hurt() ? 1 : undefined, l: c.level ? c.level() : undefined,
       s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0, c.shields ? c.shields() : 0] });   // F84: [25] main.js shieldsUp.   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
   }
   /** every frame (main.js) */
@@ -31666,8 +31666,22 @@ function conjureFits(sp, inv) {
   if (sp.foods) return sp.foods.every((a) => sp.foods.every((b) => inv.roomFor([[a, 1], [b, 1]])));
   return !sp.count || inv.roomFor([[sp.makes, sp.count]]);
 }
+// L148: Mass Healing took its mana and said nothing when your friend stood too far away
+const HEAL_HURT = 0.9;    // who has less of their health than this could have used it
+const HEAL_SPOKEN = 30;   // metres: who is further off isn't with you (the party's exp ends there, too)
+/** does a spell for the party reach a member there? '' when it does, or 'far', or 'high' (another floor). `slack`: metres the server allows for the way */
+function partyReach(sp, me, at, slack = 0) {
+  return Math.hypot(at.x - me.x, at.z - me.z) > sp.party + slack ? 'far' : Math.abs(at.y - me.y) > 3 ? 'high' : '';
+}
+/** what the caster reads about the hurt members it didn't reach, [{ name, why, away: metres }], or '' */
+function partyMissed(sp, missed) {
+  const L = missed.filter((q) => q.away <= HEAL_SPOKEN), names = L.map((q) => q.name);
+  if (!L.length) return '';
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`;
+  return `${who} too far ${L.every((q) => q.why === 'high') ? 'above or below you' : 'away'} for ${sp.name}. It reaches ${sp.party} metres.`;
+}
 
-return { get conjured() { return conjured; }, get conjureFits() { return conjureFits; }, get SPELLS() { return SPELLS; }, get CLASS_KIT() { return CLASS_KIT; }, get CLASS_WHEEL() { return CLASS_WHEEL; }, get spellBlock() { return spellBlock; }, get isLock() { return isLock; }, get GROUP_CD() { return GROUP_CD; }, get rollSpell() { return rollSpell; }, get SPELL_ICON() { return SPELL_ICON; }, get ELEMENT_COLORS() { return ELEMENT_COLORS; } };
+return { get HEAL_HURT() { return HEAL_HURT; }, get partyReach() { return partyReach; }, get partyMissed() { return partyMissed; }, get conjured() { return conjured; }, get conjureFits() { return conjureFits; }, get SPELLS() { return SPELLS; }, get CLASS_KIT() { return CLASS_KIT; }, get CLASS_WHEEL() { return CLASS_WHEEL; }, get spellBlock() { return spellBlock; }, get isLock() { return isLock; }, get GROUP_CD() { return GROUP_CD; }, get rollSpell() { return rollSpell; }, get SPELL_ICON() { return SPELL_ICON; }, get ELEMENT_COLORS() { return ELEMENT_COLORS; } };
 })();
 
 // ===== app/data/hotkeys.js
@@ -57029,7 +57043,7 @@ const { MONSTERS } = __M["app/data/monsters.js"];
 const { Combat, slashTargets } = __M["app/view/combat.js"];
 const { Hud, keyName, keyOf, glyphFor } = __M["app/ui/hud.js"];
 const myKey = (a) => keyOf(settings.data.bindings, a);   // L47: the key you chose, for the texts
-const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
+const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, partyReach, partyMissed, HEAL_HURT, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
 const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL, lendSlots } = __M["app/data/hotkeys.js"];
 const { SHOTS, MOVES, NET_MOVES, FALLBACK } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
@@ -58055,11 +58069,15 @@ function healPlayer(n) {
 // v0.7.439 (CM): Mass Healing heals your party members close by as well. Their own game does it (onSocial); on a server, the server does
 function healParty(sp, kit) {
   const p = !ONLINE && net && net.on && net.party.mine(); if (!p) return;
+  const missed = [];   // L148
   for (const id of p.members) {
     const rp = id !== net.myId && net.remotes.get(id), at = rp && rp.area === areaKey && rp.view && rp.view.root.position;
-    if (!at || Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z) > sp.party || Math.abs(at.y - ctrl.pos.y) > 3) continue;
+    if (!at) continue;
+    const why = partyReach(sp, ctrl.pos, at);
+    if (why) { if (rp.hurt && !rp.dead) missed.push({ name: rp.name, why, away: Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z) }); continue; }
     net.sendTo(id, { t: 'pheal', hp: Math.round(rollSpell(sp, kit) * (1 + (inv.perks.healing || 0))), name: playerName() });
   }
+  const text = partyMissed(sp, missed); if (text) hud.toast(text, 3.5);
 }
 function spellState() {
   const w = inv.equipped('weapon');
@@ -67276,6 +67294,7 @@ net = new (ONLINE ? ServerNet : Net)({
   act: heroAct, hand: heroHand, showAct, otherDoes,   // L45
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
+  hurt: () => health.hp < health.max * HEAL_HURT,   // L148: a party member's Mass Healing says you stood too far away
   myPos: () => ctrl.pos,
   camera,   // v0.7.157: voices come from where players stand, heard from the camera
   showHit: (c, lost, power, from) => {
