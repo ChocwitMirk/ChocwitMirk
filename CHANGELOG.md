@@ -1,3 +1,14 @@
+## 2026-12-27 05:00 ET · Claude · GCA V1 v1.0.215: ten new weapons
+3: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons."
+- **Volt pistol** (tap for bolts, hold and let go for a ball that takes a whole shield), **Shardstorm** (crystals that bend after people, seven in one person blow up), **Triad burst rifle** (three rounds a pull, scope), **Sunlance** (charges for a second, the beam goes through everybody in line).
+- **Skullbug** (a drill bug that flies to somebody's head), **Buzz disc launcher** (cuts through people and comes off walls at the next one).
+- **Gust cannon** (throws people and cars, aim it at the ground to jump about 4 m), **Bouncer** (grenades that bounce round corners), **Grinder minigun** (spins up, slows you down), **Twin-barrel shotgun** (two shells, throws you back in the air).
+- They are the game's own designs, names and sounds. In the shop, crates, pickups, Battle Royale, Zombies, Fiesta, Gunfight and Gun Game, whose ladder now has 17 weapons. Bots use all ten.
+- **Phones**: holding the attack button now keeps firing (AK, M4, SMG too) and charges the new guns. Before, one touch was one shot.
+- Files: `games/gca-v1/index.html` (new gcaArsenal, ten shapes in gcaMakeGun, entries in the weapon tables), 18 new sounds `assets/gca-audio/arm_*.mp3`, made by `tools/gca-arsenal/bake.py`, `GUN_SOUNDS_CREDITS.md`, `CHANGELOG.md`.
+- Checked headless: damage of every gun, bots, town, cars, shop, pickups, the phone button, Fiesta, Gun Game, Gunfight, Battle Royale and Zombies, and one player's shots played back as another player's. Not tested: by hand, a real phone, a controller, a real online match, a real graphics card, the sounds by ear.
+- Rollback revision: `50220a3`. Branch `claude/gca-v1.0.215-new-weapons`.
+
 ## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
 3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
 - **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
