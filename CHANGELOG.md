@@ -1,3 +1,14 @@
+## 2026-12-26 23:59 ET · Claude · GCA V1 v1.0.187: every car in one art style
+3: "The cars all need to match the same art style"
+- **The style is the owner's own uploads** (Neon Motors, Big Wheels): rounded, chunky, with painted seams, dark glass, lamps and fat tyres. The blocky vehicles were rebuilt to match them, not the other way round.
+- **New models:** the street cars (sedans, coupes with a spoiler, a wagon), the police cars, the vans, the box truck, the yellow sports car and the junkyard pickup. They keep their old ids and about the same sizes, so traffic, garages, police and online play use them as before. One of the two identical red sedans is now an orange wagon.
+- **Fire trucks, bulldozer, excavator, forklift:** round edges and the same dark glass; the fire trucks also get a grille, doors, mirrors and wheel arches.
+- **Uploaded cars:** shapes and paintwork untouched; they all have the same paint shine now (some were mirrors, some chalk).
+- The paint shop and army trucks repaint the new cars properly, seams included. Brake lamps sit on the cars' own tail lamps.
+- Files: `games/gca-v1/index.html` (new module `gcaCarKit`; small changes in `gcaPolishCar`, `lampSpots`, `libraryInfo`, `gcaSpray.recolor`, `armyPaint`, `pickupMesh`, `gcaWork`), `CHANGELOG.md`.
+- Checked headless: four turning wheels, two lamps and both front doors on every new model; drove a sedan; resprayed three; spawned a police car and an army truck; no page errors. The rebuilt cars are about 3% of the triangles drawn in the test view. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.187-one-car-style`.
+
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
 - **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
