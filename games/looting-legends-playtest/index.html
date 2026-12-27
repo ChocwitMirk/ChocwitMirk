@@ -71463,7 +71463,7 @@ function sleeperZs() {
 function sleeperLocked(say) {
   const P = ctrl.pos, warn = (t) => { if (say && !(sleeperLocked.t > performance.now())) { sleeperLocked.t = performance.now() + 3000; hud.toast(t, 2.4); } return true; };
   if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
-  if (protectedAt(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');
+  if (protectedAt(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');   // L145: the houses in the towns too
   return false;
 }
 // the body dies (here: the host's game, or a test): what it held goes into it, and the sleeper finds out when they come back
