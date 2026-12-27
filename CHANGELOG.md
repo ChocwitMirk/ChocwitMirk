@@ -1,3 +1,16 @@
+## 2026-12-27 @@TIME ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
+CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
+- **Fights between players** are allowed everywhere from level 10, except on the Home Island and inside the houses of the towns. Before, they worked only on the old mainland, where no ship goes.
+- **The houses are protection zones, as in Tibia:** nobody is attacked in one or from one. Whoever attacks a player can't get in for 60 seconds, or as long as their eyes glow. Hitting back doesn't lock you out. The screen shows the time left.
+- **Streets, swimming beaches and Settler's Isle** allow fights now. Wild creatures still keep out of the towns.
+- **By Freddy, creatures** run round a wall or a house to you ([1176](https://github.com/ChocwitMirk/ChocwitMirk/pull/1176)), use the stairs of the old mainland ([1173](https://github.com/ChocwitMirk/ChocwitMirk/pull/1173)), stand with both feet on a hill ([1170](https://github.com/ChocwitMirk/ChocwitMirk/pull/1170)) and look at whoever they fight ([1172](https://github.com/ChocwitMirk/ChocwitMirk/pull/1172)). A dead dragon no longer turns into a human skeleton ([1171](https://github.com/ChocwitMirk/ChocwitMirk/pull/1171)).
+- **By Freddy, no standstill** when you arrive by ship, falcon, teleport or from a dive: at most about half a second, was up to 3.5, on a slow computer ([1169](https://github.com/ChocwitMirk/ChocwitMirk/pull/1169), [1175](https://github.com/ChocwitMirk/ChocwitMirk/pull/1175)).
+- **By Freddy, online:** ship, beach chair, mine cart and turtle let go of you when you die or are moved ([1178](https://github.com/ChocwitMirk/ChocwitMirk/pull/1178)). He also found that creatures bit through the floor of a house ([1177](https://github.com/ChocwitMirk/ChocwitMirk/pull/1177)); Tim mended it.
+- **By Levi's Claude, online:** a lost line on a voyage, a turtle or in the mine cart ends well ([1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153)), and climbing out of the water never pulls you back ([1160](https://github.com/ChocwitMirk/ChocwitMirk/pull/1160)).
+- Checked on all of it together: @@CHECKS
+- Not checked: the fighting rules with two people in real browsers, a real phone, Firefox, Safari, a real graphics card.
+- Rollback revision: `9d766d6e`.
+
 ## 2026-12-27 10:43 ET · Claude · GCA V1 v1.0.224: a new, smaller downtown
 3: "I think we should start rebuilding the city starting from a smaller downtown area that includes the hospital, the jail, a bank, an extreme sport store, a hot dog cart, a larger parking lot, the hip hugger, the bowling alley, foster park being on the west side with the skatepark and the whale" / "Biggest thing is I dont want just random buildings all over the place or gaps in the map" / "I want to be able to go inside all the buildings ive listed so far"
 - **Layout:** Monument Circle in the middle, a four-lane round road all the way round, streets east, south and north, and the airport by its own road to the north-east.

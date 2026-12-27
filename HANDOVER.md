@@ -28,7 +28,7 @@ CM's server is open to friends since December 25.
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.515 and server 0.0.206 hold every pull request for this game that was finished on December 27, 3 AM Eastern. Half done is only [1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153) (L141, by Levi's Claude). The jobs on the board are what is left.
+**Done:** game v0.7.516 and server 0.0.207 hold every pull request for this game that was finished on December 27, 1 PM Eastern. Nothing is half done. The jobs on the board are what is left.
 
 **On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
@@ -36,9 +36,9 @@ the edge of the water) reaches friends only with the next build. **The page and 
 **What comes next, in this order:**
 
 1. What CM or a friend reports from playing. On the first evening CM found three faults of the kind where page and server disagree: berries that couldn't be picked, springy mushrooms, a falcon that was free. That kind comes before everything else.
-2. **L141**: two or three real pages in one party, for an hour. It looks for the same kind. `node tools/wander.mjs` in `server/` already does it for walking, jumping, sliding, gliding and swimming on all five maps.
-3. **F144** and **F145**: the pause on arrival, and the rest of the creatures' looks.
-4. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice these first: Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
+2. **L144** and **H15**: the new fighting rules between players (Q16, since v0.7.516), on real pages with two players. They were tested by script only.
+3. **L143** (the check of walls) and **F146** (showing which houses are protection zones).
+4. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice these first: Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 5. Nobody has tried yet: a real phone, Firefox, Safari, two friends from different homes, a real click in the server's window (0.0.199 made it harmless), and an hour on a real graphics card.
 
 **What you need from CM:**
