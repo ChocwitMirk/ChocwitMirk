@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.208</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.212</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34853,7 +34853,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.208';   // v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.212';   // v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -35725,7 +35725,7 @@ class TouchControls {
       el.addEventListener('contextmenu', (e) => e.preventDefault());
     };
     btn('#t-jump', () => { this.input.latched.jump = true; this.state.jumpHeld = true; }, () => { this.state.jumpHeld = false; });
-    btn('#t-roll', () => { this.input.latched.dodge = true; });
+    btn('#t-roll', () => { this.input.latched.dodge = true; this.input.touchSink = true; }, () => { this.input.touchSink = false; });   // v1.0.212: held, the UFO sinks
     btn('#t-attack', () => { this.input.latched.attack = true; this.input.touchFire = true; }, () => { this.input.touchFire = false; });   // v1.0.188: held, for the jet's guns, the tank and the hoses
     btn('#t-spell', () => { this.input.touchVocal = true; }, () => { this.input.touchVocal = false; });   // v1.0.19: horn / burp / fart
     btn('#t-gun', () => { this.input.latched.gunNext = true; });   // v1.0.183
@@ -39632,7 +39632,7 @@ const streetSound=(()=>{
     // v1.0.19 (owner: "A different button needs to be the horn / fart / burp"): H (Keys: vocal) or RB on the controller, or the
     // touch Burp button. L3 is sprint only now. Not while building (RB turns the piece there).
     // v1.0.152: in a vehicle that fires, RB is the fire button and the horn is a click of L3
-    const jet=!!(window.gcaPlanes&&gcaPlanes.armed),fires=gcaCarFires(c)||jet,rb=!!f.padDown?.has('RB');   // v1.0.188: the jets fire with RB too
+    const jet=!!(window.gcaPlanes&&gcaPlanes.armed)||gcaUfo.on,fires=gcaCarFires(c)||jet,rb=!!f.padDown?.has('RB');   // v1.0.188: the jets fire with RB too
     if((fires||!c&&window.gcaNades&&(gcaNades.armed||gcaNades.busy))&&rb)rbFired=true;else if(!rb)rbFired=false;   // still holding RB as you climb out: no horn, no burp
     const padVocal=jet?null:fires?'L3':rbFired?null:padLayout().vocal;
     const held=!build.active&&(input.held('vocal')||input.keys.has('KeyH')||!!(padVocal&&f.padDown?.has(padVocal))||!!input.touchVocal);
@@ -41478,7 +41478,7 @@ const gcaGun = (() => {
   // a trigger pull that can't fire yet (the gun is coming up, or the last shot is still cycling) fires as soon as it can
   function queue(cycling) { if (!active()) return; wantT = Math.max(wantT, cycling ? .14 : .4); if (!cycling) upHold = Math.max(upHold, .5); }
   const queued = () => active() && wantT > 0 && reloadT < 0;
-  const special = () => vehicles.driving || gcaSkate.on || gcaBike.on || gcaIsland.riding || !!(window.gcaSwim && gcaSwim.on) || !!(window.gcaSnow && gcaSnow.busy);
+  const special = () => gcaUfo.on || vehicles.driving || gcaSkate.on || gcaBike.on || gcaIsland.riding || !!(window.gcaSwim && gcaSwim.on) || !!(window.gcaSnow && gcaSnow.busy);
   const shooting = f => (f && f.attackHeld && reloadT < 0) || wantT > 0 || fireT < .25;
   // how you move with a gun out. First person: jog, sprint forward only, firing or aiming stops the sprint, a steady pace on the
   // sights. Third person: as usual with the gun down, a slow walk while aiming. null = no change
@@ -41657,7 +41657,7 @@ const gcaGun = (() => {
     { const k = 1 - Math.exp(-26 * dt), p = rcP * k, y = rcY * k; rcP -= p; rcY -= y; rcAcc += p;
       let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * .66; } if (fireT > .35) rcN = 0;
       rig.pitch = Math.max(-1.5, Math.min(1.5, rig.pitch + dp)); rig.yaw += y; }
-    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && hero.root && hero.root.visible !== false && !health.dead && !gcaDrop.on;   // v1.0.151: no gun in your hands on the way down
+    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && !gcaUfo.on && hero.root && hero.root.visible !== false && !health.dead && !gcaDrop.on;   // v1.0.151: no gun in your hands on the way down
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
     gun.visible = vis && !scoped; foldArms(fp && vis);
@@ -42332,7 +42332,7 @@ window.gcaAim = gcaAim;
 // quickly is the dodge roll that one tap used to be; B while sprinting still slides.
 const gcaCrouch = (() => {
   let on = false, tapAt = -1e9, padWas = false, keyWas = false, cWas = false, cAt = 0, cOn = false;
-  const TWICE = 320, busy = () => vehicles.driving || vehicles.takeover || state.flying || health.dead || menu.open || invUI.open || wheel.isOpen || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaSwim && gcaSwim.on) || ctrl.medium || gcaBR.dropping || (window.gcaCheats && gcaCheats.skyfalling);
+  const TWICE = 320, busy = () => gcaUfo.on || vehicles.driving || vehicles.takeover || state.flying || health.dead || menu.open || invUI.open || wheel.isOpen || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaSwim && gcaSwim.on) || ctrl.medium || gcaBR.dropping || (window.gcaCheats && gcaCheats.skyfalling);
   function tap(roll) {
     const now = performance.now(); if (now - tapAt < TWICE) { tapAt = -1e9; on = false; if (roll) input.latched.dodge = true; return; }
     tapAt = now; on = !on;
@@ -42595,7 +42595,7 @@ const gcaNades = (() => {
   }
 
   // ---------- your throw ----------
-  const special = () => vehicles.driving || vehicles.takeover || build.active || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || gcaIsland.handsOn || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || carry.held || corpses.dragging || gcaCritters.holding() || gcaBalls.held || gcaBowl.active || gcaGolf.active || catchNet.out || fishing.mode || gcaDrop.on || gcaBR.dropping || gcaBR.carrying || (window.gcaPlanes && gcaPlanes.flying) || (window.gcaChopper && gcaChopper.flying) || (inBR() && (gcaBR.S.can || gcaBR.S.ghost)) || (inBR() && (gcaBR.S.ended || gcaBR.calm)) || (window.gcaCheats && gcaCheats.skyfalling) || (window.gcaHome && gcaHome.on);
+  const special = () => gcaUfo.on || vehicles.driving || vehicles.takeover || build.active || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || gcaIsland.handsOn || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || carry.held || corpses.dragging || gcaCritters.holding() || gcaBalls.held || gcaBowl.active || gcaGolf.active || catchNet.out || fishing.mode || gcaDrop.on || gcaBR.dropping || gcaBR.carrying || (window.gcaPlanes && gcaPlanes.flying) || (window.gcaChopper && gcaChopper.flying) || (inBR() && (gcaBR.S.can || gcaBR.S.ghost)) || (inBR() && (gcaBR.S.ended || gcaBR.calm)) || (window.gcaCheats && gcaCheats.skyfalling) || (window.gcaHome && gcaHome.on);
   const down = () => inBR() && !!gcaBR.S.down;   // waiting for a teammate to pick you up
   const able = () => !down() && hud.started && hero.loaded && !health.dead && now() / 1000 >= health.stunUntil && !menu.open && !invUI.open && !armory.open && !wheel.isOpen && !special();
   function input_(pad) {   // once a frame, before the attack button
@@ -46223,6 +46223,7 @@ function interaction() {
     if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
     return gcaWork.interaction() || vehicles.interaction(ctrl.pos) || gcaChopper.interaction() || gcaPlanes.interaction() || gcaIsland.interaction() || gcaBike.interaction();
   }
+  { const uf = gcaUfo.interaction(); if (uf) return uf; if (gcaUfo.on) return null; }   // v1.0.212: flying the UFO
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   { const hc = window.gcaChopper && gcaChopper.interaction(); if (hc) return hc; if (window.gcaChopper && gcaChopper.flying) return null; }   // v1.0.71: the police helicopter
   { const pl = window.gcaPlanes && gcaPlanes.interaction(); if (pl) return pl; if (window.gcaPlanes && gcaPlanes.flying) return null; }   // v1.0.72: planes
@@ -47409,7 +47410,7 @@ const gcaMoves = (() => {
 
   // ---- you
   const play = (n, o) => { if (!has(n)) return false; hero.playPreview(n, false, false, true, o); return true; };
-  const busy = () => vehicles.driving || vehicles.takeover || state.flying || health.dead || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaHome && gcaHome.on);
+  const busy = () => gcaUfo.on || vehicles.driving || vehicles.takeover || state.flying || health.dead || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaHome && gcaHome.on);
   // 1 = crouched, 2 = sliding, 3 = down, on hands and knees (v1.0.173)
   function low() { if (window.gcaBR && gcaBR.downed) return window.gcaSwim && gcaSwim.on ? 0 : 3; if (gcaWindows.climbing) return 1; if (busy() || !ctrl.grounded || (window.gcaSwim && gcaSwim.on)) return 0; return ctrl.slideMove ? 2 : lastInput && lastInput.crouch && !ctrl.dodge && !ctrl.skateStep ? 1 : 0; }
   // killed: away = the way the blow pushes. From the front you go over backwards, from behind onto your face
@@ -47933,7 +47934,7 @@ function frameBody(now) {
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
   gcaBR.downFrame(f); gcaBR.canFrame(f);   // v1.0.159, v1.0.167
-  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) || (window.gcaPlanes && gcaPlanes.armed) ? !!(f.attackKey || f.padDown.has('RB') || input.touchFire) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
+  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) || (window.gcaPlanes && gcaPlanes.armed) || gcaUfo.on ? !!(f.attackKey || f.padDown.has('RB') || input.touchFire) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -48043,7 +48044,7 @@ function frameBody(now) {
     if (rb || (hit && !rt)) gcaWork.smash();   // v1.0.152: RB, a click or the touch button; never the throttle
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
-  if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying)) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
+  if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying) || gcaUfo.on) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
   try { gcaNades.input(input.device === 'gamepad'); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
   // standard pad layout: tap RT for a light attack (on release), hold it for a heavy one (fires as soon as it's charged)
   // hands full: the attack button throws what you hold (or does nothing while dragging a body)
@@ -48177,6 +48178,12 @@ function frameBody(now) {
       if (steps > 8) { acc = 0; break; }
       continue;
     }
+    if (gcaUfo.on) {   // v1.0.212: flying the UFO
+      try { gcaUfo.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA UFO:', er); gcaUfo.bail(); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
     if (window.gcaPlanes && gcaPlanes.flying) {   // v1.0.72: flying a plane
       try { gcaPlanes.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA plane:', er); gcaPlanes.bail(); }
       acc -= SIM_DT; steps++; simTicks++;
@@ -48255,7 +48262,7 @@ const gcaPower = (() => {
     rage: { name: 'Rage Potion', col: '#2b8a3e', glow: 0x51cf66, town: 75, match: 35, cool: .62, tip: ['Jump: giant leap', 'Attack: smash'] },
   }, IDS = Object.keys(KINDS), SIZE = 1.85, GREEN = '#4fae3c';
   const P = { id: '', t: 0, dur: 1, air: false, rope: null, lastRope: 0, gap: 0, softT: 0, cool: 0, swing: -1, struck: false, slam: false, size: 1, cam: 1, gun: '', match: false, floor: 0, pose: null, thrust: 0, hand: 1, dive: false, land: null, bank: 0, head: null, boost: false, boomT: 0, was: 0, fov: 0, cr: false };
-  const inMatch = () => !!(window.gcaBR && gcaBR.on), busy = () => !!(vehicles.driving || vehicles.takeover || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || gcaBowl.active || gcaGolf.active || gcaJunk.crane || (window.gcaChopper && gcaChopper.flying) || (window.gcaPlanes && gcaPlanes.flying) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaJail && gcaJail.inside) || (inMatch() && (gcaBR.carrying || gcaBR.downed || gcaBR.dropping)));
+  const inMatch = () => !!(window.gcaBR && gcaBR.on), busy = () => !!(vehicles.driving || vehicles.takeover || state.flying || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaSwim && gcaSwim.on) || gcaBowl.active || gcaGolf.active || gcaJunk.crane || (window.gcaChopper && gcaChopper.flying) || (window.gcaPlanes && gcaPlanes.flying) || gcaUfo.on || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaJail && gcaJail.inside) || (inMatch() && (gcaBR.carrying || gcaBR.downed || gcaBR.dropping)));
   const ready = () => !!P.id && !health.dead && !busy();
   const groundAt = (x, y, z) => { try { const g = world.surfaceAt(x, z, y + .4); return g && Number.isFinite(g.h) ? g.h : -1e3; } catch (_) { return -1e3; } };
   const vol = () => cl(settings.data.sfxVolume ?? .8, 0, 1);
@@ -51437,7 +51444,7 @@ const gcaPolice=(()=>{
     // the arrest: next to a cop and not getting away. 2 stars: only once they've beaten you down to a limp; 5+: none (soldiers never)
     const hurtEnough=health.hp/health.max<=T.limpAt+.01, stunned=performance.now()/1000<health.stunUntil;
     const slow=vehicles.driving?Math.abs(vehicles.driving.speed)<1.2:playerSpeed()<T.bustSlow||stunned;
-    const near=vehicles.driving?d<T.carBustRange:d<T.bustRange;
+    const near=!gcaUfo.on&&(vehicles.driving?d<T.carBustRange:d<T.bustRange);   // v1.0.212: nobody cuffs you up in the UFO
     const can=!p.soldier&&L<=4&&(L!==2||hurtEnough||vehicles.driving)&&(slow||(L<=3&&hurtEnough&&d<T.bustRange+.3));
     if(near&&can&&!health.dead&&recent){p.bustT+=dt;if(p.bustT>(vehicles.driving?T.carBustTime:T.bustTime))busted(p);}
     else p.bustT=Math.max(0,p.bustT-dt*2);
@@ -56110,6 +56117,7 @@ const gcaNet=(()=>{
     if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];}
     try{if(gcaSkate.on)o.sk=1;}catch(_){}
     try{const H=gcaChopper.H,p=gcaPlanes.P.cur;if(H.flying)o.hc=[H.x,H.y,H.z,H.yaw,H.pitch,H.roll].map(r2);else if(p)o.pl=[gcaPlanes.P.list.indexOf(p),...[p.x,p.y,p.z,p.yaw,p.pitch,p.roll].map(r2)];}catch(_){}   // v1.0.141
+    try{const u=gcaUfo.net();if(u)o.uf=u;}catch(_){}   // v1.0.212: flying the UFO
     try{if(gcaBike.on)o.bk=gcaBike.colour();}catch(_){}
     try{if(gcaIsland.riding){const R=gcaIsland.I.ride,T=gcaIsland.I.tow;o.rd=[{ski:1,surf:2,boat:3,wski:4}[R.r.kind]||1,r2(R.r.x),r2(R.r.y),r2(R.r.z),r2(R.r.yaw)];if(T)o.rd.push(r2(T.bx),r2(T.bz),r2(T.byaw));}}catch(_){}
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
@@ -56132,12 +56140,13 @@ const gcaNet=(()=>{
     for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb,g.golf]){o.visible=false;scene.add(o);}
     return g;
   }
-  function drop(rp){const g=rp.gxG;if(!g)return;for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb,g.golf])o.removeFromParent();rp.gxG=null;
+  function drop(rp){try{gcaUfo.remote(rp,null);}catch(_){}const g=rp.gxG;if(!g)return;for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb,g.golf])o.removeFromParent();rp.gxG=null;
     const c=rp.gx&&rp.gx.car&&carByKey(rp.gx.car);if(c)c.netT=0;}
   // every frame, for each remote player (after the net code placed their character)
   function show(rp,here,dt){
     const m=rp.gx||{},g=ghosts(rp),v=rp.view,R=v.root,t=now(),k=1-Math.exp(-12*dt);
     for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb,g.golf])o.visible=false;
+    try{gcaUfo.remote(rp,here&&t-(rp.gxT||0)<=3?m.uf:null);}catch(_){}   // v1.0.212: flying the UFO
     if(!here||!m||t-(rp.gxT||0)>3)return;
     if(m.jk){try{gcaJunk.netApply(m.jk,t);}catch(e){console.warn('GCA net crane:',e);}}   // v1.0.88
     if(m.golf){const P=g.golf.position,[x,y,z]=m.golf;g.golf.visible=true;if(P.distanceTo(new THREE.Vector3(x,y,z))>25)P.set(x,y+.09,z);else{P.x+=(x-P.x)*k;P.y+=(y+.09-P.y)*k;P.z+=(z-P.z)*k;}}
@@ -57363,20 +57372,23 @@ const gcaEggs=(()=>{
   function crossroad(){const R=world.gcaRoads||[];let best=null;for(let i=0;i<60;i++){const x=1600+rnd(-160,160),z=-150+rnd(-160,160);if(cityTraffic.roadAt(x,z)&&cityTraffic.roadAt(x+12,z)&&cityTraffic.roadAt(x,z+12)&&cityTraffic.roadAt(x-12,z)&&cityTraffic.roadAt(x,z-12)){best={x,z};break;}}
     return best||{x:1600,z:-150};}
   // ---------- 1. The Abduction ----------
-  function ufoMesh(){const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.SphereGeometry(5,28,12),M(0x9aa4b0,{metalness:.85,roughness:.25}));hull.scale.set(1,.22,1);g.add(hull);
+  function ufoMesh(){const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.SphereGeometry(5,28,12),M(0x9aa4b0,{metalness:.85,roughness:.25,emissive:0x25323d}));hull.scale.set(1,.22,1);g.add(hull);
     const dome=new THREE.Mesh(new THREE.SphereGeometry(2,20,10,0,Math.PI*2,0,Math.PI/2),M(0x8ce99a,{emissive:0x2f9e44,emissiveIntensity:.8,transparent:true,opacity:.7}));dome.position.y=.6;g.add(dome);
-    g.userData.lights=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffe066}));l.position.set(Math.sin(a)*4.7,-.1,Math.cos(a)*4.7);g.add(l);g.userData.lights.push(l);}
+    g.userData.lights=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffe066}));l.position.set(Math.sin(a)*5,0,Math.cos(a)*5);g.add(l);g.userData.lights.push(l);}
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.6,4.2,18,24,1,true),new THREE.MeshBasicMaterial({color:0xb2f2bb,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=-9.4;g.add(beam);g.userData.beam=beam;
     return g;}
   function abductTick(dt){const A=E.s.abduct;if(!A)return;const night=nightK()>.6,t=performance.now()/1000;
-    if(!night){if(A.ufo){A.ufo.removeFromParent();A.ufo=null;dropFig(A.man);A.man=null;}A.done=false;return;}
+    if(!night){if(A.ufo){A.ufo.removeFromParent();A.ufo=null;dropFig(A.man);A.man=null;}A.done=!!gcaUfo.U.M;return;}   // v1.0.212: one saucer: none comes while you have it
     if(A.done&&!A.ufo)return;
     if(!A.ufo){A.ufo=ufoMesh();A.ufo.position.set(A.x,A.y+19,A.z);E.g.add(A.ufo);A.man=fig(A.x,A.y+3,A.z,0,{shirt:'#c92a2a',pants:'#1864ab',shoes:'#5c3d1e'});A.phase='beam';A.t=0;A.said=0;}
     const U=A.ufo,m=A.man;A.t+=dt;U.rotation.y+=dt*.8;U.userData.lights.forEach((l,i)=>l.material.color.setHex((Math.floor(t*6)+i)%3?0xffe066:0xff6b6b));
     if(A.phase==='beam'){if(m){m.y=A.y+2.6+Math.sin(t*1.3)*1.2;m.yaw+=dt*1.4;pose(m,dt,false,0);m.root.rotation.x=Math.sin(t*2)*.4;}
       if(dist(A.x,A.z)<60&&t>A.said){A.said=t+2.6;say(A.x,A.y+6.5,A.z,pick(['HELP! PUT ME DOWN!','Not again!','Tell my wife I said... AAAH!','I DON\'T EVEN LIKE SPACE!']),'#ffd8a8',2.4);}
       if(dist(A.x,A.z)<28){found('abduct');A.phase='lift';A.t=0;}}
-    else if(A.phase==='lift'){if(m){m.y+=dt*(3+A.t*6);m.yaw+=dt*6;pose(m,dt,false,0);if(m.y>A.y+18){dropFig(m);A.man=null;}}if(A.t>2.6){A.phase='leave';A.t=0;U.userData.beam.visible=false;}}
+    else if(A.phase==='lift'){if(m){m.y+=dt*(3+A.t*6);m.yaw+=dt*6;pose(m,dt,false,0);if(m.y>A.y+18){dropFig(m);A.man=null;}}if(A.t>2.6){const w=!(window.gcaBR&&gcaBR.on);A.phase=w?'wait':'leave';A.t=0;U.userData.beam.visible=w;if(w)hud.toast('👽 The beam is still on. Walk into it...',4);}}
+    // v1.0.212 (owner: "if you let yourself get abducted by a ufo you can fly the ufo"): its beam stays on for a minute; step into it
+    else if(A.phase==='wait'){const d=dist(A.x,A.z);if(d<3.4&&ctrl.pos.y<U.position.y&&gcaUfo.free()){A.ufo=null;A.done=true;A.circle.visible=true;gcaUfo.take(U);}
+      else if(A.t>60||d>90||(window.gcaBR&&gcaBR.on)){A.phase='leave';A.t=0;U.userData.beam.visible=false;}}
     else if(A.phase==='leave'){U.position.y+=dt*(4+A.t*A.t*30);U.position.x+=dt*A.t*40;U.rotation.z=.3;if(A.t>3){U.removeFromParent();A.ufo=null;A.done=true;A.circle.visible=true;}}}
   function cropCircle(x,y,z){const g=new THREE.Group();const c=disc(7,0x9c8a4a,.55);g.add(c);const r=new THREE.Mesh(new THREE.RingGeometry(9,10,40),new THREE.MeshBasicMaterial({color:0x9c8a4a,transparent:true,opacity:.55,depthWrite:false}));r.rotation.x=-Math.PI/2;g.add(r);
     for(let i=0;i<3;i++){const a=i/3*Math.PI*2,s=disc(2.2,0x9c8a4a,.55);s.position.set(Math.sin(a)*13,0,Math.cos(a)*13);g.add(s);}g.position.set(x,y+.06,z);g.visible=false;return g;}
@@ -57475,9 +57487,165 @@ const gcaEggs=(()=>{
       try{if(!build())unbuild();}catch(e){console.warn('GCA easter eggs:',e);unbuild();E.tries=99;}if(E.builtFor!==world)return;}
     for(const [k,f] of [['abduct',abductTick],['alley',alleyTick],['moonie',moonieTick],['ghost',ghostTick],['squatch',squatchTick],['glitch',glitchTick]])try{f(dt);}catch(e){console.warn('GCA egg '+k+':',e);delete E.s[k];}
   }
-  return {tick,E,found,get count(){return Object.keys(settings.data.gcaEggs||{}).filter(k=>NAMES[k]).length;}};
+  return {tick,E,found,ufoMesh,get count(){return Object.keys(settings.data.gcaEggs||{}).filter(k=>NAMES[k]).length;}};
 })();
 window.gcaEggs=gcaEggs;
+
+// ===================== v1.0.212: flying the UFO =====================
+// (owner: "if you let yourself get abducted by a ufo you can fly the ufo"): the saucer of The Abduction (gcaEggs, nights) takes the farmer
+// as before, then waits a minute with its beam on. Walk into the beam on foot and it takes you too: up you go, and the saucer is yours.
+// It hovers, flies any way at once and can't be broken: walls stop it. RT / A / Space climbs, LT / B / C sinks, X / Shift is full speed.
+// (owner: "you should be able to abduct people with the ufo and make things float underneath you with it"): hold RB (click, the attack
+// button) for the beam. People go all the way up and aboard. Cars, bikes, junkyard wrecks, dogs and cats, balls and ghouls float in a
+// ring under the saucer, up to MAX of them, go where you go, and fall when you let go. The talk button beams you down; the saucer waits over that spot until you go far away. Free roam only.
+const gcaUfo=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const HOVER=1.8,R=5,REACH=45,WIDE=4.6,TOP=400,DOME=.35,MAX=8;   // lowest height over the ground, hull radius, the beam's length and radius, the ceiling, where your feet are
+  const U={M:null,world:null,on:false,phase:'',t:0,x:0,y:0,z:0,px:0,py:0,pz:0,vx:0,vy:0,vz:0,tx:0,tz:0,spin:0,beam:0,beamOn:false,items:[],turn:0,people:[],falling:[],n:0,camDist:null,told:false,gone:0,want:null,at:null,hum:null};
+  const floorAt=(x,z,y)=>{const s=world.surfaceAt(x,z,y+.6).h,t=world.terrainHeight(x,z);return Math.max(Number.isFinite(s)?s:-1e9,Number.isFinite(t)?t:-1e9,world.waterLevel||0);};
+  // ---------- being taken ----------
+  function free(){return !U.on&&!U.M&&!health.dead&&!vehicles.driving&&!vehicles.takeover&&!state.flying&&!(window.gcaBR&&gcaBR.on)&&!gcaChopper.flying&&!gcaPlanes.flying&&!gcaIsland.riding&&!gcaSkyDrop.D.on&&!gcaJail.inside&&!(window.gcaMoto&&gcaMoto.riding);}
+  function take(m){U.M=m;U.world=world;U.x=m.position.x;U.y=m.position.y;U.z=m.position.z;U.spin=m.rotation.y;U.n=0;U.beam=1;scene.add(m);board();}
+  function board(){
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}try{gcaPara.on&&gcaPara.end();}catch(_){}
+    U.on=true;U.phase='up';U.t=0;U.vx=U.vy=U.vz=0;U.px=U.x;U.py=U.y;U.pz=U.z;U.want=null;U.gone=0;U.camDist=rig.distTarget;U.at={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z};
+    warble(180,900,1.9);hud.toast('👽 You\'re being abducted!',1.8);}
+  function fly(){
+    U.phase='fly';flash();if(U.told){hud.toast('👽 Back at the controls',1.2);return;}U.told=true;
+    const d=input.device;hud.toast('👽 The UFO is yours! '+(d==='gamepad'?'Left stick flies, RT or A climbs, LT or B sinks, X is full speed. Hold RB for the beam. The talk button beams you down.':d==='touch'?'The stick flies, Jump climbs, Roll sinks, Run is full speed. Hold the attack button for the beam.':'WASD flies, Space climbs, C sinks, Shift is full speed. Hold click for the beam. E beams you down.'),9);}
+  function flash(){const e=document.createElement('div');e.style.cssText='position:fixed;inset:0;background:#d3f9d8;opacity:.9;pointer-events:none;z-index:45;transition:opacity .6s';document.body.appendChild(e);setTimeout(()=>{e.style.opacity=0;},40);setTimeout(()=>e.remove(),750);}
+  function interaction(){
+    if(U.on)return U.phase==='fly'?{label:'Beam down',run:down}:null;
+    if(!U.M||U.want||health.dead||vehicles.driving||(window.gcaBR&&gcaBR.on)||U.gone<0)return null;
+    return Math.hypot(ctrl.pos.x-U.x,ctrl.pos.z-U.z)<5&&ctrl.pos.y<U.y&&U.y-ctrl.pos.y<60?{label:'Beam up to the UFO',run:board}:null;}
+  function down(){
+    const g=world.surfaceAt(U.x,U.z,U.y+.6).h;if(!Number.isFinite(g)){hud.toast('Nothing to stand on down there.',1.2);return;}
+    letGo();U.phase='down';U.t=0;U.vx=U.vy=U.vz=0;U.at={g:Math.max(g,(world.waterLevel||0)-1)};U.at.h=Math.max(1,U.y-U.at.g);warble(800,200,1);}
+  // off the saucer: the saucer stays (parked), or goes at once
+  function leave(x,y,z,go){
+    if(!U.on)return;letGo();U.on=false;U.phase='';U.beamOn=false;rig.distTarget=U.camDist??rig.distTarget;vehicles.waitForAttackRelease=true;hum(0);
+    if(x!=null){ctrl.reset({x,y,z},ctrl.facing);prev=ctrl.snapshot();}
+    if(go)clear();else U.want=floorAt(U.x,U.z,U.y)+14;}
+  function bail(go=true){if(!U.on){if(go)clear();return;}const g=world.surfaceAt(U.x,U.z,U.y+.6).h;leave(U.x,(Number.isFinite(g)?g:U.y)+.05,U.z,go);}
+  function clear(){letGo();for(const f of U.falling)f.p.extracting=false;U.falling=[];if(U.M){U.M.removeFromParent();U.M=null;}U.on=false;U.phase='';U.want=null;U.gone=0;hum(0);}
+  // ---------- flying (one fixed step, in place of walking) ----------
+  function step(wx,wz,f,e,dt){
+    U.t+=dt;U.px=U.x;U.py=U.y;U.pz=U.z;
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.airTime=0;
+    if(U.phase==='up'){   // a slow pull off the ground, then faster and faster, turning
+      const k=cl(U.t/2.3,0,1),q=k*k*(3-2*k),A=U.at;ctrl.grounded=false;ctrl.airTime=.4;ctrl.facing+=dt*(1+k*7);
+      ctrl.pos.x=A.x+(U.x-A.x)*Math.min(1,k*1.6);ctrl.pos.z=A.z+(U.z-A.z)*Math.min(1,k*1.6);ctrl.pos.y=A.y+(U.y+DOME-A.y)*q;
+      if(k>=1)fly();return;}
+    if(U.phase==='down'){
+      const T=cl(U.at.h/16,.9,2.4),k=cl(U.t/T,0,1);ctrl.grounded=false;ctrl.airTime=.4;ctrl.facing+=dt*3*(1-k);ctrl.pos.x=U.x;ctrl.pos.z=U.z;ctrl.pos.y=U.at.g+U.at.h*(1-k)*(1-k*.4);
+      if(k>=1){leave(U.x,U.at.g+.05,U.z,false);hud.toast('The UFO waits here for you.',1.6);}return;}
+    // someone else moved you (jail, the hospital, a cheat): the saucer is left where it was
+    if(Math.hypot(ctrl.pos.x-U.x,ctrl.pos.z-U.z)>12||Math.abs(ctrl.pos.y-U.y)>12){leave(null,0,0,false);return;}
+    const pad=input.device==='gamepad',fast=!!(f.sprint||f.carBoost),up=cl((f.jumpHeld?1:0)-(f.descendHeld||f.crouch||input.touchSink?1:0)+(pad?cl(f.carGas||0,-1,1):0),-1,1);
+    const n=Math.hypot(wx,wz),mag=Math.min(1,n),sp=(fast?95:36)*mag,tx=n>.06?wx/n*sp:0,tz=n>.06?wz/n*sp:0,k=1-Math.exp(-(fast?2.2:3.2)*dt),ax=tx-U.vx,az=tz-U.vz;
+    U.vx+=ax*k;U.vz+=az*k;U.vy+=(up*(fast?34:16)-U.vy)*(1-Math.exp(-4*dt));
+    let nx=U.x+U.vx*dt,ny=U.y+U.vy*dt,nz=U.z+U.vz*dt;const hs=Math.hypot(U.vx,U.vz);let bump=0;
+    const push=(X,Z,D)=>{nx+=X*D;nz+=Z*D;const v=U.vx*X+U.vz*Z;if(v<0){bump=Math.max(bump,-v);U.vx-=v*X*1.35;U.vz-=v*Z*1.35;}};
+    for(const b of world.near(nx,nz)){if(b.max[1]<=ny-.7||b.min[1]>=ny+2.6)continue;
+      let dx=nx-cl(nx,b.min[0],b.max[0]),dz=nz-cl(nz,b.min[2],b.max[2]),d=Math.hypot(dx,dz);if(d>=R)continue;
+      if(d<1e-4){   // the middle of the saucer is over it: from below it's a ceiling, else out by the nearest side
+        if(U.y+2.6<=b.min[1]+.3){ny=Math.min(ny,b.min[1]-2.6);U.vy=Math.min(0,U.vy);continue;}
+        const s=[[nx-b.min[0],-1,0],[b.max[0]-nx,1,0],[nz-b.min[2],0,-1],[b.max[2]-nz,0,1]].sort((p,q)=>p[0]-q[0])[0];push(s[1],s[2],Math.min(s[0]+.1,1.5));continue;}
+      push(dx/d,dz/d,R-d);}
+    if(bump>9){try{rig.kick(Math.min(.5,bump*.012));}catch(_){}warble(140,60,.25);}
+    const g=floorAt(nx,nz,ny);if(ny<g+HOVER){ny+=Math.min(g+HOVER-ny,Math.max(.5,60*dt));if(U.vy<0)U.vy=0;if(ny<g+.6)ny=g+.6;}
+    if(ny>TOP){ny=TOP;U.vy=Math.min(0,U.vy);}
+    U.x=nx;U.y=ny;U.z=nz;U.tx+=(cl(U.vz*.006+az*.006,-.5,.5)-U.tx)*Math.min(1,5*dt);U.tz+=(cl(-U.vx*.006-ax*.006,-.5,.5)-U.tz)*Math.min(1,5*dt);
+    ctrl.pos.x=nx;ctrl.pos.y=ny+DOME;ctrl.pos.z=nz;ctrl.grounded=true;if(hs>2)ctrl.facing+=wrapAngle(Math.atan2(U.vx,U.vz)-ctrl.facing)*(1-Math.exp(-6*dt));}
+  // ---------- the beam ----------
+  const busyCar=c=>c===vehicles.driving||c.junkHeld||c.junkFly||c.workHeld||c.craneTruck||c.netT&&performance.now()/1000-c.netT<1.5;
+  // what can float: how each kind is found, taken hold of, moved and let go
+  const KINDS={
+    car:{all:()=>vehicles.list,ok:c=>!busyCar(c),in:c=>vehicles.list.includes(c)&&c!==vehicles.driving,
+      hold(c){c.junkHeld=true;c.ambient=c.traffic=false;c.noTraffic=true;c.path=null;c.cruise=0;c.speed=c.vx=c.vz=0;c.air=false;},
+      move(c,q,dt){c.heading+=dt*q.spin;c.speed=0;c.shockPitch=Math.sin(q.t*1.3+q.a)*.16*q.k;c.shockRoll=Math.sin(q.t*1.7+q.a*2)*.2*q.k;vehicles._place(c);},
+      drop(c){c.junkHeld=false;c.shockPitch=c.shockRoll=0;const J=gcaJunk.J;   // the junkyard's falling cars: what one lands on is flattened
+        if(J.builtFor===world){c.hitSet=null;c.junkFly={vx:U.vx*.8,vy:Math.min(0,U.vy),vz:U.vz*.8,spin:(Math.random()-.5)*2};J.fly.push(c);}
+        else{c.y=floorAt(c.x,c.z,c.y);c.vx=c.vz=0;vehicles._place(c);}},
+      gone(c){c.junkHeld=false;c.shockPitch=c.shockRoll=0;}},
+    junk:{all:()=>gcaJunk.J.builtFor===world?gcaJunk.J.junk:[],ok:q=>!q.held&&!q.flying&&!q.crushed&&!(gcaJunk.J.fixing&&gcaJunk.J.fixing.q===q),in:q=>gcaJunk.J.junk.includes(q),
+      hold(q){if(q.box){const i=world.boxes.indexOf(q.box);if(i>=0)world.boxes.splice(i,1);q.box=null;world._grid=null;}q.held=true;q.level=0;},
+      move(o,q,dt){o.yaw+=dt*q.spin;o.obj.position.set(o.x,o.y,o.z);o.obj.rotation.set(Math.sin(q.t*1.3+q.a)*.16,o.yaw-(o.t.axisYaw||0),Math.sin(q.t*1.7+q.a)*.2,'YXZ');if(o.tag)o.tag.position.set(o.x,o.y+o.h+1.2,o.z);},
+      drop(o){o.held=false;o.flying=true;o.hitSet=null;o.vx=U.vx*.8;o.vy=Math.min(0,U.vy);o.vz=U.vz*.8;o.spin=(Math.random()-.5)*2;gcaJunk.J.fly.push(o);},gone(o){o.held=false;}},
+    animal:{small:true,all:()=>gcaCritters.animals,ok:a=>!a.rag&&!a.floating,in:a=>gcaCritters.animals.includes(a),
+      hold(a){a.floating=true;},
+      move(a,q,dt){a.yaw+=dt*q.spin*2;a.root.position.set(a.x,a.y,a.z);a.root.rotation.set(Math.sin(q.t*2+q.a)*.5,a.yaw,Math.sin(q.t*1.6+q.a)*.5);try{a.mixer.update(dt);}catch(_){}},
+      drop(a){a.floating=false;a.root.rotation.set(0,a.yaw,0);const g=floorAt(a.x,a.z,a.y);if(gcaCritters.hitAnimal(a,U.vx*.5,0,U.vz*.5,1.5,{x:U.x,z:U.z})&&a.rag)a.rag.ground=g;else a.y=g;},gone(a){a.floating=false;}},
+    ball:{small:true,all:()=>gcaBalls.B.balls,ok:b=>b!==gcaBalls.held,in:b=>gcaBalls.B.balls.includes(b)&&b!==gcaBalls.held,
+      hold(b){b.rest=false;},move(b){b.vx=b.vy=b.vz=0;b.rest=false;b.age=0;},drop(b){b.vx=U.vx*.8;b.vz=U.vz*.8;},gone(){}},
+    beast:{small:true,all:()=>creatures.list,ok:r=>!r.dead&&!r.friend&&!r.carried&&!r.extracting&&!r.mirror&&!r.leashTo,in:r=>creatures.list.includes(r)&&!r.dead,
+      hold(r){r.carried=true;r.aggro=false;r.goal=null;},move(r,q,dt){r.yaw+=dt*q.spin*2;},drop(r){r.carried=false;r.fall={vy:0,from:r.y};},gone(r){r.carried=false;}}};
+  function letGo(){
+    for(const q of U.items)try{(q.K.in(q.o)?q.K.drop:q.K.gone)(q.o);}catch(e){console.warn('GCA UFO drop:',e);}U.items=[];
+    for(const p of U.people)U.falling.push({p,v:0,y0:p.y});U.people=[];}
+  function stand(p){p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}
+  function aboard(p){
+    const L=cityPedestrians.people,i=L.indexOf(p);if(p.cop){p.figure=true;try{gcaPolice.removeFigure(p);}catch(_){}p.dead=true;}else{if(i>=0)L.splice(i,1);p.dead=true;try{p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);}catch(_){}p.root.removeFromParent();if(p.civ){try{gcaBots.give(p.civ);}catch(_){}p.civ=null;}}
+    U.n++;warble(500,1300,.3);hud.toast('👽 Abducted: '+U.n,1.1);}
+  function beamTick(dt){
+    const L=cityPedestrians.people,under=o=>Math.hypot(o.x-U.x,o.z-U.z)<WIDE&&o.y<U.y-1&&U.y-o.y<REACH;
+    if(U.beamOn){
+      for(const p of L)if(!p.dead&&!p.rag&&!p.extracting&&!p.figure&&!p.cuffed&&!p.jobTarget&&!p.riding&&!p.jailGuard&&p.root.parent&&under(p)){p.extracting=true;p.beamV=0;U.people.push(p);try{spellFx.text({x:p.x,y:p.y+2.1,z:p.z},['HELP!','WHAT IS THAT?!','PUT ME DOWN!','Not again!'][Math.floor(Math.random()*4)],'#ffd8a8',{h:.24,life:1.6});}catch(_){}}
+      for(const id in KINDS){const K=KINDS[id];if(U.items.length>=MAX)break;
+        for(const o of K.all()){if(U.items.length>=MAX)break;if(!K.ok(o)||!under(o))continue;K.hold(o);U.items.push({K,o,a:Math.random()*6.28,v:0,k:0,t:Math.random()*9,spin:(.4+Math.random()*.5)*(Math.random()<.5?-1:1)});}}}
+    for(const p of [...U.people]){
+      if(p.dead||!L.includes(p)||!p.root.parent){U.people.splice(U.people.indexOf(p),1);p.extracting=false;continue;}
+      p.beamV=Math.min(22,(p.beamV||0)+13*dt);p.y+=p.beamV*dt;const k=1-Math.exp(-5*dt);p.x+=(U.x-p.x)*k;p.z+=(U.z-p.z)*k;p.yaw+=dt*5;stand(p);
+      if(p.y>U.y-1.6){U.people.splice(U.people.indexOf(p),1);aboard(p);}}
+    // the ring: one thing hangs in the middle, more spread out round it, each at its own height, turning and bobbing
+    U.turn+=dt*.45;for(const q of [...U.items])if(!q.K.in(q.o)){U.items.splice(U.items.indexOf(q),1);q.K.gone(q.o);}
+    const n=U.items.length,big=U.items.filter(q=>!q.K.small).length,R0=n<2?0:big>1?2.6+big*.5:2.2;
+    U.items.forEach((q,i)=>{const o=q.o;q.t+=dt;q.k=Math.min(1,q.k+dt*.8);q.v=Math.min(16,q.v+9*dt);const a=U.turn+i/n*Math.PI*2,k=1-Math.exp(-6*dt);
+      const wx=U.x+Math.sin(a)*R0,wz=U.z+Math.cos(a)*R0,wy=Math.max(floorAt(o.x,o.z,o.y)+.3,U.y-(q.K.small?3.4:5)-(n>1?i%3*1.5:0)+Math.sin(q.t*1.5)*.3);
+      o.x+=(wx-o.x)*k;o.z+=(wz-o.z)*k;o.y+=cl(wy-o.y,-60*dt,Math.max(q.v,U.vy+6)*dt);q.K.move(o,q,dt);});
+    for(const f of [...U.falling]){const p=f.p,off=()=>U.falling.splice(U.falling.indexOf(f),1);if(p.dead||!L.includes(p)){off();p.extracting=false;continue;}
+      f.v+=12*dt;p.y-=f.v*dt;const g=floorAt(p.x,p.z,p.y);if(p.y<=g){p.y=g;off();p.extracting=false;const h=f.y0-g;if(h>3)cityPedestrians.hit(p,(h-3)*9,'car');}stand(p);}}
+  // ---------- sounds made here: the hum, a sliding note ----------
+  const vol=()=>cl(settings.data.sfxVolume??.8,0,1);
+  function warble(a,b,s){const c=sfx&&sfx.ctx;if(!c||c.state!=='running')return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='sine';o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+s);l.frequency.value=9;lg.gain.value=a*.08;l.connect(lg);lg.connect(o.frequency);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.09*vol(),t+Math.min(.1,s*.3));g.gain.exponentialRampToValueAtTime(.0005,t+s);o.connect(g);g.connect(c.destination);o.start(t);l.start(t);o.stop(t+s+.05);l.stop(t+s+.05);}
+  function hum(k,pitch=1,beam=0){
+    const c=sfx&&sfx.ctx;let h=U.hum;if(!c||c.state!=='running'||(!h&&k<=0))return;
+    if(!h){const o=c.createOscillator(),o2=c.createOscillator(),b=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),bg=c.createGain(),g=c.createGain();o.type='triangle';o2.type='sine';b.type='sine';l.frequency.value=6;lg.gain.value=5;l.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);lg.connect(b.frequency);
+      g.gain.value=0;bg.gain.value=0;b.connect(bg);bg.connect(g);o.connect(g);o2.connect(g);g.connect(c.destination);for(const q of [o,o2,b,l])q.start();h=U.hum={o,o2,b,bg,g,all:[o,o2,b,l]};}
+    const t=c.currentTime;h.g.gain.setTargetAtTime(k*.045*vol(),t,.1);h.o.frequency.setTargetAtTime(95*pitch,t,.12);h.o2.frequency.setTargetAtTime(143*pitch,t,.12);h.b.frequency.setTargetAtTime(620,t,.05);h.bg.gain.setTargetAtTime(beam*.7,t,.06);
+    if(k<=0){U.hum=null;for(const q of h.all)q.stop(t+.6);}}
+  // ---------- each frame ----------
+  function lights(m){const t=performance.now()/1000;m.userData.lights.forEach((l,i)=>l.material.color.setHex((Math.floor(t*6)+i)%3?0xffe066:0xff6b6b));}
+  // the beam is 18 m long as built and hangs from y -.4; k = how wide it is open
+  function showBeam(m,k,len){const b=m.userData.beam;b.visible=k>.02;if(!b.visible)return;b.scale.set(k,len/18,k);b.position.y=-.4-len/2;b.material.opacity=.16+.08*Math.sin(performance.now()/90)*k+.06*k;}
+  function tick(dt){
+    if(!U.M){if(U.falling.length)beamTick(dt);return;}
+    if(U.world!==world||areaKey!=='island'){if(U.on)leave(null,0,0,true);else clear();return;}
+    if(U.on&&(health.dead||vehicles.driving)){if(health.dead)bail(false);else leave(null,0,0,false);return;}
+    const a=U.on?Math.min(1,acc/SIM_DT):1,m=U.M;
+    if(U.on){
+      rig.distTarget=U.phase==='fly'?17+Math.min(7,Math.hypot(U.vx,U.vz)*.08):12;
+      const f=lastInput||{};U.beamOn=U.phase==='fly'&&!!f.attackRaw&&!wheel.isOpen&&!menu.open;if(!U.beamOn&&(U.items.length||U.people.length))letGo();
+      hum(1,1+Math.hypot(U.vx,U.vy,U.vz)*.008,U.beamOn||U.phase!=='fly'?1:0);
+    }else{   // waiting: up to a sensible height, then gone once you've been far away for a while
+      U.beamOn=false;U.tx*=1-Math.min(1,3*dt);U.tz*=1-Math.min(1,3*dt);
+      if(U.want!=null){const d=U.want-U.y;U.y+=cl(d,-30*dt,12*dt);if(Math.abs(d)<.1)U.want=null;}
+      U.px=U.x;U.py=U.y;U.pz=U.z;const D=Math.hypot(ctrl.pos.x-U.x,ctrl.pos.z-U.z);U.gone=D>180?U.gone+dt:0;if(U.gone>30){clear();return;}}
+    beamTick(dt);
+    U.beam+=((U.beamOn||U.phase==='up'||U.phase==='down'?1:0)-U.beam)*(1-Math.exp(-9*dt));U.spin+=dt*.8;
+    m.position.set(U.px+(U.x-U.px)*a,U.py+(U.y-U.py)*a+(U.on?0:Math.sin(performance.now()/900)*.25),U.pz+(U.z-U.pz)*a);m.rotation.set(U.tx,U.spin,U.tz,'XZY');lights(m);
+    showBeam(m,U.beam,cl(U.y-floorAt(U.x,U.z,U.y)-.4,1,U.phase==='fly'?REACH:TOP));}
+  // ---------- online: the others see your saucer ----------
+  const ghosts=new Map(),r2=v=>Math.round(v*100)/100;
+  function net(){return U.on?[U.x,U.y,U.z,U.tx,U.tz,U.beam>.3?1:0].map(r2):null;}
+  function remote(rp,a){
+    let m=ghosts.get(rp);if(!Array.isArray(a)||a.length<6||!a.every(Number.isFinite)){if(m){m.removeFromParent();ghosts.delete(rp);}return;}
+    const [x,y,z,tx,tz,b]=a;if(!m){m=gcaEggs.ufoMesh();m.position.set(x,y,z);scene.add(m);ghosts.set(rp,m);}
+    const P=m.position;if(Math.hypot(P.x-x,P.y-y,P.z-z)>60)P.set(x,y,z);else P.lerp(V(x,y,z),.2);m.rotation.set(tx,performance.now()/1250,tz,'XZY');lights(m);showBeam(m,b?1:0,cl(P.y-floorAt(P.x,P.z,P.y)-.4,1,REACH));}
+  return {U,free,take,board,down,step,tick,interaction,bail,clear,net,remote,get on(){return U.on;},get flying(){return U.on&&U.phase==='fly';},get spot(){return U.M&&!U.on?{x:U.x,z:U.z}:null;}};
+})();
+window.gcaUfo=gcaUfo;
 
 // ===================== v1.0.55: stunt ramps =====================
 // (owner: "you shoud be able to ramp cars off things"): a few yellow-and-black kicker ramps on open lots round town, each lined up so you
@@ -59952,6 +60120,7 @@ const gcaMap=(()=>{
     const js=q(()=>gcaJail.stationSpot());if(js)add(P('Police station and jail',js.x,js.z,'law','★'));
     const ph=q(()=>gcaChopper.home);if(ph)add(P('Police helicopter (roof)',ph.x+3,ph.z+3,'law','🚁'));   // v1.0.71
     for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
+    {const u=gcaUfo.spot;if(u)add(P('Your UFO',u.x,u.z,'fun','👽'));}   // v1.0.212: flying the UFO
     for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
     for(const s of q(()=>gcaMeshy.places())||[])add(P(s.n,s.x,s.z,'place','🚗'));   // v1.0.89
     for(const s of q(()=>gcaFood.places())||[])add(P(s.n,s.x,s.z,'shop','🌭'));   // v1.0.92
@@ -62073,7 +62242,7 @@ const gcaCritters=(()=>{
       const cap=(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?T.capSlow:T.cap;
       for(const a of [...animals])if(Math.hypot(a.x-px,a.z-pz)>T.far)removeAnimal(a);
       spawnClock-=dt;if(spawnClock<=0){spawnClock=rnd(T.spawnEvery[0],T.spawnEvery[1]);if(animals.length<cap&&Math.random()<T.spawnChance)spawn(px,pz).catch(e=>console.warn('GCA animals:',e));}
-      for(const a of animals){const d=Math.hypot(a.x-px,a.z-pz);a.root.visible=d<45;if(d<45)animalTick(a,dt,px,pz);}
+      for(const a of animals){const d=Math.hypot(a.x-px,a.z-pz);a.root.visible=d<45;if(d<45&&!a.floating)animalTick(a,dt,px,pz);}
       for(const p of poops){p.d=Math.hypot(p.x-px,p.z-pz);}
       for(const p of [...poops])if(p.d>90&&poops.length>4)removePoop(p);
       flyTick(dt);decalTick(dt);stinkTick(dt);bitsTick(dt);buzzTick();
@@ -62190,6 +62359,7 @@ function renderFrame(dt) {
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
   try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
   try{gcaChopper.tick(dt);}catch(e){console.warn('GCA helicopter:',e);}   // v1.0.71
+  try{gcaUfo.tick(dt);}catch(e){console.warn('GCA UFO:',e);}   // v1.0.212: flying the UFO
   try{gcaPlanes.tick(dt);}catch(e){console.warn('GCA planes:',e);}   // v1.0.72
   try{gcaMoto.tick(dt);}catch(e){console.warn('GCA moto:',e);}   // v1.0.81
   try{gcaMeshy.tick(dt);}catch(e){console.warn('GCA Meshy vehicles:',e);}   // v1.0.89
@@ -62259,10 +62429,10 @@ function renderFrame(dt) {
   M('sun.target.position.set'); sun.target.position.set(x, y, z);
 
   M('laneTimer'); laneTimer(x, z);
-  state.weaponReticle=!!cityEquipped && !GCA_CLUBS[cityEquipped] && !vehicles.driving && !gcaPlanes.flying && !wheel.isOpen && !menu.open && !health.dead;
+  state.weaponReticle=!!cityEquipped && !GCA_CLUBS[cityEquipped] && !vehicles.driving && !gcaPlanes.flying && !gcaUfo.on && !wheel.isOpen && !menu.open && !health.dead;
   M('hud.update'); hud.update({ ctrl, rig, hero, input, state, f: lastInput, fps, ticksPerSec, settings, vis });
   if (gcaPower.auto && gcaPower.id !== 'rage' && hud.el && hud.el.cross && !vehicles.driving && !wheel.isOpen && !menu.open && !health.dead) hud.el.cross.hidden = false;   // v1.0.168: aim web pulls and blasts
-  try { gcaPlanes.sight(); if (gcaPlanes.flying && hud.el && hud.el.cross) hud.el.cross.hidden = true; } catch (e) { console.warn('GCA jet sight:', e); }   // v1.0.188
+  try { gcaPlanes.sight(); if ((gcaPlanes.flying || gcaUfo.on) && hud.el && hud.el.cross) hud.el.cross.hidden = true; } catch (e) { console.warn('GCA jet sight:', e); }   // v1.0.188
   if (gcaHoodCam.on && hud.el && hud.el.cross) hud.el.cross.hidden = true;   // v1.0.77: no crosshair over the hood
   if (cityEquipped && GCA_GUN[cityEquipped] && hud.el && hud.el.cross && document.getElementById('gca-gun-cross') && !document.getElementById('gca-gun-cross').hidden) hud.el.cross.hidden = true;   // v1.0.21: the gun's own crosshair
   // while the outfit / character screens are docked on the right, shift the view so he stands in the open space
@@ -64124,7 +64294,7 @@ const gcaBR = (() => {
     if (!was) {
       gcaBike.lend(true); S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
       try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
-      for (const f of [() => gcaSkyDrop.end(), () => gcaCheats.reset(true), () => gcaSkate.on && gcaSkate.stop(null), () => gcaBike.on && gcaBike.stop(null), () => gcaIsland.riding && gcaIsland.stop(), () => gcaSnow.busy && gcaSnow.bail(), () => gcaPlanes.flying && gcaPlanes.bail(), () => gcaChopper.flying && gcaChopper.bail(), () => gcaLoot.clear()]) try { f(); } catch (_) {}
+      for (const f of [() => gcaSkyDrop.end(), () => gcaCheats.reset(true), () => gcaSkate.on && gcaSkate.stop(null), () => gcaBike.on && gcaBike.stop(null), () => gcaIsland.riding && gcaIsland.stop(), () => gcaSnow.busy && gcaSnow.bail(), () => gcaUfo.bail(), () => gcaPlanes.flying && gcaPlanes.bail(), () => gcaChopper.flying && gcaChopper.bail(), () => gcaLoot.clear()]) try { f(); } catch (_) {}
     }
     clear(); S.on = true; S.ended = false; S.cfg = cleanCfg(P.cfg); S.zone = { ...P.zone }; S.at = Array.isArray(P.at) ? P.at : []; S.clock = fin(P.clock); S.limit = (S.cfg.time || 0) * 60; S.team = [fin(P.team && P.team[0]), fin(P.team && P.team[1])]; S.ot = !!P.ot;
     S.feed = []; S.t = 0; S.out = 0; S.streak = 0; S.multi = 0; S.spec = null; S.killer = ''; S.ball = S.flags = S.bases = null; S.pause = 0; S.before = ''; S.g = null; S.lad = 0; S.rock = 1; S.rockT = 0; S.down = S.help = S.near = null; S.bossT = 12; S.bossI = fin(P.bossI); S.lost = false; ui.memo = {};
@@ -64170,7 +64340,7 @@ const gcaBR = (() => {
     leaveCar(); gcaRides.end(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
-  function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
+  function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaUfo.on) gcaUfo.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
   function dropEnt(e) { if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
   function stop(free) { gcaNades.clear();   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
