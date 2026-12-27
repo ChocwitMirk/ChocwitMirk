@@ -1,3 +1,14 @@
+## 2026-12-27 17:40 ET · Claude · GCA V1 v1.0.267: a flamethrower and a bow
+Owner: "there needs to be a flamethrower and a bow weapon"
+- **Flamethrower:** hold fire for a stream of flame about 10 m long. Whoever it touches is hurt ten times a second and goes on burning for a moment, and the ground where it lands burns for 3 seconds. 100 in the tank.
+- **Bow:** hold fire to draw it, let go to shoot. A full draw (0.75 s) hits for 115, more to the head; a quick press is a weak shot. Arrows drop on the way and stay stuck in people, cars, walls and the ground. It doesn't bring the police.
+- Both work on players, match bots, zombies, giant bosses and people in town, in first and third person. Bots can use both on you.
+- **Where:** gun shop (flamethrower $3,000, bow $600), crates and pickups, on the street, Fiesta, the zombies box. Not in Gun Game or the Gunfight kits.
+- Somebody who leaves town while burning no longer causes an error (also with a molotov).
+- Files: `games/gca-v1/index.html` (gcaFlame, gcaBow; GCA_GUN, gcaBuildGun, gcaArsenal, gcaNades), `games/gca-v1/assets/gca-audio/arm_bow*.mp3, arm_arrow_hit*.mp3, arm_flame_on.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
+- Checked headless: town, matches with bots, being hit by both, zombies, a giant, the shop, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
+- Rollback revision: `b76f4ff6`. Branch `claude/gca-v1.0.267-flamethrower-bow`.
+
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
 CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
 - **Fights between players** are allowed everywhere from level 10, except on the Home Island and inside the houses of the towns. Before, they worked only on the old mainland, where no ship goes.
