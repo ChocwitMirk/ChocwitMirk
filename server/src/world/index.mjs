@@ -146,6 +146,19 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     return null;
   }
 
+  /** where to get off for someone whose line broke on a ride (L141): the nearer pier of a turtle out at sea, or beside a mine cart's
+   *  rails where its tunnel is too low to stand in. null: not on a ride, or nowhere near */
+  function offRide(area, p) {
+    const { rides, world: w } = get(area), r = rides.find((q) => q.near(p)); if (!r) return null;
+    if (r.piers) {
+      const [q] = [...r.piers].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      return { ...standSpot(area, q.x, q.z, { y: q.y }), yaw: q.facing || 0 };
+    }
+    const inCave = !!(w.caves && w.caves.inBox(p.x, p.z, 0.5) && w.caves.under(p.x, p.y + 0.6, p.z));
+    const s = standSpot(area, p.x, p.z, { y: p.y + 0.2, keepY: true, allowRoof: true, inCave, maxR: 12 });
+    return Math.abs(s.y - p.y) < 3 && !blocked(area, s.x, s.y, s.z, { soft: false, r: 0.15 }) ? { ...s, yaw: p.yaw || 0 } : null;
+  }
+
   function trip(area, to, pos) {
     const t = get(area).trips.find((q) => q.to === to && q.at(pos));
     if (!t) return null;
@@ -178,7 +191,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   return {
-    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, trip,
+    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, offRide, trip,
     inSafeZone: (area, x, z) => zones.inSafeZone(area, x, z) || calmAt(area, x, z),
     creatureSpawns: (area) => get(area).meta.spawns || [],
   };

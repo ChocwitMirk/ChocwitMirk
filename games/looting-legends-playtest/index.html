@@ -19042,7 +19042,11 @@ function serverBuild({ build, trees, net, toast }) {
   build.check = function (p, pos) {
     const P = net.party && net.party.parties[0], alone = !P || P.members.length < 2;
     if (this.pieces.some((q) => q.owner === OTHERS && (q.friend === undefined ? alone : !q.friend) && Math.hypot(q.x - p.x, q.z - p.z) < STAY_OFF)) return "Too close to someone else's building: join their party first";
-    return check.call(this, p, pos);
+    const why = check.call(this, p, pos); if (why || p.kind === 'decor') return why;
+    // L141: it was green too where a friend stood, and only the server said no
+    const boxes = this.aabbs(p), here = [...net.remotes.values()].map((rp) => rp.buf[rp.buf.length - 1]).filter(Boolean).map(({ s }) => [s[0], s[1] - (s[18] || 0), s[2]]);
+    if (here.some(([x, y, z]) => boxes.some(([lo, hi]) => lo[0] < x + 0.3 && hi[0] > x - 0.3 && lo[1] < y + 1.7 && hi[1] > y + 0.05 && lo[2] < z + 0.3 && hi[2] > z - 0.3))) return 'Someone is standing in the way';
+    return null;
   };
   const ask = (op, q) => {
     if (q.owner !== MINE) { toast('That belongs to someone else'); return; }
@@ -56580,7 +56584,7 @@ function falconHome() {
 function useFalcon() {
   if (health.dead) return null;
   if (areaLoading || voyage || (diving && diving.trip)) return 'The falcon can\'t find you right now.';
-  if (mount || tride || seat) return 'Get down first: the falcon carries only you.';
+  if (mount || tride || seat || cartRide) return 'Get down first: the falcon carries only you.';
   if (areaKey === 'arena' || areaKey === 'underwater') return 'The falcon can\'t reach you here.';
   const P = ctrl.pos;
   const foe = creatures.list.find((c) => !c.dead && !c.friend && !c.pet && (c.aggro || (c.def && c.def.flags && c.def.flags.hostile)) && Math.abs(c.y - P.y) < 5 && Math.hypot(c.x - P.x, c.z - P.z) < FALCON.foe);
@@ -60430,11 +60434,15 @@ function updateVoyage() {
   voyageEl.hidden = false;
   let status = `${Math.ceil(left)} s at sea`;
   const destination = v.dest || (v.route === 'hunt' ? 'Hunting Island' : v.route === 'mainland' ? 'the Mainland' : AREAS[v.key].name);
-  if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : v.ready ? 'Docking…' : 'The island is still loading…';
+  // L141: online, a line that breaks at sea no longer ends the trip ("The harbour can't be reached"): the boat waits outside until you're back.
+  // Had the server set you ashore already, you stand there by now, and the trip is over
+  const cut = ONLINE && !net.on;
+  if (ONLINE && !cut && !v.docking && (v.route === 'map' || v.route === 'mainland') && areaKey === v.key) { voyage = null; voyageEl.hidden = true; voyageHtml = ''; if (!TOUCH && hud.started) input.requestLock(); return false; }
+  if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : cut && !v.docking ? 'Waiting for the connection…' : v.ready ? 'Docking…' : 'The island is still loading…';
   // v0.7.110: in a wood frame like every other menu
   const html = `<div class="ll-voy"><div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p></div>`;
   if (html !== voyageHtml) { voyageEl.innerHTML = html; voyageHtml = html; }      // only touch the page when it changes
-  if (left <= 0 && !v.docking && !v.failed && (v.ready || !AREAS[v.key].async)) {
+  if (left <= 0 && !v.docking && !v.failed && !cut && (v.ready || !AREAS[v.key].async)) {
     v.docking = true;
     Promise.resolve().then(() => {
       if (v.route === 'ferry') {   // v0.7.296: a boat or ferry inside this map: step off at the other end
@@ -60462,6 +60470,7 @@ function updateVoyage() {
       if (v.route === 'mainland' && AREAS[v.key].cmworld) return switchArea(v.key, harborFor(v.key, 'island'));   // v0.7.305: Lootalulu's harbour
       return switchArea(v.key, captainSpot(v.key)?.arrive);
     }).then((ok) => {
+      if (ok === false && ONLINE && !net.on) { v.docking = false; return; }
       if (ok === false && areaKey !== v.key) { v.failed = 'the map did not load'; v.docking = false; return; }
       if (voyage === v) voyage = null;
       voyageEl.hidden = true; voyageHtml = '';
@@ -66087,6 +66096,12 @@ if (ONLINE) {
     // one change after the other, so that the newest is the one that stays on
     rp.dressing = (rp.dressing || Promise.resolve()).then(() => rp.outfits.wear(key)).then(() => { if (rp.outfits.current !== 'none' && rp.clothes) rp.clothes.apply(rp.info.worn || {}, false, false); if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); net.ctx.dressHead(rp); }).catch((e) => console.warn('net outfit', e));
   };
+  // L141: the line broke on a turtle, in a mine cart or in a chair, and the server says where you stand now: the ride is over. It went on without the server
+  const getOff = () => {
+    if (tride) turtleRelease();
+    if (cartRide) { const { tr } = cartRide; cartRide = null; cartPlace(tr, tr.home); }
+    if (seat) { seat = null; hero.stopPreview(); }
+  };
   const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
   let goingTo = null;
   const goTo = async (area) => {
@@ -66124,7 +66139,7 @@ if (ONLINE) {
     }
     // L129: clothes and a place take a slow computer seconds to make: let the page answer in between
     const rest = () => (first ? new Promise((r) => setTimeout(r, 0)) : null);
-    await rest(); await goTo(w.area); await rest();
+    getOff(); await rest(); await goTo(w.area); await rest();
     for (const r of [...creatures.list]) if (!r.mirror) creatures.despawn(r);      // our own game's, from before
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
     if (first) {
@@ -66135,7 +66150,7 @@ if (ONLINE) {
   };
   // the server put you somewhere else: a trip you asked for, an admin's teleport, waking up after a death
   net.ctx.goArea = async (area, p) => {
-    await goTo(area);
+    getOff(); await goTo(area);
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
   };
   // C20: the server runs the wild creatures, raids and fights: none of our own appear, and only what it says counts
@@ -66591,7 +66606,19 @@ if (ONLINE) {
   myNewestGrave = () => (inv.L.body && myGraves(inv.L.body.area)[0]) || null; }
   // only the server says that you died (net.ctx.died). Should anything here ever bring you to nothing, you get up again
   onPlayerDeath = getUp;
+  // L141: a correction in the middle of a ride: the turtle or cart goes on from where the server has you. It rode on by itself before,
+  // the server refused every metre of it, and the others saw you standing at the old place until it was over
+  const rideFix = (m) => {
+    if (!cartRide && !tride) { getOff(); return false; }
+    const at = cartRide ? (s) => cartAt(cartRide.tr, s) : (s) => pathAt(tride.path, s), end = cartRide ? cartRide.tr.len : tride.path.len;
+    let s = 0, best = Infinity;
+    for (let q = 0; q <= end; q += 0.5) { const p = at(q), d = Math.hypot(p.x - m.x, p.z - m.z, cartRide ? (p.y - m.y) / 2 : 0); if (d < best) { best = d; s = q; } }
+    if (best > (cartRide ? 2.5 : 8)) { getOff(); return false; }       // put somewhere else altogether
+    if (cartRide) { cartRide.s = s; cartRide.v = Math.min(cartRide.v, 1.5); } else if (tride.phase === 'swim') { tride.s = s; tride.v = 0; }
+    return true;
+  };
   net.ctx.fix = (m, area) => {
+    if (area === areaKey && rideFix(m)) return;
     if (area === areaKey) { stand(m.x, m.y, m.z, ctrl.facing); return; }
     goTo(area).then(() => stand(m.x, m.y, m.z, ctrl.facing)).catch((e) => net.lost(e.message));
   };
@@ -72778,6 +72805,7 @@ function cartEnd(bail) {
 }
 function cartStep(dt, wx, wz, e) {
   const R = cartRide, tr = R.tr;
+  if (health.dead) { cartEnd(); return; }   // L141: it drove on with the dead, away from where their things fell
   if (e && e.jump) { cartEnd(true); hud.toast('You jump out of the cart!', 1); return; }
   const d = cartDir(tr, R.s), hz = Math.hypot(d.x, d.z) || 1, along = (wx * d.x + wz * d.z) / hz;
   const brake = along < -0.3, push = along > 0.3;

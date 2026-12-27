@@ -3,7 +3,7 @@
 // for the metre or so someone walks between two messages.
 //
 //   ways(game, key, area)       { jumps, rides }: jumps [{ a, b }] take you from spot a to spot b in one go;
-//                               rides [{ name, speed, near(p) }] move you faster than you walk, or over water
+//                               rides [{ name, speed, near(p), piers? }] move you faster than you walk, or over water
 //   trips(game, key, area, get) [{ to, at(p), arrive(), level?, helmet? }]: from this area to another
 
 const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
@@ -56,7 +56,7 @@ export function ways(game, key, area) {
     const speed = (a.ride.scale || 4) >= 6 ? 8 : 5, direct = flat(a, b);
     const reach = (p) => Math.min(flat(p, a), flat(p, b));
     rides.push({
-      name: 'turtle', speed: (p) => (reach(p) < PIER ? 14 : speed * 1.25),
+      name: 'turtle', piers: [a, b], speed: (p) => (reach(p) < PIER ? 14 : speed * 1.25),
       near: (p) => p.y > -1 && p.y < 7 && (reach(p) < PIER || (flat(p, a) + flat(p, b) < direct + 250 && w.terrainHeight(p.x, p.z) < -0.2)),
     });
   }

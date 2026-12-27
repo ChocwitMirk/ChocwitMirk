@@ -54,12 +54,15 @@ export function trail(o, now, { x, y, z }) {
   T.push({ t: now, x, y, z });
   while (T.length > 2 && T[1].t < now - TRAIL) T.shift();
 }
+/** L141: where messages come unevenly, the page draws creatures up to a quarter of a second further behind, so that they walk smoothly
+ *  (since v0.7.514, _way in net/server-net.js); other players always were */
+const uneven = (session) => 2.5 * (session.jitter || 0);
 /** where `r` was when the player saw it: the place nearest to them within the time their connection takes */
 export function seen(session, r, now) {
   const P = session.pos;
   let best = r, bd = Math.hypot(r.x - P.x, r.z - P.z);
   if ((session.rtt || 0) < FAST || !r.trail) return best;
-  const from = now - Math.min(1, session.rtt + (session.jitter || 0) + (r.player ? 0.5 : 0.15));   // other players are drawn further behind
+  const from = now - Math.min(1, session.rtt + (session.jitter || 0) + (r.player ? 0.5 : 0.15 + uneven(session)));   // other players are drawn further behind
   for (let i = r.trail.length - 1; i >= 0; i--) {
     const o = r.trail[i], d = Math.hypot(o.x - P.x, o.z - P.z);
     if (d < bd) { bd = d; best = o; }
@@ -69,7 +72,7 @@ export function seen(session, r, now) {
 }
 
 /** L78: how far behind (seconds) this player's screen shows `r`: their connection there and back, and how the page draws what moves */
-export const behind = (session, r) => Math.min(1, (session.rtt || 0) + (session.jitter || 0) + (r.player ? 0.5 : 0.25));
+export const behind = (session, r) => Math.min(1, (session.rtt || 0) + (session.jitter || 0) + (r.player ? 0.5 : 0.25 + uneven(session)));
 const STEP = 0.12, LEAP = 12;   // seconds between two places looked at; metres: further than anyone gets in that time is a teleport
 /** where `o` (standing at `at`) was in the last `secs` seconds, newest first, without where it is now */
 export function lately(o, at, now, secs) {
