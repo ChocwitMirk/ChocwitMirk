@@ -3,7 +3,7 @@
 - **Status:** waits for Tim
 - **Who:** Freddy (built by Claude)
 - **Last update:** December 27, 2026
-- **Branch:** `claude/faster-start`, on top of `claude/F143-faster-maps` (merge that one, PR 1139, first)
+- **Branch:** `claude/faster-start`, with v0.7.514 (PR 1139 is in it)
 
 Freddy asked for speed first. It isn't a job in TASKS.md. Measured was the time from opening the page to standing on your island, and whether the page's memory keeps growing.
 
@@ -42,8 +42,8 @@ Besides this, 390 to 490 MB of map and model data stay about level, growing by 2
 
 ## Tests
 
-- `npm test`: 1,021 of 1,022, with one new. The one that failed is the blueberry test that fails now and then. It passed 4 of 6 times here, and 6 of 6 with the mended test of PR 1134.
-- `npm run saves`: 41 ok.
+- `npm test` on v0.7.514: 1,042 of 1,042, with one new.
+- `npm run saves`: 41 ok (before v0.7.514 was merged in).
 - The title screen was compared in pictures: the same.
 
 ## Not checked
