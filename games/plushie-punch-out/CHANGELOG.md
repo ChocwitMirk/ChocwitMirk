@@ -9,7 +9,7 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| (nobody) | | | |
+| Claude (L) | Sharper graphics for the Plushalities: furry geese and goslings, calves, tentacles, flattened and frozen bodies, torn edges, flying bits (js/props3.js, plush.js, stage.js, fight.js, specials2.js, net.js) | `claude/project-thread-ailnyk` | 2026-12-27 05:05 ET |
 
 ## 2026-12-26 19:37 ET · Claude (3) · Fair fights: no winning with one attack, and arm rips are earned
 3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
