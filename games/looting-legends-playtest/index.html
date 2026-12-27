@@ -56254,7 +56254,7 @@ class ZombieMatch {
     const m = this.m; if (!m) return null;
     this.m = null;
     for (const r of m.alive) { r.removeMe = true; r.dead = true; r.persistent = true; }
-    const rounds = Math.max(0, m.round - (reason === 'quit' ? 1 : 1));
+    const rounds = m.best;   // (leaving in the break after a round left that one out)
     const R = ZOMBIE_CONFIG.reward, n = Math.min(R.maxRounds, rounds);
     const result = { rounds, kills: m.kills, points: m.points, gold: n * R.goldPerRound, exp: n * R.expPerRound, reason };
     if (this.ctx.onEnd) this.ctx.onEnd(result);
@@ -71458,7 +71458,16 @@ function readSeen() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || 
 function applyOffline() {
   stamT.applied = true;
   const r = readSeen(); if (!r || !(r.seen > 0)) return;
-  const away = (Date.now() - r.seen) / 60000;
+  restFor(r, (Date.now() - r.seen) / 60000);
+}
+// The phone locked for the night, or the laptop shut, with the game still open: the page stands still, and on waking up it wrote down that you
+// had been here all along. That is falling asleep where you stood too, just as when the browser had closed the page meanwhile
+const FROZEN_MS = 120000;   // (a page in the background still gets a turn once a minute)
+function thawed() {
+  const now = Date.now(), gone = now - (stamT.tick || now); stamT.tick = now;
+  if (!ONLINE && gone > FROZEN_MS && !sleepState.on) restFor({ bed: !!nearBed() }, gone / 60000);
+}
+function restFor(r, away) {
   const got = staminaRegen(away, r.bed);
   if (got >= 1) setTimeout(() => hud.toast(`You slept ${hWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
 }
@@ -71622,7 +71631,7 @@ function logOut(sure = false) {
 function wakeUp() {
   if (!sleepState.on) return;
   const away = (Date.now() - sleepState.at) / 60000, got = staminaRegen(away, sleepState.bed);
-  sleepState.on = false; sleepScreen(false);
+  sleepState.on = false; stamT.tick = Date.now(); sleepScreen(false);   // (rested just now: not again for the same hours, see thawed)
   try { hero.stopPreview(); } catch (_) { /* fine */ }
   writeSeen();
   const room = sleepState.room && !sleepState.host ? ` To go back to that game, join room ${sleepState.room} again (Menu → Multiplayer).` : '';
@@ -71717,6 +71726,7 @@ setInterval(() => {
   try {
     if (!hud.started) return;
     if (!stamT.applied) applyOffline();
+    thawed();
     if (sleepState.on) { sleepTick(); return; }
     const now = performance.now() / 1000, S = stamina();
     if (training.on && S.m < STAM.max) { S.m = Math.min(STAM.max, S.m + (S.m < STAM.green ? STAM.rate : STAM.greenRate) / 60); stamT.dirty = true; }   // v0.7.336: training rests you
@@ -71731,7 +71741,7 @@ setInterval(() => {
     syncSleepers(); sleeperZs();
   } catch (e) { console.warn('sleep/stamina', e); }
 }, 1000);
-window.addEventListener('beforeunload', () => { if (hud.started && !sleepState.on) writeSeen(); if (stamT.dirty) inv.save(); });
+for (const gone of ['beforeunload', 'pagehide']) window.addEventListener(gone, () => { if (hud.started && !sleepState.on) writeSeen(); if (stamT.dirty) inv.save(); });   // (phones only say pagehide)
 // ---- multiplayer hooks (net/p2p.js)
 function netSleepHooks() {
   if (!net || net.ctx.onSleep) return;
