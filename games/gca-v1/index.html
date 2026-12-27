@@ -40282,7 +40282,9 @@ const gcaDowntown = (() => {
     for (let i = 5; i < 22; i += 3) { const [u, v] = airRoad[i], [p, q] = airRoad[i + 1], l = Math.hypot(p - u, q - v); for (const s of [-1, 1]) { const a = u - (q - v) / l * 10 * s, b = v + (p - u) / l * 10 * s; if (Math.hypot(a, b) > 150 && Math.abs(b - gcaIsle.FENCE[3]) > 5) tree(a, b); } }
     // the lawns: trees wherever nothing is paved, thicker in the park and in the corners between the lots and the ring
     for (let i = 0; i < 2600 && T.length < 330; i++) { const u = (rnd() * 2 - 1) * 106, v = (rnd() * 2 - 1) * 106, r = Math.hypot(u, v); if (r < 28 || r > 105.5) continue; const west = u < -26, gap = west ? 7.5 : 5;
-      if (!free(u, v, 2.6) || T.some((t) => Math.hypot(t[0] - u, t[1] - v) < gap)) continue; if (west && (u < -64 && v > 38 && v < 62 && u > -84 || u > -48 && u < -33 && v < -12 && v > -36)) continue; tree(u, v); }
+      if (!free(u, v, 2.6) || T.some((t) => Math.hypot(t[0] - u, t[1] - v) < gap)) continue; if (west && (u < -64 && v > 38 && v < 62 && u > -84 || u > -48 && u < -33 && v < -12 && v > -36)) continue;
+      if (Math.hypot(u + 56, v + 23) < 8.5) { T.push([u, v]); rnd(); rnd(); rnd(); continue; }   // v1.0.239: nothing in front of the whale's tail (the other trees stay where they were)
+      tree(u, v); }
     // the rest of the island: a tree in most gardens, woods where the drawing is plain green, more of them where a slow wave runs high
     { const g = new Map(), k = (u, v) => Math.floor(u / 12) * 1009 + Math.floor(v / 12), near = (u, v, d) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const t of g.get(k(u + i * 12, v + j * 12)) || []) if (Math.hypot(t[0] - u, t[1] - v) < d) return true; return false; }, B = gcaIsle.B; let n = 0;
       for (let i = 0; i < 40000 && n < 1700; i++) { const u = B.u0 + rnd() * (B.u1 - B.u0), v = B.v0 + rnd() * (B.v1 - B.v0); if (Math.hypot(u, v) < 152 || gcaIsle.coast(u, v) > -16 || gcaIsle.sand(u, v) < 5 || !clear(u, v, 3.2) || gcaIsle.drive(u, v, 1.6)) continue;
@@ -59919,31 +59921,62 @@ const gcaFoster=(()=>{
     const g=new THREE.Group();g.name='GCA Foster Park whale';g.position.set(S.x,S.y,S.z);
     // local +x is the snout (toward the land), -x the tail (toward the water)
     g.rotation.y=-(S.wa+Math.PI);F.g.add(g);
-    const white=M(0xf3f5f7,{roughness:.32,metalness:.05}),inner=M(0xd5dade,{roughness:.6,side:THREE.BackSide}),blue=M(0x2f7fe0,{roughness:.15,emissive:0x0b2a55,emissiveIntensity:.4}),blk=M(0x14161a,{roughness:.4});
-    const L=4.6,H=2.5,W=2.4,CY=1.25;
-    // the body: an egg-shaped shell with the front cut away for the open mouth
-    const shell=new THREE.SphereGeometry(1,40,24,0,Math.PI*2,.78,Math.PI-.78);shell.rotateZ(-Math.PI/2);   // polar axis -> +x, front cap removed
-    const body=new THREE.Mesh(shell,white);body.scale.set(L,H,W);body.position.y=CY;body.castShadow=body.receiveShadow=true;g.add(body);
-    const bin=new THREE.Mesh(shell,inner);bin.scale.set(L*.97,H*.97,W*.97);bin.position.y=CY;g.add(bin);
-    // lips round the mouth, a tongue-pink floor inside
-    const mx=L*Math.cos(.78),ry=H*Math.sin(.78),rz=W*Math.sin(.78);
-    const lip=new THREE.Mesh(new THREE.TorusGeometry(1,.09,10,40),white);lip.rotation.y=Math.PI/2;lip.scale.set(rz,ry,1);lip.position.set(mx,CY,0);g.add(lip);
-    const floor=new THREE.Mesh(new THREE.CircleGeometry(1,32),M(0xf2a5b5,{roughness:.8}));floor.rotation.x=-Math.PI/2;floor.scale.set(L*.84,W*.84,1);floor.position.set(0,.03,0);g.add(floor);
-    // blue eyes with a dark pupil, just behind the mouth
-    for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),blue);e.position.set(mx-.75,CY+ry*.62,s*rz*.98);e.scale.set(1,1.15,.55);g.add(e);
-      const p=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),blk);p.position.set(mx-.62,CY+ry*.66,s*(rz*.98+.13));g.add(p);
-      const fin=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),white);fin.scale.set(1,.16,.55);fin.position.set(-.4,.55,s*(W*.95));fin.rotation.set(s*.5,s*-.5,0);g.add(fin);}
-    // the tail: a tapering curl that rises off the back and rolls over, with flukes at the tip
-    const pts=[];for(let i=0;i<=26;i++){const u=i/26,a=u*Math.PI*1.35;pts.push(new THREE.Vector3(-L*.86-Math.sin(a)*1.25+u*.2,CY-.4+(1-Math.cos(a))*1.5+u*1.1,0));}
-    for(let i=0;i<pts.length;i++){const u=i/(pts.length-1),r=.95*(1-u)+.2;const s=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),white);s.position.copy(pts[i]);s.castShadow=true;g.add(s);}
-    const tip=pts[pts.length-1];for(const s of [-1,1]){const fl=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),white);fl.scale.set(.5,.12,.95);fl.position.set(tip.x+.15,tip.y+.05,s*.75);fl.rotation.set(0,s*.35,s*.25);g.add(fl);}
-    // a spout hole on top
-    const sp=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.05,12),blk);sp.position.set(-.6,CY+H-.02,0);g.add(sp);
+    // v1.0.239: one smooth skin from the lips to the tail, with real flukes, flippers, eyes in their lids and a pink mouth
+    const L=4.6,W=2.4,TAU=Math.PI*2,V3=THREE.Vector3;
+    // cross-sections from the mouth to the root of the flukes: x, y of the middle, half height, half width
+    const SEC=[[3.2,1.42,1.72,1.82],[2.5,1.44,2.0,2.14],[1.2,1.42,2.26,2.38],[-.5,1.34,2.2,2.34],[-2.1,1.2,1.8,1.92],[-3.4,1.12,1.3,1.32],[-4.45,1.26,.9,.86],[-5.25,1.78,.65,.58],[-5.72,2.6,.48,.42],[-5.82,3.45,.36,.35],[-5.62,4.2,.26,.36],[-5.3,4.8,.17,.42]];
+    const spine=new THREE.CatmullRomCurve3(SEC.map(q=>new V3(q[0],q[1],0))),NS=SEC.length-1;
+    const mix=(k,u)=>{const f=Math.min(NS-1e-6,Math.max(0,u*NS)),i=Math.floor(f),t=f-i,q=j=>SEC[Math.max(0,Math.min(NS,j))][k],p0=q(i-1),p1=q(i),p2=q(i+1),p3=q(i+2);
+      return p1+.5*t*(p2-p0+t*(2*p0-5*p1+4*p2-p3+t*(3*(p1-p2)+p3-p0)));};
+    // a point on the skin: u along the body, a round it (0 = one side, a quarter turn = the top); the upper jaw reaches past the lower one
+    const skin=(u,a,inset)=>{const c=spine.getPoint(u),t=spine.getTangent(u),k=1-(inset||0),h=Math.sin(a),jaw=Math.max(0,1-u*NS/2.2);
+      return new V3(c.x+t.y*h*mix(2,u)*k+jaw*jaw*(h*.5+.1),c.y-t.x*h*mix(2,u)*k,Math.cos(a)*mix(3,u)*k);};
+    const grid=(nu,nv,at,flip)=>{const p=[],uv=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const q=at(i/nu,j/nv);p.push(q.x,q.y,q.z);uv.push(i/nu,j/nv);}
+      for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;if(flip)ix.push(a,a+1,b,b,a+1,b+1);else ix.push(a,b,a+1,b,b+1,a+1);}
+      const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(p,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(ix);G.computeVertexNormals();return G;};
+    // where a grid closes on itself, both edges get the same normal, so no line shows
+    const seam=(G,nu,nv)=>{const n=G.attributes.normal;for(let i=0;i<=nu;i++){const a=i*(nv+1),b=a+nv,v=new V3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z);}return G;};
+    // the paint: white, a little grey low down, with throat grooves and the line of the mouth. Across = along the body, up = round it
+    const paint=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=1024;const c=cv.getContext('2d'),X=u=>u*1024,A=a=>1024*(.75-a/TAU);c.fillStyle='#f4f6f8';c.fillRect(0,0,1024,1024);
+      for(const [a0,a1] of [[.05,-1.1],[Math.PI-.05,Math.PI+1.1]]){const gr=c.createLinearGradient(0,A(a0),0,A(a1));gr.addColorStop(0,'rgba(150,166,182,0)');gr.addColorStop(1,'rgba(150,166,182,.4)');c.fillStyle=gr;
+        c.fillRect(0,a0<1?A(a0):0,1024,a0<1?1024-A(a0):A(a0));}
+      c.lineCap='round';for(const s of [0,1]){const a=q=>A(s?Math.PI-q:q);
+        for(let i=0;i<6;i++){const q=-.12-i*.095,e=.36-i*.012;for(const [w,col] of [[7,'rgba(120,138,156,.22)'],[2.6,'rgba(84,102,122,.6)']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(0,a(q));c.quadraticCurveTo(X(e*.6),a(q),X(e),a(q+.07));c.stroke();}}
+        c.strokeStyle='rgba(70,88,108,.75)';c.lineWidth=5;c.beginPath();c.moveTo(0,a(.02));c.quadraticCurveTo(X(.1),a(-.06),X(.155),a(.13));c.stroke();}
+      const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;})();
+    const white=M(0xf4f6f8,{roughness:.36}),coat=M(0xffffff,{roughness:.36,map:paint}),pink=M(0xe9a0ae,{roughness:.7}),tongue=M(0xe0808f,{roughness:.6}),blue=M(0x2f7fe0,{roughness:.12,emissive:0x0b2a55,emissiveIntensity:.4}),blk=M(0x14161a,{roughness:.25}),glint=M(0xffffff,{roughness:.2,emissive:0xffffff,emissiveIntensity:.5});
+    const put=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);g.add(m);return m;};
+    put(seam(grid(110,72,(u,v)=>skin(u,v*TAU-Math.PI/2),true),110,72),coat);
+    // the inside: a pink wall a hand's width in, closed off before the tail narrows
+    const IN=.47;put(seam(grid(40,48,(u,v)=>{const q=skin(u*IN,v*TAU,.07);if(u>.8){const k=Math.sqrt(Math.max(0,1-((u-.8)/.2)**2)),c=spine.getPoint(u*IN);q.x=c.x+(q.x-c.x)*k;q.y=c.y+(q.y-c.y)*k;q.z*=k;}return q;}),40,48),pink);
+    // the lips: a round roll joining the skin to the inside
+    put(seam(grid(64,14,(u,v)=>{const a=u*TAU,o=skin(0,a),i=skin(0,a,.07),m=o.clone().add(i).multiplyScalar(.5),d=o.clone().sub(i).multiplyScalar(.5),r=d.length()*1.5,b=v*TAU;d.normalize();m.addScaledVector(d,Math.cos(b)*r);m.x+=Math.sin(b)*r*1.25;return m;},true),64,14),white);
+    // the floor reaches the pink walls on both sides, just above the paving
+    {put(grid(30,1,(u,v)=>{const w=.005+u*(IN+.12),c=spine.getPoint(w),q=skin(w,Math.asin(Math.max(-1,Math.min(1,(.11-c.y)/(mix(2,w)*.93)))),.07);return new V3(q.x,.11,q.z*(1-2*v));},true),pink);
+      const t=put(new THREE.SphereGeometry(1,32,12,0,TAU,0,Math.PI/2),tongue);t.scale.set(2.5,.09,1.05);t.position.set(.35,.1,0);}
+    // a thin blade with a round front edge: lead and trail say where it starts and ends at v along its length, at() places it
+    const blade=(lead,trail,thick,at,both)=>{const nu=both?56:30,nv=28;return seam(grid(nu,nv,(u,v)=>{const s=both?u*2-1:u,k=Math.abs(s),b=v*TAU,c=(1-Math.cos(b))/2,e=Math.sin(b)*(1-c*.55),a=lead(k)+(trail(k)-lead(k))*c;return at(a,s,e*thick(k));}),nu,nv);};
+    // the flukes: two swept-back lobes with a notch between them, across the end of the raised tail
+    const dbl=o=>{o.side=THREE.DoubleSide;return o;},fluke=dbl(white.clone());
+    {const e=spine.getPoint(1),t=spine.getTangent(1),n=new V3(t.y,-t.x,0);
+      put(blade(k=>-.42+.2*k+1.22*k*k,k=>.5+1.5*k*(1-k)*Math.exp(-k)+.52*k*k+.1*Math.min(1,k*8),k=>.17*Math.pow(1-k,.7)+.012,(a,s,h)=>{const d=h-.34*s*s-.1*a*a;return new V3(e.x+t.x*a-n.x*d,e.y+t.y*a-n.y*d,Math.sin(s*1.45)*2.3);},true),fluke);}
+    // the flippers: rooted in the skin, swept back and resting low
+    for(const s of [-1,1])put(blade(k=>.62-.25*k-.95*k*k,k=>-.5-.5*k+.05*Math.sin(k*Math.PI),k=>.16*Math.pow(1-k,.6)+.015,(a,v,h)=>new V3(.75+a-.35*v,.78-.52*v+.16*v*v+h,s*(2.19+1.75*v))),fluke);
+    // the eyes: a blue dome with a dark pupil and a glint, set in the skin under a lid
+    for(const s of [0,1]){const at=(u,a)=>skin(u,s?Math.PI-a:a),p=at(.125,.42),n=at(.13,.42).sub(p).cross(at(.125,.43).sub(p)).normalize();if(n.z*p.z<0)n.negate();
+      const E=new THREE.Group();E.position.copy(p);E.lookAt(p.clone().add(n));g.add(E);const add=(geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);E.add(o);return o;},ball=new THREE.SphereGeometry(1,24,16),half=new THREE.SphereGeometry(1,28,12,0,TAU,0,Math.PI/2);
+      half.rotateX(Math.PI/2);const f=s?-1:1;   // f: which way is forward
+      add(half,white,0,0,-.03,.41,.4,.1);add(half,blue,0,0,.0,.3,.31,.15);add(half,blk,f*.05,.0,.075,.16,.18,.1);add(ball,glint,f*.1,.09,.155,.04,.045,.02);
+      const lid=add(new THREE.TorusGeometry(.32,.06,10,28,Math.PI*.9),white,0,.01,.05,1,1,1);lid.rotation.z=Math.PI*.05;}
+    // the blowhole: a low mound with two slots
+    {const p=skin(.27,Math.PI/2),m=put(new THREE.SphereGeometry(1,24,8,0,TAU,0,Math.PI/2),white);m.position.set(p.x,p.y-.06,0);m.scale.set(.5,.16,.36);
+      for(const s of [-1,1]){const o=put(new THREE.SphereGeometry(1,14,8),blk);o.position.set(p.x+.02,p.y+.075,s*.11);o.scale.set(.2,.03,.05);o.rotation.y=s*.3;}}
     // walls: a ring of thin boxes round the shell, open at the mouth (and the tail base is solid)
     const wpt=(lx,lz)=>{const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return {x:S.x+lx*c+lz*s,z:S.z-lx*s+lz*c};};
     const N=22;for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2;if(Math.cos(a)>.62)continue;   // skip the mouth
       const P=wpt(Math.cos(a)*L*.82,Math.sin(a)*W*.82);solid(P.x-.32,S.y,P.z-.32,P.x+.32,S.y+2.2,P.z+.32,'whale');}
-    {const P=wpt(-L-.6,0);solid(P.x-.9,S.y,P.z-.9,P.x+.9,S.y+2.6,P.z+.9,'whale');}
+    {const P=wpt(-4.45,0);solid(P.x-.8,S.y,P.z-.8,P.x+.8,S.y+2.1,P.z+.8,'whale');}
+    for(const [x,y0,y1,r] of [[-5.5,1.3,2.9,.5],[-5.8,2.9,4.3,.36]]){const P=wpt(x,0);solid(P.x-r,S.y+y0,P.z-r,P.x+r,S.y+y1,P.z+r,'whale');}   // the raised tail
     // the chain fence: white posts with black chains, a gap in front of the mouth
     const post=M(0xffffff,{roughness:.5}),chain=M(0x1c1c1c,{metalness:.6,roughness:.4});const RX=L+2.4,RZ=W+2.2,NP=18,posts=[];
     for(let i=0;i<NP;i++){const a=i/NP*Math.PI*2;if(Math.cos(a)>.86)continue;const lx=Math.cos(a)*RX,lz=Math.sin(a)*RZ;
@@ -59955,6 +59988,7 @@ const gcaFoster=(()=>{
       g.add(new THREE.Mesh(new THREE.TubeGeometry(cv,10,.025,5,false),chain));}
     // a little sign at the gap
     {const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),textMat('THE WHALE','Foster Park · walk on in','#1864ab','#ffffff'));sg.position.set(RX+.4,1.1,-1.3);sg.rotation.y=Math.PI/2;g.add(sg);
+      const bk=new THREE.Mesh(new THREE.BoxGeometry(.04,.56,1.66),post);bk.position.set(RX+.37,1.1,-1.3);g.add(bk);
       const sp2=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,8),post);sp2.position.set(RX+.38,.55,-1.3);g.add(sp2);}
     g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     const mouth=wpt(L+1.2,0);F.whale={x:S.x,y:S.y,z:S.z,rot:g.rotation.y,L,W,mouth,g};
