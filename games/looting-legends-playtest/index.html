@@ -24507,7 +24507,7 @@ const CREATURE_TYPES = {
   'Pirate Cutthroat': { puppet: 'ranger_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'scarf', [0, 0, 0], [0, 0, 0], 0x24505a], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x2a1c12]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
-  'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
+  'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, bleach: true, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
   'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], standIn: true },
   'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
@@ -24519,7 +24519,7 @@ const CREATURE_TYPES = {
   'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
-  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x16504e, 0x86c9b0, 0.03, 0.3], standIn: true },
+  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, bleach: true, smasher: 2, recolor: [0x16504e, 0x86c9b0, 0.03, 0.3], standIn: true },
   'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x2c2148, 0x9a80c8, 0.015, 0.25], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
   'Nomad':         { puppet: 'evildruid_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'scimitar']], gearScale: 1, dress: [['spine.005', 'desertScarf', [0, 0, 0], [0, 0, 0], 0xd9c49a]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
@@ -24547,12 +24547,12 @@ const CREATURE_TYPES = {
   // v0.7.297 (Tim's Quara, for the underwater areas): the constrictor and the mantassin carry the hero's clips baked onto
   // their own skeletons (tools\\quara\\retarget.py); the pincher (a crab) has made-up clips (procanim.py); the predator and
   // the hydromancer are on the hero's rig (heroClips). Scouts: the same models, a little smaller.
-  'Quara Constrictor': { file: 'quara_constrictor', size: { h: 1.8 }, radius: 0.45, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Constrictor Scout': { file: 'quara_constrictor', size: { h: 1.6 }, radius: 0.42, hue: 2.6, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Mantassin': { file: 'quara_mantassin', size: { h: 1.55 }, radius: 0.55, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Mantassin Scout': { file: 'quara_mantassin', size: { h: 1.35 }, radius: 0.5, hue: 2.2, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Pincher': { file: 'quara_pincher', size: { h: 1.5 }, radius: 0.9, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Pincher Scout': { file: 'quara_pincher', size: { h: 1.3 }, radius: 0.8, hue: 3, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Constrictor': { file: 'quara_constrictor', size: { h: 1.8 }, radius: 0.45, hitY: 0.6, bleach: true, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Constrictor Scout': { file: 'quara_constrictor', size: { h: 1.6 }, radius: 0.42, hue: 2.6, hitY: 0.6, bleach: true, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Mantassin': { file: 'quara_mantassin', size: { h: 1.55 }, radius: 0.55, hitY: 0.55, bleach: true, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Mantassin Scout': { file: 'quara_mantassin', size: { h: 1.35 }, radius: 0.5, hue: 2.2, hitY: 0.55, bleach: true, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Pincher': { file: 'quara_pincher', size: { h: 1.5 }, radius: 0.9, hitY: 0.5, bleach: true, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Pincher Scout': { file: 'quara_pincher', size: { h: 1.3 }, radius: 0.8, hue: 3, hitY: 0.5, bleach: true, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Predator': { file: 'quara_predator', size: { h: 2.1 }, radius: 0.45, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack', attack2: 'Charged Slash' } },
   'Quara Predator Scout': { file: 'quara_predator', size: { h: 1.9 }, radius: 0.42, hue: -0.9, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack' } },
   'Quara Hydromancer': { file: 'quara_hydromancer', size: { h: 1.9 }, radius: 0.42, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast' } },
@@ -24574,8 +24574,8 @@ const CREATURE_TYPES = {
   'Bug':           { file: 'bug', size: { w: 0.7 }, radius: 0.3, hitY: 0.5, bleach: true },
   'Wasp':          { file: 'wasp', size: { h: 0.75 }, radius: 0.3, hitY: 0.5, float: 0.9, bleach: true },
   // v0.7.273: Freddy's dragon (rigged, no clips: idle, walk, run, bite, fire breath, hit made in tools); the Dragon Lord is it in red
-  'Dragon':        { file: 'dragon', size: { h: 3.5 }, radius: 1.0, hitY: 0.5, smasher: 2 },
-  'Dragon Lord':   { file: 'dragon', size: { h: 3.5 }, radius: 1.1, hitY: 0.5, smasher: 2, recolor: [0x6e0c06, 0xf2b440], igniter: true },
+  'Dragon':        { file: 'dragon', size: { h: 3.5 }, radius: 1.0, hitY: 0.5, bleach: true, smasher: 2 },
+  'Dragon Lord':   { file: 'dragon', size: { h: 3.5 }, radius: 1.1, hitY: 0.5, bleach: true, smasher: 2, recolor: [0x6e0c06, 0xf2b440], igniter: true },
   'Demon':         { file: 'demon', size: { h: 2.7 }, radius: 0.62, hitY: 0.6, bleach: true, smasher: 2, igniter: true },
   'Emerald Hornwing': { file: 'hornwing', size: { h: 1.85 }, radius: 0.45, hitY: 0.6, bleach: true },             // the Gargoyle's server values
   'Crash Test Dummy': { file: 'dummy', size: { h: 1.8 }, radius: 0.35, hitY: 0.6 },                                 // a training target
