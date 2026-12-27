@@ -7,7 +7,16 @@
 - **A row of guns** shows for a moment on each switch, with pictures and ammo. The weapon wheel has the same pictures. Letting go of the wheel on your own gun keeps it.
 - Files: `games/gca-v1/index.html` (`gcaSwap`), `CHANGELOG.md`.
 - Checked headless in Zombies and free roam with a simulated controller, mouse, keys and touch: every button above, fast presses, Y next to something to buy, Y held, Y on a skateboard, no guns, shooting after a switch. Not tested: a real controller or phone, or an online match.
-- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.183-gun-switching`.
+- Rollback revision: `2669fde`. Branch `claude/gca-v1.0.183-gun-switching`.
+
+## 2026-12-26 23:00 ET · Claude · GCA V1 v1.0.182: motorcycle tyres move with the bike
+3: "the tires on the motorcycles arent moving with the bikes correctly"
+- **All six motorcycles and dirt bikes:** the tyres now lean with the bike, come up in a wheelie, turn with the steering and roll as far as the bike travels. Before, they stood upright and still while the bike tipped away from them.
+- **Clean round tyres** on the four uploaded bikes. Their own were ragged, with bits of mudguard stuck to them.
+- Cause: a bike's wheels were cut out before the game knew it was a bike, so they hung on the part that doesn't lean and nothing turned them.
+- Files: `games/gca-v1/index.html` (`gcaWheels`, `gcaMoto`), `CHANGELOG.md`.
+- Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
 
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
