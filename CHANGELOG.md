@@ -1,3 +1,14 @@
+## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
+3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
+- **One card, "Objective".** Picking it shows Oddball, Capture the Flag and Griffball under the cards. It remembers which of the three you played last.
+- **Capture the Flag (new):** Blue against Red on every match map and city area. Take their flag, run it to your base. First to 3. Touch your own dropped flag to send it home, or it goes back by itself after 20 seconds. Your own flag must be home to score (can be switched off). Whoever carries a flag can't shoot or drive, hits people with the pole, and drops it by switching to a gun.
+- **Griffball (new):** 4 against 4 on its own walled court with goals and a crowd. Everybody has a Slam hammer (hits everyone near where it lands) and a Light sword (leaps at whoever is in front). One hit is enough. Run the bomb from the middle into the other goal; whoever has it is faster and survives one hit. First to 10.
+- Bots play both: they attack, defend, chase the carrier, escort their own and bring flags home.
+- The hammer and sword are only in Griffball, not in free roam.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/ctf.webp`, `games/gca-v1/assets/modes/griffball.webp`, `games/gca-v1/assets/maps/court.webp`, `CHANGELOG.md`.
+- Checked headless: every rule above, full bot matches of Griffball, Capture the Flag with bots on eight maps, both hammer and sword in first and third person, a recorded online match played back on a second player's side, the menu at computer and phone sizes, and every older mode still starts. Not tested: a real online match, a real phone or controller, by hand.
+- Rollback revision: `36c10a1b`. Branch `claude/gca-v1.0.189-objective-modes`.
+
 ## 2026-12-26 23:26 ET · Claude · GCA V1 v1.0.188: machine guns on the jets
 3: "The jet plan needs machine gun bullets"
 - **Both jets at the airport** (the Dart and the Prismatic) have two machine guns under the wings: 14 rounds a second with streaks you can follow, muzzle flashes, sound and dust where they land. No ammo to run out of.
