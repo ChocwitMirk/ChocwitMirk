@@ -1,7 +1,7 @@
 # Looting Legends: taking over
 
-**Tim, this is for you.** CM asked you on December 25, 2026 to be the main developer in CM's place, and to take over from Claude in CM's project. You need nothing but this repository: you decide what gets merged, make
-the releases, hand out the jobs, and get new server versions ready for CM's server. Only here to do one job? Then [TASKS.md](TASKS.md) is all you need.
+**This is for whoever takes over the main development next**, a person or an AI. Tim has done it since December 26, 2026, and prepared this page for handing over on December 27. You need nothing but this
+repository: you check and merge the helpers' work, make the releases and hand out the jobs. Until CM names somebody else, Tim still merges. Only here to do one job? Then [TASKS.md](TASKS.md) is all you need.
 
 **This page is public.** Never write passwords, tunnel links, internet addresses or personal details in this repository. The one
 exception is the home address in the test list of `TASKS.md`, which CM asked for.
@@ -21,48 +21,53 @@ The numbers change several times a day, so they are kept in one place each:
 
 **The big picture:** the game is one page, `games/looting-legends-playtest/index.html`. It runs alone in the browser (single player), and the same page is
 the client of the server in `server/`. The server cuts the rules out of that page, so a change to the rules in the page is a change to the server too.
-All of it works on test servers. CM's server is open to friends since December 25; what is still to try is at the end of this page.
+CM's server is open to friends since December 25.
 
-## Where it stood on December 25, 7:02 PM Eastern
+## Where it stood on December 27, 2026
 
-**Done:** game v0.7.509 and server 0.0.200 are on `main` and on the website. CM's server runs v0.7.507 and 0.0.199, since 6:32 PM Eastern on December 25, with CM's yes. Accounts, characters and the world were the same as in the backup afterwards, and the friends' address stayed. All 971 tests pass; two of them have each failed once in a whole run and passed when run again, and why is job L134. Nothing is half done.
+**CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
+to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Waiting:** nothing finished. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
+**Done:** game v0.7.515 and server 0.0.206 hold every finished pull request for this game there was. The jobs on the board are what is left. Nothing is half done.
+
+**On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, sewing,
+the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
 
 **What comes next, in this order:**
 
-1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
-2. **An address that stays the same.** CM is moving to an address of their own, and its DNS is going to Cloudflare. The website's records there stay on "DNS only". When Cloudflare shows the domain as active, a named tunnel is set up on CM's server. Only when that one is tested is the quick tunnel closed. None of this has happened yet. How friends keep their settings and their map, and a message for them, are in [server/HOSTING.md](server/HOSTING.md), "Moving to a new address". That needs server 0.0.197. Never write the address in this repository.
-3. One real click by a person in the window of CM's server. A click there used to stop the whole server, for six hours on December 25. 0.0.199 turns that off, but only simulated clicks were tried. Until then leave that window minimized, and press Esc if its title begins with "Select".
-4. A build of 0.0.200 for CM's server. In it nothing hurts you on a slow computer until you see the place (M30), and what a friend writes stays in the chat (F135). Then L135: what friends really do on their first evening, such as closing the laptop. L128, a server that runs a whole day, is in progress.
-5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
+1. What CM or a friend reports from playing. On the first evening CM found three faults of the kind where page and server disagree: berries that couldn't be picked, springy mushrooms, a falcon that was free. That kind comes before everything else.
+2. **L141**: two or three real pages in one party, for an hour. It looks for the same kind. `node tools/wander.mjs` in `server/` already does it for walking, jumping, sliding, gliding and swimming on all five maps.
+3. **F144** and **F145**: the pause on arrival, and the rest of the creatures' looks.
+4. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice these first: Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
+5. Nobody has tried yet: a real phone, Firefox, Safari, two friends from different homes, a real click in the server's window (0.0.199 made it harmless), and an hour on a real graphics card.
 
 **What you need from CM:**
 
-- **To merge:** a GitHub login that may write to this repository. All helpers' pull requests have come through CM's own account so far, and that one can merge. With an account of your own, CM adds it under
-  Settings, Collaborators.
+- **To merge:** a GitHub login that may write to this repository. All pull requests so far came through CM's own account, and that one can merge. With an account of your own, CM adds it under Settings, Collaborators.
+- **A yes for each merge.** CM told Tim "Ask me before merging", and hasn't taken it back. Put many changes in one release and ask once: say in plain words what changes and what was checked.
 - **To play on CM's server:** the address and the join password, from CM directly. Never from or in this repository.
-- **To install a build:** CM's standing yes from December 25 covers builds that were tested: make a backup first, only while nobody is playing, and tell CM afterwards. It doesn't cover `server.ini`, the firewall, the router, Windows settings, the tunnel or the domain. It also takes somebody at that PC: CM, or Claude in CM's project, which can reach it when CM asks. Give them the zip and its sha256 directly.
-- **CM's answers:** ask CM yourself. CM's chat with Claude isn't in this repository, but every decision that still counts is in `TASKS.md`.
+- **For a build, once CM wants one again:** somebody at that PC, and CM's yes to that version. A yes to a build doesn't cover `server.ini`, the firewall, the router, Windows settings, the tunnel or the domain: those need CM's own yes.
+- **CM's answers:** ask CM yourself. CM's chats aren't in this repository, but every decision that still counts is in `TASKS.md`.
 
-**What was only in CM's project** and is here now: the scripts for checking a build and taking pictures, in [server/handoff/release-scripts](server/handoff/release-scripts/README.md). The finished builds
-(300 MB each) are not. You don't need them: the one CM's server runs can be built again from commit `d1f2cfe`, and the versions before it are kept in the server's own folder on that PC.
+**How to talk to CM:** short, in plain words, one question at a time, with what you would pick.
+
+**The scripts** for checking a release, merging it, checking a build and taking pictures are in [server/handoff/release-scripts](server/handoff/release-scripts/README.md). The finished builds (300 MB each) are not
+in the repository, and you don't need them: "What runs where" says from which commit each was made, and the versions before it are kept in the server's own folder on that PC.
 
 ## Your first half hour
 
 1. Read "What runs where" and the newest five updates in `TASKS.md`, then [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md).
 2. In `server/`: `npm ci`, `npm test` (about 4 minutes, all must pass), then `node src/main.mjs`, and open the address it prints.
 3. Look through the open pull requests that begin with a job number, such as `[L100]` or `[F90]`. Those are waiting for you.
-4. **"Tim merges now" stands on top of the updates in `TASKS.md` since December 26, 2026.** From then on only Tim merges.
-   Look at the newest entries in `CHANGELOG.md` first: some of what is listed as waiting above may be merged by then.
+4. **Only one merges at a time.** "Tim merges now" stands on top of the updates in `TASKS.md`. When CM hands over to you, put your own name there first, and wait until nothing of Tim's is open.
 
 ## What CM decides, and what you decide
 
-- **CM has said yes to:** fixing bugs, making online play match single player, and checking and merging the helpers' fixes yourself.
+- **CM has said yes to:** fixing bugs, making online play match single player, and checking the helpers' fixes yourself. The merge itself: ask first (above).
 - **Ask CM first** about anything else that changes how the game plays: balance, prices, rules, new features. One question at a time, in plain words, with what
   you would pick. Then write it in "Waiting for CM", and leave it out of the merge until the answer comes.
-- **Don't merge pull requests 303, 304 and 317** without CM. They change how the game plays and are out of date. Leave the pull requests of other games alone too.
-- **CM's server:** only tested builds, with a backup first, while nobody is playing, and CM is told afterwards (CM's standing yes from December 25). Everything else there needs CM's own yes.
+- **Don't merge pull requests 304 and 317** without CM (Q3). They change how the game plays and are out of date. Leave the pull requests of other games alone too.
+- **CM's server:** nothing new for now (above). Later: only tested builds, with a backup first, while nobody is playing, and CM is told afterwards. Everything else there needs CM's own yes.
 - **What CM has asked for so far** is under "Still true from older updates" in `TASKS.md`. The looks: chunky, rounded, painted shapes like the trolls. In first person you see
   the character's own arms (`fpCutArm` and `fpPlaceArm`), never modelled ones.
 - **A hole that somebody could use against the server** is mended without saying here, in a pull request or in a changelog how it could be used. Say only what is mended.
@@ -89,11 +94,15 @@ Helpers never merge and never touch version numbers or changelogs. You do that, 
    | `npm test` in `server/` | everything else | 4 min |
 
 7. **Look at it.** The tests don't see a wrong picture. Open the page and look at what changed: in first person and from outside, wide and as an upright phone.
-8. Merge only when every check passed. `main` is the live website: single player is updated within minutes. CM's server is not.
+8. Merge only when every check passed and CM said yes. `main` is the live website: single player is updated within minutes. CM's server is not.
+
+The four checks in one go: `release-scripts/checks.sh`. GitHub often refuses the merge because other games changed `CHANGELOG.md` in the meantime: `release-scripts/merge.sh` takes care of that.
 
 To go back, revert the merge, or take the page as it was at the entry's rollback revision, and release that under a new version number.
 
 ## From `main` to CM's server
+
+**On hold since December 27, 2026.** CM doesn't want new versions there for now. Do this only when CM asks.
 
 CM's server is a folder on a Windows PC at CM's home, started from its own window. The website has nothing to do with it. [server/HOSTING.md](server/HOSTING.md) explains
 the folder, the commands, backups and the network.
@@ -126,11 +135,11 @@ the folder, the commands, backups and the network.
 
 ## Friends over the internet
 
-CM gave the final yes, and CM's server is open to friends since December 25, 3:22 AM Eastern: a join password, `behind_proxy = true`, and a
-Cloudflare quick tunnel. The steps are in [server/HOSTING.md](server/HOSTING.md), "A friend in another home".
+CM's server is open to friends since December 25, 2026: a join password, `behind_proxy = true`, and since December 27 a named Cloudflare tunnel with an address of CM's own that stays the same.
+The quick tunnel of the first days isn't needed any more. The steps are in [server/HOSTING.md](server/HOSTING.md), "A friend in another home" and "Moving to a new address".
 
-- **CM closes it** by closing the tunnel's window on the server's computer, and **opens it again** with `Open to friends.bat` there. The address changes each time.
-  The game goes on at home while it's closed.
+- On that PC two windows belong together: the server's own, and the address's. **Closing the address's window only shuts friends out**: the server runs on, and nobody loses anything. The file `Open my own address.bat`, which lies there, opens it again.
+  To stop the server itself, type `shutdown` in its window.
 - Only CM decides whether it's open. Never write the address or the password in this repository.
 - Tried through the outside address: the page and the island's map load, the game connects, nobody gets in without the join password, and the private files that were tried can't be read.
 

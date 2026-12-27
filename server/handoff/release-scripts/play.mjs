@@ -1,0 +1,24 @@
+// A real server and a real page in one program, signed in and in the world, with a delay (LAG=60): import what you need from this file and end with done()
+import fs from 'node:fs'; import { createRequire } from 'node:module'; const { chromium } = createRequire((process.env.PLAYWRIGHT||process.cwd())+'/x.js')('playwright');
+const S='/home/user/chocwitmirk/server/', LAG=+(process.env.LAG||60);
+const {loadConfig}=await import(S+'src/config.mjs'),{startServer}=await import(S+'src/main.mjs'),{place}=await import(S+'src/players.mjs'),{inventoryOf}=await import(S+'src/inventory.mjs');
+fs.rmSync('/tmp/pl',{recursive:true,force:true}); fs.mkdirSync('/tmp/pl');
+const {config}=loadConfig('/tmp/pl/server.ini',S+'server.example.ini'); config.server.port=7444; config.database.file='/tmp/pl/world.db';
+const warns=[]; const server=await startServer({config,log:{info(){},warn(m){warns.push(m)},error(m,e){console.log('ERR',m,e?.message)}}}), ctx=server.ctx;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=LocalNetworkAccessChecks']});
+const cx=await b.newContext({viewport:{width:200,height:120}}), p=await cx.newPage(), errs=[]; p.on('pageerror',e=>errs.push(e.message.slice(0,200)));
+await p.addInitScript((LAG)=>{ const W=window.WebSocket; window.WebSocket=class extends W{ send(d){ setTimeout(()=>{ if(this.readyState===1) super.send(d); },LAG); } }; },LAG);
+await p.route(/^https:\/\//,(r)=>{const u=r.request().url();let f=null,m=/npm\/three@0\.160\.0\/(.*?)(\?|$)/.exec(u);if(m)f='/tmp/cdn/three/package/'+m[1];m=/npm\/peerjs@1\.5\.4\/(.*?)(\?|$)/.exec(u);if(m)f='/tmp/cdn/peer/package/'+m[1];return f&&fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}):r.abort();});
+await p.route(u=>u.pathname==='/',async(r)=>{const x=await r.fetch();let t=await x.text();if(!t.includes('window.__lab = {'))throw Error('hook');t=t.replace('window.__lab = {',()=>'window.__N={get w(){return world},get A(){return AREAS},get c(){return ctrl},get build(){return build},get net(){return net},get inv(){return inv},bounce:()=>updateBouncers}; window.__lab = {');await r.fulfill({status:200,body:t,contentType:'text/html'});});
+const click=(s)=>p.evaluate(q=>document.querySelector(q).click(),s), fill=(s,v)=>p.evaluate(([q,x])=>{const e=document.querySelector(q);e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}));},[s,v]);
+const inWorld=()=>p.waitForFunction(()=>{const h=document.querySelector('#home');return (!h||h.hidden||getComputedStyle(h).display==='none'||getComputedStyle(h).visibility==='hidden')&&__N.w.terrain&&__N.w.terrain.heights;},null,{timeout:120000});
+const T0=Date.now(),L=(m)=>console.log(((Date.now()-T0)/1000).toFixed(0)+'s',m); await p.goto('http://localhost:7444/',{waitUntil:'domcontentloaded',timeout:60000}); await p.waitForSelector('[data-act=enter]',{state:'visible',timeout:90000});
+await p.waitForFunction(()=>__N.A.island.mapReady,null,{timeout:120000});
+await click('[data-act=enter]'); L('map ready'); await p.waitForSelector('[data-go=register]',{timeout:60000}); await click('[data-go=register]');
+await fill('#home input[name=account]','player_one'); await fill('#home input[name=password]','longpass-one'); await fill('#home input[name=again]','longpass-one'); await click('#home .ol form button[type=submit]');
+await p.waitForSelector('#home input[name=name]',{timeout:30000}); await fill('#home input[name=name]','Berry Tester'); await click('#home .ol form button[type=submit]');
+await p.waitForSelector('#home li button',{timeout:30000}); await click('#home .ol form button[type=submit]'); L('entering'); await inWorld(); L('in world'); await p.waitForTimeout(4000);
+export const session=()=>[...ctx.players.values()][0], wait=(n)=>p.waitForTimeout(n), said=[];
+const hear=()=>{const s=session(); if(!s||s.__h)return; s.__h=1; const f=s.send.bind(s); s.send=(m)=>{ if(m.t==='sys')said.push(m.text); return f(m); };}; hear();
+export {ctx,place,inventoryOf,p,b,server,errs,warns,inWorld,hear,click};
+export const done=async()=>{console.log('page errors',errs.slice(0,5)); await b.close(); await server.stop(); process.exit(0);};

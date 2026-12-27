@@ -1,3 +1,16 @@
+## 2026-12-27 02:59 ET · Tim · Looting Legends v0.7.515, server 0.0.206: first clothes sewn online, stolen goods come back, bigger buttons on phones
+- **By Freddy, new players start with nothing on again**, and sew a shirt, trousers and shoes from fiber on the Home Island, now online too. Characters made before this keep their clothes ([1150](https://github.com/ChocwitMirk/ChocwitMirk/pull/1150)).
+- **By Freddy, raids in single player:** what fallen raiders took from your chest goes back there if you don't loot them, and a raid you close the game on gives its report later ([1147](https://github.com/ChocwitMirk/ChocwitMirk/pull/1147)).
+- **By Freddy:** the Destroy Magic Wall rune can be dropped and put in the chest online ([1151](https://github.com/ChocwitMirk/ChocwitMirk/pull/1151)).
+- **At the edge of the water online:** swimming along the edge of where you may swim no longer pulls you back.
+- **On a phone:** the next-rune, close and map buttons take a tap from a larger area, and the words on empty equipment slots are larger. Nothing moved (H12).
+- **The crafting bench** works with a full backpack when the last of a material frees the place, online and in single player.
+- `server/tools/wander.mjs` sends bodies over every map and finds where the server would pull a player back who did nothing wrong.
+- `HANDOVER.md` is rewritten for whoever takes over from Tim, with Tim's scripts. No new builds for CM's server for now, as CM asked.
+- Checked on all of it together: 1054 of 1054 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Tap areas measured at six sizes, and 3.3 million simulated moves over five maps.
+- Not checked: a real phone, Firefox, Safari, a real graphics card, and sewing in the running page (Freddy tried that).
+- Rollback revision: `35b9a495`.
+
 ## 2026-12-27 02:40 ET · Tim · Looting Legends v0.7.514, server 0.0.205: creatures no longer float, faster islands, nothing lost
 - **Creatures seemed to float.** Three causes, all mended:
   - Online, their bodies jerked along while the legs kept a steady pace. Now they walk evenly and the legs go as fast as they do: feet slide 0% near you (was 32%) and 5% farther off (was 62%). By Tim.
