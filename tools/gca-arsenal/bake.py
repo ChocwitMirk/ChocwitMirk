@@ -1,4 +1,4 @@
-# Makes the sounds of GCA V1's v1.0.221 guns (volt pistol, Shardstorm, Sunlance, Skullbug, buzz disc, bouncer, gust cannon).
+# Makes the sounds of GCA V1's v1.0.221 guns (volt pistol, Shardstorm, Sunlance, Skullbug, buzz disc, bouncer, gust cannon) and of the nail gun (v1.0.256).
 # All of them are synthesised here, nothing is sampled. Needs ffmpeg and numpy. Run from the repo root: python3 tools/gca-arsenal/bake.py
 import subprocess, numpy as np, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
@@ -34,3 +34,8 @@ for i, p in ((1, 1), (2, .93)):
     t = T(.5); save(f'arm_thump_0{i}', sweep(t, 330 * p, 62 * p, 26) * env(t, .002, .11) + .5 * noise(t, 150, 1600) * env(t, .002, .045) + .25 * np.sin(2 * np.pi * 900 * p * t) * env(t, .001, .02), .85, 1.8)
 t = T(.9); save('arm_gust', noise(t, 90, 1500) * env(t, .012, .2) + .9 * sweep(t, 160, 38, 9) * env(t, .004, .2) + .4 * noise(t, 1500, 6000) * env(t, .02, .1), .9, 1.8)
 t = T(.8); u = t / t[-1]; ph = 2 * np.pi * np.cumsum(60 + 360 * np.minimum(1, u * 1.2)) / R; save('arm_spin', (np.sin(ph) + .5 * np.sin(3 * ph) + .3 * noise(t, 400, 3000)) * (.3 + .7 * u), .4)
+# v1.0.256: the nail gun: the click of the nose, the piston, then the air going out; and a nail going in
+for i, p in ((1, 1), (2, 1.07), (3, .94)):
+    t = T(.3); b = np.maximum(0, t - .012); save(f'arm_nail_0{i}', .5 * noise(t, 2500, 9000) * env(t, .0006, .004) + (t > .012) * (1.2 * sweep(b, 310 * p, 95 * p, 45) * env(b, .001, .028) + .8 * noise(t, 500, 4200) * env(b, .001, .014) + .35 * np.sin(2 * np.pi * 2350 * p * b) * np.exp(-b / .016)) + .3 * noise(t, 3000, 11000) * env(np.maximum(0, t - .035), .012, .055) * (t > .035), .85, 1.7)
+for i, p in ((1, 1), (2, 1.19)):
+    t = T(.22); save(f'arm_nail_hit_0{i}', sweep(t, 520 * p, 210 * p, 60) * env(t, .001, .022) + .5 * noise(t, 900, 5000) * env(t, .0006, .008) + sum(.22 * np.sin(2 * np.pi * f * p * t) * np.exp(-t / d) for f, d in ((3150, .05), (4870, .035), (6620, .02))), .7)
