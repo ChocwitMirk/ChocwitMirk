@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.236</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.254</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30453,7 +30453,7 @@ class Vehicles {
       for (const k of this._circles(c, nx, nz, nh)) {
         if (arena) { const w = this._wall(arena, k, c.y + .45, c.y + clamp(c._hgt || 1.6, 1.4, 3), c.vx, c.vz); if (w) { nx += w.x * w.d; nz += w.z * w.d; k.x += w.x * w.d; k.z += w.z * w.d; impact(w.x, w.z, null, k); hit = true; } }
         for (const b of world.near(k.x, k.z)) {
-          if (b.street && window.gcaStreet && gcaStreet.ram(b, c, k, this)) continue;   // v1.0.236: light poles and benches give way
+          if (b.street && window.gcaStreet && gcaStreet.ram(b, c, k, this)) continue;   // v1.0.254: light poles and benches give way
           if (b.max[1] < c.y + 0.4 || b.min[1] > c.y + 1.8 || b.tag === 'step') continue;   // v1.0.186: a car rolls over a building's low steps
           const px = Math.max(b.min[0], Math.min(k.x, b.max[0])), pz = Math.max(b.min[2], Math.min(k.z, b.max[2]));
           let dx = k.x - px, dz = k.z - pz, d = Math.hypot(dx, dz);
@@ -35182,7 +35182,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.236';   // v1.0.236: light poles you can knock over, benches that burst and a gas station that blows up (gcaStreet). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.254';   // v1.0.254: light poles you can knock over, benches that burst and a gas station that blows up (gcaStreet). v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -39948,7 +39948,8 @@ const gcaIsle = (() => {
   // the labelled places on the drawing: [west, north, east, south]
   const GOLF = [17.2, 235.4, 167.3, 406.1], FOOTBALL = [142, 24, 224.5, 71], BASEBALL = [-172.7, -47.4, -132.9, -11.2], FENCE = [-3, -427.5, 320.6, -128.8];
   const LOTS = { ballpark: [-143.8, -83.2, -120.3, -63.7], stadium: [127.5, -35.4, 161.5, -7.2] };   // the two dark squares by the diamond and the football field: parking
-  const PLACES = { golf: GOLF, football: FOOTBALL, baseball: BASEBALL }, BULB = { u: DATA.bulb[0], v: DATA.bulb[1], r: 12 };
+  const FARM_AT = [-404, -547], FARM = [-447.5, -590.5, -360.5, -503.5];   // v1.0.246: Moonie's farm (gcaFarm), in the owner's red circle
+  const PLACES = { golf: GOLF, football: FOOTBALL, baseball: BASEBALL, farm: FARM }, BULB = { u: DATA.bulb[0], v: DATA.bulb[1], r: 12 };
   const TUNNEL = { edge: 0, v0: -423, v1: -282 };   // the part of the east road that runs through the tunnel
   const JOIN = { 26: Math.PI, 28: 0, 34: Math.PI / 2 };   // where the west, east and south streets meet the round road
   // ---------- lines ----------
@@ -40004,7 +40005,7 @@ const gcaIsle = (() => {
   const driveAt = new Map(); for (const d of DRIVES) into(driveAt, Math.min(d.p[0], d.q[0]) - 6, Math.min(d.p[1], d.q[1]) - 6, Math.max(d.p[0], d.q[0]) + 6, Math.max(d.p[1], d.q[1]) + 6, d);
   const drive = (u, v, m = 0) => (driveAt.get(key(u, v)) || []).some((d) => { const x = u - d.p[0], z = v - d.p[1], a = x * d.d[0] + z * d.d[1]; return a > -m && a < d.h.run + m && Math.abs(x * d.s[0] + z * d.s[1]) < d.half + m; });
   function kind(u, v) {
-    const s = street(u, v); if (s <= 0) return 'road'; if (s < WALK) return 'walk'; for (const k in LOTS) if (inBox(LOTS[k], u, v)) return 'lot'; for (const w of WAYS) if (inBox(w, u, v, .8)) return 'lot'; for (const k in PLACES) if (inBox(PLACES[k], u, v, 2)) return 'field'; if (inBox(FENCE, u, v, 1.5)) return 'airport';
+    const s = street(u, v); if (s <= 0) return 'road'; if (s < WALK) return 'walk'; for (const k in LOTS) if (inBox(LOTS[k], u, v)) return 'lot'; for (const w of WAYS) if (inBox(w, u, v, .8)) return 'lot'; if (inBox(LANE, u, v, .6)) return 'lot'; for (const k in PLACES) if (inBox(PLACES[k], u, v, 2)) return 'field'; if (inBox(FENCE, u, v, 1.5)) return 'airport';
     if (drive(u, v)) return 'walk'; return house(u, v) <= 0 ? 'building' : '';
   }
   // ---------- the shore: metres to it (below 0 on land) and to the sand, worked out once on an 8 m grid ----------
@@ -40025,8 +40026,8 @@ const gcaIsle = (() => {
   // ---------- hills (owner, Dec 27 2026: "try to make it so the map isnt completely flat either") ----------
   // Long gentle ones the streets run over, and steeper grassy ones on the open ground between them. Level: downtown, the airport, the tunnel, the fields, the lots and the shore.
   const ease = (x) => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
-  const LEVEL = [GOLF, FOOTBALL, BASEBALL, FENCE, LOTS.ballpark, LOTS.stadium, [316, -430, 372, -275], [-52, -216, -8, -174]];   // [-52...]: the farmer's field
-  const KNOLLS = [[-404, -547, 77, 19], [-193, -148, 66, 14], [-790, -148, 62, 15], [-500, 925, 60, 14], [-656, 924, 58, 10], [-274, 924, 58, 15], [-347, -118, 56, 11], [-769, 273, 55, 12], [-193, -471, 50, 10], [234, -65, 48, 8]];   // u, v, how wide, how high
+  const LEVEL = [FARM, GOLF, FOOTBALL, BASEBALL, FENCE, LOTS.ballpark, LOTS.stadium, [316, -430, 372, -275], [-52, -216, -8, -174]];   // [-52...]: the farmer's field
+  const KNOLLS = [[-193, -148, 66, 14], [-790, -148, 62, 15], [-500, 925, 60, 14], [-656, 924, 58, 10], [-274, 924, 58, 15], [-347, -118, 56, 11], [-769, 273, 55, 12], [-193, -471, 50, 10], [234, -65, 48, 8]];   // u, v, how wide, how high
   function hill(u, v) {
     const s = -coast(u, v); if (s < 45) return 0; let k = ease((s - 45) / 165) * ease((Math.hypot(u, v) - 150) / 170); let q = 1; for (const b of LEVEL) q = Math.min(q, ease((Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])) - 8) / 170)); k *= q; if (k <= 0) return 0;
     return k * 17 * cl(.5 + .3 * Math.sin(u * .0135 + 1.1 + .6 * Math.sin(v * .006)) + .3 * Math.sin(v * .0125 + .4 + .7 * Math.sin(u * .005)), 0, 1);
@@ -40063,9 +40064,12 @@ const gcaIsle = (() => {
     for (const k in LOTS) { const [u0, v0, u1, v1] = LOTS[k]; S.poly('lot', [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); }
     for (const s of STALLS) for (const e of [-1.4, 1.4]) S.quad('white', [s.u + e - .06, s.v - 2.5], [s.u + e + .06, s.v - 2.5], [s.u + e + .06, s.v + 2.5], [s.u + e - .06, s.v + 2.5]);
     for (const [u0, v0, u1, v1] of WAYS) S.poly('lot', [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+    // the farm's dirt paths, and its lane to the street
+    for (const P of FARMPATHS) { S.strip('dirt', piece(P, cum(P), 0, cum(P)[P.length - 1], 8), -1.5, 1.5); for (const p of P.slice(1, -1)) S.ring('dirt', p[0], p[1], 0, 1.5); } S.ring('dirt', FARM_AT[0], FARM_AT[1], 0, 2.6);
   }
   // the lots' own ways in: the ballpark's from the round road, the stadium's from the east street
   const WAYS = [[-121.5, -75.5, -104, -68.5], [140, -8, 149, -5.5]], STALLS = [];
+  const FARMPATHS = [[[-81.5, 1], [-35, 1], [-20, 1.5], [-13, -1.5], [-12.6, -5]], [[-12.6, -4], [-6, -1], [0, 0], [6, 3], [8, 7]], [[0, 0], [0, 10], [-3, 16]], [[0, 10], [8, 15]], [[0, 0], [5, -6], [12, -10]]].map((P) => P.map(([x, z]) => [FARM_AT[0] + x * 1.2, FARM_AT[1] + z * 1.2])), LANE = [FARM_AT[0] + -81.5 * 1.2, FARM_AT[1] - 1, FARM[0], FARM_AT[1] + 3.4];
   for (const [r, rows] of [[LOTS.ballpark, [[-80.3, 0], [-66.6, Math.PI]]], [LOTS.stadium, [[-32.4, 0], [-10.4, Math.PI]]]]) for (const [v, turn] of rows) for (let u = r[0] + 2; u < r[2] - 1.2; u += 2.8) if (!(r === LOTS.stadium && turn && u > 137.5 && u < 151.5)) STALLS.push({ u, v, turn });
   // ---------- traffic: a lane each way (two on the wide roads), curves through the junctions, on and off the round road ----------
   const bez = (P, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, m = 1 - t, k = [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t]; return [0, 1].map((j) => P[0][j] * k[0] + P[1][j] * k[1] + P[2][j] * k[2] + P[3][j] * k[3]); });
@@ -40096,7 +40100,7 @@ const gcaIsle = (() => {
   function lamps() { const out = []; for (const e of EDGES) { const P = PIECES[e.i], c = cum(P), L = c[c.length - 1], n = Math.max(1, Math.round(L / 46)); for (let i = 0; i < n; i++) { const m = along(P, c, L * (i + .5) / n), k = (i + e.i) % 2 ? 1 : -1, o = k * (e.h + .75), p = [m.p[0] - m.d[1] * o, m.p[1] + m.d[0] * o]; if (e.i === TUNNEL.edge && p[1] > TUNNEL.v0 - 8 && p[1] < TUNNEL.v1 + 8) continue; if (!drive(p[0], p[1], .8)) out.push(p); } } return out; }
   const signs = () => JUNCTIONS.flatMap((J) => J.arms.filter((a) => a.stop).map((a) => ({ u: a.p[0] + a.o[0] * (a.zebra ? 4.2 : 1.2) + a.o[1] * (a.h + .8), v: a.p[1] + a.o[1] * (a.zebra ? 4.2 : 1.2) - a.o[0] * (a.h + .8), a: Math.atan2(a.o[0], a.o[1]) })));
   const roadRects = (sq) => { for (const e of EDGES) { const P = PIECES[e.i], c = cum(P), L = c[c.length - 1]; for (let s = 2; s < L; s += 8) { const p = along(P, c, s).p; sq(p[0], p[1], Math.min(4.2, e.h)); } } };
-  return { NODES, EDGES, PIECES, JUNCTIONS, HOUSES, DRIVES, COAST, SANDS, GOLF, FOOTBALL, BASEBALL, FENCE, LOTS, STALLS, PLACES, BULB, TUNNEL, WALK, B, along, piece, shift, cum, street, road, house, drive, kind, coast, sand, height, rise, hill, floorOf, KNOLLS, draw, lanes, joins, walks, lamps, signs, roadRects, inBox, inPoly };
+  return { NODES, EDGES, PIECES, JUNCTIONS, HOUSES, DRIVES, COAST, SANDS, GOLF, FOOTBALL, BASEBALL, FARM, FARM_AT, FARMPATHS, FENCE, LOTS, STALLS, PLACES, BULB, TUNNEL, WALK, B, along, piece, shift, cum, street, road, house, drive, kind, coast, sand, height, rise, hill, floorOf, KNOLLS, draw, lanes, joins, walks, lamps, signs, roadRects, inBox, inPoly };
 })();
 window.gcaIsle = gcaIsle;
 const gcaDowntown = (() => {
@@ -40316,13 +40320,14 @@ const gcaDowntown = (() => {
     const brick = (a, b) => (c, S) => { c.fillStyle = '#8d8073'; c.fillRect(0, 0, S, S); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const l = 38 + Math.random() * 9; c.fillStyle = `hsl(${a + Math.random() * 7},${b}%,${l}%)`; c.fillRect(i * S / 8 + (j % 2) * S / 16 + 1, j * S / 16 + 1, S / 8 - 2, S / 16 - 2); } speck(c, S, 1500, .05); };
     const slabs = (base, line, k) => (c, S) => { c.fillStyle = base; c.fillRect(0, 0, S, S); for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { c.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .06})`; c.fillRect(i * S / k, j * S / k, S / k, S / k); } speck(c, S, 3000, .045); c.strokeStyle = line; c.lineWidth = 2; for (let i = 0; i <= k; i++) { c.beginPath(); c.moveTo(i * S / k, 0); c.lineTo(i * S / k, S); c.moveTo(0, i * S / k); c.lineTo(S, i * S / k); c.stroke(); } };
     return MATS = {
+      dirt: m({ map: tex(256, (c, S) => { c.fillStyle = '#a07a4c'; c.fillRect(0, 0, S, S); speck(c, S, 5000, .09); }, 4) }, -1),
       path: m({ map: tex(256, (c, S) => { c.fillStyle = '#cdbb98'; c.fillRect(0, 0, S, S); speck(c, S, 5000, .07); }, 4) }, -1),
       walk: m({ map: tex(512, slabs('#bdb9b0', 'rgba(70,68,64,.45)', 4), 6) }, -2), plaza: m({ map: tex(512, slabs('#cfc6b4', 'rgba(80,72,60,.5)', 6), 6) }, -3),
       asphalt: m({ map: tex(512, (c, S) => { c.fillStyle = '#44464a'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4), lot: m({ map: tex(512, (c, S) => { c.fillStyle = '#515357'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4),
       brick: m({ map: tex(512, brick(8, 34), 3.2) }, -5), kerb: m({ color: 0xd9d6cd, roughness: .85 }, -6), white: m({ color: 0xf2f2ee, roughness: .8 }, -8), yellow: m({ color: 0xf2bd2a, roughness: .8 }, -8), blue: m({ color: 0x2f6fd0, roughness: .8 }, -7), red: m({ color: 0xd23b34, roughness: .8 }, -7),
     };
   }
-  const LEVEL = { path: .008, walk: .014, plaza: .02, asphalt: .028, lot: .026, brick: .032, kerb: .036, blue: .038, red: .038, white: .044, yellow: .044 };
+  const LEVEL = { dirt: .008, path: .008, walk: .014, plaza: .02, asphalt: .028, lot: .026, brick: .032, kerb: .036, blue: .038, red: .038, white: .044, yellow: .044 };
   /** triangles sorted into squares `cell` metres wide */
   const squares = (P, cell) => { if (!cell) return [P]; const M = new Map(); for (let i = 0; i < P.length; i += 3) { const k = Math.floor((P[i][0] + P[i + 1][0] + P[i + 2][0]) / 3 / cell) * 1009 + Math.floor((P[i][1] + P[i + 1][1] + P[i + 2][1]) / 3 / cell); let a = M.get(k); if (!a) M.set(k, a = []); a.push(P[i], P[i + 1], P[i + 2]); } return [...M.values()]; };
   /** flat triangles cut along the land's own triangles (4 m squares, halved), so they lie on a hill without gaps */
@@ -40396,7 +40401,7 @@ const gcaDowntown = (() => {
   }
   // the same shapes for the map screen and the radar: sc pixels a metre, (x0, z0) the corner
   let drawn = null, trees = [], mini = null;
-  const INK = { path: '#d9c9a4', walk: '#cfcbc2', plaza: '#e2d9c5', asphalt: '#4a4e55', lot: '#6b7078', brick: '#a5553f', blue: '#4d86dd', white: '#f2f2ee', yellow: '#f2bd2a' };
+  const INK = { dirt: '#b08a5a', path: '#d9c9a4', walk: '#cfcbc2', plaza: '#e2d9c5', asphalt: '#4a4e55', lot: '#6b7078', brick: '#a5553f', blue: '#4d86dd', white: '#f2f2ee', yellow: '#f2bd2a' };
   function paint(c, x0, z0, sc, plain) {
     if (!drawn) return; const px = (p) => [(X(p[0]) - x0) * sc, (Z(p[1]) - z0) * sc];
     for (const m in INK) { const P = drawn[m]; if (!P || plain && /white|yellow|blue|path/.test(m)) continue; c.fillStyle = plain ? (m === 'asphalt' || m === 'brick' ? '#4d5c67' : '#33404a') : INK[m]; c.beginPath(); for (let i = 0; i < P.length; i += 3) { const [a, b] = px(P[i]), [d, e] = px(P[i + 1]), [f, g] = px(P[i + 2]); c.moveTo(a, b); c.lineTo(d, e); c.lineTo(f, g); } c.fill(); }
@@ -40407,7 +40412,8 @@ const gcaDowntown = (() => {
     c.fillStyle = plain ? '#5b6b78' : '#8d9298'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(.5, .3 * sc);
     for (const h of gcaIsle.HOUSES) { c.save(); c.translate((X(h.u) - x0) * sc, (Z(h.v) - z0) * sc); c.rotate(h.t); c.fillRect(-h.w / 2 * sc, -h.d / 2 * sc, h.w * sc, h.d * sc); if (!plain) c.strokeRect(-h.w / 2 * sc, -h.d / 2 * sc, h.w * sc, h.d * sc); c.restore(); }
     const COL = { bank: '#d8c79a', club: '#c23fa6', bowl: '#2aa0a0', shop: '#e8730c', hospital: '#f2f4f6', station: '#4d7fc9', jail: '#8b9096', office: '#96533f', tower1: '#5f93bf', tower2: '#cbb795' };
-    for (const [k, col] of [['golf', '#5cb84a'], ['football', '#4d9a3f'], ['baseball', '#b9835a']]) { const r = gcaIsle.PLACES[k]; c.fillStyle = plain ? '#3f5a45' : col; c.fillRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (plain) continue; c.strokeStyle = '#f4f1ea'; c.lineWidth = Math.max(1, 1.4 * sc); c.strokeRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (k === 'football') for (let i = 1; i < 10; i++) { const u = X(r[0] + (r[2] - r[0]) * i / 10); c.beginPath(); c.moveTo((u - x0) * sc, (Z(r[1]) - z0) * sc); c.lineTo((u - x0) * sc, (Z(r[3]) - z0) * sc); c.stroke(); } if (k === 'golf') for (const h of gcaGolf.HOLES) { c.fillStyle = '#2f7a35'; c.beginPath(); c.arc((X(r[0] + h.pin[0]) - x0) * sc, (Z(r[1] + h.pin[1]) - z0) * sc, h.gr * sc, 0, 7); c.fill(); } if (k === 'baseball') { c.fillStyle = '#54a345'; c.save(); c.translate((X(-144) - x0) * sc, (Z(-22) - z0) * sc); c.fillRect(-5 * sc, -5 * sc, 10 * sc, 10 * sc); c.restore(); } }
+    for (const [k, col] of [['golf', '#5cb84a'], ['football', '#4d9a3f'], ['baseball', '#b9835a'], ['farm', '#7fae55']]) { const r = gcaIsle.PLACES[k]; c.fillStyle = plain ? '#3f5a45' : col; c.fillRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (plain) continue; c.strokeStyle = '#f4f1ea'; c.lineWidth = Math.max(1, 1.4 * sc); c.strokeRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (k === 'football') for (let i = 1; i < 10; i++) { const u = X(r[0] + (r[2] - r[0]) * i / 10); c.beginPath(); c.moveTo((u - x0) * sc, (Z(r[1]) - z0) * sc); c.lineTo((u - x0) * sc, (Z(r[3]) - z0) * sc); c.stroke(); } if (k === 'golf') for (const h of gcaGolf.HOLES) { c.fillStyle = '#2f7a35'; c.beginPath(); c.arc((X(r[0] + h.pin[0]) - x0) * sc, (Z(r[1] + h.pin[1]) - z0) * sc, h.gr * sc, 0, 7); c.fill(); } if (k === 'baseball') { c.fillStyle = '#54a345'; c.save(); c.translate((X(-144) - x0) * sc, (Z(-22) - z0) * sc); c.fillRect(-5 * sc, -5 * sc, 10 * sc, 10 * sc); c.restore(); } }
+    if (!plain) { const [a, b] = gcaIsle.FARM_AT; c.fillStyle = '#c0392b'; c.fillRect((X(a - 22.3) - x0) * sc, (Z(b - 18) - z0) * sc, 14.4 * sc, 12 * sc); }   // Moonie's barn
     if (!plain) { const F = gcaIsle.FENCE, t = gcaIsle.TUNNEL, u = gcaIsleTown.T.tunnel ? gcaIsleTown.T.tunnel.u : 340; c.strokeStyle = '#c9ced3'; c.lineWidth = Math.max(1, 1.2 * sc); c.strokeRect((X(F[0]) - x0) * sc, (Z(F[1]) - z0) * sc, (F[2] - F[0]) * sc, (F[3] - F[1]) * sc); c.fillStyle = '#8fa86a'; c.fillRect((X(u - 13) - x0) * sc, (Z(t.v0) - z0) * sc, 26 * sc, (t.v1 - t.v0) * sc); c.fillStyle = '#a7a39a'; for (const v of [t.v0, t.v1]) c.fillRect((X(u - 15) - x0) * sc, (Z(v) - 2 - z0) * sc, 30 * sc, 4 * sc); }
     for (const k in PLOTS) { const p = PLOTS[k]; c.fillStyle = plain ? '#5b6b78' : COL[k]; c.fillRect((X(p.u0) - x0) * sc, (Z(p.v0) - z0) * sc, (p.u1 - p.u0) * sc, (p.v1 - p.v0) * sc); if (!plain) { c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = Math.max(1, .5 * sc); c.strokeRect((X(p.u0) - x0) * sc, (Z(p.v0) - z0) * sc, (p.u1 - p.u0) * sc, (p.v1 - p.v0) * sc); } }
   }
@@ -44872,7 +44878,7 @@ const gcaNightLights = (() => {
     }
     realLamps.forEach((L, i) => { const l = picked[i]; if (!l || k < .01) { L.intensity = 0; return; } L.position.set(l.x, l.head - .3, l.z); L.intensity = 55 * k * Math.max(0, 1 - Math.sqrt(l.d) / 90); });
   }
-  // v1.0.236: a lamp that is knocked over goes dark (gcaStreet), and comes back with its pole
+  // v1.0.254: a lamp that is knocked over goes dark (gcaStreet), and comes back with its pole
   function out(x, z, off) {
     const i = lamps.findIndex((l) => Math.hypot(l.x - x, l.z - z) < .5); if (i < 0) return; const l = lamps[i], y = Math.max(1, l.head - .15 - l.y); l.off = off; pickT = 0;
     lampGlow.geometry.attributes.size2.setX(i, off ? 0 : 4.2); lampGlow.geometry.attributes.size2.needsUpdate = true; _q.identity();
@@ -58320,7 +58326,7 @@ const gcaNet=(()=>{
   function onEvent(m){
     if(gcaBR.onNet(m)||gcaNades.onNet(m))return;   // v1.0.121, v1.0.197
     if(gcaPower.onNet(m))return;   // v1.0.168
-    if(m.k==='street'){try{gcaStreet.onNet(m);}catch(e){console.warn('GCA net street:',e);}return;}   // v1.0.236
+    if(m.k==='street'){try{gcaStreet.onNet(m);}catch(e){console.warn('GCA net street:',e);}return;}   // v1.0.254
     if(m.k==='ball'){try{const b=gcaBalls.spawn(m.kind==='fb'?'fb':'bb',m.p[0],m.p[1],m.p[2]);b.vx=m.v[0];b.vy=m.v[1];b.vz=m.v[2];b.mine=false;b.age=0;b.spin=m.kind==='fb'?25:-6;}catch(e){console.warn('GCA net ball:',e);}}
     else if(m.k==='crate'){try{gcaCrate.onNet(m);}catch(e){console.warn('GCA net crate:',e);}}
     else if(m.k==='race'){try{gcaRace.onNet(m);}catch(_){}}
@@ -60229,7 +60235,7 @@ const gcaDowntownTown = (() => {
     for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI * 2; if (Math.abs(Math.sin(a)) > .5) { const u = Math.cos(a) * 9.8, v = Math.sin(a) * 9.8; K.mesh(new THREE.CylinderGeometry(.6, .45, .6, 14), pale, u, .3, v, .5, .6); K.mesh(new THREE.IcosahedronGeometry(.62, 1), i % 2 ? L.leaf : L.hedge, u, .85, v); } } K.done();
   }
   // ---------- benches, tables, planters, hedges, signs, the pumps ----------
-  // v1.0.236: a bench is seven boxes of its own (gcaStreet takes them apart), all benches together two instanced meshes
+  // v1.0.254: a bench is seven boxes of its own (gcaStreet takes them apart), all benches together two instanced meshes
   let seats = [];
   function bench(K, u, v, alongU) { const b = [], add = (a0, y0, b0, a1, y1, b1, k) => b.push(alongU ? [k, u + a0, y0, v + b0, u + a1, y1, v + b1] : [k, u + b0, y0, v + a0, u + b1, y1, v + a1]); for (const o of [-.2, 0, .2]) add(-.9, .42, o - .08, .9, .48, o + .08, 0); for (const y of [.62, .82]) add(-.9, y, .28, .9, y + .12, .33, 0); for (const a of [-.75, .75]) add(a - .04, 0, -.25, a + .04, .42, .3, 1); seats.push({ u, v, b, box: alongU ? K.solid(u - .9, 0, v - .28, u + .9, .5, v + .33) : K.solid(u - .28, 0, v - .9, u + .33, .5, v + .9) }); }
   function placeBenches() {
@@ -60259,7 +60265,7 @@ const gcaDowntownTown = (() => {
     post(28.5, -9, -Math.PI / 2, ['Hospital · Police', 'Hip Hugger · Shop']); post(9, 32, 0, ['Parking', 'Bowling']); post(-9, -32, 0, ['Ring highway', 'Airport']); post(105.5, -78.5, -2.3, ['✈ Airport']); post(83, 104, 2.4, ['Downtown', 'Keep right']);
     { const b = board('P  PARKING', 4, 1, '#1c5fbf', '#ffffff', .6); K.mesh(new THREE.CylinderGeometry(.09, .09, 4, 8), L.steel, 10.6, 2, 44.2, .1, 4); K.sign(b, 10.5, 3.9, 44.2, -Math.PI / 2); const c = board('PARKING  P', 4, 1, '#1c5fbf', '#ffffff', .6); K.sign(c, 10.7, 3.9, 44.2, Math.PI / 2); }
     // petrol pumps in the corner of the parking lot (cars run dry otherwise)
-    { const u = 80, v = 54, n0 = world.boxes.length + 1; K.box(u - 3.6, 0, v - .7, u + 3.6, .18, v + .7, L.stone, true); const G = kit('gca gas station', 'gas'); for (const s of [-2, 2]) { G.box(u + s - .4, .18, v - .3, u + s + .4, 1.9, v + .3, L.white, true); G.box(u + s - .41, 1.35, v - .31, u + s + .41, 1.7, v + .31, L.dark); G.box(u + s - .42, .18, v - .32, u + s + .42, .55, v + .32, L.red); } for (const s of [-3.2, 3.2]) G.mesh(new THREE.CylinderGeometry(.13, .13, 4.4, 10), L.white, u + s, 2.2, v, .15, 4.4); G.box(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6, L.white); G.solid(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6); G.box(u - 5.45, 4.5, v - 3.66, u + 5.45, 4.75, v + 3.66, L.red); for (const s of [-2.4, 2.4]) G.box(u + s - .8, 4.36, v - .4, u + s + .8, 4.4, v + .4, L.lamp); for (const t of [0, Math.PI]) G.sign(board('GAS', 2.4, .7, '#d62f2f', '#ffffff', .8), u, 5.3, v + Math.cos(t) * .05, t); G.done(); gcaStreet.add('gas', { x: X(u), y: Y, z: Z(v), g: G.g, boxes: world.boxes.slice(n0), mats: { white: L.white, red: L.red } }); }   // v1.0.236: it can blow up
+    { const u = 80, v = 54, n0 = world.boxes.length + 1; K.box(u - 3.6, 0, v - .7, u + 3.6, .18, v + .7, L.stone, true); const G = kit('gca gas station', 'gas'); for (const s of [-2, 2]) { G.box(u + s - .4, .18, v - .3, u + s + .4, 1.9, v + .3, L.white, true); G.box(u + s - .41, 1.35, v - .31, u + s + .41, 1.7, v + .31, L.dark); G.box(u + s - .42, .18, v - .32, u + s + .42, .55, v + .32, L.red); } for (const s of [-3.2, 3.2]) G.mesh(new THREE.CylinderGeometry(.13, .13, 4.4, 10), L.white, u + s, 2.2, v, .15, 4.4); G.box(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6, L.white); G.solid(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6); G.box(u - 5.45, 4.5, v - 3.66, u + 5.45, 4.75, v + 3.66, L.red); for (const s of [-2.4, 2.4]) G.box(u + s - .8, 4.36, v - .4, u + s + .8, 4.4, v + .4, L.lamp); for (const t of [0, Math.PI]) G.sign(board('GAS', 2.4, .7, '#d62f2f', '#ffffff', .8), u, 5.3, v + Math.cos(t) * .05, t); G.done(); gcaStreet.add('gas', { x: X(u), y: Y, z: Z(v), g: G.g, boxes: world.boxes.slice(n0), mats: { white: L.white, red: L.red } }); }   // v1.0.254: it can blow up
     // a low rail round the lagoon's landing, reeds in the water
     for (let i = 0; i < 26; i++) { const a = i * 2.399, k = 1.02 + (i % 3) * .03, u = D.LAGOON.u + Math.cos(a) * D.LAGOON.a * k, v = D.LAGOON.v + Math.sin(a) * D.LAGOON.b * k; if (v > -36 && Math.abs(u + 56) < 9) continue; const y = world.terrainHeight(X(u), Z(v)) - Y; for (let j = 0; j < 4; j++) { const q = K.mesh(new THREE.ConeGeometry(.05, 1.1 + (j % 3) * .3, 5), L.leaf, u + Math.cos(j * 2) * .3, y + .5, v + Math.sin(j * 2) * .3); q.castShadow = false; } }
     K.done(); placeBenches();
@@ -60269,7 +60275,7 @@ const gcaDowntownTown = (() => {
     if (T.builtFor === world || world.rook !== cityData) return; T.builtFor = world; if (T.g) T.g.removeFromParent();
     T.g = new THREE.Group(); T.g.name = 'gca new downtown'; T.doors = []; T.staff = []; T.fount = []; areaGroup.add(T.g);
     for (const f of [monument, bank, club, bowl, alley, jail, hospital, sports, furniture]) try { f(); } catch (e) { console.warn('GCA downtown ' + f.name + ':', e); }
-    gcaIsleTown.build(gcaDowntownTown, T.g);
+    gcaIsleTown.build(gcaDowntownTown, T.g); try { gcaFarm.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA Moonie\'s farm:', e); }
     for (const m of [gcaBank, gcaJail, gcaTown]) try { m.raise(); } catch (e) { console.warn('GCA downtown inside:', e); }
     world._grid = null;
   }
@@ -60307,7 +60313,7 @@ const gcaDowntownTown = (() => {
 })();
 window.gcaDowntownTown = gcaDowntownTown;
 
-// ===================== v1.0.236: street things break: light poles, park benches, the gas station =====================
+// ===================== v1.0.254: street things break: light poles, park benches, the gas station =====================
 // (L: "Light poles should be damageable, so if you run into them, you should knock them down. Still slow down your vehicle a bit ...
 // Park benches should basically just explode when you run them over. Gas stations can explode if you shoot them and blow up")
 //  · A car that hits a light pole at 4 m/s or more takes it off its foot: it falls the way you were going, its lamp goes out and you
@@ -60650,7 +60656,7 @@ const gcaIsleTown = (() => {
     for (const L of T.lifts) for (const [here, there, label] of [[L.down, L.up, 'Take the lift to the roof'], [L.up, L.down, 'Take the lift down']]) if (Math.hypot(P.x - X(here.u), P.z - Z(here.v)) < 1.9 && Math.abs(P.y - Y - here.y) < 1.5) return { label, run: () => { ctrl.reset({ x: X(there.u), y: Y + there.y, z: Z(there.v) }, there.f); prev = ctrl.snapshot(); rig.yaw = there.f; rig.pivotInit = false; } };
     return null;
   }
-  function places() { const P = (n, u, v, cat, icon) => ({ n, x: X(u), z: Z(v), cat, icon }), c = (r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], o = [P('Football field', ...c(I.FOOTBALL), 'fun', '🏈'), P('Baseball diamond', ...c(I.BASEBALL), 'fun', '⚾'), P('Pebble Beach', -935, 200, 'fun', '⛱'), P('North beach', -800, -480, 'fun', '⛱'), P('South beach', -250, 1190, 'fun', '⛱')]; if (T.tunnel) o.push(P('Tunnel', T.tunnel.u, T.tunnel.v, 'place', '◗')); for (const [k, n] of [['office', 'Office building'], ['tower1', 'Glitch Tower'], ['tower2', 'Monument Plaza']]) { const p = D.PLOTS[k]; o.push(P(n, (p.u0 + p.u1) / 2, (p.v0 + p.v1) / 2, 'place', '▣')); } return o; }
+  function places() { const P = (n, u, v, cat, icon) => ({ n, x: X(u), z: Z(v), cat, icon }), c = (r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], o = [P('Football field', ...c(I.FOOTBALL), 'fun', '🏈'), P('Baseball diamond', ...c(I.BASEBALL), 'fun', '⚾'), P('Moonie\'s farm', ...c(I.FARM), 'fun', '🐄'), P('Pebble Beach', -935, 200, 'fun', '⛱'), P('North beach', -800, -480, 'fun', '⛱'), P('South beach', -250, 1190, 'fun', '⛱')]; if (T.tunnel) o.push(P('Tunnel', T.tunnel.u, T.tunnel.v, 'place', '◗')); for (const [k, n] of [['office', 'Office building'], ['tower1', 'Glitch Tower'], ['tower2', 'Monument Plaza']]) { const p = D.PLOTS[k]; o.push(P(n, (p.u0 + p.u1) / 2, (p.v0 + p.v1) / 2, 'place', '▣')); } return o; }
   return { T, build, tick, interaction, places };
 })();
 window.gcaIsleTown = gcaIsleTown;
@@ -65084,6 +65090,165 @@ const gcaCritters=(()=>{
     debug(){return {failed,animals:animals.map(a=>({kind:a.kind,state:a.rag?'rag':a.state,coat:a.coat,mark:a.mark,size:+a.size.toFixed(2),d:+Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z).toFixed(1)})),poops:poops.length,decals:decals.length,stinky:stinky.length,flying:flying.length,holding:!!held};}};
 })();
 window.gcaCritters=gcaCritters;
+// ===================== v1.0.246: Moonie's farm =====================
+// (owner, Dec 27 2026, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with
+// the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)")
+// The farm is Moonie's Fun Farm's own (games/moonies-fun-farm), taken out of that game at 1.2 times its size: assets/farm/farm.bin holds the barn and
+// everything standing on the farm, the doors, the windmill's wheel and the ten animals in pieces; moonie.glb is its Moonie with five of the clips.
+const gcaFarm = (() => {
+  const D = gcaDowntown, I = gcaIsle, TAU = Math.PI * 2, S = 1.2, CX = D.X(I.FARM_AT[0]), CZ = D.Z(I.FARM_AT[1]), Y = D.Y + .03, HALF = 35 * S;
+  const cl = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = (a, b) => a + Math.random() * (b - a), pick = (L) => L[Math.floor(Math.random() * L.length)], turn = (a, b, m) => a + cl(Math.atan2(Math.sin(b - a), Math.cos(b - a)), -m, m);
+  // what you bump into: x, z, half widths, height, in metres from the middle of the farm
+  const SOLID = [[-4.2,-16.8,2.02,2.02,10.8],[-28.8,-27.6,0.77,0.77,4.8],[-26.4,-7.2,0.63,0.63,4.8],[26.4,28.8,0.69,0.69,4.8],[-9.6,28.8,0.58,0.58,4.8],[30.0,-4.8,0.52,0.52,4.8],[-31.2,24.0,0.63,0.63,4.8],[2.4,32.4,0.52,0.52,4.8],[-19.2,-28.8,0.58,0.58,4.8],[-7.2,-32.4,0.46,0.46,4.8],[31.2,12.0,0.58,0.58,4.8],[0.0,-24.0,1.0,1.0,2.18],[-24.0,-19.2,1.0,1.0,2.18],[24.0,16.8,1.0,1.0,2.18],[-31.2,-14.4,1.0,1.0,2.18],[-37.2,-37.2,0.58,0.58,4.8],[-28.8,-37.2,0.63,0.63,4.8],[38.4,37.2,0.58,0.58,4.8],[-37.2,37.2,0.66,0.66,4.8],[2.4,-38.4,0.52,0.52,4.8],[38.4,1.2,0.58,0.58,4.8],[-38.4,6.0,0.55,0.55,4.8],[20.4,38.4,0.58,0.58,4.8],[-16.8,-38.4,0.58,0.58,4.8],[15.6,37.2,0.91,0.91,1.98],[-18.0,38.4,0.91,0.91,1.98],[-39.6,-25.2,0.91,0.91,1.98],[37.2,21.6,0.91,0.91,1.98],[-36.0,21.6,0.91,0.91,1.98],[-2.4,-7.2,1.44,1.44,3.1],[-20.4,8.4,1.44,1.44,3.1],[20.4,-4.8,1.44,1.44,3.1],[-8.4,9.6,1.09,1.09,2.38],[-26.4,-31.2,1.0,1.0,2.18],[4.8,-10.8,1.63,1.63,4.19],[-22.8,18.0,1.54,1.54,3.66],[-4.8,20.4,1.06,1.06,1.73],[10.8,-1.2,0.86,0.86,1.24],[-20.52,-5.22,1.25,1.25,2.88],[9.6,20.4,1.1,1.1,2.44],[-31.2,14.4,0.69,0.69,4.8],[-37.2,29.4,0.72,0.72,3.46],[-33.0,29.4,0.43,0.43,0.77],[-3.6,28.8,1.15,1.15,1.02],[4.32,-21.6,0.58,0.58,3.39],[-34.8,-18.6,0.96,0.96,1.07],[-15.12,-18.0,7.2,0.26,6.72],[-22.32,-12.0,0.26,6.0,6.72],[-7.92,-12.0,0.26,6.0,6.72],[-19.83,-6.0,2.67,0.26,6.72],[-10.41,-6.0,2.67,0.26,6.72],[-20.3,-7.14,1.68,0.86,3.1],[25.2,22.8,1.02,1.02,2.59],[-8.4,1.2,1.8,0.72,1.54],[-30.0,-2.4,1.56,1.2,1.99]];
+  const BARN = { x: -12.6 * S, z: -10 * S, w: 6 * S, d: 5 * S, h: 5.6 * S }, DOOR = { x: BARN.x, z: BARN.z + BARN.d }, POND = [12 * S, 8 * S, 5.6 * S];
+  const F = { g: null, world: null, animals: [], doors: [], rotor: null, m: null, open: 0, fail: 0 };
+  // ---------- the walls, with the rest of the island ----------
+  function build(K, group) {
+    F.g = new THREE.Group(); F.g.name = 'Moonie\'s farm'; F.g.position.set(CX, Y, CZ); group.add(F.g); F.world = world; F.animals = []; F.doors = []; F.rotor = null; F.m = null; F.open = 0;
+    const box = (x0, y0, z0, x1, y1, z1, tag = 'prop') => world.addBox(CX + x0, Y + y0, CZ + z0, CX + x1, Y + y1, CZ + z1, { color: 'none', tag });
+    for (const [x, z, w, d, h] of SOLID) box(x - w, 0, z - d, x + w, h, z + d);
+    const B = BARN; box(DOOR.x - 1.7 * S, 3.6 * S, DOOR.z - .2, DOOR.x + 1.7 * S, B.h, DOOR.z + .2); for (let i = 0; i < 6; i++) { const w = (B.w + .6) * (1 - i / 6); box(B.x - w, B.h + i * .84 - .1, B.z - B.d - .4, B.x + w, B.h + i * .84 + .75, B.z + B.d + .4); }
+    for (const s of [-1, 1]) { box(-HALF, 0, s * HALF - .15, HALF, 1.5, s * HALF + .15); } box(HALF - .15, 0, -HALF, HALF + .15, 1.5, HALF); box(-HALF - .15, 0, -HALF, -HALF + .15, 1.5, -1.1 * S); box(-HALF - .15, 0, 3.1 * S, -HALF + .15, 1.5, HALF);
+    // the gate: two tall posts and the farm's name over the way in
+    const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), wood = M(0x7a5233), put = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.castShadow = true; F.g.add(m); }, gx = -HALF - .1; for (const z of [-1.6, 3.6]) { put(.4, 5.2, .4, gx, 2.6, z * S); box(gx - .2, 0, z * S - .2, gx + .2, 5.2, z * S + .2); } put(.3, .3, 7.4, gx, 5.2, S);
+    const s = K.board([{ t: 'MOONIE\'S FARM', k: 1, c: '#ffe28a' }], 5.4, 1.15, '#8f3a22', '#ffffff', .35); s.rotation.y = -Math.PI / 2; s.position.set(CX + gx - .26, Y + 4.4, CZ + S); group.add(s);
+    load(world).catch((e) => { F.fail++; console.warn('GCA Moonie\'s farm:', e); });
+  }
+  // ---------- the models ----------
+  let pack = null, cow = null;
+  async function get(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ': HTTP ' + r.status); return __M['app/sim/gz.js'].gunzipMaybe(await r.arrayBuffer()); }
+  async function load(w) {
+    if (!pack) { let b = await get('assets/farm/farm.bin'); if (!(b instanceof ArrayBuffer)) b = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); const n = new DataView(b).getUint32(0, true); pack = { b, at: 4 + n, h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; }
+    if (F.world !== w || world !== w) return; const H = pack.h, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
+    const mesh = (p, cast = true) => {
+      const g = new THREE.BufferGeometry(), at = (k) => pack.at + p[k], pos = new Float32Array(p.n * 3), q = new Int16Array(pack.b, at('p'), p.n * 4); for (let i = 0; i < p.n; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = q[i * 4 + k] * p.k;
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(pack.b, at('m'), p.n * 4), 4), 3, 0, true)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint8Array(pack.b, at('c'), p.n * 4), 4), 3, 0, true));
+      g.setIndex(new THREE.BufferAttribute(p.n > 65535 ? new Uint32Array(pack.b, at('x'), p.i) : new Uint16Array(pack.b, at('x'), p.i), 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; return m;
+    };
+    const far = (m) => { F.g.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); return m; }, piece = (p) => { const g = new THREE.Group(); g.position.set(...p.at); g.add(mesh(p)); F.g.add(g); return g; };
+    far(mesh(H.parts.farm)).name = 'farm'; for (const k of ['door0', 'door1']) F.doors.push({ g: piece(H.parts[k]), s: H.parts[k].s }); F.rotor = piece(H.parts.rotor);
+    // the cornfield and the flowers
+    const many = (geo, c, L, f) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), L.length), o = new THREE.Object3D(); L.forEach((q, i) => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); f(o, q, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.computeBoundingSphere(); m.receiveShadow = true; return far(m); }, bx = (w, h, d) => new THREE.BoxGeometry(w * S, h * S, d * S);
+    many(bx(.16, 1, .16), 0x5aa83e, H.corn, (o, [x, z, h]) => { o.position.set(x, h / 2, z); o.scale.y = h / S; }).castShadow = true; many(bx(.3, .5, .3), 0xf2cf4a, H.corn, (o, [x, z, h]) => o.position.set(x, h, z)); many(bx(.9, .06, .25), 0x6fbd4b, H.corn, (o, [x, z, h], i) => { o.position.set(x, h * .55, z); o.rotation.set(0, i * 1.7, .3); });
+    const path = (x, z) => I.FARMPATHS.some((P) => P.some(([a, b], i) => { if (!i) return false; const [c, d] = P[i - 1], u = x + I.FARM_AT[0], v = z + I.FARM_AT[1], t = cl(((u - c) * (a - c) + (v - d) * (b - d)) / ((a - c) ** 2 + (b - d) ** 2), 0, 1); return Math.hypot(u - c - (a - c) * t, v - d - (b - d) * t) < 1.75; })), blooms = H.flowers.filter(([x, z]) => !path(x, z));
+    const dot = new THREE.OctahedronGeometry(.13, 0); dot.scale(1, .5, 1); [0xffffff, 0xffd84a, 0xff8fb1, 0xb48cff].forEach((c, k) => many(dot, c, blooms.filter((q) => q[2] === k), (o, [x, z]) => o.position.set(x, .3, z))); many(new THREE.CylinderGeometry(.02, .02, .3, 4), 0x5a9a3c, blooms, (o, [x, z]) => o.position.set(x, .15, z));
+    // the animals, each in its own part of the farm
+    const SPOTS = [[-14, 14], [-20, 21], [6, 27], [18, 13], [24, 4], [28, 26], [2, 6], [-6, 30], [22, -8], [-28, 9]];
+    H.animals.forEach((a, i) => { const root = new THREE.Group(), body = new THREE.Group(), part = (p) => { const g = new THREE.Group(); g.position.set(...p.at); g.add(mesh(p)); body.add(g); return g; }; body.add(mesh(a.body)); root.add(body); const [x, z] = SPOTS[i];
+      const A = { a, root, body, head: part(a.head), legs: a.legs.map((l) => ({ g: part(l), ph: l.ph })), x: x * S, z: z * S, hx: x * S, hz: z * S, y: 0, vy: 0, yaw: rnd(0, TAU), way: 0, state: 'idle', t: rnd(0, 3), ph: rnd(0, 6), sp: 0, flip: 0, noise: rnd(3, 14) }; A.way = A.yaw; free(A, .5); root.position.set(A.x, 0, A.z); F.g.add(root); F.animals.push(A); });
+    // Moonie
+    if (!cow) cow = await new GLTFLoader().parseAsync(await get('assets/farm/moonie.glb'), ''); if (F.world !== w || world !== w) return;
+    const model = cloneSkinned(cow.scene), inner = new THREE.Group(), root = new THREE.Group(), rig = {}; inner.add(model); root.add(inner); model.traverse((o) => { if (o.isBone) rig[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; o.material = o.material.clone(); o.material.roughness = .8; } });
+    const mixer = new THREE.AnimationMixer(model), act = {}; for (const c of cow.animations) { act[c.name] = mixer.clipAction(c); act[c.name].play().setEffectiveWeight(0); } act.stand = mixer.clipAction(cow.animations.find((c) => c.name === 'Big_Wave_Hello').clone()); act.stand.play(); act.stand.timeScale = 0; mixer.update(0); model.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(model, true), k = 1.65 * S / (b.max.y - b.min.y); model.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); inner.scale.setScalar(k); F.g.add(root);
+    F.m = { root, inner, rig, mixer, act, x: BARN.x, z: BARN.z - 1, y: 0, vy: 0, yaw: 0, way: 0, state: 'idle', t: 2, sp: 0, hit: 0, n: 0, swing: 9, kind: 0, show: '', base: new Map(), noise: 4, told: 0 };
+  }
+  // ---------- noises, made in code like the farm's own ----------
+  function voice(x, z, o, loud = 1) {
+    const c = sfx && sfx.ctx, d = Math.hypot(CX + x - ctrl.pos.x, CZ + z - ctrl.pos.z), v = loud * Math.max(0, 1 - d / 42) ** 1.6; if (!c || c.state !== 'running' || v < .02) return; const t = c.currentTime + .01 + (o.delay || 0), n = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    n.type = o.type || 'sawtooth'; n.frequency.setValueAtTime(o.f0, t); n.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + o.dur); if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib; lg.gain.value = o.f0 * .04; l.connect(lg).connect(n.frequency); l.start(t); l.stop(t + o.dur); }
+    f.type = 'lowpass'; f.frequency.value = o.filt || 1200; f.Q.value = o.q || 1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol * v, t + .03); g.gain.setValueAtTime(o.vol * v, t + o.dur * .7); g.gain.linearRampToValueAtTime(0, t + o.dur); n.connect(f).connect(g).connect(c.destination); n.start(t); n.stop(t + o.dur + .05);
+  }
+  const CALL = {
+    oink: [{ type: 'square', f0: 260, f1: 170, dur: .14, vol: .1, filt: 800, q: 6 }, { type: 'square', f0: 260, f1: 170, dur: .14, vol: .1, filt: 800, q: 6, delay: .18 }], cluck: [0, .11, .22].map((delay) => ({ type: 'square', f0: 900, f1: 600, dur: .07, vol: .07, filt: 2200, delay })), baa: [{ f0: 340, f1: 300, dur: .7, vol: .1, filt: 1600, q: 3, vib: 9 }],
+    quack: [0, .22].map((delay) => ({ type: 'square', f0: 480, f1: 320, dur: .16, vol: .08, filt: 1000, q: 8, delay })), maa: [{ f0: 420, f1: 380, dur: .6, vol: .09, filt: 1800, q: 3, vib: 12 }], neigh: [{ f0: 700, f1: 260, dur: .9, vol: .09, filt: 2400, q: 2, vib: 14 }], hum: [{ type: 'sine', f0: 330, f1: 360, dur: .35, vol: .1, vib: 5 }, { type: 'sine', f0: 360, f1: 300, dur: .45, vol: .1, vib: 5, delay: .32 }],
+    heehaw: [0, .6].flatMap((d) => [{ f0: 820, f1: 760, dur: .28, vol: .06, filt: 2200, q: 3, delay: d }, { f0: 260, f1: 200, dur: .3, vol: .08, filt: 1200, q: 3, delay: d + .28 }]), woof: [0, .24].map((delay) => ({ f0: 330, f1: 170, dur: .16, vol: .12, filt: 900, q: 4, delay })), meow: [{ f0: 620, f1: 820, dur: .25, vol: .07, filt: 2400, q: 5 }, { f0: 820, f1: 480, dur: .4, vol: .07, filt: 2200, q: 5, vib: 6, delay: .24 }],
+    moo: [{ f0: 255, f1: 235, dur: 1.05, vol: .16, filt: 520, q: 4, vib: 5.5 }, { type: 'triangle', f0: 330, f1: 236, dur: 1, vol: .12, filt: 1080, q: 3, vib: 5.5 }], angry: [{ f0: 190, f1: 95, dur: .9, vol: .26, filt: 700, q: 4, vib: 13 }, { type: 'square', f0: 96, f1: 60, dur: .9, vol: .14, filt: 420, q: 2 }], thump: [{ type: 'sine', f0: 150, f1: 42, dur: .14, vol: .5, filt: 500 }],
+  };
+  const call = (k, x, z, loud) => { try { for (const o of CALL[k] || []) voice(x, z, o, loud); } catch (_) {} }, say = (x, y, z, t, c, h = .3) => { try { spellFx.text({ x: CX + x, y: Y + y, z: CZ + z }, t, c, { h }); } catch (_) {} };
+  // ---------- getting about ----------
+  const inBarn = (x, z, m = 0) => Math.abs(x - BARN.x) < BARN.w - m && Math.abs(z - BARN.z) < BARN.d - m;
+  const shut = (x, z, r) => { if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 1.2 - r) return true; if (Math.hypot(x - POND[0], (z - POND[1]) / .85) < POND[2] + r) return true; if (Math.abs(x - BARN.x) < BARN.w + r && Math.abs(z - BARN.z) < BARN.d + r) return true; for (const q of SOLID) if (Math.abs(x - q[0]) < q[2] + r && Math.abs(z - q[1]) < q[3] + r) return true; return false; };
+  function free(A, r) { for (let i = 0; i < 60 && shut(A.x, A.z, r); i++) { A.x = A.hx + rnd(-1, 1) * (2 + i * .2); A.z = A.hz + rnd(-1, 1) * (2 + i * .2); } A.hx = A.x; A.hz = A.z; }
+  function animal(A, dt) {
+    const r = Math.min(.95, A.a.r * .7), small = A.a.h < 1.2; A.t -= dt; let sp = 0;
+    if (A.state === 'air') { A.vy -= 14 * dt; A.y += A.vy * dt; const nx = A.x + A.vx * dt, nz = A.z + A.vz * dt; if (!shut(nx, nz, r * .6)) { A.x = nx; A.z = nz; } A.flip += dt * 9; if (A.y <= 0 && A.vy < 0) { A.y = 0; A.flip = 0; A.state = 'run'; A.t = rnd(4, 7); } }
+    else {
+      if (A.state === 'run') { sp = small ? 3.4 : 4.6; if (A.t < 0) { A.state = 'idle'; A.t = 1; } } else if (A.state === 'walk') { sp = small ? .75 : 1.05; if (A.t < 0) { A.state = 'idle'; A.t = rnd(1, 4.5); } }
+      else if (A.t < 0) { A.state = 'walk'; A.t = rnd(4, 9); const home = Math.hypot(A.x - A.hx, A.z - A.hz) > 9; A.way = home ? Math.atan2(A.hx - A.x, A.hz - A.z) + rnd(-.4, .4) : A.yaw + rnd(-2, 2); }
+      if (sp && !vehicles.driving && A.state === 'walk') { const px = ctrl.pos.x - CX - A.x, pz = ctrl.pos.z - CZ - A.z; if (px * px + pz * pz < 1.4) sp = 0; }
+      A.yaw = turn(A.yaw, A.way, dt * (A.state === 'run' ? 7 : 2.4)); if (sp) { const nx = A.x + Math.sin(A.yaw) * sp * dt, nz = A.z + Math.cos(A.yaw) * sp * dt; if (shut(nx, nz, r)) { A.way = A.yaw + pick([-1, 1]) * rnd(1.2, 2.4); sp *= .2; } else { A.x = nx; A.z = nz; } }
+    }
+    A.sp += (sp - A.sp) * Math.min(1, dt * 6); const mv = cl(A.sp / .8, 0, 1); A.ph += dt * (1.5 + A.sp * (small ? 9 : 5.5)); for (const l of A.legs) l.g.rotation.x = Math.sin(A.ph + l.ph) * .62 * mv;
+    A.body.position.y = Math.abs(Math.sin(A.ph)) * (A.legs.length ? .035 : .09) * mv; A.body.rotation.z = Math.sin(A.ph) * (A.legs.length ? .03 : .1) * mv; A.body.rotation.x = -A.flip; const graze = A.state === 'idle' ? Math.max(0, Math.sin(A.ph * .35)) * .35 : 0; A.head.rotation.x = graze + Math.sin(A.ph * 2) * .05 * mv; A.head.rotation.y = A.state === 'idle' ? Math.sin(A.ph * .4) * .35 : 0;
+    A.root.position.set(A.x, A.y, A.z); A.root.rotation.y = A.yaw; A.noise -= dt; if (A.noise < 0) { A.noise = rnd(9, 26); call(A.a.sound, A.x, A.z); }
+  }
+  /** something hit an animal: a hop, a noise, and off it runs. They always get back up */
+  function bump(A, dx, dz, up = 4) { const l = Math.hypot(dx, dz) || 1; A.vx = dx / l * 3.4; A.vz = dz / l * 3.4; A.vy = up; A.y = Math.max(A.y, .02); A.state = 'air'; A.flip = 0; A.way = Math.atan2(dx, dz); call(A.a.sound, A.x, A.z, 1.6); }
+  // ---------- Moonie ----------
+  function anger(why) {
+    const m = F.m; if (!m) return; m.show = ''; const t = performance.now() / 1000; if (t > (m.zero || 0)) { m.zero = t + .25; say(m.x, m.y + 2.35, m.z, '0', '#cfd6e6', .22); }
+    if (m.state === 'angry') return; m.state = 'angry'; m.best = 1e9; m.stuck = 0; m.fly = null; m.t = .55; m.n = 0; m.hit = .5; call('angry', m.x, m.z, 1.4); say(m.x, m.y + 2.7, m.z, pick(['MOOOOO!!!', 'BIG MISTAKE!', 'YOU\'RE DEAD MEAT!']), '#ff6b5a', .34); if (t > m.told) { m.told = t + 60; hud.toast(why === 'car' ? '🐄 You hit Moonie. Moonie can\'t be hurt. Run!' : '🐄 You shot Moonie. Moonie can\'t be hurt. Run!', 3); }
+  }
+  const busy = () => health.dead || window.gcaBR && gcaBR.on || gcaJail.inside || gcaUfo.on || state.flying || gcaPlanes.flying || gcaChopper.flying;
+  /** a step along `way`, round whatever is in the way; false when stuck */
+  function step(m, way, d) {
+    for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const a = way + o, nx = m.x + Math.sin(a) * d, nz = m.z + Math.cos(a) * d, px = CX + nx + Math.sin(a) * .35, pz = CZ + nz + Math.cos(a) * .35, h = Y + m.y; if (world.raycast([CX + m.x, h + .8, CZ + m.z], [Math.sin(a), 0, Math.cos(a)], d + .55) < d + .5) continue; const f = world.surfaceAt(px, pz, h + .75).h, g = world.terrainHeight(px, pz), y = Math.max(Number.isFinite(f) ? f : -1e9, g); if (y > h + .7 || y < world.waterLevel - .6) continue; m.x = nx; m.z = nz; m.way = a; return true; } return false;
+  }
+  const floor = (m) => { const x = CX + m.x, z = CZ + m.z, f = world.surfaceAt(x, z, Y + m.y + .6).h; return Math.max(Number.isFinite(f) ? f : -1e9, world.terrainHeight(x, z)) - Y; };
+  function punch(m, dx, dz, d) {
+    m.n++; m.swing = 0; const big = m.n % 5 === 0; m.kind = big ? 2 : m.n % 2; m.hit = big ? .8 : .42; const a = Math.atan2(dx, dz), c = vehicles.driving;
+    m.land = { t: big ? .2 : .13, run() {
+      const ex = ctrl.pos.x - CX - m.x, ez = ctrl.pos.z - CZ - m.z; if (busy() || Math.hypot(ex, ez) > (c ? 4.6 : 2.4)) return; call('thump', m.x, m.z, 1.5);
+      if (vehicles.driving) { const v = vehicles.driving; v.vx = (v.vx || 0) + Math.sin(a) * 5; v.vz = (v.vz || 0) + Math.cos(a) * 5; try { gcaCars.bullet(v, 45, new THREE.Vector3(ctrl.pos.x - Math.sin(a), ctrl.pos.y + .8, ctrl.pos.z - Math.cos(a)), false); } catch (_) {} return hurt(6, a, { by: { def: { name: 'Moonie' } }, melee: true }); }
+      ctrl.vel.x += Math.sin(a) * (big ? 9 : 2.4); ctrl.vel.z += Math.cos(a) * (big ? 9 : 2.4); if (big) { ctrl.vel.y = Math.max(ctrl.vel.y || 0, 5); } hurt(big ? 24 : 13, a, { by: { def: { name: 'Moonie' } }, melee: true, special: big }); if (!health.dead) health.stunUntil = Math.max(health.stunUntil || 0, performance.now() / 1000 + (big ? .7 : .2)); say(ctrl.pos.x - CX, ctrl.pos.y - Y + 2, ctrl.pos.z - CZ, pick(['POW!', 'BAM!', 'WHAM!', 'THWACK!']), '#ffd23f', big ? .4 : .28);
+    } };
+  }
+  function moonie(m, dt) {
+    const px = ctrl.pos.x - CX, pz = ctrl.pos.z - CZ, dx = px - m.x, dz = pz - m.z, d = Math.hypot(dx, dz), dy = ctrl.pos.y - Y - m.y; let sp = 0; m.t -= dt; m.hit -= dt; m.swing += dt; if (m.land && (m.land.t -= dt) <= 0) { const l = m.land; m.land = null; l.run(); }
+    // a car running into Moonie stops dead, and Moonie minds
+    for (const c of vehicles.list) { if (Math.abs(c.x - CX - m.x) > 4 || Math.abs(c.z - CZ - m.z) > 4 || Math.abs(c.y - Y - m.y) > 2) continue; const v = Math.hypot(c.vx || 0, c.vz || 0) || Math.abs(c.speed || 0), ex = m.x + CX - c.x, ez = m.z + CZ - c.z, f = ex * Math.sin(c.heading) + ez * Math.cos(c.heading), s = ex * Math.cos(c.heading) - ez * Math.sin(c.heading); if (v > 2.5 && Math.abs(f) < c.len / 2 + .5 && Math.abs(s) < c.wid / 2 + .4) { c.vx *= -.35; c.vz *= -.35; c.speed = (c.speed || 0) * -.35; call('thump', m.x, m.z, 2); if (c === vehicles.driving) anger('car'); } }
+    if (m.state === 'angry') {
+      if (m.t > 0) { m.way = Math.atan2(dx, dz); }   // a look first
+      else if (busy() || d > 130) { m.state = 'home'; m.show = health.dead ? 'Victory_Fist_Pump' : ''; m.t = 2.2; if (health.dead) say(m.x, m.y + 2.6, m.z, pick(['Moo.', 'Don\'t mess with the cow.', 'Next!']), '#ffd8e4', .3); }
+      else {
+        let tx = px, tz = pz; const a = inBarn(m.x, m.z), b = inBarn(px, pz); if (a !== b) { const out = Math.abs(m.x - DOOR.x) < 1.3; tx = DOOR.x; tz = DOOR.z + (a ? (out ? 1.6 : -1.4) : (out && m.z > DOOR.z - 1 ? -1.6 : 2)); if (Math.hypot(tx - m.x, tz - m.z) < .5) { tx = px; tz = pz; } }
+        const near = d < (vehicles.driving ? 3.4 : 1.35) && Math.abs(dy) < 1.8; if (near) { m.best = 1e9; m.stuck = 0; m.way = Math.atan2(dx, dz); if (m.hit <= 0) punch(m, dx, dz, d); if (d > 1) step(m, m.way, Math.min(d - 1, 3 * dt)); }
+        else { sp = 9.2; const w = Math.atan2(tx - m.x, tz - m.z), ok = step(m, w, sp * dt); if (m.y <= floor(m) + .05 && (dy > 1.1 && d < 7 || !ok)) { m.vy = Math.min(13, 6 + Math.max(0, dy) * 1.6); m.leap = { x: dx, z: dz }; } if (!ok) sp = 0;
+          // nowhere is safe: on a roof or behind a wall, Moonie jumps right to you
+          if (d < m.best - .4) { m.best = d; m.stuck = 0; } else m.stuck += dt; if (m.stuck > (dy > 1.1 && d < 6 ? 1.2 : 2.5) && d < 40) { m.stuck = 0; m.best = 1e9; m.fly = { t: 0, x: m.x, y: m.y, z: m.z }; m.leap = null; call('angry', m.x, m.z); } }
+      }
+    } else if (m.state === 'home') {
+      if (m.t < 0) { m.show = ''; const seen = d < 70; if (!seen) { m.x = BARN.x; m.z = BARN.z; m.y = 0; m.state = 'idle'; } else { const a = inBarn(m.x, m.z), tx = a ? BARN.x : DOOR.x, tz = a ? BARN.z : Math.abs(m.x - DOOR.x) < 1 && m.z < DOOR.z + 3 ? DOOR.z - 1.5 : DOOR.z + 2; sp = 3; if (!step(m, Math.atan2(tx - m.x, tz - m.z), sp * dt) && (m.lost = (m.lost || 0) + dt) > 4) { m.x = BARN.x; m.z = BARN.z; m.lost = 0; } if (a && Math.hypot(m.x - BARN.x, m.z - BARN.z) < 1) { m.state = 'idle'; m.t = 2; } } }
+    } else if (m.state === 'walk') { sp = 1.3; const w = Math.atan2(m.tx - m.x, m.tz - m.z); if (Math.hypot(m.tx - m.x, m.tz - m.z) < .4 || m.t < 0 || !step(m, w, sp * dt)) { m.state = 'idle'; m.t = rnd(2, 6); sp = 0; } }
+    else if (m.t < 0) { m.show = ''; const r = Math.random(); if (r < .5) { m.state = 'walk'; m.tx = BARN.x + rnd(-3.6, 5); m.tz = BARN.z + rnd(-3, 3); m.t = 7; } else if (d < 12 && r < .8) { m.show = 'Big_Wave_Hello'; m.way = Math.atan2(dx, dz); m.t = 5; } else { m.show = r < .9 ? 'FunnyDancing_02' : ''; m.t = 7; } }
+    // up and down
+    if (m.fly) { const f = m.fly, q = Math.min(1, (f.t += dt) / .8), l = d || 1; if (q === 1 || m.state !== 'angry') { m.fly = null; m.vy = 0; } const ax = px - dx / l * .9, az = pz - dz / l * .9, top = ctrl.pos.y - Y; m.x = f.x + (ax - f.x) * q; m.z = f.z + (az - f.z) * q; m.y = f.y + (top - f.y) * q + Math.sin(q * Math.PI) * 3; m.way = Math.atan2(dx, dz); m.sp = 0; m.yaw = m.way; m.root.position.set(m.x, m.y, m.z); m.root.rotation.y = m.yaw; return pose(m, dt); }
+    const fl = floor(m); m.vy -= 24 * dt; m.y += m.vy * dt; if (m.leap) { const L = m.leap; if (m.y > fl + .3 || m.vy > 0) { m.x += L.x * dt * 1.4; m.z += L.z * dt * 1.4; } } if (m.y <= fl) { m.y = fl; m.vy = 0; m.leap = null; }
+    m.yaw = turn(m.yaw, m.way, dt * (m.state === 'angry' ? 14 : 5)); m.sp += (sp - m.sp) * Math.min(1, dt * 9); m.root.position.set(m.x, m.y, m.z); m.root.rotation.y = m.yaw; if (m.state !== 'angry' && (m.noise -= dt) < 0) { m.noise = rnd(9, 18); call('moo', m.x, m.z); }
+    if (d < 90) pose(m, dt);
+  }
+  const _a = new THREE.Quaternion(), _b = new THREE.Quaternion(), _c = new THREE.Quaternion(), AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  /** turns a bone about Moonie's own axes, on top of the clip */
+  function bend(m, n, x, y = 0, z = 0) { const b = m.rig[n]; if (!b) return; _b.identity(); for (const [k, v] of [['x', x], ['y', y], ['z', z]]) if (v) _b.multiply(_a.setFromAxisAngle(AX[k], v)); b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_c).premultiply(_a.copy(m.inner.getWorldQuaternion(_a)).invert()); b.quaternion.premultiply(_c.clone().invert().multiply(_b).multiply(_c)); }
+  function pose(m, dt) {
+    for (const [b, q] of m.base) b.quaternion.copy(q); const A = m.act, w = cl(m.sp / 1.6, 0, 1), r = cl((m.sp - 3.4) / 2, 0, 1), over = m.show && A[m.show], T = new Map([[A.stand, over ? 0 : 1 - w], [A.Walking, over ? 0 : w * (1 - r)], [A.Running, over ? 0 : w * r]]);
+    if (over && m.was !== m.show) { over.reset(); over.setLoop(m.show === 'FunnyDancing_02' ? THREE.LoopRepeat : THREE.LoopOnce); over.clampWhenFinished = true; } m.was = m.show; if (over) T.set(over, 1);
+    A.Walking.timeScale = cl(m.sp / 1.5, .5, 2.4); A.Running.timeScale = cl(m.sp / 5.4, .6, 1.8); for (const k in A) { const a = A[k], t = T.get(a) || 0, v = a.getEffectiveWeight(); a.enabled = true; a.setEffectiveWeight(v + (t - v) * Math.min(1, dt * 10)); if (a === A.stand) a.time = 0; }
+    m.mixer.update(dt); for (const n in m.rig) { const b = m.rig[n]; let q = m.base.get(b); if (!q) m.base.set(b, q = new THREE.Quaternion()); q.copy(b.quaternion); }
+    const t = performance.now() / 1000; bend(m, 'Tail', 0, Math.sin(t * (m.state === 'angry' ? 9 : 2.4)) * .35); m.inner.position.z = 0; if (m.state !== 'angry') return;
+    // fists up, then a left, a right, and every fifth one from below
+    const len = m.kind === 2 ? .5 : .32, u = m.swing < len ? Math.sin(m.swing / len * Math.PI) : 0, R = m.kind !== 0, up = m.kind === 2 ? u : 0, L1 = R ? 0 : u, R1 = R && !up ? u : 0; m.guard = (m.guard || 0) + ((m.sp > 4 ? .45 : 1) - (m.guard || 0)) * Math.min(1, dt * 8); const g = m.guard;
+    m.inner.position.z = (L1 + R1 + up) * .18; bend(m, 'Spine', .22 * g - up * .35, (R1 - L1) * .55 + up * .5); bend(m, 'LeftArm', -(.75 + L1 * .85) * g, 0, 0); bend(m, 'RightArm', -(.75 + R1 * .85 + up * 1.9) * g, 0, 0); bend(m, 'LeftForeArm', -1.5 * (1 - L1) * g); bend(m, 'RightForeArm', -1.5 * (1 - R1 * .95 - up * .5) * g); bend(m, 'Head', .18 * g + Math.sin(t * 22) * .03);
+  }
+  // ---------- shots, blows and blasts: they reach the farm the way they reach the town's dogs and cats (gcaCritters) ----------
+  const near = () => F.g && F.world === world && Math.hypot(ctrl.pos.x - CX, ctrl.pos.z - CZ) < 420, dogs = gcaCritters, shot0 = dogs.shot, melee0 = dogs.melee, blast0 = dogs.blast, _r = new THREE.Ray(), _s = new THREE.Sphere(), _p = new THREE.Vector3();
+  dogs.shot = (from, dir, far, power) => {
+    let best = null; if (near()) { _r.set(from, dir); const ball = (x, y, z, r, o) => { _s.center.set(CX + x, Y + y, CZ + z); _s.radius = r; if (_r.intersectSphere(_s, _p)) { const d = _p.distanceTo(from); if (d < far && (!best || d < best.d)) best = { o, point: _p.clone(), d }; } }; const m = F.m; if (m) for (const [y, r] of [[.45, .4], [1, .46], [1.65, .46]]) ball(m.x, m.y + y, m.z, r, m); for (const A of F.animals) ball(A.x, A.y + A.a.h * .5, A.z, A.a.h * .42, A); }
+    const o = shot0(from, dir, best ? best.d : far, power); if (o || !best) return o; if (best.o === F.m) anger('gun'); else bump(best.o, dir.x, dir.z); return best;
+  };
+  dogs.melee = (move) => { let n = melee0(move); if (!near()) return n; const x = ctrl.pos.x - CX, z = ctrl.pos.z - CZ, f = combat.facing, can = (o, r) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); return d < (move.reach || 1.6) + r && Math.abs(ctrl.pos.y - Y - (o.y || 0)) < 1.8 && Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - f), Math.cos(Math.atan2(dx, dz) - f))) < 1.1; }; if (F.m && can(F.m, .4)) { anger('fist'); n++; } for (const A of F.animals) if (can(A, A.a.r * .7)) { bump(A, A.x - x, A.z - z); n++; } return n; };
+  dogs.blast = (at, r) => { blast0(at, r); if (!near()) return; const x = at.x - CX, z = at.z - CZ; if (F.m && Math.hypot(F.m.x - x, F.m.z - z) < r) anger('gun'); for (const A of F.animals) if (Math.hypot(A.x - x, A.z - z) < r) bump(A, A.x - x, A.z - z, 7); };
+  // ---------- each frame ----------
+  function tick(dt) {
+    if (!F.g || F.world !== world) return; const d = Math.hypot(ctrl.pos.x - CX, ctrl.pos.z - CZ), show = d < 230, m = F.m; for (const A of F.animals) A.root.visible = show; if (m) m.root.visible = show || m.state === 'angry'; if (!show && !(m && (m.state === 'angry' || m.state === 'home'))) return; dt = Math.min(dt, .1);
+    if (F.rotor) F.rotor.rotation.z += dt * .7; const by = (x, z) => Math.hypot(x - DOOR.x, z - DOOR.z) < 6.5, want = by(ctrl.pos.x - CX, ctrl.pos.z - CZ) || m && m.state !== 'idle' && m.state !== 'walk' && by(m.x, m.z) ? 1 : 0; F.open += (want - F.open) * Math.min(1, dt * 5); for (const q of F.doors) q.g.rotation.y = q.s * F.open * 1.95;
+    for (const A of F.animals) animal(A, dt); if (m) moonie(m, dt);
+    for (const c of vehicles.list) { if (Math.max(Math.abs(c.x - CX), Math.abs(c.z - CZ)) > HALF || Math.hypot(c.vx || 0, c.vz || 0) < 3) continue; for (const A of F.animals) if (A.state !== 'air' && Math.hypot(c.x - CX - A.x, c.z - CZ - A.z) < c.len / 2 + A.a.r * .5) bump(A, A.x - c.x + CX, A.z - c.z + CZ, 6); }
+  }
+  return { F, build, tick, anger, BARN, SOLID, CX, CZ, S };
+})();
+window.gcaFarm = gcaFarm;
 
 
 function renderFrame(dt) {
@@ -65147,7 +65312,7 @@ function renderFrame(dt) {
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   if(gcaDowntown.on)try{gcaDowntownTown.tick(dt);}catch(e){console.warn('GCA downtown:',e);}   // the new downtown's buildings
-  try{gcaStreet.tick(dt);}catch(e){console.warn('GCA street:',e);}   // v1.0.236
+  try{gcaStreet.tick(dt);}catch(e){console.warn('GCA street:',e);}   // v1.0.254
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaSewer.tick(dt);}catch(e){console.warn('GCA sewers:',e);}   // v1.0.85
   try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
@@ -65202,7 +65367,7 @@ function renderFrame(dt) {
   try{gcaCrate.tick(dt);}catch(e){console.warn('GCA crates:',e);}
   try{gcaFood.tick(dt);}catch(e){console.warn('GCA hot dog carts:',e);}   // v1.0.92
   if(!gcaDowntown.on)try{gcaSnow.tick(dt);}catch(e){console.warn('GCA Glitch Peak:',e);}   // v1.0.94
-  M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
+  M('animals'); if(gcaDowntown.on)gcaFarm.tick(dt); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaArsenal.tick(dt); } catch (e) { console.warn('GCA arsenal:', e); }   // v1.0.221
   try { gcaNades.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
@@ -70034,7 +70199,7 @@ function installGcaCarSystem(ctx) {
       if (V.jolt) { const nx = (o.x - c.x) / (d || 1), nz = (o.z - c.z) / (d || 1); try { origJolt.call(V, o, nx, nz, 12 * k, { x: o.x, z: o.z }); } catch (_) {} }
     }
     ctx.crime && ctx.crime('car_explosion', pos, c);
-    if (!far) try { root.gcaStreet && root.gcaStreet.blast(pos, 6, 160); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.236
+    if (!far) try { root.gcaStreet && root.gcaStreet.blast(pos, 6, 160); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.254
     // keep the number of wrecks bounded
     if (S.wrecks.length > CFG.blast.maxWrecks) {
       S.wrecks.sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
@@ -70074,7 +70239,7 @@ function installGcaCarSystem(ctx) {
     if (point) { for (let i = 0; i < 4; i++) emit('spark', point, { life: rnd(.15, .35), vx: rnd(-3, 3), vy: rnd(1, 4), vz: rnd(-3, 3), size: .18, alpha: 1, drag: 1 }); SND.ping(Math.hypot(point.x - ctrl.pos.x, point.z - ctrl.pos.z)); }
   }
   function blastAt(pos, radius, weaponDamage) {   // grenades / RPG / C4: damage every car in the area
-    try { root.gcaStreet && root.gcaStreet.blast(pos, radius, weaponDamage); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.236
+    try { root.gcaStreet && root.gcaStreet.blast(pos, radius, weaponDamage); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.254
     for (const c of V.list) { const d = Math.hypot(c.x - pos.x, c.z - pos.z) - c.len * .3; if (d < radius) damage(c, weaponDamage * CFG.dmg.explosiveK * clamp(1 - d / radius, .3, 1), 'blast', true); }
   }
 

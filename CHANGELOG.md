@@ -1,4 +1,4 @@
-## 2026-12-27 15:03 ET · Claude · GCA V1 v1.0.236: light poles, benches and the gas station break
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.254: light poles, benches and the gas station break
 L: "Light poles should be damageable, so if you run into them, you should knock them down. Still slow down your vehicle a bit [...] similar to Grand Theft Auto. [...] Park benches should basically just explode when you run them over. Gas stations can explode if you shoot them and blow up."
 - **Light poles** (all 405 street lights) fall over when a vehicle hits them at about 9 mph or more, with sparks, and their lamp goes out. A car loses about a fifth of its speed, a motorcycle two fifths, a bulldozer hardly any. Slower than that, a pole still stops you.
 - **Benches** (11, downtown) burst into planks and splinters when you run them over.
@@ -6,9 +6,20 @@ L: "Light poles should be damageable, so if you run into them, you should knock 
 - Explosions also knock over poles and break benches.
 - Everything is back after 3 minutes once you are far away, and when a match starts or ends.
 - Online everyone sees the same things break, also someone who joins later.
-- Files: `games/gca-v1/index.html` (new gcaStreet; Vehicles.advance, gcaCars, cityAttack, gcaNightLights, the benches and pumps in gcaDowntownTown), `CHANGELOG.md`. 1.0.228 to 1.0.233 are left for other updates.
+- Files: `games/gca-v1/index.html` (new gcaStreet; Vehicles.advance, gcaCars, cityAttack, gcaNightLights, the benches and pumps in gcaDowntownTown), `CHANGELOG.md`.
 - Checked headless on v1.0.234's island: a car, a bike, poles on hills, slow bumps, rifle, grenade, refuelling, driving through the wreck, three players online with one joining late, bots in Battle Royale. The parking lot's hedges don't stop flying roof pieces. Not covered: the few light poles and benches only the old city (`?city=old`) has. Not tested: a real controller, a phone, a real graphics card, two homes, sound by ear.
-- Rollback revision: `11da067`. Branch `claude/project-thread-lh7a4e`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-lh7a4e`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
 
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
