@@ -1,10 +1,21 @@
-## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.243: downed players' heads stay put
+## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.249: downed players' heads stay put
 Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
 - **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
-- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.242 are left for other open updates.
+- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.245, 1.0.247 and 1.0.248 are left for other open updates.
 - Files: `games/gca-v1/index.html` (CharacterView.update), `CHANGELOG.md`.
 - Checked headless in Team Deathmatch, old and new side by side, with downed bots standing still for up to 10 seconds. Not tested: a real online match, a phone, a real graphics card.
-- Rollback revision: `11da067`. Branch `claude/gca-v1.0.243-downed-heads`.
+- Rollback revision: `de063c0`. Branch `claude/gca-v1.0.243-downed-heads`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
 
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
