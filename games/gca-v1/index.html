@@ -30761,7 +30761,8 @@ async function attachLibraryObjects(world, group) {
         holder.add(c);
         let cy=o.position[1];
         try{const s=world.surfaceAt(o.position[0],o.position[2],o.position[1]+2);if(s&&Number.isFinite(s.h)&&Math.abs(s.h-o.position[1])<1.4)cy=s.h;}catch(_){}
-        vehicleSink.add({obj:c,x:o.position[0],y:cy,z:o.position[2],yaw:o.rotation[1]||0,
+        const lean={};if(gcaDowntown.on){const fx=Math.sin(o.rotation[1]||0),fz=Math.cos(o.rotation[1]||0),H=(a,b)=>world.terrainHeight(o.position[0]+fx*a+fz*b,o.position[2]+fz*a-fx*b);lean.gP=-Math.atan2(H(1.6,0)-H(-1.6,0),3.2);lean.gR=Math.atan2(H(0,.8)-H(0,-.8),1.6);}   // a car parked on a slope leans with it
+        vehicleSink.add({obj:c,...lean,x:o.position[0],y:cy,z:o.position[2],yaw:o.rotation[1]||0,
           name:o.name,family,...shape,len:shape.len*ratio,wid:shape.wid*ratio,carId,noTraffic:GCA_NO_TRAFFIC.has(carId)});
         c.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
         result.drawn++;
@@ -40020,6 +40021,27 @@ const gcaIsle = (() => {
     if (s >= 0) return -Math.min(14, s * (.3 - .2 * cl((14 - sand(u, v)) / 28, 0, 1) * cl(1 - s / 40, 0, 1))); const w = 13 + 32 * cl((12 - sand(u, v)) / 16, 0, 1); if (s <= -w) return Y;
     const h = Y * (1 - Math.pow((s + w) / w, 1.6)), firm = cl((22 - Math.min(street(u, v), house(u, v))) / 13, 0, 1); return h + (Y - h) * firm;
   }
+  // ---------- hills (owner, Dec 27 2026: "try to make it so the map isnt completely flat either") ----------
+  // Long gentle ones the streets run over, and steeper grassy ones on the open ground between them. Level: downtown, the airport, the tunnel, the fields, the lots and the shore.
+  const ease = (x) => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
+  const LEVEL = [GOLF, FOOTBALL, BASEBALL, FENCE, LOTS.ballpark, LOTS.stadium, [316, -430, 372, -275], [-52, -216, -8, -174]];   // [-52...]: the farmer's field
+  const KNOLLS = [[-404, -547, 77, 19], [-193, -148, 66, 14], [-790, -148, 62, 15], [-500, 925, 60, 14], [-656, 924, 58, 10], [-274, 924, 58, 15], [-347, -118, 56, 11], [-769, 273, 55, 12], [-193, -471, 50, 10], [234, -65, 48, 8]];   // u, v, how wide, how high
+  function hill(u, v) {
+    const s = -coast(u, v); if (s < 45) return 0; let k = ease((s - 45) / 165) * ease((Math.hypot(u, v) - 150) / 170); let q = 1; for (const b of LEVEL) q = Math.min(q, ease((Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])) - 8) / 170)); k *= q; if (k <= 0) return 0;
+    return k * 17 * cl(.5 + .3 * Math.sin(u * .0135 + 1.1 + .6 * Math.sin(v * .006)) + .3 * Math.sin(v * .0125 + .4 + .7 * Math.sin(u * .005)), 0, 1);
+  }
+  const knoll = (u, v) => { let h = 0; for (const [a, b, r, y] of KNOLLS) { const d = Math.hypot(u - a, v - b) / r; if (d < 1) h += y * (.5 + .5 * Math.cos(d * Math.PI)); } return h; };
+  /** the height of a house's floor over the streets downtown: the middle of what its plot spans */
+  const floorOf = (h) => { if (h.y == null) { const c = [-1, 1].flatMap((a) => [-1, 1].map((b) => hill(h.u + h.c * a * h.w / 2 - h.s * b * h.d / 2, h.v + h.s * a * h.w / 2 + h.c * b * h.d / 2))); h.y = (hill(h.u, h.v) + Math.max(...c)) / 2; } return h.y; };
+  function ground(u, v) {   // a hill, with a level plot under each house that runs out before the pavement
+    let h = hill(u, v) + knoll(u, v), W = 0, H = 0; const L = homes.get(key(u, v)); if (!L || h === 0) return h; let w = 0;
+    for (const q of L) { const x = u - q.u, z = v - q.v, a = Math.abs(x * q.c + z * q.s) - q.w / 2, b = Math.abs(z * q.c - x * q.s) - q.d / 2, d = Math.hypot(Math.max(0, a), Math.max(0, b)); if (d > 13) continue; const k = ease((13 - d) / 9.5), n = k / (d + .4) ** 2; W += n; H += n * floorOf(q); w = Math.max(w, k); }
+    if (!W) return h; w *= ease((street(u, v) - WALK - .6) / 3.4); return h + (H / W - h) * w;
+  }
+  const GN = Math.ceil((B.u1 - B.u0) / 4) + 2, GU = Math.floor(B.u0 / 4), GV = Math.floor(B.v0 / 4), nodes = new Float32Array(GN * (Math.ceil((B.v1 - B.v0) / 4) + 2)).fill(-1);
+  const node = (i, j) => { const k = (j - GV) * GN + i - GU; if (i < GU || j < GV || i - GU >= GN || !(k < nodes.length)) return 0; return nodes[k] >= 0 ? nodes[k] : nodes[k] = Math.max(0, ground(i * 4, j * 4)); };
+  /** metres the ground stands over the level of the streets downtown, on the land's own 4 m squares */
+  function rise(u, v) { const x = u / 4, z = v / 4, i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j; return (node(i, j) * (1 - a) + node(i + 1, j) * a) * (1 - b) + (node(i, j + 1) * (1 - a) + node(i + 1, j + 1) * a) * b; }
   // ---------- drawing: the streets, corners, driveways and lots, as flat shapes on gcaDowntown's sheet ----------
   const dashes = (S, m, P, o0, o1, on, off) => { const c = cum(P), L = c[c.length - 1]; for (let s = off / 2; s + on < L; s += on + off) { const a = along(P, c, s), b = along(P, c, s + on), q = (m, o) => [m.p[0] - m.d[1] * o, m.p[1] + m.d[0] * o]; S.quad(m, q(a, o0), q(a, o1), q(b, o1), q(b, o0)); } };
   const PIECES = EDGES.map((e) => piece(e.P, e.c, e.cut0, e.len - e.cut1, 25));
@@ -40050,7 +40072,7 @@ const gcaIsle = (() => {
   function lanes(put) {
     const ends = EDGES.map(() => ({ f: [], r: [] }));
     for (const e of EDGES) for (const way of ['f', 'r']) { const P = way === 'f' ? PIECES[e.i] : PIECES[e.i].slice().reverse(), arm = JUNCTIONS[way === 'f' ? e.b : e.a].arms.find((a) => a.e === e && a.end === (way === 'f' ? 1 : 0));
-      OFFS[e.w].forEach((o, k) => { const c = cum(P), Q = shift(piece(P, c, .3, c[c.length - 1] - (arm.stop ? arm.zebra ? 4.4 : 1.2 : .3), 12), o); ends[e.i][way].push({ id: 'i' + e.i + way + k, P: Q, next: [], stop: arm.stop, speed: SPEED[e.w], k }); }); }
+      OFFS[e.w].forEach((o, k) => { const c = cum(P), Q = shift(piece(P, c, .3, c[c.length - 1] - (arm.stop ? arm.zebra ? 4.4 : 1.2 : .3), 6), o); ends[e.i][way].push({ id: 'i' + e.i + way + k, P: Q, next: [], stop: arm.stop, speed: SPEED[e.w], k }); }); }
     const dir = (P, last) => { const n = P.length, a = last ? P[n - 2] : P[0], b = last ? P[n - 1] : P[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, out = [];
     for (const J of JUNCTIONS) { if ('join' in J) continue; const seen = J.arms.map((a) => a.e.i + '.' + a.end);
       J.arms.forEach((a, i) => { const into = ends[a.e.i][a.end ? 'f' : 'r']; for (const A of into) { let made = 0; const p = A.P[A.P.length - 1], d = dir(A.P, true);
@@ -40073,7 +40095,7 @@ const gcaIsle = (() => {
   function lamps() { const out = []; for (const e of EDGES) { const P = PIECES[e.i], c = cum(P), L = c[c.length - 1], n = Math.max(1, Math.round(L / 46)); for (let i = 0; i < n; i++) { const m = along(P, c, L * (i + .5) / n), k = (i + e.i) % 2 ? 1 : -1, o = k * (e.h + .75), p = [m.p[0] - m.d[1] * o, m.p[1] + m.d[0] * o]; if (e.i === TUNNEL.edge && p[1] > TUNNEL.v0 - 8 && p[1] < TUNNEL.v1 + 8) continue; if (!drive(p[0], p[1], .8)) out.push(p); } } return out; }
   const signs = () => JUNCTIONS.flatMap((J) => J.arms.filter((a) => a.stop).map((a) => ({ u: a.p[0] + a.o[0] * (a.zebra ? 4.2 : 1.2) + a.o[1] * (a.h + .8), v: a.p[1] + a.o[1] * (a.zebra ? 4.2 : 1.2) - a.o[0] * (a.h + .8), a: Math.atan2(a.o[0], a.o[1]) })));
   const roadRects = (sq) => { for (const e of EDGES) { const P = PIECES[e.i], c = cum(P), L = c[c.length - 1]; for (let s = 2; s < L; s += 8) { const p = along(P, c, s).p; sq(p[0], p[1], Math.min(4.2, e.h)); } } };
-  return { NODES, EDGES, PIECES, JUNCTIONS, HOUSES, DRIVES, COAST, SANDS, GOLF, FOOTBALL, BASEBALL, FENCE, LOTS, STALLS, PLACES, BULB, TUNNEL, WALK, B, along, piece, shift, cum, street, road, house, drive, kind, coast, sand, height, draw, lanes, joins, walks, lamps, signs, roadRects, inBox, inPoly };
+  return { NODES, EDGES, PIECES, JUNCTIONS, HOUSES, DRIVES, COAST, SANDS, GOLF, FOOTBALL, BASEBALL, FENCE, LOTS, STALLS, PLACES, BULB, TUNNEL, WALK, B, along, piece, shift, cum, street, road, house, drive, kind, coast, sand, height, rise, hill, floorOf, KNOLLS, draw, lanes, joins, walks, lamps, signs, roadRects, inBox, inPoly };
 })();
 window.gcaIsle = gcaIsle;
 const gcaDowntown = (() => {
@@ -40159,7 +40181,7 @@ const gcaDowntown = (() => {
       if (x > X(gcaIsle.B.u0) && x < X(gcaIsle.B.u1) && z > Z(gcaIsle.B.v0) && z < Z(gcaIsle.B.v1)) s = coast(x, z);
       if (s < ELSEWHERE) {
         // level land, a beach, then the sea bed falling away
-        const u = x - C.x, v = z - C.z, q = lagoon(u, v), dune = gcaIsle.sand(u, v); h = gcaIsle.height(u, v, s, Y);
+        const u = x - C.x, v = z - C.z, q = lagoon(u, v), dune = gcaIsle.sand(u, v); h = gcaIsle.height(u, v, s, Y) + (s < -40 ? gcaIsle.rise(u, v) : 0);
         c = s < -8 && dune > 0 ? grass : s < 7 ? sand : bed;
         if (q < 1.5 && Math.hypot(u, v) < R.in) { h = q < 1 ? -2.4 * (1 - q * q) - .25 : q < 1.16 ? -.25 + (Y + .25) * (q - 1) / .16 : Y; if (q < 1.14) c = q < .9 ? bed : sand; }
         if (c === grass) { const beach = Math.max(0, Math.min(1, Math.max((s + 17) / 9, 1 - dune / 7))); const nz = .93 + .12 * noise(i >> 2, j >> 2) + .05 * noise(i, j); c = grass.map((g, i) => Math.min(255, g * nz * (1 - beach) + sand[i] * beach)); if (Math.hypot(u, v) < R.in && ['lot', 'road'].includes(kind(u, v)) && ['lot', 'road'].includes(kind(u + 4, v)) && ['lot', 'road'].includes(kind(u, v + 4))) c = stone; }
@@ -40171,7 +40193,7 @@ const gcaDowntown = (() => {
     for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const x = o + i * cs, z = o + j * cs; if (x < 1500 || x > 1900 || z < -900 || z > -590 || H[k] < 1.9) continue; const u = x - C.x, v = z - C.z, r = Math.hypot(u, v); const F = gcaIsle.FENCE, t = Math.min(1, Math.max(0, Math.min((r - 185) / 24, (-168 - v) / 6, (Math.min(u - F[0], F[2] - u, v - F[1]) - 3) / 10))); H[k] = Math.max(H[k], Y + .31 * t); }
     const run = (old.roads || []).find((r) => r.kind === 'runway');
     // ---------- streets, lanes and where people walk ----------
-    const flat = (P) => P.map(([u, v]) => [X(u), Y, Z(v)]), full = (r, m) => arc(0, 0, r, 0, Math.PI * 2, m).slice(0, -1);
+    const flat = (P) => P.map(([u, v]) => [X(u), Y + gcaIsle.rise(u, v), Z(v)]), full = (r, m) => arc(0, 0, r, 0, Math.PI * 2, m).slice(0, -1);
     G = data.gca = { roads: [], lanes: [], onramps: [], decks: [], pads: [], kerbs: [], walk: [], xwalk: [], pois: [], streetNames: [] };
     if (run) G.roads.push(run);
     G.roads.push({ id: 'ring', kind: 'dt', width: 16, closed: true, pts: flat(full(R.ring, 160)) }, { id: 'circle', kind: 'dt', width: 10, closed: true, pts: flat(full(17, 40)) }, { id: 'airport', kind: 'dt', width: 9, closed: false, pts: flat(airRoad) });
@@ -40187,7 +40209,7 @@ const gcaDowntown = (() => {
   /** traffic: everything on lanes, driving on the right. Seen from above, the inner half of the ring runs clockwise, the outer half the other way, the circle anticlockwise */
   function lanes() {
     const L = [], len = (P) => { let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; };
-    const put = (id, P, o) => L.push(Object.assign({ id, pts: P.map(([u, v]) => [X(u), Y, Z(v)]), loop: false, speed: 9 }, o));
+    const put = (id, P, o) => L.push(Object.assign({ id, pts: P.map(([u, v]) => [X(u), Y + gcaIsle.rise(u, v), Z(v)]), loop: false, speed: 9 }, o));
     const TAU = Math.PI * 2, norm = (a) => ((a % TAU) + TAU) % TAU, dirs = { cw: 1, ccw: -1 };
     const loop = (id, r, dir, speed, exits) => put(id, arc(0, 0, r, 0, dir * TAU, Math.round(r * 1.4)).slice(0, -1), { loop: true, speed, exits });
     const S = (r, dir, a) => norm(a * dir) * r;   // metres along a loop to angle a
@@ -40242,7 +40264,7 @@ const gcaDowntown = (() => {
   // ---------- trees, lamps, parked cars (models from the World Editor's packs, like the old city's) ----------
   function furniture(M) {
     const keep = (M.libraryObjects || []).filter((o) => /^(Hangar|Airport terminal|Foster Park gazebo)$/.test(o.name)), L = [];
-    const add = (lib, part, name, u, v, turn, s, collision, vehicle) => { const o = { lib: 'builtin_city-' + lib, part, name, position: [X(u), Y, Z(v)], rotation: [0, turn || 0, 0], scale: [s, s, s], collision, vehicle: !!vehicle }; L.push(o); return o; };
+    const add = (lib, part, name, u, v, turn, s, collision, vehicle) => { const o = { lib: 'builtin_city-' + lib, part, name, position: [X(u), Y + gcaIsle.rise(u, v), Z(v)], rotation: [0, turn || 0, 0], scale: [s, s, s], collision, vehicle: !!vehicle }; L.push(o); return o; };
     for (const o of keep) { if (o.name === 'Airport terminal') o.position = [1704, 2.31, -603]; else if (o.name === 'Foster Park gazebo') o.position = [X(-74), Y + .02, Z(0)]; o.scale = o.scale.slice(); if (o.name === 'Foster Park gazebo') o.scale = [1.7, 1.7, 1.7]; L.push(o); }
     let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, T = [], KINDS = [[0, 1.05], [1, 1.05], [2, 1], [3, 1.05], [4, 1.1], [8, 1]];
     const tree = (u, v, k, s) => { const K = KINDS[k ?? Math.floor(rnd() * KINDS.length)]; T.push([u, v]); add('citypack-nature', K[0], 'Tree', u, v, rnd() * 6.28, K[1] * (s || .85 + rnd() * .3), 'cylinder'); };
@@ -40302,6 +40324,16 @@ const gcaDowntown = (() => {
   const LEVEL = { path: .008, walk: .014, plaza: .02, asphalt: .028, lot: .026, brick: .032, kerb: .036, blue: .038, red: .038, white: .044, yellow: .044 };
   /** triangles sorted into squares `cell` metres wide */
   const squares = (P, cell) => { if (!cell) return [P]; const M = new Map(); for (let i = 0; i < P.length; i += 3) { const k = Math.floor((P[i][0] + P[i + 1][0] + P[i + 2][0]) / 3 / cell) * 1009 + Math.floor((P[i][1] + P[i + 1][1] + P[i + 2][1]) / 3 / cell); let a = M.get(k); if (!a) M.set(k, a = []); a.push(P[i], P[i + 1], P[i + 2]); } return [...M.values()]; };
+  /** flat triangles cut along the land's own triangles (4 m squares, halved), so they lie on a hill without gaps */
+  function drape(P, w) {
+    const out = [], H = (u, v) => gcaIsle.rise(u, v), LINES = [(p) => p[0] / 4, (p) => p[1] / 4, (p) => (p[0] + p[1]) / 4];
+    for (let i = 0; i < P.length; i += 3) {
+      const T = [P[i], P[i + 1], P[i + 2]], us = T.map((p) => p[0]), vs = T.map((p) => p[1]), u0 = Math.floor(Math.min(...us) / 4) * 4, u1 = Math.max(...us), v0 = Math.floor(Math.min(...vs) / 4) * 4, v1 = Math.max(...vs); let level = true, h = H(u0, v0); for (let u = u0; level && u < u1 + 4; u += 4) for (let v = v0; v < v1 + 4; v += 4) if (Math.abs(H(u, v) - h) > .004) { level = false; break; }
+      if (level) { out.push(...T); continue; }
+      let L = [T]; for (const f of LINES) { const N = []; for (let q of L) { const k = q.map(f), a = Math.floor(Math.min(...k) + 1e-6), b = Math.ceil(Math.max(...k) - 1e-6); for (let c = a + 1; c < b; c++) { const lo = [], hi = []; q.forEach((p, j) => { const r = q[(j + 1) % q.length], x = f(p) - c, y = f(r) - c; (x < 0 ? lo : hi).push(p); if (x < 0 !== y < 0) { const t = x / (x - y), m = [p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t]; lo.push(m); hi.push(m); } }); if (lo.length > 2) N.push(lo); q = hi; if (q.length < 3) break; } if (q.length > 2) N.push(q); } L = N; }
+      for (const q of L) for (let j = 2; j < q.length; j++) out.push(q[0], q[j - 1], q[j]);
+    } return out;
+  }
   function sheet() {   // flat shapes gathered by material
     const buf = {};
     const tri = (m, a, b, c) => { const up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); (buf[m] || (buf[m] = [])).push(...(up < 0 ? [a, b, c] : [a, c, b])); };
@@ -40311,7 +40343,7 @@ const gcaDowntown = (() => {
       ring: (m, u, v, r0, r1, a0 = 0, a1 = Math.PI * 2, k) => { const n = k || Math.max(6, Math.ceil(Math.abs(a1 - a0) * r1 / 1.6)); for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, f = (r, a) => [u + Math.cos(a) * r, v + Math.sin(a) * r]; S.quad(m, f(r0, p), f(r1, p), f(r1, q), f(r0, q)); } },
       strip: (m, P, o0, o1, dash, gap, cut) => { let s = 0; const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv) || 1; return [-dv / l, du / l]; }), q = (i, t, o) => { const p = P[i], w = P[i + 1], n = [N[i][0] + (N[i + 1][0] - N[i][0]) * t, N[i][1] + (N[i + 1][1] - N[i][1]) * t]; return [p[0] + (w[0] - p[0]) * t + n[0] * o, p[1] + (w[1] - p[1]) * t + n[1] * o]; };
         for (let i = 0; i + 1 < P.length; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), k = dash ? Math.max(1, Math.ceil(l / .5)) : 1; for (let j = 0; j < k; j++) { const t0 = j / k, t1 = (j + 1) / k; if (!(dash && (s + l * t0) % (dash + gap) > dash) && !(cut && cut(...q(i, (t0 + t1) / 2, (o0 + o1) / 2)))) S.quad(m, q(i, t0, o0), q(i, t0, o1), q(i, t1, o1), q(i, t1, o0)); } s += l; } },
-      done: (holder, y, cell) => { for (const m in buf) for (const P of squares(buf[m], cell)) { const pos = new Float32Array(P.length * 3), nor = new Float32Array(P.length * 3), uv = new Float32Array(P.length * 2); P.forEach(([u, v], i) => { pos[i * 3] = X(u); pos[i * 3 + 1] = y(u, v) + LEVEL[m]; pos[i * 3 + 2] = Z(v); nor[i * 3 + 1] = 1; uv[i * 2] = u; uv[i * 2 + 1] = v; });
+      done: (holder, y, cell, w) => { for (const m in buf) for (const Q of squares(buf[m], cell)) { const P = w ? drape(Q, w) : Q; const pos = new Float32Array(P.length * 3), nor = new Float32Array(P.length * 3), uv = new Float32Array(P.length * 2); P.forEach(([u, v], i) => { pos[i * 3] = X(u); pos[i * 3 + 1] = y(u, v) + LEVEL[m]; pos[i * 3 + 2] = Z(v); if (w) { const a = y(u - 3, v) - y(u + 3, v), b = y(u, v - 3) - y(u, v + 3), l = Math.hypot(a, 6, b); nor[i * 3] = a / l; nor[i * 3 + 1] = 6 / l; nor[i * 3 + 2] = b / l; } else nor[i * 3 + 1] = 1; uv[i * 2] = u; uv[i * 2 + 1] = v; });
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); const o = new THREE.Mesh(g, mats()[m]); o.name = 'gca street ' + m; o.receiveShadow = true; o.renderOrder = 0; holder.add(o); if (cell) (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(o); } },
     };
     return S;
@@ -40359,7 +40391,7 @@ const gcaDowntown = (() => {
     for (const a of [Math.PI, 0, Math.PI / 2]) for (const k of [-1, 1]) corner({ c: Math.round(Math.cos(a)), s: Math.round(Math.sin(a)) }, 6, R.out, 1, 10, k, 2.6);   // the west, east and south streets
     const far = (u, v) => Math.hypot(u - LOOP.u, v - LOOP.v) < LOOP.r1 + 1 || Math.hypot(u, v) < R.out + 9; D.strip('yellow', air, -.2, -.08, 0, 0, far); D.strip('yellow', air, .08, .2, 0, 0, far); for (const k of [-1, 1]) D.strip('white', air, k * 4.1 - .07, k * 4.1 + .07, 0, 0, far);
     const I = sheet(); gcaIsle.draw(I); drawn = {}; for (const b of [I.buf, D.buf]) for (const m in b) drawn[m] = (drawn[m] || []).concat(b[m]); trees = ((w.rook && w.rook.meta.libraryObjects) || (cityData.meta.libraryObjects) || []).filter((o) => o.name === 'Tree').map((o) => [o.position[0], o.position[2]]);
-    const lie = (u, v) => Math.hypot(u, v) > 160 ? w.terrainHeight(X(u), Z(v)) : Y; D.done(holder, lie); I.done(holder, lie, 210);
+    const lie = (u, v) => Math.hypot(u, v) > 160 ? w.terrainHeight(X(u), Z(v)) : Y; D.done(holder, lie); I.done(holder, lie, 210, w);
   }
   // the same shapes for the map screen and the radar: sc pixels a metre, (x0, z0) the corner
   let drawn = null, trees = [], mini = null;
@@ -40381,7 +40413,7 @@ const gcaDowntown = (() => {
   function radar() { if (!drawn) return null; if (!mini) { const cv = document.createElement('canvas'); const B = gcaIsle.B; cv.width = Math.ceil(B.u1 - B.u0 - 120); cv.height = Math.ceil(B.v1 - B.v0 - 120); mini = { cv, x0: X(B.u0 + 60), z0: Z(B.v0 + 60), sc: 1 }; paint(cv.getContext('2d'), mini.x0, mini.z0, 1, true); } return mini; }
   // for modules that go by lists of street rectangles (police cars, the town map): squares along every street
   function roadRects() {
-    const out = [], sq = (u, v, h) => out.push({ x0: X(u) - h, x1: X(u) + h, z0: Z(v) - h, z1: Z(v) + h, y: Y + .03 });
+    const out = [], sq = (u, v, h) => out.push({ x0: X(u) - h, x1: X(u) + h, z0: Z(v) - h, z1: Z(v) + h, y: Y + gcaIsle.rise(u, v) + .03 });
     for (let i = 0; i < 100; i++) { const a = i / 100 * Math.PI * 2; for (const r of [116, 124]) sq(Math.cos(a) * r, Math.sin(a) * r, 3.4); }
     for (const s of SPOKES) for (let r = 26; r < R.in; r += 8) sq(...at(s, r, 0), 4); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; sq(Math.cos(a) * 17, Math.sin(a) * 17, 3.2); }
     for (const p of airRoad) if (Math.hypot(...p) > R.out) sq(p[0], p[1], 4); gcaIsle.roadRects(sq); return out;
@@ -52532,7 +52564,7 @@ const cityTraffic=(()=>{
       P.lane=L;P.s=L.loop?((s%L.len)+L.len)%L.len:s;
       const p=lanePos(L,P.s),q=lanePos(L,P.s+2.5);
       c.x=p.x;c.z=p.z;c.y+=(p.y-c.y)*Math.min(1,dt*8);
-      if(Math.hypot(q.x-p.x,q.z-p.z)>.05)c.heading=Math.atan2(q.x-p.x,q.z-p.z);
+      const run=Math.hypot(q.x-p.x,q.z-p.z);if(run>.05){c.heading=Math.atan2(q.x-p.x,q.z-p.z);if(gcaDowntown.on)c.gP=(c.gP||0)+(-Math.atan2(q.y-p.y,run)-(c.gP||0))*Math.min(1,dt*6);}
       c.goal=c.heading;
       vehicles._place(c);
       const ld=Math.hypot(c.x-px,c.z-pz);
@@ -60243,8 +60275,8 @@ const gcaIsleTown = (() => {
     if (nx * out[0] + ny * out[1] + nz * out[2] < 0) { [B, C] = [C, B]; nx = -nx; ny = -ny; nz = -nz; } b.p.push(...A, ...B, ...C); for (let i = 0; i < 3; i++) { b.n.push(nx, ny, nz); b.c.push(...c); }
   }
   /** a drawing pen with its own front: a sideways, y up, b toward the street, from (u, v) turned to angle f */
-  function pen(u, v, f, S = square(u, v)) {
-    const d = [Math.cos(f), Math.sin(f)], s = [-d[1], d[0]], at = (a, y, b) => [X(u + d[0] * b + s[0] * a), Y + y, Z(v + d[1] * b + s[1] * a)], way = (a, y, b) => [d[0] * b + s[0] * a, y, d[1] * b + s[1] * a];
+  function pen(u, v, f, S = square(u, v), y0 = I.rise(u, v)) {
+    const d = [Math.cos(f), Math.sin(f)], s = [-d[1], d[0]], at = (a, y, b) => [X(u + d[0] * b + s[0] * a), Y + y0 + y, Z(v + d[1] * b + s[1] * a)], way = (a, y, b) => [d[0] * b + s[0] * a, y, d[1] * b + s[1] * a];
     const P = {
       at, S, quad: (p, c, n, m = 'body') => { const q = p.map((k) => at(...k)), w = way(...n), k = rgb(c); tri(S[m], q[0], q[1], q[2], k, w); tri(S[m], q[0], q[2], q[3], k, w); }, tri: (p, c, n) => tri(S.body, ...p.map((k) => at(...k)), rgb(c), way(...n)),
       box: (a0, y0, b0, a1, y1, b1, c, under) => { P.quad([[a0, y0, b1], [a1, y0, b1], [a1, y1, b1], [a0, y1, b1]], c, [0, 0, 1]); P.quad([[a0, y0, b0], [a1, y0, b0], [a1, y1, b0], [a0, y1, b0]], c, [0, 0, -1]); P.quad([[a0, y0, b0], [a0, y0, b1], [a0, y1, b1], [a0, y1, b0]], c, [-1, 0, 0]); P.quad([[a1, y0, b0], [a1, y0, b1], [a1, y1, b1], [a1, y1, b0]], c, [1, 0, 0]); P.quad([[a0, y1, b0], [a1, y1, b0], [a1, y1, b1], [a0, y1, b1]], c, [0, 1, 0]); if (under) P.quad([[a0, y0, b0], [a1, y0, b0], [a1, y0, b1], [a0, y0, b1]], c, [0, -1, 0]); },
@@ -60257,8 +60289,8 @@ const gcaIsleTown = (() => {
         if (A) { P.quad([q(a0, b1), q(a1, b1), r1, r0], c, [0, 1, .4]); P.quad([q(a0, b0), q(a1, b0), r1, r0], c, [0, 1, -.4]); P.tri([q(a0, b0), q(a0, b1), r0], hip ? c : gable, [-1, .2, 0]); P.tri([q(a1, b0), q(a1, b1), r1], hip ? c : gable, [1, .2, 0]); }
         else { P.quad([q(a1, b0), q(a1, b1), r1, r0], c, [.4, 1, 0]); P.quad([q(a0, b0), q(a0, b1), r1, r0], c, [-.4, 1, 0]); P.tri([q(a0, b1), q(a1, b1), r1], hip ? c : gable, [0, .2, 1]); P.tri([q(a0, b0), q(a1, b0), r0], hip ? c : gable, [0, .2, -1]); }
       },
-      solid: (a0, y0, b0, a1, y1, b1, tag) => {   // a wall you bump into; a turned house is made of small blocks
-        const put = (p) => { const us = p.map((q) => q[0]), vs = p.map((q) => q[2]); world.addBox(Math.min(...us), Y + y0, Math.min(...vs), Math.max(...us), Y + y1, Math.max(...vs), { color: 'none', tag }); }, box = (a, b, c, e) => put([at(a, 0, b), at(c, 0, b), at(c, 0, e), at(a, 0, e)]);
+      solid: (a0, h0, b0, a1, h1, b1, tag) => {   // a wall you bump into; a turned house is made of small blocks
+        const put = (p) => { const us = p.map((q) => q[0]), vs = p.map((q) => q[2]); world.addBox(Math.min(...us), Y + y0 + h0, Math.min(...vs), Math.max(...us), Y + y0 + h1, Math.max(...vs), { color: 'none', tag }); }, box = (a, b, c, e) => put([at(a, 0, b), at(c, 0, b), at(c, 0, e), at(a, 0, e)]);
         const skew = Math.abs(((f * 180 / Math.PI) % 90 + 90) % 90), off = Math.min(skew, 90 - skew); if (off < 4) return box(a0, b0, a1, b1); const n = Math.ceil((a1 - a0) / 2), m = Math.ceil((b1 - b0) / 2); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) box(a0 + (a1 - a0) * i / n, b0 + (b1 - b0) * j / m, a0 + (a1 - a0) * (i + 1) / n, b0 + (b1 - b0) * (j + 1) / m);
       },
     };
@@ -60272,7 +60304,7 @@ const gcaIsleTown = (() => {
   // ---------- the houses: the little grey buildings on the drawing ----------
   const WALLS = ['#e9e2d0', '#d7dde0', '#c9d6cf', '#e6d3b8', '#b9c6d2', '#f0ede4', '#d6c2ae', '#c8b9a6', '#a9b8a4', '#dcc7c0', '#b7aa9a', '#cfd8e2'], ROOFS = ['#4a4d53', '#5e4a40', '#6b4038', '#3f4a55', '#57534c', '#6f6256'], DOORS = ['#9c2f2f', '#24507a', '#2f5d43', '#e0a92e', '#3a3a3f', '#7a4a2a'], LEAF = ['#4c8a3a', '#5f9d45', '#3f7a35'];
   function house(h) {
-    const r = rng(h.i + 7), pick = (L) => L[Math.floor(r() * L.length)], P = pen(h.u + Math.cos(h.f) * h.D / 2, h.v + Math.sin(h.f) * h.D / 2, h.f), W = h.W, G = h.D;   // b = 0 is the front, -G the back
+    const r = rng(h.i + 7), pick = (L) => L[Math.floor(r() * L.length)], P = pen(h.u + Math.cos(h.f) * h.D / 2, h.v + Math.sin(h.f) * h.D / 2, h.f, undefined, I.floorOf(h)), W = h.W, G = h.D;   // b = 0 is the front, -G the back
     const wall = pick(WALLS), roof = pick(ROOFS), door = pick(DOORS), trim = '#f4f1ea', big = W >= 8, gw = big ? Math.min(6.6, W * .56) : 0, gc = h.g * (W / 2 - Math.min(3.3, W * .28)), q = G >= 10 ? 3 : G >= 7.5 ? 1.8 : .8, dm = G - q, two = r() < .42 && W * dm > 55, eave = two ? 5.75 : 3.05, rise = Math.min(4, dm / 4 + .2), hip = r() < .4;
     const glass = (n) => r() < n ? 'lit' : 'glass';
     /** a window on a wall: on 'f'ront, 'b'ack, 'l'eft or 'r'ight at t along it */
@@ -60282,42 +60314,42 @@ const gcaIsleTown = (() => {
       if (shut) for (const s of [-1, 1]) pane(s > 0 ? w / 2 + .14 : -w / 2 - .56, -.06, s > 0 ? w / 2 + .56 : -w / 2 - .14, hh + .06, .05, door); P.quad([p(-w / 2 - .2, -.14, .02), p(w / 2 + .2, -.14, .02), p(w / 2 + .2, -.14, .16), p(-w / 2 - .2, -.14, .16)], trim, [0, 1, 0]);
     };
     // the main body
-    P.box(-W / 2 - .05, 0, -G - .05, W / 2 + .05, .32, -q + .05, '#8f8b84'); P.box(-W / 2, .3, -G, W / 2, eave, -q, wall); if (two) P.box(-W / 2 - .04, 2.95, -G - .04, W / 2 + .04, 3.13, -q + .04, trim); for (const a of [-W / 2, W / 2]) for (const b of [-G, -q]) P.box(a - .07, .3, b - .07, a + .07, eave, b + .07, trim);
-    P.roof(-W / 2, -G, W / 2, -q, eave, rise, 'a', hip, .45, roof, wall); P.solid(-W / 2, 0, -G, W / 2, eave, -q, 'house'); for (let i = 0; i < 3; i++) { const k = (i + .5) / 3.2 * dm / 2; P.solid(-W / 2 + (hip ? k : 0), eave, -G + k, W / 2 - (hip ? k : 0), eave + rise * (i + .75) / 3, -q - k, 'house'); }
+    P.box(-W / 2 - .05, -2, -G - .05, W / 2 + .05, .32, -q + .05, '#8f8b84'); P.box(-W / 2, .3, -G, W / 2, eave, -q, wall); if (two) P.box(-W / 2 - .04, 2.95, -G - .04, W / 2 + .04, 3.13, -q + .04, trim); for (const a of [-W / 2, W / 2]) for (const b of [-G, -q]) P.box(a - .07, .3, b - .07, a + .07, eave, b + .07, trim);
+    P.roof(-W / 2, -G, W / 2, -q, eave, rise, 'a', hip, .45, roof, wall); P.solid(-W / 2, -2, -G, W / 2, eave, -q, 'house'); for (let i = 0; i < 3; i++) { const k = (i + .5) / 3.2 * dm / 2; P.solid(-W / 2 + (hip ? k : 0), eave, -G + k, W / 2 - (hip ? k : 0), eave + rise * (i + .75) / 3, -q - k, 'house'); }
     // the garage, in front of it, its roof running back into the main one
     let a0 = -W / 2, a1 = W / 2;
-    if (big) { const g0 = gc - gw / 2, g1 = gc + gw / 2, gd = Math.min(5, gw - 1); P.box(g0, 0, -q - .1, g1, 2.8, 0, wall); for (const a of [g0, g1]) P.box(a - .07, 0, -.07, a + .07, 2.8, .07, trim); P.roof(g0, -q - (two ? .1 : 2.4), g1, 0, 2.8, gw * .24, 'b', false, .3, roof, wall); P.solid(g0, 0, -q, g1, 2.9, 0, 'house'); P.solid(g0 + gw * .25, 2.9, -q, g1 - gw * .25, 2.8 + gw * .16, 0, 'house');
+    if (big) { const g0 = gc - gw / 2, g1 = gc + gw / 2, gd = Math.min(5, gw - 1); P.box(g0, -2, -q - .1, g1, 0, 0, '#8f8b84'); P.box(g0, 0, -q - .1, g1, 2.8, 0, wall); for (const a of [g0, g1]) P.box(a - .07, 0, -.07, a + .07, 2.8, .07, trim); P.roof(g0, -q - (two ? .1 : 2.4), g1, 0, 2.8, gw * .24, 'b', false, .3, roof, wall); P.solid(g0, 0, -q, g1, 2.9, 0, 'house'); P.solid(g0 + gw * .25, 2.9, -q, g1 - gw * .25, 2.8 + gw * .16, 0, 'house');
       P.quad([[gc - gd / 2 - .14, 0, .03], [gc + gd / 2 + .14, 0, .03], [gc + gd / 2 + .14, 2.36, .03], [gc - gd / 2 - .14, 2.36, .03]], trim, [0, 0, 1]); for (let i = 0; i < 4; i++) P.quad([[gc - gd / 2, .04 + i * .55, .06], [gc + gd / 2, .04 + i * .55, .06], [gc + gd / 2, .55 + i * .55, .06], [gc - gd / 2, .55 + i * .55, .06]], i % 2 ? '#dcd9d1' : '#e4e1d9', [0, 0, 1]);
       if (h.g > 0) a1 = g0; else a0 = g1; }
     // the front door, its porch, the windows beside it and the path to the drive
     const free = a1 - a0, dx = big ? (h.g > 0 ? a1 - 1.25 : a0 + 1.25) : 0, pd = Math.min(2, Math.max(1.2, q)); P.quad([[dx - .62, .3, -q + .03], [dx + .62, .3, -q + .03], [dx + .62, 2.55, -q + .03], [dx - .62, 2.55, -q + .03]], trim, [0, 0, 1]); P.quad([[dx - .48, .3, -q + .06], [dx + .48, .3, -q + .06], [dx + .48, 2.4, -q + .06], [dx - .48, 2.4, -q + .06]], door, [0, 0, 1]); P.quad([[dx - .24, 1.7, -q + .08], [dx + .24, 1.7, -q + .08], [dx + .24, 2.2, -q + .08], [dx - .24, 2.2, -q + .08]], '#8a8470', [0, 0, 1], 'lit'); P.box(dx + .3, 1.25, -q + .06, dx + .38, 1.38, -q + .12, '#d8b04a');
-    const wide = free > 5 && r() < .55, p0 = wide ? a0 + .1 : dx - 1.1, p1 = wide ? a1 - .1 : dx + 1.1; P.box(p0, 0, -q, p1, .26, -q + pd, '#a9a49a'); P.solid(p0, 0, -q, p1, .26, -q + pd, 'step'); for (const a of wide && free > 7 ? [p0 + .15, (p0 + p1) / 2, p1 - .15] : [p0 + .15, p1 - .15]) P.box(a - .08, .26, -q + pd - .24, a + .08, 2.72, -q + pd - .08, trim);
+    const wide = free > 5 && r() < .55, p0 = wide ? a0 + .1 : dx - 1.1, p1 = wide ? a1 - .1 : dx + 1.1; P.box(p0, -1.2, -q, p1, .26, -q + pd, '#a9a49a'); P.solid(p0, 0, -q, p1, .26, -q + pd, 'step'); for (const a of wide && free > 7 ? [p0 + .15, (p0 + p1) / 2, p1 - .15] : [p0 + .15, p1 - .15]) P.box(a - .08, .26, -q + pd - .24, a + .08, 2.72, -q + pd - .08, trim);
     P.box(p0 - .2, 2.72, -q, p1 + .2, 2.86, -q + pd + .15, trim, true); P.box(p0 - .1, 2.86, -q, p1 + .1, 2.96, -q + pd + .05, roof);
     { const x0 = h.g > 0 || !big ? a0 : dx + .9, x1 = h.g > 0 && big ? dx - .9 : big ? a1 : dx - .9, n = Math.floor((x1 - x0) / 2.5); for (let i = 0; i < n; i++) window('f', x0 + (x1 - x0) * (i + .5) / n, 1.05, 1.35, 1.35, -q, !wide); if (!big && W > 5) window('f', dx + W * .32, 1.05, 1, 1.35, -q); if (!wide) for (let i = 0; i < n * 2; i++) { const a = x0 + (x1 - x0) * (i + .5) / (n * 2); P.ball(a, .35, -q + .75, .42 + r() * .16, pick(LEAF), .9); } }
     if (two) { const n = Math.floor(W / 3); for (let i = 0; i < n; i++) window('f', -W / 2 + W * (i + .5) / n, 3.75, 1.25, 1.35, -q, !(big && Math.abs(-W / 2 + W * (i + .5) / n - gc) < 1)); }
     for (const y of two ? [1.05, 3.75] : [1.05]) { const n = Math.max(1, Math.floor(dm / 4)); for (let i = 0; i < n; i++) { const b = -q - dm * (i + .5) / n; if (r() < .85) window('l', b, y, 1.1, 1.3, -W / 2); if (r() < .85) window('r', b, y, 1.1, 1.3, W / 2); } const m = Math.max(1, Math.floor(W / 3.8)); for (let i = 0; i < m; i++) window('b', -W / 2 + W * (i + .5) / m, y, y < 2 && i === m >> 1 ? 2.2 : 1.3, 1.35, -G); }
     if (r() < .5) { const a = (h.g > 0 ? -1 : 1) * W * .3, b = -q - dm * (.5 + (r() - .5) * .3); P.box(a - .42, eave, b - .42, a + .42, eave + rise + .75, b + .42, '#8c5a48'); P.box(a - .5, eave + rise + .75, b - .5, a + .5, eave + rise + .9, b + .5, '#6f6a63'); }
     if (big && h.run > 1) { const edge = gc - h.g * Math.min(2.5, W * .25), x = [dx - .55, dx + .55]; P.box(x[0], 0, -q + pd, x[1], .035, 1.4, '#c9c4b8'); P.box(Math.min(edge, x[0]), 0, .4, Math.max(edge, x[1]), .036, 1.4, '#c9c4b8');
-      if (h.run > 7) { const a = gc - h.g * (Math.min(2.5, W * .25) + .55), b = h.run - I.WALK - .5; P.box(a - .05, 0, b - .05, a + .05, 1.05, b + .05, '#7a5a3a'); P.box(a - .13, 1.02, b - .27, a + .13, 1.32, b + .27, pick(['#2b2f36', '#9c2f2f', '#24507a', '#e9e5da'])); } }
+      if (h.run > 7) { const a = gc - h.g * (Math.min(2.5, W * .25) + .55), b = h.run - I.WALK - .5, m = P.at(a, 0, b), Q = pen(m[0] - X(0), m[2] - Z(0), h.f); Q.box(-.05, -.2, -.05, .05, 1.05, .05, '#7a5a3a'); Q.box(-.13, 1.02, -.27, .13, 1.32, .27, pick(['#2b2f36', '#9c2f2f', '#24507a', '#e9e5da'])); } }
   }
   // ---------- small things along the streets and the sand ----------
-  function palm(u, v, s, r) { const P = pen(u, v, r() * TAU), y0 = world.terrainHeight(X(u), Z(v)) - Y, lean = .5 + r() * .8, H = 6.4 * s, bend = (k) => lean * k * k; for (let i = 0; i < 6; i++) { const w = .2 - i * .018, a = i / 6, b = (i + 1) / 6; P.box(-w, y0 + a * H - .1, bend(a) - w, w, y0 + b * H, bend(b) + w * .6, i % 2 ? '#8d6f4b' : '#7c6040'); }
+  function palm(u, v, s, r) { const P = pen(u, v, r() * TAU, undefined, 0), y0 = world.terrainHeight(X(u), Z(v)) - Y, lean = .5 + r() * .8, H = 6.4 * s, bend = (k) => lean * k * k; for (let i = 0; i < 6; i++) { const w = .2 - i * .018, a = i / 6, b = (i + 1) / 6; P.box(-w, y0 + a * H - .1, bend(a) - w, w, y0 + b * H, bend(b) + w * .6, i % 2 ? '#8d6f4b' : '#7c6040'); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + r() * .3, c = Math.cos(a), z = Math.sin(a), L = (1.9 + r() * .5) * s, col = LEAF[i % 3], q = (t, o, h) => [c * L * t - z * o, y0 + H + h, lean + z * L * t + c * o]; let prev = [q(0, -.1, .05), q(0, .1, .05)]; for (const [t, o, h] of [[.4, .34, .42], [.8, .3, .16], [1.18, .03, -.72]]) { const n = [q(t, -o, h), q(t, o, h)]; for (const s2 of [1, -1]) P.quad([prev[0], prev[1], n[1], n[0]], col, [0, s2, 0]); prev = n; } } P.ball(0, y0 + H - .1, lean, .24, '#6b4a2a'); world.addBox(X(u) - .2, Y + y0, Z(v) - .2, X(u) + .2, Y + y0 + 3, Z(v) + .2, { color: 'none', tag: 'tree' }); }
   function beaches() {
     const r = rng(77), B = I.B, done = [], far = (u, v, d) => done.every((p) => Math.hypot(p[0] - u, p[1] - v) > d), LOUD = ['#e8443a', '#ffd43b', '#2f8fd6', '#2f9e44', '#f783ac', '#ff922b']; let palms = 0, sets = 0, posts = 0;
     for (let i = 0; i < 60000 && (palms < 150 || sets < 150); i++) {
       const u = B.u0 + r() * (B.u1 - B.u0), v = B.v0 + r() * (B.v1 - B.v0), s = I.sand(u, v), c = I.coast(u, v); if (s > -2 || c > -7 || I.street(u, v) < 5 || I.house(u, v) < 4) continue;
       if (s > -12 && palms < 150 && far(u, v, 12)) { palm(u, v, .85 + r() * .4, r); done.push([u, v]); palms++; continue; }
-      if (c > -9 && posts < 5 && done.filter((p) => p[2]).every((p) => Math.hypot(p[0] - u, p[1] - v) > 320) && far(u, v, 7)) { const P = pen(u, v, Math.atan2(I.coast(u, v + 2) - I.coast(u, v - 2), I.coast(u + 2, v) - I.coast(u - 2, v))), y = world.terrainHeight(X(u), Z(v)) - Y; for (const a of [-.9, .9]) for (const b of [-.9, .9]) P.box(a - .08, y, b - .08, a + .08, y + 2.2, b + .08, '#f4f1ea'); P.box(-1.2, y + 2.1, -1.2, 1.2, y + 2.25, 1.6, '#c9b48c', true); P.box(-1, y + 2.25, -1, 1, y + 3.9, .5, '#e8443a'); P.box(-1.3, y + 3.9, -1.3, 1.3, y + 4.05, 1.1, '#f4f1ea', true); P.solid(-1.2, y, -1.2, 1.2, y + 2.25, 1.6, 'prop'); P.solid(-1, y + 2.25, -1, 1, y + 4.05, .5, 'prop'); done.push([u, v, 1]); posts++; continue; }
-      if (s < -7 && c > -34 && c < -9 && sets < 150 && far(u, v, 8)) { const f = r() * TAU, P = pen(u, v, f), y = world.terrainHeight(X(u), Z(v)) - Y, c1 = LOUD[Math.floor(r() * 6)], c2 = LOUD[Math.floor(r() * 6)]; P.box(-.03, y, -.03, .03, y + 2.2, .03, '#e9e5da'); const top = [0, y + 2.45, 0], e = (k) => [Math.cos(k / 8 * TAU) * 1.35, y + 1.95, Math.sin(k / 8 * TAU) * 1.35]; for (let k = 0; k < 8; k++) for (const s2 of [1, -1]) P.tri([top, e(k), e(k + 1)], k % 2 ? '#f4f1ea' : c1, [0, s2, 0]);
+      if (c > -9 && posts < 5 && done.filter((p) => p[2]).every((p) => Math.hypot(p[0] - u, p[1] - v) > 320) && far(u, v, 7)) { const P = pen(u, v, Math.atan2(I.coast(u, v + 2) - I.coast(u, v - 2), I.coast(u + 2, v) - I.coast(u - 2, v)), undefined, 0), y = world.terrainHeight(X(u), Z(v)) - Y; for (const a of [-.9, .9]) for (const b of [-.9, .9]) P.box(a - .08, y, b - .08, a + .08, y + 2.2, b + .08, '#f4f1ea'); P.box(-1.2, y + 2.1, -1.2, 1.2, y + 2.25, 1.6, '#c9b48c', true); P.box(-1, y + 2.25, -1, 1, y + 3.9, .5, '#e8443a'); P.box(-1.3, y + 3.9, -1.3, 1.3, y + 4.05, 1.1, '#f4f1ea', true); P.solid(-1.2, y, -1.2, 1.2, y + 2.25, 1.6, 'prop'); P.solid(-1, y + 2.25, -1, 1, y + 4.05, .5, 'prop'); done.push([u, v, 1]); posts++; continue; }
+      if (s < -7 && c > -34 && c < -9 && sets < 150 && far(u, v, 8)) { const f = r() * TAU, P = pen(u, v, f, undefined, 0), y = world.terrainHeight(X(u), Z(v)) - Y, c1 = LOUD[Math.floor(r() * 6)], c2 = LOUD[Math.floor(r() * 6)]; P.box(-.03, y, -.03, .03, y + 2.2, .03, '#e9e5da'); const top = [0, y + 2.45, 0], e = (k) => [Math.cos(k / 8 * TAU) * 1.35, y + 1.95, Math.sin(k / 8 * TAU) * 1.35]; for (let k = 0; k < 8; k++) for (const s2 of [1, -1]) P.tri([top, e(k), e(k + 1)], k % 2 ? '#f4f1ea' : c1, [0, s2, 0]);
         for (const a of [-1.5, 1.4]) { const h = world.terrainHeight(X(u) - Math.sin(f) * a, Z(v) + Math.cos(f) * a) - Y; P.box(a - .4, h - .2, -.6, a + .4, h + .05, 1.4, a < 0 ? c2 : c1); } done.push([u, v]); sets++; }
     }
   }
   function streets(K) {
     const L = I.signs(), cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), oct = (r) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.closePath(); c.fill(); }; c.fillStyle = '#fff'; oct(64); c.fillStyle = '#c1272d'; oct(58); c.fillStyle = '#fff'; c.font = '900 40px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('STOP', 64, 67);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const plate = new THREE.InstancedMesh(new THREE.PlaneGeometry(.78, .78), M(0xffffff, { map: t, alphaTest: .5, side: THREE.DoubleSide, roughness: .5 }), L.length), m = new THREE.Matrix4(); L.forEach((s, i) => { m.makeRotationY(s.a); m.setPosition(X(s.u) + Math.sin(s.a) * .06, Y + 2.25, Z(s.v) + Math.cos(s.a) * .06); plate.setMatrixAt(i, m); pen(s.u, s.v, 0).box(-.04, 0, -.04, .04, 2.6, .04, '#9aa0a6'); }); plate.computeBoundingSphere(); T.g.add(plate);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const plate = new THREE.InstancedMesh(new THREE.PlaneGeometry(.78, .78), M(0xffffff, { map: t, alphaTest: .5, side: THREE.DoubleSide, roughness: .5 }), L.length), m = new THREE.Matrix4(); L.forEach((s, i) => { m.makeRotationY(s.a); m.setPosition(X(s.u) + Math.sin(s.a) * .06, Y + 2.25 + I.rise(s.u, s.v), Z(s.v) + Math.cos(s.a) * .06); plate.setMatrixAt(i, m); pen(s.u, s.v, 0).box(-.04, 0, -.04, .04, 2.6, .04, '#9aa0a6'); }); plate.computeBoundingSphere(); T.g.add(plate);
     // the west road's name, from the drawing
-    const name = K.board('PEBBLE BEACH DR', 3, .55, '#14633a', '#ffffff', .3); for (const J of I.JUNCTIONS) { const arm = J.arms.find((a) => a.e.name === 'Loop' && a.e.i >= 4 && a.e.i <= 12); if (!arm || J.n[0] > -640) continue; const u = J.n[0] + 9.6, v = J.n[1] + 10.4; pen(u, v, 0).box(-.05, 0, -.05, .05, 3.1, .05, '#9aa0a6'); for (const a of [Math.PI / 2, -Math.PI / 2]) { const q = name.clone(); q.position.set(X(u) + Math.sin(a) * .06, Y + 2.8, Z(v)); q.rotation.y = a; T.g.add(q); } }
+    const name = K.board('PEBBLE BEACH DR', 3, .55, '#14633a', '#ffffff', .3); for (const J of I.JUNCTIONS) { const arm = J.arms.find((a) => a.e.name === 'Loop' && a.e.i >= 4 && a.e.i <= 12); if (!arm || J.n[0] > -640) continue; const u = J.n[0] + 9.6, v = J.n[1] + 10.4; pen(u, v, 0).box(-.05, 0, -.05, .05, 3.1, .05, '#9aa0a6'); for (const a of [Math.PI / 2, -Math.PI / 2]) { const q = name.clone(); q.position.set(X(u) + Math.sin(a) * .06, Y + 2.8 + I.rise(u, v), Z(v)); q.rotation.y = a; T.g.add(q); } }
   }
   // ---------- wire fences ----------
   let wire = null; function mesh() { if (wire) return wire; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.strokeStyle = '#c9ced3'; c.lineWidth = 4; c.beginPath(); c.moveTo(-4, -4); c.lineTo(68, 68); c.moveTo(68, -4); c.lineTo(-4, 68); c.stroke(); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return wire = M(0xffffff, { map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .5 }); }
@@ -60375,7 +60407,7 @@ const gcaIsleTown = (() => {
     const name = K.board('GLITCH CITY TUNNEL', 9, .9, '#8f9498', '#23272d', .15); for (const [v, s] of [[v0, -1], [v1, 1]]) { const sh = new THREE.Shape(); sh.moveTo(-16.5, 0); sh.lineTo(-16.5, 3); sh.lineTo(-12.5, top + 1); sh.lineTo(12.5, top + 1); sh.lineTo(20, 4.6); sh.lineTo(26, 1.6); sh.lineTo(26, 0); sh.lineTo(half, 0); for (const [a, y] of prof.slice().reverse()) sh.lineTo(a, y); sh.lineTo(-half, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }), conc); m.position.set(X(uc), Y, Z(v - .6)); m.castShadow = m.receiveShadow = true; T.g.add(m);
       k.box(uc - 12.8, top + 1, v - .75, uc + 12.8, top + 1.3, v + .75, L.stone); k.solid(uc - 12.5, 6.9, v - .6, uc + 12.5, top + 1.3, v + .6); k.solid(uc - 16.5, 0, v - .6, uc - half, 3, v + .6); k.solid(uc + half, 0, v - .6, uc + 20, 4.6, v + .6); k.solid(uc + 20, 0, v - .6, uc + 26, 1.6, v + .6); const q = name.clone(); q.position.set(X(uc), Y + 7.9, Z(v + s * .66)); q.rotation.y = s > 0 ? 0 : Math.PI; T.g.add(q); } k.done();
     // the hill it runs under: grass, steep on the airport's side, an easy walk up from the sea
-    const C = [[-17, 0], [-13.6, 5.2], [-11.7, top], [11.7, top], [19, 4.9], [27, 0]], g = '#56692b', g2 = '#53662a', E = pen(uc, 0, Math.PI / 2), n = 10, S0 = v0 + .6, S1 = v1 - .6; for (let j = 0; j < n; j++) { const b0 = S0 + (S1 - S0) * j / n, b1 = S0 + (S1 - S0) * (j + 1) / n, Pn = pen(uc, 0, Math.PI / 2, square(uc, (b0 + b1) / 2)); for (let i = 1; i < C.length; i++) { const [a, y] = C[i - 1], [c, z] = C[i]; Pn.quad([[-a, y, b0], [-c, z, b0], [-c, z, b1], [-a, y, b1]], i % 2 ? g : g2, [0, 1, 0]); } }
+    const C = [[-17, 0], [-13.6, 5.2], [-11.7, top], [11.7, top], [19, 4.9], [27, 0]], g = '#56692b', g2 = '#53662a', E = pen(uc, 0, Math.PI / 2, undefined, 0), n = 10, S0 = v0 + .6, S1 = v1 - .6; for (let j = 0; j < n; j++) { const b0 = S0 + (S1 - S0) * j / n, b1 = S0 + (S1 - S0) * (j + 1) / n, Pn = pen(uc, 0, Math.PI / 2, square(uc, (b0 + b1) / 2), 0); for (let i = 1; i < C.length; i++) { const [a, y] = C[i - 1], [c, z] = C[i]; Pn.quad([[-a, y, b0], [-c, z, b0], [-c, z, b1], [-a, y, b1]], i % 2 ? g : g2, [0, 1, 0]); } }
     for (const [a, y, c, z] of [[-17, 0, -11.7, top], [27, 0, 11.7, top]]) world.addRamp({ x0: X(uc + Math.min(a, c)), x1: X(uc + Math.max(a, c)), z0: Z(S0), z1: Z(S1), base: Y, rise: top, axis: 'x', dir: a < 0 ? 1 : -1, tag: 'hill' });
     const r = rng(5); for (let i = 0; i < 26; i++) { const a = 13 + r() * 12, v = S0 + 4 + r() * (S1 - S0 - 8), y = top * (1 - (a - 11.7) / 15.3); E.ball(-a, y + .3, v, .5 + r() * .5, LEAF[i % 3], .8); }
   }
