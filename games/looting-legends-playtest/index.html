@@ -10015,21 +10015,18 @@ function makeCaveVolume(data, heightAt) {
     }
     const top = opts.lip ?? 0.45;
     const keep = (a) => pos[a * 3 + 1] < H(pos[a * 3], pos[a * 3 + 2]) + top;
-    const quad = (a, b, c, d) => {
+    // the face looks into the cave: which side of it is air says so. (It was guessed from the vertex normals before, and on a
+    // sharp edge a face could turn its back to you: a small hole in the wall with the bright sky in it.)
+    const quad = (a, b, c, d, turn) => {
       if (a < 0 || b < 0 || c < 0 || d < 0) return;
       if (!keep(a) && !keep(b) && !keep(c) && !keep(d)) return;
-      // wind so the face looks into the cave (its normal agrees with the vertex normals)
-      const P = (q) => [pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]], A = P(a), B = P(b), Cc = P(c);
-      const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [Cc[0] - A[0], Cc[1] - A[1], Cc[2] - A[2]];
-      const g = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-      const s = g[0] * (nrm[a * 3] + nrm[c * 3]) + g[1] * (nrm[a * 3 + 1] + nrm[c * 3 + 1]) + g[2] * (nrm[a * 3 + 2] + nrm[c * 3 + 2]);
-      if (s >= 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+      if (turn) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
     };
     for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-      const f0 = F[at(i, j, k)] < 0;
-      if (i < nx - 1 && f0 !== (F[at(i + 1, j, k)] < 0)) quad(vid[cid(i, j - 1, k - 1)], vid[cid(i, j, k - 1)], vid[cid(i, j, k)], vid[cid(i, j - 1, k)]);
-      if (j < ny - 1 && f0 !== (F[at(i, j + 1, k)] < 0)) quad(vid[cid(i - 1, j, k - 1)], vid[cid(i, j, k - 1)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)]);
-      if (k < nz - 1 && f0 !== (F[at(i, j, k + 1)] < 0)) quad(vid[cid(i - 1, j - 1, k)], vid[cid(i, j - 1, k)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)]);
+      const air = F[at(i, j, k)] < 0;
+      if (i < nx - 1 && air !== (F[at(i + 1, j, k)] < 0)) quad(vid[cid(i, j - 1, k - 1)], vid[cid(i, j, k - 1)], vid[cid(i, j, k)], vid[cid(i, j - 1, k)], air);
+      if (j < ny - 1 && air !== (F[at(i, j + 1, k)] < 0)) quad(vid[cid(i - 1, j, k - 1)], vid[cid(i, j, k - 1)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)], !air);
+      if (k < nz - 1 && air !== (F[at(i, j, k + 1)] < 0)) quad(vid[cid(i - 1, j - 1, k)], vid[cid(i, j - 1, k)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)], air);
     }
   }
   // where to put things down there: random floor spots (for stalagmites, mushrooms, monsters)
@@ -21383,6 +21380,8 @@ __M["app/view/water.js"] = (() => {
 
 const RES = 512;                 // depth map size (texels across the map)
 const DEEP = 6;                  // metres of water that count as fully deep
+// the sea floor past the edge of a map that ends in shallow water: [metres out, metres deep], at least as deep as the edge itself
+const SHELF = { deep: DEEP, steps: [[0, 0], [3, 0.5], [25, 2.5], [60, 5], [100, 8]] };
 
 /** the depth map for the area: { tex, x0, z0, ex, ez } or null */
 function depthMap(world, level) {
@@ -21414,13 +21413,14 @@ float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float wRip(vec2 p, float t) { return wN(p * 0.45 + vec2(t * 0.06, t * 0.035)) * 0.6 + wN(p * 1.3 - vec2(t * 0.11, -t * 0.08)) * 0.4; }`;
 
 /** the sea's material; call setTime(seconds) before drawing (the mesh does it in onBeforeRender) */
-function waterMaterial(dm) {
+function waterMaterial(dm, shelf = false) {
   const m = new THREE.MeshStandardMaterial({ color: 0x2f8fc4, roughness: 0.16, metalness: 0.05, transparent: true, opacity: 1, depthWrite: false });
   const U = {
     uT: { value: 0 },
     uDepth: { value: dm ? dm.tex : null },
     uBox: { value: dm ? new THREE.Vector4(dm.x0, dm.z0, dm.ex, dm.ez) : new THREE.Vector4(0, 0, 0, 0) },
     uHas: { value: dm ? 1 : 0 },
+    uShelf: { value: dm && shelf ? 1 : 0 },
   };
   m.userData.U = U;
   m.onBeforeCompile = (sh) => {
@@ -21433,14 +21433,18 @@ function waterMaterial(dm) {
         vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uT; uniform sampler2D uDepth; uniform vec4 uBox; uniform float uHas; varying vec3 vWP;
+        uniform float uT; uniform sampler2D uDepth; uniform vec4 uBox; uniform float uHas; uniform float uShelf; varying vec3 vWP;
         ${NOISE}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // how deep it is here (0 = the shore .. 1 = ${DEEP} m or more); out at sea it's deep
           vec2 duv = (vWP.xz - uBox.xy) / uBox.zw;
           float inside = uHas * step(0.0, duv.x) * step(duv.x, 1.0) * step(0.0, duv.y) * step(duv.y, 1.0);
-          float d = mix(1.0, texture2D(uDepth, clamp(duv, 0.0, 1.0)).r, inside);
+          float rimD = texture2D(uDepth, clamp(duv, 0.0, 1.0)).r;
+          vec2 past = max(max(-duv, duv - 1.0), 0.0) * uBox.zw; float out1 = max(past.x, past.y);   // metres past the edge of the map
+          float shelfD = ${SHELF.steps.slice(1).map(([o, d], i) => `mix(0.0, ${((d - SHELF.steps[i][1]) / DEEP).toFixed(4)}, clamp((out1 - ${SHELF.steps[i][0].toFixed(1)}) / ${(o - SHELF.steps[i][0]).toFixed(1)}, 0.0, 1.0))`).join(' + ')};
+          float d = mix(mix(1.0, min(1.0, max(rimD, shelfD)), uShelf), rimD, inside);
+          inside = max(inside, uShelf);
           // ripples: the slope of two scrolling noise layers tilts the surface (it glints in the sun)
           float e = 0.12, r0 = wRip(vWP.xz, uT);
           float gx = (wRip(vWP.xz + vec2(e, 0.0), uT) - r0) / e, gz = (wRip(vWP.xz + vec2(0.0, e), uT) - r0) / e;
@@ -21469,11 +21473,11 @@ function waterMaterial(dm) {
   return m;
 }
 
-/** the sea for an area: a big sheet at level, size x size metres around (cx, cz) */
-function buildSea(world, level, size, seg, cx = 0, cz = 0) {
+/** the sea for an area: a big sheet at level, size x size metres around (cx, cz). shelf: the floor slopes on past the edge of the map */
+function buildSea(world, level, size, seg, cx = 0, cz = 0, shelf = false) {
   let dm = null;
   try { dm = depthMap(world, level); } catch (e) { console.warn('water depth map', e); }
-  const mat = waterMaterial(dm);
+  const mat = waterMaterial(dm, shelf);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), mat);
   sea.rotation.x = -Math.PI / 2; sea.position.set(cx, level, cz);
   sea.renderOrder = 2;
@@ -21482,7 +21486,7 @@ function buildSea(world, level, size, seg, cx = 0, cz = 0) {
   return sea;
 }
 
-return { get depthMap() { return depthMap; }, get waterMaterial() { return waterMaterial; }, get buildSea() { return buildSea; } };
+return { get SHELF() { return SHELF; }, get depthMap() { return depthMap; }, get waterMaterial() { return waterMaterial; }, get buildSea() { return buildSea; } };
 })();
 
 // ===== app/view/cull.js
@@ -21968,7 +21972,7 @@ const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
 const { buildCaveMesh, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
-const { buildSea } = __M["app/view/water.js"];
+const { buildSea, SHELF } = __M["app/view/water.js"];
 const { splitMesh } = __M["app/view/cull.js"];
 
 const PALETTE = {
@@ -22195,12 +22199,14 @@ function instanced(group, geo, mat, list, place, opts = {}) {
   return m;
 }
 // the editor's scenery: one InstancedMesh per model, all with the editor's vertex-coloured material
-function addRookDetail(group, D) {
+// water: the sea's level. The old Mainland's water lilies lay on the sea floor; they float now (those on wet ground stay)
+function addRookDetail(group, D, world, water) {
   const md = D.mats[0] || {};
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, color: md.color ?? 0xffffff, roughness: md.rough ?? 0.85, metalness: md.metal ?? 0, side: md.side || THREE.FrontSide, flatShading: !!md.flat });
   const m4 = new THREE.Matrix4(), c = new THREE.Color();
   let n = 0;
   for (const m of D.meshes) {
+    const floats = /_lily(_|$)/.test(m.name);
     if (m.name === 'Tibia_Transitions') continue;   // the editor's floor-change arrows: the game has real stairs, ladders and holes (sim/levels.js)
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(m.P, 3));
@@ -22213,6 +22219,7 @@ function addRookDetail(group, D) {
       for (let i = 0; i < m.inst; i++) {
         const a = m.M, k = i * 12;
         m4.set(a[k], a[k + 3], a[k + 6], a[k + 9], a[k + 1], a[k + 4], a[k + 7], a[k + 10], a[k + 2], a[k + 5], a[k + 8], a[k + 11], 0, 0, 0, 1);
+        if (floats && a[k + 10] < water && world.terrainHeight(a[k + 9], a[k + 11]) < water - 0.05) m4.elements[13] = water + 0.05;
         o.setMatrixAt(i, m4);
         if (m.IC) o.setColorAt(i, c.setRGB(m.IC[i * 3] / 255, m.IC[i * 3 + 1] / 255, m.IC[i * 3 + 2] / 255));
       }
@@ -22280,6 +22287,45 @@ function landNormals(pos, idx) {
   for (let i = 0; i < N.length; i += 3) { const l = 1 / (Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1); N[i] *= l; N[i + 1] *= l; N[i + 2] *= l; }
   return N;
 }
+/**
+ * The sea floor past the edge of a map. Where a map ends in shallow water its floor ended with it, and the light water stopped
+ * at the dark sea in one straight line. The floor now slopes on from the edge into the deep (SHELF in view/water.js, which
+ * colours the water the same way). null for a map that ends in deep water. pos, col: the land's corners, n x n of them.
+ */
+function seaShelf(pos, col, n, water, land) {
+  const at = (i, j) => (j * n + i) * 3, all = [], rim = [];
+  // once round the map; a corner counts three times, so its piece fans out
+  const side = (i0, j0, di, dj, ox, oz) => { for (let q = 0; q < n; q++) all.push([at(i0 + di * q, j0 + dj * q), ox, oz]); };
+  const corner = (i, j, ox, oz) => all.push([at(i, j), ox, oz]);
+  side(0, 0, 1, 0, 0, -1); corner(n - 1, 0, 1, -1); side(n - 1, 0, 0, 1, 1, 0); corner(n - 1, n - 1, 1, 1);
+  side(n - 1, n - 1, -1, 0, 0, 1); corner(0, n - 1, -1, 1); side(0, n - 1, 0, -1, -1, 0); corner(0, 0, -1, -1); side(0, 0, 1, 0, 0, -1);
+  all.length -= n - 1;   // (closed where it began)
+  // where the edge runs level, one piece does for up to 32 m of it
+  all.forEach((p, q) => {
+    const last = rim[rim.length - 1], next = all[q + 1], y = pos[p[0] + 1];
+    const level = last && next && last[1] === p[1] && last[2] === p[2] && next[1] === p[1] && next[2] === p[2];
+    if (level && q - last[3] < 32 && Math.abs(pos[last[0] + 1] - y) < 0.02 && Math.abs(pos[next[0] + 1] - y) < 0.02) return;
+    rim.push([...p, q]);
+  });
+  if (!rim.some(([k]) => pos[k + 1] > water - SHELF.deep * 0.75)) return null;
+  const P = new Float32Array(rim.length * SHELF.steps.length * 3), C = new Float32Array(P.length), W = new Float32Array(P.length / 3 * 4), idx = [];
+  // past the edge it is sand, in the colour of the first bit of sea floor (grass that reaches the edge doesn't go on under water)
+  const ground = land.geometry.attributes.gwt, bed = (rim.find(([k]) => pos[k + 1] < water - 1) || rim[0])[0];
+  SHELF.steps.forEach(([out, depth], s) => rim.forEach(([k, ox, oz], q) => {
+    const v = (s * rim.length + q) * 3;
+    P[v] = pos[k] + ox * out; P[v + 1] = Math.min(pos[k + 1], s ? water - depth : Infinity); P[v + 2] = pos[k + 2] + oz * out;
+    const from = s ? bed : k;
+    for (let e = 0; e < 4; e++) W[v / 3 * 4 + e] = ground.array[from / 3 * 4 + e];
+    C[v] = col[from]; C[v + 1] = col[from + 1]; C[v + 2] = col[from + 2];
+    if (s && q) { const a = v / 3, b = a - 1, c = a - rim.length, d = c - 1; idx.push(d, c, b, c, a, b); }
+  }));
+  const g = new THREE.BufferGeometry(), I = new Uint32Array(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  g.setAttribute('gwt', new THREE.BufferAttribute(W, 4)); g.setAttribute('gfc', g.attributes.color);
+  g.setAttribute('normal', new THREE.BufferAttribute(landNormals(P, I), 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const m = new THREE.Mesh(g, land.material); m.name = 'sea shelf'; m.receiveShadow = false; m.onBeforeRender = land.onBeforeRender;
+  return m;
+}
 /** L24: the caves and their stalactites in squares */
 function splitCaves(mesh) { const kids = mesh.children.slice(); mesh.clear(); return [mesh, ...kids].flatMap((m) => splitMesh(m)); }
 function buildRook(group, world) {
@@ -22322,12 +22368,14 @@ function buildRook(group, world) {
   } else group.add(...splitMesh(land));   // L24
   if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(...splitCaves(mesh)); } }
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
+  const shelf = seaShelf(pos, col, n, M.water, land);
+  if (shelf) { shelf.userData.keep = true; group.add(shelf); }
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
-  const sea = buildSea(world, M.water, M.half * 2 + 400, 160);
+  const sea = buildSea(world, M.water, M.half * 2 + 400, 160, 0, 0, !!shelf);
   group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   if (R.detail) {
     // the map editor's models replace the stand-ins; only upper-storey floors are still drawn here (the editor's own are left out of the file)
-    addRookDetail(group, R.detail);
+    addRookDetail(group, R.detail, world, M.water);
     const ups = M.slabs.filter((s) => s[2] > world.terrainHeight(s[0], s[1]) + 1 && !/roof|marquee/i.test(s[3] || ''));
     M = { ...M, trees: [], firs: [], dead: [], bushes: [], rocks: [], crops: [], plants: [], lamps: [], posts: [], props: [], walls: [], slabs: ups };
   }
@@ -22363,10 +22411,12 @@ function buildHomeView(group, world) {
   group.add(...splitMesh(land));   // L24
   if (world.caves) { const cm = buildCaveMesh(world.caves); if (cm) group.add(...splitCaves(cm)); }   // v0.7.106: caves dug in the World Editor
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
+  const shelf = seaShelf(pos, col, n, M.water, land);
+  if (shelf) group.add(shelf);
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
-  const sea = buildSea(world, M.water, M.half * 2 + 600, 200);
+  const sea = buildSea(world, M.water, M.half * 2 + 600, 200, 0, 0, !!shelf);
   group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
-  if (H.detail) addRookDetail(group, H.detail);
+  if (H.detail) addRookDetail(group, H.detail, world, M.water);
   else if (M.fromMap) addMapScenery(group, world, M);   // v0.7.123: the map's own trees and scenery (editor models come from view/editor-objects.js)
 }
 function buildIsland(group, world) {
@@ -22499,7 +22549,7 @@ function makeCapsuleDebug(radius, height) {
   return g;
 }
 
-return { get PALETTE() { return PALETTE; }, get buildScene() { return buildScene; }, get makeCapsuleDebug() { return makeCapsuleDebug; } };
+return { get seaShelf() { return seaShelf; }, get addRookDetail() { return addRookDetail; }, get PALETTE() { return PALETTE; }, get buildScene() { return buildScene; }, get makeCapsuleDebug() { return makeCapsuleDebug; } };
 })();
 
 // ===== app/view/outfits.js
@@ -40450,6 +40500,7 @@ const BUSH_SPECIES = {
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nor, 3));
           g.setAttribute('color', new THREE.Float32BufferAttribute(M.col, 3)); g.setIndex(M.idx); g.scale(scale, scale, scale);
+          if (id === 'fern') g.translate(0, -0.15, 0);   // its leaves meet in one point, and that point hung just above the ground
           if (!mat) { mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); mat.name = 'CM_Biome'; }
           const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true;
           const grp = new THREE.Group(); grp.add(mesh); return grp;
@@ -50026,6 +50077,15 @@ function convertCmworld(d, opts = {}) {
     return (heights[j * N + i] * (1 - a) + heights[j * N + i + 1] * a) * (1 - b) + (heights[(j + 1) * N + i] * (1 - a) + heights[(j + 1) * N + i + 1] * a) * b;
   };
 
+  // Kyra's lava rocks lie on the steep side of the volcano, set down by their middle: the side toward the valley hung in the
+  // air. How far one has to go down to touch the ground all round (k: its size), at most until a quarter still looks out.
+  const sunk = ([x, y, z], k) => {
+    if (Math.abs(y - height(x, z)) > 1.5) return 0;
+    let low = y;
+    for (let a = 0; a < 8; a++) low = Math.min(low, height(x + Math.cos(a * Math.PI / 4) * 1.1 * k, z + Math.sin(a * Math.PI / 4) * 1.1 * k));
+    return Math.max(0, Math.min(1.5 * k, y - low - 0.3));
+  };
+
   const out = { trees: [], firs: [], dead: [], bushes: [], rocks: [], crops: [], plants: [], lamps: [], props: [], posts: [], slabs: [], walls: [], spawns: [], itemProps: [], editorObjects: [], libraryObjects: [], libraryAssets: [], standIns: {} };
   const R = rng(3), jit = () => (R() - 0.5) * 0.7, r2 = (v) => Math.round(v * 100) / 100;
 
@@ -50171,8 +50231,10 @@ function convertCmworld(d, opts = {}) {
     const lm = /^(.+?)(?:#(\d+))?$/.exec(o.assetId || '');
     if (lm && (custom.has(lm[1]) || /^builtin_[\w-]+$/.test(lm[1])) && !hasAsset(o.assetId)) {
       const vector = (values, fallback) => [0, 1, 2].map((i) => Number.isFinite(values?.[i]) ? values[i] : fallback);
-      out.libraryObjects.push({ lib: lm[1], part: lm[2] != null ? +lm[2] : -1, name: o.name, position: [p[0], Number.isFinite(p[1]) ? p[1] : height(p[0], p[2]), p[2]],
-        rotation: vector(o.rotation, 0), scale: vector(o.scale, 1), collision: o.collision });
+      const at = [p[0], Number.isFinite(p[1]) ? p[1] : height(p[0], p[2]), p[2]], size = vector(o.scale, 1);
+      if (lm[1] === 'newisland_lava_rock') at[1] -= sunk(at, size[0]);
+      out.libraryObjects.push({ lib: lm[1], part: lm[2] != null ? +lm[2] : -1, name: o.name, position: at,
+        rotation: vector(o.rotation, 0), scale: size, collision: o.collision });
       libs.add(lm[1]);
       continue;
     }

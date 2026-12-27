@@ -1,0 +1,74 @@
+// The scenery clean-up: caves without holes in their walls, a sea floor that goes on past the edge of a map, and things that hung
+// in the air or lay on the sea floor.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { loadGameModules } from '../shared/game-modules.mjs';
+import { createWorld } from '../src/world/index.mjs';
+
+const game = loadGameModules().modules, { seaShelf, addRookDetail } = game['app/view/scene.js'], { SHELF } = game['app/view/water.js'];
+const world = await createWorld({ game, startArea: 'newisland', keys: ['newisland'] }), kyra = world.get('newisland');
+
+test("every piece of a cave's wall looks into the cave", () => {
+  const { pos, idx } = game['app/sim/cave-volume.js'].makeCaveVolume(kyra.world.caves.data, () => 1e4).mesh();
+  assert.ok(idx.length / 3 > 200000, `${idx.length / 3} faces`);
+  // two faces side by side go along the edge between them in opposite ways; when both go the same way, one shows its back: a hole
+  const edges = new Map(), n = pos.length / 3;
+  for (let i = 0; i < idx.length; i += 3) for (let e = 0; e < 3; e++) { const k = idx[i + e] * n + idx[i + (e + 1) % 3]; edges.set(k, (edges.get(k) || 0) + 1); }
+  let holes = 0;
+  for (const [k, c] of edges) if (c > 1 && c - (edges.get((k % n) * n + Math.floor(k / n)) || 0) > 1) holes++;
+  assert.equal(holes, 0);
+});
+
+test('the World Editor makes the same caves', () => {
+  const part = (file) => { const s = readFileSync(new URL('../../' + file, import.meta.url), 'utf8'), i = s.indexOf('const quad = (a, b, c, d, turn)'); assert.ok(i > 0, file); return s.slice(i, s.indexOf('vid[cid(i - 1, j, k)], air);', i)); };
+  assert.equal(part('tools/world-editor/index.html'), part('games/looting-legends-playtest/index.html'));
+});
+
+test("Kyra's lava rocks lie in the volcano's side", () => {
+  const rocks = kyra.meta.libraryObjects.filter((o) => o.lib === 'newisland_lava_rock' && Math.abs(kyra.world.terrainHeight(o.position[0], o.position[2]) - o.position[1]) < 6);   // (not those down in the crater's cave)
+  assert.ok(rocks.length >= 20, `${rocks.length} rocks`);
+  for (const { position: [x, y, z], scale: [k] } of rocks) {
+    let low = Infinity;
+    for (let a = 0; a < 8; a++) low = Math.min(low, kyra.world.terrainHeight(x + Math.cos(a * Math.PI / 4) * 1.1 * k, z + Math.sin(a * Math.PI / 4) * 1.1 * k));
+    const middle = kyra.world.terrainHeight(x, z);
+    assert.ok(y - low < 0.35 || middle - y > 1.45 * k - 0.35, `at ${x.toFixed()},${z.toFixed()} it hangs ${(y - low).toFixed(1)} m over the ground`);
+    assert.ok(middle - y < 2.07 * k, `at ${x.toFixed()},${z.toFixed()} it still looks out of the ground`);
+  }
+});
+
+/** a flat sea floor n x n, depth metres under the water, with a bit of grass on the edge */
+function floor(n, depth, grass = true) {
+  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3).fill(0.5), gwt = new Float32Array(n * n * 4);
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const land = grass && !j && i > 5 && i < 15; pos.set([i, land ? 1 : -depth, j], k * 3); gwt.set(land ? [1, 0, 0, 0] : [0, 0, 1, 0], k * 4); }
+  const land = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('gwt', new THREE.BufferAttribute(gwt, 4)), new THREE.MeshStandardMaterial());
+  return seaShelf(pos, col, n, 0, land);
+}
+test('a map that ends in shallow water has a sea floor that slopes on into the deep, all round', () => {
+  const m = floor(65, 2), P = m.geometry.attributes.position, N = m.geometry.attributes.normal, W = m.geometry.attributes.gwt, far = SHELF.steps.at(-1);
+  assert.ok(m.geometry.index.count / 3 < 700, `${m.geometry.index.count / 3} triangles`);
+  m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox;
+  assert.deepEqual([b.min.x, b.max.x, b.min.z, b.max.z, b.min.y], [-far[0], 64 + far[0], -far[0], 64 + far[0], -far[1]]);
+  for (let i = 0; i < P.count; i++) {
+    assert.ok(N.getY(i) > 0, 'it looks up');
+    const out = Math.max(-P.getX(i), P.getX(i) - 64, -P.getZ(i), P.getZ(i) - 64);
+    if (out > 0) { assert.ok(P.getY(i) <= -0.5, 'under the water'); assert.equal(W.getZ(i), 1, 'sand'); }
+  }
+  // seen from above there is floor everywhere between the map and the deep
+  const ray = new THREE.Raycaster(); m.material.side = THREE.DoubleSide;
+  for (let a = 0; a < 40; a++) for (const d of [1, 10, 50, 99]) {
+    const x = Math.cos(a / 40 * 2 * Math.PI), z = Math.sin(a / 40 * 2 * Math.PI), k = (32 + d) / Math.max(Math.abs(x), Math.abs(z));
+    ray.set(new THREE.Vector3(32 + x * k, 50, 32 + z * k), new THREE.Vector3(0, -1, 0));
+    assert.ok(ray.intersectObject(m).length, `a gap ${d} m out`);
+  }
+  assert.equal(floor(65, 9, false), null, 'none where the map ends in deep water');
+});
+
+test('water lilies float, and those on wet ground stay', () => {
+  const lily = (name) => { const M = new Float32Array(24); [[5, -1.5], [50, 0.02]].forEach(([x, y], i) => M.set([1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, 0], i * 12)); return { name, P: new Float32Array(9), N: new Int8Array(9), vc: 3, inst: 2, M }; };
+  const group = new THREE.Group(), m = new THREE.Matrix4();
+  addRookDetail(group, { mats: [], meshes: [lily('Tibia_nature_lily'), lily('Tibia_nature_reeds')] }, { terrainHeight: (x) => (x < 20 ? -2 : 0) }, -0.3);
+  const y = (o, i) => { o.getMatrixAt(i, m); return +m.elements[13].toFixed(2); };
+  assert.deepEqual(group.children.map((o) => [y(o, 0), y(o, 1)]), [[-0.25, 0.02], [-1.5, 0.02]]);
+});
