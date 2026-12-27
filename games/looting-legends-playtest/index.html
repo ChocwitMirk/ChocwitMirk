@@ -19058,7 +19058,8 @@ function serverBuild({ build, trees, net, toast }) {
     if (this.pieces.some((q) => q.owner === OTHERS && (q.friend === undefined ? alone : !q.friend) && Math.hypot(q.x - p.x, q.z - p.z) < STAY_OFF)) return "Too close to someone else's building: join their party first";
     const why = check.call(this, p, pos); if (why || p.kind === 'decor') return why;
     // L141: it was green too where a friend stood, and only the server said no
-    const boxes = this.aabbs(p), here = [...net.remotes.values()].map((rp) => rp.buf[rp.buf.length - 1]).filter(Boolean).map(({ s }) => [s[0], s[1] - (s[18] || 0), s[2]]);
+    const here = [...(net.remotes?.values() || [])].map((rp) => rp.buf[rp.buf.length - 1]).filter(Boolean).map(({ s }) => [s[0], s[1] - (s[18] || 0), s[2]]).filter(([x, , z]) => Math.hypot(x - p.x, z - p.z) < 8);
+    const boxes = here.length ? this.aabbs(p) : [];
     if (here.some(([x, y, z]) => boxes.some(([lo, hi]) => lo[0] < x + 0.3 && hi[0] > x - 0.3 && lo[1] < y + 1.7 && hi[1] > y + 0.05 && lo[2] < z + 0.3 && hi[2] > z - 0.3))) return 'Someone is standing in the way';
     return null;
   };

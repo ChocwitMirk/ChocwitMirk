@@ -150,12 +150,13 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     return null;
   }
 
-  /** where to get off for someone whose line broke on a ride (L141): the nearer pier of a turtle out at sea, or beside a mine cart's
+  /** where to get off for someone whose line broke on a ride (L141): the nearest turtle's pier out at sea, or beside a mine cart's
    *  rails where its tunnel is too low to stand in. null: not on a ride, or nowhere near */
   function offRide(area, p) {
-    const { rides, world: w } = get(area), r = rides.find((q) => q.near(p)); if (!r) return null;
-    if (r.piers) {
-      const [q] = [...r.piers].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+    const { rides, world: w } = get(area), on = rides.filter((r) => r.near(p)), piers = on.flatMap((r) => r.piers || []);
+    if (!on.length) return null;
+    if (piers.length) {
+      const [q] = piers.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
       return { ...standSpot(area, q.x, q.z, { y: q.y }), yaw: q.facing || 0 };
     }
     const inCave = !!(w.caves && w.caves.inBox(p.x, p.z, 0.5) && w.caves.under(p.x, p.y + 0.6, p.z));
