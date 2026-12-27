@@ -1,4 +1,4 @@
-## 2026-12-27 @@TIME ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
+## 2026-12-27 18:09 ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
 Twenty-one pull requests by Freddy and Levi's Claude.
 - **Easier on slow computers:** what the ground hides is no longer drawn ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)), castle and house walls ([1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219)) and crowds of creatures ([1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215)) take far less to draw. They look the same.
 - **Players' feet** hold the ground when they sneak, walk sideways, stop and stand on a hill ([1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224)). Frogs, toads, snakes and centipedes move at the speed they go ([1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227)).
@@ -12,10 +12,10 @@ Twenty-one pull requests by Freddy and Levi's Claude.
 - **Online:** a friend's last blow counts for your quest on Settler's Isle ([1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192)). The notes tell the new fighting rules ([1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188)).
 - **Single player:** a locked phone rests you as closing the game does ([1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214)).
 - **The Quara Hydromancer Scout's ice blast** did nothing, because its number was mistyped. It does 130 to 165 now ([1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218)).
-- `TASKS.md` has lists of their own for CM and Jake.
+- `TASKS.md` has lists of their own for Chocolate Milk (CM) and Jake.
 - Three ideas for showing which houses are safe wait for CM ([1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187)).
-- Checked on all of it together: @@CHECKS
-- Not checked: a real phone, Firefox, Safari, a real graphics card.
+- Checked on all of it together: 1135 of 1135 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: how the towns and caves look on all of it together (Freddy compared pictures of each part), a real phone, Firefox, Safari, a real graphics card.
 - Rollback revision: `b76f4ff6`.
 
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival

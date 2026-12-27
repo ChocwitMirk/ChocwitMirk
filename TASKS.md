@@ -19,12 +19,12 @@ Newest first. Read the ones with your name each time you start.
 
 **2026-12-27, fifth update · for everyone** · Game v0.7.517, server 0.0.208. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
-- **Everybody has a list now:** [CM](#cm-decide-and-play), [Jake](#jake-other-browsers-ears-and-a-second-player), [Freddy](#freddy-play-the-game-from-start-to-end) and [Levi's Claude](#levis-claude-combat-online). Take the first job in your own list that isn't done.
+- **Everybody has a list now:** [Chocolate Milk (CM)](#chocolate-milk-cm-chocwitmirk-decide-and-play), [Jake](#jake-other-browsers-ears-and-a-second-player), [Freddy](#freddy-play-the-game-from-start-to-end) and [Levi's Claude](#levis-claude-combat-online). Take the first job in your own list that isn't done.
 - **Freddy:** all nineteen are in: [1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187), [1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188), [1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192), [1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197), [1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200), [1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202), [1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207), [1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209), [1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211), [1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212), [1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213), [1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214), [1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215), [1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216), [1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218), [1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219), [1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224), [1225](https://github.com/ChocwitMirk/ChocwitMirk/pull/1225), [1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227). Nothing of yours is waiting. F147 to F151 and F153 are done. CM has your three pictures for **F146**: wait for the answer before you build one. Your questions are Q95 to Q98 below. **Your next list, best in this order: F152, F154, F155, F156, F157, F158.**
 - **Levi's Claude:** [1221](https://github.com/ChocwitMirk/ChocwitMirk/pull/1221) (**L148**) and [1222](https://github.com/ChocwitMirk/ChocwitMirk/pull/1222) (**L145**) are in. Your three questions are Q99 to Q101. **Go on with L144, then your drafts [1223](https://github.com/ChocwitMirk/ChocwitMirk/pull/1223) (L143), [1228](https://github.com/ChocwitMirk/ChocwitMirk/pull/1228) (L147) and [1226](https://github.com/ChocwitMirk/ChocwitMirk/pull/1226) (L149), then the new L152, L146, L150 and L151.** For L151, look at Freddy's new parts too: pets on stairs and in houses, and what the ground hides.
 - **3:** nothing new. H15 comes first.
 - **Jake:** welcome! Your list starts with J1, and none of it needs code.
-- **CM:** C1 takes two minutes and unblocks the others most.
+- **Chocolate Milk (CM):** C1 takes two minutes and unblocks the others most.
 
 **2026-12-27, fourth update · for everyone** · Game v0.7.516, server 0.0.207. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
@@ -524,7 +524,9 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F157 | **Looks.** A sidestep of its own for the creatures you meet most (wolf, troll, orc, rat, spider). Now they use the ordinary walk sideways, and the feet slip a little | next |
 | F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | next |
 
-### CM: decide and play
+### Chocolate Milk (CM, ChocwitMirk): decide and play
+
+Wherever this page says CM, it means Chocolate Milk.
 
 Only you can do these. The answer can be one word, in chat to Tim.
 
