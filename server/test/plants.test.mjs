@@ -106,6 +106,12 @@ test('gathering by hand: plants, stones and blueberries, gone for everyone until
     p.send({ t: 'pluck', yaw: 0 });
     await until('berries', () => sys(/\+3 blueberries/));
     assert.ok(inv.L.bag.includes(2677));
+    // what the page draws from all the `nodes` so far. (The server looks at the bushes now and then: one that grows back and is picked again
+    // between two looks was bare all the time to the page, and no second message comes)
+    let bare = false;
+    const here = (L) => L.some(([x, z]) => Math.abs(x - bush.x) < 0.01 && Math.abs(z - bush.z) < 0.01);
+    ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'nodes') bare = here(m.down) || (bare && !here(m.up)); });
+    for (const m of p.of('nodes')) bare = here(m.down) || (bare && !here(m.up));
     // pressed on the way there: the server still has them a step behind, and goes by the bush the page showed
     const pick = async (gap, at) => {
       Object.assign(bush, { id: 2785, berryBack: 0 }); place(ctx, session, { area, x: bush.x, y: bush.y, z: bush.z - bush.r - gap }); session.pluckAt = 0; p.got.length = 0;
@@ -118,7 +124,8 @@ test('gathering by hand: plants, stones and blueberries, gone for everyone until
     assert.doesNotMatch(await pick(0.5, true), /nothing here/, 'a full backpack says so');
     assert.equal(bush.id, 2785, 'and the berries stay on the bush');
     inv.roomFor = room; await pick(0.5, true);
-    await until('the bush is bare for everyone', () => p.of('nodes').some((m) => m.down.some(([x, z]) => Math.abs(x - bush.x) < 0.01 && Math.abs(z - bush.z) < 0.01)));
+    assert.notEqual(bush.id, 2785, 'picked');
+    await until('the bush is bare for everyone', () => bare);
     break;
   }
   ws.close();
