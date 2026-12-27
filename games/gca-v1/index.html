@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.181</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.182</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29148,8 +29148,8 @@ const KNOWN={
   green_pickup:{w:[[1.593,.395,.395],[-1.295,.395,.395]],rim:.5,lugs:1},
   cement_mixer:{w:[[1.909,.51,.51],[-.583,.51,.51],[-1.676,.51,.51]],rim:.8},
   tank:{w:[[1.06,.48,.3],[.26,.48,.3],[-.5,.48,.3],[-1.24,.48,.3],[-2,.48,.3]],track:1},
-  golden_sentinel:{w:[[.738,.32,.308],[-.749,.335,.3]]},track_beast:{w:[[.731,.305,.3],[-.636,.3,.305]]},
-  unicron:{w:[[.831,.355,.352],[-.825,.287,.288]]},dirt_bike:{w:[[.715,.337,.327],[-.736,.3,.3]]}};
+  golden_sentinel:{w:[[.738,.32,.308],[-.749,.335,.3]],rim:.8},track_beast:{w:[[.731,.305,.3],[-.636,.3,.305]],rim:.75},   // v1.0.182: the bikes get the clean round tyres too; theirs were ragged, with bits of mudguard stuck to them, which shows as soon as they turn
+  unicron:{w:[[.831,.355,.352],[-.825,.287,.288]],rim:.72},dirt_bike:{w:[[.715,.337,.327],[-.736,.3,.3]],rim:.74,knob:1}};
 const BUILT={'gca-pickup':{rim:.6,paint:0xc9ced4},'gca-firetruck':{rim:.62,paint:0xd8dde2},'gca-forklift':{rim:.6,paint:0xf1f3f5,rearSteer:1}};
 const knownOf=c=>{const m=/^gca-meshy-(.+)$/.exec(c.carId||'');return m?KNOWN[m[1]]:null;};
 // ---------- clean wheels: a round tyre (knobbly on the trucks) and, where the model has no rim worth keeping, a five-spoke rim ----------
@@ -29261,7 +29261,7 @@ function analyse(frame,fwdYaw,single,known){
       w.parts=[];
       for(const d of data){const tris=[];
         for(let t=0;t<d.tc;t++){let ok=true;for(let k=0;k<3&&ok;k++){const q=vi(d,t,k)*3,dl=d.L[q]-w.l,dy=d.L[q+1]-w.y,a=d.L[q+2];if(dl*dl+dy*dy>R2||a<(w.lo??lo)||a>(w.hi??hi))ok=false;}if(ok)tris.push(t);}
-        if(tris.length)w.parts.push({d,tris});}}
+        if(tris.length)w.parts.push({d,tris,skip:known&&known.rim&&single?tris.filter(t=>{let q0=9,q1=0;for(let k=0;k<3;k++){const q=vi(d,t,k)*3,h=Math.hypot(d.L[q]-w.l,d.L[q+1]-w.y)/w.r;q0=Math.min(q0,h);q1=Math.max(q1,h);}return q0>known.rim*.97||q1>1;}):null});}}   // v1.0.182: a bike's own tyre comes off whole, the clean one takes its place
     wheels=wheels.filter(w=>w.parts.length);
   }
   if(!wheels.length){cache.set(key,null);return {res:null,meshes};}
@@ -29275,15 +29275,16 @@ function analyse(frame,fwdYaw,single,known){
     out.body.set(data.indexOf(d),geo(d.o.m.geometry,keep));}
   for(const w of wheels){
     const c=new THREE.Vector3(w.l*fx+((w.a0+w.a1)/2)*fz,w.y,w.l*fz-((w.a0+w.a1)/2)*fx);
-    out.wheels.push({c:c.toArray(),r:w.r,w:w.a1-w.a0,side:Math.sign((w.a0+w.a1)/2-(minA+maxA)/2)||1,l:w.l,front:w.l>lc,parts:w.parts.map(p=>({mi:data.indexOf(p.d),geo:geo(p.d.o.m.geometry,p.tris.flatMap(t=>[vi(p.d,t,0),vi(p.d,t,1),vi(p.d,t,2)]))}))});}
+    out.wheels.push({c:c.toArray(),r:w.r,w:w.a1-w.a0,side:Math.sign((w.a0+w.a1)/2-(minA+maxA)/2)||1,l:w.l,front:w.l>lc,parts:w.parts.map(p=>({mi:data.indexOf(p.d),geo:geo(p.d.o.m.geometry,(p.skip?p.tris.filter(t=>!p.skip.includes(t)):p.tris).flatMap(t=>[vi(p.d,t,0),vi(p.d,t,1),vi(p.d,t,2)]))}))});}
   cache.set(key,out);return {res:out,meshes};}
 function geo(src,ix){const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);
   g.setIndex(ix);g.computeBoundingBox();g.computeBoundingSphere();return g;}
 /** find (or cut out) the wheels of a vehicle; c.obj (c.moto.L for a bike), c.axisYaw */
 function rig(c){
   c._whObj=c.obj;c._whMoto=c.moto;c._wh=null;
-  if(!c.obj||SKIP.test(c.family||'')||(c.moto&&c.moto.wheels&&c.moto.wheels.length))return;
+  if(!c.obj||SKIP.test(c.family||''))return;
   const frame=frameOf(c);if(!frame)return;
+  if(c.moto&&c.moto.wheels)c.moto.wheels.forEach((p,i)=>{p.userData.gcaWheel=1;p.userData.r=c.moto.R;p.userData.front=i?0:1;p.userData.rear=i?1:0;});   // v1.0.182: the two built bikes come with their own wheels (front, rear); they roll and steer here like all the others
   // a copy of a car that already has its wheels (traffic copies a parked car's model)
   const have=frame.children.filter(o=>o.userData&&o.userData.gcaWheel);
   if(!have.length){
@@ -34457,7 +34458,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.181';   // v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
+const VERSION = '1.0.182';   // v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
 // v1.0.177: Battle Royale in squads of 4, duos or solo, with revives
@@ -57021,8 +57022,8 @@ const gcaMoto=(()=>{
   function spawn(k,i){
     const K=KINDS[k],P=K.mk(),sp=B.spot,o=i?1:-1,x=sp.x+sp.side[0]*o*.5,z=sp.z+sp.side[1]*o*.5,y=world.surfaceAt(x,z,sp.y+2).h;
     areaGroup.add(P.g);
-    const c=vehicles.add({obj:P.g,x,y:Number.isFinite(y)?y:sp.y,z,yaw:sp.yaw,name:K.name,family:K.family,len:K.len,wid:K.wid,axisYaw:0,carId:K.carId,ambient:false,traffic:false,noTraffic:true,path:null});
-    c.moto=P;c.motoKind=k;c._hgt=1.2;c.lean=0;vehicles._place(c);
+    const c=vehicles.add({obj:P.g,x,y:Number.isFinite(y)?y:sp.y,z,yaw:sp.yaw,name:K.name,family:K.family,len:K.len,wid:K.wid,axisYaw:0,carId:K.carId,ambient:false,traffic:false,noTraffic:true,path:null,moto:P,motoKind:k,lean:0});
+    c._hgt=1.2;vehicles._place(c);
     try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
     return {k,c,home:{x,z},gone:0};}
   function build(){
@@ -57044,8 +57045,7 @@ const gcaMoto=(()=>{
         if(e.gone>45&&far&&vehicles.driving!==c){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}
           const n=spawn(e.k,B.list.indexOf(e));Object.assign(e,n);}continue;}
       e.gone=0;
-      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),v=(c.vx||0)*fx+(c.vz||0)*fz,rid0=vehicles.driving===c;
-      for(const w of P.wheels)w.rotation.x+=((c.hbOn&&rid0&&w===P.wheels[1])?0:v/P.R*dt);
+      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),v=(c.vx||0)*fx+(c.vz||0)*fz;
       // lean into the turn (the bike tips toward the inside), stand on the kickstand when nobody rides it
       const rid=vehicles.driving===c,tgt=rid?cl(-Math.atan((c.yawRate||0)*v/9.8)*1.1,-.62,.62):(Math.abs(v)<.5?P.kick:0);
       c.lean+=(tgt-c.lean)*Math.min(1,dt*(rid?6:3));P.L.rotation.z=c.lean;
@@ -57087,8 +57087,8 @@ const gcaMoto=(()=>{
   // v1.0.89: a bike made somewhere else (gcaMeshy's models): o.P is {g, L (the lean group), wheels, R, seat, bars, kick, rearZ}
   function addBike(o){
     areaGroup.add(o.obj);
-    const c=vehicles.add({obj:o.obj,x:o.x,y:o.y,z:o.z,yaw:o.yaw,name:o.name,family:o.family,len:o.len,wid:o.wid,axisYaw:0,carId:o.carId,ambient:false,traffic:false,noTraffic:true,path:null});
-    c.heading=o.yaw;c.speed=0;c.moto=o.P;c.motoKind=o.family;c._hgt=1.2;c.lean=0;vehicles._place(c);
+    const c=vehicles.add({obj:o.obj,x:o.x,y:o.y,z:o.z,yaw:o.yaw,name:o.name,family:o.family,len:o.len,wid:o.wid,axisYaw:0,carId:o.carId,ambient:false,traffic:false,noTraffic:true,path:null,moto:o.P,motoKind:o.family,lean:0});   // v1.0.182 (owner: "the tires on the motorcycles arent moving with the bikes correctly"): the bike has to be known as a bike before its wheels are cut out, or they hang on the part that doesn't lean and never turn
+    c.heading=o.yaw;c.speed=0;c._hgt=1.2;vehicles._place(c);
     try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
     B.list.push({k:null,c,home:{x:o.x,z:o.z},gone:0,ext:true});return c;}
   function make(k,x,y,z,yaw){const K=KINDS[k],P=K.mk();return addBike({obj:P.g,P,x,y,z,yaw,name:K.name,family:K.family,len:K.len,wid:K.wid,carId:K.carId});}   // v1.0.141
