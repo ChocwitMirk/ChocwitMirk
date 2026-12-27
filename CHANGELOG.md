@@ -1,3 +1,13 @@
+## 2026-12-27 15:00 ET · Claude · GCA V1 v1.0.236: the helicopters rebuilt
+L: "Helicopters can look a little better. They look kind of cheap."
+- **Police helicopter:** one smooth body in black over white with a blue and gold line, windows you can see through, seats and a cockpit, an open side door, curved skids, a searchlight and camera under the nose, a tail fin with a badge.
+- **Army helicopter** (6 stars) is its own machine now, not the police one in green: twin engines, wheels, rocket pods (for looks only) and a door gun.
+- Both have a real rotor head and shaped blades that blur into a disc as they speed up. Parked, the grey disc is gone. Pilots and a gunner sit inside while it flies. Red, green and white lights at night, and the red and blue police lights glow.
+- The spotlight now comes from the searchlight, and gunfire from the door. Speed, health, damage, hit size and handling are unchanged.
+- Files: `games/gca-v1/index.html` (new gcaHeli; small changes in gcaPolice and gcaChopper), `CHANGELOG.md`.
+- Checked headless: stealing and flying it, crashing, its return to the roof, one police and two army helicopters chasing and leaving, night. Not tested: a real graphics card, a phone, two players online.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-9ybxtj`.
+
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
 - **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
