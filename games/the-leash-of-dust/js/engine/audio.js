@@ -1,13 +1,15 @@
 // Gunshot, barks and footsteps are recordings (audio/). Everything else is synthesised. Built on It's Just a Dream's audio (layers, envelopes, reverb).
-let C, out, wet, nb, listener; const layers = {};
+let C, out, bed, lowp, wet, nb, listener; const layers = {};
 export const S = { on: false };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export function init(vol = .8) {
   if (C) { C.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; C = new AC(); S.ctx = C; S.on = true;
-  out = C.createGain(); out.gain.value = vol; const comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; out.connect(comp).connect(C.destination);
+  out = S.out = C.createGain(); out.gain.value = vol; const comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; lowp = C.createBiquadFilter(); lowp.type = 'lowpass'; lowp.frequency.value = 20000; lowp.Q.value = .4; out.connect(lowp).connect(comp).connect(C.destination);
   nb = C.createBuffer(1, C.sampleRate * 3, C.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = C.createBuffer(2, C.sampleRate * 2.6, C.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); let lp = 0; for (let i = 0; i < q.length; i++) { const t = i / q.length; lp += (Math.random() * 2 - 1 - lp) * (.5 - .42 * t); q[i] = lp * Math.pow(1 - t, 3.2); } }
-  const cv = C.createConvolver(); cv.buffer = ir; wet = C.createGain(); wet.gain.value = .5; wet.connect(cv).connect(out); listener = C.listener;
+  const cv = C.createConvolver(); cv.buffer = ir; wet = C.createGain(); wet.gain.value = .5; wet.connect(cv).connect(out); listener = C.listener; S.wet = wet;
+  // the beds go through one tap that dips while somebody speaks; voices skip the muffling, because they are what must be heard
+  bed = C.createGain(); bed.connect(out); S.vox = C.createGain(); S.vox.gain.value = vol; S.vox.connect(comp); S.duck = k => bed.gain.setTargetAtTime(k ? .5 : 1, C.currentTime, k ? .08 : .35);
   S.ready = loadRec();
   // beds
   layer('fire', g => { const p = pan(0, 0, 0); layers.firePan = p; noise(p, 'lowpass', 320, .6, .5); noise(p, 'bandpass', 1800, .5, .05); p.connect(g); });
@@ -25,6 +27,8 @@ export function init(vol = .8) {
   layer('drone', g => { const f = filt('lowpass', 190, 4), l = C.createOscillator(), lg = gain(90); l.frequency.value = .06; l.connect(lg).connect(f.frequency); l.start(); for (const h of [41.2, 43.7, 61.9, 82.9]) osc('sawtooth', h, f); const q = gain(.3); f.connect(q).connect(g); noise(g, 'bandpass', 140, 3, .5); });
   layer('high', g => { const q = gain(.05); for (const h of [1244, 1319, 1396, 1865]) { const o = C.createOscillator(), a = gain(.3), l = C.createOscillator(), lg = gain(.3); o.frequency.value = h; l.frequency.value = .05 + h % 7 * .021; l.connect(lg).connect(a.gain); o.connect(a).connect(q); o.start(); l.start(); } q.connect(g); q.connect(wet); });
   layer('breath', g => { const f = filt('bandpass', 700, 1.3), s = src(f), a = gain(0), l = C.createOscillator(), lg = gain(.5); l.frequency.value = .33; l.connect(lg).connect(a.gain); l.start(); f.connect(a).connect(g); });
+  // the riot overhead: the recording slowed and lowered, dulled by earth and brick, coming back off the tunnel walls late and from somewhere else
+  layer('mob', g => { const inn = layers.mobIn = gain(1), lp = filt('lowpass', 620, .6), hp = filt('highpass', 85, .5), over = layers.mobPan = pan(0, 7, 0), away = layers.mobFarPan = pan(0, 5, 14), l = C.createOscillator(), lg = gain(170); over.refDistance = 7; away.refDistance = 12; l.frequency.value = .045; l.connect(lg).connect(lp.frequency); l.start(); inn.connect(hp).connect(lp); lp.connect(over).connect(g); for (const [t, f, v, to] of [[.43, .52, .55, away], [.71, .46, .42, over]]) { const d = C.createDelay(2), fb = gain(f), q = filt('lowpass', 430, .5), a = gain(v), w = C.createOscillator(), wg = gain(.006); w.frequency.value = .11 + t * .1; w.connect(wg).connect(d.delayTime); w.start(); d.delayTime.value = t; lp.connect(d); d.connect(q).connect(fb).connect(d); q.connect(a).connect(to); } away.connect(g); const s = gain(1.5); g.connect(s).connect(wet); });
   layer('static', g => { const p = pan(0, 0, 0); layers.staticPan = p; noise(p, 'highpass', 1500, .5, .25); p.connect(g); });
 }
 const gain = v => { const g = C.createGain(); g.gain.value = v; return g; };
@@ -32,14 +36,18 @@ const filt = (t, f, q = 1) => { const n = C.createBiquadFilter(); n.type = t; n.
 const osc = (t, f, to) => { const o = C.createOscillator(); o.type = t; o.frequency.value = f; o.connect(to); o.start(); return o; };
 const src = to => { const s = C.createBufferSource(); s.buffer = nb; s.loop = true; s.loopStart = Math.random(); s.connect(to); s.start(0, Math.random() * 2); return s; };
 const noise = (to, t, f, q, v) => { const a = filt(t, f, q), g = gain(v); src(a); a.connect(g).connect(to); return a; };
-const layer = (k, fn) => { const g = gain(0); fn(g); g.connect(out); layers[k] = g; };
+const layer = (k, fn) => { const g = gain(0); fn(g); g.connect(bed); layers[k] = g; };
 export const mix = (o, t = 1.5) => { if (C) for (const k in o) layers[k].gain.setTargetAtTime(o[k], C.currentTime, t / 3); };
-export const volume = v => { if (C) out.gain.setTargetAtTime(v, C.currentTime, .05); };
+export const volume = v => { if (C) for (const g of [out, S.vox]) g.gain.setTargetAtTime(v, C.currentTime, .05); };
+// the world heard through cotton wool: 0 is clear, 1 is nearly nothing
+export const muffle = (k, t = 1) => { if (C) lowp.frequency.setTargetAtTime(20000 * Math.pow(.016, Math.min(1, Math.max(0, k))), C.currentTime, t / 3); };
 export const suspend = b => { if (C) b ? C.suspend() : C.resume(); };
 function pan(x, y, z) { const p = C.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.6; p.rolloffFactor = 1.3; setPos(p, x, y, z); return p; }
 const setPos = (p, x, y, z) => { if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); };
 export function ear(p, f) { if (!C) return; if (listener.positionX) { listener.positionX.value = p.x; listener.positionY.value = p.y; listener.positionZ.value = p.z; listener.forwardX.value = f.x; listener.forwardY.value = f.y; listener.forwardZ.value = f.z; } else { listener.setPosition(p.x, p.y, p.z); listener.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
 export const placeLayer = (k, x, y, z) => { if (C && layers[k + 'Pan']) setPos(layers[k + 'Pan'], x, y, z); };
+// where the riot is: above her, wandering
+export const mobAt = (x, y, z, x2, y2, z2) => { if (C) { setPos(layers.mobPan, x, y, z); setPos(layers.mobFarPan, x2, y2, z2); } };
 export const tune = v => { if (C) layers.radioF.frequency.setTargetAtTime(500 + v * 3200, C.currentTime, .05); };
 export const staticAt = (x, y, z) => { if (C) setPos(layers.staticPan, x, y, z); };
 // envelope helper: node -> gain env -> (pan) -> out + reverb
@@ -57,10 +65,13 @@ const REC = {
   kyra: { file: 'bark-kyra', cuts: [[0.0, 1.45], [1.48, 1.45], [2.96, 1.45], [4.44, 1.45], [5.92, 1.45]], beats: [[0.04], [0.04, 0.28], [0.035, 0.37], [0.04, 0.295], [0.025]] },
   far: { file: 'barks-distant', cuts: [[0.0, 1.69]] },
   big: { file: 'barks-big-dog', cuts: [[0.0, 2.29], [2.32, 1.74]] },
+  growl: { file: 'growl-dog', cuts: [[0, 1.9], [1.94, 1.85], [3.83, 2.5], [6.37, 1.65], [8.06, 2.0], [10.1, 1.9], [12.04, 1.8]] },
+  bane: { file: 'growl-bane', cuts: [[0, 5.4], [5.44, 1.7], [7.18, 1.65], [8.87, 1.2]] },
+  mob: { file: 'mob-loop', cuts: [[0, 10.6]] },
   shot: { file: 'gunshot', cuts: [[0.0, 1.5], [1.53, 1.02]] },
 };
 for (const k in REC) REC[k].raw = fetch(new URL(`../../audio/${REC[k].file}.wav`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
-const loadRec = () => Promise.all(Object.values(REC).map(async r => { try { const b = await r.raw; if (b) r.buf = await C.decodeAudioData(b); } catch (e) { console.warn('sound', r.file, e); } }));
+const loadRec = () => Promise.all(Object.values(REC).map(async r => { try { const b = await r.raw; if (b) r.buf = await C.decodeAudioData(b); } catch (e) { console.warn('sound', r.file, e); } })).then(() => { const b = REC.mob.buf; if (!b) return; const s = C.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = .74; s.connect(layers.mobIn); s.start(); });
 // plays one take, never the same one twice running; which: only these takes. Gives back the beats, or false if the recording is not there.
 function rec(k, v, at, { send = .4, rate = 1, dl = 0, lp = 0, which } = {}) {
   const r = REC[k]; if (!r.buf) return false; const n = which || r.cuts.map((_, i) => i); let i = pick(n); if (n.length > 1) while (i === r.last) i = pick(n); r.last = i;
@@ -81,9 +92,17 @@ const fx = {
   glow(v = 1) { [440, 659.3, 880, 1318.5].forEach((f, i) => tone('sine', f, .06 * v, .3 + i * .1, 2.4, null, 1, i * .16)); },
   creak(at, v = .12, k = 1) { tone('sawtooth', R(120, 260) * k, v * R(.3, 1), .01, R(.05, .12), at, .7, 0, R(120, 300) * k, 1500); }, clack(at, v = .4) { burst(v, .002, .05, 'bandpass', 1500, 2, at, .5); burst(v, .002, .08, 'lowpass', 380, 1, at, .5, .01); },
   metal(at, v = .35) { for (const f of [183, 297, 441, 702, 1130]) tone('sine', f * R(.96, 1.04), v * .35, .003, R(.5, 1.7), at, 1); burst(v, .002, .1, 'bandpass', 1900, 1, at, 1); }, ratchet(at) { burst(.22, .001, .03, 'bandpass', R(1700, 2200), 4, at, .6); tone('square', R(150, 175), .06, .002, .05, at, .6, 0, 120, 1000); },
+  // Bane has his own voice, deeper and slowed a little more; every other dog shares the smaller one. low: a warning, not a threat
+  growl(at, v = 1, who = 'Bane', low) { if (who === 'Bane' ? rec('bane', v * 1.1, at, { send: .55, rate: R(.80, .88), lp: 2600 }) : rec('growl', v * .9, at, { send: low ? .35 : .9, rate: R(.93, 1.02), which: low ? [4, 5, 6] : [0, 1, 2, 3] })) return; const n = 1.9; for (const [f, k] of [[46, .5], [61, .34], [92, .16]]) { const e = env(k * v * .6, .35, n, at, .7), o = C.createOscillator(), l = C.createOscillator(), lg = gain(.5), am = gain(.5), lp = filt('lowpass', 320, 2); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, e.t); o.frequency.linearRampToValueAtTime(f * .86, e.end); l.frequency.value = 23 + Math.random() * 5; l.connect(lg).connect(am.gain); o.connect(lp).connect(am).connect(e.g); o.start(e.t); l.start(e.t); o.stop(e.end + .1); l.stop(e.end + .1); } burst(.16 * v, .4, n * .8, 'bandpass', 260, 1.4, at, .6); },
   drawer(at, v = .1) { burst(v, .03, .12, 'bandpass', R(500, 800), 1, at, .2); }, thud(at, v = .5) { burst(v, .003, .22, 'lowpass', 260, 1, at, .5); tone('sine', 66, v, .003, .25, at, .5, 0, 36); }, click(at) { burst(.24, .001, .02, 'bandpass', 3300, 3, at, .2); burst(.14, .001, .03, 'bandpass', 1700, 3, at, .2, .03); },
   cough(at) { for (let i = 0; i < 3; i++) burst(.30, .004, .10, 'lowpass', R(180, 320), 2, at, .4, i * R(.07, .12)); }, engine(at) { for (let i = 0; i < 26; i++) { const t = i * (.13 - Math.min(.05, i * .004)); burst(.24, .004, .07, 'lowpass', R(170, 260), 2, at, .3, t); tone('sawtooth', R(52, 60), .10, .005, .09, at, .3, t, 40, 400); } },
   tower() { for (const [f, v] of [[73.4, .32], [110, .20], [146.8, .14], [220.6, .07]]) tone('sawtooth', f, v, 1.2, 5.5, null, 1, 0, f * .97, 700); tone('sine', 36.7, .5, 1.0, 6, null, 1); },
+  // the Hum: not a machine. Low voices of the ground, a slow beat between them
+  earth(v = 1, d = 9) { for (const [f, k] of [[55, .20], [55.7, .18], [82.6, .13], [110.3, .10], [164.9, .050], [220.6, .032], [277.4, .016]]) tone('sine', f, k * v * .5, d * .32, d * .68, null, .9); for (let i = 0; i < 7; i++) tone('sine', [330, 370, 440, 494, 554][Math.random() * 5 | 0], .010 * v, 1.1, 2.2, [R(-9, 9), 2, R(-9, 9)], 1.3, d * .12 * i); },
+  // a tune somebody used to hum, half remembered
+  tune(at, v = 1) { [196, 220, 261.6, 246.9, 196, 174.6, 196].forEach((f, i) => { tone('triangle', f * R(.995, 1.005), .030 * v, .09, [.5, .4, .7, .5, .5, .5, 1.3][i], at, .9, [0, .55, .95, 1.65, 2.2, 2.75, 3.3][i], 0, 700); }); },
+  buzzby(at) { tone('sawtooth', 96, .020, .5, 1.1, at, .3, 0, 78, 520); }, sting(at) { tone('sine', 1900, .05, .002, .22, at, .5, 0, 640); burst(.08, .001, .05, 'highpass', 4200, 1, at, .3); }, steamhiss(at) { burst(.22, .02, .45, 'highpass', 2600, .7, at, .5); tone('sine', 96, .16, .02, .5, at, .5, .05, 62); burst(.3, .002, .06, 'lowpass', 420, 1, at, .5, .52); }, beep(at, f = 1180, v = .06) { tone('sine', f, v, .004, .12, at, .4); }, deny(at) { for (const t of [0, .16]) tone('square', 196, .05, .004, .11, at, .3, t, 0, 1200); }, accept(at) { tone('sine', 880, .07, .005, .14, at, .5); tone('sine', 1318, .07, .005, .3, at, .5, .13); },
+  skitter(at, v = .05) { const n = 5 + Math.random() * 9 | 0; for (let i = 0; i < n; i++) burst(v * R(.4, 1), .001, .012, 'bandpass', R(3200, 6200), 5, at, .4, i * R(.018, .034)); }, howl(at, v = .16) { for (const [k, d, a] of [[1, 0, 1], [1.5, .05, .22], [2, .02, .12]]) { const e = env(v * a, .7, 3.4, at, 1.6, d), o = C.createOscillator(), l = C.createOscillator(), lg = gain(3.4 * k); o.type = 'sine'; o.frequency.setValueAtTime(248 * k, e.t); o.frequency.linearRampToValueAtTime(415 * k, e.t + 1.1); o.frequency.setValueAtTime(415 * k, e.t + 2.1); o.frequency.linearRampToValueAtTime(296 * k, e.end); l.frequency.value = 5.2; l.connect(lg).connect(o.frequency); o.connect(e.g); o.start(e.t); l.start(e.t); o.stop(e.end); l.stop(e.end); } }, whisper(at, v = .05) { for (let i = 0; i < 5; i++) burst(v * R(.4, 1), .04, R(.08, .2), 'bandpass', R(1500, 3600), 3, at, 1.3, i * R(.12, .22), R(1200, 3000)); },
   drip() { const f = R(900, 1700); tone('sine', f, .05, .002, .07, [R(-6, 6) + S.ear[0], 1, R(-9, 9) + S.ear[2]], 1, 0, f * 1.7); }, crackle(at) { burst(R(.06, .24), .001, R(.01, .04), 'highpass', R(1200, 3800), 1, at, .3); },
   bang(at, v = .5) { burst(v, .004, .5, 'lowpass', 300, 1, at, 1); tone('sine', 82, v, .004, .5, at, 1, 0, 40); if (Math.random() < .5) fx.metal(at, v * .7); }, shout(at) { const f = R(170, 300); for (const [m, q] of [[1, 900], [1.01, 1500]]) tone('sawtooth', f * m, .26, .05, R(.2, .6), at, 1, 0, f * R(.7, 1.2), q); },
   shot() { if (rec('shot', G.shot, null, { send: .9, which: [0] })) { rec('shot', G.shot * .5, null, { send: .9, which: [1] }); tone('sine', 120, .7, .001, .5, null, 1, 0, 28); return; } burst(1.6, .001, .10, 'highpass', 700, .5, null, 1); burst(1.4, .002, .6, 'lowpass', 900, .7, null, 1, 0, 90); tone('sine', 120, 1.2, .001, .5, null, 1, 0, 28); burst(.4, .02, 2.8, 'lowpass', 500, 1, null, 1, .12, 120); },
