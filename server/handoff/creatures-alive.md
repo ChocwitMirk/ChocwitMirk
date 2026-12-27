@@ -8,7 +8,7 @@ Freddy asked for this on December 27: some creatures' steps don't fit their spee
 
 - **Steps and speed.** I measured the feet of all 84 creatures that walk, at five speeds each. 59 were more than a fifth off somewhere. Dwarves stepped too slowly and slid. Sheep, chickens, tortoises and bears stepped too fast.
 - **Online** a creature's body rushed and slowed ten times a second, once for each message, and its legs went by a guess of its speed.
-- **Wandering.** They paced in short hops, nine or ten walks a minute, and snapped round like a compass needle. After a chase some stayed stuck behind a wall.
+- **Wandering.** They paced in short hops, nine to eleven walks a minute, and snapped round like a compass needle. After a chase some stayed stuck behind a wall.
 - **Turning and blows.** They turned with still feet, never looked at anything, and only trembled when hit.
 
 ## What changed
@@ -27,8 +27,8 @@ How strong and fast creatures are, how far they notice you, and when a blow land
 - Wandering on three maps, about 210 creatures each: 4 to 5 walks a minute, standing 40 to 48% of the time (it was about 30%). Home again after a chase: 146 of 151 (it was 145 of 156).
 - Two players on a real server: a Bear, a Minotaur and a Rabbit moved at 3.08, 3.23 and 0.47 m/s, and their legs went at 3.05, 3.20 and 0.47, the same on both pages.
 - Riding: the seat is within 2 cm of where it was on the Wolf, Bear, Sheep and Horse, also in a jump.
-- Cost: about 1 to 3 thousandths of a millisecond more for each creature near you in each picture. The server thinks as fast as before.
-- `npm test`: 1015 of 1016 passed. "Gathering by hand" (blueberries) failed once in the full run and passed twice by itself; it fails now and then, and PR 1134 mends it. All 41 saves load.
+- Cost: about 1 to 3 thousandths of a millisecond more for each creature near you in each picture. The server needs as long as before (4.1 to 4.3 seconds for 212 creatures over 90 seconds, before 4.4 to 4.6).
+- On top of v0.7.514: all 1041 tests pass and all 41 saves load. The other measurements were made just before v0.7.514 was merged in.
 
 ## Not checked
 
