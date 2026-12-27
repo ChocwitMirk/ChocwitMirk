@@ -1,3 +1,15 @@
+## 2026-12-27 15:55 ET · Claude · GCA V1 v1.0.255: the vacuum cleaner gun
+Owner: "there should be a vaccum cleaner gun that sucks players limbs off and then their whole body if you get close to them"
+- **Hold fire** and whoever is in front of it, up to 9 m, is dragged towards you and loses an arm, a leg, the other arm and the other leg, one by one. They fly into the mouth of the gun.
+- **Within 3 m** what is left goes in whole, shield or not. From 8 m away that takes a little over two seconds. The see-through bin fills up; reloading empties it.
+- **Missing limbs matter:** no left leg is slower, no right arm can't hold a gun. Whoever gets away grows them back after 8 seconds. People in town don't.
+- Works on players, match bots, zombies and people in town. Brutes and giant bosses only take damage. Bots can use it on you.
+- **Where:** gun shop ($3,500, 180 rounds for $120), crates and pickups, on the street, Fiesta, the zombies box. Not in Gun Game.
+- Files: `games/gca-v1/index.html` (gcaVacuum; GCA_GUN, gcaBuildGun, gcaArsenal; tug in gcaBR; lostPart in cityPedestrians), `CHANGELOG.md`.
+- Checked headless: town, matches with bots, being the victim, zombies, a giant, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
+- Version numbers up to 1.0.254 belong to open pull requests.
+- Rollback revision: `64af06d3`. Branch `claude/gca-v1.0.255-vacuum-gun`.
+
 ## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.249: downed players' heads stay put
 Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
 - **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
