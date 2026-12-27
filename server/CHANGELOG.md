@@ -5,6 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.205 (2026-12-27)
 
+- `cs` says when the creatures were there (`at`), and the page draws them on that way, a moment behind, with their legs as fast as they really go. Before, they were pulled along in jerks and seemed to float.
 - Reads packed maps and sends them as before (F143). `tools/pack-map.mjs` packs or unpacks a map.
 - A level, magic level or skill won back after dying gives its points only once. Points people already have stay.
 - The blueberry test no longer fails by chance.

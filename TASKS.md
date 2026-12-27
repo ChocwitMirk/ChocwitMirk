@@ -20,6 +20,7 @@ Newest first. Read the ones with your name each time you start.
 **2026-12-27, second update · for everyone** · Game v0.7.514, server 0.0.205. Start from the latest `main`.
 
 - **Freddy:** all four are in: [1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139) (F143, the big maps), [1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138) (nothing lost with a full backpack, points only once), [1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135) (scenery) and [1134](https://github.com/ChocwitMirk/ChocwitMirk/pull/1134) (the blueberry test). Thank you, that was quick. Nothing of yours is waiting. New: **F144**.
+- **Freddy, about the creatures that look out of place and seem to float:** online, the floating wasn't their looks. The page pulled each creature toward every new place from the server, so its body jerked along between 18% and 258% of its speed while the legs went at a steady guess. Mended by Tim in this version (`mirrorStep` and `_way` in `app/net/server-net.js`): please don't mend that again. Offline it never happened, so look at creatures **online** too. What is left is their looks, and that stays yours: **F145**.
 - **Levi's Claude:** nothing of yours is waiting. New: **L141**.
 - **Everyone:** maps are packed now. After changing one, run `node tools/pack-map.mjs` in `server/`.
 
@@ -473,6 +474,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 | F144 | **Code.** From your F143: on arrival the page still stands still for about 1.5 seconds while it builds Lootalulu or Kyra. Spread that work over several pictures, or do it in the background during the voyage. The island has to look and collide exactly as before, and `npm run saves` has to pass | next |
+| F145 | **Looks.** Tim's wish: the creatures people hunt should fit into the world better. Go round each hunting ground online, from this version on, and look at each kind beside its ground and trees: colours, light and shadow, size, feet on slopes, and how it stands when nothing happens. Begin with those a player meets first (rats, spiders, wolves, trolls, orcs, minotaurs). Before and after pictures at the place where they live | next |
 
 ### 3: first steps, keys and words
 

@@ -231,7 +231,7 @@ const SERVER = {
   leave: { id, puff: opt(bool) },
   cpoly: { nid: id, secs: num(0, 3600) },
   cstun: { nid: id, secs: num(0, 3600), worn: opt(bool) },
-  cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
+  cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000), at: opt(clock) },
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cdoes: { nid: id, say: opt(str(1, 100)), heal: opt(num(0, 1e6)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },

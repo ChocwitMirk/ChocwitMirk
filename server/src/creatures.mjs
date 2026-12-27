@@ -446,7 +446,7 @@ export function createAreaCreatures(ctx, areaKey) {
       for (const r of known.keys()) {
         if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead && !r.removeMe }); }   // removeMe: a raider that got away
       }
-      if (seenRows.length) session.send({ t: 'cs', c: seenRows });
+      if (seenRows.length) session.send({ t: 'cs', c: seenRows, at: Math.round(ctx.tick.now) % 100000 });   // at: when they were there, so that the page can draw them walking evenly
     }
     for (const s of seen.keys()) if (!sessions.includes(s)) { seen.delete(s); targets.delete(s); }
   }

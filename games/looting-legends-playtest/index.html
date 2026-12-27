@@ -18547,7 +18547,7 @@ class ServerNet extends Net {
       case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.380: net/server-items.js
       case 'cspawn': this._cspawn(m); break;
       case 'cdoes': { const w = this.wild.get(m.nid); if (w && w.r && !w.r.dead) this.ctx.creatureDoes(w.r, m); break; }
-      case 'cs': this._cs(m.c); break;
+      case 'cs': this._cs(m.c, m.at); break;
       case 'cgone': this._cgone(m); break;
       case 'cstun': { const w = this.wild.get(m.nid); if (w) { w.stun = { until: performance.now() / 1000 + m.secs, worn: !!m.worn }; if (w.r) this._stunned(w); } break; }
       case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.434
@@ -18615,18 +18615,47 @@ class ServerNet extends Net {
     if (w) { w.gone = true; if (w.r) this.ctx.creatures.despawn(w.r); }
     this.wild.set(m.nid, { nid: m.nid, kind: String(m.kind), x: m.x, y: m.y, z: m.z, yaw: 0, speed: 0, pct: 100, anim: '', at: 0, r: null, name: m.name ? String(m.name).slice(0, 24) : '' });
   }
-  _cs(list) {
+  _cs(list, at) {
     if (!Array.isArray(list)) return;
-    const now = performance.now() / 1000;
+    const now = performance.now() / 1000, t = Number.isFinite(at) ? this._when(this.wildClock || (this.wildClock = {}), at, now) : now;
     for (const [nid, x, y, z, yaw, anim, pct] of list) {
       const w = this.wild.get(nid); if (!w || ![x, y, z, yaw].every(Number.isFinite)) continue;
       const dt = now - w.at, d = Math.hypot(x - w.x, z - w.z);
       if (w.at && dt > 0.02) w.speed = d < 0.02 ? 0 : w.speed * 0.4 + Math.min(12, d / Math.min(0.2, Math.max(dt, 0.08))) * 0.6;   // v0.7.431: nothing comes while it stands still, so a long gap isn't a slow walk
       Object.assign(w, { x, y, z, yaw, at: now, pct });
+      this._way(w, t);
       const act = anim !== w.anim && !/^(walk|idle|run)$/.test(anim) ? anim : '';
       w.anim = anim;
       if (w.r) { this._wildNow(w); if (act) this._act(w, act); }
     }
+  }
+  /** where the server had this creature at the time t: its way of the last moments, for mirrorStep */
+  _way(w, t) {
+    const W = w.way || (w.way = []), last = W[W.length - 1], far = last && Math.hypot(w.x - last.x, w.z - last.z);
+    if (last && t <= last.t) t = last.t + 0.001;
+    if (last && far > Math.max(3, 14 * (t - last.t))) W.length = 0;                        // set down somewhere else: it didn't walk there
+    else if (last && t - last.t > 0.3) W.push({ ...last, t: t - (w.gap || 0.1) });          // nothing comes while it stands still
+    else if (last && far > 0) w.gap = (w.gap || 0.1) + (t - last.t - (w.gap || 0.1)) * 0.3;  // how far apart its places come: the far ones half as often
+    W.push({ t, x: w.x, y: w.y, z: w.z, yaw: w.yaw });
+    while (W.length > 12) W.shift();
+  }
+  /** v0.7.514: the server's creatures walk evenly. They were pulled toward each new place, so they shot forward and nearly stood still 5 to 10
+   *  times a second, while their legs went at a guessed speed: they seemed to float. Now they are drawn a moment behind, on the
+   *  way they really went, as other players are, and their legs go as fast as they do. */
+  mirrorStep(C, r, dt) {
+    const w = r.net && r.net.wild, W = w && w.way;
+    if (!W || !W.length) return super.mirrorStep(C, r, dt);
+    const now = performance.now() / 1000, c = this.wildClock && this.wildClock.clk, want = Math.min(LATE_MAX, (w.gap || 0.1) + 0.03 + (c ? c.late : 0));
+    w.delay = w.delay === undefined ? want : w.delay + Math.max(-dt * 0.1, Math.min(dt * 0.3, want - w.delay));
+    const t = now - w.delay;
+    let i = W.length - 1; while (i > 0 && W[i].t > t) i--;
+    const a = W[i], b = W[i + 1] || a, span = b.t - a.t, u = span > 0 ? Math.max(0, Math.min(1, (t - a.t) / span)) : 0;
+    const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u, z = a.z + (b.z - a.z) * u, off = Math.hypot(x - r.x, z - r.z);
+    const k = off > 6 || off < 0.6 ? 1 : Math.min(1, dt * 12);                              // (just made, or let go by its rider: it comes over, or is set there when far)
+    r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k;
+    let d = b.yaw - a.yaw; d = a.yaw + Math.atan2(Math.sin(d), Math.cos(d)) * u - r.yaw; r.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 15);
+    const v = span > 0 && t >= a.t && t < b.t ? Math.min(12, Math.hypot(b.x - a.x, b.z - a.z) / span) : 0;
+    r.speed += (v - r.speed) * Math.min(1, dt * 20); if (r.speed < 0.02) r.speed = 0;
   }
   /** this creature is someone's pet (and whether they ride it) */
   _pet(m) {
@@ -18666,7 +18695,7 @@ class ServerNet extends Net {
   /** what the server last said about a creature, on the one drawn here */
   _wildNow(w) {
     const r = w.r, C = this.ctx.creatures;
-    r.net = w.by ? { x: w.by.x, y: w.by.y, z: w.by.z, yaw: w.by.yaw, speed: 0 } : { x: w.x, y: w.y, z: w.z, yaw: w.yaw, speed: w.speed };
+    r.net = w.by ? { x: w.by.x, y: w.by.y, z: w.by.z, yaw: w.by.yaw, speed: 0 } : { x: w.x, y: w.y, z: w.z, yaw: w.yaw, speed: w.speed, wild: w };
     r.hp = Math.max(1, Math.round(r.maxHp * w.pct / 100));
     if (w.pct < 100 && !r.dead) C._showBar(r);
   }
@@ -50472,7 +50501,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.514';   // v0.7.514: Lootalulu and Kyra load much faster, nothing is lost when the backpack is full, points for a level only once, no more holes in cave walls
+const VERSION = '0.7.514';   // v0.7.514: creatures walk evenly online instead of floating, Lootalulu and Kyra load much faster, nothing is lost when the backpack is full, points for a level only once, no more holes in cave walls
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
