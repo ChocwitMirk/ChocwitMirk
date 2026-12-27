@@ -1,3 +1,13 @@
+## 2026-12-27 14:40 ET · Claude · GCA V1 v1.0.227: the Foster Park whale rebuilt
+- Asked by L: "The whale at Foster Park needs to look a lot better. The tail looks terrible."
+- **The tail** is one smooth piece with the body. It narrows, rises and ends in two swept-back flukes with a notch, instead of a stack of balls with two discs.
+- **The rest:** a whale-shaped head and back, throat grooves, a smile, flippers, bigger blue eyes set in the skin (they no longer poke through to the inside), a blowhole, rounded lips, and a pink inside with a tongue. The sign has a back.
+- **You can still walk in.** The walls round the body are where they were; the tail's follow its new shape.
+- One tree that stood right in front of the tail is gone. Every other tree is where it was.
+- Checked headless: pictures from ten sides by day and one at night, walking in at the mouth, walking into both sides and the tail. Not tested: by hand, a real graphics card, a phone, the map before the new downtown.
+- Files: `games/gca-v1/index.html` (`gcaFoster` buildWhale, one line in the trees of `gcaDowntown`), `CHANGELOG.md`.
+- Rollback revision: `fc609635`. Branch `claude/project-thread-qih1cz`.
+
 ## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
 - Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
 - **The orange book** now takes the code `cam`, which opens `games/cam/`. No other code or game changed.
