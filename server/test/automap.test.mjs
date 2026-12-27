@@ -29,3 +29,19 @@ test('made a little at a time it ends up the same', () => {
   assert.deepEqual(L.floor, all.floor);
   assert.deepEqual(L.rgb, all.rgb);
 });
+
+test('each metre of land gets the commonest paint round it, also where a patch ends', () => {
+  const n = 40, H = new Float32Array(n * n).fill(2), colors = new Float32Array(n * n * 3), GRASS = [112, 176, 80], SAND = [208, 208, 144], ROCK = [144, 144, 144];
+  const of = (i, j) => (j > 25 ? ROCK : i > 17 + (j % 3) ? SAND : GRASS), at = (i, j) => (i === 5 && j === 5 ? SAND : of(i, j));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { colors.set(at(i, j), (j * n + i) * 3); if (i < 3 && j < 9) H[j * n + i] = -1; }
+  const { rgb } = buildAutomap({ terrain: { n, cs: 1, x0: 0, z0: 0, heights: H, waterLevel: 0 } }, { colors }), hex = (i, j) => rgb.slice((j * n + i) * 3, (j * n + i) * 3 + 3).join();
+  const look = new Map([[GRASS, hex(10, 12)], [SAND, hex(30, 12)], [ROCK, hex(20, 35)]]), wet = hex(0, 0);
+  assert.equal(new Set([...look.values(), wet]).size, 4, 'four colours');
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    if (H[j * n + i] < 0) { assert.equal(hex(i, j), wet); continue; }
+    const count = new Map([[GRASS, 0], [SAND, 0], [ROCK, 0]]);
+    for (let b = j - 2; b <= j + 2; b++) for (let a = i - 2; a <= i + 2; a++) if (a >= 0 && b >= 0 && a < n && b < n && H[b * n + a] >= 0) count.set(at(a, b), count.get(at(a, b)) + 1);
+    const most = Math.max(...count.values()), can = [...count].filter(([, c]) => c === most).map(([p]) => look.get(p));
+    assert.ok(can.includes(hex(i, j)), `at ${i}, ${j}`);
+  }
+});

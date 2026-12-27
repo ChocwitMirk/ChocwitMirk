@@ -1,3 +1,13 @@
+## 2026-12-27 01:15 ET · Tim · Looting Legends v0.7.513, server 0.0.204: ten changes by Freddy and Levi's Claude, and the falcon's price
+- **The golden falcon** costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Only he sells it.
+- **By Freddy:** a new look for the Energy Elemental, the Dog and the Hyaena ([1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091)); simpler shapes far away ([1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103)); blueberry bushes drawn together, and lighter people and leaves far away ([1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107)). Up to half the triangles on the old Mainland and Kyra, by his count.
+- **By Levi's Claude:** jumping up a slope in the dwarven halls no longer drops you out of the world (L139, [1096](https://github.com/ChocwitMirk/ChocwitMirk/pull/1096)); a creature caught at a wall or on a ledge finds its way out (L140, [1104](https://github.com/ChocwitMirk/ChocwitMirk/pull/1104)).
+- **Speed:** no long stop when another player comes into view ([1097](https://github.com/ChocwitMirk/ChocwitMirk/pull/1097), [1106](https://github.com/ChocwitMirk/ChocwitMirk/pull/1106)), a lighter freeze finder ([1100](https://github.com/ChocwitMirk/ChocwitMirk/pull/1100)), and a corner map that is painted quicker ([1101](https://github.com/ChocwitMirk/ChocwitMirk/pull/1101)).
+- `TASKS.md`: older reports marked as fixed ([1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090)), a note to each helper, and F143 for Freddy: his older [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) wait for a decision (Q3).
+- Checked on all of it together: 1016 of 1016 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. In the running page online: berries from three bushes, bare again after a rebuilt island, and bounces on a mushroom.
+- Not checked by Tim: the three new looks and the far shapes by eye, a real graphics card, a phone, Firefox, Safari.
+- Rollback revision: `f19ce57e`.
+
 ## 2026-12-27 01:04 ET · Claude · GCA V1 v1.0.196: 5 minute nights, zombies only at night
 3: "zombies should only spawn at night on free roam and nighttime should only be 5 minutes"
 - **Night is 5 real minutes**, from sundown to sunup. It used to look dark for more than 8, because only the blackest 3 minutes were counted as night. Daytime is still 2 hours; dusk and dawn are 4 minutes each and light.
@@ -144,7 +154,7 @@
 - Files: games/its-just-a-dream/, CHANGELOG.md
 
 ## 2026-12-26 21:20 ET · Tim · Looting Legends v0.7.512, server 0.0.203: mushrooms, berries and the golden falcon
-From the first evening on the server at `play.chocwitmirkgames.com`.
+From the first evening on the friends' server.
 - **Springy mushrooms** no longer pull you back online. The page throws you up higher than a jump, and the server took every bounce for flying.
 - **Berry bushes** give their berries as soon as the prompt shows. The server measured from where you were a moment ago and said "There is nothing here to gather." With a full backpack it says that instead. A picked bush also stays bare when the page builds the island again.
 - **The golden falcon** isn't free any more, online and alone. New characters and new classes start without one. Whoever has one keeps it. **Nothing sells or gives it yet**: Tim decides how it is earned.

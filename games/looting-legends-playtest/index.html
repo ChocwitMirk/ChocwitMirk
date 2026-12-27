@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.512 — 12/26/2026</title>
+<title>Looting Legends Movement Lab — v0.7.513 — 12/27/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8225,6 +8225,13 @@ for (const [area, town, mage, colors, banker, suit] of TOWN_SHOPS) {
   NPCS[mage] = magicShopDef(mage, town, banker, colors);
   NPCS[banker] = townBankerDef(banker, town, mage, suit);
 }
+// v0.7.513 (Tim: "1 million gold for the falcon in a shop in the egyptian area"): only Zafir at the pyramid bazaar sells it
+{
+  const Z = NPCS['Zafir the Saffron'], F = { item: 40300, n: 1, price: 1000000, what: 'a golden falcon' };
+  Z.shopList = [...MAGIC_ROWS, F];
+  Z.shopHello = 'Runes, potions, wands and rods. And one golden falcon, for whoever can pay for it.';
+  Z.keywords.push(Object.assign(offer('falcon', F.item, F.n, F.price, F.what, 'falcon'), { keywords: ['golden falcon', 'falcon'], text: 'My golden falcon flies you to your own bed, from any shore. Do you want to buy it for 1,000,000 gold?' }));
+}
 
 // v0.7.423 (CM: "an archery/equipment shop that buys equpment (for not much gold) and sells stuff as well"): bows, Grizzly's
 // arrows and bolts at his prices, and plain weapons and armour. They buy nearly any weapon or armour (app/data/gear-shop.js). The
@@ -8497,6 +8504,8 @@ class Controller {
 
   reset(p, facing = 0) {
     this.pos = { x: p.x, y: p.y, z: p.z };
+    const C = this.world && this.world.caves;   // L139: put down with the feet in a cave's rock: on top of its floor
+    if (C && C.inBox(p.x, p.z) && C.solid(p.x, p.y + 0.01, p.z) && C.under(p.x, p.y + 1, p.z)) this.pos.y = Math.max(p.y, C.floorBelow(p.x, p.z, p.y + 1, 1.2));
     this.vel = { x: 0, y: 0, z: 0 };
     this.facing = facing;
     this.grounded = true;
@@ -8802,7 +8811,7 @@ class Controller {
     }
 
     // ---- ground
-    const wasGrounded = this.grounded;
+    const wasGrounded = this.grounded, jumped = this.jumping;
     const stepAllow = wasGrounded ? t.stepHeight : t.airStepHeight;
     let g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
     // v0.7.280: in a swim zone, deep water holds you up: the surface you stand on is the water, SWIM.float under its top
@@ -8882,6 +8891,21 @@ class Controller {
       if (this.pos.y < th && this.pos.y > th - 1.0 && !(Cv && Cv.inBox(this.pos.x, this.pos.z) && Cv.carve(this.pos.x, this.pos.y + 1.0, this.pos.z) < 0)) {
         this.pos.y = th; if (this.vel.y < 0) this.vel.y = 0;
         this.unclipped = (this.unclipped || 0) + 1;
+      }
+    }
+    // L139: the same in a cave. Jumping up a slope, the floor can rise into your feet faster than you do. It is looked for from a little above the
+    // feet, so from inside the rock there was none, and you fell out of the world. The feet go back on top of it; where it is higher
+    // than a step, you stay where you were. Only after a jump: whoever walks goes exactly as before
+    if (jumped && !swimNow && w.caves && w.caves.inBox(this.pos.x, this.pos.z)) {
+      const C = w.caves, inRock = () => C.solid(this.pos.x, this.pos.y + 0.01, this.pos.z) && C.under(this.pos.x, this.pos.y + 1, this.pos.z);
+      const top = () => C.floorBelow(this.pos.x, this.pos.z, this.pos.y + 1, 1.2);
+      if (inRock()) {
+        let y = top();
+        if (y - this.pos.y > t.stepHeight) {
+          this.pos.x = sx0; this.pos.z = sz0; this.vel.x = 0; this.vel.z = 0;
+          y = inRock() ? top() : this.pos.y;
+        }
+        if (y > this.pos.y && y - this.pos.y <= t.stepHeight) { this.pos.y = y; if (this.vel.y < 0) this.vel.y = 0; this.unclipped = (this.unclipped || 0) + 1; }
       }
     }
 
@@ -12852,6 +12876,55 @@ const CHEEK_MESHES = {"L": {"p": "TBXVPUKUJz/D0z6+TBXVPZUqHj93emS+TBXVPTDeET/l2n
 return { get CHEEK_MESHES() { return CHEEK_MESHES; } };
 })();
 
+// ===== app/view/same-body.js
+__M["app/view/same-body.js"] = (() => {
+// Every player has the same body, and their clothes are cut from it. That took a second or more for each player who came into
+// view, and the game stood still for it. Now it's worked out the first time a body like it is seen, and kept for the next one.
+
+const kept = new Map(), MOST = 24, PARTS = ['position', 'normal', 'skinIndex', 'skinWeight'];
+const keys = new WeakMap();   // geometry -> its key, for as long as nothing in it changed
+
+/** the same words for two bodies whose points, bones and triangles are all the same */
+function bodyKey(body) {
+  const g = body.geometry, full = body.userData.fullIndex || g.index, now = [...PARTS.map((k) => g.attributes[k]), full], was = keys.get(g);
+  if (was && now.every((A, i) => A === was.now[i] && (!A || A.version === was.version[i]))) return was.key;
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  const add = (A) => {
+    const arr = A.array, u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), odd = u.byteOffset & 3 ? u.slice() : u;
+    const n = odd.length >> 2, w = new Uint32Array(odd.buffer, odd.byteOffset, n);
+    for (let i = 0; i < n; i++) { a = Math.imul(a ^ w[i], 0x01000193); a ^= a >>> 15; b = Math.imul(b + w[i], 0x85ebca6b); b ^= b >>> 13; }
+    for (let i = n * 4; i < odd.length; i++) { a = Math.imul(a ^ odd[i], 0x01000193); b = Math.imul(b + odd[i], 0x85ebca6b); }
+    return `${arr.constructor.name}${arr.length}/${A.offset || 0}/${A.normalized ? 1 : 0}`;
+  };
+  const sizes = now.map((A) => (A ? add(A) : '-')), key = [...sizes, a >>> 0, b >>> 0, body.skeleton.bones.map((x) => x.name).join()].join('|');
+  keys.set(g, { now, version: now.map((A) => A && A.version), key });
+  return key;
+}
+
+/** what make() gives for this body, worked out once for all bodies like it. It's shared: copy what will be changed or drawn. */
+function onceForBody(body, what, make) {
+  const key = what + '|' + bodyKey(body);
+  if (kept.has(key)) return kept.get(key);
+  const r = make();
+  if (kept.size >= MOST) kept.delete(kept.keys().next().value);
+  kept.set(key, r);
+  return r;
+}
+
+/** The skin's three big pictures, too: every player who came into view read the character's file again and brought their own copies of them,
+ *  64 MB on the graphics card for each. Now all bodies from one file wear the pictures of the first. An add-on for GLTFLoader. */
+const pictures = new Map();   // file -> its pictures (promises), by number
+const samePictures = (url) => (parser) => ({
+  name: 'll-same-pictures',
+  loadTexture(i) {
+    let of = pictures.get(url); if (!of) pictures.set(url, of = []);
+    return of[i] || (of[i] = parser.loadTexture(i).then((t) => { if (t) t.userData.shared = true; else of[i] = null; return t; }, (e) => { of[i] = null; throw e; }));
+  },
+});
+
+return { get onceForBody() { return onceForBody; }, get samePictures() { return samePictures; } };
+})();
+
 // ===== app/view/cheeks.js
 __M["app/view/cheeks.js"] = (() => {
 // v0.7.160 (owner, with BasichHumanBooty.glb): "Can you cut out the model i sents butt and then place it on the model we already
@@ -12866,6 +12939,7 @@ __M["app/view/cheeks.js"] = (() => {
 //     10 mm off the skin as the trousers), a class outfit in the outfit's colour at that spot of its texture.
 
 const { CHEEK_MESHES } = __M["app/data/cheeks-mesh.js"];
+const { onceForBody } = __M["app/view/same-body.js"];
 
 // the body texture's own skin colour (linear; view/appearance.js SKIN_CHROMA × SKIN_LUM): the cheeks match it exactly
 const SKIN_TEX = new THREE.Color(0.9937, 0.5925, 0.3150);
@@ -12913,14 +12987,24 @@ function seatGeometry() {
   g.userData = { nb: nb.map((s) => [...s]) };   // each point's neighbors
   return g;
 }
+/** for each point of g, the nearest of these body points */
+function nearestOf(g, BP, cand) {
+  const P = g.attributes.position, near = new Int32Array(P.count), m = cand.length, X = new Float64Array(m), Y = new Float64Array(m), Z = new Float64Array(m);
+  for (let i = 0; i < m; i++) { X[i] = BP.getX(cand[i]); Y[i] = BP.getY(cand[i]); Z[i] = BP.getZ(cand[i]); }
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < m; i++) { const dx = X[i] - x, dy = Y[i] - y, dz = Z[i] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
+    near[v] = best < 0 ? 0 : cand[best];
+  }
+  return near;
+}
 /** the seat moves with the hips and thighs: the nearest body point's bones, softened over the cloth */
 function seatSkin(g, body, cand) {
   const BP = body.geometry.attributes.position, BN = body.geometry.attributes.normal, SI = body.geometry.attributes.skinIndex, SW = body.geometry.attributes.skinWeight, P = g.attributes.position, N = g.attributes.normal, n = P.count, { nb } = g.userData;
-  const near = new Int32Array(n); let W = [];
+  const near = nearestOf(g, BP, cand); let W = [];
   for (let v = 0; v < n; v++) {
-    let best = 0, bd = 1e9; const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
-    for (const i of cand) { const dx = BP.getX(i) - x, dy = BP.getY(i) - y, dz = BP.getZ(i) - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
-    near[v] = best; const m = new Map(); for (let k = 0; k < 4; k++) { const w = SW.getComponent(best, k); if (w > 0) m.set(SI.getComponent(best, k), (m.get(SI.getComponent(best, k)) || 0) + w); } W.push(m);
+    const best = near[v], m = new Map(); for (let k = 0; k < 4; k++) { const w = SW.getComponent(best, k); if (w > 0) m.set(SI.getComponent(best, k), (m.get(SI.getComponent(best, k)) || 0) + w); } W.push(m);
   }
   // at the edges its shading turns into the trousers' (their faces' own directions, evened out), so they read as one cloth
   const full = (body.userData.fullIndex || body.geometry.index).array, key = (i) => Math.round(BP.getX(i) * 2000) + ',' + Math.round(BP.getY(i) * 2000) + ',' + Math.round(BP.getZ(i) * 2000), sum = new Map(), want = new Set(cand), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Vector3();
@@ -12944,21 +13028,14 @@ function seatSkin(g, body, cand) {
   return near;
 }
 
-function addCheeks(body) {
-  if (!body || !body.isSkinnedMesh || body.userData.cheeks) return body && body.userData.cheeks;
+/** the cheeks' three shapes for this body, and the body point nearest each of their points */
+function cheekShapes(body) {
   const geo = cheekGeometry(0), cov = seatGeometry(), out = cheekGeometry(OUTFIT_GAP);
   // each cheek point takes the bones of the nearest body point (bind pose; only the hips' part of the body is searched)
-  const BP = body.geometry.attributes.position, near = new Int32Array(geo.attributes.position.count);
-  const cand = [];
+  const BP = body.geometry.attributes.position, cand = [];
   for (let i = 0; i < BP.count; i++) { const y = BP.getY(i), z = BP.getZ(i); if (y > 0.3 && y < 0.8 && z < 0.06 && Math.abs(BP.getX(i)) < 0.3) cand.push(i); }
   if (cand.length < 50) return null;   // not the base character's body (a different model): no cheeks
-  const GP = geo.attributes.position;
-  for (let v = 0; v < GP.count; v++) {
-    const x = GP.getX(v), y = GP.getY(v), z = GP.getZ(v);
-    let best = 0, bd = 1e9;
-    for (const i of cand) { const dx = BP.getX(i) - x, dy = BP.getY(i) - y, dz = BP.getZ(i) - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
-    near[v] = best;
-  }
+  const near = nearestOf(geo, BP, cand);
   const copy = (name, g) => {
     const A = body.geometry.attributes[name]; if (!A) return false;
     const arr = new A.array.constructor(near.length * A.itemSize);
@@ -12988,6 +13065,14 @@ function addCheeks(body) {
     }
     Ng.needsUpdate = true;
   }
+  return { geo, cov, out, near, seatNear };
+}
+
+function addCheeks(body) {
+  if (!body || !body.isSkinnedMesh || body.userData.cheeks) return body && body.userData.cheeks;
+  const made = onceForBody(body, 'cheeks', () => cheekShapes(body));
+  if (!made) return null;
+  const { near, seatNear } = made, [geo, cov, out] = [made.geo, made.cov, made.out].map((g) => g.clone());   // they bounce: each character their own
   const bm = Array.isArray(body.material) ? body.material[0] : body.material;
   const skinMat = new THREE.MeshStandardMaterial({ color: SKIN_TEX.clone(), roughness: bm && bm.roughness != null ? bm.roughness : 0.8, metalness: 0, envMapIntensity: bm && bm.envMapIntensity != null ? bm.envMapIntensity : 1 });
   const mk = (g, mat, name) => {
@@ -13855,6 +13940,7 @@ __M["app/view/character.js"] = (() => {
 //  * The jump clip is not played on a timer: its pose is chosen from the
 //    actual vertical velocity, so take-off, apex and fall line up with the arc.
 
+const { samePictures } = __M["app/view/same-body.js"];
 const { addCheeks } = __M["app/view/cheeks.js"];   // v0.7.160
 
 const { Rig } = __M["app/view/rig.js"];
@@ -14078,7 +14164,7 @@ class CharacterView {
 
   async useGlb(buf, url) {
     const base = url.slice(0, url.lastIndexOf('/') + 1);
-    const gltf = await new GLTFLoader().parseAsync(buf, base);
+    const gltf = await new GLTFLoader().register(samePictures(url)).parseAsync(buf, base);
     const model = gltf.scene;
     model.traverse((o) => {
       if (o.isMesh) {
@@ -14089,7 +14175,7 @@ class CharacterView {
     });
     this.model = model;
     this.maps = new Set();                       // this copy's own pictures (gone)
-    model.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v && v.isTexture) this.maps.add(v); });
+    model.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v && v.isTexture && !v.userData.shared) this.maps.add(v); });
     this.clips = {};
     for (const c of gltf.animations) this.clips[c.name] = c;
 
@@ -14737,6 +14823,7 @@ __M["app/view/appearance.js"] = (() => {
 // the skin-toned texels of the body texture, keeping eyes, mouth and leaves.
 
 
+const { onceForBody } = __M["app/view/same-body.js"];
 const APPEARANCE_DEFAULTS = { height: 1, build: 0, skin: '#ffcc99' };
 const HEIGHT_RANGE = [0.9, 1.1];
 const FAT_MAX = 0.06, THIN_MAX = 0.032;            // metres at full slider, before height scaling
@@ -14770,9 +14857,14 @@ class Appearance {
   }
 
   // attribute: per-vertex weight for the build slider, from its bone weights
-  addFatMask(mesh) {
+  addFatMask(mesh, isBody) {
     const g = mesh.geometry;
     if (g.attributes.fatMask || !g.attributes.skinIndex) return;
+    const { m, dir } = isBody ? onceForBody(mesh, 'fat', () => this.fatOf(mesh)) : this.fatOf(mesh);   // every player has the same body
+    g.setAttribute('fatMask', new THREE.BufferAttribute(isBody ? m.slice() : m, 1)); g.setAttribute('fatDir', new THREE.BufferAttribute(isBody ? dir.slice() : dir, 3));
+  }
+  fatOf(mesh) {
+    const g = mesh.geometry;
     const bones = mesh.skeleton.bones.map((b) => boneFat(b.name));
     const J = g.attributes.skinIndex, W = g.attributes.skinWeight, n = J.count;
     const m = new Float32Array(n);
@@ -14781,7 +14873,6 @@ class Appearance {
       for (let k = 0; k < 4; k++) s += W.getComponent(i, k) * (bones[J.getComponent(i, k)] || 0);
       m[i] = s;
     }
-    g.setAttribute('fatMask', new THREE.BufferAttribute(m, 1));
     // push direction: normals averaged over vertices that share a position, so seams don't open up
     const P = g.attributes.position, N = g.attributes.normal, dir = new Float32Array(n * 3), sum = new Map(), keys = new Array(n);
     for (let i = 0; i < n; i++) {
@@ -14794,7 +14885,7 @@ class Appearance {
       const a = sum.get(keys[i]), l = Math.hypot(a[0], a[1], a[2]) || 1;
       dir[i * 3] = a[0] / l; dir[i * 3 + 1] = a[1] / l; dir[i * 3 + 2] = a[2] / l;
     }
-    g.setAttribute('fatDir', new THREE.BufferAttribute(dir, 3));
+    return { m, dir };
   }
 
   patch(material, isBody) {
@@ -14834,7 +14925,7 @@ class Appearance {
 
   attachBody(mesh) {
     mesh.userData.appearance = this;   // v0.7.160: the cheeks (view/cheeks.js) read the skin colour and the build from here
-    this.addFatMask(mesh);
+    this.addFatMask(mesh, true);
     const g = mesh.geometry;
     if (!g.attributes.tuck) g.setAttribute('tuck', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     if (!g.attributes.under) g.setAttribute('under', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
@@ -14903,6 +14994,7 @@ __M["app/view/clothes.js"] = (() => {
 // build slider. A hand-modelled version can replace a piece later without changing how it's worn.
 
 const { GROIN_LEAF, PANTS_CAP, maskFor } = __M["app/data/body-masks.js"];
+const { onceForBody } = __M["app/view/same-body.js"];
 
 // Tibia's outfit colour idea: a fixed palette (here 24 colours), one pick per part. Stored as hex so a server can check it.
 const CLOTH_COLORS = [
@@ -15165,7 +15257,7 @@ class Clothes {
       if (!c || !visible) { if (sm) sm.visible = false; continue; }
       if (!sm) {
         const full = body.userData.fullIndex || body.geometry.index;
-        if (!this.geo[part]) this.geo[part] = cutPiece(body, part, full);
+        if (!this.geo[part]) { const cut = onceForBody(body, part, () => cutPiece(body, part, full)); this.geo[part] = cut && cut.clone(); }
         if (!this.geo[part]) continue;
         const mat = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0, vertexColors: true });
         sm = new THREE.SkinnedMesh(this.geo[part], mat);
@@ -15187,7 +15279,7 @@ class Clothes {
       const key = on.join(',');
       if (key !== (this.bodyKey || '')) {
         this.keeps = this.keeps || {};
-        const keep = on.length ? (this.keeps[key] || (this.keeps[key] = bodyTris(body, on))) : null;
+        const keep = on.length ? (this.keeps[key] || (this.keeps[key] = onceForBody(body, 'skin under ' + key, () => bodyTris(body, on)))) : null;
         if (keep) body.geometry.setIndex(keep);
         else if (body.userData.fullIndex) body.geometry.setIndex(body.userData.fullIndex.clone());
         this.bodyKey = keep ? key : '';
@@ -15361,22 +15453,27 @@ function shoulderWeights(pts, bones) {
 function blurWeights(pts, R) {
   const cell = new Map(), key = (x, y, z) => `${x},${y},${z}`, c = (v) => Math.floor(v / R);
   pts.forEach((q, i) => { const k = key(c(q.p[0]), c(q.p[1]), c(q.p[2])); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i); });
-  const s2 = (R * 0.5) ** 2, out = new Array(pts.length);
+  const s2 = (R * 0.5) ** 2, out = new Array(pts.length), m = pts.length;
+  // the same points in plain lists, and one list to add up in: a page full of small Maps took a second
+  const X = new Float64Array(m), Y = new Float64Array(m), Z = new Float64Array(m), J = new Int32Array(m * 4), W = new Float64Array(m * 4);
+  let most = 0;
+  pts.forEach((q, i) => { [X[i], Y[i], Z[i]] = q.p; for (let k = 0; k < 4; k++) { J[i * 4 + k] = q.j[k]; W[i * 4 + k] = q.w[k]; most = Math.max(most, q.j[k]); } });
+  const sum = new Float64Array(most + 1), has = new Uint8Array(most + 1);
   for (let i = 0; i < pts.length; i++) {
     const q = pts[i], keep = Math.max(1 - Math.min(1, Math.max(0, (q.g - 0.01) / 0.05)), 1 - Math.min(1, Math.max(0, (q.p[1] - BELT - 0.02) / 0.06)));
     if (keep >= 1) { out[i] = null; continue; }
-    const cx = c(q.p[0]), cy = c(q.p[1]), cz = c(q.p[2]), w = new Map(); let tot = 0;
+    const cx = c(q.p[0]), cy = c(q.p[1]), cz = c(q.p[2]), used = [], x0 = X[i], y0 = Y[i], z0 = Z[i]; let tot = 0;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       const l = cell.get(key(cx + dx, cy + dy, cz + dz)); if (!l) continue;
       for (const o of l) {
-        const p = pts[o].p, d2 = (p[0] - q.p[0]) ** 2 + (p[1] - q.p[1]) ** 2 + (p[2] - q.p[2]) ** 2;
-        if (d2 > R * R || (p[0] > 0) !== (q.p[0] > 0) && Math.abs(p[0] - q.p[0]) > 0.05) continue;
+        const ex = X[o] - x0, ey = Y[o] - y0, ez = Z[o] - z0, d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 > R * R || (X[o] > 0) !== (x0 > 0) && Math.abs(ex) > 0.05) continue;
         const f = Math.exp(-d2 / (2 * s2)); tot += f;
-        for (let k = 0; k < 4; k++) if (pts[o].w[k] > 0) w.set(pts[o].j[k], (w.get(pts[o].j[k]) || 0) + pts[o].w[k] * f);
+        for (let k = o * 4; k < o * 4 + 4; k++) if (W[k] > 0) { const j = J[k]; if (!has[j]) { has[j] = 1; used.push(j); } sum[j] += W[k] * f; }
       }
     }
     const mix = new Map();
-    for (const [j, x] of w) mix.set(j, (x / tot) * (1 - keep));
+    for (const j of used) { mix.set(j, (sum[j] / tot) * (1 - keep)); sum[j] = 0; has[j] = 0; }
     for (let k = 0; k < 4; k++) if (q.w[k] > 0) mix.set(q.j[k], (mix.get(q.j[k]) || 0) + q.w[k] * keep);
     out[i] = mix;
   }
@@ -21399,6 +21496,41 @@ __M["app/view/cull.js"] = (() => {
 // bouncing and felling trees use them) and is only skipped by the renderer (it's on a layer no camera looks at).
 
 const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find everything asks for all layers (layers.enableAll)
+// a copy far away is drawn with fewer triangles (view/lite-models.js): a step does when it has at least as many as the copy's radius on the
+// screen, in pixels, times itself (then one you see covers about six pixels). One more thing to draw costs as much as LITE_WORTH triangles.
+const BODY_LEAST = 20000, BODY_SHARES = [1 / 9, 1 / 27, 1 / 81, 1 / 243];      // people
+const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200, LITE_GAP = 80, LITE_CALM = 4000, LITE_PATIENCE = 15000;      // the last three: milliseconds
+/** the step (0: the whole one) for a copy whose radius is px pixels; is: its step now. counts: the triangles of each step, most first */
+function liteStep(counts, px, is) { let k = 0; while (k + 1 < counts.length && counts[k + 1] >= px * px * (k < is ? 0.8 : 1)) k++; return k; }
+/** The steps that still cover what the whole shape covers, seen from each of 14 sides: a crown of loose leaves gets thin when leaves go and a house can lose half its roof, a stone keeps its shape. list: from liteLists */
+const LITE_SIDES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.577, 0.577, 0.577], [0.577, 0.577, -0.577], [0.577, -0.577, 0.577], [-0.577, 0.577, 0.577]], LITE_LOSS = 0.06;
+function liteGood(list) {
+  if (list.good) return list.good;
+  const seen = (g) => {
+    const P = g.attributes.position, I = g.index.array, out = new Float64Array(LITE_SIDES.length * 2);
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i], b = I[i + 1], c = I[i + 2], x = P.getX(a), y = P.getY(a), z = P.getZ(a), x1 = P.getX(b) - x, y1 = P.getY(b) - y, z1 = P.getZ(b) - z, x2 = P.getX(c) - x, y2 = P.getY(c) - y, z2 = P.getZ(c) - z;
+      const nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2;
+      LITE_SIDES.forEach((d, k) => { const q = nx * d[0] + ny * d[1] + nz * d[2]; if (q > 0) out[k * 2] += q; else out[k * 2 + 1] -= q; });
+    }
+    return out;
+  };
+  const all = seen(list[0]), most = Math.max(...all), good = [list[0]];
+  for (const g of list.slice(1)) {
+    if (seen(g).some((q, k) => Math.abs(q - all[k]) > (list.loss || LITE_LOSS) * Math.max(all[k], most * 0.3))) break;
+    if (g.index.count < good[good.length - 1].index.count * 0.7) good.push(g);
+  }
+  return (list.good = good);
+}
+/** a step that saves less than one more thing to draw costs goes along with the finer one. lists: the copies of each step */
+function liteJoin(counts, lists) {
+  for (let k = lists.length - 1; k > 0; k--) {
+    let f = k - 1; while (f >= 0 && !lists[f].length) f--;
+    if (f < 0 || !lists[k].length || lists[k].length * (counts[f] - counts[k]) >= LITE_WORTH) continue;
+    lists[f] = lists[f].concat(lists[k]); lists[k] = [];
+  }
+  return lists;
+}
 const SMALL = 1, SHADOW_REACH = 32;      // metres; the shadow box is 44 m wide (scene.js), its corners 31 m away
 const plain = THREE.Material.prototype.onBeforeCompile;
 const key = (m) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMaterial ? m.uuid : [m.type, m.side, m.vertexColors, m.flatShading, m.alphaTest, m.opacity, m.depthWrite, m.depthTest, m.fog, m.visible, m.toneMapped, m.colorWrite, m.polygonOffset, m.wireframe,
@@ -21660,7 +21792,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0;
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = [];
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** part of the scene and drawn? */
@@ -21686,6 +21818,20 @@ class ViewCull {
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
     });
     this.small = small;
+    this.todo = this.todo.filter(([, s]) => !s.gone).sort((a, b) => b[2] - a[2]);
+  }
+  /** Lighter copies are worked out one shape after the other, the costliest first. Not while a place is still coming in: only once the pictures have come
+   *  smoothly for a while, or, on a computer where they never do, after LITE_PATIENCE. Until then everything far away stays whole. */
+  _next(now) {
+    if (now - this.last > LITE_GAP || now < this.last) this.calm = now;
+    if (!this.todo.length || !(now - this.last < 1000)) this.asked = now;      // (a standstill of a second: a new place)
+    this.last = now;
+    if (now - this.calm < LITE_CALM && now - this.asked < LITE_PATIENCE) return;
+    if (this.job && !this.job.ready && !this.job.none) return;
+    this.job = null; const t = this.todo.shift(); if (!t || t[1].gone) return;
+    const g = t[0].geometry, n = g.index.count / 3;
+    const { liteLists, leafLists } = __M["app/view/lite-models.js"];
+    this.job = t[1].lite = (!t[3] && leafLists(g)) || liteLists(g, (t[3] || LITE_SHARES).filter((q) => n * q >= LITE_LEAST));
   }
   /** the size of the biggest copy */
   _bit(o) {
@@ -21694,7 +21840,7 @@ class ViewCull {
   }
   _take(o) {
     this._hide(o, false);      // it may have been small and far away before (L46: more was built)
-    const s = { v: null, fresh: true, version: -1, busy: 0, ball: new Float32Array(o.count * 4), n: o.count, sig: null }, g = o.geometry;
+    const s = { v: null, fresh: true, version: -1, busy: 0, ball: new Float32Array(o.count * 4), n: o.count, sig: null, near: 0, all: 0, more: [], lite: null, step: new Uint8Array(o.count) }, g = o.geometry;
     if (!g.boundingSphere) g.computeBoundingSphere();
     const v = s.v = new THREE.InstancedMesh(g, o.material, o.count);
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -21704,8 +21850,21 @@ class ViewCull {
     v.onBeforeRender = o.onBeforeRender; v.customDepthMaterial = o.customDepthMaterial;
     v.onBeforeShadow = () => { v.count = s.near; }; v.onAfterShadow = () => { v.count = s.all; };
     s.mask = o.layers.mask; o.layers.mask = OFF; this.sets.set(o, s); this.group.add(v);
+    // worth lighter copies? Only when the first of them would do somewhere before the fog has swallowed it
+    const t = g.index ? g.index.count / 3 : 0, most = t * o.count, near = this._bit(o) * 540 / 0.67 / Math.sqrt(t * LITE_SHARES[0]);
+    if (t * LITE_SHARES[0] >= LITE_LEAST && most > LITE_WORTH * 2 && near < LITE_REACH && !o.material.transparent && !Object.hasOwn(o, 'onBeforeRender')) this.todo.push([o, s, most]);
   }
-  _drop(o, s) { o.layers.mask = s.mask; this.group.remove(s.v); s.v.dispose(); this.sets.delete(o); }
+  _drop(o, s) { o.layers.mask = s.mask; s.gone = true; for (const m of [s, ...s.more]) if (m) { this.group.remove(m.v); m.v.dispose(); } this.sets.delete(o); }
+  /** the copies of a set that are drawn with step k */
+  _step(s, k) {
+    if (!k) return s; if (s.more[k - 1]) return s.more[k - 1];
+    const w = s.v, m = s.more[k - 1] = { v: new THREE.InstancedMesh(liteGood(s.lite)[k], w.material, s.n), near: 0, all: 0, sig: null }, v = m.v;
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (w.instanceColor) { v.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(s.n * 3), 3); v.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+    v.frustumCulled = false; v.matrixAutoUpdate = false; v.userData.sharedMapItem = true; v.raycast = () => {}; v.boundingSphere = w.boundingSphere; v.customDepthMaterial = w.customDepthMaterial;
+    v.onBeforeShadow = () => { v.count = m.near; }; v.onAfterShadow = () => { v.count = m.all; };
+    this.group.add(v); return m;
+  }
   _hide(o, hide) { hide = !!hide; if (hide === this.hid.has(o)) return; if (hide && !this.met.has(o)) { if (this._shown(o)) this.met.add(o); return; }      // drawn once first, as above
     if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
   _free(o) { this._hide(o, false); this.skins.delete(o); }
@@ -21718,10 +21877,23 @@ class ViewCull {
       B[i * 4] = e[0] * x + e[4] * y + e[8] * z + e[12]; B[i * 4 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; B[i * 4 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
       B[i * 4 + 3] = r * W * Math.sqrt(Math.max(A[k] ** 2 + A[k + 1] ** 2 + A[k + 2] ** 2, A[k + 4] ** 2 + A[k + 5] ** 2 + A[k + 6] ** 2, A[k + 8] ** 2 + A[k + 9] ** 2 + A[k + 10] ** 2));
     }
-    s.version = o.instanceMatrix.version; s.colors = o.instanceColor ? o.instanceColor.version : 0; s.at = e.slice(); s.sig = null;
+    s.version = o.instanceMatrix.version; s.colors = o.instanceColor ? o.instanceColor.version : 0; s.at = e.slice(); s.sig = null; for (const m of s.more) if (m) m.sig = null;
   }
+  /** A person's body has 115,000 triangles. Far away it is drawn with fewer: the lighter shape is only there while the picture is drawn, everything else always finds the whole one (`back`) */
+  _body(o, r, px, cx, cy, cz) {
+    const g = o.geometry; if (!g.index || g.index.count < BODY_LEAST * 3) return;
+    const w = o.matrixWorld.elements, far = Math.hypot(w[12] - cx, w[13] - cy, w[14] - cz) - 1, size = r * o.matrixWorld.getMaxScaleOnAxis() * px / Math.max(0.2, far) * 1.5;      // faces show more than a stone does
+    let b = this.bodies.get(g); if (!b) this.bodies.set(g, (b = { lite: null }));
+    if (!b.lite) { if (size * size < g.index.count / 3 * BODY_SHARES[0]) { b.lite = []; this.todo.unshift([o, b, 1e9, BODY_SHARES]); } return; }
+    if (!b.lite.ready) return;
+    const good = liteGood(b.lite); b.counts ||= good.map((q) => q.index.count / 3);
+    const k = liteStep(b.counts, size, this.steps.get(o) || 0); this.steps.set(o, k);
+    if (k) { this.out.push([o, g]); o.geometry = good[k]; }
+  }
+  /** call right after drawing */
+  back() { for (const [o, g] of this.out) o.geometry = g; this.out.length = 0; }
   /** call just before drawing. sun: the light with the shadows (it shines at sun.target) */
-  frame(camera, sun, now) {
+  frame(camera, sun, now, tall = 1080) {
     if (!this.on) return;
     if (now > this.nextScan) { this.nextScan = now + 1500; this._scan(); this.key = []; }
     camera.updateMatrixWorld();
@@ -21740,24 +21912,42 @@ class ViewCull {
       for (let i = 0; i < 5; i++) { const p = pl[i]; if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -m) return 0; }
       return 1;
     };
-    this.need = need;
+    this.need = need; this._next(now);
+    const px = Math.max(600, tall) / 2 * camera.projectionMatrix.elements[5];      // how many pixels a metre is, a metre away
     for (const [o, s] of this.sets) {
-      const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; continue; }
+      const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; for (const m of s.more) if (m) m.v.visible = false; continue; }
       const changed = o.instanceMatrix.version !== s.version || (o.instanceColor && o.instanceColor.version !== s.colors) || o.matrixWorld.elements.some((q, i) => q !== s.at[i]);
       if (o.count !== s.n || o.geometry !== v.geometry || (changed && ++s.busy > 600)) { this._drop(o, s); if (s.busy > 600) this.skip.add(o); this.nextScan = 0; continue; }      // it moves all the time: leave it to three.js
-      v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder;
-      if (!changed && !moved) { v.visible = s.all > 0; continue; }
+      const all = [s, ...s.more].filter(Boolean);
+      for (const { v } of all) { v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder; }
+      const news = !s.counts && s.lite && s.lite.ready; if (news) s.counts = liteGood(s.lite).map((g) => g.index.count / 3);
+      if (!changed && !moved && !news) { for (const m of all) { m.v.visible = m.all > 0; if (!m.near) m.v.castShadow = false; } continue; }
       if (changed) this._balls(o, s);
-      const B = s.ball, near = [], rest = []; for (let i = 0; i < s.n; i++) { const q = need(B[i * 4], B[i * 4 + 1], B[i * 4 + 2], B[i * 4 + 3]); if (q === 2) near.push(i); else if (q) rest.push(i); }
-      s.near = near.length; s.all = v.count = near.length + rest.length; v.visible = s.all > 0 || s.fresh; s.fresh = false;      // once at the start in any case: then it's on the graphics card before you turn round
-      if (!s.near) v.castShadow = false;
-      const list = near.concat(rest); let sig = list.length; for (const i of list) sig = (Math.imul(sig, 31) + i) | 0; if (sig === s.sig) continue; s.sig = sig;
-      const A = o.instanceMatrix.array, D = v.instanceMatrix.array, a = v.instanceMatrix, c = v.instanceColor;
-      list.forEach((i, k) => { for (let q = 0; q < 16; q++) D[k * 16 + q] = A[i * 16 + q]; if (c) for (let q = 0; q < 3; q++) c.array[k * 3 + q] = o.instanceColor.array[i * 3 + q]; });
-      a.clearUpdateRanges(); a.addUpdateRange(0, list.length * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, list.length * 3); c.needsUpdate = true; }
-      v.matrix.copy(o.matrixWorld); v.matrixWorldNeedsUpdate = true;
+      const B = s.ball, N = s.counts ? s.counts.length : 1, near = new Uint8Array(s.n); let lists = Array.from({ length: N }, () => []);
+      for (let i = 0; i < s.n; i++) {
+        const x = B[i * 4], y = B[i * 4 + 1], z = B[i * 4 + 2], r = B[i * 4 + 3], q = need(x, y, z, r); if (!q) continue;
+        if (o.userData.fine) { const far = Math.hypot(x - cx, y - cy, z - cz); if (!r || (far > 40 && r * camera.projectionMatrix.elements[5] * 700 < far)) continue; }      // the berries on the bushes: less than a pixel each
+        near[i] = q; if (N > 1) s.step[i] = liteStep(s.counts, r * px / Math.max(0.2, Math.hypot(x - cx, y - cy, z - cz) - r), s.step[i]);
+        lists[s.step[i]].push(i);
+      }
+      if (N > 1) lists = liteJoin(s.counts, lists);
+      const A = o.instanceMatrix.array;
+      for (let k = 0; k < N; k++) {
+        if (k && !lists[k].length && !s.more[k - 1]) continue;
+        const m = this._step(s, k), v = m.v, close = lists[k].filter((i) => near[i] === 2), list = close.concat(lists[k].filter((i) => near[i] !== 2));
+        if (k) { v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder; }
+        m.near = close.length; m.all = v.count = list.length; v.visible = m.all > 0 || !!m.fresh; m.fresh = false;      // once at the start in any case: then it's on the graphics card before you turn round
+        if (!m.near) v.castShadow = false;
+        let sig = list.length; for (const i of list) sig = (Math.imul(sig, 31) + i) | 0; if (sig === m.sig) continue; m.sig = sig;
+        const D = v.instanceMatrix.array, a = v.instanceMatrix, c = v.instanceColor;
+        list.forEach((i, k) => { for (let q = 0; q < 16; q++) D[k * 16 + q] = A[i * 16 + q]; if (c) for (let q = 0; q < 3; q++) c.array[k * 3 + q] = o.instanceColor.array[i * 3 + q]; });
+        a.clearUpdateRanges(); a.addUpdateRange(0, list.length * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, list.length * 3); c.needsUpdate = true; }
+        v.matrix.copy(o.matrixWorld); v.matrixWorldNeedsUpdate = true;
+      }
     }
     // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
+    this.back();
+    for (const [o, r] of this.skins) this._body(o, r, px, cx, cy, cz);
     for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; this._hide(o, !need(w[12], w[13], w[14], Math.max(3, r * o.matrixWorld.getMaxScaleOnAxis() * 3))); }
     if (now > this.nextSmall) {
       this.nextSmall = now + 400;
@@ -21766,7 +21956,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
+return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
 })();
 
 // ===== app/view/scene.js
@@ -24135,8 +24325,8 @@ const CREATURE_TYPES = {
   'Chicken':       { proc: 'chicken', radius: 0.16, farm: true },
   'Turkey':        { proc: 'chicken', turkey: true, radius: 0.2, scale: 1.4 },   // Thanksgiving week (game/holidays.js): a chicken's HP and loot
   // the user's creatures folder (11/23/26). Static models (no animations) bob, hop or float in place.
-  'Dog':           { file: 'dog', size: { w: 0.95 }, radius: 0.28, hitY: 0.5 },                                       // 10 clips: idle, walk, run, tail wag...
-  'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true, coat: 'hyaena' },
+  'Dog':           { file: 'dog', size: { w: 0.95 }, radius: 0.28, hitY: 0.5, remade: 'dog' },                                       // 10 clips: idle, walk, run, tail wag...
+  'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true, coat: 'hyaena', remade: 'hyaena' },
   // v0.7.293 (Tim, L: "We need lions, hyenas, snakes and scorpians for the desert area"): STAND-IN models until real ones are made:
   // the lion is a bigger hyaena in its own coat and mane (F94); the scorpion is a small, dark red spider
   'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, bleach: true, preyEater: true, standIn: true, coat: 'lion', mane: true },
@@ -24562,17 +24752,9 @@ const COATS = {
       col = mix(col, iris, 1.0 - smoothstep(0.024, 0.028, r)); col = mix(col, vec3(0.006), 1.0 - smoothstep(0.015, 0.018, r));
       col = mix(col, col * 0.35, (1.0 - smoothstep(0.006, 0.016, abs(e.y - 0.034 + e.z * 0.35))) * (1.0 - smoothstep(0.04, 0.06, abs(e.z))));   // a brow
       return mix(col, vec3(1.0), 1.0 - smoothstep(0.005, 0.009, length(e - vec3(0.0, 0.012, 0.008)))); }`.replace('EYE', 'vec3(0.108, 0.495, 0.725)'),
-  hyaena: `{ vec3 cp = vCoat; float f = fur(cp), x = abs(cp.x), top = smoothstep(0.085, 0.035, x + 0.02 * f) * smoothstep(0.17, 0.24, cp.y - 0.36 * smoothstep(-0.8, 0.45, cp.z)) * smoothstep(0.68, 0.60, cp.z);
-      vec3 col = mix(vec3(0.30, 0.205, 0.115), vec3(0.47, 0.34, 0.20), 0.25 + 0.6 * f);
-      col = mix(col, vec3(0.50, 0.40, 0.27), smoothstep(0.02, -0.16, cp.y) * smoothstep(0.16, 0.05, x) * 0.7);                              // paler below
-      float s = spots(vec2(cp.z * 7.5, (cp.y + x * 0.7) * 7.5) + n3(cp * 9.0) * 0.35, 0.23) * smoothstep(0.62, 0.42, cp.z) * smoothstep(-0.52, -0.34, cp.y);
-      col = mix(col, vec3(0.050, 0.028, 0.017), s * 0.88);
-      col = mix(col, mix(vec3(0.085, 0.040, 0.020), vec3(0.19, 0.095, 0.045), f), top * 0.85);                                              // the crest down its back
-      col = mix(col, vec3(0.060, 0.040, 0.030), smoothstep(-0.36, -0.58, cp.y) * 0.85);                                                     // dark socks
-      col = mix(col, vec3(0.055, 0.036, 0.028), smoothstep(0.70, 0.84, cp.z) * 0.85);                                                      // dark muzzle
-      col = mix(col, vec3(0.075, 0.045, 0.032), smoothstep(0.155, 0.185, x) * smoothstep(0.48, 0.54, cp.y) * 0.8);                           // ears
-      col = mix(col, vec3(0.040, 0.026, 0.020), smoothstep(-0.05, -0.22, cp.y) * smoothstep(0.06, 0.045, x) * smoothstep(-0.80, -0.84, cp.z)); // tail
-      diffuseColor.rgb = face(col, cp, vec3(0.012), vec3(0.23, 0.10, 0.02)); }`,
+  // only its spots: the rest is painted on its shape (hyaenaShape)
+  hyaena: `{ vec3 cp = vCoat; float x = abs(cp.x), s = spots(vec2(cp.z * 7.5, (cp.y + x * 0.7) * 7.5) + n3(cp * 9.0) * 0.35, 0.23) * smoothstep(0.56, 0.40, cp.z) * smoothstep(-0.50, -0.32, cp.y) * smoothstep(-0.87, -0.84, cp.z);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.050, 0.028, 0.017), s * 0.85); }`,
   lion: `{ vec3 cp = vCoat; float f = fur(cp), x = abs(cp.x);
       vec3 col = mix(vec3(0.42, 0.215, 0.062), vec3(0.62, 0.36, 0.125), 0.2 + 0.65 * f);
       col = mix(col, vec3(0.33, 0.155, 0.045), smoothstep(0.10, 0.36, cp.y - 0.3 * cp.z) * 0.45);                                           // deeper on the back
@@ -24811,7 +24993,7 @@ function workshop() {
 }
 const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] * (1 - t); for (const k in b) o[k] = (o[k] || 0) + b[k] * t; return o; };
 
-function orcShape(skeleton) {
+function orcShape({ skeleton }) {
   const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2)), mx = 0;
   const green = C(0x64962a), dark = C(0x35591c), pale = C(0xa3bd58), leather = C(0x5a3a20), hide = C(0x7a5230), iron = C(0x7d8086), cloth = C(0x46301f), boot = C(0x33221a), fur = C(0x6b5138), furTip = C(0xb79a72), hair = C(0x1d1a1c), bone = 0xf3e6c4;
   // its skin: darker above and on the back, paler in front, with dark spots
@@ -24908,7 +25090,7 @@ function orcShape(skeleton) {
   return K.shape(skeleton);
 }
 
-function pigShape(skeleton) {
+function pigShape({ skeleton }) {
   const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
   const pink = C(0xdc9a84), rose = C(0xc9776a), pale = C(0xf2c6b2), dark = C(0x3a2b2a), mud = C(0x5b4129), hoof = C(0x2c2320);
   const spots = [[0.26, 0.3, -0.3, 0.27], [-0.3, 0.16, -0.62, 0.2], [-0.24, 0.34, 0.12, 0.24], [0.33, -0.02, 0.2, 0.17], [0.1, 0.3, 0.62, 0.13], [-0.36, -0.08, -0.16, 0.13]];   // dark patches, as an old farm breed has
@@ -24991,10 +25173,124 @@ function snakeShape() {
   for (const s of [-1, 1]) { const c = K.put(M, mid(0.275, 0.002).addScaledVector(cross, s * 0.02), C(0x7a1420)); M.I.push(b[0], c, b[1]); }
   return K.shape(null);
 }
+/** which bones move a place: taken from the points of the file's own shape that lie nearest to it, on the same side of the body */
+function borrow(mesh) {
+  const G = mesh.geometry, P = G.attributes.position, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, names = mesh.skeleton.bones.map((b) => b.name), size = 0.09, cells = new Map(), key = (i, j, l) => (i + 50) * 10000 + (j + 50) * 100 + l + 50, at = (v) => Math.floor(v / size);
+  for (let i = 0; i < P.count; i++) { const k = key(at(P.getX(i)), at(P.getY(i)), at(P.getZ(i))); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+  return (p) => {
+    const near = [], [a, b, c] = [at(p.x), at(p.y), at(p.z)];
+    for (let r = 1; r < 6 && near.length < 4; r++) { near.length = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let l = -r; l <= r; l++) for (const v of cells.get(key(a + i, b + j, c + l)) || []) { const x = P.getX(v); if (x * p.x < 0 && Math.abs(p.x) > 0.04) continue; near.push([Math.hypot(x - p.x, P.getY(v) - p.y, P.getZ(v) - p.z), v]); } }
+    const o = {}; near.sort((q, w) => q[0] - w[0]).slice(0, 5).forEach(([d, v]) => { for (let q = 0; q < 4; q++) { const s = SW.getComponent(v, q) / (d + 0.01); if (s > 0) { const n = names[SI.getComponent(v, q)]; o[n] = (o[n] || 0) + s; } } });
+    return o;
+  };
+}
+/** the four legs of a dog-like animal, each on a paw with three claws. rows: [height, half width, half depth, place from nose to tail] */
+function fourLegs(K, sides, claw) {
+  const { V, lit, M } = K;
+  for (const s of [-1, 1]) for (const { x, rows, paw: [y, z, w, h, d], paint } of sides) {
+    K.tube(K.along(rows.map(([q, a, b, l]) => [s * x, q, l, a, b]), [1, 0, 0], paint), 10, [0, 0]);
+    K.tube([[-0.75, 0.6], [-0.35, 0.95], [0.3, 1.08], [0.75, 0.95], [1, 0.55]].map(([t, k]) => ({ at: V(s * x, y - h * (1 - k) * 0.8, z + t * d), x: V(w * k, 0, 0), y: V(0, h * k, 0), k: paint })), 10, [1, 1]);
+    for (const q of [-1, 0, 1]) K.spike([s * x + q * w * 0.5, y - h * 0.15, z + d * (q ? 0.8 : 0.92)], [s * x + q * w * 0.58, y - h * 0.8, z + d * (q ? 1.12 : 1.26)], w * 0.2, claw, 0x18110d, 3);
+    for (const q of [-1, 1]) { const r = (t, u, e) => K.put(M, V(s * x + q * w * 0.27 + e * w * 0.07, y + h * u, z + d * t), lit(paint(V(s * x, y, z + d), V(0, 0, 1)).multiplyScalar(0.35), V(0, 1, 0))), a = [r(0.45, 1.04, 0), r(0.86, 0.45, -1), r(0.86, 0.45, 1), r(1.0, -0.3, 0)]; M.I.push(a[0], a[1], a[2], a[1], a[3], a[2]); }   // the gaps between its toes
+  }
+}
+/** a mouth: a dark line on each side of a muzzle B from its front z0 back to z1; up: how high its corner turns */
+function grin(K, B, z0, z1, y, up, thick, hex) {
+  const { V, C, M } = K, n = 7;
+  for (const s of [-1, 1]) { const L = []; for (let i = 0; i <= n; i++) { const t = i / n, z = z0 + (z1 - z0) * t, h = y - 0.012 * Math.sin(t * 2.6) + up * t ** 3; let x = 0.3, d; while (x > 0.004 && (d = B.out(V(s * x, h, z))) > 0.0006) x -= Math.max(0.001, d * 0.8); L.push([thick, -thick].map((e) => K.put(M, V(s * (x + 0.0035), h + e * (1 - 0.6 * t), z), C(hex)))); } for (let i = 0; i < n; i++) M.I.push(L[i][0], L[i][1], L[i + 1][0], L[i + 1][0], L[i][1], L[i + 1][1]); }
+}
+/** pointed locks of fur that lie over each other on body B. list: [from nose to tail, angle from the top, length, width, how far it stands out] */
+function pelt(K, B, list, hue, tip) {
+  const { V, noise } = K;
+  for (const [z, a, len, wide, up] of list) { const [p, n] = B.at(z, a), h = noise(p, 47), c = hue(p, n).multiplyScalar(1 + 0.4 * Math.max(0, -Math.cos(a))), l = V(n.x * 0.1 + (noise(p, 31) - 0.5) * 0.6, -0.4 * Math.abs(Math.sin(a)) - 1.6 * Math.max(0, -Math.cos(a)), -1), t = c.clone().multiplyScalar(1.12).lerp(tip, 0.12 + 0.2 * h); K.lock(p.clone().addScaledVector(n, -0.003), l, n, len * (0.8 + 0.4 * h), wide, c.clone().multiplyScalar(0.82 + 0.16 * Math.max(0, -Math.cos(a))), t, up); }   // on the throat they hang down
+}
+
+// F140, the next three. The Dog: a red coat with a dark back, cream on its muzzle, chest, belly, socks and tail tip; one ear tips over
+function dogShape(mesh) {
+  const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, bones = borrow(mesh), g2 = (x, w) => Math.exp(-((x / w) ** 2));
+  const red = C(0xb5662c), dark = C(0x4f2a1a), cream = C(0xf3dfba), black = C(0x1a1413), inner = C(0xc98a78);
+  const hue = (p) => {
+    const x = Math.abs(p.x), n = noise(p, 9), c = red.clone().lerp(dark, 0.85 * sm(0.03, 0.15, p.y + 0.09 * (n - 0.5) - 0.35 * Math.max(0, p.z - 0.2)) * sm(0.42, 0.3, p.z));   // the dark back
+    let w = Math.max(sm(-0.12, -0.22, p.y + 0.4 * x) * sm(0.17, 0.09, x), sm(0.24, 0.34, p.z) * sm(0.14, 0.04, p.y - 0.42 * (p.z - 0.3)) * sm(0.15, 0.09, x) * sm(0.6, 0.52, p.z));   // the belly, the chest and the throat
+    w = Math.max(w, sm(-0.5, -0.58, p.y + 0.04 * (n - 0.5)), sm(0.33, 0.42, p.y) * sm(-0.8, -0.86, p.z));   // socks, the tip of its tail
+    if (p.z > 0.5) w = Math.max(w, sm(0.71, 0.8, p.z + 0.35 * (0.33 - p.y)), 0.9 * g2(x, 0.022) * sm(0.6, 0.7, p.z), sm(0.33, 0.27, p.y));   // the muzzle and a blaze between the eyes
+    return c.lerp(cream, w).multiplyScalar(0.86 + 0.24 * noise(p, 24));
+  };
+  const paint = (p, n, open = 1) => lit(hue(p), n, 0.55 + 0.45 * open);
+  K.on(bones, () => {
+    const balls = [[0, -0.02, -0.5, 0.155, 0.165, 0.17], [0, 0.005, -0.25, 0.155, 0.175, 0.26], [0, -0.035, 0.08, 0.185, 0.22, 0.24], [0, 0.02, 0.26, 0.17, 0.215, 0.17], [0, 0.18, 0.38, 0.145, 0.185, 0.14], [0, 0.32, 0.49, 0.125, 0.145, 0.13]];
+    for (const s of [-1, 1]) balls.push([s * 0.125, -0.09, -0.49, 0.1, 0.18, 0.15], [s * 0.13, -0.09, 0.24, 0.085, 0.17, 0.11]);
+    const B = blob(M, balls, 0.05, paint, -0.7, 0.62, -0.12, 0.3, 34, 26);
+    const face = [[0, 0.42, 0.595, 0.128, 0.115, 0.13], [0, 0.305, 0.79, 0.06, 0.056, 0.13], [0, 0.3, 0.875, 0.05, 0.045, 0.045], [0, 0.248, 0.755, 0.046, 0.032, 0.125]];
+    for (const s of [-1, 1]) face.push([s * 0.075, 0.345, 0.625, 0.07, 0.08, 0.09], [s * 0.052, 0.462, 0.685, 0.046, 0.03, 0.045], [s * 0.026, 0.292, 0.86, 0.036, 0.036, 0.045]);
+    const H = blob(M, face, 0.026, (p, n, open) => paint(p, n, open).lerp(lit(dark.clone(), n), 0.75 * g2(Math.hypot(Math.abs(p.x) - 0.085, p.y - 0.4, p.z - 0.715), 0.04)), 0.45, 0.93, 0.42, 0.3, 26, 24);
+    grin(K, H, 0.89, 0.71, 0.268, 0.035, 0.0055, 0x2a1511);
+    K.orb(M, [0, 0.334, 0.914], 0.03, [0, 0.25, 1], (t, a, n) => black.clone().multiplyScalar(1 + 1.6 * sm(0.5, 0.95, n.y)), 6, 9, 0.8);
+    for (const s of [-1, 1]) {
+      K.look([s * 0.083, 0.402, 0.708], 0.031, [s * 0.62, 0.06, 0.78], 0x8a4a18, { n: 11, pupil: 0.6 });
+      { const a = V(s * 0.05, 0.446, 0.73), c = dark.clone(); K.lock(a, V(s * 1, -0.15, -0.55), V(s * 0.5, 0.7, 0.7), 0.075, 0.026, c, c, 0.008); }   // a brow
+      // an ear: a cup that opens forward; the left one tips over at the end
+      const E = s > 0 ? [[0.082, 0.485, 0.57, 0.062], [0.108, 0.565, 0.55, 0.066], [0.126, 0.62, 0.562, 0.062], [0.138, 0.628, 0.608, 0.05], [0.148, 0.575, 0.645, 0.006]] : [[0.082, 0.485, 0.57, 0.062], [0.108, 0.555, 0.545, 0.066], [0.13, 0.615, 0.53, 0.05], [0.147, 0.655, 0.52, 0.028], [0.156, 0.676, 0.514, 0.003]], q = E.map(([x, y, z]) => V(s * x, y, z));
+      const rows = E.map(([, , , w], i) => { const t = q[Math.min(4, i + 1)].clone().sub(q[Math.max(0, i - 1)]).normalize(), e = V(1, 0, -s * 0.45); e.addScaledVector(t, -e.dot(t)).normalize(); const n = t.clone().cross(e).normalize(); if (i < 3 || s < 0 ? n.z > 0 : n.y < 0) n.negate();   // n: the back of the ear
+        return [[-1, 0], [-0.6, 0.42], [0, 0.6], [0.6, 0.42], [1, 0], [0.55, 0.12], [0, 0.26], [-0.55, 0.12]].map(([a, b], j) => { const p = q[i].clone().addScaledVector(e, a * w).addScaledVector(n, b * w); return K.put(M, p, j < 5 ? lit(red.clone().lerp(dark, 0.45 + 0.4 * i / 4), n) : lit(inner.clone().multiplyScalar(0.6 + 0.1 * i), V(0, 0.5, 0.5))); }); });
+      K.skin(M, rows, 8);
+    }
+    fourLegs(K, [
+      { x: 0.15, paint, paw: [-0.648, 0.325, 0.06, 0.04, 0.085], rows: [[-0.06, 0.075, 0.1, 0.255], [-0.2, 0.066, 0.082, 0.25], [-0.33, 0.052, 0.062, 0.262], [-0.46, 0.046, 0.052, 0.272], [-0.58, 0.044, 0.048, 0.28], [-0.65, 0.05, 0.056, 0.295]] },
+      { x: 0.163, paint, paw: [-0.648, -0.615, 0.058, 0.04, 0.085], rows: [[-0.06, 0.08, 0.13, -0.47], [-0.18, 0.08, 0.125, -0.47], [-0.29, 0.06, 0.088, -0.51], [-0.385, 0.045, 0.06, -0.605], [-0.47, 0.039, 0.048, -0.655], [-0.58, 0.041, 0.045, -0.67], [-0.65, 0.047, 0.052, -0.645]] }], 0x3a2a20);
+    const T = [[0, 0.06, -0.58, 0.05], [0, 0.1, -0.69, 0.045], [0, 0.19, -0.8, 0.056], [0, 0.31, -0.88, 0.06], [0, 0.41, -0.915, 0.042], [0, 0.485, -0.92, 0.006]]; K.tube(K.along(T, [1, 0, 0], paint), 9, [0, 1]);
+    for (let i = 0; i < 16; i++) { const t = 1.3 + i / 16 * 3, j = Math.floor(t), f = t - j, p = V(0, T[j][1] + (T[j + 1][1] - T[j][1]) * f, T[j][2] + (T[j + 1][2] - T[j][2]) * f), a = i * 2.4, o = V(Math.sin(a), Math.cos(a) * 0.5, Math.cos(a) * -0.86), c = hue(p); K.lock(p.addScaledVector(o, 0.035), V(o.x * 0.6, 1, -0.35 + o.z * 0.5), o, 0.11, 0.05, c.clone().multiplyScalar(0.85), c.clone().multiplyScalar(1.15), 0.012); }
+    const L = []; for (let r = 0; r < 5; r++) for (let i = 0; i < 6; i++) L.push([0.5 - r * 0.055, Math.PI + (i + (r % 2) / 2 - 2.75) * 0.27, 0.12, 0.085, 0.024]);   // a ruff on its throat and chest
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 4; i++) L.push([0.4 - r * 0.075, (i + (r % 2) / 2 - 1.75) * 0.3, 0.1, 0.066, 0.017]);   // the back of its neck
+    for (let r = 0; r < 3; r++) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) L.push([-0.52 - r * 0.045, s * (1.15 + i * 0.38 + (r % 2) * 0.2), 0.1, 0.062, 0.026]);   // its thighs
+    pelt(K, B, L.sort((a, b) => a[0] - b[0]), hue, cream);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const p = V(s * 0.125, 0.4 - i * 0.045, 0.6 - i * 0.012), c = hue(p); K.lock(p, V(s * 0.4, -0.5, -1), V(s, 0, 0.2), 0.09, 0.055, c.clone().multiplyScalar(0.85), c.clone().multiplyScalar(1.15), 0.014); }   // cheeks
+  });
+  return K.shape(mesh.skeleton);
+}
+
+// The Hyaena: a high neck with a wild crest, a sloping back, round ears, a dark muzzle with teeth. Its spots are painted by COATS.hyaena
+function hyaenaShape(mesh) {
+  const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, bones = borrow(mesh), g2 = (x, w) => Math.exp(-((x / w) ** 2));
+  const sand = C(0xb8945e), pale = C(0xdcc496), brown = C(0x6b4526), dark = C(0x2b1d18), ear = C(0x9a6a58);
+  const hue = (p) => {
+    const x = Math.abs(p.x), n = noise(p, 8), c = sand.clone().lerp(brown, 0.45 * sm(0.0, 0.3, p.y - 0.33 * p.z - 0.12 + 0.1 * (n - 0.5)) * sm(0.62, 0.5, p.z)).lerp(pale, 0.75 * sm(0.0, -0.14, p.y - 0.25 * Math.max(0, p.z)) * sm(0.2, 0.08, x) + 0.4 * sm(0.52, 0.6, p.z) * sm(0.52, 0.42, p.y) * sm(0.8, 0.72, p.z));
+    return c.lerp(dark, Math.max(0.88 * sm(-0.36, -0.58, p.y + 0.06 * (n - 0.5)), 0.9 * sm(0.74, 0.85, p.z + 0.1 * (n - 0.5)), 0.9 * sm(0.0, -0.16, p.y) * sm(-0.86, -0.9, p.z) * sm(0.07, 0.05, x))).multiplyScalar(0.85 + 0.26 * noise(p, 24));
+  };
+  const paint = (p, n, open = 1) => lit(hue(p), n, 0.5 + 0.5 * open);
+  K.on(bones, () => {
+    const balls = [[0, 0.09, -0.66, 0.145, 0.19, 0.17], [0, 0.12, -0.38, 0.17, 0.25, 0.27], [0, 0.15, -0.05, 0.19, 0.315, 0.27], [0, 0.21, 0.18, 0.18, 0.32, 0.18], [0, 0.35, 0.36, 0.145, 0.235, 0.17], [0, 0.46, 0.5, 0.125, 0.165, 0.14]];
+    for (const s of [-1, 1]) balls.push([s * 0.125, 0.0, -0.66, 0.09, 0.2, 0.15], [s * 0.13, 0.03, 0.15, 0.085, 0.23, 0.12]);
+    const B = blob(M, balls, 0.055, paint, -0.84, 0.64, 0.04, 0.44, 40, 32);
+    const face = [[0, 0.505, 0.6, 0.135, 0.13, 0.14], [0, 0.41, 0.79, 0.076, 0.07, 0.13], [0, 0.4, 0.875, 0.062, 0.055, 0.05], [0, 0.332, 0.76, 0.06, 0.034, 0.13]];
+    for (const s of [-1, 1]) face.push([s * 0.09, 0.425, 0.62, 0.075, 0.105, 0.1], [s * 0.058, 0.56, 0.69, 0.052, 0.034, 0.05], [s * 0.032, 0.392, 0.865, 0.04, 0.042, 0.048]);
+    const H = blob(M, face, 0.028, (p, n, open) => paint(p, n, open).lerp(lit(dark.clone(), n), 0.85 * g2(Math.hypot(Math.abs(p.x) - 0.095, p.y - 0.495, p.z - 0.72), 0.05)), 0.44, 0.94, 0.5, 0.39, 30, 28);
+    grin(K, H, 0.905, 0.7, 0.352, 0.045, 0.009, 0x120807);
+    for (const s of [-1, 1]) {
+      for (const [x, z, h] of [[0.05, 0.888, 0.04], [0.078, 0.83, 0.024], [0.084, 0.79, 0.022]]) K.spike([s * x, 0.342, z], [s * (x + 0.004), 0.342 + h, z + 0.004], 0.0095, 0xd8c89a, 0xfff4d6, 4);   // teeth
+      K.look([s * 0.094, 0.497, 0.716], 0.033, [s * 0.7, 0.04, 0.72], 0xd8851c, { n: 12, pupil: 0.42 });
+      K.lock(V(s * 0.045, 0.545, 0.752), V(s * 1, 0.12, -0.6), V(s * 0.5, 0.7, 0.7), 0.1, 0.036, dark, brown, 0.01);
+      const e = V(s * 0.45, 0.12, 0.88).normalize(); K.orb(M, [s * 0.142, 0.63, 0.575], 0.088, [e.x, e.y, e.z], (t, a, n) => t < 0.36 ? ear.clone().multiplyScalar(0.4 + 1.3 * t) : lit((t < 0.52 ? brown : dark).clone(), n), 9, 13, 0.34);   // round ears
+    }
+    K.orb(M, [0, 0.432, 0.916], 0.036, [0, 0.25, 1], (t, a, n) => C(0x0e0a0a).multiplyScalar(1 + 2.2 * sm(0.5, 0.95, n.y)), 6, 9, 0.75);
+    fourLegs(K, [
+      { x: 0.13, paint, paw: [-0.692, 0.215, 0.064, 0.043, 0.085], rows: [[0.0, 0.085, 0.12, 0.155], [-0.15, 0.074, 0.093, 0.14], [-0.3, 0.056, 0.066, 0.125], [-0.45, 0.049, 0.055, 0.128], [-0.6, 0.046, 0.051, 0.145], [-0.69, 0.053, 0.06, 0.175]] },
+      { x: 0.13, paint, paw: [-0.692, -0.735, 0.06, 0.043, 0.085], rows: [[0.0, 0.092, 0.145, -0.675], [-0.1, 0.086, 0.125, -0.68], [-0.2, 0.067, 0.09, -0.71], [-0.32, 0.05, 0.062, -0.785], [-0.44, 0.043, 0.052, -0.838], [-0.57, 0.042, 0.048, -0.81], [-0.69, 0.05, 0.056, -0.775]] }], 0x4a3a30);
+    K.tube(K.along([[0, 0.17, -0.79, 0.045], [0, 0.11, -0.868, 0.034], [0, -0.02, -0.905, 0.03], [0, -0.17, -0.92, 0.038], [0, -0.3, -0.925, 0.006]], [1, 0, 0], paint), 7, [0, 1]);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, p = V(Math.sin(a) * 0.026, -0.04 - i * 0.012, -0.912 + Math.cos(a) * 0.026); K.lock(p, V(Math.sin(a) * 0.3, -1, Math.cos(a) * 0.3), V(Math.sin(a), 0.1, Math.cos(a)), 0.18, 0.042, dark, dark.clone().multiplyScalar(1.9), 0.012); }   // the dark tuft of its tail
+    const L = [], R = []; for (let r = 0; r < 13; r++) for (const s of [-1, 1]) for (let i = 0; i < 5; i++) L.push([0.47 - r * 0.092, s * (0.5 + (i + (r % 2) / 2) * 0.36), 0.12, 0.066, 0.018]);   // its shaggy coat
+    pelt(K, B, L.filter(([z, a]) => !(Math.abs(a) > 1.9 && z < 0.2)).sort((a, b) => a[0] - b[0]), hue, pale);
+    for (let r = 0; r < 27; r++) for (const i of r % 2 ? [-1, 0, 1] : [-0.5, 0.5]) R.push([0.57 - r * 0.042, i * 0.17, 1 - r / 34]);
+    for (const [z, a, k] of R.reverse()) { const [p, n] = B.at(z, a), h = noise(p, 47); K.lock(p.addScaledVector(n, -0.006), V(n.x * 0.8 + (h - 0.5) * 0.3, 0.95 * k, -0.9), V(n.x, 0.6, 0.6), (0.09 + 0.1 * k) * (0.8 + 0.4 * h), 0.06, dark, brown.clone().lerp(sand, 0.35 * h), 0.02); }   // the crest
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const p = V(s * 0.145, 0.5 - i * 0.05, 0.58 - i * 0.015), c = hue(p); K.lock(p, V(s * 0.35, -0.45, -1), V(s, 0, 0.2), 0.12, 0.06, c.clone().multiplyScalar(0.75), c.clone().lerp(pale, 0.4), 0.016); }
+  });
+  return K.shape(mesh.skeleton);
+}
+const SHAPES = { orc: orcShape, pig: pigShape, snake: snakeShape, dog: dogShape, hyaena: hyaenaShape };
 /** gives a creature its new shape in place of the file's. After it was measured, so its size stays what it was */
 function remake(model, kind) {
   let mesh = null; model.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
-  mesh.geometry = REMADE[kind] ||= (kind === 'orc' ? orcShape : kind === 'pig' ? pigShape : snakeShape)(mesh.skeleton);
+  mesh.geometry = REMADE[kind] ||= SHAPES[kind](mesh);
   const m = mesh.material; m.map = m.normalMap = m.roughnessMap = m.metalnessMap = m.emissiveMap = m.aoMap = null; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.8; m.metalness = 0; m.side = THREE.DoubleSide; m.needsUpdate = true;
 }
 return { dressRabbit, remake, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
@@ -25775,6 +26071,7 @@ const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'ene
 const CREATURE_FALL = { g: 32, max: 28 };
 const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
 
+const WAY_OUT = { again: 12, step: 0.5, looks: 500, far: 12, drop: 0.9 };   // L140: caught twice within so many seconds; the size of a step and how many places it looks at; no longer way than this; on that way it jumps down so far
 const CRACK = 0.08;            // metres to each side: a gap narrower than twice this lets no creature through
 class CreatureSim {
   constructor() {
@@ -25842,13 +26139,14 @@ class CreatureSim {
     for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r) return true;
     if (this.extraBlock && this.extraBlock(x, z, y)) return true;      // e.g. the zombie arena's barricades
     const h = this.ground(x, z, y);
-    if (h == null || Math.abs(h - y) > (r && r.raid ? HOUSE_STEP : 0.3)) return true;          // a step, a drop or nothing there
+    if (h == null || Math.abs(h - y) > (r && r.raid ? HOUSE_STEP : 0.3) && !(r && r.wayOut && h < y && y - h < WAY_OUT.drop)) return true;          // a step, a drop or nothing there
     if (this.solidAt(x, z, h)) return true;                        // a wall, a fence, a closed door
     // v0.7.107: cave rock at body height (a wall that leans in, a low roof)
     const C = this.world.caves;
     if (C && C.inBox(x, z, 0.5) && (C.solid(x, h + 0.45, z) || C.solid(x, h + Math.min(1.5, Math.max(0.5, (r && r.height) || 1)), z))) return true;
     if (this._deep(x, z, h)) return true;
-    if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && this.badFooting(r, x, z, h)) return true;
+    // (L140: a way round was found in half-metre steps, over which it isn't too steep. Never into the water)
+    if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && !(r.wayOut && !this._wet(x, z, h)) && this.badFooting(r, x, z, h)) return true;
     return false;
   }
   // v0.7.135 (owner: "creatures need to be smarter about water, if they get close to the shore area they need to turn away
@@ -26569,7 +26867,9 @@ class CreatureSim {
       // instead of pacing back and forth along the wall or the water's edge
       const G = r.giveUp;
       if (G && (this.clock > G.until || Math.hypot(player.x - G.x, player.z - G.z) > 1.5)) { r.giveUp = null; r.stuckN = 0; }
+      const on = r.wayOut && this._nextOut(r, player);   // L140: caught here before: round by the way it found
       if (r.giveUp) { r.goal = null; r.detour = null; faceOnly = true; }
+      else if (on && (walled || pd > reach)) { r.goal = { x: on.x, z: on.z }; r.run = true; }
       else if (walled) { r.goal = { x: player.x, z: player.z }; r.run = true; }   // so near, and a wall between: it looks for a way round
       else if (pd > reach) {
         // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
@@ -26747,12 +27047,33 @@ class CreatureSim {
       if (score > bs) { bs = score; best = { a, d }; }
     }
     r.stuckN = (r.stuckN || 0) + 1;
+    r.wayOut = null;
+    // L140: it waited here a moment ago and is caught again (between a rock wall and a giant mushroom, on a ledge): a way round, if a short one leads to you
+    if (hunting && r.stuckN >= 2 && this._player && this._findOut(r)) return;
     if (hunting && r.stuckN >= 2 && this._player) { r.giveUp = { until: this.clock + 4, x: r.huntX ?? r.x, z: r.huntZ ?? r.z }; r.detour = null; r.goal = null; r.speed = 0; return; }
     if (best) {
       r.lastDetour = best.a;
       r.detour = { x: r.x + Math.sin(best.a) * best.d, z: r.z + Math.cos(best.a) * best.d, until: this.clock + (hunting ? 1.2 : 2.5) };
       if (!hunting) r.goal = null;
     } else { r.goal = null; r.wait = 1 + Math.random(); r.speed = 0; r.want = 0; r.detour = null; }
+  }
+
+  /** caught at the same place a second time within some seconds? Then look for a way round to what it hunts, not a long one */
+  _findOut(r) {
+    const was = r.caught, x = r.huntX ?? r.x, z = r.huntZ ?? r.z;
+    r.caught = { x: r.x, z: r.z, t: this.clock };
+    if (!was || this.clock - was.t > WAY_OUT.again || Math.hypot(was.x - r.x, was.z - r.z) > 2.5) return false;
+    const way = this._wayTo(r, x, z, WAY_OUT.step, WAY_OUT.looks), end = way.at(-1);
+    if (!end || Math.hypot(end.x - x, end.z - z) > 1.6 || way.length * WAY_OUT.step > WAY_OUT.far) return false;
+    r.wayOut = { way, x, z, until: this.clock + 10 }; r.stuckN = 0; r.detour = null;
+    return true;
+  }
+  /** the next piece of that way, or null once it's done or you are somewhere else */
+  _nextOut(r, player) {
+    const o = r.wayOut;
+    while (o.way.length && Math.hypot(o.way[0].x - r.x, o.way[0].z - r.z) < 0.35) o.way.shift();
+    if (!o.way.length || this.clock > o.until || Math.hypot(player.x - o.x, player.z - o.z) > 2.5) return (r.wayOut = null);
+    return o.way[0];
   }
 
   // ---- G20: the rest of the drawing hooks update() calls (no-ops here; app/view/creatures.js draws)
@@ -27100,8 +27421,9 @@ function liteLists(geo, shares) {
   let q = known.get(geo); if (q) return q;
   known.set(geo, (q = [geo])); q.ready = false;
   const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight, A.color && A.color.itemSize === 3 ? A.color : null];
-  if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
-  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  const numbers = (a) => { if (!a.normalized) return Float32Array.from(a.array); const n = a.itemSize, out = new Float32Array(a.count * n); for (let i = 0; i < out.length; i++) out[i] = a.getComponent(Math.floor(i / n), i % n); return out; };      // (the old Mainland's shapes are stored in small whole numbers)
+  if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || (a.normalized && A.skinIndex)))) { q.none = true; return q; }
+  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? numbers(a) : null)), index = Uint32Array.from(geo.index.array);
   try {
     ask({ pos, nor, uv, si, sw, col, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
       for (const l of lists) {
@@ -27111,8 +27433,52 @@ function liteLists(geo, shares) {
       }
       q.ready = true;
     });
-  } catch (e) { console.warn('lighter models', e); }
+  } catch (e) { q.none = true; console.warn('lighter models', e); }
   return q;
+}
+/**
+ * A lighter copy of a shape that is mostly loose leaves (trees, bushes, grass). Leaving points out makes a crown thin, so here every leaf
+ * becomes two triangles that cover as much as it did. (Leaving out every other leaf and making the rest bigger was visible.) Null: it isn't made of leaves.
+ */
+const leafy = new WeakMap(), LEAF_MOST = 24;
+function leafLists(geo) {
+  if (leafy.has(geo)) return leafy.get(geo);
+  const done = (q) => { leafy.set(geo, q); return q; }, A = geo.attributes, P = A.position, I = geo.index && geo.index.array;
+  if (!I || !A.normal || A.skinIndex || Object.keys(geo.morphAttributes).length || Object.values(A).some((a) => a.isInterleavedBufferAttribute)) return done(null);
+  const up = Int32Array.from({ length: P.count }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, at = new Map();
+  for (const i of new Set(I)) { const k = P.getX(i) + ',' + P.getY(i) + ',' + P.getZ(i); if (at.has(k)) up[top(i)] = top(at.get(k)); else at.set(k, i); }
+  for (let i = 0; i < I.length; i += 3) { up[top(I[i])] = top(I[i + 1]); up[top(I[i + 1])] = top(I[i + 2]); }
+  const pieces = new Map(); for (let i = 0; i < I.length; i += 3) { const k = top(I[i]); if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(I[i], I[i + 1], I[i + 2]); }
+  const v = (i) => new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)), rest = [], leaves = []; let inLeaves = 0;
+  for (const T of pieces.values()) {
+    const n = T.length / 3, whole = new THREE.Vector3(), L = [...new Set(T)], V = new Map(L.map((i) => [i, v(i)])); let area = 0;
+    if (n > 2 && n <= LEAF_MOST) for (let i = 0; i < T.length; i += 3) { const c = V.get(T[i + 1]).clone().sub(V.get(T[i])).cross(V.get(T[i + 2]).clone().sub(V.get(T[i]))); area += c.length(); whole.add(c); }
+    if (!area || whole.length() < area * 0.8) { for (const i of T) rest.push(i); continue; }      // a ball or a twig
+    // its two ends, and what sticks out most on each side of the line between them
+    let a = L[0], b = L[0], most = -1; for (const i of L) for (const j of L) { const d = V.get(i).distanceToSquared(V.get(j)); if (d > most) { most = d; a = i; b = j; } }
+    const N = whole.clone().normalize(), side = V.get(b).clone().sub(V.get(a)).cross(N).normalize(); let c = -1, d = -1, lo = 0, hi = 0;
+    for (const i of L) { const q = V.get(i).clone().sub(V.get(a)).dot(side); if (q < lo) { lo = q; c = i; } if (q > hi) { hi = q; d = i; } }
+    const four = [a, d, b, c].filter((i) => i >= 0), mid = new THREE.Vector3(); for (const i of four) mid.addScaledVector(V.get(i), 1 / four.length);
+    const now = new THREE.Vector3(); for (let k = 2; k < four.length; k++) now.add(V.get(four[k - 1]).clone().sub(V.get(four[0])).cross(V.get(four[k]).clone().sub(V.get(four[0]))));
+    const grow = Math.sqrt(area / (Math.abs(now.dot(N)) || 1e-9)); if (four.length < 3 || grow > 1.6) { for (const i of T) rest.push(i); continue; }
+    if (now.dot(N) < 0) four.reverse();
+    leaves.push({ four, V, mid, grow }); inLeaves += n;
+  }
+  if (inLeaves < I.length / 3 * 0.5) return done(null);
+  const make = () => {
+    const from = [], move = [], idx = [], seen = new Map();
+    for (const i of rest) { if (!seen.has(i)) { seen.set(i, from.length); from.push(i); move.push(null); } idx.push(seen.get(i)); }
+    for (const l of leaves) { const s = from.length; for (const i of l.four) { from.push(i); move.push(l.V.get(i).clone().sub(l.mid).multiplyScalar(l.grow).add(l.mid)); } for (let k = 2; k < l.four.length; k++) idx.push(s, s + k - 1, s + k); }
+    const g = new THREE.BufferGeometry();
+    for (const k in A) {
+      const o = A[k], w = o.itemSize, own = k === 'position' ? new Float32Array(from.length * w) : new o.array.constructor(from.length * w);
+      from.forEach((i, j) => { if (k === 'position') { const q = move[j]; own[j * 3] = q ? q.x : P.getX(i); own[j * 3 + 1] = q ? q.y : P.getY(i); own[j * 3 + 2] = q ? q.z : P.getZ(i); } else for (let c = 0; c < w; c++) own[j * w + c] = o.array[i * w + c]; });
+      g.setAttribute(k, new THREE.BufferAttribute(own, w, k !== 'position' && o.normalized));
+    }
+    g.setIndex(idx); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; return g;
+  };
+  const q = [geo, make()]; q.ready = true; q.loss = 0.15;      // (a bent leaf is flat now)
+  return done(q);
 }
 /** Which step to draw `far` away (steps: [[from metres, ...] ...], 0: the whole one), when step `is` is drawn now: it changes back a little nearer than it changed, so it doesn't flicker on the line. */
 function liteLevel(steps, is, far) {
@@ -27120,7 +27486,7 @@ function liteLevel(steps, is, far) {
   return n;
 }
 
-return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get liteLevel() { return liteLevel; } };
+return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get leafLists() { return leafLists; }, get liteLevel() { return liteLevel; } };
 })();
 
 // ===== app/view/creatures.js
@@ -27245,8 +27611,9 @@ function dissolvable(base) {
         if (dn < uDiss) discard;
         // the edge of the rotting flesh darkens before it goes
         diffuseColor.rgb *= mix(1.0, 0.35, smoothstep(uDiss + 0.12, uDiss, dn) * step(0.001, uDiss));`);
+    if (base.userData.glow) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor * vColor;');   // F140: only its bright places glow
   };
-  m.customProgramCacheKey = () => 'rat-dissolve';
+  m.customProgramCacheKey = () => 'rat-dissolve' + (base.userData.glow ? '-glow' : '');
   return m;
 }
 
@@ -27887,6 +28254,31 @@ const PROC_BUILD = {
   // (look: 'earth'): the same shape in rock: a boulder body, stones circling it, no sparks
   elemental(T) {
     const { merge, S, ball, box } = PK, earth = T.look === 'earth';
+    if (!earth) {   // a figure of dark crystal with a burning face: chest, head and horns in the body, the belt of splinters (core) and the shards turn round it, lightning (arc) jumps between them
+      const { V, C: c, sm, put, pile } = SOFT, deep = c(0x2a1f96), blue = c(0x2c5cf0), sky = c(0x62c8ff), hot = c(0xe8fbff), done = (M) => { const g = SOFT.done(M).toNonIndexed(); g.computeVertexNormals(); return g; };
+      // rings [height, half width, half depth, forward, color] with n corners, closed to a point at both ends
+      const gem = (M, rings, n, top, low, tip = sky, turn = 0) => { const R = rings.map(([y, w, d, z, k], i) => Array.from({ length: n }, (_, j) => { const a = (j + 0.5) / n * Math.PI * 2 + turn; return put(M, V(Math.sin(a) * w, y, z + Math.cos(a) * d), k.clone().multiplyScalar(0.8 + 0.4 * ((j * 5 + i * 3) % 7) / 6)); })), a = put(M, V(...top), tip), b = put(M, V(...low), tip), e = R.length - 1; SOFT.skin(M, R, n); for (let j = 0; j < n; j++) { M.I.push(a, R[0][j], R[0][(j + 1) % n], b, R[e][(j + 1) % n], R[e][j]); } };
+      const thorn = (M, from, to, r, root, tip) => { const A = V(...from), B = V(...to), t = B.clone().sub(A).normalize(), x = V(0, 0, 1).cross(t).normalize(), y = t.clone().cross(x), q = [0, 1, 2].map((j) => put(M, A.clone().addScaledVector(x, Math.sin(j * 2.094) * r).addScaledVector(y, Math.cos(j * 2.094) * r), root)), e = put(M, B, tip); for (let j = 0; j < 3; j++) M.I.push(q[j], q[(j + 1) % 3], e); };
+      const B = pile();
+      gem(B, [[1.17, 0.2, 0.15, 0, blue], [1.07, 0.33, 0.21, 0, deep], [0.86, 0.2, 0.17, 0, blue], [0.62, 0.13, 0.12, 0, deep]], 6, [0, 1.24, 0], [0, 0.14, 0]);
+      { const q = [[0, 1.12, 0.205], [-0.075, 0.99, 0.215], [0, 0.82, 0.19], [0.075, 0.99, 0.215]].map((p, i) => put(B, V(...p), i % 2 ? sky : hot)), m = put(B, V(0, 0.99, 0.27), hot); for (let i = 0; i < 4; i++) B.I.push(m, q[i], q[(i + 1) % 4]); }   // its heart, a burning stone in the chest
+      gem(B, [[1.45, 0.1, 0.1, 0.03, deep], [1.33, 0.155, 0.15, 0.05, blue], [1.2, 0.09, 0.1, 0.07, deep]], 6, [0, 1.5, 0], [0, 1.1, 0.1], blue);
+      for (const s of [-1, 1]) {
+        thorn(B, [s * 0.09, 1.42, 0], [s * 0.2, 1.68, -0.08], 0.05, blue, sky); thorn(B, [s * 0.13, 1.34, -0.02], [s * 0.33, 1.46, -0.1], 0.04, deep, sky); thorn(B, [s * 0.26, 1.1, 0], [s * 0.47, 1.3, -0.05], 0.085, deep, sky);
+        const e = [[0.03, 1.325, 0.215], [0.115, 1.395, 0.17], [0.105, 1.335, 0.185]].map(([x, y, z]) => put(B, V(s * x, y, z), hot)); B.I.push(...(s > 0 ? e : e.reverse()));   // slanted eyes
+      }
+      const lips = [[-0.075, 1.25, 0.18], [-0.035, 1.285, 0.21], [0, 1.24, 0.21], [0.035, 1.285, 0.21], [0.075, 1.25, 0.18]].map(([x, y, z]) => put(B, V(x, y, z), sky)); B.I.push(lips[0], lips[2], lips[1], lips[2], lips[4], lips[3]);   // a jagged mouth
+      const belt = pile(); for (let i = 0; i < 6; i++) { const a = i * 1.047, r = 0.25, x = Math.sin(a), z = Math.cos(a); thorn(belt, [x * r * 0.7, -0.17, z * r * 0.7], [x * r * 1.35, -0.55 - 0.14 * (i % 2), z * r * 1.35], 0.07, blue, sky); }
+      const parts = [['core', done(belt), 0, 1.0, 0]];
+      for (let k = 0; k < 6; k++) { const M = pile(), h = (0.1 + (k % 3) * 0.04) * 1.8, w = h * 0.42; gem(M, [[h * 0.25, w, w, 0, k % 2 ? blue : deep]], 5, [0, h, 0], [0, -h, 0]); parts.push(['sh' + k, done(M), 0, 1.0, 0]); }
+      const arc = pile(), bolt = (pts) => { let last = null; pts.forEach((p, i) => { const q = V(...p), r = 0.017 * (1 - 0.75 * i / (pts.length - 1)), row = [0, 1, 2].map((j) => put(arc, q.clone().add(V(Math.sin(j * 2.094) * r, Math.cos(j * 2.094) * r, Math.sin(j * 2.094 + 1) * r)), hot)); if (last) SOFT.skin(arc, [last, row], 3); last = row; }); };
+      for (let b = 0; b < 3; b++) {   // three forked bolts round the body
+        const L = []; for (let i = 0; i < 6; i++) { const a = b * 2.094 + i * 0.36 + (i % 2) * 0.12, r = 0.24 + i * 0.085; L.push([Math.sin(a) * r, 0.55 + b * 0.27 + (i % 2 ? 0.13 : -0.06) + i * 0.02, Math.cos(a) * r]); } bolt(L);
+        const f = L[3], a = b * 2.094 + 1.0; bolt([f, [Math.sin(a) * 0.62, f[1] - 0.2, Math.cos(a) * 0.62], [Math.sin(a + 0.22) * 0.7, f[1] - 0.15, Math.cos(a + 0.22) * 0.7]]);
+      }
+      parts.push(['arc', done(arc), 0, 0, 0]);
+      return { kind: 'hover', h: 1.6, body: done(B), parts, emissive: 0xffffff, glow: true };
+    }
     const C = earth ? [0x6e5a40, 0x4a3c2a, 0x8a7656, 0x5c4a34, 0x3a5a2a] : [0xbfe8ff, 0xffffff, 0x6ec8ff, 0x3a7aff, 0x9ad8ff];
     const core = earth ? merge([S(ball(0.42, 0), C[0], 0, 0, 0, 1.1, 1.3, 1), S(ball(0.24, 0), C[1], 0.18, 0.32, 0.12), S(ball(0.22, 0), C[2], -0.2, -0.3, 0.1), S(ball(0.18, 0), C[4], -0.1, 0.42, -0.15), S(ball(0.25, 0), C[3], 0, -0.62, 0, 1.2, 0.8, 1.1)])
       : merge([S(new THREE.OctahedronGeometry(0.34, 0), C[0], 0, 0, 0, 1, 1.5, 1), S(ball(0.2, 1), C[1], 0, 0, 0), S(new THREE.OctahedronGeometry(0.2, 0), C[2], 0, -0.5, 0, 1, 2, 1)]);
@@ -27907,7 +28299,7 @@ function makeProc(T) {
   const A = PROC_CACHE[key] || (PROC_CACHE[key] = (() => {
     const a = PROC_BUILD[T.proc](T);
     a.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: a.emissive ? 0.35 : 0.85, flatShading: !a.smooth,   // v0.7.363: smooth: rounded shading (the sheep)
-      ...(a.emissive ? { emissive: a.emissive, emissiveIntensity: 0.9 } : {}) });
+      ...(a.emissive ? { emissive: a.emissive, emissiveIntensity: 0.9 } : {}) }); if (a.glow) { a.mat.userData.glow = true; a.mat.side = THREE.DoubleSide; }
     return a;
   })());
   const mat = dissolvable(A.mat);
@@ -31867,7 +32259,14 @@ function berryBushBerries(rnd) {
   }
   return out;
 }
-const berryGeo = new THREE.IcosahedronGeometry(1, 2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
+/** a ball whose triangles share their corners (then it can have lighter copies, view/lite-models.js) */
+function roundBall(detail) {
+  const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, at = new Map(), pos = [], idx = [];
+  for (let i = 0; i < P.count; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)], k = q.map((v) => v.toFixed(4)).join(); if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(...q); } idx.push(at.get(k)); }
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(pos, 3)); b.setIndex(idx); g.dispose();
+  return b;
+}
+const berryGeo = roundBall(2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
 /** A Tibia blueberry bush (2785), about 1 m tall. picked = the bare bush (2786): the berries are hidden. */
 function makeBerryBush(rnd, picked = false) {
   const group = new THREE.Group();
@@ -31912,9 +32311,32 @@ function addBerryBox(world, x, y, z, s) {
   box.shape = () => shape;
   return box;
 }
+/** The bushes of a map drawn together, in one go for each kind of part instead of six for each bush. Each bush stays in its place, unseen, and still says whether it's picked. */
+function layBushes(group, bushes) {
+  if (bushes.length < 2) return;
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert(), M = new THREE.Matrix4(), one = new THREE.Matrix4(), C = new THREE.Color(), kinds = new Map();
+  for (const b of bushes) b.traverse((o) => {
+    if (!o.isMesh) return;
+    const k = o.geometry.uuid + o.material.uuid; if (!kinds.has(k)) kinds.set(k, []);
+    M.multiplyMatrices(inv, o.matrixWorld);
+    for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { const m = M.clone(); if (o.isInstancedMesh) { o.getMatrixAt(i, one); m.multiply(one); } kinds.get(k).push({ o, b, m, color: o.instanceColor ? (o.getColorAt(i, C), C.getHex()) : null }); }
+  });
+  const none = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const L of kinds.values()) {
+    const o = L[0].o, im = new THREE.InstancedMesh(o.geometry, o.material, L.length), berry = o.isInstancedMesh;
+    im.name = berry ? 'bush berries' : 'bushes'; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.raycast = () => {}; im.userData.sharedMapItem = true; im.userData.fine = berry;
+    L.forEach((e, i) => { im.setMatrixAt(i, e.m); if (e.color !== null) im.setColorAt(i, C.setHex(e.color)); });
+    im.computeBoundingSphere(); group.add(im);
+    if (!berry) continue;
+    for (const b of bushes) (b.userData.laid ||= []).push((picked) => { L.forEach((e, i) => { if (e.b === b) im.setMatrixAt(i, picked ? none : e.m); }); im.instanceMatrix.needsUpdate = true; });
+  }
+  for (const b of bushes) { b.parent.visible = false; b.parent.userData.together = true; if (!b.userData.berries.visible) for (const f of b.userData.laid) f(true); }
+}
 /** Picked (2786): berries gone. Not picked (2785): berries back. Keeps the server id on the model. */
 function setBerryBushPicked(group, picked) {
   if (group.userData.berries) group.userData.berries.visible = !picked;
+  for (const f of group.userData.laid || []) f(picked);
   group.userData.tibiaServerId = picked ? 2786 : 2785;
   group.name = picked ? 'Bush' : 'Blueberry bush';
 }
@@ -31946,7 +32368,7 @@ function makeBlueberryCluster() {
   return g;
 }
 
-return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get addBerryBox() { return addBerryBox; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
+return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get layBushes() { return layBushes; }, get addBerryBox() { return addBerryBox; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
 })();
 
 // ===== app/view/map-items.js
@@ -31954,7 +32376,7 @@ __M["app/view/map-items.js"] = (() => {
 
 const { makeArt } = __M["app/view/item-art.js"];
 const { BERRY_BUSH_IDS, BUSH_PICKED } = __M["app/data/shared-item-ids.js"];
-const { makeBerryBush, addBerryBox } = __M["app/view/resource-props.js"];
+const { makeBerryBush, layBushes, addBerryBox } = __M["app/view/resource-props.js"];
 const { LANDMARKS, makeLandmark } = __M["app/view/landmarks.js"];
 
 const markerGeometry = new THREE.BoxGeometry(0.28, 0.28, 0.28).translate(0, 0.14, 0);
@@ -31978,6 +32400,7 @@ function attachMapItems(world, group, requestModel) {
 
   function refresh(id) {
     if (BERRY_BUSH_IDS.has(id)) {
+      const fresh = [];
       for (const ref of byId.get(id) || []) {
         if (ref.bush) continue;
         const { anchor, item } = ref, [x, y, z] = item.position, s = Math.abs(item.scale[1]) || 1;
@@ -31987,8 +32410,9 @@ function attachMapItems(world, group, requestModel) {
         ref.bush.traverse((node) => { node.userData.sharedMapItem = true; if (node.isMesh) node.receiveShadow = true; });
         anchor.add(ref.bush);
         ref.box = addBerryBox(world, x, y, z, s);
-        world.berryBushes.push({ x, y, z, s, mesh: ref.bush, box: ref.box });
+        world.berryBushes.push({ x, y, z, s, mesh: ref.bush, box: ref.box }); fresh.push(ref.bush);
       }
+      layBushes(group, fresh);
       return;
     }
     for (const ref of byId.get(id) || []) {
@@ -49968,12 +50392,12 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.512';   // v0.7.512: springy mushrooms no longer pull you back online, berry bushes give their berries, no free golden falcon
+const VERSION = '0.7.513';   // v0.7.513: the golden falcon for a million gold at the pyramid bazaar, no more falling out of the dwarven halls, no freeze when a player comes into view, lighter far away
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/26/26';     // mm/dd/yy
+const BUILD_DATE = '12/27/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -51110,12 +51534,17 @@ function* automapSteps(world, extra = {}, cave = null, later = false) {
   const put = (i, k) => { const c = MAP_COLORS[k]; rgb[i * 3] = c[0]; rgb[i * 3 + 1] = c[1]; rgb[i * 3 + 2] = c[2]; };
   const cell = (x, z) => { const i = Math.round((x - x0) / cs), j = Math.round((z - z0) / cs); return i >= 0 && j >= 0 && i < n && j < n ? j * n + i : -1; };
   const KINDS = Object.keys(MAP_COLORS), kinds = new Uint8Array(n * n), WATER = KINDS.indexOf('water');
+  let pr = -1, pg = -1, pb = -1, paint = 'grass';                      // the paint of the metre before: most have the same
   for (let j = 0; j < n; j++) {
     if (!(j & 15)) yield;
     for (let i = 0; i < n; i++) {
       const k = j * n + i, h = H[k];
       if (h < wl) { kinds[k] = WATER; continue; }
-      let kind = colors ? groundKind(colors[k * 3], colors[k * 3 + 1], colors[k * 3 + 2]) : 'grass';
+      if (colors) {
+        const r = colors[k * 3], g = colors[k * 3 + 1], b = colors[k * 3 + 2];
+        if (r !== pr || g !== pg || b !== pb) { paint = groundKind(r, g, b); pr = r; pg = g; pb = b; }
+      }
+      let kind = paint;
       if (!colors) {                                                    // no paint: by height and slope
         const hx = H[j * n + Math.min(n - 1, i + 1)] - h, hz = H[Math.min(n - 1, j + 1) * n + i] - h;
         kind = h < wl + 0.8 ? 'sand' : Math.hypot(hx, hz) / cs > 0.8 ? 'mountain' : 'grass';
@@ -51130,6 +51559,12 @@ function* automapSteps(world, extra = {}, cave = null, later = false) {
     for (let i = 0; i < n; i++) {
       const k = j * n + i;
       if (kinds[k] === WATER) { put(k, 'water'); continue; }
+      // the same kind on all sides (nearly everywhere): nothing to count
+      if (i > 1 && j > 1 && i < n - 2 && j < n - 2) {
+        const me = kinds[k]; let q = k - 2 * n - 2, all = true;
+        for (let row = 0; row < 5 && all; row++, q += n) all = kinds[q] === me && kinds[q + 1] === me && kinds[q + 2] === me && kinds[q + 3] === me && kinds[q + 4] === me;
+        if (all) { put(k, KINDS[me]); continue; }
+      }
       tally.fill(0);
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
         const a = i + di, b = j + dj;
@@ -55038,6 +55473,34 @@ class OnlineLogin {
 return { get OnlineLogin() { return OnlineLogin; } };
 })();
 
+// ===== app/game/freeze-marks.js
+__M["app/game/freeze-marks.js"] = (() => {
+// The freeze finder (v0.7.20) told its background worker about every step the game took, 70 times or more for every picture.
+// Telling it takes longer than most of the steps do. So the many short ones are told a few at a time, with the first one's name.
+// Once a game has frozen on this computer, every step is told again, so the next freeze is named to the step.
+const EACH = 8;
+// always told by name: where the graphics card, a model or another player's message can really hold the game up
+const ALWAYS = new Set(['frame start', 'net.update', 'creatures.update', 'renderFrame', 'drawing the frame', 'between frames (loading or async work)']);
+const LOADS = /^(reading|preparing|copying|animations for|measuring|map spawn|graphics card)/;
+
+class FreezeMarks {
+  /** tell(text): to the worker. fine: every step */
+  constructor(tell, fine = false) { this.tell = tell; this.fine = fine; this.last = ''; this.left = 0; this.inFrame = false; this.names = new Map(); }
+  step(s) {
+    if (s === this.last) return;
+    this.last = s;
+    if (s === 'frame start') this.inFrame = true; else if (s.startsWith('between frames')) this.inFrame = false;
+    if (this.fine || !this.inFrame || ALWAYS.has(s) || LOADS.test(s)) { this.left = 0; this.tell(s); return; }
+    if (this.left-- > 0) return;
+    this.left = EACH - 1;
+    let n = this.names.get(s); if (!n) this.names.set(s, (n = `${s} (or one of the ${EACH - 1} steps after it)`));
+    this.tell(n);
+  }
+}
+
+return { get FreezeMarks() { return FreezeMarks; } };
+})();
+
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
@@ -55089,6 +55552,7 @@ const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { ViewCull, joinWorn, onePiece } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
+const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
@@ -71178,8 +71642,9 @@ try {
   document.addEventListener('visibilitychange', () => diagW.postMessage(document.hidden ? 0 : 1));
   window.addEventListener('pagehide', () => diagW.postMessage(0));
 } catch (_) { diagW = null; }
-let lastMark = '';
-function M(s) { if (s === lastMark) return; lastMark = s; if (diagW && !document.hidden) diagW.postMessage(s); }
+const marks = new FreezeMarks((s) => { if (diagW && !document.hidden) diagW.postMessage(s); });
+try { marks.fine = localStorage.getItem('ll-froze') === '1'; } catch (_) { /* storage off */ }
+function M(s) { marks.step(s); }
 globalThis.__llMark = M;
 // v0.7.80 (owner): freeze and error notes no longer pop up for players. They're kept in a list shown in the
 // developer window (Lab tools → Diagnostics), and only pop up on screen while the developer window is on.
@@ -71201,7 +71666,7 @@ try {
   q.onupgradeneeded = () => q.result.createObjectStore('k');
   q.onsuccess = () => {
     const db = q.result, st = db.transaction('k', 'readwrite').objectStore('k'), g = st.get('freeze');
-    g.onsuccess = () => { const v = g.result; if (v) { st.delete('freeze'); diagNote('Last time the game froze while: "' + v.last + '" (' + v.when + '). Screenshot this for Claude.'); } };
+    g.onsuccess = () => { const v = g.result; if (v) { st.delete('freeze'); marks.fine = true; try { localStorage.setItem('ll-froze', '1'); } catch (_) { /* storage off */ } diagNote('Last time the game froze while: "' + v.last + '" (' + v.when + '). Screenshot this for Claude.'); } };
   };
 } catch (_) { /* no storage */ }
 renderer.domElement.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); M('graphics card reset (WebGL context lost)'); diagNote('The graphics card dropped the game (WebGL context lost). Screenshot this for Claude, then reload.'); });
@@ -72516,7 +72981,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
   if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
