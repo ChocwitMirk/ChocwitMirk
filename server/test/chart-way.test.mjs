@@ -1,0 +1,36 @@
+// The way to Gully's sea chart, in the page's words and the server's, is the way on Kyra's map (+z is south). It said south; the chest is north.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+import { createWorld } from '../src/world/index.mjs';
+
+const page = fs.readFileSync(GAME_PAGE, 'utf8'), server = fs.readFileSync(new URL('../src/hq.mjs', import.meta.url), 'utf8');
+
+test('the caves with the sea chart lie as Gully and the Quest Log say', async () => {
+  const words = page.match(/var HQ_CAVES = '(.*)';/)[1];
+  assert.equal(server.match(/const HQ_CAVES = '(.*)';/)[1], words, 'the server says the same');
+  assert.equal(words, 'The way in is 215 metres south of the hilltop. The first ladder down is at the north end, the second back at the south end, and the chest is far to the north.');
+  const game = loadGameModules().modules, W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' });
+  const hill = game['app/data/npcs.js'].MAP_PLACES.find(([a, n]) => a === 'newisland' && n === 'Rolling Hills')[2];
+  const way = (link) => Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === link).a, chest = page.match(/HQ_CHART = \{ x: (-?\d+), z: (-?\d+)/).slice(1).map(Number);
+  const door = way('ni-rolling-caves'), first = way('ni-rolling-1-2'), second = way('ni-rolling-2-3');
+  assert.ok(Math.abs(Math.hypot(door[0] - hill[0], door[1] - hill[1]) - 215) < 15 && door[1] > hill[1]);
+  assert.ok(first[1] < door[1] - 150, 'the first ladder is north'); assert.ok(second[1] > first[1] + 150, 'the second is back south'); assert.ok(chest[1] < second[1] - 150, 'the chest is north again');
+});
+
+test('the corner box names the next step of the home quest', () => {
+  const code = page.slice(page.indexOf('function mainlandStep() {'), page.indexOf('function hqTalk(npc, topic) {'));
+  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland' } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', `${code}\nreturn mainlandStep();`)(
+    () => ({ chart: false, ...q }), { level: lv }, { s: { m, active }, mission: m < 6 ? {} : null, done: () => done, left: () => 'goblins 3/20' }, () => ({ q: trial }), { lvl: [10, 15, 20, 25], missions: 2 }, () => m,
+    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0));
+  assert.equal(at({ step: 0 }), 'Next: talk to Registrar Quill');
+  assert.equal(at({ step: 1 }, { m: 0 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { m: 1, active: true }), 'Mission · goblins 3/20');
+  assert.equal(at({ step: 1 }, { m: 1, active: true, done: true }), 'Next: back to Grizzly Adams');
+  assert.equal(at({ step: 1 }, { trial: 'new' }), 'Next: ask a trainer about the trial'); assert.equal(at({ step: 1 }, { trial: 'active' }), "Trainers' trial · 1/2 yards");
+  assert.equal(at({ step: 1 }), 'Next: buy the deed from Quill'); assert.equal(at({ step: 2 }, { lv: 17 }), 'Next: reach level 20'); assert.equal(at({ step: 2 }, { lv: 17, m: 2 }), 'Next: a mission from Grizzly Adams');
+  assert.equal(at({ step: 2 }), 'Next: find First Mate Gully'); assert.equal(at({ step: 3 }), "Next: find Gully's sea chart"); assert.equal(at({ step: 3, chart: true }), 'Next: take Gully his sea chart');
+  assert.equal(at({ step: 4 }, { left: 3 }), 'Next: sail with First Mate Gully'); assert.equal(at({ step: 4 }, { left: 2, area: 'homestead' }), 'Clear the island · 1/3 camps'); assert.equal(at({ step: 4 }, { area: 'homestead' }), 'Next: light the old lighthouse');
+  assert.equal(at({ step: 5 }, { left: 1 }), 'Next: build and farm on your island'); assert.equal(at({ step: 5 }), 'Next: talk to Old Hester');
+  assert.equal(at({ step: 6 }), "Settler's Isle is your home"); assert.equal(at({ step: 6 }, { m: 4 }), 'Next: a mission from Grizzly Adams');
+});

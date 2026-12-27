@@ -19,6 +19,9 @@ import { change, inventoryOf } from './inventory.mjs';
 import { missionsDone } from './quests.mjs';
 import { place } from './players.mjs';
 
+// the same words as the page's (chart-way.test.mjs compares them)
+const HQ_CAVES = 'The way in is 215 metres south of the hilltop. The first ladder down is at the north end, the second back at the south end, and the chest is far to the north.';
+
 export const HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
 export const HQ_NPCS = [
   ['lootalulu', 'Registrar Quill', 26.5, -64],
@@ -117,12 +120,12 @@ export function hqTalk(ctx, session, name, topic) {
   if (s.step < 2) return { text: 'An island? There\'s an island, sure. But the crown would want a deed before I sail anyone there. Ask the registrar in Lootalulu.' };
   if (s.step === 2) {
     if (lv < HQ.lvl[2]) return { text: `You've got a deed, I see. But the caves where my chart lies would eat you alive. Come back at level ${HQ.lvl[2]}.` };
-    if (!yes) return { ask: true, text: 'A deed to Settler\'s Isle! Only my old sea chart shows the way through its reefs, and I lost it running from a giant spider, down on the bottom floor of the Rolling Hills caves, far to the south. Fetch it?' };
+    if (!yes) return { ask: true, text: 'A deed to Settler\'s Isle! Only my old sea chart shows the way through its reefs, and I lost it running from a giant spider, down on the bottom floor of the Rolling Hills caves. Fetch it?' };
     s.step = 3;
-    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves and head far south. The chart\'s in a chest in the tunnel, just before the spider\'s nest. Grab it and go: that beast kills seasoned heroes, so leave it be or bring friends.' };
+    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves. ' + HQ_CAVES + ' It\'s in the tunnel, just before the spider\'s nest. Grab it and go: that beast kills seasoned heroes, so leave it be or bring friends.' };
   }
   if (s.step === 3) {
-    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves, far south. The chest is in the tunnel before the spider\'s nest, so don\'t go any further in.' };
+    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves. ' + HQ_CAVES + ' It\'s in the tunnel before the spider\'s nest, so don\'t go any further in.' };
     s.step = 4;
     return { text: `My chart! Every reef marked in my own hand. ${lv >= HQ.lvl[3] ? 'Ask me to sail and I\'ll take you over.' : `When you're level ${HQ.lvl[3]}, ask me to sail. The island's overrun, and I won't land a weakling there.`}` };
   }

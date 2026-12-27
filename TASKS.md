@@ -522,7 +522,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F155 | **Measure and code.** An hour in single player with trips between all islands, caves and towns, and closing nothing: does memory grow, does it get slower? Since v0.7.517 much is hidden and shown again, so look there first | next |
 | F156 | **Look.** The new hiding of what the ground covers ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)): stand at every cave mouth, stairway, window and hilltop hole on Lootalulu and Kyra and look both ways, by day and night, also with first person view and zoom. Does anything vanish that should be seen? | next |
 | F157 | **Looks.** A sidestep of its own for the creatures you meet most (wolf, troll, orc, rat, spider). Now they use the ordinary walk sideways, and the feet slip a little | next |
-| F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | next |
+| F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | done: [F158](server/handoff/F158.md) |
 
 ### Chocolate Milk (CM, ChocwitMirk): decide and play
 

@@ -17,6 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Gully and the Quest Log sent you south for the sea chart, but it lies far to the north (PRNUM)
+- From the Mainland on, the corner box named the quest but not the next step (PRNUM)
 - The level 8 note opened in the middle of a fight, and the corner box never said what to do after the first voyage (1225)
 - A Quara Hydromancer Scout's ice blast did nothing (1218)
 - No stamina came back while the phone was locked or the laptop shut with the game open (1214)
