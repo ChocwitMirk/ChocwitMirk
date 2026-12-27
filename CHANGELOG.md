@@ -1,5 +1,5 @@
 ## 2026-12-27 05:28 ET · Claude · GCA V1 v1.0.222: Racing, a new game mode
-L: "There shoud be a racing mode as well."
+3: "There shoud be a racing mode as well."
 - **Racing** is a new pick in the mode menu: up to 8 cars, laps round the city's streets, against bots and friends. Side streets are closed with barriers, and parked cars on the course are put away until the race is over.
 - **Five courses**: Downtown Dash, Glitch Speedway, Northside Zigzag, Peak City Run and The Grand Tour.
 - **Choices**: 1 to 10 laps, sports cars, street cars, pickups, monster trucks or all kinds, 2 to 8 racers, bot skill, boost on or off.
@@ -10,7 +10,7 @@ L: "There shoud be a racing mode as well."
 - Files: `games/gca-v1/index.html` (new gcaRacing and a racing part in gcaBR; one line each in Vehicles, gcaRides, gcaRace, the rules and the home screen), `assets/modes/race.webp`, `assets/maps/race-*.webp`, `CHANGELOG.md`.
 - Checked headless: full 8-car races on all five courses and with every kind of car, the menu on a desktop and a phone-sized screen, one host and one client played through on one computer, other modes after a race. Not tested: by hand, a phone, a real controller, a real graphics card, two homes, joining late.
 - Known: bots sometimes hit a wall in a corner; they are put back on the course after about 3 seconds.
-- Rollback revision: `a11995ac`. Branch `claude/gca-v1.0.213-racing`.
+- Rollback revision: `a11995ac`. Branch `claude/gca-v1.0.213-racing` (PR 1165).
 
 ## 2026-12-27 05:22 ET · Claude · GCA V1 v1.0.221: ten new weapons
 3: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons."
