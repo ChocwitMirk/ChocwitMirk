@@ -1,3 +1,16 @@
+## 2026-12-27 05:06 ET · Claude · It's Just a Dream: new opening, glitches, Nana's voice, three ladies
+- **Opening:** the afternoon starts almost right and comes apart in steps. New scares in the afternoon, at dusk and in the washroom.
+- **Glitches:** quick face flashes, glimpses of the room as it really is, and takeovers. "Softer flashing and swaying" tones them down. The title screen warns about flashing images.
+- **New places:** the soft floor (one button per leg), the sitting room with the three ladies (full-circle head, floor crawl, broken walk), the maggot waking, the hallways that change.
+- **Blue screen:** a pretend crash in Hallway C. It is only a picture drawn by the game and touches no files or saves.
+- **Sound:** 11 new recordings and Nana's voice from the author (`assets/sounds2.js`).
+- **Also from 27 December:** the woods outside the windows, seated ladies, room 4, the blood room, the clock, the crawler on walls and ceilings, the new lens.
+- **Fixed:** curtains no longer pass through the sill and paneling. They hang on a rod in front of the wall.
+- Files: `games/its-just-a-dream/` (new: `js/glitch.js`, `js/slip.js`, `js/crash.js`, `js/mire.js`, `js/ladies.js`, `js/lens.js`, `js/lady.js`, `js/maggots.js`, `js/blood.js`, `js/turn.js`, `js/clock.js`, `js/roach.js`, `assets/views.js`, `assets/sounds2.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `351b3f47`. Branch `claude/dream-opening`.
+
 ## 2026-12-27 05:05 ET · Claude · GCA V1 v1.0.219: skateboarding, second pass
 3: "The skateboarding also still needs some work."
 - **Falls.** You go down the way you were rolling, slide, get up and step straight back on in 2 seconds, while the board runs on without you. Before, the board vanished and you had to pull it out again.
