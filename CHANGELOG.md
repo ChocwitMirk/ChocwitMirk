@@ -9,7 +9,19 @@ L: "spend some time on the overall graphics and the overall gameplay of everythi
 - **New setting, Camera > Graphics:** Auto (the default), High, Medium, Low. Auto lowers the sharpness a little while the game runs under 50 frames a second and raises it again later.
 - Files: `games/gca-v1/index.html` (new `gcaLook` and `gcaCull`; `Sky`, `buildScene`, `attachLibraryObjects`, `gcaWheels`, `gcaFace`, `gcaBots`, `gcaFarCull`, `makeWall`, the frame), `CHANGELOG.md`.
 - Checked headless: before and after pictures from the same spots by day, at sunset and at night; cars and wheels up close; Nuketown, Western, Office 2, Rosewood; the home screen; a phone-sized touch screen; the Auto setting with made-up slow machines; all 6,564 placed city objects still in place. The processor's part of a frame in the city went from about 18 to 12 ms on the test machine. Not tested: a real graphics card's frame rate, a real phone, online, by hand. The first time each kind of clothing is cut for people in town still causes a short stutter.
-- Rollback revision: `3e86f51`. Branch `claude/project-thread-mwsclx`.
+- Rollback revision: `8eabd3f`. Branch `claude/project-thread-mwsclx`.
+
+## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
+L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
+- **Two pets**: a raccoon with a bandit mask and a stripy tail, and a possum with a pink nose and a curly tail. The pet sits on your left shoulder, looks around, blinks and rubs its hands.
+- **Getting one**: Locker > Pets, free like everything there. In free roam strays also turn up on the pavements, one at a time. Walk up to one and press Use to take it along.
+- **It attacks when you do**: it jumps off, runs at whoever you hit (or the enemy in front of you), bites three times and runs back. A bite does 4 damage, so 12 for an attack, at most about every 3 seconds. It works on people in town, creatures, players and bots, zombies and giant bosses.
+- In town it only goes for somebody you hit or are aiming straight at. Biting somebody counts as you attacking them, for the police too.
+- Online, everybody sees your pet and sees it bite.
+- In first person, in a car and while you are dead the pet is out of sight.
+- Files: `games/gca-v1/index.html` (new gcaPets; one line each in the look, the Locker, gcaNet, gcaFeel, attackPress, renderFrame and the home screen), `CHANGELOG.md`.
+- Checked headless: the Locker, taking a stray, biting in town, Team Deathmatch, Zombies and Boss Battle, a two-player match on one computer, cars, first person, and the older checks for a whole match. Not tested: by hand, a phone, a real controller, a real graphics card, two homes, the sound by ear.
+- Rollback revision: `3e86f510`. Branch `claude/project-thread-63qtin`.
 
 ## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
 - **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
