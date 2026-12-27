@@ -17,6 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- What a fallen raider had taken from your chest was lost for good if you didn't loot the body in time, travelled or closed the game (PRNUM)
+- Closing the game in the middle of a raid lost what the raiders carried without a report (PRNUM)
 - With the game open in two tabs, the older one wrote its old save over the new one, and what you had done since was gone (1143)
 - A creature still loading when you left (a Dragon, a Minotaur) stood beside you on the next island (1143)
 - Closing the game on Settler's Isle put you back on Lootalulu (1143)

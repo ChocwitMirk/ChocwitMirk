@@ -7141,13 +7141,17 @@ class Inventory {
   /** give, but nothing is ever lost: what doesn't fit in the backpack goes to the chest at home, all n of it, joining its stack there. false: it's in the chest */
   giveOrStore(id, n = 1) {
     if (this.give(id, n)) return true;
+    this.putAway(id, n); return false;
+  }
+  /** all n of it into the chest at home, joining its stack there */
+  putAway(id, n = 1) {
     const it = itemById(id), c = this.data.chest, cs = this.data.chestStack || (this.data.chestStack = {});
-    if (!it) return false;
+    if (!it) return;
     if (isHundreds(id)) { cs[id] = (cs[id] || 0) + n; syncCoinSlots(c, cs, id); }
     else if (!it.stack) for (let k = 0; k < n; k++) c.push(id);
     else if (c.includes(id)) cs[id] = this.chestCount(id) + n;
     else { c.push(id); cs[id] = n; }
-    this.changed(); return false;
+    this.changed();
   }
   // v0.7.292 (Tim): would all of these fit in the backpack? list = [[id, n], ...]
   roomFor(list) {
@@ -54533,10 +54537,11 @@ class Raids {
   // ---------------------------------------------------------------- the clock
   update(dt) {
     const c = this.ctx, area = c.area(), home = area === RAID_CONFIG.home, now = Date.now();
+    if (c.solo) this.keepGoods();
     if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
     this._t += dt;
     // L82: you closed the game in the middle of a raid: it is over, and so are its fires
-    if (this.s.pending?.live && !this.live) { this.s.pending = null; c.build.quench?.(RAID_CONFIG.home); this.save(); }
+    if (this.s.pending?.live && !this.live) { const rep = this.s.pending.so; this.s.pending = null; c.build.quench?.(RAID_CONFIG.home); if (rep) this.s.reports = [...this.s.reports, rep].slice(-12); this.save(); if (rep && home) this.showUnseen(); }
     // a pending away-raid: counts down in real time, whatever you do
     const pend = this.s.pending;
     if (pend && !pend.resolved) {
@@ -54564,6 +54569,33 @@ class Raids {
       const type = this.pick(P, c.level()); if (!type) return;
       if (home) this.warnHome(type); else this.warnAway(type);
     }
+  }
+  /** Single player: what raiders took from the chest. On a fallen one's body it's yours to take back, and if nobody does (the body goes, you travel,
+   *  or the game is closed) it's in the chest again: it was gone for good, and the report said "stolen: nothing". And how the raid stands is kept
+   *  in the save, for the report you get when the game is closed in the middle of it. (Online: server/src/raids.mjs, `held`) */
+  keepGoods() {
+    const L = this.live, c = this.ctx, B = this.bodies || (this.bodies = []);
+    if (!L && !B.length && !this.s.goods) return;
+    if (L) for (const r of L.list) if (r.dead && !r.escaped && r.carrying && r.carrying.id && !r.noted) { r.noted = true; const it = (r.loot || []).find((l) => l.id === r.carrying.id); if (it) B.push({ r, it }); }
+    const back = !L && !B.length && this.s.goods ? this.s.goods.slice() : [];      // the game was closed
+    for (const b of [...B]) {
+      const taken = !(b.r.loot || []).includes(b.it), gone = !c.creatures.list.includes(b.r);
+      if (!taken && !gone) continue;
+      B.splice(B.indexOf(b), 1); if (!taken) back.push({ id: b.it.id, n: b.it.n });
+    }
+    for (const g of back) c.inv.putAway(g.id, g.n);
+    if (back.length) c.toast('What the fallen raiders had taken is back in your chest.', 3);
+    // goods that change hands are written down at once, the rest every 20th frame: that compares every piece of the house
+    const held = B.length + '|' + (L ? L.list.map((r) => (!r.dead && r.carrying && r.carrying.n) || 0).join() : '');
+    this.goodsT = ((this.goodsT || 0) + 1) % 20; if (this.goodsT && held === this.goodsHeld && !back.length) return;
+    this.goodsHeld = held;
+    const goods = B.map((b) => ({ id: b.it.id, n: b.it.n })), P = this.s.pending;
+    const so = L && P && P.live && c.area() === RAID_CONFIG.home && L.list.length ? { ...this.reportOf(L, 'left'), unseen: true } : null;
+    const sig = JSON.stringify([goods, so && { ...so, when: 0 }]);
+    if (sig === this.goodsSig && !back.length) return;
+    this.goodsSig = sig; if (goods.length) this.s.goods = goods; else delete this.s.goods;
+    if (so) P.so = so;
+    this.save();
   }
   newId() { return 'raid-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   warnAway(type) {
@@ -54806,10 +54838,21 @@ class Raids {
   }
   finishLive(how) {
     const L = this.live; if (!L) return;
+    const rep = this.reportOf(L, how);
     this.live = null;
+    for (const r of L.list) if (!r.dead) { r.removeMe = true; r.dead = true; r.persistent = true; }
+    if (how === 'left') this.ctx.build.quench?.(RAID_CONFIG.home);   // L82: leaving ends the raid, so its fires don't burn on without you
+    this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
+    this.s.done.push(L.id); this.s.done = this.s.done.slice(-50);
+    if (this.s.pending && this.s.pending.id === L.id) this.s.pending = null;
+    this.save();
+    if (how !== 'left') this.ctx.report && this.ctx.report(rep, true);
+    return rep;
+  }
+  /** the report of a raid if it ended now */
+  reportOf(L, how) {
     // v0.7.404: raiders still carrying something when the raid ends take it with them
     const leaving = L.list.filter((r) => !r.dead && r.carrying && r.carrying.id).map((r) => r.carrying);
-    for (const r of L.list) if (!r.dead) { r.removeMe = true; r.dead = true; r.persistent = true; }
     const stolen = [...(L.lostGoods || []), ...leaving].filter((g) => g.id);
     // v0.7.408: what the raid cost your buildings, counted from what stood when it began: a piece that burns down after the
     // raider that lit it has gone counts too (blows alone missed those).
@@ -54822,15 +54865,8 @@ class Raids {
       // v0.7.422: by `hurt`, which blows and fire add to and wear doesn't. By health, wood that had only aged a minute counted too.
       L.lost.damaged = L.had.filter(([p, hurt]) => now.has(p) && (p.hurt || 0) > hurt).length;
     }
-    if (how === 'left') this.ctx.build.quench?.(RAID_CONFIG.home);   // L82: leaving ends the raid, so its fires don't burn on without you
-    const rep = { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
+    return { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
       stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged, ...(L.saved && { saved: L.saved }) };   // `saved`: the server's (server/src/raids.mjs)
-    this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
-    this.s.done.push(L.id); this.s.done = this.s.done.slice(-50);
-    if (this.s.pending && this.s.pending.id === L.id) this.s.pending = null;
-    this.save();
-    if (how !== 'left') this.ctx.report && this.ctx.report(rep, true);
-    return rep;
   }
 
   // ---------------------------------------------------------------- a raid you weren't there for
@@ -60317,7 +60353,7 @@ function levelNotices() {
 setTimeout(() => levelNotices(), 4000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
-  creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
+  solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
   player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
   banner: (p, secs, home) => raidBanner(p, secs, home),
