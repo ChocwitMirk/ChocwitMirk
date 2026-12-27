@@ -29774,11 +29774,13 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       S.t = r.t;
       const L = Math.max(0.35, Math.min(1.6, r.radius * 1.2)), s = Math.sin(r.yaw) * L, c = Math.cos(r.yaw) * L, under = this.ground(r.x, r.z, r.y), on = !r.air && under != null && Math.abs(under - r.y) < 0.45, tilt = (a, b) => Math.max(-0.7, Math.min(0.7, Math.atan2(a - b, 2 * L)));
       // the ground a body's length away, felt for in short steps, because it only sees what is less than 0.4 higher
-      const n = Math.ceil(L / 0.36), at = (dx, dz) => {
+      const felt = (dx, dz, n, most) => {
         let y = under;
-        for (let i = 1; i <= n; i++) { const x = r.x + dx * i / n, z = r.z + dz * i / n, h = this.ground(x, z, y); if (h == null || Math.abs(h - y) > L / n + 0.1 || this.solidAt(x, z, y)) return null; y = h; }
+        for (let i = 1; i <= n; i++) { const x = r.x + dx * i / n, z = r.z + dz * i / n, h = this.ground(x, z, y); if (h == null || Math.abs(h - y) > most || this.solidAt(x, z, y)) return null; y = h; }
         return y;
       };
+      // F145: stairs are too steep for that (60 degrees): seen one moment and not the next, whoever climbed them rocked. Then in steps half as long
+      const n = Math.ceil(L / 0.36), at = (dx, dz) => felt(dx, dz, n, L / n + 0.1) ?? felt(dx, dz, n * 2, L / n + 0.1);
       // M34: beside a wall or an edge it goes by the other side alone, or it went level on a hill as soon as it brushed along a wall
       const pair = (x, z) => { const a = at(x, z), b = at(-x, -z); return a == null ? (b == null ? [a, b] : [2 * under - b, b]) : [a, b ?? 2 * under - a]; };
       const [F, B] = on ? pair(s, c) : [null, null], ok = F != null, [W, E] = on && lean ? pair(c, -s) : [null, null];

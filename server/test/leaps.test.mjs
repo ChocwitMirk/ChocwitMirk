@@ -59,3 +59,8 @@ test('F145: only looking at the slope (for what stands on two legs) tilts nothin
   for (let i = 0; i < 90; i++) { r.t += 1 / 60; S = onSlope.call({ ground: (x, z) => z * 0.5 + x * 0.3, solidAt: () => null }, r, 1, false); }
   assert.ok(Math.abs(S.x + Math.atan(0.5)) < 0.01 && Math.abs(S.z - Math.atan(0.3)) < 0.01); assert.equal(r.root.rotation.x, undefined); assert.equal(r.root.position.y, 0);
 });
+
+test('F145: steep stairs are felt all the way up, not only now and then', () => {
+  const stairs = (x, z, y) => { const h = Math.max(0, Math.min(3.5, z * 1.75)); return h > y + 0.4 ? null : h; };
+  for (let z = 0.8; z < 1.4; z += 0.05) for (const radius of [0.3, 0.45]) { const r = run((x, zz, y) => stairs(x, zz + z, y ?? 1e9), { radius, y: z * 1.75 }); assert.ok(Math.abs(r.root.rotation.x + 0.7) < 0.02, `at ${z.toFixed(2)}, radius ${radius}: ${r.root.rotation.x}`); }
+});
