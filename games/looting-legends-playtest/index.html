@@ -21482,7 +21482,7 @@ function* caveMeshSteps(C) {
   }).catch(() => {});
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'caves'; mesh.receiveShadow = true; mesh.castShadow = false;
-  mesh.userData.keep = true;   // stays drawn when you're down there
+  mesh.userData.keep = mesh.userData.deep = true;   // stays drawn when you're down there; only then (cull.js)
   yield;
   try { const st = yield* buildStalactites(C, mat); if (st) mesh.add(st); } catch (e) { console.warn('stalactites', e); }
   return mesh;
@@ -21526,7 +21526,7 @@ function* buildStalactites(C, mat) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : idx); g.computeVertexNormals(); g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, mat); m.name = 'stalactites'; m.receiveShadow = true; m.userData.keep = true;
+  const m = new THREE.Mesh(g, mat); m.name = 'stalactites'; m.receiveShadow = true; m.userData.keep = m.userData.deep = true;
   return m;
 }
 
@@ -21686,6 +21686,7 @@ __M["app/view/cull.js"] = (() => {
 const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find everything asks for all layers (layers.enableAll)
 // a copy far away is drawn with fewer triangles (view/lite-models.js): a step does when it has at least as many as the copy's radius on the
 // screen, in pixels, times itself (then one you see covers about six pixels). One more thing to draw costs as much as LITE_WORTH triangles.
+const ROCK = 0.6, APART_AFTER = 5000, GRASS = new Set(['tall grass', 'ground plants']), AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]];      // what the ground hides: see _side
 const BODY_LEAST = 20000, BODY_SHARES = [1 / 9, 1 / 27, 1 / 81, 1 / 243];      // people
 const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200, LITE_GAP = 80, LITE_CALM = 4000, LITE_PATIENCE = 15000;      // the last three: milliseconds
 /** the step (0: the whole one) for a copy whose radius is px pixels; is: its step now. counts: the triangles of each step, most first */
@@ -21988,18 +21989,37 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = [];
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
+  /** Which side of the ground is this height on? 1: above it, -1: deep enough to be under it, 0: in between, or a place where you can look from one into the
+   *  other. A cave of the World Editor never opens the land (sim/cave-volume.js keeps a roof of rock over it), so what is on the other side is never seen. */
+  _side(x, y, z, r = 0) {
+    const w = this.world, C = w && w.caves; if (!C || !C.holeGrid || C.holeGrid.count || w.levels || !w.terrainHeight) return 0;
+    const h = w.terrainHeight(x, z); if (!Number.isFinite(h)) return 0;
+    if (r) for (const [a, b] of AROUND) { const q = w.terrainHeight(x + a * r, z + b * r); if (!(Math.abs(q - h) < Infinity) || (y + r < h) !== (y + r < q) || (y - r > h - ROCK) !== (y - r > q - ROCK)) return 0; }
+    return y - r > (r ? h - ROCK : h) ? 1 : y + r < h - (r ? 0 : ROCK) ? -1 : 0;
+  }
+  /** whole maps' worth of things on the other side of the ground: the caves, or the land with its grass. Each is drawn for a while first, so that it's on the graphics card before you get there. */
+  _apart(now) {
+    for (const [o, a] of this.apart) {
+      if (a.since === undefined) a.since = now;
+      const hide = !!this.side && a.side === -this.side && now - a.since > APART_AFTER;
+      if (hide !== a.hid) this._part(o, a, hide);
+    }
+  }
+  _part(o, a, hide) { a.hid = hide; this.key = []; if (!a.layer) o.visible = !hide; else if (hide) { a.mask = o.layers.mask; o.layers.mask = OFF; } else o.layers.mask = a.mask; }
   /** part of the scene and drawn? */
   _shown(o) { let v = true; for (let n = o; n; n = n.parent) { if (n === this.scene) return v; if (!n.visible) v = false; } return null; }
   _scan() {
     for (const [o, s] of this.sets) if (this._shown(o) === null) this._drop(o, s);
     for (const o of this.skins.keys()) if (this._shown(o) === null) this._free(o);
     for (const o of [...this.hid.keys()]) if (this._shown(o) === null) this._free(o);
-    const small = []; this.nextSmall = 0;
+    const small = [], apart = new Map(); this.nextSmall = 0;
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
-    const walk = (o, fn) => { if (o.userData.together) return; fn(o); for (const c of o.children) walk(c, fn); };      // L46: their copies are drawn, not they
+    const walk = (o, fn) => { if (o.userData.together) return;
+      const side = o.userData.deep ? -1 : o.userData.land || GRASS.has(o.name) ? 1 : 0; if (side) apart.set(o, this.apart.get(o) || { side, layer: GRASS.has(o.name), hid: false });      // (how much grass there is decides over its `visible`)
+      fn(o); for (const c of o.children) walk(c, fn); };      // L46: their copies are drawn, not they
     walk(this.scene, (o) => {
       if (!o.isMesh || o.parent === this.group || Array.isArray(o.material) || !o.geometry || !o.geometry.attributes.position) return;
       const g = o.geometry;
@@ -22013,7 +22033,8 @@ class ViewCull {
       }
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
     });
-    this.small = small;
+    this.small = small; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
+    this.apart = apart;
     this.todo = this.todo.filter(([, s]) => !s.gone).sort((a, b) => b[2] - a[2]);
   }
   /** Lighter copies are worked out one shape after the other, the costliest first. Not while a place is still coming in: only once the pictures have come
@@ -22065,7 +22086,7 @@ class ViewCull {
     if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
   _free(o) { this._hide(o, false); this.skins.delete(o); }
   /** everything as it was, for a picture from somewhere else (and to compare) */
-  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.key = []; this.nextScan = 0; }
+  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); this.key = []; this.nextScan = 0; }
   _balls(o, s) {
     const B = s.ball, A = o.instanceMatrix.array, c = o.geometry.boundingSphere.center, r = o.geometry.boundingSphere.radius, e = o.matrixWorld.elements, W = o.matrixWorld.getMaxScaleOnAxis();
     for (let i = 0; i < s.n; i++) {
@@ -22093,6 +22114,9 @@ class ViewCull {
     if (!this.on) return;
     if (now > this.nextScan) { this.nextScan = now + 1500; this._scan(); this.key = []; }
     camera.updateMatrixWorld();
+    const side = this._side(camera.matrixWorld.elements[12], camera.matrixWorld.elements[13], camera.matrixWorld.elements[14]);
+    if (side !== this.side) { this.side = side; this.nextSmall = 0; }
+    this._apart(now);
     const e = camera.matrixWorld.elements, fogEnd = this.scene.fog && this.scene.fog.isFog ? this.scene.fog.far + 15 : Infinity, T = sun.target.position, d = this.V.copy(sun.position).sub(T).normalize();
     const shade = sun.visible && sun.castShadow, K = [e[12], e[13], e[14], T.x, T.y, T.z, e[8] * 40, e[9] * 40, e[10] * 40, e[4] * 20, d.x * 40, d.z * 40, camera.projectionMatrix.elements[0] * 40, camera.projectionMatrix.elements[5] * 40, Math.min(fogEnd, 1e4) / 5, shade ? 9 : 0];
     // look again once you've moved half a metre or turned a degree; the margins below cover what's less
@@ -22144,10 +22168,10 @@ class ViewCull {
     // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
     this.back();
     for (const [o, r] of this.skins) this._body(o, r, px, cx, cy, cz);
-    for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; this._hide(o, !need(w[12], w[13], w[14], Math.max(3, r * o.matrixWorld.getMaxScaleOnAxis() * 3))); }
+    for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; const R = r * o.matrixWorld.getMaxScaleOnAxis(); this._hide(o, !need(w[12], w[13], w[14], Math.max(3, R * 3)) || (side > 0 && this._side(w[12], w[13] + R, w[14], R) < 0) || (side < 0 && this._side(w[12], w[13] + 0.3, w[14]) > 0)); }
     if (now > this.nextSmall) {
       this.nextSmall = now + 400;
-      for (const o of this.small) { const q = o.isInstancedMesh ? o : o.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const S = this.S.copy(q.boundingSphere).applyMatrix4(o.matrixWorld); const far = Math.hypot(S.center.x - cx, S.center.y - cy, S.center.z - cz); this._hide(o, S.radius < SMALL * 1.5 && (far > fogEnd || (o.isInstancedMesh && far > 40 && this._bit(o) * camera.projectionMatrix.elements[5] * 700 < far))); }      // the berries on a bush: less than a pixel each
+      for (const o of this.small) { const q = o.isInstancedMesh ? o : o.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const S = this.S.copy(q.boundingSphere).applyMatrix4(o.matrixWorld); const far = Math.hypot(S.center.x - cx, S.center.y - cy, S.center.z - cz); this._hide(o, (side && S.radius < 6 && this._side(S.center.x, S.center.y, S.center.z, S.radius) === -side) || S.radius < SMALL * 1.5 && (far > fogEnd || (o.isInstancedMesh && far > 40 && this._bit(o) * camera.projectionMatrix.elements[5] * 700 < far))); }      // the berries on a bush: less than a pixel each
     }
   }
 }
@@ -22551,7 +22575,7 @@ function* rookSteps(group, world) {
   land.receiveShadow = true; land.frustumCulled = false;
   yield;
   yield* realisticGroundSteps(land, { water: M.water, holes: caveHoleMask(world.caves) || holeMask(world.levels) });   // the World Editor's realistic grass, dirt, sand and stone; openings over stairs down
-  land.userData.keep = true;   // stays drawn in caves (it is invisible from below)
+  land.userData.keep = land.userData.land = true;   // stays drawn in caves (it is invisible from below), unless the whole view is down there (cull.js)
   const first = group.children.length;
   if (world.tibia) { // v0.7.265: a kilometre of land: drawn in squares, only the ones in view
     const CH = 64;
@@ -22560,7 +22584,7 @@ function* rookSteps(group, world) {
       for (let j = a; j < Math.min(n - 1, a + CH); j++) for (let i = b; i < Math.min(n - 1, b + CH); i++) { const v = j * n + i; q.push(v, v + n, v + 1, v + 1, v + n, v + n + 1); lo = Math.min(lo, pos[v * 3 + 1]); hi = Math.max(hi, pos[v * 3 + 1]); }
       const cg = new THREE.BufferGeometry(); for (const k in g.attributes) cg.setAttribute(k, g.attributes[k]); cg.setIndex(q);
       const x = t.x0 + (b + CH / 2) * t.cs, z = t.z0 + (a + CH / 2) * t.cs; cg.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, (lo + hi) / 2, z), CH * t.cs * 0.75 + (hi - lo));
-      const m = new THREE.Mesh(cg, land.material); m.receiveShadow = true; m.userData.keep = true; m.onBeforeRender = land.onBeforeRender; m.name = 'land'; group.add(m);
+      const m = new THREE.Mesh(cg, land.material); m.receiveShadow = true; m.userData.keep = m.userData.land = true; m.onBeforeRender = land.onBeforeRender; m.name = 'land'; group.add(m);
     }
     const speck = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     speck.frustumCulled = false; speck.name = 'tibia eye'; speck.userData.keep = true; speck.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera && !cam.userData.notEye) { speck.userData.cam = cam; } }; group.add(speck);
@@ -22571,7 +22595,7 @@ function* rookSteps(group, world) {
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   yield;
   const shelf = seaShelf(pos, col, n, M.water, land);
-  if (shelf) { shelf.userData.keep = true; group.add(shelf); }
+  if (shelf) { shelf.userData.keep = shelf.userData.land = true; group.add(shelf); }
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
   const sea = yield* seaSteps(world, M.water, M.half * 2 + 400, 160, 0, 0, !!shelf);
   group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
@@ -43978,7 +44002,7 @@ function* editorObjectSteps(world, group) {
   if (!part.length) continue;
   const holder = new THREE.Group();
   holder.name = part === down ? 'editor objects (caves)' : 'editor objects';
-  if (part === down) holder.userData.keep = true; else holder.userData.surface = true;
+  if (part === down) holder.userData.keep = holder.userData.deep = true; else holder.userData.surface = true;
   group.add(holder);
   const byAsset = new Map();
   for (const o of part) { const skin = houseSkin(o, part), k = skin ? o.assetId + '#' + skin : o.assetId; if (!byAsset.has(k)) byAsset.set(k, []); byAsset.get(k).push(o); }
@@ -44557,7 +44581,7 @@ function libraryHolders(world, group) {
   const down = list.filter((o) => inCave(world, o.position)), up = down.length ? list.filter((o) => !down.includes(o)) : list;   // v0.7.262
   for (const half of [up, down]) {
     if (!half.length) continue;
-    const holder = new THREE.Group(); holder.name = 'library objects'; if (half === down) holder.userData.keep = true; else holder.userData.surface = true; group.add(holder);
+    const holder = new THREE.Group(); holder.name = 'library objects'; if (half === down) holder.userData.keep = holder.userData.deep = true; else holder.userData.surface = true; group.add(holder);
     const byLib = new Map();
     for (const o of half) { if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
     out.push([holder, byLib]);
@@ -74440,7 +74464,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.world = world; viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
   if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }

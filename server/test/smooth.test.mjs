@@ -216,3 +216,25 @@ test('a map you left is let go: its layer stops listening, and the page forgets 
   const html = readFileSync(new URL('index.html', page), 'utf8'), from = html.indexOf('async function switchArea('), leave = html.slice(from, html.indexOf('world = AREAS[key].build();', from));
   for (const s of ['world.tibia.layer.off()', 'training.yards = []', 'questChests = []']) assert.ok(leave.includes(s), `${s} before the new map is built`);
 });
+
+test('what the ground hides is not drawn: the caves from above, the land and its grass from a cave', () => {
+  const mesh = (name, y, tag) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), new THREE.MeshStandardMaterial()); m.name = name; m.position.set(0, y, -8); Object.assign(m.userData, tag); return m; };
+  const cave = mesh('caves', -10, { keep: true, deep: true }), land = mesh('land', 0, { keep: true, land: true }), grass = mesh('tall grass', 0.5, { keep: true });
+  const person = (y) => { const g = new THREE.BoxGeometry(1, 2, 1).translate(0, 1, 0), n = g.attributes.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+    const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial()), b = new THREE.Bone(); m.add(b); m.bind(new THREE.Skeleton([b])); m.position.set(0, y, -8); return m; };
+  const upstairs = person(0), miner = person(-12), { scene, sun, camera, cull } = stage(cave, land, grass, upstairs, miner);
+  const world = { terrainHeight: () => 0, caves: { holeGrid: { count: 0 } } }; let now = 0;
+  const seen = (y) => { camera.position.set(0, y, 0); scene.updateMatrixWorld(); for (let i = 0; i < 3; i++) cull.frame(camera, sun, (now += 50)); return [cave, land, grass, upstairs, miner].map((o) => +(o.visible && camera.layers.test(o.layers))).join(''); };
+  cull.world = world;
+  assert.equal(seen(2), '11110', 'the land and the caves at first, so that they are on the graphics card (people: one picture)');
+  now += 6000; seen(2);
+  assert.equal(seen(2), '01110', 'above the ground');
+  assert.equal(seen(-10), '10001', 'in the cave, at once');
+  assert.equal(seen(2), '01110', 'and back, at once');
+  assert.equal(seen(-0.3), '11111', 'just in the ground: everything');
+  world.caves.holeGrid.count = 1; assert.equal(seen(2), '11111', 'a cave with an opening to look into'); world.caves.holeGrid.count = 0;
+  world.levels = {}; assert.equal(seen(2), '11111', 'stairs down into cellars'); delete world.levels;
+  assert.equal(seen(2), '01110'); cull.off(); assert.ok([cave, land, grass, upstairs, miner].every((o) => o.visible && camera.layers.test(o.layers)), 'off: as it was');
+  // a map that is put away while part of it is hidden is whole when it comes back
+  seen(2); assert.equal(cave.visible, false); scene.remove(cave); now += 2000; seen(2); assert.equal(cave.visible, true);
+});
