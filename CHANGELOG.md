@@ -1,3 +1,15 @@
+## 2026-12-27 14:48 ET · Claude · GCA V1 v1.0.227: the taser is a gun you can get
+Asked by L: "The taser needs to be a gun that a player can get."
+- **The taser**: the police's yellow one, rebuilt to match the other guns. One shot at a time, about 12 metres, two darts on wires, hardly any damage. Reloading puts a new cartridge on the front.
+- **In town** whoever it hits shakes, drops and gets up a few seconds later. It never kills anybody, but the police count it as an assault; tasing an officer gets you two stars. Nobody hears it as a gunshot.
+- **In matches** whoever it hits can't move or shoot for 1.6 seconds, and can't be frozen again for another 2.5. That goes for players, bots and zombies (big zombies half as long). Giant bosses only feel the sting.
+- **Where to get it**: Glitch Guns & Ammo ($400, 5 cartridges for $60), lying about town, weapon crates, dropped by police officers, on the ground in matches and Battle Royale, and as the second gun of a loadout.
+- Not in Gun Game, Gunfight, Fiesta or the Zombies mystery box, because it doesn't kill. Bots don't pick it up.
+- Checked headless: picking it up, tasing people and an officer in town, a frozen bot, first and third person, being tased yourself, two players tasing each other online and a guest freezing a bot, the loadout list; the older loadout and crate checks.
+- Not tested: a real phone, controller or graphics card, two homes, zombies, and how it feels by hand.
+- Files: `games/gca-v1/index.html` (new `gcaTaser`; `gcaBR.zap`), `CHANGELOG.md`.
+- Rollback revision: `fc60963`. Branch `claude/project-thread-a08czp`.
+
 ## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
 - Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
 - **The orange book** now takes the code `cam`, which opens `games/cam/`. No other code or game changed.
