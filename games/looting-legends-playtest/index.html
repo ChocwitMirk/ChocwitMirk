@@ -8885,6 +8885,18 @@ class Controller {
     const wasGrounded = this.grounded, jumped = this.jumping;
     const stepAllow = wasGrounded ? t.stepHeight : t.airStepHeight;
     let g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
+    // L142: ground that rises under a low roof (a slope, a step, a headboard you land on) lifted your head into it, and the next moment you
+    // were pushed out of the roof sideways: through the wall under it, or into a hill, where you fell out of the world. Now it stops you like a wall
+    if (this.vel.y <= 0 && g.h > prevY && this.lowRoof(prevY, g.h)) {
+      const x = this.pos.x, z = this.pos.z, back = Math.max(prevY, this.pos.y) + stepAllow;
+      for (const [px, pz] of [[x, sz0], [sx0, z], [sx0, sz0]]) {
+        this.pos.x = px; this.pos.z = pz; g = w.groundUnder(px, pz, t.radius, back);
+        if (g.h <= prevY || !this.lowRoof(prevY, g.h)) break;
+      }
+      if (g.h > prevY && this.lowRoof(prevY, g.h)) g = { ...g, h: prevY };   // (not even a hair higher where you stood)
+      if (this.pos.x === sx0) this.vel.x = 0;
+      if (this.pos.z === sz0) this.vel.z = 0;
+    }
     // v0.7.280: in a swim zone, deep water holds you up: the surface you stand on is the water, SWIM.float under its top
     let swimNow = false;
     if (w.inSwimZone && !this.below() && w.inSwimZone(this.pos.x, this.pos.z)) {
@@ -8960,7 +8972,9 @@ class Controller {
     if (!this.grounded && !swimNow && w.terrain && w.terrain.heights && !this.below()) {
       const th = w.terrainHeight(this.pos.x, this.pos.z), Cv = w.caves;
       if (this.pos.y < th && this.pos.y > th - 1.0 && !(Cv && Cv.inBox(this.pos.x, this.pos.z) && Cv.carve(this.pos.x, this.pos.y + 1.0, this.pos.z) < 0)) {
-        this.pos.y = th; if (this.vel.y < 0) this.vel.y = 0;
+        if (this.lowRoof(prevY, th)) { this.pos.x = sx0; this.pos.z = sz0; this.pos.y = prevY; this.vel.x = this.vel.y = this.vel.z = 0; }   // L142
+        else this.pos.y = th;
+        if (this.vel.y < 0) this.vel.y = 0;
         this.unclipped = (this.unclipped || 0) + 1;
       }
     }
@@ -9066,7 +9080,9 @@ class Controller {
   // v0.7.354: the nearest dry land you can stand on (flat enough, out of the water, nothing solid there), within
   // CLIMB_OUT.far m, searched in rings out from you; null if there's none
   nearestDryLand() {
-    const w = this.world, t = this.t, maxS = Math.tan((t.maxSlopeDeg * Math.PI) / 180), P = this.pos;
+    const w = this.world, t = this.t, maxS = Math.tan((t.maxSlopeDeg * Math.PI) / 180);
+    // from the centimetre you're at: the server knows no more than that and has to come to the same place (L142)
+    const P = { x: Math.round(this.pos.x * 100) / 100, y: Math.round(this.pos.y * 100) / 100, z: Math.round(this.pos.z * 100) / 100 };
     const ok = (x, z) => {
       const h = w.terrainHeight(x, z);
       if (!Number.isFinite(h) || Math.tan(w._tSlope || 0) > maxS) return null;
@@ -9230,6 +9246,12 @@ class Controller {
   }
   below() { const w = this.world; return !!(w.isUnder && w.isUnder(this.pos.x, this.pos.z, this.pos.y + 0.5)); }
 
+  /** L142: is there something over you here that your head was still under at height y0, and would be in at y1? */
+  lowRoof(y0, y1) {
+    const { t, world: w } = this, top = t.height - 0.02;
+    return (w.near ? w.near(this.pos.x, this.pos.z) : w.boxes).some((b) => b.tag !== 'ceiling' && b.min[1] >= y0 + top && b.min[1] < y1 + top && this.overlapsXZ(b, t.radius));
+  }
+
   resolveWalls() {
     const t = this.t, w = this.world, r = t.radius;
     const feet = this.pos.y, stepTop = feet + (this.grounded ? t.stepHeight : t.airStepHeight);
@@ -9277,7 +9299,8 @@ class Controller {
         let need = w.terrain.seaLimit - w.shoreDistance(x, z) + 0.01;
         // L119: off a rock or a deck out at sea the shore can be metres away. You used to land there in one step, in or
         // behind another rock; now you drift there (this runs twice a step: about 6 m a second)
-        if (need > 0.5) need = 0.05;
+        // (L142: nor half a metre in one step, into the next rock)
+        if (need > 0.1) need = 0.05;
         this.pos.x += gx * need; this.pos.z += gz * need;
         const into = this.vel.x * gx + this.vel.z * gz;
         if (into < 0) { this.vel.x -= into * gx; this.vel.z -= into * gz; }

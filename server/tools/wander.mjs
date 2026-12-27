@@ -31,7 +31,7 @@ export function wander({ game, world, area, bodies = 300, seconds = 25, seed = 1
   for (let n = 0; n < bodies; n++) {
     const p = start(), b = new Controller(w, MOVE); b.glideOk = () => true; b.gliderOk = true; b.reset(p, 0);
     const me = { area, character: { level, vocation: 'knight', look: {}, data: {} }, topLevel: -1, pos: { ...p, yaw: 0 }, motion: { at: 0, since: 0, budget: 5, groundY: p.y, air: 0, first: false, fixAt: -Infinity, badSince: null, refused: 0 } };
-    let a = rnd() * 7, gait = 'run', until = 0, hold = false, next = 0.5, glider = rnd() < glide, was = '';
+    let a = rnd() * 7, gait = 'run', until = 0, hold = false, next = 1 / hz, glider = rnd() < glide, was = '';
     for (let i = 1; i <= seconds * 60; i++) {
       const t = i / 60;
       if (t > until) { until = t + 0.4 + rnd() * 3; a += (rnd() - 0.5) * 4; gait = ['walk', 'run', 'sprint', 'sprint'][Math.floor(rnd() * 4)]; hold = rnd() < 0.8; }
