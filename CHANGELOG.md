@@ -1,3 +1,13 @@
+## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.243: a grenade wheel on the right bumper
+L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the weapon wheel. So you can select which grenade you want."
+- **Hold RB** (or G) for a wheel with the frag, sticky and molotov, how many you have of each, and C4 when you carry some. Point with a stick, the D-pad or the mouse and let go to pick. B cancels. It slows time like the weapon wheel.
+- **A quick press** does what it did: throws the picked grenade, sets off C4 that is out, or burps when you have none. It now happens as you let go of the button, so the game can tell a press from a hold (a quarter of a second).
+- Picking C4 puts it in your hand. While C4 is out, the wheel says that the next press sets it off first.
+- GCA has no runes. The skateboard stays off this wheel (PR 1194 puts it on the weapon wheel). In a car, and on a phone's grenade button, a press works at once as before. D-pad left and X still step through the kinds.
+- Files: `games/gca-v1/index.html` (gcaNades, steerWheel), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard, in town and in a match. Not tested: a real controller, a phone, a real graphics card.
+- Rollback revision: `11da067`. Branch `claude/project-thread-kozzzw`.
+
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
 - **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
