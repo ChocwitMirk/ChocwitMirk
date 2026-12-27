@@ -19,3 +19,21 @@ test('a trip ends when you die or the server puts you elsewhere, not when the sh
   assert.deepEqual(after(null, 'lootalulu'), [false, false], 'no trip');
   for (const fn of ['net.ctx.goArea = async (area, p) => {', 'net.ctx.died = async (by, lost) => {']) assert.match(page.slice(page.indexOf(fn), page.indexOf(fn) + 160), /offTheShip\(/, fn);
 });
+
+test('a chair, a mine cart and a turtle let go of you then, too', () => {
+  const at = page.indexOf('\nfunction offTheRide('), code = page.slice(at, page.indexOf('\n}\n', at) + 3);
+  assert.ok(at > 0);
+  const off = (dead) => {
+    const did = [], c = { seat: {}, cartRide: {}, health: { dead }, hero: { stopPreview: () => did.push('up') }, cartEnd: (bail) => { did.push(`cart ${bail}`); c.cartRide = null; }, turtleRelease: () => did.push('turtle') };
+    vm.runInNewContext(`${code}\noffTheRide(); offTheRide();`, c); return [c.seat, did];
+  };
+  assert.deepEqual(off(false), [null, ['up', 'cart false', 'turtle', 'turtle']]);
+  assert.deepEqual(off(true), [null, ['cart false', 'turtle', 'turtle']], 'the dead stay lying down');
+  for (const fn of ['net.ctx.goArea = async (area, p) => {', 'net.ctx.died = async (by, lost) => {']) assert.match(page.slice(page.indexOf(fn), page.indexOf(fn) + 160), /offTheRide\(\)/, fn);
+});
+
+test('after you die in a beach chair nobody is told any more that you lie in it', () => {
+  const at = page.indexOf('  async _died(m) {');
+  assert.match(page.slice(at, at + 260), /this\.animStop\(\);/, 'before the messages are held back');
+  assert.match(page, /\n  animStop\(\) \{ this\.clip = \{/, 'also while the connection is away');
+});
