@@ -1,3 +1,14 @@
+## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.212: cleaner guns and gun parts
+- Asked by L: clean up the guns and their accessories.
+- **Rebuilt:** Glock, Desert Eagle, Tactical firearm, AK-47, M4, Rifle, Sniper rifle, Shotgun and Autoloader shotgun. Shaped grips, closed trigger guards, rounded edges, open muzzles, curved magazines, shaped stocks, wood grain, top rails and proper front sights. The rocket launcher and crossbow got the new grip, guard, wood and edges.
+- **Sights and scopes:** a rounded holographic hood, a red dot with a real tube, scopes on ring mounts with knobs and clear glass, a rounded thermal scope.
+- **Other parts:** new silencer, compensator, long barrel, choke, grips, laser and magazine loop. A part on the ground is now the same model as on the gun.
+- **Lighter to draw:** a gun is about 11 pieces, was 32 to 67. Each kind is built once and copied after that.
+- Damage, aim, magazine sizes and where a sight lines up are unchanged.
+- Checked headless: every gun from several sides, in the hand and down the sights; firing and reloading; the menu; loadouts and loose parts with two players online; the older match checks. Not tested: a real phone, controller or graphics card.
+- Files: `games/gca-v1/index.html` (`gcaBuildGun`, `gcaMakeGun`, `gcaFit`), `CHANGELOG.md`.
+- Rollback revision: `8eabd3fd`. Branch `claude/project-thread-lhv9fb`.
+
 ## 2026-12-27 04:19 ET · Claude · GCA V1 v1.0.210: loadouts, scopes and gun parts, and a thermal scope
 - Asked by L: customizable scopes for the guns like in Apex, a thermal scope among them, and a loadout menu by the Locker that works like Call of Duty's.
 - **Loadouts**, a new tab next to the Locker: five loadouts, each with a first gun, a second gun, grenades and a name of your own. The gun turns on a stand while you change it, and bars show what each part does. They start as Assault, Rush, Sniper, Breacher and Night Owl.

@@ -40000,18 +40000,55 @@ function releaseCityModel(group){
   group.traverse(o=>{if(o.geometry)resources.add(o.geometry);for(const m of [].concat(o.material||[])){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v);}});
   resources.forEach(v=>v.dispose());
 }
+// v1.0.212: what the gun models are made with. A rounded outline ([z, y, radius] points), smooth shading over the rounded parts only, a dark
+// grain for wood, and a finished gun drawn in a handful of pieces instead of sixty.
+function gcaRound(pts, r, hole, least = 0) {   // least = no corner sharper than this; a point with radius 0 is only passed through
+  const S = hole ? new THREE.Path() : new THREE.Shape(), n = pts.length, V = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  pts.forEach((p, i) => {
+    const a = V(pts[(i + n - 1) % n], p), b = V(pts[(i + 1) % n], p), la = Math.hypot(...a), lb = Math.hypot(...b), k = Math.min(p[2] === 0 ? 0 : Math.max(p[2] ?? r, least), la * .48, lb * .48), P = [p[0] + a[0] / la * k, p[1] + a[1] / la * k], Q = [p[0] + b[0] / lb * k, p[1] + b[1] / lb * k];
+    if (i) S.lineTo(P[0], P[1]); else S.moveTo(P[0], P[1]); if (k > .0004) S.quadraticCurveTo(p[0], p[1], Q[0], Q[1]);
+  });
+  S.closePath(); return S;
+}
+function gcaSmooth(geo, cos = .74) {   // flat faces stay flat, round ones look round
+  const P = geo.attributes.position, n = P.count, F = [], at = new Map(), keys = new Array(n), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), N = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1).sub(a); c.fromBufferAttribute(P, i + 2).sub(a); const f = b.clone().cross(c); F.push(f, f.clone().normalize()); }   // [weighted by size, its direction]
+  for (let i = 0; i < n; i++) { const k = keys[i] = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4), t = i / 3 | 0; const l = at.get(k); if (l) l.push(t); else at.set(k, [t]); }
+  for (let i = 0; i < n; i++) { const me = F[(i / 3 | 0) * 2 + 1]; a.set(0, 0, 0); for (const t of at.get(keys[i])) if (F[t * 2 + 1].dot(me) > cos) a.add(F[t * 2]); a.normalize(); N[i * 3] = a.x; N[i * 3 + 1] = a.y; N[i * 3 + 2] = a.z; }
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return geo;
+}
+let gcaGrain = null;
+function gcaWoodTex() {
+  if (gcaGrain) return gcaGrain; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d'); let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 46; i++) { const y = rnd() * 128, w = .6 + rnd() * 2.2, k = rnd() * 3 + 1, t = rnd() * 6; c.strokeStyle = 'rgba(96,48,14,' + (.06 + rnd() * .15).toFixed(2) + ')'; c.lineWidth = w; for (const o of [-128, 0, 128]) { c.beginPath(); for (let x = 0; x <= 256; x += 8) c.lineTo(x, y + o + Math.sin(x / 256 * Math.PI * 2 + t) * k); c.stroke(); } }
+  gcaGrain = new THREE.CanvasTexture(cv); gcaGrain.colorSpace = THREE.SRGBColorSpace; gcaGrain.wrapS = gcaGrain.wrapT = THREE.RepeatWrapping; gcaGrain.repeat.set(4.5, 11); gcaGrain.anisotropy = 4; return gcaGrain;
+}
+function gcaMergeGun(root, moving) {   // the meshes of one material become one mesh, in the root and in each moving part
+  const inv = new THREE.Matrix4(), mx = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(); root.updateMatrixWorld(true);
+  for (const g of [root, ...moving]) {
+    const sets = new Map(), walk = o => { for (const c of o.children) { if (moving.includes(c)) continue; if (c.isMesh && !Array.isArray(c.material) && !c.material.transparent) { const m = c.material, k = [m.type, m.color.getHex(), m.roughness, m.metalness, m.emissive ? m.emissive.getHex() : '', m.emissiveIntensity, m.side, m.flatShading, m.map ? m.map.uuid : ''].join(); (sets.get(k) || sets.set(k, []).get(k)).push(c); } walk(c); } };
+    walk(g); inv.copy(g.matrixWorld).invert();
+    for (const L of sets.values()) {
+      if (L.length < 2) continue; const parts = L.map(o => o.geometry.index ? o.geometry.toNonIndexed() : o.geometry), n = parts.reduce((t, p) => t + p.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let i = 0;
+      parts.forEach((p, q) => { mx.multiplyMatrices(inv, L[q].matrixWorld); nm.getNormalMatrix(mx); const A = p.attributes; for (let j = 0; j < A.position.count; j++, i++) { v.fromBufferAttribute(A.position, j).applyMatrix4(mx); v.toArray(P, i * 3); v.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize(); v.toArray(N, i * 3); U[i * 2] = A.uv.getX(j); U[i * 2 + 1] = A.uv.getY(j); } });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      const me = new THREE.Mesh(geo, L[0].material); for (const o of L) { o.removeFromParent(); o.geometry.dispose(); } g.add(me);
+    }
+  }
+}
 // v1.0.112: stylized GCA V1 weapons, built in the gun frame (grip at the origin, +Z muzzle, +Y up; the gun's right side is -X).
 // v1.0.114 (owner: "stuff with the weapons and things that need cleaned up"): rebuilt from side outlines instead of plain boxes, at
 // real size, with nothing standing above the sight line, so aiming looks over the sights and not into the stock. sight = the point
 // your eye lines up with; muzzle / sight / fore are in the gun's own units (scale them with the gun).
 // v1.0.210: fit = the parts on it (gcaFit); only = a loose part is wanted, so say which meshes are the sight
-function gcaMakeGun(id, fit, only) {
+function gcaBuildGun(id, fit, only) {
   if (id === 'sticky' || id === 'molotov') return gcaNades.model(id);   // v1.0.197
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .46, metalness: .16, emissive: c, emissiveIntensity: .05 }, o || {}));
   const metal = M(0xaab4bf, { metalness: .7, roughness: .3, emissiveIntensity: .04 });
   const dark = M(0x4a5561, { metalness: .32, roughness: .48 });
   const poly = M(0x525d69, { roughness: .6, metalness: .08 });
-  const wood = M(0xb8753a, { roughness: .55, metalness: .03 });
+  const wood = M(0xc9854a, { roughness: .5, metalness: .03, map: gcaWoodTex() }), woodDark = M(0x9c6234, { roughness: .72, metalness: .02, map: gcaWoodTex() });
+  const hole = M(0x0b0d10, { roughness: 1, metalness: 0, emissiveIntensity: 0 });
   const rubber = M(0x24282e, { roughness: .84, metalness: .04, emissiveIntensity: .02 });
   const accent = M(...({
     glock: [0x2ec4b6, { roughness: .38 }], 'desert-eagle': [0xf0c14a, { metalness: .72, roughness: .26 }],
@@ -40024,24 +40061,40 @@ function gcaMakeGun(id, fit, only) {
   const body = new THREE.Group(); root.add(body);
   const add = (g, geo, m, x, y, z, rx, ry, rz) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); if (rx) me.rotation.x = rx; if (ry) me.rotation.y = ry; if (rz) me.rotation.z = rz; g.add(me); return me; };
   const box = (g, m, w, h, d, x, y, z, rx) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z, rx);
-  const cyl = (g, m, r, len, x, y, z, r2) => add(g, new THREE.CylinderGeometry(r2 ?? r, r, len, 26), m, x, y, z, Math.PI / 2);   // along the barrel; r2 = the muzzle end
-  // a part cut from its side outline ([z, y] points), w wide, with softened edges
-  const cut = (g, m, w, pts, x = 0) => {
-    const b = Math.min(.004, w * .2), geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), { depth: w - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2 });
-    geo.translate(0, 0, b - w / 2); geo.rotateY(-Math.PI / 2);
-    return add(g, geo, m, x, 0, 0);
+  const cyl = (g, m, r, len, x, y, z, r2) => add(g, new THREE.CylinderGeometry(r2 ?? r, r, len, r < .007 ? 16 : r < .013 ? 20 : 28), m, x, y, z, Math.PI / 2);   // along the barrel; r2 = the muzzle end
+  // a part cut from its side outline ([z, y, radius] points), w wide. r rounds its corners, b its edges; holes = outlines cut out of it
+  const cut = (g, m, w, pts, x = 0, r = .004, b = Math.min(.0055, w * .24), holes = []) => {
+    const span = i => Math.max(...pts.map(p => p[i])) - Math.min(...pts.map(p => p[i])); b = Math.min(b, .4 * Math.min(span(0), span(1))); const s = gcaRound(pts, r, false, b); s.holes = holes.map(h => gcaRound(h, .006, true)); const geo = new THREE.ExtrudeGeometry(s, { depth: w - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: b > .006 ? 3 : b > .0015 ? 2 : 1, curveSegments: b > .0015 ? 3 : 2 });
+    geo.translate(0, 0, b - w / 2); geo.rotateY(-Math.PI / 2); return add(g, gcaSmooth(geo), m, x, 0, 0);
   };
-  const grip = (m, w = .03) => cut(body, m, w, [[-.034, .046], [.014, .046], [.008, .01], [-.004, -.06], [-.046, -.056], [-.036, -.006]]);
-  const trigger = () => { add(body, new THREE.TorusGeometry(.019, .003, 6, 14, Math.PI), dark, 0, .038, .036, Math.PI, Math.PI / 2); box(body, metal, .005, .02, .005, 0, .03, .03, -.25); };
+  const tube = (g, m, r, pts, wide = 1) => { const me = add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(0, p[1], p[0]))), pts.length * 4, r, 7), m, 0, 0, 0); me.scale.x = wide; return me; };
+  const bore = (r, y, z, g = body) => { add(g, new THREE.TorusGeometry(r * 1.2, r * .24, 6, 20), dark, 0, y, z); add(g, new THREE.CircleGeometry(r, 20), hole, 0, y, z + .0006); };   // the open end of a barrel
+  // the grip your hand is round: a swell for the palm, a hollow under the guard, a panel on each side
+  const grip = (m, w = .03, base) => {
+    cut(body, m, w, [[-.04, .05], [.016, .05], [.012, .028, .012], [.002, .008, .012], [.004, -.014, .012], [-.005, -.034, .012], [-.007, -.058, .006], [-.051, -.054, .006], [-.043, -.026, .02], [-.035, .004, .02], [-.042, .03, .012]], 0, .008, w * .3);
+    const p = m === rubber ? poly : m === wood ? woodDark : rubber; cut(body, p, w + .0016, [[-.03, .02], [-.002, .006], [-.007, -.044], [-.04, -.043], [-.034, -.014], [-.027, .004]], 0, .006, .0012);
+    for (let i = 0; i < 6; i++) box(body, m, w + .0024, .0016, .024, 0, -.002 - i * .0072, -.0185 - i * .0012, -.12);
+    if (base) cut(body, dark, w * .92, [[-.05, -.053], [-.008, -.057], [-.007, -.063], [-.051, -.06]], 0, .002, .002);
+  };
+  const trigger = (z1 = .07) => { tube(body, dark, .0026, [[.008, .036], [.013, .02], [.026, .0115], [z1 - .018, .0115], [z1 - .006, .019], [z1, .047]], 1.9); tube(body, metal, .0021, [[.034, .042], [.031, .032], [.032, .024], [.037, .0175]], 1.7); };
+  const rail = (y, z0, z1, w = .019) => { box(body, dark, w * .72, .004, z1 - z0, 0, y - .0015, (z0 + z1) / 2); const n = Math.round((z1 - z0) / .0125); for (let i = 0; i < n; i++) box(body, dark, w, .0042, .0072, 0, y + .0021, z0 + i * .0125 + .0056); };
+  // a magazine that bends forwards: from (z, y), d deep, l long, bend in radians; ribs = how many lines run down it
+  const curved = (g, m, w, z, y, d, l, bend, ribs = 2, foot = dark, start = .1) => {
+    const at = (t, u) => { let a = start, zz = z, yy = y; const n = 14, k = Math.round(t * n); for (let i = 0; i < k; i++) { a = start + bend * (i + .5) / n; zz += Math.sin(a) * l / n; yy -= Math.cos(a) * l / n; } a = start + bend * t; return [zz + Math.cos(a) * u, yy + Math.sin(a) * u]; };
+    const strip = (u0, u1, t0, t1) => { const A = [], B = [], n = bend ? 6 : 1; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, k = i && i < n ? [0] : []; A.push([...at(t, u0), ...k]); B.push([...at(t, u1), ...k]); } return [...A, ...B.reverse()]; };
+    cut(g, m, w, strip(0, d, 0, 1), 0, .003); for (let i = 0; i < ribs; i++) { const u = d * (.24 + .52 * (ribs > 1 ? i / (ribs - 1) : .5)); cut(g, m, w + .0032, strip(u - d * .075, u + d * .075, .16, .9), 0, .002, .0014); }
+    const e = [at(1, -.003), at(1, d + .003)], a = start + bend, q = p => [p[0] + Math.sin(a) * .009, p[1] - Math.cos(a) * .009]; cut(g, foot, w + .004, [e[0], e[1], q(e[1]), q(e[0])], 0, .002, .002);
+  };
+  const lens = (c, glow) => M(c, { metalness: .35, roughness: .08, emissiveIntensity: glow });
   const post = (g, z, y0, y1) => { if (!irons) return; box(g, dark, .012, .006, .014, 0, y0 + .003, z); box(g, dark, .003, y1 - y0, .004, 0, (y0 + y1) / 2, z); box(g, accent, .0045, .006, .005, 0, y1 - .003, z); };
   const notch = (g, z, y0, y1) => { if (!irons) return; box(g, dark, .022, .005, .01, 0, y0 + .0025, z); for (const s of [-1, 1]) box(g, dark, .006, y1 - y0, .008, s * .008, (y0 + y1) / 2, z); };
-  const scope = (y, z, len, r) => {
-    cyl(body, dark, r * .62, len, 0, y, z); cyl(body, dark, r * .62, len * .22, 0, y, z + len * .5, r); cyl(body, dark, r, len * .16, 0, y, z + len * .68); cyl(body, dark, r * .85, len * .2, 0, y, z - len * .5);
-    add(body, new THREE.CircleGeometry(r * .86, 18), M(0x9bd7ff, { metalness: .3, roughness: .1, emissiveIntensity: .25 }), 0, y, z + len * .765);
-    add(body, new THREE.TorusGeometry(r * .95, r * .12, 8, 20), accent, 0, y, z + len * .75);
-    { const zb = z - len * .6; cyl(body, rubber, r * .98, len * .05, 0, y, zb); add(body, new THREE.TorusGeometry(r * .82, r * .16, 10, 26), rubber, 0, y, zb - len * .025); add(body, new THREE.CircleGeometry(r * .74, 24), M(0x16303f, { metalness: .5, roughness: .08, emissive: 0x2b6f94, emissiveIntensity: .35 }), 0, y, zb - len * .0262, 0, Math.PI); }   // the eyepiece: a rubber cup round dark glass
-    cyl(body, metal, r * .68, len * .02, 0, y, z - len * .36); { const t = cyl(body, dark, .0085, .014, r * .62 + .005, y, z); t.rotation.set(0, 0, Math.PI / 2); const u = cyl(body, metal, .0072, .004, r * .62 + .0135, y, z); u.rotation.set(0, 0, Math.PI / 2); }
-    cyl(body, dark, .008, .018, 0, y + r * .75, z).rotation.x = 0; for (const s of [-.28, .28]) box(body, metal, .014, y - .086, .012, 0, (y + .078) / 2 - r * .3, z + len * s);
+  const scope = (y, z, len, r) => {   // a tube that widens at both ends, open glass, three knobs, held by two rings on a rail
+    const q = r * .62, eye = z - len * .6; cyl(body, dark, q, len * 1.02, 0, y, z);
+    cyl(body, dark, q, len * .2, 0, y, z + len * .46, r); cyl(body, dark, r, len * .2, 0, y, z + len * .66); add(body, new THREE.TorusGeometry(r * .96, r * .1, 7, 28), dark, 0, y, z + len * .76); add(body, new THREE.TorusGeometry(r * 1.0, r * .06, 6, 28), accent, 0, y, z + len * .6);
+    cyl(body, dark, r * .86, len * .08, 0, y, z - len * .42, q); cyl(body, dark, r * .86, len * .14, 0, y, z - len * .52); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, k = box(body, rubber, .0022, .0016, len * .055, Math.sin(a) * r * .865, y + Math.cos(a) * r * .865, z - len * .47); k.rotation.z = -a; }
+    add(body, new THREE.CircleGeometry(r * .9, 28), lens(0x5d8fd6, .3), 0, y, z + len * .7615); cyl(body, rubber, r * .95, len * .05, 0, y, eye); add(body, new THREE.TorusGeometry(r * .8, r * .15, 7, 26), rubber, 0, y, eye - len * .025); add(body, new THREE.CircleGeometry(r * .74, 26), lens(0x2b6f94, .2), 0, y, eye - len * .0262, 0, Math.PI);
+    const knob = (x, Y, turn) => { const g = new THREE.Group(); body.add(g); g.position.set(x, Y, z); g.rotation.z = turn; add(g, new THREE.CylinderGeometry(r * .4, r * .42, r * .5, 20), dark, 0, r * .2, 0); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, b = add(g, new THREE.BoxGeometry(.0014, r * .26, .0014), rubber, Math.sin(a) * r * .41, r * .28, Math.cos(a) * r * .41); b.rotation.y = a; } add(g, new THREE.CylinderGeometry(r * .3, r * .38, r * .07, 20), metal, 0, r * .47, 0); }; knob(0, y + q * .85, 0); knob(-q * .85, y, Math.PI / 2);
+    const foot = y - .046 > .06 ? Math.max(.076, y - .046) : .076; for (const s of [-.24, .24]) { cyl(body, dark, q * 1.16, .013, 0, y, z + len * s); cut(body, dark, .018, [[z + len * s - .009, foot], [z + len * s + .009, foot], [z + len * s + .0062, y - q * .8], [z + len * s - .0062, y - q * .8]], 0, .002, .002); const b = add(body, new THREE.CylinderGeometry(.0028, .0028, .022, 8), metal, 0, foot + .008, z + len * s); b.rotation.z = Math.PI / 2; }
   };
   // v1.0.126 (owner: "The fps models need cleaned up a bit more"): the small parts on both sides of a receiver w wide, so the side
   // that faces you isn't a blank slab: pins, a seam, a raised plate, a lever, ribs across the top
@@ -40057,96 +40110,99 @@ function gcaMakeGun(id, fit, only) {
     const big = id === 'desert-eagle', L = big ? .19 : .135, H = big ? .1 : .092;
     slide = new THREE.Group(); body.add(slide);
     if (big) {
-      cut(slide, accent, .03, [[-.052, .058], [-.05, H], [.06, H], [.075, .086], [.075, .058]]);
-      cut(body, accent, .026, [[.076, .056], [.076, .09], [L, .09], [L, .066], [L - .014, .056]]); box(body, dark, .012, .006, L - .09, 0, .092, .076 + (L - .076) / 2);
-    } else { cut(slide, dark, .027, [[-.046, .056], [-.046, H - .004], [-.042, H], [L - .008, H], [L, H - .008], [L, .056]]); box(slide, metal, .0275, .013, .034, 0, .083, .045); }
-    for (let i = 0; i < 5; i++) box(slide, rubber, big ? .0308 : .0278, .022, .0028, 0, .076, -.04 + i * .0065);
-    pins(big ? .026 : .024, [.046, .049, .0022], [-.022, .049, .0022]); sides(k => box(body, metal, .0014, .0055, .026, k * (big ? .0138 : .0128), .053, .012)); box(slide, rubber, .009, .018, .0012, 0, H - .022, big ? -.0512 : -.0462); box(slide, metal, .004, .004, .0014, 0, H - .022, big ? -.0514 : -.0464);
-    sides(k => { for (let i = 0; i < 6; i++) box(body, big ? dark : rubber, .0012, .0024, .024, k * (big ? .016 : .0145), .012 - i * .0085, -.018 - i * .0028, -.18); });
-    cyl(body, metal, big ? .0085 : .0065, .02, 0, .075, L - .004); cyl(body, rubber, big ? .0062 : .0046, .003, 0, .075, L + .0065);
-    cut(body, big ? dark : poly, .024, [[-.044, .044], [-.05, .058], [L - .008, .058], [L - .008, .046], [.06, .042], [.05, .034], [-.03, .034]]);
-    grip(big ? rubber : poly, big ? .032 : .029); box(body, accent, .0245, .004, .05, 0, .051, .085); trigger();
-    mag = box(body, big ? metal : dark, .024, .012, .044, 0, -.062, -.026, -.1);
-    notch(slide, -.04, H - .002, H + .009); post(big ? body : slide, L - .014, big ? .092 : H - .002, H + .009);
+      cut(slide, accent, .031, [[-.054, .058], [-.05, H], [.058, H], [.074, .087], [.074, .058]], 0, .004, .007);
+      cut(body, accent, .027, [[.075, .056], [.075, .091], [L, .091], [L, .068], [L - .016, .056]], 0, .004, .0085); rail(.0925, .082, L - .012, .012);
+      cut(body, dark, .008, [[-.054, .07], [-.05, .09], [-.066, .095], [-.07, .09], [-.06, .083]], 0, .003);   // the hammer
+      sides(k => lever(.031, -.036, .082, .014, .5, k));
+    } else { cut(slide, dark, .0275, [[-.047, .056], [-.046, H], [L - .01, H], [L, H - .009], [L, .056]], 0, .004, .0065); cut(body, rubber, .006, [[-.044, .06], [-.049, .06], [-.049, .078], [-.044, .078]], 0, .001); }
+    box(slide, metal, .0145, .0125, .034, -.0072, H - .0062, .044); box(slide, rubber, .0008, .0126, .036, -(big ? .0154 : .0136), H - .0125, .044);   // where the shells leave: on the right
+    for (const z0 of big ? [-.044] : [-.041, L - .044]) for (let i = 0; i < 6; i++) box(slide, rubber, big ? .0313 : .0278, .02, .0019, 0, .075, z0 + i * .0052, -.16);
+    pins(big ? .0262 : .0242, [.046, .05, .0022], [-.02, .05, .0022]); lever(big ? .026 : .024, -.004, .054, .022, 0, 1); 
+    cyl(body, metal, big ? .0095 : .0068, .02, 0, .075, L - .004); bore(big ? .0065 : .0046, .075, L + .0062); if (!big) cyl(body, metal, .0034, .006, 0, .0625, L);
+    cut(body, big ? dark : poly, .0245, [[-.058, .05, .003], [-.05, .058], [L - .006, .058], [L - .006, .046], [.066, .041], [.056, .034], [-.034, .034]], 0, .004, .005);
+    for (let i = 0; i < 3; i++) box(body, rubber, .0252, .0052, .004, 0, .0475, L - .018 - i * .0095);
+    grip(big ? rubber : poly, big ? .033 : .03, false); box(body, accent, .0249, .0032, .03, 0, .0525, .078); trigger(.068);
+    mag = new THREE.Group(); body.add(mag); cut(mag, big ? metal : dark, big ? .031 : .0275, [[-.053, -.054], [-.004, -.059], [-.001, -.069], [-.055, -.065]], 0, .003, .003);
+    notch(slide, -.04, H - .002, H + .009); post(big ? body : slide, L - .014, big ? .094 : H - .002, H + .009);
     muzzle = new THREE.Vector3(0, .075, L + .01); sight = new THREE.Vector3(0, H + .009, -.04);
   } else if (id === 'tactical') {
-    cut(body, dark, .036, [[-.085, .036], [-.09, .05], [-.09, .086], [.17, .086], [.17, .052], [.14, .046], [.13, .034]]);
-    cut(body, poly, .034, [[.165, .05], [.165, .084], [.275, .082], [.275, .056], [.26, .05]]);
-    for (let i = 0; i < 4; i++) box(body, rubber, .0345, .01, .012, 0, .07, .185 + i * .024);
-    seam(.036, .053, -.088, .165); plate(poly, .036, [[-.075, .062], [-.075, .08], [.06, .08], [.066, .074], [.066, .062]]); pins(.036, [-.07, .045], [.055, .045], [.125, .045]); lever(.036, -.012, .045, .02, -.5); ribs(rubber, .02, .0872, -.03, .15, 10); box(body, rubber, .0364, .013, .04, 0, .072, .115); box(body, dark, .042, .03, .016, 0, .06, -.088);
-    cyl(body, metal, .008, .05, 0, .07, .295); cyl(body, dark, .012, .035, 0, .07, .325); box(body, accent, .0365, .006, .12, 0, .058, .05);
-    for (const y of [.074, .046]) cyl(body, metal, .0045, .15, 0, y, -.16); cut(body, rubber, .026, [[-.232, .084], [-.244, .084], [-.248, -.014], [-.236, -.014]]);
-    grip(rubber); trigger(); mag = new THREE.Group(); body.add(mag); cut(mag, dark, .022, [[.078, .04], [.112, .04], [.128, -.115], [.094, -.12]]); box(mag, accent, .025, .008, .04, 0, -.12, .112, .1);
-    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .016, .008, .012, -.022, .076, .1);
-    notch(body, -.05, .086, .106); post(body, .255, .082, .106);
+    cut(body, dark, .036, [[-.09, .04], [-.09, .086], [.172, .086], [.172, .05], [.14, .034], [-.08, .034]], 0, .006, .0075);
+    cut(body, poly, .037, [[.166, .046], [.166, .0845], [.272, .0835], [.279, .07], [.262, .044]], 0, .008, .009); for (let i = 0; i < 4; i++) cut(body, rubber, .0376, [[.186 + i * .021, .058], [.196 + i * .021, .058], [.2 + i * .021, .074], [.19 + i * .021, .074]], 0, .002, .0006);
+    seam(.036, .056, -.084, .16); pins(.036, [-.068, .046], [.058, .046], [.15, .056]); sides(k => lever(.036, -.012, .046, .02, -.5, k)); rail(.0862, -.075, .24);
+    cut(body, poly, .0372, [[-.074, .063], [-.074, .079], [.05, .079], [.058, .071], [.05, .063]], 0, .004, .0008); box(body, rubber, .001, .013, .042, -.018, .072, .115); box(body, accent, .0366, .0042, .07, 0, .0505, .1);
+    cyl(body, metal, .008, .05, 0, .07, .29); cyl(body, dark, .0125, .045, 0, .07, .3225); for (const z of [.312, .324, .336]) box(body, rubber, .0256, .0065, .0055, 0, .07, z); bore(.0062, .07, .3452);
+    cut(body, poly, .026, [[-.088, .083], [-.222, .085], [-.238, .08], [-.243, -.012], [-.226, -.016], [-.196, .022], [-.088, .046]], 0, .008, .006, [[[-.112, .068], [-.214, .07], [-.219, .014], [-.19, .037], [-.112, .055]]]); cut(body, rubber, .028, [[-.234, .083], [-.246, .081], [-.251, -.014], [-.239, -.017]], 0, .004);
+    grip(rubber); trigger(.074); cut(body, dark, .031, [[.072, .042], [.124, .042], [.12, .018], [.074, .018]], 0, .004); mag = new THREE.Group(); body.add(mag); curved(mag, dark, .023, .08, .034, .032, .15, .16, 1, accent);
+    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .0042, .016, -.024, .077, .098).rotation.set(0, 0, Math.PI / 2);
+    notch(body, -.05, .088, .106); post(body, .255, .084, .106);
     muzzle = new THREE.Vector3(0, .07, .345); sight = new THREE.Vector3(0, .106, -.05); fore = new THREE.Vector3(0, .046, .215);
   } else if (id === 'ak') {
-    cut(body, dark, .034, [[-.1, .036], [-.104, .07], [-.092, .086], [.12, .09], [.15, .08], [.15, .036]]);
-    cut(body, wood, .032, [[-.098, .074], [-.31, .066], [-.318, -.042], [-.302, -.046], [-.17, .022], [-.098, .038]]); cut(body, rubber, .033, [[-.309, .067], [-.32, .067], [-.328, -.043], [-.317, -.043]]);
-    cut(body, wood, .038, [[.15, .04], [.15, .072], [.33, .07], [.335, .05], [.32, .042]]); cyl(body, wood, .013, .15, 0, .088, .235); cyl(body, metal, .0075, .13, 0, .088, .37);
-    cyl(body, metal, .0085, .2, 0, .064, .42); cyl(body, dark, .012, .04, 0, .064, .53, .014); cut(body, dark, .014, [[.425, .056], [.455, .056], [.452, .1], [.434, .1]]);
-    seam(.034, .0665, -.09, .148, .002); plate(poly, .034, [[.045, .043], [.045, .059], [.06, .062], [.122, .062], [.122, .043]]); pins(.034, [-.075, .05], [-.03, .048], [.03, .048], [.137, .05]); lever(.034, -.045, .06, .085, .03, -1); lever(.034, .0, .057, .016, -.4);
-    ribs(poly, .022, .0872, -.07, -.03, 3); ribs(poly, .022, .0888, .02, .08, 4); for (const y of [.054, .061]) box(body, rubber, .0386, .0022, .13, 0, y, .24); box(body, metal, .0394, .04, .008, 0, .057, .328); box(body, metal, .0355, .042, .007, 0, .056, -.1); for (const z of [-.13, -.29]) pins(.032, [z, .03 - (z < -.2 ? .03 : 0), .0036]);
-    grip(wood, .028); trigger(); mag = new THREE.Group(); body.add(mag); for (const [z, y] of [[.1, -.02], [.112, -.06]]) box(mag, rubber, .0246, .003, .046, 0, y, z, .3);
-    cut(mag, accent, .024, [[.056, .042], [.112, .042], [.12, -.01], [.136, -.06], [.165, -.112], [.112, -.138], [.084, -.086], [.066, -.03]]);
-    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .018, .008, .01, -.024, .074, .07); box(body, metal, .002, .014, .06, -.0175, .074, .05);
-    box(body, dark, .03, .014, .04, 0, .09, .145); notch(body, .135, .094, .112); post(body, .443, .098, .112);
+    cut(body, dark, .034, [[-.1, .036], [-.1, .066], [.15, .068], [.15, .036]], 0, .004, .003); cut(body, dark, .0315, [[-.1, .06], [-.098, .078], [-.082, .0905], [.122, .0905], [.122, .06]], 0, .009, .0105);   // the frame and its rounded cover
+    for (const z of [-.058, -.03, .0, .03, .06, .09]) box(body, poly, .0195, .0022, .006, 0, .0908, z);
+    cut(body, wood, .032, [[-.096, .074], [-.16, .07, .03], [-.31, .062], [-.317, -.05], [-.298, -.052], [-.19, .004, .04], [-.14, .032, .02], [-.096, .038]], 0, .008, .009); cut(body, dark, .034, [[-.306, .063], [-.319, .062], [-.327, -.052], [-.313, -.053]], 0, .004); box(body, metal, .0352, .038, .006, 0, .056, -.099);
+    cut(body, wood, .041, [[.152, .04], [.152, .071], [.31, .0695], [.318, .06], [.312, .044], [.24, .034, .03]], 0, .006, .011); for (const y of [.05, .0585]) cut(body, woodDark, .0416, [[.178, y], [.178, y + .0032], [.294, y + .0032], [.294, y]], 0, .0015, .0006);
+    cut(body, wood, .03, [[.162, .078], [.162, .098], [.17, .1025], [.292, .1015], [.3, .096], [.3, .078]], 0, .005, .0095); cyl(body, dark, .0085, .125, 0, .0885, .355); box(body, dark, .034, .04, .009, 0, .061, .3225); box(body, dark, .03, .03, .008, 0, .085, .157);
+    cyl(body, metal, .0085, .22, 0, .064, .42); cut(body, dark, .018, [[.395, .056], [.395, .075], [.404, .098], [.424, .098], [.424, .056]], 0, .004); cyl(body, metal, .0024, .16, 0, .0485, .4); cut(body, dark, .014, [[.434, .054], [.434, .074], [.439, .1], [.451, .1], [.459, .074], [.459, .054]], 0, .003);
+    cyl(body, dark, .0125, .05, 0, .064, .526); box(body, rubber, .0256, .007, .016, 0, .066, .53); bore(.0062, .064, .5512);
+    pins(.034, [-.075, .05], [-.03, .047], [.03, .047], [.137, .05], [.122, .058, .0024]); { const s = new THREE.Group(); body.add(s); cut(s, metal, .0022, [[-.058, .056], [-.058, .064], [.022, .067], [.034, .062], [.022, .058]], -.0182, .003, .0006); }
+    grip(woodDark, .029, false); trigger(.052); mag = new THREE.Group(); body.add(mag); curved(mag, accent, .0245, .058, .044, .05, .17, .62, 2, dark, .08);
+    box(body, rubber, .001, .011, .056, -.0163, .0745, .05); bolt = new THREE.Group(); body.add(bolt); tube(bolt, metal, .0038, [[.07, .074], [.071, .0745], [.072, .075]]).position.x = -.02; cyl(bolt, metal, .0042, .02, -.0245, .0745, .07).rotation.set(0, 0, Math.PI / 2);
+    cut(body, dark, .028, [[.122, .084], [.122, .096], [.15, .099], [.164, .093], [.164, .084]], 0, .003); notch(body, .135, .097, .112); post(body, .445, .099, .112); if (irons) sides(k => cut(body, dark, .0022, [[.439, .098], [.439, .109], [.451, .109], [.451, .098]], k * .0062, .003, .0006));
     muzzle = new THREE.Vector3(0, .064, .552); sight = new THREE.Vector3(0, .112, .135); fore = new THREE.Vector3(0, .034, .24);
   } else if (id === 'm4') {
-    cut(body, dark, .034, [[-.09, .036], [-.1, .056], [-.1, .086], [.14, .086], [.14, .046], [.12, .034]]);
-    cyl(body, metal, .0125, .13, 0, .07, -.16); cut(body, poly, .03, [[-.165, .086], [-.296, .086], [-.302, -.034], [-.282, -.034], [-.2, .04], [-.165, .05]]); cut(body, rubber, .031, [[-.295, .087], [-.304, .087], [-.31, -.035], [-.301, -.035]]);
-    cut(body, poly, .04, [[.14, .046], [.14, .084], [.35, .084], [.35, .054], [.34, .046]]); box(body, dark, .016, .006, .44, 0, .089, .125);
-    for (let i = 0; i < 5; i++) box(body, rubber, .0405, .009, .022, 0, .066, .17 + i * .036);
-    for (let i = 0; i < 14; i++) box(body, rubber, .0165, .003, .005, 0, .0925, -.08 + i * .031);
-    cyl(body, metal, .0075, .13, 0, .066, .41); cyl(body, dark, .0115, .045, 0, .066, .49); cut(body, dark, .012, [[.355, .06], [.385, .06], [.38, .094], [.362, .094]]);
-    grip(rubber); trigger(); mag = new THREE.Group(); body.add(mag); cut(mag, accent, .023, [[.052, .04], [.11, .04], [.118, -.03], [.136, -.1], [.08, -.112], [.062, -.035]]);
-    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .03, .006, .012, 0, .084, -.098); box(body, metal, .002, .014, .05, -.0175, .068, .05);
-    seam(.034, .058, -.098, .138); plate(poly, .034, [[.044, .034], [.044, .054], [.12, .054], [.12, .04], [.116, .034]]); pins(.034, [-.085, .048, .0038], [.132, .05, .0038], [-.03, .045], [.03, .045]); lever(.034, -.012, .05, .018, -.6); sides(k => box(body, metal, .0022, .014, .007, k * .0178, .056, .034)); box(body, rubber, .0344, .013, .052, 0, .072, .072);
-    cyl(body, dark, .0165, .008, 0, .07, -.104); for (let i = 0; i < 4; i++) cyl(body, rubber, .0129, .003, 0, .07, -.12 - i * .011); box(body, rubber, .0306, .006, .09, 0, .06, -.235); { const a = cyl(body, dark, .007, .014, -.02, .07, -.075); a.rotation.set(Math.PI / 2, 0, .5); }
+    cut(body, dark, .0325, [[-.098, .058], [-.1, .087], [.142, .087], [.142, .058]], 0, .005, .0075); cut(body, dark, .034, [[-.1, .062], [-.094, .042], [-.05, .035], [.044, .035], [.05, .012], [.12, .014], [.124, .04], [.142, .05], [.142, .062]], 0, .005, .005);
+    seam(.0344, .0615, -.096, .14, .0012); pins(.034, [-.084, .052, .0036], [.133, .056, .0036], [-.026, .046], [.03, .046]); sides(k => lever(.034, -.012, .051, .017, -.6, k)); box(body, metal, .001, .012, .05, -.0164, .0735, .062); box(body, dark, .003, .004, .054, -.0174, .0655, .062); cyl(body, metal, .0045, .003, -.0182, .049, .042).rotation.set(0, 0, Math.PI / 2);
+    { const a = cyl(body, dark, .0062, .02, -.017, .073, -.066); a.rotation.set(Math.PI / 2, 0, .35); }
+    cyl(body, dark, .0125, .15, 0, .068, -.165); cyl(body, dark, .0165, .007, 0, .068, -.103);
+    cut(body, poly, .031, [[-.158, .087], [-.276, .087], [-.298, .08], [-.302, -.034], [-.284, -.037], [-.262, -.006, .012], [-.206, .034, .02], [-.158, .046]], 0, .007, .0075, [[[-.232, .046], [-.283, .046], [-.285, .0], [-.27, .012]]]); cut(body, rubber, .0325, [[-.294, .086], [-.305, .084], [-.31, -.035], [-.298, -.038]], 0, .004); for (let i = 0; i < 3; i++) box(body, rubber, .0316, .0024, .06, 0, .078 - i * .0065, -.215);
+    cut(body, poly, .042, [[.142, .047], [.142, .0865], [.342, .0865], [.35, .08], [.35, .055], [.338, .047]], 0, .005, .0105); for (let i = 0; i < 6; i++) cut(body, rubber, .0426, [[.162 + i * .0295, .062], [.18 + i * .0295, .062], [.183 + i * .0295, .073], [.165 + i * .0295, .073]], 0, .003, .0006); cyl(body, dark, .021, .008, 0, .066, .146); rail(.0885, -.09, .346);
+    cyl(body, metal, .0078, .16, 0, .066, .42); cut(body, dark, .017, [[.362, .055], [.362, .078], [.37, .092], [.384, .092], [.388, .078], [.388, .055]], 0, .003); cyl(body, dark, .0108, .046, 0, .066, .4915); for (const a of [0, 1, 2]) { const s = box(body, rubber, .0222, .0032, .026, 0, .066, .494); s.rotation.z = a * Math.PI / 3; } bore(.0056, .066, .5148);
+    grip(rubber); trigger(.052); mag = new THREE.Group(); body.add(mag); curved(mag, accent, .0235, .054, .03, .055, .142, .3, 2, dark, .06);
+    bolt = new THREE.Group(); body.add(bolt); cut(bolt, metal, .032, [[-.106, .0815], [-.106, .087], [-.094, .087], [-.094, .0815]], 0, .002, .0015);
     muzzle = new THREE.Vector3(0, .066, .515); sight = new THREE.Vector3(0, .121, .02); fore = new THREE.Vector3(0, .038, .25);
   } else if (id === 'rifle') {
-    cut(body, wood, .034, [[-.33, .066], [-.338, -.052], [-.31, -.054], [-.15, .012], [-.07, -.004], [-.052, -.052], [-.012, -.056], [.008, .012], [.05, .032], [.33, .046], [.34, .066], [-.09, .068], [-.14, .054]]);
-    cut(body, rubber, .035, [[-.329, .067], [-.34, .067], [-.35, -.053], [-.337, -.053]]); cyl(body, metal, .016, .2, 0, .076, .04); cyl(body, metal, .0115, .44, 0, .076, .35, .008);
-    cyl(body, accent, .0125, .012, 0, .076, .345); trigger(); mag = box(body, dark, .022, .022, .06, 0, .03, .075);
-    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .011, .05, 0, .076, -.075); box(bolt, metal, .034, .007, .007, -.024, .068, -.045); add(bolt, new THREE.SphereGeometry(.009, 12, 8), metal, -.044, .064, -.045);
-    for (const z of [-.02, .11]) cyl(body, dark, .0175, .012, 0, .076, z); cyl(body, dark, .014, .012, 0, .076, -.104); box(body, rubber, .0325, .008, .05, 0, .078, .05); pins(.034, [.0, .036], [.12, .04], [-.16, .03, .004]);
-    sides(k => { for (let i = 0; i < 7; i++) box(body, M(0x7d4a20, { roughness: .8 }), .0014, .0022, .085, k * .0168, .036 + i * .0042, .235); for (let i = 0; i < 6; i++) box(body, M(0x7d4a20, { roughness: .8 }), .0014, .0022, .036, k * .0168, -.03 + i * .006, -.03 + i * .001, -1.2); }); cut(body, wood, .04, [[-.2, .06], [-.31, .064], [-.31, .03], [-.22, .034]]);
+    cut(body, wood, .036, [[.336, .066], [-.085, .066], [-.112, .05, .03], [-.165, .061, .03], [-.33, .058], [-.337, -.056], [-.314, -.058], [-.15, -.004, .06], [-.108, .0, .03], [-.066, -.05, .012], [-.032, -.05, .012], [-.012, .008, .03], [.012, .03, .016], [.1, .03, .02], [.33, .046]], 0, .01, .0105);
+    cut(body, rubber, .0375, [[-.326, .06], [-.339, .059], [-.348, -.056], [-.333, -.06]], 0, .004); cut(body, woodDark, .0366, [[-.03, .024], [-.014, .014], [-.034, -.04], [-.062, -.04], [-.082, -.012], [-.056, .012]], 0, .008, .0008); cut(body, woodDark, .0366, [[.16, .044], [.16, .058], [.282, .058], [.29, .052], [.276, .047]], 0, .004, .0008); cut(body, woodDark, .012, [[.31, .048], [.337, .05], [.341, .064], [.31, .064]], 0, .006);
+    cyl(body, metal, .0158, .2, 0, .076, .02); cyl(body, metal, .0118, .455, 0, .076, .345, .0082); bore(.0052, .076, .5728); cyl(body, accent, .0112, .008, 0, .076, .345); box(body, rubber, .002, .012, .056, -.0142, .081, .045); cyl(body, dark, .0145, .016, 0, .076, -.086);
+    trigger(.066); mag = new THREE.Group(); body.add(mag); cut(mag, dark, .024, [[.072, .034], [.142, .034], [.138, .014], [.076, .012]], 0, .004); pins(.036, [.156, .04], [-.17, .03, .004]);
+    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .0105, .046, 0, .076, -.1); cyl(bolt, dark, .0082, .007, 0, .076, -.1255); cyl(bolt, metal, .004, .004, 0, .076, -.13); { const h = add(bolt, new THREE.CylinderGeometry(.0036, .0042, .034, 12), metal, -.026, .068, -.07); h.rotation.z = -1.15; h.rotation.y = .25; add(bolt, new THREE.SphereGeometry(.0088, 18, 12), dark, -.0425, .0605, -.074); }
     if (eyes === 'x4') scope(.121, .05, .17, .02);
     muzzle = new THREE.Vector3(0, .076, .575); sight = new THREE.Vector3(0, .121, -.05); fore = new THREE.Vector3(0, .026, .22);
   } else if (id === 'sniper') {
-    cut(body, poly, .036, [[-.1, .036], [-.1, .078], [.16, .078], [.36, .074], [.37, .056], [.34, .044], [.16, .034]]);
-    cut(body, poly, .032, [[-.098, .074], [-.15, .07], [-.16, .084], [-.27, .084], [-.28, .07], [-.34, .07], [-.346, -.05], [-.326, -.052], [-.25, -.01], [-.24, .034], [-.15, .034], [-.098, .04]]); cut(body, rubber, .033, [[-.338, .072], [-.35, .072], [-.357, -.052], [-.344, -.052]]);
-    cyl(body, metal, .017, .24, 0, .086, .03); cyl(body, metal, .013, .44, 0, .086, .36, .0105); cyl(body, dark, .017, .06, 0, .086, .6); for (const z of [.588, .608]) box(body, rubber, .036, .01, .008, 0, .086, z);
-    for (const s of [-1, 1]) { const leg = cyl(body, metal, .005, .16, s * .016, .036, .25); leg.rotation.x = Math.PI / 2 - .04; }   // the bipod, folded back
-    box(body, accent, .0365, .006, .16, 0, .058, .08); grip(rubber); trigger(); mag = cut(body, dark, .024, [[.066, .04], [.13, .04], [.13, -.03], [.068, -.034]]);
-    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .012, .05, 0, .086, -.1); box(bolt, metal, .036, .007, .007, -.026, .078, -.066); add(bolt, new THREE.SphereGeometry(.01, 12, 8), metal, -.047, .073, -.066);
-    seam(.036, .064, -.098, .16); pins(.036, [-.08, .05, .0036], [.0, .046], [.145, .052, .0036]); lever(.036, -.06, .07, .016, -.4); for (const z of [-.06, .1]) cyl(body, dark, .0185, .012, 0, .086, z); cyl(body, dark, .015, .012, 0, .086, -.13); box(body, rubber, .0345, .008, .06, 0, .089, .03);
-    sides(k => { for (let i = 0; i < 4; i++) box(body, rubber, .0014, .01, .022, k * .0178, .06, .2 + i * .036); }); cut(body, rubber, .037, [[-.17, .084], [-.262, .084], [-.262, .062], [-.17, .062]]);
+    cut(body, poly, .037, [[-.11, .036], [-.11, .078], [.35, .078], [.372, .07], [.362, .05], [.2, .036, .04], [.14, .03]], 0, .007, .0095); for (let i = 0; i < 5; i++) cut(body, rubber, .0376, [[.196 + i * .029, .054], [.212 + i * .029, .054], [.217 + i * .029, .067], [.201 + i * .029, .067]], 0, .003, .0006); box(body, accent, .0376, .004, .14, 0, .0465, .06);
+    cut(body, poly, .032, [[-.1, .076], [-.33, .07], [-.338, -.05], [-.316, -.053], [-.24, -.012, .03], [-.17, .03, .02], [-.1, .038]], 0, .008, .008, [[[-.17, .058], [-.232, .056], [-.245, .012], [-.226, .012]], [[-.262, .036], [-.31, .036], [-.314, -.022], [-.27, .0]]]);
+    cut(body, rubber, .036, [[-.156, .074], [-.166, .089], [-.268, .089], [-.278, .072]], 0, .008, .01); cut(body, rubber, .034, [[-.33, .072], [-.349, .07], [-.356, -.05], [-.336, -.055]], 0, .005); box(body, metal, .012, .03, .004, 0, .02, -.329);
+    cyl(body, metal, .0172, .23, 0, .086, .01); cyl(body, metal, .0135, .46, 0, .086, .355, .0105); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = box(body, dark, .0038, .0022, .26, Math.sin(a) * .0118, .086 + Math.cos(a) * .0118, .4); s.rotation.z = -a; }
+    cut(body, dark, .034, [[.574, .076], [.574, .096], [.632, .094], [.632, .078]], 0, .003, .005); for (const z of [.588, .604, .62]) box(body, rubber, .0346, .0095, .0062, 0, .086, z, .25); bore(.0068, .086, .6322);
+    for (const s of [-1, 1]) { cyl(body, dark, .0055, .1, s * .017, .036, .235).rotation.x = Math.PI / 2 + .05; cyl(body, metal, .0036, .075, s * .017, .032, .318).rotation.x = Math.PI / 2 + .05; cyl(body, rubber, .006, .016, s * .017, .03, .36); } box(body, dark, .044, .014, .02, 0, .04, .19);   // the bipod, folded forwards
+    grip(rubber); trigger(.07); mag = new THREE.Group(); body.add(mag); curved(mag, dark, .026, .076, .038, .062, .062, .0, 2, rubber, .06);
+    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .0115, .045, 0, .086, -.122); cyl(bolt, dark, .009, .007, 0, .086, -.147); cyl(bolt, metal, .0044, .004, 0, .086, -.1515); { const h = add(bolt, new THREE.CylinderGeometry(.0038, .0046, .036, 12), metal, -.028, .077, -.09); h.rotation.z = -1.15; h.rotation.y = .25; add(bolt, new THREE.SphereGeometry(.0105, 18, 12), dark, -.0465, .069, -.095); }
+    pins(.037, [-.085, .055, .0036], [.15, .046, .0036], [.0, .056]); box(body, rubber, .002, .012, .064, -.0152, .092, .03); cyl(body, dark, .0155, .016, 0, .086, -.104); box(body, dark, .016, .006, .15, 0, .1025, .03);
     if (eyes === 'x8') scope(.138, .05, .22, .025);
     muzzle = new THREE.Vector3(0, .086, .635); sight = new THREE.Vector3(0, .138, -.07); fore = new THREE.Vector3(0, .032, .24);
   } else if (id === 'shotgun') {
-    cut(body, dark, .036, [[-.09, .036], [-.1, .06], [-.08, .092], [.12, .092], [.13, .08], [.13, .034]]);
-    cut(body, wood, .034, [[-.092, .068], [-.15, .05], [-.31, .024], [-.318, -.068], [-.3, -.07], [-.15, -.004], [-.08, -.002], [-.06, -.05], [-.016, -.056], [.008, .012], [.012, .038], [-.092, .04]]); cut(body, rubber, .035, [[-.309, .025], [-.321, .025], [-.33, -.069], [-.317, -.069]]);
-    cyl(body, metal, .0125, .43, 0, .08, .34); cyl(body, rubber, .0095, .003, 0, .08, .556); cyl(body, dark, .0105, .33, 0, .052, .29); cyl(body, metal, .012, .012, 0, .052, .458); box(body, metal, .018, .04, .008, 0, .068, .44);
-    seam(.036, .046, -.088, .128); pins(.036, [-.06, .055, .0036], [.0, .043], [.105, .043]); plate(poly, .036, [[-.075, .066], [-.068, .082], [.1, .082], [.112, .066]]); box(body, metal, .0366, .05, .007, 0, .064, .126); box(body, metal, .0355, .03, .006, 0, .055, -.094); ribs(rubber, .014, .0928, -.07, .11, 12); pins(.034, [-.2, .0, .004]);
-    pump = new THREE.Group(); body.add(pump); cut(pump, wood, .042, [[.2, .034], [.2, .066], [.335, .066], [.335, .04], [.325, .034]]); for (let i = 0; i < 6; i++) box(pump, rubber, .0425, .016, .004, 0, .05, .22 + i * .019);
-    trigger(); box(body, rubber, .002, .018, .05, -.0185, .072, .06); for (let i = 0; i < 4; i++) { cyl(body, accent, .0075, .036, .025, .066, -.005 + i * .02).rotation.x = 0; cyl(body, M(0xf0c14a, { metalness: .7 }), .0077, .008, .025, .051, -.005 + i * .02).rotation.x = 0; }
-    box(body, dark, .008, .004, .4, 0, .0945, .35); box(body, dark, .004, .006, .006, 0, .098, .545); add(body, new THREE.SphereGeometry(.004, 10, 8), accent, 0, .102, .545);
+    cut(body, dark, .036, [[-.1, .058], [-.082, .088], [-.05, .0925], [.13, .0925], [.13, .034], [-.092, .034]], 0, .008, .009);
+    cut(body, wood, .035, [[-.09, .078], [-.15, .052, .03], [-.31, .022], [-.319, -.078], [-.298, -.081], [-.16, -.026, .05], [-.11, -.012, .03], [-.066, -.054, .012], [-.034, -.054, .012], [-.014, .006, .03], [.006, .036], [-.084, .036]], 0, .009, .0105); cut(body, rubber, .0368, [[-.306, .025], [-.321, .023], [-.331, -.079], [-.315, -.083]], 0, .005); cut(body, woodDark, .0356, [[-.03, .016], [-.018, .006], [-.036, -.043], [-.062, -.043], [-.088, -.016], [-.06, .006]], 0, .008, .0008);
+    cyl(body, metal, .0125, .435, 0, .08, .342); bore(.0094, .08, .5598); cyl(body, dark, .0108, .325, 0, .0525, .29); cyl(body, metal, .0122, .014, 0, .0525, .456); cut(body, dark, .02, [[.436, .044], [.436, .09], [.446, .09], [.446, .044]], 0, .003); 
+    seam(.0362, .046, -.084, .124, .0012); pins(.036, [-.06, .055, .0036], [.0, .043], [.105, .043]); box(body, metal, .001, .016, .056, -.018, .072, .058); cut(body, dark, .0364, [[-.066, .064], [-.06, .078], [.014, .078], [.014, .064]], 0, .003, .0008);
+    pump = new THREE.Group(); body.add(pump); cut(pump, wood, .043, [[.196, .04], [.2, .066], [.336, .066], [.34, .046], [.326, .034], [.21, .032]], 0, .008, .011); for (let i = 0; i < 7; i++) cut(pump, woodDark, .0436, [[.22 + i * .0158, .038], [.2245 + i * .0158, .038], [.2245 + i * .0158, .061], [.22 + i * .0158, .061]], 0, .0015, .0006);
+    trigger(.07); box(body, dark, .003, .024, .078, .0192, .066, .026); for (let i = 0; i < 4; i++) { cyl(body, accent, .0078, .036, .0265, .068, -.003 + i * .0192).rotation.x = 0; cyl(body, M(0xf0c14a, { metalness: .7, roughness: .3 }), .008, .009, .0265, .0515, -.003 + i * .0192).rotation.x = 0; }
+    box(body, dark, .0075, .0036, .42, 0, .0945, .345); for (let i = 0; i < 9; i++) box(body, dark, .004, .005, .006, 0, .0925, .155 + i * .046); add(body, new THREE.SphereGeometry(.0042, 14, 10), accent, 0, .1, .548);
     muzzle = new THREE.Vector3(0, .08, .56); sight = new THREE.Vector3(0, .105, .04); fore = new THREE.Vector3(0, .026, .265);
   } else if (id === 'auto-shotgun') {
-    cut(body, dark, .042, [[-.1, .036], [-.106, .06], [-.09, .092], [.16, .092], [.16, .036]]);
-    cut(body, poly, .032, [[-.1, .07], [-.15, .052], [-.3, .046], [-.308, -.04], [-.288, -.042], [-.2, .024], [-.1, .042]]); cut(body, rubber, .033, [[-.299, .047], [-.31, .047], [-.318, -.041], [-.305, -.041]]);
-    cut(body, poly, .044, [[.16, .04], [.16, .09], [.34, .088], [.345, .056], [.32, .042]]); for (let i = 0; i < 4; i++) box(body, rubber, .0445, .012, .026, 0, .066, .192 + i * .04);
-    seam(.042, .055, -.1, .158); plate(poly, .042, [[-.08, .062], [-.074, .084], [.05, .084], [.056, .062]]); pins(.042, [-.085, .046, .0036], [.0, .045], [.145, .046, .0036]); lever(.042, -.02, .047, .02, -.5); ribs(rubber, .022, .0932, -.03, .15, 10); box(body, rubber, .0424, .014, .05, 0, .074, .1); box(body, metal, .0425, .05, .006, 0, .064, .158);
-    cyl(body, metal, .0135, .16, 0, .074, .42); cyl(body, dark, .018, .06, 0, .074, .49); grip(rubber, .031); trigger();
-    mag = new THREE.Group(); body.add(mag); box(mag, dark, .028, .03, .05, 0, .03, .1); add(mag, new THREE.CylinderGeometry(.052, .052, .05, 22), accent, 0, -.032, .104, 0, 0, Math.PI / 2); add(mag, new THREE.CylinderGeometry(.02, .02, .054, 16), dark, 0, -.032, .104, 0, 0, Math.PI / 2);   // the drum
-    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .018, .009, .014, -.027, .076, .08); box(body, metal, .002, .016, .06, -.0215, .076, .06);
-    notch(body, -.06, .092, .11); post(body, .325, .088, .11);
+    cut(body, dark, .042, [[-.104, .05], [-.1, .078], [-.08, .092], [.164, .092], [.164, .036], [-.096, .036]], 0, .007, .009);
+    cut(body, poly, .032, [[-.098, .078], [-.15, .07, .03], [-.294, .066], [-.303, -.04], [-.284, -.043], [-.24, -.004, .02], [-.17, .034, .03], [-.098, .042]], 0, .008, .0085, [[[-.182, .054], [-.27, .052], [-.275, .002], [-.262, .0], [-.232, .026]]]); cut(body, rubber, .034, [[-.29, .068], [-.306, .066], [-.315, -.041], [-.299, -.045]], 0, .005);
+    cut(body, poly, .046, [[.162, .04], [.162, .0905], [.33, .0885], [.344, .078], [.342, .056], [.32, .04]], 0, .008, .012); for (let i = 0; i < 5; i++) cut(body, rubber, .0466, [[.184 + i * .028, .056], [.198 + i * .028, .056], [.204 + i * .028, .076], [.19 + i * .028, .076]], 0, .003, .0006);
+    seam(.0424, .054, -.096, .158); cut(body, poly, .0428, [[-.078, .063], [-.074, .083], [.05, .083], [.058, .073], [.05, .063]], 0, .005, .001); pins(.042, [-.085, .046, .0036], [.0, .046], [.148, .046, .0036]); sides(k => lever(.042, -.02, .047, .02, -.5, k)); rail(.0915, -.075, .325, .021); box(body, rubber, .001, .015, .056, -.0212, .074, .1);
+    cyl(body, metal, .0135, .15, 0, .074, .41); cyl(body, dark, .0182, .066, 0, .074, .4865); for (const z of [.47, .487, .504]) box(body, rubber, .037, .0085, .0075, 0, .074, z); bore(.0098, .074, .5202); grip(rubber, .032); trigger(.062);
+    mag = new THREE.Group(); body.add(mag); cut(mag, dark, .029, [[.074, .042], [.13, .042], [.134, .0], [.074, .0]], 0, .003); const drum = (r, w, m) => add(mag, new THREE.CylinderGeometry(r, r, w, 40), m, 0, -.034, .104, 0, 0, Math.PI / 2); drum(.05, .056, accent); drum(.053, .04, accent); drum(.041, .0584, dark); drum(.034, .0596, accent); drum(.012, .063, metal); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(mag, dark, .061, .0045, .0045, 0, -.034 + Math.cos(a) * .024, .104 + Math.sin(a) * .024); }   // the drum
+    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .0048, .018, -.0275, .077, .08).rotation.set(0, 0, Math.PI / 2);
+    notch(body, -.06, .094, .11); post(body, .325, .09, .11);
     muzzle = new THREE.Vector3(0, .074, .52); sight = new THREE.Vector3(0, .11, -.06); fore = new THREE.Vector3(0, .036, .25);
   } else if (id === 'launcher') {
     const green = M(0x5c8a45, { roughness: .52 });
     cyl(body, green, .034, .56, 0, .08, .06); cyl(body, wood, .038, .14, 0, .08, .06); cyl(body, dark, .034, .09, 0, .08, -.26, .034).geometry = new THREE.CylinderGeometry(.034, .052, .09, 30); add(body, new THREE.CircleGeometry(.044, 28), rubber, 0, .08, -.3055, 0, Math.PI); add(body, new THREE.TorusGeometry(.049, .004, 8, 30), metal, 0, .08, -.305); for (const z of [-.2, -.006, .126, .25]) cyl(body, metal, z > 0 && z < .2 || z === -.006 ? .0395 : .0355, .007, 0, .08, z); for (let i = 0; i < 5; i++) cyl(body, M(0x8f5727, { roughness: .7 }), .0386, .004, 0, .08, .02 + i * .02); cyl(body, dark, .037, .02, 0, .08, .33); cyl(body, dark, .037, .02, 0, .08, -.1);
-    grip(rubber); trigger(); cut(body, dark, .02, [[-.03, .04], [-.03, .056], [.06, .056], [.06, .04]]); cut(body, wood, .028, [[.12, .05], [.164, .05], [.15, -.03], [.116, -.026]]);
+    grip(rubber); trigger(.054); cut(body, dark, .02, [[-.03, .04], [-.03, .056], [.06, .056], [.06, .04]]); cut(body, wood, .028, [[.12, .05], [.164, .05], [.15, -.03], [.116, -.026]]);
     rocket = new THREE.Group(); body.add(rocket); cyl(rocket, green, .02, .06, 0, .08, .36, .036); cyl(rocket, green, .036, .05, 0, .08, .415, .04); cyl(rocket, green, .04, .1, 0, .08, .49, .008); cyl(rocket, accent, .041, .01, 0, .08, .44); cyl(rocket, metal, .007, .02, 0, .08, .55, .004);
     notch(body, .1, .112, .168); post(body, .3, .112, .168);
     muzzle = new THREE.Vector3(0, .08, .36); sight = new THREE.Vector3(0, .168, .1); fore = new THREE.Vector3(0, .012, .14);
@@ -40175,12 +40231,22 @@ function gcaMakeGun(id, fit, only) {
     cut(body, poly, .036, [[-.06, .036], [-.06, .086], [.16, .086], [.16, .04]]); cyl(body, metal, .011, .16, 0, .068, .22); grip(rubber);
     muzzle = new THREE.Vector3(0, .068, .31); sight = new THREE.Vector3(0, .1, -.02);
   }
-  if (gcaFit.FITS[id]) { const n = body.children.length; gcaFit.build(id, fit, { body, box, cyl, cut, add, scope, notch, post, dark, poly, rubber, metal, accent, M, sight: eyes, points: { muzzle, sight, fore, mag } }); if (only) root.userData.optic = body.children.slice(n); }
+  if (id === 'launcher') bore(.03, .08, -.3065);
+  if (gcaFit.FITS[id]) { const n = body.children.length; gcaFit.build(id, fit, { body, box, cyl, cut, add, scope, notch, post, rail, tube, bore, dark, poly, rubber, metal, accent, hole, M, sight: eyes, points: { muzzle, sight, fore, mag } }); if (only) root.userData.optic = body.children.slice(n); }
   root.scale.setScalar(id === 'grenade' || id === 'charge' || id === 'stone' ? 1.28 : id === 'glock' || id === 'desert-eagle' ? 1.42 : 1.22);
   root.userData.gun = { id, muzzle, sight, fore, mag, slide, bolt, pump, rocket, styled: 1 };
-  root.userData.styled = 1;
+  root.userData.styled = 1; if (!only) gcaMergeGun(root, [mag, slide, bolt, pump, rocket].filter(Boolean));
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   return root;
+}
+// v1.0.212: each gun is built once and copied from then on: a copy has its own materials and moving parts, and shares the shapes
+const gcaGunStock = new Map();
+function gcaMakeGun(id, fit, only) {
+  if (only || id === 'sticky' || id === 'molotov') return gcaBuildGun(id, fit, only);
+  const k = [id, fit && fit.o, fit && fit.b, fit && fit.g, fit && fit.m].join(); let q = gcaGunStock.get(k);
+  if (!q) { const root = gcaBuildGun(id, fit), d = root.userData; root.userData = {}; const all = []; root.traverse(o => all.push(o)); q = { root, d, at: Object.fromEntries(['mag', 'slide', 'bolt', 'pump', 'rocket'].map(n => [n, all.indexOf(d.gun[n])])) }; if (gcaGunStock.size > 60) gcaGunStock.delete(gcaGunStock.keys().next().value); gcaGunStock.set(k, q); }
+  const g = q.root.clone(), all = [], own = new Map(); g.traverse(o => { all.push(o); if (o.isMesh) { let m = own.get(o.material); if (!m) own.set(o.material, m = o.material.clone()); o.material = m; } });
+  const U = { ...q.d.gun }; for (const n in q.at) U[n] = q.at[n] < 0 ? null : all[q.at[n]]; for (const n of ['muzzle', 'sight', 'fore']) if (U[n]) U[n] = U[n].clone(); g.userData = { ...q.d, gun: U }; return g;
 }
 async function selectCityWeapon(id){
   if(id&&window.gcaBR&&gcaBR.downed)return;   // v1.0.159
@@ -41347,65 +41413,71 @@ const gcaFit = (() => {
 
   // ---------- the parts on the gun (called by gcaMakeGun; k = its tools and measurements) ----------
   const RAIL = { glock: [.093, -.012], 'desert-eagle': [.101, .005], tactical: [.088, .035], ak: [.091, .04], m4: [.092, .045], rifle: [.09, .05], sniper: [.104, .05], shotgun: [.0945, .03], 'auto-shotgun': [.0945, .035] };   // where a sight stands: [height, z]
-  function optic(id, o, t) {   // returns the point your eye lines up with
-    const { box, cyl, cut, add, body, dark, poly, rubber, metal, accent, M } = t, [y, z] = RAIL[id], pistol = /glock|eagle/.test(id), glass = (c, op) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+  // v1.0.212: made again: a rounded hood, clamps and screws, glass, open ends. The point your eye lines up with stays where it was
+  function optic(id, o, t) {   // returns that point
+    const { box, cyl, cut, add, body, dark, poly, rubber, metal, accent, M } = t, [y, z] = RAIL[id], pistol = /glock|eagle/.test(id), glass = (c, op) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }), lens = (c, glow) => M(c, { metalness: .35, roughness: .08, emissiveIntensity: glow });
     const mark = (Y, Z, n) => { const p = add(body, new THREE.PlaneGeometry(n, n), new THREE.MeshBasicMaterial({ map: reticleTex(), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), 0, Y, Z, 0, Math.PI); p.renderOrder = 5; };
+    const across = (m, r, l, x, Y, Z) => { const q = cyl(body, m, r, l, x, Y, Z); q.rotation.set(0, 0, Math.PI / 2); return q; }, foot = (z0, z1, h) => { cut(body, dark, .023, [[z0, y - .001], [z1, y - .001], [z1 - .004, y + h], [z0 + .004, y + h]], 0, .003, .003); if (!pistol) for (const k of [z0 + .011, z1 - .011]) across(metal, .0032, .0275, 0, y + .0035, k); };   // the clamp on the rail
+    const shell = (R, r, l, Z) => { const pts = [[r, -l / 2], [R - .0012, -l / 2], [R, -l / 2 + .0012], [R, l / 2 - .0012], [R - .0012, l / 2], [r, l / 2], [r, -l / 2]].map(p => new THREE.Vector2(...p)); return add(body, new THREE.LatheGeometry(pts, 28), dark, 0, Z[0], Z[1], Math.PI / 2); };   // an open tube with a real wall
     if (o === 'dot') {
-      const Y = y + .027, r = pistol ? .0155 : .0185; box(body, dark, .02, .012, pistol ? .034 : .044, 0, y + .004, z); const tube = add(body, new THREE.CylinderGeometry(r, r, pistol ? .026 : .048, 28, 1, true), dark.clone(), 0, Y, z, Math.PI / 2); tube.material.side = THREE.DoubleSide;
-      for (const s of [-1, 1]) add(body, new THREE.TorusGeometry(r, .0021, 8, 26), s > 0 ? accent : dark, 0, Y, z + s * (pistol ? .013 : .024)); { const q = cyl(body, dark, .006, .011, r + .004, Y - .002, z); q.rotation.set(0, 0, Math.PI / 2); } add(body, new THREE.CircleGeometry(r * .97, 24), glass(0x7fd4ff, .07), 0, Y, z + .01);
-      mark(Y, z + .012, .03); return [Y, z - .024];
+      const Y = y + .027, r = pistol ? .0155 : .0185, l = pistol ? .026 : .048; foot(z - (pistol ? .015 : .022), z + (pistol ? .015 : .022), .011); shell(r + .0022, r - .0006, l, [Y, z]); shell(r + .0036, r + .001, .006, [Y, z + l / 2 - .004]); if (!pistol) shell(r + .0036, r + .001, .006, [Y, z - l / 2 + .004]);
+      add(body, new THREE.TorusGeometry(r + .0008, .0011, 6, 28), accent, 0, Y, z + l / 2); across(dark, .0062, .008, -(r + .005), Y, z); across(metal, .0046, .0014, -(r + .0095), Y, z); if (!pistol) cyl(body, dark, .0058, .006, 0, Y + r + .0035, z).rotation.x = 0;
+      add(body, new THREE.CircleGeometry(r * .97, 28), glass(0x7fd4ff, .07), 0, Y, z + .01); mark(Y, z + .012, .03); return [Y, z - .024];
     }
     if (o === 'holo') {
-      const W = pistol ? .034 : .042, H = pistol ? .028 : .034, D = pistol ? .02 : .036, Y = y + .012 + H / 2, tilt = [[z - D * .5, y + .01], [z + D * .5, y + .01], [z + D * .32, y + .013 + H], [z - D * .32, y + .013 + H]];
-      box(body, dark, .026, .013, pistol ? .036 : .07, 0, y + .0045, z - (pistol ? 0 : .008)); box(body, dark, W + .004, .005, D, 0, y + .0115, z); for (const s of [-1, 1]) cut(body, dark, .0042, tilt, s * W / 2); box(body, dark, W + .004, .0042, D * .66, 0, y + .0135 + H, z); box(body, accent, W + .0048, .0018, D * .5, 0, y + .0162 + H, z);
-      if (!pistol) for (const s of [-1, 1]) { const q = cyl(body, metal, .0034, .003, .0145, y + .005, z - .024 + s * .008); q.rotation.set(0, 0, Math.PI / 2); }
-      add(body, new THREE.PlaneGeometry(W - .003, H), glass(0x9ad8ff, .1), 0, Y, z + .002); mark(Y, z + .004, .032); return [Y, z - .02];
+      const W = pistol ? .034 : .042, H = pistol ? .028 : .034, D = pistol ? .018 : .03, Y = y + .012 + H / 2, w = W / 2 + .0042, y0 = y + .0065, y1 = y + .0165 + H;
+      const s = gcaRound([[-w, y0], [w, y0], [w, y1], [-w, y1]], .008); s.holes = [gcaRound([[-w + .0036, y0 + .0055], [w - .0036, y0 + .0055], [w - .0036, y1 - .0038], [-w + .0036, y1 - .0038]], .005, true)]; const g = new THREE.ExtrudeGeometry(s, { depth: D - .0024, bevelEnabled: true, bevelThickness: .0012, bevelSize: .0012, bevelOffset: -.0012, bevelSegments: 2, curveSegments: 5 }); g.translate(0, 0, z - D / 2 + .0012); add(body, gcaSmooth(g), dark, 0, 0, 0);   // one rounded hood round the window
+      if (pistol) foot(z - .017, z + .017, .008); else { cut(body, dark, .034, [[z - .046, y - .001], [z + .03, y - .001], [z + .027, y + .011], [z - .014, y + .0125], [z - .043, y + .0125]], 0, .004, .004); for (const k of [-.006, .006]) cyl(body, rubber, .0036, .0024, k, y + .0065, z - .0465); for (const k of [-.032, .016]) across(metal, .0034, .0385, 0, y + .0045, z + k); }
+      box(body, accent, W * .6, .0012, D * .5, 0, y1 + .0002, z);
+      add(body, new THREE.PlaneGeometry(W - .002, H + .002), glass(0x9ad8ff, .1), 0, Y, z + .002); mark(Y, z + .004, .032); return [Y, z - .02];
     }
     if (o === 'x2') {   // short and stout, a strip on top that catches the light
-      const Y = y + .029; cut(body, dark, .026, [[z - .05, y - .001], [z + .044, y - .001], [z + .034, y + .016], [z - .04, y + .016]]); cyl(body, dark, .0165, .1, 0, Y, z - .004); cyl(body, dark, .0168, .034, 0, Y, z + .056, .022); cyl(body, dark, .022, .014, 0, Y, z + .079); cyl(body, rubber, .0185, .022, 0, Y, z - .06);
-      box(body, accent, .007, .004, .06, 0, Y + .0172, z); cyl(body, metal, .0075, .012, 0, Y + .014, z - .034).rotation.x = 0; add(body, new THREE.CircleGeometry(.0195, 26), M(0x6fc3ff, { metalness: .4, roughness: .08, emissiveIntensity: .25 }), 0, Y, z + .0865); add(body, new THREE.CircleGeometry(.015, 26), M(0x16303f, { roughness: .08, emissive: 0x2b6f94, emissiveIntensity: .35 }), 0, Y, z - .0715, 0, Math.PI); return [Y, z - .06];
+      const Y = y + .029; foot(z - .046, z + .04, .012); cut(body, dark, .017, [[z - .036, y + .008], [z + .03, y + .008], [z + .024, Y - .008], [z - .03, Y - .008]], 0, .004, .003); cyl(body, dark, .0165, .1, 0, Y, z - .004); cyl(body, dark, .0168, .028, 0, Y, z + .056, .022); cyl(body, dark, .022, .016, 0, Y, z + .078); add(body, new THREE.TorusGeometry(.0208, .0016, 7, 28), dark, 0, Y, z + .086); cyl(body, rubber, .0186, .02, 0, Y, z - .061); add(body, new THREE.TorusGeometry(.0166, .0024, 7, 26), rubber, 0, Y, z - .071);
+      cut(body, dark, .012, [[z - .02, Y + .012], [z + .044, Y + .012], [z + .038, Y + .0205], [z - .014, Y + .0205]], 0, .003, .002); box(body, accent, .0042, .0022, .044, 0, Y + .0206, z + .012); cyl(body, metal, .0068, .008, 0, Y + .017, z - .036).rotation.x = 0; for (const k of [-.047, .028]) add(body, new THREE.TorusGeometry(.0166, .0011, 8, 30), rubber, 0, Y, z + k);
+      add(body, new THREE.CircleGeometry(.0196, 28), lens(0x5d8fd6, .3), 0, Y, z + .0862); add(body, new THREE.CircleGeometry(.0152, 26), lens(0x2b6f94, .2), 0, Y, z - .0715, 0, Math.PI); return [Y, z - .06];
     }
-    if (o === 'heat' || o === 'heat8') {   // a box with one big lens that glows a little
-      const l = o === 'heat8' ? .17 : .12, Y = y + .034, z0 = z - l / 2, z1 = z + l / 2, hot = M(0xff5a1f, { emissive: 0xff3c00, emissiveIntensity: .9, roughness: .15 });
-      cut(body, dark, .05, [[z0, Y - .02], [z1 - .012, Y - .024], [z1, Y - .014], [z1, Y + .02], [z1 - .02, Y + .027], [z0 + .02, Y + .024], [z0, Y + .014]]); box(body, dark, .022, .014, l * .7, 0, y + .004, z); cut(body, poly, .0535, [[z0 + .02, Y - .012], [z1 - .03, Y - .012], [z1 - .036, Y + .012], [z0 + .026, Y + .012]]);
-      cyl(body, dark, .0215, .02, 0, Y, z1 + .008); add(body, new THREE.TorusGeometry(.0205, .0026, 8, 28), accent, 0, Y, z1 + .018); add(body, new THREE.CircleGeometry(.019, 28), hot, 0, Y, z1 + .0182); cyl(body, rubber, .018, .026, 0, Y, z0 - .011); add(body, new THREE.CircleGeometry(.0148, 26), M(0xffd9a0, { emissive: 0xffa040, emissiveIntensity: .5 }), 0, Y, z0 - .0242, 0, Math.PI);
-      for (let i = 0; i < 3; i++) { const q = cyl(body, i ? metal : hot, .0036, .004, .0285, Y + .002, z - .018 + i * .013); q.rotation.set(0, 0, Math.PI / 2); } for (let i = 0; i < 4; i++) box(body, rubber, .036, .002, .006, 0, Y + .0262, z - .016 + i * .012); return [Y, z0 - .02];
+    if (o === 'heat' || o === 'heat8') {   // a rounded housing with one big lens that glows a little
+      const l = o === 'heat8' ? .17 : .12, Y = y + .034, z0 = z - l / 2, z1 = z + l / 2, hot = M(0xff5a1f, { emissive: 0xff3c00, emissiveIntensity: .75, roughness: .12, metalness: .5 });
+      cut(body, dark, .05, [[z0, Y - .019], [z1 - .012, Y - .023], [z1, Y - .014], [z1, Y + .019], [z1 - .02, Y + .026], [z0 + .02, Y + .024], [z0, Y + .014]], 0, .006, .009); foot(z - l * .36, z + l * .36, .014); cut(body, poly, .0506, [[z0 + .02, Y - .011], [z1 - .03, Y - .011], [z1 - .036, Y + .011], [z0 + .026, Y + .011]], 0, .004, .0012); for (let i = 0; i < 4; i++) cut(body, rubber, .0512, [[z0 + .036 + i * .009, Y - .0065], [z0 + .039 + i * .009, Y - .0065], [z0 + .0425 + i * .009, Y + .0065], [z0 + .0395 + i * .009, Y + .0065]], 0, .001, .0006);
+      cyl(body, dark, .0205, .022, 0, Y, z1 + .008, .0218); add(body, new THREE.TorusGeometry(.0205, .0022, 7, 28), dark, 0, Y, z1 + .019); add(body, new THREE.TorusGeometry(.0222, .0011, 6, 28), accent, 0, Y, z1 + .009); add(body, new THREE.SphereGeometry(.026, 28, 8, 0, Math.PI * 2, 0, .82), hot, 0, Y, z1 - .0002, Math.PI / 2);
+      cyl(body, rubber, .0165, .026, 0, Y, z0 - .011, .0185); add(body, new THREE.TorusGeometry(.0156, .0022, 7, 26), rubber, 0, Y, z0 - .0235); add(body, new THREE.CircleGeometry(.0148, 26), M(0x9fb4c4, { emissive: 0x9fc4dc, emissiveIntensity: .35, roughness: .2 }), 0, Y, z0 - .0242, 0, Math.PI);
+      for (let i = 0; i < 3; i++) add(body, new THREE.CylinderGeometry(.0044, .0048, .003, 16), i ? rubber : accent, 0, Y + .0262, z - .02 + i * .016); return [Y, z0 - .02];
     }
     const [l, r] = { x4: [.16, .02], x8: [.22, .025], x12: [.26, .029] }[o] || [.17, .02]; t.scope(y + .034, z, l, r); return [y + .034, z - l * .6];
   }
   function build(id, f, t) {
-    const U = t.points, { box, cyl, cut, add, body, dark, rubber, metal, accent, poly, M } = t, o = t.sight, pistol = /glock|eagle/.test(id);
+    const U = t.points, { box, cyl, cut, add, bore, body, dark, rubber, metal, accent, poly, M } = t, o = t.sight, pistol = /glock|eagle/.test(id), ring = (m, r, w, Y, Z) => add(body, new THREE.TorusGeometry(r, w, 6, 26), m, 0, Y, Z), round = (n, fn) => { for (let i = 0; i < n; i++) fn(i / n * Math.PI * 2); };
     if (o !== stock(id) && o !== 'iron' || o === 'dot' && id === 'm4') { const [y, z] = optic(id, o, t); U.sight.set(0, y, z); }
-    else if (o === 'iron' && stock(id) !== 'iron') { const y = RAIL[id][0], z1 = id === 'm4' ? .37 : .54; t.notch(body, -.03, y, y + .02); t.post(body, z1, id === 'm4' ? .092 : .084, y + .02); U.sight.set(0, y + .02, -.03); }   // folding ones, for a gun that comes with a scope
+    else if (o === 'iron' && stock(id) !== 'iron') { const y = RAIL[id][0], z1 = id === 'm4' ? .335 : .54; t.notch(body, -.03, y, y + .02); t.post(body, z1, id === 'm4' ? .092 : .084, y + .02); U.sight.set(0, y + .02, -.03); }   // folding ones, for a gun that comes with a scope
     if (!f) return; const m = U.muzzle, z = m.z;
-    if (f.b === 'quiet') { const l = pistol ? .1 : .15, r = pistol ? .0135 : .0165; cyl(body, dark, r, l, 0, m.y, z + l / 2 - .012); cyl(body, rubber, r * 1.03, l * .34, 0, m.y, z + l * .3); cyl(body, accent, r * 1.02, .004, 0, m.y, z + l * .56); cyl(body, rubber, r * .42, .002, 0, m.y, z + l - .0115); m.z += l - .012; }
-    else if (f.b === 'comp') { const r = pistol ? .012 : .0148, l = pistol ? .034 : .055; cyl(body, metal, r, l, 0, m.y, z + l / 2 - .01, r * .94); for (let i = 0; i < 3; i++) box(body, rubber, r * 2.06, .0055, l * .13, 0, m.y + .002, z - .002 + i * l * .26); m.z += l - .01; }
-    else if (f.b === 'long') { const r = pistol ? .0085 : .0095, l = pistol ? .06 : .12; cyl(body, metal, r, l, 0, m.y, z + l / 2 - .008); cyl(body, dark, r * 1.35, .016, 0, m.y, z + .002); cyl(body, dark, r * 1.3, .02, 0, m.y, z + l - .02); m.z += l - .008; }
-    else if (f.b === 'choke') { cyl(body, dark, .0165, .06, 0, m.y, z + .02, .0185); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(body, rubber, .004, .004, .035, Math.cos(a) * .0165, m.y + Math.sin(a) * .0165, z + .022); } cyl(body, accent, .0172, .005, 0, m.y, z - .005); m.z += .05; }
+    if (f.b === 'quiet') { const l = pistol ? .1 : .15, r = pistol ? .0135 : .0165, e = z + l - .012; cyl(body, dark, r, l - .004, 0, m.y, z + l / 2 - .012); cyl(body, dark, r * .82, .004, 0, m.y, e - .001, r * .7); ring(dark, r * .9, r * .12, m.y, e - .0025); for (let i = 0; i < 6; i++) ring(rubber, r * .985, .0011, m.y, z + l * (.08 + i * .045)); ring(accent, r * .995, .0011, m.y, z + l * .52); round(8, a => { box(body, rubber, .003, .0016, l * .26, Math.sin(a) * r, m.y + Math.cos(a) * r, z + l * .7).rotation.z = -a; }); bore(r * .4, m.y, e + .0016); m.z += l - .012; }
+    else if (f.b === 'comp') { const r = pistol ? .012 : .0148, l = pistol ? .034 : .055, e = z + l - .01; cyl(body, metal, r, l, 0, m.y, z + l / 2 - .01, r * .95); ring(metal, r * .86, r * .13, m.y, e); for (let i = 0; i < 3; i++) { const Z = z + l * (.18 + i * .2); cut(body, t.hole, r * 1.97, [[Z - l * .05, m.y - r * .3], [Z + l * .05, m.y - r * .3], [Z + l * .05, m.y + r * .3], [Z - l * .05, m.y + r * .3]], 0, .0018, .0004); box(body, t.hole, r * .56, .001, l * .1, 0, m.y + r * .972, Z); } ring(accent, r * 1.0, .001, m.y, z - .002); bore(r * .48, m.y, e + .0008); m.z += l - .01; }
+    else if (f.b === 'long') { const r = pistol ? .0085 : .0095, l = pistol ? .06 : .12, e = z + l - .008; cyl(body, metal, r, l, 0, m.y, z + l / 2 - .008); cyl(body, dark, r * 1.35, .018, 0, m.y, z + .002); ring(accent, r * 1.36, .0009, m.y, z + .006); round(6, a => { box(body, dark, .0028, .0016, l * .5, Math.sin(a) * r, m.y + Math.cos(a) * r, z + l * .48).rotation.z = -a; }); cyl(body, dark, r * 1.3, .02, 0, m.y, e - .01); bore(r * .62, m.y, e + .0006); m.z += l - .008; }
+    else if (f.b === 'choke') { cyl(body, dark, .0162, .06, 0, m.y, z + .02, .0182); round(12, a => { box(body, rubber, .0034, .0022, .034, Math.sin(a) * .0168, m.y + Math.cos(a) * .0168, z + .022).rotation.z = -a; }); ring(accent, .0166, .0013, m.y, z - .004); ring(dark, .0166, .0022, m.y, z + .05); bore(.0118, m.y, z + .0512); m.z += .05; }
     if (f.g && (U.fore || pistol)) {
       const F = U.fore || new THREE.Vector3(0, .046, .075), y = F.y + .006;
-      if (f.g === 'laser') { const x = pistol ? 0 : .026, Y = pistol ? .036 : F.y + .02, Z = F.z + (pistol ? .01 : .045); box(body, dark, .017, pistol ? .017 : .02, .046, x, Y, Z); box(body, accent, .0174, .003, .03, x, Y + .004, Z); const red = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }); add(body, new THREE.CircleGeometry(.0042, 14), red, x, Y, Z + .0236); }
-      else { const Z = F.z + .042; box(body, dark, .026, .009, .05, 0, y - .002, Z);   // in front of your hand, which moves back a little
-        if (f.g === 'vert') { cut(body, rubber, .024, [[Z - .014, y], [Z + .014, y], [Z + .012, y - .06], [Z + .009, y - .068], [Z - .011, y - .068], [Z - .013, y - .06]]); for (let i = 0; i < 4; i++) box(body, poly, .0248, .0024, .024, 0, y - .02 - i * .011, Z); box(body, accent, .0246, .004, .024, 0, y - .064, Z); }
-        else cut(body, rubber, .024, [[Z - .034, y], [Z + .03, y], [Z + .026, y - .03], [Z + .016, y - .036], [Z - .03, y - .008]]);
+      if (f.g === 'laser') { const x = pistol ? 0 : .027, Y = pistol ? .034 : F.y + .02, Z = F.z + (pistol ? .01 : .045), h = pistol ? .0085 : .0098; cut(body, dark, .018, [[Z - .024, Y - h], [Z + .02, Y - h], [Z + .024, Y - h + .004], [Z + .024, Y + h], [Z - .024, Y + h]], x, .0035, .004); cut(body, poly, .0186, [[Z - .016, Y - h * .45], [Z + .008, Y - h * .45], [Z + .008, Y + h * .45], [Z - .016, Y + h * .45]], x, .002, .0006); box(body, accent, .0192, .0022, .012, x, Y, Z - .004); if (!pistol) cut(body, dark, .014, [[Z - .014, Y - .005], [Z + .014, Y - .005], [Z + .014, Y + .005], [Z - .014, Y + .005]], x - .01, .002, .002);
+        const red = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }); cyl(body, rubber, .0062, .004, x, Y, Z + .0245); add(body, new THREE.CircleGeometry(.0036, 16), red, x, Y, Z + .0267); }
+      else { const Z = F.z + .042; cut(body, dark, .027, [[Z - .028, y - .007], [Z + .028, y - .007], [Z + .024, y + .003], [Z - .024, y + .003]], 0, .003, .003);   // in front of your hand, which moves back a little
+        if (f.g === 'vert') { cut(body, rubber, .027, [[Z - .016, y - .002], [Z + .016, y - .002], [Z + .0125, y - .018, .01], [Z + .0145, y - .04, .012], [Z + .0135, y - .07], [Z - .0135, y - .07], [Z - .0145, y - .04, .012], [Z - .0125, y - .018, .01]], 0, .005, .0085); for (let i = 0; i < 5; i++) box(body, poly, .0276, .0018, .013, 0, y - .024 - i * .0075, Z); box(body, accent, .0272, .003, .018, 0, y - .062, Z); }
+        else { cut(body, rubber, .026, [[Z - .03, y - .002], [Z + .032, y - .002], [Z + .031, y - .026, .01], [Z + .02, y - .04, .01], [Z + .004, y - .032, .012], [Z - .03, y - .017]], 0, .004, .0085); for (let i = 0; i < 3; i++) box(body, poly, .0266, .0018, .016, 0, y - .012 - i * .005, Z + .008 + i * .002, .5); } 
         F.z -= .022; }
     }
     if (f.m) {
-      const tube = id === 'shotgun', G = U.mag; if (tube) { if (f.m === 'ext') { cyl(body, dark, .0105, .1, 0, .052, .5); cyl(body, accent, .0116, .01, 0, .052, .548); } else for (let i = 0; i < 4; i++) cyl(body, accent, .0077, .034, -.025, .066, -.005 + i * .02).rotation.x = 0; }   // shells on the other side too
+      const tube = id === 'shotgun', G = U.mag; if (tube) { if (f.m === 'ext') { cyl(body, dark, .0108, .1, 0, .0525, .5); ring(accent, .0109, .0012, .0525, .53); cyl(body, metal, .0122, .012, 0, .0525, .552); } else for (let i = 0; i < 4; i++) cyl(body, accent, .0078, .036, -.0265, .068, -.003 + i * .0192).rotation.x = 0; }   // shells on the other side too
       else if (G) { G.updateMatrixWorld(true); const B = new THREE.Box3().setFromObject(G), h = B.max.y - B.min.y;
         if (f.m === 'ext') { const k = id === 'auto-shotgun' ? 1.18 : h < .03 ? 2.6 : 1.38; G.scale.y *= k; if (id === 'auto-shotgun') { G.scale.z *= k; G.position.z -= .1 * (k - 1); } const y0 = G.position.y; G.position.y = B.max.y - (B.max.y - y0) * k; }
-        else { const w = B.max.x - B.min.x, lo = new THREE.Mesh(new THREE.BoxGeometry(w + .005, .013, Math.min(.05, (B.max.z - B.min.z) * .62)), accent), pull = new THREE.Mesh(new THREE.TorusGeometry(.0095, .003, 8, 16), rubber); const zc = (B.min.z + B.max.z) / 2 + (id === 'ak' ? .016 : id === 'tactical' || id === 'm4' ? .008 : 0); lo.position.set(0, B.min.y + .012, zc); pull.position.set(0, B.min.y - .003, zc); pull.rotation.y = Math.PI / 2; G.attach(lo); G.attach(pull); } }
+        else { let low = B.min.y, zc = 0, n = 0; const v = new THREE.Vector3(); G.traverse(q => { if (!q.isMesh) return; const P = q.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(q.matrixWorld); if (v.y < low + .014) { zc += v.z; n++; } } }); zc /= n || 1;   // the middle of its foot
+          const pull = new THREE.Mesh(new THREE.TorusGeometry(.0105, .0032, 8, 20), accent); pull.position.set(0, low - .002, zc); pull.rotation.y = Math.PI / 2; pull.scale.y = 1.3; G.attach(pull); } }
     }
   }
-  // a loose part on the ground, big enough to see: the real thing off a gun, on its own
+  // a loose part on the ground: the real thing off a gun, on its own, standing on the ground
+  const lying = {};
   function loose(s) {
-    const q = part(s), g = new THREE.Group(); if (!q) return g; const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .46, metalness: .16, emissive: c, emissiveIntensity: .05, ...o }), dark = M(0x4a5561, { metalness: .32 }), accent = M(0xffb21a), rubber = M(0x24282e, { roughness: .84 }), metal = M(0xaab4bf, { metalness: .7, roughness: .3 }), poly = M(0x525d69), add = (p, geo, m, x, y, z, a = 0, b = 0, c = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(a, b, c); o.castShadow = true; p.add(o); return o; };
-    const box = (m, w, h, d, x, y, z) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z), cyl = (m, r, l, x, y, z, r2) => add(g, new THREE.CylinderGeometry(r2 ?? r, r, l, 22), m, x, y, z, Math.PI / 2);
-    if (q.k === 'o') { const id = q.p === 'x8' || q.p === 'heat8' ? 'rifle' : 'ak', T = gcaMakeGun(id, { o: q.p }, true), was = T.userData.optic; for (const o of was) g.add(o); g.children.forEach(o => { o.position.y -= RAIL[id][0] - .002; o.position.z -= RAIL[id][1]; }); }
-    else if (q.k === 'b') { const l = q.p === 'quiet' ? .15 : q.p === 'long' ? .2 : .07, r = q.p === 'long' ? .011 : .018; cyl(q.p === 'comp' || q.p === 'long' ? metal : dark, r, l, 0, r, 0); cyl(accent, r * 1.05, .006, 0, r, l * .2); if (q.p !== 'long') for (let i = 0; i < 3; i++) box(rubber, r * 2.08, .006, l * .1, 0, r, -l * .3 + i * l * .22); }
-    else if (q.k === 'g') { if (q.p === 'laser') { box(dark, .03, .026, .07, 0, .013, 0); box(accent, .031, .004, .05, 0, .018, 0); add(g, new THREE.CircleGeometry(.007, 14), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }), 0, .013, .0355); } else { box(dark, .03, .01, .06, 0, .07, 0); const a = box(rubber, .026, .066, q.p === 'vert' ? .028 : .04, 0, .034, 0); if (q.p === 'quick') a.rotation.x = .55; box(accent, .0265, .006, .028, 0, q.p === 'vert' ? .004 : .02, 0); } }
-    else { box(dark, .028, .11, .05, 0, .055, 0).rotation.x = .12; box(accent, .03, .014, .052, 0, .012, -.006); for (let i = 0; i < (q.p === 'ext' ? 3 : 1); i++) box(rubber, .029, .004, .051, 0, .05 + i * .018, 0); cyl(M(0xe0b04a, { metalness: .7 }), .006, .04, 0, .114, .008); }
-    return g;
+    if (lying[s]) { const g = lying[s].clone(); g.traverse(o => { if (o.isMesh) o.material = o.material.clone(); }); return g; }
+    const q = part(s), g = new THREE.Group(); if (!q) return g; const id = q.k === 'o' ? q.p === 'x8' || q.p === 'heat8' ? 'rifle' : q.p === 'x12' ? 'sniper' : 'ak' : q.p === 'choke' ? 'shotgun' : q.k === 'm' ? 'm4' : 'ak', T = gcaMakeGun(id, { [q.k]: q.p }, true);
+    for (const o of q.k === 'm' ? [T.userData.gun.mag] : T.userData.optic) g.add(o); const B = new THREE.Box3().setFromObject(g), c = B.getCenter(new THREE.Vector3()); for (const o of g.children) { o.position.x -= c.x; o.position.y -= B.min.y; o.position.z -= c.z; }
+    gcaMergeGun(g, []); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); lying[s] = g; return loose(s);
   }
 
   // ---------- the scope picture ----------
