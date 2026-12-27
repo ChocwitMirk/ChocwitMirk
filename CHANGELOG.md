@@ -1,3 +1,15 @@
+## 2026-12-27 05:22 ET · Claude · GCA V1 v1.0.221: ten new weapons
+3: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons."
+- **Volt pistol** (tap for bolts, hold and let go for a ball that takes a whole shield), **Shardstorm** (crystals that bend after people, seven in one person blow up), **Triad burst rifle** (three rounds a pull, scope), **Sunlance** (charges for a second, the beam goes through everybody in line).
+- **Skullbug** (a drill bug that flies to somebody's head), **Buzz disc launcher** (cuts through people and comes off walls at the next one).
+- **Gust cannon** (throws people and cars, aim it at the ground to jump about 4 m), **Bouncer** (grenades that bounce round corners), **Grinder minigun** (spins up, slows you down), **Twin-barrel shotgun** (two shells, throws you back in the air).
+- They are the game's own designs, names and sounds. In the shop, crates, pickups, Battle Royale, Zombies, Fiesta, Gunfight and Gun Game, whose ladder now has 17 weapons. Bots use all ten.
+- **Phones**: holding the attack button now keeps firing (AK, M4, SMG too) and charges the new guns. Before, one touch was one shot.
+- Files: `games/gca-v1/index.html` (new gcaArsenal, ten shapes in gcaMakeGun, entries in the weapon tables), 18 new sounds `assets/gca-audio/arm_*.mp3`, made by `tools/gca-arsenal/bake.py`, `GUN_SOUNDS_CREDITS.md`, `CHANGELOG.md`.
+- Checked headless: damage of every gun, bots, town, cars, shop, pickups, the phone button, Fiesta, Gun Game, Gunfight, Battle Royale and Zombies, and one player's shots played back as another player's. Not tested: by hand, a real phone, a controller, a real online match, a real graphics card, the sounds by ear.
+- Checked together with Levi's open pull requests 1158, 1161, 1162, 1163 and 1167. When 1163 joins, `gcaMergeGun` and the copying in `gcaMakeGun` have to keep `spinner`, `hinge`, `shards`, `glow` and the bug's `drill` loose, or those parts stop moving.
+- Rollback revision: `b0f3f80`. Branch `claude/gca-v1.0.215-new-weapons`.
+
 ## 2026-12-27 05:13 ET · Claude · GCA V1 v1.0.220: new gunfire and explosions
 3: "The bullets on guns could use some work too. Grenade and gun fx need improved."
 - **Bullets:** glowing streaks, a flash at the muzzle that lights up what is around it, a wisp of smoke, sparks and flying bits where they land, and bullet holes that stay for 26 seconds. Sparks on cars, splashes in water. Empty cases fly out in third person too.
