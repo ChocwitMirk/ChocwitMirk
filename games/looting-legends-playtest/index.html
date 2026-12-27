@@ -25659,6 +25659,10 @@ function cut(clip, name, t0, t1) {
   return c;
 }
 
+/** How much brighter a model's picture is drawn. These were painted so dark that the creature stood in the world as a black shape. Not for a kind with colors of its own (recolor) */
+const BRIGHTER = { bear: 1.7, skeleton: 1.6, minotaur: 1.5, minotaur_guard: 1.45, minotaur_archer: 1.45, minotaur_mage: 1.35, horse: 1.45, bug: 1.4, troll: 1.35, ghoul: 1.35, goblin: 1.35, rotworm: 1.35,
+  demon: 1.3, emberfang: 1.3, quara_constrictor: 1.3, wolf_grey: 1.25, earth_elemental: 1.25, quara_hydromancer: 1.2, fairyturtle: 1.2, dwarf_geomancer: 1.2, stalker: 1.15, quara_predator: 1.15, quara_pincher: 1.15 };
+const MATTE = { bear: true };   // the file calls its fur metal, and metal only shows what it mirrors
 const cache = {};
 // Loads a model file once: the template scene, its clips (root motion removed) and its rest size.
 function loadCreatureModel(file) {
@@ -25674,7 +25678,7 @@ function loadCreatureModel(file) {
           if (o.isMesh) {
             o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
             if (o.material) {
-              o.material.envMapIntensity = 0.6;
+              o.material.envMapIntensity = 1.05;   // was 0.6: the side away from the sun went nearly black next to the bright grass and sand
               if (o.material.map) o.material.map.colorSpace = THREE.SRGBColorSpace;
               if (!o.material.emissiveMap && o.material.emissive) o.material.emissive.setRGB(0, 0, 0);   // stray white glow washes models out
             }
@@ -25947,7 +25951,7 @@ async function makeModelFromType(T) {
   model.traverse((o) => {
     if (o.isMesh) {
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); if (T.matte) m.metalness = 0; mats.push(m); }   // F87: matte: fur that the model file made shine like metal, which turns white into grey
+      for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); if (BRIGHTER[T.file] && !T.recolor && !T.remade && m.map) m.color.multiplyScalar(BRIGHTER[T.file]); if (T.matte || MATTE[T.file]) m.metalness = 0; mats.push(m); }   // F87: matte: fur that the model file made shine like metal, which turns white into grey
     }
   });
   // v0.7.321 (Freddy: the magic shop NPCs are the Sorcerer "in different colors"): this copy's own materials get its colours
@@ -29871,7 +29875,81 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
 }
 
-return { SOFT, get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get ringPlace() { return ringPlace; }, get makeRat() { return makeRat; }, get patchCreatureMat() { return patchCreatureMat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
+return { SOFT, restPick, restPoints, get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get ringPlace() { return ringPlace; }, get makeRat() { return makeRat; }, get patchCreatureMat() { return patchCreatureMat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
+})();
+
+// ===== app/view/foot-shade.js
+__M["app/view/foot-shade.js"] = (() => {
+// The soft dark patch on the ground right under a creature. The sun's shadow falls away to one side, so nothing dark lay where a
+// creature touches the ground, and it seemed to hover over it. All patches together are one draw, and cast nothing.
+const { restPick, restPoints } = __M["app/view/creatures.js"];
+const MOST = 48, FAR = 30, STRENGTH = 0.7, LIFT = 0.025;
+const plans = new Map();   // kind -> where its feet are and how far they reach, worked out once
+/** the middle of its feet and how far they reach from there, in the frame of its root */
+function feetOf(r) {
+  const key = r.kind || r.type?.file; if (plans.has(key)) return plans.get(key);
+  const R = Math.max(0.12, r.radius || 0.3), out = { x: 0, z: 0, rx: R, rz: R };
+  if (!r.type?.float && !r.type?.burrow) {
+    r.root.updateMatrixWorld(true);
+    const toRoot = new THREE.Matrix4().copy(r.root.matrixWorld).invert().multiply(r.body.matrixWorld), points = restPoints(r.body, restPick(r.body)).map((p) => p.applyMatrix4(toRoot));
+    const low = Math.min(...points.map((p) => p.y)), feet = points.filter((p) => p.y < low + Math.max(0.08, (r.height || 1) * 0.22));
+    if (feet.length >= 6) for (const [k, half] of [['x', 'rx'], ['z', 'rz']]) {
+      const v = feet.map((p) => p[k]).sort((a, b) => a - b), cut = Math.floor(v.length * 0.05), a = v[cut], b = v[v.length - 1 - cut];
+      out[k] = Math.max(-R * 1.5, Math.min(R * 1.5, (a + b) / 2)); out[half] = Math.max(R * 0.5, Math.min(R * 2.6, (b - a) / 2));
+    }
+  }
+  plans.set(key, out); return out;
+}
+const MAT = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  vertexShader: `attribute float dark; varying float vDark; varying vec2 vAt;
+    void main() { vDark = dark; vAt = position.xz; vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+      p.xyz *= 1.0 - min(0.5, 0.05 / max(0.1, length(p.xyz)));   // a little nearer to you, so bumps in the ground don't cut it
+      gl_Position = projectionMatrix * p; }`,
+  fragmentShader: `varying float vDark; varying vec2 vAt;
+    void main() { float a = (1.0 - smoothstep(0.15, 1.0, length(vAt))) * vDark; if (a < 0.004) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, a); }`,
+});
+class FootShade {
+  constructor(scene, creatures) {
+    this.creatures = creatures;
+    const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    this.dark = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1); this.dark.setUsage(THREE.DynamicDrawUsage); g.setAttribute('dark', this.dark);
+    const m = this.mesh = new THREE.InstancedMesh(g, MAT(), MOST);
+    m.name = 'foot shade'; m.count = 0; m.visible = m.frustumCulled = m.castShadow = m.receiveShadow = false; m.raycast = () => {}; m.renderOrder = -1; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(m);
+    this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ';
+  }
+  /** the ground under it and how it slopes, felt for again only once it has moved */
+  _under(r) {
+    const S = r.footShade || (r.footShade = { x: NaN, z: 0, y: 0, g: null, dx: 0, dz: 0 });
+    if (Math.abs(r.x - S.x) + Math.abs(r.z - S.z) < 0.1 && Math.abs(r.y - S.y) < 0.05) return S;
+    S.x = r.x; S.z = r.z; S.y = r.y; const C = this.creatures, g = S.g = C.ground(r.x, r.z, r.y); S.dx = S.dz = 0;
+    if (g == null) return S;
+    const L = 0.3, slope = (x, z) => { const a = C.ground(r.x + x, r.z + z, g), b = C.ground(r.x - x, r.z - z, g), f = a != null && Math.abs(a - g) < 0.3, k = b != null && Math.abs(b - g) < 0.3; return f && k ? (a - b) / (2 * L) : f ? (a - g) / L : k ? (g - b) / L : 0; };
+    S.dx = slope(L, 0); S.dz = slope(0, L); return S;
+  }
+  /** once a frame, after the creatures have moved */
+  update(at) {
+    const m = this.mesh, o = this.o; let n = 0;
+    for (const r of this.creatures.list) {
+      if (n >= MOST) break;
+      if (!r.root || !r.root.visible || !r.body || r.poly) continue;
+      const away = Math.hypot(r.x - at.x, r.z - at.z); if (away > FAR) continue;
+      let k = STRENGTH * Math.min(1, (FAR - away) / 8); if (r.dead) k *= Math.max(0, 1 - r.deadT / 0.6);
+      if (k < 0.02) continue;
+      const S = this._under(r); if (S.g == null) continue;
+      const P = feetOf(r), big = r.root.scale.y, up = Math.max(0, r.y - S.g) + Math.max(0, r.type?.burrow || r.dead ? 0 : r.body.position.y) + (r.type?.float || 0) * 0.5;
+      k *= Math.max(0, 1 - up / 1.4); if (k < 0.02) continue;
+      const s = Math.sin(r.yaw), c = Math.cos(r.yaw), wide = 1.5 + up * 0.5, x = (P.x * c + P.z * s) * big, z = (-P.x * s + P.z * c) * big;
+      o.position.set(r.x + x, S.g + x * S.dx + z * S.dz + LIFT, r.z + z);
+      o.rotation.set(-Math.atan(S.dx * s + S.dz * c), r.yaw, Math.atan(S.dx * c - S.dz * s));
+      o.scale.set((P.rx * wide + 0.1) * big, 1, (P.rz * wide + 0.1) * big); o.updateMatrix();
+      m.setMatrixAt(n, o.matrix); this.dark.array[n++] = k;
+    }
+    m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; this.dark.needsUpdate = true; }
+  }
+}
+return { get FootShade() { return FootShade; } };
 })();
 
 // ===== app/ui/anims.js
@@ -56014,6 +56092,7 @@ const health = { max: HP_MAX, hp: HP_MAX, dead: false, stunUntil: 0, lastHit: -1
 const blood = new Blood(scene);
 blood.world = world;
 const creatures = new Creatures(scene);
+const footShade = new (__M["app/view/foot-shade.js"].FootShade)(scene, creatures);   // the soft dark patch under each creature
 // v0.7.295: creatures that climb up out of the ground (a dug-up grave): held at their spot and raised over 1.6 s
 { const up = creatures.update.bind(creatures);
   creatures.update = (dt, p) => {
@@ -73314,6 +73393,7 @@ function renderFrame(dt) {
   M('net.update'); if (net) net.update(dt);
   creatures.ownerFacing = ctrl.facing;   // v0.7.334: pets line up behind you
   M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0), sneak: sneak.on, hover: !!lev });
+  footShade.update(vis);
   // v0.7.108: uncover the map round you; the inventory's map follows you while it is open
   if (hud.started) {
     M('automap'); try { automap.track(areaKey, world, ctrl.pos, automapExtra(world)); } catch (e) { console.warn('map', e); }
