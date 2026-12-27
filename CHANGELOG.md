@@ -1,4 +1,4 @@
-## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.241: climb by holding Jump
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.250: climb by holding Jump
 L: "You need to be able to jump and climb things if you hold A, similar to like Apex or the newer version of Fortnite."
 - **Jump at a wall and keep Jump held** (A, Space or the jump button on a phone): you climb it hand over hand and pull yourself over the edge. Fences and other low things you hop over. Let go, or pull the stick away, and you drop.
 - **How high:** about 8 m, which gets you onto most houses. On anything taller you slip off with "Too high to climb".
@@ -7,7 +7,38 @@ L: "You need to be able to jump and climb things if you hold A, similar to like 
 - Not in Zombies, on the Griffball court or in jail, and not over the fence at the very edge of a match map. Not with a power-up, on a board or bike, or under 10% health. Bots don't climb.
 - Files: `games/gca-v1/index.html` (gcaClimb, the character's poses), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (three new clips, cut with `tools/add-climb.py`), `CHANGELOG.md`.
 - Checked headless: 37,000 tries at walls in town and thousands on ten match maps, letting go, tall walls, the parachute, a friend's screen online, pictures of each move. Not tested: a real controller, a phone, a real graphics card.
-- Rollback revision: `@@`. Branch `claude/project-thread-5do40o`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-5do40o`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
+
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
+Owner: "The gust cannon should send people flying like Skyrim shout."
+- **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
+- **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
+- **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
+- Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
+- Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
+- Thrown bots fly over ponds, benches and the like, and stop at walls and cars.
+- Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
+
+## 2026-12-27 · Claude · Rippin' Racin': first-person view
+
+CM: "Add a first-person view."
+
+- New driver's-seat camera with the road in perspective, 3D buildings, trees, cars, people, sky, fog and day/night lighting, in the city and on the endless highway.
+- Switch with V, the right-stick click (wrench moved to B), the 🎥 button, or "View" in the pause menu. Top-down stays the default; your choice is remembered.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `58c6a04e`
 
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
