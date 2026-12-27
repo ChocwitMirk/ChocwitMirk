@@ -6,7 +6,28 @@
 - `TASKS.md`: older reports marked as fixed ([1090](https://github.com/ChocwitMirk/ChocwitMirk/pull/1090)), a note to each helper, and F143 for Freddy: his older [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) on today's game. [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) wait for a decision (Q3).
 - Checked on all of it together: 1016 of 1016 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. In the running page online: berries from three bushes, bare again after a rebuilt island, and bounces on a mushroom.
 - Not checked by Tim: the three new looks and the far shapes by eye, a real graphics card, a phone, Firefox, Safari.
-- Rollback revision: `3555b33a`.
+- Rollback revision: `f19ce57e`.
+
+## 2026-12-27 01:04 ET · Claude · GCA V1 v1.0.196: 5 minute nights, zombies only at night
+3: "zombies should only spawn at night on free roam and nighttime should only be 5 minutes"
+- **Night is 5 real minutes**, from sundown to sunup. It used to look dark for more than 8, because only the blackest 3 minutes were counted as night. Daytime is still 2 hours; dusk and dawn are 4 minutes each and light.
+- **The ghouls in free roam only come out at night.** They start rising about 20 seconds after dark and every one is gone by sunup, even one that is chasing you.
+- **Dead End Alley** (the easter egg with ghouls eating somebody) used to be there all day. It is now empty by day.
+- Night ghouls no longer wander into matches on the city maps. The Zombies mode is unchanged.
+- Files: `games/gca-v1/index.html` (`DAY_PARTS`, `gcaGhouls`, the alley in `gcaEggs`), `CHANGELOG.md`.
+- Checked headless: a whole night timed at 300 seconds with ghouls only inside it, the alley at noon, at night and at sunup, a Team Deathmatch at night and a Zombies match. Not tested: online play, a phone, by hand.
+- Rollback revision: `dbb81a6`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+
+## 2026-12-27 00:36 ET · Claude · GCA V1 v1.0.195: rare superhero gear, gloves that fly like Santa's Slay
+3: "The super hero stuff needs to be very rare and not all over the map. The iron man gloves should make you fly like the santas slay game flys so really fast and superhero landing type stuff."
+- **Very rare:** one power-up (Web Slingers, Rocket Gloves or Rage Potion, picked at random) in the whole city at a time. The first turns up 4 to 8 minutes in, the next 10 to 18 minutes after you take one. Before, there were ten to thirteen, three of them by the starting place. They are off the map screen; a tall light shows where one is.
+- **Matches:** a single one for the whole match, and it doesn't come back. Before, three to six that came back every minute.
+- **Rocket Gloves fly by Santa's Slay's numbers:** you go where you look, 42 m/s, and Run winds up to 167 m/s (it was 14 and 27). In a match 24 and 58, because the maps are small. The body stretches out along the way you fly, one fist ahead when boosting, and banks in turns; the view widens; a ring of air at 120 m/s. You go up and over hills.
+- **Superhero landing:** Crouch dives, and any hard or fast landing ends on one knee with a fist down, a ring, dust and flying chunks. It knocks people and cars away, more the harder you land. Buildings are not damaged.
+- **Controls:** Jump twice (or hold it) to take off, hold Jump to climb, Run to boost, Crouch to slam down.
+- Files: `games/gca-v1/index.html` (`gcaPower`; one line in the controller; `gcaDrop` lends its bone aiming; match loot), `CHANGELOG.md`.
+- Checked headless: keyboard and a pretend controller, first person, the power running out at 230 m (no damage), over the mountain, into the sea, thirty town pickups one after another, Team Deathmatch, Battle Royale and Giant Bosses, and how another player's gloves are drawn. Not tested: by hand, a phone, a real controller, a real online match.
+- Rollback revision: `3555b33a`. Branch `claude/gca-v1.0.195-super-gear`.
 
 ## 2026-12-27 00:34 ET · Claude · GCA V1 v1.0.192: Nuketown's windows
 3: "the nuketown windows need to be clear and they also need to be able to be shot out and climbed through"
