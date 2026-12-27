@@ -335,7 +335,7 @@ export function arrival(ctx, c) {
   const h = W.heightAt(c.area, c.x, c.z, c.y), w = W.get(c.area).world, yaw = Number.isFinite(c.yaw) ? c.yaw : 0;
   if (w.inSwimZone(c.x, c.z) && h !== null) return { area: c.area, x: c.x, y: Math.max(h, c.y), z: c.z, yaw };
   const deep = w.isDeepWater(c.x, c.z, c.y) && !(w.isUnder && w.isUnder(c.x, c.z, c.y + 0.5));
-  if (h === null || deep || c.y - h < -0.6 || c.y - h > 30 || W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })) return { area: c.area, ...W.spawnPoint(c.area) };
+  if (h === null || deep || c.y - h < -0.6 || c.y - h > 30 || W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })) return { area: c.area, ...(W.offRide(c.area, c) || W.spawnPoint(c.area)) };
   return { area: c.area, x: c.x, y: h, z: c.z, yaw };
 }
 
