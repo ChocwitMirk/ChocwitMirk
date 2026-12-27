@@ -39639,7 +39639,7 @@ const gcaDowntown = (() => {
   const PATHS = [   // garden paths, 2.6 m wide
     [[-6, -64], [-24, -66], [-33, -76], [-52, -78], [-74, -72], [-90, -52], [-93, -30], [-88, -14], [-81, -6]],
     [[-24, -66], [-25, -48], [-28, -30], [-30, -6]], [[-52, -78], [-46, -90], [-40, -102]],
-    [[-74, 8], [-76, 14]], [[-66, 5], [-61, 14], [-60, 34], [-62, 52], [-70, 66], [-77, 77]], [[-60, 34], [-54, 40], [-46, 44]], [[-62, 52], [-54, 62], [-51, 78], [-52, 95]],
+    [[-74, 8], [-81, 12], [-84, 17]], [[-66, 5], [-61, 14], [-60, 34], [-62, 52], [-70, 66], [-77, 77]], [[-60, 34], [-54, 40], [-46, 44]], [[-62, 52], [-54, 62], [-51, 78], [-52, 95]],
     [[-30, 6], [-25, 20], [-20, 28], [-19, 38]], [[-20, 28], [-6, 28]],
     [[23.5, 14], [23.5, 5]], [[14, 23.5], [5, 23.5]], [[30, 30], [33, 37]], [[24.5, -18], [24.5, -5]], [[19, -24.5], [5, -24.5]],
     [[40, -84], [40, -96], [54, -94]], [[5, -76], [22, -78], [33, -77]], [[40, -69], [40, -61]], [[78, 60], [78, 74]], [[92, -14], [98, -30], [102, -40]], [[5, 92], [30, 90], [52, 93]], [[41, 82], [41, 91]],
@@ -39773,7 +39773,7 @@ const gcaDowntown = (() => {
     const tree = (u, v, k, s) => { const K = KINDS[k ?? Math.floor(rnd() * KINDS.length)]; T.push([u, v]); add('citypack-nature', K[0], 'Tree', u, v, rnd() * 6.28, K[1] * (s || .85 + rnd() * .3), 'cylinder'); };
     const free = (u, v, m) => { if (kind(u, v)) return false; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), k = kind(u + c * m, v + s * m); if (k || ['lot', 'building', 'road'].includes(kind(u + c * 4.6, v + s * 4.6))) return false; } return true; };
     // rows along the promenade and round the circle
-    for (let u = -60; u <= -42; u += 6) for (const s of [-1, 1]) tree(u, s * 6.8, 5, .8);
+    for (let u = -60; u <= -42; u += 6) for (const s of [-1, 1]) if (s < 0 || u < -56) tree(u, s * 6.8, 5, .8);   // none in front of the bank
     // the greenbelt outside the ring: two loose rows all the way round
     for (let i = 0; i < 118; i++) { const a = i / 118 * Math.PI * 2, r = i % 2 ? 134.5 : 143 + rnd() * 5, u = Math.cos(a) * r, v = Math.sin(a) * r; if (!road(X(u), Z(v)) && !(u > 60 && v < -60 && toLine(airRoad, u, v) < 9)) tree(u, v); }
     // both sides of the airport road
@@ -39784,7 +39784,7 @@ const gcaDowntown = (() => {
     // street lamps
     const lamp = (u, v) => add('citypack-nature', 9, 'Street light', u, v, 0, 1, 'cylinder');
     for (let i = 0; i < 28; i++) { const a = (i + .5) / 28 * Math.PI * 2, r = i % 2 ? 111 : 129.4, u = Math.cos(a) * r, v = Math.sin(a) * r; if (!SPOKES.some((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))) < .16) && !(r > 120 && Math.abs(a - NE.a - Math.PI * 2) < .12)) lamp(u, v); }
-    for (const s of SPOKES) for (const [r, o] of [[36, -5.8], [51, 5.8], [68, -5.8], [84, 5.8]]) { const p = at(s, r, o); if (!LOTS.bigOut.poly.length || !['lot'].includes(kind(...p))) lamp(...p); }
+    for (const s of SPOKES) for (const [r, o] of [[36, -5.8], [51, 5.8], [68, -5.8], [90, 5.8]]) { const p = at(s, r, o); if (!LOTS.bigOut.poly.length || !['lot'].includes(kind(...p))) lamp(...p); }
     for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 25.3, Math.sin(a) * 25.3); }
     for (const [u, v] of [[-39, -5.6], [-39, 5.6], [-51, -5.6], [-51, 5.6], [-84, 0], [-74, 11], [-61, 24], [-62, 46], [-92, -38], [-30, -40], [-40, -77], [-76, -70], [-47, 53.5], [-13, 56], [30, 59.4], [52, 59.4], [74, 48.5], [14, 46], [40, -45], [70, -45], [LOOP.u, LOOP.v]]) lamp(u, v);
     for (const [i, s] of [[8, 1], [13, -1], [18, 1]]) { const [u, v] = airRoad[i], [p, q] = airRoad[i + 1], l = Math.hypot(p - u, q - v); lamp(u - (q - v) / l * 6 * s, v + (p - u) / l * 6 * s); }
@@ -39872,8 +39872,21 @@ const gcaDowntown = (() => {
     // the airport road and its turning circle
     const air = airRoad.filter((p) => Math.hypot(...p) > R.out - 2); D.strip('asphalt', air, -HALF - .5, HALF + .5); D.strip('asphalt', airStub, -HALF, HALF); D.ring('asphalt', LOOP.u, LOOP.v, LOOP.r0, LOOP.r1); D.ring('kerb', LOOP.u, LOOP.v, LOOP.r0 - .3, LOOP.r0 + .05); for (const k of [-1, 1]) corner(NE, HALF + .5, R.out, 1, 10, k, 0);
     const far = (u, v) => Math.hypot(u - LOOP.u, v - LOOP.v) < LOOP.r1 + 1 || Math.hypot(u, v) < R.out + 9; D.strip('yellow', air, -.2, -.08, 0, 0, far); D.strip('yellow', air, .08, .2, 0, 0, far); for (const k of [-1, 1]) D.strip('white', air, k * 4.1 - .07, k * 4.1 + .07, 0, 0, far);
+    drawn = D.buf; trees = ((w.rook && w.rook.meta.libraryObjects) || (cityData.meta.libraryObjects) || []).filter((o) => o.name === 'Tree').map((o) => [o.position[0], o.position[2]]);
     D.done(holder, (u, v) => Math.hypot(u, v) > 160 ? w.terrainHeight(X(u), Z(v)) : Y);
   }
+  // the same shapes for the map screen and the radar: sc pixels a metre, (x0, z0) the corner
+  let drawn = null, trees = [], mini = null;
+  const INK = { path: '#d9c9a4', walk: '#cfcbc2', plaza: '#e2d9c5', asphalt: '#4a4e55', lot: '#6b7078', brick: '#a5553f', blue: '#4d86dd', white: '#f2f2ee', yellow: '#f2bd2a' };
+  function paint(c, x0, z0, sc, plain) {
+    if (!drawn) return; const px = (p) => [(X(p[0]) - x0) * sc, (Z(p[1]) - z0) * sc];
+    for (const m in INK) { const P = drawn[m]; if (!P || plain && /white|yellow|blue|path/.test(m)) continue; c.fillStyle = plain ? (m === 'asphalt' || m === 'brick' ? '#4d5c67' : '#33404a') : INK[m]; c.beginPath(); for (let i = 0; i < P.length; i += 3) { const [a, b] = px(P[i]), [d, e] = px(P[i + 1]), [f, g] = px(P[i + 2]); c.moveTo(a, b); c.lineTo(d, e); c.lineTo(f, g); } c.fill(); }
+    const run = G.roads.find((r) => r.kind === 'runway'); if (run) { c.strokeStyle = plain ? '#33404a' : '#4a4e55'; c.lineWidth = (run.width || 30) * sc; c.beginPath(); run.pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo']((p[0] - x0) * sc, (p[2] - z0) * sc)); c.stroke(); }
+    if (!plain) { c.fillStyle = 'rgba(38,96,44,.8)'; for (const [x, z] of trees) { c.beginPath(); c.arc((x - x0) * sc, (z - z0) * sc, 2.4 * sc, 0, 7); c.fill(); } }
+    const COL = { bank: '#d8c79a', club: '#c23fa6', bowl: '#2aa0a0', shop: '#e8730c', hospital: '#f2f4f6', station: '#4d7fc9', jail: '#8b9096' };
+    for (const k in PLOTS) { const p = PLOTS[k]; c.fillStyle = plain ? '#5b6b78' : COL[k]; c.fillRect((X(p.u0) - x0) * sc, (Z(p.v0) - z0) * sc, (p.u1 - p.u0) * sc, (p.v1 - p.v0) * sc); if (!plain) { c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = Math.max(1, .5 * sc); c.strokeRect((X(p.u0) - x0) * sc, (Z(p.v0) - z0) * sc, (p.u1 - p.u0) * sc, (p.v1 - p.v0) * sc); } }
+  }
+  function radar() { if (!drawn) return null; if (!mini) { const cv = document.createElement('canvas'); cv.width = 560; cv.height = 560; mini = { cv, x0: C.x - 200, z0: C.z - 330, sc: 1 }; paint(cv.getContext('2d'), mini.x0, mini.z0, 1, true); } return mini; }
   // for modules that go by lists of street rectangles (police cars, the town map): squares along every street
   function roadRects() {
     const out = [], sq = (u, v, h) => out.push({ x0: X(u) - h, x1: X(u) + h, z0: Z(v) - h, z1: Z(v) + h, y: Y + .03 });
@@ -39883,7 +39896,7 @@ const gcaDowntown = (() => {
   }
   // true while the world you're in is this city (not an old save's area)
   const here = () => { try { return on && !!world && world.rook === cityData; } catch (_) { return false; } };
-  return { on, here, C, Y, X, Z, R, SPOKES, at, LAGOON, lagoon, LOTS, PADS, PATHS, PLOTS, STALLS, HELI, LOOP, airRoad, road, kind, coast, shape, draw, roadRects, sheet, mats, tex, arc, get G() { return G; } };
+  return { on, here, C, Y, X, Z, R, SPOKES, at, LAGOON, lagoon, LOTS, PADS, PATHS, PLOTS, STALLS, HELI, LOOP, airRoad, road, kind, coast, shape, draw, paint, radar, roadRects, sheet, mats, tex, arc, get G() { return G; } };
 })();
 window.gcaDowntown = gcaDowntown;
 const cityData = await loadCityOnly();
@@ -52396,7 +52409,8 @@ const gcaPolice=(()=>{
     g.clearRect(0,0,150,150);g.save();g.beginPath();g.arc(R,R,R,0,TAU);g.clip();
     g.fillStyle='#202a31';g.fillRect(0,0,150,150);
     const toR=(x,z)=>{const dx=x-ctrl.pos.x,dz=z-ctrl.pos.z,c=Math.cos(yaw),s=Math.sin(yaw);return [R+(dx*c-dz*s)*scale,R+(dx*s+dz*c)*scale];};
-    g.fillStyle='#3a464f';for(const r of (world.gcaRoads||[])){const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;if(Math.abs(cx-ctrl.pos.x)>100||Math.abs(cz-ctrl.pos.z)>100)continue;const [a,b]=toR(cx,cz);g.fillRect(a-(r.x1-r.x0)*scale/2-.5,b-(r.z1-r.z0)*scale/2-.5,(r.x1-r.x0)*scale+1,(r.z1-r.z0)*scale+1);}
+    const mini=gcaDowntown.here()&&gcaDowntown.radar();if(mini){const c=Math.cos(yaw),n=Math.sin(yaw),[a,b]=toR(mini.x0,mini.z0);g.save();g.transform(c*scale,n*scale,-n*scale,c*scale,a,b);g.drawImage(mini.cv,0,0);g.restore();}   // the new downtown: its real shapes
+    else g.fillStyle='#3a464f';if(!mini)for(const r of (world.gcaRoads||[])){const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;if(Math.abs(cx-ctrl.pos.x)>100||Math.abs(cz-ctrl.pos.z)>100)continue;const [a,b]=toR(cx,cz);g.fillRect(a-(r.x1-r.x0)*scale/2-.5,b-(r.z1-r.z0)*scale/2-.5,(r.x1-r.x0)*scale+1,(r.z1-r.z0)*scale+1);}
     if(searching&&S.search){const [a,b]=toR(S.search.x,S.search.z),blink=Math.floor(now()*2)%2;g.fillStyle=blink?'rgba(220,40,40,.28)':'rgba(40,90,230,.28)';g.strokeStyle=blink?'#ff4d4d':'#4d7dff';g.lineWidth=2;g.beginPath();g.arc(a,b,T.searchR[S.level]*scale,0,TAU);g.fill();g.stroke();}
     const blink=Math.floor(now()*4)%2;
     for(const p of cops){if(p.dead)continue;const [a,b]=toR(p.x,p.z);g.fillStyle=blink?'#ff3b3b':'#3b6bff';g.beginPath();g.arc(a,b,3.2,0,TAU);g.fill();}
@@ -52575,7 +52589,7 @@ const gcaJail=(()=>{
     const o=O(),g=new THREE.Group();g.name='gca jail';scene.add(g);
     const mats={floor:new THREE.MeshStandardMaterial({color:0x7d838a,roughness:.9}),wall:new THREE.MeshStandardMaterial({color:0xd8d0bc,roughness:.85}),
       stripe:new THREE.MeshStandardMaterial({color:0x3d5a8a,roughness:.7}),bar:new THREE.MeshStandardMaterial({color:0x4b4f55,metalness:.6,roughness:.35}),
-      ceil:new THREE.MeshStandardMaterial({color:0xb9b4a6,roughness:.9}),lamp:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:1.4}),
+      ceil:new THREE.MeshStandardMaterial(GD()?{color:0x4c4a45,emissive:0x7d796f,roughness:.9}:{color:0xb9b4a6,roughness:.9}),lamp:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:1.4}),
       tunnel:new THREE.MeshStandardMaterial({color:0x5c5f63,roughness:.6,metalness:.3}),bed:new THREE.MeshStandardMaterial({color:0x6b7076,metalness:.4,roughness:.5}),
       mattress:new THREE.MeshStandardMaterial({color:0xe07a2e,roughness:.9}),white:new THREE.MeshStandardMaterial({color:0xeef0f2,roughness:.3}),
       wood:new THREE.MeshStandardMaterial({color:0x8a5a32,roughness:.7}),grate:new THREE.MeshStandardMaterial({color:0x2a2d31,metalness:.5,roughness:.5}),
@@ -54461,7 +54475,7 @@ const gcaBank=(()=>{
   function build(){
     const o=O(),g=new THREE.Group();g.name='gca bank';scene.add(g);
     const M=(c,o2)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o2||{}));
-    const mats={floor:M(0xd9d2c3,{roughness:.35}),tile:M(0x2f4f4a,{roughness:.4}),wall:M(0xece4d2),trim:M(0x8a6a3a),ceil:M(0xf4f0e6,{emissive:0x5a554a}),marble:M(0xe8e4dc,{roughness:.25}),
+    const mats={floor:M(0xd9d2c3,{roughness:.35}),tile:M(0x2f4f4a,{roughness:.4}),wall:M(0xece4d2),trim:M(0x8a6a3a),ceil:GD()?M(0x55524c,{emissive:0xa39e92}):M(0xf4f0e6,{emissive:0x5a554a}),marble:M(0xe8e4dc,{roughness:.25}),
       wood:M(0x6e4424),glass:new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.22,roughness:.05,depthWrite:false}),
       steel:M(0x9aa3ad,{metalness:.8,roughness:.3}),dark:M(0x3a3f46,{metalness:.5,roughness:.5}),gold:M(0xd8b04a,{metalness:.7,roughness:.3}),
       cash:M(0x5c9e4e),lamp:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:1.4}),
@@ -56743,7 +56757,7 @@ const gcaBowl=(()=>{
   const B={built:null,g:null,boxes:[],O:null,lane:null,pins:[],ball:null,active:false,state:'idle',posX:0,aim:0,rolls:[],t:0,from:null,hud:null,ext:null,
     sw:null,cam:{p:new THREE.Vector3(),l:new THREE.Vector3(),init:false},streak:0,held:null,swing:null,arm:0,lastHit:0,best:+(localStorage.getItem('gca_bowl_best')||0)};
   const GD=()=>gcaDowntown.here();   // the new downtown: ten lanes in a building you walk into (the building and the lanes are gcaDowntownTown's)
-  function O(){if(GD())return {x:gcaDowntown.X(-30),y:gcaDowntown.Y+.03,z:gcaDowntown.Z(71.4)};const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)+150,y:420,z:Math.round(s.z)+150};}
+  function O(){if(GD())return {x:gcaDowntown.X(-30),y:gcaDowntown.Y+.1,z:gcaDowntown.Z(71.4)};const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)+150,y:420,z:Math.round(s.z)+150};}
   const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
   function sign(a,b,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 64px sans-serif';c.fillText(a,256,62,500);c.font='bold 26px sans-serif';c.fillText(b,256,124,500);
     const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.9});}
@@ -58070,7 +58084,13 @@ const gcaDowntownTown = (() => {
       mesh: (geo, m, u, y, v, solidR, solidH) => { const o = new THREE.Mesh(geo, m); o.position.set(X(u), Y + y, Z(v)); o.castShadow = o.receiveShadow = true; g.add(o); if (solidR) K.solid(u - solidR, 0, v - solidR, u + solidR, solidH || 1, v + solidR); return o; },
       sign: (m, u, y, v, turn) => { m.position.set(X(u), Y + y, Z(v)); m.rotation.y = turn || 0; g.add(m); return m; },
       light: (u, y, v, c, k, r) => { const l = new THREE.PointLight(c, k, r, 1.6); l.position.set(X(u), Y + y, Z(v)); g.add(l); return l; },
-      done: () => { for (const [m, b] of by) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(b.t, 2)); const o = new THREE.Mesh(q, m); o.castShadow = !m.transparent; o.receiveShadow = true; o.name = name; g.add(o); } T.g.add(g); return g; },
+      done: () => {
+        for (const o of [...g.children]) {   // the round things join the boxes of their material (not the signs, the fountains' jets or a row of pins)
+          if (!o.isMesh || o.isInstancedMesh || o.geometry.type === 'PlaneGeometry' || T.fount.includes(o) || o.material.transparent) continue;
+          o.updateMatrix(); const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix), at = q.attributes; if (!at.uv || !at.normal) continue;
+          let b = by.get(o.material); if (!b) by.set(o.material, b = { p: [], n: [], t: [] }); for (const [k, a] of [['p', at.position], ['n', at.normal], ['t', at.uv]]) for (let i = 0; i < a.array.length; i++) b[k].push(a.array[i]); o.removeFromParent();
+        }
+        for (const [m, b] of by) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(b.t, 2)); const o = new THREE.Mesh(q, m); o.castShadow = !m.transparent; o.receiveShadow = true; o.name = name; g.add(o); } T.g.add(g); return g; },
     };
     return K;
   }
@@ -58080,8 +58100,8 @@ const gcaDowntownTown = (() => {
     if (S) return S; const tex = D.tex, rough = (c, n, k) => { for (let i = 0; i < n; i++) { c.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${k})` : `rgba(255,255,255,${k})`; c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } };
     const blocks = (base, line, w, h) => tex(256, (c) => { c.fillStyle = base; c.fillRect(0, 0, 256, 256); for (let j = 0; j < h; j++) for (let i = -1; i <= w; i++) { const x = (i + (j % 2) / 2) * 256 / w, y = j * 256 / h; c.fillStyle = `rgba(${Math.random() < .5 ? 0 : 255},${Math.random() < .5 ? 0 : 255},${Math.random() < .5 ? 0 : 255},${Math.random() * .07})`; c.fillRect(x, y, 256 / w, 256 / h); c.strokeStyle = line; c.lineWidth = 2; c.strokeRect(x, y, 256 / w, 256 / h); } rough(c, 1500, .04); }, 3);
     return S = {
-      glass: M(0x8fc3e8, { roughness: .08, metalness: .45, emissive: 0x16324a, emissiveIntensity: .5 }), clear: new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: .24, roughness: .05, metalness: .2, depthWrite: false }), frame: M(0x2b3038, { metalness: .5, roughness: .4 }), roof: M(0x5d6168, { roughness: .95 }), dark: M(0x24272c), white: M(0xf3f4f5), steel: M(0xb9c0c8, { metalness: .8, roughness: .3 }), wood: M(0x8a5a34), red: M(0xd62f2f), gold: M(0xd8b04a, { metalness: .7, roughness: .3 }), grey: M(0x9aa0a6),
-      lime: M(0xffffff, { map: blocks('#dcd3bf', 'rgba(90,80,60,.35)', 2, 4) }), conc: M(0xffffff, { map: blocks('#a3a7aa', 'rgba(50,54,58,.35)', 1, 2) }), clad: M(0xffffff, { map: blocks('#eef1f3', 'rgba(120,130,140,.3)', 2, 3) }), brick: M(0xffffff, { map: blocks('#8c4a38', 'rgba(220,205,190,.5)', 6, 16) }), stone: M(0xffffff, { map: blocks('#cbc4b4', 'rgba(80,75,65,.4)', 2, 5) }), lamp: M(0xffffff, { emissive: 0xfff6e0, emissiveIntensity: 1.3 }), hedge: M(0x3f7a35, { roughness: 1 }), leaf: M(0x57a044, { roughness: 1 }), soil: M(0x5a4030, { roughness: 1 }),
+      glass: M(0x8fc3e8, { roughness: .08, metalness: .45, emissive: 0x16324a, emissiveIntensity: .5 }), clear: new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: .24, roughness: .05, metalness: .2, depthWrite: false }), frame: M(0x2b3038, { metalness: .5, roughness: .4 }), roof: M(0x5d6168, { roughness: .95 }), dark: M(0x24272c), white: M(0xf3f4f5), steel: M(0xb9c0c8, { metalness: .8, roughness: .3 }), wood: M(0x8a5a34), red: M(0xd62f2f), gold: M(0xd8b04a, { metalness: .7, roughness: .3 }), ceil: M(0x55585a, { emissive: 0xa9adae }), grey: M(0x9aa0a6),
+      lime: M(0xffffff, { emissive: 0x2c281f, map: blocks('#dcd3bf', 'rgba(90,80,60,.35)', 2, 4) }), conc: M(0xffffff, { map: blocks('#a3a7aa', 'rgba(50,54,58,.35)', 1, 2) }), clad: M(0xffffff, { map: blocks('#eef1f3', 'rgba(120,130,140,.3)', 2, 3) }), brick: M(0xffffff, { map: blocks('#8c4a38', 'rgba(220,205,190,.5)', 6, 16) }), stone: M(0xffffff, { emissive: 0x24211b, map: blocks('#cbc4b4', 'rgba(80,75,65,.4)', 2, 5) }), lamp: M(0xffffff, { emissive: 0xfff6e0, emissiveIntensity: 1.3 }), hedge: M(0x3f7a35, { roughness: 1 }), leaf: M(0x57a044, { roughness: 1 }), soil: M(0x5a4030, { roughness: 1 }),
       tile: M(0xffffff, { map: tex(256, (c) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#e9edf0' : '#dbe2e7'; c.fillRect(i * 64, j * 64, 64, 64); } c.strokeStyle = 'rgba(120,130,140,.5)'; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, 256); c.moveTo(0, i * 64); c.lineTo(256, i * 64); c.stroke(); } }, 4), roughness: .35 }),
       boards: M(0xffffff, { map: tex(256, (c) => { for (let i = 0; i < 8; i++) { c.fillStyle = `hsl(28,38%,${40 + Math.random() * 10}%)`; c.fillRect(i * 32, 0, 32, 256); c.fillStyle = 'rgba(40,20,5,.5)'; c.fillRect(i * 32, 0, 1.5, 256); } }, 2.4), roughness: .5 }),
     };
@@ -58128,12 +58148,12 @@ const gcaDowntownTown = (() => {
     for (const [y, m] of [[5.9, pink], [6.2, blue]]) { K.box(p.u0 - .24, y, n - .06, p.u1 + .24, y + .09, n, m); K.box(p.u0 - .22, y, n, p.u0 - .16, y + .09, p.v1, m); K.box(p.u1 + .16, y, n, p.u1 + .22, y + .09, p.v1, m); K.box(p.u0 - .24, y, p.v1 + .16, p.u1 + .24, y + .09, p.v1 + .22, m); }
     for (const u of [73.5, 76.5, 79.5, 88.5, 91.5, 94.5]) { K.box(u - .9, .7, n - .05, u + .9, 3.9, n, trim); K.box(u - .04, .9, n - .1, u + .04, 3.7, n - .04, u < 84 ? pink : blue); }
     K.box(80.6, 3.4, n - 3, 87.4, 3.75, n, trim); K.solid(80.6, 3.4, n - 3, 87.4, 3.75, n); K.box(80.56, 3.5, n - 3.06, 87.44, 3.62, n - 3, pink); for (const u of [80.9, 87.1]) K.mesh(new THREE.CylinderGeometry(.09, .09, 3.4, 10), L.gold, u, 1.7, n - 2.75, .1, 3.4);
-    K.box(83, .001, n - 5, 85, .045, n, M(0x8f1230)); T.staff.push({ u: 86.5, v: n - 1, a: Math.PI, o: { shirt: '#111111', pants: '#111111', shoes: '#111' }, r: 40 }); const s = board([{ t: 'HIP HUGGER', k: 1.5, c: '#ff6fe0' }, { t: 'NIGHTCLUB · 21+', k: .6, c: '#6fe9ff' }], 11, 3, '#14041f', '#fff', 1.1); K.sign(s, 84, 8.6, n - .1, Math.PI); K.box(78.3, 7, n - .06, 89.7, 10.25, n + .1, trim); const s2 = board('HIP HUGGER', 9, 1.6, '#14041f', '#ff6fe0', 1); K.sign(s2, p.u0 - .2, 4.4, 23, -Math.PI / 2);
+    K.box(83, .001, n - 5, 85, .045, n, M(0x8f1230)); T.staff.push({ u: 86.5, v: n - 1, a: Math.PI, o: { shirt: '#111111', pants: '#111111', shoes: '#111' }, r: 40 }); const s = board([{ t: 'HIP HUGGER', k: 1.5, c: '#ff6fe0' }, { t: 'NIGHTCLUB · 21+', k: .6, c: '#6fe9ff' }], 11, 3, '#14041f', '#fff', 1.1); K.sign(s, 84, 9.35, n - .36, Math.PI); K.box(78.3, 7.4, n - .3, 89.7, 11.05, n - .12, trim); const s2 = board('HIP HUGGER', 9, 1.6, '#14041f', '#ff6fe0', 1); K.sign(s2, p.u0 - .2, 4.4, 23, -Math.PI / 2); K.sign(s2.clone(), p.u1 + .2, 4.4, 23, Math.PI / 2); K.sign(s2.clone(), 84, 4.2, p.v1 + .2, 0);
     K.light(84, 3, n - 2, 0xff6fe0, 8, 12); K.light(78, 4.4, 21, 0xb06cff, 12, 16); K.light(90, 4.4, 24, 0x5ad8ff, 12, 16); K.done();
   }
   // ---------- the bowling alley ----------
   function bowl() {
-    const L = look(), K = kit('gca bowling outside', 'bowl'), p = D.PLOTS.bowl, n = p.v0 - .16, teal = M(0x1f8f8f), cream = M(0xf4ead2), red = glow(0xff4b3a, .9), yel = glow(0xffd43b, .9);
+    const L = look(), K = kit('gca bowling outside', 'bowl'), p = D.PLOTS.bowl, n = p.v0 - .16, teal = M(0x1f8f8f), cream = M(0xf4ead2, { emissive: 0x2e2a20 }), red = glow(0xff4b3a, .9), yel = glow(0xffd43b, .9);
     outside(K, p, { h: 7.2, ceil: 5.4, wall: cream, trim: teal, base: teal, frame: red, door: { side: 'n', u: -30, w: 3.2, h: 2.7 }, windows: [] });
     K.box(p.u0 - .24, 4.6, n - .08, p.u1 + .24, 5.6, n, teal); K.box(p.u0 - .24, 5.65, n - .1, p.u1 + .24, 5.75, n, red); K.box(p.u0 - .24, 4.42, n - .1, p.u1 + .24, 4.52, n, yel); K.box(p.u1 + .16, 4.6, n, p.u1 + .24, 5.6, p.v1, teal); K.box(p.u1 + .16, 5.65, n, p.u1 + .26, 5.75, p.v1, red);
     for (const [a, b] of [[-44.5, -34], [-26, -15.5]]) { K.box(a, .8, n - .06, b, 3.4, n, teal); for (let u = a + .15; u < b - 1; u += 2.05) K.box(u, .95, n - .1, u + 1.9, 3.25, n - .02, L.glass); }
@@ -58145,7 +58165,7 @@ const gcaDowntownTown = (() => {
   }
   // the inside: ten lanes (you play on lane 5, gcaBowl does the bowling), benches, a counter, screens and arcade machines
   function alley() {
-    const L = look(), K = kit('gca bowling inside', 'bowl'), p = D.PLOTS.bowl, H = 5, u0 = p.u0 + .4, u1 = p.u1 - .4, v0 = p.v0 + .4, v1 = p.v1 - .4, F = 71.4, LEN = 18.29, HALF = .53, y = .03, purple = M(0x3b2a5a), dark = M(0x15122a), gut = M(0x555566, { metalness: .4 }), blue = glow(0x29e0ff, 1), pink = glow(0xff4fd8, 1);
+    const L = look(), K = kit('gca bowling inside', 'bowl'), p = D.PLOTS.bowl, H = 5, u0 = p.u0 + .4, u1 = p.u1 - .4, v0 = p.v0 + .4, v1 = p.v1 - .4, F = 71.4, LEN = 18.29, HALF = .53, y = .1, purple = M(0x3b2a5a), dark = M(0x15122a), gut = M(0x555566, { metalness: .4 }), blue = glow(0x29e0ff, 1), pink = glow(0xff4fd8, 1);
     const lane = M(0xffffff, { map: D.tex(256, (c) => { for (let i = 0; i < 12; i++) { c.fillStyle = `hsl(33,${52 + Math.random() * 10}%,${56 + Math.random() * 8}%)`; c.fillRect(i * 256 / 12, 0, 256 / 12, 256); c.fillStyle = 'rgba(80,45,10,.45)'; c.fillRect(i * 256 / 12, 0, 1.5, 256); } }, 1.06), roughness: .18 }), carpet = M(0xffffff, { map: D.tex(256, (c) => { c.fillStyle = '#1b1640'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 70; i++) { c.fillStyle = ['#29e0ff', '#ff4fd8', '#ffd43b', '#7048e8'][i % 4]; c.beginPath(); c.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 6, 0, 7); c.fill(); } }, 4), roughness: 1 });
     K.solid(p.u0, -.4, p.v0, p.u1, y, p.v1); K.box(u0, -.3, v0, u1, y, F - 5.6, carpet); K.box(u0, -.3, F - 5.6, u1, y, F, L.boards); K.box(u0, -.3, F, u1, y - .045, v1, dark);
     wall(K, p.u0, p.v0, p.u1, v0, H + .3, purple, [[-31.6, -28.4, 0, 2.7]], true); K.box(p.u0, 0, v1, p.u1, H + .3, p.v1, dark, true); K.box(p.u0, 0, v0, u0, H + .3, v1, purple, true); K.box(u1, 0, v0, p.u1, H + .3, v1, purple, true); K.box(u0, H, v0, u1, H + .06, v1, dark);
@@ -58194,9 +58214,9 @@ const gcaDowntownTown = (() => {
     const em = board('EMERGENCY', 8, 1, '#d62f2f', '#ffffff', .8); K.sign(em, 45, 4.55, s + 5.95, 0); K.box(40.9, 4, s + 5.8, 49.1, 5.1, s + 5.92, L.red); const nm = board([{ t: 'GLITCH CITY GENERAL', k: 1.2, c: '#1d5f9e' }, { t: 'HOSPITAL', k: .7, c: '#d62f2f' }], 15, 2.1, '#f7fafb', '#fff', .35); K.sign(nm, 45, 11.6, s + .3, 0);
     for (const u of [34.2, 55.8]) { K.box(u - .35, 10.4, s + .16, u + .35, 12.6, s + .32, L.red); K.box(u - 1.1, 11.15, s + .16, u + 1.1, 11.85, s + .32, L.red); } K.box(51, 13, -37, 57, 15, -32, L.grey); K.solid(51, 13, -37, 57, 15, -32); K.box(33, 13, -30, 37, 14.3, -26, L.steel); K.solid(33, 13, -30, 37, 14.3, -26);
     // inside: the floor, white walls, the ceiling and its lights
-    K.box(p.u0, -.3, p.v0, p.u1, .03, p.v1, L.tile); K.solid(p.u0, -.3, p.v0, p.u1, .03, p.v1); K.box(p.u0, H - .06, p.v0, p.u1, H, p.v1, L.white);
+    K.box(p.u0, -.3, p.v0, p.u1, .03, p.v1, L.tile); K.solid(p.u0, -.3, p.v0, p.u1, .03, p.v1); K.box(p.u0, H - .06, p.v0, p.u1, H, p.v1, L.ceil);
     const V = -28; wall(K, p.u0, V - .15, p.u1, V + .15, H, wallIn, [[35, 37.4, 0, 2.6], [51, 54, 0, 2.6]], true); wall(K, 41.85, p.v0, 42.15, V, H, wallIn, [], true);
-    for (const [a, b, c, d] of [[p.u0, p.v0, p.u0 + .05, p.v1], [p.u1 - .05, p.v0, p.u1, p.v1], [p.u0, p.v0, p.u1, p.v0 + .05]]) { K.box(a, 0, b, c, H, d, wallIn); K.box(a - .001, .9, b - .001, c + .02, 1.12, d + .02, blue); } K.box(p.u0, 0, s - .05, du - 2.1, H, s, wallIn); K.box(du + 2.1, 0, s - .05, p.u1, H, s, wallIn);
+    for (const [a, b, c, d] of [[p.u0, p.v0, p.u0 + .05, p.v1], [p.u1 - .05, p.v0, p.u1, p.v1], [p.u0, p.v0, p.u1, p.v0 + .05]]) { K.box(a, 0, b, c, H, d, wallIn); K.box(a - .02, .9, b - .02, c + .02, 1.12, d + .02, blue); } K.box(p.u0, 0, s - .05, du - 2.1, H, s, wallIn); K.box(du + 2.1, 0, s - .05, p.u1, H, s, wallIn);
     for (const [u, v] of [[34, -22], [45, -20], [56, -22], [45, -26], [36, -34], [47, -34], [55, -34], [51, -30]]) K.box(u - 1.2, H - .1, v - .3, u + 1.2, H - .05, v + .3, lampR);
     // the reception
     K.box(41, 0, -25.6, 49, 1.08, -24.8, blue, true); K.box(40.9, 1.08, -25.8, 49.1, 1.14, -24.6, L.white); for (const u of [42.6, 47.4]) { K.box(u - .35, 1.14, -25.5, u + .35, 1.62, -25.44, L.dark); } const rc = board('RECEPTION', 4.4, .7, '#1d5f9e', '#ffffff', .6); K.sign(rc, 45, 3.1, V + .17, 0); const wd = board('WARD →', 2.2, .5, '#2f9e6a', '#ffffff', .5); K.sign(wd, 49.7, 3, V + .17, 0); const or = board('OPERATING ROOM', 3, .5, '#c93535', '#ffffff', .5); K.sign(or, 36.2, 3, V + .17, 0);
@@ -58222,12 +58242,13 @@ const gcaDowntownTown = (() => {
   // ---------- the extreme sports store ----------
   function sports() {
     const L = look(), K = kit('gca sports store', 'shop'), p = D.PLOTS.shop, H = 4.2, du = 45, orange = M(0xf76707), dark = M(0x23272d), wallIn = M(0xe9e4da), rail = L.steel, n = p.v0;
-    outside(K, p, { h: 6.2, ceil: H, wall: dark, trim: orange, base: orange, solid: true, frame: orange, door: { side: 'n', u: du, w: 3.4, h: 2.8 }, windows: [] });
+    outside(K, p, { h: 6.2, ceil: H, wall: M(0x3f4753), trim: orange, base: orange, solid: true, frame: orange, door: { side: 'n', u: du, w: 3.4, h: 2.8 }, windows: [] });
     for (const [a, b] of [[35, 42.6], [47.4, 55]]) { K.box(a, .5, n - .22, b, 3.4, n - .16, orange); K.box(a + .12, .62, n - .26, b - .12, 3.28, n - .2, L.glass); for (let u = a + 2.4; u < b - 1; u += 2.5) K.box(u - .04, .6, n - .28, u + .04, 3.3, n - .2, orange); }
     const s = board([{ t: 'SHRED SHACK', k: 1.4, c: '#ffd43b' }, { t: 'EXTREME SPORTS', k: .7, c: '#ffffff' }], 13, 2.4, '#23272d', '#fff', .8); K.sign(s, du, 7.2, n - .32, Math.PI); K.box(38.3, 5.7, n - .28, 51.7, 8.55, n - .1, orange); K.solid(38.3, 5.7, n - .28, 51.7, 8.55, n - .1);
+    for (const [u, v, t] of [[p.u0 - .24, 21.5, -Math.PI / 2], [45, p.v1 + .24, 0], [p.u1 + .24, 21.5, Math.PI / 2]]) { K.sign(board([{ t: 'SHRED SHACK', k: 1.3, c: '#ffd43b' }, { t: 'SKATE · BIKE · SNOW', k: .7, c: '#ffffff' }], 9.6, 2, '#f76707', '#fff', .5), u, 3.6, v, t); }
     // a giant skateboard on the roof
     { const g = new THREE.Group(), deck = new THREE.Mesh(new THREE.BoxGeometry(8, .22, 2.1), orange); g.add(deck); for (const e of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.7, .22, 2.1), orange); k.position.set(e * 4.65, .33, 0); k.rotation.z = e * .42; g.add(k); const a = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, 1.9), L.steel); a.position.set(e * 2.9, -.35, 0); g.add(a); for (const z of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .4, 18).rotateX(Math.PI / 2), M(0xfff3bf)); w.position.set(e * 2.9, -.5, z * .85); g.add(w); } } const grip = new THREE.Mesh(new THREE.BoxGeometry(7.9, .04, 2), dark); grip.position.y = .13; g.add(grip); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.position.set(X(45), Y + 7.2, Z(23)); g.rotation.set(0, .25, 0); K.g.add(g); K.solid(40, 6.2, 21.6, 50, 7.4, 24.4); }
-    K.box(p.u0, -.3, p.v0, p.u1, .03, p.v1, L.boards); K.solid(p.u0, -.3, p.v0, p.u1, .03, p.v1); K.box(p.u0, H - .06, p.v0, p.u1, H, p.v1, dark); for (const [a, b, c, d] of [[p.u0, p.v0, p.u0 + .05, p.v1], [p.u1 - .05, p.v0, p.u1, p.v1], [p.u0, p.v1 - .05, p.u1, p.v1], [p.u0, n, du - 1.8, n + .05], [du + 1.8, n, p.u1, n + .05]]) { K.box(a, 0, b, c, H, d, wallIn); K.box(a, 3, b - .001, c + .001, 3.25, d + .001, orange); }
+    K.box(p.u0, -.3, p.v0, p.u1, .03, p.v1, L.boards); K.solid(p.u0, -.3, p.v0, p.u1, .03, p.v1); K.box(p.u0, H - .06, p.v0, p.u1, H, p.v1, dark); for (const [a, b, c, d] of [[p.u0, p.v0, p.u0 + .05, p.v1], [p.u1 - .05, p.v0, p.u1, p.v1], [p.u0, p.v1 - .05, p.u1, p.v1], [p.u0, n, du - 1.8, n + .05], [du + 1.8, n, p.u1, n + .05]]) { K.box(a, 0, b, c, H, d, wallIn); K.box(a - .02, 3, b - .02, c + .02, 3.25, d + .02, orange); }
     for (const [u, v] of [[38, 18], [45, 18], [52, 18], [38, 24], [45, 24], [52, 24]]) K.box(u - 1.3, H - .12, v - .12, u + 1.3, H - .06, v + .12, L.lamp);
     // skateboards on the west wall, bikes along the back, helmets and snowboards on the east side
     const gear = gcaGear.make, put = (m, u, y, v, r) => { m.position.set(X(u), Y + y, Z(v)); if (r) m.rotation.set(...r); K.g.add(m); return m; };
@@ -58243,7 +58264,7 @@ const gcaDowntownTown = (() => {
     K.box(45.6, 0, 26, 48.6, 1, 26.7, orange, true); K.box(45.5, 1, 25.9, 48.7, 1.05, 26.8, dark); K.box(50.4, 0, 25, 55.4, 1, 25.7, L.wood, true); K.box(50.3, 1, 24.9, 55.5, 1.05, 25.8, dark); K.box(50.3, 0, 25, 50.45, 1, 29, L.wood, true); K.box(51, 1.3, 28.9, 55.4, 2.5, 28.95, M(0x6b4a2e)); for (let i = 0; i < 4; i++) { K.box(51.3 + (i % 2) * 2, 1.55 + Math.floor(i / 2) * .5, 28.82, 52.6 + (i % 2) * 2, 1.63 + Math.floor(i / 2) * .5, 28.9, dark); K.box(51.3 + (i % 2) * 2, 1.42 + Math.floor(i / 2) * .5, 28.82, 51.55 + (i % 2) * 2, 1.6 + Math.floor(i / 2) * .5, 28.9, L.wood); } const gs = board('GLITCH GUNS & AMMO', 4.4, .6, '#111111', '#ff6b6b', .6); K.sign(gs, 53.1, 2.9, 28.88, Math.PI);
     K.light(39, 3.7, 19, 0xfff0d8, 11, 15); K.light(51, 3.7, 19, 0xfff0d8, 11, 15); K.light(45, 3.7, 25.5, 0xffe6c8, 10, 14); K.done(); doors(du, n + .1, 3.4, 2.8);
     const at = (u, v) => ({ x: X(u), y: Y + .03, z: Z(v) });
-    T.shop = { spots: { skate: at(38.6, 19.8), bike: at(39.2, 25.6) }, clerk: { u: 47, v: 27.4, a: Math.PI } }; T.guns = { door: at(53, 24), clerk: { u: 53, v: 26.6, a: Math.PI } };
+    T.shop = { spots: { skate: at(38.6, 19.8), bike: at(39.2, 25.6) }, clerk: { u: 47, v: 27.4, a: Math.PI } }; T.staff.push({ u: 47, v: 27.4, a: Math.PI, o: { shirt: '#ff922b', pants: '#343a40', shoes: '#ffffff' }, r: 34 }, { u: 53, v: 26.6, a: Math.PI, o: { shirt: '#2b2b2b', pants: '#556b2f', shoes: '#222222' }, r: 34 }); T.guns = { door: at(53, 24), clerk: { u: 53, v: 26.6, a: Math.PI } };
   }
   // ---------- the monument in the middle ----------
   function monument() {
@@ -58305,6 +58326,10 @@ const gcaDowntownTown = (() => {
     for (const d of T.doors) {   // open for you and for anyone walking up
       let want = near(d.u, d.v, 4.2) ? 1 : 0; if (!want && near(d.u, d.v, 60)) for (const p of cityPedestrians.people) if (!p.dead && Math.hypot(p.x - X(d.u), p.z - Z(d.v)) < 2.2) { want = 1; break; }
       if (d.open === want) continue; d.open = Math.max(0, Math.min(1, d.open + Math.sign(want - d.open) * dt * 3)); for (const [q, s] of d.P) q.position.x = s * d.w / 4 + s * d.open * (d.w / 2 - .06);
+    }
+    if (!(T.farT > t)) {   // what's inside a building is only drawn when you're near enough to see in
+      T.farT = t + .4; const show = (g, u, v, r) => { if (g) g.visible = near(u, v, r); };
+      show(gcaBank.B && gcaBank.B.g, -43, 21, 75); show(gcaJail.B && gcaJail.B.g, 78, -34, 75); show(gcaTown.CB.B && gcaTown.CB.B.g, 84, 23, 70); show(T.g.getObjectByName('gca bowling inside'), -30, 74, 80);
     }
     T.fount.forEach((j, i) => { j.scale.y = .8 + .25 * Math.sin(t * 5 + i * 1.7); });
     // the people who work here are only there while you're near
@@ -60600,6 +60625,7 @@ const gcaMap=(()=>{
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
     for(const S of q(()=>gcaGear.G.shops)||[]){const v=S.spots&&S.spots.skate;if(v)add(P('Shred Shack ('+(S.label||'shop')+')',v.x,v.z,'shop','⛸'));}
+    if(gcaDowntown.here()){const D=gcaDowntown;add(P('Monument Circle',D.C.x,D.C.z,'place','★'));add(P('Glitch Lanes bowling',D.X(-30),D.Z(60),'fun','●'));add(P('Parking',D.X(38),D.Z(66),'place','P'));add(P('Helipad',D.X(D.HELI.u),D.Z(D.HELI.v),'place','H'));}
     const gx=q(()=>gcaGolf.R.ext);if(gx)add(P('Glitch Greens golf',gx.x,gx.z,'fun','⛳'));
     const bw=q(()=>gcaBowl.B.ext);if(bw)add(P('Glitch Lanes bowling',bw.x,bw.z,'fun','●'));
     const cd=q(()=>gcaTown.clubDoor());if(cd)add(P('Hip Hugger',cd.x,cd.z,'fun','♥'));
@@ -60620,18 +60646,19 @@ const gcaMap=(()=>{
   // ---------- the base drawing: land, water, roads, buildings (once per map) ----------
   function bounds(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const grow=(x,z)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);};
     for(const r of world.gcaRoads||[]){grow(r.x0,r.z0);grow(r.x1,r.z1);}for(const p of MP.places)grow(p.x,p.z);grow(ctrl.pos.x,ctrl.pos.z);
-    return {x0:x0-160,x1:x1+160,z0:z0-160,z1:z1+160};}
+    const m=gcaDowntown.here()?90:160;return {x0:x0-m,x1:x1+m,z0:z0-m,z1:z1+m};}
   function base(){
-    const B=MP.bounds=bounds(),S=2.5,W=Math.ceil((B.x1-B.x0)/S),H=Math.ceil((B.z1-B.z0)/S);
+    const DT=gcaDowntown.here(),B=MP.bounds=bounds(),S=DT?.7:2.5,W=Math.ceil((B.x1-B.x0)/S),H=Math.ceil((B.z1-B.z0)/S);
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),img=c.createImageData(W,H),d=img.data,wl=world.waterLevel||0;
     for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=B.x0+(i+.5)*S,z=B.z0+(j+.5)*S;let h=world.terrainHeight(x,z);const o=(j*W+i)*4;let r,g,b;
       if(!Number.isFinite(h)||h<wl){const dd=Number.isFinite(h)?Math.min(1,(wl-h)/6):1;r=40-dd*18;g=120-dd*40;b=190-dd*30;}
       else if(h<wl+.9){r=222;g=205;b=150;}else{const t=Math.min(1,Math.max(0,(h-wl)/30));r=92-t*20;g=150-t*25;b=72-t*15;}
       d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255;}
     c.putImageData(img,0,0);const sc=1/S;
-    c.fillStyle='#3b3f46';for(const r of world.gcaRoads||[])c.fillRect((r.x0-B.x0)*sc,(r.z0-B.z0)*sc,Math.max(1,(r.x1-r.x0)*sc),Math.max(1,(r.z1-r.z0)*sc));
+    if(DT)gcaDowntown.paint(c,B.x0,B.z0,sc);
+    else c.fillStyle='#3b3f46';if(!DT)for(const r of world.gcaRoads||[])c.fillRect((r.x0-B.x0)*sc,(r.z0-B.z0)*sc,Math.max(1,(r.x1-r.x0)*sc),Math.max(1,(r.z1-r.z0)*sc));
     c.fillStyle='#c9c3b8';c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=.5;
-    for(const b of world.boxes){if(!b.min||b.max[1]-b.min[1]<2.5)continue;const w=(b.max[0]-b.min[0]),h2=(b.max[2]-b.min[2]);if(w<2||h2<2||w>90||h2>90)continue;
+    for(const b of world.boxes){if(!b.min||b.max[1]-b.min[1]<2.5||DT&&Math.hypot(b.min[0]-gcaDowntown.C.x,b.min[2]-gcaDowntown.C.z)<150)continue;const w=(b.max[0]-b.min[0]),h2=(b.max[2]-b.min[2]);if(w<2||h2<2||w>90||h2>90)continue;
       const x=(b.min[0]-B.x0)*sc,y=(b.min[2]-B.z0)*sc;if(x<0||y<0||x>W||y>H)continue;c.fillRect(x,y,w*sc,h2*sc);c.strokeRect(x,y,w*sc,h2*sc);}
     MP.bg=cv;MP.bgS=S;MP.bgFor=world;}
   // ---------- the overlay ----------
@@ -61123,6 +61150,7 @@ const gcaGangs=(()=>{
   let turfs=null,turfFor=null;
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
   function makeTurfs(){
+    if(gcaDowntown.on)return null;   // the new downtown is too small for gang turf
     if(turfFor===world&&turfs)return turfs;
     const R=world&&world.gcaRoads&&world.gcaRoads.filter(r=>r.x0>GCA_WEST.xMax);if(!R||R.length<8)return null;   // v1.0.97: downtown's streets only, not Peak City's
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of R){x0=Math.min(x0,r.x0);x1=Math.max(x1,r.x1);z0=Math.min(z0,r.z0);z1=Math.max(z1,r.z1);}
@@ -61307,7 +61335,7 @@ const gcaGear=(()=>{
   function buildShops(){
     for(const S of G.shops){S.g.removeFromParent();for(const b of S.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}if(S.clerk)try{gcaPolice.removeFigure(S.clerk);}catch(_){}}
     G.shops=[];G.townShop=null;G.shopTry=0;
-    if(gcaDowntown.on){const T=gcaDowntownTown.T.shop;if(!T)return;let clerk=null;try{const c=T.clerk,x=gcaDowntown.X(c.u),y=gcaDowntown.Y+.03,z=gcaDowntown.Z(c.v);clerk=gcaTown.figure(x,y,z,c.a,{shirt:'#ff922b',pants:'#343a40',shoes:'#fff'});if(clerk)Object.assign(clerk,{x,y,z,yaw:c.a});}catch(_){}G.shops.push(G.townShop={g:new THREE.Group(),boxes:[],spots:T.spots,clerk,label:'downtown'});return;}
+    if(gcaDowntown.on){const T=gcaDowntownTown.T.shop;if(!T)return;const clerk=null;   /* gcaDowntownTown.T.staff has them */ G.shops.push(G.townShop={g:new THREE.Group(),boxes:[],spots:T.spots,clerk,label:'extreme sports'});return;}
     shop(530,-160,0,'Kokomo Beach');}
   function townShop(){if(G.townShop||G.shopTry>5||!window.gcaTown||!gcaTown.findLot)return;G.shopTry++;
     const lot=gcaTown.findLot(1760,-60,6,5,20,220);if(!lot)return;let best=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=4;q<20;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;best=a;}break;}}
@@ -61449,7 +61477,7 @@ const gcaArms=(()=>{
   function build(){
     if(A.shop){A.shop.g.removeFromParent();for(const b of A.shop.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}if(A.shop.clerk)try{gcaPolice.removeFigure(A.shop.clerk);}catch(_){}A.shop=null;}
     if(!window.gcaTown||!gcaTown.findLot)return false;
-    if(gcaDowntown.on){const T=gcaDowntownTown.T.guns;if(!T)return false;let clerk=null;try{const c=T.clerk,x=gcaDowntown.X(c.u),y=gcaDowntown.Y+.03,z=gcaDowntown.Z(c.v);clerk=gcaTown.figure(x,y,z,c.a,{shirt:'#2b2b2b',pants:'#556b2f',shoes:'#222'});if(clerk)Object.assign(clerk,{x,y,z,yaw:c.a});}catch(_){}A.shop={g:new THREE.Group(),boxes:[],door:T.door,clerk};return true;}   // a counter at the back of the sports store
+    if(gcaDowntown.on){const T=gcaDowntownTown.T.guns;if(!T)return false;const clerk=null;   /* gcaDowntownTown.T.staff has them */ A.shop={g:new THREE.Group(),boxes:[],door:T.door,clerk};return true;}   // a counter at the back of the sports store
     const lot=gcaTown.findLot(1700,-250,6,5,10,260);if(!lot)return false;
     let face=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=4;q<20;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;face=a;}break;}}
     const g=new THREE.Group();g.position.set(lot.x,lot.y,lot.z);g.rotation.y=face;scene.add(g);const boxes=[],geo=new THREE.BoxGeometry(1,1,1);
@@ -61824,7 +61852,7 @@ const gcaFood=(()=>{
     tickEat(dt);
     // the first time you walk up to one, say how it works
     if(!S.hint&&!vehicles.driving){const a=at(ctrl.pos);if(a){S.hint=1;hud.toast('🌭 Glitch Dogs: hot dogs on the left end, corn dogs on the right. They fill your health back up.',3.2);}}}
-  function places(){return S.carts.map(c=>({n:'Glitch Dogs hot dog cart (by the '+c.near+')',x:c.x,z:c.z}));}
+  function places(){return S.carts.map(c=>({n:gcaDowntown.on?'Glitch Dogs hot dog cart':'Glitch Dogs hot dog cart (by the '+c.near+')',x:c.x,z:c.z}));}
   return {tick,interaction,places,buy,at,S,MENU,overhead};
 })();
 window.gcaFood=gcaFood;
@@ -64042,6 +64070,7 @@ const GCA_AREAS = {
   downtown: { n: 'Downtown', x: 1530, z: -260 }, east: { n: 'Police District', x: 1770, z: -210 }, bank: { n: 'Bank Blocks', x: 1420, z: -400 },
   airport: { n: 'Airport', x: 1740, z: -600 }, park: { n: 'Foster Park', x: 1235, z: -20 }, peak: { n: 'Peak City', x: 90, z: -180 },
 };
+if (gcaDowntown.on) Object.assign(GCA_AREAS, { downtown: { n: 'Monument Circle', x: 1560, z: -432 }, east: { n: 'Police District', x: 1636, z: -446 }, bank: { n: 'Parking and bowling', x: 1572, z: -368 }, park: { n: 'Foster Park', x: 1484, z: -440 }, peak: { n: 'North lawns', x: 1572, z: -520 } });   // the new downtown
 for (const k in GCA_MAPS) GCA_AREAS[k] = { n: GCA_MAPS[k].n, ...GCA_MAP_AT, r: GCA_MAPS[k].r, own: k };   // v1.0.134: own = a map of its own, not a part of the city
 const GCA_ISLAND = { island: { n: 'The whole island' } };
 // what you can set: [name, choices, how a choice reads]. The first screen (gcaHome) draws these.
@@ -64451,6 +64480,7 @@ const gcaBR = (() => {
   }
   // Battle Royale is played on the town's island (it used to be stretched over both islands and the sea between them)
   function townCircle() {
+    if (gcaDowntown.on) return { x: 1572, z: -446, r: 178 };   // the new downtown, out to its beaches
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const r of world.gcaRoads || []) { if (r.x0 < 1190 || r.x1 > 1910) continue; x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); z0 = Math.min(z0, r.z0); z1 = Math.max(z1, r.z1); }
     return x0 > 1e8 ? { x: 1550, z: -270, r: 380 } : { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: 380 };
