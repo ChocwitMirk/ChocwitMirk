@@ -42,9 +42,15 @@ test('Registrar Quill, Gully and the map say where things really are (L27)', asy
   assert.match(says('Registrar Quill', 'kyra'), /350 metres south of here and a little to the west/); near(way(quill, tobias), 350, 'south'); assert.ok(tobias.x < quill.x);
   assert.match(says('Registrar Quill', 'grizzly'), /400 metres north/); assert.match(says('First Mate Gully', 'grizzly'), /400 metres north of here/); near(way(gully, grizzly), 400, 'north');
   const trial = says('Registrar Quill', 'trial');
-  assert.match(trial, /Carlin lies 200 metres north-west, Svargrond 350 west and a bit north, Venore 350 due west, and Darashia 400 east.*pyramid bazaar, 400 metres north-west/);
-  near(way(quill, yard('Carlin')), 200, 'northwest'); near(way(quill, yard('Svargrond')), 350, 'west'); near(way(quill, yard('Venore')), 350, 'west'); near(way(quill, yard('Darashia')), 400, 'east');
+  assert.match(trial, /Carlin lies 200 metres north-west, Venore 350 due west, and Darashia 400 east.*pyramid bazaar, 400 metres north-west/);
+  near(way(quill, yard('Carlin')), 200, 'northwest'); near(way(quill, yard('Venore')), 350, 'west'); near(way(quill, yard('Darashia')), 400, 'east');
   near(way(gully, yard('the pyramid bazaar')), 400, 'northwest');
+  // Svargrond is an island: only the boat goes there, and he used to say no word of it
+  assert.match(trial, /Svargrond is on the ice island north of Venore: take the boat from the shore 55 metres north-east of Venore/);
+  const town = (name) => { const [x, z] = MAP_PLACES.find(([a, n]) => a === 'lootalulu' && n === name)[2]; return { x, z }; }, boat = W.get('lootalulu').meta.ferries.find((f) => f.place === 'the ice island');
+  near(way(town('Venore'), boat), 55, 'northeast'); near(way(town('Venore'), town('Svargrond')), 190, 'north');
+  // the harbourmaster is the first person a newcomer meets, and the Quest Log sends them to Quill
+  assert.match(says('Harbourmaster Tobias', 'quill'), /350 metres north of here and a little to the east/); near(way(tobias, quill), 350, 'north');
   for (const [area, town, , , [x, z]] of TRAINERS) assert.ok(MAP_PLACES.some(([a, name, p]) => a === area && town.toLowerCase().includes(name.toLowerCase()) && Math.hypot(p[0] - x, p[1] - z) < 60), `${town} is on the map`);
 });
 
@@ -60,13 +66,15 @@ test('he knows where each creature lives, and it is right', async () => {
     ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
     ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
-    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', '120 metres south-west of Darashia', M, 'Darashia', 120, 'south-west'],
+    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "140 metres west of Lootalulu's harbour", M, 'Harbour', 140, 'west'], ['cyclops', '120 metres south of Venore', M, 'Venore', 120, 'south'],
     ['demon', '300 metres east of Carlin', M, 'Carlin', 300, 'east'], ['dragon', '200 metres and more south-west of the pyramid bazaar', K, 'Pyramid bazaar', 205, 'south-west'], ['dragonlord', '265 metres south-west', K, 'Pyramid bazaar', 265, 'south-west'],
   ]) {
     assert.ok(PREY[prey].where.includes(words), `${prey}: ${words}`);
     const a = place(area, from), spots = link ? [ways(area, link)] : spawns(area).filter((s) => PREY[prey].names.includes(s.type)).map((s) => ({ x: s.pos[0], z: s.pos[2] }));
     assert.ok(spots.some((b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [x, z] = toward[dir]; return Math.abs(d - metres) <= 15 && ((b.x - a.x) * x + (b.z - a.z) * z) / d > 0.85; }), `${prey}: ${words}`);
   }
+  // three more stand on a hill by Darashia that nobody can climb (APART in reach.test.mjs): he used to send you there
+  assert.doesNotMatch(PREY.cyclops.where, /Darashia/);
   // asking him: any creature, or what is left of the mission; his open question stays open
   const kitno = new KillingInTheNameOf(); kitno.s = { m: 2, active: true, count: { goblin: 20 } };
   assert.equal(kitno.talk('where').text, PREY.orc.where); assert.equal(kitno.talk('where', 'demon').text, PREY.demon.where);
@@ -90,5 +98,5 @@ test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)'
   kitno.s = { m: 6, active: false, count: {} }; assert.deepEqual(rows(), []);
   train.q = 'active'; train.yards = { 'Brokk Ironfist': { melee: 5, archery: 5 }, 'Sergeant Brynja': { melee: 5, archery: 2 } };
   assert.equal(rows()[0][0], 'The trainers\' trial: 1 of 7 yards');
-  assert.match(rows()[0][1], /Yards left: Carlin \(archery target 2\/5\), Svargrond, Venore, Darashia, the coastal city on Kyra, the pyramid bazaar on Kyra\./);
+  assert.match(rows()[0][1], /Yards left: Carlin \(archery target 2\/5\), Svargrond on the ice island \(boat from the shore north-east of Venore\), Venore, Darashia, the coastal city on Kyra, the pyramid bazaar on Kyra\./);
 });
