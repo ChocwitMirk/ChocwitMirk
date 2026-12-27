@@ -1,3 +1,16 @@
+## 2026-12-27 05:00 ET · Claude · GCA V1 v1.0.212: smooth wrists and tidied outfits
+Owner: "clean up the players wrists where there hands connect. Also please clean up some of the outfits etc."
+- **Wrists**: the ledge between arm and hand is gone. The arm now runs into the palm in one shape, in every hand pose, on players, bots and people in town.
+- **Every top**: the stray line across the chest and the threads under raised arms are gone.
+- **Hoodies** have a real hood on the back instead of a torn sheet, a front pocket and ribbed cuffs.
+- **Tank tops and vests** no longer have ragged holes at the sides. **The flannel** has no torn seam down the back.
+- **Jackets, trousers and shoes** have seams, zips, pockets, rubber soles and laces, drawn by the cloth's own shader so they follow the body. Trouser legs end in a straight hem over the shoe.
+- **Costumes**: the ninja's mask has no holes and covers the back of the head, the reaper has a whole robe, the unicorn a rainbow tail instead of a red scribble, and the panda one clean white tummy.
+- **First person**: leather and bomber jackets show their sleeves, and no shirt means no sleeves.
+- Files: `games/gca-v1/index.html` (new gcaTrim; changes in gcaBody, the clothes cutter, the DD wardrobe and first-person sleeves), `CHANGELOG.md`.
+- Checked headless: every costume, nine tops and jackets with arms down and up, trousers and shoes standing and running, five random bots, the police clothes, first and third person in town, and a phone-sized screen. Changing clothes takes about as long as before. Not tested: by hand, a real phone, a real graphics card, a controller, online with another player, the thinnest and widest builds.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.212-wrists-outfits`.
+
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
 - **Two pets**: a raccoon with a bandit mask and a stripy tail, and a possum with a pink nose and a curly tail. The pet sits on your left shoulder, looks around, blinks and rubs its hands.
