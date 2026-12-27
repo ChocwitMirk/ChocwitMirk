@@ -4,7 +4,7 @@
 - Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet.
 - Two older checks fail here and on the live game alike: "two quick kills are called out", and "a dead friend counts as dead for the host" in Battle Royale.
 - Not tested: a real graphics card, phone or controller, two homes, and skateboarding and explosions by eye in this mix.
-- Taking one out: each update is one merge commit (`git revert -m 1`). Rocket launchers, hands and loadouts come out without conflicts; ground items and graphics leave two or three small ones. Its changelog entry goes by hand.
+- Taking one out: each update is one merge commit (`git revert -m 1`). Rocket launchers and hands come out without conflicts; loadouts, graphics and ground items leave one to three small ones. Its changelog entry goes by hand.
 - Rollback revision: `b0f3f804`. Branch `claude/project-thread-wozlzc`.
 
 ## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
