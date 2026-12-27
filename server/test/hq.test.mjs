@@ -43,6 +43,9 @@ test('a home of your own, chapter by chapter', async (t) => {
   await post('/api/register', { account: 'settler', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'settler', password: 'a long password' });
   const made = asClass(server.ctx, await post('/api/characters', { name: 'Hestia', look: {} }, token), 'knight');
+  await post('/api/register', { account: 'helper', password: 'a long password' });
+  const { token: token2 } = await post('/api/login', { account: 'helper', password: 'a long password' });
+  const ada = asClass(server.ctx, await post('/api/characters', { name: 'Ada', look: {} }, token2), 'knight');
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
   ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
@@ -88,7 +91,14 @@ test('a home of your own, chapter by chapter', async (t) => {
   assert.ok(!boss.aggro && Math.hypot(boss.x - session.pos.x, boss.z - session.pos.z) > 15, 'it stays in its nest');
   p.send({ t: 'hq', act: 'chart' });
   await until('the chart, with the spider alive', () => s().chart);
-  ctx.emit('creature:death', boss, session);
+  // a friend who isn't on this quest comes along and gives the last blows, here and in the camps: it counts for her all the same
+  const ws2 = new WebSocket(`ws://localhost:${server.port}/ws`);
+  ws2.on('open', () => ws2.send(JSON.stringify({ t: 'enter', token: token2, characterId: ada.character.id, protocol: 1, gameVersion: '0.7.374' })));
+  const friend = await until('her friend', () => [...ctx.players.values()].find((q) => q.character?.id === ada.character.id));
+  ctx.emit('creature:death', boss, friend);
+  assert.ok(!s().boss, 'not from another island');
+  place(ctx, friend, { area: 'newisland', ...chartAt });
+  ctx.emit('creature:death', boss, friend);
   assert.ok(s().boss, 'killing it still counts');
   ask('First Mate Gully', 'hq-gully');
   assert.equal(s().step, 4);
@@ -103,7 +113,9 @@ test('a home of your own, chapter by chapter', async (t) => {
   place(ctx, session, { area: 'homestead', ...ctx.world.standSpot('homestead', HQ_LIGHT.x, HQ_LIGHT.z, { maxR: 5 }) });
   p.send({ t: 'hq', act: 'light' });
   await until('clear it first', () => sys(/Clear the island first/));
-  for (const r of camp) { r.dead = true; ctx.emit('creature:death', r, session); }
+  place(ctx, friend, { area: 'homestead', ...ctx.world.standSpot('homestead', HQ_LIGHT.x, HQ_LIGHT.z, { maxR: 5 }) });
+  camp.forEach((r, i) => { r.dead = true; ctx.emit('creature:death', r, i % 2 ? friend : session); });
+  assert.deepEqual(hqState(inventoryOf(ctx, friend)).camps, {}, 'and not for her friend, who is at another chapter');
   await until('clear', () => sys(/The island is clear/));
   p.send({ t: 'hq', act: 'light' });
   await until('lit', () => s().step === 5);
@@ -133,5 +145,5 @@ test('a home of your own, chapter by chapter', async (t) => {
   p.send({ t: 'hq', act: 'cave' });
   await until('the keeper\'s chest', () => s().cave);
   assert.ok(ctx.db.characters.byId(me).data.inv.legends.knight.homeQuest.cave, 'saved');
-  ws.close();
+  ws.close(); ws2.close();
 });

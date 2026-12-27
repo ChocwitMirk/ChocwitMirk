@@ -1,3 +1,4 @@
+// The notes open alone as they do online: in a quiet moment, one after the other.
 // L97: the notes about level 8, 9 and 10 open online too, once for each character and not in the middle of a fight.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import { startServer } from '../src/main.mjs';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
 
 const page = fs.readFileSync(GAME_PAGE, 'utf8');
-const code = page.slice(page.indexOf('const NOTE_QUIET = '), page.indexOf('setTimeout(() => levelNotices(), 4000);'));
+const code = page.slice(page.indexOf('const NOTE_QUIET = '), page.indexOf('setInterval(noticeStep, 1000);'));
 
 /** levelNotices() of the page itself, with a pretend game around it */
 function game({ online = true, level = 1, cls = 'none' } = {}) {
@@ -21,11 +22,11 @@ function game({ online = true, level = 1, cls = 'none' } = {}) {
     battleLeft: () => W.left, STAM: { fight: 60 }, reportEl: { hidden: true }, menu: {}, invUI: {}, craftUI: {}, wheel: {}, build: {}, npcs: {}, voyage: null, askEl: null, petUi: {}, sleepState: {}, cartRide: null,
     ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level }, notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: () => { W.stored++; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10,
     RAID_CONFIG: { minLevel: 20 }, classKey: () => cls, raids: { over: () => false }, setTimeout: () => {},
-    showReport: (title) => { W.shown.push(title); if (online) env.reportEl.hidden = false; },
+    showReport: (title) => { W.shown.push(title); env.reportEl.hidden = false; },
   };
   W.env = env;
   const F = new Function('env', `with (env) { ${code}\nreturn { step: noticeStep, late: () => { noteQuiet = 0; } }; }`)(env);
-  W.step = F.step; W.levelUp = F.late; W.look = () => { for (let i = 0; i < (online ? 3 : 1); i++) W.step(); };
+  W.step = F.step; W.levelUp = F.late; W.look = () => { for (let i = 0; i < 3; i++) W.step(); };
   W.ok = () => { env.reportEl.hidden = true; };
   return W;
 }
@@ -38,7 +39,7 @@ test('online the notes open at level 8 and 9, each once, and the server hears of
   g.env.inv.level = 9; g.look(); g.ok(); g.look();
   assert.deepEqual(g.shown.slice(1), ['LEVEL 9: ONE MORE LEVEL TO GO']);
   g.env.inv.level = 10; g.look();
-  assert.equal(g.shown.length, 2); assert.deepEqual(g.told, ['classes8', 'pvpSoon10', 'pvpOn10']); assert.equal(g.stored, 0, 'nothing is kept in the browser');
+  assert.equal(g.shown.length, 2); assert.deepEqual(g.told, ['classes8', 'pvpSoon10', 'pvpOn516', 'pvpOn10']); assert.equal(g.stored, 0, 'nothing is kept in the browser');
 });
 
 test('two notes at once come one after the other, and somebody with a class is not told to choose one', () => {
@@ -48,6 +49,22 @@ test('two notes at once come one after the other, and somebody with a class is n
   g.left = 0; g.look(); assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED', 'LEVEL 10: THE WORLD GETS DANGEROUS']);
   const k = game({ level: 9, cls: 'knight' }); k.look();
   assert.deepEqual(k.shown, ['LEVEL 9: ONE MORE LEVEL TO GO']); assert.ok(k.told.includes('classes8'));
+});
+
+test('F147: who had the note before the rules changed is told the new ones, once', () => {
+  const g = game({ level: 9, cls: 'knight' }); g.env.notices = { classes8: 1, pvpSoon10: 1 };
+  g.look(); assert.deepEqual(g.shown, [], 'not before they count');
+  g.env.inv.level = 10; g.look(); g.ok(); g.look();
+  assert.deepEqual(g.shown, ['NEW RULES FOR FIGHTS']); assert.ok(g.told.includes('pvpOn516'));
+  const off = game({ level: 12, cls: 'knight' }); off.env.notices = { classes8: 1, pvpSoon10: 1, pvpOn10: 1 }; off.env.net.pvpOff = true;
+  off.look(); assert.deepEqual(off.shown, [], 'nobody can fight on that server');
+  const alone = game({ online: false, level: 12, cls: 'knight' }); alone.env.notices = { classes8: 1, pvpSoon10: 1, pvpOn10: 1 };
+  alone.look(); assert.deepEqual(alone.shown, []);
+});
+
+test('F147: nothing says any more that you are safe in a town', () => {
+  const src = ['players', 'pvp', 'sleepers'].map((f) => fs.readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), 'utf8'));
+  for (const text of [page, ...src]) for (const old of ['in a town and on your own', 'in a bed, in a town', 'log out somewhere safe', 'You are in the wilderness']) assert.ok(!text.includes(old), old);
 });
 
 test('not in a fight, near something hostile, dead, or with a window open', () => {
@@ -70,9 +87,14 @@ test('a kill in one blow: the note waits until the server has told of the fight'
   assert.ok(page.includes('if (v.level > was.level) { noteQuiet = 0;'));
 });
 
-test('single player is as it was: at once, both together, kept in the browser', () => {
-  const g = game({ online: false, level: 10 }); g.left = 60; g.look(); g.look();
-  assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED', 'LEVEL 10: THE WORLD GETS DANGEROUS']); assert.equal(g.stored, 3); assert.deepEqual(g.told, []);
+test('single player: not in a fight, one after the other, kept in the browser', () => {
+  const g = game({ online: false, level: 8 }); g.left = 60; g.look(); g.look();
+  assert.deepEqual(g.shown, [], 'the fight goes on'); assert.equal(g.stored, 0);
+  g.left = 0; g.look(); assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED']);
+  g.env.inv.level = 10; g.look(); assert.equal(g.shown.length, 1, 'the first is still open');
+  g.ok(); g.look(); assert.deepEqual(g.shown.slice(1), ['LEVEL 10: THE WORLD GETS DANGEROUS']); assert.equal(g.stored, 3); assert.deepEqual(g.told, []);
+  const k = game({ online: false, level: 9, cls: 'knight' }); k.look();
+  assert.deepEqual(k.shown, ['LEVEL 9: ONE MORE LEVEL TO GO'], 'a Knight is not told to choose a class');
 });
 
 test('the server keeps them with the character, also when it starts again', async (t) => {

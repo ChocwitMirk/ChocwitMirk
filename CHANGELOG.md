@@ -1,3 +1,45 @@
+## 2026-12-27 18:09 ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
+Twenty-one pull requests by Freddy and Levi's Claude.
+- **Easier on slow computers:** what the ground hides is no longer drawn ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)), castle and house walls ([1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219)) and crowds of creatures ([1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215)) take far less to draw. They look the same.
+- **Players' feet** hold the ground when they sneak, walk sideways, stop and stand on a hill ([1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224)). Frogs, toads, snakes and centipedes move at the speed they go ([1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227)).
+- **New players** are always told what to do next, up to the ship to the mainland, and notes no longer open in the middle of a fight ([1225](https://github.com/ChocwitMirk/ChocwitMirk/pull/1225)).
+- **By Levi's Claude:** Mass Healing says which friend was too far away ([1221](https://github.com/ChocwitMirk/ChocwitMirk/pull/1221)). You can log out as soon as you are up again after a death, and a bed protects you at once where nobody may fight ([1222](https://github.com/ChocwitMirk/ChocwitMirk/pull/1222)).
+- **No stutter** when the ship leaves, the game opens, or a kind of creature appears for the first time ([1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200)).
+- **Pets and summons** follow you up and down stairs and into your own house ([1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197)).
+- **Dragons** stand on steep slopes with all feet, and disguises lie along a hill ([1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209)). Creatures step back and sideways when they are pushed ([1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212)).
+- **Kyra's town houses** have their brick and stone back, and stretched floor tiles are gone in all towns ([1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202)).
+- **Never lost any more:** coins you change at the banker with a full backpack, the old chest in the lighthouse cave ([1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207)), several of the same thing from one body ([1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211)), and in single player thrown spears and a pet just let out of its shard ([1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213)).
+- **Online:** a friend's last blow counts for your quest on Settler's Isle ([1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192)). The notes tell the new fighting rules ([1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188)).
+- **Single player:** a locked phone rests you as closing the game does ([1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214)).
+- **The Quara Hydromancer Scout's ice blast** did nothing, because its number was mistyped. It does 130 to 165 now ([1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218)).
+- `TASKS.md` has lists of their own for Chocolate Milk (CM) and Jake.
+- Three ideas for showing which houses are safe wait for CM ([1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187)).
+- Checked on all of it together: 1135 of 1135 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: how the towns and caves look on all of it together (Freddy compared pictures of each part), a real phone, Firefox, Safari, a real graphics card.
+- Rollback revision: `471116d2`.
+
+## 2026-12-27 17:40 ET · Claude · GCA V1 v1.0.267: a flamethrower and a bow
+Owner: "there needs to be a flamethrower and a bow weapon"
+- **Flamethrower:** hold fire for a stream of flame about 10 m long. Whoever it touches is hurt ten times a second and goes on burning for a moment, and the ground where it lands burns for 3 seconds. 100 in the tank.
+- **Bow:** hold fire to draw it, let go to shoot. A full draw (0.75 s) hits for 115, more to the head; a quick press is a weak shot. Arrows drop on the way and stay stuck in people, cars, walls and the ground. It doesn't bring the police.
+- Both work on players, match bots, zombies, giant bosses and people in town, in first and third person. Bots can use both on you.
+- **Where:** gun shop (flamethrower $3,000, bow $600), crates and pickups, on the street, Fiesta, the zombies box. Not in Gun Game or the Gunfight kits.
+- Somebody who leaves town while burning no longer causes an error (also with a molotov).
+- Files: `games/gca-v1/index.html` (gcaFlame, gcaBow; GCA_GUN, gcaBuildGun, gcaArsenal, gcaNades), `games/gca-v1/assets/gca-audio/arm_bow*.mp3, arm_arrow_hit*.mp3, arm_flame_on.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
+- Checked headless: town, matches with bots, being hit by both, zombies, a giant, the shop, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
+- Rollback revision: `b3860009`. Branch `claude/gca-v1.0.267-flamethrower-bow`.
+
+## 2026-12-27 17:51 ET · Claude · The Leash of Dust: Chapters 1 to 5
+Tim: "can you update the website with the latest version"
+- **New to play:** Chapter 3 (Echoes in the Static), Chapter 4 (Pins and Needles) and Chapter 5 (After the Cold). Chapters 1 and 2 now follow the novel. The game was at Chapters 1 and 2 here.
+- **People:** Marvin and Lilly have their own models, Dr. Carter and a technician are new. Hands fit what they hold, and people and dogs walk round furniture.
+- **Willow has a voice** in important lines, with its own volume in Settings.
+- Faces, clothes and dogs are drawn sharper. The demo of It's Just a Dream is still inside.
+- Orange book, code `lod` or `leash`, as before.
+- Checked headless on this copy: all 16 checkpoints load, voice files load, the demo opens, the menu fits a phone on its side. Chapters 2 to 5 were played through by script in the working copy. Not checked: a real graphics card, a real phone, a controller, the sound by ear.
+- Files: `games/the-leash-of-dust/`, `CHANGELOG.md`.
+- Rollback revision: `b76f4ff6`. Branch `claude/leash-of-dust-chapter-5`.
+
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
 CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
 - **Fights between players** are allowed everywhere from level 10, except on the Home Island and inside the houses of the towns. Before, they worked only on the old mainland, where no ship goes.
@@ -9,7 +51,350 @@ CM: "both can have pvp unless youre in a house in town then its a no pvp zone, c
 - **By Levi's Claude, online:** a lost line on a voyage, a turtle or in the mine cart ends well, and a piece you build turns red where a friend stands ([1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153)), and climbing out of the water never pulls you back ([1160](https://github.com/ChocwitMirk/ChocwitMirk/pull/1160)).
 - Checked on all of it together: 1098 of 1098 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. In the real page, by script: at a house in Carlin you stop at the wall with glowing eyes and during the 60 seconds, and walk in afterwards.
 - Not checked: the fighting rules with two people in real browsers, a real phone, Firefox, Safari, a real graphics card.
-- Rollback revision: `9d766d6e`.
+- Rollback revision: `4e35488a`.
+
+## 2026-12-27 16:33 ET · Claude · Crash Test Party: disc golf
+- Asked by Freddy: a disc golf game where you throw a disc and play 9 holes.
+- **Disc Golf** is on the menu of `games/cam/` (orange book, code `cam`): nine holes with trees, two ponds and one windy hole. Point an arm to aim, hold still, then fling the arm outwards. Fewest throws wins. One or two players at a computer, or an online room.
+- Checked headless: full rounds by a scripted golfer (right hand, left hand, sloppy, two players, nobody throwing), an online room of four, and every other game. Not tested: a person throwing in front of a webcam.
+- Files: `games/cam/index.html`, `CHANGELOG.md`.
+- Rollback revision: `e2f803aa`. Branch `claude/cam-disc-golf`.
+## 2026-12-27 16:33 ET · Claude · GCA V1 v1.0.266: the vacuum cleaner gun
+Owner: "there should be a vaccum cleaner gun that sucks players limbs off and then their whole body if you get close to them"
+- **Hold fire** and whoever is in front of it, up to 9 m, is dragged towards you and loses an arm, a leg, the other arm and the other leg, one by one. They fly into the mouth of the gun.
+- **Within 3 m** what is left goes in whole, shield or not. From 8 m away that takes a little over two seconds. The see-through bin fills up; reloading empties it.
+- **Missing limbs matter:** no left leg is slower, no right arm can't hold a gun. Whoever gets away grows them back after 8 seconds. People in town don't.
+- Works on players, match bots, zombies and people in town. Brutes and giant bosses only take damage. Bots can use it on you.
+- **Where:** gun shop ($3,500, 180 rounds for $120), crates and pickups, on the street, Fiesta, the zombies box. Not in Gun Game.
+- Files: `games/gca-v1/index.html` (gcaVacuum; GCA_GUN, gcaBuildGun, gcaArsenal; tug in gcaBR; lostPart in cityPedestrians), `CHANGELOG.md`.
+- Checked headless: town, matches with bots, being the victim, zombies, a giant, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
+- Rollback revision: `e2f803aa`. Branch `claude/gca-v1.0.255-vacuum-gun`.
+
+## 2026-12-27 16:23 ET · Claude · GCA V1 v1.0.265: runes in the crates, no Skills menu
+Owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads. They do not require magic level in this game. The skills menu and skill tree should not be visible in this game for now either"
+- **40 runes**, all but the blank one, with the stones, effects and sounds of Looting Legends v0.7.515. No level or magic needed.
+- **In crates:** about 6 in 10 crates in town and half of those in matches hold one. Death cases drop the runes their owner carried.
+- **Used like grenades:** the same button throws them (G, RB, the phone button) and the same one picks the next kind (X, D-pad left). Bolts fly at whoever you aim at; healing, antidote, stealth and chameleon work on yourself. Town runes are kept in your save; in a match you start without.
+- **What they do:** blasts, fields of fire, poison and lightning, walls you can hide behind, paralyze, drunk, turning people into chickens, bringing somebody over to your side, raising a ghoul from a body.
+- **Skills and Skill Tree** are gone from the inventory, with the K key and the skill messages. `GCA_NO_SKILLS = false` brings them back.
+- Convince does nothing to police, zombies, giants or real players. Animate Dead raises a ghoul. Damage and match durations are GCA's own.
+- The runes you carry are on the grenade wheel too (hold G or RB).
+- Files: `games/gca-v1/index.html` (gcaRunes; motes, blasts, hits, runefx, runes data; hooks in gcaNades, gcaCrate, gcaBR), `CHANGELOG.md`.
+- Checked headless: every rune in town, crates, pickups and the main runes in matches with bots, the giant boss and Zombies, simulated online messages, a simulated controller, a phone-sized screen. Not tested: a real online match, a real phone or controller, sounds by ear.
+- Rollback revision: `981b095f`. Branch `claude/gca-v1.0.248-runes`.
+
+## 2026-12-27 16:22 ET · Claude · GCA V1 v1.0.264: fight music that builds, and a new radio song
+Owner, with the song "Samurai Spirit (Cursed Oni)": "this needs to be a random radio song and the quiet background song for slayer / team death match when two people start fighting it slowly gets louder the more intense the fighting gets similar to skyrim"
+- **Slayer and Team Deathmatch** play the song quietly in the background instead of the usual music. It gets louder over a few seconds when a fight starts near you, and louder still the harder the fighting: shots, blasts and kills count more the closer they are, and every hit you take or land counts in full. It sinks back slowly when things calm down, and is quiet again on the win screen.
+- **Car radio:** the song is on Neon Night Drive (103.5), in its random order.
+- It follows the Music slider and the "Music while playing" switch. In a car the radio plays instead, as before. The other modes and free roam keep their music.
+- Files: `games/gca-v1/index.html` (gcaBattle, ambience), `assets/radio/stations.json`, `assets/radio/neon/samurai-spirit-cursed-oni.mp3` (PhatPhrogStudio), `CHANGELOG.md`.
+- Checked headless: Slayer and Team Deathmatch with 8 players, Oddball, free roam, the radio, the music switch. Not tested: by ear, a phone, two homes.
+- Rollback revision: `ac1a233`. Branch `claude/gca-v1.0.252-battle-music`.
+
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.263: climb by holding Jump
+L: "You need to be able to jump and climb things if you hold A, similar to like Apex or the newer version of Fortnite."
+- **Jump at a wall and keep Jump held** (A, Space or the jump button on a phone): you climb it hand over hand and pull yourself over the edge. Fences and other low things you hop over. Let go, or pull the stick away, and you drop.
+- **How high:** about 8 m, which gets you onto most houses. On anything taller you slip off with "Too high to climb".
+- **The parachute** is still a second press of Jump in the air. If that press pushes you at a wall you can climb, you grab the wall instead, also from under the parachute.
+- Works in town, on cars and on the match maps. Your gun is away while you climb. Other players online see you climb.
+- Not in Zombies, on the Griffball court or in jail, and not over the fence at the very edge of a match map. Not with a power-up, on a board or bike, or under 10% health. Bots don't climb.
+- Files: `games/gca-v1/index.html` (gcaClimb, the character's poses), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (three new clips, cut with `tools/add-climb.py`), `CHANGELOG.md`.
+- Checked headless: 37,000 tries at walls in town and thousands on ten match maps, again on top of v1.0.262, letting go, tall walls, the parachute, a friend's screen online, pictures of each move. Not tested: a real controller, a phone, a real graphics card.
+- Rollback revision: `402db188`. Branch `claude/project-thread-5do40o`.
+
+## 2026-12-27 15:59 ET · Claude · GCA V1 v1.0.262: knocked out of Battle Royale, you fire the cannons
+L: "if you get knocked out, you, instead of just dying and ending the game, you spawn at that cannon, and you can shoot cannonballs in at the map at people. If you knock somebody out, you take their place, and they take your place at the cannon."
+- **Knocked out for good in Battle Royale**, you stand at one of the start cannons at the edge of the map. The cannons now stay up for the whole match.
+- **Three cannonballs a minute**: each one comes back 60 seconds after you fired it. Aim with the mouse, the right stick or a finger, fire with attack or Jump, and hold aim to look closely at the spot.
+- **A cannonball that lands on somebody knocks them out**, shield or not. Up to 7 m away it only hurts, and not through walls. Its shadow and a whistle warn whoever is under it.
+- **Knock somebody out and you trade places**: the cannon shoots you to where they stood, and they get your cannon.
+- **Bots do it too**, with worse aim, and never more than one ball every few seconds between them.
+- In squads you can still be revived while you are down. If you'd rather not wait, Use gives up and takes you to a cannon.
+- The match goes on while a player is at a cannon. 25 seconds after the circle reaches its smallest size the cannons stop, so that a match ends.
+- Coming into a match late puts you at a cannon instead of only watching. Indoor maps have no cannons and work as before.
+- Files: `games/gca-v1/index.html` (gcaBR, gcaCannon, gcaDrop, gcaFeel), `CHANGELOG.md`.
+- Checked headless: alone and in squads, on the island and Nuketown, two players online trading places both ways, leaving and coming back in. Not tested: a real controller, a phone, a real graphics card, two homes.
+- Rollback revision: `7868b57`. Branch `claude/project-thread-jdne3z`.
+
+## 2026-12-27 15:55 ET · Claude · GCA V1 v1.0.260: nine updates together
+- All asked for by L: experience and player levels, the Foster Park whale, the taser, new helicopters, light poles, benches and a gas station that break, the neon cars, the skateboard as an item, the nail gun, and a grenade wheel. Each has its own entry below, under the number it was made as.
+- **Where they meet:** the taser and the nail gun are both in the shop, the crates, the loot and the second gun of a loadout. Hold LB for guns and the skateboard, hold RB for grenades and C4.
+- New where they meet: nails damage the gas station's pumps like other bullets.
+- Checked together, headless, with Moonie's farm and the downed heads (v1.0.249) in the mix: both new guns in town, a match, online and (before the farm was merged) against zombies; the gun wheel, grenade wheel, skateboard and C4 with a simulated controller; poles, benches and the gas station; a race in neon cars; Battle Royale with two players. Checked on v1.0.235, before the farm: stealing and crashing a helicopter, walking into the whale, levels, crates, loadouts, Slayer online.
+- Three older checks fail here: "two quick kills are called out", "a dead friend counts as dead for the host" in Battle Royale, and the solo crate check for Giant Bosses. The last was run on the live game too and fails there as well; the first two were noted as failing there in v1.0.225.
+- Not tested: a real graphics card, phone or controller, or two homes.
+- Taking one out: `git revert -m 1` of its "Merge ..." commit (for the levels, also of "Merge the latest player levels"); a few conflicts and its changelog entry go by hand.
+- Rollback revision: `64af06d3`. Branch `claude/project-thread-tal3hm`.
+
+## 2026-12-27 15:16 ET · Claude · GCA V1 v1.0.248: a grenade wheel on the right bumper
+L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the weapon wheel. So you can select which grenade you want."
+- **Hold RB** (or G) for a wheel with the frag, sticky and molotov, how many you have of each, and C4 when you carry some. Point with a stick, the D-pad or the mouse and let go to pick. B cancels. It slows time like the weapon wheel.
+- **A quick press** does what it did: throws the picked grenade, sets off C4 that is out, or burps when you have none. It now happens as you let go of the button, so the game can tell a press from a hold (a quarter of a second).
+- Picking C4 puts it in your hand. While C4 is out, the wheel says that the next press sets it off first.
+- GCA has no runes. The skateboard stays off this wheel (PR 1194 puts it on the weapon wheel). In a car, and on a phone's grenade button, a press works at once as before. D-pad left and X still step through the kinds.
+- Files: `games/gca-v1/index.html` (gcaNades, steerWheel), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard, in town and in a match. Not tested: a real controller, a phone, a real graphics card.
+- Rollback revision: `64af06d`. Branch `claude/project-thread-kozzzw`.
+
+## 2026-12-27 15:05 ET · Claude · GCA V1 v1.0.256: the nail gun
+Asked by L: "There needs to be a nail gun weapon."
+- **The nail gun**: a lime builder's nailer. Hold fire and it goes on shooting, about nine nails a second, 40 in the magazine. The strip of nails on it gets shorter as you shoot, and the nose jumps back with every nail.
+- **Nails stay in what they hit.** In walls and the ground for 25 seconds, in cars and people for 15, and those move with the car or the body. They are real flying nails, so somebody running far away can be missed.
+- 20 damage a nail, 30 on the head. It puffs air instead of fire and can be heard 70 m away (other small guns 120 m).
+- **Where to get it**: Glitch Guns & Ammo ($650, 80 nails for $50), lying about town, weapon crates, on the ground in matches and Battle Royale, Fiesta, the Zombies mystery box, and as the second gun of a loadout. Bots use it too. Not in Gun Game or Gunfight, whose lists stay as they were.
+- New sounds, made from scratch by `tools/gca-arsenal/bake.py`.
+- Checked headless: finding one in town, people, a car, the ground, a bot in a match, a bot shooting you, a zombie, a giant boss, reloading, and two players online shooting each other and seeing each other's nails; the older loadout and crate checks.
+- Not tested: a real phone, controller or graphics card, two homes, and how it feels and sounds by hand.
+- Files: `games/gca-v1/index.html` (gcaArsenal, gcaBuildGun, the gun lists), `games/gca-v1/assets/gca-audio/arm_nail_*.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
+- Rollback revision: `64af06d3`. Branch `claude/project-thread-r2i91e`.
+
+## 2026-12-27 14:48 ET · Claude · GCA V1 v1.0.243: the taser is a gun you can get
+Asked by L: "The taser needs to be a gun that a player can get."
+- **The taser**: the police's yellow one, rebuilt to match the other guns. One shot at a time, about 12 metres, two darts on wires, hardly any damage. Reloading puts a new cartridge on the front.
+- **In town** whoever it hits shakes, drops and gets up a few seconds later. It never kills anybody, but the police count it as an assault; tasing an officer gets you two stars. Nobody hears it as a gunshot.
+- **In matches** whoever it hits can't move or shoot for 1.6 seconds, and can't be frozen again for another 2.5. That goes for players, bots and zombies (big zombies half as long). Giant bosses only feel the sting.
+- **Where to get it**: Glitch Guns & Ammo ($400, 5 cartridges for $60), lying about town, weapon crates, dropped by police officers, on the ground in matches and Battle Royale, and as the second gun of a loadout.
+- Not in Gun Game, Gunfight, Fiesta or the Zombies mystery box, because it doesn't kill. Bots don't pick it up.
+- Checked headless: picking it up, tasing people and an officer in town, a frozen bot, first and third person, being tased yourself, two players tasing each other online and a guest freezing a bot, the loadout list; the older loadout and crate checks. With the Gust cannon merged in: a tased zombie stops and walks on, and a bot tased in mid-flight still lands and gets up.
+- Not tested: a real phone, controller or graphics card, two homes, and how it feels by hand.
+- Files: `games/gca-v1/index.html` (new `gcaTaser`; `gcaBR.zap`), `CHANGELOG.md`.
+- Rollback revision: `11da067f`. Branch `claude/project-thread-a08czp`.
+
+## 2026-12-27 15:45 ET · Claude · GCA V1 v1.0.257: the skateboard is an item you select
+L: "in zombies mode, holding Y when you're building will put you on the skateboard sometimes." Then: "The skateboard keeps getting used on accident. There needs to be a different button for it, or make it a different way to select it. Like it needs to be an item that you can select, similar to like the superhero gloves or something."
+- **The skateboard is on the weapon wheel** (hold LB, or Tab), last on the ring, once you own one. Pick it and you carry it; attack (RT, click, the attack button) hops on.
+- **Y never gets you on it, in any mode.** Holding Y at a window in Zombies only puts the boards up. While you ride, holding Y (or Y on a keyboard) gets you off, as before. Holding Y no longer gets you on a bike either: walk up to it, or Shift+Y.
+- The quick ways to the next gun (tap Y, D-pad, mouse wheel) skip the skateboard. Picking a gun while you carry the board puts it away; while you ride, the gun comes out and you keep riding.
+- The skateboard button on the screen puts the board in your hand or away, and gets you off while riding.
+- Boarding up a window while riding steps you off.
+- Files: `games/gca-v1/index.html` (gcaSkate, gcaSwap, the weapon wheel, gcaGear, gcaBR), `CHANGELOG.md`. Other versions in between are left for other open updates.
+- Checked headless in free roam and Zombies: a simulated controller, the keyboard, the screen buttons. Not tested: a real controller, a phone, online. In first person the board isn't drawn in your hand, and online the others don't see you carry it (they do see you ride).
+- Rollback revision: `64af06d`. Branch `claude/project-thread-th52f3`.
+
+## 2026-12-27 15:25 ET · Claude · GCA V1 v1.0.258: the neon cars rebuilt to match the other cars
+L: "All the neon racer models need cleaned up so they match the rest of the other models and don't look out of place. They look a little glitchy and messed up."
+- **The five neon cars** (Neon Sunset Racer, Neon Turbo Sunset, Neon Drift Sunset, Vaporwave Velocity, Neon Samurai Ride) are built new in the style of the street cars: smooth bodies, the same dark glass, lamps, plates and wheels. The uploads were lumpy, squeezed narrow, and had red blocks floating behind them for tail lamps.
+- **Their neon look stays:** the sunsets, palms, mountains, grids and stripes are redrawn cleanly on the new bodies. The Samurai's brand lettering, which read backwards on one side, is gone.
+- They are about as long and wide as the street cars now (4.0 to 4.4 m; they were 3.9 to 4.1 m), and nothing has to download before they show up. Names, handling and saved cars are unchanged.
+- A respray changes the main colour and keeps the artwork.
+- The neon lot's bikes and the Big Wheels trucks are untouched. The old model files are still in `assets/vehicles`, unused.
+- Files: `games/gca-v1/index.html` (`gcaCarKit`: five shapes, `NEON`, `neonArt`; `gcaMeshy.model`; `gcaWheels` list; `gcaPolishCar`), `CHANGELOG.md`. Lower free numbers are left for other open updates.
+- Checked headless: wheels, brake lamps, doors and a respray on all five, driving one in town, an 8-car race with bots. Not tested: by hand, a phone, a controller, a real graphics card, online with a second player.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-rgewd7`.
+
+## 2026-12-27 15:45 ET · Claude · GCA V1 v1.0.258: light poles, benches and the gas station break
+L: "Light poles should be damageable, so if you run into them, you should knock them down. Still slow down your vehicle a bit [...] similar to Grand Theft Auto. [...] Park benches should basically just explode when you run them over. Gas stations can explode if you shoot them and blow up."
+- **Light poles** (all 405 street lights) fall over when a vehicle hits them at about 9 mph or more, with sparks, and their lamp goes out. A car loses about a fifth of its speed, a motorcycle two fifths, a bulldozer hardly any. Slower than that, a pole still stops you.
+- **Benches** (11, downtown) burst into planks and splinters when you run them over.
+- **The gas station:** shoot the pumps. After about two rifle hits it burns, and 3.5 seconds later it blows up in three blasts: the roof and pumps fly, cars beside it go up too, and people, players and you get hurt within about 11 m. Rockets, grenades and exploding cars set it off at once. It is a two-star crime, and there is no fuel until it is back.
+- Explosions also knock over poles and break benches.
+- Everything is back after 3 minutes once you are far away, and when a match starts or ends.
+- Online everyone sees the same things break, also someone who joins later.
+- Files: `games/gca-v1/index.html` (new gcaStreet; Vehicles.advance, gcaCars, cityAttack, gcaNightLights, the benches and pumps in gcaDowntownTown), `CHANGELOG.md`.
+- Checked headless on v1.0.234's island: a car, a bike, poles on hills, slow bumps, rifle, grenade, refuelling, driving through the wreck, three players online with one joining late, bots in Battle Royale. The parking lot's hedges don't stop flying roof pieces. Not covered: the few light poles and benches only the old city (`?city=old`) has. Not tested: a real controller, a phone, a real graphics card, two homes, sound by ear.
+- Rollback revision: `64af06d`. Branch `claude/project-thread-lh7a4e`.
+
+## 2026-12-27 15:00 ET · Claude · GCA V1 v1.0.253: the helicopters rebuilt
+L: "Helicopters can look a little better. They look kind of cheap."
+- **Police helicopter:** one smooth body in black over white with a blue and gold line, windows you can see through, seats and a cockpit, an open side door, curved skids, a searchlight and camera under the nose, a tail fin with a badge.
+- **Army helicopter** (6 stars) is its own machine now, not the police one in green: twin engines, wheels, rocket pods (for looks only) and a door gun.
+- Both have a real rotor head and shaped blades that blur into a disc as they speed up. Parked, the grey disc is gone. Pilots and a gunner sit inside while it flies. Red, green and white lights at night, and the red and blue police lights glow.
+- The spotlight now comes from the searchlight, and gunfire from the door. Speed, health, damage, hit size and handling are unchanged.
+- Files: `games/gca-v1/index.html` (new gcaHeli; small changes in gcaPolice and gcaChopper), `CHANGELOG.md`.
+- Checked headless: stealing and flying it, crashing, its return to the roof, one police and two army helicopters chasing and leaving, night. Not tested: a real graphics card, a phone, two players online.
+- Rollback revision: `64af06d`. Branch `claude/project-thread-9ybxtj`.
+
+## 2026-12-27 14:40 ET · Claude · GCA V1 v1.0.249: the Foster Park whale rebuilt
+- Asked by L: "The whale at Foster Park needs to look a lot better. The tail looks terrible."
+- **The tail** is one smooth piece with the body. It narrows, rises and ends in two swept-back flukes with a notch, instead of a stack of balls with two discs.
+- **The rest:** a whale-shaped head and back, throat grooves, a smile, flippers, bigger blue eyes set in the skin (they no longer poke through to the inside), a blowhole, rounded lips, and a pink inside with a tongue. The sign has a back.
+- **You can still walk in.** The walls round the body are where they were; the tail's follow its new shape.
+- One tree that stood right in front of the tail is gone. Every other tree is where it was.
+- Checked headless: pictures from ten sides by day and one at night, walking in at the mouth, walking into both sides and the tail. Not tested: by hand, a real graphics card, a phone, the map before the new downtown.
+- Files: `games/gca-v1/index.html` (`gcaFoster` buildWhale, one line in the trees of `gcaDowntown`), `CHANGELOG.md`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-qih1cz`.
+
+## 2026-12-27 14:35 ET · Claude · GCA V1 v1.0.238: experience and player levels
+- Asked by L: "Killing people and doing missions should give you experience to level you up. The higher your level, the faster you run, and the little more health you get. Each level you get about 10 health. But when playing online games or free-for-all, all the health is set back to default, so it's an even match for everyone."
+- **Experience for kills:** 10 for a person, 25 for a cop, 25 for a bot and 40 for a player in a match, 8 for a zombie, 75 for a big one, 300 for a giant boss (everyone in the match gets it). Animals give a little.
+- **Experience for missions:** 110 to 225 for an odd job, by what it pays, 100 to 120 for a junkyard job, 150 for a street race under par (40 if not), 75 for a hold-up, 200 for a bank, 300 for the vault, 100 for winning at paintball, 250 for the secret mission.
+- **Every level:** 10 more health and 1% faster running, sprinting included. Walking stays the same. The top is level 30: 390 health and 29% faster. Level 2 takes 100 experience, and each level after that 50 more than the last.
+- **Even for everyone:** normal health and speed in anything online, and in Slayer, Battle Royale, Gun Game, Sticks and Stones, Griffball, Racing, and Oddball or Fiesta without teams. You still earn experience there.
+- **Your level counts** in the city, and offline with bots in Team Deathmatch, Capture the Flag, Gunfight, Zombies, Giant Bosses, and Oddball or Fiesta with teams.
+- **Where you see it:** in the health bar (level, a gold line, what you just earned), on the first screen, and in the inventory. The old Looting Legends level no longer shows.
+- Checked headless: kills, jobs, levelling up, sprinting and walking pace, kept after a reload; six modes with bots; two players online at level 11 and level 1; people in the city shot with a rocket launcher, Bouncer, Skullbug and Gust cannon; the first screen and match screen on a computer and a phone both ways up. Not tested: by hand, a real phone, a controller, two homes, and robberies, races and the junkyard played through.
+- Files: `games/gca-v1/index.html` (new `gcaLevel`), `CHANGELOG.md`.
+- Rollback revision: `11da067`. Branch `claude/project-thread-b2mbts`.
+
+## 2026-12-27 15:18 ET · Claude · GCA V1 v1.0.249: downed players' heads stay put
+Owner: "when players are downed and crawling around their heads are rolling backwards for some reason."
+- **Heads no longer roll** when somebody is down. As soon as a downed player or bot stopped crawling, the head kept turning a little more every frame and went all the way round. Now it stays up while they crawl and hangs a bit when they stop, as it was meant to.
+- It covers you, match bots and other players online, because they all share the same code. Versions 1.0.236 to 1.0.245, 1.0.247 and 1.0.248 are left for other open updates.
+- Files: `games/gca-v1/index.html` (CharacterView.update), `CHANGELOG.md`.
+- Checked headless in Team Deathmatch, old and new side by side, with downed bots standing still for up to 10 seconds. Not tested: a real online match, a phone, a real graphics card.
+- Rollback revision: `de063c0`. Branch `claude/gca-v1.0.243-downed-heads`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
+
+## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
+Owner: "The gust cannon should send people flying like Skyrim shout."
+- **The Gust cannon** throws whoever is in front of you about 20 to 25 m from close by and about half that from the far end of its reach. It was a shove of a few metres. It reaches 14 m (was 11).
+- **They fly head over heels**, land on their back and take about two seconds to get up; they can't shoot until then. Whoever dies of it flies too.
+- **Everybody:** people in town and police (as ragdolls), match bots, zombies inside and outside the barn (brutes half as far), and other players, who keep flying instead of stopping in the air. A throw between players doesn't cost fall damage.
+- Giant bosses don't move. Damage, ammo and the jump when you point it at the ground are as before. A bot's Gust cannon throws you a bit less far than yours.
+- Files: `games/gca-v1/index.html` (gust, shove, flyStep, flyPose, zfly, throwBody), `CHANGELOG.md`.
+- Thrown bots fly over ponds, benches and the like, and stop at walls and cars.
+- Checked headless, on top of the new island (v1.0.234): town, a match with bots (alive and killed), zombies, and two players online. Not tested: a real graphics card, a phone, a controller, two homes.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-at68e4`.
+
+## 2026-12-27 · Claude · Rippin' Racin': first-person view
+
+CM: "Add a first-person view."
+
+- New driver's-seat camera with the road in perspective, 3D buildings, trees, cars, people, sky, fog and day/night lighting, in the city and on the endless highway.
+- Switch with V, the right-stick click (wrench moved to B), the 🎥 button, or "View" in the pause menu. Top-down stays the default; your choice is remembered.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `58c6a04e`
+
+## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
+Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
+- **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
+- **Hills:** streets, driveways and houses go up and down by as much as 17 m, and 10 grassy hills stand in the open areas. Downtown, the shore, the airport and the sports grounds stay level.
+- **Traffic** drives the new streets, stops at stop signs and turns at junctions. Parked cars lean with the slope.
+- Houses are solid, you can't go in. The old city still opens with `?city=old`.
+- Files: `games/gca-v1/index.html` (gcaIsle, gcaIsleTown, gcaDowntown, cityTraffic, gcaGolf), `CHANGELOG.md`. Versions 1.0.228 to 1.0.233 are left for other open updates.
+- Checked headless: driving, walking, traffic, golf, football, the lifts, all four race courses with 8 cars, matches, the UFO, the old city. Not tested: a phone, a real controller, online, a real graphics card.
+- Rollback revision: `5bdd704`. Branch `claude/gca-island-map`.
+
+## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
+L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
+- **C4 has no timer any more** (it went off 2 s after the throw). It stays where it lands until you press RB, G on a keyboard or the grenade button on a phone. All the charges you have out go off, one right after the other.
+- While any C4 is out, that button is C4's: it throws no grenade and does not burp or honk. With none out it works as before.
+- It also works after you switch weapons, after your last charge, and from a car. Not in vehicles where RB fires (tank, fire truck, digger, cement mixer, jets, UFO) or while building.
+- The grenade counter shows a C4 block with how many are out, and the first throw tells you which button sets it off.
+- Online, the others see your charges until you set them off. Charges are cleared when a match starts or ends, when the map changes, and, for the others, when you leave.
+- Files: `games/gca-v1/index.html` (gcaLob, gcaNades), `CHANGELOG.md`.
+- Checked headless with two players online: a simulated controller, the keyboard, from a car, the last charge, a friend's screen, starting a match. Not tested: a real controller, a phone, a real graphics card, two homes.
+- Rollback revision: `fc60963`. Branch `claude/project-thread-wpmme6`.
+
+## 2026-12-27 13:25 ET · Claude · Crash Test Party: new webcam game behind the orange book
+- Asked by Freddy: put the webcam games on the site under the orange book with the code `cam`, with one person hosting and others joining.
+- **The orange book** now takes the code `cam`, which opens `games/cam/`. No other code or game changed.
+- **The game:** ten motion games played in front of a webcam, plus Party Mix. One person hosts a room and up to seven join with a six-digit code or an invite link. The name is a working title.
+- Checked headless: rooms of four playing, pausing and leaving, a full room of eight, a room through the public PeerJS server, each game with scripted players, and the orange book on a local copy. Not tested: two homes, a real graphics card, a person moving in front of a webcam.
+- Files: `index.html` (one code), `games/cam/index.html` (new, built from source kept outside this repository), `CHANGELOG.md`.
+- Rollback revision: `ddde5c4`. Branch `claude/crash-test-party`.
+
+## 2026-12-27 12:49 ET · Claude · GCA V1 v1.0.226: tidied outfits and costumes
+Owner: "Also please clean up some of the outfits etc."
+- **Every top**: the stray line across the chest and the threads under raised arms are gone.
+- **Hoodies** have a real hood on the back instead of a torn sheet, a front pocket and ribbed cuffs.
+- **Tank tops and vests** no longer have ragged holes at the sides. **The flannel** has no torn seam down the back.
+- **Jackets, trousers and shoes** have seams, zips, pockets, rubber soles and laces, drawn by the cloth's own shader so they follow the body. Trouser legs end in a straight hem over the shoe.
+- **Costumes**: the ninja's mask has no holes and covers the back of the head, the reaper has a whole robe, the unicorn a rainbow tail instead of a red scribble, and the panda one clean white tummy.
+- **First person**: leather and bomber jackets show their sleeves, and no shirt means no sleeves.
+- Hands, wrists and faces are untouched: those are the update from PR 1167.
+- Files: `games/gca-v1/index.html` (new gcaTrim; changes in the clothes cutter, the DD wardrobe and first-person sleeves), `CHANGELOG.md`.
+- Checked headless, on top of PR 1167: every costume, nine tops and jackets with arms down and up, first person in town. Before that, on v1.0.208: trousers and shoes standing and running, five random bots, the police clothes, a phone-sized screen. Not tested: by hand, a real phone, a real graphics card, a controller, online with another player, the thinnest and widest builds.
+- Checked again on v1.0.225, in the new downtown: eight outfits and four costumes next to the live game, and with two players online: death cases, Slayer and pets; loadouts and Zombies.
+- Rollback revision: `e97909db`. Branch `claude/gca-v1.0.212-wrists-outfits` (PR 1164), published from `claude/project-thread-wozlzc`.
+
+## 2026-12-27 04:57 ET · Claude · GCA V1 v1.0.225: five updates together
+- All asked for by L: harder rocket launchers, guns on the ground like in Fortnite with death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. Each has its own entry below, under the number it was made as.
+- **Where they meet:** scopes and gun parts lie on the ground like the guns, without a glow. A death case also holds the parts that were on somebody's guns.
+- Checked together, headless: two players online in Battle Royale and Slayer (same bots, loot, clock, cases and crates on both screens), loadouts solo and online, rocket damage on a boss (650 a hit), crates, pets in town, Slayer, Zombies, Giant Bosses and online, guns on the ground by day and night, a death case, and hands on three weapons. With skateboarding (v1.0.219) merged in: the same online, loadout, rocket, crate and town checks again. With the new gunfire and explosions (v1.0.220): cases, loadouts and Slayer online, rockets, a boss match and the pictures again. Other players' shots show the new effects, and a silencer stays quiet. With the ten new weapons (v1.0.221): each keeps its own moving and glowing parts now that guns are joined and copied, and hits a boss as hard as on the live game (Bouncer and Sunlance: not measured alike); they lie on the ground without a glow and are in the crates; cases, loadouts, Slayer and crates online, rockets, Zombies again. They take no scopes or parts and aren't in the loadout menu yet. With Racing (v1.0.222): a race alone and with two players (own car, bots drive off, same clock), then cases and loadouts again. A race offers no loadouts. In the new downtown (v1.0.224): six places by day and night and five buildings inside next to the live game, death cases (one in water), loadouts, crates, Slayer, Battle Royale and a race with two players, rockets, town pickups, pets, Zombies, a boss match, and the old city with `?city=old`.
+- Two older checks fail here and on the live game alike: "two quick kills are called out", and "a dead friend counts as dead for the host" in Battle Royale.
+- Not tested: a real graphics card, phone or controller, two homes, and skateboarding, explosions and the new weapons by hand in this mix.
+- Taking one out: each update is one merge commit (`git revert -m 1`). Hands come out without conflicts; the others leave a few to sort out by hand. Its changelog entry goes by hand.
+- Rollback revision: `9d766d6e`. Branch `claude/project-thread-wozlzc`.
+
+## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.216: cleaner guns and gun parts
+- Asked by L: clean up the guns and their accessories.
+- **Rebuilt:** Glock, Desert Eagle, Tactical firearm, AK-47, M4, Rifle, Sniper rifle, Shotgun and Autoloader shotgun. Shaped grips, closed trigger guards, rounded edges, open muzzles, curved magazines, shaped stocks, wood grain, top rails and proper front sights. The rocket launcher and crossbow got the new grip, guard, wood and edges.
+- **Sights and scopes:** a rounded holographic hood, a red dot with a real tube, scopes on ring mounts with knobs and clear glass, a rounded thermal scope.
+- **Other parts:** new silencer, compensator, long barrel, choke, grips, laser and magazine loop. A part on the ground is now the same model as on the gun.
+- **Lighter to draw:** a gun is about 11 pieces, was 32 to 67. Each kind is built once and copied after that.
+- Damage, aim, magazine sizes and where a sight lines up are unchanged.
+- Checked headless: every gun from several sides, in the hand and down the sights; firing and reloading; the menu; loadouts and loose parts with two players online; the older match checks. Not tested: a real phone, controller or graphics card.
+- Files: `games/gca-v1/index.html` (`gcaBuildGun`, `gcaMakeGun`, `gcaFit`), `CHANGELOG.md`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-lhv9fb`.
+
+## 2026-12-27 04:19 ET · Claude · GCA V1 v1.0.210: loadouts, scopes and gun parts, and a thermal scope
+- Asked by L: customizable scopes for the guns like in Apex, a thermal scope among them, and a loadout menu by the Locker that works like Call of Duty's.
+- **Loadouts**, a new tab next to the Locker: five loadouts, each with a first gun, a second gun, grenades and a name of your own. The gun turns on a stand while you change it, and bars show what each part does. They start as Assault, Rush, Sniper, Breacher and Night Owl.
+- **You start with it** in Slayer, Team Deathmatch and Battle Royale. Bots bring guns of their own in Slayer and Team Deathmatch. Match settings still have the other starting weapons, and Battle Royale can be switched back to an empty-handed start.
+- **Switching in a match:** 1 to 5, the D-pad or a tap, while you wait in the cannon and, in Slayer and Team Deathmatch, while you wait to come back.
+- **Sights:** iron sights, red dot, holographic, 2x, 4x, 8x, 12x, thermal 3x and thermal 8x. Each gun takes the ones that suit it. Five reticles in six colours.
+- **Thermal scope:** people, animals, zombies and bosses glow white on a dark grey world, at night too. It doesn't see through walls.
+- **Parts:** silencer (bots and police don't hear you), compensator, long barrel, choke, vertical grip, quick grip, laser, extended and fast magazines. Most cost something, such as a slower aim. You see them on the gun, in your hands and on the ground.
+- **Parts lie about in matches** and go on a gun you carry that has room for them.
+- A loadout's rocket launcher has 3 rockets, and an ammo box gives 2 more.
+- In Free Roam, the guns you own wear the parts of the chosen loadout.
+- Checked headless: every sight in first person, scopes in third person, thermal by day and by night; starting, switching in the cannon and after a death; parts, magazines and rockets; Gun Game, Zombies, Griffball and a match with other starting weapons unchanged; two players online with a loadout each and the same parts on the ground; the menu on a computer and a phone both ways up; loadouts kept after a reload.
+- Not tested: a real phone, a real controller, a real graphics card, two homes.
+- Files: `games/gca-v1/index.html` (modules `gcaFit` and `gcaLoads`), `CHANGELOG.md`.
+- Rollback revision: `4474e527`. Branch `claude/project-thread-lhv9fb`.
+
+## 2026-12-27 04:51 ET · Claude · GCA V1 v1.0.214: smoother hands, wrists and faces
+L: "Seems like the hands and the wrists still need cleaned up." and "Clean up all the face models of the characters and clean up the models of the characters in general."
+- **Hands and wrists**: the hand grows out of the forearm at the arm's own width, without the step and the lump. Fingers and knuckles are softer. The same in every grip, on every build and for everybody in town. First-person hands are as they were.
+- **Faces**: ears lie closer to the head, full beards and chin straps end in sideburns instead of a cut-off slab, brows taper, lashes are finer, stubble fades out, and the ring of hair on a bald head starts behind the ear.
+- **Bodies and clothes**: the crease that looked like briefs over trousers is evened out, the skull print sits straight on the shirt without a disc behind it, and the police cap is as wide as the head.
+- Clothes themselves (collars, hoods, seams, tank tops, chains) are left to PR 1164. That one also changes the wrists: where the two meet, in `gcaBody` and `THICK`, keep this version's lines (tried: the result works).
+- Files: `games/gca-v1/index.html` (gcaSculpt, gcaBody, gcaFace, gcaHair, easeGroin, skullTexture, the police cap, BONE_FAT), `CHANGELOG.md`.
+- Checked headless with close-up pictures: light and dark skin, thin to heavy builds, eight people from town, police, pistol, rifle, bat and empty hands, six faces, a Slayer match with bots, also together with PR 1164. Not tested: by hand, a phone, a controller, a real graphics card, online with another player.
+- Known: a faint line can still be seen round a relaxed wrist from very close.
+- Rollback revision: `4474e52`. Branch `claude/project-thread-h2vliy`.
+
+## 2026-12-27 05:10 ET · Claude · GCA V1 v1.0.216: better graphics, and a smoother city
+L: "spend some time on the overall graphics and the overall gameplay of everything. Make sure everything runs smoothly"
+- **Sky:** drifting clouds, a glow round the sun, and a horizon that melts into the haze. You see 50 m further (not on phones).
+- **Sunsets and sunrises:** the orange and purple that were always in the game never showed, because of a mistake in how the hour's colours were worked out. They show now. Night haze is a deep blue.
+- **Shadows:** reach about 70 m ahead (was 22 m), fade out instead of stopping at a line, include tall buildings, and no longer crawl while you move.
+- **Streets and houses:** asphalt grain, paving slabs, weathered walls, and no thin light lines between road pieces. Cars and glass reflect a sky instead of a white room.
+- **Matches:** the blue edge of the map only shows within about 25 m of it. It used to tint half the picture all match long.
+- **Smoother:** the city draws about 2.5 million triangles a frame (was 6.9 million) and about 1,400 things (was 1,830). Lamps, trees, roads and houses out of sight are skipped, and so are cars and whole places like the junkyard when they are far away. A car is 5 to 7 things to draw, was 35. People's faces are made in small steps, which roughly halves that stutter in your first seconds.
+- **New setting, Camera > Graphics:** Auto (the default), High, Medium, Low. Auto lowers the sharpness a little while the game runs under 50 frames a second and raises it again later.
+- Files: `games/gca-v1/index.html` (new `gcaLook` and `gcaCull`; `Sky`, `buildScene`, `attachLibraryObjects`, `gcaWheels`, `gcaFace`, `gcaBots`, `gcaFarCull`, `makeWall`, the frame), `CHANGELOG.md`.
+- Checked headless: before and after pictures from the same spots by day, at sunset and at night; cars and wheels up close; Nuketown, Western, Office 2, Rosewood; the home screen; a phone-sized touch screen; the Auto setting with made-up slow machines; all 6,564 placed city objects still in place. The processor's part of a frame in the city went from about 18 to 12 ms on the test machine. Not tested: a real graphics card's frame rate, a real phone, online, by hand. The first time each kind of clothing is cut for people in town still causes a short stutter.
+- With the UFO (v1.0.212): a wreck it carries out of the junkyard stays in sight in town, though the junkyard itself is too far away to draw.
+- Rollback revision: `4474e52`. Branch `claude/project-thread-mwsclx`.
+
+## 2026-12-27 04:04 ET · Claude · GCA V1 v1.0.216: guns on the ground like in Fortnite, and a case where somebody died
+L: "Make sure that all of the weapons and everything show up on the map similar to the weapons and things on Fortnite, and they don't have annoying glowing stuff around them like the circles and things or waypoints"
+L: "When people die in the Battle Royale mode, they should drop a little case that's holding their equipment similar to what, like Apex."
+- **On the ground:** guns, grenades, shields, health, ammo and power-ups hang just off the ground at an angle over a soft shadow, and move up and down a little. No rings, no beams of light, no spinning. In town and in every match.
+- **Shield and health** are solid things now, a steel-rimmed shield and a first-aid case, and don't shine. An open crate has no light in it any more.
+- **The power-up in town** had a 60 m light over it. That is gone, so it now turns up 60 to 180 m from you (was 170 to 420). There is still one in the whole town at a time.
+- **Battle Royale:** whoever dies leaves a small dark case beside them with their guns, grenades, ammo, and a shield if they had found one. Walk up and press Use ("Open Jett's case"). Bots leave them and open them too. Online everybody sees the same case, also after leaving and coming back.
+- **Lighter to draw:** everything lying around at the start of a Battle Royale is 709 pieces, was 6,782.
+- Left as they were: the marks on objectives (ball, flags, REVIVE, the junkyard's scrap job) and the timed power-ups in Zombies.
+- Files: `games/gca-v1/index.html` (new `gcaGround`; `gcaCrate`, `gcaLoot`, `gcaNades`, `gcaPower`, `gcaBR`), `CHANGELOG.md`.
+- Checked headless: every item by day and at night; guns in free roam; crates in town, Battle Royale, Slayer and Team Deathmatch; a giant boss match; two players online in Battle Royale with a player's case, bots' cases, opening one, and coming back in. The older test for calling out two quick kills fails, and fails the same way on the live version. Not tested: a real graphics card, a phone, a controller, two homes, a case dropped in water.
+- Rollback revision: `3e86f51d`. Branch `claude/project-thread-wozlzc`.
+
+## 2026-12-27 03:56 ET · Claude · GCA V1 v1.0.214: rocket launchers hit much harder, most of all giant bosses
+L: "Rocket launchers need to do significantly more damage, especially on boss battles. It seems like it's way more efficient to just use a rifle"
+- **Giant bosses and their shield cores: 650 a rocket, was 130.** In 12 seconds of firing at Stitchasaurus: launcher 3250 (was 649), AK-47 1908, Rifle 810. One rocket breaks a shield core on Normal when you play alone.
+- **People and bots: 220 for a direct hit, was up to 130.** That gets through a full shield and full health. Near misses do less, down to 30% at the edge of the blast. The blast is as wide as before.
+- **Vehicles:** one rocket finishes an ordinary car (it took three). Trucks take two or so, the tank several.
+- **Zombies:** 253 in round 1, and 15% more each round, like grenades.
+- **Bots:** their rockets do three times as much to bosses. Their rockets do the same as before to you.
+- Rate of fire, reload, ammo and what your own rocket does to you are unchanged. All the numbers are in `GCA_ROCKET`.
+- Files: `games/gca-v1/index.html` (`cityAttack`, `gcaBR` hits), `CHANGELOG.md`.
+- Checked headless with real shots before and after: a boss, a shield core, a bot with full health and shield, a car, zombies in rounds 1 and 10; and a 650 hit from a second player online arriving whole at the host. Not tested: play by hand, a real phone or controller, trucks and the tank, bots' rockets on bosses. Rockets still do nothing to police helicopters, as before.
+- In an online match everybody needs this version: a host on an older one counts at most 400 a rocket.
+- Rollback revision: `50220a3ce55b`.
 
 ## 2026-12-27 10:43 ET · Claude · GCA V1 v1.0.224: a new, smaller downtown
 3: "I think we should start rebuilding the city starting from a smaller downtown area that includes the hospital, the jail, a bank, an extreme sport store, a hot dog cart, a larger parking lot, the hip hugger, the bowling alley, foster park being on the west side with the skatepark and the whale" / "Biggest thing is I dont want just random buildings all over the place or gaps in the map" / "I want to be able to go inside all the buildings ive listed so far"

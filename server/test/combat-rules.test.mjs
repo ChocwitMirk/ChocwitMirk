@@ -58,3 +58,13 @@ test("a Druid's healing spells give half as much again as a Sorcerer's", () => {
   const of = (cls) => SPELLS.ultimateHealing.formula({ cls, level: 40, magic: 30 })[0];
   assert.ok(Math.abs(of('Druid') - 1.5 * of('Sorcerer')) < 1e-9);
 });
+
+test('Mass Healing says whom of the party it missed, and why (L148)', () => {
+  const { SPELLS, partyReach, partyMissed } = loadGameModules().modules['app/data/spells.js'], sp = SPELLS.massHealing, me = { x: 0, y: 0, z: 0 };
+  assert.deepEqual([[4, 0], [4.1, 0], [2, 3.5], [9, 3.5]].map(([x, y]) => partyReach(sp, me, { x, y, z: 0 })), ['', 'far', 'high', 'far']);
+  assert.equal(partyReach(sp, me, { x: 5, y: 0, z: 0 }, 1.2), '');
+  const q = (name, why = 'far', away = 7) => ({ name, why, away });
+  assert.equal(partyMissed(sp, []), ''); assert.equal(partyMissed(sp, [q('Kara', 'far', 31)]), '');
+  assert.equal(partyMissed(sp, [q('Kara', 'high', 1)]), 'Kara is too far above or below you for Mass Healing. It reaches 4 metres.');
+  assert.equal(partyMissed(sp, [q('Kara'), q('Bo', 'high'), q('Ann')]), 'Kara, Bo and Ann are too far away for Mass Healing. It reaches 4 metres.');
+});
