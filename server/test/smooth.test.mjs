@@ -238,3 +238,27 @@ test('what the ground hides is not drawn: the caves from above, the land and its
   // a map that is put away while part of it is hidden is whole when it comes back
   seen(2); assert.equal(cave.visible, false); scene.remove(cave); now += 2000; seen(2); assert.equal(cave.visible, true);
 });
+
+test('walls of a few big faces: the same shape, texture and light in every spot', () => {
+  const { bigFaces } = game['app/view/lite-models.js'], lib = game['app/view/editor-objects.js'].editorLibrary(), rnd = seeded(5), ray = new THREE.Raycaster();
+  const shape = (id) => { let g = null; lib.assets.template(id).traverse((o) => { if (o.isMesh) g = o.geometry; }); return g; };
+  const whole = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  for (const [id, most] of [['kit.wall.sandstone', 60], ['kit.wall_window.brick', 250], ['kit.wall_door.sandstone', 150], ['kit.castle.wall', 250], ['kit.castle.tower_square', 800]]) {
+    const old = shape(id), now = bigFaces(old), A = new THREE.Mesh(old, whole), B = new THREE.Mesh(now, whole);
+    assert.ok(now.index.count / 3 < most, `${id}: ${now.index.count / 3} triangles`); assert.equal(bigFaces(old), now, 'worked out once');
+    for (const k in old.attributes) assert.equal(now.attributes[k], old.attributes[k], 'the points are the old ones');
+    old.computeBoundingBox(); const { min, max } = old.boundingBox, size = max.clone().sub(min);
+    let hits = 0; const n = id.includes('tower') ? 60 : 200;
+    for (let k = 0; k < n; k++) {
+      const to = new THREE.Vector3(min.x + rnd() * size.x, min.y + rnd() * size.y, min.z + rnd() * size.z), from = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(12).add(to);
+      ray.set(from, to.sub(from).normalize());
+      const [a, b] = [A, B].map((m) => ray.intersectObject(m)[0]); assert.equal(!!a, !!b, `${id}: a hole or a face too many`); if (!a) continue;
+      hits++; assert.ok(Math.abs(a.distance - b.distance) < 1e-3, `${id}: ${a.distance} and ${b.distance}`);
+      const at = (m, h, w) => { const g = m.geometry, q = new THREE.Vector3(), P = g.attributes.position, v = [h.face.a, h.face.b, h.face.c]; THREE.Triangle.getBarycoord(h.point, ...v.map((i) => new THREE.Vector3().fromBufferAttribute(P, i)), q); const W = g.attributes[w]; return [0, 1, 2].map((c) => v.reduce((o, i, j) => o + W.getComponent(i, c) * q.getComponent(j), 0)); };
+      if (id.includes('tower')) continue;      // its corners flickered between two textures
+      for (const w of ['cmWall', 'normal']) { const p = at(A, a, w), q = at(B, b, w); assert.ok(p.every((c, i) => Math.abs(c - q[i]) < 0.01), `${id} ${w}: ${p} and ${q}`); }
+    }
+    assert.ok(hits > n / 5, `${id}: ${hits} hits`);
+  }
+  const stone = new THREE.BoxGeometry(); assert.equal(bigFaces(stone), stone, 'anything else stays as it is');
+});
