@@ -1,3 +1,19 @@
+## 2026-12-27 @@TIME ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
+Sixteen pull requests, nearly all by Freddy.
+- **Easier on slow computers:** what the ground hides is no longer drawn ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)), castle and house walls ([1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219)) and crowds of creatures ([1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215)) take far less to draw. They look the same.
+- **No stutter** when the ship leaves, the game opens, or a kind of creature appears for the first time ([1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200)).
+- **Pets and summons** follow you up and down stairs and into your own house ([1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197)).
+- **Dragons** stand on steep slopes with all feet, and disguises lie along a hill ([1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209)). Creatures step back and sideways when they are pushed ([1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212)).
+- **Kyra's town houses** have their brick and stone back, and stretched floor tiles are gone in all towns ([1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202)).
+- **Never lost any more:** coins you change at the banker with a full backpack, the old chest in the lighthouse cave ([1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207)), several of the same thing from one body ([1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211)), and in single player thrown spears and a pet just let out of its shard ([1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213)).
+- **Online:** a friend's last blow counts for your quest on Settler's Isle ([1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192)). The notes tell the new fighting rules ([1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188)).
+- **Single player:** a locked phone rests you as closing the game does ([1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214)).
+- **The Quara Hydromancer Scout's ice blast** did nothing, because its number was mistyped. It does 130 to 165 now ([1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218)).
+- Three ideas for showing which houses are safe wait for CM ([1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187)).
+- Checked on all of it together: @@CHECKS
+- Not checked: a real phone, Firefox, Safari, a real graphics card.
+- Rollback revision: `b76f4ff6`.
+
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
 CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
 - **Fights between players** are allowed everywhere from level 10, except on the Home Island and inside the houses of the towns. Before, they worked only on the old mainland, where no ship goes.

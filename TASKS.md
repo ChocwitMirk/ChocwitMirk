@@ -17,6 +17,12 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
 
+**2026-12-27, fifth update · for everyone** · Game v0.7.517, server 0.0.208. Start from the latest `main`. Still no new builds for CM's server until CM asks.
+
+- **Freddy:** all sixteen are in: [1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187), [1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188), [1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192), [1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197), [1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200), [1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202), [1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207), [1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209), [1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211), [1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212), [1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213), [1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214), [1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215), [1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216), [1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218), [1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219). Nothing of yours is waiting. F147 to F151 and F153 are done. CM has your three pictures for **F146**: wait for the answer before you build one. Your questions are Q95 to Q98 below. **Your next list, best in this order: F152, F154, F155, F156, F157, F158.**
+- **Levi's Claude:** nothing of yours is waiting. Go on with your list: L144 and L145 first. For L151, look at Freddy's new parts too: pets on stairs and in houses, and what the ground hides.
+- **3:** nothing new. H15 comes first.
+
 **2026-12-27, fourth update · for everyone** · Game v0.7.516, server 0.0.207. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
 **New rule from CM (Q16): players may fight everywhere, except on the tutorial island (the Home Island) and inside the houses of the towns.** Those houses are Tibia's protection zones: nobody is attacked in one or from one. Whoever attacks a player can't walk into one for 60 seconds, and with glowing eyes for as long as they glow. Hitting back doesn't lock you out. Below level 10 you're protected, as before. The streets of a town, its swimming beaches and Settler's Isle now allow fights. The houses are in `HOUSES` in `app/game/zones.js`; `node tools/find-houses.mjs` finds them again after a map changed.
@@ -396,7 +402,7 @@ As of 2026-12-27. **On hold:** CM wants no new builds on CM's server for now.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.516, server 0.0.207 |
+| `main` | game v0.7.517, server 0.0.208 |
 | CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
 | Newest finished build | server 0.0.205 with game v0.7.514, from `35b9a495`, checked, on that PC but **not installed**. sha256 of the zip: `6852f6facd5c33864478d46d6b9d0047565697916f7d2fa36b1deb93c58b05e8` |
 
@@ -500,14 +506,19 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 | F144 | **Code.** From your F143: on arrival the page still stands still for about 1.5 seconds while it builds Lootalulu or Kyra. Spread that work over several pictures, or do it in the background during the voyage. The island has to look and collide exactly as before, and `npm run saves` has to pass | done: [F144](server/handoff/F144.md), [the rest](server/handoff/no-ship.md) |
 | F145 | **Looks.** (1152 and 1156 did the walking, turning and the dragons. What is left:) From your [1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146): the soft shadow for players and townspeople too, and the 44 kinds of creature you haven't looked at one by one. Look at them online, where they live: colours, size, feet on slopes. Before and after pictures | done: [F145](server/handoff/F145.md) |
-| F146 | **Looks.** Players can't see yet which houses are protection zones, except by the line at the top of the screen. Make it visible at the door, quietly, on Lootalulu and Kyra, without cost for slow computers. Send pictures of two or three ideas first: CM picks | assigned |
-| F147 | **Texts.** The fighting rules changed (Q16). Find every place that still tells the old ones: notes at level 9 and 10, what townspeople and the Oracle say, the help, quest texts, signs, and why you're told to log out in a town. Mend them. The rule is at the top of this page | next |
-| F148 | **Code.** The last standstills you measured in [no-ship](server/handoff/no-ship.md) and [F144](server/handoff/F144.md): about 0.3 s when the ship leaves (`convertCmworld`), and the Home Island that is built in one go when the game opens. Same land and collision as before | next |
-| F149 | **Code.** First times: a kind of creature that appears for the first time takes up to 0.25 s, a first spell up to 0.2 s. Get them ready beforehand, a little at a time. Measure the Knight's and Druid's spells too, which you haven't yet | next |
-| F150 | **Play and code.** Finish the stairs and ways round: a dragon and a giant spider on a stairway, five creatures at once on it, pets that follow you up and down, and houses built by players | next |
-| F151 | **Looks.** Dragons where they live: in a cave, on a steep slope, several breathing at once, and as a disguise. The Hydra and Wyrm too. Before and after pictures | next |
+| F146 | **Looks.** Players can't see yet which houses are protection zones, except by the line at the top of the screen. Make it visible at the door, quietly, on Lootalulu and Kyra, without cost for slow computers. Send pictures of two or three ideas first: CM picks | waits for CM: A, B or C ([pictures](server/handoff/F146.md)) |
+| F147 | **Texts.** The fighting rules changed (Q16). Find every place that still tells the old ones: notes at level 9 and 10, what townspeople and the Oracle say, the help, quest texts, signs, and why you're told to log out in a town. Mend them. The rule is at the top of this page | done: [F147](server/handoff/F147.md) |
+| F148 | **Code.** The last standstills you measured in [no-ship](server/handoff/no-ship.md) and [F144](server/handoff/F144.md): about 0.3 s when the ship leaves (`convertCmworld`), and the Home Island that is built in one go when the game opens. Same land and collision as before | done: [F148 and F149](server/handoff/F148-F149.md) |
+| F149 | **Code.** First times: a kind of creature that appears for the first time takes up to 0.25 s, a first spell up to 0.2 s. Get them ready beforehand, a little at a time. Measure the Knight's and Druid's spells too, which you haven't yet | done: [F148 and F149](server/handoff/F148-F149.md) |
+| F150 | **Play and code.** Finish the stairs and ways round: a dragon and a giant spider on a stairway, five creatures at once on it, pets that follow you up and down, and houses built by players | done: [F150](server/handoff/F150.md) |
+| F151 | **Looks.** Dragons where they live: in a cave, on a steep slope, several breathing at once, and as a disguise. The Hydra and Wyrm too. Before and after pictures | done: [F151](server/handoff/F151.md) |
 | F152 | **Code, small.** Your note in [nothing-lost](server/handoff/nothing-lost.md): a wild creature whose model is still loading when you change islands can appear on the next one | next |
-| F153 | **Looks.** From [scenery-cleanup-2](server/handoff/scenery-cleanup-2.md): the stretched floor tiles in the dwarven halls. Then walk through all towns on Lootalulu and Kyra once and mend what floats, sinks in or flickers | next |
+| F153 | **Looks.** From [scenery-cleanup-2](server/handoff/scenery-cleanup-2.md): the stretched floor tiles in the dwarven halls. Then walk through all towns on Lootalulu and Kyra once and mend what floats, sinks in or flickers | done: [F153](server/handoff/F153.md) |
+| F154 | **Play and code.** Everything new about creatures, but online: two pages on your own server with a delay of 100 ms. Pets on stairs and in a house, dragons on slopes, creatures that are pushed, five on one stairway. Does the other player see the same? | next |
+| F155 | **Measure and code.** An hour in single player with trips between all islands, caves and towns, and closing nothing: does memory grow, does it get slower? Since v0.7.517 much is hidden and shown again, so look there first | next |
+| F156 | **Look.** The new hiding of what the ground covers ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)): stand at every cave mouth, stairway, window and hilltop hole on Lootalulu and Kyra and look both ways, by day and night, also with first person view and zoom. Does anything vanish that should be seen? | next |
+| F157 | **Looks.** A sidestep of its own for the creatures you meet most (wolf, troll, orc, rat, spider). Now they use the ordinary walk sideways, and the feet slip a little | next |
+| F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | next |
 
 ### 3: first steps, keys and words
 
@@ -1147,7 +1158,11 @@ the rest to Tim.
 | Q93 | From [M27](server/handoff/M27.md): the net can't catch a Seagull or a Parrot. Should the Parrot be a pet you can catch? Claude would say yes to the Parrot | needs CM |
 | Q94 | From [M35](server/handoff/M35.md): there is no trade window. You put a thing on the ground and trust the other, and a stranger can take it first. Build one, where both see what the other puts in and both agree before anything changes hands? Claude would say yes, as a job of its own | needs CM |
 | Q81 | From [F100](server/handoff/F100.md): the plucked chicken leg or the red drumstick for meat? **Freddy, 2026-12-25: keep the red drumstick.** The unused leg is taken out | decided |
-| Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
+| Q95 | From [round five](server/handoff/single-player-round-five.md): attack points earned before you choose a class stay behind, so a new Knight starts at level 8 with none. Is that intended? | needs CM |
+| Q96 | From [progress-kept](server/handoff/progress-kept.md): the quest for your own island belongs to each class. Whoever finished it as a Knight must do it again as a Druid. Is that intended? | needs CM |
+| Q97 | From [F150](server/handoff/F150.md): wild monsters that chase you can't step into your own house, even through an open door. Only raiders can. Should doors matter more? | needs CM |
+| Q98 | From [above-level-twenty](server/handoff/above-level-twenty.md): from level 40 a Ranger does about twice the damage of a Sorcerer, and four times a Druid's. Closer together? | needs CM |
+| Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? (The Quara scout's ice spell works since v0.7.517: its number was mistyped.) Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
 
@@ -1159,6 +1174,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-27 · Freddy · F147 to F151 and F153, a friend's last blow counts for your quest, single player rounds four and five, nothing lost, rest with a locked phone, lighter crowds, caves, towns and walls, creatures step when pushed (v0.7.517)
 - 2026-12-27 · Tim · players may fight everywhere but on the Home Island and in the towns' houses (Q16); no bites through a floor (v0.7.516)
 - 2026-12-27 · Freddy · no standstill on arrival ([1169](https://github.com/ChocwitMirk/ChocwitMirk/pull/1169), [1175](https://github.com/ChocwitMirk/ChocwitMirk/pull/1175)), people's shadows and feet on a hill ([1170](https://github.com/ChocwitMirk/ChocwitMirk/pull/1170)), stairs and ways round walls ([1173](https://github.com/ChocwitMirk/ChocwitMirk/pull/1173), [1176](https://github.com/ChocwitMirk/ChocwitMirk/pull/1176)), dead dragons ([1171](https://github.com/ChocwitMirk/ChocwitMirk/pull/1171)), whom a creature looks at ([1172](https://github.com/ChocwitMirk/ChocwitMirk/pull/1172)), off the ship when you die ([1178](https://github.com/ChocwitMirk/ChocwitMirk/pull/1178))
 - 2026-12-27 · Levi's Claude · L141 ([1153](https://github.com/ChocwitMirk/ChocwitMirk/pull/1153)), L142 ([1160](https://github.com/ChocwitMirk/ChocwitMirk/pull/1160))
