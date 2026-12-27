@@ -1,3 +1,16 @@
+## 2026-12-27 15:32 ET · Claude · GCA V1 v1.0.248: runes in the crates, no Skills menu
+Owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads. They do not require magic level in this game. The skills menu and skill tree should not be visible in this game for now either"
+- **40 runes**, all but the blank one, with the stones, effects and sounds of Looting Legends v0.7.515. No level or magic needed.
+- **In crates:** about 6 in 10 crates in town and half of those in matches hold one. Death cases drop the runes their owner carried.
+- **Used like grenades:** the same button throws them (G, RB, the phone button) and the same one picks the next kind (X, D-pad left). Bolts fly at whoever you aim at; healing, antidote, stealth and chameleon work on yourself. Town runes are kept in your save; in a match you start without.
+- **What they do:** blasts, fields of fire, poison and lightning, walls you can hide behind, paralyze, drunk, turning people into chickens, bringing somebody over to your side, raising a ghoul from a body.
+- **Skills and Skill Tree** are gone from the inventory, with the K key and the skill messages. `GCA_NO_SKILLS = false` brings them back.
+- Convince does nothing to police, zombies, giants or real players. Animate Dead raises a ghoul. Damage and match durations are GCA's own.
+- Works with the grenade wheel of PR 1198 if that goes in too (needs the runes added to it: section 3b of the patch script does it).
+- Files: `games/gca-v1/index.html` (gcaRunes; motes, blasts, hits, runefx, runes data; hooks in gcaNades, gcaCrate, gcaBR), `CHANGELOG.md`.
+- Checked headless: every rune in town, crates, pickups and the main runes in matches with bots, the giant boss and Zombies, simulated online messages, a simulated controller, a phone-sized screen. Not tested: a real online match, a real phone or controller, sounds by ear.
+- Rollback revision: `de063c07`. Branch `claude/gca-v1.0.248-runes`.
+
 ## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
 Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
 - **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
