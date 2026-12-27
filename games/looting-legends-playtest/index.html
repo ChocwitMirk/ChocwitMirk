@@ -26513,7 +26513,7 @@ class CreatureSim {
     const top = Math.max(50, this.world && this.world.terrain ? this.world.terrainHeight(x, z) || 0 : 0);
     const y = (atY != null ? this.ground(x, z, atY + 0.3) : null) ?? this.ground(x, z, top) ?? 0;
     Object.assign(r, { kind: type, type: T, def, hp: def.health, maxHp: def.health, atkT: 0.6, spellT: 1 + Math.random(), defT: 2, voiceT: Math.random() * 5,
-      bite: 0, say: null, dead: false, flee: 0, kx: 0, kz: 0, flinch: 0, x, y, z, home: { x, z }, origin: { x, z }, yaw: facing, goal: null, wait: 0.4 + Math.random(),
+      bite: 0, say: null, dead: false, flee: 0, kx: 0, kz: 0, flinch: 0, x, y, z, home: { x, z }, origin: { x, z, y }, yaw: facing, goal: null, wait: 0.4 + Math.random(),
       speed: 0, phase: Math.random() * 6, t: Math.random() * 10, radius: T.radius || 0.25 });
     return y;
   }
@@ -26550,6 +26550,32 @@ class CreatureSim {
     const h = w.surfaceAt(x, z, y + 0.4).h;
     return h === -Infinity ? null : h;
   }
+  /** how high the stairs of a town are here (sim/levels.js makes them as steep as 60 degrees), if they are near height y; null: none */
+  stairAt(x, z, y, reach = 0.8) {
+    const R = this.world && this.world.ramps; if (!R || !R.length) return null;
+    if (this._stairsOf !== R || this._stairsN !== R.length) { this._stairsOf = R; this._stairsN = R.length; this._stairs = R.filter((q) => q.stairs); }
+    for (const q of this._stairs) {
+      if (x < q.min[0] || x > q.max[0] || z < q.min[2] || z > q.max[2]) continue;
+      const h = this.world.rampHeight(q, x, z); if (Math.abs(h - y) <= reach) return h;
+    }
+    return null;
+  }
+  /** from n to a spot on, beside or past stairs, the way it would walk there: how high it ends; null: it can't */
+  _climb(n, x, z) {
+    const k = Math.max(1, Math.ceil(Math.hypot(x - n.x, z - n.z) / 0.15)), at = { x: n.x, z: n.z, y: n.y, type: n.type, height: n.height, raid: n.raid };
+    for (let i = 1; i <= k; i++) {
+      const px = n.x + (x - n.x) * i / k, pz = n.z + (z - n.z) * i / k; if (this.blocked(px, pz, at.y, at)) return null;
+      const on = this.stairAt(at.x, at.z, at.y) != null, y = this.stairAt(px, pz, at.y) ?? this.ground(px, pz, on ? at.y + 0.4 : at.y); if (y == null) return null;
+      at.x = px; at.z = pz; at.y = y;
+    }
+    return at.y;
+  }
+  /** its height after a step: on stairs at once, elsewhere a little softened */
+  _tread(r, dt) {
+    const up = this.stairAt(r.x, r.z, r.y); if (up != null) { r.y = up; return; }
+    const h = this.ground(r.x, r.z, r.y); if (h == null) return;
+    r.y += (h - r.y) * Math.min(1, dt * 15); if (h - r.y > 0.3 && !r.raid) r.y = h - 0.3;      // off the last step: not left hanging below the floor
+  }
   // something solid standing where a body would be (between knee and head height)
   solidAt(x, z, y) {
     const w = this.world; if (!w || !w.near) return null;
@@ -26562,7 +26588,11 @@ class CreatureSim {
   blocked(x, z, y, r) {
     for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r) return true;
     if (this.extraBlock && this.extraBlock(x, z, y)) return true;      // e.g. the zombie arena's barricades
-    const h = this.ground(x, z, y);
+    // stairs are steeper than any hill it would walk on, so it stopped halfway up and walked on the spot. After you, home again or with its owner it takes them; strolling about it stays off
+    const up = this.stairAt(x, z, y), on = r && r.x != null && this.stairAt(r.x, r.z, r.y) != null;
+    if (up != null) return !!(r && r.def && !on && !(r.aggro || r.friend || r.pet || r.wayHome || r.wayOut)) || !!this.solidAt(x, z, up);
+    const h = this.ground(x, z, on ? y + 0.4 : y);
+    if (on && h != null && Math.abs(h - y) <= 0.8) return !!this.solidAt(x, z, h);      // off the last step
     if (h == null || Math.abs(h - y) > (r && r.raid ? HOUSE_STEP : 0.3) && !(r && r.wayOut && h < y && y - h < WAY_OUT.drop)) return true;          // a step, a drop or nothing there
     if (this.solidAt(x, z, h)) return true;                        // a wall, a fence, a closed door
     // v0.7.107: cave rock at body height (a wall that leans in, a low roof)
@@ -26585,6 +26615,7 @@ class CreatureSim {
     return h != null && sea !== undefined && h > sea + 0.2 && h > this.world.terrainHeight(x, z) + 0.2;
   }
   _wet(x, z, y) {
+    if (this.stairAt(x, z, y ?? 0, 4) != null) return false;      // the hole of a stairway down, not a pond
     const w = this.world;
     if (this._inCave(x, z, y) || this._onDeck(x, z, y)) return false;
     if (w.isDeepWater && w.isDeepWater(x, z)) return true;
@@ -26712,10 +26743,11 @@ class CreatureSim {
   }
   /** a step this long goes through nothing: a door or a fence can be thinner than one stride. (One that stands in something may walk out) */
   _through(r, x, z) { return !!this.solidAt(r.x, r.z, r.y) || this.clearTo(r, { x, z }); }
-  _wayTo(r, x, z, step, cap) {
-    const at = (i, j) => i * 100003 + j, far = (n) => Math.hypot(n.x - x, n.z - z);
+  // floor: the height it wants to end at, where there are floors on top of each other (the room under a stairway is another spot than the stairs)
+  _wayTo(r, x, z, step, cap, floor = null) {
+    const at = (i, j, y, stairs = false) => i * 100003 + j + (floor == null ? 0 : Math.round(y / 3.5) * 1e10 + (stairs ? 5e9 : 0)), far = (n) => Math.hypot(n.x - x, n.z - z) + (floor == null ? 0 : Math.abs(n.y - floor));
     const start = { i: 0, j: 0, x: r.x, z: r.z, y: this.ground(r.x, r.z, r.y) ?? r.y, g: 0, from: null, type: r.type, height: r.height, raid: r.raid };
-    const seen = new Map([[at(0, 0), start]]), open = [start];
+    const seen = new Map([[at(0, 0, start.y), start]]), open = [start];
     start.f = far(start);
     let best = start, since = 0;
     const up = (n) => { let k = open.push(n) - 1; while (k) { const q = (k - 1) >> 1; if (open[q].f <= n.f) break; open[k] = open[q]; k = q; } open[k] = n; };
@@ -26729,16 +26761,17 @@ class CreatureSim {
       if (n.done) continue;
       n.done = true;
       if (far(n) < far(best)) { best = n; since = 0; }
-      if (far(n) < 1 || (++since > 600 && far(best) < 5)) break;      // there, or right outside a house with no way in
+      if (far(n) < 1 || (++since > 600 && far(best) < 5 && (floor == null || Math.abs(best.y - floor) < 1.5))) break;      // there, or right outside a house with no way in
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
         if (!a && !b) continue;
-        const key = at(n.i + a, n.j + b), old = seen.get(key), g0 = n.g + Math.hypot(a, b) * step;
+        const nx = r.x + (n.i + a) * step, nz = r.z + (n.j + b) * step, tread = this.stairAt(nx, nz, n.y, step * 2.6);
+        let key = at(n.i + a, n.j + b, tread ?? n.y, tread != null), old = seen.get(key); const g0 = n.g + Math.hypot(a, b) * step;
         if (old && (old.done || old.g <= g0)) continue;
-        const nx = r.x + (n.i + a) * step, nz = r.z + (n.j + b) * step;
-        if (!this._walkable(n, nx, nz)) continue;
-        const y = this.ground(nx, nz, n.y + 0.6);
-        if (this.blocked(nx, nz, y, null) || Math.abs(y - n.y) > step * 1.2 || this.badFooting(n, nx, nz, y)) continue;
-        if (!this.clearTo(n, { x: nx, y, z: nz })) continue;
+        const stairs = tread != null || this.stairAt(n.x, n.z, n.y, 0.1) != null; if (!stairs && !this._walkable(n, nx, nz)) continue;
+        const y = stairs ? this._climb(n, nx, nz) : this.ground(nx, nz, n.y + 0.6);
+        if (stairs ? y == null : this.blocked(nx, nz, y, null) || Math.abs(y - n.y) > step * 1.2 || this.badFooting(n, nx, nz, y)) continue;
+        if (!stairs && !this.clearTo(n, { x: nx, y, z: nz })) continue;
+        if (tread != null && Math.abs(y - tread) > 0.3) { key = at(n.i + a, n.j + b, y); old = seen.get(key); if (old && (old.done || old.g <= g0)) continue; }      // it went underneath
         // the gentle way rather than along the edge of a cliff; and away from the wall it stands against first, not scraping along it
         let g = g0 + Math.abs(y - n.y) * 2;
         if (n === start) for (const k of [0.2, 0.5, 1]) {
@@ -26752,7 +26785,7 @@ class CreatureSim {
       }
     }
     const way = [];
-    for (let n = best; n.from; n = n.from) way.push({ x: n.x, z: n.z });
+    for (let n = best; n.from; n = n.from) way.push({ x: n.x, z: n.z, y: n.y });
     return way.reverse();
   }
 
@@ -26773,6 +26806,7 @@ class CreatureSim {
     const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz);
     if (d < 1e-5) return false;
     const ux = dx / d, uz = dz / d, L = 0.6;
+    if (this.stairAt(x + ux * L, z + uz * L, hNow, 1.5) != null) return false;      // stairs ahead, down or up
     const hp = this.ground(x + ux * L, z + uz * L, h + 0.5);
     if (hp == null || hNow-hp>Math.max(0.55,(L+d)*MAX_GRADE)) return true;
     const grade = Math.abs(hp - hNow) / (L + d);
@@ -27186,7 +27220,7 @@ class CreatureSim {
     if (r.speed > 0.01) {
       const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
       if (this.blocked(nx, nz, r.y, r)) { r.goal = null; r.speed = 0; }
-      else { r.x = nx; r.z = nz; const h = this.ground(nx, nz, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
+      else { r.x = nx; r.z = nz; this._tread(r, dt); }
     }
   }
 
@@ -27341,7 +27375,7 @@ class CreatureSim {
       r.wait -= dt;
       if (r.wait <= 0) {
         const sh = this._shore(r);
-        if (r.wayHome || ((r.stuckN || 0) >= 3 && this._wayBack(r))) this._homeward(r);   // caught behind something after a chase: round it, the way it found
+        if (r.wayHome || (((r.stuckN || 0) >= 3 || !r.friend && this._offFloor(r)) && this._wayBack(r))) this._homeward(r);   // caught behind something after a chase: round it, the way it found
         else if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
         // L103: as much water on one side as on the other (the middle of a ship): no way is inland, so it goes where it likes. It never moved
         else if (sh && (sh.x || sh.z)) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
@@ -27453,9 +27487,9 @@ class CreatureSim {
         else if (!scared) r.stuckT = (r.stuckT || 0) + dt * 0.8;   // M21: running along a wall is getting away
         if (!slid) r.speed *= 0.5;
         if (r.stuckT > 0.45) this._unstick(r, hunting);
-        if (slid) { const h = this.ground(r.x, r.z, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
+        if (slid) this._tread(r, dt);
       } else {
-        r.x = nx; r.z = nz; const h = this.ground(nx, nz, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15);
+        r.x = nx; r.z = nz; this._tread(r, dt);
         r.stuckT = Math.max(0, (r.stuckT || 0) - dt * 0.5); r.bestD = null;
         if (!r.detour && (r.freeT = (r.freeT || 0) + dt) > 1.5) { r.stuckN = 0; r.freeT = 0; }   // walking freely again
       }
@@ -27466,19 +27500,22 @@ class CreatureSim {
     const u = Math.random(), k = r.type && r.type.float ? 0.4 : (r.height || 0.3) < 0.6 ? 0.5 : 1;
     return u < 0.2 ? 0.05 : (u < 0.45 ? 1.5 + Math.random() * 2.5 : 6 + Math.random() * 9) * k;
   }
+  /** it came up or down stairs after you, and home is on another floor */
+  _offFloor(r) { return !!r.origin && r.origin.y != null && Math.abs(r.origin.y - r.y) > 2 && !!this._stairs && this._stairs.length > 0; }
   /** looks for a way back home round what is in between, once in a while; true: found one (r.wayHome) */
   _wayBack(r) {
     const far = Math.hypot(r.home.x - r.x, r.home.z - r.z); r.stuckN = 0;
-    if (far < 5 || far > 60 || !this._land(r) || r.friend || this.clock < (r.lookT || 0)) return false;
+    const floor = this._offFloor(r) ? r.origin.y : null;
+    if (floor == null && far < 5 || far > 60 || !this._land(r) || r.friend || this.clock < (r.lookT || 0)) return false;
     r.lookT = this.clock + 20;
-    const way = this._wayTo(r, r.home.x, r.home.z, 0.9, 900), end = way.at(-1);
-    if (!end || Math.hypot(end.x - r.home.x, end.z - r.home.z) > far - 2) return false;
+    const way = this._wayTo(r, r.home.x, r.home.z, floor == null ? 0.9 : 0.6, floor == null ? 900 : 2500, floor), end = way.at(-1);
+    if (!end || floor != null && Math.abs(end.y - floor) > 1.5 || floor == null && Math.hypot(end.x - r.home.x, end.z - r.home.z) > far - 2) return false;
     r.wayHome = way; return true;
   }
   /** the next piece of the way home */
   _homeward(r) {
     const W = r.wayHome; if (r.stuckN >= 3 || !W.length) { r.wayHome = null; r.wait = 0.5; return; }
-    r.goal = W.shift(); r.run = false; r.detour = null;
+    r.goal = W.shift(); r.goal.ok = true; r.run = false; r.detour = null;   // ok: a way it has looked at, so the water beside it is no reason to turn back
   }
   // which side of the way ahead is open: +1 left of its heading, -1 right (the side it keeps sliding to)
   _freeSide(r, step) {
