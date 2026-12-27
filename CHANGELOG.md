@@ -6,7 +6,39 @@
 - Files: `games/gca-v1/index.html` (`streetTops`, `lowSteps`, `addEditorCollision`), `CHANGELOG.md`.
 - Checked headless: every half metre of the street pieces on both islands. Before, 143,146 spots were more than 5 cm too low; now 118 are, all on three creek crossings (22 cm at most). Walked eight routes, watched traffic and people for about a minute of game time, drove a car over the kerb. No page errors. Not tested: by hand, on a phone, online.
 - Not changed: the airport's concrete, which has its own update.
-- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.186-solid-sidewalks`.
+- Rollback revision: `a870d2c`. Branch `claude/gca-v1.0.186-solid-sidewalks`.
+
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.185: the airport's pad
+3: "this whole pad at the airport needs fixed"
+- **The pad sits beside the runway** and follows its edge. Before, it was a square slab lying across the runway, with a stub of taxiway ending in the middle of it.
+- **Two taxiways** join it to the runway, and it is level with the runway and the road, with a ramp up to the hangars. Before, it was drawn 0.37 m above the ground, so feet sank into it.
+- **Concrete slabs, yellow taxi lines, edge lights, a helicopter spot** and three numbered stands, where the Skylark, the Dart and the Prismatic are parked.
+- **One runway instead of two.** The narrow second one that crossed the first is gone. The wide one is moved along its own line, clear of the hangars, with stripes, numbers and lights.
+- The World Editor shows the new airport too (`city-scenery.glb` made again from the game).
+- Files: `games/gca-v1/index.html` (`gcaAirport`, `buildGcaHighways`, `gcaPlanes`), `tools/world-editor/assets/gca/city-scenery.glb`, `CHANGELOG.md`.
+- Tried in the running game: the ground you stand on matches the drawn pad and runway at 2,099 points, and all three planes taxi from their stand and take off from the runway.
+- Not checked: by hand, on a phone, or online with friends.
+- Rollback revision: `4d35ad5e`.
+
+## 2026-12-26 22:40 ET · Claude · GCA V1 v1.0.183: switching guns is one press
+3: "The guns need to be easier to cycle through"
+- **What was wrong:** the four D-pad directions were tied to places 1, 4, 8 and 11 on the weapon wheel, so with only a few guns most presses did nothing. Fast presses and fast scrolling were lost while a gun was still coming up. Keys 1 to 8 used a wrong list until the wheel had been opened once.
+- **Controller:** Y with nothing to use = next gun. D-pad down / up = next / previous. D-pad right = put your gun away, and take it out again. Tap LB = back to the gun you had before. Hold LB = the wheel. D-pad left is left free for grenades. Holding a D-pad direction no longer opens the wheel.
+- **Mouse and keyboard:** every notch of the mouse wheel counts, and it no longer stops at empty hands. Tab with the mouse wheel steps round the weapon wheel.
+- **Phone:** a new Gun button, and you can tap a gun in the row.
+- **A row of guns** shows for a moment on each switch, with pictures and ammo. The weapon wheel has the same pictures. Letting go of the wheel on your own gun keeps it.
+- Files: `games/gca-v1/index.html` (`gcaSwap`), `CHANGELOG.md`.
+- Checked headless in Zombies and free roam with a simulated controller, mouse, keys and touch: every button above, fast presses, Y next to something to buy, Y held, Y on a skateboard, no guns, shooting after a switch. Not tested: a real controller or phone, or an online match.
+- Rollback revision: `2669fde`. Branch `claude/gca-v1.0.183-gun-switching`.
+
+## 2026-12-26 23:00 ET · Claude · GCA V1 v1.0.182: motorcycle tyres move with the bike
+3: "the tires on the motorcycles arent moving with the bikes correctly"
+- **All six motorcycles and dirt bikes:** the tyres now lean with the bike, come up in a wheelie, turn with the steering and roll as far as the bike travels. Before, they stood upright and still while the bike tipped away from them.
+- **Clean round tyres** on the four uploaded bikes. Their own were ragged, with bits of mudguard stuck to them.
+- Cause: a bike's wheels were cut out before the game knew it was a bike, so they hung on the part that doesn't lean and nothing turned them.
+- Files: `games/gca-v1/index.html` (`gcaWheels`, `gcaMoto`), `CHANGELOG.md`.
+- Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
 
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
