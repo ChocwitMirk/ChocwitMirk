@@ -30014,7 +30014,9 @@ class DragonFire {
     const C = b, r = b.r; b.t += dt; if (b.t > b.to || r.dead || r.removeMe) return false;
     DM.mouthOf(r, this.m); const m = this.m, d = this.d.set(b.at.x - m.x, b.at.y - m.y, b.at.z - m.z), H = r.height || 3; if (d.lengthSq() < 0.01) d.set(Math.sin(r.yaw), -0.6, Math.cos(r.yaw)); d.normalize();
     if (d.y < -0.85) { d.y = -0.85; }                                          // right under its chin it breathes past you, not at its own feet
-    const ahead = Math.sin(r.yaw) * d.x + Math.cos(r.yaw) * d.z; if (ahead < 0.25) { d.x += Math.sin(r.yaw) * (0.25 - ahead); d.z += Math.cos(r.yaw) * (0.25 - ahead); } d.normalize();
+    const ahead = Math.sin(r.yaw) * d.x + Math.cos(r.yaw) * d.z;
+    if (ahead < 0.25 && Math.hypot(b.at.x - r.x, b.at.z - r.z) > 0.5 && Math.sin(r.yaw) * (b.at.x - r.x) + Math.cos(r.yaw) * (b.at.z - r.z) < 0) { const V = r.mv; if (V && V.cast) V.cast.t = Math.max(V.cast.t, C.to); return false; }      // it has turned away: it shuts its mouth
+    if (ahead < 0.25) { d.x += Math.sin(r.yaw) * (0.25 - ahead); d.z += Math.cos(r.yaw) * (0.25 - ahead); } d.normalize();
     const sw = Math.sin((b.t - 0.1) * 6.2) * 0.2, c = Math.cos(sw), s = Math.sin(sw), dx = d.x * c + d.z * s, dz = d.z * c - d.x * s, dy = d.y, k = H / 3.5, u = clamp((b.t - b.from) / 0.08, 0, 1) * clamp((b.to - b.t) / 0.2, 0, 1);
     this.puff(m.x, m.y, m.z, [0, 0, 0], { size: [0.75 * k * (0.4 + u) * rnd(0.85, 1.15), 0.3], life: 0.06, ramp: GLOW, picture: 2, adds: 1, ground: false, rise: 0 });
     if (b.t < b.from) return true;
@@ -30044,6 +30046,7 @@ class DragonFire {
       if (Math.random() < 0.3) this.ember(x, y, z, [vx + rnd(-1, 1), rnd(-0.2, 1.4), vz + rnd(-1, 1)], rnd(0.3, 0.7));
       if (Math.random() < 0.2) this.puff(x, y, z, [0, 0.4, 0], { size: [0.25, 0.7], life: rnd(0.5, 0.9), ramp: SOOT, rise: 0.4, ground: false, op: 0.7 });
     }
+    if ((b.flash = (b.flash || 0) - dt) <= 0) { b.flash = 0.07; this.rune.lightFlash(F.x + (A.x - F.x) * u, F.y + (A.y - F.y) * u - 1, F.z + (A.z - F.z) * u, 0xff8a2a, 0.6); }      // it lights what it flies over
     if (u < 1) return true;
     this.burst(b.at); if (b.land) b.land(); return false;
   }
