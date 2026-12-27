@@ -58847,11 +58847,40 @@ async function teleportTo(v) {
 const areaLoads = {};
 // L39: only downloads a place's map, so the browser has it by the time you enter (the online character list)
 const fetchedEarly = new Set();
-function fetchMapEarly(key) {
+function fetchMapEarly(key, how) {
   if (fetchedEarly.has(key)) return; fetchedEarly.add(key);
   const A = AREAS[key], files = !A ? [] : A.map ? [__M["app/sim/island.js"].HOME_MAP_FILE] : A.cmworld ? A.cmworld.slice(0, 1) : A.file ? [A.file] : [];
-  for (const f of files) fetch(f).then((r) => r.arrayBuffer()).catch(() => { /* asked for again when you enter */ });
+  for (const f of files) mapBytes(f, how).then((b) => { if (!b) fetchedEarly.delete(key); }, () => { fetchedEarly.delete(key); });   // asked for again when you enter
 }
+// F143: a map that is on its way isn't asked for a second time when you go there meanwhile. Afterwards the browser has it
+const mapsComing = new Map();   // file -> its bytes, null when it isn't there
+function mapBytes(file, how) {
+  let coming = mapsComing.get(file);
+  if (!coming) {
+    const over = () => { mapsComing.delete(file); };
+    mapsComing.set(file, coming = fetch(file, how).then((r) => (r.ok ? r.arrayBuffer() : null)));
+    coming.then(over, over);
+  }
+  return coming;
+}
+/** a World Editor map (.cmworld), packed or not (server/tools/pack-map.mjs) */
+async function readEditorMap(file) {
+  const b = await mapBytes(file);
+  return b && new Response(await __M["app/sim/gz.js"].gunzipMaybe(b)).json();
+}
+/** F143: the big maps you could sail to next. They come while you play, so that the ship needn't wait for them */
+function nextMaps() {
+  if (areaKey === 'island') return !inv.data.leftTutorial && readyToLeave() ? ['lootalulu', 'newisland'] : [];
+  const ports = ['lootalulu', 'newisland', 'homestead'];
+  return ports.includes(areaKey) ? ports.filter((k) => k !== areaKey) : [];
+}
+function fetchNextMap() {
+  if (location.protocol === 'file:' || !hud.started || areaLoading || voyage || document.hidden || mapsComing.size) return;   // from a folder there's no line to wait for
+  if (window.__loading && (window.__loading.must().what || window.__loading.left())) return;   // what you see now goes first
+  const key = nextMaps().find((k) => !fetchedEarly.has(k) && !AREAS[k].build);
+  if (key) fetchMapEarly(key, { priority: 'low' });
+}
+setInterval(fetchNextMap, 5000);
 function prepareArea(key) {
   const A = AREAS[key];
   if (A && A.map && !A.mapReady) {
@@ -58865,7 +58894,7 @@ function prepareArea(key) {
     // v0.7.296: a World Editor map (.cmworld), read like an imported one
     if (!areaLoads[key]) areaLoads[key] = (async () => {
       let map = null;
-      for (const u of A.cmworld) { try { const r = await fetch(u); if (r.ok) { map = await r.json(); break; } } catch (e) { /* try the next place */ } }
+      for (const u of A.cmworld) { try { if ((map = await readEditorMap(u))) break; } catch (e) { /* try the next place */ } }
       if (!map) throw new Error('its map file was not found');
       const real = !!(map.tibia && map.tibia.sid && map.tibia.options && map.tibia.options.style === 'remastered');
       if (real) await __M["app/sim/tibia-map.js"].loadTibiaLayer();
@@ -58930,8 +58959,9 @@ async function switchArea(key, at = null, again = false) {
     // Rookgaard loads its map file the first time
     areaLoading = true;
     hud.toast('Travelling to ' + AREAS[key].name + '…', 4);
+    const slow = setInterval(() => hud.toast(AREAS[key].name + ' is still loading…', 4), 4000);
     try { await prepareArea(key); } catch (e) { console.error(e); hud.toast('Could not load ' + AREAS[key].name + ': ' + e.message, 3); return false; }
-    finally { areaLoading = false; }
+    finally { clearInterval(slow); areaLoading = false; }
   }
   // whatever you're holding or dragging comes along only if it's an inventory-free prop; animals and bodies stay
   if (carry.held) carry.drop(ctrl.pos, ctrl.facing);
@@ -60127,7 +60157,7 @@ function updateVoyage() {
   voyageEl.hidden = false;
   let status = `${Math.ceil(left)} s at sea`;
   const destination = v.dest || (v.route === 'hunt' ? 'Hunting Island' : v.route === 'mainland' ? 'the Mainland' : AREAS[v.key].name);
-  if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : 'Docking…';
+  if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : v.ready ? 'Docking…' : 'The island is still loading…';
   // v0.7.110: in a wood frame like every other menu
   const html = `<div class="ll-voy"><div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p></div>`;
   if (html !== voyageHtml) { voyageEl.innerHTML = html; voyageHtml = html; }      // only touch the page when it changes

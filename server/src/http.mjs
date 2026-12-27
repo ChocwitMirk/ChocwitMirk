@@ -29,7 +29,7 @@ export const WEB_LIMITS = {
   packAfterMs: 3000,          // and starts so long after the server, behind a tunnel
   zipping: 4,                 // models being zipped at the same time; until there's room the next ones go as they are
 };
-const gzip = promisify(zlib.gzip);
+const gzip = promisify(zlib.gzip), gunzip = promisify(zlib.gunzip);
 const ZIP_MEMORY = 96 * 1024 * 1024; // zipped models and maps kept ready; the ones not asked for longest go first
 /** L126: the page packed with Brotli is a fifth smaller, but takes 5 seconds of work. It is done once, in the background: piece by piece in
  *  another thread, with a rest three times as long after each piece, so the game never waits for it. until(): stop when it is true.
@@ -133,6 +133,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
 
   async function readText(name) {
     let plain = await fs.promises.readFile(name);
+    if (plain[0] === 0x1f && plain[1] === 0x8b) plain = await gunzip(plain);   // a packed map (tools/pack-map.mjs): it goes out as any other text, zipped here and then tighter
     // this is how the game page knows it was opened from a server (online mode)
     if (name === await spelled(gamePage)) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
     return { plain, small: await gzip(plain) };

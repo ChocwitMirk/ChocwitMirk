@@ -156,6 +156,15 @@ test('behind a tunnel the page is packed before the first friend comes, and pack
   assert.deepEqual(zlib.brotliDecompressSync(await packTight(plain, undefined, { rest: 0 })), plain);
 });
 
+test('a packed map goes out as the map itself, zipped once (F143)', withServer({}, async (s) => {
+  const map = Buffer.from(JSON.stringify({ format: 'cmworld', objects: Array(3000).fill('a tree') })), get = (enc) => fetch(`${s.url}/packed.cmworld`, { headers: { 'Accept-Encoding': enc } });
+  fs.writeFileSync(path.join(gameDir, 'packed.cmworld'), zlib.gzipSync(map));
+  for (const enc of ['gzip', 'identity']) {
+    const r = await get(enc); assert.equal(r.headers.get('content-encoding'), enc === 'gzip' ? 'gzip' : null);
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()), map); if (enc === 'gzip') assert.equal(+r.headers.get('x-full-size'), map.length);
+  }
+}));
+
 test('models go zipped, and an update that leaves a file as it was does not make anyone load it again (L39)', withServer({}, async (s) => {
   const model = Buffer.from('glTF' + 'the same points again and again '.repeat(500)), packed = zlib.gzipSync(crypto.randomBytes(5000)), file = path.join(gameDir, 'm.glb');
   fs.writeFileSync(file, model); fs.writeFileSync(path.join(gameDir, 'packed.bin'), packed);
