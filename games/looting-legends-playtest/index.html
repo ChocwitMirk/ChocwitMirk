@@ -10517,7 +10517,10 @@ function swimAreasOf(objs) {
 }
 function loadHomeIsland(parseDetail, convert) {
   if (!homeCache && convert) {
-    homeCache = fetchBin(HOME_MAP_FILE).then((buf) => homeFromCmworld(JSON.parse(new TextDecoder().decode(new Uint8Array(buf))), convert))
+    homeCache = fetchBin(HOME_MAP_FILE).then(async (buf) => {
+      const map = JSON.parse(new TextDecoder().decode(new Uint8Array(buf))), data = await convert(map);   // (convert may take its time)
+      return homeFromCmworld(map, () => data);
+    })
       .catch((e) => { console.warn('Home Island map (' + HOME_MAP_FILE + ') not loaded, using the older area file', e); homeCache = null; return loadHomeIsland(parseDetail); });
     return homeCache;
   }
@@ -21106,6 +21109,26 @@ __M["app/view/turns.js"] = (() => {
 /** Work that can be done a bit at a time (function*: each yield is a place to stop), all at once. Gives what it returns */
 function atOnce(steps) { let r; do r = steps.next(); while (!r.done); return r.value; }
 
+/** The same a little at a time: ms() gives how long each piece may take, and the picture gets `gap` ms in between. Gives (later) what it returns */
+async function inPieces(steps, ms, gap = 5) {
+  for (;;) {
+    const until = performance.now() + ms();
+    let r; do r = steps.next(); while (!r.done && performance.now() < until);
+    if (r.done) return r.value;
+    await new Promise((go) => setTimeout(go, gap));
+  }
+}
+
+/** F149: the same between everything else that waits for its turn: a few ms, and then the next one's go */
+async function byTurns(steps, ms = 6) {
+  for (;;) {
+    const until = performance.now() + ms;
+    let r; do r = steps.next(); while (!r.done && performance.now() < until);
+    if (r.done) return r.value;
+    await myTurn();
+  }
+}
+
 // An island's creatures, people and models all came in one go as you arrived, and the picture stood still for a third of a second.
 // `await myTurn()` before each: one after another, and a picture in between once they've taken a few milliseconds. On a slow computer
 // they get half of the time, or they'd take too long. In a hidden tab nobody is watching, and it draws no pictures to wait for
@@ -21131,7 +21154,7 @@ function next() {
 function all() { going = false; began = 0; frame = 0; for (const go of queue.splice(0)) go(); }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.hidden) all(); });
 
-return { get atOnce() { return atOnce; }, get myTurn() { return myTurn; } };
+return { get inPieces() { return inPieces; }, get byTurns() { return byTurns; }, get atOnce() { return atOnce; }, get myTurn() { return myTurn; } };
 })();
 
 // ===== app/view/ground-tex.js
@@ -24072,7 +24095,12 @@ const of = new WeakMap();
 /** the scene's motes, the same for everyone who asks */
 function motesOf(scene) { if (!of.has(scene)) of.set(scene, new Motes(scene)); return of.get(scene); }
 
-return { get Motes() { return Motes; }, get motesOf() { return motesOf; } };
+/** F149: one empty drawing of each kind of set (facing you, a shape, a lit shape, a mark), for the graphics card to get ready before the first spell */
+function moteKinds() {
+  return [{ pictures: [null] }, {}, { lit: true }, { mark: true, pictures: [null] }].map((o) => new THREE.InstancedMesh(plane, new MoteSet(null, plane, o).mat, 1));
+}
+
+return { get Motes() { return Motes; }, get motesOf() { return motesOf; }, get moteKinds() { return moteKinds; } };
 })();
 
 // ===== app/view/blood.js
@@ -25472,11 +25500,11 @@ const REMADE = {};
 /** what the three are built with. Every point can say which bones move it: bones is a function from a place to { bone: share } */
 function workshop() {
   const S = __M["app/view/creatures.js"].SOFT, { V, C, put, lit, sm } = S, M = S.pile(), W = []; let bones = () => ({});
-  const sum = (w) => { for (let i = W.length; i < M.P.length / 3; i++) W.push(w(V(M.P[i * 3], M.P[i * 3 + 1], M.P[i * 3 + 2]))); };
+  const sum = function* (w) { for (let i = W.length; i < M.P.length / 3; i++) { if (i % 100 === 99) yield; W.push(w(V(M.P[i * 3], M.P[i * 3 + 1], M.P[i * 3 + 2]))); } };
   const K = {
     ...S, M, W,
-    /** everything make() draws is moved by these bones */
-    on(w, make) { bones = w; make(); sum(w); },
+    /** everything make() draws is moved by these bones. In steps, as all of a shape is (F149) */
+    *on(w, make) { yield; bones = w; make(); yield; yield* sum(w); },
     /** a skin over rings { at, x, y, k }: x and y are its half axes, k a color or a function (place, out, angle). closed: which ends get a lid */
     tube(rings, n, closed = [1, 1], push) {
       const rows = rings.map(({ at, x, y, k }) => { const row = []; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.sin(a)).addScaledVector(y, Math.cos(a)), p = at.clone().add(o), out = o.clone().normalize(); if (push) p.addScaledVector(out, push(p, a)); row.push(put(M, p, typeof k === 'function' ? k(p, out, a) : lit(k.clone(), out))); } return row; });
@@ -25505,10 +25533,13 @@ function workshop() {
       const g = V(...at).addScaledVector(d, r * 1.02).addScaledVector(y, r * 0.38).addScaledVector(x, r * 0.22), w = C(0xffffff), q = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => put(M, g.clone().addScaledVector(x, a * r * 0.2).addScaledVector(y, b * r * 0.2), w)); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
     },
     /** the finished shape, on these bones */
-    shape(skeleton) {
+    *shape(skeleton) {
+      yield;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(M.P.length / 3 * 2), 2));
       const k = (v) => M.P.slice(v * 3, v * 3 + 3).join(), I = []; for (let i = 0; i < M.I.length; i += 3) { const [a, b, c] = M.I.slice(i, i + 3); if (k(a) !== k(b) && k(b) !== k(c) && k(a) !== k(c)) I.push(a, b, c); }
+      yield;
       g.setIndex(I); g.computeVertexNormals();
+      yield;
       if (skeleton) {
         const at = {}, SI = [], SW = []; skeleton.bones.forEach((b, i) => { at[b.name] = i; });
         for (const w of W) { const four = Object.entries(w).filter(([n, v]) => v > 0.004 && at[n] !== undefined).sort((a, b) => b[1] - a[1]).slice(0, 4), all = four.reduce((t, e) => t + e[1], 0) || 1; for (let i = 0; i < 4; i++) { SI.push(four[i] ? at[four[i][0]] : 0); SW.push(four[i] ? four[i][1] / all : 0); } }
@@ -25523,7 +25554,7 @@ function workshop() {
 }
 const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] * (1 - t); for (const k in b) o[k] = (o[k] || 0) + b[k] * t; return o; };
 
-function orcShape({ skeleton }) {
+function* orcShape({ skeleton }) {
   const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2)), mx = 0;
   const green = C(0x64962a), dark = C(0x35591c), pale = C(0xa3bd58), leather = C(0x5a3a20), hide = C(0x7a5230), iron = C(0x7d8086), cloth = C(0x46301f), boot = C(0x33221a), fur = C(0x6b5138), furTip = C(0xb79a72), hair = C(0x1d1a1c), bone = 0xf3e6c4;
   // its skin: darker above and on the back, paler in front, with dark spots
@@ -25533,7 +25564,7 @@ function orcShape({ skeleton }) {
     o = mix(o, { ['shoulder' + s]: 0.6, ['upper_arm' + s]: 0.4 }, 0.8 * sm(0.22, 0.46, x) * sm(1.18, 1.36, p.y)); return mix(o, { ['thigh' + s]: 1 }, 0.6 * sm(0.9, 0.7, p.y) * sm(0.02, 0.18, x));
   };
   // the trunk: a paunch over the belt, a broad chest
-  K.on(trunk, () => {
+  yield* K.on(trunk, () => {
     const R = [[0.7, 0.2, 0.19, 0], [0.8, 0.3, 0.235, 0], [0.87, 0.325, 0.25, 0], [0.89, 0.325, 0.25, 0.01], [0.97, 0.35, 0.275, 0.025], [1.06, 0.36, 0.28, 0.025], [1.15, 0.37, 0.262, 0], [1.24, 0.405, 0.262, -0.01], [1.33, 0.43, 0.255, -0.025], [1.41, 0.4, 0.23, -0.05], [1.49, 0.29, 0.19, -0.06], [1.56, 0.19, 0.17, -0.04]];
     K.tube(R.map(([y, w, d, z]) => ({ at: V(mx, y, z - 0.03), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n, a) => {
       if (y < 0.88) return lit(cloth.clone().multiplyScalar(0.8 + 0.35 * noise(p, 14)), n);
@@ -25556,7 +25587,7 @@ function orcShape({ skeleton }) {
   });
   // the head: a low brow, a heavy jaw
   const skull = (p) => mix({ spine005: 1 }, { spine004: 1 }, 0.7 * sm(1.52, 1.42, p.y));
-  K.on(skull, () => {
+  yield* K.on(skull, () => {
     const balls = [[mx, 1.86, -0.05, 0.31, 0.29, 0.33], [mx, 1.64, 0.1, 0.3, 0.17, 0.27], [mx, 1.5, -0.04, 0.23, 0.17, 0.2], [mx, 1.735, 0.32, 0.085, 0.065, 0.12]];
     for (const s of [-1, 1]) balls.push([mx + s * 0.075, 1.86, 0.27, 0.09, 0.045, 0.075], [mx + s * 0.185, 1.9, 0.22, 0.09, 0.05, 0.08], [mx + s * 0.2, 1.71, 0.16, 0.11, 0.1, 0.13], [mx + s * 0.055, 1.715, 0.35, 0.045, 0.04, 0.05]);
     const B = blob(M, balls, 0.055, (p, n, open) => { const x = Math.abs(p.x - mx), eye = sm(0.1, 0.05, Math.hypot(x - 0.135, (p.y - 1.8) * 1.1)) * sm(0.1, 0.2, p.z); return lit(hue(p, 0.5 * sm(1.7, 1.55, p.y) * sm(0, 0.2, p.z)).lerp(dark, 0.45 * sm(2.0, 2.1, p.y)).multiplyScalar(1 - 0.6 * eye), n, 0.35 + 0.65 * open); }, -0.42, 0.44, 1.79, 1.7, 16, 18);
@@ -25580,7 +25611,7 @@ function orcShape({ skeleton }) {
     const X = (x) => mx + s * x, dirt = (c, p, n, k = 1) => lit(c.clone().multiplyScalar(k * (0.8 + 0.35 * noise(p, 13))), n);
     // an arm: a round shoulder, a thick upper arm, a thicker lower arm, held out to the side as in the file
     const arm = (p) => K.chain(Math.abs(p.x - mx), [['shoulder' + S, 0.2], ['upper_arm' + S, 0.36], ['forearm' + S, 0.74], ['hand' + S, 1.08]], 0.075);
-    K.on(arm, () => {
+    yield* K.on(arm, () => {
       const A = [[0.27, 1.385, 0.12, 0.13], [0.36, 1.4, 0.158, 0.165], [0.45, 1.395, 0.16, 0.165], [0.55, 1.37, 0.13, 0.142], [0.64, 1.355, 0.128, 0.138], [0.72, 1.345, 0.104, 0.11], [0.8, 1.345, 0.13, 0.128], [0.9, 1.343, 0.128, 0.122], [1.0, 1.342, 0.095, 0.092], [1.09, 1.341, 0.08, 0.075]];
       K.tube(K.along(A.map(([x, y, w, h]) => [X(x), y, -0.09, w, h]), [0, 0, 1], (p, n) => { const x = Math.abs(p.x - mx); return lit(hue(p, sm(-0.2, -0.9, n.y) * 0.8), n, 1 - 0.4 * Math.max(g2(x - 0.5, 0.03) * sm(0.2, 0.8, n.y), g2(x - 0.72, 0.03))); }), 9, [0, 0]);
       // a bracer of hide with a bronze edge
@@ -25589,14 +25620,14 @@ function orcShape({ skeleton }) {
     // a hand: a broad palm, four fingers in two pairs' width, and a thumb
     const hand = (p) => K.chain(Math.abs(p.x - mx), [['forearm' + S, 1], ['hand' + S, 1.08], ['f_middle01' + S, 1.225], ['f_middle02' + S, 1.29], ['f_middle03' + S, 1.35]], 0.03);
     const skin = (p, n) => lit(hue(p, sm(0, -0.8, n.y) * 0.9), n);
-    K.on(hand, () => {
+    yield* K.on(hand, () => {
       K.tube(K.along([[1.06, 0.075, 0.066], [1.12, 0.112, 0.074], [1.2, 0.128, 0.068], [1.25, 0.118, 0.05]].map(([x, w, h]) => [X(x), 1.338, -0.085, w, h]), [0, 0, 1], skin), 8, [0, 1]);
       for (let i = 0; i < 4; i++) { const z = -0.178 + i * 0.062, l = [0.12, 0.155, 0.16, 0.135][i]; K.tube(K.along([[1.215, 0.037], [1.215 + l * 0.5, 0.036], [1.215 + l, 0.03], [1.225 + l * 1.14, 0.014]].map(([x, r], k) => [X(x), 1.338 - 0.012 * k * k * 0.6, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 0, 1]), 4, [0, 1]); }
     });
-    K.on((p) => K.chain(p.z, [['hand' + S, -0.02], ['thumb01' + S, 0.03], ['thumb02' + S, 0.08]], 0.03), () => K.tube(K.along([[1.1, 0.0, 0.045], [1.16, 0.05, 0.043], [1.21, 0.095, 0.036], [1.235, 0.12, 0.014]].map(([x, z, r], k) => [X(x), 1.318, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 1, 0]), 5, [0, 1]));
+    yield* K.on((p) => K.chain(p.z, [['hand' + S, -0.02], ['thumb01' + S, 0.03], ['thumb02' + S, 0.08]], 0.03), () => K.tube(K.along([[1.1, 0.0, 0.045], [1.16, 0.05, 0.043], [1.21, 0.095, 0.036], [1.235, 0.12, 0.014]].map(([x, z, r], k) => [X(x), 1.318, z, r, r, k === 3 ? (p, n) => lit(C(0x3d3a26), n) : skin]), [0, 1, 0]), 5, [0, 1]));
     // a leg: baggy trousers, tied under the knee, and a heavy boot
     const leg = (p) => { const x = Math.abs(p.x - mx); return mix(K.chain(-p.y, [['thigh' + S, -0.7], ['shin' + S, -0.49], ['foot' + S, -0.2]], 0.07), { spine: 1 }, 0.55 * sm(0.68, 0.86, p.y) * sm(0.3, 0.05, x)); };
-    K.on(leg, () => {
+    yield* K.on(leg, () => {
       const L = [[0.13, 0.84, 0.155, 0.19], [0.165, 0.74, 0.185, 0.215], [0.215, 0.62, 0.19, 0.212], [0.26, 0.51, 0.186, 0.2], [0.295, 0.42, 0.17, 0.178], [0.315, 0.35, 0.128, 0.135], [0.318, 0.31, 0.1, 0.11]];
       K.tube(K.along(L.map(([x, y, w, d]) => [X(x), y, -0.045, w, d]), [1, 0, 0], (p, n) => dirt(cloth, p, n, 1.15 - 0.45 * sm(0.42, 0.34, p.y) - 0.3 * g2(p.y - 0.53, 0.03) * sm(0, 0.6, Math.abs(n.z)))), 10, [0, 0], (p, a) => 0.012 * Math.sin(a * 3 + p.y * 26));
       // a patch on one knee
@@ -25605,22 +25636,22 @@ function orcShape({ skeleton }) {
       K.tube(B.map(([y, w, d, z]) => ({ at: V(X(0.32), y, z), x: V(w, 0, 0), y: V(0, 0, d), k: (p, n) => dirt(boot, p, n) })), 9, [0, 0]);
       for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)), h = noise(V(i, s, 7), 2.3); K.lock(V(X(0.32) + o.x * 0.112, 0.375, -0.062 + o.z * 0.12), V(o.x * 0.5, -1, o.z * 0.5), o, 0.12 + 0.05 * h, 0.12, fur.clone().multiplyScalar(0.8 + 0.4 * h), furTip, 0.03); }
     });
-    K.on((p) => mix({ ['foot' + S]: 1 }, { ['toe' + S]: 1 }, sm(0.02, 0.12, p.z)), () => {
+    yield* K.on((p) => mix({ ['foot' + S]: 1 }, { ['toe' + S]: 1 }, sm(0.02, 0.12, p.z)), () => {
       const F = [[-0.245, 0.1, 0.05, 0.06], [-0.2, 0.125, 0.1, 0.115], [-0.09, 0.14, 0.125, 0.14], [0.03, 0.15, 0.135, 0.115], [0.14, 0.158, 0.15, 0.095], [0.23, 0.13, 0.12, 0.075], [0.27, 0.075, 0.07, 0.045]];
       K.tube(F.map(([z, y, w, h]) => ({ at: V(X(0.325 + z * 0.12), 0.012 + h, z), x: V(w, 0, 0), y: V(0, h, 0), k: (p, n) => (p.y < 0.045 ? C(0x1a120d) : dirt(z > 0.16 ? iron.clone().multiplyScalar(0.42) : boot, p, n, 1.1)) })), 9, [1, 1]);
     });
   }
   // a shoulder plate of hide with two spikes, on the left
-  K.on(() => ({ upper_armL: 0.75, shoulderL: 0.25 }), () => {
+  yield* K.on(() => ({ upper_armL: 0.75, shoulderL: 0.25 }), () => {
     const at = V(mx + 0.4, 1.415, -0.09), up = V(0.42, 0.9, 0).normalize(), x = V(0, 0, 1), y = up.clone().cross(x), R = [[1.62, 0.228, 0.75], [1.5, 0.222, 1.25], [1.1, 0.215, 1], [0.6, 0.205, 1.1]];
     K.tube(R.map(([t, r, k]) => ({ at: at.clone().addScaledVector(up, Math.cos(t) * r), x: x.clone().multiplyScalar(Math.sin(t) * r), y: y.clone().multiplyScalar(Math.sin(t) * r), k: (p, n) => lit((k === 1.25 ? iron.clone() : leather.clone()).multiplyScalar(k * (0.85 + 0.3 * noise(p, 15))), n.clone().add(up).normalize()) })), 10, [0, 1]);
     for (const [z, l] of [[-0.09, 0.13], [0.07, 0.15]]) { const f = at.clone().addScaledVector(up, 0.165).add(V(0.02, 0, z)); K.spike(f.toArray(), f.clone().addScaledVector(up, l).add(V(0, 0, z * 0.5)).toArray(), 0.036, 0x8d8468, bone, 5); }
   });
   for (let i = 0; i < M.P.length; i += 3) M.P[i] -= 0.018;   // the file's orc stands a little beside its middle
-  return K.shape(skeleton);
+  return yield* K.shape(skeleton);
 }
 
-function pigShape({ skeleton }) {
+function* pigShape({ skeleton }) {
   const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
   const pink = C(0xdc9a84), rose = C(0xc9776a), pale = C(0xf2c6b2), dark = C(0x3a2b2a), mud = C(0x5b4129), hoof = C(0x2c2320);
   const spots = [[0.26, 0.3, -0.3, 0.27], [-0.3, 0.16, -0.62, 0.2], [-0.24, 0.34, 0.12, 0.24], [0.33, -0.02, 0.2, 0.17], [0.1, 0.3, 0.62, 0.13], [-0.36, -0.08, -0.16, 0.13]];   // dark patches, as an old farm breed has
@@ -25628,7 +25659,7 @@ function pigShape({ skeleton }) {
   const paint = (p, n, open = 1) => lit(hue(p), n, 0.68 + 0.32 * open);
   const trunk = (p) => K.chain(p.z, [['hips', -9], ['spine_02', -0.2], ['chest', 0.1], ['neck1', 0.4], ['head', 0.58]], 0.11);
   let B;
-  K.on((p) => { const s = p.x > 0 ? 'L' : 'R', x = Math.abs(p.x), low = sm(0.05, -0.2, p.y) * sm(0.06, 0.2, x); return mix(mix(trunk(p), { ['rearLwr' + s]: 1 }, 0.6 * low * g2(p.z + 0.46, 0.2)), { ['frontLwr' + s]: 1 }, 0.6 * low * g2(p.z - 0.24, 0.16)); }, () => {
+  yield* K.on((p) => { const s = p.x > 0 ? 'L' : 'R', x = Math.abs(p.x), low = sm(0.05, -0.2, p.y) * sm(0.06, 0.2, x); return mix(mix(trunk(p), { ['rearLwr' + s]: 1 }, 0.6 * low * g2(p.z + 0.46, 0.2)), { ['frontLwr' + s]: 1 }, 0.6 * low * g2(p.z - 0.24, 0.16)); }, () => {
     const balls = [[0, 0.09, -0.44, 0.34, 0.35, 0.36], [0, 0.035, -0.08, 0.37, 0.385, 0.5], [0, 0.09, 0.28, 0.32, 0.34, 0.3], [0, 0.09, 0.5, 0.26, 0.27, 0.22], [0, 0.07, 0.64, 0.2, 0.2, 0.18], [0, -0.03, 0.82, 0.098, 0.092, 0.17]];
     for (const s of [-1, 1]) balls.push([s * 0.2, -0.1, -0.47, 0.155, 0.25, 0.2], [s * 0.19, -0.1, 0.25, 0.13, 0.24, 0.15], [s * 0.115, -0.05, 0.6, 0.11, 0.12, 0.14], [s * 0.1, 0.165, 0.69, 0.06, 0.04, 0.07]);
     B = blob(M, balls, 0.07, (p, n, open) => paint(p, n, open).multiplyScalar(1 - 0.35 * sm(0.75, 0.8, p.z) * (0.5 + 0.5 * Math.sin(p.z * 95)) * sm(0.02, 0.08, p.y + 0.02)), -0.86, 1.0, 0.1, -0.03, 60, 42);
@@ -25645,7 +25676,7 @@ function pigShape({ skeleton }) {
   });
   for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
     // ears that lop forward over the eyes
-    K.on((p) => mix({ head: 1 }, mix({ ['ear' + S + '_01']: 1 }, { ['ear' + S]: 1 }, sm(0.33, 0.42, p.y + 0.4 * Math.max(0, p.z - 0.58))), sm(0.2, 0.3, p.y + 0.3 * (Math.abs(p.x) - 0.12))), () => {
+    yield* K.on((p) => mix({ head: 1 }, mix({ ['ear' + S + '_01']: 1 }, { ['ear' + S]: 1 }, sm(0.33, 0.42, p.y + 0.4 * Math.max(0, p.z - 0.58))), sm(0.2, 0.3, p.y + 0.3 * (Math.abs(p.x) - 0.12))), () => {
       const E = [[0.115, 0.23, 0.53, 0.07], [0.165, 0.315, 0.535, 0.1], [0.215, 0.375, 0.58, 0.115], [0.25, 0.385, 0.655, 0.1], [0.27, 0.35, 0.725, 0.065], [0.278, 0.31, 0.765, 0.008]], q = E.map(([x, y, z]) => V(s * x, y, z)), rows = E.map(([, , , w], i) => {
         const t = q[Math.min(5, i + 1)].clone().sub(q[Math.max(0, i - 1)]).normalize(), e = V(1, -0.35 * s, 0.1).addScaledVector(t, 0).normalize(); e.addScaledVector(t, -e.dot(t)).normalize(); let n = t.clone().cross(e).normalize(); if (n.y + n.z * -0.5 < 0) n.negate();   // n: the outer side
         return [[-1, 0], [-0.55, 0.16], [0, 0.24], [0.55, 0.16], [1, 0], [0.55, -0.02], [0, 0.06], [-0.55, -0.02]].map(([a, b], j) => { const p = q[i].clone().addScaledVector(e, a * w).addScaledVector(n, b * w); return K.put(M, p, j < 5 ? lit(hue(p).lerp(rose, 0.25), n) : lit(rose.clone().multiplyScalar(0.82), n.clone().negate().setY(0.3))); });
@@ -25655,7 +25686,7 @@ function pigShape({ skeleton }) {
     // legs, short and stout, each on a split hoof
     for (const [names, z, L] of [[['clavicle', 'frontLwr', 'frontLeg', 'frontHorselink', 'frontToe'], 0.235, [[-0.06, 0.1, 0.12, 0], [-0.2, 0.108, 0.125, 0.005], [-0.3, 0.085, 0.092, 0.01], [-0.38, 0.064, 0.07, 0.0], [-0.425, 0.066, 0.072, 0.0], [-0.455, 0.074, 0.082, 0.01]]], [['rearLwr', 'rearLwr', 'rearHorselink', 'rearFoot', 'rearToe'], -0.49, [[-0.04, 0.11, 0.15, 0.03], [-0.18, 0.115, 0.145, 0.01], [-0.29, 0.082, 0.1, -0.045], [-0.38, 0.062, 0.07, -0.06], [-0.425, 0.064, 0.07, -0.045], [-0.455, 0.072, 0.08, -0.03]]]]) {
       const n = names.map((q) => (q === 'frontLeg' ? 'frontLeg' + S + '_03' : q + S)), front = z > 0, X = s * 0.215;
-      K.on((p) => K.chain(-p.y, [[n[0], -9], [n[1], 0.1], [n[2], front ? 0.34 : 0.28], [n[3], 0.47]], 0.05), () => {
+      yield* K.on((p) => K.chain(-p.y, [[n[0], -9], [n[1], 0.1], [n[2], front ? 0.34 : 0.28], [n[3], 0.47]], 0.05), () => {
         K.tube(K.along(L.map(([y, w, d, q]) => [X, y, z + q, w, d]), [1, 0, 0], (p, m) => paint(p, m).multiplyScalar(0.8 + 0.2 * sm(-0.1, -0.32, p.y))), 14, [1, 0]);
         const zz = z + L[5][3];
         for (const e of [-1, 1]) K.tube([[-0.44, 0.034, 0.066, 0.01], [-0.468, 0.041, 0.082, 0.022], [-0.494, 0.044, 0.088, 0.03]].map(([y, w, d, q]) => ({ at: V(X + e * 0.036, y, zz + q), x: V(w, 0, 0), y: V(0, 0, d), k: (p, m) => lit(hoof.clone().lerp(C(0x7a6656), 0.5 * sm(-0.468, -0.44, p.y)), m) })), 9, [0, 1]);
@@ -25663,15 +25694,15 @@ function pigShape({ skeleton }) {
     }
   }
   // a tail with a curl
-  K.on((p) => mix({ hips: 0.4, tail2: 0.6 }, { tail_02: 1 }, sm(-0.8, -0.88, p.z)), () => {
+  yield* K.on((p) => mix({ hips: 0.4, tail2: 0.6 }, { tail_02: 1 }, sm(-0.8, -0.88, p.z)), () => {
     const T = [[0, 0.22, -0.76, 0.036]]; for (let i = 0; i <= 15; i++) { const a = i / 15 * Math.PI * 2.7; T.push([0.02 + 0.055 * Math.sin(a), 0.245 + 0.055 * (1 - Math.cos(a)) - 0.0, -0.825 - i * 0.006, 0.026 - i * 0.0012]); }
     K.tube(K.along(T, [0, 0, 1], (p, n) => lit(pink.clone().multiplyScalar(0.95), n)), 7, [0, 1]);
     const e = T[T.length - 1]; for (let i = 0; i < 4; i++) K.lock(V(e[0], e[1], e[2]), V(0.5 - i * 0.3, -0.5, -0.4 - (i % 2) * 0.3), V(0, 0.3, -1), 0.075, 0.02, dark, dark.clone().multiplyScalar(1.6), 0.005);
   });
-  return K.shape(skeleton);
+  return yield* K.shape(skeleton);
 }
 
-function snakeShape() {
+function* snakeShape() {
   const K = workshop(), { V, C, sm, M, noise, lit } = K, g2 = (x, w) => Math.exp(-((x / w) ** 2));
   const green = C(0x4c8a26), deep = C(0x17340f), gold = C(0xb9b340), belly = C(0xd9d79a), N = 71, n = 14;
   const way = new THREE.CatmullRomCurve3([[0.27, -0.95], [0.17, -0.83], [0.06, -0.7], [0.03, -0.55], [0.09, -0.41], [0.165, -0.28], [0.15, -0.13], [0.02, -0.02], [-0.16, 0.035], [-0.31, 0.11], [-0.362, 0.23], [-0.29, 0.345], [-0.12, 0.4], [0.08, 0.41], [0.26, 0.45], [0.352, 0.545], [0.31, 0.655], [0.17, 0.715], [0.07, 0.775]].map(([x, z]) => V(x, 0, z)));
@@ -25692,7 +25723,7 @@ function snakeShape() {
     const b = Math.abs(a > Math.PI ? a - Math.PI * 2 : a); let c = green.clone().multiplyScalar(0.95 + 0.25 * noise(q, 40)).lerp(deep, 0.85 * sm(0.55, 0.3, b) * sm(0.16, 0.1, d));
     c = c.lerp(gold, 0.7 * g2(b - 0.62, 0.14) * sm(0.17, 0.12, d)).lerp(deep, 0.9 * g2(b - 1.28, 0.2)).lerp(belly, sm(1.6, 1.75, b)); return lit(c, o);
   } });
-  K.on(() => ({}), () => K.tube(rings, n));
+  yield* K.on(() => ({}), () => K.tube(rings, n));
   for (const s of [-1, 1]) {
     const at = mid(0.118, 0.028).addScaledVector(cross, s * 0.054); K.look(at.toArray(), 0.019, cross.clone().multiplyScalar(s).add(V(0, 0.25, 0)).addScaledVector(dir, 0.45).toArray(), 0xe8b21c, { n: 10, slit: true });
     K.lock(mid(0.085, 0.05).addScaledVector(cross, s * 0.05), dir, V(0, 1, 0), 0.075, 0.026, deep, green, 0.006);   // a ridge over the eye
@@ -25701,7 +25732,7 @@ function snakeShape() {
   // a forked tongue
   const T = (d, x, y, w) => [1, -1].map((s) => K.put(M, mid(d, y).addScaledVector(cross, x + s * w), C(0xb3202c))), a = T(0.18, 0, -0.012, 0.005), b = T(0.235, 0, -0.01, 0.005); M.I.push(a[0], b[0], a[1], a[1], b[0], b[1]);
   for (const s of [-1, 1]) { const c = K.put(M, mid(0.275, 0.002).addScaledVector(cross, s * 0.02), C(0x7a1420)); M.I.push(b[0], c, b[1]); }
-  return K.shape(null);
+  return yield* K.shape(null);
 }
 /** which bones move a place: taken from the points of the file's own shape that lie nearest to it, on the same side of the body */
 function borrow(mesh) {
@@ -25736,7 +25767,7 @@ function pelt(K, B, list, hue, tip) {
 }
 
 // F140, the next three. The Dog: a red coat with a dark back, cream on its muzzle, chest, belly, socks and tail tip; one ear tips over
-function dogShape(mesh) {
+function* dogShape(mesh) {
   const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, bones = borrow(mesh), g2 = (x, w) => Math.exp(-((x / w) ** 2));
   const red = C(0xb5662c), dark = C(0x4f2a1a), cream = C(0xf3dfba), black = C(0x1a1413), inner = C(0xc98a78);
   const hue = (p) => {
@@ -25747,7 +25778,7 @@ function dogShape(mesh) {
     return c.lerp(cream, w).multiplyScalar(0.86 + 0.24 * noise(p, 24));
   };
   const paint = (p, n, open = 1) => lit(hue(p), n, 0.55 + 0.45 * open);
-  K.on(bones, () => {
+  yield* K.on(bones, () => {
     const balls = [[0, -0.02, -0.5, 0.155, 0.165, 0.17], [0, 0.005, -0.25, 0.155, 0.175, 0.26], [0, -0.035, 0.08, 0.185, 0.22, 0.24], [0, 0.02, 0.26, 0.17, 0.215, 0.17], [0, 0.18, 0.38, 0.145, 0.185, 0.14], [0, 0.32, 0.49, 0.125, 0.145, 0.13]];
     for (const s of [-1, 1]) balls.push([s * 0.125, -0.09, -0.49, 0.1, 0.18, 0.15], [s * 0.13, -0.09, 0.24, 0.085, 0.17, 0.11]);
     const B = blob(M, balls, 0.05, paint, -0.7, 0.62, -0.12, 0.3, 34, 26);
@@ -25776,11 +25807,11 @@ function dogShape(mesh) {
     pelt(K, B, L.sort((a, b) => a[0] - b[0]), hue, cream);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const p = V(s * 0.125, 0.4 - i * 0.045, 0.6 - i * 0.012), c = hue(p); K.lock(p, V(s * 0.4, -0.5, -1), V(s, 0, 0.2), 0.09, 0.055, c.clone().multiplyScalar(0.85), c.clone().multiplyScalar(1.15), 0.014); }   // cheeks
   });
-  return K.shape(mesh.skeleton);
+  return yield* K.shape(mesh.skeleton);
 }
 
 // The Hyaena: a high neck with a wild crest, a sloping back, round ears, a dark muzzle with teeth. Its spots are painted by COATS.hyaena
-function hyaenaShape(mesh) {
+function* hyaenaShape(mesh) {
   const K = workshop(), { V, C, sm, M, noise, lit, blob } = K, bones = borrow(mesh), g2 = (x, w) => Math.exp(-((x / w) ** 2));
   const sand = C(0xb8945e), pale = C(0xdcc496), brown = C(0x6b4526), dark = C(0x2b1d18), ear = C(0x9a6a58);
   const hue = (p) => {
@@ -25788,7 +25819,7 @@ function hyaenaShape(mesh) {
     return c.lerp(dark, Math.max(0.88 * sm(-0.36, -0.58, p.y + 0.06 * (n - 0.5)), 0.9 * sm(0.74, 0.85, p.z + 0.1 * (n - 0.5)), 0.9 * sm(0.0, -0.16, p.y) * sm(-0.86, -0.9, p.z) * sm(0.07, 0.05, x))).multiplyScalar(0.85 + 0.26 * noise(p, 24));
   };
   const paint = (p, n, open = 1) => lit(hue(p), n, 0.5 + 0.5 * open);
-  K.on(bones, () => {
+  yield* K.on(bones, () => {
     const balls = [[0, 0.09, -0.66, 0.145, 0.19, 0.17], [0, 0.12, -0.38, 0.17, 0.25, 0.27], [0, 0.15, -0.05, 0.19, 0.315, 0.27], [0, 0.21, 0.18, 0.18, 0.32, 0.18], [0, 0.35, 0.36, 0.145, 0.235, 0.17], [0, 0.46, 0.5, 0.125, 0.165, 0.14]];
     for (const s of [-1, 1]) balls.push([s * 0.125, 0.0, -0.66, 0.09, 0.2, 0.15], [s * 0.13, 0.03, 0.15, 0.085, 0.23, 0.12]);
     const B = blob(M, balls, 0.055, paint, -0.84, 0.64, 0.04, 0.44, 40, 32);
@@ -25814,13 +25845,13 @@ function hyaenaShape(mesh) {
     for (const [z, a, k] of R.reverse()) { const [p, n] = B.at(z, a), h = noise(p, 47); K.lock(p.addScaledVector(n, -0.006), V(n.x * 0.8 + (h - 0.5) * 0.3, 0.95 * k, -0.9), V(n.x, 0.6, 0.6), (0.09 + 0.1 * k) * (0.8 + 0.4 * h), 0.06, dark, brown.clone().lerp(sand, 0.35 * h), 0.02); }   // the crest
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const p = V(s * 0.145, 0.5 - i * 0.05, 0.58 - i * 0.015), c = hue(p); K.lock(p, V(s * 0.35, -0.45, -1), V(s, 0, 0.2), 0.12, 0.06, c.clone().multiplyScalar(0.75), c.clone().lerp(pale, 0.4), 0.016); }
   });
-  return K.shape(mesh.skeleton);
+  return yield* K.shape(mesh.skeleton);
 }
 const SHAPES = { orc: orcShape, pig: pigShape, snake: snakeShape, dog: dogShape, hyaena: hyaenaShape };
 /** gives a creature its new shape in place of the file's. After it was measured, so its size stays what it was */
-function remake(model, kind) {
+async function remake(model, kind) {
   let mesh = null; model.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
-  mesh.geometry = REMADE[kind] ||= SHAPES[kind](mesh);
+  mesh.geometry = await (REMADE[kind] ||= __M["app/view/turns.js"].byTurns(SHAPES[kind](mesh)));   // F149: the first Dog stood the picture still for a tenth of a second
   const m = mesh.material; m.map = m.normalMap = m.roughnessMap = m.metalnessMap = m.emissiveMap = m.aoMap = null; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.8; m.metalness = 0; m.side = THREE.DoubleSide; m.needsUpdate = true;
 }
 return { dressRabbit, remake, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
@@ -26148,34 +26179,42 @@ DASH.minotaur_guard = armed(DASH.minotaur, -24, 0.4); DASH.minotaur_archer = arm
 /** F138: on these models the skin at the hips hangs on an arm at one corner of a triangle and on a leg at the next (or on both legs), so it was pulled out into flaps at every step. The value: how many corners
     around such a place share the pull */
 const SEAMS = { troll: 4, orc: 3, ghoul: 3, cyclops: 6 };
+const mending = new WeakMap();   // F149: who comes while it's being done waits for it too
 /** spreads that pull evenly: done once for each model file, on the weights that all its creatures share */
-function mendSeams(root, rings) {
-  root.traverse((o) => {
-    const G = o.isSkinnedMesh && o.geometry; if (!G || !G.index || G.userData.mended) return; G.userData.mended = true;
+function* mendSeams(root, rings) {   // in steps (F149)
+  const skins = []; root.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
+  for (const o of skins) {
+    const G = o.geometry; if (!G || !G.index || G.userData.mended) continue; G.userData.mended = true;
     const P = G.attributes.position, I = G.attributes.skinIndex, W = G.attributes.skinWeight, ix = G.index.array, bones = o.skeleton.bones, nb = bones.length;
     const limb = bones.map((b) => { for (; b && b.isBone; b = b.parent) { const m = /^(shoulder|thigh)([LR])$/.exec(b.name); if (m) return (m[1] === 'thigh' ? 2 : 0) + (m[2] === 'L' ? 0 : 1); } return -1; });
     const at = new Map(), own = new Int32Array(P.count), many = [];   // corners in the same place count as one
     for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e4) + ' ' + Math.round(P.getY(i) * 1e4) + ' ' + Math.round(P.getZ(i) * 1e4); let c = at.get(k); if (c === undefined) { at.set(k, c = many.length); many.push([]); } own[i] = c; many[c].push(i); }
+    yield;
     const w = many.map(([i]) => { const a = new Float32Array(nb); for (let k = 0; k < 4; k++) a[I.getComponent(i, k)] += W.getComponent(i, k); return a; }), near = many.map(() => new Set());
     for (let i = 0; i < ix.length; i += 3) for (let k = 0; k < 3; k++) { const a = own[ix[i + k]], c = own[ix[i + (k + 1) % 3]]; if (a !== c) { near[a].add(c); near[c].add(a); } }
+    yield;
     const pull = w.map((a) => { const l = [0, 0, 0, 0]; for (let b = 0; b < nb; b++) if (limb[b] >= 0) l[limb[b]] += a[b]; return l; });
     const apart = (a, c) => { let hi = 0, lo = 0; for (let k = 0; k < 4; k++) { const d = pull[a][k] - pull[c][k]; hi = Math.max(hi, d); lo = Math.min(lo, d); } return Math.min(hi, -lo); };
     let area = new Set(); near.forEach((n, a) => { for (const c of n) if (apart(a, c) > 0.12) { area.add(a); area.add(c); } });
-    if (!area.size) return;
+    if (!area.size) continue;
+    yield;
     const belly = bones.findIndex((b) => b.name === 'spine001');   // where arm meets leg it's the belly that should hold the skin
     if (belly >= 0) for (const a of new Set([...area].flatMap((a) => [a, ...near[a]]))) if (pull[a][0] + pull[a][1] < 0.9) for (let b = 0; b < nb; b++) if (limb[b] === 0 || limb[b] === 1) { w[a][belly] += w[a][b]; w[a][b] = 0; }
     for (let k = 0; k < rings; k++) { const more = new Set(area); for (const a of area) for (const c of near[a]) more.add(c); area = more; }
+    yield;
     const used = bones.map((_, b) => b).filter((b) => { for (const a of area) if (w[a][b] > 0) return true; return false; });
     for (let k = 0; k < rings * 3; k++) {
-      const next = [...area].map((a) => { const m = new Float32Array(nb), n = near[a]; for (const c of n) for (const b of used) m[b] += w[c][b]; for (const b of used) m[b] = m[b] / n.size * 0.6 + w[a][b] * 0.4; return [a, m]; });
+      const next = []; let n0 = 0;
+      for (const a of area) { if (++n0 % 200 === 0) yield; const m = new Float32Array(nb), n = near[a]; for (const c of n) for (const b of used) m[b] += w[c][b]; for (const b of used) m[b] = m[b] / n.size * 0.6 + w[a][b] * 0.4; next.push([a, m]); }
       for (const [a, m] of next) w[a] = m;
     }
+    yield;
     for (const a of area) {
       const four = [...used].sort((x, y) => w[a][y] - w[a][x]).slice(0, 4), sum = four.reduce((t, b) => t + w[a][b], 0);
       for (const i of many[a]) { I.setXYZW(i, ...four); W.setXYZW(i, ...four.map((b) => w[a][b] / sum)); }
     }
     I.needsUpdate = W.needsUpdate = true;
-  });
+  }
 }
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
@@ -26340,6 +26379,8 @@ async function makeModelFromType(T) {
   const inner = new THREE.Group(); inner.add(model); inner.rotation.y = T.yaw || 0;
   const first = actions.idle || actions.walk;
   if (first) { first.play(); mixer.update(0); }
+  const { myTurn, byTurns } = __M["app/view/turns.js"];
+  await myTurn();   // F149: a stop between the stages
   mark('measuring ' + (T.file || T.puppet));
   const box = measure(inner);
   const sz = box.getSize(new THREE.Vector3());
@@ -26351,9 +26392,10 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
-  if (T.remade) __M["app/view/creature-coats.js"].remake(model, T.remade);   // F140: after measuring too
+  await myTurn();
+  if (T.remade) await __M["app/view/creature-coats.js"].remake(model, T.remade);   // F140: after measuring too
   if (T.rabbit) await __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
-  if (SEAMS[T.file]) mendSeams(model, SEAMS[T.file]);   // F138
+  if (SEAMS[T.file]) { if (!mending.has(tpl)) mending.set(tpl, byTurns(mendSeams(model, SEAMS[T.file]))); await mending.get(tpl); await myTurn(); }   // F138
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
@@ -26396,6 +26438,7 @@ async function makeModelFromType(T) {
   }
   // L100: a Corsair's hat, eyepatch and beard were 12 pieces and the sabre 2, each drawn again for the shadow: now one and one
   for (const g of [...(gearObjs || []), ...fixed.values()]) {
+    await myTurn();
     const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
     if (all.length < 2 || !all.every((o) => o.userData.shared)) continue;   // the rest is made for this one creature, and let go with it
     __M["app/view/cull.js"].onePiece(g, true).traverse((o) => { if (o.isMesh) { o.userData.shared = true; o.userData.piece = true; } });
@@ -30522,7 +30565,10 @@ function lump(seed) {
   g.putImageData(I, 0, 0); return new THREE.CanvasTexture(c);
 }
 function soft() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
-let PICTURES = null; const SHEET = new THREE.PlaneGeometry(1, 1);      // a sheet of its own: motes of one shape share their pictures
+let PICTURES = null; const DRAWN = [], DRAW = [() => lump(7), () => lump(4242), soft];
+/** F149: draws the next of its pictures beforehand; false when there are none left */
+const drawNext = () => { const i = DRAWN.length; if (i >= DRAW.length) return false; DRAWN.push(DRAW[i]()); return true; };
+const SHEET = new THREE.PlaneGeometry(1, 1);      // a sheet of its own: motes of one shape share their pictures
 // how fire cools: [red, green, blue, how thick] over its life
 const HEAT = [[1, 0.8, 0.36, 0.95], [1, 0.5, 0.08, 1], [1, 0.25, 0.015, 1], [0.72, 0.09, 0.005, 0.85], [0.16, 0.035, 0.015, 0.5], [0.05, 0.035, 0.03, 0]];
 const SOOT = [[0.2, 0.15, 0.12, 0], [0.17, 0.14, 0.13, 0.5], [0.24, 0.21, 0.2, 0.34], [0.3, 0.28, 0.27, 0]];
@@ -30534,7 +30580,7 @@ class DragonFire {
   /** one lump. size: [at its start, at its end]; drag: how fast it slows down; ground: it rolls on along the ground when it comes down */
   puff(x, y, z, v, { size = [0.2, 0.9], life = 0.6, ramp = HEAT, picture = -1, adds = 0, drag = 1.4, rise = 0.8, ground = true, op = 1 } = {}) {
     if (this.live.length >= MOST) return null;
-    if (!this.set) this.set = motesOf(this.scene).set(SHEET, { pictures: PICTURES || (PICTURES = [lump(7), lump(4242), soft()]) });
+    if (!this.set) this.set = motesOf(this.scene).set(SHEET, { pictures: PICTURES || (() => { while (drawNext()); return (PICTURES = DRAWN); })() });
     const m = this.set.add({ adds, toned: ramp === SOOT ? 1 : 0, picture: picture < 0 ? (Math.random() < 0.5 ? 0 : 1) : picture }); m.position.set(x, y, z); m.material.rotation = Math.random() * TAU; m.material.opacity = 0;
     const p = { m, v: [...v], t: 0, life, ramp, size, drag, rise, ground, op, spin: rnd(-2.2, 2.2), g: null, dark: ramp === SOOT && this.fx.daylight ? this.fx.daylight({ x, y, z }) : 1 }; this.live.push(p); return p;
   }
@@ -30619,7 +30665,7 @@ class DragonFire {
     }
   }
 }
-return { get DragonFire() { return DragonFire; } };
+return { get drawNext() { return drawNext; }, get DragonFire() { return DragonFire; } };
 })();
 
 // ===== app/view/foot-shade.js
@@ -51143,21 +51189,26 @@ function closeGaps(out) {
     for (const o of w) { o.position[0] = g.position[0] + side * (far - (far - from(o)) * k); o.scale[0] *= k; }
   }
 }
-function convertCmworld(d, opts = {}) {
+/** a World Editor map as the game reads it */
+function convertCmworld(d, opts) { return __M["app/view/turns.js"].atOnce(cmworldSteps(d, opts)); }
+function* cmworldSteps(d, opts = {}) {
   const hasAsset = typeof opts.hasAsset === 'function' ? opts.hasAsset : () => false;
   if (!d || d.format !== 'cmworld' || !d.terrain) throw new Error('not a .cmworld map');
   const T = d.terrain, cells = T.cells, cs = T.cellSize || 1, N = cells + 1;
   const half = (cells * cs) / 2;
   const heights = new Float32Array(N * N);
   if (T.heights && T.heights.data) heights.set(asF32(b64bytes(T.heights.data)).subarray(0, N * N));
+  yield;
   const water = T.water && T.water.enabled !== false ? T.water.level ?? -0.3 : -1000;
   const layers = T.layerCount || 8;
   const W = T.weights && T.weights.data ? b64bytes(T.weights.data) : null;
 
   // ---- ground colours: painted materials, a little noise, rock on steep ground, sea bed under water
+  yield;
   const colors = new Uint8Array(N * N * 3);
   const top = Math.min(layers, 8);
   for (let j = 0, k = 0, nz = 1; j < N; j++) for (let i = 0; i < N; i++, k++) {
+    if (!i && j % 25 === 24) yield;
     let r = 0, g = 0, b = 0, s = 0;
     if (W) for (let L = 0; L < top; L++) { const w = W[k * layers + L]; if (w) { r += PAL[L][0] * w; g += PAL[L][1] * w; b += PAL[L][2] * w; s += w; } }
     if (s) { r /= s; g /= s; b /= s; } else { r = PAL[0][0]; g = PAL[0][1]; b = PAL[0][2]; }
@@ -51181,6 +51232,7 @@ function convertCmworld(d, opts = {}) {
     const tc = {}; for (const id in GT) { const q = { c1: GT[id][0], c2: GT[id][1] }; tc[id] = [[(q.c1 >> 16) & 255, (q.c1 >> 8) & 255, q.c1 & 255], [(q.c2 >> 16) & 255, (q.c2 >> 8) & 255, q.c2 & 255]]; }
     const floor = (a, b) => a >= 0 && b >= 0 && a < cells && b < cells && !!tc[GR[b * cells + a]];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!i && j % 50 === 49) yield;
       if (!floor(i - 1, j - 1) && !floor(i, j - 1) && !floor(i - 1, j) && !floor(i, j)) continue;   // nearly everywhere
       const cnt = {}; let best = 0, bn = 0;
       for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= cells || b >= cells) continue; const id = GR[b * cells + a]; if (!tc[id]) continue; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > bn) { bn = cnt[id]; best = id; } }
@@ -51317,7 +51369,9 @@ function convertCmworld(d, opts = {}) {
   if (d.settings?.cave?.cells?.length) out.caves={burrows:[],...out.caves,blocks:{...d.settings.cave,n:cells,cs}};
   // v0.7.127: models from editor packs and imported/packed files (view/library-objects.js draws them)
   const custom = new Map((d.customAssets || []).filter((r) => r && r.id).map((r) => [r.id, r])), libs = new Set();
+  let seenObjects = 0;
   for (const o of d.objects || []) {
+    if (++seenObjects % 500 === 0) yield;
     const id = (o.assetId || '').toLowerCase(), p = o.position || [0, 0, 0], sc = (o.scale && o.scale[1]) || 1;
     const md = o.metadata || {}, sid = Number(md.tibiaServerId || mapItemServerId(o) || /^tibia\.landmark\.(\d+)$/.exec(id)?.[1]);
     if (CAVE_WAYS[sid] && (sid !== 231 || md.caveWay || id === 'tibia.landmark.231')) {
@@ -51388,7 +51442,9 @@ function convertCmworld(d, opts = {}) {
     if (b) exits.splice(exits.indexOf(b),1);
     out.caveWays.push({a,b});
   }
+  yield;
   closeGaps(out);
+  yield;
   const sp = (d.objects || []).find((o) => o.assetId === 'gameplay.spawn');
   const spx = sp ? sp.position[0] : 0, spz = sp ? sp.position[2] : 0;
   const creatures = new Map((d.creatures || []).map(c=>[c.id,c.name]));
@@ -51447,7 +51503,7 @@ function convertCmworld(d, opts = {}) {
   return {meta,heights,colors,sandAt: W || ground ? sandAt : null};
 }
 
-return { get convertCmworld() { return convertCmworld; } };
+return { get convertCmworld() { return convertCmworld; }, get cmworldSteps() { return cmworldSteps; } };
 })();
 
 // ===== app/data/addon-hunts.js
@@ -56858,11 +56914,11 @@ const { KillingInTheNameOf } = __M["app/game/kitno.js"];
 const { Build } = __M["app/game/build.js"];
 const { Sky, daySeconds, DAY_SECS } = __M["app/view/sky.js"];
 const { Footsteps } = __M["app/view/footsteps.js"];
-const { groundMixAt, swapGround, groundMixSteps } = __M["app/view/ground-tex.js"], { atOnce } = __M["app/view/turns.js"];
+const { groundMixAt, swapGround, groundMixSteps } = __M["app/view/ground-tex.js"], { atOnce, inPieces } = __M["app/view/turns.js"];
 const { GEAR } = __M["app/view/rig.js"];
 const { loadRookgaard, buildRookgaard, rookSpawn, parseArea } = __M["app/sim/rookgaard.js"];
 const { tibiaDoor, tibiaWay } = __M["app/sim/tibia-map.js"];
-const { convertCmworld } = __M["app/sim/cmworld.js"];
+const { convertCmworld, cmworldSteps } = __M["app/sim/cmworld.js"];
 
 const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
@@ -58270,6 +58326,19 @@ function updateMagic(dt) {
   magic.level = inv.level;   // your real level (the kit's own level is only for which spells it can cast)
   hud.magic && hud.magic(magic, kit, hudSpells, performance.now() / 1000);
 }
+
+// F149: the first spell made the graphics card build what draws sparks, flames, glows and marks, in the middle of a fight. That's done
+// beforehand now, one thing at a time once you've been playing for a few seconds. They are kept: what draws them would be thrown away with the last one
+const READY = [];
+async function getSpellsReady() {
+  const { moteKinds } = __M["app/view/motes.js"], { drawNext } = __M["app/view/dragon-fire.js"], { myTurn } = __M["app/view/turns.js"], dot = new THREE.PlaneGeometry(0.01, 0.01), pic = new THREE.DataTexture(new Uint8Array(4), 1, 1); pic.needsUpdate = true;
+  const flat = (o) => new THREE.Mesh(dot, new THREE.MeshBasicMaterial(o)), glow = (o) => new THREE.Sprite(new THREE.SpriteMaterial({ map: pic, transparent: true, depthWrite: false, ...o }));
+  READY.push(...moteKinds(), glow({ fog: false, toneMapped: false }), glow({ blending: THREE.AdditiveBlending }), flat({}), flat({ transparent: true, side: THREE.DoubleSide }), lightOrb);
+  const rest = () => new Promise((ok) => setTimeout(ok, 150));
+  for (const o of READY) { await rest(); await myTurn(); try { await Promise.race([renderer.compileAsync(o, camera, scene), new Promise((ok) => setTimeout(ok, 4000))]); } catch (e) { /* then it's made when it's first seen, as before */ } }
+  do { await rest(); await myTurn(); } while (drawNext());
+}
+{ const t = setInterval(() => { if (hud.started && !document.hidden) { clearInterval(t); setTimeout(getSpellsReady, 4000); } }, 1000); }
 
 // ---------------------------------------------------------------- runes
 // Runes from the server's spells.xml. Area runes explode on the server's own
@@ -60064,11 +60133,23 @@ function fetchNextMap() {
   if (key) fetchMapEarly(key, { priority: 'low' });
 }
 setInterval(fetchNextMap, 5000);
+/** how long a piece of work on a map may take. A hidden tab: nobody watches, and its timers hardly run. The title and a screen
+ * that hides the picture: you wait for it, so on a slow computer it gets as long as the picture took meanwhile */
+function pieceMs() {
+  if (document.hidden) return Infinity;
+  if (hud.started && onStandIn()) return 200;   // you pressed Play before it was there: soon, rather than smoothly
+  if (hud.started && !covered()) return 9;
+  const t = performance.now(), ms = Math.min(120, Math.max(40, t - pieceMs.over));
+  pieceMs.over = t + ms; return ms;
+}
+pieceMs.over = 0;
+/** you're not there yet. The Home Island has only its stand-in until its map is read */
+const toCome = (key) => key !== areaKey || onStandIn();
 function prepareArea(key) {
   const A = AREAS[key];
   if (A && A.map && !A.mapReady) {
     // the Home Island from the map (sim/island.js): until it loads, the old island stands in
-    if (!areaLoads[key]) areaLoads[key] = loadHomeIsland(parseDetail, (map) => convertCmworld(map, { hasAsset: hasEditorAsset })).then((data) => {
+    if (!areaLoads[key]) areaLoads[key] = loadHomeIsland(parseDetail, (map) => inPieces(cmworldSteps(map, { hasAsset: hasEditorAsset }), pieceMs)).then((data) => {
       A.land = data; A.build = () => buildHomeIsland(data); A.spawn = homeSpawn(data); A.mapReady = true; return true;
     }).catch((e) => { delete areaLoads[key]; throw e; });
     return areaLoads[key];
@@ -60081,7 +60162,7 @@ function prepareArea(key) {
       if (!map) throw new Error('its map file was not found');
       const real = !!(map.tibia && map.tibia.sid && map.tibia.options && map.tibia.options.style === 'remastered');
       if (real) await __M["app/sim/tibia-map.js"].loadTibiaLayer();
-      const data = convertCmworld(map, { hasAsset: hasEditorAsset, tibiaLayer: real });
+      const data = await inPieces(cmworldSteps(map, { hasAsset: hasEditorAsset, tibiaLayer: real }), pieceMs);
       if (!data.meta.name) data.meta.name = A.name;
       A.data = A.land = data; A.build = () => buildRookgaard(data); A.spawn = rookSpawn(data);
       return true;
@@ -60127,8 +60208,8 @@ function prepareTrip(key) {
 async function getReady(key) {
   await prepareArea(key);
   const D = AREAS[key]?.land, M = D && D.meta;
-  if (!M || key === areaKey && !(ONLINE && !hud.started)) return;   // L107: at the character list the Home Island is only its stand-in
-  const ms = () => (document.hidden ? Infinity : covered() ? 40 : 9), rest = () => new Promise((r) => setTimeout(r, 5));   // nobody watches a hidden tab, and its timers hardly run
+  if (!M || !toCome(key)) return;
+  const ms = pieceMs, rest = () => new Promise((r) => setTimeout(r, 5));
   try {
     if (M.caves) {
       const w = new World(); w.setTerrain({ heights: D.heights, n: M.n, x0: -M.half, z0: -M.half, cs: M.cs, waterLevel: M.water });
@@ -60151,11 +60232,11 @@ var ahead = null;
 const canAhead = (A) => !!A && !!(A.cmworld || (A.map && A.mapReady));   // the Home Island too, once its map is there
 async function buildAhead(key, ms, rest) {
   const A = AREAS[key];
-  if (!canAhead(A) || !A.build || key === areaKey || A.land.meta.tibia) return;
+  if (!canAhead(A) || !A.build || !toCome(key) || A.land.meta.tibia) return;
   if (ahead && ahead.key === key && ahead.land === A.land && ahead.done) return;
   dropAhead();
   const infos = await libraryAhead(A.land.meta);
-  if (key === areaKey) return;
+  if (!toCome(key)) return;
   dropAhead();
   const me = ahead = { key, land: A.land, infos, group: new THREE.Group(), ground: null, late: [] }, steps = aheadSteps(me);
   for (;;) {
@@ -60219,11 +60300,13 @@ async function switchArea(key, at = null, again = false) {
     finally { clearInterval(slow); areaLoading = false; open(); }
   }
   // The golden falcon, a teleport or the way up from a dive brings no voyage to build the island in: the picture stood still for seconds.
+  // Nor does opening the game on the Home Island, while you type your name. (Another island is still made at once then: its player
+  // would walk about on the Home Island's stand-in meanwhile)
   // So it is built first, while you still are where you were. Online the server has moved you already, so there it isn't
-  if (!ONLINE && hud.started && canAhead(AREAS[key]) && key !== areaKey && !aheadFor(key)) {
+  if (!ONLINE && canAhead(AREAS[key]) && toCome(key) && (hud.started || key === areaKey) && !aheadFor(key)) {
     const alive = !health.dead, open = shelter();
     areaLoading = true;
-    hud.toast('Travelling to ' + AREAS[key].name + '…', 4);
+    if (hud.started) hud.toast('Travelling to ' + AREAS[key].name + '…', 4);
     try { await prepareTrip(key); } finally { areaLoading = false; open(); }
     if (alive && health.dead) return false;   // you died here meanwhile, and wake up here
   }
