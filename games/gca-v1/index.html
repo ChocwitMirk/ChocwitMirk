@@ -52498,7 +52498,7 @@ const cityTraffic=(()=>{
         target=Math.min(target,Math.max(0,Math.max(0,ov)+(gap-c.speed*.8)*.9));
       }
       for(const p of walkers){const dx=p.x-c.x,dz=p.z-c.z,along=dx*fx+dz*fz,side=dx*fz-dz*fx;
-        if(Math.abs(p.y-c.y)<2&&along>0&&along<6+c.speed*1.2&&Math.abs(side)<c.wid*.5+.9)target=0;}
+        if(Math.abs(p.y-c.y)<2&&along>0&&along<6+c.speed*1.2&&Math.abs(side)<c.wid*.5+.9&&(L.node==null||gcaDowntown.road(p.x,p.z)))target=0;}   // turning a corner: not for people on the pavement
       if(!L.loop&&!L.merge&&L.next.length&&L.len-P.s<60){   // slow down for the turn, stop at a stop sign, wait for whoever is in the junction
         const T=lanes.get(nextOf(c,L).to),rem=L.len-P.s;
         if(T){target=Math.min(target,Math.max(T.speed,Math.sqrt(T.speed*T.speed+rem*5)));
@@ -52509,7 +52509,7 @@ const cityTraffic=(()=>{
         const T=lanes.get(L.next[0].to),ms=L.next[0].s;
         if(T){let busy=false;
           for(const o of vehicles.list){if(o===c)continue;
-            if(o.path&&o.path.lane===T){const d=sdiff(T,o.path.s,ms);if(d>-10&&d<38)busy=true;}
+            if(o.path&&o.path.lane===T){const d=sdiff(T,o.path.s,ms);if(d>-10&&d<38&&!(o.stuck>2))busy=true;}
             else if(o===vehicles.driving){const m=lanePos(T,ms);if(Math.hypot(o.x-m.x,o.z-m.z)<30)busy=true;}}
           if(busy)target=Math.min(target,Math.max(0,(L.len-P.s-5)*.6));}
       }
