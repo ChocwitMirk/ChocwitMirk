@@ -1,4 +1,4 @@
-## 2026-12-27 15:00 ET · Claude · GCA V1 v1.0.236: the helicopters rebuilt
+## 2026-12-27 15:00 ET · Claude · GCA V1 v1.0.253: the helicopters rebuilt
 L: "Helicopters can look a little better. They look kind of cheap."
 - **Police helicopter:** one smooth body in black over white with a blue and gold line, windows you can see through, seats and a cockpit, an open side door, curved skids, a searchlight and camera under the nose, a tail fin with a badge.
 - **Army helicopter** (6 stars) is its own machine now, not the police one in green: twin engines, wheels, rocket pods (for looks only) and a door gun.
@@ -6,7 +6,18 @@ L: "Helicopters can look a little better. They look kind of cheap."
 - The spotlight now comes from the searchlight, and gunfire from the door. Speed, health, damage, hit size and handling are unchanged.
 - Files: `games/gca-v1/index.html` (new gcaHeli; small changes in gcaPolice and gcaChopper), `CHANGELOG.md`.
 - Checked headless: stealing and flying it, crashing, its return to the roof, one police and two army helicopters chasing and leaving, night. Not tested: a real graphics card, a phone, two players online.
-- Rollback revision: `11da067`. Branch `claude/project-thread-9ybxtj`.
+- Rollback revision: `de063c0`. Branch `claude/project-thread-9ybxtj`.
+
+## 2026-12-27 15:23 ET · Claude · GCA V1 v1.0.246: Moonie's farm
+Owner, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)"
+- **The farm** stands north-west of downtown, with its own lane from the street, a sign over the gate and a pin on the map. Barn, layout and models are Moonie's Fun Farm's own, 1.2 times as big. The big hill that stood there is gone.
+- **Ten animals** walk about, graze and make their noises. Shot, hit or bumped by a car, they tumble and run off; they don't die.
+- **Moonie** is in the barn: strolls, waves, dances. Shoot, punch or run Moonie over and Moonie chases you, up onto roofs too, and punches you or your car until you die or are 130 m away. Nothing hurts Moonie.
+- Files: `games/gca-v1/index.html` (gcaFarm; FARM, FARMPATHS, LANE in gcaIsle; the map), `games/gca-v1/assets/farm/`, `CHANGELOG.md`.
+- Each player has their own Moonie and animals; they are not shared online.
+- Checked headless: guns, fists, blasts, a car, the barn roof, running away, 8 minutes of animals walking, the street to the barn on foot, golf, lifts, matches with bots, the old city. Not tested: a real graphics card, a phone, a controller, online.
+- Version numbers up to 1.0.245 belong to open pull requests.
+- Rollback revision: `11da067`. Branch `claude/gca-moonies-farm`.
 
 ## 2026-12-27 14:36 ET · Claude · GCA V1 v1.0.235: the Gust cannon sends people flying
 Owner: "The gust cannon should send people flying like Skyrim shout."
