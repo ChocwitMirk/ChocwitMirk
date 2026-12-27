@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.254</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.258</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5771,7 +5771,14 @@ class CharacterView {
       if (this.headBone) this.headBone.scale.setScalar(s.hideHead || this.headGone ? 0.0001 : gcaBody.HEAD);
       return;
     }
+    // v1.0.249 (owner: "when players are downed and crawling around their heads are rolling backwards"): the head and chest
+    // turns below are laid over the clip's pose. While a clip holds still (down on hands and knees, waiting for help) the mixer
+    // leaves those bones alone and the turns piled up, frame after frame. So put the clip's own pose back first.
+    const L = this.laid && this.laid.mixer === this.mixer ? this.laid : (this.laid = { mixer: this.mixer, set: false, bones: [this.headBone, ...this.twistBones].filter(Boolean).map((b) => ({ b, q: new THREE.Quaternion() })) });
+    if (L.set) for (const e of L.bones) e.b.quaternion.copy(e.q);
     this.mixer.update(dt);
+    for (const e of L.bones) e.q.copy(e.b.quaternion);
+    L.set = true;
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0) + (W.crawl || 0));
 
     // ---- after-animation adjustments
@@ -30453,7 +30460,7 @@ class Vehicles {
       for (const k of this._circles(c, nx, nz, nh)) {
         if (arena) { const w = this._wall(arena, k, c.y + .45, c.y + clamp(c._hgt || 1.6, 1.4, 3), c.vx, c.vz); if (w) { nx += w.x * w.d; nz += w.z * w.d; k.x += w.x * w.d; k.z += w.z * w.d; impact(w.x, w.z, null, k); hit = true; } }
         for (const b of world.near(k.x, k.z)) {
-          if (b.street && window.gcaStreet && gcaStreet.ram(b, c, k, this)) continue;   // v1.0.254: light poles and benches give way
+          if (b.street && window.gcaStreet && gcaStreet.ram(b, c, k, this)) continue;   // v1.0.258: light poles and benches give way
           if (b.max[1] < c.y + 0.4 || b.min[1] > c.y + 1.8 || b.tag === 'step') continue;   // v1.0.186: a car rolls over a building's low steps
           const px = Math.max(b.min[0], Math.min(k.x, b.max[0])), pz = Math.max(b.min[2], Math.min(k.z, b.max[2]));
           let dx = k.x - px, dz = k.z - pz, d = Math.hypot(dx, dz);
@@ -35182,7 +35189,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.254';   // v1.0.254: light poles you can knock over, benches that burst and a gas station that blows up (gcaStreet). v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.258';   // v1.0.258: light poles you can knock over, benches that burst and a gas station that blows up (gcaStreet). v1.0.249: heads stay put while you are down and crawling. v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -44878,7 +44885,7 @@ const gcaNightLights = (() => {
     }
     realLamps.forEach((L, i) => { const l = picked[i]; if (!l || k < .01) { L.intensity = 0; return; } L.position.set(l.x, l.head - .3, l.z); L.intensity = 55 * k * Math.max(0, 1 - Math.sqrt(l.d) / 90); });
   }
-  // v1.0.254: a lamp that is knocked over goes dark (gcaStreet), and comes back with its pole
+  // v1.0.258: a lamp that is knocked over goes dark (gcaStreet), and comes back with its pole
   function out(x, z, off) {
     const i = lamps.findIndex((l) => Math.hypot(l.x - x, l.z - z) < .5); if (i < 0) return; const l = lamps[i], y = Math.max(1, l.head - .15 - l.y); l.off = off; pickT = 0;
     lampGlow.geometry.attributes.size2.setX(i, off ? 0 : 4.2); lampGlow.geometry.attributes.size2.needsUpdate = true; _q.identity();
@@ -58326,7 +58333,7 @@ const gcaNet=(()=>{
   function onEvent(m){
     if(gcaBR.onNet(m)||gcaNades.onNet(m))return;   // v1.0.121, v1.0.197
     if(gcaPower.onNet(m))return;   // v1.0.168
-    if(m.k==='street'){try{gcaStreet.onNet(m);}catch(e){console.warn('GCA net street:',e);}return;}   // v1.0.254
+    if(m.k==='street'){try{gcaStreet.onNet(m);}catch(e){console.warn('GCA net street:',e);}return;}   // v1.0.258
     if(m.k==='ball'){try{const b=gcaBalls.spawn(m.kind==='fb'?'fb':'bb',m.p[0],m.p[1],m.p[2]);b.vx=m.v[0];b.vy=m.v[1];b.vz=m.v[2];b.mine=false;b.age=0;b.spin=m.kind==='fb'?25:-6;}catch(e){console.warn('GCA net ball:',e);}}
     else if(m.k==='crate'){try{gcaCrate.onNet(m);}catch(e){console.warn('GCA net crate:',e);}}
     else if(m.k==='race'){try{gcaRace.onNet(m);}catch(_){}}
@@ -60235,7 +60242,7 @@ const gcaDowntownTown = (() => {
     for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI * 2; if (Math.abs(Math.sin(a)) > .5) { const u = Math.cos(a) * 9.8, v = Math.sin(a) * 9.8; K.mesh(new THREE.CylinderGeometry(.6, .45, .6, 14), pale, u, .3, v, .5, .6); K.mesh(new THREE.IcosahedronGeometry(.62, 1), i % 2 ? L.leaf : L.hedge, u, .85, v); } } K.done();
   }
   // ---------- benches, tables, planters, hedges, signs, the pumps ----------
-  // v1.0.254: a bench is seven boxes of its own (gcaStreet takes them apart), all benches together two instanced meshes
+  // v1.0.258: a bench is seven boxes of its own (gcaStreet takes them apart), all benches together two instanced meshes
   let seats = [];
   function bench(K, u, v, alongU) { const b = [], add = (a0, y0, b0, a1, y1, b1, k) => b.push(alongU ? [k, u + a0, y0, v + b0, u + a1, y1, v + b1] : [k, u + b0, y0, v + a0, u + b1, y1, v + a1]); for (const o of [-.2, 0, .2]) add(-.9, .42, o - .08, .9, .48, o + .08, 0); for (const y of [.62, .82]) add(-.9, y, .28, .9, y + .12, .33, 0); for (const a of [-.75, .75]) add(a - .04, 0, -.25, a + .04, .42, .3, 1); seats.push({ u, v, b, box: alongU ? K.solid(u - .9, 0, v - .28, u + .9, .5, v + .33) : K.solid(u - .28, 0, v - .9, u + .33, .5, v + .9) }); }
   function placeBenches() {
@@ -60265,7 +60272,7 @@ const gcaDowntownTown = (() => {
     post(28.5, -9, -Math.PI / 2, ['Hospital · Police', 'Hip Hugger · Shop']); post(9, 32, 0, ['Parking', 'Bowling']); post(-9, -32, 0, ['Ring highway', 'Airport']); post(105.5, -78.5, -2.3, ['✈ Airport']); post(83, 104, 2.4, ['Downtown', 'Keep right']);
     { const b = board('P  PARKING', 4, 1, '#1c5fbf', '#ffffff', .6); K.mesh(new THREE.CylinderGeometry(.09, .09, 4, 8), L.steel, 10.6, 2, 44.2, .1, 4); K.sign(b, 10.5, 3.9, 44.2, -Math.PI / 2); const c = board('PARKING  P', 4, 1, '#1c5fbf', '#ffffff', .6); K.sign(c, 10.7, 3.9, 44.2, Math.PI / 2); }
     // petrol pumps in the corner of the parking lot (cars run dry otherwise)
-    { const u = 80, v = 54, n0 = world.boxes.length + 1; K.box(u - 3.6, 0, v - .7, u + 3.6, .18, v + .7, L.stone, true); const G = kit('gca gas station', 'gas'); for (const s of [-2, 2]) { G.box(u + s - .4, .18, v - .3, u + s + .4, 1.9, v + .3, L.white, true); G.box(u + s - .41, 1.35, v - .31, u + s + .41, 1.7, v + .31, L.dark); G.box(u + s - .42, .18, v - .32, u + s + .42, .55, v + .32, L.red); } for (const s of [-3.2, 3.2]) G.mesh(new THREE.CylinderGeometry(.13, .13, 4.4, 10), L.white, u + s, 2.2, v, .15, 4.4); G.box(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6, L.white); G.solid(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6); G.box(u - 5.45, 4.5, v - 3.66, u + 5.45, 4.75, v + 3.66, L.red); for (const s of [-2.4, 2.4]) G.box(u + s - .8, 4.36, v - .4, u + s + .8, 4.4, v + .4, L.lamp); for (const t of [0, Math.PI]) G.sign(board('GAS', 2.4, .7, '#d62f2f', '#ffffff', .8), u, 5.3, v + Math.cos(t) * .05, t); G.done(); gcaStreet.add('gas', { x: X(u), y: Y, z: Z(v), g: G.g, boxes: world.boxes.slice(n0), mats: { white: L.white, red: L.red } }); }   // v1.0.254: it can blow up
+    { const u = 80, v = 54, n0 = world.boxes.length + 1; K.box(u - 3.6, 0, v - .7, u + 3.6, .18, v + .7, L.stone, true); const G = kit('gca gas station', 'gas'); for (const s of [-2, 2]) { G.box(u + s - .4, .18, v - .3, u + s + .4, 1.9, v + .3, L.white, true); G.box(u + s - .41, 1.35, v - .31, u + s + .41, 1.7, v + .31, L.dark); G.box(u + s - .42, .18, v - .32, u + s + .42, .55, v + .32, L.red); } for (const s of [-3.2, 3.2]) G.mesh(new THREE.CylinderGeometry(.13, .13, 4.4, 10), L.white, u + s, 2.2, v, .15, 4.4); G.box(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6, L.white); G.solid(u - 5.4, 4.4, v - 3.6, u + 5.4, 4.9, v + 3.6); G.box(u - 5.45, 4.5, v - 3.66, u + 5.45, 4.75, v + 3.66, L.red); for (const s of [-2.4, 2.4]) G.box(u + s - .8, 4.36, v - .4, u + s + .8, 4.4, v + .4, L.lamp); for (const t of [0, Math.PI]) G.sign(board('GAS', 2.4, .7, '#d62f2f', '#ffffff', .8), u, 5.3, v + Math.cos(t) * .05, t); G.done(); gcaStreet.add('gas', { x: X(u), y: Y, z: Z(v), g: G.g, boxes: world.boxes.slice(n0), mats: { white: L.white, red: L.red } }); }   // v1.0.258: it can blow up
     // a low rail round the lagoon's landing, reeds in the water
     for (let i = 0; i < 26; i++) { const a = i * 2.399, k = 1.02 + (i % 3) * .03, u = D.LAGOON.u + Math.cos(a) * D.LAGOON.a * k, v = D.LAGOON.v + Math.sin(a) * D.LAGOON.b * k; if (v > -36 && Math.abs(u + 56) < 9) continue; const y = world.terrainHeight(X(u), Z(v)) - Y; for (let j = 0; j < 4; j++) { const q = K.mesh(new THREE.ConeGeometry(.05, 1.1 + (j % 3) * .3, 5), L.leaf, u + Math.cos(j * 2) * .3, y + .5, v + Math.sin(j * 2) * .3); q.castShadow = false; } }
     K.done(); placeBenches();
@@ -60313,7 +60320,7 @@ const gcaDowntownTown = (() => {
 })();
 window.gcaDowntownTown = gcaDowntownTown;
 
-// ===================== v1.0.254: street things break: light poles, park benches, the gas station =====================
+// ===================== v1.0.258: street things break: light poles, park benches, the gas station =====================
 // (L: "Light poles should be damageable, so if you run into them, you should knock them down. Still slow down your vehicle a bit ...
 // Park benches should basically just explode when you run them over. Gas stations can explode if you shoot them and blow up")
 //  · A car that hits a light pole at 4 m/s or more takes it off its foot: it falls the way you were going, its lamp goes out and you
@@ -65312,7 +65319,7 @@ function renderFrame(dt) {
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   if(gcaDowntown.on)try{gcaDowntownTown.tick(dt);}catch(e){console.warn('GCA downtown:',e);}   // the new downtown's buildings
-  try{gcaStreet.tick(dt);}catch(e){console.warn('GCA street:',e);}   // v1.0.254
+  try{gcaStreet.tick(dt);}catch(e){console.warn('GCA street:',e);}   // v1.0.258
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaSewer.tick(dt);}catch(e){console.warn('GCA sewers:',e);}   // v1.0.85
   try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
@@ -70199,7 +70206,7 @@ function installGcaCarSystem(ctx) {
       if (V.jolt) { const nx = (o.x - c.x) / (d || 1), nz = (o.z - c.z) / (d || 1); try { origJolt.call(V, o, nx, nz, 12 * k, { x: o.x, z: o.z }); } catch (_) {} }
     }
     ctx.crime && ctx.crime('car_explosion', pos, c);
-    if (!far) try { root.gcaStreet && root.gcaStreet.blast(pos, 6, 160); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.254
+    if (!far) try { root.gcaStreet && root.gcaStreet.blast(pos, 6, 160); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.258
     // keep the number of wrecks bounded
     if (S.wrecks.length > CFG.blast.maxWrecks) {
       S.wrecks.sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
@@ -70239,7 +70246,7 @@ function installGcaCarSystem(ctx) {
     if (point) { for (let i = 0; i < 4; i++) emit('spark', point, { life: rnd(.15, .35), vx: rnd(-3, 3), vy: rnd(1, 4), vz: rnd(-3, 3), size: .18, alpha: 1, drag: 1 }); SND.ping(Math.hypot(point.x - ctrl.pos.x, point.z - ctrl.pos.z)); }
   }
   function blastAt(pos, radius, weaponDamage) {   // grenades / RPG / C4: damage every car in the area
-    try { root.gcaStreet && root.gcaStreet.blast(pos, radius, weaponDamage); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.254
+    try { root.gcaStreet && root.gcaStreet.blast(pos, radius, weaponDamage); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.258
     for (const c of V.list) { const d = Math.hypot(c.x - pos.x, c.z - pos.z) - c.len * .3; if (d < radius) damage(c, weaponDamage * CFG.dmg.explosiveK * clamp(1 - d / radius, .3, 1), 'blast', true); }
   }
 
