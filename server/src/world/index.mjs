@@ -25,6 +25,7 @@ import { AREAS, swimZones } from './areas.mjs';
 import { inSpot, trips, ways } from './ways.mjs';
 
 // Things a player may have cut down or picked in the game while the server still has them, so moving through them is allowed.
+const BODY = [0.1, 0.5, 1];   // metres above the feet
 export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge']);
 const THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
 const SINK = 0.6;           // how far feet may be under a floor before it counts as going through it
@@ -101,6 +102,10 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
       // already inside it (something was built or loaded over you): let you out
       if (hit && !inside(w, hit, from)) return 'wall';
     }
+    // sinking out of a cave's air into its rock, from the feet to the chest (L139). The chest alone counts for nothing, nor does a jump:
+    // on a slope under a low roof the page lets you in a little, and from some low corners a jump is the way out
+    const C = w.caves, deep = (p) => BODY.every((h) => C.solid(p.x, p.y + h, p.z));
+    if (C && to.y < from.y && C.inBox(to.x, to.z) && deep(to) && !deep(from) && BODY.some((h) => C.under(from.x, from.y + h, from.z))) return 'wall';
     // up through a floor above you
     if (to.y - from.y > 0.3) {
       for (const b of w.near(to.x, to.z)) {
