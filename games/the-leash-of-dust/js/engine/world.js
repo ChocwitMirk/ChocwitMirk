@@ -23,6 +23,16 @@ THREE.ShaderChunk.project_vertex += `
   gl_Position=projectionMatrix*mvPosition; }
 #endif`;
 
+// one small tile of wear, shared by every surface: slope in red and green, light and dark in blue
+let fineT = null;
+function fineTex() {
+  if (fineT) return fineT; const N = 512, h = new Float32Array(N * N); let sd = 9123; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, W = i => (i % N + N) % N;
+  for (const [n, a] of [[16, .30], [48, .30], [128, .34], [256, .30]]) { const g = Float32Array.from({ length: n * n }, r); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * n, v = y / N * n, i = u | 0, j = v | 0, fx = u - i, fy = v - j, tx = fx * fx * (3 - 2 * fx), ty = fy * fy * (3 - 2 * fy), i1 = (i + 1) % n, j1 = (j + 1) % n; h[y * N + x] += a * ((g[j * n + i] * (1 - tx) + g[j * n + i1] * tx) * (1 - ty) + (g[j1 * n + i] * (1 - tx) + g[j1 * n + i1] * tx) * ty); } }
+  for (let k = 0; k < 900; k++) { const x = r() * N, y = r() * N, R = .8 + r() * r() * 4.2, d = .10 + r() * .22; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const q = Math.hypot(i, j) / R; if (q < 1) h[W(y + j | 0) * N + W(x + i | 0)] -= d * (1 - q * q); } }
+  for (let k = 0; k < 90; k++) { let x = r() * N, y = r() * N, a = r() * 6.3; const l = 20 + r() * 90, d = .05 + r() * .10; for (let i = 0; i < l; i++) { a += (r() - .5) * .12; x += Math.cos(a); y += Math.sin(a); h[W(y | 0) * N + W(x | 0)] -= d; } }
+  let m = 0; for (const q of h) m += q; m /= h.length; const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), B = q => Math.max(0, Math.min(255, 127.5 + q * 127.5)); for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { const p = (y * N + i) * 4; im.data[p] = B((h[y * N + W(i + 1)] - h[y * N + W(i - 1)]) * 1.6); im.data[p + 1] = B((h[W(y - 1) * N + i] - h[W(y + 1) * N + i]) * 1.6); im.data[p + 2] = B((h[y * N + i] - m) * 1.5); im.data[p + 3] = 255; } x.putImageData(im, 0, 0);
+  fineT = new THREE.CanvasTexture(c); fineT.wrapS = fineT.wrapT = THREE.RepeatWrapping; fineT.anisotropy = 8; return fineT;
+}
 export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, hook = null, key = '' } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true, shadowSide: THREE.DoubleSide, ...params });
   m.defines = { ...m.defines, DREAM: 1 };
@@ -30,16 +40,24 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
   if (dyn) m.defines.D_DYN = 1;
   if (wall) m.defines.D_WALL = 1;
   if (glow) m.defines.D_GLOW = glow.toFixed(2);
+  const fine = !dyn && !glow && params.bumpMap && params.map && !params.transparent; if (fine) { m.defines.D_FINE = 1; }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
+    if (fine) s.uniforms.uFine = { value: fineTex() };
     if (dyn) Object.assign(s.uniforms, dyn);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       uniform float uT,uWarp; varying vec4 vL; varying vec2 vD; varying vec3 vW;
+      #ifdef D_FINE
+      varying vec3 vO; varying vec3 vOn;
+      #endif
       #ifndef D_DYN
       attribute vec4 bl; attribute vec2 bd;
       #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       vW=(modelMatrix*vec4(transformed,1.)).xyz;
+      #ifdef D_FINE
+      vO=position; vOn=normal;
+      #endif
       #ifndef D_DYN
       vL=bl; vD=bd;
       #else
@@ -49,6 +67,9 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
       uniform float uT,uTrip,uWet; uniform vec4 uLampOn; uniform vec3 uLampCols[4],uDayCol,uAmb; uniform float uH;
       vec3 lampRGB(vec4 l){ l*=uLampOn; return l.x*uLampCols[0]+l.y*uLampCols[1]+l.z*uLampCols[2]+l.w*uLampCols[3]; } uniform sampler2D uGrid,uMir; uniform vec2 uGridSize; uniform mat4 uMirPV; uniform float uMirOn;
       varying vec4 vL; varying vec2 vD; varying vec3 vW;
+      #ifdef D_FINE
+      varying vec3 vO; varying vec3 vOn; uniform sampler2D uFine; vec4 gF; vec3 gT,gB;
+      #endif
       #ifdef D_DYN
       uniform vec4 uDL; uniform vec2 uDD; uniform vec3 uTint;
       #endif`)
@@ -60,6 +81,16 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
         #endif
         vec4 sampledDiffuseColor=texture2D(map,muv);
         diffuseColor*=sampledDiffuseColor;
+        #ifdef D_FINE
+        { // pores, chips and scratches at two sizes, laid flat on whichever way the surface faces; they fade out with distance
+          vec3 an=abs(vOn); vec2 fu; if(an.y>an.x&&an.y>an.z){ fu=vO.xz; gT=vec3(1.,0.,0.); gB=vec3(0.,0.,1.); } else if(an.x>an.z){ fu=vO.zy; gT=vec3(0.,0.,1.); gB=vec3(0.,1.,0.); } else { fu=vO.xy; gT=vec3(1.,0.,0.); gB=vec3(0.,1.,0.); }
+          vec4 a=texture2D(uFine,fu*2.3), b=texture2D(uFine,fu*.71+.37); gF=vec4((a.rg-.5)+(b.rg-.5)*.7,a.b,b.b); float near=1.-smoothstep(5.,16.,length(vW-cameraPosition));
+          diffuseColor.rgb*=1.+((a.b-.5)*.62+(b.b-.5)*.46)*mix(.45,1.,near); gF.xy*=near; }
+        #endif
+      #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      #ifdef D_FINE
+        normal=normalize(normal-(viewMatrix*vec4(gT*gF.x+gB*gF.y,0.)).xyz*.55*faceDirection*smoothstep(.18,.62,roughnessFactor)); /* water stays flat */
       #endif`)
       .replace('#include <opaque_fragment>', `
       { vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
@@ -182,23 +213,24 @@ export class Plan {
     const a = o === 'v' ? this.at(x - 1, z) : this.at(x, z - 1), b = this.at(x, z);
     return a === b ? 0 : 1;
   }
-  sees(s) { return s === 0 || s === 4 || s === 5 || s === 6; }
+  sees(s) { return s === 0 || s === 4 || s === 5 || s === 6 || s === 7; } // 7: a railing, which stops you but not your eyes
   // light / sight visibility along the floor plan
-  vis(x0, z0, x1, z1) {
+  vis(x0, z0, x1, z1, walk = false) { // walk: can she go straight there, not just see it
+    const open = e => this.sees(e) && !(walk && (e === 6 || e === 7));
     x0 /= CS; z0 /= CS; x1 /= CS; z1 /= CS;
     let cx = Math.floor(x0), cz = Math.floor(z0); const ex = Math.floor(x1), ez = Math.floor(z1);
     const dx = x1 - x0, dz = z1 - z0, sx = Math.sign(dx), sz = Math.sign(dz);
     let tx = dx ? ((sx > 0 ? cx + 1 : cx) - x0) / dx : 9, tz = dz ? ((sz > 0 ? cz + 1 : cz) - z0) / dz : 9;
     const ax = dx ? Math.abs(1 / dx) : 9, az = dz ? Math.abs(1 / dz) : 9;
     for (let n = 0; n < 60 && (cx !== ex || cz !== ez); n++) {
-      if (tx < tz) { if (tx > 1) break; if (!this.sees(this.edge('v', sx > 0 ? cx + 1 : cx, cz))) return false; cx += sx; tx += ax; }
-      else { if (tz > 1) break; if (!this.sees(this.edge('h', cx, sz > 0 ? cz + 1 : cz))) return false; cz += sz; tz += az; }
+      if (tx < tz) { if (tx > 1) break; if (!open(this.edge('v', sx > 0 ? cx + 1 : cx, cz))) return false; cx += sx; tx += ax; }
+      else { if (tz > 1) break; if (!open(this.edge('h', cx, sz > 0 ? cz + 1 : cz))) return false; cz += sz; tz += az; }
     }
     return true;
   }
   lamp(x, z, g = 0, i = 1, y = this.H - .12, panel = true) { this.lamps.push({ x: x * CS, z: z * CS, y, g, i, panel }); return this; }
   finish() {
-    this.wins = [];
+    this.wins = [...(this.skylights || [])];
     for (let z = 0; z <= this.D; z++) for (let x = 0; x <= this.W; x++) for (const o of 'vh') if (this.edge(o, x, z) === 2) {
       const inner = this.at(x, z) !== '';
       const s = inner ? 1 : -1;
@@ -286,7 +318,7 @@ export class Plan {
     }
     const t = new THREE.DataTexture(a, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   }
-  solid(o, x, z) { const s = this.edge(o, x, z); if (s === 5) { const d = this.doors.find(d => d.o === o && d.x === x && d.z === z); return !d || d.open < .55; } return s === 1 || s === 2 || s === 3 || s === 6; }
+  solid(o, x, z) { const s = this.edge(o, x, z); if (s === 5) { const d = this.doors.find(d => d.o === o && d.x === x && d.z === z); return !d || d.open < .55; } return s === 1 || s === 2 || s === 3 || s === 6 || s === 7; }
   // push a circle out of walls and furniture
   collide(p, r, h = 1.7) {
     for (let it = 0; it < 3; it++) {
