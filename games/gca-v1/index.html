@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
-<script>/* GCA V1 1.0.19 (owner: "there should be no spells at all in this game"): spells, runes and their HUD are switched off */ globalThis.GCA_NO_SPELLS = true;</script>
+<script>/* GCA V1 1.0.19 (owner: "there should be no spells at all in this game"): spells, runes and their HUD are switched off */ globalThis.GCA_NO_SPELLS = true; globalThis.GCA_NO_SKILLS = true; /* v1.0.265 (owner: "The skills menu and skill tree should not be visible in this game for now either"): false brings them back */</script>
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};
 /* v1.0.124 (owner: "have it reset all characters to be like day 1 of playing"): clears this browser's GCA save and nothing else on the site.
@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.264</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.265</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1033,6 +1033,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #gca-nades b { position: absolute; right: 4px; bottom: 1px; font: 800 16px/1 system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 #gca-nades .hk { min-width: 22px; padding: 3px 6px; border: 0; border-radius: 6px; background: rgba(12,10,20,.72); box-shadow: 0 0 0 1px rgba(255,228,180,.3); color: #fff6e4; font: 800 14px/1.1 system-ui, sans-serif; text-align: center; } #gca-nades .hk:empty { display: none; }
 body.touch #gca-nades { display: none; }
+#gca-nades img, #t-nade img { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; transform: translate(-50%, -54%); object-fit: contain; }
 #t-nade, #t-nadenext { display: none; }
 body.touch.has-nades #t-nade { display: block; width: 52px; height: 52px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 76px); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 body.touch.has-nades #t-nadenext { display: block; width: 34px; height: 34px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 136px); bottom: calc(env(safe-area-inset-bottom, 0px) + 106px); font-size: 15px; } body.touch #t-nadenext.one { display: none !important; }
@@ -1518,8 +1519,8 @@ const RUNES = [
   { id: 'energybomb', name: 'Energybomb', item: 2262, kind: 'field', area: 'AREA_SQUARE1X1', field: 'energy', maglv: 10, charges: 2 },
   { id: 'firewall', name: 'Fire Wall', item: 2303, kind: 'field', area: 'AREA_WALLFIELD', field: 'fire', maglv: 6, charges: 4 },
   { id: 'firefield', name: 'Fire Field', item: 2301, kind: 'field', area: 'SINGLE', field: 'fire', maglv: 1, charges: 3 },
-  { id: 'ih', name: 'Intense Healing Rune', item: 2265, kind: 'heal', maglv: 1, charges: 1, formula: lm(3.2, 20, 5.4, 40) },
-  { id: 'uh', name: 'Ultimate Healing Rune', item: 2273, kind: 'heal', maglv: 4, charges: 1, formula: lm(7.3, 42, 12.4, 90) },
+  { id: 'ih', name: 'Intense Healing Rune', item: 2265, kind: 'heal', fx: { look: 'heal', n: 2, color: 0x7ef0ff }, maglv: 1, charges: 1, formula: lm(3.2, 20, 5.4, 40) },
+  { id: 'uh', name: 'Ultimate Healing Rune', item: 2273, kind: 'heal', fx: { look: 'heal', n: 4, color: 0x5ad2ff }, maglv: 4, charges: 1, formula: lm(7.3, 42, 12.4, 90) },
   { id: 'chameleon', name: 'Chameleon', item: 2291, kind: 'chameleon', maglv: 4, charges: 1, duration: 60 },
   // fields and walls of the other elements
   { id: 'energyfield', name: 'Energy Field', item: 2277, kind: 'field', area: 'SINGLE', field: 'energy', maglv: 3, charges: 3 },
@@ -1532,7 +1533,7 @@ const RUNES = [
   // a missile that leaves its target burning: 10 damage every 2 s until the total is spent (PROVISIONAL total)
   { id: 'soulfire', name: 'Soulfire', item: 2308, kind: 'missile', element: 'fire', maglv: 7, charges: 3, burn: true, formula: (lv, ml) => [0, 0], burnTotal: (lv, ml) => Math.round((lv + ml * 3) * 0.6 + 30) },
   // control and utility
-  { id: 'paralyze', name: 'Paralyze', item: 2278, kind: 'paralyze', maglv: 18, charges: 1, duration: 10, slow: 0.25 },
+  { id: 'paralyze', name: 'Paralyze', item: 2278, kind: 'paralyze', maglv: 18, charges: 1, duration: 10, slow: 0.25, pvpSecs: 20, pvpSpeed: 0.1 },   // v0.7.240: on players, the server's numbers (20 s, 90% slower)
   { id: 'convince', name: 'Convince Creature', item: 2290, kind: 'convince', maglv: 5, charges: 1 },
   { id: 'animatedead', name: 'Animate Dead', item: 2316, kind: 'animate', maglv: 4, charges: 1 },
   { id: 'destroyfield', name: 'Destroy Field', item: 2261, kind: 'destroyfield', maglv: 3, charges: 3 },
@@ -1544,7 +1545,7 @@ const RUNES = [
   { id: 'energyarrow', name: 'Energy Arrow', item: 2281, kind: 'area', area: 'AREA_SQUAREWAVE5', element: 'energy', maglv: 20, charges: 1, formula: lm(1.3, 30, 1.7, 60) },
   { id: 'magicprison', name: 'Magic Prison', item: 2272, kind: 'prison', look: 'magic', maglv: 20, charges: 1, duration: 20 },
   { id: 'polymorph', name: 'Polymorph', item: 2270, kind: 'polymorph', maglv: 20, charges: 1, duration: 20 },
-  { id: 'drunk', name: 'Drunkness', item: 2267, kind: 'drunk', maglv: 20, charges: 1, duration: 20 },
+  { id: 'drunk', name: 'Drunkenness', item: 2267, kind: 'drunk', maglv: 20, charges: 1, duration: 20 },
   { id: 'stealth', name: 'Stealth', item: 2283, kind: 'stealth', maglv: 20, charges: 1, duration: 200 },
   { id: 'blank', name: 'Blank Rune', item: 2260, kind: 'blank', maglv: 0, charges: 0 },
 ];
@@ -1554,40 +1555,40 @@ const RUNES = [
 // tile = its stone in assets/runes.glb (Rune Tiles export: colour_number); spellid / lvl / script = its <rune> entry
 // in data/spells/spells.xml; shop = what the rune seller asks (data/npc/scripts/runes.lua: price for that many charges).
 const RUNE_REF = {
-  lmm: {"tile": "Green_03", "spellid": 7, "lvl": 15, "script": "data/spells/scripts/attack/light magic missile.lua", "xmlName": "Light Magic Missile", "shop": {"price": 40, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
-  hmm: {"tile": "Purple_03", "spellid": 8, "lvl": 25, "script": "data/spells/scripts/attack/heavy magic missile.lua", "xmlName": "Heavy Magic Missile", "shop": {"price": 120, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
-  stalagmite: {"tile": "Green_02", "spellid": 77, "lvl": 24, "script": "data/spells/scripts/attack/stalagmite.lua", "xmlName": "Stalagmite"},
-  icicle: {"tile": "Blue_03", "spellid": 114, "lvl": 28, "script": "data/spells/scripts/attack/icicle.lua", "xmlName": "Icicle"},
-  fireball: {"tile": "Red_03", "spellid": 15, "lvl": 27, "script": "data/spells/scripts/attack/fireball.lua", "xmlName": "Fireball"},
-  holy: {"tile": "Gold_03", "spellid": 130, "lvl": 27, "script": "data/spells/scripts/attack/holy missile.lua", "xmlName": "Holy Missile"},
-  sd: {"tile": "Silver_03", "spellid": 21, "lvl": 45, "script": "data/spells/scripts/attack/sudden death.lua", "xmlName": "Sudden Death", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
-  gfb: {"tile": "Red_01", "spellid": 16, "lvl": 30, "script": "data/spells/scripts/attack/great fireball.lua", "xmlName": "Great Fireball", "shop": {"price": 180, "charges": 4, "npc": "data/npc/scripts/runes.lua"}},
-  avalanche: {"tile": "Blue_01", "spellid": 115, "lvl": 30, "script": "data/spells/scripts/attack/avalanche.lua", "xmlName": "Avalanche"},
-  stoneshower: {"tile": "Green_01", "spellid": 116, "lvl": 28, "script": "data/spells/scripts/attack/stone shower.lua", "xmlName": "Stone Shower"},
-  thunderstorm: {"tile": "Purple_01", "spellid": 117, "lvl": 28, "script": "data/spells/scripts/attack/thunderstorm.lua", "xmlName": "Thunderstorm"},
-  explosion: {"tile": "Purple_02", "spellid": 18, "lvl": 31, "script": "data/spells/scripts/attack/explosion.lua", "xmlName": "Explosion", "shop": {"price": 250, "charges": 6, "npc": "data/npc/scripts/runes.lua"}},
-  firebomb: {"tile": "Red_05", "spellid": 17, "lvl": 27, "script": "data/spells/scripts/attack/fire bomb.lua", "xmlName": "Firebomb"},
-  poisonbomb: {"tile": "Green_05", "spellid": 91, "lvl": 25, "script": "data/spells/scripts/attack/poison bomb.lua", "xmlName": "Poisonbomb"},
-  energybomb: {"tile": "Silver_07", "spellid": 55, "lvl": 37, "script": "data/spells/scripts/attack/energy bomb.lua", "xmlName": "Energybomb"},
-  firewall: {"tile": "Red_08", "spellid": 28, "lvl": 33, "script": "data/spells/scripts/attack/fire wall.lua", "xmlName": "Fire Wall"},
-  firefield: {"tile": "Red_04", "spellid": 25, "lvl": 15, "script": "data/spells/scripts/attack/fire field.lua", "xmlName": "Fire Field"},
-  ih: {"tile": "Gold_02", "spellid": 4, "lvl": 15, "script": "data/spells/scripts/healing/intense healing rune.lua", "xmlName": "Intense Healing Rune", "shop": {"price": 95, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  uh: {"tile": "Gold_06", "spellid": 5, "lvl": 24, "script": "data/spells/scripts/healing/ultimate healing rune.lua", "xmlName": "Ultimate Healing Rune", "shop": {"price": 175, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  chameleon: {"tile": "Green_08", "spellid": 14, "lvl": 27, "script": "built-in: chameleon", "xmlName": "Chameleon", "shop": {"price": 210, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  energyfield: {"tile": "Cyan_06", "spellid": 27, "lvl": 18, "script": "data/spells/scripts/attack/energy field.lua", "xmlName": "Energy Field"},
-  energywall: {"tile": "Cyan_07", "spellid": 33, "lvl": 41, "script": "data/spells/scripts/attack/energy wall.lua", "xmlName": "Energy Wall"},
-  poisonfield: {"tile": "Green_06", "spellid": 26, "lvl": 14, "script": "data/spells/scripts/attack/poison field.lua", "xmlName": "Poison Field"},
-  poisonwall: {"tile": "Green_07", "spellid": 32, "lvl": 29, "script": "data/spells/scripts/attack/poison wall.lua", "xmlName": "Poison Wall"},
-  magicwall: {"tile": "Gold_01", "spellid": 86, "lvl": 32, "script": "data/spells/scripts/support/magic wall rune.lua", "xmlName": "Magic Wall", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
-  wildgrowth: {"tile": "Blue_08", "spellid": 94, "lvl": 27, "script": "data/spells/scripts/support/wild growth rune.lua", "xmlName": "Wild Growth"},
-  soulfire: {"tile": "Red_06", "spellid": 50, "lvl": 27, "script": "data/spells/scripts/attack/soul fire.lua", "xmlName": "Soulfire"},
-  paralyze: {"tile": "Cyan_05", "spellid": 54, "lvl": 54, "script": "data/spells/scripts/support/paralyze rune.lua", "xmlName": "Paralyze", "shop": {"price": 700, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  convince: {"tile": "Gold_07", "spellid": 12, "lvl": 16, "script": "built-in: convince", "xmlName": "Convince Creature", "shop": {"price": 80, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  animatedead: {"tile": "Purple_06", "spellid": 83, "lvl": 27, "script": "data/spells/scripts/summon/animate dead rune.lua", "xmlName": "Animate Dead", "shop": {"price": 375, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  destroyfield: {"tile": "Gold_05", "spellid": 30, "lvl": 17, "script": "data/spells/scripts/support/destroy field rune.lua", "xmlName": "Destroy Field", "shop": {"price": 45, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  lmm: {"tile": "Green_03", "spellid": 7, "lvl": 12, "script": "data/spells/scripts/attack/light magic missile.lua", "xmlName": "Light Magic Missile", "shop": {"price": 40, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
+  hmm: {"tile": "Purple_03", "spellid": 8, "lvl": 17, "script": "data/spells/scripts/attack/heavy magic missile.lua", "xmlName": "Heavy Magic Missile", "shop": {"price": 120, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
+  stalagmite: {"tile": "Green_02", "spellid": 77, "lvl": 16, "script": "data/spells/scripts/attack/stalagmite.lua", "xmlName": "Stalagmite"},
+  icicle: {"tile": "Blue_03", "spellid": 114, "lvl": 18, "script": "data/spells/scripts/attack/icicle.lua", "xmlName": "Icicle"},
+  fireball: {"tile": "Red_03", "spellid": 15, "lvl": 18, "script": "data/spells/scripts/attack/fireball.lua", "xmlName": "Fireball"},
+  holy: {"tile": "Gold_03", "spellid": 130, "lvl": 18, "script": "data/spells/scripts/attack/holy missile.lua", "xmlName": "Holy Missile"},
+  sd: {"tile": "Silver_03", "spellid": 21, "lvl": 27, "script": "data/spells/scripts/attack/sudden death.lua", "xmlName": "Sudden Death", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  gfb: {"tile": "Red_01", "spellid": 16, "lvl": 19, "script": "data/spells/scripts/attack/great fireball.lua", "xmlName": "Great Fireball", "shop": {"price": 180, "charges": 4, "npc": "data/npc/scripts/runes.lua"}},
+  avalanche: {"tile": "Blue_01", "spellid": 115, "lvl": 19, "script": "data/spells/scripts/attack/avalanche.lua", "xmlName": "Avalanche"},
+  stoneshower: {"tile": "Green_01", "spellid": 116, "lvl": 18, "script": "data/spells/scripts/attack/stone shower.lua", "xmlName": "Stone Shower"},
+  thunderstorm: {"tile": "Purple_01", "spellid": 117, "lvl": 18, "script": "data/spells/scripts/attack/thunderstorm.lua", "xmlName": "Thunderstorm"},
+  explosion: {"tile": "Purple_02", "spellid": 18, "lvl": 20, "script": "data/spells/scripts/attack/explosion.lua", "xmlName": "Explosion", "shop": {"price": 250, "charges": 6, "npc": "data/npc/scripts/runes.lua"}},
+  firebomb: {"tile": "Red_05", "spellid": 17, "lvl": 18, "script": "data/spells/scripts/attack/fire bomb.lua", "xmlName": "Firebomb"},
+  poisonbomb: {"tile": "Green_05", "spellid": 91, "lvl": 17, "script": "data/spells/scripts/attack/poison bomb.lua", "xmlName": "Poisonbomb"},
+  energybomb: {"tile": "Silver_07", "spellid": 55, "lvl": 23, "script": "data/spells/scripts/attack/energy bomb.lua", "xmlName": "Energybomb"},
+  firewall: {"tile": "Red_08", "spellid": 28, "lvl": 21, "script": "data/spells/scripts/attack/fire wall.lua", "xmlName": "Fire Wall"},
+  firefield: {"tile": "Red_04", "spellid": 25, "lvl": 12, "script": "data/spells/scripts/attack/fire field.lua", "xmlName": "Fire Field"},
+  ih: {"tile": "Gold_02", "spellid": 4, "lvl": 12, "script": "data/spells/scripts/healing/intense healing rune.lua", "xmlName": "Intense Healing Rune", "shop": {"price": 95, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  uh: {"tile": "Gold_06", "spellid": 5, "lvl": 16, "script": "data/spells/scripts/healing/ultimate healing rune.lua", "xmlName": "Ultimate Healing Rune", "shop": {"price": 175, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  chameleon: {"tile": "Green_08", "spellid": 14, "lvl": 18, "script": "built-in: chameleon", "xmlName": "Chameleon", "shop": {"price": 2100, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  energyfield: {"tile": "Cyan_06", "spellid": 27, "lvl": 13, "script": "data/spells/scripts/attack/energy field.lua", "xmlName": "Energy Field"},
+  energywall: {"tile": "Cyan_07", "spellid": 33, "lvl": 25, "script": "data/spells/scripts/attack/energy wall.lua", "xmlName": "Energy Wall"},
+  poisonfield: {"tile": "Green_06", "spellid": 26, "lvl": 11, "script": "data/spells/scripts/attack/poison field.lua", "xmlName": "Poison Field"},
+  poisonwall: {"tile": "Green_07", "spellid": 32, "lvl": 19, "script": "data/spells/scripts/attack/poison wall.lua", "xmlName": "Poison Wall"},
+  magicwall: {"tile": "Gold_01", "spellid": 86, "lvl": 20, "script": "data/spells/scripts/support/magic wall rune.lua", "xmlName": "Magic Wall", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  wildgrowth: {"tile": "Blue_08", "spellid": 94, "lvl": 18, "script": "data/spells/scripts/support/wild growth rune.lua", "xmlName": "Wild Growth"},
+  soulfire: {"tile": "Red_06", "spellid": 50, "lvl": 18, "script": "data/spells/scripts/attack/soul fire.lua", "xmlName": "Soulfire"},
+  paralyze: {"tile": "Cyan_05", "spellid": 54, "lvl": 32, "script": "data/spells/scripts/support/paralyze rune.lua", "xmlName": "Paralyze", "shop": {"price": 700, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  convince: {"tile": "Gold_07", "spellid": 12, "lvl": 12, "script": "built-in: convince", "xmlName": "Convince Creature", "shop": {"price": 80, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  animatedead: {"tile": "Purple_06", "spellid": 83, "lvl": 18, "script": "data/spells/scripts/summon/animate dead rune.lua", "xmlName": "Animate Dead", "shop": {"price": 375, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  destroyfield: {"tile": "Gold_05", "spellid": 30, "lvl": 13, "script": "data/spells/scripts/support/destroy field rune.lua", "xmlName": "Destroy Field", "shop": {"price": 45, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
   destroywall: {"tile": "Gold_04"},
-  disintegrate: {"tile": "Gold_08", "spellid": 78, "lvl": 21, "script": "data/spells/scripts/support/desintegrate rune.lua", "xmlName": "Desintegrate", "shop": {"price": 80, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
-  antidote: {"tile": "Green_04", "spellid": 31, "lvl": 15, "script": "data/spells/scripts/healing/antidote rune.lua", "xmlName": "Antidote Rune"},
+  disintegrate: {"tile": "Gold_08", "spellid": 78, "lvl": 15, "script": "data/spells/scripts/support/desintegrate rune.lua", "xmlName": "Desintegrate", "shop": {"price": 80, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  antidote: {"tile": "Green_04", "spellid": 31, "lvl": 12, "script": "data/spells/scripts/healing/antidote rune.lua", "xmlName": "Antidote Rune"},
   combustion: {"tile": "Red_07", "script": "data/spells/scripts/custom/combustion.lua", "xmlName": "Combustion"},
   energyarrow: {"tile": "Cyan_03", "script": "data/spells/scripts/attack/energy wave.lua", "xmlName": "Energy Arrow"},
   magicprison: {"tile": "Purple_08", "script": "data/spells/scripts/custom/magic prison.lua", "xmlName": "Magic Prison"},
@@ -1598,9 +1599,36 @@ const RUNE_REF = {
 };
 
 // v0.7.22: every rune needs a level and a magic level, as on the server (spells.xml lvl / maglv).
-// Runes without a level there (the server's custom ones) need level 30.
-for (const r of RUNES) r.lvl = (RUNE_REF[r.id] && RUNE_REF[r.id].lvl) || (r.kind === 'blank' ? 0 : 30);
+// Runes without a level there (the server's custom ones) need level 19 (was 30).
+// v0.7.363 (CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly"):
+// every rune and spell level above 8 is squeezed onto 8..50 in the same order: new = round(8 + (old - 8) * 42 / 82),
+// so the old highest (Strong Ethereal Spear, 90) is now 50. Levels of 8 and under are unchanged.
+for (const r of RUNES) r.lvl = (RUNE_REF[r.id] && RUNE_REF[r.id].lvl) || (r.kind === 'blank' ? 0 : 19);
 // what the rune seller asks (data/npc/scripts/runes.lua): price for that many charges
+// L37: one short line on what each rune does, for the wheel and the shop
+const FIELD_WORDS = { fire: 'fire', poison: 'poison', energy: 'energy' }, BLAST_WORDS = { fire: 'fire', ice: 'ice', earth: 'stones', energy: 'lightning', physical: 'force', holy: 'holy light' };
+const RUNE_TELL = {
+  missile: (r) => (r.burn ? 'Hits one enemy, who goes on burning' : r.id === 'sd' ? 'Hits one enemy very hard' : `Hits one enemy with ${BLAST_WORDS[r.element]}`),
+  area: (r) => (r.id === 'energyarrow' ? 'Hits every enemy in front of you' : `A blast of ${BLAST_WORDS[r.element]}: hits the enemy you aim at and everyone ${r.area === 'AREA_CROSS1X1' ? 'right beside it' : 'around it'}`),
+  field: (r) => `Leaves ${{ SINGLE: 'one spot', AREA_WALLFIELD: 'a line', AREA_SQUARE1X1: 'a square' }[r.area]} of ${FIELD_WORDS[r.field]} on the ground that hurts whoever walks in`,
+  heal: (r) => (r.id === 'uh' ? 'Heals you a lot' : 'Heals you'),
+  cure: () => 'Cures poison',
+  chameleon: (r) => `You look like what you face, for ${r.duration} seconds`,
+  wall: (r) => (r.look === 'plant' ? `Grows a thorny bush that blocks the way for ${r.duration} seconds, or until it's cut` : `A wall nobody can walk through for ${r.duration} seconds`),
+  prison: (r) => `Walls all around the spot you aim at for ${r.duration} seconds`,
+  paralyze: () => 'Slows one enemy to a crawl for a while',
+  convince: () => 'Makes a weaker creature follow you and fight for you, for some mana',
+  animate: () => 'Raises a dead body close by as a skeleton that fights for you',
+  destroyfield: () => 'Clears away a field of fire, poison or energy',
+  destroywall: () => 'Breaks a magic wall or wild growth',
+  disintegrate: () => 'Turns dead bodies to dust, with everything in them',
+  polymorph: (r) => `Turns the creatures you aim at into chickens for ${r.duration} seconds`,
+  drunk: (r) => `Makes the creatures you aim at stagger about for ${r.duration} seconds`,
+  stealth: (r) => `Creatures can't see you for ${r.duration} seconds, or until you attack`,
+  blank: () => 'An empty stone: it does nothing',
+};
+for (const r of RUNES) r.tell = RUNE_TELL[r.kind](r);
+const NO_RUNES = 'Buy runes in a magic shop';   // no creature drops any
 const RUNE_SHOP = RUNES.filter((r) => RUNE_REF[r.id] && RUNE_REF[r.id].shop).map((r) => ({ id: r.id, item: r.item, name: r.name, price: RUNE_REF[r.id].shop.price, charges: RUNE_REF[r.id].shop.charges }));
 
 // How each rune looks: which of the seven stones (by the symbol carved on it) and
@@ -1640,7 +1668,7 @@ const FIELDS = {
 
 // Tibia rune exhaustion: attack runes share a 2 s cooldown, healing 1 s
 const RUNE_COOLDOWN = { attack: 2, heal: 1 };
-const RUNE_RANGE = 7.5;     // metres (Tibia: about a screen)
+const RUNE_RANGE = 15;      // metres (v0.7.367, CM: "the range of runes should be about 2x it is now": was 7.5)
 
 function rollRune(rune, kit) {
   if (!rune.formula) return 0;
@@ -1649,7 +1677,7 @@ function rollRune(rune, kit) {
   return Math.round(a + (b - a) * t);
 }
 
-return { get AREAS() { return AREAS; }, get areaTiles() { return areaTiles; }, get RUNES() { return RUNES; }, get RUNE_REF() { return RUNE_REF; }, get RUNE_SHOP() { return RUNE_SHOP; }, get RUNE_LOOK() { return RUNE_LOOK; }, get FIELDS() { return FIELDS; }, get RUNE_COOLDOWN() { return RUNE_COOLDOWN; }, get RUNE_RANGE() { return RUNE_RANGE; }, get rollRune() { return rollRune; } };
+return { get AREAS() { return AREAS; }, get areaTiles() { return areaTiles; }, get RUNES() { return RUNES; }, get RUNE_REF() { return RUNE_REF; }, get RUNE_SHOP() { return RUNE_SHOP; }, get NO_RUNES() { return NO_RUNES; }, get RUNE_LOOK() { return RUNE_LOOK; }, get FIELDS() { return FIELDS; }, get RUNE_COOLDOWN() { return RUNE_COOLDOWN; }, get RUNE_RANGE() { return RUNE_RANGE; }, get rollRune() { return rollRune; } };
 })();
 
 // ===== app/data/npcs.js
@@ -3573,7 +3601,7 @@ const ACTION_LABELS = {
   // v1.0.19: no spells or runes in GCA, so they are not listed under Keys any more
   vocal: 'Horn (in a car) · burp / fart (on foot)',
   inventory: 'Inventory',
-  spendPoint: 'Spend skill point',
+  ...(globalThis.GCA_NO_SKILLS ? {} : { spendPoint: 'Spend skill point' }),
   god: 'God mode',
   talk: 'Interact (talk, loot, pick up / drop, use, doors)',
   heavy: 'Heavy attack',
@@ -17095,6 +17123,7 @@ function chickenAssets() {
   if (CHICK) return CHICK;
   const col = (geo, hex) => { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
   const merge = (list) => {
+    list = list.map((g) => (g.index ? g.toNonIndexed() : g));   // v1.0.265: (the pieces are counted as they are copied: no chicken could be made)
     let n = 0; for (const g of list) n += g.attributes.position.count;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
     for (let g of list) { g = g.index ? g.toNonIndexed() : g; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
@@ -17629,14 +17658,16 @@ class Creatures {
       if (d > 7 || (player && Math.hypot(c.x - player.x, c.z - player.z) > 10)) continue;
       if (d < best) { best = d; tgt = c; }
     }
+    if (!tgt && !r.pet && this.foes) for (const c of this.foes(r)) { const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < best) { best = d; tgt = c; } }   // v1.0.265: people (gcaRunes)
     r.want = 0; r.face = null;
     if (r.fpending) {
       r.fpending.t -= dt;
       if (r.fpending.t <= 0) {
         const p = r.fpending; r.fpending = null;
         if (!p.tgt.dead && Math.hypot(p.tgt.x - r.x, p.tgt.z - r.z) - r.radius - p.tgt.radius < 1.1) {
+          if (p.tgt.gca) this.onBiteFoe(r, p.tgt); else {
           const lost = this.hit(p.tgt, p.dmg, r.x, r.z, {});
-          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost);
+          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost); }
         }
       }
     }
@@ -18336,7 +18367,7 @@ class Creatures {
   }
 }
 
-return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; } };
+return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeChicken() { return makeChicken; } };
 })();
 
 // ===== app/data/attacks.js
@@ -31606,6 +31637,639 @@ class SharedLink {
 return { get SharedLink() { return SharedLink; } };
 })();
 
+// GCA V1 1.0.265 (owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads"): motes, blasts, hits and runefx are Looting Legends' own files, as of its v0.7.515
+// ===== app/view/motes.js
+__M["app/view/motes.js"] = (() => {
+// L93: the sparks, flames, puffs and scorch marks of spells, drawn together. Each was a mesh with a material of its own, and a fight of
+// eight players is hundreds of them. A Mote is only a place, a size, a turn, a color and an opacity, moved and removed as a mesh
+// would be; Motes draws all with the same shape at once, just before the picture is made. The picture stays the same: the farthest first,
+// light that adds up and color that covers mixed in one drawing, tone mapping and fog as each had them. Different shapes can't be in one
+// drawing, so what's near you, a little farther and far away are drawn apart: a wall of ice in front of you hides the flames behind it.
+
+const plane = new THREE.PlaneGeometry(1, 1);
+const VS = `attribute vec4 aColor; attribute vec4 aHow; varying vec4 vColor; varying vec3 vHow; varying vec2 vAt; varying vec3 vPlace;
+#include <common>
+#include <fog_pars_vertex>
+void main() {
+  vColor = aColor; vHow = aHow.xyz; vAt = uv;
+  #ifdef FACING
+    vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+    vec2 p = position.xy * vec2(instanceMatrix[0].x, instanceMatrix[1].y); float c = cos(aHow.w), s = sin(aHow.w);
+    mvPosition.xy += vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+  #else
+    vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  #endif
+  vPlace = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+// vHow: x 1 = adds light, 0 = covers; y 1 = tone mapped; z which picture
+const FS = `uniform sampler2D t0; uniform sampler2D t1; uniform sampler2D t2; uniform sampler2D t3; varying vec4 vColor; varying vec3 vHow; varying vec2 vAt; varying vec3 vPlace;
+#include <common>
+#include <fog_pars_fragment>
+void main() {
+  vec4 c = vColor;
+  #ifdef FACING
+    c *= vHow.z < 0.5 ? texture2D(t0, vAt) : vHow.z < 1.5 ? texture2D(t1, vAt) : vHow.z < 2.5 ? texture2D(t2, vAt) : texture2D(t3, vAt);
+  #endif
+  #ifdef MARK
+    c.a *= texture2D(t0, vAt).g;
+  #endif
+  #ifdef LIT
+    // F83: ice and stones have sides: the light comes from above, a little from one side
+    c.rgb *= 0.5 + 0.6 * max(0.0, dot(normalize(cross(dFdx(vPlace), dFdy(vPlace))), normalize((viewMatrix * vec4(0.45, 0.8, 0.35, 0.0)).xyz)));
+  #endif
+  gl_FragColor = c;
+  #ifdef TONE_MAPPING
+    if (vHow.y > 0.5) gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
+  #endif
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * c.a, c.a * (1.0 - vHow.x));
+}`;
+
+/** one spark, puff, flame or mark. material: only what the effects change while it lives */
+class Mote {
+  constructor(set) {
+    this.set = set; this.i = -1; this.visible = true; this.depth = 0;
+    this.position = new THREE.Vector3(); this.scale = new THREE.Vector3(1, 1, 1); this.rotation = set.facing ? null : new THREE.Euler();
+    this.material = { color: new THREE.Color(), opacity: 1, rotation: 0, dispose() {} };
+    this.adds = 1; this.toned = 1; this.picture = 0;
+  }
+  removeFromParent() { this.set.drop(this); }
+}
+const NEAR = [2, 4, 7, 12];      // metres in front of you where the next drawing begins
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Vector3(), farFirst = (a, b) => a.depth - b.depth;
+/** all motes of one shape */
+class MoteSet {
+  constructor(scene, geo, { order = 0, pictures = null, mark = false, lit = false } = {}) {
+    this.scene = scene; this.geo = geo; this.list = []; this.seen = []; this.facing = !!pictures && !mark; this.mark = mark; this.meshes = [];      // one mesh for each distance
+    const uniforms = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) };
+    for (let k = 0; k < 4; k++) uniforms['t' + k] = { value: pictures ? pictures[Math.min(k, pictures.length - 1)] : null };
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, defines: this.facing ? { FACING: 1 } : mark ? { MARK: 1 } : lit ? { LIT: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true });
+    if (mark) Object.assign(this.mat, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    this.order = order;
+  }
+  add(o = {}) { const m = Object.assign(new Mote(this), o); m.i = this.list.length; this.list.push(m); return m; }
+  drop(m) { if (m.i < 0) return; const last = this.list.pop(); if (last !== m) { this.list[m.i] = last; last.i = m.i; } m.i = -1; }
+  /** the mesh for distance `k`, with room for n */
+  _mesh(k, n) {
+    const old = this.meshes[k]; if (old && old.instanceMatrix.count >= n) return old;
+    if (old) { old.removeFromParent(); old.geometry.dispose(); old.dispose(); }
+    const room = Math.max(64, n, old ? old.instanceMatrix.count * 2 : 0);
+    const g = new THREE.BufferGeometry(); g.setIndex(this.geo.index); for (const q of ['position', 'uv']) if (this.geo.attributes[q]) g.setAttribute(q, this.geo.attributes[q]);
+    for (const q of ['aColor', 'aHow']) g.setAttribute(q, new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    const v = this.meshes[k] = new THREE.InstancedMesh(g, this.mat, room);
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.name = 'motes'; v.renderOrder = this.order; v.frustumCulled = false; v.matrixAutoUpdate = v.matrixWorldAutoUpdate = false; v.raycast = () => {};
+    v.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);      // three.js sorts by its middle: where _draw says the mesh is
+    this.scene.add(v); return v;
+  }
+  /** put those in front of this camera in the drawing, the farthest first. place: which set this is; of two at one distance the first is drawn first */
+  fill(camera, place) {
+    for (const v of this.meshes) if (v) v.visible = false;
+    if (!this.list.length) return;
+    const e = camera.matrixWorldInverse.elements, L = this.seen; L.length = 0;
+    for (const m of this.list) {
+      const p = m.position; if (!m.visible || !(m.material.opacity > 0)) continue;
+      m.depth = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14];
+      if (m.depth > Math.max(m.scale.x, m.scale.y, m.scale.z) * 1.5) continue;      // behind you
+      L.push(m);
+    }
+    L.sort(farFirst);
+    // marks lie on the ground: whatever you see over one stands in front of it, so they come first of all, as far away as the farthest
+    if (this.mark) { if (L.length) this._draw(camera, L, 0, L.length, this._mesh(0, L.length), Math.max(NEAR[NEAR.length - 1], -L[0].depth) + 1); L.length = 0; return; }
+    for (let i = 0, k = this.order ? 0 : NEAR.length; i < L.length; k--) {      // (those with an order of their own are alone in it: all at once)
+      let j = i; if (k) while (j < L.length && -L[j].depth >= NEAR[k - 1]) j++; else j = L.length;
+      if (j > i) this._draw(camera, L, i, j, this._mesh(k, j - i), (k ? NEAR[k - 1] : 0.5) + 0.5 - place * 0.02);
+      i = j;
+    }
+    L.length = 0;
+  }
+  _draw(camera, L, from, to, v, far) {
+    // where its middle is said to be, by which three.js sorts it among glass, water and the other sets
+    const w = camera.matrixWorld.elements, x = w[12] - w[8] * far, y = w[13] - w[9] * far, z = w[14] - w[10] * far, n = to - from;
+    v.visible = true; v.count = n; v.matrixWorld.makeTranslation(x, y, z);
+    const g = v.geometry.attributes, A = v.instanceMatrix.array, C = g.aColor.array, H = g.aHow.array;
+    for (let i = from, a = 0, c = 0; i < to; i++, a += 16, c += 4) {
+      const m = L[i], p = m.position, s = m.scale, q = m.material, k = q.color, r = m.rotation;
+      if (r && (r.x || r.y || r.z)) { M.compose(E.set(p.x - x, p.y - y, p.z - z), Q.setFromEuler(r), s); M.toArray(A, a); }
+      else { A[a] = s.x; A[a + 5] = s.y; A[a + 10] = s.z; A[a + 1] = A[a + 2] = A[a + 3] = A[a + 4] = A[a + 6] = A[a + 7] = A[a + 8] = A[a + 9] = A[a + 11] = 0; A[a + 12] = p.x - x; A[a + 13] = p.y - y; A[a + 14] = p.z - z; A[a + 15] = 1; }
+      C[c] = k.r; C[c + 1] = k.g; C[c + 2] = k.b; C[c + 3] = q.opacity;
+      H[c] = m.adds; H[c + 1] = m.toned; H[c + 2] = m.picture; H[c + 3] = q.rotation;
+    }
+    for (const [b, size] of [[v.instanceMatrix, 16], [g.aColor, 4], [g.aHow, 4]]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * size); b.needsUpdate = true; }
+  }
+}
+/** the motes of a scene: one set for each shape */
+class Motes {
+  constructor(scene) {
+    this.scene = scene; this.sets = new Map();
+    const before = scene.onBeforeRender;      // whoever draws the scene, from wherever
+    scene.onBeforeRender = (...a) => { before.apply(scene, a); let k = 0; for (const s of this.sets.values()) s.fill(a[2], k++); };
+  }
+  set(geo, opts = {}) {
+    const k = geo.uuid + (opts.order || 0) + (opts.mark ? 'mark' : opts.lit ? 'lit' : '');
+    if (!this.sets.has(k)) this.sets.set(k, new MoteSet(this.scene, geo, opts));
+    return this.sets.get(k);
+  }
+  /** pictures that always face you: up to four, a mote says which with `picture` */
+  facing(pictures) { return this.set(plane, { pictures }); }
+}
+const of = new WeakMap();
+/** the scene's motes, the same for everyone who asks */
+function motesOf(scene) { if (!of.has(scene)) of.set(scene, new Motes(scene)); return of.get(scene); }
+
+return { get Motes() { return Motes; }, get motesOf() { return motesOf; } };
+})();
+
+
+// ===== app/view/blasts.js
+__M["app/view/blasts.js"] = (() => {
+// F83 (Freddy's sheet F75): what the big blasts look like. Real ice, stones, lightning and light instead of white balls in a ring, a ring
+// of steel for Berserk and cracks in the ground for Groundshaker. RuneFx.blast asks for one by its look. Everything is a mote (motes.js),
+// so a whole blast is a handful of drawings. Nothing thick stays at eye height: dust, snow and smoke hug the ground.
+const { motesOf } = __M["app/view/motes.js"];
+
+const spike = new THREE.ConeGeometry(1, 1, 5); spike.translate(0, 0.5, 0);                 // stands on the ground
+const rock = new THREE.DodecahedronGeometry(1, 0);
+{ const p = rock.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.85 + 0.25 * Math.sin(x * 5 + y * 3 + z * 7); p.setXYZ(i, x * k, y * k * 0.85, z * k); } }
+const splinter = new THREE.OctahedronGeometry(1, 0);
+const rod = new THREE.CylinderGeometry(1, 1, 1, 5, 1);                                      // a piece of lightning, a crack, a ray
+const pillar = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); pillar.translate(0, 0.5, 0);
+const band = new THREE.RingGeometry(0.86, 1, 48); band.rotateX(-Math.PI / 2);
+const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.42 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ShapeGeometry(s); })();
+const bubble = new THREE.IcosahedronGeometry(1, 1);
+/** F106: a flat spiral of two turns, for what makes you dizzy */
+const spiral = (() => {
+  const N = 72, p = [], ix = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, a = u * Math.PI * 4, w = 0.075 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.06)); for (const k of [-1, 1]) p.push(Math.sin(a) * (u + w * k), 0, Math.cos(a) * (u + w * k)); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2, i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+})();
+const GLASS = [0x8a3cff, 0xc79aff, 0x6a22e0], LEAF = [0x4f8f34, 0x79b548, 0x35692a], ALE = [0xffb52e, 0xffd676, 0xe88f1a];
+const ICE = [0xa6dcff, 0xe4f6ff, 0x6db6ee], STONE = [0x8a7a66, 0x6e6152, 0xa39480], EARTH = [0x6b4d30, 0x84643f, 0x574029], GOLD = [0xffd24a, 0xffb21a, 0xfff0a8], STORM = [0xf4ecff, 0x9a5cff];
+const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), Q = new THREE.Quaternion(), C = new THREE.Color(), X = new THREE.Vector3(), Z = new THREE.Vector3(), B = new THREE.Matrix4();
+const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.random() * l.length | 0];
+const popUp = (u) => (u < 1 ? 1 - Math.pow(1 - u, 3) : 1);
+
+class Blasts {
+  constructor(scene, fx, rune) {
+    this.motes = motesOf(scene); this.fx = fx; this.rune = rune;
+    this.live = [];      // { m, t, life, tick }: a mote and what it does; t < 0 = not begun
+    this.due = [];       // { t, run }: later
+    this.looks = { winter: this.winter, ice: this.avalanche, earth: this.stones, energy: this.thunder, skies: this.skies, holy: this.caldera, berserk: this.berserk, quake: this.quake, poof: this.poof, explosion: this.explosion, drunk: this.drunk, unfield: this.unfield, shatter: this.shatter, wither: this.wither };
+  }
+  has(look) { return Object.hasOwn(this.looks, look); }
+  draw(look, tiles, groundAt, cx, cz) { this.at = { x: cx, y: groundAt(cx, cz), z: cz }; this.looks[look].call(this, tiles, groundAt, cx, cz); }
+
+  // ---- what they are made of
+  after(t, run) { if (t > 0) this.due.push({ t, run }); else run(); }
+  /** a mote that lives `life` seconds from `delay` on. tick(m, u, t): u runs from 0 to 1. lit: shaded, for solid things */
+  mote(geo, color, { op = 1, life = 1, delay = 0, adds = false, lit = false, order = 0 } = {}, tick) {
+    const m = this.motes.set(geo, { lit, order }).add({ adds: adds ? 1 : 0, toned: lit ? 1 : 0 });
+    m.material.color.set(color); if (lit) m.material.color.multiplyScalar(this.light()); m.material.opacity = op; m.visible = false;
+    this.live.push({ m, t: -delay, life, tick, op });
+    return m;
+  }
+  /** how light it is there: what doesn't shine by itself is as dark or as light as the ground it lies on (F95) */
+  light(at = this.at) { return this.fx.daylight ? this.fx.daylight(at) : 1; }
+  /** a color as it looks in the light at that spot */
+  inLight(color, x, y, z) { return C.set(color).multiplyScalar(this.light({ x, y, z })).getHex(); }
+  /** right in front of your eyes: a bolt there would cross the whole screen */
+  close(t) { const c = this.fx.camera; return !!c && Math.hypot(t.x - c.position.x, t.z - c.position.z) < 1.8; }
+  /** a soft low cloud that spreads over the ground: dust, snow, smoke */
+  low(x, y, z, color, { size = 0.34, life = 0.75, op = 0.34, out = null, delay = 0, grow = 0.75 } = {}) {
+    const c = this.inLight(color, x, y, z), vel = out || [rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)];
+    this.after(delay, () => this.fx.sprite({ x, y: y + size * 0.32, z }, 'smoke', { size, color: c, life: life * rnd(0.8, 1.2), grow, op, vel: [vel[0], 0.12, vel[2]], spin: rnd(-0.6, 0.6) }));
+  }
+  /** a jagged line of lightning from a to b that flickers and is gone. bend: how far it strays */
+  bolt(a, b, { w = 0.022, life = 0.2, delay = 0, bend = 0.16, parts = 0, cols = STORM } = {}) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = parts || Math.max(3, Math.min(9, Math.round(len / 0.45)));
+    let p = a; const seed = Math.random() * 9;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, j = i < n ? bend * Math.min(1, len) : 0, q = [a[0] + (b[0] - a[0]) * u + rnd(-j, j), a[1] + (b[1] - a[1]) * u + rnd(-j, j) * 0.6, a[2] + (b[2] - a[2]) * u + rnd(-j, j)];
+      for (const [k, color, adds, op] of [[2.7, cols[1], false, 0.4], [1, cols[0], false, 1]]) {
+        const m = this.mote(rod, color, { op, life, delay, adds, order: k > 1 ? 6 : 7 }, (m, u, t) => { m.material.opacity = op * (Math.sin(t * 95 + seed) > -0.55 ? 1 : 0.25) * (1 - u * u); });
+        this.span(m, p, q, w * k * (1 - 0.3 * u));
+      }
+      p = q;
+    }
+  }
+  /** lays a rod from p to q. flat: pressed against the ground */
+  span(m, p, q, w, flat = false) {
+    D.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); const len = D.length() || 0.001;
+    m.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); m.scale.set(w, len * 1.04, flat ? 0.012 : w); D.divideScalar(len);
+    if (flat) { X.crossVectors(D, UP).normalize(); m.rotation.setFromRotationMatrix(B.makeBasis(X, D, Z.crossVectors(X, D))); } else m.rotation.setFromQuaternion(Q.setFromUnitVectors(UP, D));
+  }
+  /** a chip thrown up from a spot, that falls and tumbles */
+  chip(x, y, z, geo, color, { size = 0.04, speed = 1.5, up = 1.8, life = 0.7, delay = 0, long = 1 } = {}) {
+    const a = Math.random() * TAU, s = speed * rnd(0.5, 1.2), vy = up * rnd(0.6, 1.2), rx = rnd(4, 11), ry = rnd(3, 9), k = size * rnd(0.7, 1.4);
+    this.mote(geo, color, { life, delay, lit: true }, (m, u, t) => {
+      m.position.set(x + Math.sin(a) * s * t, Math.max(y + k * 0.5, y + 0.05 + vy * t - 4.6 * t * t), z + Math.cos(a) * s * t); m.rotation.set(rx * t, ry * t, 0);
+      const f = k * (u > 0.75 ? (1 - u) * 4 : 1); m.scale.set(f, f * long, f);
+    });
+  }
+  /** something heavy that comes down on a tile. land(x, y, z): when it hits */
+  fall(x, y, z, geo, color, { size = 0.2, from = 2.6, secs = 0.2, stay = 0.5, delay = 0, bounce = 0.12 }, land) {
+    const lx = rnd(-0.5, 0.5), lz = rnd(-0.5, 0.5), turn = rnd(3, 8), tilt = Math.random() * 6; let down = false;
+    this.mote(geo, color, { life: secs + stay, delay, lit: true }, (m, u, t) => {
+      const f = Math.min(1, t / secs), s = t - secs, end = Math.min(1, (stay - s) / 0.22);
+      const hop = s > 0 && s < 0.26 ? Math.sin(s / 0.26 * Math.PI) * bounce : 0;
+      m.position.set(x + lx * (1 - f), y + size * 0.55 + from * (1 - f * f) + hop, z + lz * (1 - f)); m.rotation.set(tilt + turn * Math.min(t, secs + 0.26), tilt, turn * 0.4 * f);
+      m.scale.setScalar(size * Math.max(0.01, end));
+      if (!down && f >= 1) { down = true; land(x, y, z); }
+    });
+  }
+  ringOut(x, y, z, R, color, { life = 0.5, op = 0.8, delay = 0, adds = false } = {}) {
+    const m = this.mote(band, color, { life, delay, adds, op }, (m, u) => { const r = R * (0.15 + 0.85 * popUp(u)); m.scale.set(r, 1, r); m.material.opacity = op * (1 - u); });
+    m.position.set(x, y + 0.04, z);
+  }
+
+  // ---- the blasts. tiles: { x, z, ring }, ring = how many tiles from the middle
+  /** Eternal Winter: ice breaks out of the ground, lower near you and higher farther out */
+  winter(tiles, groundAt, cx, cz) {
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045, tall = Math.min(0.85, 0.2 + t.ring * 0.17), away = Math.atan2(t.x - cx, t.z - cz);
+      for (let i = 0; i < 3; i++) {
+        const x = t.x + rnd(-0.36, 0.36), z = t.z + rnd(-0.36, 0.36), h = tall * rnd(0.6, 1.25), w = h * rnd(0.17, 0.26), lean = rnd(0.1, 0.45), stay = rnd(0.95, 1.25);
+        const m = this.mote(spike, ICE[i], { op: 0.94, life: stay + 0.25, delay: delay + i * 0.03, lit: true }, (m, u, s) => {
+          const g = s < 0.14 ? popUp(s / 0.14) * 1.08 : s < 0.2 ? 1.08 - (s - 0.14) * 1.33 : s < stay ? 1 : Math.max(0.01, 1 - (s - stay) / 0.25); m.scale.set(w * Math.min(1, g + 0.2), h * g, w * Math.min(1, g + 0.2));
+        });
+        m.position.set(x, y - 0.02, z); m.rotation.set(Math.cos(away) * lean, rnd(0, 3), -Math.sin(away) * lean);
+      }
+      if (Math.random() < 0.55) this.low(t.x, y, t.z, 0xe8f6ff, { delay: delay + 0.05, op: 0.26, size: 0.4 });
+      if (Math.random() < 0.7) this.chip(t.x, y, t.z, splinter, 0xf2fbff, { delay: delay + 0.08, size: 0.022, up: 2.2, speed: 0.8, life: 0.8 });
+      this.rune.scorch(t.x, y, t.z, 0.6 + Math.random() * 0.15, this.inLight(0xc4e9ff, t.x, y, t.z), delay);
+    }
+    this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xaee4ff, 0.8);
+  }
+  /** Avalanche: lumps of ice and snow come down */
+  avalanche(tiles, groundAt, cx, cz) {
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045 + rnd(0, 0.06), x = t.x + rnd(-0.18, 0.18), z = t.z + rnd(-0.18, 0.18), size = rnd(0.13, 0.27);
+      this.fall(x, y, z, rock, pick(ICE), { size, delay, secs: 0.17, stay: rnd(0.4, 0.75), bounce: 0.05 }, (x, y, z) => {
+        for (let i = 0; i < 3; i++) this.chip(x, y, z, splinter, pick(ICE), { size: 0.045, long: 2.2, speed: 1.6, life: 0.6 });
+        this.low(x, y, z, 0xf4fbff, { op: 0.75, size: 0.48, life: 0.65 });
+      });
+      this.rune.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, this.inLight(0xd6f0ff, t.x, y, t.z), delay + 0.17);
+    }
+    this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xbdf0ff, 0.6);
+  }
+  /** Stone Shower */
+  stones(tiles, groundAt, cx, cz) {
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045 + rnd(0, 0.07);
+      this.fall(t.x + rnd(-0.18, 0.18), y, t.z + rnd(-0.18, 0.18), rock, pick(STONE), { size: rnd(0.13, 0.29), delay, secs: 0.17, stay: rnd(0.6, 1), bounce: rnd(0.08, 0.2) }, (x, y, z) => {
+        for (let i = 0; i < 2; i++) this.chip(x, y, z, rock, pick(STONE), { size: 0.045, speed: 1.4 });
+        this.low(x, y, z, 0xa08a66, { op: 0.65, size: 0.45 });
+      });
+      if (Math.random() < 0.6) this.fall(t.x + rnd(-0.4, 0.4), y, t.z + rnd(-0.4, 0.4), rock, pick(STONE), { size: rnd(0.06, 0.1), delay: delay + 0.08, secs: 0.16, stay: 0.6, bounce: 0.2 }, () => {});
+      this.rune.scorch(t.x, y, t.z, 0.45 + Math.random() * 0.15, 0x3a2a14, delay + 0.17);
+    }
+  }
+  /** where lightning goes into the ground */
+  struck(x, y, z, delay) {
+    this.after(delay, () => {
+      this.fx.sprite({ x, y: y + 0.1, z }, 'glow', { size: 0.5, color: 0xa66bff, life: 0.22, grow: 1.4, op: 0.9 }); this.fx.sprite({ x, y: y + 0.08, z }, 'glow', { size: 0.2, color: 0xffffff, life: 0.14, grow: 0.8, op: 1 });
+      for (let i = 0; i < 4; i++) { const a = Math.random() * TAU, d = rnd(0.25, 0.6); this.bolt([x, y + 0.04, z], [x + Math.sin(a) * d, y + 0.05, z + Math.cos(a) * d], { w: 0.011, parts: 3, bend: 0.12, life: 0.16 }); }
+    });
+    this.rune.scorch(x, y, z, 0.32, 0x140c1c, delay);
+  }
+  /** Thunderstorm, Energy Arrow and the energy runes: lightning strikes the ground and runs over it */
+  thunder(tiles, groundAt, cx, cz) {
+    const big = tiles.length > 20, high = big ? 4.6 : 2.2, order = tiles.filter((t) => !this.close(t)).sort(() => Math.random() - 0.5), n = Math.min(16, order.length, Math.ceil(tiles.length * (big ? 0.45 : 0.6)));
+    for (let i = 0; i < n; i++) {
+      const t = order[i], y = groundAt(t.x, t.z), delay = i ? t.ring * 0.045 + rnd(0, big ? 0.45 : 0.2) : 0;
+      this.bolt([t.x + rnd(-0.7, 0.7), y + high, t.z + rnd(-0.7, 0.7)], [t.x, y + 0.02, t.z], { w: big ? 0.03 : 0.022, life: 0.24, delay, bend: 0.22 }); this.struck(t.x, y, t.z, delay);
+    }
+    for (const t of tiles) {   // it creeps from tile to tile, ankle high
+      if (Math.random() < 0.35) continue;
+      const o = tiles.find((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z) < 1.5 && Math.random() < 0.4); if (!o) continue;
+      this.bolt([t.x, groundAt(t.x, t.z) + 0.08, t.z], [o.x, groundAt(o.x, o.z) + 0.08, o.z], { w: 0.014, delay: t.ring * 0.045 + rnd(0, 0.5), life: 0.18, bend: 0.2 });
+    }
+    this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xdcc2ff, Math.min(1.4, 0.4 + tiles.length / 30));
+  }
+  /** Rage of the Skies: a dark cloud over your head full of lightning (v0.7.368, CM: wide, tall, with arcs all through it), that strikes all round you */
+  skies(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz))), puffs = [], S = Math.sqrt(this.light());
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.39996, r = R * Math.sqrt((i + 0.5) / 46), p = { x: cx + Math.sin(a) * r, y: g + rnd(2.9, 3.7), z: cz + Math.cos(a) * r }, delay = r * 0.03;
+      puffs.push({ ...p, at: delay });
+      this.after(delay, () => this.fx.sprite(p, 'smoke', { size: rnd(1.1, 1.7), color: C.set(pick([0x4a3f74, 0x5d4c94, 0x352d56])).multiplyScalar(S).getHex(), life: rnd(1.25, 1.5), grow: 0.3, op: 0.6, vel: [0, 0.08, 0], spin: rnd(-0.4, 0.4) }));
+    }
+    for (let i = 0; i < 26; i++) {   // arcs in the cloud
+      const p = pick(puffs), q = puffs.find((o) => o !== p && Math.hypot(o.x - p.x, o.z - p.z) < 2.2 && Math.random() < 0.3); if (!q) continue;
+      this.bolt([p.x, p.y - 0.25, p.z], [q.x, q.y - 0.25, q.z], { w: 0.018, life: 0.16, delay: p.at + rnd(0.05, 1.05), bend: 0.2 });
+    }
+    const far = tiles.filter((t) => t.ring > 1 && !this.close(t)).sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(18, far.length); i++) {
+      const t = far[i], y = groundAt(t.x, t.z), delay = 0.05 + t.ring * 0.045 + rnd(0, 0.65);
+      this.bolt([t.x + rnd(-0.6, 0.6), g + 3.1, t.z + rnd(-0.6, 0.6)], [t.x, y + 0.02, t.z], { w: 0.026, life: 0.24, delay, bend: 0.24 }); this.struck(t.x, y, t.z, delay);
+    }
+    for (let k = 0; k < 5; k++) this.after(k * 0.2, () => this.rune.lightFlash(cx, g, cz, k % 2 ? 0xffffff : 0xdcc2ff, 0.4 + Math.random() * 0.5));
+  }
+  /** Divine Caldera: light breaks out of the ground */
+  caldera(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(0.6, ...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz)));
+    this.ringOut(cx, g, cz, R + 0.4, 0xffc02a, { life: 0.75, op: 0.95 }); this.ringOut(cx, g, cz, R * 0.72, 0xfff0a8, { life: 0.6, op: 0.85, delay: 0.08 });
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.05, h = Math.min(1.7, 0.45 + t.ring * 0.42), x = t.x + rnd(-0.12, 0.12), z = t.z + rnd(-0.12, 0.12);
+      for (const [w, color, op] of [[0.2, 0xffc93a, 0.34], [0.09, 0xfffbe0, 0.6]]) {
+        const m = this.mote(pillar, color, { op, life: 0.95, delay, order: 5 }, (m, u) => { const f = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85; m.scale.set(w * (0.3 + 0.7 * f), h * popUp(u * 5), w * (0.3 + 0.7 * f)); m.material.opacity = op * f; });
+        m.position.set(x, y, z);
+      }
+      for (let i = 0; i < 2; i++) this.after(delay + rnd(0, 0.35), () => this.fx.spark({ x: t.x + rnd(-0.4, 0.4), y: y + 0.05, z: t.z + rnd(-0.4, 0.4) }, pick(GOLD), { size: 0.02, vel: [0, rnd(0.7, 1.5), 0], life: rnd(0.45, 0.8), dark: true, op: 1 }));
+      this.rune.scorch(t.x, y, t.z, 0.6, 0xffe27a, delay);
+    }
+    this.rune.lightFlash(cx, g, cz, 0xffd76a, 1.1);
+  }
+  /** Berserk: your weapon goes all the way round */
+  berserk(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(1, ...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz)));
+    this.fx.steel({ x: cx, y: g + 0.74, z: cz }, 0, R + 0.1, { turns: 1.5, arc: 3.3, life: 0.42 }); this.fx.steel({ x: cx, y: g + 0.5, z: cz }, 2.6, R - 0.2, { turns: 1.5, arc: 2.6, life: 0.42, delay: 0.05 });
+    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, d = R * rnd(0.75, 1), x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; this.low(x, groundAt(x, z), z, 0xb39c74, { delay: i / 18 * 0.25, size: 0.36, op: 0.5, life: 0.5, out: [Math.sin(a) * 1.2 + Math.cos(a), 0, Math.cos(a) * 1.2 - Math.sin(a)] }); }
+  }
+  /** Groundshaker: the ground cracks open round you, slabs jump and dust rolls out */
+  quake(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(1, ...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz))) + 0.3, n = 9, turn = Math.random();
+    for (let i = 0; i < n; i++) {
+      let a = (i + turn) / n * TAU, d = 0.3, p = null; const steps = 7;
+      for (let k = 0; k <= steps; k++) {
+        const x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, q = [x, groundAt(x, z) + 0.012, z];
+        if (p) {
+          const w = 0.075 * (1 - k / (steps + 2)), delay = k * 0.028;
+          for (const [m0, color, wide] of [[0, 0x7d5c3a, 2.1], [1, 0x140c06, 1]]) {
+            const m = this.mote(rod, color, { life: 3.2, delay, op: 1, lit: !m0, order: 0 }, (m, u) => { m.material.opacity = u > 0.7 ? (1 - u) / 0.3 : 1; });
+            this.span(m, p, q, w * wide, true); m.position.y += m0 ? 0.012 : 0.004;
+          }
+          if (Math.random() < 0.55) this.slab((p[0] + q[0]) / 2, q[1], (p[2] + q[2]) / 2, a, delay);
+          if (k === 4 && i % 2) { const b = a + 0.6, x2 = x + Math.sin(b) * 0.55, z2 = z + Math.cos(b) * 0.55, m = this.mote(rod, 0x140c06, { life: 3.2, delay: delay + 0.03 }, (m, u) => { m.material.opacity = u > 0.7 ? (1 - u) / 0.3 : 1; }); this.span(m, q, [x2, groundAt(x2, z2) + 0.012, z2], w * 0.7, true); m.position.y += 0.012; }
+        }
+        p = q; d += (R - 0.3) / steps; a += rnd(-0.24, 0.24);
+      }
+    }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, x = cx + Math.sin(a) * 0.7, z = cz + Math.cos(a) * 0.7, s = R * 1.25; this.low(x, groundAt(x, z), z, 0xa88a60, { size: 0.42, op: 0.7, life: 0.8, grow: 0.9, out: [Math.sin(a) * s, 0, Math.cos(a) * s] }); }
+    for (const t of tiles) if (Math.random() < 0.8) this.chip(t.x, groundAt(t.x, t.z), t.z, rock, pick(EARTH), { size: 0.05, up: 2, speed: 0.5, delay: t.ring * 0.05 });
+  }
+  slab(x, y, z, a, delay) {
+    const s = rnd(0.1, 0.2), up = rnd(0.12, 0.3), tilt = rnd(0.25, 0.7), side = Math.random() < 0.5 ? 1 : -1; x += Math.cos(a) * 0.13 * side; z -= Math.sin(a) * 0.13 * side;
+    this.mote(rock, pick(EARTH), { life: 2.6, delay, lit: true }, (m, u, t) => {
+      const hop = t < 0.3 ? Math.sin(t / 0.3 * Math.PI) * up : 0, k = u > 0.85 ? (1 - u) / 0.15 : 1; m.position.set(x, y + hop + s * 0.1 * k, z); m.scale.set(s * k, s * 0.42 * k, s * 0.8 * k); m.rotation.set(tilt * Math.min(1, t / 0.3), a, tilt * 0.5 * side);
+    });
+  }
+  /** Explosion: a bang of fire that throws up earth, and smoke that rolls over the ground (it hung at eye height for 4 seconds) */
+  explosion(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz);
+    this.fx.sprite({ x: cx, y: g + 0.35, z: cz }, 'glow', { size: 1.5, color: 0xff8a2a, life: 0.3, grow: 2.5, op: 1 }); this.fx.sprite({ x: cx, y: g + 0.35, z: cz }, 'glow', { size: 0.8, color: 0xfff4d0, life: 0.18, grow: 2, op: 1 });
+    this.ringOut(cx, g, cz, 2, 0xffc46a, { life: 0.3, op: 0.7 });
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
+      this.fx.flames(t.x, t.z, { y, radius: 0.4, count: t.ring ? 14 : 20, height: 2, delay, embers: 5, smoke: false });
+      for (let i = 0; i < 4; i++) this.chip(t.x, y, t.z, rock, pick(EARTH), { size: 0.05, up: 3, speed: 1.3, delay });
+      for (let k = 0; k < 3; k++) this.low(t.x + rnd(-0.25, 0.25), y, t.z + rnd(-0.25, 0.25), [0x3a3532, 0x565049, 0x746c64][k], { delay: delay + 0.15 + k * 0.1, size: 0.5, life: 0.95, op: 0.75 });
+      this.rune.scorch(t.x, y, t.z, 0.6 + Math.random() * 0.15, 0x140c08, delay);
+    }
+    this.rune.lightFlash(cx, g, cz, 0xffc23a, 1.5);
+  }
+  /** Polymorph: a puff of colored smoke with stars and feathers */
+  poof(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz);
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.05;
+      for (let i = 0; i < 2; i++) this.low(t.x + rnd(-0.25, 0.25), y + rnd(0, 0.18), t.z + rnd(-0.25, 0.25), pick([0xff9ad8, 0xc79aff, 0x9affc8, 0xfff0a0]), { delay, size: 0.62, op: 0.9, life: 0.75, grow: 0.8 });
+      for (let i = 0; i < 2; i++) this.float(star, pick([0xffe14a, 0xffffff, 0xff8ad0]), t.x + rnd(-0.4, 0.4), y, t.z + rnd(-0.4, 0.4), { size: 0.085, up: 1.7, delay, life: 0.85, spin: 6 });
+      this.float(splinter, 0xfffdf4, t.x + rnd(-0.4, 0.4), y, t.z + rnd(-0.4, 0.4), { size: 0.08, flat: true, up: 1.9, delay: delay + 0.05, life: 1.5, spin: 2.5 });
+    }
+    this.ringOut(cx, g, cz, 1.7, 0xff9ad8, { life: 0.4, op: 0.8 }); this.rune.lightFlash(cx, g, cz, 0xffa8e0, 0.8);
+  }
+  /** Drunkenness (F106): ale splashes, bubbles wobble up and burst, and a spiral turns over the ground */
+  drunk(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz);
+    for (const [turn, size, color, op] of [[1, 1.45, 0xffd676, 0.9], [-0.6, 0.8, 0xfff3d0, 0.8]]) {
+      const m = this.mote(spiral, color, { life: 1.5, op }, (m, u, t) => { const k = size * popUp(u * 3.5); m.scale.set(k, 1, k); m.rotation.y = -turn * t * 5; m.material.opacity = op * Math.min(1, (1 - u) * 2.5); });
+      m.position.set(cx, g + (turn > 0 ? 0.07 : 0.1), cz);
+    }
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.05;
+      this.low(t.x, y, t.z, 0xe8b050, { delay, size: 0.5, op: 0.4, life: 0.9 });
+      for (let i = 0; i < 3; i++) this.chip(t.x, y, t.z, splinter, pick(ALE), { size: 0.035, up: 2.6, speed: 0.9, delay });
+      if (!this.close(t)) for (let i = 0; i < 3; i++) this.bubble(t.x + rnd(-0.45, 0.45), y, t.z + rnd(-0.45, 0.45), { size: rnd(0.05, 0.12), delay: delay + rnd(0, 0.5), up: rnd(0.8, 1.35) });
+    }
+    this.rune.lightFlash(cx, g, cz, 0xffc45a, 0.6);
+  }
+  /** wobbles up, and bursts into drops */
+  bubble(x, y, z, { size, delay, up }) {
+    const ph = Math.random() * 6, life = rnd(0.7, 1.1); let last = 0;
+    const at = (t) => [x + Math.sin(ph + t * 6) * 0.09, y + 0.08 + up * t, z + Math.cos(ph + t * 5) * 0.09];
+    this.mote(bubble, pick(ALE), { op: 0.6, life, delay }, (m, u, t) => {
+      const k = size * Math.min(1, t * 6), w = 1 + 0.12 * Math.sin(t * 16 + ph); m.position.set(...at(t)); m.scale.set(k * w, k / w, k * w); if (u > 0.93) m.material.opacity = 0;
+      if (u > 0.93 && !last) { last = 1; for (let i = 0; i < 3; i++) this.fx.spark({ x: m.position.x, y: m.position.y, z: m.position.z }, 0xfff0c0, { size: 0.014, vel: [rnd(-0.7, 0.7), rnd(0, 0.8), rnd(-0.7, 0.7)], life: 0.25, dark: true, op: 1 }); }
+    });
+    this.mote(splinter, 0xffffff, { op: 0.9, life: life * 0.93, delay }, (m, u, t) => { const p = at(t), k = size * Math.min(1, t * 6); m.position.set(p[0] + k * 0.35, p[1] + k * 0.55, p[2] + k * 0.35); m.scale.setScalar(k * 0.2); });
+  }
+  /** Destroy Field (F106): a ring of light closes and takes the fire, poison and lightning with it, up and away */
+  unfield(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), secs = 0.5;
+    for (const [delay, R, color] of [[0, 1.6, 0xd8f4ff], [0.1, 1.25, 0x8ad8ff]]) this.mote(band, color, { life: secs, delay, op: 0.95 }, (m, u) => { const k = R * (1 - u * u) + 0.02; m.scale.set(k, 1, k); m.material.opacity = 0.95 * Math.min(1, (1 - u) * 5); }).position.set(cx, g + 0.06, cz);
+    for (let i = 0; i < 36; i++) {
+      const a = i * 2.39996, R = rnd(0.5, 1.4), color = [0xff7a1f, 0x58c83a, 0xa66bff][i % 3], delay = rnd(0, 0.16), top = rnd(1.1, 1.7), size = rnd(0.05, 0.09);
+      this.mote(splinter, color, { life: 0.85, delay }, (m, u, t) => {
+        const q = Math.min(1, t / secs), r = R * (1 - q * q) + 0.03, b = a + q * q * 4 + t * 2, f = Math.max(0, (t - secs * 0.6) / (0.85 - secs * 0.6)); m.position.set(cx + Math.sin(b) * r, g + 0.16 + 0.12 * Math.sin(i) * (1 - q) + top * f * f, cz + Math.cos(b) * r);
+        const k = size * (1 - f * 0.8) * Math.min(1, t * 12); m.scale.set(k, k * (1.4 + 3 * f), k); m.rotation.set(0, b, 0);
+      });
+    }
+    this.after(secs * 0.8, () => {
+      this.fx.sprite({ x: cx, y: g + 0.25, z: cz }, 'glow', { size: 0.7, color: 0xbfeaff, life: 0.3, grow: 1.2, op: 0.9 }); this.ringOut(cx, g, cz, 0.9, 0xf2fcff, { life: 0.4, op: 0.7 });
+      for (let i = 0; i < 10; i++) this.float(star, 0xeaf9ff, cx + rnd(-0.6, 0.6), g, cz + rnd(-0.6, 0.6), { size: 0.04, up: rnd(0.5, 1), delay: rnd(0, 0.15), life: 0.7, spin: 4 });
+    });
+    this.rune.lightFlash(cx, g, cz, 0xbfe8ff, 0.5);
+  }
+  /** a wall that was there comes down in pieces: they fly off, fall and lie a while */
+  pieces(cx, g, cz, cols, geo, { n, size, long, lit = true, op = 0.9, out = 1.5 }) {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996, h = 0.12 + 1.7 * ((i * 0.7548777) % 1), d = rnd(0.25, 0.5), x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, v = out * rnd(0.5, 1.2), vy = rnd(0.4, 2), k = size * rnd(0.6, 1.5), spin = [rnd(-9, 9), rnd(-9, 9)], life = rnd(1.1, 1.6);
+      const land = (vy + Math.sqrt(vy * vy + 4 * 4.6 * h)) / 9.2;
+      this.mote(geo, cols[i % cols.length], { op, life, lit }, (m, u, t) => { const f = Math.min(t, land), e = Math.min(1, (1 - u) * 4); m.position.set(x + Math.sin(a) * v * f, g + 0.03 + Math.max(0, h + vy * f - 4.6 * f * f), z + Math.cos(a) * v * f); m.rotation.set(spin[0] * f, a, spin[1] * f); m.scale.set(k * e, k * long * e, k * 0.3 * e); });
+    }
+  }
+  /** Destroy Magic Wall (F106): cracks of light run over it, and it bursts like glass */
+  shatter(tiles, groundAt, mx, mz) {
+    for (const { x: cx, z: cz } of tiles.slice(0, 12)) {      // a tile for each wall, never more than a few
+      const g = groundAt(cx, cz), few = tiles.length > 2;
+      for (let i = 0; i < (few ? 4 : 7); i++) { const a = i * 2.39996, b = a + rnd(0.6, 1.6), d = 0.52; this.bolt([cx + Math.sin(a) * d, g + rnd(0.1, 0.9), cz + Math.cos(a) * d], [cx + Math.sin(b) * d, g + rnd(1, 1.9), cz + Math.cos(b) * d], { w: 0.016, life: 0.26, bend: 0.14, cols: [0xffffff, 0x9a5cff] }); }
+      this.pieces(cx, g, cz, GLASS, splinter, { n: few ? 22 : 52, size: 0.12, long: 1.9 });
+      this.fx.sprite({ x: cx, y: g + 0.95, z: cz }, 'glow', { size: 1.3, color: 0x9a5cff, life: 0.25, grow: 1.6, op: 0.8 }); this.ringOut(cx, g, cz, 1.7, 0xc79aff, { life: 0.4, op: 0.8 });
+    }
+    this.rune.lightFlash(mx, groundAt(mx, mz), mz, 0xa66bff, 0.9);
+  }
+  /** the same rune on Wild Growth: leaves and twigs */
+  wither(tiles, groundAt) {
+    for (const { x: cx, z: cz } of tiles.slice(0, 12)) {
+      const g = groundAt(cx, cz);
+      this.pieces(cx, g, cz, LEAF, splinter, { n: tiles.length > 2 ? 20 : 40, size: 0.09, long: 1.5, op: 1, out: 1.2 }); this.pieces(cx, g, cz, EARTH, rod, { n: 10, size: 0.022, long: 14, op: 1, out: 1 });
+      for (let i = 0; i < 6; i++) this.low(cx + rnd(-0.4, 0.4), g, cz + rnd(-0.4, 0.4), 0x8f9a5a, { size: 0.45, op: 0.45, life: 0.8 });
+    }
+  }
+  /** goes up, slows, and sways down again */
+  float(geo, color, x, y, z, { size, up, delay, life, spin, flat = false }) {
+    const ph = Math.random() * 6, sway = flat ? 0.18 : 0.05;
+    this.mote(geo, color, { life, delay }, (m, u, t) => {
+      m.position.set(x + Math.sin(ph + t * 5) * sway, y + 0.1 + up * t * Math.exp(-t * (flat ? 1.6 : 1)) , z + Math.cos(ph + t * 4) * sway);
+      m.rotation.set(flat ? 1.2 + Math.sin(ph + t * 5) * 0.5 : 0, ph + t * spin, ph + t * spin * 0.6); const k = size * Math.min(1, t * 9, (1 - u) * 4); m.scale.set(flat ? k * 0.5 : k, flat ? k * 1.7 : k, flat ? k * 0.12 : k);
+    });
+  }
+
+  clear() { for (const p of this.live) p.m.removeFromParent(); this.live = []; this.due = []; }
+  update(dt) {
+    for (let i = this.due.length - 1; i >= 0; i--) { const d = this.due[i]; d.t -= dt; if (d.t <= 0) { this.due.splice(i, 1); d.run(); } }
+    for (let i = this.live.length - 1; i >= 0; i--) {
+      const p = this.live[i]; p.t += dt; if (p.t < 0) continue;
+      if (p.t >= p.life) { p.m.removeFromParent(); const last = this.live.pop(); if (last !== p) this.live[i] = last; continue; }
+      p.m.visible = true; if (p.tick) p.tick(p.m, p.t / p.life, p.t);
+    }
+  }
+}
+
+return { get Blasts() { return Blasts; } };
+})();
+
+
+// ===== app/view/hits.js
+__M["app/view/hits.js"] = (() => {
+// F85 (Freddy's sheet F75, set 3): what a spell does where it hits, and the waves and the beam: spikes, light, bands that hold, ice, lightning
+// and earth, instead of colored balls. SpellFx.burst and SpellFx.wave ask for one by its look. Drawn with motes like the blasts.
+const { Blasts } = __M["app/view/blasts.js"];
+
+const spike = new THREE.ConeGeometry(1, 1, 5); spike.translate(0, 0.5, 0);
+const drop = new THREE.ConeGeometry(1, 1, 5); drop.rotateX(Math.PI); drop.translate(0, 0.5, 0);      // an icicle: its point is where it stands
+const rock = new THREE.IcosahedronGeometry(1, 0), splinter = new THREE.OctahedronGeometry(1, 0);
+rock.scale(1, 0.6, 0.8);
+const pillar = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); pillar.translate(0, 0.5, 0);
+const beam = new THREE.CylinderGeometry(1, 1, 1, 6, 1);
+const band = new THREE.TorusGeometry(1, 0.075, 5, 28); band.rotateX(Math.PI / 2);
+const link = new THREE.TorusGeometry(1, 0.32, 4, 8), bubble = new THREE.IcosahedronGeometry(1, 1);
+const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.42 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false }); })();
+const STONE = [0x8a7a66, 0x6e6152, 0xa39480], EARTH = [0x6b4d30, 0x84643f, 0x574029], ICE = [0xa6dcff, 0xe4f6ff, 0x6db6ee];
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.random() * l.length | 0];
+
+class Hits extends Blasts {
+  constructor(scene, fx) {
+    super(scene, fx, { scorch() {}, lightFlash() {} });
+    this.looks = { stalagmite: this.stalagmite, icicle: this.icicle, holylight: this.holylight, hold: this.hold, dizzy: this.dizzy };
+    this.waves = { ice: this.iceWave, energy: this.energyWave, earth: this.earthWave, beam: this.beam };
+    this.who = null;      // main.js: who stands at a spot, as a function that says where they are now ({ x, y, z, r, h }), or null when it's over
+  }
+  ground(x, z, y) { return this.fx.groundAt ? this.fx.groundAt(x, z) : y; }
+  /** how far from the middle of whoever stands there you can see something */
+  girth(x, y, z) { const at = this.who && this.who(x, y, z), p = at && at(); return Math.max(0.3, Math.min(0.9, p ? p.r + 0.08 : 0.4)); }
+  hit(look, pos, n, power) { this.looks[look].call(this, pos.x, pos.y, pos.z, this.ground(pos.x, pos.z, pos.y - 0.4), n, power); }
+
+  /** a spike that shoots out of the ground, stands a while and sinks away. lean: which way and how far it leans */
+  grow(geo, color, x, y, z, { h, w, lean = [0, 0], delay = 0, stay = 0.7 }) {
+    const m = this.mote(geo, color, { life: stay + 0.25, delay, lit: true }, (m, u, t) => {
+      const g = t < 0.1 ? t / 0.1 * 1.1 : t < 0.16 ? 1.1 - (t - 0.1) * 1.67 : t < stay ? 1 : Math.max(0.01, 1 - (t - stay) / 0.25); m.scale.set(w * Math.min(1, g + 0.15), h * g, w * Math.min(1, g + 0.15));
+    });
+    m.position.set(x, y - 0.03, z); m.rotation.set(Math.cos(lean[0]) * lean[1], rnd(0, 3), -Math.sin(lean[0]) * lean[1]);
+  }
+  /** Stalagmite: stone comes up under it */
+  stalagmite(x, y, z, g) {
+    const R = this.girth(x, y, z);      // round it, not inside it, where nobody sees them
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd(-0.15, 0.15), d = R + (i % 2 ? 0.2 : 0.06); this.grow(spike, pick(STONE), x + Math.sin(a) * d, g, z + Math.cos(a) * d, { h: i % 2 ? rnd(0.4, 0.6) : rnd(0.95, 1.3), w: i % 2 ? 0.1 : 0.16, lean: [a + Math.PI, i % 2 ? -0.3 : 0.16], delay: i * 0.012, stay: rnd(0.7, 0.9) }); }
+    for (let i = 0; i < 9; i++) this.chip(x, g, z, rock, pick(STONE), { size: 0.045, up: 2.6, speed: 1.1 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; this.low(x + Math.sin(a) * R, g, z + Math.cos(a) * R, 0xa08a66, { size: 0.4, op: 0.55, life: 0.7, out: [Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7] }); }
+  }
+  /** Icicle: they come down on it and break */
+  icicle(x, y, z, g) {
+    const R = this.girth(x, y, z) + 0.05;
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + 0.4, d = R * rnd(0.9, 1.25), px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, h = rnd(0.75, 1.15), w = h * 0.15, delay = (i * 5 % 6) * 0.04, stay = 0.5; let down = false;
+      this.mote(drop, ICE[i % 3], { life: 0.12 + stay, delay, lit: true, op: 0.95 }, (m, u, t) => {
+        const f = Math.min(1, t / 0.12), end = Math.min(1, (0.12 + stay - t) / 0.12); m.position.set(px, g - 0.08 + 1.9 * (1 - f * f), pz); m.scale.set(w, h * Math.max(0.01, end), w);
+        if (!down && f >= 1) { down = true; for (let k = 0; k < 5; k++) this.chip(px, g + 0.15, pz, splinter, pick(ICE), { size: 0.04, long: 2.2, speed: 1.5, up: 2.2, life: 0.6 }); this.low(px, g, pz, 0xeaf8ff, { size: 0.45, op: 0.65, life: 0.65 }); }
+      });
+    }
+  }
+  /** Holy Missile: a shaft of light, and rays all round */
+  holylight(x, y, z, g) {
+    const R = this.girth(x, y, z) * 0.7;
+    this.ringOut(x, g, z, 0.95, 0xffc93a, { life: 0.5, op: 0.95 });
+    for (const [w, color, op] of [[0.3, 0xffc93a, 0.42], [0.12, 0xfffbe0, 0.6]]) this.mote(pillar, color, { life: 0.65, op, order: 5 }, (m, u) => { const f = u < 0.12 ? u / 0.12 : 1 - (u - 0.12) / 0.88; m.scale.set((w + R) * f + 0.004, 3 * Math.min(1, u * 8), (w + R) * f + 0.004); m.material.opacity = op * f; }).position.set(x, g, z);
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.39996, up = rnd(-0.2, 0.9), q = Math.sqrt(1 - up * up), d = [Math.sin(a) * q, up, Math.cos(a) * q], long = rnd(0.35, 0.6);
+      this.mote(beam, i % 2 ? 0xffd75a : 0xfffbe0, { life: 0.38, delay: 0.02, op: 0.95 }, (m, u) => { const s = R + 0.75 * u, e = s + long * (1 - u); this.span(m, [x + d[0] * s, y + d[1] * s, z + d[2] * s], [x + d[0] * e, y + d[1] * e, z + d[2] * e], 0.016 * (1 - u) + 0.003); });
+    }
+  }
+  /** Paralyze: glowing bands close round it and hold it for `secs` */
+  hold(x, y, z, g, secs) {
+    const at = this.who && this.who(x, y, z), still = { x, y: g, z, r: 0.35, h: Math.max(0.6, (y - g) * 2) }, life = Math.max(1, secs || 1), D = { p: still }; let over = 0;
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 9; k++) {
+      const first = !i && !k; if (k > 6 && i === 1) continue;
+      this.mote(k ? link : band, k ? 0xe8ff9a : [0x9fd82a, 0xc8f05a, 0x9fd82a][i], { life, op: 0.95 }, (m, u, t) => {
+        if (first) { const now = at && !over ? at() : still; if (now) D.p = now; else if (!over) over = t; }
+        const p = D.p, end = over ? Math.max(0, 1 - (t - over) / 0.25) : Math.min(1, (life - t) / 0.3), shut = 1 + 1.6 * Math.max(0, 1 - t / 0.22), R = (p.r + 0.12) * shut, h = p.y + p.h * (0.2 + 0.27 * i), a = k / 8 * TAU + t * (i % 2 ? -1.3 : 1.3), tilt = (i - 1) * 0.22, py = Math.sin(a) * tilt * R;
+        if (!end) { m.scale.setScalar(1e-4); return; }
+        if (!k) { m.position.set(p.x, h, p.z); m.rotation.set(0, 0, Math.atan(tilt)); m.scale.set(R, 0.6 * end, R); m.material.opacity = 0.9 * end; } else { m.position.set(p.x + Math.sin(a) * R, h + py, p.z + Math.cos(a) * R); m.rotation.set(0, a, 0.5); m.scale.setScalar(0.05 * end + 1e-4); }
+      });
+    }
+  }
+
+  /** Drunkenness (F106): stars and bubbles go round its head for `secs` */
+  dizzy(x, y, z, g, secs) {
+    const at = this.who && this.who(x, y, z, 'drunkUntil'), life = Math.max(1, secs || 1), D = { p: { x, y: g, z, r: 0.35, h: Math.max(0.6, (y - g) * 2) } }; let over = 0;
+    for (let i = 0; i < 7; i++) {
+      const big = i < 4, a0 = big ? i / 4 * TAU : (i - 4) / 3 * TAU + 0.5;
+      this.mote(big ? star : bubble, big ? (i % 2 ? 0xffffff : 0xffe14a) : 0xffb52e, { life, op: big ? 1 : 0.7 }, (m, u, t) => {
+        if (!i) { const now = at && !over ? at() : null; if (now) D.p = now; else if (at && !over) over = t; }
+        const p = D.p, k = Math.min(1, t * 4) * (over ? Math.max(0, 1 - (t - over) / 0.25) : Math.min(1, (life - t) / 0.4)), R = Math.max(0.24, Math.min(0.5, p.r + 0.06)), a = a0 + t * (big ? 3.4 : 2.2), tilt = 0.09 * Math.sin(a + t * 1.7);
+        m.position.set(p.x + Math.sin(a) * R, p.y + (p.top || p.h) + 0.1 + tilt + (big ? 0 : 0.12), p.z + Math.cos(a) * R); m.rotation.set(0, a, big ? t * 3 : 0); m.scale.setScalar((big ? 0.085 : 0.035) * k + 1e-4);
+      });
+    }
+  }
+
+  // ---- waves: everyone in front of you, `len` metres far. The first step is left free, that you see past it in first person
+  wave(look, o, yaw, len) { this.waves[look].call(this, o, yaw, len); }
+  /** n spots in the fan, near to far: run(x, y, z, how far 0 to 1, delay, the way out from you) */
+  fan(o, yaw, len, n, run) {
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, d = 0.75 + u * (len - 0.55), side = ((i * 0.618034) % 1 - 0.5) * 2 * (0.12 + 0.42 * Math.sqrt(u)), a = yaw + side, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d;
+      run(x, this.ground(x, z, o.y - 0.1), z, u, d / len * 0.25, a);
+    }
+  }
+  iceWave(o, yaw, len) {
+    this.fan(o, yaw, len, 34, (x, y, z, u, delay, a) => {
+      this.grow(spike, pick(ICE), x, y, z, { h: (0.28 + 0.6 * u) * rnd(0.7, 1.2), w: 0.06 + 0.07 * u, lean: [a, rnd(0.25, 0.55)], delay, stay: rnd(0.45, 0.7) });
+      if (Math.random() < 0.5) this.low(x, y, z, 0xeaf8ff, { size: 0.42, op: 0.5, life: 0.7, delay, out: [Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3] });
+      this.chip(x, y, z, splinter, 0xf2fbff, { size: 0.026, up: 2, speed: 0.9, delay, long: 1.8 });
+    });
+  }
+  earthWave(o, yaw, len) {
+    this.fan(o, yaw, len, 36, (x, y, z, u, delay, a) => {
+      if (u > 0.1 && Math.random() < 0.8) this.grow(spike, pick(STONE), x, y, z, { h: (0.3 + 0.6 * u) * rnd(0.7, 1.2), w: 0.08 + 0.07 * u, lean: [a, rnd(0.2, 0.5)], delay, stay: rnd(0.45, 0.75) });
+      for (let i = 0; i < 2; i++) this.chip(x, y, z, rock, pick(EARTH), { size: 0.05 + 0.02 * u, up: 2.4, speed: 0.9, delay, life: 0.75 });
+      this.low(x, y, z, u < 0.5 ? 0xa08a66 : 0x8a9a56, { size: 0.45, op: 0.5, life: 0.7, delay, out: [Math.sin(a) * 1.2, 0, Math.cos(a) * 1.2] });
+    });
+  }
+  /** a line of lightning along the ground from step to step */
+  fork(o, yaw, from, to, side, { w, h, delay = 0, life = 0.3, bend = 0.16 }) {
+    const at = (d) => { const a = yaw + side * d / to, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d; return [x, this.ground(x, z, o.y - 0.1) + h, z]; }, mid = (from + to) / 2;
+    this.bolt(at(from), at(mid), { w, delay, life, bend }); this.bolt(at(mid), at(to), { w: w * 0.8, delay: delay + 0.06, life, bend });
+    return at(to);
+  }
+  energyWave(o, yaw, len) {
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { const s = (i - 2) / 2 * 0.52 + rnd(-0.07, 0.07), p = this.fork(o, yaw, 0.8, len * rnd(0.8, 1), s, { w: 0.024, h: 0.18, delay: r * 0.13 + rnd(0, 0.05), life: 0.22, bend: 0.2 }); if (r === 1) this.strike(p, 0.1); }
+    this.fan(o, yaw, len, 12, (x, y, z, u, delay) => { if (u > 0.2) { this.bolt([x + rnd(-0.3, 0.3), y + 0.6 + u, z + rnd(-0.3, 0.3)], [x, y + 0.02, z], { w: 0.02, delay: delay + rnd(0, 0.15), life: 0.2 }); this.strike([x, y, z], delay + 0.05); } });
+  }
+  strike([x, y, z], delay) { this.after(delay, () => { this.fx.sprite({ x, y: y + 0.08, z }, 'glow', { size: 0.4, color: 0xa66bff, life: 0.22, grow: 1.2, op: 0.9 }); this.fx.sprite({ x, y: y + 0.08, z }, 'glow', { size: 0.16, color: 0xffffff, life: 0.14, grow: 0.6, op: 1 }); }); }
+  beam(o, yaw, len) {
+    for (let r = 0; r < 3; r++) this.fork(o, yaw, 0.85, len, 0, { w: 0.05 - 0.008 * r, h: 0.55, delay: r * 0.09, life: 0.26, bend: 0.1 });
+    for (let i = 0; i < 9; i++) { const d = 0.9 + i / 8 * (len - 0.9), x = o.x + Math.sin(yaw) * d, z = o.z + Math.cos(yaw) * d, y = this.ground(x, z, o.y - 0.1), delay = 0.04 + d / len * 0.12; this.bolt([x, y + 0.55, z], [x + rnd(-0.4, 0.4), y + 0.02, z + rnd(-0.4, 0.4)], { w: 0.014, delay, life: 0.24 }); if (i % 2) this.strike([x, y, z], delay); }
+    const a = [o.x + Math.sin(yaw) * 0.9, o.z + Math.cos(yaw) * 0.9], b = [o.x + Math.sin(yaw) * len, o.z + Math.cos(yaw) * len], A = [a[0], this.ground(a[0], a[1], o.y - 0.1) + 0.55, a[1]], B = [b[0], this.ground(b[0], b[1], o.y - 0.1) + 0.55, b[1]];
+    this.mote(beam, 0x9a5cff, { life: 0.42, op: 0.4, order: 5 }, (m, u) => { this.span(m, A, B, 0.11 * (1 - u) + 0.01); m.material.opacity = 0.4 * (1 - u); });
+  }
+}
+
+return { get Hits() { return Hits; } };
+})();
+
+
 // ===== app/view/runefx.js
 __M["app/view/runefx.js"] = (() => {
 
@@ -31614,6 +32278,8 @@ __M["app/view/runefx.js"] = (() => {
 // magic fields that flicker on the ground.
 
 
+const { motesOf } = __M["app/view/motes.js"];   // L93: puffs and scorch marks are drawn together
+const { Blasts } = __M["app/view/blasts.js"];   // F83
 const ball = new THREE.IcosahedronGeometry(1, 2);
 const disc = new THREE.CircleGeometry(1, 28); disc.rotateX(-Math.PI / 2);
 let SMOKE = null;
@@ -31630,18 +32296,33 @@ function smokeTex() {   // a soft lumpy puff for poison clouds
   return (SMOKE = new THREE.CanvasTexture(c));
 }
 const POISON = [0x3f8a1c, 0x62b42a, 0x8fd23e, 0xb0e85a];
-
-const BLAST_COLORS = {
-  fire:     [0xfffbe0, 0xffd23a, 0xff6a14],
-  physical: [0xffffff, 0xffe08a, 0xff8a2a],
-  ice:      [0xffffff, 0xbdf0ff, 0x4aa8ff],
-  earth:    [0xf2ffb0, 0x9ad13a, 0x6b4a2a],
-  energy:   [0xffffff, 0xdcc2ff, 0x8a4cff],
-  death:    [0xe8d0ff, 0x6a2a8a, 0x1a0820],
-  holy:     [0xffffff, 0xfff4b0, 0xffd04a],
-  heal:     [0xffffff, 0xaef6ff, 0x3fc2ff],
-  explosion:[0xfffbe0, 0xffc23a, 0xff5a14],
-};
+// v0.7.323 (Freddy: energy fields should be "little balls of arching electricity"): one jagged arc of electricity from a to b,
+// bowed upward, drawn as two crossed flat ribbons (so it reads from every side); re-drawn every few hundredths of a second
+let ORB_TEX = null;
+function orbTex() {   // a soft round glow for the electric balls
+  if (ORB_TEX) return ORB_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.2, 'rgba(255,255,255,.7)'); r.addColorStop(0.55, 'rgba(255,255,255,.15)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  ORB_TEX = new THREE.CanvasTexture(c); ORB_TEX.colorSpace = THREE.SRGBColorSpace;
+  return ORB_TEX;
+}
+function arcShape(geo, a, b, bow, w, jit) {
+  const n = 7, pts = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, j = i > 0 && i < n ? jit : 0, up = Math.sin(u * Math.PI) * bow;
+    pts.push([a[0] + (b[0] - a[0]) * u + (Math.random() - 0.5) * j, a[1] + (b[1] - a[1]) * u + up + (Math.random() - 0.5) * j, a[2] + (b[2] - a[2]) * u + (Math.random() - 0.5) * j]);
+  }
+  const pos = new Float32Array(n * 2 * 6 * 3); let o = 0;
+  const quad = (p, q, ox, oy, oz) => {
+    const v = [[p[0] - ox, p[1] - oy, p[2] - oz], [p[0] + ox, p[1] + oy, p[2] + oz], [q[0] + ox, q[1] + oy, q[2] + oz], [q[0] - ox, q[1] - oy, q[2] - oz]];
+    for (const k of [0, 1, 2, 0, 2, 3]) { pos[o++] = v[k][0]; pos[o++] = v[k][1]; pos[o++] = v[k][2]; }
+  };
+  for (let i = 0; i < n; i++) { quad(pts[i], pts[i + 1], 0, w, 0); quad(pts[i], pts[i + 1], w * 0.7, 0, w * 0.7); }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.computeBoundingSphere();
+}
 
 function scorchTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -31653,13 +32334,56 @@ function scorchTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+
+// v0.7.298 (Tim: "flames on the pedestals and for firefields need to look better"): one flame = one camera-facing quad drawn
+// by a shader: two layers of noise rising through a teardrop, a white-hot core, orange body, deep red licking tips, soft
+// edges, flicker. Additive, so flames glow and overlap. All flames share one clock (FLAME.tick, from RuneFx.update).
+const FLAME = (() => {
+  const time = { value: 0 };
+  const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
+  const vs = `varying vec2 vUv; void main() { vUv = uv;
+    vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    vec2 sc = vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+    mv.xy += position.xy * sc; gl_Position = projectionMatrix * mv; }`;
+  const fs = `uniform float uTime; uniform float uSeed; uniform float uFade; uniform vec3 cA; uniform vec3 cB; uniform vec3 cC; varying vec2 vUv;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 1.7; a *= 0.5; } return v; }
+    void main() {
+      float t = uTime * 1.0 + uSeed * 17.0; vec2 uv = vUv; float y = uv.y;
+      float n1 = fbm(vec2(uv.x * 3.0 + uSeed, y * 2.6 - t * 1.9));
+      float n2 = fbm(vec2(uv.x * 6.0 - uSeed, y * 5.0 - t * 3.3));
+      float sway = (n1 - 0.5) * 0.35 * y + sin(t * 2.3 + uSeed * 6.0) * 0.04 * y;
+      float x = (uv.x - 0.5 + sway) * 2.0;
+      float w = mix(0.95, 0.05, pow(y, 0.75));                // a teardrop narrowing upward
+      float body = 1.0 - smoothstep(0.35, 1.0, abs(x) / max(w, 0.02) + (1.0 - n2) * 0.45 * y);
+      float top = 1.0 - smoothstep(0.45, 1.0, y + (n1 - 0.5) * 0.55);
+      float f = clamp(body * top * (0.55 + 0.9 * n2), 0.0, 1.0) * smoothstep(0.0, 0.07, y) * uFade;
+      vec3 col = mix(cC, cB, smoothstep(0.12, 0.45, f)); col = mix(col, cA, smoothstep(0.55, 0.92, f));
+      gl_FragColor = vec4(col * f * 1.7, f);
+    }`;
+  const C = { fire: [0xfff2c0, 0xff7a12, 0x9a1804], blue: [0xe8f6ff, 0x3aa0ff, 0x10308a], green: [0xeaffc8, 0x6adf22, 0x1a5a08] };
+  function make(w = 0.8, h = 1.2, kind = 'fire') {
+    const c = C[kind] || C.fire;
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      uniforms: { uTime: time, uSeed: { value: Math.random() * 10 }, uFade: { value: 1 }, cA: { value: new THREE.Color(c[0]) }, cB: { value: new THREE.Color(c[1]) }, cC: { value: new THREE.Color(c[2]) } } }));
+    m.scale.set(w, h, 1); m.frustumCulled = false; m.renderOrder = 5; m.raycast = () => {}; m.userData.flame = true;
+    return m;
+  }
+  return { make, tick(dt) { time.value += dt; }, time };
+})();
+
 class RuneFx {
   constructor(scene) {
     this.scene = scene;
     this.blobs = [];      // flame puffs
     this.marks = [];      // scorch marks
     this.fields = [];     // magic fields: { x, z, y, kind, left, meshes }
+    this.looks = null;    // F83: the drawn blasts (blasts.js)
     this.scorchTex = scorchTexture();
+    const motes = motesOf(scene);
+    this.balls = motes.set(ball); this.scorches = motes.set(disc, { pictures: [this.scorchTex], mark: true });
     // one light reused for every flash, so the scene never changes its light count
     this.flash = new THREE.PointLight(0xffb050, 0, 9, 2);
     this.flash.userData.keep = true;
@@ -31671,30 +32395,23 @@ class RuneFx {
     return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: true });
   }
 
+  _ball(color, opacity, add) { const m = this.balls.add({ adds: add ? 1 : 0 }); m.material.color.set(color); m.material.opacity = opacity; return m; }
+
   // one puffy flame at a tile: layered balls that pop up, hold, then shrink away
   puff(x, y, z, colors, delay, size = 0.5, life = 0.55) {
     const [core, mid, outer] = colors;
     const layers = [[outer, 1.0, 0.9, false], [mid, 0.78, 0.95, true], [core, 0.5, 1, true]];
     for (const [c, s, op, add] of layers) {
-      const m = new THREE.Mesh(ball, this._mat(c, op, add));
+      const m = this._ball(c, op, add);
       m.position.set(x + (Math.random() - 0.5) * 0.12, y + size * 0.55, z + (Math.random() - 0.5) * 0.12);
       m.scale.setScalar(0.001); m.visible = false;
-      this.scene.add(m);
       this.blobs.push({ m, delay, t: 0, life: life * (0.9 + Math.random() * 0.2), size: size * s * (0.9 + Math.random() * 0.25), op, rise: 0.4 + Math.random() * 0.3 });
     }
   }
 
-  smoke(x, y, z, delay, dark = 0x3a3330, life = 1.3, size = 0.35, op = 0.45) {
-    const m = new THREE.Mesh(ball, this._mat(dark, op, false));
-    m.position.set(x, y + 0.5, z); m.scale.setScalar(0.001); m.visible = false;
-    this.scene.add(m);
-    this.blobs.push({ m, delay, t: 0, life, size: size + Math.random() * 0.2, op, rise: life > 2 ? 0.45 : 1.1, smoke: true, drift: life > 2 ? [(Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25] : null });
-  }
-
   scorch(x, y, z, r, color = 0x1a120c, delay = 0) {
-    const m = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ color, alphaMap: this.scorchTex, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    const m = this.scorches.add({ adds: 0 }); m.material.color.set(color); m.material.opacity = 0;
     m.position.set(x, y + 0.012, z); m.scale.setScalar(r); m.rotation.y = Math.random() * 6;
-    this.scene.add(m);
     this.marks.push({ m, t: -delay, life: 9 });
   }
 
@@ -31704,13 +32421,13 @@ class RuneFx {
   }
 
   // a whole blast: tiles are world points; ring = how many tiles from the centre (for the pop-out wave)
-  // element 'explosion' = the Explosion rune: a real bang that leaves smoke hanging.
-  // fire: flames shoot up out of the ground. death / physical: black dark matter.
+  // element: a look of its own (blasts.js), or fire: flames shoot up out of the ground. death / physical: black dark matter.
   blast(tiles, element, groundAt) {
-    const cols = BLAST_COLORS[element] || BLAST_COLORS.fire;
     let cx = 0, cz = 0;
     for (const t of tiles) { cx += t.x; cz += t.z; }
     cx /= tiles.length; cz /= tiles.length;
+    if (!this.looks) this.looks = new Blasts(this.scene, this.fx, this);
+    if (this.looks.has(element)) { this.looks.draw(element, tiles, groundAt, cx, cz); return; }   // F83
     if (element === 'poisoncloud') {
       for (const t of tiles) {
         const y = groundAt(t.x, t.z), delay = t.ring * 0.05;
@@ -31724,48 +32441,63 @@ class RuneFx {
       }
       return;
     }
-    if ((element === 'fire' || element === 'death' || element === 'physical') && this.fx) {
-      for (const t of tiles) {
-        const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
-        if (element === 'fire') {
-          const big = tiles.length > 20;     // keep the great fireball's particle count sane
-          this.fx.flames(t.x, t.z, { y, radius: 0.42, count: t.ring === 0 ? 14 : big ? 7 : 11, height: 1.2 + Math.random() * 0.5, delay, embers: big ? 1 : 3 });
-          if (Math.random() < 0.5) this.smoke(t.x, y + 0.6, t.z, delay + 0.35, 0x3a3330, 1.6, 0.3, 0.35);
-          this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x140c08, delay);
-        } else {
-          setTimeout(() => {
-            this.fx.darkPuff({ x: t.x, y: y + 0.35, z: t.z }, t.ring === 0 ? 16 : 10, 0.8);
-            this.fx.darkPuff({ x: t.x, y: y + 0.9, z: t.z }, 5, 0.5);
-          }, delay * 1000);
-          this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x12061c, delay);
-        }
-      }
-      if (element === 'fire') this.lightFlash(cx, groundAt(cx, cz), cz, 0xff8a2a, Math.min(2, 0.5 + tiles.length / 20));
-      else this.lightFlash(cx, groundAt(cx, cz), cz, 0x5a1a9a, 0.4);
-      return;
-    }
-    const boom = element === 'explosion';
+    const dark = element === 'death' || element === 'physical';
     for (const t of tiles) {
-      const y = groundAt(t.x, t.z);
-      const delay = t.ring * 0.045;
-      this.puff(t.x, y, t.z, cols, delay, t.ring === 0 ? 0.62 : 0.5);
-      // fill the gap toward the centre so the arms look like one rolling flame
-      if (t.ring > 0) {
-        const bx = t.x + (cx - t.x) / Math.max(1, t.ring) * 0.5, bz = t.z + (cz - t.z) / Math.max(1, t.ring) * 0.5;
-        this.puff(bx, groundAt(bx, bz), bz, cols, delay - 0.02, 0.4, 0.45);
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
+      if (!dark) {
+        const big = tiles.length > 20;     // keep the great fireball's particle count sane
+        this.fx.flames(t.x, t.z, { y, radius: 0.42, count: t.ring === 0 ? 14 : big ? 7 : 11, height: 1.2 + Math.random() * 0.5, delay, embers: big ? 1 : 3, smoke: false });
+        if (Math.random() < 0.5) this.looks.low(t.x, y, t.z, 0x4a423c, { delay: delay + 0.35, life: 0.7, op: 0.3 });   // F83: low, and sooner gone
+        this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x140c08, delay);
+      } else {
+        this.looks.after(delay, () => {
+          this.fx.darkPuff({ x: t.x, y: y + 0.35, z: t.z }, t.ring === 0 ? 16 : 10, 0.8);
+          this.fx.darkPuff({ x: t.x, y: y + 0.9, z: t.z }, 5, 0.5);
+        });
+        this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x12061c, delay);
       }
-      if (boom) {
-        // a big bang: an extra white-hot pop, then thick smoke that hangs around for a few seconds
-        this.puff(t.x, y, t.z, [0xffffff, 0xfff0b0, 0xffb03a], delay - 0.01, t.ring === 0 ? 0.85 : 0.62, 0.35);
-        for (let k = 0; k < 3; k++) this.smoke(t.x + (Math.random() - 0.5) * 0.5, y + k * 0.25, t.z + (Math.random() - 0.5) * 0.5, delay + 0.2 + k * 0.15, [0x2a2624, 0x4a4542, 0x6a6460][k], 3.2 + Math.random(), 0.45, 0.55);
-      } else if (Math.random() < 0.6) this.smoke(t.x, y, t.z, delay + 0.25, element === 'ice' ? 0xcfe8ff : element === 'earth' ? 0x6b5a40 : 0x3a3330);
-      this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, element === 'ice' ? 0x9fd6ff : element === 'earth' ? 0x3a2a14 : 0x140c08, delay);
     }
-    this.lightFlash(cx, groundAt(cx, cz), cz, cols[1], Math.min(2.5, (boom ? 1.2 : 0.5) + tiles.length / 20));
+    if (!dark) this.lightFlash(cx, groundAt(cx, cz), cz, 0xff8a2a, Math.min(2, 0.5 + tiles.length / 20));
+    else this.lightFlash(cx, groundAt(cx, cz), cz, 0x5a1a9a, 0.4);
   }
 
   // magic field tiles: flickering flames / sparks / bubbles that stay a while
   addField(x, y, z, kind, def) {
+    if (kind === 'fire') {   // v0.7.298: real flames (FLAME), a scorched glow under them, sparks now and then
+      const meshes = [];
+      for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(ball, this._mat(def.colors[i % 3], 0.7, true)); m.visible = false; m.position.set(x, y, z); this.scene.add(m); meshes.push(m); }
+      const glow = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ color: 0xff6a14, alphaMap: this.scorchTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
+      glow.position.set(x, y + 0.02, z); glow.scale.setScalar(0.75); this.scene.add(glow); meshes.push(glow);
+      const tongues = [];
+      for (let i = 0; i < 4; i++) {
+        const fl = FLAME.make(0.55 + Math.random() * 0.3, 0.9 + Math.random() * 0.5);
+        fl.position.set(x + (Math.random() - 0.5) * 0.45, y + 0.02, z + (Math.random() - 0.5) * 0.45); this.scene.add(fl); meshes.push(fl);
+        tongues.push({ m: fl, w: fl.scale.x, h: fl.scale.y });
+      }
+      const f = { x, y, z, kind, def, left: def.duration, meshes, tongues, t: Math.random() * 10 };
+      this.fields.push(f);
+      return f;
+    }
+    if (kind === 'energy') {   // v0.7.323: little balls of electricity hovering over a purple glow, with arcs crackling between them and down to the ground
+      const glow = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ color: def.colors[1], alphaMap: this.scorchTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3 }));
+      glow.position.set(x, y + 0.02, z); glow.scale.setScalar(0.6); this.scene.add(glow);
+      const meshes = [glow], balls = [], arcs = [];
+      const add = (m) => { m.frustumCulled = false; this.scene.add(m); meshes.push(m); return m; };
+      const lineMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true });
+      for (let i = 0; i < 3; i++) {
+        const a = i / 3 * 6.283 + Math.random() * 0.8, r = 0.18 + Math.random() * 0.1;
+        const core = add(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
+        core.scale.setScalar(0.05);
+        const halo = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: orbTex(), color: def.colors[2], transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
+        halo.scale.setScalar(0.22); halo.renderOrder = 3;
+        balls.push({ core, halo, bx: x + Math.cos(a) * r, bz: z + Math.sin(a) * r, by: y + 0.28 + Math.random() * 0.14, ph: Math.random() * 6, p: new THREE.Vector3() });
+      }
+      for (let i = 0; i < 5; i++) arcs.push({ halo: add(new THREE.Mesh(new THREE.BufferGeometry(), lineMat(def.colors[2], 0.6))), core: add(new THREE.Mesh(new THREE.BufferGeometry(), lineMat(0xffffff, 1))), next: Math.random() * 0.1, on: false });
+      for (const q of arcs) { q.halo.renderOrder = 3; q.core.renderOrder = 4; }
+      const f = { x, y, z, kind, def, left: def.duration, meshes, balls, arcs, t: Math.random() * 10, sparkT: 0 };
+      this.fields.push(f);
+      return f;
+    }
     const cols = def.colors;
     const meshes = [];
     if (kind === 'poison') {
@@ -31800,14 +32532,17 @@ class RuneFx {
   }
 
   clear() {
-    for (const b of this.blobs) this.scene.remove(b.m);
-    for (const m of this.marks) this.scene.remove(m.m);
+    for (const b of this.blobs) b.m.removeFromParent();
+    for (const m of this.marks) m.m.removeFromParent();
     for (const f of this.fields) for (const m of f.meshes) this.scene.remove(m);
+    if (this.looks) this.looks.clear();
     this.blobs = []; this.marks = []; this.fields = [];
   }
 
   update(dt) {
     if (dt <= 0) return;
+    FLAME.tick(dt);
+    if (this.looks) this.looks.update(dt);
     if (this.flashT > 0) { this.flashT -= dt; this.flash.intensity *= Math.exp(-9 * dt); if (this.flashT <= 0) this.flash.intensity = 0; }
     for (let i = this.blobs.length - 1; i >= 0; i--) {
       const b = this.blobs[i];
@@ -31815,26 +32550,67 @@ class RuneFx {
       b.m.visible = true;
       b.t += dt;
       const u = b.t / b.life;
-      if (u >= 1) { this.scene.remove(b.m); b.m.material.dispose(); this.blobs.splice(i, 1); continue; }
+      if (u >= 1) { b.m.removeFromParent(); this.blobs.splice(i, 1); continue; }
       // pop: overshoot fast, hold, then shrink (bomberman-style squash)
       const grow = u < 0.18 ? 1 - Math.pow(1 - u / 0.18, 3) * 1 : 1;
-      const k = b.smoke ? 0.6 + u * 1.2 : grow * (u < 0.6 ? 1 + 0.08 * Math.sin(u * 40) : 1 - (u - 0.6) / 0.4 * 0.85);
-      b.m.scale.set(b.size * k, b.size * k * (b.smoke ? 1 : 0.92 + 0.15 * u), b.size * k);
-      b.m.position.y += b.rise * dt * (b.smoke ? 1 : 0.4);
-      if (b.drift) { b.m.position.x += b.drift[0] * dt; b.m.position.z += b.drift[1] * dt; }
-      b.m.material.opacity = b.op * (b.smoke ? Math.sin(Math.min(1, u * 1.2) * Math.PI) : u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
+      const k = grow * (u < 0.6 ? 1 + 0.08 * Math.sin(u * 40) : 1 - (u - 0.6) / 0.4 * 0.85);
+      b.m.scale.set(b.size * k, b.size * k * (0.92 + 0.15 * u), b.size * k);
+      b.m.position.y += b.rise * dt * 0.4;
+      b.m.material.opacity = b.op * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
     }
     for (let i = this.marks.length - 1; i >= 0; i--) {
       const m = this.marks[i];
       m.t += dt;
       if (m.t < 0) continue;
       m.m.material.opacity = Math.min(0.7, m.t * 6) * Math.max(0, Math.min(1, (m.life - m.t) / 2));
-      if (m.t > m.life) { this.scene.remove(m.m); m.m.material.dispose(); this.marks.splice(i, 1); }
+      if (m.t > m.life) { m.m.removeFromParent(); this.marks.splice(i, 1); }
     }
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i];
       f.left -= dt; f.t += dt;
       const fade = Math.min(1, f.left / 2);
+      if (f.balls) {   // v0.7.323: energy field: the balls bob and pulse; each arc jumps between two balls (or a ball and the ground) and re-forks every few hundredths of a second
+        const grow = Math.min(1, f.t / 0.25), k = grow * fade;
+        for (const b of f.balls) {
+          b.ph += dt * 3;
+          b.p.set(b.bx + Math.sin(b.ph * 0.7) * 0.03, b.by + Math.sin(b.ph) * 0.04, b.bz + Math.cos(b.ph * 0.8) * 0.03);
+          b.core.position.copy(b.p); b.halo.position.copy(b.p);
+          const pulse = 0.8 + 0.35 * Math.random();
+          b.core.scale.setScalar(0.05 * k * pulse); b.halo.scale.setScalar(0.36 * k * pulse);
+          b.core.material.opacity = fade; b.halo.material.opacity = 0.8 * fade;
+        }
+        for (const q of f.arcs) {
+          q.next -= dt;
+          if (q.next <= 0) {
+            q.next = 0.04 + Math.random() * 0.08; q.on = Math.random() < 0.75;
+            if (q.on) {
+              const B = f.balls, s = B[Math.random() * B.length | 0];
+              let a = s.p.toArray(), e, bow;
+              if (Math.random() < 0.55) { let t = B[Math.random() * B.length | 0]; if (t === s) t = B[(B.indexOf(s) + 1) % B.length]; e = t.p.toArray(); bow = 0.06 + Math.random() * 0.1; }
+              else { const an = Math.random() * 6.283, d = 0.1 + Math.random() * 0.2; e = [a[0] + Math.cos(an) * d, f.y + 0.03, a[2] + Math.sin(an) * d]; bow = 0.04 + Math.random() * 0.06; }
+              arcShape(q.core.geometry, a, e, bow, 0.006, 0.06);
+              // the purple glow follows the same jagged path, wider
+              const c = q.core.geometry.attributes.position.array, h = new Float32Array(c.length);
+              for (let i = 0; i < c.length; i += 18) {   // each quad: widen around its own centre line
+                for (let v = 0; v < 6; v++) {
+                  const ix = i + v * 3, cx = (c[i] + c[i + 3]) / 2, cy = (c[i + 1] + c[i + 4]) / 2, cz = (c[i + 2] + c[i + 5]) / 2;
+                  const sx = (c[i + 6] + c[i + 9]) / 2 - cx, sy = (c[i + 7] + c[i + 10]) / 2 - cy, sz = (c[i + 8] + c[i + 11]) / 2 - cz;
+                  const isEnd = v === 2 || v === 4 || v === 5 ? 1 : 0, mx = cx + sx * isEnd, my = cy + sy * isEnd, mz = cz + sz * isEnd;
+                  h[ix] = mx + (c[ix] - mx) * 3; h[ix + 1] = my + (c[ix + 1] - my) * 3; h[ix + 2] = mz + (c[ix + 2] - mz) * 3;
+                }
+              }
+              q.halo.geometry.setAttribute('position', new THREE.BufferAttribute(h, 3)); q.halo.geometry.computeBoundingSphere();
+            }
+          }
+          q.core.visible = q.halo.visible = q.on && k > 0.05;
+          q.core.material.opacity = fade; q.halo.material.opacity = 0.6 * fade;
+        }
+        f.meshes[0].material.opacity = (0.35 + 0.2 * Math.random()) * fade;
+        f.sparkT -= dt;
+        if (this.fx && f.sparkT <= 0 && fade > 0.3) { f.sparkT = 0.15 + Math.random() * 0.25; const b = f.balls[Math.random() * f.balls.length | 0]; this.fx.sprite({ x: b.p.x, y: b.p.y, z: b.p.z }, 'glow', { size: 0.05, color: 0xe0d0ff, vel: [(Math.random() - 0.5) * 0.8, (Math.random() - 0.2) * 0.6, (Math.random() - 0.5) * 0.8], life: 0.25, op: 0.9 }); }
+        if (f.left <= 0) { for (const m of f.meshes) { this.scene.remove(m); m.material.dispose(); if (m.geometry && m.geometry !== disc && m.geometry !== ball) m.geometry.dispose(); } this.fields.splice(i, 1); }
+        continue;
+      }
       if (f.puffs) {   // poison cloud
         const fin = Math.min(1, f.t / 0.8);
         for (const p of f.puffs) {
@@ -31851,6 +32627,15 @@ class RuneFx {
           f.bubbleT = 0.35 + Math.random() * 0.5;
           this.fx.sprite({ x: f.x + (Math.random() - 0.5) * 0.6, y: f.y + 0.1, z: f.z + (Math.random() - 0.5) * 0.6 }, 'glow', { size: 0.07, color: 0x9ae04a, vel: [0, 0.5 + Math.random() * 0.4, 0], life: 0.7, op: 0.7 });
         }
+        if (f.left <= 0) { for (const m of f.meshes) { this.scene.remove(m); m.material.dispose(); } this.fields.splice(i, 1); }
+        continue;
+      }
+      if (f.tongues) {   // v0.7.298: the shader flames: grow in, breathe, die down at the end; a spark now and then
+        const grow = Math.min(1, f.t / 0.35);
+        for (const q of f.tongues) { q.m.scale.set(q.w * grow * (0.7 + 0.3 * fade), q.h * grow * fade * (0.9 + 0.12 * Math.sin(f.t * 5 + q.w * 9)), 1); q.m.material.uniforms.uFade.value = Math.min(1, fade * 1.4); }
+        f.meshes[3].material.opacity = (0.42 + 0.12 * Math.sin(f.t * 6)) * fade;
+        f.emitT = (f.emitT || 0) - dt;
+        if (this.fx && f.emitT <= 0 && fade > 0.2) { f.emitT = 0.35 + Math.random() * 0.3; this.fx.flames(f.x, f.z, { y: f.y, radius: 0.3, count: 1, height: 0.6, embers: 2, smoke: Math.random() < 0.25, baseGlow: false }); }
         if (f.left <= 0) { for (const m of f.meshes) { this.scene.remove(m); m.material.dispose(); } this.fields.splice(i, 1); }
         continue;
       }
@@ -31879,7 +32664,7 @@ class RuneFx {
 }
 
 
-return { BLAST_COLORS: BLAST_COLORS, RuneFx: RuneFx };
+return { FLAME, RuneFx: RuneFx };
 })();
 
 // ===== app/data/items.js
@@ -32773,8 +33558,9 @@ class InventoryUI {
     }).join('');
     const allies = this.allies();
     const focus = this.el.contains(document.activeElement) ? document.activeElement.dataset.a : null;
+    if (globalThis.GCA_NO_SKILLS && (this.tab === 'skills' || this.tab === 'constellation')) this.tab = 'equipment';   // v1.0.265
     this.el.classList.toggle('tree-open', this.tab === 'constellation');
-    const tabs = [['equipment', 'Inventory'], ['map', 'Map'], ['skills', 'Skills'], ['constellation', 'Skill Tree']].map(([id, label]) =>
+    const tabs = [['equipment', 'Inventory'], ['map', 'Map'], ['skills', 'Skills'], ['constellation', 'Skill Tree']].filter(([id]) => !globalThis.GCA_NO_SKILLS || id !== 'skills' && id !== 'constellation').map(([id, label]) =>
       `<button data-a="tab:${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('');
     const extra = this.tab === 'skills' ? this.skillsHtml(lo, hi) : this.tab === 'constellation' ? this.constellationHtml() : this.tab === 'map' ? this.mapHtml(true) : '';
     this.el.innerHTML = `
@@ -35286,7 +36072,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.264';   // v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.265';   // v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -38955,7 +39741,7 @@ const { Diving } = __M["app/game/diving.js"];
 const { underwaterLook } = __M["app/view/underwater-view.js"];
 const { Appearance, APPEARANCE_DEFAULTS } = __M["app/view/appearance.js"];
 const { Blood } = __M["app/view/blood.js"];
-const { Creatures } = __M["app/view/creatures.js"];
+const { Creatures } = __M["app/view/creatures.js"]; const { makeChicken } = __M["app/view/creatures.js"];
 const { SPAWN_LIST, CREATURE_TYPES } = __M["app/view/creature-models.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
 const { Combat, slashTargets } = __M["app/view/combat.js"];
@@ -38978,7 +39764,7 @@ const { Vehicles } = __M["app/game/vehicles.js"];   // GCA V1: drivable cars
 const { Fishing } = __M["app/view/fishing.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
-const { RuneFx } = __M["app/view/runefx.js"];
+const { RuneFx } = __M["app/view/runefx.js"], { Hits } = __M["app/view/hits.js"];   // v1.0.265
 const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel } = __M["app/game/inventory.js"];
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, mainSkill } = __M["app/data/vocations.js"];
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
@@ -40967,7 +41753,7 @@ const gcaLevel = (() => {
 window.gcaLevel = gcaLevel;
 const blood = new Blood(scene);
 blood.world = world;
-const creatures = new Creatures(scene);
+const creatures = new Creatures(scene); creatures.foes = r => gcaRunes.foes(r); creatures.onBiteFoe = (r, t) => gcaRunes.bite(r, t);   // v1.0.265
 creatures.renderer = renderer; creatures.camera = camera;   // v0.7.21: shaders prepared before a creature appears
 creatures.world = world;
 creatures.playerRunSpeed = MOVE.runSpeed;
@@ -44510,6 +45296,7 @@ window.gcaTaser = gcaTaser;
 
 
 function cityAttack(){
+  gcaRunes.loud();   // v1.0.265: you attacked, so they see you again
   if(gcaClimb.on)return;   // v1.0.241
   if(GCA_CLUBS[cityEquipped]){gcaMelee.swing();return;}   // v1.0.21: the baseball bat
   const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead||gcaTaser.frozen)return;
@@ -44736,11 +45523,11 @@ const gcaNades = (() => {
   const inBR = () => gcaBR.on, now = () => performance.now();
 
   // ---------- how many you have ----------
-  const count = k => gcaArms.has(k) ? gcaArms.reserve(k) : 0;
-  const kinds = () => KINDS.filter(k => count(k) > 0);
+  const count = k => gcaRunes.is(k) ? gcaRunes.count(k) : gcaArms.has(k) ? gcaArms.reserve(k) : 0;
+  const kinds = () => [...KINDS.filter(k => count(k) > 0), ...gcaRunes.held()];   // v1.0.265: runes after the grenades
   const cur = () => count(sel) > 0 ? sel : kinds()[0] || '';
-  function select(k) { if (KINDS.includes(k) && count(k) > 0) sel = k; }
-  function next() { const K = kinds(); if (K.length < 2) return false; sel = K[(K.indexOf(cur()) + 1) % K.length]; try { gcaFeel.play('tink', { vol: .5 }); } catch (_) {} return true; }
+  function select(k) { if ((KINDS.includes(k) || gcaRunes.is(k)) && count(k) > 0) sel = k; }
+  function next() { const K = kinds(); if (K.length < 2) return false; sel = K[(K.indexOf(cur()) + 1) % K.length]; gcaRunes.picked(sel); try { gcaFeel.play('tink', { vol: .5 }); } catch (_) {} return true; }
 
   // ---------- what they look like ----------
   let P = null;
@@ -44753,6 +45540,7 @@ const gcaNades = (() => {
     return P;
   }
   function model(kind, lit) {   // about life size; the parts are shared, so nothing has to be thrown away
+    if (gcaRunes.is(kind)) return gcaRunes.model(kind);
     const p = parts(), g = new THREE.Group(), add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
     if (kind === 'sticky') {
       add(p.orb, p.glow); add(p.band, p.shell).rotation.x = Math.PI / 2; add(p.band, p.shell); add(p.band, p.shell).rotation.y = Math.PI / 2;
@@ -44794,34 +45582,35 @@ const gcaNades = (() => {
   function tap(pad) { if (gcaLob.ready) gcaLob.detonate(); else press(pad); }
   function pick(k) {
     if (k === 'charge') { if (c4() && cityEquipped !== k) { lastCityWeapon = cityEquipped || lastCityWeapon; selectCityWeapon(k); } return; }   // C4 goes in your hand; RB stays the button that sets it off
-    if (k !== cur() && count(k) > 0) { select(k); try { gcaFeel.play('tink', { vol: .5 }); } catch (_) {} }
+    if (k !== cur() && count(k) > 0) { select(k); gcaRunes.picked(k); try { gcaFeel.play('tink', { vol: .5 }); } catch (_) {} }
   }
   const TIP = { grenade: 'Bounces and rolls, then blows up', sticky: 'Sticks to walls, cars and people', molotov: 'Sets the ground on fire' };
-  const pics = {}, pic = k => pics[k] || (pics[k] = 'data:image/svg+xml,' + encodeURIComponent((k === 'charge' ? C4 : svg(k)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')));
+  const pics = {}, pic = k => gcaRunes.is(k) ? gcaRunes.icon(k) || '' : pics[k] || (pics[k] = 'data:image/svg+xml,' + encodeURIComponent((k === 'charge' ? C4 : svg(k)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')));
   function entries() {   // the three grenades keep their places, with none left greyed out; C4 only when you have some
     const btn = input.device === 'gamepad' ? padLayout().nade : keyName((settings.data.bindings.nade || ['KeyG'])[0]), out = wheelC4 = gcaLob.placed;
     return wheelIds.map(k => { const q = k === 'charge', n = q ? gcaArms.reserve(k) : count(k), amount = n > 99 ? '99+' : '× ' + n;
       return { name: q ? 'C4' : SPEC[k].n, img: pic(k), cost: amount, sub: '', lock: !n, block: n ? '' : 'You have none', equipped: q ? cityEquipped === k : k === cur(),
-        info: out ? 'First, ' + btn + ' sets off the C4 you have out' : q ? 'Takes it in your hand. ' + btn + ' sets it off' : TIP[k] }; });
+        info: out ? 'First, ' + btn + ' sets off the C4 you have out' : q ? 'Takes it in your hand. ' + btn + ' sets it off' : gcaRunes.is(k) ? gcaRunes.tell(k) : TIP[k] }; });
   }
   function open(pad) {
-    wheelIds = c4() ? [...KINDS, 'charge'] : [...KINDS]; wheelDir = '';
+    wheelIds = [...KINDS, ...gcaRunes.held().slice(0, 12)]; if (c4()) wheelIds.push('charge'); if (gcaRunes.is(cur()) && !wheelIds.includes(cur())) wheelIds[KINDS.length] = cur(); wheelDir = '';   // v1.0.265: and your runes
     wheel.open(entries(), Math.max(0, wheelIds.indexOf(cur() || 'charge')), pad ? 'Grenades · point a stick, or D-pad, and release to pick · B cancels' : 'Grenades · move the mouse or scroll, and release to pick');
   }
   function press(pad) {
     if (T || now() < readyAt) return; const k = cur();
     if (!k) { if (!pad) hud.toast(inBR() ? 'No grenades left' : 'You have no grenades. Glitch Guns & Ammo sells them.', 1.4); return; }   // on a controller the same button burps (owner: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you")
     if (window.gcaJail && gcaJail.seized(k)) { hud.toast('The police have your grenades.', 1.8); return; }
+    if (gcaRunes.self(k)) { readyAt = now() + 800; gcaRunes.use(k); return; }   // v1.0.265: healing, stealth... go off in your hand
     T = { k, t: 0, gone: false }; readyAt = now() + 800; cityReady = Math.max(cityReady, now() + 560); gcaGun.cancelReload();
     const d = camera.getWorldDirection(V()); ctrl.facing = Math.atan2(d.x, d.z); try { sfx.play('whoosh_04', { vol: .28 }); } catch (_) {}
   }
   function letGo() {
-    const k = T.k; T.gone = true; if (!gcaArms.useThrowable(k)) return;
+    const k = T.k; T.gone = true; if (!(gcaRunes.is(k) ? gcaRunes.spend(k) : gcaArms.useThrowable(k))) return; gcaRunes.loud();
     const d = camera.getWorldDirection(V()), first = rig.mode === 'first', s = first ? camera.getWorldPosition(V()).addScaledVector(d, .35) : V(ctrl.pos.x, ctrl.pos.y + 1.35, ctrl.pos.z).addScaledVector(d, .3), side = V(d.z, 0, -d.x).normalize(); s.addScaledVector(side, .16);
     // the arc starts a little above the crosshair, less so the higher you look; third person looks down on you from behind
     const yaw = Math.atan2(d.x, d.z), el = Math.min(1.25, Math.asin(cl(d.y, -1, 1)) + (first ? .13 : .2) * cl(1.2 - Math.abs(d.y), 0, 1)), v = V(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(SPEC[k].v);
     v.x += (ctrl.vel.x || 0) * .6; v.z += (ctrl.vel.z || 0) * .6;
-    spawn(k, clearOf(V(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z), s), v, { by: 'me' }); gcaFeel.rumble(.2, .35, 90);
+    const from = clearOf(V(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z), s), B = gcaRunes.throwing(k, from), n = spawn(k, from, B ? B.vel : v, { by: 'me' }); if (B) n.home = B.home; gcaFeel.rumble(.2, .35, 90);
   }
   function clearOf(from, to) { const d = to.clone().sub(from), l = d.length(); if (l < .01) return to; d.divideScalar(l); const w = world.raycast(from.toArray(), d.toArray(), l + .1); return w < l + .1 ? from.clone().addScaledVector(d, Math.max(0, w - .12)) : to; }
 
@@ -44855,7 +45644,7 @@ const gcaNades = (() => {
   const floor = (x, z, y) => { try { const s = world.surfaceAt(x, z, y); return s && Number.isFinite(s.h) ? s.h : -1e9; } catch (_) { return -1e9; } };
   function touch(n, nrm, what) {   // it met something. true = it stays where it is
     if (n.hit < 0) n.hit = n.t; n.nrm.copy(nrm);
-    if (n.kind === 'molotov') { n.boom = true; return true; }
+    if (n.kind === 'molotov' || gcaRunes.is(n.kind)) { n.boom = true; return true; }
     if (n.kind === 'sticky') {
       n.still = true; if (what) { const q = what.car || what.who, h = what.car ? q.heading : q.yaw || 0, dx = n.pos.x - q.x, dz = n.pos.z - q.z, c = Math.cos(-h), s = Math.sin(-h); n.on = { q, car: !!what.car, x: dx * c + dz * s, y: n.pos.y - q.y, z: -dx * s + dz * c }; }
       heard(n.pos, 'stick', .9);
@@ -44868,16 +45657,16 @@ const gcaNades = (() => {
   function fly(n, dt) {
     if (n.on) {   // it rides along on whoever or whatever it is stuck to
       const o = n.on, q = o.q; if (q.x == null || o.car && !vehicles.list.includes(q)) { n.on = null; return; } const h = o.car ? q.heading : q.yaw || 0, c = Math.cos(h), s = Math.sin(h); n.pos.set(q.x + o.x * c + o.z * s, q.y + o.y, q.z - o.x * s + o.z * c); return; }
-    if (n.still) return;
+    if (n.still) return; if (n.home) gcaRunes.steer(n, dt);
     const R = SPEC[n.kind].r, who = people(n).filter(t => t.giant || Math.hypot(t.x - n.pos.x, t.z - n.pos.z) < 3), steps = Math.max(1, Math.ceil(n.vel.length() * dt / .16)), h = dt / steps, d = V();
     for (let k = 0; k < steps; k++) {
-      n.vel.y -= G * h; const wl = world.waterAt ? world.waterAt(n.pos.x, n.pos.z) : null;
-      if (wl != null && n.pos.y < wl) { if (!n.wet) { n.wet = true; heard(n.pos, 'plop', .7); if (n.kind === 'molotov') { n.out = n.boom = true; return; } } n.vel.multiplyScalar(Math.exp(-4 * h)); n.vel.y = Math.max(n.vel.y, -1.4); }
+      n.vel.y -= (SPEC[n.kind].g ?? G) * h; const wl = world.waterAt ? world.waterAt(n.pos.x, n.pos.z) : null;
+      if (wl != null && n.pos.y < wl) { if (!n.wet) { n.wet = true; heard(n.pos, 'plop', .7); if (n.kind === 'molotov') { n.out = n.boom = true; return; } if (gcaRunes.is(n.kind)) { n.boom = true; return; } } n.vel.multiplyScalar(Math.exp(-4 * h)); n.vel.y = Math.max(n.vel.y, -1.4); }
       const sp = n.vel.length(), l = sp * h; if (l > 1e-5) {
         d.copy(n.vel).divideScalar(sp);
         for (const t of who) {
           if (t.giant) { const p = n.pos.clone().addScaledVector(d, l); if (t.near(p.clone()) > R + .15) continue; n.pos.copy(p); n.victim = t; if (touch(n, d.clone().negate(), { who: t })) return; continue; }
-          const H = t.br || t.me || t.root ? t.height || 1.7 : Math.max(.4, (t.hitH || .5) * 2), r = n.kind === 'sticky' ? .46 : .36, dx = n.pos.x + d.x * l - t.x, dz = n.pos.z + d.z * l - t.z, q = Math.hypot(dx, dz), y = n.pos.y + d.y * l - t.y;
+          const H = t.br || t.me || t.root ? t.height || 1.7 : Math.max(.4, (t.hitH || .5) * 2), r = gcaRunes.bolt(n.kind) ? .55 : n.kind === 'sticky' ? .46 : .36, dx = n.pos.x + d.x * l - t.x, dz = n.pos.z + d.z * l - t.z, q = Math.hypot(dx, dz), y = n.pos.y + d.y * l - t.y;
           if (q > r || y < 0 || y > H + .08 || dx * d.x + dz * d.z > 0 || pal(n, t)) continue;
           const m = V(dx / (q || 1), .15, dz / (q || 1)).normalize(); n.pos.set(t.x + m.x * .27, cl(n.pos.y + d.y * l, t.y + .1, t.y + H), t.z + m.z * .27); n.victim = t; if (touch(n, m, { who: t })) return;
         }
@@ -44895,15 +45684,16 @@ const gcaNades = (() => {
       }
     }
   }
-  const fuse = n => n.kind === 'grenade' ? (n.hit >= 0 ? n.hit + 1.15 : 4) : n.kind === 'sticky' ? (n.hit >= 0 ? n.hit + 1.5 : 6) : 8;
+  const fuse = n => n.kind === 'grenade' ? (n.hit >= 0 ? n.hit + 1.15 : 4) : n.kind === 'sticky' ? (n.hit >= 0 ? n.hit + 1.5 : 6) : gcaRunes.bolt(n.kind) ? 2.2 : 8;
 
   // ---------- going off ----------
   function off(n) {
     end(n); const at = n.pos.clone(); if (n.kind !== 'molotov') at.addScaledVector(n.nrm, .12);
-    if (n.own) gcaNet.event({ k: 'nd', o: 'x', i: n.id, n: n.kind, p: at.toArray().map(v => +v.toFixed(2)), w: n.out ? 1 : 0 });
+    if (n.own) gcaNet.event({ k: 'nd', o: 'x', i: n.id, n: n.kind, p: at.toArray().map(v => +v.toFixed(2)), w: n.out ? 1 : 0, y: +Math.atan2(n.vel.x, n.vel.z).toFixed(2) });
     bang(n.kind, at, n);
   }
   function bang(kind, at, n) {
+    if (gcaRunes.is(kind)) { gcaRunes.bang(kind, at, n); return; }   // v1.0.265
     const S = SPEC[kind], d = at.distanceTo(camera.position), t = gcaGun.textures(), spr = gcaGun.sprite;
     if (kind === 'molotov') {
       if (n.out) { for (let i = 0; i < 6; i++) spr(t.puff, at, .3, .9, { grow: 3, op: .6, vel: V(rnd(-.6, .6), rnd(.8, 1.6), rnd(-.6, .6)) }); heard(at, 'hiss', .8); return; }
@@ -44978,7 +45768,7 @@ const gcaNades = (() => {
     if (!f.spots.length) return; fires.push(f); if (fires.length > 9) fires.shift(); scorch(at, FIRE_R * 1.1, FIRE_T + 9, true);
   }
   const inFire = (f, t, m = .75) => t.giant ? t.near(V(f.x, f.y + .6, f.z)) < FIRE_R : Math.abs(t.y - f.y) < 1.7 && Math.hypot(t.x - f.x, t.z - f.z) < FIRE_R + m && f.spots.some(s => f.t > s.at && f.t < s.end && Math.abs(t.y - s.y) < 1.1 && Math.hypot(t.x - s.x, t.z - s.z) < m);
-  function burn(t, n) { if (t.giant) return; const k = t.me ? 'me' : t; burning.set(k, { t, n, left: 1.5, tick: .4 }); }
+  function burn(t, n, left = 1.5) { if (t.giant) return; const k = t.me ? 'me' : t, b = burning.get(k); burning.set(k, { t, n, left: Math.max(left, b ? b.left : 0), tick: .4 }); }
   function fireTick(dt) {
     const mesh = flameMesh(); let c = 0; const M = flames.instanceMatrix.array, Q = fire0.array;
     const put = (x, y, z, w, h, s, a) => { if (c >= FL || w <= 0 || h <= 0) return; const o = c * 16; M.fill(0, o, o + 16); M[o] = w; M[o + 5] = h; M[o + 10] = w; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1; Q[c * 2] = s; Q[c * 2 + 1] = a; c++; };
@@ -44992,6 +45782,7 @@ const gcaNades = (() => {
       for (const t of all) { if (t.dead || t.x == null || pal(f, t) && !gcaBR.S.cfg.ff || !inFire(f, t)) continue; harm(f, t, 13, V(f.x, f.y, f.z), { fire: true }); if (!t.dead) burn(t, f); }
       if (f.by === 'me' && Math.random() < .5) try { window.gcaCars && gcaCars.blastAt(V(f.x, f.y, f.z), FIRE_R, 4); } catch (_) {}
     }
+    gcaRunes.flames(put, dt);   // v1.0.265
     for (const [k, b] of burning) {   // you go on burning for a moment after you step out
       b.left -= dt; const t = b.t; if (b.left <= 0 || t.dead || t.drop || t.x == null) { burning.delete(k); continue; }
       if (!(t.me && rig.blend > .5)) for (let i = 0; i < 4; i++) put(t.x + Math.sin(i * 1.7) * .17, t.y + .25 + i * .28, t.z + Math.cos(i * 1.7) * .17, .42, .6 * Math.min(1, b.left * 2), i * .23 + .1, .8);
@@ -45029,15 +45820,16 @@ const gcaNades = (() => {
     for (const n of live) { if (n.kind === 'molotov' || n.hit < 0 || n.on && n.on.q === b) continue; const d = Math.hypot(n.pos.x - b.x, n.pos.z - b.z), R = SPEC[n.kind].area + .8; if (d > R || Math.abs(n.pos.y - b.y) > 3) continue;
       if (!n.saw) n.saw = new Map(); if (!n.saw.has(b)) n.saw.set(b, Math.random() < .35 + K * .17); if (n.saw.get(b)) return away(b, n.pos, R + 2); }
     for (const f of fires) if (Math.abs(f.y - b.y) < 2 && Math.hypot(f.x - b.x, f.z - b.z) < FIRE_R + .9) return away(b, f, FIRE_R + 3);
+    const q = gcaRunes.danger(b); if (q) return away(b, q, 4);   // v1.0.265
     return null;
   }
   function away(b, p, r) { const a = Math.atan2(b.x - p.x, b.z - p.z); for (const t of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const x = p.x + Math.sin(a + t) * r, z = p.z + Math.cos(a + t) * r; if (gcaBR._ai.clearWay(b, x, z)) return { x, z }; } return null; }
 
   // ---------- online ----------
   function onNet(m) {
-    if (!m || m.k !== 'nd') return false; const ok = a => Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e5); if (!KINDS.includes(m.n) || !ok(m.p)) return true; const id = String(m.i || '').slice(0, 24), n = live.find(q => q.id === id && !q.own);
+    if (!m || m.k !== 'nd') return false; if (m.o === 's') { gcaRunes.onNet(m); return true; } const ok = a => Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e5); if (!KINDS.includes(m.n) && !gcaRunes.is(m.n) || !ok(m.p)) return true; const id = String(m.i || '').slice(0, 24), n = live.find(q => q.id === id && !q.own);
     if (m.o === 't') { if (n || !ok(m.v)) return true; const v = V(...m.v); if (v.length() > 40) v.setLength(40); const from = String(m.w || m.id || ''), e = inBR() && gcaBR.S.ents.get(from) || { remote: true }, rp = net.remotes.get(from); if (e.bot) e.toss = { t: LET, gone: true, k: m.n }; else if (rp) rp.toss = { t: LET, gone: true, k: m.n }; spawn(m.n, V(...m.p), v, { by: e, id: id || 'x' }); }
-    else if (m.o === 'x') { if (n) end(n); const at = V(...m.p); bang(m.n, at, { own: false, by: n ? n.by : { remote: true }, out: !!m.w, nrm: V(0, 1, 0) }); }
+    else if (m.o === 'x') { if (n) end(n); const at = V(...m.p); bang(m.n, at, { own: false, by: n ? n.by : { remote: true }, out: !!m.w, nrm: V(0, 1, 0), yaw: Number.isFinite(m.y) ? m.y : 0 }); }
     return true;
   }
 
@@ -45055,27 +45847,29 @@ const gcaNades = (() => {
     const o = T; if (o && rig.blend <= .5) arm(hero, ctrl.facing, o); else if (o && o.m) { o.m.removeFromParent(); o.m = null; } gcaGun.nadeArm(o && rig.blend > .5 ? o : null, dt);
     if (inBR()) for (const e of gcaBR.S.ents.values()) if (e.bot && e.toss) { if (!gcaBR.hosting()) { e.toss.t += dt; if (e.toss.t > DUR) { e.toss = null; continue; } } if (e.fig && !e.dead && e.fig.view.root.visible) arm(e.fig.view, e.yaw, e.toss); else if (e.toss.m) { e.toss.m.removeFromParent(); e.toss.m = null; } if (e.dead) { if (e.toss.m) e.toss.m.removeFromParent(); e.toss = null; } }
     if (net && net.on) for (const rp of net.remotes.values()) if (rp.toss) { rp.toss.t += dt; if (rp.toss.t > DUR) rp.toss = null; else if (rp.view && rp.view.loaded) arm(rp.view, rp.view.root.rotation.y, rp.toss); }
+    gcaRunes.pose(dt);   // v1.0.265
   }
 
   // ---------- on the screen ----------
   const ICON = { grenade: '<path d="M10.5 3h5v3h-5z" fill="#c9d1d9"/><path d="M15 4h4l2 6-1.6.6L17.6 6H15z" fill="#c9d1d9"/><ellipse cx="12.5" cy="14.5" rx="6.6" ry="7.6" fill="#6fb04c"/><path d="M6.4 12h12.2M6.4 17h12.2M12.5 7v15" stroke="#2f5a22" stroke-width="1.3"/>',
     sticky: '<path d="m12 0 2 4h-4zM24 12l-4 2v-4zM12 24l-2-4h4zM0 12l4-2v4zM3.5 3.5l4.2 1.4-2.8 2.8zM20.5 3.5l-1.4 4.2-2.8-2.8zM20.5 20.5l-4.2-1.4 2.8-2.8zM3.5 20.5l1.4-4.2 2.8 2.8z" fill="#9fb3c4"/><circle cx="12" cy="12" r="7" fill="#35b4ff"/><circle cx="10" cy="9.6" r="2.4" fill="#d6f3ff"/>',
     molotov: '<path d="M13 0c3 2.4 3.6 4.2 2.4 6H9.600C8.600 3.700 11.500 3 13 0z" fill="#ffb13d"/><path d="M10 6.500h4.600V11c2.300 1.300 3 2.700 3 5v6.500c0 .8-.5 1.300-1.300 1.300H8.300c-.8 0-1.300-.5-1.300-1.300V16c0-2.300.700-3.700 3-5z" fill="#4c9a58"/><path d="M7.800 16h9v6.800h-9z" fill="#e08a2a"/>' };
-  const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
+  const svg = k => gcaRunes.is(k) ? (gcaRunes.icon(k) ? '<img alt="" src="' + gcaRunes.icon(k) + '">' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#b79cff"/></svg>') : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
   const C4 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v11H2z" fill="#d8c89a"/><path d="M8.700 8v11M15.300 8v11" stroke="#8f8158" stroke-width="1"/><path d="M2 10h20v2H2zM2 15.500h20v2H2z" fill="#2b2f36"/><path d="M7.500 5h9v5h-9z" fill="#3a4048"/><circle cx="14.300" cy="7.500" r="1.300" fill="#ff3b30"/></svg>';   // v1.0.227
   function hudTick() {
-    if (!hudEl) { hudEl = document.createElement('div'); hudEl.id = 'gca-nades'; hudEl.className = 'hud'; hudEl.innerHTML = KINDS.map(k => '<div class="k" data-k="' + k + '">' + svg(k) + '<b></b></div>').join('') + '<div class="c4 k sel" title="C4 set">' + C4 + '<b></b></div><span class="hk"></span>'; document.body.append(hudEl); }
+    if (!hudEl) { hudEl = document.createElement('div'); hudEl.id = 'gca-nades'; hudEl.className = 'hud'; hudEl.innerHTML = KINDS.map(k => '<div class="k" data-k="' + k + '">' + svg(k) + '<b></b></div>').join('') + '<div class="k rn" hidden><span></span><b></b></div><div class="c4 k sel" title="C4 set">' + C4 + '<b></b></div><span class="hk"></span>'; document.body.append(hudEl); }
     const K = kinds(), set = gcaLob.ready ? gcaLob.placed : 0, show = set > 0 || K.length > 0 && hud.started && !special() && !health.dead && !(window.gcaHome && gcaHome.on) && !gcaBR.blind, c = cur(), b = settings.data.bindings, keyT = input.device === 'gamepad' ? padLayout().nade : input.device === 'touch' ? '' : keyName((b.nade || ['KeyG'])[0]);
-    const key = show ? KINDS.map(count).join() + c + set + ',' + keyT + input.device : ''; if (key === hudKey) return; hudKey = key;
+    const R = gcaRunes.held(), rn = gcaRunes.is(c) ? c : R[0] || '', key = show ? KINDS.map(count).join() + c + rn + count(rn) + gcaRunes.icon(rn).length + set + ',' + keyT + input.device : ''; if (key === hudKey) return; hudKey = key;
     hudEl.hidden = !show; document.body.classList.toggle('has-nades', show); const tb = document.getElementById('t-nade'), tn = document.getElementById('t-nadenext'); if (tn) tn.classList.toggle('one', K.length < 2 || set > 0); if (!show) return;
     const ce = hudEl.querySelector('.c4'); ce.hidden = !set; ce.lastChild.textContent = set;   // the button is C4's while any is out
+    { const el = hudEl.querySelector('.rn'); el.hidden = !rn; if (rn) { el.firstChild.innerHTML = svg(rn); el.lastChild.textContent = count(rn); el.classList.toggle('sel', rn === c && !set); el.title = SPEC[rn].n; } }   // v1.0.265
     for (const el of hudEl.querySelectorAll('.k[data-k]')) { const k = el.dataset.k, n = count(k); el.hidden = !K.length; el.classList.toggle('sel', k === c && !set); el.classList.toggle('none', !n); el.title = SPEC[k].n; el.lastChild.textContent = n > 99 ? '99+' : n; }
-    hudEl.lastChild.textContent = keyT; if (tb) { tb.innerHTML = set ? C4 + '<b>' + set + '</b>' : svg(c) + '<b>' + (count(c) > 99 ? '99+' : count(c)) + '</b>'; tb.setAttribute('aria-label', set ? 'Set off the C4' : 'Throw a grenade'); }
+    hudEl.lastChild.textContent = keyT; if (tb) { tb.innerHTML = set ? C4 + '<b>' + set + '</b>' : svg(c) + '<b>' + (count(c) > 99 ? '99+' : count(c)) + '</b>'; tb.setAttribute('aria-label', set ? 'Set off the C4' : gcaRunes.is(c) ? 'Use the ' + SPEC[c].n : 'Throw a grenade'); }
   }
   const sv = V();
   function warnTick() {   // a grenade about to go off near you: a mark on it, or at the edge of the screen on its side
     if (!warnEls) { warnEls = [0, 1, 2].map(() => { const e = document.createElement('div'); e.className = 'gca-nade-warn'; e.hidden = true; e.innerHTML = '<i></i><span></span>'; document.body.append(e); return e; }); }
-    const L = health.dead || !hud.started ? [] : live.filter(n => n.kind !== 'molotov' && Math.hypot(n.pos.x - ctrl.pos.x, n.pos.y - ctrl.pos.y, n.pos.z - ctrl.pos.z) < SPEC[n.kind].area + 1.5 && !(n.by === 'me' && n.t < .5)).slice(0, 3);
+    const L = health.dead || !hud.started ? [] : live.filter(n => n.kind !== 'molotov' && !gcaRunes.is(n.kind) && Math.hypot(n.pos.x - ctrl.pos.x, n.pos.y - ctrl.pos.y, n.pos.z - ctrl.pos.z) < SPEC[n.kind].area + 1.5 && !(n.by === 'me' && n.t < .5)).slice(0, 3);
     warnEls.forEach((e, i) => { const n = L[i]; e.hidden = !n; if (!n) return; sv.copy(n.pos).project(camera); const back = sv.z > 1; let x = back ? -sv.x : sv.x, y = back ? -Math.abs(sv.y) - 1 : sv.y; const m = Math.max(Math.abs(x) / .8, Math.abs(y) / .72), edge = m > 1; if (edge) { x /= m; y /= m; } e.style.transform = 'translate(' + ((x * .5 + .5) * innerWidth).toFixed(0) + 'px,' + ((-y * .5 + .5) * innerHeight - (edge ? 0 : 34)).toFixed(0) + 'px)'; if (e.dataset.k !== n.kind) { e.dataset.k = n.kind; e.firstChild.innerHTML = svg(n.kind); } e.lastChild.style.transform = 'rotate(' + (edge ? Math.atan2(x, y) + Math.PI : 0) + 'rad)'; });
   }
 
@@ -45095,17 +45889,276 @@ const gcaNades = (() => {
       if ((n.trail -= dt) <= 0 && n.pos.distanceTo(camera.position) < 90) {
         n.trail = n.still ? .07 : .028;
         if (n.kind === 'sticky') gcaGun.sprite(t.shield, n.pos, n.still ? .5 + .25 * (beat ? 1 : 0) : .3, n.still ? .1 : .3, { add: true, grow: n.still ? 1.1 : .3, op: .75 });
+        else if (gcaRunes.is(n.kind)) gcaRunes.trail(n);
         else if (n.kind === 'molotov') gcaGun.sprite(t.fire, neck.clone().multiplyScalar(1.5).applyQuaternion(n.g.quaternion).add(n.pos), .24, .26, { add: true, grow: .5, vel: V(0, .8, 0) });
         else if (v > 6) gcaGun.sprite(t.puff, n.pos, .1, .4, { grow: 1.8, op: .32 });
       }
     }
-    fireTick(dt); hudTick(); warnTick();
+    fireTick(dt); gcaRunes.tick(dt); hudTick(); warnTick();
   }
-  function clear() { for (const n of [...live]) end(n); fires.length = 0; burning.clear(); if (T && T.m) T.m.removeFromParent(); T = null; }
+  function clear() { gcaRunes.clear(); for (const n of [...live]) end(n); fires.length = 0; burning.clear(); if (T && T.m) T.m.removeFromParent(); T = null; }
   return { KINDS, SPEC, MAX, input: input_, press, next, select, tick, pose, model, deal, botTick, danger, onNet, clear, count, get cur() { return cur(); }, get busy() { return !!T; }, get armed() { return kinds().length > 0; }, get able() { return able(); }, get wheelOn() { return !!wheelIds; },
-    get throwing() { return T; }, get live() { return live; }, get fires() { return fires; }, DUR, LET, _spawn: spawn, _arc: arc };
+    get throwing() { return T; }, get live() { return live; }, get fires() { return fires; }, DUR, LET, _spawn: spawn, _arc: arc, _k: { harm, people, pal, hidden, floor, heard, burn, meBody, safe: (x, z, y) => cityPedestrians.safe(x, z, y) } };
 })();
 window.gcaNades = gcaNades;
+// ===== GCA V1 1.0.265 (owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads.
+// They do not require magic level in this game")
+//  · 39 rune stones, found only in crates: in town, on the match maps, and in what somebody leaves behind in Battle Royale. No level, no mana.
+//  · They share the grenade button: G, RB or the phone's button throws, X, D-pad left or the phone's arrow goes on to the next kind. A stone goes off
+//    on the first thing it touches. The ones that work on yourself (healing, stealth...) go off in your hand.
+//  · Bolts fly fast and bend a little towards whoever you aim at; blasts, fields and walls keep the rune's own shape on one-metre tiles.
+//  · Damage, whose side somebody is on and who gets the kill are gcaNades'. Online: 't' thrown and 'x' gone off as for a grenade, 's' what it did to somebody.
+const gcaRunes = (() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const by = new Map(RUNES.filter(r => r.kind !== 'blank').map(r => ['rune-' + r.id, r])), is = k => by.has(k), of = k => by.get(k), CAP = 30;
+  const inBR = () => !!(window.gcaBR && gcaBR.on), K = () => gcaNades._k;
+  const SELF = { heal: 1, cure: 1, stealth: 1, chameleon: 1 }, self = k => is(k) && !!SELF[of(k).kind], bolt = r => !!r && ['missile', 'paralyze', 'convince'].includes(r.kind);
+  const DMG = { lmm: 45, hmm: 70, stalagmite: 70, icicle: 85, fireball: 85, holy: 95, sd: 200, soulfire: 25, combustion: 70, gfb: 115, avalanche: 115, stoneshower: 115, thunderstorm: 115, explosion: 140, energyarrow: 110 };
+  const BURN = { fireball: 1.5, soulfire: 6, combustion: 7, gfb: 1.5 };   // seconds
+  const FIELD = { fire: 14, energy: 20, poison: 9 };
+  // how often a crate has which
+  const ODDS = { lmm: 9, hmm: 8, stalagmite: 7, icicle: 7, fireball: 8, holy: 6, sd: 3, gfb: 8, avalanche: 7, stoneshower: 7, thunderstorm: 7, explosion: 6, soulfire: 4, combustion: 3, energyarrow: 4, firebomb: 5, poisonbomb: 5, energybomb: 4, firewall: 4, poisonwall: 3, energywall: 3, firefield: 3, poisonfield: 2, energyfield: 3, ih: 7, uh: 4, magicwall: 5, wildgrowth: 4, magicprison: 3, paralyze: 5, polymorph: 5, drunk: 5, convince: 4, animatedead: 4, stealth: 3, chameleon: 3, destroyfield: 1.5, destroywall: 1.5, disintegrate: 1.5, antidote: 1.5 };
+  const secs = r => inBR() ? ({ paralyze: 6, polymorph: 8, drunk: 10, stealth: 25, chameleon: 30, convince: 25, animate: 45 })[r.kind] || r.duration : r.kind === 'convince' ? 90 : r.kind === 'animate' ? 180 : r.duration;
+  const EL = { fire: 'flames', ice: 'ice', earth: 'stones', energy: 'lightning', physical: 'force' };
+  function tell(r) {
+    const s = secs(r);
+    return { area: r.id === 'energyarrow' ? 'Lightning that spreads out ahead of where it lands' : 'A blast of ' + EL[r.element] + (r.id === 'explosion' ? ' on a small spot' : ' that hits everybody around it'), convince: 'Whoever it hits is on your side for ' + s + ' seconds', animate: 'Raises a dead body as a ghoul that fights for you',
+      polymorph: 'Turns whoever it lands on into chickens for ' + s + ' seconds', drunk: 'Whoever it lands on staggers about for ' + s + ' seconds and can\'t fight', stealth: 'Nobody can see you for ' + s + ' seconds, or until you attack', chameleon: 'You look like the car you face, or a crate, for ' + s + ' seconds', prison: 'Walls all around where it lands for ' + s + ' seconds', wall: r.look === 'plant' ? 'Grows a thorny bush that blocks the way for ' + s + ' seconds' : r.tell }[r.kind] || r.tell;
+  }
+  const name = r => / rune$/i.test(r.name) ? r.name : r.name + ' rune', color = r => { const l = RUNE_LOOK[r.id]; return l.glow || l.color; };
+  // to gcaNades each one is a kind of grenade
+  for (const [k, r] of by) gcaNades.SPEC[k] = { n: name(r), v: bolt(r) ? 34 : 20, g: bolt(r) ? 1.5 : 16, r: .06, area: 3.5, dmg: 0 };
+
+  // ---------- how many you have. In a match they go with the rest of your belt, every life ----------
+  const belts = new WeakMap();
+  function bag() { if (inBR()) { const b = gcaBR.S.belt; if (!b) return {}; let m = belts.get(b); if (!m) belts.set(b, m = {}); return m; } const d = settings.data; return d.gcaRunes || (d.gcaRunes = {}); }
+  const save = () => { if (!inBR()) try { settings.save(); } catch (_) {} }, count = k => is(k) ? bag()[k] | 0 : 0, held = () => { const b = bag(); return [...by.keys()].filter(k => b[k] > 0); };
+  const amount = k => inBR() ? Math.ceil(of(k).charges / 2) : of(k).charges;
+  function give(k, n = amount(k)) { if (!is(k)) return 0; const b = bag(); b[k] = Math.min(CAP, (b[k] | 0) + n); if (!gcaNades.cur) gcaNades.select(k); save(); return n; }
+  function spend(k) { const b = bag(); if (!((b[k] | 0) > 0)) return false; if (!inBR() && window.gcaCheats && gcaCheats.infiniteAmmo) return true; if (--b[k] <= 0) delete b[k]; save(); return true; }
+  function back(k) { const b = bag(); b[k] = Math.min(CAP, (b[k] | 0) + 1); save(); }
+  function draw() { let s = 0; for (const k in ODDS) s += ODDS[k]; s *= Math.random(); for (const k in ODDS) if ((s -= ODDS[k]) <= 0) return 'rune-' + k; return 'rune-gfb'; }
+  const label = (k, n) => name(of(k)) + (n > 1 ? ' ×' + n : '');
+  const how = () => input.device === 'gamepad' ? 'RB uses it, D-pad left picks another.' : input.device === 'touch' ? 'The grenade button uses it.' : keyName((settings.data.bindings.nade || ['KeyG'])[0]) + ' uses it, ' + keyName((settings.data.bindings.nadeNext || ['KeyX'])[0]) + ' picks another.';
+  function hint() { if (settings.data.gcaRuneHint) return; settings.data.gcaRuneHint = 1; setTimeout(() => { try { hud.toast('Runes work like grenades. ' + how(), 3.5); } catch (_) {} }, 3000); }
+  function picked(k) { if (is(k)) hud.toast(name(of(k)) + ': ' + tell(of(k)), 2.6); }
+
+  // ---------- the stone ----------
+  let rough = null;
+  function stone(k) { let s = null; try { s = runeStone(of(k).id); } catch (_) {} if (!s) return null; const b = new THREE.Box3().setFromObject(s), z = b.getSize(V()), c = b.getCenter(V()), g = new THREE.Group(), f = .12 / Math.max(z.x, z.y, z.z, 1e-3); s.position.sub(c); g.add(s); g.scale.setScalar(f); return g; }
+  function model(k) {
+    const g = new THREE.Group(), s = stone(k); if (s) { g.add(s); return g; }
+    if (!rough) rough = new THREE.DodecahedronGeometry(.055, 0); const m = new THREE.Mesh(rough, new THREE.MeshStandardMaterial({ color: RUNE_LOOK[of(k).id].color, roughness: .7 })); g.add(m);
+    onArtReady(() => { const q = stone(k); if (q) { m.removeFromParent(); g.add(q); q.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); } }); return g;
+  }
+  let art = false; onArtReady(() => { art = true; });
+  const ground = k => gcaGround.item('rune ' + k + (art ? '' : ' rough'), () => model(k), { up: .5, roll: .12, size: 3.6 });
+  const icon = k => { try { return art && runeIcon(of(k).id) || ''; } catch (_) { return ''; } };
+
+  // ---------- effects: drawn here on every screen from the messages, so the engine's own sharing is off meanwhile ----------
+  let hits = null, who = null;
+  const quiet = f => { const w = net.replaying; net.replaying = true; try { return f(); } finally { net.replaying = w; } };
+  function H() { if (!hits) { hits = new Hits(scene, spellFx); hits.who = (x, y, z) => { const t = who; return t ? () => { const s = ST.get(t); return !t.dead && s && (s.slow > 0 || s.drunk > 0) ? { x: t.x, y: t.y, z: t.z, r: .36, h: t.height || 1.7 } : null; } : null; }; } return hits; }
+  function mark(look, t, n) { who = t; try { quiet(() => H().hit(look, V(t.x, t.y + (t.height || 1.6) * .55, t.z), n, 1)); } finally { who = null; } }
+  const glow = (p, c, size, life = .3, grow = 1) => spellFx.sprite({ x: p.x, y: p.y, z: p.z }, 'glow', { size, color: c, life, grow, op: .85 });
+  function trail(n) { const r = of(n.kind), c = color(r); glow(n.pos, c, bolt(r) ? .5 : .34, .26, .3); if (bolt(r) && n.pos.distanceTo(camera.position) < 60) spellFx.spark(n.pos, c, { size: .035, vel: [rnd(-.6, .6), rnd(-.3, .6), rnd(-.6, .6)], life: .35, gravity: 1 }); }
+
+  // ---------- throwing ----------
+  // a bolt goes where the crosshair is, after whoever is under or right beside it
+  function throwing(k, from) {
+    if (!bolt(of(k))) return null; const o = camera.getWorldPosition(V()), d = camera.getWorldDirection(V()), n = { by: 'me' }, far = Math.min(70, world.raycast(o.toArray(), d.toArray(), 70)), at = o.clone().addScaledVector(d, Math.max(2, far)); let best = null, ba = 1;
+    for (const t of K().people(n)) { if (K().pal(n, t)) continue; const c = chest(t), e = c.clone().sub(o), l = e.length(); if (l > 55 || l < .5) continue; const a = e.angleTo(d) / (.05 + .9 / l); if (a > 1 || a >= ba) continue; const w = c.clone().sub(from), wl = w.length(); if (world.raycast(from.toArray(), w.divideScalar(wl || 1).toArray(), wl) < wl - .6) continue; ba = a; best = t; }
+    return { home: best, vel: (best ? chest(best) : at).sub(from).normalize().multiplyScalar(gcaNades.SPEC[k].v) };
+  }
+  const chest = t => t.giant ? V(t.x, t.y + 2, t.z) : V(t.x, t.y + (t.br || t.me || t.root ? t.height || 1.7 : (t.hitH || .4) * 2) * .55, t.z);
+  function steer(n, dt) { const t = n.home; if (!t || t.dead || t.x == null) return; const s = n.vel.length(), w = chest(t).sub(n.pos); if (w.dot(n.vel) < 0) { n.home = null; return; } n.vel.normalize().lerp(w.normalize(), Math.min(1, dt * 7)).normalize().multiplyScalar(s); }
+
+  // ---------- the ones for yourself ----------
+  function use(k) {
+    const r = of(k), P = ctrl.pos; if (r.kind === 'heal' && health.hp >= health.max) { hud.toast('You are not hurt.', 1.2); return false; }
+    if (r.kind === 'cure' && !(poison.left > 0) && !mine('slow') && !mine('drunk')) { hud.toast('You are not poisoned.', 1.2); return false; }
+    if (!spend(k)) return false; const st = model(k), h = handPos(); st.scale.setScalar(2); st.position.copy(h); scene.add(st); setTimeout(() => st.removeFromParent(), 260); glow(h, color(r), .7, .4, 1);
+    if (r.kind === 'heal') { sfxAt('heal', P.x, P.z, .8); spellFx.heal(chestPos(0), r.fx); healPlayer(Math.round(health.max * (r.id === 'uh' ? 1 : .5))); curePoison(false); free(); }
+    else if (r.kind === 'cure') { sfxAt('utility', P.x, P.z, .8); curePoison(false); free(); }
+    else if (r.kind === 'stealth') { sfxAt('utility', P.x, P.z, .8); spellFx.burst(chestPos(.5), 'ice', 18, .7); startStealth(secs(r)); tellAll(meId(), 'ghost', secs(r)); calm(); }
+    else { sfxAt('utility', P.x, P.z, .8); const o = camera.getWorldPosition(V()), d = camera.getWorldDirection(V()), c = window.gcaCars ? gcaCars.rayCars(o, d, 16) : null; let g = null, nm = 'crate'; if (c && c.car && c.car.obj) { g = c.car.obj; nm = 'car'; } else g = gcaCrate.model(); g.userData.disguise = nm; startDisguise(g, secs(r)); tellAll(meId(), 'box', secs(r)); calm(); }
+    return true;
+  }
+  function calm() { for (const p of cityPedestrians.people) if (!p.cop && p.mode === 'fight') { p.mode = 'wander'; p.alert = 0; p.attackTime = 0; } }
+  function free() { const s = ST.get(K().meBody); if (s) { s.slow = s.drunk = 0; } }
+  function loud() { if (runes.stealthLeft > 0) { endStealth(); tellAll(meId(), 'ghost', 0); } if (runes.disguise) { endDisguise(); tellAll(meId(), 'box', 0); } }   // you attacked: they see you again
+  const unseen = (o, d) => { if (!inBR() || o !== gcaBR.S.ents.get(gcaBR.myId())) { const s = ST.get(o); return !!s && (s.ghost > 0 && d > 3 || s.box > 0 && d > 5); } return runes.stealthLeft > 0 && d > 3 || !!runes.disguise && d > 5; };
+
+  // ---------- what a rune does to somebody for a while ----------
+  const ST = new Map(), KIND = ['slow', 'drunk', 'poly', 'charm', 'poison', 'ghost', 'box'];
+  const meId = () => inBR() ? gcaBR.myId() : '', mine = k => { const s = ST.get(K().meBody); return !!s && s[k] > 0; };
+  const nameOf = t => { if (t.br || t.zed) { if (t.zed) { for (const [k, z] of gcaBR.S.zeds) if (z === t) return 'z:' + k; return ''; } return t.pid || ''; } return ''; };
+  const entOf = v => { v = String(v || ''); if (!inBR() || !v) return null; if (v.startsWith('z:')) { const k = v.slice(2); for (const [q, z] of gcaBR.S.zeds) if (String(q) === k) return z; return null; } return v === gcaBR.myId() ? K().meBody : gcaBR.S.ents.get(v) || null; };
+  function tellAll(v, s, t, w) { if (v && net && net.on) gcaNet.event({ k: 'nd', o: 's', v, s, t: +t.toFixed(1), w: w || '', n: 'rune', p: [0, 0, 0] }); }
+  function put(t, kind, time, o = {}) {
+    let s = ST.get(t); if (!s) ST.set(t, s = { x: t.x, z: t.z, n: 0 }); s[kind] = kind === 'ghost' || kind === 'box' || !time ? time : Math.max(s[kind] || 0, time); if (o.n) s.src = o.n;
+    if (kind === 'slow') mark('hold', t, time); if (kind === 'drunk') mark('dizzy', t, time);
+    if (t.me && time) hud.toast({ slow: 'You are paralyzed! A healing rune cures it.', drunk: 'You are drunk. A healing rune cures it.', poly: 'You are a chicken!' }[kind] || '', 2);
+    if (kind === 'charm' && t.br) { t.charm = { by: o.w, left: time }; t.prey = null; t.last = null; for (const e of gcaBR.S.ents.values()) if (e.prey === t) { e.prey = null; e.last = null; } }
+    return s;
+  }
+  function affect(n, t, kind, time) {   // from whoever threw it, for everybody
+    if (creatures.list.includes(t)) { if (kind === 'slow') { creatures.slow(t, .2, time); ST.set(t, { creature: true, slow: time }); mark('hold', t, time); } else if (kind === 'drunk') { creatures.drunk(t, time); ST.set(t, { creature: true, drunk: time }); mark('dizzy', t, time); } else if (kind === 'poly') creatures.polymorph(t, time); else if (kind === 'charm') creatures.makeFriend(t, time); return; }
+    const v = nameOf(t); if (v && v !== '') tellAll(v, kind, time, kind === 'charm' ? meId() : ''); put(t, kind, time, { n, w: meId() });
+  }
+  const chick = new Map();
+  function over(t, s) { const c = chick.get(t); if (c) { c.root.removeFromParent(); chick.delete(t); puff(t); } const root = bodyOf(t); if (root && s.hid) root.visible = true; if (t.charm) t.charm = null; ST.delete(t); }
+  const bodyOf = t => t.me ? hero.root : t.fig ? t.fig.root || t.fig.view && t.fig.view.root : t.br && net && net.remotes && net.remotes.get(t.pid) ? net.remotes.get(t.pid).view && net.remotes.get(t.pid).view.root : t.root || null;
+  const puff = t => { try { creatures.poof(t.x, t.y + .7, t.z, 1); } catch (_) {} };
+  function lives(dt) {
+    const host = !inBR() || !(net && net.on) || gcaBR.hosting();
+    for (const [t, s] of [...ST]) {
+      let any = false; for (const k of KIND) if (s[k] > 0) { s[k] -= dt; if (s[k] > 0) any = true; } if (!any || t.dead || t.x == null || t.me && health.dead) { over(t, s); continue; } if (s.creature) continue; s.n += dt;
+      if (t.charm) t.charm.left = s.charm || 0;
+      const own = t.me || !t.br && !t.zed || (t.bot || t.zed) && host, k = Math.min(s.slow > 0 ? .13 : 1, s.poly > 0 ? .5 : 1, s.drunk > 0 ? .55 : 1);
+      if (own && k < 1) { const q = t.me ? ctrl.pos : t, dx = q.x - s.x, dz = q.z - s.z; if (Math.hypot(dx, dz) < 2) { q.x = s.x + dx * k; q.z = s.z + dz * k; } }
+      if (own && s.drunk > 0) { if (t.me) rig.yaw += Math.sin(s.n * 1.9) * dt * .7; else { t.yaw += Math.sin(s.n * 2.6) * dt * 3; const a = s.n * 1.3, x = t.x + Math.sin(a) * dt * .8, z = t.z + Math.cos(a * 1.7) * dt * .8, y = K().safe(x, z, t.y); if (y !== null && Math.abs(y - t.y) < .4) { t.x = x; t.z = z; } } }
+      if (!t.me && own && (s.drunk > 0 || s.poly > 0)) { if ('cd' in t) t.cd = Math.max(t.cd || 0, .5); if (!t.br && !t.zed) { t.attackTime = 0; t.cooldown = Math.max(t.cooldown || 0, .5); if (t.mode === 'fight') t.mode = 'wander'; } }
+      s.x = t.x; s.z = t.z;
+      if (s.poison > 0 && (s.pt = (s.pt || 0) - dt) <= 0) { s.pt = 1; if (s.src && !t.me) K().harm(s.src, t, 6, V(t.x, t.y, t.z), { fire: true }); if (!t.dead) quiet(() => spellFx.sprite({ x: t.x, y: t.y + 1.2, z: t.z }, 'smoke', { size: .5, color: 0x8bd12a, life: .8, grow: .6, op: .4, vel: [0, .4, 0] })); }
+    }
+  }
+  function pose(dt) {   // after the bodies have been placed for this picture
+    for (const [t, s] of ST) {
+      if (s.creature) continue; const root = bodyOf(t), hide = s.poly > 0 || (s.ghost > 0 || s.box > 0) && !t.me; if (root) { if (hide) { root.visible = false; s.hid = true; } else if (s.hid) { root.visible = true; s.hid = false; } }
+      let c = chick.get(t); const want = s.poly > 0 ? 'poly' : s.box > 0 && !t.me ? 'box' : ''; if (c && c.want !== want) { c.root.removeFromParent(); chick.delete(t); c = null; puff(t); } if (!want) continue;
+      if (!c) { c = { want, root: want === 'poly' ? makeChicken().root : gcaCrate.model(), x: t.x, z: t.z, h: 0 }; if (want === 'poly') c.root.scale.setScalar(1.7); scene.add(c.root); chick.set(t, c); puff(t); }
+      const v = Math.hypot(t.x - c.x, t.z - c.z) / Math.max(dt, 1e-3); c.x = t.x; c.z = t.z; c.h += dt * (v > .15 ? 14 : 0); c.root.position.set(t.x, t.y + (want === 'poly' ? Math.abs(Math.sin(c.h)) * .09 : 0), t.z); c.root.rotation.y = t.yaw || 0; c.root.visible = !(t.me && rig.blend > .5);
+    }
+    if (inBR()) for (const e of gcaBR.S.ents.values()) if (e.dust) { if (!e.dead) e.dust = false; else { const b = bodyOf(e); if (b) b.visible = false; } } if (inBR()) for (const e of gcaBR.S.ents.values()) if (!e.dead && e.dusted) { const b = bodyOf(e); if (b) b.visible = true; e.dusted = false; }
+  }
+
+  // ---------- fire: the molotov's flames (gcaNades draws them), as glowing ones wash out on a bright street ----------
+  const tongues = [];
+  function fire(x, y, z, secs, o = {}) { for (let i = 0, n = o.n || 4; i < n; i++) { const a = i * 2.4 + rnd(0, .6), r = (o.r ?? .36) * Math.sqrt((i + .4) / n); tongues.push({ x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r, t: -(o.delay || 0), end: secs * rnd(.9, 1), w: rnd(.7, 1.05) * (o.s || 1), h: rnd(.8, 1.35) * (o.s || 1), s: Math.random() }); } while (tongues.length > 330) tongues.shift(); }
+  function flames(put, dt) { for (let i = tongues.length - 1; i >= 0; i--) { const q = tongues[i]; q.t += dt; if (q.t > q.end || q.gone && q.gone()) { tongues.splice(i, 1); continue; } if (q.t < 0) continue; const u = cl(q.t / .15, 0, 1) * cl((q.end - q.t) / Math.min(.6, q.end * .5), 0, 1); put(q.x, q.y - .04, q.z, q.w * (.6 + .4 * u), q.h * u * (.9 + .12 * Math.sin(q.t * 9 + q.s * 20)), q.s, .9); } }
+  function blaze(p, n, sp) { for (let i = 0; i < n; i++) gcaFx.put(2, p, { life: rnd(.35, .75), size: rnd(.4, .8), to: rnd(1.1, 1.9), c: gcaFx.KINDS.fire.c, add: .5, heat: 1, vel: V(rnd(-sp, sp), rnd(.5, sp), rnd(-sp, sp)), drag: 3, g: -1, floor: p.y - .4 }); for (let i = 0; i < n * 1.5; i++) gcaFx.put(0, p, { life: rnd(.4, .9), size: rnd(.03, .06), c: gcaFx.KINDS.fire.c, lum: 3.4, add: 1, vel: V(rnd(-sp, sp) * 1.4, rnd(1, sp * 1.3), rnd(-sp, sp) * 1.4), g: 12, stretch: .022, floor: p.y - .4, bounce: .3 }); }
+  function burst(T) { for (const t of T) H().after(t.ring * .05, () => blaze(V(t.x, t.y + .4, t.z), 2, 1.6)); for (const t of T) fire(t.x, t.y, t.z, .9, { n: 2, delay: t.ring * .05, s: 1.25 }); runeFx.lightFlash(T[0].x, T[0].y, T[0].z, 0xff8a2a, 2); for (const t of T) runeFx.scorch(t.x, t.y, t.z, .6, 0x140c08, t.ring * .05); }
+
+  // ---------- fields on the ground ----------
+  const fields = [], stung = new Map(); let ft = 0;
+  function field(r, tiles, n) {
+    const F = { ...FIELDS[r.field], duration: inBR() ? 20 : 60 }; for (const t of tiles) { const q = { left: F.duration }, f = r.field === 'fire' ? null : runeFx.addField(t.x, t.y, t.z, r.field, F); if (f) f.gca = true; else { fire(t.x, t.y, t.z, F.duration, { n: 5 }); for (const g of tongues.slice(-5)) g.gone = () => !fields.includes(q); runeFx.scorch(t.x, t.y, t.z, .7, 0x140c08); } fields.push(Object.assign(q, { f, x: t.x, y: t.y, z: t.z, kind: r.field, by: n.by, own: n.own, src: n })); }
+    while (fields.length > 60) gone(fields[0]);
+  }
+  function gone(q) { const i = fields.indexOf(q); if (i >= 0) fields.splice(i, 1); const j = q.f ? runeFx.fields.indexOf(q.f) : -1; if (j >= 0) { for (const m of q.f.meshes) { scene.remove(m); m.material && m.material.dispose(); } runeFx.fields.splice(j, 1); } }
+  function fieldTick(dt) {
+    for (let i = fields.length - 1; i >= 0; i--) { const q = fields[i]; q.left -= dt; if (q.left <= 0 || q.f && !runeFx.fields.includes(q.f)) fields.splice(i, 1); }
+    if (!fields.length || (ft -= dt) > 0) return; ft = .15; const now = performance.now() / 1000, seen = new Map();
+    for (const q of fields) {
+      if (!q.own) continue; let all = seen.get(q.by); if (!all) { all = K().people(q); all.push(q.by === 'me' ? K().meBody : q.by); seen.set(q.by, all); }
+      for (const t of all) {
+        if (t.dead || t.x == null || stung.get(t) > now || t.me && health.dead || K().pal(q, t) && !gcaBR.S.cfg.ff) continue; if (t.giant ? t.near(V(q.x, q.y + .6, q.z)) > .8 : Math.abs(t.y - q.y) > 1.2 || Math.hypot(t.x - q.x, t.z - q.z) > .72) continue; stung.set(t, now + .8);
+        K().harm(q.src, t, FIELD[q.kind], V(q.x, q.y, q.z), { fire: true }); if (t.dead || t.giant) continue; if (q.kind === 'fire') K().burn(t, q.src, 1.6); else if (q.kind === 'poison') { if (t.me) poisonPlayer(12); else if (!creatures.list.includes(t)) put(t, 'poison', 4, { n: q.src }); }
+        else quiet(() => spellFx.burst(chest(t), 'energy', 8, .7));
+      }
+    }
+    if (stung.size > 80) for (const [t, u] of stung) if (u < now) stung.delete(t);
+  }
+  const danger = b => { for (const q of fields) if (Math.abs(q.y - b.y) < 1.6 && Math.hypot(q.x - b.x, q.z - b.z) < 1.3) return q; return null; };
+
+  // ---------- walls: as solid as any other for feet, bots and bullets ----------
+  const solid = new Map();
+  function raise(r, x, z, y) { const h = K().floor(x, z, y + .5), g = Math.abs(h - y) < 1.6 ? h : y; addWall({ ...r, duration: secs(r) }, x, z, g); const w = walls[walls.length - 1]; solid.set(w, world.addBox(x - .48, g - .3, z - .48, x + .48, g + 1.9, z + .48, { color: 'none', tag: 'rune' })); }
+  function wallTick() { for (const [w, b] of solid) if (!walls.includes(w)) { const i = world.boxes.indexOf(b); if (i >= 0) { world.boxes.splice(i, 1); world._grid = null; } solid.delete(w); } }
+
+  // ---------- going off ----------
+  function tilesOf(r, at, yaw) {
+    const out = [], cs = Math.cos(yaw), sn = Math.sin(yaw), y0 = K().floor(at.x, at.z, at.y + .4);
+    for (const [rt, fw] of areaTiles(r.area || 'SINGLE')) {
+      const x = at.x + rt * cs + fw * sn, z = at.z - rt * sn + fw * cs, y = K().floor(x, z, y0 + 1), l = Math.hypot(rt, fw); if (Math.abs(y - y0) > 1.7) continue;
+      if (l > .5 && world.raycast([at.x, y0 + .7, at.z], [(x - at.x) / l, 0, (z - at.z) / l], l) < l - .3) continue; out.push({ x, y, z, ring: Math.max(Math.abs(rt), Math.abs(fw)) });   // not through a wall
+    } return out;
+  }
+  const inTiles = (T, t, m = .6) => T.some(q => Math.hypot(q.x - t.x, q.z - t.z) < m + .15 && t.y - q.y < 2.2 && q.y - t.y < 2);
+  const all = n => { const L = K().people(n).filter(t => !K().pal(n, t) || gcaBR.S.cfg.ff); return L; };
+  function near(n, at, R) { if (n.victim && !n.victim.dead) return n.victim; let b = null, bd = R; for (const t of all(n)) { const d = t.giant ? t.near(at.clone()) : Math.hypot(t.x - at.x, cl(at.y, t.y, t.y + 1.7) - at.y, t.z - at.z); if (d < bd) { bd = d; b = t; } } return b; }
+  function bang(k, at, n) { try { quiet(() => go(k, of(k), at, n)); } catch (e) { console.warn('GCA rune ' + k + ':', e); } }
+  function go(k, r, at, n) {
+    const own = !!n.own, yaw = n.yaw != null ? n.yaw : n.vel ? Math.atan2(n.vel.x, n.vel.z) : 0, gy = K().floor(at.x, at.z, at.y + .4), G = V(at.x, gy < -1e8 ? at.y : gy, at.z), gAt = (x, z) => { const h = K().floor(x, z, G.y + 1.2); return Math.abs(h - G.y) < 2 ? h : G.y; };
+    const dist = Math.hypot(ctrl.pos.x - at.x, ctrl.pos.y - at.y, ctrl.pos.z - at.z), shake = p => { if (dist < 22) { rig.kick(Math.max(.03, p * (1 - dist / 24))); gcaFeel.rumble(cl(p * 2 * (1 - dist / 16), 0, 1), cl(p * 2 * (1 - dist / 14), 0, 1), 200); } }, flash = (c, p = 260) => { try { window.gcaBlastLight && gcaBlastLight(at, p, .4, [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]); } catch (_) {} };
+    const meToo = L => { if (n.by === 'me' && !health.dead) L.push(K().meBody); else if (n.by !== 'me' && n.by && n.by.x != null && !n.by.dead) L.push(n.by); return L; };
+    if (r.kind === 'missile') {
+      sfxAt(r.element === 'fire' ? 'atk_bolt' : r.id === 'sd' ? 'atk_big1' : 'atk_missile', at.x, at.z, 1); flash(color(r)); shake(r.id === 'sd' ? .3 : .12); glow(at, color(r), 1.5, .3, 1.6);
+      const L = { stalagmite: 'stalagmite', icicle: 'icicle', holy: 'holylight' }[r.id]; if (L) H().hit(L, at, 1, 1); else if (r.element === 'fire') { blaze(at, r.id === 'combustion' ? 20 : r.burn ? 14 : 10, r.id === 'combustion' ? 5 : 3); fire(at.x, G.y, at.z, .8, { n: 5, r: .7, s: 1.2 }); } else spellFx.burst(at, r.element, r.id === 'sd' ? 26 : 18, r.id === 'combustion' ? 2.6 : r.burn ? 1.8 : 1.2, ['lmm', 'hmm', 'sd'].includes(r.id) ? r.id : undefined);
+      if (!own) return; const v = near(n, at, 1.1); if (v) { K().harm(n, v, DMG[r.id] * (v.giant ? 1.6 : 1), at, { fire: r.element === 'fire' && !v.giant }); if (BURN[r.id] && !v.dead) K().burn(v, n, BURN[r.id]); } if (n.by === 'me') try { gcaCars.blastAt(at, 1, DMG[r.id] * .3); } catch (_) {} return;
+    }
+    if (r.kind === 'area') {
+      const T = tilesOf(r, G, yaw); if (r.id === 'explosion') { sfxAt('boom', at.x, at.z, 1); sfxAt(bigBoom(), at.x, at.z, .6); } else sfxAt(bigBoom(), at.x, at.z, 1); flash(color(r), 420); shake(.42);
+      if (T.length) { if (r.element === 'fire') burst(T); else runeFx.blast(T, r.id === 'explosion' ? 'explosion' : r.element, gAt); } if (!own) return;
+      const e = G.clone().setY(G.y + .5), R = r.id === 'explosion' ? 1.9 : 3.6; for (const t of meToo(all(n))) { if (t.giant ? t.near(e.clone()) > R : !inTiles(T, t) || t !== n.victim && K().hidden(e, t, t.height || 1.6)) continue; const d = t.giant ? 0 : Math.hypot(t.x - at.x, t.z - at.z); K().harm(n, t, DMG[r.id] * (1 - .35 * cl(d / R, 0, 1)) * (t.giant ? 1.6 : 1), at, { fire: r.element === 'fire' }); if (BURN[r.id] && !t.dead) K().burn(t, n, BURN[r.id]); }
+      if (n.by === 'me') { try { gcaCars.blastAt(at, R, 45); } catch (_) {} try { gcaCritters.blast(at, R); } catch (_) {} } return;
+    }
+    if (r.kind === 'field') { const T = tilesOf(r, G, yaw), F = FIELDS[r.field]; sfxAt(r.area === 'AREA_SQUARE1X1' ? 'bomb' : 'atk_wave', at.x, at.z, 1); flash(color(r)); if (T.length) { if (r.field === 'fire') burst(T); else runeFx.blast(T, r.field === 'poison' ? 'poisoncloud' : F.element, gAt); } field(r, T, n); return; }
+    if (r.kind === 'wall' || r.kind === 'prison') {
+      sfxAt('boom', at.x, at.z, .7); let x = at.x, z = at.z; if (r.kind === 'wall' && n.nrm && n.nrm.y < .5) { x += n.nrm.x * .45; z += n.nrm.z * .45; }
+      const spots = r.kind === 'wall' ? [[0, 0]] : [-1, 0, 1].flatMap(i => [-1, 0, 1].filter(j => i || j).map(j => [i, j])); if (r.kind === 'prison' && n.victim) { x = n.victim.x; z = n.victim.z; }
+      if (r.kind === 'wall') { const d = Math.hypot(x - ctrl.pos.x, z - ctrl.pos.z); if (d < 1.15 && Math.abs(G.y - ctrl.pos.y) < 1.5) { x = ctrl.pos.x + Math.sin(yaw) * 1.2; z = ctrl.pos.z + Math.cos(yaw) * 1.2; } }
+      for (const [i, j] of spots) if (r.kind === 'wall' || Math.hypot(x + i - ctrl.pos.x, z + j - ctrl.pos.z) > .75) raise(r, x + i, z + j, G.y); return;
+    }
+    if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {
+      sfxAt('utility', at.x, at.z, 1); let L = [], show = 'physical', c = 0;
+      if (r.kind === 'destroyfield') { show = 'unfield'; for (const q of [...fields]) if (Math.hypot(q.x - at.x, q.z - at.z) < 2.6) { gone(q); c++; } } else if (r.kind === 'destroywall') { const N = walls.filter(w => Math.hypot(w.x - at.x, w.z - at.z) < 2.2); show = N[0] && N[0].look === 'plant' ? 'wither' : 'shatter'; L = N.map(w => ({ x: w.x, z: w.z, ring: 0 })); for (const w of N) { removeWall(w, false); c++; } }
+      else { for (const q of creatures.list) if (q.dead && Math.hypot(q.x - at.x, q.z - at.z) < 2.6) { creatures.crumble(q); c++; } for (const b of bodies(at, 2.6)) { dust(b); c++; } }
+      runeFx.blast(L.length ? L : [{ x: at.x, z: at.z, ring: 0 }], show, gAt); if (!c && n.by === 'me') hud.toast(r.kind === 'destroyfield' ? 'There is no field there.' : r.kind === 'destroywall' ? 'There is no rune wall there.' : 'There is no body there.', 1.3); return;
+    }
+    if (r.kind === 'polymorph' || r.kind === 'drunk') {
+      sfxAt('utility', at.x, at.z, 1); const T = tilesOf({ area: 'AREA_SQUARE1X1' }, G, 0); runeFx.blast(T.length ? T : [{ x: at.x, z: at.z, ring: 0 }], r.kind === 'drunk' ? 'drunk' : 'poof', gAt); if (!own) return; let c = 0;
+      for (const t of all(n)) if (!t.giant && !t.friend && (t === n.victim || inTiles(T, t))) { affect(n, t, r.kind === 'drunk' ? 'drunk' : 'poly', secs(r)); c++; } if (!c && n.by === 'me') hud.toast('Nobody was caught.', 1.1); return;
+    }
+    if (r.kind === 'paralyze' || r.kind === 'convince') {
+      sfxAt(r.kind === 'convince' ? 'summon' : 'utility', at.x, at.z, 1); spellFx.burst(at, r.kind === 'convince' ? 'holy' : 'earth', 16, .8); if (!own) return; const v = near(n, at, 1.6), no = m => { hud.toast(m, 1.6); if (n.by === 'me') back(k); };
+      if (!v) { hud.toast('It hit nobody.', 1.1); return; } if (v.giant) { no('It is far too big for that.'); return; }
+      if (r.kind === 'paralyze') { affect(n, v, 'slow', secs(r)); return; }
+      if (v.zed) { no('The dead don\'t listen.'); return; } if (v.cop) { no('The police can\'t be bought with a rune.'); return; } if (v.br && !v.bot) { no('You can\'t convince a player.'); return; } if (v.friend || v.charmT > 0) { no('That one is already on your side.'); return; }
+      spellFx.heal({ x: v.x, y: v.y, z: v.z }, { color: 0xf2c21a, area: 1 }); if (cityPedestrians.people.includes(v)) { v.charmT = secs(r); v.mode = 'ally'; v.alert = 0; } else affect(n, v, 'charm', secs(r)); hud.toast((v.name || v.def && v.def.name || 'They') + (v.name || v.def ? ' is' : ' are') + ' on your side now.', 1.8); return;
+    }
+    if (r.kind === 'animate') {
+      sfxAt('summon', at.x, at.z, 1); runeFx.blast([{ x: at.x, z: at.z, ring: 0 }], 'death', gAt); const C = creatures.list.filter(q => q.dead && !q.risen && Math.hypot(q.x - at.x, q.z - at.z) < 4), b = C[0] || bodies(at, 4)[0]; if (b) { b.risen = true; if (C[0]) creatures.crumble(b); else dust(b); } if (!own || n.by !== 'me') return;
+      if (!b) { back(k); hud.toast('There is no dead body there.', 1.4); return; } if (creatures.summons.length >= 3) { back(k); hud.toast('Three followers are as many as you can have.', 1.6); return; }
+      const T = inBR(), s = secs(r); creatures.spawn('Ghoul', b.x, b.z, ctrl.facing, b.y).then(g => { if (!g) return; if (T !== inBR()) { creatures.despawn(g); return; } g.risen = true; creatures.makeFriend(g, s); ghouls.push({ g, left: s }); hud.toast('A ghoul rises to fight for you.', 1.8); }).catch(e => console.warn('GCA rune ghoul:', e));
+    }
+  }
+  const at2 = (o, p, R) => o.x != null && Math.hypot(o.x - p.x, o.z - p.z) < R && Math.abs(o.y - p.y) < 3;
+  function bodies(p, R) { const L = cityPedestrians.people.filter(q => q.dead && !q.risen && !q.gibbed && at2(q, p, R)); if (inBR()) for (const e of gcaBR.S.ents.values()) if (e.dead && !e.dust && e.fig && at2(e, p, R)) L.push(e); return L.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); }
+  function dust(b) { puff(b); if (b.br) { b.dust = b.dusted = true; b.risen = false; } else { b.root.visible = false; b.downFor = 99; } }
+
+  // ---------- whoever fights for you ----------
+  const ghouls = [];
+  function foes(g) {   // for a raised ghoul or a convinced animal: people, too (Creatures._friendThink)
+    if (!ghouls.some(q => q.g === g) && !(g.friend && !g.pet)) return []; const L = inBR() ? K().people({ by: 'me' }).filter(t => (t.br || t.zed) && !t.giant && !K().pal({ by: 'me' }, t)) : cityPedestrians.people.filter(p => !p.dead && !p.rag && p.mode === 'fight' && !(p.charmT > 0));
+    return L.filter(t => Math.hypot(t.x - g.x, t.z - g.z) < 16 && Math.abs(t.y - g.y) < 3).map(t => ({ gca: t, x: t.x, y: t.y, z: t.z, radius: .34, get dead() { return t.dead; } }));
+  }
+  function bite(g, w) { const t = w.gca; if (!t.dead) K().harm({ by: 'me' }, t, g.kind === 'Ghoul' ? 26 : 12, V(g.x, g.y + 1, g.z), { fire: false }); }
+  function round(p, T, l) {   // straight there, or past the side of a car or a wall that is in the way
+    const a = Math.atan2(T.x - p.x, T.z - p.z), r = Math.min(1.7, l), W = [0, .6, 1.2, 1.7], side = p.roundS || 1;
+    for (const w of W) for (const k of w ? [side, -side] : [1]) { const b = a + w * k; let ok = true; for (const q of [.5, 1]) { const x = p.x + Math.sin(b) * r * q, z = p.z + Math.cos(b) * r * q, y = K().safe(x, z, p.y); if (y === null || Math.abs(y - p.y) > .45 || vehicles.list.some(c => { const dx = x - c.x, dz = z - c.z, s = Math.sin(c.heading), h = Math.cos(c.heading); return Math.abs(c.y - p.y) < 2 && Math.abs(dx * s + dz * h) < c.len * .5 + .3 && Math.abs(dx * h - dz * s) < c.wid * .5 + .35; })) { ok = false; break; } } if (ok) { if (w) p.roundS = k; return { x: p.x + Math.sin(b) * 2, z: p.z + Math.cos(b) * 2 }; } }
+    return null;
+  }
+  function pedTick(p, dt, GH) {   // somebody in town you convinced: comes along and hits whoever is after you
+    p.charmT -= dt; if (p.charmT <= 0) { p.charmT = 0; p.mode = 'wander'; p.timer = 0; return false; } const d = Math.hypot(ctrl.pos.x - p.x, ctrl.pos.z - p.z);
+    p.cooldown = Math.max(0, (p.cooldown || 0) - dt); p.react = Math.max(0, p.react - dt); p.mode = 'ally';   // (somebody who wanders is put back on the pavement)
+   
+    let f = null, bd = 12; for (const q of [...cityPedestrians.people, ...creatures.list]) { if (q === p || q.dead || q.friend || q.pet || q.charmT > 0 || q.rag || !(q.mode === 'fight' || q.aggro)) continue; const l = Math.hypot(q.x - p.x, q.z - p.z); if (l < bd && Math.abs(q.y - p.y) < 2) { bd = l; f = q; } }
+    if (p.attackTime > 0) { p.attackTime = Math.max(0, p.attackTime - dt); if (!p.struck && p.attackTime <= .25) { p.struck = true; if (f && bd < 1.8) { K().harm({ by: 'me' }, f, 22, V(p.x, p.y + 1, p.z), {}); sfxAt('punch_l01', p.x, p.z, .6); } } if (!p.attackTime && p.anim[p.swing]) p.anim[p.swing].stop(); }
+    else if (f && bd < 1.4 && p.cooldown <= 0) { p.attackTime = .64; p.struck = false; p.cooldown = 1.1; p.swing = p.anim.punch ? 'punch' : 'kick'; try { GH.playOnce(p, p.swing); } catch (_) {} }
+    const run = !!f || d > 5, v = run ? 3.6 : 1.7, T = f || ctrl.pos, stop = f ? 1.15 : 2.2, l = Math.hypot(T.x - p.x, T.z - p.z), g = l > stop ? round(p, T, l) : null, mv = g ? GH.stepTo(p, dt, g.x, g.z, v, 0) : GH.stepTo(p, dt, T.x, T.z, v, stop); GH.animP(p, dt, mv, v, !!f, run); return true;
+  }
+
+  // ---------- online, and each frame ----------
+  function onNet(m) { if (!KIND.includes(m.s) || !Number.isFinite(m.t)) return; const t = entOf(m.v); if (t) { const T = cl(m.t, 0, 120); if (!T && !ST.has(t)) return; put(t, m.s, T, { w: String(m.w || m.id || '') }); } }
+  let was = false;
+  function tick(dt) { if (inBR() !== was) { was = !was; clear(); } if (hits) hits.update(dt); lives(dt); fieldTick(dt); wallTick(); for (let i = ghouls.length - 1; i >= 0; i--) { const q = ghouls[i]; if (q.g.compiling) continue; if ((q.left -= dt) <= 0 || q.g.dead || !creatures.list.includes(q.g)) {   // (never while its shaders are still being made)
+      ghouls.splice(i, 1); if (!q.g.dead && creatures.list.includes(q.g)) { puff(q.g); creatures.despawn(q.g); } } } }
+  function clear() { for (const q of [...fields]) gone(q); tongues.length = 0; for (const w of [...solid.keys()]) removeWall(w, false); wallTick(); for (const [t, s] of [...ST]) over(t, s); stung.clear(); if (hits) hits.clear(); for (const q of ghouls) q.left = 0; for (const p of cityPedestrians.people) if (p.charmT > 0) { p.charmT = 0; p.mode = 'wander'; } if (runes.stealthLeft > 0) endStealth(true); if (runes.disguise) endDisguise(); }
+  return { is, self, use, model, ground, icon, count, held, amount, give, spend, draw, label, hint, picked, throwing, steer, trail, bang, danger, tick, pose, clear, onNet, unseen, loud, mine, foes, bite, flames, pedTick, bolt: k => is(k) && bolt(of(k)), CAP, ODDS, get kinds() { return [...by.keys()]; }, tell: k => tell(of(k)), _st: ST, _fields: fields, _solid: solid, _chick: chick, _ghouls: ghouls };
+})();
+window.gcaRunes = gcaRunes;
 // v1.0.27 (owner: "lighting headlights and lamp post need to look much nicer"): street lights and car lights at night.
 // Every City Pack street light (nature #9, about 350 on the map) gets a warm glow round its lantern, a soft cone of light under it
 // and a pool of light on the pavement; the 4 lamps nearest the camera also light the scene for real (4 point lights that stay in
@@ -45265,7 +46318,8 @@ const gcaGhouls = (() => {
 })();
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
-  if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
+  if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || gcaRunes.mine('poly')) return;
+  gcaRunes.loud();
   if(vehicles.takeover||window.gcaBR&&gcaBR.downed)return;
   if(gcaPara.on||gcaClimb.on)return;   // v1.0.175: both hands on the lines (v1.0.263: or on the wall)
   if(gcaSkate.held&&!gcaSkate.on&&!gcaSkate.S.fall&&!carry.held&&!gcaCritters.holding()&&!gcaBalls.held&&!(window.gcaBR&&gcaBR.carrying)){gcaSkate.start();return;}   // v1.0.257: carrying the skateboard: attack hops on
@@ -45925,6 +46979,7 @@ function updateMagic(dt) {
 const runeFx = new RuneFx(scene);
 runeFx.fx = spellFx;                       // fire and dark-matter blasts are drawn with the spell particles
 spellFx.groundAt = (x, z) => groundY(x, z, ctrl.pos.y + 1.5);
+spellFx.camera = camera; spellFx.daylight = () => Math.max(.3, 1 - .75 * Math.max(sky.night || 0, sky.cave || 0));   // v1.0.265: for Looting Legends' newer rune effects
 const runes = { sel: 0, cdA: 0, cdH: 0, cdS: 0, disguise: null, disguiseLeft: 0, disguiseName: '' };
 // v0.7.22: runes are items you own (a stack's count = its charges). You buy them from Xodet (New Rook)
 // or loot them, and each needs a level and a magic level (the server's spells.xml).
@@ -46298,8 +47353,7 @@ const wallMats = {
   plant: new THREE.MeshStandardMaterial({ color: 0x3f8a2a, roughness: 0.9, flatShading: true }),
   thorn: new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.9, flatShading: true }),
 };
-function addWall(rune, x, z) {
-  const y = groundY(x, z, ctrl.pos.y + 1);
+function addWall(rune, x, z, y = groundY(x, z, ctrl.pos.y + 1)) {
   const g = new THREE.Group(); g.position.set(x, y, z);
   if (rune.look === 'magic') {
     const block = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.9, 0.95), wallMats.magic);
@@ -46565,6 +47619,7 @@ function updateRunes(dt) {
   if (runes.disguise) { runes.disguiseLeft -= dt; if (runes.disguiseLeft <= 0 || health.dead) endDisguise(); }
   playerFieldCd -= dt;
   for (const f of runeFx.fields) {
+    if (f.gca) continue;   // v1.0.265: gcaRunes says who it hurts
     for (const c of creatures.list) {
       if (c.dead || c.friend) continue;
       if (Math.hypot(c.x - f.x, c.z - f.z) > 0.55 + (c.radius || 0.2) * 0.5 || Math.abs(c.y - f.y) > 1) continue;
@@ -47000,6 +48055,7 @@ function fishingSounds() {
   }
 }
 function skillAdvanced(msg, secs = 2, sound = 'skill_up') {
+  if (globalThis.GCA_NO_SKILLS) return;   // v1.0.265
   // v0.7.101 (owner): magic level has its own stinger (magic_up); the rest use skill_up
   if (sfx.buf[sound]) sfx.play(sound, { vol: 0.6, exact: true }); else if (sfx.buf.skill_up) sfx.play('skill_up', { vol: 0.6, exact: true });
   hud.toast(msg, secs);
@@ -47011,7 +48067,7 @@ inv.onLevelUp = (level, previous) => {
   if (sfx.buf.level_up) sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true }); else sfx.synth('levelUp', { vol: 0.29, milestone });
   spellFx.celebrateLevel(chestPos(1.25), milestone);
   spellFx.text(chestPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
-  hud.toast('You advanced to level ' + level + '. Press K to spend your skill point.', 3);
+  hud.toast('You advanced to level ' + level + (globalThis.GCA_NO_SKILLS ? '.' : '. Press K to spend your skill point.'), 3);
 };
 inv.setLegend(state.outfit);
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
@@ -50274,7 +51330,7 @@ function frameBody(now) {
   if (input.takeUiEdge('equip')) setLoadout(state.loadout + 1);
   if (input.takeUiEdge('outfit') && hero.loaded) cycleOutfit(1);
   if (input.takeUiEdge('inventory')) toggleInventory();
-  if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
+  if (input.takeUiEdge('spendPoint') && !globalThis.GCA_NO_SKILLS) { if (inv.spendPoint()) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
   if (input.takeUiEdge('god')) setGod(!state.god);
   if(vehicles.driving){f.wheelHeld=false;f.dpadHeld="";}
   if(gcaNades.wheelOn)f.wheelHeld=false;   // v1.0.248: one wheel at a time
@@ -50306,6 +51362,7 @@ function frameBody(now) {
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
   if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying) || gcaUfo.on) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
+  if (gcaRunes.mine('poly')) { f.attackHeld = f.aim = false; for (const k of ['attack', 'heavy', 'nade']) input.takeUiEdge(k); }   // v1.0.265
   try { gcaNades.input(input.device === 'gamepad', f, real); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
   // standard pad layout: tap RT for a light attack (on release), hold it for a heavy one (fires as soon as it's charged)
   // hands full: the attack button throws what you hold (or does nothing while dragging a body)
@@ -52528,6 +53585,7 @@ const cityPedestrians = (() => {
   }
   // chats, fights, people watching a fight; a passing remark now and then. true: this person is handled for this frame
   function socialTick(p,dt,d){
+    if(p.charmT>0&&gcaRunes.pedTick(p,dt,GH))return true;   // v1.0.265: somebody you convinced
     if(p.gang&&window.gcaGangs){try{if(gcaGangs.pedTick(p,dt,d,GH))return true;}catch(e){console.warn('GCA gangs:',e);}}   // v1.0.63
     if(p.mind&&window.gcaMinds){try{gcaMinds.setGH(GH);if(gcaMinds.pedTick(p,dt,d))return true;}catch(e){console.warn('GCA minds:',e);}}   // v1.0.69
     if(p.mode==='chat'){
@@ -52565,7 +53623,7 @@ const cityPedestrians = (() => {
     // Cap crowd size and animate only the nearby crowd. Expand gradually on faster machines.
     const limit=window.gcaBR&&gcaBR.quiet?0:(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;   // v1.0.121: a match clears the streets
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
-    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding)&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding||q.charmT>0)&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
     if(limit)gcaBots.work(dt);   // v1.0.145
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
@@ -64597,6 +65655,7 @@ const gcaCrate=(()=>{
     out.push(had?'+'+n+' rounds for your '+cityItems[id][0]:cityItems[id][0]+' and '+n+' rounds');const guns=[gcaMakeGun(id),ammoModel()];guns[0].scale.multiplyScalar(1.5);
     if(cur&&cur!==id&&cur!=='bat'&&cur!=='paintball'&&GCA_GUN[cur]&&gcaArms.has(cur)){gcaArms.give(cur,mag(cur)*2);out.push('+'+mag(cur)*2+' for your '+cityItems[cur][0]);}
     if(Math.random()<.5){const k=gcaNades.KINDS[Math.floor(Math.random()*3)];gcaArms.give(k,2);out.push('2 '+cityItems[k][0].toLowerCase()+'s');}
+    if(Math.random()<.6){const k=gcaRunes.draw(),q=gcaRunes.give(k),m=gcaRunes.model(k);m.scale.setScalar(3.4);out.push(gcaRunes.label(k,q));guns.push(m);gcaRunes.hint();}   // v1.0.265 (owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads")
     guns.forEach((m,k)=>pop(m,c,k,guns.length));hud.toast(out.join(', '),2.8);
     if(!had&&(!cur||cur==='bat'))setTimeout(()=>{try{if(!inMatch()&&!vehicles.driving)selectCityWeapon(id);}catch(_){}},500);}
   function interaction(){
@@ -67877,7 +68936,8 @@ const gcaBR = (() => {
   // v1.0.177 (owner: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"): Battle Royale
   // in squads. teams() = Blue against Red (or everyone against the giants); sided() = anybody has teammates at all. e.team is the squad's number.
   const squads = () => !!(isBr() && S.cfg.sq > 1), sided = () => teams() || squads(), side = e => squads() ? 's' + e.team : e.pid, teamNo = v => Math.max(0, Math.min(31, fin(v) | 0));
-  const foe = (a, b) => a !== b && !(sided() && a.team === b.team);
+  const lead = e => e.charm && e.charm.left > 0 && S.ents.get(e.charm.by) || e;   // v1.0.265: a bot somebody convinced is on their side for a while
+  const foe = (a, b) => { a = lead(a); b = lead(b); return a !== b && !(sided() && a.team === b.team); };
   const ground = (x, z, y) => { try { const g = world.surfaceAt(x, z, (y == null ? 400 : y) + 2); return g && Number.isFinite(g.h) ? g.h : (world.terrainHeight(x, z) || 0); } catch (_) { return 0; } };
   const safe = (x, z, y) => { try { const h = cityPedestrians.safe(x, z, y); return h == null || !Number.isFinite(h) ? null : h; } catch (_) { return null; } };
   const send = o => { if (online()) net.sendEvent({ k: 'gm', ...o }); };
@@ -67964,7 +69024,7 @@ const gcaBR = (() => {
     add(.64, .44, .24, 0, 0, 0, white); add(.65, .02, .25, 0, .1, 0, grey); for (const x of [-1, 1]) { add(.05, .45, .25, x * .3, 0, 0, M(0xd5dbe1)); add(.05, .1, .06, x * .12, .25, 0, grey); add(.07, .06, .02, x * .19, .1, .125, grey); } add(.29, .05, .07, 0, .3, 0, grey); add(.27, .09, .27, 0, -.04, 0, red); add(.09, .27, .27, 0, -.04, 0, red); return g;
   }
   function lootMesh(kind, id) {   // v1.0.216: gcaGround puts them on the ground. No rings, beams or signs
-    const g = kind === 'nade' ? gcaGround.nade(cityNade(id) ? id : 'grenade') : kind === 'pow' ? gcaPower.mesh(POW.includes(id) ? id : 'web') : kind === 'part' ? gcaGround.item('part ' + id, () => gcaFit.loose(id), { up: .1, roll: .1, size: 2.4 }) : kind === 'armor' ? gcaGround.item('shield', shieldModel, { up: .15, size: .88 }) : kind === 'med' ? gcaGround.item('health', medModel, { up: .1, roll: .06 })
+    const g = kind === 'rune' ? gcaRunes.ground(id) : kind === 'nade' ? gcaGround.nade(cityNade(id) ? id : 'grenade') : kind === 'pow' ? gcaPower.mesh(POW.includes(id) ? id : 'web') : kind === 'part' ? gcaGround.item('part ' + id, () => gcaFit.loose(id), { up: .1, roll: .1, size: 2.4 }) : kind === 'armor' ? gcaGround.item('shield', shieldModel, { up: .15, size: .88 }) : kind === 'med' ? gcaGround.item('health', medModel, { up: .1, roll: .06 })
       : kind === 'ammo' ? gcaGround.item('ammo', gcaCrate.ammoModel, { size: 1.05 }) : gcaGround.gun(id); scene.add(g); return g;
   }
   function makeBall() {
@@ -68158,7 +69218,7 @@ const gcaBR = (() => {
     if (C.mode === 'boss') { for (let i = 0; i < 6; i++) add('med', '', Z.r * .8); for (let i = 0; i < 6; i++) add('nade', gcaNades.KINDS[i % 3], Z.r * .8); for (let i = 0; i < 3; i++) add('gun', 'launcher', Z.r * .7); }   // v1.0.159
     // v1.0.170: weapon crates: one row each, ['crate', what is in it, x, y, z, 0, yaw]; begin() unpacks it for everybody in the same order
     if (isBrCfg(C) || C.pick) { const br = isBrCfg(C), n = br ? Math.max(8, Math.round(40 * (ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1))) : Math.max(3, Math.min(9, Math.round(Z.r / 13))), put = [], T = br ? CRATE_BR : CRATE_GUNS;
-      for (let i = 0; i < n; i++) { const p = gcaCrate.spot(() => landSpot(Z.x, Z.z, Z.r * (br ? .95 : .85), 8), put, br ? 22 : 12); if (!p) continue; put.push(p); out.push(['crate', [gcaCrate.draw(T), 'ammo', ...(Math.random() < .45 ? [pick(gcaNades.KINDS)] : [])].join(), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), 0, +p.yaw.toFixed(2)]); } }
+      for (let i = 0; i < n; i++) { const p = gcaCrate.spot(() => landSpot(Z.x, Z.z, Z.r * (br ? .95 : .85), 8), put, br ? 22 : 12); if (!p) continue; put.push(p); out.push(['crate', [gcaCrate.draw(T), 'ammo', ...(Math.random() < .45 ? [pick(gcaNades.KINDS)] : []), ...(Math.random() < .5 ? [gcaRunes.draw()] : [])].join(), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), 0, +p.yaw.toFixed(2)]); } }
     return out;
   }
   // ---------- weapon crates (v1.0.170) ----------
@@ -68167,8 +69227,8 @@ const gcaBR = (() => {
   // The host says when one opens ('crate' i) and, outside Battle Royale, when it is shut and full again ('crate' i, s: 1).
   const CRATE_BR = { ak: 20, m4: 20, rifle: 16, 'auto-shotgun': 16, sniper: 14, tactical: 8, launcher: 6, triad: 14, swarm: 12, minigun: 6, buzzdisc: 8, bouncer: 7, 'twin-shotgun': 10, gust: 6, skullbug: 4, sunlance: 3, taser: 6, nailgun: 10 }, CRATE_GUNS = { ak: 18, m4: 18, sniper: 14, 'auto-shotgun': 14, rifle: 12, 'desert-eagle': 10, launcher: 8, triad: 14, swarm: 14, minigun: 7, buzzdisc: 9, bouncer: 8, 'twin-shotgun': 10, volt: 8, gust: 8, skullbug: 6, sunlance: 4, taser: 8, nailgun: 12 };
   function unpack(B) {
-    B.things = String(B.id).split(',').slice(0, 16).filter(id => id === 'ammo' || id === 'armor' || cityNade(id) || GCA_GUN[id] || id === 'bat' || gcaFit.LOOSE.includes(id)).map((id, k, A) => {
-      const a = B.yaw + (k - (A.length - 1) / 2) * Math.min(.75, 5.5 / A.length), r = A.length > 7 && k % 2 ? 2 : 1.35, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r, h = safe(x, z, B.y + .1), kind = cityNade(id) ? 'nade' : id === 'ammo' || id === 'armor' ? id : gcaFit.LOOSE.includes(id) ? 'part' : 'gun';
+    B.things = String(B.id).split(',').slice(0, 16).filter(id => id === 'ammo' || id === 'armor' || cityNade(id) || GCA_GUN[id] || id === 'bat' || gcaRunes.is(id) || gcaFit.LOOSE.includes(id)).map((id, k, A) => {
+      const a = B.yaw + (k - (A.length - 1) / 2) * Math.min(.75, 5.5 / A.length), r = A.length > 7 && k % 2 ? 2 : 1.35, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r, h = safe(x, z, B.y + .1), kind = gcaRunes.is(id) ? 'rune' : cityNade(id) ? 'nade' : id === 'ammo' || id === 'armor' ? id : gcaFit.LOOSE.includes(id) ? 'part' : 'gun';
       const L = { kind, id: kind === id ? '' : id, x, y: h === null || Math.abs(h - B.y) > .8 ? B.y : h, z, g: lootMesh(kind, id), off: 1e9, box: B }; L.g.rotation.y = B.yaw + (kind === 'gun' ? Math.PI / 2 : 0) + (k % 3 - 1) * .3; L.g.visible = false; S.loot.push(L); return L; });
     if (B.was & 1) { B.open = true; B.t = 40; B.things.forEach((L, k) => { if (!(B.was & 2 << k)) L.off = 0; }); }
   }
@@ -68177,10 +69237,10 @@ const gcaBR = (() => {
   // button, messages and bots) with .cs = whose it is. The host says where it stands and what is in it in the 'kill' message (cs), and
   // everybody adds it to the end of S.loot in the same order; packStart() keeps them apart from the crates so that this stays true for
   // somebody who comes in later.
-  const myThings = () => [...S.inv, ...gcaNades.KINDS.filter(k => S.belt[k] > 0), ...(S.vest ? ['armor'] : []), ...new Set([...S.inv].flatMap(id => { const f = gcaFit.of(id) || {}; return ['o', 'b', 'g', 'm'].map(k => k + ':' + f[k]).filter(q => gcaFit.LOOSE.includes(q)); }))].join();   // and the parts on their guns
+  const myThings = () => [...S.inv, ...gcaNades.KINDS.filter(k => S.belt[k] > 0), ...gcaRunes.held().slice(0, 4), ...(S.vest ? ['armor'] : []), ...new Set([...S.inv].flatMap(id => { const f = gcaFit.of(id) || {}; return ['o', 'b', 'g', 'm'].map(k => k + ':' + f[k]).filter(q => gcaFit.LOOSE.includes(q)); }))].join();   // and the parts on their guns
   function caseRow(v, p, it) {
     if (!isBr()) return null; const P = Array.isArray(p) && p.length > 2 ? p : [v.x, v.y, v.z]; if (!P.every(Number.isFinite)) return null;
-    const own = v.bot ? [v.gun, ...(v.nd || []), v.vest ? 'armor' : ''] : String(it || '').split(','), ids = [...new Set(own)].filter(id => id === 'armor' || id === 'bat' || cityNade(id) || GCA_GUN[id] || gcaFit.LOOSE.includes(id)).slice(0, 15);
+    const own = v.bot ? [v.gun, ...(v.nd || []), v.vest ? 'armor' : ''] : String(it || '').split(','), ids = [...new Set(own)].filter(id => id === 'armor' || id === 'bat' || cityNade(id) || GCA_GUN[id] || gcaRunes.is(id) || gcaFit.LOOSE.includes(id)).slice(0, 15);
     let [x, y, z] = P, h = null; const a0 = Math.random() * TAU; y = ground(x, z, y);
     for (let i = 0; i < 8 && h === null; i++) { const a = a0 + i * TAU / 8, X = x + Math.sin(a) * .75, Z = z + Math.cos(a) * .75, H = safe(X, Z, y + .1); if (H !== null && Math.abs(H - y) < .5) { h = H; x = X; z = Z; } }   // beside the body, not in it
     if (h === null) { h = y; try { const w = world.waterAt && world.waterAt(x, z); if (Number.isFinite(w) && w > h) h = w - .12; } catch (_) {} }   // it floats
@@ -68869,6 +69929,7 @@ const gcaBR = (() => {
     else if (L.kind === 'armor') { const n = Math.min(50, maxShield() - S.armor); S.armor += n; S.vest = true; hud.toast('Shield +' + Math.ceil(n), 1.1); }
     else if (L.kind === 'med') { health.hp = Math.min(health.max, Math.round(health.hp + health.max * .4)); hud.toast('Health +40', 1.1); }
     else if (L.kind === 'pow') gcaPower.give(L.id);
+    else if (L.kind === 'rune') { hud.toast(gcaRunes.label(L.id, gcaRunes.give(L.id)), 1.6); gcaRunes.hint(); }   // v1.0.265
     else if (L.kind === 'part') { const t = gcaFit.put(L.id); if (t) hud.toast(t, 1.8); }   // v1.0.210
     else if (L.kind === 'ammo') { gcaGun.fillMags(); if (S.rk != null) S.rk = Math.min(4, S.rk + 2); hud.toast('Ammo: every magazine is full', 1.4); }
     else { const k = L.id in S.belt ? L.id : 'grenade'; S.belt[k] = Math.min(gcaNades.MAX, S.belt[k] + 2); hud.toast(gcaNades.SPEC[k].n + ' +2', 1.1); }
@@ -68880,7 +69941,7 @@ const gcaBR = (() => {
       const d = Math.hypot(L.x - P.x, L.z - P.z); L.g.visible = d < 110; if (!L.g.visible) return;
       L.g.position.set(L.x, L.y, L.z); gcaGround.hover(L.g, S.t, L.x);
       if (L.box && S.t - L.born < .5) { const u = (S.t - L.born) / .5, B = L.box; L.g.userData.shadow.visible = false; L.g.position.set(B.x + (L.x - B.x) * u, L.y + .35 * (1 - u) + Math.sin(u * Math.PI) * .9, B.z + (L.z - B.z) * u); return; }   // out of a crate, in an arc
-      if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'part' && !gcaFit.room(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
+      if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'part' && !gcaFit.room(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'rune' && gcaRunes.count(L.id) >= gcaRunes.CAP) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
     });
   }
 
@@ -68939,7 +70000,7 @@ const gcaBR = (() => {
   // what a bot notices: people in front of it, very near ones, and the noise of shots and running feet
   function botSee(b) {
     const near = []; let ear = null, ed = 1e9;
-    for (const o of S.boss ? [botMark(b)] : S.ents.values()) { if (!foe(b, o) || out(o) || o.drop || o.x == null || o.enter > 0) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) - (o.giant ? o.radius : 0); if (d > (o.giant ? 170 : 75)) continue;
+    for (const o of S.boss ? [botMark(b)] : S.ents.values()) { if (!foe(b, o) || out(o) || o.drop || o.x == null || o.enter > 0) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) - (o.giant ? o.radius : 0); if (d > (o.giant ? 170 : 75) || gcaRunes.unseen(o, d)) continue;
       const ang = Math.abs(wrapA(Math.atan2(dx, dz) - b.yaw)), open = o === b.prey || d < 4 || ang < 1.25 || !!held(o.pid);
       if (open) near.push([held(o.pid) ? d * .4 : o === b.prey ? d * .7 : d, o]); else if (o.noise > 0 && d < (o.noise > .5 ? 48 : 13) && d < ed) { ed = d; ear = o; }
       if (open && o.noise > .5 && d < 48 && d < ed) { ed = d; ear = o; } }
@@ -69777,7 +70838,7 @@ const gcaBR = (() => {
     let px = 0, pz = 0; for (const o of S.zeds.values()) if (o !== z && !o.dead && o.st !== 'climb') { const dx = z.x - o.x, dz = z.z - o.z, d = Math.hypot(dx, dz), R = z.big || o.big ? 1 : .72; if (d < R) { const k = (1 - d / R) * 2.6; px += (dx / d || .5) * k; pz += (dz / d || .5) * k; } }
     if (z.att > 0) { const t0 = z.att; z.att += dt; const q = z.on; if (t0 < .42 && z.att >= .42 && q && !out(q) && Math.hypot(q.x - z.x, q.z - z.z) < (z.big ? 2.2 : 1.75) && Math.abs(q.y - z.y) < 1.7) zhurtAll(q, zhard().dmg * (z.big ? 1.6 : 1), z); if (z.att > .85) { z.att = 0; z.cd = z.spd > 2.5 ? .25 : .5; } }
     if (z.st === 'rise') { z.y = M.at.y - 1.8 * Math.max(0, 1 - z.t / 1.3); if (z.t < .1 || Math.random() < dt * 5) try { gcaGun.dust(new THREE.Vector3(z.x, M.at.y + .1, z.z), .5, 2); } catch (_) {} if (z.t > 1.35) { z.st = 'walk'; z.t = 0; z.y = M.at.y; } return; }
-    const near = zside().map(e => [Math.hypot(e.x - z.x, e.z - z.z), e]).sort((a, b) => a[0] - b[0])[0];
+    const near = zside().map(e => [Math.hypot(e.x - z.x, e.z - z.z), e]).filter(([d, e]) => !gcaRunes.unseen(e, d)).sort((a, b) => a[0] - b[0])[0];
     const swing = () => { z.on = near[1]; z.att = .01; zsay('zgrowl', z.x, z.z, .8, z.big ? .7 : 1); };
     if (z.st === 'walk' || z.st === 'tear') {   // at a window two pull at the boards, the rest wait behind them
       const at = [...S.zeds.values()].filter(o => !o.dead && o.win === z.win && (o.st === 'walk' || o.st === 'tear') && o !== z), taken = new Set(at.map(o => o.slot)); if (z.slot == null) { const d = Math.hypot(z.x - w.X, z.z - w.Z); if (d < 5) for (const s of [0, 1]) if (!taken.has(s)) { z.slot = s; break; } }
