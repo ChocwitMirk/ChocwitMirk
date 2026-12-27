@@ -61117,6 +61117,8 @@ function jobRows() {
   }
   return rows;
 }
+// The Oracle's hill can't be walked up. Tried in the game: three staircases straight up its side reach the top, the first one close to the foot
+const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : ' (B)'}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Fiber grows on the Hunting Island.`;
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : voyageMeat() < 5 ? '. Rats drop meat.' : '. That is everything: talk to Captain Seahorse and sail.'}`;
   return [
@@ -61130,7 +61132,7 @@ function questRows() {
     ...jobRows(),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
-      : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
+      : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
@@ -61681,6 +61683,7 @@ function levelNotices() {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
       ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
+      ...(inv.data.leftTutorial ? [] : [['The way up to her', oracleWay()]]),
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
     return;   // the next note waits for a quiet moment of its own
