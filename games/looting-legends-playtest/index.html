@@ -50024,6 +50024,50 @@ const THICK = { wall_stone: 0.55, wall_wood: 0.4, wall_frame: 0.45, rail_stone: 
 
 // opts.hasAsset(assetId): true when the game has the editor's own model for that asset (view/editor-objects.js).
 // Those objects go to meta.editorObjects and are drawn with the editor's model; anything else gets a simple stand-in.
+/**
+ * Rows set out a little too wide on the maps: the wall round Kyra's desert city had a gap of 80 cm after every piece on two of
+ * its sides, a landing stage there had gaps in its floor, and Carlin's wall stopped 2 m short of its gate, on both sides.
+ * The pieces are made that much longer, so what you see and what stops you stay the same thing.
+ */
+function closeGaps(out) {
+  // like pieces in a row, less than `most` metres apart: each grows by half the gap at both ends. e: the scale along the row, size: metres at scale 1
+  const row = (id, e, size, most) => {
+    const all = out.editorObjects.filter((o) => o.assetId === id), long = new Map();
+    for (const a of all) {
+      const yaw = a.rotation[1] + (e ? Math.PI / 2 : 0), ax = Math.cos(yaw), az = -Math.sin(yaw);
+      let gap = Infinity;
+      for (const b of all) {
+        const x = b.position[0] - a.position[0], z = b.position[2] - a.position[2], on = Math.abs(x * ax + z * az);
+        if (a === b || on > 12 || Math.abs(x * az - z * ax) > 0.1 || Math.abs(b.position[1] - a.position[1]) > 1.5 || Math.abs(Math.sin(b.rotation[1] - a.rotation[1])) > 0.02) continue;
+        gap = Math.min(gap, on - (a.scale[e] + b.scale[e]) / 2 * size);
+      }
+      if (gap > 0.1 && gap < most) long.set(a, a.scale[e] + (gap + 0.04) / size);
+    }
+    for (const [a, k] of long) a.scale[e] = k;
+    return [...long.keys()];
+  };
+  const wall = row('kit.wall.sandstone', 0, 2, 1), corner = out.editorObjects.filter((o) => o.assetId === 'kit.wall.sandstone');
+  for (const a of wall) for (const b of corner) {   // the last piece goes on to the wall it should meet at the corner
+    if (Math.abs(Math.sin(b.rotation[1] - a.rotation[1])) < 0.99) continue;
+    const ax = Math.cos(a.rotation[1]), az = -Math.sin(a.rotation[1]), x = b.position[0] - a.position[0], z = b.position[2] - a.position[2];
+    const on = x * ax + z * az, more = Math.abs(on) - a.scale[0];
+    if (more < 0.1 || more > 2.2 || Math.abs(x * az - z * ax) > b.scale[0] + 0.5) continue;
+    a.position[0] += ax * Math.sign(on) * more / 2; a.position[2] += az * Math.sign(on) * more / 2; a.scale[0] += more / 2;
+    break;
+  }
+  for (const o of wall) o.position[1] -= 0.1;   // a longer piece on a slope reaches the ground at its low end too
+  row('kit.floor.wood', 2, 2, 0.7);
+  // the wall on each side of a gate: its far end stays, all pieces share what is missing
+  const LONG = 6.1, GATE = 3.7;
+  for (const g of out.libraryObjects.filter((o) => o.lib === 'lootalulu_carlin_gate' && !o.rotation[1])) for (const side of [-1, 1]) {
+    const w = out.libraryObjects.filter((o) => o.lib === 'lootalulu_carlin_wall' && !o.rotation[1] && Math.abs(o.position[2] - g.position[2]) < 1 && (o.position[0] - g.position[0]) * side > 0 && Math.abs(o.position[0] - g.position[0]) < 40);
+    if (!w.length) continue;
+    const from = (o) => (o.position[0] - g.position[0]) * side, near = Math.min(...w.map(from)) - LONG / 2, far = Math.max(...w.map(from)) + LONG / 2;
+    if (near - GATE < 0.3 || near - GATE > 3) continue;
+    const k = (far - GATE) / (far - near);
+    for (const o of w) { o.position[0] = g.position[0] + side * (far - (far - from(o)) * k); o.scale[0] *= k; }
+  }
+}
 function convertCmworld(d, opts = {}) {
   const hasAsset = typeof opts.hasAsset === 'function' ? opts.hasAsset : () => false;
   if (!d || d.format !== 'cmworld' || !d.terrain) throw new Error('not a .cmworld map');
@@ -50269,6 +50313,7 @@ function convertCmworld(d, opts = {}) {
     if (b) exits.splice(exits.indexOf(b),1);
     out.caveWays.push({a,b});
   }
+  closeGaps(out);
   const sp = (d.objects || []).find((o) => o.assetId === 'gameplay.spawn');
   const spx = sp ? sp.position[0] : 0, spz = sp ? sp.position[2] : 0;
   const creatures = new Map((d.creatures || []).map(c=>[c.id,c.name]));
@@ -52390,7 +52435,22 @@ class Footprints {
   }
 }
 
-return { get Footprints() { return Footprints; } };
+/**
+ * Where a map's rivers and ponds (World Editor: water.river) stand over the ground. Where such water lies on flat grass, as round
+ * Carlin, the grass stuck out of it. rivers: the map's objects. Gives (x, z, h) => is the ground at height h there under water?
+ */
+function underRivers(rivers) {
+  const grid = new Map(), key = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
+  const put = (x, y, z, r) => { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) { const k = i * 100003 + j, a = grid.get(k); if (a) a.push([x, y, z, r * r]); else grid.set(k, [[x, y, z, r * r]]); } };
+  for (const o of rivers) {
+    const R = o.metadata && o.metadata.river, [x, y, z] = o.position; if (!R) continue;
+    for (const p of R.pts || []) put(x + p[0], y + p[1], z + p[2], (R.width || 5) / 2);
+    for (const p of R.ponds || []) put(x + p[0], y + p[1], z + p[2], p[3]);
+  }
+  return (x, z, h) => { const a = grid.get(key(x, z)); return !!a && a.some((p) => p[1] > h - 0.1 && p[1] < h + 6 && (x - p[0]) ** 2 + (z - p[2]) ** 2 < p[3]); };
+}
+
+return { get Footprints() { return Footprints; }, get underRivers() { return underRivers; } };
 })();
 
 // ===== app/view/water-fx.js
@@ -55685,7 +55745,7 @@ const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
 const { Hair, HAIR_STYLES, BEARD_STYLES, HAIR_COLORS } = __M["app/view/hair.js"];
 const { Grass } = __M["app/view/grass.js"];
-const { Footprints } = __M["app/view/grass-clear.js"];
+const { Footprints, underRivers } = __M["app/view/grass-clear.js"];
 const { WaterFx } = __M["app/view/water-fx.js"];
 const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
 const { PvP, deathPenalty, PVP_CONFIG } = __M["app/game/pvp.js"];
@@ -58929,11 +58989,13 @@ async function switchArea(key, at = null, again = false) {
   try {
     if (!grass) { grass = new Grass(scene); gfx.c.grass = grass; gfx.apply(); }
     const open = key !== 'underwater' && key !== 'course' && key !== 'arena';
+    const wet = underRivers((((world.rook || world.home || {}).meta || {}).editorObjects || []).filter((o) => o.assetId === 'water.river'));
     grass.setWorld(open ? world : null, groundMixAt, (x, z, h, short) => {   // short: tufts and flowers, which may touch a rock
       const top = world.surfaceAt(x, z, h + 2.5);
       if (top && !(short && top.src && top.src.rock) && top.src && top.src.kind !== 'terrain' && top.src.kind !== 'cave') return true;   // a floor, a rock, a building over it
       if (world.isUnder && world.isUnder(x, z, h + 0.3)) return true;        // under a cave roof
       if (crops.area && crops.plotAt(x, z)) return true;                     // a farm plot
+      if (wet(x, z, h)) return true;                                         // a river or a pond
       if (grassFeet.has(x, z, short)) return true;                                  // v0.7.144: something stands here (a campfire, a chest, a wall)
       return false;
     });

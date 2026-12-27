@@ -72,3 +72,28 @@ test('water lilies float, and those on wet ground stay', () => {
   const y = (o, i) => { o.getMatrixAt(i, m); return +m.elements[13].toFixed(2); };
   assert.deepEqual(group.children.map((o) => [y(o, 0), y(o, 1)]), [[-0.25, 0.02], [-1.5, 0.02]]);
 });
+
+test("walls and landing stages have no gaps between their pieces, and Carlin's wall reaches its gate", async () => {
+  const other = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] });
+  const E = kyra.meta.editorObjects, wall = E.filter((o) => o.assetId === 'kit.wall.sandstone' && o.scale[0] > 2.3);
+  assert.equal(wall.length, 120);
+  for (const x of [-495.1, -219.3]) {
+    const side = wall.filter((o) => Math.abs(o.position[0] - x) < 0.1).map((o) => [o.position[2] - o.scale[0], o.position[2] + o.scale[0]]).sort((a, b) => a[0] - b[0]);
+    const gaps = side.slice(1).map((o, i) => o[0] - side[i][1]).filter((g) => g > 0);
+    assert.ok(gaps.length === (x < -400 ? 0 : 1) && !gaps.some((g) => g < 15), `gaps at x ${x}: ${gaps.map((g) => g.toFixed(1))} (one gate on the east side)`);
+    assert.ok(Math.abs(side[0][0] - -192.925) < 0.1, 'it meets the wall at the corner');
+  }
+  for (const [list, n] of [[E, 9], [other.get('lootalulu').meta.editorObjects, 3]]) assert.equal(list.filter((o) => o.assetId === 'kit.floor.wood' && Math.abs(o.scale[2] - 1.52) < 0.01).length, n, 'landing stages');
+  const L = other.get('lootalulu').meta.libraryObjects, gate = L.find((o) => o.lib === 'lootalulu_carlin_gate');
+  const row = L.filter((o) => o.lib === 'lootalulu_carlin_wall' && !o.rotation[1] && Math.abs(o.position[2] - gate.position[2]) < 1);
+  for (const side of [-1, 1]) {
+    const at = row.filter((o) => (o.position[0] - gate.position[0]) * side > 0).map((o) => [Math.abs(o.position[0] - gate.position[0]) - 3.05 * o.scale[0], Math.abs(o.position[0] - gate.position[0]) + 3.05 * o.scale[0]]).sort((a, b) => a[0] - b[0]);
+    assert.equal(at.length, 4); assert.ok(at[0][0] < 3.8 && at[0][0] > 3.4, 'up to the gate, not into it');
+    at.slice(1).forEach((o, i) => assert.ok(o[0] <= at[i][1] + 0.001, 'no gap'));
+  }
+});
+
+test('no grass where a river or a pond lies over the ground', () => {
+  const wet = game['app/view/grass-clear.js'].underRivers([{ position: [100, 2, 0], metadata: { river: { width: 6, pts: [[0, 0, 0], [1, 0, 0], [2, -1, 0]], ponds: [[20, 0, 0, 5]] } } }]);
+  assert.deepEqual([wet(100, 2.9, 2), wet(100, 3.2, 2), wet(100, 0, 2.6), wet(123, 3, 2), wet(130, 0, 2), wet(-50, 0, 2)], [true, false, false, true, false, false]);
+});
