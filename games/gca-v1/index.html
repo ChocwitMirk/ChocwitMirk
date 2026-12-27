@@ -44699,7 +44699,7 @@ const gcaLob = (() => {
 // ===================== v1.0.197: frag grenades, sticky grenades, molotov cocktails =====================
 // (owner: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove
 // cocktails should all be a thing"): a grenade is no longer a weapon you take out. One button throws one with your left hand while you keep
-// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.245). X, D-pad left or the small arrow picks which kind goes next.
+// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.248). X, D-pad left or the small arrow picks which kind goes next.
 //   frag      bounces and rolls; blows up 1.15 s after it first touches something
 //   sticky    sticks to whatever it hits, people and cars too, and blows up 1.5 s later. Stuck on somebody, it kills
 //   molotov   breaks where it lands and sets the ground on fire for 7 s; it goes out in water
@@ -44750,7 +44750,7 @@ const gcaNades = (() => {
   const down = () => inBR() && !!gcaBR.S.down;   // waiting for a teammate to pick you up
   const free = () => !down() && hud.started && hero.loaded && !health.dead && now() / 1000 >= health.stunUntil && !menu.open && !invUI.open && !armory.open && !special();
   const able = () => free() && !wheel.isOpen;
-  // v1.0.245 (L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the
+  // v1.0.248 (L: "Holding down the right bumper should pull up a wheel for your grenades or runes or whatever you have on you, similar to the
   // weapon wheel"): a short press of G / RB throws, or sets off C4, as you let go; a longer one opens the wheel, and letting go picks.
   // Nothing to pick from, in a car, or on a phone's button: the press counts at once, as before.
   const HOLD = .25;
@@ -50257,7 +50257,7 @@ function frameBody(now) {
   if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
   if (input.takeUiEdge('god')) setGod(!state.god);
   if(vehicles.driving){f.wheelHeld=false;f.dpadHeld="";}
-  if(gcaNades.wheelOn)f.wheelHeld=false;   // v1.0.245: one wheel at a time
+  if(gcaNades.wheelOn)f.wheelHeld=false;   // v1.0.248: one wheel at a time
   // ---- hotkeys and the wheel: hold LB / a D-pad direction / Tab. Taps: LB quick heal, D-pad equip.
   {
     const pad = input.device === 'gamepad';
