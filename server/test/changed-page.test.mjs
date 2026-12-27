@@ -82,7 +82,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
 
   // the cheat stands beside it, with nothing much, and asks for everything
   cheat.go('rookgaard', P.x + 1.5, P.z);
-  change(ctx, [cheat.me], () => { const inv = cheat.inv(); inv.L.exp = 200000; inv.L.points = 0; inv.L.bag.length = 0; inv.changed(); });   // not even the golden falcon everyone gets
+  change(ctx, [cheat.me], () => { const inv = cheat.inv(); inv.L.exp = 200000; inv.L.points = 0; inv.L.bag.length = 0; inv.changed(); });
   await wait(300); calm(); await cheat.done();
   const C0 = cheat.me.pos, theirs = () => JSON.stringify({ ...owner.inv().data, raids: null }), chest = theirs(),   // raids: it counts the seconds played
     mine = () => { const { L, data } = cheat.inv(); return JSON.stringify([L.bag, L.stack, L.equip, L.gold, L.exp, L.points, L.attackSkill, L.skills, L.mlvl, L.stars, L.constellation, L.pets ?? [], L.shardPets ?? [], L.homeQuest?.step ?? 0, L.upg, data.chest, data.chestStack, data.constellation, data.kitno?.m ?? 0]); }, had = mine();

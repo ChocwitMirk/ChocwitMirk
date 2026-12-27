@@ -1,4 +1,5 @@
-// The golden falcon (S50): using it flies you to your bed, or home when you have none. Every character gets one, once.
+// The golden falcon (S50): using it flies you to your bed, or home when you have none. It isn't given to anybody (Tim, 2026-12-26: "should not be a free item");
+// who had one before keeps it.
 // The rules are the game's own (useFalcon() and falconHome() in its main script): not in a fight, not on a mount, not under the
 // sea, and 60 seconds between flights. Being hit, or a fight with another player, also counts as a fight for 10 seconds.
 
@@ -53,13 +54,4 @@ export const messages = { falcon };
 
 export function start(ctx) {
   ctx.on('creature:hit', ({ session }) => { bitten.set(session, Date.now()); });
-  ctx.on('player:enter', (session) => {
-    const inv = inventoryOf(ctx, session);
-    if (inv.L.falcon) return;
-    change(ctx, [session], () => {
-      inv.L.falcon = true;
-      if (!inv.give(FALCON, 1)) inv.data.chest.push(FALCON);
-      inv.changed();
-    });
-  });
 }
