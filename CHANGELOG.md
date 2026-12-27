@@ -1,4 +1,4 @@
-## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.212: cleaner guns and gun parts
+## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.214: cleaner guns and gun parts
 - Asked by L: clean up the guns and their accessories.
 - **Rebuilt:** Glock, Desert Eagle, Tactical firearm, AK-47, M4, Rifle, Sniper rifle, Shotgun and Autoloader shotgun. Shaped grips, closed trigger guards, rounded edges, open muzzles, curved magazines, shaped stocks, wood grain, top rails and proper front sights. The rocket launcher and crossbow got the new grip, guard, wood and edges.
 - **Sights and scopes:** a rounded holographic hood, a red dot with a real tube, scopes on ring mounts with knobs and clear glass, a rounded thermal scope.
@@ -7,7 +7,7 @@
 - Damage, aim, magazine sizes and where a sight lines up are unchanged.
 - Checked headless: every gun from several sides, in the hand and down the sights; firing and reloading; the menu; loadouts and loose parts with two players online; the older match checks. Not tested: a real phone, controller or graphics card.
 - Files: `games/gca-v1/index.html` (`gcaBuildGun`, `gcaMakeGun`, `gcaFit`), `CHANGELOG.md`.
-- Rollback revision: `8eabd3fd`. Branch `claude/project-thread-lhv9fb`.
+- Rollback revision: `50220a3c`. Branch `claude/project-thread-lhv9fb`.
 
 ## 2026-12-27 04:19 ET · Claude · GCA V1 v1.0.210: loadouts, scopes and gun parts, and a thermal scope
 - Asked by L: customizable scopes for the guns like in Apex, a thermal scope among them, and a loadout menu by the Locker that works like Call of Duty's.
@@ -23,7 +23,19 @@
 - Checked headless: every sight in first person, scopes in third person, thermal by day and by night; starting, switching in the cannon and after a death; parts, magazines and rockets; Gun Game, Zombies, Griffball and a match with other starting weapons unchanged; two players online with a loadout each and the same parts on the ground; the menu on a computer and a phone both ways up; loadouts kept after a reload.
 - Not tested: a real phone, a real controller, a real graphics card, two homes.
 - Files: `games/gca-v1/index.html` (modules `gcaFit` and `gcaLoads`), `CHANGELOG.md`.
-- Rollback revision: `8eabd3fd`. Branch `claude/project-thread-lhv9fb`.
+- Rollback revision: `50220a3c`. Branch `claude/project-thread-lhv9fb`.
+
+## 2026-12-27 04:40 ET · Claude · GCA V1 v1.0.212: fly the UFO
+3: "if you let yourself get abducted by a ufo you can fly the ufo", "you should be able to abduct people with the ufo and make things float underneath you with it"
+- **Let it take you.** The UFO at The Abduction (nights, in the field at the edge of town) used to take the farmer and leave. Now its beam stays on for a minute after that. Walk into it and it pulls you up too, and the UFO is yours.
+- **Flying:** left stick flies, RT or A climbs, LT or B sinks, X is full speed (WASD, Space, C and Shift on a keyboard; the stick, Jump, Roll and Run on a phone). It hovers when you let go, can't be broken, and buildings stop it. You can see yourself in the dome.
+- **The beam:** hold RB (click, or the attack button). It pulls people aboard, police too. Cars, bikes, junkyard wrecks, dogs, cats, balls and ghouls float in a ring under the UFO, up to eight at once, and go where you go. Let go and they fall. Trees, lamps and buildings stay put.
+- **Beam down** with the talk button. The UFO waits over that spot, on the map as "Your UFO", and beams you back up. It leaves once you've been more than 180 m away for half a minute. The next one comes the next night.
+- RB is the beam up there, so it never throws a grenade, and police can't cuff you in the UFO.
+- Free roam only. Friends online see your UFO while you fly it.
+- Files: `games/gca-v1/index.html` (new module `gcaUfo`; `gcaEggs` abductTick; input and main loop lines), `CHANGELOG.md`.
+- Checked headless with a pretend controller, keyboard and touch: being taken, flying, buildings from all sides, the beam on cars and people, beaming down and up, first person, dying on board, being moved elsewhere, starting a match. Not tested: a real controller or phone, by hand, or a real online session.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.194-fly-the-ufo`.
 
 ## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
 L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
