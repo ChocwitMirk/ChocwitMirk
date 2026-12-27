@@ -1,3 +1,14 @@
+## 2026-12-27 15:30 ET · Claude · GCA V1 v1.0.241: climb by holding Jump
+L: "You need to be able to jump and climb things if you hold A, similar to like Apex or the newer version of Fortnite."
+- **Jump at a wall and keep Jump held** (A, Space or the jump button on a phone): you climb it hand over hand and pull yourself over the edge. Fences and other low things you hop over. Let go, or pull the stick away, and you drop.
+- **How high:** about 8 m, which gets you onto most houses. On anything taller you slip off with "Too high to climb".
+- **The parachute** is still a second press of Jump in the air. If that press pushes you at a wall you can climb, you grab the wall instead, also from under the parachute.
+- Works in town, on cars and on the match maps. Your gun is away while you climb. Other players online see you climb.
+- Not in Zombies, on the Griffball court or in jail, and not over the fence at the very edge of a match map. Not with a power-up, on a board or bike, or under 10% health. Bots don't climb.
+- Files: `games/gca-v1/index.html` (gcaClimb, the character's poses), `games/gca-v1/assets/characters/leafling/leafling_moves.glb` (three new clips, cut with `tools/add-climb.py`), `CHANGELOG.md`.
+- Checked headless: 37,000 tries at walls in town and thousands on ten match maps, letting go, tall walls, the parachute, a friend's screen online, pictures of each move. Not tested: a real controller, a phone, a real graphics card.
+- Rollback revision: `@@`. Branch `claude/project-thread-5do40o`.
+
 ## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
 Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
 - **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.

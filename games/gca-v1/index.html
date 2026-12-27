@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.234</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.241</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5705,6 +5705,14 @@ class CharacterView {
       this.crawlPh = ((ph % 1) + 1) % 1; this.actions.crawl.time = this.crawlPh * this.actions.crawl.getClip().duration;
     }
     if (this.crawlW > 0.001 || this.body.position.z) { const k = this.crawlW > 0.001 ? this.crawlW : 0; this.body.position.set(0, 0.05 * k, -0.22 * k); }   // the head reaches far forward: keep the middle of the body on the spot, and the palms on the ground
+    // ---- v1.0.241 (gcaClimb): 4 up a wall, 5 over its edge, 6 over something low. s.climbU is how far over; other players' runs on its own
+    if (!this.actions.climb && this.clips.Climb_Wall) for (const [k, n] of [['climb', 'Climb_Wall'], ['climbOver', 'Climb_Over'], ['vault', 'Vault_Over']]) { const a = this.actions[k] = this.mixer.clipAction(this.clips[n]); a.play(); a.setEffectiveWeight(0); a.timeScale = 0; }
+    const cb = this.actions.climb && s.crouch > 3 ? s.crouch : 0;
+    this.climbW = ease(this.climbW || 0, cb ? 1 : 0, cb ? 24 : 13, dt); this.climbO = ease(this.climbO || 0, cb > 4 ? 1 : 0, 20, dt);
+    if (cb > 4) { this.climbU = s.climbU || (this.climbK === cb ? Math.min(1, (this.climbU || 0) + dt / 0.55) : 0); const a = this.actions[cb === 6 ? 'vault' : 'climbOver']; a.time = Math.min(0.999, this.climbU) * a.getClip().duration; this.climbLow = cb === 6; }
+    else if (cb) { this.climbPh = ((this.climbPh || 0) + Math.min(1.7, Math.max(0, s.vy) * 0.55) * dt) % 1; this.actions.climb.time = this.climbPh * this.actions.climb.getClip().duration; }
+    this.climbK = cb;
+    if (this.climbO * this.climbW > 0.001 && !this.climbLow) { const k = this.climbO * this.climbW * (1 - clamp((this.climbU || 0) / 0.6, 0, 1)); this.body.position.set(0, 0, -0.24 * k); }   // he leans in over the edge: keep his chest out of the wall
     if (low === 2) this.slideT = Math.min(1, (this.slideT || 0) + dt / 0.75); else if (this.slideW < 0.02) this.slideT = 0;
     if (this.actions.slide) this.actions.slide.time = 0.34 + 0.36 * (this.slideT || 0);
     if (this.actions.walkBack) this.actions.walkBack.time = ((1.27 - this.phase) % 1) * this.actions.walkBack.getClip().duration;
@@ -5759,6 +5767,10 @@ class CharacterView {
       for (const k of ['idle', 'walk', 'walkBack', 'run', 'sprint', 'hurt', 'hurtIdle', 'slide', 'crouch', 'crouchBack', 'crouchIdle']) if (W[k]) { legs += W[k]; W[k] *= 1 - cw; }
       W.crawl = legs * cw;
     }
+    if (this.actions.climb) {   // v1.0.241
+      const cw = this.climbW > 0.001 ? this.climbW : 0, o = this.climbO > 0.001 ? this.climbO : 0; let all = 0; for (const k in W) { all += W[k] || 0; W[k] *= 1 - cw; }
+      W.climb = all * cw * (1 - o); W.climbOver = this.climbLow ? 0 : all * cw * o; W.vault = this.climbLow ? all * cw * o : 0;
+    }
     for (const k in W) if (this.actions[k]) this.actions[k].setEffectiveWeight(W[k]);
     if (this.previewAction) this.previewAction.setEffectiveWeight(pW);
     this.weights = W;
@@ -5772,7 +5784,7 @@ class CharacterView {
       return;
     }
     this.mixer.update(dt);
-    if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0) + (W.crawl || 0));
+    if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0) + (W.crawl || 0) + (W.climb || 0) + (W.climbOver || 0) + (W.vault || 0));
 
     // ---- after-animation adjustments
     // chest counter-twist so the upper body keeps facing your aim while legs angle
@@ -9460,8 +9472,8 @@ class Net {
       rp.tag.userData.n = rp.name;
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
-      if (!st) continue; rp.low = st[14] || 0;   // v1.0.150
-      if (v.actions && (!v.actions.crouch || !v.actions.crawl)) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back', 'Crawl']) this._shareClip(rp, n);   // v1.0.143
+      if (!st) continue; rp.low = st[14] > 3 ? 0 : st[14] || 0;   // v1.0.150 (v1.0.241: 4 to 6 is climbing)
+      if (v.actions && (!v.actions.crouch || !v.actions.crawl || !v.actions.climb)) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back', 'Crawl', 'Climb_Wall', 'Climb_Over', 'Vault_Over']) this._shareClip(rp, n);   // v1.0.143
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], crouch: st[14] || 0 });
     }
     if (c.gxShow) for (const rp of this.remotes.values()) { try { c.gxShow(rp, rp.area === area && rp.buf.length > 0 && rp.view.loaded, dt); } catch (e) { console.warn('net gx', e); } }
@@ -35181,7 +35193,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.234';   // v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.241';   // v1.0.241: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -43279,7 +43291,7 @@ const gcaGun = (() => {
     { const k = 1 - Math.exp(-26 * dt), p = rcP * k, y = rcY * k; rcP -= p; rcY -= y; rcAcc += p;
       let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * (FPV() ? .66 : .5); } if (fireT > .35) rcN = 0;
       rig.pitch = Math.max(-1.5, Math.min(1.5, rig.pitch + dp)); rig.yaw += y; }
-    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && !gcaUfo.on && hero.root && hero.root.visible !== false && !health.dead && !gcaDrop.on;   // v1.0.151: no gun in your hands on the way down
+    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && !gcaUfo.on && hero.root && hero.root.visible !== false && !health.dead && !gcaDrop.on && !gcaClimb.on;   // v1.0.151: no gun in your hands on the way down
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
     gun.visible = vis && !scoped; foldArms(fp && vis);
@@ -44214,6 +44226,7 @@ window.gcaArsenal = gcaArsenal;
 
 
 function cityAttack(){
+  if(gcaClimb.on)return;   // v1.0.241
   if(GCA_CLUBS[cityEquipped]){gcaMelee.swing();return;}   // v1.0.21: the baseball bat
   const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead)return;
   if(cityEquipped==='stone'){gcaBR.throwRock();return;}   // v1.0.190
@@ -44926,7 +44939,7 @@ const gcaGhouls = (() => {
 function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
   if(vehicles.takeover||window.gcaBR&&gcaBR.downed)return;
-  if(gcaPara.on)return;   // v1.0.175: both hands on the lines
+  if(gcaPara.on||gcaClimb.on)return;   // v1.0.175: both hands on the lines (v1.0.241: or on the wall)
   gcaPets.sic();   // v1.0.208
   if(gcaPower.attack())return;   // v1.0.168
   if(gcaCritters.holding()){gcaCritters.throwPoop();return;}   // v1.0.22: holding a poop: attack throws it
@@ -48563,7 +48576,7 @@ net = new Net({
   areaKey: () => areaKey,
   playerName: () => playerName(),
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
-  low: () => gcaMoves.low(),   // v1.0.143: crouched or sliding
+  low: () => gcaClimb.pose || gcaMoves.low(),   // v1.0.143: crouched or sliding
   version: VERSION, dd: () => ({ dd: { ...ddState }, ex: extra.value }), dressDD: (rp) => dressRemote(rp),   // v1.0.121
   worn: () => { if (wornNow) return wornNow; const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
@@ -50131,6 +50144,7 @@ function frameBody(now) {
     if (window.gcaBR && gcaBR.dropping) { try { gcaBR.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA BR drop:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     if (window.gcaCheats && gcaCheats.skyfalling) { try { gcaCheats.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA skyfall:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     if (gcaWindows.step(e, stunned, SIM_DT)) { acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.192: climbing through a broken window
+    if (gcaClimb.step(f, e, wx, wz, stunned, lowHp, SIM_DT)) { acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.241: up a wall
     if (gcaPara.pre(e, stunned)) { try { gcaPara.step(wx, wz, SIM_DT); } catch (er) { console.warn('GCA parachute:', er); gcaPara.end(); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.175
     try { gcaPower.pre(e, wx, wz, f, SIM_DT); } catch (er) { console.warn('GCA power:', er); }   // v1.0.168
     ctrl.step({
@@ -58230,7 +58244,7 @@ const gcaNet=(()=>{
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
     try{const jk=gcaJunk.netState();if(jk)o.jk=jk;}catch(_){}   // v1.0.88: the crane on the pickup
     try{if(gcaGolf.active&&gcaGolf.R.ball){const b=gcaGolf.R.ball;o.golf=[r2(b.x),r2(b.y),r2(b.z)];}}catch(_){}
-    try{if(cityEquipped)o.g=cityEquipped;o.pt=r2(rig.pitch||0);Object.assign(o,gcaBR.net()||{},gcaPower.net()||{},gcaPets.net()||{});if(gcaPara.on)o.ch=1;}catch(_){}   // v1.0.121: the gun in your hands, where you aim, your parachute
+    try{if(cityEquipped)o.g=cityEquipped;o.pt=r2(rig.pitch||0);Object.assign(o,gcaBR.net()||{},gcaPower.net()||{},gcaPets.net()||{});if(gcaPara.on)o.ch=1;if(gcaClimb.on)o.cw=1;}catch(_){}   // v1.0.121: the gun in your hands, where you aim, your parachute
     return o;
   }
   // the extra meshes for one remote player
@@ -63219,6 +63233,106 @@ const gcaPara = (() => {
 })();
 window.gcaPara = gcaPara;
 
+// ===================== v1.0.241: climbing =====================
+// (owner: "You need to be able to jump and climb things if you hold A, similar to like Apex or the newer version of Fortnite"): jump at a
+// wall and keep Jump held. You go up it hand over hand and pull yourself over the edge, or hop over what is low. Let go of Jump, or pull
+// the stick away from the wall, and you drop. Works on everything solid: houses, fences, cars, the match maps (GcaMapSolid).
+//  · HIGH is as far as you get from where you last stood: a fall from there doesn't hurt, and houses of two floors are in reach.
+//  · The parachute (gcaPara) is a second press of Jump in the air. A press that pushes you at a wall you can still climb is this instead.
+//  · Not in Zombies, on the Griffball court or in jail: the walls there are part of the game. Bots don't climb.
+const gcaClimb = (() => {
+  const REACH = 2.15, HIGH = 5.8, SPEED = 3.1, HOLD = .13, R = .3;
+  const AIR = { gravity: 0, jump: 1, maxFall: 99, accel: 0, airAccel: 0 };   // as gcaPara: ctrl.step finds the walls, the speed is ours
+  const C = { on: false, over: null, n: null, held: 0, base: 0, spent: false, air: false, stuck: 0, t: 0, u: 0, told: false };
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); };
+  const busy = () => health.dead || vehicles.driving || vehicles.takeover || state.flying || state.god || ctrl.medium || ctrl.skateStep || ctrl.dodge || gcaSkate.on || gcaBike.on || gcaPower.id || carry.held || (window.gcaSwim && gcaSwim.on) || (window.gcaJail && gcaJail.inside) || gcaSkyDrop.D.on || (window.gcaCheats && gcaCheats.skyfalling)
+    || (window.gcaBR && gcaBR.on && (gcaBR.dropping || gcaBR.downed || gcaBR.ghost || gcaBR.calm || gcaBR.S.ended || gcaBR.zed || gcaArena.S.court));
+  // what is solid closer than r to (x, z) between two heights: f(nx, nz, distance), n points from the wall to you. f returns true to stop
+  function walls(x, z, r, lo, hi, f) {
+    const w = ctrl.world;
+    for (const b of w.near(x, z)) {
+      if (b.tag === 'ceiling' || b.max[1] <= lo || b.min[1] >= hi || b.car && Math.abs(b.car.speed || 0) > 2) continue;
+      const dx = x - cl(x, b.min[0], b.max[0]), dz = z - cl(z, b.min[2], b.max[2]), d = Math.hypot(dx, dz); if (d < r && f(d > 1e-5 ? dx / d : 0, d > 1e-5 ? dz / d : 0, d) === true) return true;
+    }
+    return !!(w.arena && w.arena.near(x, z, r, lo, hi, (dx, dz, d) => f(d > 1e-5 ? dx / d : 0, d > 1e-5 ? dz / d : 0, d)));
+  }
+  const yes = () => true;
+  function free(x, z, r, lo, hi) {
+    const w = ctrl.world; if (walls(x, z, r, lo, hi, yes)) return false; if (ctrl.below()) return true;
+    if (w.caves && w.caves.inBox(x, z)) return !w.caves.solid(x, lo + .1, z) && !w.caves.solid(x, hi, z); return !(w.terrain && w.terrainHeight(x, z) > lo + .05);
+  }
+  // the wall in front of you, looking along (dx, dz)
+  function wall(dx, dz, need = .55, r = R + .24) {
+    const p = ctrl.pos; let best = null; walls(p.x, p.z, r, p.y + .35, p.y + 1.5, (nx, nz, d) => { if (-(nx * dx + nz * dz) > need && (!best || d < best.d)) best = { x: nx, z: nz, d }; }); return best;
+  }
+  // wide enough to climb: a pole or a tree is not
+  const wide = n => [-.34, .34].every(s => walls(ctrl.pos.x - n.z * s, ctrl.pos.z + n.x * s, R + .3, ctrl.pos.y + .4, ctrl.pos.y + 1.4, (x, z) => x * n.x + z * n.z > .7));
+  // the edge above you, if your hands reach it: where you get to, and how
+  function edge(n) {
+    const p = ctrl.pos, w = ctrl.world;
+    for (const out of [0, .35, .7]) {   // straight up, or out round a gutter first
+      const cx = p.x + n.x * out, cz = p.z + n.z * out; if (out && !free(cx, cz, .2, p.y + .3, p.y + 1.5)) return null;
+      const qx = p.x - n.x * (n.d + .34), qz = p.z - n.z * (n.d + .34);
+      for (let h = p.y + .4; h <= p.y + REACH; h += .12) {
+        if (!free(qx, qz, .22, h + .03, h + 1.6)) continue; if (!free(cx, cz, .2, p.y + (out ? .3 : 1.2), h + 1.6)) break;
+        let ok = true; const L = Math.hypot(qx - cx, qz - cz), m = Math.ceil(L / .22); for (let i = 1; i < m && ok; i++) ok = free(cx + (qx - cx) * i / m, cz + (qz - cz) * i / m, .12, h + .08, h + 1.5); if (!ok) continue;   // no way through a closed window
+        const g = w.surfaceAt(qx, qz, h + .16), stand = g.h > h - .4; if (stand && g.slope > .85) break; const y = stand ? g.h + .01 : h, rise = y - p.y; if (rise < .35) return null;
+        if (w.arena && [.5, 1.2, 2.2, 3.4].some(k => !w.arena.floor(qx - n.x * k, qz - n.z * k, y + 1))) return { no: true };   // the fence round a match map: nothing but the sea behind it
+        return { a: { ...p }, c: { x: cx, z: cz }, q: { x: qx, y, z: qz }, rise, stand, out, low: rise < 1.15 && !out };
+      }
+    }
+    return null;
+  }
+  function begin(n) {
+    if (gcaPara.on) gcaPara.end(); C.on = true; C.n = n; C.t = 0; C.stuck = 0; C.over = null; C.base = Math.min(ctrl.pos.y, C.air ? C.base : Math.max(C.base, ctrl.pos.y - 1.3)); C.air = true;
+    ctrl.slideMove = null; ctrl.sliding = false; ctrl.grounded = false; ctrl.jumping = true; ctrl.jumpBufferT = 999; ctrl.events.length = 0;
+  }
+  function mount(o) { C.over = o; C.u = 0; C.T = cl(.26 + .17 * o.rise + .15 * (o.out > 0), .34, .72); try { sfx.play('whoosh_02', { vol: .26, rate: .85 }); } catch (_) {} }
+  function end(vx = 0, vy = 0, vz = 0) { C.on = false; C.over = null; const v = ctrl.vel; v.x = vx; v.y = vy; v.z = vz; ctrl.apexY = ctrl.pos.y; ctrl.jumping = true; ctrl.jumpReleased = true; ctrl.grounded = false; ctrl.sinceGrounded = 9; ctrl.jumpBufferT = 999; }
+  function turn(dt) { if (rig.mode !== 'first') ctrl.facing = wrapAngle(ctrl.facing + wrapAngle(Math.atan2(-C.n.x, -C.n.z) - ctrl.facing) * (1 - Math.exp(-14 * dt))); }
+  function hint() {   // until you have done it a few times
+    const k = settings.data.gcaClimbUsed || 0; if (C.told || k >= 3) return; C.told = true; settings.data.gcaClimbUsed = k + 1; try { settings.save(); } catch (_) {}
+    hud.toast('Hold ' + (TOUCH ? 'Jump' : input.device === 'gamepad' ? 'A' : 'Space') + ' to climb', 1.6);
+  }
+  // before each step on foot. True: you are on a wall and this has moved you
+  function step(f, e, wx, wz, stunned, lowHp, dt) {
+    const held = !!f.jumpHeld; C.held = held ? C.held + dt : 0;
+    if (stunned || lowHp || busy()) { if (C.on) end(); C.base = ctrl.pos.y; C.air = C.spent = false; return false; }
+    const mag = Math.hypot(wx, wz);
+    if (C.on) { if (C.over) { over(dt, mag); return true; } return climb(held, f, wx, wz, mag, dt); }
+    if (ctrl.grounded) { C.base = ctrl.pos.y; C.air = false; if (!held) C.spent = false; }   // base: where you last stood, or the lowest you held on since. spent: let go of Jump before you try again
+    if (!held || f.crouch || C.spent) return false;
+    const push = mag > .3, tap = !ctrl.grounded && e.jump && push && ctrl.sinceGrounded > MOVE.coyoteTime;   // tap: a new press in the air
+    if (gcaPara.on ? !tap : !tap && C.held < HOLD) return false; if (ctrl.grounded && !push || ctrl.vel.y > 3.9 || ctrl.vel.y < -13) return false;
+    const n = push ? wall(wx / mag, wz / mag) : wall(Math.sin(ctrl.facing), Math.cos(ctrl.facing), .75); if (!n) return false;
+    const o = edge(n); if (o && o.no) return false; if (o) { begin(n); mount(o); hint(); return true; }
+    if (ctrl.vel.y < -9 || !wide(n)) return false;
+    begin(n); hint(); return true;
+  }
+  function climb(held, f, wx, wz, mag, dt) {
+    C.t += dt; const n = C.n, away = wx * n.x + wz * n.z;
+    if (!held || f.crouch || away > .4) { const k = away > .4 ? 2.6 : .5; end(n.x * k, 0, n.z * k); return false; }
+    const now = wall(-n.x, -n.z, .5, R + .34); if (!now) { end(); return false; } C.n = now;
+    const o = edge(now); if (o && o.no) { C.spent = true; end(n.x * .8, 0, n.z * .8); return false; } if (o) { mount(o); over(dt, mag); return true; }
+    const left = HIGH - (ctrl.pos.y - C.base); if (left < .05) { C.spent = true; hud.toast('Too high to climb', 1.1); end(n.x * .8, 0, n.z * .8); return false; }
+    const v = ctrl.vel, y = ctrl.pos.y, side = cl(wx * -now.z + wz * now.x, -1, 1) * 1.4, go = SPEED * cl(C.t / .12, .5, 1) * cl(left / .5, .3, 1);
+    v.x = -now.x * .8 - now.z * side; v.z = -now.z * .8 + now.x * side; v.y = go; ctrl.grounded = false; ctrl.jumping = true;
+    const was = ctrl.medium; ctrl.medium = AIR; try { ctrl.step({ moveX: 0, moveZ: 0, gait: 'walk', strafe: false }, dt); } finally { ctrl.medium = was; }
+    ctrl.events.length = 0; ctrl.apexY = ctrl.pos.y; ctrl.airTime = 0; v.y = go; turn(dt);
+    C.stuck = ctrl.pos.y - y < go * dt * .3 ? C.stuck + dt : 0; if (C.stuck > .3) { C.spent = true; end(now.x * .8, 0, now.z * .8); }   // under a balcony there is no way on
+    return true;
+  }
+  function over(dt, mag) {
+    const o = C.over, p = ctrl.pos, x = p.x, z = p.z, n = C.n, u = C.u = Math.min(1, C.u + dt / C.T), up = o.low ? .5 : .75, k = ease((u - (o.low ? .2 : .45)) / (o.low ? .8 : .55)), out = ease(u / .3);
+    const cx = o.a.x + (o.c.x - o.a.x) * out, cz = o.a.z + (o.c.z - o.a.z) * out; p.x = cx + (o.q.x - cx) * k; p.z = cz + (o.q.z - cz) * k; p.y = o.a.y + o.rise * Math.sin(Math.PI / 2 * cl(u / up, 0, 1));
+    const v = ctrl.vel; v.x = (p.x - x) / dt; v.z = (p.z - z) / dt; v.y = 0; ctrl.events.length = 0; ctrl.grounded = false; ctrl.airTime = 0; ctrl.apexY = p.y; turn(dt);
+    if (u < 1) return; const s = o.stand ? mag > .3 ? 2.6 : 0 : 3.2; end(-n.x * s, 0, -n.z * s);
+    if (o.stand) { ctrl.grounded = true; ctrl.jumping = false; ctrl.sinceGrounded = 0; }
+  }
+  return { step, C, edge, wall, end, get on() { return C.on; }, get pose() { return !C.on ? 0 : !C.over ? 4 : C.over.low ? 6 : 5; }, get u() { return C.over ? C.u : 0; } };   // pose: goes where gcaMoves.low() goes, 1 to 3 are taken
+})();
+window.gcaClimb = gcaClimb;
+
 // ===== GCA V1 1.0.62 (owner: "when the game first starts you fall out of the sky like fortnite on you very first game"): your very
 // first time in Glitch City you start 150 m up and skydive down. Steer as you fall; at about 45 m over the ground a glider pops open
 // and you drift down the rest of the way. Only once per player (settings.data.gcaDropped); the developer window can replay it.
@@ -64938,7 +65052,8 @@ function renderFrame(dt) {
     hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
     swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
-    crouch: rig.blend > 0.55 && gcaMoves.low() !== 3 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
+    climbU: gcaClimb.u,   // v1.0.241
+    crouch: gcaClimb.pose ? gcaClimb.pose : rig.blend > 0.55 && gcaMoves.low() !== 3 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
   });
   try { gcaIsland.pose(dt); } catch (e) { console.warn('GCA surf pose:', e); }   // v1.0.93
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
@@ -66941,7 +67056,7 @@ const gcaBR = (() => {
     if (rp.tag) rp.tag.visible = !inMatch || sided() && me() && inMatch.team === me().team;   // no names through walls for your enemies
     if (!v || !v.loaded) return;
     if (!rp.gmB) rp.gmB = bones(v.model);
-    const armed = here && v.root.visible && !rp.dead && !m.car && !m.ch && !m.dr ? m.g || '' : '', a = fin(m.pt), f = v.root.rotation.y, dir = new THREE.Vector3(Math.sin(f) * Math.cos(a), Math.sin(a), Math.cos(f) * Math.cos(a));
+    const armed = here && v.root.visible && !rp.dead && !m.car && !m.ch && !m.dr && !m.cw ? m.g || '' : '', a = fin(m.pt), f = v.root.rotation.y, dir = new THREE.Vector3(Math.sin(f) * Math.cos(a), Math.sin(a), Math.cos(f) * Math.cos(a));
     if (armed && GCA_GUN[armed]) { const P = v.root.position; try { gcaPolice.pointArm(rp.gmB, P.x + dir.x * 20, P.y + 1.35 + dir.y * 20, P.z + dir.z * 20); } catch (_) {} }
     holdGun(rp.gmB, v.root, armed, dir);
     const c = m.dr && here && inMatch && Array.isArray(m.cn) && gcaCannon.S.list[m.cn[0]]; if (c) gcaCannon.hold(c, fin(m.cn[1]), fin(m.cn[2], .85));   // v1.0.167
