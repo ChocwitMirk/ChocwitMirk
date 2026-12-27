@@ -1,4 +1,4 @@
-## 2026-12-27 14:35 ET · Claude · GCA V1 v1.0.231: experience and player levels
+## 2026-12-27 14:35 ET · Claude · GCA V1 v1.0.238: experience and player levels
 - Asked by L: "Killing people and doing missions should give you experience to level you up. The higher your level, the faster you run, and the little more health you get. Each level you get about 10 health. But when playing online games or free-for-all, all the health is set back to default, so it's an even match for everyone."
 - **Experience for kills:** 10 for a person, 25 for a cop, 25 for a bot and 40 for a player in a match, 8 for a zombie, 75 for a big one, 300 for a giant boss (everyone in the match gets it). Animals give a little.
 - **Experience for missions:** 110 to 225 for an odd job, by what it pays, 100 to 120 for a junkyard job, 150 for a street race under par (40 if not), 75 for a hold-up, 200 for a bank, 300 for the vault, 100 for winning at paintball, 250 for the secret mission.
@@ -8,7 +8,17 @@
 - **Where you see it:** in the health bar (level, a gold line, what you just earned), on the first screen, and in the inventory. The old Looting Legends level no longer shows.
 - Checked headless: kills, jobs, levelling up, sprinting and walking pace, kept after a reload; six modes with bots; two players online at level 11 and level 1; the first screen and match screen on a computer and a phone both ways up. Not tested: by hand, a real phone, a controller, two homes, and robberies, races and the junkyard played through.
 - Files: `games/gca-v1/index.html` (new `gcaLevel`), `CHANGELOG.md`.
-- Rollback revision: `5bdd704`. Branch `claude/project-thread-b2mbts`.
+- Rollback revision: `58c6a04`. Branch `claude/project-thread-b2mbts`.
+
+## 2026-12-27 14:57 ET · Claude · GCA V1 v1.0.234: the whole island from the owner's map, with hills
+Owner, with a hand-drawn map: "this is what i want it to be. The lilttle grey buildings are just houses." Then: "try to make it so the map isnt completely flat either please".
+- **The island** around the small downtown is built from the drawing: its streets, 635 houses, beaches, a 5-hole golf course, a football field, a baseball diamond, a tunnel by the airport, two parking lots, an office building and two skyscrapers with lifts to the roof.
+- **Hills:** streets, driveways and houses go up and down by as much as 17 m, and 10 grassy hills stand in the open areas. Downtown, the shore, the airport and the sports grounds stay level.
+- **Traffic** drives the new streets, stops at stop signs and turns at junctions. Parked cars lean with the slope.
+- Houses are solid, you can't go in. The old city still opens with `?city=old`.
+- Files: `games/gca-v1/index.html` (gcaIsle, gcaIsleTown, gcaDowntown, cityTraffic, gcaGolf), `CHANGELOG.md`. Versions 1.0.228 to 1.0.233 are left for other open updates.
+- Checked headless: driving, walking, traffic, golf, football, the lifts, all four race courses with 8 cars, matches, the UFO, the old city. Not tested: a phone, a real controller, online, a real graphics card.
+- Rollback revision: `5bdd704`. Branch `claude/gca-island-map`.
 
 ## 2026-12-27 14:30 ET · Claude · GCA V1 v1.0.227: C4 waits for the right bumper
 L: "C4 charges shouldn't go off until you hit the right bumper after throwing."
