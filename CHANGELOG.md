@@ -1,3 +1,13 @@
+## 2026-12-26 22:50 ET · Claude · GCA V1 v1.0.186: solid sidewalks
+3: "There is also several places that the sidewalk doesnt pick up like its a solid object so your feet sink into it"
+- **Sidewalks are solid everywhere in the city.** Only the strips along the main streets were. The paving inside the blocks, many street corners, some side streets and the parking lots were drawn up to 37 cm above what you stood on. What you stand on now comes from the street pieces themselves, so pieces moved in the World Editor keep it too.
+- **Low steps and paving that belong to a building** are solid as well. People walk up them and cars roll over them.
+- **One round tower** (City Pack building 15) let you walk into its street level on two sides. Its walls now go all the way round.
+- Files: `games/gca-v1/index.html` (`streetTops`, `lowSteps`, `addEditorCollision`), `CHANGELOG.md`.
+- Checked headless: every half metre of the street pieces on both islands. Before, 143,146 spots were more than 5 cm too low; now 118 are, all on three creek crossings (22 cm at most). Walked eight routes, watched traffic and people for about a minute of game time, drove a car over the kerb. No page errors. Not tested: by hand, on a phone, online.
+- Not changed: the airport's concrete, which has its own update.
+- Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.186-solid-sidewalks`.
+
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
 - **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
