@@ -21687,7 +21687,7 @@ const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find 
 // a copy far away is drawn with fewer triangles (view/lite-models.js): a step does when it has at least as many as the copy's radius on the
 // screen, in pixels, times itself (then one you see covers about six pixels). One more thing to draw costs as much as LITE_WORTH triangles.
 const ROCK = 0.6, APART_AFTER = 5000, GRASS = new Set(['tall grass', 'ground plants']), AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]];      // what the ground hides: see _side
-const BODY_LEAST = 20000, BODY_SHARES = [1 / 9, 1 / 27, 1 / 81, 1 / 243];      // people
+const BODY_LEAST = 11000, BODY_SHARES = [1 / 6, 1 / 12, 1 / 27, 1 / 81, 1 / 243], SHADE_LEAST = 2500;      // people; the last one: a shadow has at least as many triangles, by the rule below for its 2 cm points
 const LITE_SHARES = [1 / 3, 1 / 9, 1 / 27], LITE_LEAST = 16, LITE_WORTH = 6000, LITE_REACH = 200, LITE_GAP = 80, LITE_CALM = 4000, LITE_PATIENCE = 15000;      // the last three: milliseconds
 /** the step (0: the whole one) for a copy whose radius is px pixels; is: its step now. counts: the triangles of each step, most first */
 function liteStep(counts, px, is) { let k = 0; while (k + 1 < counts.length && counts[k + 1] >= px * px * (k < is ? 0.8 : 1)) k++; return k; }
@@ -21989,7 +21989,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** Which side of the ground is this height on? 1: above it, -1: deep enough to be under it, 0: in between, or a place where you can look from one into the
@@ -22015,7 +22015,7 @@ class ViewCull {
     for (const [o, s] of this.sets) if (this._shown(o) === null) this._drop(o, s);
     for (const o of this.skins.keys()) if (this._shown(o) === null) this._free(o);
     for (const o of [...this.hid.keys()]) if (this._shown(o) === null) this._free(o);
-    const small = [], apart = new Map(); this.nextSmall = 0;
+    const small = [], apart = new Map(); this.nextSmall = 0; this.heavy.clear();
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
     const walk = (o, fn) => { if (o.userData.together) return;
       const side = o.userData.deep ? -1 : o.userData.land || GRASS.has(o.name) ? 1 : 0; if (side) apart.set(o, this.apart.get(o) || { side, layer: GRASS.has(o.name), hid: false });      // (how much grass there is decides over its `visible`)
@@ -22032,6 +22032,7 @@ class ViewCull {
         if (o.boundingSphere.radius > 12) { this._take(o); return; }
       }
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
+      if (!o.isInstancedMesh && o.material.isMeshStandardMaterial && !o.material.transparent && g.index && g.index.count >= BODY_LEAST * 3 && !o.userData.land) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 6) this.heavy.set(o, g.boundingSphere.radius); }      // a statue
     });
     this.small = small; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
     this.apart = apart;
@@ -22101,11 +22102,19 @@ class ViewCull {
     const g = o.geometry; if (!g.index || g.index.count < BODY_LEAST * 3) return;
     const w = o.matrixWorld.elements, far = Math.hypot(w[12] - cx, w[13] - cy, w[14] - cz) - 1, size = r * o.matrixWorld.getMaxScaleOnAxis() * px / Math.max(0.2, far) * 1.5;      // faces show more than a stone does
     let b = this.bodies.get(g); if (!b) this.bodies.set(g, (b = { lite: null }));
-    if (!b.lite) { if (size * size < g.index.count / 3 * BODY_SHARES[0]) { b.lite = []; this.todo.unshift([o, b, 1e9, BODY_SHARES]); } return; }
+    if (!b.lite) { const now = size * size < g.index.count / 3 * BODY_SHARES[0]; if (now || o.castShadow) { b.lite = []; this.todo.push([o, b, now ? 1e9 : 4e5, BODY_SHARES]); if (now) this.todo.unshift(this.todo.pop()); } return; }
     if (!b.lite.ready) return;
-    const good = liteGood(b.lite); b.counts ||= good.map((q) => q.index.count / 3);
+    const good = liteGood(b.lite); if (!b.counts) { b.counts = good.map((q) => q.index.count / 3); const k = b.counts.findLastIndex((n) => n >= SHADE_LEAST); b.shade = k > 0 ? good[k].index : null; }
+    this._shade(o);
     const k = liteStep(b.counts, size, this.steps.get(o) || 0); this.steps.set(o, k);
     if (k) { this.out.push([o, g]); o.geometry = good[k]; }
+  }
+  /** Its shadow never needs the whole shape: a point of the shadow picture is 2 cm wide. The whole list of triangles is back before anything else is drawn. */
+  _shade(o) {
+    if (Object.hasOwn(o, 'onBeforeShadow')) return;
+    let whole = null;
+    o.onBeforeShadow = (r, m, c, s, g) => { const b = this.on && this.bodies.get(g); if (b && b.shade) { whole = g.index; g.index = b.shade; } };
+    o.onAfterShadow = (r, m, c, s, g) => { if (whole) { g.index = whole; whole = null; } };
   }
   /** call right after drawing */
   back() { for (const [o, g] of this.out) o.geometry = g; this.out.length = 0; }
@@ -22167,7 +22176,7 @@ class ViewCull {
     }
     // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
     this.back();
-    for (const [o, r] of this.skins) this._body(o, r, px, cx, cy, cz);
+    for (const L of [this.skins, this.heavy]) for (const [o, r] of L) this._body(o, r, px, cx, cy, cz);
     for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; const R = r * o.matrixWorld.getMaxScaleOnAxis(); this._hide(o, !need(w[12], w[13], w[14], Math.max(3, R * 3)) || (side > 0 && this._side(w[12], w[13] + R, w[14], R) < 0) || (side < 0 && this._side(w[12], w[13] + 0.3, w[14]) > 0)); }
     if (now > this.nextSmall) {
       this.nextSmall = now + 400;
@@ -28089,8 +28098,8 @@ function ask(job, done) {
 }
 /** The lighter copies of a geometry: [the whole one, the first step, the second ...], once `ready`. shares: how much of the triangles each keeps */
 function liteLists(geo, shares) {
-  let q = known.get(geo); if (q) return q;
-  known.set(geo, (q = [geo])); q.ready = false;
+  const of = known.get(geo) || new Map(), id = shares.join(); let q = of.get(id); if (q) return q;      // (a creature and its shadow ask for different steps)
+  known.set(geo, of); of.set(id, (q = [geo])); q.ready = false;
   const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight, A.color && A.color.itemSize === 3 ? A.color : null];
   const numbers = (a) => { if (!a.normalized) return Float32Array.from(a.array); const n = a.itemSize, out = new Float32Array(a.count * n); for (let i = 0; i < out.length; i++) out[i] = a.getComponent(Math.floor(i / n), i % n); return out; };      // (the old Mainland's shapes are stored in small whole numbers)
   if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || (a.normalized && A.skinIndex)))) { q.none = true; return q; }
