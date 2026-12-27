@@ -6,7 +6,20 @@
 - Night ghouls no longer wander into matches on the city maps. The Zombies mode is unchanged.
 - Files: `games/gca-v1/index.html` (`DAY_PARTS`, `gcaGhouls`, the alley in `gcaEggs`), `CHANGELOG.md`.
 - Checked headless: a whole night timed at 300 seconds with ghouls only inside it, the alley at noon, at night and at sunup, a Team Deathmatch at night and a Zombies match. Not tested: online play, a phone, by hand.
-- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+- Rollback revision: `dca5f81`. Branch `claude/gca-v1.0.196-ghoul-nights`.
+
+## 2026-12-27 00:35 ET · Claude · GCA V1 v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta
+3: "there should also be a game like gun game and gun fight and sticks and stones and fiesta"
+- **One new card, "Arcade".** Picking it shows the four modes under the cards. It remembers which one you played last.
+- **Gun Game:** everyone starts with a pistol and every kill gives you the next weapon. First through all 13 wins, and the last two are the Slam hammer and the Light sword. A bat hit sends the other player back one weapon. Killing yourself also costs you one. Can be set to 1, 2 or 3 kills for each weapon.
+- **Gunfight:** 2 against 2 (1 to 4), one life a round, first to 6 rounds. Both teams get the same guns, which change every two rounds, and so do the ends. After 40 seconds a white flag appears in the middle: hold it for three seconds to win the round. If nobody does, the team with more health left wins.
+- **Sticks and Stones:** a crossbow, a baseball bat and a stone, and every hit kills. A stone also takes all the other player's points. You get a new stone after 6 seconds. First to 15.
+- **Fiesta:** Blue against Red (or everyone for themselves), two random weapons every life, from pistol to rocket launcher, hammer and sword. First to 50.
+- **New:** the crossbow and the throwing stone. They are only in these modes, not in free roam. In all four modes you start on the ground, not out of the sky.
+- Bots play all four, on every match map and city area. A bot that gets stuck on a table or a corner now looks closer for a way round, in every mode.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/gungame.webp`, `gunfight.webp`, `sticks.webp`, `fiesta.webp`, `CHANGELOG.md`.
+- Checked headless: the rules above, matches with bots, Gunfight on 20 match maps and three city areas, a recorded online match of each mode played back on a second player's side, the menu at computer and phone sizes, and every older mode still starts. Now and then a bot in Office 2 is slow to reach the overtime flag. Not tested: a real online match, a real phone or controller, and play by hand.
+- Rollback revision: `e213dd5`. Branch `claude/gca-v1.0.190-party-modes`.
 
 ## 2026-12-26 23:33 ET · Claude · GCA V1 v1.0.189: Oddball, Capture the Flag and Griffball in one menu pick
 3: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added) all need to be under 1 menu selection"
