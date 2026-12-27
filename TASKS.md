@@ -597,6 +597,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Bug: a creature bites you through the floor of a house** · new · Freddy (played by Claude), 2026-12-27
+  - What I did: let a Rat hunt a player who stood right above it on the next floor, 3.4 metres higher, for a minute. Then an Orc on the upper floor, with the player right below it
+  - What happened: each bit 30 times in that minute, through the floor, and never moved. The bite looks at the distance on the map and at walls, not at the height or the floor between you (`_behave` in app/sim/creature-ai.js)
+  - What I expected: it can't bite you there. Pull request 1176 makes it look for the stairs, but it still bites while it finds no way
+  - Class, level and place: any, houses with several floors in the old Mainland, v0.7.515
+  - Browser and device: none. I ran the creature code that the page and the server share, and didn't play it in a browser
 - **Look: riding fast you sat behind the saddle, and at every step you dipped** · fixed, v0.7.510 · Freddy (played by Claude), 2026-12-26
   - What I did: rode all seven mounts at full speed over hills, a beach, stairs and a drawbridge, with a friend beside me
   - What happened: on the friend's screen the rider trailed 13 cm behind the saddle. On a slope the rider hovered over it. Going up a stair you dipped about 10 cm and jumped up again, also on foot. Beside a wall on a hill the mount went level
