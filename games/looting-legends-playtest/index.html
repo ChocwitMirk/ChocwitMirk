@@ -24667,14 +24667,21 @@ const stalk = (S) => (q, w) => {
   return o;
 };
 /** F112: how fast the feet of a model's own walk and run go back along the ground at normal clip speed, in metres a second for a model 1 m high: the clip is played so that they match the ground. Measured for every
-    model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
+    model with clips, while a foot is on the ground (server/handoff/creatures-alive.md says how). from: it runs from this speed on, where walk and run are equally far from their own pace. most: never play a clip faster than this many
+    times, or the legs only flicker (3.3 where it isn't said) */
 const GAIT = {
-  bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
-  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625, run: 0.8 / 0.44 }, skeleton: { walk: 0.55, run: 0.98 / 0.5 }, ghoul: { walk: 0.48 / 1.1, run: 1.12 / 0.55 },
-  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 0.98 / 0.62, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
-  minotaur: { run: 0.98 / 0.6 }, minotaur_guard: { run: 0.98 / 0.6 }, minotaur_archer: { run: 0.98 / 0.6 }, minotaur_mage: { run: 0.98 / 0.6 },
-  quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
-  spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
+  bear: { walk: 1.281, run: 6.592, from: 2.91 }, cow: { walk: 0.358, run: 1.604, from: 0.8 }, cyclops: { walk: 0.371, run: 2.59, from: 0.98 }, deer: { walk: 0.247, run: 1.41, from: 0.8 },
+  dog: { walk: 1.091, run: 5.065, from: 2.35 }, dwarf: { walk: 0.321, run: 1.425, from: 0.8 }, dwarf_geomancer: { walk: 0.42, run: 1.699, from: 0.84 },
+  dwarf_guard: { walk: 0.311, run: 1.45, from: 0.8 }, dwarf_miner: { walk: 0.363, run: 1.539, from: 0.8 }, dwarf_soilder: { walk: 0.283, run: 1.605, from: 0.8 },
+  earth_elemental: { walk: 0.529, run: 2.278, from: 1.1 }, emberfang: { walk: 0.634, run: 2.163, from: 1.17 }, evildruid_base: { walk: 0.583, run: 2.142, from: 1.12 },
+  evilknight_base: { walk: 0.585, run: 2.051, from: 1.1 }, evilranger_base: { walk: 0.58, run: 2.083, from: 1.1 }, evilsorcerer_base: { walk: 0.58, run: 2.041, from: 1.09 },
+  ghoul: { walk: 0.433, run: 1.972, from: 0.92 }, goblin: { walk: 0.657, run: 2.381, from: 1.25 }, horse: { walk: 0.515, run: 1.973, from: 1.01, most: 2.2 },
+  minotaur: { walk: 0.611, run: 1.61, from: 0.99 }, minotaur_archer: { walk: 0.606, run: 1.627, from: 0.99 }, minotaur_guard: { walk: 0.735, run: 1.61, from: 1.09 },
+  minotaur_mage: { walk: 0.611, run: 1.621, from: 1 }, monk: { walk: 0.513, run: 1.81, from: 0.96 }, necromancer: { walk: 0.505, run: 1.773, from: 0.95 }, orc: { walk: 0.617, run: 1.725, from: 1.03 },
+  pig: { walk: 0.752, run: 3.393, from: 1.6 }, quara_constrictor: { walk: 1.05, run: 1.911, from: 1.42 }, quara_hydromancer: { walk: 0.597, run: 1.843, from: 1.05 },
+  quara_mantassin: { walk: 0.544, run: 1.834, from: 1 }, quara_pincher: { walk: 0.149, run: 0.98, most: 4.5 }, quara_predator: { walk: 0.642, run: 2.51, from: 1.27 }, rabbit: { walk: 0.3, most: 4.5 },
+  ranger_base: { walk: 0.585, run: 2.092, from: 1.11 }, skeleton: { walk: 0.543, run: 1.836, from: 1 }, spider: { walk: 0.937, most: 4.5 }, troll: { walk: 0.521, run: 1.523, from: 0.89 },
+  wolf_grey: { walk: 1.191, run: 6.077, from: 2.69 }, dragon: { walk: 0.3, run: 0.78, from: 1.0 },
 };
 /** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high; quick: no more rounds a second than this, or running legs only flicker */
 const MOVES = {
@@ -24723,7 +24730,7 @@ const MOVES = {
   },
   hyena: {
     bones: { hips: 'pelvis', chest: 'chest', neck: 'neck', head: 'head', foreL: 'foreL', wristL: 'wristL', pawL: 'pawL', hindL: 'hindL', hockL: 'hockL', footL: 'footL', foreR: 'foreR', wristR: 'wristR', pawR: 'pawR', hindR: 'hindR', hockR: 'hockR', footR: 'footR' },
-    pace: 0.76, quick: 5.5,
+    pace: 0.97, quick: 5.5,
     walk(q, w) {                         // a trot: the legs across from each other step together
       const o = {}, A = 27;
       for (const [s, ph] of [['L', 0], ['R', PI]]) {
@@ -24749,7 +24756,7 @@ const MOVES = {
   hornwing: {                              // rears with its wings thrown open and gores you, or rakes with a front paw
     bones: { hips: 'Bone_001', chest: 'Bone_005', neck: 'Bone_031', head: 'Bone_029', legL: 'Bone_039', elbowL: 'Bone_038', shinL: 'Bone_037', pawL: 'Bone_036', legR: 'Bone_046', elbowR: 'Bone_045', shinR: 'Bone_044', pawR: 'Bone_043', wingL: 'Bone_049', wingR: 'Bone_053', tail: 'Bone_024', tail2: 'Bone_022',
       hindL: 'Bone_017', kneeL: 'Bone_016', hockL: 'Bone_015', footL: 'Bone_014', hindR: 'Bone_011', kneeR: 'Bone_010', hockR: 'Bone_009', footR: 'Bone_008' },
-    pace: 0.5, quick: 3.6,
+    pace: 0.57, quick: 4,
     walk(q, w) {                           // F103: a heavy prowl: each hind paw, then the front paw on its side; head low, wings folded in time with the shoulders
       const o = {}, A = 27;
       for (const [k, ph] of [['L', 0], ['R', PI]]) {
@@ -24779,7 +24786,7 @@ const MOVES = {
   bug: {                                   // lifts its wing cases and its front legs, jaws wide, and nips
     bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05',
       midL: 'joint_27', midR: 'joint_23', hindL: 'joint_19', hindR: 'joint_15', kneeL: 'joint_26', kneeR: 'joint_22', heelL: 'joint_18', heelR: 'joint_14' },
-    pace: 0.32, quick: 6, leap: { caseL: [22, -26, 0], caseR: [22, 26, 0], feelL: [-16, 0, 0], feelR: [-16, 0, 0] },   // it leaps with its wing cases open
+    pace: 0.4, quick: 6, leap: { caseL: [22, -26, 0], caseR: [22, 26, 0], feelL: [-16, 0, 0], feelR: [-16, 0, 0] },   // it leaps with its wing cases open
    
     walk(q, w) {                           // F103: three legs on the ground, three in the air: front and back of one side with the middle one of the other
       const o = {}, A = 24;
@@ -24815,17 +24822,18 @@ const MOVES = {
 /** F118: legs too short for their speed only flicker or slide, so these leap along when they run: a push, a flight, a landing. far: how far one leap goes, up: how high, both in body heights; tip: how far the
     nose goes up and down, in degrees; from: metres a second at which it starts; clip: the part of the walk clip that is one leap (all of it if not said); below: only for bodies lower than this */
 const BOUND = {
-  rabbit: { far: 2.3, up: 0.3, tip: 15, from: 1.2, clip: [0.2, 0.9] }, spider: { far: 1.5, up: 0.17, tip: 7, from: 1.4, below: 0.7 }, bug: { far: 1.9, up: 0.24, tip: 9, from: 1.2 },
-  rat: { far: 2.1, up: 0.26, tip: 12, from: 1.2 }, quara_pincher: { far: 2.1, up: 0.2, tip: 6, from: 2 },
+  rabbit: { far: 2.3, up: 0.3, tip: 15, from: 0.06, over: 0.2, least: 1.4, clip: [0.2, 0.9] }, spider: { far: 1.5, up: 0.17, tip: 7, from: 1.4, below: 0.7 }, bug: { far: 1.9, up: 0.24, tip: 9, from: 1.2 },
+  rat: { far: 2.1, up: 0.26, tip: 12, from: 0.9, least: 2.2 }, quara_pincher: { far: 2.1, up: 0.2, tip: 6, from: 2 },
 };
 const PUSH = 0.26;                         // the share of a leap in which the feet are on the ground
 /** where a running creature is in its leap: { w: how much it leaps, p: 0 to 1, y: metres up, rx: its tip }; null: it walks, stands or never leaps */
 function bound(r, dt) {
   const B = r.type && BOUND[r.type.file || r.type.proc], h = r.height || 0.3; if (!B || h > (B.below || 99)) return null;
-  const v = r.speed || 0; r.bw = (r.bw || 0) + (ease(max(0, min(1, (v - B.from) / 0.8))) - (r.bw || 0)) * min(1, dt * 10);
+  const v = r.speed || 0; r.bw = (r.bw || 0) + (ease(max(0, min(1, (v - B.from) / (B.over || 0.8)))) - (r.bw || 0)) * min(1, dt * 10);
   if (r.bw < 0.01) { r.bw = r.bp = 0; return null; }
-  const p = r.bp = ((r.bp || 0) + dt * v / (B.far * h)) % 1, u = (p - PUSH) / (1 - PUSH), tip = B.tip * D2R * r.bw;
-  return { w: r.bw, p, u, clip: B.clip, y: u > 0 ? B.up * h * 4 * u * (1 - u) * r.bw : 0, rx: tip * (u > 0 ? -cos(PI * u) : cos(PI * p / PUSH)) };
+  const far = B.least ? min(B.far * h, max(0.05, v / B.least)) : B.far * h, up = B.up * far / B.far;   // least: leaps a second; a slow rabbit makes small hops
+  const p = r.bp = ((r.bp || 0) + dt * v / far) % 1, u = (p - PUSH) / (1 - PUSH), tip = B.tip * D2R * r.bw * far / (B.far * h);
+  return { w: r.bw, p, u, clip: B.clip, y: u > 0 ? up * 4 * u * (1 - u) * r.bw : 0, rx: tip * (u > 0 ? -cos(PI * u) : cos(PI * p / PUSH)) };
 }
 /** F130: what goes on four legs or more, or on its belly, lies along a slope (_onSlope in app/view/creatures.js). The number: how much of a slope it runs across it leans with, sideways;
     wide, low bodies all of it, tall ones on narrow feet a part */
@@ -24908,7 +24916,7 @@ function pose(r, dt) {
   V.last = r.bite || 0; V.t += dt;
   if (M.walk) {
     const want = min(1, (r.speed || 0) / (0.6 * (r.height || 1))); V.w += (want - V.w) * min(1, dt * 8);
-    V.q = (V.q + dt * min(M.quick || 99, (r.speed || 0) / (M.pace * (r.height || 1))) * PI * 2) % (PI * 2);
+    V.q = (V.q + dt * min(M.quick || 99, (r.speed || 0) / (M.pace * (r.height || 1) * max(0.3, want))) * PI * 2) % (PI * 2);   // a slow walk has shorter steps, so more of them
     if (V.w > 0.01) { const p = M.walk(V.q, V.w); for (const n in p) mix(out, n, p[n], 1); }
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
     if (r.bw && M.leap) for (const n in M.leap) mix(out, n, M.leap[n], r.bw);   // F118
@@ -27042,6 +27050,7 @@ class CreatureSim {
       r.home = { x: r.origin.x, z: r.origin.z };
       r.goal = { x: r.origin.x + (Math.random() - 0.5) * 3, z: r.origin.z + (Math.random() - 0.5) * 3 }; r.run = false;
     }
+    if (hunting) r.wayHome = null;
     if (hunting && pd < notice) r.aggro = true;
     const runSpeed = (def.speed / 220) * (this.playerRunSpeed || 4.5) * (r.speedMul || 1);   // the server's speed vs a new player's 220
     r.want = 0; let faceOnly = false;
@@ -27114,17 +27123,23 @@ class CreatureSim {
       r.wait -= dt;
       if (r.wait <= 0) {
         const sh = this._shore(r);
-        if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
+        if (r.wayHome || ((r.stuckN || 0) >= 3 && this._wayBack(r))) this._homeward(r);   // caught behind something after a chase: round it, the way it found
+        else if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
         // L103: as much water on one side as on the other (the middle of a ship): no way is inland, so it goes where it likes. It never moved
         else if (sh && (sh.x || sh.z)) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
         else {
-          for (let k = 0; k < 5; k++) {
+          // a stroll: of a few places around its home, one that lies ahead of it and a little way off, with nobody there. (It took the first one, so it paced up and down in short hops)
+          let best = -1e9;
+          for (let k = 0; k < 6; k++) {
             const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3 * Math.max(1, r.radius * 2);
-            const g = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d };
-            if (!this._wet(g.x, g.z, r.y) && this._walkable(r, g.x, g.z)) { r.goal = g; break; }   // v0.7.194: one it can reach
+            const g = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d }, dx = g.x - r.x, dz = g.z - r.z, far = Math.hypot(dx, dz);
+            let n = Math.min(5, far) + 1.5 * (dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) / (far || 1) + 1.5 * Math.random();
+            if (n <= best) continue;
+            if (this.list.some((o) => o !== r && !o.dead && Math.abs(o.x - g.x) + Math.abs(o.z - g.z) < 1 + r.radius + o.radius)) n -= 2;
+            if (n > best && !this._wet(g.x, g.z, r.y) && this._walkable(r, g.x, g.z)) { best = n; r.goal = g; }   // v0.7.194: one it can reach
           }
           // v0.7.194: home is out of reach from here (over a cliff, across a cove): make this spot its home instead
-          if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.home = { x: r.x, z: r.z }; r.homeMiss = 0; }
+          if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.homeMiss = 0; if (this._wayBack(r)) this._homeward(r); else r.home = { x: r.x, z: r.z }; }
           else if (r.goal) r.homeMiss = 0;
           r.run = false;
         }
@@ -27166,12 +27181,18 @@ class CreatureSim {
     }
     if (r.goal) {
       const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
-      if (dist < 0.15 + (hunting ? 0 : r.radius * 0.5)) { r.goal = null; r.wait = 0.8 + Math.random() * 2.5; }
+      if (dist < 0.15 + (hunting ? 0 : r.radius * 0.5)) { r.goal = null; if (r.wayHome) this._homeward(r); else r.wait = hunting || scared || r.friend || r.run ? 0.8 + Math.random() * 2.5 : this._rest(r); }
       else {
         const target = Math.atan2(dx, dz);
         let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (r.radius > 1 ? 4 : 8));
-        r.want = Math.abs(d) < 1.2 ? (r.run ? runSpeed : walkSp) : 0.2;
+        if (hunting || scared || r.friend || r.run) {
+          r.turnV = 0; r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (r.radius > 1 ? 4 : 8));
+          r.want = Math.abs(d) < 1.2 ? (r.run ? runSpeed : walkSp) : 0.2;
+        } else {                                 // nobody about: it turns without haste and slows down for it (it snapped round like a compass needle)
+          const most = (r.height || 0.3) < 0.6 ? 4.5 : 2.6, off = Math.abs(d);
+          r.turnV = (r.turnV || 0) + (Math.max(-most, Math.min(most, d * 4)) - (r.turnV || 0)) * Math.min(1, dt * 6); r.yaw += r.turnV * dt;
+          r.want = walkSp * Math.max(0.15, Math.min(1, 1.45 - off));
+        }
       }
     }
     // no walking while a swing plays
@@ -27221,6 +27242,25 @@ class CreatureSim {
         if (!r.detour && (r.freeT = (r.freeT || 0) + dt) > 1.5) { r.stuckN = 0; r.freeT = 0; }   // walking freely again
       }
     }
+  }
+  /** how long it stays when it gets somewhere: now it strolls on, now it looks round, mostly it stands a good while. Small animals and fliers are restless */
+  _rest(r) {
+    const u = Math.random(), k = r.type && r.type.float ? 0.4 : (r.height || 0.3) < 0.6 ? 0.5 : 1;
+    return u < 0.2 ? 0.05 : (u < 0.45 ? 1.5 + Math.random() * 2.5 : 6 + Math.random() * 9) * k;
+  }
+  /** looks for a way back home round what is in between, once in a while; true: found one (r.wayHome) */
+  _wayBack(r) {
+    const far = Math.hypot(r.home.x - r.x, r.home.z - r.z); r.stuckN = 0;
+    if (far < 5 || far > 60 || !this._land(r) || r.friend || this.clock < (r.lookT || 0)) return false;
+    r.lookT = this.clock + 20;
+    const way = this._wayTo(r, r.home.x, r.home.z, 0.9, 900), end = way.at(-1);
+    if (!end || Math.hypot(end.x - r.home.x, end.z - r.home.z) > far - 2) return false;
+    r.wayHome = way; return true;
+  }
+  /** the next piece of the way home */
+  _homeward(r) {
+    const W = r.wayHome; if (r.stuckN >= 3 || !W.length) { r.wayHome = null; r.wait = 0.5; return; }
+    r.goal = W.shift(); r.run = false; r.detour = null;
   }
   // which side of the way ahead is open: +1 left of its heading, -1 right (the side it keeps sliding to)
   _freeSide(r, step) {
@@ -29361,7 +29401,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewMirror(r, dt, farM) {
     r.root.visible = !farM && !r.compiling;
     if (r.bar) this._drawBar(r);
-    if (!farM) { if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); }
+    if (!farM) this._inStep(r, dt);
     if (r.onceT > 0 && r.speed > 0.12 && /^dance/.test(r.cur)) r.onceT = 0;   // a cow that walks on stops dancing
     if (r.stunStars) this._stunFx(r);
     this._tickSay(r, dt);
@@ -29390,12 +29430,77 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.parts && r.parts.aL) { r.parts.aL.rotation.x = Math.sin(r.t * 14) * 0.5; r.parts.aR.rotation.x = -Math.sin(r.t * 14) * 0.5; }
     r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw; if (r.slope) { r.root.rotation.x = r.root.rotation.z = 0; r.slope = null; }
   }
-  _viewAnimate(r, dt) {
+  _viewAnimate(r, dt) { this._inStep(r, dt); }
+  /** the legs go by how far it really came, not by how fast it means to go: held up by a tree, pushed, or shown on another player's page, its feet slid */
+  _inStep(r, dt) {
+    const real = r.speed || 0, D = r.came || (r.came = { x: r.x, z: r.z, v: real });
+    if (dt > 1e-4) {
+      const on = ((r.x - D.x) * Math.sin(r.yaw) + (r.z - D.z) * Math.cos(r.yaw)) / dt;
+      D.v += (Math.max(0, Math.min(on, real * 1.25 + 0.1)) - D.v) * Math.min(1, dt * 12);
+    }
+    D.x = r.x; D.z = r.z;
+    if (r.ridden) { this._headBack(r); r.shown = null; if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); return; }
+    // it is drawn turning with a little weight, and steps round as it turns on the spot (it swung round stiffly, like a compass needle)
+    const Y = r.shown || (r.shown = { yaw: r.yaw, v: 0 }), n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; let off = Math.atan2(Math.sin(r.yaw - Y.yaw), Math.cos(r.yaw - Y.yaw));
+    for (let i = 0; i < n; i++) { Y.v += (off * 200 - Y.v * 28) * h; Y.yaw += Y.v * h; off -= Y.v * h; }
+    const round = Math.min(1.2, Math.abs(Y.v)) * Math.min(0.8, (r.height || 0.3) * 0.3);
+    r.speed = Math.max(D.v < 0.05 ? 0 : D.v, round > 0.12 && !r.air ? round : 0);
+    this._headBack(r);
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
+    r.speed = real;
+    this._lookAt(r, dt); this._sway(r, dt);
+  }
+  /** the bones of its head and neck, the head first; none: the model has no names for them, or its head is moved by its own code */
+  _headOf(r) {
+    if (r.look && r.look.of === r.model) return r.look;
+    const L = r.look = { of: r.model, bones: [], a: 0, p: 0, until: 0, on: false };
+    if (!r.model || r.type.face) return L;
+    let head = null; r.body.traverse((o) => { if (!head && o.isBone && /^(head|spine005(_\d+)?|mixamorigHead|BN_Head_00_\d+_\d+)$/.test(o.name)) head = o; });
+    for (let b = head; b && L.bones.length < 3 && (b === head || /neck|spine004/i.test(b.name)); b = b.parent) L.bones.push({ b, was: new THREE.Quaternion(), turned: false });
+    return L;
+  }
+  /** before the clips move it: the head as they left it, so a turn is never added twice */
+  _headBack(r) { if (r.look) for (const j of r.look.bones) if (j.turned) { j.b.quaternion.copy(j.was); j.turned = false; } }
+  /** it looks at you when you are near: always when it is after you, now and then when it isn't */
+  _lookAt(r, dt) {
+    const L = this._headOf(r), P = this._player; if (!L.bones.length) return;
+    let a = 0, p = 0;
+    if (P && P.alive !== false && !r.asleep && !(r.onceT > 0) && !(r.bite > 0.05)) {
+      const dx = P.x - r.x, dz = P.z - r.z, d = Math.hypot(dx, dz);
+      if (r.t > L.until || r.t < L.until - 9) { L.on = !L.on; L.until = r.t + (L.on ? 2 + Math.random() * 3 : 2 + Math.random() * 5); }
+      if (d > 0.3 && d < 8 && (r.aggro || L.on)) {
+        const to = Math.atan2(dx, dz) - r.shown.yaw, side = Math.atan2(Math.sin(to), Math.cos(to));
+        if (Math.abs(side) < 2) { a = Math.max(-1, Math.min(1, side)); p = Math.max(-0.35, Math.min(0.35, -Math.atan2((P.y ?? r.y) + 1.5 - r.y - (r.height || 0.3) * 0.9, Math.max(1, d)))); }
+      }
+    }
+    const k = Math.min(1, dt * 5); L.a += (a - L.a) * k; L.p += (p - L.p) * k;
+    if (Math.abs(L.a) + Math.abs(L.p) < 0.01) return;
+    const T = this._lq || (this._lq = { q: new THREE.Quaternion(), up: new THREE.Quaternion(), i: new THREE.Quaternion(), e: new THREE.Euler() }), n = L.bones.length;
+    for (let i = n - 1; i >= 0; i--) {         // from the neck up, each its share
+      const j = L.bones[i], w = n === 1 ? 0.7 : n === 2 ? 0.5 : i ? 0.3 : 0.4;
+      T.up.identity(); for (let o = j.b.parent; o && o !== r.root; o = o.parent) T.up.premultiply(o.quaternion);
+      T.q.setFromEuler(T.e.set(L.p * w, L.a * w, 0, 'YXZ'));
+      j.was.copy(j.b.quaternion); j.turned = true;
+      j.b.quaternion.premultiply(T.q.multiply(T.up)).premultiply(T.i.copy(T.up).invert());
+    }
+  }
+  /** a blow rocks it away from where it came from, once and back again; a big one hardly (it trembled 6 times a second) */
+  _sway(r, dt) {
+    const S = r.sway || (r.sway = { x: 0, z: 0, vx: 0, vz: 0, was: 0 });
+    if (r.flinch > S.was + 0.04) {
+      const P = this._player, push = Math.hypot(r.kx || 0, r.kz || 0) > 0.05, a = (push ? Math.atan2(r.kx, r.kz) : P ? Math.atan2(r.x - P.x, r.z - P.z) : r.shown.yaw + Math.PI) - r.shown.yaw;
+      const hard = 5.5 * Math.min(1, 0.55 + r.flinch * 0.45) / Math.max(1, r.radius * 2.2); S.vx += Math.cos(a) * hard; S.vz -= Math.sin(a) * hard;
+    }
+    S.was = r.flinch;
+    if (!(S.x || S.z || S.vx || S.vz)) return;
+    const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
+    for (let i = 0; i < n; i++) { S.vx += (-S.x * 170 - S.vx * 15) * h; S.vz += (-S.z * 170 - S.vz * 15) * h; S.x += S.vx * h; S.z += S.vz * h; }
+    if (Math.abs(S.x) + Math.abs(S.z) < 0.001 && Math.abs(S.vx) + Math.abs(S.vz) < 0.01) { S.x = S.z = S.vx = S.vz = 0; return; }
+    r.body.rotation.x += Math.max(-0.35, Math.min(0.35, S.x)); r.body.rotation.z += Math.max(-0.35, Math.min(0.35, S.z));
   }
   _viewPose(r) {
     r.root.position.set(r.x, r.y, r.z);
-    r.root.rotation.y = r.yaw;
+    r.root.rotation.y = r.shown ? r.shown.yaw : r.yaw;
     const lean = CM.lies(r); if (lean) this._onSlope(r, lean);
   }
   /** F127, F130: it lies along a slope or a flight of stairs. It stayed level, so uphill its front went into the ground, and downhill it hung in the air. Only how it's drawn: x, y and z stay */
@@ -29636,7 +29741,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const J = CM.bound(r, dt); if (J) { y += J.y; rx += J.rx; }   // F118
     r.body.position.y = y + (r.burrowY || 0);
     r.body.rotation.x = rx;
-    r.body.rotation.z = rz + Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
+    r.body.rotation.z = rz;
     r.mixer.update(dt);
   }
 
@@ -29716,18 +29821,18 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.onceT > 0) {
       r.onceT -= dt;
     } else {
-      const hs = Math.max(0.25, (r.height || 1) / 1.7), G = CM.GAIT[T.file] || {}, most = G.most || 3;   // F112: steps that fit the ground
+      const hs = Math.max(0.25, (r.height || 1) / 1.7), G = CM.GAIT[T.file || T.puppet] || {}, most = G.most || 3.3;   // F112: steps that fit the ground
       const simple = !A.run;          // spiders and the rabbit: one cycle, sped up or slowed down
       if (simple) {
         const moving = r.speed > 0.08;
         if (A.idle && !moving) { this._play(r, 'idle', 0.25); A.idle.timeScale = 1; }
         else {
           this._play(r, 'walk', 0.2);
-          A.walk.timeScale = !moving ? 0 : G.walk ? Math.min(G.most, r.speed / (G.walk * r.height)) : Math.min(3.5, r.speed / hs);
+          A.walk.timeScale = !moving ? 0 : G.walk ? Math.min(most, r.speed / (G.walk * r.height)) : Math.min(3.5, r.speed / hs);
           if (J && J.w > 0.5) CM.inStep(A.walk, J);
         }
-      } else if (r.speed > (G.from ? G.from * r.height : 1.9 * hs)) { this._play(r, 'run', 0.2); A.run.timeScale = G.run ? Math.max(0.4, Math.min(most, r.speed / (G.run * r.height))) : Math.min(1.8, r.speed / (3.8 * hs)); if (J && J.w > 0.5) CM.inStep(A.run, J); }
-      else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = G.walk ? Math.max(0.4, Math.min(most, r.speed / (G.walk * r.height))) : Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
+      } else if (r.speed > (G.from ? G.from * r.height : 1.9 * hs)) { this._play(r, 'run', 0.2); A.run.timeScale = G.run ? Math.max(0.2, Math.min(most, r.speed / (G.run * r.height))) : Math.min(1.8, r.speed / (3.8 * hs)); if (J && J.w > 0.5) CM.inStep(A.run, J); }
+      else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = G.walk ? Math.max(0.15, Math.min(most, r.speed / (G.walk * r.height))) : Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
     }
@@ -29743,7 +29848,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     // a blast's launch (_air) adds its lift to the body's height every frame, so the height has to start from 0 each frame
     // here, as it does for every other kind of creature. Without this the lift piled up and the creature rose forever.
     const hop = J ? J.y : 0; r.body.position.y = hop; if (J) r.body.rotation.x += J.rx;
-    r.body.rotation.z = Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
+    r.body.rotation.z = 0;
     r.mixer.update(dt);
     r.body.position.y += r.liftY = CM.floor(r);
     if (V) { const N = CM.pose(r, dt); r.body.position.y += (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
@@ -29752,8 +29857,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
   _animateProc(r, dt) {
     const T = r.type, P = r.parts, w = Math.min(1, r.speed * 1.2), kind = r.procKind, k = T.scale || 1;
-    r.phase += dt * (T.proc === 'sheep' ? 1.2 + r.speed * 6.2 : (2 + r.speed * 9 / k) * (kind === 'walk' ? 1.25 : 1));   // F112: sheep paddled, tortoises slid
-    let y = 0, rx = 0, rz = Math.sin(r.t * 40) * 0.2 * r.flinch;
+    r.phase += dt * (kind === 'walk' ? (T.proc === 'sheep' ? 4.35 : 7.4) * Math.max(0.83, r.speed) : 2 + r.speed * 9 / k);   // the feet go back as fast as the ground (below 0.83 m/s the steps get shorter, not slower)
+    let y = 0, rx = 0, rz = 0;
     if (kind === 'walk') {                       // a slow plod, the shell rocking a little
       const q = Math.sin(r.phase * 1.2) * 0.55 * w;
       P.aL.rotation.x = q; P.lR.rotation.x = q; P.aR.rotation.x = -q; P.lL.rotation.x = -q;
@@ -29848,8 +29953,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // the old build's leg swing, bob and tail wag
   _animateRat(r, dt) {
     if (r.procKind) return this._animateProc(r, dt);   // v0.7.307
-    r.phase += dt * (r.kind === 'Rat' || r.kind === 'Cave Rat' ? Math.min(32, 2 + r.speed * 9 + 14 * Math.min(1, r.speed * 2)) : 2 + r.speed * 9);   // F112: a rat's short legs scurry
-    const q = Math.sin(r.phase * 1.7), w = Math.min(1, r.speed * 1.2), P = r.parts;
+    const rat = r.kind === 'Rat' ? 56 : r.kind === 'Cave Rat' ? 42 : 0, w = Math.min(1, r.speed * (rat ? 3 : 1.2));
+    r.phase += dt * (rat ? Math.min(32, rat * Math.max(0.33, r.speed)) : r.bird ? 5.5 * Math.max(0.83, r.speed) : 2 + r.speed * 9);   // the feet go back as fast as the ground; F112: a rat's short legs scurry
+    const q = Math.sin(r.phase * 1.7), P = r.parts;
     if (P.lL) P.lL.rotation.x = q * w;
     if (P.aR) P.aR.rotation.x = q * w;
     if (P.lR) P.lR.rotation.x = -q * w;
@@ -29862,7 +29968,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       for (const [n, a] of [['lL', hind], ['lR', hind], ['aL', fore], ['aR', fore]]) if (P[n]) P[n].rotation.x += (a - P[n].rotation.x) * J.w;
       r.body.position.y += J.y - r.body.position.y * J.w; r.body.rotation.x += J.rx - r.body.rotation.x * J.w;
     }
-    r.body.rotation.z = Math.sin(r.t * 40) * 0.25 * r.flinch;
+    r.body.rotation.z = 0;
     if (P.tail) { P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2; P.tail.rotation.x = J ? -Math.min(0, J.rx) + 0.3 * J.w : 0; }   // its tail went into the ground as it leapt
     if (r.kind !== 'Rat' && r.kind !== 'Cave Rat') {
       if (r.bite > 0) {
@@ -29952,9 +30058,9 @@ class FootShade {
       const S = this._under(r); if (S.g == null) continue;
       const P = feetOf(r), big = r.root.scale.y, up = Math.max(0, r.y - S.g) + Math.max(0, r.type?.burrow || r.dead ? 0 : r.body.position.y) + (r.type?.float || 0) * 0.5;
       k *= Math.max(0, 1 - up / 1.4); if (k < 0.02) continue;
-      const s = Math.sin(r.yaw), c = Math.cos(r.yaw), wide = 1.5 + up * 0.5, x = (P.x * c + P.z * s) * big, z = (-P.x * s + P.z * c) * big;
+      const yaw = r.root.rotation.y, s = Math.sin(yaw), c = Math.cos(yaw), wide = 1.5 + up * 0.5, x = (P.x * c + P.z * s) * big, z = (-P.x * s + P.z * c) * big;
       o.position.set(r.x + x, S.g + x * S.dx + z * S.dz + LIFT, r.z + z);
-      o.rotation.set(-Math.atan(S.dx * s + S.dz * c), r.yaw, Math.atan(S.dx * c - S.dz * s));
+      o.rotation.set(-Math.atan(S.dx * s + S.dz * c), yaw, Math.atan(S.dx * c - S.dz * s));
       o.scale.set((P.rx * wide + 0.1) * big, 1, (P.rz * wide + 0.1) * big); o.updateMatrix();
       m.setMatrixAt(n, o.matrix); this.dark.array[n++] = k;
     }
