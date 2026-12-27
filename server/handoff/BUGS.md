@@ -17,8 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
-- Thrown spears were lost when you travelled or closed the game while they flew or were stuck in a creature (PRNUM)
-- A pet was lost if you travelled or closed the game while it came out of its soul shard (PRNUM)
+- Thrown spears were lost when you travelled or closed the game while they flew or were stuck in a creature (1213)
+- A pet was lost if you travelled or closed the game while it came out of its soul shard (1213)
 - Several of a thing that does not stack (a Demon's assassin stars, throwing knives) came as one when you looted them (1211)
 - Your armour stayed in your body when you came back for it with a full backpack (1211)
 - Changing coins at a banker with a full backpack lost them (1207)
