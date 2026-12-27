@@ -52,3 +52,9 @@ test('the way to another floor is not mistaken for the room below it', () => {
   const end = C._wayTo(r, 0, 5, 0.6, 2500, UP).at(-1);
   assert.ok(end && Math.abs(end.y - UP) < 0.3 && Math.hypot(end.x, end.z - 5) < 1.5, JSON.stringify(end));
 });
+
+test('right below you in a house it comes up the stairs instead of standing there', () => {
+  const C = house(), r = C.spawnData('Orc', 0, 6, 0, 0), you = { x: 0, y: UP, z: 6, alive: true };
+  r.hp = r.maxHp = 1e6; r.aggro = true; r.y = 0;
+  assert.ok(run(C, you, 25, () => near(r, you)), `it is at ${[r.x, r.y, r.z].map((v) => v.toFixed(1))}`);
+});

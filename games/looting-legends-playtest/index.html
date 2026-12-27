@@ -26518,7 +26518,9 @@ const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'ene
 const CREATURE_FALL = { g: 32, max: 28 };
 const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
 
-const WAY_OUT = { again: 12, step: 0.5, looks: 500, far: 12, drop: 0.9 };   // L140: caught twice within so many seconds; the size of a step and how many places it looks at; no longer way than this; on that way it jumps down so far
+const WAY_OUT = { again: 12, step: 0.5, looks: 2400, far: 30, drop: 0.9 };   // L140: found no way: not again for so many seconds; the size of a step and how many places it looks at; no longer way than this; on that way it jumps down so far
+const NO_STAIRS = [];
+const LOOKS = 3000;      // so many places a second all creatures together look at when they search a way, at most 200 at once: no picture and no tick of the server waits for it
 const CRACK = 0.08;            // metres to each side: a gap narrower than twice this lets no creature through
 class CreatureSim {
   constructor() {
@@ -26573,11 +26575,15 @@ class CreatureSim {
     const h = w.surfaceAt(x, z, y + 0.4).h;
     return h === -Infinity ? null : h;
   }
+  /** the stairs of the towns here */
+  stairs() {
+    const R = this.world && this.world.ramps; if (!R || !R.length) return NO_STAIRS;
+    if (this._stairsOf !== R || this._stairsN !== R.length) { this._stairsOf = R; this._stairsN = R.length; this._stairs = R.filter((q) => q.stairs); }
+    return this._stairs;
+  }
   /** how high the stairs of a town are here (sim/levels.js makes them as steep as 60 degrees), if they are near height y; null: none */
   stairAt(x, z, y, reach = 0.8) {
-    const R = this.world && this.world.ramps; if (!R || !R.length) return null;
-    if (this._stairsOf !== R || this._stairsN !== R.length) { this._stairsOf = R; this._stairsN = R.length; this._stairs = R.filter((q) => q.stairs); }
-    for (const q of this._stairs) {
+    for (const q of this.stairs()) {
       if (x < q.min[0] || x > q.max[0] || z < q.min[2] || z > q.max[2]) continue;
       const h = this.world.rampHeight(q, x, z); if (Math.abs(h - y) <= reach) return h;
     }
@@ -26767,7 +26773,9 @@ class CreatureSim {
   /** a step this long goes through nothing: a door or a fence can be thinner than one stride. (One that stands in something may walk out) */
   _through(r, x, z) { return !!this.solidAt(r.x, r.z, r.y) || this.clearTo(r, { x, z }); }
   // floor: the height it wants to end at, where there are floors on top of each other (the room under a stairway is another spot than the stairs)
-  _wayTo(r, x, z, step, cap, floor = null) {
+  _wayTo(...a) { const g = this._search(...a); for (;;) { const q = g.next(); if (q.done) return q.value; } }
+  /** the same, 20 places at a time */
+  *_search(r, x, z, step, cap, floor = null) {
     const at = (i, j, y, stairs = false) => i * 100003 + j + (floor == null ? 0 : Math.round(y / 3.5) * 1e10 + (stairs ? 5e9 : 0)), far = (n) => Math.hypot(n.x - x, n.z - z) + (floor == null ? 0 : Math.abs(n.y - floor));
     const start = { i: 0, j: 0, x: r.x, z: r.z, y: this.ground(r.x, r.z, r.y) ?? r.y, g: 0, from: null, type: r.type, height: r.height, raid: r.raid };
     const seen = new Map([[at(0, 0, start.y), start]]), open = [start];
@@ -26780,6 +26788,7 @@ class CreatureSim {
       return top;
     };
     while (open.length && cap-- > 0) {
+      if (cap % 20 === 0) yield;
       const n = pop();
       if (n.done) continue;
       n.done = true;
@@ -26794,6 +26803,11 @@ class CreatureSim {
         const y = stairs ? this._climb(n, nx, nz) : this.ground(nx, nz, n.y + 0.6);
         if (stairs ? y == null : this.blocked(nx, nz, y, null) || Math.abs(y - n.y) > step * 1.2 || this.badFooting(n, nx, nz, y)) continue;
         if (!stairs && !this.clearTo(n, { x: nx, y, z: nz })) continue;
+        if (!stairs && !r.raid && y - n.y > 0.3) {      // so much higher: a slope, or a ledge it can't step onto?
+          let h = n.y, ledge = false;
+          for (let k = 1; k <= 4 && !ledge; k++) { const q = this.ground(n.x + (nx - n.x) * k / 4, n.z + (nz - n.z) * k / 4, n.y + 0.6); ledge = q == null || q - h > 0.3; h = q; }
+          if (ledge) continue;
+        }
         if (tread != null && Math.abs(y - tread) > 0.3) { key = at(n.i + a, n.j + b, y); old = seen.get(key); if (old && (old.done || old.g <= g0)) continue; }      // it went underneath
         // the gentle way rather than along the edge of a cliff; and away from the wall it stands against first, not scraping along it
         let g = g0 + Math.abs(y - n.y) * 2;
@@ -27325,7 +27339,7 @@ class CreatureSim {
       r.home = { x: r.origin.x, z: r.origin.z };
       r.goal = { x: r.origin.x + (Math.random() - 0.5) * 3, z: r.origin.z + (Math.random() - 0.5) * 3 }; r.run = false;
     }
-    if (hunting) r.wayHome = null;
+    if (hunting) { r.wayHome = null; if (r.search && r.search.home) r.search = null; }
     if (hunting && pd < notice) r.aggro = true;
     const runSpeed = (def.speed / 220) * (this.playerRunSpeed || 4.5) * (r.speedMul || 1);   // the server's speed vs a new player's 220
     r.want = 0; let faceOnly = false;
@@ -27347,11 +27361,15 @@ class CreatureSim {
       const reach = 0.55 * (F.targetdistance || 1), walled = pd <= reach + 0.15 && this._walled(r, player);
       // v0.7.116: it has tried to get round something a few times and you haven't moved: it waits where it is, facing you,
       // instead of pacing back and forth along the wall or the water's edge
+      if (r.search && (Math.hypot(player.x - r.search.x, player.z - r.search.z) > 2.5 || !this._thinking(r))) r.search = null;
+      if (r.search && r.giveUp) r.giveUp.until = this.clock + 0.3;      // it stands there until it knows a way or knows there is none
       const G = r.giveUp;
       if (G && (this.clock > G.until || Math.hypot(player.x - G.x, player.z - G.z) > 1.5)) { r.giveUp = null; r.stuckN = 0; }
+      const floors = this.stairs().length > 0 && player.y != null && !player.hover && Math.abs(player.y - r.y) > 2;      // you are right above or below it in a house
+      if (floors && pd < 1.5 && !r.wayOut) this._findOut(r);
       const on = r.wayOut && this._nextOut(r, player);   // L140: caught here before: round by the way it found
       if (r.giveUp) { r.goal = null; r.detour = null; faceOnly = true; }
-      else if (on && (walled || pd > reach)) { r.goal = { x: on.x, z: on.z }; r.run = true; }
+      else if (on && (walled || floors || pd > reach)) { r.goal = { x: on.x, z: on.z }; r.run = true; }
       else if (walled) { r.goal = { x: player.x, z: player.z }; r.run = true; }   // so near, and a wall between: it looks for a way round
       else if (pd > reach) {
         // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
@@ -27396,9 +27414,11 @@ class CreatureSim {
       }
     } else if (!r.goal) {
       r.wait -= dt;
+      if (r.search) r.wait = r.search.home && this._thinking(r) ? 0.1 : 0;
       if (r.wait <= 0) {
-        const sh = this._shore(r);
-        if (r.wayHome || (((r.stuckN || 0) >= 3 || !r.friend && this._offFloor(r)) && this._wayBack(r))) this._homeward(r);   // caught behind something after a chase: round it, the way it found
+        const sh = this._shore(r); r.search = null;
+        if (r.wayHome) this._homeward(r);
+        else if (((r.stuckN || 0) >= 3 || !r.friend && this._offFloor(r)) && this._wayBack(r)) r.goal = null;   // caught behind something after a chase: round it, the way it found
         else if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
         // L103: as much water on one side as on the other (the middle of a ship): no way is inland, so it goes where it likes. It never moved
         else if (sh && (sh.x || sh.z)) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
@@ -27414,7 +27434,7 @@ class CreatureSim {
             if (n > best && !this._wet(g.x, g.z, r.y) && this._walkable(r, g.x, g.z)) { best = n; r.goal = g; }   // v0.7.194: one it can reach
           }
           // v0.7.194: home is out of reach from here (over a cliff, across a cove): make this spot its home instead
-          if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.homeMiss = 0; if (this._wayBack(r)) this._homeward(r); else r.home = { x: r.x, z: r.z }; }
+          if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.homeMiss = 0; if (!this._wayBack(r)) r.home = { x: r.x, z: r.z }; }
           else if (r.goal) r.homeMiss = 0;
           r.run = false;
         }
@@ -27524,16 +27544,24 @@ class CreatureSim {
     return u < 0.2 ? 0.05 : (u < 0.45 ? 1.5 + Math.random() * 2.5 : 6 + Math.random() * 9) * k;
   }
   /** it came up or down stairs after you, and home is on another floor */
-  _offFloor(r) { return !!r.origin && r.origin.y != null && Math.abs(r.origin.y - r.y) > 2 && !!this._stairs && this._stairs.length > 0; }
-  /** looks for a way back home round what is in between, once in a while; true: found one (r.wayHome) */
+  _offFloor(r) { return !!r.origin && r.origin.y != null && Math.abs(r.origin.y - r.y) > 2 && this.stairs().length > 0; }
+  /** starts looking for a way back home round what is in between, once in a while; true: it's looking (then r.wayHome, if there is one) */
   _wayBack(r) {
     const far = Math.hypot(r.home.x - r.x, r.home.z - r.z); r.stuckN = 0;
     const floor = this._offFloor(r) ? r.origin.y : null;
     if (floor == null && far < 5 || far > 60 || !this._land(r) || r.friend || this.clock < (r.lookT || 0)) return false;
     r.lookT = this.clock + 20;
-    const way = this._wayTo(r, r.home.x, r.home.z, floor == null ? 0.9 : 0.6, floor == null ? 900 : 2500, floor), end = way.at(-1);
-    if (!end || floor != null && Math.abs(end.y - floor) > 1.5 || floor == null && Math.hypot(end.x - r.home.x, end.z - r.home.z) > far - 2) return false;
-    r.wayHome = way; return true;
+    r.search = { home: true, go: this._search(r, r.home.x, r.home.z, floor == null ? 0.9 : 0.6, floor == null ? 900 : 2500, floor), done: (way) => {
+      const end = way.at(-1);
+      if (end && !(floor != null && Math.abs(end.y - floor) > 1.5 || floor == null && Math.hypot(end.x - r.home.x, end.z - r.home.z) > far - 2)) r.wayHome = way;
+    } };
+    return true;
+  }
+  /** goes on with the search it has begun, as far as this tick allows; false: it's over */
+  _thinking(r) {
+    const S = r.search;
+    while (this._looks > 0) { this._looks -= 20; const q = S.go.next(); if (q.done) { r.search = null; S.done(q.value); return false; } }
+    return true;
   }
   /** the next piece of the way home */
   _homeward(r) {
@@ -27564,9 +27592,9 @@ class CreatureSim {
     }
     r.stuckN = (r.stuckN || 0) + 1;
     r.wayOut = null;
-    // L140: it waited here a moment ago and is caught again (between a rock wall and a giant mushroom, on a ledge): a way round, if a short one leads to you
-    if (hunting && r.stuckN >= 2 && this._player && this._findOut(r)) return;
-    if (hunting && r.stuckN >= 2 && this._player) { r.giveUp = { until: this.clock + 4, x: r.huntX ?? r.x, z: r.huntZ ?? r.z }; r.detour = null; r.goal = null; r.speed = 0; return; }
+    // L140: caught (between a rock wall and a giant mushroom, on a ledge, behind a house): it stops and looks for a way round, if one that isn't too long leads to you
+    if (hunting && r.stuckN >= 2 && this._player) {
+      this._findOut(r); r.giveUp = { until: this.clock + 4, x: r.huntX ?? r.x, z: r.huntZ ?? r.z }; r.detour = null; r.goal = null; r.speed = 0; return; }
     if (best) {
       r.lastDetour = best.a;
       r.detour = { x: r.x + Math.sin(best.a) * best.d, z: r.z + Math.cos(best.a) * best.d, until: this.clock + (hunting ? 1.2 : 2.5) };
@@ -27574,15 +27602,17 @@ class CreatureSim {
     } else { r.goal = null; r.wait = 1 + Math.random(); r.speed = 0; r.want = 0; r.detour = null; }
   }
 
-  /** caught at the same place a second time within some seconds? Then look for a way round to what it hunts, not a long one */
+  /** starts looking for a way round to what it hunts, unless it found none from here a moment ago */
   _findOut(r) {
-    const was = r.caught, x = r.huntX ?? r.x, z = r.huntZ ?? r.z;
-    r.caught = { x: r.x, z: r.z, t: this.clock };
-    if (!was || this.clock - was.t > WAY_OUT.again || Math.hypot(was.x - r.x, was.z - r.z) > 2.5) return false;
-    const way = this._wayTo(r, x, z, WAY_OUT.step, WAY_OUT.looks), end = way.at(-1);
-    if (!end || Math.hypot(end.x - x, end.z - z) > 1.6 || way.length * WAY_OUT.step > WAY_OUT.far) return false;
-    r.wayOut = { way, x, z, until: this.clock + 10 }; r.stuckN = 0; r.detour = null;
-    return true;
+    const p = this._player, x = r.huntX ?? r.x, z = r.huntZ ?? r.z, was = r.caught, at = { x: r.x, z: r.z };
+    if (r.search || was && this.clock - was.t < WAY_OUT.again && Math.hypot(was.x - r.x, was.z - r.z) < 2.5 && Math.hypot(was.px - x, was.pz - z) < 3) return;
+    const floor = p.y != null && Math.abs(p.y - r.y) > 2 && this.stairs().length ? p.y : null;
+    r.search = { x, z, go: this._search(r, x, z, WAY_OUT.step, WAY_OUT.looks, floor), done: (way) => {
+      const end = way.at(-1);
+      if (!end || Math.hypot(end.x - x, end.z - z) > 1.6 || floor != null && Math.abs(end.y - floor) > 1.5 || way.length * WAY_OUT.step > WAY_OUT.far) { r.caught = { ...at, px: x, pz: z, t: this.clock }; if (r.giveUp) r.giveUp.until = this.clock + 6; return; }      // none: it stays there for a while and looks at you, instead of pacing
+      if (Math.hypot(r.x - at.x, r.z - at.z) > 1) return;
+      r.wayOut = { way, x, z, until: this.clock + 6 + way.length * WAY_OUT.step }; r.stuckN = 0; r.detour = r.giveUp = null;
+    } };
   }
   /** the next piece of that way, or null once it's done or you are somewhere else */
   _nextOut(r, player) {
@@ -27649,7 +27679,7 @@ class CreatureSim {
     if (player && dt > 0) { const o = this._ownerLast; this._ownerSpeed = o ? Math.min(20, Math.hypot(player.x - o.x, player.z - o.z) / dt) : 0; this._ownerLast = { x: player.x, z: player.z }; }   // v0.7.334
     if (!(dt > 0)) return;
     this.clock += dt;
-    this._player = player;
+    this._player = player; this._looks = Math.min(200, dt * LOOKS);
     this._tickFx(dt);   // puffs of smoke (drawing only)
     (globalThis.__llMark || (() => {}))('creatures: keeping apart');
     this._separate(player);
