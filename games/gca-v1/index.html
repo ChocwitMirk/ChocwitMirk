@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.227</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.232</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35180,7 +35180,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.227';   // v1.0.227: the Foster Park whale rebuilt, with a real tail. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.232';   // v1.0.232: the Foster Park whale rebuilt, with a real tail. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -40110,7 +40110,7 @@ const gcaDowntown = (() => {
     // the lawns: trees wherever nothing is paved, thicker in the park and in the corners between the lots and the ring
     for (let i = 0; i < 2600 && T.length < 330; i++) { const u = (rnd() * 2 - 1) * 106, v = (rnd() * 2 - 1) * 106, r = Math.hypot(u, v); if (r < 28 || r > 105.5) continue; const west = u < -26, gap = west ? 7.5 : 5;
       if (!free(u, v, 2.6) || T.some((t) => Math.hypot(t[0] - u, t[1] - v) < gap)) continue; if (west && (u < -64 && v > 38 && v < 62 && u > -84 || u > -48 && u < -33 && v < -12 && v > -36)) continue;
-      if (Math.hypot(u + 56, v + 23) < 8.5) { T.push([u, v]); rnd(); rnd(); rnd(); continue; }   // v1.0.227: nothing in front of the whale's tail (the other trees stay where they were)
+      if (Math.hypot(u + 56, v + 23) < 8.5) { T.push([u, v]); rnd(); rnd(); rnd(); continue; }   // v1.0.232: nothing in front of the whale's tail (the other trees stay where they were)
       tree(u, v); }
     // street lamps
     const lamp = (u, v) => add('citypack-nature', 9, 'Street light', u, v, 0, 1, 'cylinder');
@@ -59624,7 +59624,7 @@ const gcaFoster=(()=>{
     const g=new THREE.Group();g.name='GCA Foster Park whale';g.position.set(S.x,S.y,S.z);
     // local +x is the snout (toward the land), -x the tail (toward the water)
     g.rotation.y=-(S.wa+Math.PI);F.g.add(g);
-    // v1.0.227: one smooth skin from the lips to the tail, with real flukes, flippers, eyes in their lids and a pink mouth
+    // v1.0.232: one smooth skin from the lips to the tail, with real flukes, flippers, eyes in their lids and a pink mouth
     const L=4.6,W=2.4,TAU=Math.PI*2,V3=THREE.Vector3;
     // cross-sections from the mouth to the root of the flukes: x, y of the middle, half height, half width
     const SEC=[[3.2,1.42,1.72,1.82],[2.5,1.44,2.0,2.14],[1.2,1.42,2.26,2.38],[-.5,1.34,2.2,2.34],[-2.1,1.2,1.8,1.92],[-3.4,1.12,1.3,1.32],[-4.45,1.26,.9,.86],[-5.25,1.78,.65,.58],[-5.72,2.6,.48,.42],[-5.82,3.45,.36,.35],[-5.62,4.2,.26,.36],[-5.3,4.8,.17,.42]];
