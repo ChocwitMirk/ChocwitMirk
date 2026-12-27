@@ -8,7 +8,8 @@
 - **By Freddy, scenery:** no more holes in cave walls, straight lines in the sea, or gaps in the walls of Kyra's desert city and Carlin ([1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135), [1144](https://github.com/ChocwitMirk/ChocwitMirk/pull/1144)).
 - **Magic walls and fields** show when the thrown rune lands, not before ([1145](https://github.com/ChocwitMirk/ChocwitMirk/pull/1145)).
 - `TASKS.md`: notes to Freddy and Levi's Claude, and the jobs F144, F145 and L141.
-- CHECKS_GO_HERE
+- Checked on all of it together: 1041 of 1041 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. The even walk was measured with a program, near and far, over a bumpy line, stopping and starting.
+- Not checked by Tim: a real graphics card, a phone, Firefox, Safari, and each creature by eye.
 - Rollback revision: `1e40b0f5`.
 
 ## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
