@@ -3,7 +3,7 @@ import { buildStage, LOOK } from './stages.js';
 import * as A from './audio.js';
 import * as Pad from './pad.js';
 const $ = i => document.getElementById(i), cv = $('c'), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, R = (a, b) => a + Math.random() * (b - a);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('marigold.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('marigold.' + k, JSON.stringify(v)); } catch {} } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('leashdemo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('leashdemo.' + k, JSON.stringify(v)); } catch {} } };
 const opt = { sens: store.get('sens', 1), vol: store.get('vol', .8), rumble: store.get('rumble', true), calm: store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) $('keys').textContent = 'Left thumb to walk, right thumb to look, tap a thing to use it. Headphones help. Contains flickering lights, a chase and sudden scares.';
 

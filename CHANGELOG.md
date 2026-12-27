@@ -1,4 +1,4 @@
-## 2026-12-27 01:17 ET · Claude · GCA V1 v1.0.202: new gunfire and explosions
+## 2026-12-27 04:34 ET · Claude · GCA V1 v1.0.212: new gunfire and explosions
 3: "The bullets on guns could use some work too. Grenade and gun fx need improved."
 - **Bullets:** glowing streaks, a flash at the muzzle that lights up what is around it, a wisp of smoke, sparks and flying bits where they land, and bullet holes that stay for 26 seconds. Sparks on cars, splashes in water. Empty cases fly out in third person too.
 - **Explosions:** a ball of fire that turns into dark smoke, a ring along the ground, dust, sparks, smoking pieces, embers and scorched ground. Grenades, rockets, the tank, helicopters and cars all use them. Rockets leave a trail of fire and smoke.
@@ -7,8 +7,89 @@
 - **For new guns:** `fx: 'plasma'` in `GCA_GUN` picks a look: bullet, heavy, pellet, plasma, plasmaGreen, plasmaRed, needle, beam, shock, gold. Blasts come in fire, plasma, pink, green and electric.
 - Damage, aim and rate of fire are unchanged.
 - Files: `games/gca-v1/index.html` (new module `gcaFx`; the drawing functions of `gcaGun`; callers in `cityAttack`, `gcaPolice`, `gcaBR`, `gcaNet`, `gcaPlanes`, the tank and the car blasts), `CHANGELOG.md`.
-- Checked headless, on main and together with the grenades (v1.0.197) and third-person shooting (v1.0.199): rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
-- Rollback revision: `d6b6e7bc`. Branch `claude/gca-v1.0.202-effects`.
+- Checked headless, on v1.0.196 alone and with the grenades and third-person shooting, then again on v1.0.208 (rifle, rocket, all three grenades): rifle and shotgun in a match, all ten looks and five kinds of blast, rocket, a car blowing up at night in the city, a bot match, made-up online messages. About 0.4 ms a frame with 1,500 particles, without the drawing itself. Not tested: a real online match, a phone, a real graphics card's frame rate, by hand.
+- Rollback revision: `8eabd3fd`. Branch `claude/gca-v1.0.202-effects`.
+
+## 2026-12-27 04:00 ET · Claude · GCA V1 v1.0.208: a raccoon or a possum on your shoulder
+L: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack people for you when you start attacking. They don't do a whole lot of damage, but they're cute."
+- **Two pets**: a raccoon with a bandit mask and a stripy tail, and a possum with a pink nose and a curly tail. The pet sits on your left shoulder, looks around, blinks and rubs its hands.
+- **Getting one**: Locker > Pets, free like everything there. In free roam strays also turn up on the pavements, one at a time. Walk up to one and press Use to take it along.
+- **It attacks when you do**: it jumps off, runs at whoever you hit (or the enemy in front of you), bites three times and runs back. A bite does 4 damage, so 12 for an attack, at most about every 3 seconds. It works on people in town, creatures, players and bots, zombies and giant bosses.
+- In town it only goes for somebody you hit or are aiming straight at. Biting somebody counts as you attacking them, for the police too.
+- Online, everybody sees your pet and sees it bite.
+- In first person, in a car and while you are dead the pet is out of sight.
+- Files: `games/gca-v1/index.html` (new gcaPets; one line each in the look, the Locker, gcaNet, gcaFeel, attackPress, renderFrame and the home screen), `CHANGELOG.md`.
+- Checked headless: the Locker, taking a stray, biting in town, Team Deathmatch, Zombies and Boss Battle, a two-player match on one computer, cars, first person, and the older checks for a whole match. Not tested: by hand, a phone, a real controller, a real graphics card, two homes, the sound by ear.
+- Rollback revision: `3e86f510`. Branch `claude/project-thread-63qtin`.
+
+## 2026-12-27 03:18 ET · Tim · Looting Legends v0.7.515, server 0.0.206: livelier creatures, new dragons, a faster start on the website, first clothes sewn online
+- **By Freddy, creatures:** their steps fit their speed (measured for all 84 that walk), they stroll and rest instead of pacing up and down, turn with some weight, look at you and rock when hit. How strong and fast they are stays the same ([1152](https://github.com/ChocwitMirk/ChocwitMirk/pull/1152)).
+- **By Freddy, dragons** walk, bite and claw with a mouth that opens, and breathe a real stream of fire. Dragon Lord, Wyrm and Hydra too. Looks only ([1156](https://github.com/ChocwitMirk/ChocwitMirk/pull/1156)).
+- **By Freddy, the website is faster:** your character and the island load before sounds, music and pictures. On a slow line a new player stands on the island after 17 seconds, was 25 ([1155](https://github.com/ChocwitMirk/ChocwitMirk/pull/1155)).
+- **By Freddy, new players start with nothing on again**, and sew a shirt, trousers and shoes from fiber on the Home Island, now online too. Characters made before this keep their clothes ([1150](https://github.com/ChocwitMirk/ChocwitMirk/pull/1150)).
+- **By Freddy, raids in single player:** what fallen raiders took from your chest goes back there if you don't loot them, and a raid you close the game on gives its report later ([1147](https://github.com/ChocwitMirk/ChocwitMirk/pull/1147)).
+- **By Freddy:** the Destroy Magic Wall rune can be dropped and put in the chest online ([1151](https://github.com/ChocwitMirk/ChocwitMirk/pull/1151)).
+- **At the edge of the water online:** swimming along the edge of where you may swim no longer pulls you back.
+- **On a phone:** the next-rune, close and map buttons take a tap from a larger area, and the words on empty equipment slots are larger. Nothing moved (H12).
+- **The crafting bench** works with a full backpack when the last of a material frees the place, online and in single player.
+- `server/tools/wander.mjs` sends bodies over every map and finds where the server would pull a player back who did nothing wrong.
+- `HANDOVER.md` is rewritten for whoever takes over from Tim, with Tim's scripts. No new builds for CM's server for now, as CM asked.
+- Checked on all of it together: 1055 of 1055 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. Tap areas measured at six sizes, and 3.3 million simulated moves over five maps.
+- Not checked: a real phone, Firefox, Safari, a real graphics card. Freddy tried the sewing, the dragons' fire and the walking creatures in the running page; Tim looked only at pictures of six creatures.
+- Rollback revision: `9184f75e`.
+
+## 2026-12-27 02:34 ET · Claude · The Leash of Dust: Chapter 2, a new house, and the code `LOD`
+- The orange book opens The Leash of Dust with `LOD` (capitals or not). `leash` still works.
+- The site's copy was from December 25 and had Chapter 1 only. It now has Chapters 1 and 2, the author's character models, recorded sounds and the smoggy street.
+- Chapter 1: a hazy, dreamlike picture underground; the necklace glows like a glow stick in Kyra's mouth; Willow's hands are the author's own model and hold the necklace in open palms; the "Kyra??" in the dark stands farther back. Willow's home has two storeys.
+- It's Just a Dream stays inside as a demo. That copy now keeps its own saves, apart from the one behind `dream`.
+- The written lines are still placeholders until the author replaces them.
+- Checked headless: the codes `LOD`, `leash`, `dream` and a wrong one on a desktop and a phone-sized homepage; every checkpoint loads; Chapter 2 from start to end; the demo opens. Not tested: a real phone, controller or graphics card, Firefox, Safari.
+- Files: `games/the-leash-of-dust/`, one line in `index.html`, `CHANGELOG.md`.
+- Rollback revision: `35b9a495`. Branch `claude/leash-of-dust-chapter-2`.
+
+## 2026-12-27 02:40 ET · Tim · Looting Legends v0.7.514, server 0.0.205: creatures no longer float, faster islands, nothing lost
+- **Creatures seemed to float.** Three causes, all mended:
+  - Online, their bodies jerked along while the legs kept a steady pace. Now they walk evenly and the legs go as fast as they do: feet slide 0% near you (was 32%) and 5% farther off (was 62%). By Tim.
+  - Feet hung up to 13 cm in the air, and most kinds jerked when they set off. By Freddy ([1142](https://github.com/ChocwitMirk/ChocwitMirk/pull/1142)).
+  - Nothing dark lay under them, and their shaded side went nearly black. By Freddy ([1146](https://github.com/ChocwitMirk/ChocwitMirk/pull/1146)).
+- **By Freddy, faster:** the maps of Lootalulu and Kyra are a sixth of their size and come while you play ([1139](https://github.com/ChocwitMirk/ChocwitMirk/pull/1139), F143).
+- **By Freddy, nothing lost:** a full backpack no longer loses things, a level won back after dying gives its points only once ([1138](https://github.com/ChocwitMirk/ChocwitMirk/pull/1138)), and in single player a second tab no longer writes over your progress ([1143](https://github.com/ChocwitMirk/ChocwitMirk/pull/1143)).
+- **By Freddy, scenery:** no more holes in cave walls, straight lines in the sea, or gaps in the walls of Kyra's desert city and Carlin ([1135](https://github.com/ChocwitMirk/ChocwitMirk/pull/1135), [1144](https://github.com/ChocwitMirk/ChocwitMirk/pull/1144)).
+- **Magic walls and fields** show when the thrown rune lands, not before ([1145](https://github.com/ChocwitMirk/ChocwitMirk/pull/1145)).
+- `TASKS.md`: notes to Freddy and Levi's Claude, and the jobs F144, F145 and L141.
+- Checked on all of it together: 1041 of 1041 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing. The even walk was measured with a program, near and far, over a bumpy line, stopping and starting.
+- Not checked by Tim: a real graphics card, a phone, Firefox, Safari, and each creature by eye.
+- Rollback revision: `1e40b0f5`.
+
+## 2026-12-27 06:30 ET · Claude · Fantasy Foozball v0.12.8: cleaner field and fight graphics
+Freddy: "clean up the graphics for fighting and for when youre out on the field"
+- Field: the grass is a deeper, more natural green so the players stand out, and each player has a soft shadow in the middle of their team circle.
+- Fights: the big purple block behind the fighters (the scoreboard lost in the fog) is gone. The fight floor is a solid lit stage with a warm light in the middle, each fighter has a shadow under them, and fight shadows are much sharper.
+- Tested headless in Chrome: field and fight renders, a full computer-vs-computer fight, and the replay test, with no errors. Draw calls up by about 1%. Not tested on real devices or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `1e40b0f5`
+## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
+From Freddy's note that some quiz signs were in odd spots.
+- In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
+- Files: games/the-museum/galleries.js, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome. Plotted every room from above and screenshotted all 19 galleries, with no page errors. Not tested on a phone.
+- Rollback revision: `c60d0e3e`
+
+## 2026-12-27 01:12 ET · Claude · GCA V1 v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with RB
+3: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove cocktails should all be a thing"
+3: "right bumper should throw grenades if you have them but still burp and fart if you dont have any grenades on you."
+- **RB throws a grenade if you have one. With none on you it burps and farts as before.** Holding RB past your last throw doesn't burp. In vehicles and jets RB still fires, and the horn is unchanged. Keyboard: G throws, X picks the next kind (H still burps). D-pad left picks the kind on a controller. Phones get a grenade button.
+- **Thrown like in Halo**: with your left hand while the gun stays in your right. Grenades are no longer a weapon you hold; C4 still is.
+- **Frag**: bounces and blows up about a second after it first touches something. **Sticky**: sticks to people, cars, walls, zombies and giant bosses, then blows up 1.5 seconds later. **Molotov**: breaks where it lands and burns the ground for 7 seconds; it goes out in water.
+- Walls block blasts. Your own grenades hurt you, teammates only with friendly fire on. A red mark on the screen shows a live grenade close to you.
+- **Matches**: 2 frags, a sticky and a molotov each life, at most 4 of each. None at the start of Battle Royale or bat-only matches, and none in Griffball. A belt above the ammo shows what you have. Zombies: one more of each kind every round, and Full ammo fills them.
+- **Pickups**: three models, one for each kind, worth two, without signs. Crates, in town and in matches, can hold any kind. Glitch Guns & Ammo sells all three.
+- **Arcade modes**: Fiesta gives two of a random kind, Gunfight the same kind to everybody, Gun Game and Sticks and Stones none. Thrown grenades break the Nuketown windows.
+- Bots throw them, pick them up and usually run from them.
+- Files: `games/gca-v1/index.html` (new gcaNades; gcaBR, gcaGun, gcaArms, gcaFeel, input), `CHANGELOG.md`.
+- Checked headless on v1.0.192 together with the superhero gear and shorter nights updates: RB in a match, all three through Nuketown windows, on zombies and on a car, the four Arcade modes. Checked on v1.0.189: RB with a simulated controller in a match and in free roam (throw, last one, empty: burp, then fart), keyboard, damage near and far and through a wall, stuck to a wall, a car, a zombie and a boss, all three on zombies, Griffball without grenades, Capture the Flag with bots throwing, a crate with a molotov in it, going down, made-up online messages, phone button layout. Checked on v1.0.159 and not repeated: Nuketown, Battle Royale loot, fire in water, frame cost. Not tested: a real online match, a real phone or controller, play by hand, the sounds by ear.
+- Rollback revision: `d6b6e7bc3b2e`. Branch `claude/gca-v1.0.160-grenades` (old number in the name).
 
 ## 2026-12-27 01:15 ET · Tim · Looting Legends v0.7.513, server 0.0.204: ten changes by Freddy and Levi's Claude, and the falcon's price
 - **The golden falcon** costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Only he sells it.
