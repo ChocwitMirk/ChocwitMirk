@@ -84,8 +84,8 @@ function tellBattle(session) {
 
 const protectedLevel = (ctx) => ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
 /** true when someone who logs out here vanishes */
-export function safeToSleep(ctx, area, { x, z }, level) {
-  return level < protectedLevel(ctx) || HOME.has(area) || !!ctx.world.inSafeZone(area, x, z) || !!ctx.game['app/game/zones.js'].inNoPvpZone(area, x, z);
+export function safeToSleep(ctx, area, { x, y, z }, level) {
+  return level < protectedLevel(ctx) || HOME.has(area) || !!ctx.world.inSafeZone(area, x, z) || !!ctx.game['app/game/zones.js'].protectedAt(area, { x, y, z }) || !!ctx.game['app/game/zones.js'].inNoPvpZone(area, x, z);
 }
 
 /** the game's main script makes these kinds when it starts, so the server makes them too */
@@ -126,7 +126,7 @@ function wake(ctx, id) {
 function spared(ctx, session, r) {
   const P = session.pos, level = protectedLevel(ctx);
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
-  if (ctx.world.inSafeZone(session.area, P.x, P.z)) return "You can't attack from inside a protection zone. Step out of it first.";
+  if (ctx.game['app/game/zones.js'].protectedAt(session.area, P)) return "You can't attack from inside a protection zone. Step out of it first.";
   if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;
 }

@@ -348,7 +348,7 @@ export function rune(session, msg, ctx) {
     if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'note', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
     return;
   }
-  if (['wall', 'prison', 'field'].includes(r.kind) && ctx.world.inSafeZone?.(session.area, cx, cz)) return warn("You can't do that in a protection zone.");
+  if (['wall', 'prison', 'field'].includes(r.kind) && ctx.game['app/game/zones.js'].protectedAt(session.area, { x: cx, y: cy, z: cz })) return warn("You can't do that in a protection zone.");
   if (r.kind === 'wall' || r.kind === 'prison') {   // the game's addWall: walls, or a prison of eight round the spot
     const near = Math.hypot(cx - P.x, cz - P.z);
     if (r.kind === 'wall' && near < 0.9) return warn('Too close: step back first.');

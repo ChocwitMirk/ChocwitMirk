@@ -147,7 +147,7 @@ export function tick(ctx) {
         const c = s.character, P = s.pos;
         if (!c || !P || s.area !== area || s.dead || !(c.hp > 0) || now < (s.fieldCd || 0)) continue;
         if (Math.hypot(P.x - f.x, P.z - f.z) >= 0.6 || Math.abs(P.y - f.y) >= 1) continue;
-        if (ctx.world.inSafeZone && ctx.world.inSafeZone(area, P.x, P.z)) continue;
+        if (ctx.game['app/game/zones.js'].protectedAt(area, P)) continue;
         const maker = f.by !== null && f.by !== c.id && ctx.pvp ? ctx.players.get(f.by) : null;
         if (f.by !== null && f.by !== c.id && ctx.pvp && (!maker || ctx.pvp.spared(maker, s))) continue;
         s.fieldCd = now + EVERY;

@@ -77,7 +77,7 @@ function bankAbove(w, x, y, z) {
   return false;
 }
 
-const inTown = (ctx, area, { x, z }) => !!ctx.game['app/game/zones.js'].inSafeZone(area, x, z);
+const inTown = (ctx, area, p) => !!ctx.game['app/game/zones.js'].protectedAt(area, p);
 /** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying', 'boat' (Captain Seahorse won't sail you yet) */
 export function checkMove(ctx, session, to, now) {
   const m = session.motion, before = m.at, why = judge(ctx, session, to, now);
@@ -157,7 +157,7 @@ function padAt(w, from, to) {
 function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
-  if (session.eyes && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35)
+  if ((session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const save = Math.max(1.5, lull(session, now) + 0.5);     // seconds of walking that may arrive at once: more after a break in the connection (late.mjs)
   const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));

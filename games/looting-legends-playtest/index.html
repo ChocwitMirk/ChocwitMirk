@@ -48149,8 +48149,7 @@ const NO_PVP_ZONES = {
 const SWIM_ZONES = {};
 let swimTest = null;
 function setSwimZones(area, list, test) { SWIM_ZONES[area] = list || []; swimTest = test || null; }
-// v0.7.299 (Tim: "no pvp allowed unless in a party together"): a map's safe zones (calm zones) are no-PvP too. Party members
-// with friendly fire on can still spar there (canHitPlayer only stops them in a town's protection zone).
+// A map's safe zones (calm zones): no wild creatures, and whoever signs off there vanishes. Players may fight there since v0.7.516 (noFightAt)
 let calmTest = null;
 function setCalmZones(test) { calmTest = test || null; }
 function inNoPvpZone(area, x, z) {
@@ -48158,6 +48157,70 @@ function inNoPvpZone(area, x, z) {
   if (swimTest && (SWIM_ZONES[area] || []).length && swimTest(area, x, z)) return true;
   return (NO_PVP_ZONES[area] || []).some((zone) => Math.hypot(x - zone.x, z - zone.z) < zone.r);
 }
+
+// v0.7.516 (CM, December 27: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just
+// attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"): players may fight everywhere but on the tutorial
+// island and in the houses of the towns, Tibia's protection zones. Whoever has just attacked a player can't walk into one (PvP.locked).
+const PEACEFUL = new Set(['island', 'course', 'arena']);      // the tutorial island; and two places for one player alone
+// The houses: the inside of their walls [x0, z0, x1, z1] and from which height to which; a seventh number is how far it is turned about its middle.
+// Made by server/tools/find-houses.mjs from the maps. test/houses.test.mjs fails when a map has changed and this hasn't
+const HOUSES = {
+  lootalulu: [   // 59
+    [-372.8, 35.7, -367.2, 41.3, 2.1, 5], [-364.8, -13.8, -359.2, -8.2, 2.1, 5], [-364.8, 22.7, -359.2, 28.3, 2.1, 5], [-364.5, 6, -359.4, 13.1, 2.1, 5.3],
+    [-354, 5.4, -346.9, 10.6, 2.1, 5.3], [-354, 37.5, -346.9, 42.6, 2.1, 5.3], [-353.3, -14.8, -347.4, -9.2, 2.1, 5], [-353.3, 21.2, -347.4, 26.8, 2.1, 5],
+    [-343, -14.5, -334.4, -9.4, 2, 5.3], [-342, 3.2, -335.2, 8.8, 1.9, 5], [-341.5, 21.5, -334.4, 26.6, 2.1, 5.3], [-288.4, -170.2, -283.5, -165.8, 3.1, 6.3],
+    [-278.9, -182.7, -273, -171.3, 3.1, 6.3], [-268.4, -185.2, -263.5, -180.8, 3.1, 6.3], [-268.4, -170.2, -263.5, -165.8, 3.1, 6.3],
+    [-109.6, -201, -104, -195.2, 2.1, 8.2], [-107.3, -240.8, -102.7, -235.2, 2.1, 8.2], [-107.3, -227.8, -102.7, -222.2, 2.1, 8.2],
+    [-107.3, -214.8, -102.7, -209.2, 2.1, 8.2], [-102.8, -199.8, -97.2, -195.2, 2.1, 8.2], [-89.3, -241.8, -78.7, -235.2, 2.1, 9.3],
+    [-70.8, -199.8, -65.2, -195.2, 2.1, 8.2], [-65.3, -240.8, -60.7, -235.2, 2.1, 8.2], [-65.3, -227.8, -60.7, -222.2, 2.1, 8.2],
+    [-65.3, -214.8, -60.7, -209.2, 2.1, 8.2], [-64, -201, -58.4, -195.2, 2.1, 8.2], [0.8, -72.7, 6.2, -67.2, 5.5, 8.4], [1, -62.7, 6.5, -57.2, 5.5, 8.4],
+    [4.1, -47.4, 9.7, -42, 10.5, 13.4], [4.5, -37.4, 9.9, -32, 10.5, 13.4], [6.8, -27.7, 12.4, -22.2, 16.5, 19.4], [7.1, -17.7, 12.6, -12.2, 16.5, 19.4],
+    [9.5, -8, 15.1, -2.5, 22.5, 25.4], [9.8, 2, 15.3, 7.5, 22.5, 25.4], [12.1, 10.7, 17.6, 16.1, 28.5, 31.4], [12.4, 20.7, 17.9, 26.1, 28.5, 31.4],
+    [41, 9.9, 46.6, 15.4, 28.5, 31.4], [41.2, 19.9, 46.8, 25.4, 28.5, 31.4], [42.5, -8.8, 48, -3.4, 22.5, 25.4], [42.8, 1.1, 48.2, 6.6, 22.5, 25.4],
+    [44.1, -28.7, 49.6, -23.3, 16.5, 19.4], [44.4, -18.7, 49.9, -13.3, 16.5, 19.4], [45.7, -48.6, 51.3, -43.1, 10.5, 13.4], [46, -38.6, 51.5, -33.1, 10.5, 13.4],
+    [47.8, -73.9, 53.2, -68.5, 5.5, 8.4], [48.1, -63.9, 53.5, -58.5, 5.5, 8.4], [400.8, 122.6, 407.4, 129.2, 2.5, 6.2, 2.38], [401.6, 73.1, 407.2, 78.7, 2.5, 6.2, 0.77],
+    [408.2, 98.2, 413.8, 103.8, 2.5, 6.2], [412.8, 109.6, 419.4, 116.2, 2.5, 6.2, 2.36], [413.6, 86.1, 419.2, 91.7, 2.5, 6.2, 0.79], [424.7, 80.7, 431.3, 87.3, 2.5, 6.2],
+    [425.2, 69.2, 430.8, 74.8, 2.5, 6.2], [425.2, 115.2, 430.8, 120.8, 2.5, 6.2], [425.2, 127.2, 430.8, 132.8, 2.5, 6.2], [436.8, 110.3, 442.4, 115.9, 2.5, 6.2, -2.36],
+    [441.7, 97.7, 448.3, 104.3, 2.5, 6.2], [448.6, 73.8, 455.2, 80.4, 2.5, 6.2, -0.79], [448.8, 123.3, 454.4, 128.9, 2.5, 6.2, -2.38],
+  ],
+  newisland: [   // 55
+    [-484.1, 94.3, -478.6, 99.8, 4.5, 7.4], [-479.9, 45.4, -474.4, 50.9, 4.5, 7.4], [-446.8, -40.7, -441.3, -35.2, 4.5, 7.4], [-438.4, -113.2, -432.9, -107.6, 4.5, 7.4],
+    [-375.4, -132.7, -369.9, -127.2, 4.5, 7.4], [-373.2, -85.3, -367.6, -79.8, 4.5, 7.4], [-366.7, 93.2, -361.2, 98.8, 4.5, 7.4], [-339.2, 52.9, -333.6, 58.4, 4.5, 7.4],
+    [-323.8, -178.8, -318.3, -173.2, 4.5, 7.4], [-321.1, -28.3, -315.5, -22.8, 4.5, 7.4], [-312.4, 55.6, -306.9, 61.2, 4.5, 7.4],
+    [-280.1, 113.9, -274.5, 119.4, 4.5, 7.4], [-268.3, -34.2, -262.8, -28.7, 4.5, 7.4], [-30.5, 164.3, -21, 171.8, 3.5, 6.4], [-30.5, 183.3, -21, 190.8, 3.5, 6.4],
+    [-30.5, 202.3, -21, 209.8, 3.5, 6.4], [-28.5, 145.5, -22, 152.4, 3.5, 7.4], [-28.5, 221.7, -23, 228.4, 3.5, 7.4], [-11.5, 145.3, -2, 152.8, 3.5, 6.4],
+    [-11.5, 164.3, -2, 171.8, 3.5, 6.4], [-11.5, 183.3, -2, 190.8, 3.5, 6.4], [-9.5, 202.7, -4, 209.4, 3.5, 7.4], [-9.5, 221.7, -4, 228.4, 3.5, 7.4],
+    [7.5, 145.3, 17, 152.8, 3.5, 6.4], [7.5, 164.3, 17, 171.8, 3.5, 6.4], [7.5, 183.3, 17, 190.8, 3.5, 6.4], [7.5, 202.3, 17, 209.8, 3.5, 6.4],
+    [7.5, 221.3, 17, 228.8, 3.5, 6.4], [26.5, 145.3, 36, 152.8, 3.5, 6.4], [26.5, 202.3, 36, 209.8, 3.5, 6.4], [28.5, 183.7, 35, 190.4, 3.5, 7.4],
+    [28.5, 221.7, 34, 228.4, 3.5, 7.4], [45.5, 183.3, 55, 190.8, 3.5, 6.4], [45.5, 202.3, 55, 209.8, 3.5, 6.4], [46.9, 222.3, 53.6, 227.8, 3.5, 7.4],
+    [47.5, 145.7, 53, 152.4, 3.5, 7.4], [83.5, 202.3, 93, 209.8, 3.5, 6.4], [84.9, 145, 91.6, 151.8, 3.5, 7.4], [84.9, 184.3, 91.6, 189.8, 3.5, 7.4],
+    [84.9, 222.3, 91.6, 227.8, 3.5, 7.4], [85.5, 164.7, 91, 171.4, 3.5, 7.4], [96.7, 189.3, 108.2, 198.8, 3.5, 6.4], [102.5, 145.3, 112, 152.8, 3.5, 6.4],
+    [103.9, 222.3, 110.6, 227.8, 3.5, 7.4], [104.5, 164.7, 110, 171.4, 3.5, 7.4], [121.5, 164.3, 131, 171.8, 3.5, 6.4], [121.5, 183.3, 131, 190.8, 3.5, 6.4],
+    [121.5, 202.3, 131, 209.8, 3.5, 6.4], [122.9, 145, 129.6, 151.8, 3.5, 7.4], [122.9, 222.3, 129.6, 227.8, 3.5, 7.4], [140.5, 164.3, 150, 171.8, 3.5, 6.4],
+    [140.5, 202.3, 150, 209.8, 3.5, 6.4], [141.9, 183, 148.6, 189.8, 3.5, 7.4], [142.5, 145.7, 148, 152.4, 3.5, 7.4], [142.5, 221.7, 148, 228.4, 3.5, 7.4],
+  ],
+};
+const houseGrid = {};      // area -> Map(cell of 16 m -> its houses): this is asked at every step
+/** the house in a town that this place is in, or null. more: metres of slack round it */
+function houseAt(area, x, y, z, more = 0) {
+  if (!HOUSES[area]) return null;
+  let G = houseGrid[area];
+  if (!G) {
+    G = houseGrid[area] = new Map();
+    for (const h of HOUSES[area]) for (let i = Math.floor((h[0] - 3) / 16); i <= Math.floor((h[2] + 3) / 16); i++) for (let j = Math.floor((h[1] - 3) / 16); j <= Math.floor((h[3] + 3) / 16); j++) { const k = i + ',' + j; if (!G.has(k)) G.set(k, []); G.get(k).push(h); }
+  }
+  for (const h of G.get(Math.floor(x / 16) + ',' + Math.floor(z / 16)) || []) {
+    if (y < h[4] || y > h[5]) continue;
+    let X = x, Z = z;
+    if (h[6]) { const mx = (h[0] + h[2]) / 2, mz = (h[1] + h[3]) / 2, c = Math.cos(h[6]), s = Math.sin(h[6]); X = mx + (x - mx) * c - (z - mz) * s; Z = mz + (x - mx) * s + (z - mz) * c; }
+    if (X > h[0] - more && X < h[2] + more && Z > h[1] - more && Z < h[3] + more) return { name: 'This house', house: true };
+  }
+  return null;
+}
+/** Tibia's protection zone at p { x, y, z }, or null: nobody is attacked in it or from it, and whoever has just attacked somebody can't get in */
+const protectedAt = (area, p, more = 0) => inSafeZone(area, p.x, p.z) || houseAt(area, p.x, p.y ?? 0, p.z, more);
+/** can no player be attacked there, nor attack? (In a party with friendly fire only protectedAt counts) */
+const noFightAt = (area, p) => PEACEFUL.has(area) || !!protectedAt(area, p) || (area === 'rookgaard' && inNoPvpZone(area, p.x, p.z));
 
 function inSafeZone(area, x, z) {
   for (const s of SAFE_ZONES[area] || []) if (Math.hypot(x - s.x, z - s.z) < s.r) return s;
@@ -48242,7 +48305,7 @@ function outsideZone(world, area, x, z, opts = {}) {
   return findStandSpot(world, s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, { ...opts, area, notSafe: true, maxR: 40 });
 }
 
-return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get resumeSpot() { return resumeSpot; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
+return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get HOUSES() { return HOUSES; }, get PEACEFUL() { return PEACEFUL; }, get houseAt() { return houseAt; }, get protectedAt() { return protectedAt; }, get noFightAt() { return noFightAt; }, get resumeSpot() { return resumeSpot; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
 // ===== app/game/lava-edge.js
@@ -53356,7 +53419,7 @@ __M["app/game/pvp.js"] = (() => {
 //   - Eyes glow instead of skulls: white eyes = aggressor, red eyes = murderer.
 //   - Red eyes come with the FIRST unjustified kill (Tibia needed 3 a day / 5 a week / 10 a month).
 //   - Red eyes make you WANTED with a bounty. More kills raise the severity, the wanted time and the bounty.
-//   - No losses at all below level 10. The Home Island never allows PvP at any level.
+//   - No losses at all below level 10. The Home Island, where everybody starts, never allows PvP at any level.
 // Timers count PLAY time (game/clock.js), so logging out, restarting or switching legends never clears
 // them: the record belongs to the account, not to one legend.
 //
@@ -53366,6 +53429,7 @@ const { clock } = __M["app/game/clock.js"];
 
 const PVP_CONFIG = {
   whiteSecs: 15 * 60,          // white eyes after an unjustified attack (Tibia: 15 min)
+  lockSecs: 60,                // no way into a protection zone after any attack on a player that wasn't self-defence (Tibia: 60 s)
   wantedBaseSecs: 60 * 60,     // wanted time for the first unjustified kill (play time). PROVISIONAL
   wantedPerKill: 0.5,          // each recent kill adds this much more wanted time per kill (severity)
   wantedMaxSecs: 24 * 3600,
@@ -53382,7 +53446,7 @@ const CONTAINER_LOSS = [100, 70, 45, 25, 10, 0];
 const EQUIP_LOSS = [10, 7, 4.5, 2.5, 1, 0];
 
 const KEY = 'll-pvp-v1';
-const blank = (id, name) => ({ id, name, whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {} });
+const blank = (id, name) => ({ id, name, whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, lockUntil: 0 });
 
 class PvP {
   constructor() {
@@ -53421,6 +53485,10 @@ class PvP {
     return { day: n(864e5), week: n(7 * 864e5), month: n(30 * 864e5), recent: n(PVP_CONFIG.recentWindowMs), total: r.totalUnjust };
   }
   severity(id) { const c = this.counts(id); return Math.max(this.wanted(id) ? 1 : 0, c.recent); }
+  /** Tibia's protection zone block: they have just attacked a player, or their eyes glow. Hitting back doesn't bring it */
+  locked(id) { return this.isMarked(id) || this.lockLeft(id) > 0; }
+  lockLeft(id) { const r = this.recs.get(id); return r ? Math.max(0, (r.lockUntil || 0) - clock.now()) : 0; }
+  lock(id, name) { this.rec(id, name).lockUntil = clock.now() + PVP_CONFIG.lockSecs; }
   // has `a` attacked `b` recently (so b hitting back is self-defence)?
   attacked(a, b) { const r = this.recs.get(a); return !!(r && r.aggro[b] && r.aggro[b] > clock.now()); }
 
@@ -53430,6 +53498,7 @@ class PvP {
     if (attacker === victim) return 'justified';
     const A = this.rec(attacker, names.attacker), t = clock.now();
     let kind;
+    if (!this.attacked(victim, attacker)) A.lockUntil = t + PVP_CONFIG.lockSecs;
     if (this.isMarked(victim)) kind = 'justified';                    // marked players are fair game
     else if (this.attacked(victim, attacker)) kind = 'defence';       // they started it
     else {
@@ -56462,7 +56531,7 @@ const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge, shore } = __M["app/game/lava-edge.js"];
-const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
+const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, protectedAt, noFightAt, PEACEFUL, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
 const { deadlyAhead, floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, overboard, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
@@ -61087,17 +61156,19 @@ const zmatch = new ZombieMatch({
     if (areaKey === 'arena') setTimeout(() => switchArea(homeArea()), 300);
   },
 });
-// ---- level 10: PvP (Mainland only) starts; home raids start at level 20 (v0.7.425). Below it you're protected; at level 9 you're told what's coming.
+// ---- level 10: PvP starts, everywhere but on the Home Island and in the towns' houses (v0.7.516, zones.js); home raids start at level 20 (v0.7.425). Below it you're protected; at level 9 you're told what's coming.
 // The Home Island is a no-PvP area at every level (the user's rule, v0.7.4).
 const PROTECT_LEVEL = PVP_CONFIG.protectedLevel;
 function pvpLocked(say, other) {
-  const protectedSpot = (p) => inSafeZone(areaKey, p.x, p.z) || inNoPvpZone(areaKey, p.x, p.z);
-  if (protectedSpot(ctrl.pos) || (other && protectedSpot(other))) return true;
   if (areaKey === 'island') {
     if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Your island is a no-PvP area: nobody can attack another player here.', 2); }
     return true;
   }
-  if (areaKey !== 'rookgaard' || (ONLINE && net && net.pvpOff)) return true;   // v0.7.411: or the server has it switched off
+  if (PEACEFUL.has(areaKey) || (ONLINE && net && net.pvpOff)) return true;   // v0.7.411: or the server has it switched off
+  if (noFightAt(areaKey, ctrl.pos) || (other && noFightAt(areaKey, { x: other.x, y: other.y ?? ctrl.pos.y, z: other.z }))) {
+    if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Nobody can fight a player in a protection zone, such as a house in a town.', 2); }
+    return true;
+  }
   if (inv.level >= PROTECT_LEVEL) return false;
   if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast(`You can't attack other players until level ${PROTECT_LEVEL}.`, 2); }
   return true;
@@ -61131,7 +61202,7 @@ function levelNotices() {
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
-      ['Player vs player', `While you're awake, other players can't attack you on the islands or the Mainland, except your own party with friendly fire on. Asleep is different: from level ${PROTECT_LEVEL} a player who finds your body in the wild can kill it and take what you carry. So log out in a bed, in a town or on your own island.`],
+      ['Player vs player', `From level ${PROTECT_LEVEL} other players can attack you, and you them, everywhere but on the Home Island and inside the houses of the towns. Attack somebody who did nothing and your eyes glow: then anyone may attack you, and no house in a town lets you in. Hitting back is free. A player who finds your sleeping body in the wild can kill it too, so log out in a bed, in a town or on your own island.`],
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
       ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, trolls after your supplies, and worse later. Build strong walls. They stop when you sail for the Mainland.`],
@@ -64157,7 +64228,7 @@ const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
     if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
-    return !(inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) || inSafeZone(areaKey, p.x, p.z));
+    return !(protectedAt(areaKey, ctrl.pos) || protectedAt(areaKey, p));
   }
   return !pvpLocked(say, p);
 }
@@ -64181,7 +64252,7 @@ function paralyzeNetPlayer(p) {
 function markPvpHit(p) {
   if (!inParty(p.netPlayer)) {
     const kind = pvp.onHit('me', 'net:' + p.netPlayer, { attacker: 'You', victim: p.name });
-    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a town.', 4); }
+    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a house in a town.', 4); }
   }
 }
 // what other players send us: their hits, their kills of us, shared exp, pings and callouts
@@ -64192,7 +64263,7 @@ function onSocial(m) {
     if (health.dead) return;
     const party = inParty(from);
     if (party && !net.party.friendlyFire(net.myId, from)) return;
-    if (party ? inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
+    if (party ? protectedAt(areaKey, ctrl.pos) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
@@ -64698,7 +64769,7 @@ creatures.onHitBy = (r, opts, x, z) => {
   r.ownerHitT = creatures.clock;                                 // v0.7.334: Assist owner pets go for it
   if (r.adventurer) {
     const kind = adventurers.hitByPlayer(r);
-    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent adventurer: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a town.', 4); }
+    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent adventurer: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a house in a town.', 4); }
   }
   if (r.zombie) zmatch.onHit(r);
 };
@@ -64936,18 +65007,19 @@ async function makePlayerCorpse(area, x, y, z, facing, killer, loot) {
 let zoneWarnT = 0, lastOut = null;
 function updateZones(dt) {
   zoneWarnT -= dt;
-  const z = inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z), marked = pvp.isMarked('me');
+  const z = protectedAt(areaKey, ctrl.pos, 0.03), marked = pvp.locked('me');   // a hair more than on the server: places are sent to it rounded
   if (!z) { lastOut = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z }; return; }
   if (!marked || health.dead) return;
   if (lastOut && Math.hypot(lastOut.x - ctrl.pos.x, lastOut.z - ctrl.pos.z) < 3) {
     // walked into the edge: you stop there
     ctrl.pos.x = lastOut.x; ctrl.pos.z = lastOut.z; ctrl.vel.x = 0; ctrl.vel.z = 0;
-  } else {
+  } else if (z.house) return;   // in it already when they were locked out: as in Tibia, nobody throws them out
+  else {
     // inside already (loaded in, respawned, eyes turned while inside): moved to just outside, on open ground
     const o = outsideZone(world, areaKey, ctrl.pos.x, ctrl.pos.z);
     if (o) { ctrl.reset({ x: o.x, y: o.y, z: o.z }, ctrl.facing); prev = ctrl.snapshot(); }
   }
-  if (zoneWarnT <= 0) { zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: you can't enter while your eyes glow from attacking a player.`, 2.5); }
+  if (zoneWarnT <= 0) { zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked a player, so you can't enter for another ${Math.ceil(pvp.lockLeft('me'))} seconds`}.`, 2.5); }
 }
 
 // v0.7.102 (owner): "add a small chest to the home island" and "a 3d statue that looks like the oracle from tibia because
@@ -66126,10 +66198,11 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
 }
 function pvpStatus() {
   const e = pvp.eyes('me');
-  if (e === 'none') { pvpEl.hidden = true; return; }
-  pvpEl.hidden = false; pvpEl.className = e;
+  const lock = e === 'none' ? pvp.lockLeft('me') : 0;
+  if (e === 'none' && !lock) { pvpEl.hidden = true; return; }
+  pvpEl.hidden = false; pvpEl.className = lock ? 'white' : e;
   const rec = pvp.recs.get('me');
-  const t = e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
+  const t = lock ? `⚔ You attacked a player: no way into houses in town · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
   if (pvpEl.textContent !== t) pvpEl.textContent = t;
 }
 function zmHud(m) {
@@ -66741,7 +66814,7 @@ if (ONLINE) {
   net.ctx.stay = () => stillInBattle('log out');   // v0.7.418: the server refused a log out: a battle was too recent
   net.ctx.marks = (m) => {
     const me = pvp.rec('me'), until = clock.now() + Math.max(0, +m.left || 0);
-    me.whiteUntil = m.eyes === 'white' ? until : 0; me.wantedUntil = m.eyes === 'red' ? until : 0; me.bounty = Math.max(0, +m.bounty || 0);
+    me.whiteUntil = m.eyes === 'white' ? until : 0; me.wantedUntil = m.eyes === 'red' ? until : 0; me.lockUntil = clock.now() + Math.max(0, +m.lock || 0); me.bounty = Math.max(0, +m.bounty || 0);
   };
   net.ctx.showEyes = (rp, dt) => {
     const e = rp.dead ? 'none' : rp.eyes || 'none', model = rp.view.model;
@@ -67407,7 +67480,7 @@ menu.ctx.worldTools = () => [
     ['w-adv', 'Spawn an innocent adventurer near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 5, ctrl.pos.z + Math.cos(ctrl.facing) * 5); adventurers.spawn(s.x, s.z, {}); }],
     ['w-crim', 'Spawn a WANTED criminal near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 7, ctrl.pos.z + Math.cos(ctrl.facing) * 7); adventurers.spawn(s.x, s.z, { criminal: true }); }],
     ['w-lv7', 'Show the level ' + PROTECT_LEVEL + ' notice again', () => { delete notices['pvpSoon' + PROTECT_LEVEL]; delete notices['pvpOn' + PROTECT_LEVEL]; levelNotices(); if (inv.level < PROTECT_LEVEL - 1) hud.toast('It appears at level ' + (PROTECT_LEVEL - 1) + '.'); }],
-    ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {} }); pvp.save(); hud.toast('PvP record cleared'); }],
+    ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
   ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids at level ${RAID_CONFIG.minLevel}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
   { title: 'Farm, grinder and raids', items: [
     ['w-chick', 'Add a hen and a rooster here', () => { farm.addAnimal('chicken', ctrl.pos.x + 1, ctrl.pos.z, { sex: 'f', adult: true }); farm.addAnimal('chicken', ctrl.pos.x - 1, ctrl.pos.z, { sex: 'm', adult: true }); }],
@@ -70859,7 +70932,7 @@ function sleepSpot() {
   if (inv.level < PROTECT_LEVEL) return { safe: true, why: `Below level ${PROTECT_LEVEL} nobody can hurt you, so your body vanishes while you're away.` };
   if (SLEEP_HOME.has(areaKey)) return { safe: true, why: `${(AREAS[areaKey] || {}).name || 'This island'} is safe: your body vanishes while you're away.` };
   try { calmZones(); } catch (_) { /* no map zones */ }
-  const z = inSafeZone(areaKey, P.x, P.z);
+  const z = protectedAt(areaKey, P);
   if (z) return { safe: true, why: `${z.name[0].toUpperCase() + z.name.slice(1)} is a protection zone: your body vanishes while you're away.` };
   if (inNoPvpZone(areaKey, P.x, P.z)) return { safe: true, why: 'This is a safe zone: your body vanishes while you\'re away.' };
   return { safe: false, why: 'You are in the wilderness: your body stays here asleep. Another player who finds it can kill it and take everything you carry.' };
@@ -70914,7 +70987,7 @@ function cleanItems(list) {
 /** the host (or a test): someone fell asleep. dropped = their game closed without logging out */
 function addSleeper(m, test) {
   if (!m || typeof m !== 'object' || m.safe || !(m.level >= PROTECT_LEVEL) || !AREAS[m.area]) return null;
-  if (SLEEP_HOME.has(m.area) || inSafeZone(m.area, +m.x || 0, +m.z || 0) || (m.area === areaKey && inNoPvpZone(m.area, +m.x || 0, +m.z || 0))) return null;   // the host checks too
+  if (SLEEP_HOME.has(m.area) || protectedAt(m.area, { x: +m.x || 0, y: +m.y || 0, z: +m.z || 0 }) || (m.area === areaKey && inNoPvpZone(m.area, +m.x || 0, +m.z || 0))) return null;   // the host checks too
   const uid = String(m.uid || '').slice(0, 40); if (!uid) return null;
   const s = { uid, name: String(m.name || 'Adventurer').slice(0, 24), voc: SLEEP_VOC.includes(m.voc) ? m.voc : 'knight', level: Math.round(+m.level) || PROTECT_LEVEL,
     area: m.area, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, facing: +m.facing || 0, items: cleanItems(m.items), t: Date.now(), test: !!test };
@@ -73323,7 +73396,7 @@ function cartStep(dt, wx, wz, e) {
 }
 
 // v0.7.299 (Tim): the map's safe zones (Zone markers set to "safe zone"). Wild creatures keep out (creatures.keepOut) and
-// stop coming for you there; no PvP unless you're in a party together (zones.js inNoPvpZone). The status line says "Safe zone".
+// stop coming for you there. Players may fight there, but not in its houses (zones.js noFightAt). The status line says "Safe zone".
 const calm = { world: null, list: [], cur: null };
 function calmZones() {
   if (calm.world === world) return calm.list;
@@ -73356,8 +73429,8 @@ function updateCalm() {
   calmZones();
   const q = calm.list.length ? calmAt(ctrl.pos.x, ctrl.pos.z) : null;
   if (q !== calm.cur) {
-    if (q) hud.toast(`Safe zone: ${q.name}. No wild creatures, and no PvP (except with your party).`, 2.6);
-    else if (calm.cur) hud.toast('You leave the safe zone.', 1.4);
+    if (q) hud.toast(`${q.name[0].toUpperCase() + q.name.slice(1)}: no wild creatures here. Players can still fight, except inside the houses.`, 2.6);
+    else if (calm.cur) hud.toast('Wild creatures live from here on.', 1.4);
     calm.cur = q;
   }
 }
@@ -73814,7 +73887,7 @@ let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {
   if (hud.started) {
     const place = areaKey === 'island' ? (starterShore(ctrl.pos.z) ? 'Home Island' : 'Hunting Island') : areaKey === 'rookgaard' ? 'Mainland' : AREAS[areaKey].name;
-    const safety = areaKey === 'island' ? 'No PvP' : inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) || calmAt(ctrl.pos.x, ctrl.pos.z) ? 'Safe zone' : !pvpLocked() ? 'PvP' :
+    const safety = areaKey === 'island' ? 'No PvP' : protectedAt(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
     if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = (hqRows()[0] || ['Quest log'])[0]; }

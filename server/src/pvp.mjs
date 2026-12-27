@@ -29,7 +29,6 @@ const FAR = 60;                    // metres: nothing in the game reaches furthe
 const WARN_S = 3;                  // seconds between two times of hearing why not
 const PARTY_WARN_MS = 600000;     // milliseconds between two times of hearing that friendly fire is off (M20)
 const FRIENDLY = 'Friendly fire is off in your party. The leader can type /party ff on.';
-const PVP_AREA = 'rookgaard';      // the only area where the game lets strangers fight (pvpLocked in its main script)
 
 const states = new WeakMap();      // ctx -> { P: PvP, dying: [{ victim, killer }], second }
 const warned = new WeakMap();      // session -> when (s)
@@ -42,16 +41,16 @@ const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
 
 /** why `a` can't hurt `b` now, or null */
 export function spared(ctx, a, b) {
-  const safe = (s) => !!ctx.world.inSafeZone(s.area, s.pos.x, s.pos.z);
+  const Z = zones(ctx), safe = (s) => !!Z.protectedAt(s.area, s.pos);
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
   if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
     if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return FRIENDLY;
-    return zones(ctx).inSafeZone(a.area, a.pos.x, a.pos.z) || zones(ctx).inSafeZone(b.area, b.pos.x, b.pos.z) ? "You can't fight in a protection zone." : null;
+    return safe(a) || safe(b) ? "You can't fight in a protection zone." : null;
   }
-  if (a.area !== PVP_AREA) return 'This is a no-PvP area: nobody can attack another player here.';
-  if (safe(a) || safe(b) || [a, b].some((s) => zones(ctx).inNoPvpZone(s.area, s.pos.x, s.pos.z))) return "You can't fight in a protection zone.";
+  if (Z.PEACEFUL.has(a.area)) return 'This is a no-PvP area: nobody can attack another player here.';
+  if ([a, b].some((s) => Z.noFightAt(s.area, s.pos))) return "You can't fight in a protection zone, such as a house in a town.";
   const level = ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
   if (a.character.level < level) return `You can't attack other players until level ${level}.`;
   if (b.character.level < level) return `${b.character.name} is below level ${level}, so you can't attack them.`;
@@ -108,11 +107,12 @@ function foes(ctx, session, magic = false) {
 /** the marks an attack brings, unless it's within a party */
 function attacked(ctx, by, victim) {
   const st = states.get(ctx);
+  if (by === victim) return;
   if (!ctx.party?.same(idOf(by), idOf(victim))) {
     const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: victim.character.name });
-    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a town.", 'warn');
+    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a house in a town.", 'warn');
     show(ctx, by);
-  }
+  } else { st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
 }
 
 /** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't,
@@ -191,8 +191,8 @@ function store(ctx, session) {
   if (!r) return;
   const aggro = Object.fromEntries(Object.entries(r.aggro).filter(([, until]) => until > now).map(([k, until]) => [k, later(until, now)]));
   const claims = Object.fromEntries(Object.entries(P.claims).filter(([k, at]) => k.startsWith(`${id}>`) && Date.now() - at < 864e5));
-  if (!r.whiteUntil && !r.wantedUntil && !r.totalUnjust && !Object.keys(claims).length) { delete session.character.data.pvp; return; }
-  session.character.data.pvp = { v: 1, me: { ...r, whiteUntil: later(r.whiteUntil, now), wantedUntil: later(r.wantedUntil, now), aggro }, claims };
+  if (!r.whiteUntil && !r.wantedUntil && !r.totalUnjust && !P.lockLeft(id) && !Object.keys(claims).length) { delete session.character.data.pvp; return; }
+  session.character.data.pvp = { v: 1, me: { ...r, whiteUntil: later(r.whiteUntil, now), wantedUntil: later(r.wantedUntil, now), lockUntil: later(r.lockUntil || 0, now), aggro }, claims };
 }
 function load(ctx, session) {
   const { P } = states.get(ctx), c = session.character, now = clockOf(ctx).now(), saved = c.data.pvp;
@@ -201,6 +201,7 @@ function load(ctx, session) {
   const r = Object.assign(P.rec(c.id, c.name), structuredClone(saved.me), { id: c.id, name: c.name });
   r.whiteUntil = r.whiteUntil > 0 ? now + r.whiteUntil : 0;
   r.wantedUntil = r.wantedUntil > 0 ? now + r.wantedUntil : 0;
+  r.lockUntil = r.lockUntil > 0 ? now + r.lockUntil : 0;
   for (const k of Object.keys(r.aggro)) r.aggro[k] += now;
   Object.assign(P.claims, saved.claims);
 }
@@ -208,17 +209,20 @@ function load(ctx, session) {
 /** when someone's eyes change, they and everyone who sees them hear of it */
 function show(ctx, session) {
   const { P } = states.get(ctx), id = idOf(session), eyes = P.eyes(id), bounty = P.recs.get(id)?.bounty || 0;
-  const now = eyes === 'none' ? undefined : eyes;
-  if (session.eyes === now && (session.bounty || 0) === bounty) return;
+  const now = eyes === 'none' ? undefined : eyes, lock = Math.ceil(P.lockLeft(id));
+  session.pzLock = P.locked(id);                                             // players.mjs keeps them out of protection zones
+  const again = lock > (session.lockTold ?? 0);                              // every new attack starts the minute again
+  session.lockTold = lock;
+  if (session.eyes === now && (session.bounty || 0) === bounty && !again) return;
   const looks = session.eyes !== now;
   session.eyes = now; session.bounty = bounty;
-  session.send({ t: 'marks', eyes, left: Math.ceil(eyes === 'red' ? P.wantedLeft(id) : P.whiteLeft(id)), bounty });
+  session.send({ t: 'marks', eyes, left: Math.ceil(eyes === 'red' ? P.wantedLeft(id) : P.whiteLeft(id)), bounty, ...(lock && { lock }) });
   if (!looks) return;
   const m = { t: 'join', ...ctx.characters.playerLook(session) };
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send(m);
 }
 
-/** nobody with marked eyes stays in a town: put them just outside (players.mjs stops them from walking in) */
+/** nobody with marked eyes stays in the old Mainland's town: put them just outside. Out of a house nobody is thrown, as in Tibia (players.mjs stops them from walking in) */
 function putOut(ctx, session) {
   const Z = zones(ctx), { area, pos } = session;
   if (!session.eyes || session.dead || !Z.inSafeZone(area, pos.x, pos.z)) return;
@@ -257,7 +261,7 @@ export function tick(ctx) {
   if (st.second < 1) return;
   st.second = 0;
   for (const session of ctx.players.values()) {
-    if (!session.eyes && !st.P.recs.has(idOf(session))) continue;
+    if (!session.eyes && !session.pzLock && !st.P.recs.has(idOf(session))) continue;
     store(ctx, session); show(ctx, session); putOut(ctx, session);
   }
 }
