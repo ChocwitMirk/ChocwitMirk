@@ -17,6 +17,13 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- With the game open in two tabs, the older one wrote its old save over the new one, and what you had done since was gone (PRNUM)
+- A creature still loading when you left (a Dragon, a Minotaur) stood beside you on the next island (PRNUM)
+- Closing the game on Settler's Isle put you back on Lootalulu (PRNUM)
+- After closing the game on Kyra or Settler's Isle the sea chart's chest, the monster camps, the lighthouse's light and the house chest were missing until you left and came back (PRNUM)
+- With a full backpack a tree could give wood for ever without falling (PRNUM)
+- A farm animal born or hatched just before you left was lost, or turned up on the wrong island (PRNUM)
+- The chest in the lighthouse cave opened before its guards had woken (PRNUM)
 - With a full backpack, part of what you found, harvested, mined, summoned, salvaged or were given was lost or counted twice on its way to the chest, and some refunds for buildings were lost altogether, partly online too (1138)
 - With an almost full backpack you could pick the same plant again and again (1138)
 - A level, magic level or skill lost by dying and won back gave its points a second time, online too (1138)
