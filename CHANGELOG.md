@@ -1,3 +1,14 @@
+## 2026-12-27 01:15 ET · Claude · GCA V1 v1.0.200: skateboarding, second pass
+3: "The skateboarding also still needs some work."
+- **Falls.** You go down the way you were rolling, slide, get up and step straight back on in 2 seconds, while the board runs on without you. Before, the board vanished and you had to pull it out again.
+- **Grind the city.** Come down along a curb, ledge, low wall or rail and you lock on, with sparks and a scrape. Come in sideways, or hold the stick to a side, for a slide. Ollie out, run off the end, or lean the stick over to drop off. Only edges you can see count.
+- **Manuals:** hold the right stick half way down or up (C on a keyboard). **Grabs:** LT or RT in the air (right mouse button). Tricks linked by a grind or a manual count as one line, worth more the longer it is.
+- **The rider** looks where you're going, keeps their arms out for balance, swings them with the push and soaks up landings. The gun is put away until you shoot.
+- **Camera** lower and closer behind the board. **Sounds** made from wood, wheels and concrete noise instead of beeps, on the game's volume. Vibration for pops, landings and grinds.
+- Files: `games/gca-v1/index.html` (gcaSkate, CameraRig, gcaIsland.handsOn), `CHANGELOG.md`.
+- Checked headless with a simulated controller and the keyboard: 14 curbs, the Foster Park rail and ramps, 60 random ollies (no damage while riding), 20 street rides, hills, falls, dying in a fall, shooting from the board. Not tested: a real controller, a phone, how it sounds by ear, play by hand.
+- Rollback revision: `d6b6e7bc3b2e`. Branch `claude/gca-v1.0.200-skate`.
+
 ## 2026-12-27 01:15 ET · Tim · Looting Legends v0.7.513, server 0.0.204: ten changes by Freddy and Levi's Claude, and the falcon's price
 - **The golden falcon** costs 1,000,000 gold at Zafir the Saffron, in Kyra's pyramid bazaar. Only he sells it.
 - **By Freddy:** a new look for the Energy Elemental, the Dog and the Hyaena ([1091](https://github.com/ChocwitMirk/ChocwitMirk/pull/1091)); simpler shapes far away ([1103](https://github.com/ChocwitMirk/ChocwitMirk/pull/1103)); blueberry bushes drawn together, and lighter people and leaves far away ([1107](https://github.com/ChocwitMirk/ChocwitMirk/pull/1107)). Up to half the triangles on the old Mainland and Kyra, by his count.
