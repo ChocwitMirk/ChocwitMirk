@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.235</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.246</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35181,7 +35181,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.235';   // v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.246';   // v1.0.246: Moonie's farm (gcaFarm). v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -39947,7 +39947,7 @@ const gcaIsle = (() => {
   // the labelled places on the drawing: [west, north, east, south]
   const GOLF = [17.2, 235.4, 167.3, 406.1], FOOTBALL = [142, 24, 224.5, 71], BASEBALL = [-172.7, -47.4, -132.9, -11.2], FENCE = [-3, -427.5, 320.6, -128.8];
   const LOTS = { ballpark: [-143.8, -83.2, -120.3, -63.7], stadium: [127.5, -35.4, 161.5, -7.2] };   // the two dark squares by the diamond and the football field: parking
-  const FARM_AT = [-404, -547], FARM = [-447.5, -590.5, -360.5, -503.5];   // v1.0.236: Moonie's farm (gcaFarm), in the owner's red circle
+  const FARM_AT = [-404, -547], FARM = [-447.5, -590.5, -360.5, -503.5];   // v1.0.246: Moonie's farm (gcaFarm), in the owner's red circle
   const PLACES = { golf: GOLF, football: FOOTBALL, baseball: BASEBALL, farm: FARM }, BULB = { u: DATA.bulb[0], v: DATA.bulb[1], r: 12 };
   const TUNNEL = { edge: 0, v0: -423, v1: -282 };   // the part of the east road that runs through the tunnel
   const JOIN = { 26: Math.PI, 28: 0, 34: Math.PI / 2 };   // where the west, east and south streets meet the round road
@@ -64917,7 +64917,7 @@ const gcaCritters=(()=>{
     debug(){return {failed,animals:animals.map(a=>({kind:a.kind,state:a.rag?'rag':a.state,coat:a.coat,mark:a.mark,size:+a.size.toFixed(2),d:+Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z).toFixed(1)})),poops:poops.length,decals:decals.length,stinky:stinky.length,flying:flying.length,holding:!!held};}};
 })();
 window.gcaCritters=gcaCritters;
-// ===================== v1.0.235: Moonie's farm =====================
+// ===================== v1.0.246: Moonie's farm =====================
 // (owner, Dec 27 2026, with a red circle on the map: "need to add moonies farm in this red circle. just use the barn and the layout of the farm with
 // the same models and animals walking around. Have moonie inside the barn, if you shoot moonie he beats the crap out of you (he is invicible)")
 // The farm is Moonie's Fun Farm's own (games/moonies-fun-farm), taken out of that game at 1.2 times its size: assets/farm/farm.bin holds the barn and
