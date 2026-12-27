@@ -96,6 +96,8 @@ for (const t of SERVER_TYPES) test(`server ${t}: good passes, an extra field is 
 test('inv: only real places, and "to" only for a move', () => {
   const inv = (o) => ({ t: 'inv', op: 'drop', from: 'bag:0', item: 5, ...o });
   assert.equal(check(inv({ count: 3 })).ok, true);
+  assert.equal(check({ t: 'inv', op: 'drop', from: 'bag:0', item: 0 }).ok, true, 'the Destroy Magic Wall rune is item 0');
+  assert.equal(checkServer({ t: 'items', add: [[7, 0, 3, 1, 0, 2]], gone: [] }).ok, true, 'and it can lie on the ground');
   for (const from of ['bag:-1', 'bag:1.5', 'slot:__proto__', 'floor:1', 3, '']) no(inv({ from }));
   no(inv({ to: 'bag' })); no(inv({ op: 'move' })); no(inv({ count: 0 })); no(inv({ count: -5 }));
 });
