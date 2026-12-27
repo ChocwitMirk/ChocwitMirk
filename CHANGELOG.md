@@ -9,7 +9,14 @@
 - Files: `games/gca-v1/index.html` (gcaZedMap, "the dead" in gcaBR, gcaArena, gcaFeel sounds, gcaHome), `assets/modes/zombies.webp`, `assets/maps/rosewood.webp`, `assets/characters/leafling/leafling_zeds.glb` and its assets-js copy, `tools/zeds.txt`, `CHANGELOG.md`.
 - Built again on top of the nine updates of v1.0.179: going down uses their crawl; no cannons, crates or powers in this mode.
 - Checked headless on v1.0.180: a round cleared by shooting, boards, doors, every kind of purchase, reloading from spare ammo, power-ups, the brute, dying, Second Wind, playing again, bots, a recorded host's messages played into a second player's game, and starting Team Deathmatch and Giant Bosses afterwards. No page errors. Phone layouts were checked on v1.0.177 only. Not tested: a real online match, a real phone or controller, play by hand, the new sounds by ear, how hard the later rounds feel.
-- Rollback revision: `396549a`. Branch `claude/gca-v1.0.179-zombies`.
+- Rollback revision: `fe695d2`. Branch `claude/gca-v1.0.179-zombies`.
+
+## 2026-12-26 19:37 ET · Claude · Plushie Punch-Out: no winning with one attack, and arm rips are earned
+3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
+3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
+- Repeating one attack gets weaker and is then seen through, for all fighters. Arm rips need three different combos in a row without being hit. Ramhorn's robot arm stays on. Details in `games/plushie-punch-out/CHANGELOG.md`.
+- Files: `games/plushie-punch-out/`, `CHANGELOG.md`
+- Rollback revision: `396549ad`. Branch `claude/plushie-balance`.
 
 ## 2026-12-26 19:05 ET · Claude · GCA V1 v1.0.179: nine updates in one
 L said yes to uploading all nine. They were made apart from each other as v1.0.167 to v1.0.175 and go live together as v1.0.179, on top of the World Editor maps (v1.0.176), Battle Royale squads (v1.0.177) and the two new giants (v1.0.178). Each has its own entry below:

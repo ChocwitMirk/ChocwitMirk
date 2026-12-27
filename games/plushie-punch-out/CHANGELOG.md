@@ -9,7 +9,21 @@ Add a line before you start and take it out when your change is on `main`. If so
 
 | Who | What | Branch | Since |
 | --- | --- | --- | --- |
-| 3's Claude | Attack balance: arm rips much harder, no attack that locks a player up, computer answers repeated attacks (all fighters) | `claude/plushie-balance` | 2026-12-26 |
+| (nobody) | | | |
+
+## 2026-12-26 19:37 ET · Claude (3) · Fair fights: no winning with one attack, and arm rips are earned
+3: "Lord ramithorn should not be able to have his robot arm ripped off. Arm rip off should require landing multiple combos in a row and should not be as common of a thing to obtain (should be really hard)"
+3: "i was able to beat the whole tower with the gooserfaterh by just using 1 attack over and over. Make sure there arent attacks that ljust lock players up etc"
+- **Same attack over and over** (`Fighter.count`, `repeat`, `seenIt` in `js/fight.js`): it does less damage the third time, and the fourth time in the last five attacks (third for throws and grabs) the other fighter sees it coming. It does nothing, shots fly back, and up close the attacker is left open. A string is remembered by its whole path, so different strings with the same first button count as different. In the brawl it only loses damage.
+- **No locks**: the third repeat inside one combo knocks down, there is a short safe moment after repeated hits, and getting up is safe for a little longer. One mine per fighter at a time.
+- **Computer**: guards better the more you repeat yourself, ducks repeated grabs, hops over mines, closes in on repeated shots, and hits back when you are left open.
+- **Arm rip**: three different combos in a row (3+ hits each) without being hit once, plus two bars; once per round. The numbers are in `RIP` at the top of `js/fight.js`. The button says "Rip arm" only when it is earned.
+- **Ramhorn's robot arm never comes off**, also not in a Plushality (`bolted: 'armL'` in `js/bosses.js`; any fighter can have it). His plush arm still can.
+- Help and move list text updated. Online, the combo streak travels too, so both players need the same version of the page.
+- For new attacks: build them with `mk()` so they carry `u`, or repeats are not noticed.
+- Checked headless, one attack repeated for a whole round against the computer. Before, the Honkfather won 60 of 68 rounds this way on Vicious. After, every special and throw of 24 fighters against two opponents on Scrappy: only the chicken's egg mine won both, narrowly on time; about ten others won one of two on time. Punches and kicks lost nearly every round (all 24 fighters on Vicious with a slightly earlier build, some again on Scrappy with this one). Random varied play still wins. Every fighter has strings that count for the streak. Two-player online, four-player online brawl and the website copy work. Not tested: a real phone, real people playing, a tower climbed from start to end.
+- Files: js/fight.js, main.js, net.js, bosses.js, index.html
+- Rollback revision: `396549ad`
 
 ## 2026-12-26 18:31 ET · Claude (3) · Detailed props for Plushalities and attacks
 3: "the plushality models need to look better and so do some of the attacks like the frog tongue etc"
