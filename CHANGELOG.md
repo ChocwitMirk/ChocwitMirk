@@ -1,3 +1,11 @@
+## 2026-12-27 18:20 ET · Claude · GCA V1 v1.0.268: a crossbow sight you can see through
+Owner: "the cross bow site needs to be clean so you can see threw it"
+- **Crossbow:** the scope on it was a solid tube with painted glass, so it covered what you aimed at. It now has an open ring with clear glass and a reticle in the middle, on two side plates with the bolt passing between them. No zoom, as before. Damage and reload are unchanged.
+- It shows the reticle and colour you picked for your sights in the loadout menu. A newly picked reticle now also shows on a gun that was built before you changed it.
+- Files: `games/gca-v1/index.html` (gcaBuildGun, gcaMakeGun, gcaFit), `CHANGELOG.md`.
+- Checked headless in town: from the hip, aiming, after a shot, reloading, another reticle, third person. Not tested: a real graphics card, a phone, a controller, an online match.
+- Rollback revision: `471116d2`. Branch `claude/gca-v1.0.268-crossbow-sight`.
+
 ## 2026-12-27 17:40 ET · Claude · GCA V1 v1.0.267: a flamethrower and a bow
 Owner: "there needs to be a flamethrower and a bow weapon"
 - **Flamethrower:** hold fire for a stream of flame about 10 m long. Whoever it touches is hurt ten times a second and goes on burning for a moment, and the ground where it lands burns for 3 seconds. 100 in the tank.
