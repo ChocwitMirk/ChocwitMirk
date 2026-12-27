@@ -1,3 +1,15 @@
+## 2026-12-26 19:09 ET · Claude · GCA V1 v1.0.179: Zombies
+3: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas"
+- **A new mode, Zombies**, alone, with friends or with bots. Everybody is on one team in a new map, Rosewood Theater, always at night. The dead dig themselves out of the ground outside, tear the boards off the windows and climb in. Each round brings more of them, tougher and faster, and a brute every fifth round. It ends when nobody is left standing. Your best round is saved.
+- **Barricades**: 13 windows with six boards each. Press Use at a window and the boards go back up one by one while you stay there. Blocked doorways lead to four more areas; clearing one costs points and adds its windows.
+- **Points** for hits, kills, headshots, melee and boards buy guns and ammo on the walls, a random gun from the Lucky Box, four perks, and the Gun Glitcher (more than twice the damage). Most machines need the power switch. Spare ammo is limited in this mode, except for the pistol. Some of the dead drop a power-up.
+- **Going down**: teammates revive you; whoever is out comes back when the round is over. Alone, the Second Wind perk gets you up once.
+- Options: difficulty, starting round, players, bots, revives, friendly fire.
+- No odd jobs are offered during any match any more (their signs could stand in the arena), and no stray dogs among the dead.
+- Files: `games/gca-v1/index.html` (gcaZedMap, "the dead" in gcaBR, gcaArena, gcaFeel sounds, gcaHome), `assets/modes/zombies.webp`, `assets/maps/rosewood.webp`, `assets/characters/leafling/leafling_zeds.glb` and its assets-js copy, `tools/zeds.txt`, `CHANGELOG.md`.
+- Checked headless: a round cleared by shooting, boards, doors, every kind of purchase, reloading from spare ammo, power-ups, the brute, dying, Second Wind, playing again, bots, a recorded host's messages played into a second player's game, phone layouts, and starting Team Deathmatch and Giant Bosses afterwards. No page errors. Not tested: a real online match, a real phone or controller, play by hand, the new sounds by ear, how hard the later rounds feel.
+- Rollback revision: `cf37b59b`. Branch `claude/gca-v1.0.179-zombies`.
+
 ## 2026-12-26 18:40 ET · Claude · GCA V1 v1.0.177: Battle Royale squads, with revives
 3: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"
 - **Battle Royale is played in squads.** It was everyone for themselves, so there was nobody to revive. A new "Teams" option has Squads of 4 (the default), Duos and Solo. Solo plays as before. Friends in your party share a squad, and bots fill the empty places.
