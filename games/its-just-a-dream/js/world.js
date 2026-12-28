@@ -25,13 +25,54 @@ THREE.ShaderChunk.project_vertex += `
 // every flower on the paper has an eye in it. They open a few at a time, blink, and look at you
 const EYES = `
       uniform float uEyes; float eH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float eN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(eH(i),eH(i+vec2(1,0)),f.x),mix(eH(i+vec2(0,1)),eH(i+vec2(1,1)),f.x),f.y); }
+      float eF(vec2 p){ return .55*eN(p)+.29*eN(p*2.1+7.3)+.16*eN(p*4.3+3.1); }
+      float eV(vec2 p,float w){ p+=.55*vec2(eN(p*1.6+3.),eN(p*1.6+17.)); return smoothstep(w,0.,abs(eN(p)*2.-1.)); } // a thread that wanders and forks
       void eyesAll(inout vec3 c, vec2 uv){
-        vec2 g=vec2(uv.x,1.-uv.y)*8.; float j=floor(g.y-.3125+.5), of=mod(j,2.)>.5?.75:.25, i=floor(g.x-of+.5); vec2 d=vec2(g.x-(i+of),g.y-(j+.3125)), id=vec2(i,j); float r=eH(id+3.), op=smoothstep(r*.82,r*.82+.18,uEyes); if(op<=0.) return;
-        float bl=fract(uT*(.11+.09*r)+r*7.), lid=op*(1.-smoothstep(.0,.012,bl)*smoothstep(.045,.03,bl)); float s=.36; d/=s; float up=.50*(1.-d.x*d.x)*lid, lo=.40*(1.-d.x*d.x)*lid, ed=max(-d.y-up,d.y-lo); if(abs(d.x)>1.15) return;
-        vec3 N=normalize(cross(dFdx(vW),dFdy(vW))), V=cameraPosition-vW; if(dot(N,V)<0.) N=-N; vec3 T=normalize(cross(vec3(0.,1.,0.),N)); vec2 ga=vec2(dot(V,T),-V.y)/length(V); ga*=.34; ga+=.03*vec2(eH(id+floor(uT*(1.5+r))),eH(id+9.+floor(uT*(1.5+r))))-.015;
-        vec2 q=d-ga; float R=length(q), an=atan(q.y,q.x); vec3 w=vec3(.80,.74,.62)*(1.-.45*smoothstep(.3,1.,abs(d.x))); float vv=abs(sin(d.y*17.+sin(d.x*9.+r*20.)*2.2)); w=mix(w,vec3(.62,.12,.08),smoothstep(.10,.0,vv)*smoothstep(.38,.95,abs(d.x))*.8);
-        vec3 ir=mix(vec3(.80,.30,.05),vec3(.30,.10,.02),smoothstep(.10,.30,R))*(.75+.35*sin(an*23.+r*30.)); vec3 e=mix(ir,w,smoothstep(.29,.32,R)); e=mix(vec3(.008),e,smoothstep(.115,.14,R)); e=mix(vec3(.02),e,.35+.65*smoothstep(.0,.05,abs(R-.305))); e+=vec3(.9)*smoothstep(.055,.03,length(q-vec2(-.09,-.10)));
-        e*=.55+.45*smoothstep(.0,.22,-ed); float in1=smoothstep(.02,-.02,ed); c=mix(c,vec3(.16,.06,.04),smoothstep(.13,.02,ed)*op*step(abs(d.x),1.1)*.85); c=mix(c,e,in1*step(abs(d.x),1.)); }`;
+        vec2 g=vec2(uv.x,1.-uv.y)*8.; float px=max(length(dFdx(g)),length(dFdy(g)))/.36; float j=floor(g.y-.3125+.5), of=mod(j,2.)>.5?.75:.25, i=floor(g.x-of+.5); vec2 d=vec2(g.x-(i+of),-(g.y-(j+.3125)))/.36, id=vec2(i,j); if(abs(d.x)>1.35||abs(d.y)>1.25) return;
+        float r=eH(id+3.), r2=eH(id+31.), r3=eH(id+57.), op=smoothstep(r*.82,r*.82+.18,uEyes); if(op<=0.) return;
+        float sd=r3>.5?1.:-1.; d.x*=sd; d.x+=.02; d.y+=.05*d.x; // left eyes and right eyes. The nose is at -x
+        vec3 N=normalize(cross(dFdx(vW),dFdy(vW))), V=cameraPosition-vW; if(dot(N,V)<0.) N=-N; vec3 T=normalize(cross(vec3(0.,1.,0.),N)); vec3 vt=normalize(vec3(dot(V,T)*sd,V.y,dot(V,N)));
+        float bl=fract(uT*(.10+.08*r)+r*7.), blink=smoothstep(.0,.016,bl)*smoothstep(.062,.026,bl), open=op*(1.-blink)*(.80+.24*r2);
+        // the opening: the top lid rides high on the nose side, the bottom one sags at the outside
+        float x=d.x, w=max(0.,1.-x*x), up=(.50-.07*x)*pow(w,.72), lo=.34*(1.+.18*x)*pow(w,.9); float top=mix(-lo*.86,up,open), bot=-lo*mix(.86,1.,open);
+        float ed=max(d.y-top,bot-d.y), aa=px*.9+.004;
+        // ---- skin: loose, thin and old, let into the paper
+        float hz=length(vec2(x*.86,(d.y-.05)*(d.y>0.?1.02:1.28))), sk=op*smoothstep(1.13+.10*eN(d*3.+id),.74,hz); float n1=eF(d*5.+id*3.), pore=eN(d*46.+id);
+        vec3 s=mix(vec3(.66,.43,.33),vec3(.78,.57,.45),n1); s=mix(s,vec3(.50,.20,.20),.55*smoothstep(.42,.0,abs(ed))*(.5+.5*n1)); s=mix(s,vec3(.34,.22,.28),.55*smoothstep(.0,.30,-d.y-lo*.4)*smoothstep(.95,.45,-d.y-.02)*smoothstep(1.,.3,abs(x))); s*=.90+.14*pore*smoothstep(.06,.01,px);
+        s=mix(s,vec3(.42,.20,.30),.35*eV(d*vec2(4.,5.)+id*5.,.10)*smoothstep(.05,.01,px));
+        float lidy=(d.y-top)/max(.10,.30+.55*(up-top)), ball=sqrt(max(0.,1.-min(1.,x*x+pow(max(0.,abs(d.y)-.05)*1.25,2.)))); s*=.62+.62*ball*(.62+.38*smoothstep(-.8,.7,d.y)); // the lid goes round the ball behind it
+        float fold=d.y-(up+.155+.05*x*x-.10*(1.-open)*w), c1=smoothstep(.040+aa,.0,abs(fold))*smoothstep(1.02,.8,abs(x)); s*=1.-.62*c1; s*=1.+.26*smoothstep(.09,.03,abs(fold-.075))*smoothstep(1.,.7,abs(x)); 
+        for(int k=0;k<3;k++){ float q=float(k), yy=d.y+lo+.13+q*.105+.05*x*x*q-.03*sin(x*3.+r*9.+q), cr=smoothstep(.016+aa,.0,abs(yy))*smoothstep(.95-q*.12,.35,abs(x+.08*q)); s*=1.-(.42-.10*q)*cr; s*=1.+.14*smoothstep(.05,.02,abs(yy+.035))*smoothstep(.8,.3,abs(x)); } // bags
+        { vec2 k=d-vec2(.93,-.03); float a=atan(k.y,k.x), l=length(k); s*=1.-.34*smoothstep(.20,.0,abs(sin(a*4.5+eN(k*7.)*1.2)))*smoothstep(.02,.10,l)*smoothstep(.42,.16,l)*step(abs(a),1.15); } // crow's feet
+        c=mix(c,s,sk);
+        // ---- the wet red edge of the lids
+        float rim=smoothstep(.052+aa,.018,ed)*smoothstep(1.06,.98,abs(x))*op; vec3 rc=mix(vec3(.66,.27,.23),vec3(.86,.52,.46),smoothstep(.0,.05,ed)); c=mix(c,rc,rim*.92); c+=vec3(.30,.27,.25)*smoothstep(.012+aa,.0,abs(ed-.018))*step(d.y,mix(bot,top,.4))*smoothstep(.25,.9,eN(vec2(x*7.+vt.x*4.,id.x)))*rim;
+        // ---- the ball itself
+        float in1=smoothstep(aa*.5,-aa*.5,ed)*step(abs(x),1.02); if(in1>0.){
+          vec3 p=vec3(d*.86,0.); p.z=sqrt(max(.02,1.-dot(p.xy,p.xy))); vec2 jit=vec2(eH(id+floor(uT*(1.3+r))),eH(id+9.+floor(uT*(1.3+r))))-.5; vec3 gz=normalize(vec3(clamp(vt.xy*.52+jit*.05,vec2(-.40,-.20),vec2(.40,.22)),1.)); // it follows you, and is never quite still
+          vec3 gx=normalize(cross(vec3(0.,1.,0.),gz)), gy=cross(gz,gx); vec2 q=vec2(dot(p,gx),dot(p,gy)); float R=length(q), RI=.345+.02*r2;
+          vec3 e=mix(vec3(.80,.755,.67),vec3(.70,.60,.44),.55*smoothstep(.35,.95,abs(x))+.25*n1); float cn=smoothstep(.30,.95,abs(x)); // not white: ivory, going yellow and pink into the corners
+          e=mix(e,vec3(.76,.40,.33),.50*smoothstep(.45,1.,abs(x))+.30*smoothstep(-.16,.0,ed)); float dt=smoothstep(.05,.012,px); vec2 vq=vec2(atan(q.y,abs(q.x))*3.2,R*2.6); float vs=eV(vq*vec2(1.7,.9)+id*3.7,.12)*.9+eV(vq*vec2(4.6,2.)+id*9.1,.13)*.6+eV(vq*vec2(9.,3.4)+id*5.3,.14)*.35; e=mix(e,vec3(.56,.06,.045),min(1.,vs)*(.30+.70*cn)*smoothstep(RI+.02,RI+.20,R)*mix(.40,.92,dt)*(.75+.6*r));
+          // iris: fibres in two layers, lit from the side away from the lamp, set back under the cornea
+          vec2 qi=q-vt.xy*.050*smoothstep(RI,0.,R)+gz.xy*.020; float Ri=length(qi); vec2 u=qi/max(Ri,1e-3); float pu=RI*(.40+.07*sin(uT*.5+r*20.)+.03*eN(vec2(uT*1.7,r*9.)))+.004*(eN(u*9.+id)-.5), t=clamp((Ri-pu)/(RI-pu),0.,1.);
+          float fb=eF(u*13.+vec2(t*1.1,r*30.)), f2=eN(u*34.+vec2(r*50.,t*2.2)), cryp=smoothstep(.60,.80,eN(u*6.+vec2(t*4.,r*70.)))*smoothstep(.1,.35,t)*smoothstep(.9,.5,t);
+          vec3 a1=r2<.42?vec3(.36,.44,.47):r2<.74?vec3(.36,.36,.20):vec3(.30,.165,.075), a2=r2<.42?vec3(.13,.18,.23):r2<.74?vec3(.15,.17,.09):vec3(.10,.045,.02), a3=r2<.42?vec3(.52,.42,.24):vec3(.55,.33,.12);
+          vec3 ir=mix(a2,a1,smoothstep(.25,.75,fb)); ir=mix(ir,a1*1.55,.55*smoothstep(.58,.9,f2)*dt); ir=mix(ir,a3,.75*smoothstep(.38,.06,t+.16*(fb-.5))); ir*=1.-.55*cryp; ir*=1.-.35*smoothstep(.05,.0,abs(t-.33-.08*(fb-.5)))*dt; ir*=.62+.85*smoothstep(-.8,.9,dot(u,normalize(vec2(.35,-1.)))*t); ir*=1.-.80*smoothstep(.72,1.,t);
+          ir=mix(vec3(.006,.005,.005),ir,smoothstep(-.012-aa,.02+aa,Ri-pu)); float ib=smoothstep(RI+.022+aa,RI-.030-aa,R+.010*(eN(u*7.+id*2.)-.5)); e=mix(e,mix(e,vec3(.30,.32,.34),.45),smoothstep(RI+.07,RI,R)); e=mix(e,ir,ib); e=mix(e,mix(e,vec3(.62,.62,.58),.30),smoothstep(.05,.0,abs(R-RI+.045))*step(.55,r)); // the pale ring old eyes get
+          // the round of it, and what the lid and lashes throw across it
+          float dl=dot(p,normalize(vec3(-.25,.42,.87))); e*=.34+.78*smoothstep(.20,1.,dl); e*=mix(.26,1.,smoothstep(-.01,.27+.05*eN(vec2(x*9.,r)),top-d.y)); e*=mix(.55,1.,smoothstep(.0,.10,d.y-bot)); e*=mix(.5,1.,smoothstep(1.02,.72,abs(x)));
+          // the pink bead in the corner
+          float ca=length((d-vec2(-.90,-.035))*vec2(1.,1.35)); vec3 cc=mix(vec3(.80,.40,.36),vec3(.52,.16,.15),smoothstep(.02,.13,ca)); e=mix(e,cc*(.7+.4*n1),smoothstep(.155,.105,ca)); e+=.55*smoothstep(.028,.008,length(d-vec2(-.905,.0)));
+          // wet: the window, a second softer one, the tear line, and small glints that slide as you move
+          vec3 rf=reflect(-vt,normalize(mix(p,normalize(p-gz*.35),smoothstep(RI+.05,RI-.08,R)))); vec2 h=rf.xy-vec2(-.34,.50); float win=smoothstep(.135+aa,.115-aa*.5,abs(h.x))*smoothstep(.185+aa,.160-aa*.5,abs(h.y+h.x*.12)); win*=1.-.75*smoothstep(.020+aa,.006,abs(h.x))-.0; win*=1.-.6*smoothstep(.018+aa,.005,abs(h.y-.03)); win*=smoothstep(.01,.10,top-d.y)*smoothstep(RI+.03,RI-.02,R);
+          e+=vec3(1.15,1.12,1.02)*win*1.25; e+=vec3(.20,.21,.22)*smoothstep(.36,.0,length((rf.xy-vec2(.42,-.42))*vec2(1.,1.3))); e+=.10*pow(1.-clamp(dot(p,vt),0.,1.),2.5);
+          float tl=d.y-bot; e+=vec3(.75,.72,.68)*smoothstep(.020+aa,.0,abs(tl-.030))*(.25+.75*smoothstep(.35,.75,eN(vec2(x*7.+vt.x*3.,id.y))))*smoothstep(1.,.75,abs(x)); e+=.16*smoothstep(.66,.92,eN(d*vec2(15.,24.)+vt.xy*3.+id))*smoothstep(.62,.97,dl)*smoothstep(RI+.02,RI+.16,R)*dt; { vec2 g2=p.xy-vt.xy*.5-vec2(-.20,.27); e+=.22*smoothstep(.20,.0,length(g2*vec2(1.,1.9)))*smoothstep(RI,RI+.10,R)*smoothstep(.02,.12,top-d.y); }
+          c=mix(c,e,in1*op); }
+        // ---- lashes, sparse and clumped
+        if(px<.09){ float la=0.; for(int k=0;k<2;k++){ float q=float(k), hh=k==0?d.y-top:bot-d.y, ln=(k==0?.27:.12)*(.75+.25*x), hn=hh/ln; if(hn<-.05||hn>1.) continue; float lx=x*(1.-.20*hn)-(k==0?.16:.10)*hn*hn*x; float cell=lx*(k==0?15.:12.), ci=floor(cell), rr=eH(vec2(ci,q*7.)+id*13.), fx=fract(cell)-.5-(rr-.5)*.5-(rr-.5)*.7*hn; float th=(1.-hn)*.17+.015; float ok=step(hn,.55+.45*rr)*step(.14+.25*q,eH(vec2(ci,q+4.)+id*5.))*smoothstep(.93,.86,abs(lx))*step(abs(x),.99); la=max(la,smoothstep(th+px*(k==0?15.:12.)*.7,th*.4,abs(fx))*ok*(k==0?.92:.6)); } c=mix(c,vec3(.045,.030,.025),la*op*smoothstep(.09,.03,px)*(blink>.5?.8:1.)); }
+        c=mix(c,c*vec3(.35,.24,.20),smoothstep(.030+aa,.0,abs(d.y-top-.012))*smoothstep(1.03,.9,abs(x))*op*.75); // the dark line where the top lid meets the eye
+      }`;
 // blood vessels under the wall, reaching out from uVeinC as far as uVeinA lets them, with a pulse going down them
 const VEIN = `
       uniform float uVeinA; uniform vec4 uVeinC; float vH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
