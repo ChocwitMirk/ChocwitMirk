@@ -172,7 +172,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `body` | `corpse`, `x`, `y`, `z`, `items: [[slot, item, n], ...]` | What you may take from a dead creature (below) |
 | client → server | `loot` | `corpse`, `slot` or `all: true` | Take one thing from a body, or everything that fits |
 | client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first, with `open: true` when you open the talk: one you had closed starts over), or trade with the one you're talking to |
-| server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons |
+| server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `asks?`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons. `asks`: a yes or no question is open |
 
 **`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
 `trade { tab: buy|sell, gold, buy: [{ item, n, price }], sell: [{ item, price, have }] }`. Then `buy` names a row by its `item` and `n`
