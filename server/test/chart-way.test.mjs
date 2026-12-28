@@ -26,6 +26,8 @@ test('the corner box names the next step of the home quest', () => {
     () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls, () => lv >= 8);
   assert.equal(at({ step: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 0 }, { cls: 'none' }), 'Next: choose a class'); assert.equal(at({ step: 0 }, { lv: 8 }), 'Next: reach level 10');
+  // F184: a mission you have taken shows before you ever spoke with Quill too
+  assert.equal(at({ step: 0 }, { m: 0, active: true }), 'Mission · goblins 3/20'); assert.equal(at({ step: 0 }, { m: 0, active: true, done: true }), 'Next: back to Grizzly Adams'); assert.equal(at({ step: 0 }, { m: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 1 }, { gold: 700, bank: 500 }), 'Gold for the deed · 1,200/5,000'); assert.equal(at({ step: 1 }, { gold: 700, bank: 4300 }), 'Next: get your gold from a banker');
   assert.equal(at({ step: 1 }, { m: 0 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { m: 1, active: true }), 'Mission · goblins 3/20');
   assert.equal(at({ step: 1 }, { m: 1, active: true, done: true }), 'Next: back to Grizzly Adams');
