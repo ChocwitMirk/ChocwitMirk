@@ -1,3 +1,16 @@
+## 2026-12-28 10:39 ET · Claude · It's Just a Dream: new first walk, dolls, wall eyes
+- **New first walk:** the game now opens with an almost normal afternoon. The front door leads back out of Nana's wardrobe, a heartbeat fills the room, and you wake up in Nana's bed.
+- **Dolls:** the wallpaper flowers turn into doll heads once in Hallway C, and three dolls rock in the blood room's pool.
+- **Wall eyes** look real now: wet, bloodshot, with lids and lashes.
+- **Nana's things** go in a pocket a few seconds after you pick them up. The glasses are taken from you at the end of the afternoon and wait by her bed at dusk.
+- **Nana's voice:** "I mean your vegetables" follows "Have you eaten?" in Hallway C.
+- **Fixed:** arms of the cleaner, the woman in the nightgown and the doctor; the neck of the lady whose head turns.
+- **Lines changed:** "Did somebody blink the sun?" and "It wasn't Nana. It was someone pretending."
+- Files: `games/its-just-a-dream/` (new: `js/first.js`, `js/dolls.js`, `assets/doll.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `79cbcb86`. Branch `claude/dream-first-walk`.
+
 ## 2026-12-28 08:58 ET · Tim · Looting Legends v0.7.520, server 0.0.211: raids on Settler's Isle, quests for the whole party, the helmet of the deep
 Everything that Freddy and Levi's Claude finished since v0.7.519, put together by Tim. Rules by CM, quoted in the rows of `TASKS.md`.
 - **Raids** come only to your house on Settler's Isle, once you have reached the mainland and are level 20. Never on the Home Island (Q3, [1261](https://github.com/ChocwitMirk/ChocwitMirk/pull/1261)). A Destroy Magic Wall rune that raiders steal can be won back ([1283](https://github.com/ChocwitMirk/ChocwitMirk/pull/1283)).
@@ -796,7 +809,6 @@ From Freddy's note that some quiz signs were in odd spots.
 - Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
 - Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
 
-
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
 - **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
@@ -1170,7 +1182,6 @@ L: "cm had tim take over as the main dev so make sure thats all updated to him i
 - Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
 - Only text: no change to the game or the server, and no new version number.
 - Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
-
 
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
@@ -1546,7 +1557,6 @@ L: "cm had tim take over as the main dev so make sure thats all updated to him i
 - Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
 - Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
-
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"

@@ -14,7 +14,7 @@ export const LOOK = [
   { day: [0, 0, 0], lamp: [.95, .62, .45], amb: [.010, .006, .007], sun: null, decay: 1, hour: 3.1, out: 'night', fog: [0x060202, .045], expo: 1.0, sat: .7, tint: [1.08, .94, .9], grain: .15, ca: 2.0, vig: .95, scale: .85, warp: .55, trip: 1.4, wet: .9 },
   { day: [1.55, 1.28, .95], lamp: [.42, .33, .2], amb: [.05, .045, .04], sun: [0xffd79a, 11, [.38, -.78, .95]], decay: 0, hour: 3.1, out: 'day', fog: [0xe9d9b8, .008], expo: 1.05, sat: 1.1, tint: [1.04, 1.0, .93], grain: .035, ca: .5, vig: .35, scale: 1, warp: .05, trip: .25, wet: .5 },
 ];
-for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
+LOOK[30] = { ...LOOK[0], sky: [1.6, 1.7, 1.5] }; for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
 
 export function materials(style, L) {
   T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = T.cloth(), pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
@@ -82,7 +82,8 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
 
 // ---------- stage assembly ----------
 export function buildStage(n, renderer) {
-  const L = LOOK[n], group = new THREE.Group(), S = { n, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
+  const first = n === 30; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
+  const L = LOOK[n], group = new THREE.Group(), S = { n, first, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
   const maze = n === 3, style = maze ? 'maze' : L.style || 'home', mats = materials(style, L), b = new Batch(); S.mats = mats;
   const word = (x, y, z, text, at, r = 1.8, o = {}) => S.words.push({ p: [x, y, z], text, at: at || [x, z], r, ...o });
   const item = (o) => { S.items.push(o); return o; };
@@ -100,7 +101,7 @@ export function buildStage(n, renderer) {
     b.push([2.42, 0, bz + .82]); P.table(b, .46, .42, .58); b.push([.06, .6, .06]); P.lampshade(b, 1); b.pop(); b.pop(); box(2.42, bz + .82, .46, .42);
     if (o.long) return;
     const [ax, az, ar] = o.chair || [4.85, 1.15, -.8]; b.push([ax, 0, az], [0, ar, 0]); P.armchair(b); b.pop(); if (!o.chair) box(ax, az, .8, .8); else box(ax, az, .75, .75); S.chair = { x: ax, z: az, r: ar };
-    b.push([5.6, 0, 5.32], [0, -Math.PI / 2, 0]); P.wardrobe(b); b.pop(); box(5.6, 5.32, .6, 1); b.push([3.0, 0, .2]); P.radiator(b); b.pop();
+    if (!first) { b.push([5.6, 0, 5.32], [0, -Math.PI / 2, 0]); P.wardrobe(b); b.pop(); } box(5.6, 5.32, .6, 1); b.push([3.0, 0, .2]); P.radiator(b); b.pop();
     b.push([5.55, 0, 2.4], [0, -Math.PI / 2, 0]); P.table(b, .7, .4, .62); for (const [i, x, w] of [[n === 0 || n === 15 || n === 5 ? 5 : 6, -.16, .22], [1, .17, .12]]) { b.push([x, .75, 0], [-.16, .15 * (x > 0 ? -1 : 1), 0]); P.photo(b, i, w); b.pop(); } b.pop(); box(5.55, 2.4, .4, .7);
     [[1.72, 1.56, 7, .44], [2.42, 1.70, 8, .62], [3.14, 1.58, n === 0 || n === 15 || n === 5 ? 6 : 5, .46]].forEach(([z, y, i, w]) => { b.push([.075, y, z], [0, Math.PI / 2, 0]); P.photo(b, i, w); b.pop(); });
     b.push([5.925, 2.38, 3.2], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
