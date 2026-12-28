@@ -697,6 +697,8 @@ body.touch #mp { display: none; }
 .vbar.beat { animation: hp-beat .9s ease-in-out infinite; }
 #hints { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 6px 12px; border-radius: 999px; max-width: min(560px, 90vw); }
 body:has(#inv:not([hidden])) #hints { left: calc((100vw - min(400px, 100vw - 24px) - 12px) / 2); max-width: calc(100vw - 440px); }   /* beside the backpack, not under it */
+body:not(.touch):has(#inv:not([hidden])) #netchat:not(.open) { bottom: 146px; }   /* F171: above the controller's hints, not over them */
+body.building:not(.touch) #netchat:not(.open) { width: max(180px, calc(50vw - 336px)); }   /* beside the building panel, not under it */
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 body.touch #loading { left: calc(env(safe-area-inset-left, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: none; max-width: 150px; font-size: 13px; pointer-events: none; }   /* L107: not under the buttons */
