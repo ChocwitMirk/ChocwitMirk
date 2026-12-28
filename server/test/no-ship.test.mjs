@@ -13,11 +13,11 @@ const start = cut('async function switchArea(', '  // whatever you');
 function page(o = {}) {
   const S = { ready: [], health: { dead: false, safeUntil: 0 }, veil: null, trip: null, online: false, started: true, ...o };
   const make = new Function('S', `
-    let areaLoading = false, areaKey = 'newisland';
+    let areaLoading = false, areaKey = S.standIn ? 'island' : 'newisland';
     const ONLINE = S.online, AREAS = { lootalulu: { name: 'Lootalulu', cmworld: ['a'], build() {} }, underwater: { name: 'Under the sea', build() {} }, island: { name: 'Home Island', map: true, mapReady: S.mapRead, build() {} } };
     const health = S.health, diving = { get trip() { return S.trip; } }, hud = { started: S.started, toast() {} }, inv = { data: { leftTutorial: true, mainlandReached: true }, save() {} }, teleported = false;
     const document = { getElementById: () => S.veil && { style: { opacity: S.veil } } }, performance = { now: () => 5000 };
-    const aheadFor = () => !!S.built, prepareArea = async (key) => { AREAS[key].mapReady = true; };
+    const aheadFor = () => !!S.built, onStandIn = () => !!S.standIn, toCome = (key) => key !== areaKey || onStandIn(), prepareArea = async (key) => { AREAS[key].mapReady = true; };
     const getReady = (key) => new Promise((ok, no) => S.ready.push({ key, ok, no }));
     ${trips}
     ${ahead}
@@ -66,4 +66,10 @@ test('the Home Island is built ahead too, whether its map was there already or h
     await soon(); assert.equal(S.ready.length, 1); assert.equal(S.page.area, 'newisland');
     S.ready[0].ok(); assert.equal(await going, true); assert.equal(S.page.area, 'island');
   }
+});
+
+test('when the game opens, the Home Island takes the place of its stand-in once it is ready; another island is made at once', async () => {
+  const S = page({ started: false, standIn: true, mapRead: true }), going = S.page.switchArea('island', null, true);
+  await soon(); assert.equal(S.ready.length, 1); S.ready[0].ok(); assert.equal(await going, true);
+  const T = page({ started: false, standIn: true }); assert.equal(await T.page.switchArea('lootalulu'), true); assert.equal(T.ready.length, 0);
 });
