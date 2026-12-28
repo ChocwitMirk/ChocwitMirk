@@ -387,7 +387,10 @@ function travel(session, msg, ctx) {
 /** where a character starts: where they logged out if someone can stand there, or the area's spawn */
 export function arrival(ctx, c) {
   const W = ctx.world;
-  if (!W.has(c.area) || ![c.x, c.y, c.z].every(Number.isFinite)) return { area: W.startArea, ...W.spawnPoint() };
+  if (!W.has(c.area) || ![c.x, c.y, c.z].every(Number.isFinite)) {
+    const area = c.data?.inv?.leftTutorial && W.has('lootalulu') ? 'lootalulu' : W.startArea;   // no ship goes back from the Home Island for whoever sailed (L166)
+    return { area, ...W.spawnPoint(area) };
+  }
   const h = W.heightAt(c.area, c.x, c.z, c.y), w = W.get(c.area).world, yaw = Number.isFinite(c.yaw) ? c.yaw : 0;
   if (w.inSwimZone(c.x, c.z) && h !== null) return { area: c.area, x: c.x, y: Math.max(h, c.y), z: c.z, yaw };
   const deep = w.isDeepWater(c.x, c.z, c.y) && !(w.isUnder && w.isUnder(c.x, c.z, c.y + 0.5));

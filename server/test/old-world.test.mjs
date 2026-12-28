@@ -13,6 +13,7 @@ import { checkServer } from '../shared/protocol.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
+import { place } from '../src/players.mjs';
 
 // when each server stopped: the tests play a minute later, or plots and sleepers would be months old
 const SAVED = { '0.0.143': 1798117015451, '0.0.186': 1798168521390 };
@@ -31,14 +32,14 @@ function contents(file) {
   return out;
 }
 
-async function oldWorld(t, version = '0.0.143') {
+async function oldWorld(t, version = '0.0.143', fine = []) {   // fine: warnings that belong to the test
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-old-')), file = path.join(dir, 'world.db'), problems = [], shift = Date.now() - SAVED[version] - 60000, now = Date.now;
   t.mock.method(Date, 'now', () => now() - shift);
   fs.copyFileSync(fileURLToPath(new URL(`fixtures/world-${version}.sqlite`, import.meta.url)), file);
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = file;
   const w = { file, start: async () => { w.server = await startServer({ config, areas: ['island', 'lootalulu'], log: { info() {}, warn: (m) => { if (!/^Slow tick/.test(m)) problems.push(m); }, error: (m, e) => problems.push(`${m} ${e?.stack ?? ''}`) } }); w.ctx = w.server.ctx; } };
-  t.after(async () => { await w.server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(problems, []); });
+  t.after(async () => { await w.server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(problems.filter((m) => !fine.some((re) => re.test(m))), []); });
   const until = async (what, fn) => { for (let i = 0; i < 300; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   /** log in as the page does. origin: where the page came from ('here', another address, or none for a program) */
   w.enter = async (account, { origin, gameVersion = VERSION } = {}) => {
@@ -51,6 +52,7 @@ async function oldWorld(t, version = '0.0.143') {
     await until(`${account} gets an answer`, () => p.of('welcome')[0] || p.of('refuse')[0]);
     p.me = w.ctx.players.get(c.id);
     p.sees = (k, n) => until(`${account} sees ${n} ${k}`, () => { const all = p.of(k).flatMap((m) => m.add); return all.length >= n && all; });
+    p.send = (m) => ws.send(JSON.stringify(m));
     p.bye = async () => { ws.send(JSON.stringify({ t: 'bye' })); await until(`${account} leaves`, () => p.closed && !w.ctx.players.has(c.id)); };
     return p;
   };
@@ -114,6 +116,41 @@ test('a world from server 0.0.186 is all there: a shared house, things on show, 
   assert.deepEqual(owned(after), owned(before));
   const objects = (all) => Object.entries(all).filter(([k]) => k.startsWith('world_objects'));
   assert.deepEqual(objects(after), objects(before), 'and so is everything that stands, grows or lies outside');
+  await w.start();
+});
+
+test('an update that was taken back: what only the later version knows stays until it returns (L166)', { timeout: 120000 }, async (t) => {
+  const w = await oldWorld(t, '0.0.186', [/from a newer version/]), sql = new DatabaseSync(w.file), base = { tier: 'wood', a: 0, rep: 0 };
+  const change = (name, fn) => { const r = sql.prepare('SELECT id, vocation, data FROM characters WHERE name = ?').get(name), d = JSON.parse(r.data); fn(d.inv, d.inv.legends[r.vocation]); sql.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(d), r.id); };
+  // Ben has things in his backpack, on his head and in his chest that this version never heard of, Cleo stood on an island it doesn't have
+  change('Ben', (inv, L) => { L.bag = [49001, 49005, ...L.bag.slice(0, 3)]; (L.stack ||= {})[49001] = 3; L.equip.head = 49002; inv.chest.push(49003); inv.newQuest = { s: 2 }; });
+  change('Cleo', (inv) => { inv.leftTutorial = true; });
+  sql.exec("UPDATE characters SET area = 'moon', x = 5, y = 5, z = 5 WHERE name = 'Cleo'"); sql.exec("DELETE FROM sleepers WHERE character_id = (SELECT id FROM characters WHERE name = 'Cleo')");
+  // and beside his house stand a dome that holds up a wall, a piece of furniture, and a wall of a new material
+  const ben0 = sql.prepare("SELECT id FROM characters WHERE name = 'Ben'").get().id, f = JSON.parse(sql.prepare("SELECT data FROM world_objects WHERE kind = 'build' AND area = 'island' AND json_extract(data, '$.kind') = 'foundation'").get().data), row = sql.prepare("INSERT INTO world_objects (area, kind, owner_id, data, updated_at) VALUES ('island', 'build', ?, ?, 0)");
+  const ids = [{ kind: 'dome', x: f.x + 30, y: f.y, z: f.z }, { kind: 'wall', x: f.x + 30, y: f.y + 3, z: f.z }, { kind: 'decor', d: 'x_new', x: f.x, y: f.y, z: f.z }, { kind: 'wall', tier: 'crystal', x: f.x + 60, y: f.y, z: f.z }].map((p) => Number(row.run(ben0, JSON.stringify({ ...base, rep: f.rep, ...p })).lastInsertRowid));
+  sql.close();
+  const before = contents(w.file), had = before[`characters ${ben0}`].data.inv;
+  await w.start();
+  assert.deepEqual(ids.map((id) => w.ctx.buildings.pieces('island').some((p) => p.id === id)), [false, true, false, false], 'the wall still stands, and nobody sees the others');
+
+  const ben = await w.enter('ben'), inv = inventoryOf(w.ctx, ben.me), chest = inv.data.chest.length, act = async (m) => { ben.got.length = 0; ben.send({ t: 'inv', ...m }); await new Promise((r) => setTimeout(r, 300)); };
+  assert.equal(inv.slotCount(0), 3);
+  const camp = w.ctx.world.get('island').world.plan.coop; place(w.ctx, ben.me, { area: 'island', ...w.ctx.world.standSpot('island', camp.x + 3.6, camp.z + 9) });   // by the chest
+  await act({ op: 'drop', from: 'bag:0', item: 49001 });
+  assert.match(ben.of('sys')[0].text, /newer version/);
+  await act({ op: 'move', from: 'bag:0', item: 49001, to: 'chest:0' });
+  assert.deepEqual([inv.L.bag[0], inv.data.chest.length, inv.data.chestStack[49001]], [49005, chest + 1, 3], 'all three went to the chest');
+  await act({ op: 'move', from: `chest:${inv.data.chest.indexOf(49001)}`, item: 49001, to: 'bag:0' });
+  assert.deepEqual([inv.L.bag.includes(49001), inv.L.stack[49001], inv.data.chest.length], [true, 3, chest]);
+  const cleo = await w.enter('cleo');
+  assert.equal(cleo.me.area, 'lootalulu', 'on the Mainland: no ship goes there from the Home Island for whoever sailed');
+  for (const p of [ben, cleo]) await p.bye();
+  await w.server.stop();
+
+  const after = contents(w.file), has = after[`characters ${ben0}`].data.inv, voc = after[`characters ${ben0}`].vocation;
+  assert.deepEqual([has.legends[voc].bag.toSorted(), has.legends[voc].stack[49001], has.legends[voc].equip.head, has.chest, has.newQuest], [had.legends[voc].bag.toSorted(), 3, 49002, had.chest, { s: 2 }]);
+  for (const id of ids) assert.deepEqual(after[`world_objects ${id}`], before[`world_objects ${id}`]);
   await w.start();
 });
 
