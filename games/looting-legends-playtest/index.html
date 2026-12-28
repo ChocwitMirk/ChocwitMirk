@@ -300,7 +300,7 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #debug .err { color: var(--rose); margin-top: 6px; }
 
 /* intro */
-#intro { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: radial-gradient(ellipse at 50% 30%, rgba(36, 26, 59, .35), rgba(20, 14, 34, .78)); overflow: auto; }
+#intro { position: fixed; inset: 0; z-index: 21; display: grid; place-items: center; padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: radial-gradient(ellipse at 50% 30%, rgba(36, 26, 59, .35), rgba(20, 14, 34, .78)); overflow: auto; }
 .intro-card { max-width: 640px; width: 100%; border-radius: 22px; padding: 26px 28px 24px; }
 .intro-card h1 { font: clamp(34px, 6vw, 52px)/0.95 var(--f-display); color: var(--gold); margin: 0; text-shadow: 0 3px 0 rgba(60, 30, 0, .5); text-wrap: balance; }
 .eyebrow { margin: 0 0 6px; font: 800 11.5px var(--f-body); letter-spacing: .16em; text-transform: uppercase; color: var(--leaf); }
@@ -12018,11 +12018,12 @@ class Input {
       // v0.7.69 (owner): without pointer lock (it can be refused, e.g. inside an embedded page) hold a mouse button
       // and drag to turn the camera; the first left click still asks for the lock
       // v0.7.393: once the lock has been refused the buttons also do their usual job (left click attacks), and a left click
-      // asks for the lock again every few seconds, because a refusal is often only for a moment (right after Escape)
+      // asks for the lock again soon, because a refusal is often only for a moment (right after Escape)
+      // L170: that is only for a click that was refused. Firefox never gives the mouse to a key (closing the menu with Escape)
       if (!this.locked) {
         this.dragLook = true; this.device = 'keyboard';
         const refused = this.lockFailed;
-        if (e.button === 0 && (!refused || performance.now() - this.lockFailedAt > 5000)) this.requestLock();
+        if (e.button === 0 && (!refused || performance.now() - this.lockFailedAt > 1500)) this.requestLock(true);
         if (!refused) return;
       }
       this.keys.add(code); this._edgeFromCode(code); this.device = 'keyboard';
@@ -12043,7 +12044,7 @@ class Input {
       this.device = 'keyboard';
     });
     this._on(this.target, 'wheel', (e) => { e.preventDefault(); this.wheel += Math.sign(e.deltaY); }, { passive: false });
-    this._on(document, 'pointerlockerror', () => this._lockRefused());
+    this._on(document, 'pointerlockerror', () => { if (!this.lockAnswers) this._lockRefused(); });   // (else the promise says it, and only for the last try)
     this._on(document, 'pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.target;
       if (this.locked) { this.dragLook = false; this.lockFailed = false; }
@@ -12053,13 +12054,16 @@ class Input {
     this._on(window, 'gamepadconnected', (e) => { this.padName = e.gamepad.id; this.device = 'gamepad'; });
   }
 
-  requestLock() {
+  /** ask the browser for the mouse. byClick: a click on the view asks, so when that is refused, the buttons play without it */
+  requestLock(byClick = false) {
+    this.lockByClick = byClick;
     try {
       const p = this.target.requestPointerLock && this.target.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => { try { const q = this.target.requestPointerLock(); if (q && q.catch) q.catch(() => this._lockRefused()); } catch (_) { this._lockRefused(); } });
+      this.lockAnswers = !!(p && p.catch);
+      if (this.lockAnswers) p.catch(() => { try { const q = this.target.requestPointerLock(); if (q && q.catch) q.catch(() => this._lockRefused()); } catch (_) { this._lockRefused(); } });
     } catch (_) { /* pointer lock unavailable: drag-free mode still works with keys */ }
   }
-  _lockRefused() { this.lockFailed = true; this.lockFailedAt = performance.now(); this.onLockFailed && this.onLockFailed(); }
+  _lockRefused() { if (!this.lockByClick) return; this.lockFailed = true; this.lockFailedAt = performance.now(); this.onLockFailed && this.onLockFailed(); }
   releaseLock() { try { document.exitPointerLock(); } catch (_) {} }
 
   _edgeFromCode(code) {
@@ -67762,6 +67766,9 @@ function showReport(title, rows, note) {
 function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showReport(...reportQueue.shift()); return; } if (!TOUCH && hud.started) input.requestLock(); }
 // v0.7.415: a yes / no question in the middle of the screen; Esc or the second button leaves everything as it was
 let askEl = null;
+/** L170: something is open that needs the mouse itself, so the game doesn't take it back for turning the camera */
+const mouseBusy = () => menu.open || invUI.open || craftUI.open || !!npcs.talking || !!askEl || !reportEl.hidden;
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (askEl || !reportEl.hidden)) input.releaseLock(); });   // the browser gave it a moment after a note or a question opened: their buttons need it
 function askFirst(title, text, yes, no, run) {
   if (askEl) askEl.close(true);
   const el = document.createElement('div'); el.className = 'll-card-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
@@ -68201,7 +68208,7 @@ net = new (ONLINE ? ServerNet : Net)({
     build.attach(world, areaGroup, areaKey);
   },
   readPad: () => input.readPad(), onPad: () => input.device === 'gamepad',
-  relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
+  relock: () => { if (!TOUCH && hud.started && !mouseBusy()) input.requestLock(); },   // L170: not over a note or the backpack: they were left there with nothing to click them with
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, h: wearingDivingHelmet() ? DIVING_HELMET : null, net: !!(catchNet && catchNet.out) }),
   smoke: (c, dir, power) => smokePuff(c, dir, power),
   dressGear: (rig, g, fight) => dressGear(rig, g, fight),
