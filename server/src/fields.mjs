@@ -8,7 +8,8 @@
 // Walls (magic wall, wild growth, magic prison): circles nothing walks through for the rune's duration. Creatures get them
 // through CreatureSim.blockers; players through ctx.wallAt(), which the movement check (players.mjs) asks. Told as `wall`.
 // The Destroy Field and Destroy Magic Wall runes take them away again (clearFields, clearWalls; told as `cleared`).
-// All three say how many seconds the thrown stone still flies (`wait`): it counts at once, but the games show it as the stone lands.
+// All three say how many seconds the thrown stone still flies (`wait`, for each player: L147): it counts at once, but the games show it
+// as the stone lands. A field hurts no creature before that (`lands`).
 // Wild growth can be cut down (`chop`, L7): three blows, or one with a machete, whoever swings. Poison on players: poison.mjs (S64).
 
 import { reward, bitten, tell, meleeMove } from './combat.mjs';
@@ -24,11 +25,12 @@ const CUT_LAG = 1.2;          // metres
 
 const cm = (v) => Math.round(v * 100) / 100;
 /** tells everyone near about a field or wall they don't know of yet. Someone still arriving hears once their game is there. */
-function show(ctx, area, f, now, wait = 0) {
+const NOW = () => 0;   // `wait`: seconds until this player sees the stone land
+function show(ctx, area, f, now, wait = NOW) {
   for (const s of ctx.players.values()) {
     if (s.area !== area || !s.pos || s.motion?.first || f.told.has(s) || Math.hypot(s.pos.x - f.x, s.pos.z - f.z) >= SEE) continue;
     f.told.add(s);
-    s.send({ ...(f.def ? { t: 'field', kind: f.kind } : { t: 'wall', look: f.look === 'plant' ? 'plant' : 'magic' }), x: cm(f.x), y: cm(f.y), z: cm(f.z), secs: Math.ceil((f.until - now) * 10) / 10, ...(wait > 0 && { wait: cm(wait) }) });
+    s.send({ ...(f.def ? { t: 'field', kind: f.kind } : { t: 'wall', look: f.look === 'plant' ? 'plant' : 'magic' }), x: cm(f.x), y: cm(f.y), z: cm(f.z), secs: Math.ceil((f.until - now) * 10) / 10, ...(wait(s) > 0 && { wait: cm(wait(s)) }) });
   }
 }
 
@@ -59,7 +61,7 @@ function around(L, x, z, r, each) {
 const fieldsOf = (ctx, area) => { const A = ctx.fields ||= new Map(); let L = A.get(area); if (!L) A.set(area, L = []); return L; };
 
 /** Lays fields on tiles [{ x, z, y? }] at height y, or each at its own. `by` is the session that made them (or null). */
-export function addFields(ctx, area, tiles, kind, y, by, wait = 0) {
+export function addFields(ctx, area, tiles, kind, y, by, wait = NOW) {
   const F = ctx.game['app/data/runes.js'].FIELDS[kind];
   if (!F) return 0;
   const now = ctx.tick.now / 1000, L = fieldsOf(ctx, area);
@@ -69,7 +71,7 @@ export function addFields(ctx, area, tiles, kind, y, by, wait = 0) {
     let old = null;   // a new field replaces one on the same spot, the oldest
     around(L, t.x, t.z, 0.3, (f) => { if (Math.hypot(f.x - t.x, f.z - t.z) < 0.3 && !(old?.n < f.n)) old = f; });
     if (old) take(L, (f) => f === old);
-    const f = { x: t.x, y: t.y ?? y, z: t.z, kind, def: F, until: now + F.duration, by: by ? by.character.id : null, on, told: new Set() };
+    const f = { x: t.x, y: t.y ?? y, z: t.z, kind, def: F, until: now + F.duration, lands: now + wait(null), by: by ? by.character.id : null, on, told: new Set() };
     put(L, f);
     show(ctx, area, f, now, wait);
   }
@@ -79,7 +81,7 @@ export function addFields(ctx, area, tiles, kind, y, by, wait = 0) {
 const wallsOf = (ctx, area) => { const A = ctx.walls ||= new Map(); let L = A.get(area); if (!L) A.set(area, L = []); return L; };
 
 /** Puts up a wall of a wall rune at x, z (ground height y). */
-export function addWall(ctx, area, rune, x, y, z, wait = 0) {
+export function addWall(ctx, area, rune, x, y, z, wait = NOW) {
   const now = ctx.tick.now / 1000, w = { x, y, z, r: 0.6, until: now + rune.duration, look: rune.look, hp: rune.look === 'plant' ? CUTS : Infinity, cutAt: new Map(), told: new Set() };
   wallsOf(ctx, area).push(w);
   const C = ctx.creatures && ctx.creatures.get(area);
@@ -99,12 +101,12 @@ export function wallAt(ctx, area, x, y, z) {
 
 /** the Destroy Field and Destroy Magic Wall runes (main.js clearFields, clearWalls): how many went. Everyone near is told
  *  with `cleared` so their games take them away too. */
-export function clearFields(ctx, area, x, z, r, wait = 0) {
+export function clearFields(ctx, area, x, z, r, wait = NOW) {
   const gone = take(fieldsOf(ctx, area), (f) => Math.hypot(f.x - x, f.z - z) <= r), n = gone.length;
-  if (n) cleared(ctx, area, gone, { t: 'cleared', what: 'field', x: cm(x), z: cm(z), r, ...(wait > 0 && { wait: cm(wait) }) });
+  if (n) cleared(ctx, area, gone, { t: 'cleared', what: 'field', x: cm(x), z: cm(z), r }, wait);
   return n;
 }
-export function clearWalls(ctx, area, x, z, r, wait = 0) {
+export function clearWalls(ctx, area, x, z, r, wait = NOW) {
   const L = wallsOf(ctx, area), C = ctx.creatures && ctx.creatures.get(area), gone = [];
   for (let i = L.length - 1; i >= 0; i--) {
     if (Math.hypot(L[i].x - x, L[i].z - z) >= r) continue;
@@ -113,11 +115,11 @@ export function clearWalls(ctx, area, x, z, r, wait = 0) {
     L.splice(i, 1);
   }
   const n = gone.length;
-  if (n) cleared(ctx, area, gone, { t: 'cleared', what: 'wall', x: cm(x), z: cm(z), r, ...(wait > 0 && { wait: cm(wait) }) });
+  if (n) cleared(ctx, area, gone, { t: 'cleared', what: 'wall', x: cm(x), z: cm(z), r }, wait);
   return n;
 }
 // everyone who was told about one of them hears that it's gone, however far they have walked since
-const cleared = (ctx, area, gone, m) => { for (const s of ctx.players.values()) if (s.area === area && gone.some((f) => f.told.has(s))) s.send(m); };
+const cleared = (ctx, area, gone, m, wait) => { for (const s of ctx.players.values()) if (s.area === area && gone.some((f) => f.told.has(s))) s.send({ ...m, ...(wait(s) > 0 && { wait: cm(wait(s)) }) }); };
 
 /** `chop`: a blow at the wild growth at x, z (main.js hitWalls): a machete clears it in one cut, anything else takes three */
 function chop(session, msg, ctx) {
@@ -161,7 +163,7 @@ export function tick(ctx) {
   for (const [area, L] of ctx.fields) {
     take(L, (f) => f.until <= now);
     if (!L.length) continue;
-    const C = ctx.creatures && ctx.creatures.get(area), met = [];   // [field, creature or player, is it a creature?]. `lands`: when its stone comes down, once L147 is in
+    const C = ctx.creatures && ctx.creatures.get(area), met = [];   // [field, creature or player, is it a creature?]
     if (C) for (const r of C.sim.list) {
       if (r.dead || r.friend || r.pet || now < (r.fieldCd || 0)) continue;
       const reach = 0.55 + (r.radius || 0.2) * 0.5;

@@ -133,7 +133,6 @@ function gather(ctx, o) {
 
 const room = (ctx, inv) => petsOf(inv).length < ctx.game['app/data/capture.js'].MAX_FOLLOWERS;
 const needRoom = (ctx, inv) => { const { MAX_FOLLOWERS } = ctx.game['app/data/capture.js']; if (!room(ctx, inv)) throw new Refuse(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`); };
-const giveOrChest = (inv, id) => { if (!inv.give(id, 1)) { inv.data.chest.push(id); inv.changed(); return false; } return true; };
 function keep(ctx, session, r, rec, C) {
   C.tame(r, ownerOf(session), ctx.tick.now / 1000);
   r.petArea = session.area;
@@ -171,7 +170,7 @@ function caught(ctx, session, msg) {
     if (shard) {
       inv.takeOne(inv.bagIndex(G.SOUL_SHARD));
       list(inv, 'shardPets').push(rec);
-      text += ` It is sealed in a soul shard${giveOrChest(inv, G.filledShardOf(chk.kind)) ? '' : ' (backpack full: the shard went to your chest)'}.`;
+      text += ` It is sealed in a soul shard${inv.giveOrStore(G.filledShardOf(chk.kind)) ? '' : ' (backpack full: the shard went to your chest)'}.`;
     } else {
       petsOf(inv).push(rec);
       text += ` It follows you now (${petsOf(inv).length}/${G.MAX_FOLLOWERS}). It is level 1.`;
@@ -365,7 +364,7 @@ function intoShard(ctx, session, r) {
   L.splice(i, 1);
   list(inv, 'shardPets').push(r.petRec);
   inv.takeOne(at);
-  giveOrChest(inv, full);
+  inv.giveOrStore(full);
   inv.changed();
   return () => { leave(ctx, ownerOf(session), r); say(session, `${title(r.petRec)} goes into the soul shard.`); };
 }
@@ -383,7 +382,7 @@ function useShard(ctx, session, i, it) {
     Object.assign(orders(rec), { move: 'follow', go: null, stay: null });
     petsOf(inv).push(rec);
     inv.takeOne(i);
-    giveOrChest(inv, G.SOUL_SHARD);
+    inv.giveOrStore(G.SOUL_SHARD);
     inv.changed();
     return () => { gather(ctx, o); say(session, `The ${low(kind)} bursts out of the soul shard and follows you.`); };
   }
@@ -394,7 +393,7 @@ function useShard(ctx, session, i, it) {
   if (body) {
     inv.takeOne(i);
     list(inv, 'deadShards').push(body.rec);
-    giveOrChest(inv, G.DEAD_SHARD);
+    inv.giveOrStore(G.DEAD_SHARD);
     inv.changed();
     return () => { bodies.splice(bodies.indexOf(body), 1); buried(ctx, body, true); say(session, `You seal your ${low(body.rec.kind)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
   }
@@ -409,7 +408,7 @@ function npcInfo(ctx, session, name, topic) {
   const inv = inventoryOf(ctx, session), G = ctx.game['app/data/capture.js'];
   if (name === 'Captain Seahorse' && (topic === 'netjob' || topic === 'netjob-yes')) {
     const r = G.netJob(inv.L, topic === 'netjob' ? 'ask' : 'accept');
-    if (r.give && !giveOrChest(inv, r.give)) r.text += ' Your backpack is full, so I put it in your chest.';
+    if (r.give && !inv.giveOrStore(r.give)) r.text += ' Your backpack is full, so I put it in your chest.';
     inv.changed();
     return r;
   }
@@ -428,7 +427,7 @@ function npcInfo(ctx, session, name, topic) {
   inv.changed();
   if (!room(ctx, inv)) {
     list(inv, 'shardPets').push(rec);
-    giveOrChest(inv, full);
+    inv.giveOrStore(full);
     return { text: `It is done. You already have ${G.MAX_FOLLOWERS} following you, so your ${kind} wakes inside a soul shard. Let it out when there is room.` };
   }
   petsOf(inv).push(rec);                 // it stands beside you on the next check

@@ -9,10 +9,11 @@
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
 // magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift (others see it: disguise.mjs). Field runes leave lasting fields (fields.mjs), and the
-// Destroy Field, Destroy Magic Wall and Disintegrate runes clear them, walls and bodies. Antidote cures, Stealth hides you from
+// Destroy Field, Destroy Magic Wall and Disintegrate runes clear them, walls and bodies. What a rune does to creatures and bodies happens
+// when its stone lands (L147); whom an attack rune hits is settled as it is thrown. Antidote cures, Stealth hides you from
 // creatures until you attack (creatures.mjs). Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
-import { begun, seen } from './late.mjs';
+import { begun, seen, soon } from './late.mjs';
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby } from './players.mjs';
@@ -200,7 +201,7 @@ export function cast(session, msg, ctx) {
 
 const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon', 'cure', 'stealth', 'destroyfield', 'destroywall', 'disintegrate']);
 // main.js: summons last 3 minutes; mages may have 3, others 2; the mana to convince each kind (from the server's monster files)
-const STONE_SPEED = 16;   // metres a second (main.js throwStone)
+const STONE_SPEED = 16, BOLT_SPEED = { missile: 22, paralyze: 20, convince: 20 };   // metres a second (main.js throwStone, useRune)
 const SUMMON_SECS = 180, MAX_SUMMONS = 2, MAGE_SUMMONS = 3;
 const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
 const summonsOf = (C, session) => [...C.all].filter((r) => r.friend && !r.pet && !r.dead && r.owner && r.owner.session === session);
@@ -245,6 +246,8 @@ function cureParalyze(session) {
   delete session.buffs.paralyze;
   session.send({ t: 'buff', kind: 'paralyze', secs: 0 });
 }
+/** no walls or fields from runes there: in a protection zone, or in the house of a player who hasn't let you in */
+const noRunes = (ctx, session, p) => !!ctx.game['app/game/zones.js'].protectedAt(session.area, p) || !!ctx.buildings?.shut?.(session.area, p, session.character.id);
 const runeCdKey = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'H' : r.kind === 'chameleon' || r.kind === 'stealth' ? 'S' : 'A');
 
 export function rune(session, msg, ctx) {
@@ -289,7 +292,11 @@ export function rune(session, msg, ctx) {
   if (creature ? (single || blast) && !creature.player && !boltReaches(ctx, session, creature) : blast && !blastReaches(ctx, session, { x: cx, y: spotY(cx, cz), z: cz })) return no(IN_THE_WAY);
   const from0 = { x: cx, y: blast ? spotY(cx, cz) : cy, z: cz }, caught = (o) => blastReaches(ctx, session, o, { from: from0 });   // no closed wall between where it goes off and o
 
-  const flies = Math.hypot(cx - P.x, cz - P.z) / STONE_SPEED;   // seconds until the thrown stone lands: walls and fields show then
+  const flies = Math.hypot(cx - P.x, cz - P.z) / (BOLT_SPEED[r.kind] || STONE_SPEED);   // seconds until the thrown stone lands
+  // walls and fields show then. The thrower threw it a little earlier than the server heard of it, and hears back a little later
+  const shows = (s) => (s === session ? Math.max(0, flies - (session.rtt || 0)) : flies);
+  const area = session.area, here = () => ctx.players.get(c.id) === session && session.area === area;   // whoever left the world or this map in the meantime does nothing here any more
+  const onLanding = (go, early = 0) => { const wait = flies - early; if (wait > 0) soon(ctx, wait, go); else go(); };
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
   if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
     M.group[key] = from + RN.RUNE_COOLDOWN.heal;
@@ -307,13 +314,14 @@ export function rune(session, msg, ctx) {
   if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
   if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
     let n = 0;
-    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6, flies);
-    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8, flies);
-    else n = ctx.loot?.crumble?.(session.area, cx, cz, 1.6) ?? 0;
+    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6, shows);
+    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8, shows);
+    else n = ctx.loot?.lies?.(area, cx, cz, 1.6) ? 1 : 0;
     // with nothing there the rune is kept, as Animate Dead does (L37)
     if (!n) return warn(r.kind === 'disintegrate' ? 'There is no body there.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.');
     M.group[key] = from + RN.RUNE_COOLDOWN.attack;
     takeRune();
+    if (r.kind === 'disintegrate') onLanding(() => ctx.loot.crumble(area, cx, cz, 1.6));
     return;
   }
   if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)
@@ -325,33 +333,50 @@ export function rune(session, msg, ctx) {
   if (r.kind === 'convince' || r.kind === 'animate') {
     if (!C) return;
     const most = ['sorcerer', 'druid', 'necromancer'].includes(c.vocation) ? MAGE_SUMMONS : MAX_SUMMONS;
-    if (summonsOf(C, session).length >= most) return warn('You cannot control more creatures.');
+    const full = () => summonsOf(C, session).length + (session.rising || 0) >= most;   // rising: those whose rune is still in the air
+    if (full()) return warn('You cannot control more creatures.');
     if (r.kind === 'convince') {
       if (!creature || creature.player) return warn(creature ? "You can't convince a player." : 'Aim at a creature.');
       if (creature.friend) return warn('That one is already on your side.');
+      if (creature.wooed > now) return warn('Another rune is already on its way to that one.');
       const cost = CONVINCE_MANA[creature.def.name] || 0, name = creature.def.name.toLowerCase();
       if (!(creature.def.flags && creature.def.flags.convinceable) || !cost) return warn(`You can't convince a ${name}.`);
       if (c.mana < cost) return warn(`Convincing a ${name} takes ${cost} mana.`);
       M.group[key] = from + RN.RUNE_COOLDOWN.attack;
+      creature.wooed = now + flies + 0.1;
       change(ctx, [session], () => { c.mana -= cost; const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
-      summon(ctx, C, session, creature);
-      session.send({ t: 'sys', kind: 'note', text: `The ${name} follows you now (${SUMMON_SECS / 60} min).` });
       sendStats(ctx, session);
+      session.rising = (session.rising || 0) + 1;
+      onLanding(() => {
+        session.rising--;
+        if (!here()) return;
+        if (!alive(creature) || creature.gone) return warn(`Your rune came too late for the ${name}.`);
+        summon(ctx, C, session, creature);
+        session.send({ t: 'sys', kind: 'note', text: `The ${name} follows you now (${SUMMON_SECS / 60} min).` });
+      });
       return;
     }
     // animate dead: the nearest body close by rises as a skeleton
     const ax = msg.x !== undefined ? cx : P.x, az = msg.x !== undefined ? cz : P.z;
     let body = null, bd = 3.5;
-    for (const o of C.sim.list) if (o.dead && !o.risen) { const d = Math.hypot(o.x - ax, o.z - az); if (d < bd) { bd = d; body = o; } }
+    for (const o of C.sim.list) if (o.dead && !o.risen && !o.dust) { const d = Math.hypot(o.x - ax, o.z - az); if (d < bd) { bd = d; body = o; } }
     if (!body) return warn('There is no corpse close by.');
     M.group[key] = from + RN.RUNE_COOLDOWN.attack;
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
-    body.risen = true;
-    const sk = C.add('Skeleton', body.x, body.z, P.yaw || 0, body.y);
-    if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'note', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
+    body.risen = true;   // nobody else can raise it now
+    session.rising = (session.rising || 0) + 1;
+    const wait = Math.hypot(body.x - P.x, body.z - P.z) / STONE_SPEED;   // (the stone flies to the body)
+    soon(ctx, wait, () => {
+      session.rising--;
+      if (!here()) { body.risen = false; return; }
+      if (!body.loot?.length) body.dust = true;   // (with something left in it, it goes on lying there)
+      ctx.loot?.dust?.(area, [body]);
+      const sk = C.add('Skeleton', body.x, body.z, P.yaw || 0, body.y);
+      if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'note', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
+    });
     return;
   }
-  if (['wall', 'prison', 'field'].includes(r.kind) && ctx.game['app/game/zones.js'].protectedAt(session.area, { x: cx, y: cy, z: cz })) return warn("You can't do that in a protection zone.");
+  if (['wall', 'prison', 'field'].includes(r.kind) && noRunes(ctx, session, { x: cx, y: cy, z: cz })) return warn("You can't do that in a protection zone.");
   if (r.kind === 'wall' || r.kind === 'prison') {   // the game's addWall: walls, or a prison of eight round the spot
     const near = Math.hypot(cx - P.x, cz - P.z);
     if (r.kind === 'wall' && near < 0.9) return warn('Too close: step back first.');
@@ -366,7 +391,8 @@ export function rune(session, msg, ctx) {
     const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     for (const [i, j] of spots) {
       const x = cx + i, z = cz + j, h = ctx.world.heightAt ? ctx.world.heightAt(session.area, x, z, cy + 1) : null;
-      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z, flies);
+      const y = Number.isFinite(h) ? h : cy;
+      if (!noRunes(ctx, session, { x, y, z })) addWall(ctx, session.area, r, x, y, z, shows);   // none inside a house: L144
     }
     return;
   }
@@ -388,26 +414,29 @@ export function rune(session, msg, ctx) {
   }
 
   const hits = [];   // [creature, dmg, opts]
+  let also = null;   // what it does besides, as it lands
   const by = session;
   if (r.kind === 'missile' && creature) {
     const dmg = RN.rollRune(r, kit);
     if (!r.burn || dmg > 0) hits.push([creature, dmg, { element: r.element, blockArmor: false, by }]);
-    if (r.burn && !creature.player) { C.sim.burn(creature, r.burnTotal(kit.level, kit.magic)); creature.aggro = true; creature.burnBy = session; }
+    if (r.burn && !creature.player) also = () => { if (!alive(creature)) return; C.sim.burn(creature, r.burnTotal(kit.level, kit.magic)); creature.aggro = true; creature.burnBy = session; };
   } else if (r.kind === 'missile') {
     // it hit nothing
   } else if (r.kind === 'paralyze' && creature.player) {
     paralyzePlayer(ctx, session, creature.player, r);
     ctx.pvp.attacked(session, creature.player);
   } else if (r.kind === 'paralyze') {
-    C.sim.slow(creature, r.slow, r.duration);
+    also = () => { if (alive(creature)) C.sim.slow(creature, r.slow, r.duration); };
   } else {
     const cs = Math.cos(yaw), sn = Math.sin(yaw);
     const tiles = RN.areaTiles(r.area).map(([rt, fw]) => ({ x: cx + rt * cs + fw * sn, z: cz - rt * sn + fw * cs }));
     if (r.kind === 'polymorph' || r.kind === 'drunk') {
-      for (const o of C ? [...C.all] : []) {   // creatures only, as in the game
-        if (!alive(o) || Math.abs(o.x - cx) > 1.5 + (o.radius || 0.2) || Math.abs(o.z - cz) > 1.5 + (o.radius || 0.2) || !caught(o)) continue;
-        if (r.kind === 'drunk') C.sim.drunk(o, r.duration); else C.sim.polymorph(o, r.duration);
-      }
+      also = () => {
+        for (const o of C ? [...C.all] : []) {   // creatures only, as in the game, and those that are there when it lands
+          if (!alive(o) || Math.abs(o.x - cx) > 1.5 + (o.radius || 0.2) || Math.abs(o.z - cz) > 1.5 + (o.radius || 0.2) || !caught(o)) continue;
+          if (r.kind === 'drunk') C.sim.drunk(o, r.duration); else C.sim.polymorph(o, r.duration);
+        }
+      };
     } else {
       const F = r.kind === 'field' ? RN.FIELDS[r.field] : null;
       for (const o of C ? [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session, true) : [])] : []) {
@@ -424,16 +453,29 @@ export function rune(session, msg, ctx) {
     addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => {   // each on the ground under it, on a slope too
       const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
       return { x, z, y: spotY(x, z) };
-    }).filter(caught), r.field, cy, session, flies);
+    }).filter((t) => caught(t) && !noRunes(ctx, session, t)), r.field, cy, session, shows);
     if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
-    for (const [o] of hits) (o.player || o).fieldCd = now + 2;   // the bomb was their first hurt from it; the fields go on in 2 s
+    for (const [o] of hits) (o.player || o).fieldCd = now + 2 + (o.player ? 0 : flies);   // the bomb is their first hurt from it; the fields go on in 2 s
   }
-  for (const [o, dmg, opts] of hits) {
-    if (o.dead) continue;
-    const lost = C.sim.hit(o, dmg, P.x, P.z, opts);
-    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: lost, kind: 'rune', ...(lost ? {} : { miss: true }) });
-  }
-  reward(ctx, session, creature || (hits[0] && hits[0][0]) || null, { kills: hits.map(([o]) => o), spend });
+  const strike = (list) => {
+    for (const [o, dmg, opts] of list) {
+      if (!alive(o)) continue;
+      const lost = C.sim.hit(o, dmg, P.x, P.z, opts);
+      tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: lost, kind: 'rune', ...(lost ? {} : { miss: true }) });
+    }
+    return list.map(([o]) => o);
+  };
+  // other players are hurt at once, as before: who may be hurt has just been asked (pvp.mjs)
+  reward(ctx, session, null, { kills: strike(hits.filter(([o]) => o.player)), spend });
+  const wild = hits.filter(([o]) => !o.player);
+  if (!wild.length && !also) return;
+  // The numbers go to the thrower and to those beside them: half of the thrower's line early, so that neither sees them long before or
+  // after the stone lands. What the thrower's own page shows by itself as it lands (Polymorph, Drunkenness) is not early for the others
+  onLanding(() => {
+    if (!here()) return;
+    also?.();
+    if (wild.length) reward(ctx, session, null, { kills: strike(wild) });
+  }, ['polymorph', 'drunk'].includes(r.kind) ? 0 : (session.rtt || 0) / 2);
 }
 
 export const messages = { cast, rune };

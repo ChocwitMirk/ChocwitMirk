@@ -6,7 +6,7 @@
 
 import { inventoryOf, sendStats, change, dropAll } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
-import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe } from './players.mjs';
+import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe, wakeSpot } from './players.mjs';
 import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
@@ -172,8 +172,8 @@ export function die(ctx, session, by, { player = false } = {}) {
   try { ({ washed = false, ...rest } = restsAt(ctx, area, at)); } catch (e) { ctx.log.warn(`what ${c.name} lost stays where they died: ${e.message}`); }
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
-  // your bed (S32) if you have one in this area, else the area's spawn: there too from your second death in one raid on (F46)
-  const again = !!ctx.raids?.diedAgain?.(session), bed = !again && ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(area, c.id) : null, sp = bed || ctx.world.spawnPoint(area);
+  // your own house, else the nearest temple (wakeSpot): there too from your second death in one raid on (F46)
+  const again = !!ctx.raids?.diedAgain?.(session), sp = wakeSpot(ctx, c, !!inv.data?.leftTutorial, area, at, again);
   let lost = { exp: 0, items: [], blessings: 0 }, show = null;
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
@@ -183,13 +183,14 @@ export function die(ctx, session, by, { player = false } = {}) {
       // all in one save, so a server that stops right now finds them awake in their bed, not where they fell with nothing left (L25)
       inv.L.body = { area, ...rest, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
       c.hp = maxHp(c, ctx);
-      Object.assign(session.pos, { x: sp.x, y: sp.y, z: sp.z });
+      Object.assign(session.pos, { x: sp.x, y: sp.y, z: sp.z }); session.area = sp.area;
       return lost;
     }, (l) => dropAll(ctx, area, l.items, c.name, rest));
-  } catch (e) { Object.assign(session.pos, at); ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
+  } catch (e) { Object.assign(session.pos, at); session.area = area; ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
   if (typeof show === 'function') show();
   session.send({ t: 'died', by: String(by).slice(0, 80), lost });
   c.hp = maxHp(c, ctx);
+  session.area = area;                 // place() tells whoever has to know that they left
   try { place(ctx, session, sp); } catch (e) { ctx.log.warn(`${c.name} died but couldn't be moved to the spawn: ${e.message}`); }
   // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
   if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });

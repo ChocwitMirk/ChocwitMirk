@@ -64,12 +64,52 @@ export function findHouses(world, area) {
   return out.filter((h) => h[2] - h[0] > 2 && h[3] - h[1] > 2).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[4] - b[4]);
 }
 
+/** the safety signs: for every house, beside each doorway that somebody can walk through. [x, y, z, the way it faces], y in the middle of the sign; a fifth number: it stands on a post.
+ *  A house without an open door gets none, so nobody runs to a shut one (F146) */
+export function findSigns(world, area, houses) {
+  const w = world.get(area).world, out = [], r2 = (v) => Math.round(v * 100) / 100;
+  const free = (x, y, z, r = 0.3) => !world.blocked(area, x, y, z, { r });
+  const solid = (x, y, z) => w.near(x, z).some((b) => b.tag !== 'trunk' && x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.min[1] < y && b.max[1] > y);
+  for (const h of houses) {
+    const mx = (h[0] + h[2]) / 2, mz = (h[1] + h[3]) / 2, hx = (h[2] - h[0]) / 2, hz = (h[3] - h[1]) / 2, c = Math.cos(h[6] || 0), s = Math.sin(h[6] || 0), y0 = h[4] + 0.5;
+    const at = (X, Z) => [mx + X * c + Z * s, mz - X * s + Z * c];              // from the house's own frame to the map (houseAt turns the other way)
+    const doors = [];
+    for (const low of [false, true]) if (!doors.length) for (const [ox, oz, half, reach] of [[0, 1, hx, hz], [0, -1, hx, hz], [1, 0, hz, hx], [-1, 0, hz, hx]]) {
+      const p = (u, d) => at(ox * (reach + d) + (ox ? 0 : u), oz * (reach + d) + (ox ? u : 0));
+      /** can one walk from 0.7 m inside to 1.3 m outside there? */
+      const open = (u) => { let y = y0; for (let d = -0.7; d <= 1.31; d += 0.1) { const [x, z] = p(u, d), g = w.surfaceAt(x, z, y + 0.65).h; if (g - y > 0.65 || y - g > 1.2 || !free(x, g + 0.02, z)) return false; y = g; } return true; };
+      /** a low door over a sill, as in Svargrond's longhouse: by the steps that the server lets a player take */
+      const tight = (u) => { let [x, z] = p(u, -0.7), at = { x, y: w.surfaceAt(x, z, y0 + 0.45).h, z }; for (let d = -0.5; d <= 1.6; d += 0.2) { [x, z] = p(u, d); const to = [w.surfaceAt(x, z, at.y + 0.6).h, at.y].map((y) => ({ x, y, z })).find((q) => !world.step(area, at, q)); if (!to) return false; at = to; } return true; };
+      const runs = [];
+      let run = null;
+      for (let u = -half + 0.3; u <= half - 0.29; u += 0.1) { if ((low ? tight : open)(u)) { if (!run) runs.push(run = [u, u]); run[1] = u; } else run = null; }
+      for (const [a, b] of runs) doors.push({ ox, oz, a: a - 0.3, b: b + 0.3, w: b - a, p, half });
+    }
+    doors.sort((a, b) => b.w - a.w);
+    for (const d of doors.slice(0, 2)) {
+      const face = Math.atan2(...[at(d.ox, d.oz)].map(([x, z]) => [x - mx, z - mz])[0]);
+      // the outer face of the wall there at that height: coming from outside. null: no wall
+      const wall = (u, y) => { for (let q = 1.2; q > -0.1; q -= 0.02) { const [x, z] = d.p(u, q); if (solid(x, y, z)) return q; } return null; };
+      const fits = (u, y) => { const L = [-0.26, 0, 0.26].flatMap((i) => [-0.3, 0, 0.3].map((j) => wall(u + i, y + j))); return L.every((q) => q !== null && q < 1.1) && Math.max(...L) - Math.min(...L) < 0.12 ? Math.max(...L) : null; };
+      const M = (d.a + d.b) / 2, tries = [[d.b + 0.5, 2], [d.a - 0.5, 2], [d.b + 0.8, 2], [d.a - 0.8, 2], [d.b + 0.4, 1.7], [d.a - 0.4, 1.7], [M, 2.75], [M, 2.5], [M, 3], [d.b + 1.1, 2], [d.a - 1.1, 2]];
+      const hit = tries.map(([u, y]) => [u, y, fits(u, y0 + y)]).find((q) => q[2] !== null);
+      const [u, y, q] = hit || [d.b + 0.45, 2, 0.25], [x, z] = d.p(u, q + 0.05);
+      const foot = hit ? [] : [r2(w.surfaceAt(x, z, y0 + 0.5).h)];               // no wall there: it stands on a post, from this height up
+      out.push(Object.assign([r2(x), r2(y0 + y), r2(z), r2(face), ...foot], { hung: !hit, house: h, door: d.p(M, 1.3), wide: d.w }));
+    }
+  }
+  return out;
+}
+
 if (import.meta.main ?? process.argv[1]?.endsWith('find-houses.mjs')) {
   const game = loadGameModules().modules, keys = Object.keys(TOWNS), world = await createWorld({ game, startArea: keys[0], keys });
   for (const area of keys) {
     const L = findHouses(world, area), lines = []; let line = '   ';
     for (const h of L) { const t = ` [${h.join(', ')}],`; if (line.length + t.length > 170) { lines.push(line); line = '   '; } line += t; }
     console.log(`  ${area}: [   // ${L.length}\n${[...lines, line].join('\n')}\n  ],`);
+    const S = findSigns(world, area, L); lines.length = 0; line = '   ';
+    for (const g of S) { const t = ` [${g.join(', ')}],`; if (line.length + t.length > 170) { lines.push(line); line = '   '; } line += t; }
+    console.log(`  signs, ${area}: [   // ${S.length} at ${new Set(S.map((g) => g.house)).size} houses, ${S.filter((g) => g.hung).length} with no wall found beside the door\n${[...lines, line].join('\n')}\n  ],`);
   }
   process.exit(0);
 }

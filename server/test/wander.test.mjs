@@ -75,3 +75,50 @@ for (const area of ['island', 'rookgaard']) test(`${area}: nor on the walks that
   const { out } = wander({ game, world, area, bodies: 150, seconds: 20, seed: 4 });
   assert.equal(out.length, 0, out.slice(0, 5).map((o) => `${o.why}, ${o.doing}: ${o.from} -> ${o.to}`).join('; '));
 });
+
+// L143
+const plain = () => { const w = new (game['app/sim/world.js'].World)(), n = 65; w.setTerrain({ heights: new Float32Array(n * n), n, x0: -32, z0: -32, cs: 1, waterLevel: -1000, seaLimit: -Infinity }); return w; };
+const dice = (q) => () => { q = (q + 0x6D2B79F5) | 0; let t = Math.imul(q ^ (q >>> 15), 1 | q); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const own = (key, w) => { world.areas.set(key, { ...world.get('homestead'), key, name: key, world: w, rides: [], jumps: [], trips: [], levels: null, spawn: { x: 0, y: 0, z: 0 } }); return key; };
+
+test('a closed room stays closed, in and out, whatever small moves somebody sends', () => {
+  let tried = 0;
+  for (const [thick, high, y0] of [[0.2, 3, 0], [0.3, 2.5, 0], [0.2, 3, -0.5], [1, 1.75, 0], [2, 1.6, -1], [0.3, 2, 0.9]]) {
+    const w = plain(), R = 2, o = R + thick, wall = (a, b, c, d) => {
+      w.addBox(a, y0, b, c, high, d, { tag: 'editor' });
+      w.addBox(a, 0, b, c, 0.35, d, { tag: 'editor' });              // and a skirting board in it
+    };
+    wall(-o, -o, o, -R); wall(-o, R, o, o); wall(-o, -R, -R, R); wall(R, -R, o, R);
+    const area = own('room', w);
+    for (let k = 0; k < 40; k++) {
+      const rnd = dice(k * 977 + 1), into = k % 2, side = k % 4 < 2 ? 1 : -1, out = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > (into ? R : o);
+      let at = { x: side * (into ? o + 0.4 : R - 0.4), y: 0, z: 0 };
+      for (let i = 0; i < 400; i++) {
+        const to = { x: at.x + (rnd() - 0.5) * 1.2 * rnd(), y: rnd() < 0.5 ? 0 : rnd() * 1.29, z: at.z + (rnd() - 0.5) * 1.2 * rnd() }; tried++;
+        if (rnd() < 0.5) to.x = at.x + (into ? -1 : 1) * Math.sign(at.x) * rnd() * 0.6;
+        if (world.step(area, at, to) === null) at = to;
+        const solid = Math.max(Math.abs(at.x), Math.abs(at.z)) > R + 0.02 && Math.max(Math.abs(at.x), Math.abs(at.z)) < o - 0.02;
+        assert.ok(!solid && out(at) === !!into, `${into ? 'in' : 'out'}, wall ${thick} thick and ${high} high, move ${i}: ${JSON.stringify(at)}`);
+      }
+    }
+  }
+  assert.ok(tried > 90000);
+});
+
+test('among walls, doorways, crates, sills, beams and stairs nobody is pulled back', () => {
+  for (let seed = 1; seed <= 4; seed++) {
+    const w = plain(), rnd = dice(seed), box = (x, y, z, dx, dy, dz) => w.addBox(x, y, z, x + dx, y + dy, z + dz, { tag: 'editor' });
+    for (let i = -28; i < 28; i += 7) for (let j = -28; j < 28; j += 7) {
+      const t = 0.2 + rnd() * 0.2, L = 5, d = 1 + rnd() * 2;
+      box(i, 0, j, L, 3, t); box(i, 0, j, t, 3, L); box(i, 0, j + L, d, 3, t); box(i + d + 1.1, 0, j + L, L - d - 1.1, 3, t); box(i + d, 2.1, j + L, 1.1, 0.9, t);   // a room with a doorway
+      box(i + L, 0, j, t, 0.3 + rnd() * 0.9, L); box(i + L, 2.2, j, t, 0.8, L);                                                                                     // a sill with a beam over it
+      for (let k = 0; k < 5; k++) box(i + 0.5 + rnd() * 3.5, 0, j + 0.5 + rnd() * 3.5, 0.3 + rnd(), 0.2 + rnd() * 1.3, 0.3 + rnd());                                // crates
+      for (let k = 0; k < 6; k++) box(i + L + 0.3 + k * 0.25, 0, j + 1, 0.25, (k + 1) * 0.35, 1.2);                                                               // steps
+    }
+    for (const hz of [15, 6]) {
+      const { out, moves } = wander({ game, world, area: own('houses', w), bodies: 60, seconds: 20, seed, hz });
+      assert.ok(moves > 5000);
+      assert.equal(out.length, 0, `seed ${seed}, ${hz} a second: ${out.length} of ${moves}: ` + out.slice(0, 5).map((o) => `${o.why}, ${o.doing}: ${o.from} -> ${o.to}`).join('; '));
+    }
+  }
+});

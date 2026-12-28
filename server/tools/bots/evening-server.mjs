@@ -161,7 +161,7 @@ const DO = {
   /** L149: everybody against everybody in the middle of Carlin, with runes. Nobody is healed; whoever dies is back after three seconds */
   brawl({ ids }) {
     const { RUNES } = ctx.game['app/data/runes.js'], item = (id) => RUNES.find((r) => r.id === id).item;
-    const again = (id) => { const s = who(id); if (!s) return; ready(s, s.character.vocation, BRAWL[s.character.vocation].map((r) => [item(r), 30])); s.character.hp = maxHp(s.character, ctx); s.character.mana = maxMana(s.character, ctx); sendStats(ctx, s); put(s, 'lootalulu', CARLIN, 24); };
+    const again = (id) => { const s = who(id); if (!s) return; ready(s, s.character.vocation, BRAWL[s.character.vocation].map((r) => [item(r), 30])); s.character.hp = maxHp(s.character, ctx); s.character.mana = maxMana(s.character, ctx); sendStats(ctx, s); for (let i = 0; i < 20; i++) { put(s, 'lootalulu', CARLIN, 24); if (!ctx.game['app/game/zones.js'].noFightAt('lootalulu', s.pos)) break; } };   // (not in the temple or a house)
     ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4]); again(id); } });
     ctx.on('player:died', (s) => setTimeout(() => again(s.character.id), 3000));
     setInterval(() => {

@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGameModules } from '../shared/game-modules.mjs';
+import { giveOrChest, toChest } from '../src/inventory.mjs';
+import { captainBag } from '../src/quests.mjs';
 
 const { Inventory, itemById, CATALOG, expForLevel } = loadGameModules().modules['app/game/inventory.js'];
 const WOOD = 5901, ARROW = 2544, SWORD = 2376, GOLD = 2148;
@@ -20,6 +22,19 @@ test('what does not fit in the backpack is in the chest, all of it and only once
   }
   const inv = full(); inv.L.bag.pop();
   assert.equal(inv.giveOrStore(WOOD, 5), true); assert.equal(inv.data.chest.length, 0);
+});
+
+test('L150: the server puts all of it in the chest too, also several of a thing that does not stack (two helmets of a supply drop)', () => {
+  for (const id of [SWORD, WOOD, ARROW, GOLD]) {
+    const inv = full();
+    assert.equal(giveOrChest(null, inv, id, 2), false); assert.equal(inChest(inv, id), 2, itemById(id).name);
+    toChest(null, inv, id, 150); assert.equal(inChest(inv, id), 152, itemById(id).name);
+  }
+});
+
+test('L150: the captain\'s bag goes to the chest when you wear one and your backpack is full, once', () => {
+  const inv = full(), BAG = 1987; inv.L.equip.pack = BAG; while (inv.give(SWORD));
+  assert.match(captainBag(inv), /in your chest/); assert.equal(captainBag(inv), ''); assert.equal(inChest(inv, BAG), 1);
 });
 
 test('every item, taken out again, is as many as went in', () => {

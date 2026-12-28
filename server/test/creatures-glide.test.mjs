@@ -60,3 +60,34 @@ test('a server that says no time is followed as well', () => {
   const l = watch({ hz: 10, way: (t) => [0, 2 * t], stamped: false }).filter((s) => s.t > 3);
   assert.ok(uneven(l, 2) < 0.15, `uneven by ${uneven(l, 2)}`);
 });
+/** a player stands in its way and the page shoves it aside, `shove(r, t)`; how far it moves in one picture at most, and where it is in the end */
+function shoved(shove) {
+  const real = performance.now; let now = 100; performance.now = () => now * 1000;
+  try {
+    const net = Object.create(P), w = { nid: 1, way: [], gap: 0.1, r: { x: 0, y: 0, z: 0, yaw: 0, speed: 0 } }, r = w.r; r.net = { wild: w };
+    let most = 0, far = 0;
+    for (let f = 0; f < 240; f++) {
+      now = 100 + f / 60; if (f % 6 === 0) w.way.push({ x: 0, y: 0, z: f / 60, yaw: 0, t: now });
+      const x = r.x, z = r.z; shove(r, f / 60); net.mirrorStep({}, r, 1 / 60); most = Math.max(most, Math.hypot(r.x - x, r.z - z)); far = Math.max(far, Math.abs(r.x));
+    }
+    return { most, far, x: r.x };
+  } finally { performance.now = real; }
+}
+test('who is shoved aside on your page goes there and comes back without a jump', () => {
+  for (const by of [0.4, 0.55, 0.8, 1.6]) {
+    const s = shoved((r, t) => { if (t > 1 && t < 2 && r.x < by) r.x = by; });
+    assert.ok(s.most < 0.2, `shoved ${by} m: moved ${s.most} m in one picture`); assert.ok(s.far > Math.min(0.5, by * 0.6), `and does make room: ${s.far}`); assert.ok(Math.abs(s.x) < 0.01, `and is back: ${s.x}`);
+  }
+});
+test('who was ridden and let go glides back from where it stands', () => {
+  const real = performance.now; let now = 100; performance.now = () => now * 1000;
+  try {
+    const net = Object.create(P), w = { nid: 1, way: [], gap: 0.1, r: { x: 0, y: 0, z: 0, yaw: 0, speed: 0 } }, r = w.r; r.net = { wild: w }; let most = 0;
+    for (let f = 0; f < 240; f++) {
+      now = 100 + f / 60; if (f % 6 === 0) w.way.push({ x: 0, y: 0, z: f / 60, yaw: 0, t: now });
+      if (f > 60 && f < 120) { r.x = 1; r.z = f / 60; continue; }   // its rider carries it, a little ahead
+      const x = r.x, z = r.z; net.mirrorStep({}, r, 1 / 60); if (f >= 120) most = Math.max(most, Math.hypot(r.x - x, r.z - z));
+    }
+    assert.ok(most < 0.3, `moved ${most} m in one picture`); assert.ok(Math.abs(r.x) < 0.01, `and is back: ${r.x}`);
+  } finally { performance.now = real; }
+});

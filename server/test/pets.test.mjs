@@ -218,6 +218,23 @@ test('pets and mounts on a server', async (t) => {
     await until('it stands there again', () => mine(id));
   });
 
+  await t.test('L150: with a full backpack its shard joins those in the chest, and all of them come out again', async () => {
+    const { id } = pets()[0], inv = anna.inv(), had = structuredClone([inv.L.bag, inv.L.stack, inv.data.chest, inv.data.chestStack]);
+    const use = (item) => anna.send({ t: 'inv', op: 'use', from: `bag:${inv.bagIndex(item)}`, item });
+    change(ctx, [anna.s], () => { inv.data.chest = []; inv.data.chestStack = {}; inv.putAway(RAT_SHARD, 4); inv.give(SHARD, 2); while (inv.give(2376)); });
+    anna.got.length = 0;
+    use(SHARD);
+    await anna.said(/goes into the soul shard/);
+    assert.deepEqual([inv.data.chest, inv.data.chestStack], [[RAT_SHARD], { [RAT_SHARD]: 5 }], 'one place with five, not two that both say four');
+    change(ctx, [anna.s], () => { inv.L.bag = []; inv.L.stack = {}; inv.fromChest(0); });
+    assert.equal(inv.count(RAT_SHARD), 5); assert.equal(inv.data.chest.length, 0);
+    use(RAT_SHARD);
+    await anna.said(/bursts out/);
+    assert.equal(pets()[0].id, id);
+    change(ctx, [anna.s], () => { [inv.L.bag, inv.L.stack, inv.data.chest, inv.data.chestStack] = had; inv.changed(); });
+    await until('it stands there again', () => mine(id));
+  });
+
   await t.test("whom it fights and where it waits is told, a sealed soul's body goes, and Recall all fetches it from another area", async () => {
     const id = pets()[0].id, rat = mine(id), foe = near('Rat', 3), line = () => anna.of('pet').filter((m) => m.nid === rat.nid).at(-1);
     foe.maxHp = foe.hp = 5000;
