@@ -95,7 +95,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
     shoot: [{ move: 'bowShot', x: 4000, z: 4000 }, { move: 'stoneThrow' }, { move: 'constructor' }], chop: [{ x: C0.x, z: C0.z }],
     cast: [{ spell: 'constructor' }, { spell: 'conjureArrow' }, { spell: 'beacon' }, { spell: 'shapeshift' }], makerune: [{ rune: 'sd' }, { rune: 'constructor' }], rune: [{ rune: 'suddenDeath' }, { rune: 'chameleon' }, { rune: 'magicWall', x: P.x, z: P.z }],
     star: [{ id: 'stride' }, { id: 'constructor' }], point: [{}, {}], card: [{ d: 'constructor' }], falcon: [{}], noticed: [{ id: 'classes999' }, { id: 'constructor' }],
-    hq: [{ act: 'chart' }, { act: 'light' }, { act: 'cave' }], chest: [{}], bridge: [{ i: 0 }, { i: 999 }], airdrop: [{}], pluck: [{ yaw: 0 }],
+    hq: [{ act: 'chart' }, { act: 'light' }, { act: 'cave' }, { act: 'helmet' }], chest: [{}], bridge: [{ i: 0 }, { i: 999 }], airdrop: [{}], pluck: [{ yaw: 0 }],
     dis: [{ d: { k: 'l', n: 'Demon' } }, { d: { k: 'i', id: 2400, n: 1e9 } }],
     decor: [{ d: 'c_iron', x: C0.x, y: C0.y, z: C0.z + 1, yaw: 0 }, { d: 'stand', x: C0.x, y: C0.y, z: C0.z + 1, yaw: 0, it: 2400 }, { d: 'constructor', x: C0.x, y: C0.y, z: C0.z, yaw: 0 }],
     craft: [{ id: 40301 }, { slot: 'weapon' }, {}], sew: [{ part: 'shirt' }, { part: 'constructor' }], train: [{ station: 'melee', on: true }, { station: 'magic', on: true }],
