@@ -6292,11 +6292,12 @@ function ammoKindOf(w) {
 }
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
 const BOW_REACH = 3;   // v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
+const WAND_REACH = 2.5;   // L154 (CM: "wands and rods should be at least 10 meters with some shooting a little further"): 3 squares 4 m -> 10 m, 4 squares 5 m -> 12.5 m
 /** how far a weapon in your hand shoots or throws, in metres (L82: the shop and the tooltips say this; Tibia's `range` counts squares) */
 function reachOf(w) {
   const kind = ammoKindOf(w);
   if (w.weaponType === 'distance' && !kind) return __M["app/data/attacks.js"].SHOTS.throw.range;
-  return ((w.range || (kind ? 6 : 3)) + 1) * (kind === 'arrow' ? BOW_REACH : 1);
+  return ((w.range || (kind ? 6 : 3)) + 1) * (kind === 'arrow' ? BOW_REACH : w.weaponType === 'wand' ? WAND_REACH : 1);
 }
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
@@ -32725,7 +32726,7 @@ class SpellFx {
     this.scene.add(m);
     const dur = Math.max(0.08, from.distanceTo(to) / speed);
     this.missiles.push({ mesh: m, own: !opts.obj, from: from.clone(), to: to.clone(), t: 0, dur, onHit, element, col, trailT: 0,
-      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy, big });
+      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy, big, after: opts.after });
   }
   // what a missile leaves behind as it flies
   _trail(m) {
@@ -32848,6 +32849,7 @@ class SpellFx {
       const m = this.missiles[i];
       m.t += dt;
       const u = Math.min(1, m.t / m.dur);
+      if (m.after) m.after(m.to);   // L154: it flies after what it is meant for
       const prevX = m.mesh.position.x, prevY = m.mesh.position.y, prevZ = m.mesh.position.z;
       m.mesh.position.lerpVectors(m.from, m.to, u);
       m.mesh.position.y += Math.sin(u * Math.PI) * m.arc;
@@ -57347,7 +57349,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, aThing, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, ammoKindOf, BOW_REACH, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { AMMO_BY_ID, ammoKindOf, BOW_REACH, reachOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -72937,6 +72939,7 @@ function shotRange(move) {
   const w = inv.equipped('weapon');
   if (move.stone) return SHOTS.stone.range;   // v0.7.145
   if (move.shot === 'throw') return SHOTS.throw.range;
+  if (move.shot === 'wand' && w) return reachOf(w);   // L154
   const r = ((w && w.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
   return move.shot === 'bow' && ammoKindOf(w) === 'arrow' ? r * BOW_REACH : r;   // v0.7.347: bows reach much farther
 }
@@ -72995,7 +72998,9 @@ function fireShot(move) {
         // the charged pulse splashes onto creatures right next to the target
         for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3 && blastReaches(c, target)) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
       }
-    } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy });
+    } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy,
+      // L154: it always hits, and at 10 m a runner is 3 m further on when it lands. (Whoever jumps away from it, through a portal say, it doesn't follow)
+      after: target ? (p) => { if (!target.dead && Math.hypot(target.x - p.x, target.z - p.z) < 2) to.copy(p.set(target.x, target.y + (target.hitH || 0.2), target.z)); } : undefined });
     rig.kick(move.heavy ? 0.14 : 0.06);
     return;
   }
