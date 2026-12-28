@@ -49318,7 +49318,7 @@ const PREY = {
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
     where: "Minotaurs roam Lootalulu's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
-    where: 'One cyclops lives 140 metres west of Lootalulu\'s harbour, and one 120 metres south of Venore. New ones come after a minute, once you walk off. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
+    where: 'One cyclops lives 215 metres west of Lootalulu\'s harbour, and one 170 metres south of Venore. New ones come after a minute, once you walk off. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -65034,7 +65034,7 @@ function wayThere(p) {
 const PREY_AT = {
   rat: { area: 'newisland', x: -230, z: -154, by: { x: -226, z: -22, name: 'the pyramid bazaar' } }, spider: { area: 'lootalulu', x: 4, z: -212 },
   wolf: { area: 'newisland', x: 129, z: -106 }, goblin: { area: 'newisland', x: 62, z: -192 }, orc: { area: 'lootalulu', x: -364, z: 256 },
-  troll: { area: 'newisland', x: -77, z: -182 }, cyclops: { area: 'lootalulu', x: -220, z: 240 }, demon: { area: 'lootalulu', x: 216, z: -278 },
+  troll: { area: 'newisland', x: -77, z: -182 }, cyclops: { area: 'lootalulu', x: -290, z: 200 }, demon: { area: 'lootalulu', x: 216, z: -278 },
 };
 function preyWay(prey) {
   const w = PREY_AT[prey], P = ctrl.pos;
