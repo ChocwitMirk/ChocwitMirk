@@ -62448,11 +62448,13 @@ function mountEnd(quiet) {
   if (hero.preview && hero.preview.name === MOUNT.sitClip) hero.stopPreview();
   if (!c || c.dead || quiet || !creatures.list.includes(c)) return;
   // you step down beside it (whichever side is open)
-  const sx = Math.cos(ctrl.facing), sz = -Math.sin(ctrl.facing), off = (c.radius || 0.4) + 0.45;
+  const sx = Math.cos(ctrl.facing), sz = -Math.sin(ctrl.facing), off = (c.radius || 0.4) + 0.45, up = !ctrl.grounded;
   for (const s of [-1, 1, 0]) {
     const x = c.x + sx * off * s, z = c.z + sz * off * s;
-    if (s === 0 || !creatures.blocked(x, z, c.y + 0.1)) { ctrl.reset({ x, y: c.y + 0.05, z }, ctrl.facing); prev = ctrl.snapshot(); break; }
+    // (and nothing between: beside a thin wall or a fence you got off on the other side of it, L146)
+    if (s === 0 || (!creatures.blocked(x, z, c.y + 0.1) && !creatures.blocked((c.x + x) / 2, (c.z + z) / 2, c.y + 0.1))) { ctrl.reset({ x, y: c.y + 0.05, z }, ctrl.facing); prev = ctrl.snapshot(); break; }
   }
+  if (up) { ctrl.grounded = false; ctrl.sinceGrounded = 999; }   // off in the middle of a jump: you fall from there. You could jump again in the air, and online the server pulled you back (L146)
   c.goal = null; c.speed = 0;
 }
 // things that get you off
@@ -65721,7 +65723,7 @@ function updateCaveWays() {
     if (w.def.way === 'drop' && wayOpen(w) && dA < 0.45 && dyA > -0.6 && dyA < 0.9) { travelWay(w, true); return; }
     if (w.a.mouth) {                                              // into a cave mouth, anywhere across its opening
       const f = w.a.mouth, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = (P.x - f.X) * c - (P.z - f.Z) * s, lz = (P.x - f.X) * s + (P.z - f.Z) * c - f.face * f.k;
-      const inside = Math.abs(lx) < 2 * f.k && lz < 0.5 && lz > -1.6 * f.k && Math.abs(dyA) < 1.8 && dA < 2.8;   // 2.8: the server lets you go down from 3 m
+      const inside = Math.abs(lx) < 2 * f.k && lz < 0.5 && lz > -1.6 * f.k && Math.abs(dyA) < 1.8 && dA < 2.8;   // 2.8: the server lets you go down from 4.6 m
       if (!inside) w.left = true;                                 // coming out, you have to be out before you can go in again
       else if (w.left !== false) { travelWay(w, true); return; }
     } else if (w.def.walkIn) {                                           // v0.7.115: step into the ladder hole or the stairwell and down you go

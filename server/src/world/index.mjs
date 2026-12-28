@@ -97,7 +97,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     if (w.shoreDistance(from.x, from.z) < w.terrain.seaLimit && !w.isDeepWater(from.x, from.z, from.y)) return true;
     if (w.surfaceAt(from.x, from.z, from.y + 0.1).h > Math.max(w.terrainHeight(from.x, from.z), w.terrain.waterLevel ?? 0) + 0.3) return true;   // jumping off one nearer to the shore (L142)
     const r = MOVE.radius + 0.1;
-    return w.near(to.x, to.z).some((b) => !SOFT.has(b.tag) && b.tag !== 'ground' && b.max[1] > to.y - 0.5 && b.min[1] < to.y + MOVE.height &&
+    return w.near(to.x, to.z).some((b) => !SOFT.has(b.tag) && b.tag !== 'ground' && b.max[1] > to.y - 2 && b.min[1] < to.y + MOVE.height &&   // (2: over it, in the middle of a jump, L146)
       to.x > b.min[0] - r && to.x < b.max[0] + r && to.z > b.min[2] - r && to.z < b.max[2] + r);
   }
 
@@ -144,13 +144,13 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     return null;
   }
 
-  // The game's levelWay / changeFloor / floorSpot: from within 1.7 m of a ladder you land within 3 tiles of it, one floor on.
+  // The game's levelWay / changeFloor / floorSpot: from within 1.7 m of a ladder (3 here: you may have run on a metre since your last message, L146) you land within 3 tiles of it, one floor on.
   function ladder(area, from, to) {
     const LV = get(area).levels;
     if (!LV) return false;
     for (const t of LV.trans) {
       if (t.type !== 'use-up' && t.type !== 'use-down') continue;
-      if (Math.abs(from.y - t.y) > 2 || Math.hypot(from.x - t.x, from.z - t.zz) > 2.4) continue;
+      if (Math.abs(from.y - t.y) > 2 || Math.hypot(from.x - t.x, from.z - t.zz) > 3) continue;
       const z = t.type === 'use-up' ? t.z - 1 : t.z + 1, dy = to.y - LV.fy(z);
       if (Math.abs(to.x - t.x) > 3.6 * LV.T || Math.abs(to.z - t.zz) > 4.6 * LV.T) continue;
       if (z === 7 ? dy < -1.4 || dy > 4.3 : Math.abs(dy) > 1) continue;

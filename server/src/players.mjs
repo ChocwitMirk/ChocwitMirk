@@ -182,6 +182,12 @@ function brushed(w, from, to) {
   return top;
 }
 
+/** L146: out of the world, the page puts you back at the map's spawn (Controller.step's last lines). Refused, they fell again and again */
+function fellOut(ctx, area, from, to) {
+  const w = ctx.world.get(area).world, end = ctx.game['app/sim/controller.js'].outOfWorldY(w, ctx.game['app/sim/config.js'].MOVE.respawnY), sp = w.spawnPoint || { x: 0, y: 0, z: 2 };
+  return from.y < end + 6 && Math.hypot(to.x - sp.x, to.z - sp.z) < 3 && Math.abs(to.y - (sp.y || 0)) < 3 && !(w.surfaceAt(from.x, from.z, from.y + 0.5).h > end);
+}
+
 function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
@@ -202,22 +208,28 @@ function judge(ctx, session, to, now) {
   const budget = Math.min(Math.max(top, SLACK * mine0) * save, m.budget + dt * top);
   const far = len > Math.min(budget, top * 1.5);
   let why = far ? 'speed' : ctx.world.step(area, from, to);
+  const lev = session.levitate, hover = lev && now < lev.until && Math.hypot(to.x - lev.x, to.z - lev.z) <= 3.5 && Math.abs(to.y - lev.y) <= 4.2;
+  if (hover && why === 'water') why = null;
   // walls from runes (fields.mjs): you can't walk into one, though you can walk out of one that rose round you
   if (!why && ctx.wallAt && ctx.wallAt(area, to.x, to.y, to.z) && !ctx.wallAt(area, from.x, from.y, from.z)) why = 'wall';
   // a raised drawbridge (bridges.mjs): its deck is a gap until someone pays the toll; you can still walk off one
   if (!why && ctx.bridgeGap && ctx.bridgeGap(area, to) && !ctx.bridgeGap(area, from)) why = 'bridge';
-  // levitating (spells.mjs): up or down one ledge or a hover, near where the spell was cast. Only the height check is skipped:
+  // levitating (spells.mjs): up or down one ledge or a hover, near where the spell was cast. Only the height check is skipped,
+  // and the one for deep water, as the ledge can be on the other side of some (L146):
   // walls, floors, rune walls and a raised bridge stop you as always
-  const lev = session.levitate;
-  if (!why && lev && now < lev.until && Math.hypot(to.x - lev.x, to.z - lev.z) <= 3.5 && Math.abs(to.y - lev.y) <= 4.2
-    && !ctx.world.blocked(area, to.x, to.y + 0.05, to.z, { r: 0.15, soft: false })) { land(); m.budget = budget - len; return accept(); }
+  if (!why && hover && !ctx.world.blocked(area, to.x, to.y + 0.05, to.z, { r: 0.15, soft: false })) { land(); m.budget = budget - len; return accept(); }
+  const riding = () => {
+    const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);
+    if (!ride || dist > Math.min(ride.speed * 1.5, m.budget + dt * ride.speed)) return false;
+    land(); m.budget = Math.max(3, budget); m.rideAt = now; return true;
+  };
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
-    const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);
-    if (ride && dist <= Math.min(ride.speed * 1.5, m.budget + dt * ride.speed)) { land(); m.budget = Math.max(3, budget); m.rideAt = now; return accept(); }
+    if (riding()) return accept();
     if (now - m.rideAt > 2000) m.rideAt = undefined;
     if (why === 'speed' && m.rideAt !== undefined && len <= m.budget + dt * FLING && !ctx.world.step(area, from, to)) { land(); m.budget = Math.max(3, budget); return accept(); }
   }
+  if (why && fellOut(ctx, area, from, to)) { land(); m.budget = Math.max(3, budget); return accept(); }
   if (why) {
     const way = (len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to));
     // Captain Seahorse's boat: quests.mjs may refuse it (the voyage supplies) and takes the meat when it sails
@@ -240,7 +252,10 @@ function judge(ctx, session, to, now) {
     const air = m.air + Math.min(dt, 0.2);
     if (to.y > floor + jump && to.y > m.groundY + jump - 1.2 * Math.max(0, air - hang)) {
       const wl = w.waterAt(to.x, to.z, m.groundY);
-      if (!(wl !== undefined && m.groundY < wl + 1.3 && bankAbove(w, to.x, to.y, to.z))) return 'flying';
+      // on a cave's rough rock the page stands on edges that a look round at one width misses (L146)
+      const rock = w.caves && w.caves.inBox(to.x, to.z) ? Math.max(...[0.1, 0.25, 0.5].map((r) => { const g = w.groundUnder(to.x, to.z, r, high); return g.src?.kind === 'cave' ? g.h : -Infinity; })) : -Infinity;
+      if (to.y - rock <= 0.6) { land(rock); m.budget = budget - len; return accept(); }
+      if (!(wl !== undefined && m.groundY < wl + 1.3 && bankAbove(w, to.x, to.y, to.z))) return riding() ? accept() : 'flying';   // (up onto a turtle's back from a jump, L146)
     }
     m.air = air;
   }
