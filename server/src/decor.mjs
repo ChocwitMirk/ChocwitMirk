@@ -76,7 +76,10 @@ export function decorChoice(ctx, session, inv, id, it) {
 // ---------- the crafting bench (main.js CRAFT and UPGRADE)
 
 export const MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012, iron: 5880, gold: 2157 };
-const MAT_NAME = { wood: 'wood', thatch: 'thatch', fiber: 'fiber', stone: 'stone', iron: 'iron ore', gold: 'gold nugget' };
+export const MAT_NAME = { wood: 'wood', thatch: 'thatch', fiber: 'fiber', stone: 'stone', iron: 'iron ore', gold: 'gold nugget' };
+// F196: what goes on a campfire (COOK_MAT and COOK_NAME in the page's inventory.js; test/cooking.test.mjs compares them)
+Object.assign(MAT, { meat: 2666, ham: 2671, fish: 2667, perch: 7159, trout: 7158, pike: 2669 });
+Object.assign(MAT_NAME, { meat: 'raw meat', ham: 'raw ham', fish: 'raw fish', perch: 'raw green perch', trout: 'raw rainbow trout', pike: 'raw northern pike' });
 export const GLIDER_ID = 40301;
 export const CRAFT = [
   { tab: 'Furniture', id: 40310, cost: { wood: 20 } },
@@ -96,6 +99,7 @@ export const CRAFT = [
 export const UPGRADE = { max: 3, cost: [{ iron: 2, stone: 10 }, { iron: 4, stone: 15, wood: 10 }, { iron: 8, stone: 20, gold: 1 }], slots: ['weapon', 'shield', 'head', 'body', 'legs', 'feet'] };
 const BENCH_REACH = 2.3, CHEST_REACH = 2.0;
 
+const matOf = (ctx) => ctx;
 const have = (inv, m) => { const id = MAT[m]; return inv.L.bag.includes(id) ? inv.count(id) : 0; };
 const missing = (inv, cost) => Object.entries(cost).filter(([m, n]) => have(inv, m) < n).map(([m, n]) => `${n - have(inv, m)} more ${MAT_NAME[m]}`).join(', ');
 function pay(inv, cost) {
@@ -121,22 +125,34 @@ export function decorNear(ctx, session, ids, r) {
   return best;
 }
 
+/** F196: a campfire within reach (the page's cookFireNear, a little further because places arrive late): the map's, Lootalulu's two, and the
+ *  Home Island's by the camp, which the page puts on the first free spot there */
+export function campfireNear(ctx, session) {
+  const a = ctx.world.get(session.area), P = session.pos, { cookFires, COOK_REACH } = ctx.game['app/game/inventory.js'];
+  const fires = cookFires(session.area, a.meta).map((f) => ({ ...f, r: COOK_REACH + 0.7 }));
+  if (session.area === 'island' && a.world.plan) fires.push({ x: a.world.plan.coop.x + 1, z: a.world.plan.coop.z + 7, r: COOK_REACH + 6 });
+  return fires.some((f) => Math.hypot(f.x - P.x, f.z - P.z) < f.r && Math.abs(ctx.world.heightAt(session.area, f.x, f.z) - P.y) < 2);
+}
+
 function craft(session, msg, ctx) {
   if (!session.character || session.dead) return;
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
   try {
     const { SMELT, FURNACE } = ctx.game['app/game/farm-tools.js'], smelt = SMELT.find((q) => q.id === msg.id);
-    if (smelt ? !decorNear(ctx, session, [FURNACE.id], FURNACE.reach) : !decorNear(ctx, session, ['w_bench'], BENCH_REACH)) throw new Refuse(`Stand at your ${smelt ? 'furnace' : 'crafting bench'}.`);
+    const { COOK } = ctx.game['app/game/inventory.js'], cook = COOK.find((q) => q.from === msg.id);   // F196: the page sends what goes on the fire
+    if (cook && !campfireNear(ctx, session)) throw new Refuse('Stand at a campfire.');
+    if (cook) { /* no bench needed */ } else if (smelt ? !decorNear(ctx, session, [FURNACE.id], FURNACE.reach) : !decorNear(ctx, session, ['w_bench'], BENCH_REACH)) throw new Refuse(`Stand at your ${smelt ? 'furnace' : 'crafting bench'}.`);
     const inv = inventoryOf(ctx, session), { itemById, upgradeBonus } = ctx.game['app/game/inventory.js'];
     if (msg.id != null) {   // main.js craftItem
-      const r = smelt || CRAFT.find((q) => q.id === msg.id);
+      const r = cook || smelt || CRAFT.find((q) => q.id === msg.id);
       if (!r) throw new Refuse('The bench can\'t make that.');
       const it = itemById(r.id);
       if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) throw new Refuse(`You already have a ${it.name}.`);
       const miss = missing(inv, r.cost); if (miss) throw new Refuse('Needs ' + miss + '.');
       const spent = Object.keys(r.cost).filter((m) => have(inv, m) === r.cost[m]).map((m) => MAT[m]);   // the last of a material frees its place
-      if (!inv.roomFor([[r.id, 1]], spent)) throw new Refuse(inv.fullText());
-      change(ctx, [session], () => { pay(inv, r.cost); if (!inv.give(r.id, 1)) throw new Refuse('Your backpack is full.'); });
+      if (!inv.roomFor([[r.id, r.n || 1]], spent)) throw new Refuse(inv.fullText());
+      change(ctx, [session], () => { pay(inv, r.cost); if (!inv.give(r.id, r.n || 1)) throw new Refuse('Your backpack is full.'); });
+      if (cook) return say(`You cook ${r.n ? r.n + ' ' + it.name.replace(/^cooked /, '') + (/fish$/.test(it.name) ? '' : 's') : 'a ' + it.name.replace(/^cooked /, '')}.`);
       return say(`You ${smelt ? 'smelt' : 'craft'} ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}.`);
     }
     // main.js upgradeItem
