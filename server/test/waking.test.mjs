@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openDb } from '../src/db/index.mjs';
@@ -104,6 +105,38 @@ test('nobody but you and your party gets into it, and nobody is hurt in it', asy
   assert.equal(safeToSleep(ctx, area, P(0, 0), 20), true); assert.equal(safeToSleep(ctx, area, P(0, -2.5), 20), false);
   a.pzLock = true; assert.equal(go(a, out, into), 'zone', 'not even its owner for a minute after attacking somebody'); a.pzLock = false;
   f.owner = 999; assert.equal(go(a, out, into), null, 'whoever built part of its floors gets in too');
+});
+
+// L153: the page rounds the place it tells the server. It stopped a stranger a millimetre before the edge, the server read that as in, and threw them back over and over
+const cut = (start, end) => { const at = page.indexOf(start); assert.ok(at > 0, start); return page.slice(at + 1, page.indexOf(end, at) + end.length); };
+test('at the door of somebody else the page stops you where the server lets you stand', async (t) => {
+  const { ctx, a, b, top, P, area } = await hut(t);
+  a.make('doorframe', -120, top, -156.5, Math.PI); a.make('ceiling', -120, top + 3, -155);
+  const { Build } = game['app/game/build.js'], view = Object.assign(Object.create(Build.prototype), { pieces: ctx.buildings.pieces(area).map((q) => ({ ...q, owner: 'others', friend: false })) });
+  const pos = { x: 0, y: top, z: 0 }, c = vm.createContext({ Math, ONLINE: true, build: view, ctrl: { pos, vel: {} }, health: { dead: false }, areaKey: area, protectedAt: () => null, hud: { toast() {} }, pvp: { locked: () => false }, zoneWarnT: 0 });
+  vm.runInContext(cut('\nconst inTheirHouse = ', '\n};\n').replace('const ', 'var ') + cut('\nconst safeFromPlayers = ', ';\n').replace('const ', 'var ') + cut('\nfunction stopAtZone(', '\n}\n'), c);
+  let nearest = 9;
+  for (let k = 0; k < 40; k++) {
+    Object.assign(pos, P(-0.4 + k * 0.02, -2.2)); let heard = { ...pos };
+    for (let i = 0; i < 260; i++) {
+      const from = { ...pos }; pos.z += 0.0037 + k * 0.0001; pos.x += 0.0004; c.stopAtZone(from);
+      const to = { x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2) };
+      b.pos = { yaw: 0, ...heard }; assert.equal(walk(ctx, b, to), null, JSON.stringify([k, i, pos])); heard = to;
+    }
+    nearest = Math.min(nearest, -156.6 - pos.z);
+  }
+  assert.ok(nearest > 0 && nearest < 0.05, `and that is right at the door: ${nearest}`);
+  Object.assign(pos, P(0, -1.4)); c.stopAtZone(P(0, -1.65)); assert.ok(pos.z < -156.6, 'not one step in');
+  Object.assign(pos, P(0, -1.65)); c.stopAtZone(P(0, -1.4)); assert.ok(pos.z < -156.6, 'out again is free');
+  for (const q of view.pieces) q.friend = true; Object.assign(pos, P(0, -1.4)); c.stopAtZone(P(0, -1.65)); assert.equal(pos.z, -156.4, 'a friend walks in');
+});
+
+test('when you wake up on another island, the page says where, and on which one your things lie', () => {
+  const c = vm.createContext({ ONLINE: true, AREAS: { lootalulu: { name: 'Lootalulu' }, newisland: { name: 'Kyra' } }, areaKey: 'newisland', ctrl: { pos: {} }, home: true, protectedAt: () => null, itemById: (id) => ({ name: id }) });
+  vm.runInContext('var inTheirHouse = () => home;' + cut('\nfunction wakeUpLosses(', '\n}\n'), c);
+  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 2, gold: 0 }, [], 'newisland', 'lootalulu'), 'You wake up in your house. You lost your bag and everything in it (2 things). Hurry back to where you fell (Lootalulu): they lie on the ground, and anyone can take them.');
+  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 0, gold: 0 }, [], 'newisland', 'newisland'), 'You wake up in your house. You lost your bag. Hurry back to where you fell: it lies on the ground, and anyone can take it.');
+  assert.match(page, /if \(!net\.arrived && performance\.now\(\) - upAt < 60000\)/, 'and only once you are there');
 });
 
 test('the shields hang beside the doors that open', () => {
