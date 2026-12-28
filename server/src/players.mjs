@@ -317,6 +317,19 @@ function wearsHelmet(c) {
   return !!(L && L.equip && L.equip.head === DIVING_HELMET);
 }
 
+/** back up to where they dived. The server knows where that was, also after it stopped or the page was loaded again; their game then only guesses (L62) */
+function surface(ctx, session) {
+  const c = session.character, known = c.data.dived, home = c.data.inv?.leftTutorial && ctx.world.has('lootalulu') ? 'lootalulu' : 'island';
+  place(ctx, session, known && ctx.world.has(known.area) ? known : { area: home, ...ctx.world.spawnPoint(home) });
+}
+
+const AIR_MS = 15000;      // the page takes whoever has no helmet on back up within seconds, and the server after that (L163)
+function breathe(ctx, session, now) {
+  if (session.area !== 'underwater' || session.dead || wearsHelmet(session.character)) { session.airless = 0; return; }
+  session.airless ||= now;
+  if (now - session.airless > AIR_MS) { session.airless = 0; surface(ctx, session); }
+}
+
 function travel(session, msg, ctx) {
   const now = Date.now(), { to } = msg, c = session.character, stay = (message) => session.send({ t: 'stay', to, message });
   if (now - (session.travelAt || 0) < 1000) return stay('Wait a second and try again.');
@@ -324,11 +337,8 @@ function travel(session, msg, ctx) {
   if (session.dead) return stay("You can't travel while you are dead.");
   if (!ctx.world.has(to)) return stay("This server doesn't have that area yet.");
   if (to === session.area) return stay('You are already there.');
-  if (session.area === 'underwater') {                     // back up to where they dived, at any moment: the helmet may have come off
-    // the server knows where that was, also after it stopped or the page was loaded again; their game then only guesses (L62)
-    const known = c.data.dived, home = c.data.inv?.leftTutorial && ctx.world.has('lootalulu') ? 'lootalulu' : 'island';
-    return place(ctx, session, known && ctx.world.has(known.area) ? known : { area: home, ...ctx.world.spawnPoint(home) });
-  }
+  if (session.area === 'underwater') return surface(ctx, session);      // at any moment: the helmet may have come off
+  if (session.eyes && to === 'underwater') return stay("You can't dive while your eyes glow. Come back when they stop.");      // (no captain here to talk about his ship, L163)
   if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.');
   const trip = ctx.world.trip(session.area, to, session.pos);
   if (!trip) return stay("You can't get there from here. Go to the ship that sails there.");
@@ -489,6 +499,7 @@ export function tick(ctx) {
   sendIn = Math.max(0, sendIn + 1 / SEND_HZ);
   for (const session of ctx.players.values()) {
     if (session.nextLook) changeLook(session, { look: session.nextLook }, ctx);
+    breathe(ctx, session, Date.now());
     if (session.motion.first && Date.now() - session.motion.since > ARRIVE_MS) session.motion.first = false;
     trail(session, ctx.tick.now / 1000, session.pos);
     session.row = row(session);            // made once, for everyone who sees them

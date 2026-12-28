@@ -18359,6 +18359,7 @@ const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
 // WOKE_S: the same right after the phone woke up or changed its network. A tick of the page is counted, not the clock: after it stood
 // still, what the server sent meanwhile is read first
 const SAY_S = 6, CUT_S = 15, WOKE_S = 5;
+const LOST_LINE = 'Connection lost. Trying again: wait a moment.';      // L163: a dive or a voyage that breaks off says the same
 const BUSY_MS = 3000, BUSY_MAX = 25, ELSEWHERE_MS = 8000;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
 const away = () => typeof document !== 'undefined' && document.hidden;
 const RETRY = [1000, 2000, 4000, 8000, ...Array(40).fill(15000)];   // a lost connection is tried again this often, for ten minutes: a server that died has to be started again first (L25)
@@ -18506,7 +18507,7 @@ class ServerNet extends Net {
   }
   /** ask the server to take us to another area (a ship, a dive). Resolves to true once we stand there, or to words for the player */
   travel(to) {
-    if (!this.on) return Promise.resolve('You can\'t travel right now.');
+    if (!this.on) return Promise.resolve(this.ws ? 'You can\'t travel right now.' : LOST_LINE);
     if (this.trip) return Promise.resolve('One moment.');
     return new Promise((res) => {
       const end = (v) => { if (this.trip !== t) return; clearTimeout(t.to); this.trip = null; res(v); };
@@ -18537,7 +18538,7 @@ class ServerNet extends Net {
   }
   _closed(ws) {
     if (this.ws !== ws) return;
-    if (this.trip) this.trip.end('The connection to the server was lost.');
+    if (this.trip) this.trip.end(LOST_LINE);
     const was = this.welcomed;             // been in the world: also while a map loads or the death screen is up (F39)
     this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI); this.still = false; this.probe = null;
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
@@ -18564,7 +18565,7 @@ class ServerNet extends Net {
       if (k >= RETRY.length) { this.lost('The server hasn\'t answered for ten minutes. Your character is safe. If your internet works, ask whoever runs the server: it may be off, or have a new address.'); return; }
       this.tries = k + 1; ms = RETRY[k];
       if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
-      if (!k && !away()) this.ctx.toast('Connection lost. Trying again: wait a moment.', 6);   // L40
+      if (!k && !away()) this.ctx.toast(LOST_LINE, 6);   // L40
     }
     const go = async () => {
       clearTimeout(this.againT); this.retry = null;
@@ -24087,13 +24088,17 @@ class Diving {
     if (k >= 1 && !t.done) {
       t.done = true;
       Promise.resolve(t.go()).then((ok) => {
-        if (ok === false) this.toast(t.dir === 'up' ? 'Could not get back up.' : 'Could not dive here.', 2);
+        if (this.trip !== t) return;        // you were killed meanwhile (stop)
+        if (ok === false) this.failed(t.dir);
         else if (t.dir === 'down') this.toast('Under the sea. The anchor line in the golden light takes you back up.', 3);
       }).catch((e) => { console.error(e); this.toast('Diving failed: ' + (e.message || e), 3); })
-        .finally(() => { if (this.trip === t) this.trip = null; this.el.hidden = true; if (this.onDone) this.onDone(); });
+        .finally(() => { if (this.trip !== t) return; this.trip = null; this.el.hidden = true; if (this.onDone) this.onDone(); });
     }
     return true;
   }
+  failed(dir) { this.toast(dir === 'up' ? 'Could not get back up.' : 'Could not dive here.', 2); }
+  /** L163: killed on the way: the screen no longer hides it, and the way isn't taken */
+  stop() { this.trip = null; this.el.hidden = true; }
 }
 
 return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get diveReach() { return diveReach; }, get spotsFor() { return spotsFor; }, get Diving() { return Diving; } };
@@ -68015,7 +68020,7 @@ if (ONLINE) {
   hitNetPlayer = (p, dmg) => net.remoteHit(p, dmg);   // a shot of ours reached another player
   const tellFate = (text, secs) => { hud.toast(text, secs); if (document.hidden) net._chatLine(null, text); };   // L92: for whoever isn't looking, in the chat too, where it stays
   net.ctx.died = async (by, lost) => {
-    clearTimeout(deathTimer); offTheShip(null); offTheRide();
+    clearTimeout(deathTimer); offTheShip(null); offTheRide(); diving.stop();
     health.hp = 0; health.dead = true; cureParalyze(true); health.dazedUntil = 0; health.stunUntil = 1e9;
     combat.cancel(); hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 }); updateGear();
     const player = [...net.remotes.values()].some((rp) => rp.name === by);
@@ -68101,6 +68106,7 @@ if (ONLINE) {
     if (ok !== true) hud.toast(ok, 3);
     return ok === true;
   }; }
+  diving.failed = () => {};      // L163: why not has just been said, and "Could not dive here." wiped it away
   // farming: the server keeps the plots (`plots`) and does what the tools do; they grow here by the game's own rules
   {
     const farm = (op, more) => net.request({ t: 'farm', op, ...more }), yaw = (f = ctrl.facing) => ({ yaw: Math.atan2(Math.sin(f), Math.cos(f)) });
