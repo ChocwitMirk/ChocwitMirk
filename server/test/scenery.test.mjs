@@ -38,6 +38,19 @@ test("Kyra's lava rocks lie in the volcano's side", () => {
   }
 });
 
+test("nothing stands in a wall, a roof or an obelisk in Kyra's towns", () => {   // F177
+  const L = [...kyra.meta.editorObjects, ...kyra.meta.libraryObjects], solid = kyra.world.boxes.filter((b) => b.tag !== 'trunk');
+  const at = (id, x, z) => L.filter((o) => (o.assetId || o.lib) === id && Math.hypot(o.position[0] - x, o.position[2] - z) < 1);
+  const inside = (o, r) => solid.filter((b) => Math.hypot((b.min[0] + b.max[0]) / 2 - o.position[0], (b.min[2] + b.max[2]) / 2 - o.position[2]) > 0.7 && o.position[0] > b.min[0] - r && o.position[0] < b.max[0] + r && o.position[2] > b.min[2] - r && o.position[2] < b.max[2] + r && b.max[1] > o.position[1] + 0.3).length;
+  for (const [id, x, z, X, Z] of [['newisland_well', 90.4, 164, 90.4, 160.6], ['nature.tree_round', 158.2, 227.9, 154.6, 227.9], ['nature.tree_pine', -39.4, 242.5, -45, 243],
+    ['biome.palm', -371.5, -79.8, -371.5, -76.8], ['biome.palm', -372, 92.3, -377, 94.6], ['biome.cactus', -196.3, -20.4, -199.5, -21.2]]) {
+    assert.equal(at(id, x, z).length, 0, `${id} has gone from ${x}, ${z}`);
+    const [o, ...more] = at(id, X, Z); assert.ok(o && !more.length, `${id} stands at ${X}, ${Z}`);
+    assert.ok(Math.abs(kyra.world.terrainHeight(X, Z) - o.position[1]) < 0.1, `${id} stands on the ground`);
+    assert.equal(inside(o, 0.3), 0, `${id} stands free`);   // (what lies right round its middle is its own)
+  }
+});
+
 /** a flat sea floor n x n, depth metres under the water, with a bit of grass on the edge */
 function floor(n, depth, grass = true) {
   const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3).fill(0.5), gwt = new Float32Array(n * n * 4);

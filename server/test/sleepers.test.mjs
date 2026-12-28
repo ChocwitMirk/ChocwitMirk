@@ -112,7 +112,7 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   r.hp = 1;
   await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) swing(); return b.said(/Bertil killed Anna in their sleep/); });
   // Q101: as much a murder as any other, and no safe house for 15 minutes
-  assert.ok(b.said(/murdered Anna in their sleep.*RED/)); assert.ok(b.said(/shut to you for 15 minutes/));
+  assert.ok(b.said(/murdered Anna in their sleep.*RED/)); assert.ok(b.said(/shut to you for 1 hour, your own house too/));   // H15: red eyes keep them out for longer than the 15 minutes
   const m = b.got.filter((q) => q.t === 'marks').at(-1); assert.equal(m.eyes, 'red'); assert.ok(m.lock > 890 && m.lock <= 900);
   assert.equal(w.ctx.db.sleepers.get(anna.id), null);
   const ground = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').map((o) => o.data)
@@ -256,7 +256,9 @@ test('CM\'s rule: no signing off or sleeping within 60 seconds of a battle, with
   await refused('a player hit her');
   assert.ok(battleLeft(b.me) > 0, 'and whoever hit her');
 
-  // closing the game can't be stopped: a bed doesn't protect her until the 60 seconds are over
+  // closing the game can't be stopped: a bed doesn't protect her until the 60 seconds are over. (After a fight with a player she would
+  // stand there awake first, wherever her bed is: stay-in-fight.test.mjs. Here a creature was the last)
+  a.me.fightAt = 0;
   const { bedNear } = ctx.buildings, bed = { kind: 'bed', ...a.me.pos };
   ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
   t.after(() => { ctx.buildings.bedNear = bedNear; });

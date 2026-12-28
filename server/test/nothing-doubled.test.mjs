@@ -18,6 +18,7 @@ import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
 import { messages as doors, place } from '../src/players.mjs';
+import { ISLE, settle } from './settled.mjs';
 
 const FULL = 'the disk is full (only a try)', PACK = 1988, SWORD = 2376, MACE = 2398, ARROW = 2544, GOLD = 2148;
 const HAVE = [[MACE], [MACE], [ARROW, 250], [2389, 3], [2389], [SWORD], [2671, 5], [PACK], [PACK], [2461], [2512], [GOLD, 430], [2152, 30], [2160, 2], [1294, 120], [1294, 40], [2120], [13173], [3976, 4], [2407], [40310, 2], [7618, 6]];
@@ -156,8 +157,9 @@ test('two reach for the same thing at the same moment: one has it, the other hea
 });
 
 test('what raiders carried off, with a save that fails: one of each, and everybody goes on', { timeout: 90000 }, async (t) => {
-  const area = 'island', { ctx, enter, at, trap } = await world(t, area), anna = await enter('Anna', 60), cleo = await enter('Cleo', 60), w = ctx.world.get(area).world, C = ctx.creatures.get(area);
-  const chest = ctx.world.standSpot(area, w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), inv = inventoryOf(ctx, anna), ids = [anna, cleo].map((s) => s.character.id);
+  const area = ISLE, { ctx, enter, at, trap } = await world(t, area), anna = await enter('Anna', 60), cleo = await enter('Cleo', 60), C = ctx.creatures.get(area);
+  settle(ctx, anna);
+  const chest = ctx.raids.chest(anna), inv = inventoryOf(ctx, anna), ids = [anna, cleo].map((s) => s.character.id);
   const swords = (memory) => Object.entries(JSON.parse(everything(ctx, ids, area, memory))).find(([id]) => id === '2400')?.[1] || 0;
   for (const leaves of [false, true]) {
     change(ctx, [anna], () => { inv.data.chest = [2400]; inv.data.chestStack = {}; delete inv.data.raids?.held; inv.changed(); });

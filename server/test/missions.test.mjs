@@ -29,6 +29,8 @@ test('a beginner survives the places he names for the first mission, or he warns
   assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
   assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('on Lootalulu'), 'the safe one first');
   assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
+  // H11: nothing comes back while a player stands within 20 metres. Waiting in the cave brought no rat in four and a half minutes
+  assert.match(PREY.rat.where, /go outside for a minute or two, and they are back/); assert.match(PREY.cyclops.where, /once you walk off/);
   assert.match(PREY.spider.where, /^Poison spiders.*Tarantulas count too, but they are much stronger/);
 });
 
@@ -84,13 +86,14 @@ test('he knows where each creature lives, and it is right', async () => {
 test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), from = page.indexOf('\nfunction jobRows() {'), code = page.slice(from, page.indexOf('\n}\n', from) + 2);
   const { TRAINERS, TRAIN_ROUND } = game['app/data/npcs.js'], { NET_JOB_RATS } = game['app/data/capture.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
-  const TRAIN_KINDS = { melee: { name: 'straw dummy' }, archery: { name: 'archery target' } }, kitno = new KillingInTheNameOf(), train = { q: 'new', yards: {} }, inv = { L: {}, data: {} };
+  const TRAIN_KINDS = { melee: { name: 'straw dummy' }, archery: { name: 'archery target' } }, kitno = new KillingInTheNameOf(), train = { q: 'new', yards: {} }, inv = { L: {}, data: {}, level: 8 };
   kitno.s = { m: 0, active: false, count: {} };
-  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
-    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS);
+  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', 'helmetRow', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
+    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS, game['app/game/old-helmet.js'].helmetRow);
   assert.deepEqual(rows(), [], 'nothing before you say yes');
   inv.L.quests = { net: { s: 'active', n: 4 } }; assert.match(rows()[0].join(), /^The rat job,.*4\/10/);
   inv.data.leftTutorial = true; assert.deepEqual(rows(), [], 'there is no way back to the captain');
+  inv.data.oldHelmet = { s: 1, k: { 'Pirate Marauder': 7 } }; assert.match(rows()[0].join(), /Marauders 7\/15/); inv.data.oldHelmet.s = 3; assert.deepEqual(rows(), []);   // F161
   kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 6', `Kill them all: rats 3/10, spiders 0/5. ${PREY.rat.where} ${PREY.spider.where}`]);
   kitno.s.count = { rat: 10 }; assert.ok(rows()[0][1].endsWith(`spiders 0/5. ${PREY.spider.where}`), 'only what is left');
   kitno.s.count = { rat: 10, spider: 5 }; assert.match(rows()[0][1], /^Done\. Go back to Grizzly/);

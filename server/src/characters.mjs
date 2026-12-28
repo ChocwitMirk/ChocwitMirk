@@ -5,7 +5,7 @@
 // What a character owns and has learned is `character.data.inv`, the same shape as the game's own save, so the game's
 // Inventory class can work on it. The experience in there is the real one: `xp` and `level` are copied from it on save.
 
-import { inUse } from './players.mjs';
+import { inUse, takeBack } from './players.mjs';
 import { accountForToken, confirmPassword, fail, requireAccount } from './accounts.mjs';
 
 export const MAX_CHARACTERS = 10;
@@ -204,6 +204,13 @@ function saveAll(ctx) {
 export function loadForEnter(ctx, { token, characterId }) {
   const { account, code, message } = accountForToken(token, ctx);
   if (!account) return { ok: false, code, message };
+  // closed the game in a fight, and their body still stands there (L157): it's theirs again. Another character of the account has to wait
+  let stays = 0;
+  for (const s of ctx.players.values()) if (s.stays && s.account?.id === account.id) {
+    if (s.character.id !== characterId) return { ok: false, code: 'in_fight', message: `${s.character.name} is still in a fight with a player and stays in the world for another ${Math.max(1, Math.ceil((s.stays - Date.now()) / 1000))} seconds. Play ${s.character.name}, or wait until then.` };
+    stays = takeBack(ctx, s);
+    break;
+  }
   const late = unsavedOf(ctx).get(characterId);
   if (late) {
     if (!write(late, ctx)) return { ok: false, code: 'server_error', message: 'Your character could not be saved yet. Try again in a minute.' };
@@ -217,7 +224,7 @@ export function loadForEnter(ctx, { token, characterId }) {
   readProgress(c, ctx);
   if (!(c.hp > 0)) { const { x, y, z, yaw } = ctx.world.spawnPoint(); Object.assign(c, { area: ctx.config.world.start_area, x, y, z, yaw, hp: maxHp(c, ctx) }); }
   c.hp = Math.min(c.hp, maxHp(c, ctx)); c.mana = Math.max(0, Math.min(c.mana, maxMana(c, ctx)));
-  return { ok: true, account, character: c };
+  return { ok: true, account, character: c, stays };
 }
 
 export function start(ctx) {

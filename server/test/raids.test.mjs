@@ -11,13 +11,14 @@ import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
 import { asClass } from './as-class.mjs';
+import { ISLE, plot, settle } from './settled.mjs';
 
 async function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-raids-'));
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0;
   config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  const server = await startServer({ config, areas: ['island', ISLE, 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const post = async (url, body, token) => {
     const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
@@ -39,24 +40,17 @@ async function setup(t) {
   return { server, ctx: server.ctx, until, join };
 }
 
-/** a foundation of Anna's on the Home Island's building shore (south of the crossing), with her standing on it */
+/** a foundation of Anna's on Settler's Isle, with her standing beside it */
 async function base(ctx, p, until) {
   const { place } = await import('../src/players.mjs'), s = p.session, inv = inventoryOf(ctx, s);
   const { BUILD_MATERIALS: MAT } = ctx.game['app/game/build.js'];
   change(ctx, [s], () => { for (const [m, n] of Object.entries({ wood: 2000, thatch: 1000, fiber: 1000, stone: 1000 })) inv.give(MAT[m], n); inv.changed(); });
-  const W = ctx.world.get('island').world;
-  for (let i = 0; i < 400; i++) {
-    const x = -60 + (i % 20) * 6, z = -260 - Math.floor(i / 20) * 6, spot = ctx.world.standSpot('island', x, z);
-    if (spot.z > -240 || Math.abs(spot.x - x) > 2 || Math.abs(spot.z - z) > 2 || W.isDeepWater(spot.x, spot.z)) continue;
-    place(ctx, s, { area: 'island', ...spot, yaw: 0 });
-    const k = p.got.length;
-    p.send({ t: 'build', kind: 'foundation', tier: 'thatch', x: spot.x, y: spot.y, z: spot.z + 4, yaw: 0 });
-    await until('answer', () => p.got.slice(k).some((m) => m.t === 'pieces' || m.t === 'sys'));
-    await new Promise((r) => setTimeout(r, 300));
-    const mine = ctx.buildings.pieces('island').filter((q) => q.owner === s.character.id);
-    if (mine.length) return { spot, piece: mine[0] };
-  }
-  throw new Error('nowhere to build on the Home Island');
+  settle(ctx, s);
+  const spot = plot(ctx);
+  place(ctx, s, { area: ISLE, ...spot, yaw: 0 });
+  p.send({ t: 'build', kind: 'foundation', tier: 'thatch', x: spot.x, y: spot.y, z: spot.z + 4, yaw: 0 });
+  const piece = await until('a foundation', () => ctx.buildings.pieces(ISLE).find((q) => q.owner === s.character.id), 200);
+  return { spot, piece };
 }
 
 test('raids: the game\'s rules are the ones the server runs', () => {
@@ -74,12 +68,14 @@ test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => 
   assert.deepEqual(at(30), ['cyclops', 'giant', 'goblin', 'troll', 'wolf', 'zombie']);
   assert.deepEqual(at(39), at(30));
   assert.ok(at(40).includes('fire'));
-  // the game page's own clock: level 19 never gets one, level 20 does
-  const tries = (lvl, sailed = false) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
-    Object.assign(R, { ctx: { inv: { data: { leftTutorial: sailed } }, level: () => lvl, maxLevel: () => 99, area: () => 'island' }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
+  // the game page's own clock: level 19 never gets one, level 20 does, once the class has its home on Settler's Isle (Q3)
+  const tries = (lvl, { sailed = true, step = 6 } = {}) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
+    Object.assign(R, { ctx: { inv: { data: { leftTutorial: sailed }, L: { homeQuest: { step } } }, level: () => lvl, maxLevel: () => 99, area: () => ISLE }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
     R.update(1); } finally { Math.random = random; } return n; };
+  assert.equal(RAID_CONFIG.home, ISLE);
   assert.equal(tries(19), 0); assert.equal(tries(20), 1);
-  assert.equal(tries(20, true), 0, 'none once you sailed for the Mainland');
+  assert.equal(tries(20, { step: 5 }), 0, 'none before the quest is done');
+  assert.equal(tries(20, { sailed: false }), 0, 'none before you sailed for the Mainland');
 });
 
 test('raids: coins taken from the chest leave the slots of what is left', () => {
@@ -118,7 +114,7 @@ test('raids: a fire raid at home burns your base; signing off ends it', async (t
   r.x = piece.x + 1.8; r.z = piece.z;
   await until('alight', () => piece.fire || piece.burnt || piece.gone, 1500);
   // signing off: the raid ends, the raiders go, and the fires go out (L82), those on the same house only
-  const add = (id, dx, owner) => { const q = { ...piece, id, owner, x: piece.x + dx, hp: 1e6, maxHp: 1e6, hurt: 0, gone: false, fire: null, burnt: false, boxes: [], ramps: [] }; ctx.buildings.pieces('island').push(q); ctx.buildings.ignite('island', id); return q; };
+  const add = (id, dx, owner) => { const q = { ...piece, id, owner, x: piece.x + dx, hp: 1e6, maxHp: 1e6, hurt: 0, gone: false, fire: null, burnt: false, boxes: [], ramps: [] }; ctx.buildings.pieces(ISLE).push(q); ctx.buildings.ignite(ISLE, id); return q; };
   const near = add('near', 6, a.session.character.id), far = add('far', 40, 'somebody else');
   assert.ok(near.fire && far.fire);
   a.ws.close();
@@ -178,9 +174,10 @@ test('raids: a connection that goes dead during the warning holds the raid back:
   c.ws.terminate();
 });
 
-test('raids: goblins steal from the chest; a dead one gives it back, one that gets away keeps it, and the report says so', async (t) => {
+// (the second time two Destroy Magic Wall runes: they are item 0, which looked like nothing, so they were lost for good)
+for (const things of [[2400, 2376], [0, 0]]) test(`raids: goblins steal from the chest; a dead one gives it back, one that gets away keeps it, and the report says so (${things})`, async (t) => {
   const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
-  const a = await join('Cecil'), s = a.session, C = ctx.creatures.get('island'), chest = () => inventoryOf(ctx, s).data.chest;
+  const a = await join('Cecil'), s = a.session, C = ctx.creatures.get(ISLE), chest = () => inventoryOf(ctx, s).data.chest;
   await base(ctx, a, until);
   assert.equal(ctx.raids.start(s, 'goblin'), null);
   const { warn } = await until('the countdown', () => a.of('raid').find((m) => m.warn));
@@ -190,21 +187,22 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length > 1 && L; });
   live.waves = 1;
   // far away on the same island: the raid goes on (they used to fall asleep, which counted as beaten)
-  const w = ctx.world.get('island').world, all = [...live.list], far = ctx.world.standSpot('island', w.plan.coop.x, w.plan.coop.z + 400);
-  place(ctx, s, { area: 'island', ...far, yaw: 0 });
+  const all = [...live.list], far = ctx.world.spawnPoint(ISLE);
+  place(ctx, s, { area: ISLE, ...far, yaw: 0 });
   await new Promise((r) => setTimeout(r, 3000));
   assert.equal(ctx.raids.of(s).live, live, 'still on');
   assert.ok(all.every((r) => C.sim.list.includes(r)), 'the raiders are awake');
   // two of them at the chest, with two things in it
-  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
-  const at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one, two] = all;
-  place(ctx, s, { area: 'island', ...ctx.world.standSpot('island', at.x + 8, at.z), yaw: 0 });
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [...things]; inv.changed(); });
+  const at = ctx.raids.chest(s), [one, two] = all;
+  place(ctx, s, { area: ISLE, ...ctx.world.standSpot(ISLE, at.x + 8, at.z), yaw: 0 });
   // a raid can bring a third goblin, which would take one of the two things first
   for (const r of live.list) if (r !== one && r !== two) C.remove(r);
   // and one that had walked into the base goes back to break its wall before it steals, so both forget that
   for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 });
   await until('both have something', () => one.carrying && two.carrying);
   assert.equal(chest().length, 0, 'gone from the chest');
+  await until('written down, for when the server dies', () => inventoryOf(ctx, s).data.raids?.held?.length === 2);
   await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));
   // the first is killed: what it took is on its body
   const loot = [];
@@ -232,7 +230,7 @@ test('raids: one that was worked out without you is reported when you get home',
   ctx.raids.of(s).pending.at = 0;
   await until('raided', () => inventoryOf(ctx, s).data.chest.length < 2);
   assert.ok(!a.of('raid').some((m) => m.report), 'not yet');
-  place(ctx, s, { area: 'island', ...ctx.world.spawnPoint('island'), yaw: 0 });
+  place(ctx, s, { area: ISLE, ...ctx.world.spawnPoint(ISLE), yaw: 0 });
   a.send({ t: 'move', seq: 1, ...s.pos, anim: 'idle' });
   s.motion.first = false;
   const m = await until('the report', () => a.of('raid').find((q) => q.report));
@@ -242,7 +240,7 @@ test('raids: one that was worked out without you is reported when you get home',
 
 test('raids: worked out without you, a door that falls with its doorframe is in the report (L82)', async (t) => {
   const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
-  const a = await join('Frida'), s = a.session, { piece } = await base(ctx, a, until), all = () => ctx.buildings.pieces('island');
+  const a = await join('Frida'), s = a.session, { piece } = await base(ctx, a, until), all = () => ctx.buildings.pieces(ISLE);
   const build = async (kind) => { a.send({ t: 'build', kind, tier: 'wood', x: piece.x, y: piece.y, z: piece.z - 1.5, yaw: Math.PI }); return until(kind, () => all().find((q) => q.kind === kind), 300); };
   const frame = await build('doorframe'), leaf = await build('door');
   place(ctx, s, { area: 'rookgaard', ...ctx.world.spawnPoint('rookgaard'), yaw: 0 });
@@ -265,13 +263,13 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   assert.equal(ctx.raids.start(s, 'goblin'), null);
   ctx.raids.of(s).pending.at = 0;
   const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && L; });
-  const w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one] = live.list;
+  const at = ctx.raids.chest(s), [one] = live.list;
   Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
   await until('it took something', () => one.carrying);
   a.ws.close();
   await until('signed off', () => !ctx.players.size);
   const b = await join('Edgar', id), s2 = b.session;
-  assert.equal(s2.area, 'island');
+  assert.equal(s2.area, ISLE);
   b.send({ t: 'move', seq: 1, ...s2.pos, anim: 'idle' });
   s2.motion.first = false;
   const m = await until('the report', () => b.of('raid').find((q) => q.report));
@@ -282,40 +280,48 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
 });
 
-test('raids: none once you sailed for the Mainland, and one on its way is called off (CM)', async (t) => {
+test('raids: a class without a home on the isle has none: one on its way is called off, one going on ends (Q3)', async (t) => {
   const { ctx, until, join } = await setup(t);
   const a = await join('Dagny');
   await base(ctx, a, until);
-  const inv = inventoryOf(ctx, a.session);
+  const inv = inventoryOf(ctx, a.session), step = (n) => change(ctx, [a.session], () => { inv.L.homeQuest.step = n; inv.changed(); });
   assert.equal(ctx.raids.start(a.session, 'goblin', { away: true }), null);
   assert.ok(ctx.raids.of(a.session).pending);
-  change(ctx, [a.session], () => { inv.data.leftTutorial = true; inv.changed(); });
+  step(5);
   await until('called off', () => !ctx.raids.of(a.session).pending);
   // and one already going on ends without taking anything more
-  change(ctx, [a.session], () => { inv.data.leftTutorial = false; inv.changed(); });
+  step(6);
   assert.equal(ctx.raids.start(a.session, 'goblin'), null);
   ctx.raids.of(a.session).pending.at = Date.now();
   await until('raiders', () => ctx.raids.of(a.session).live);
   const chest = JSON.stringify(inv.data.chest);
-  change(ctx, [a.session], () => { inv.data.leftTutorial = true; inv.changed(); });
+  step(5);
   await until('over', () => !ctx.raids.of(a.session).live);
   assert.equal(JSON.stringify(inv.data.chest), chest);
+});
+
+test('raids: a save from when they came to the Home Island: its warning is off and its old reports stay quiet (Q3)', () => {
+  const { Raids } = loadGameModules().modules['app/game/raids.js'], R = Object.create(Raids.prototype);
+  R.s = { pending: { id: 'x', area: 'island' }, reports: [{ id: 'r', unseen: true }] };
+  R.newHome(); assert.equal(R.s.pending, null); assert.equal(R.s.reports[0].unseen, false);
+  R.s.pending = { id: 'y' }; R.s.reports.push({ id: 'q', unseen: true });
+  R.newHome(); assert.ok(R.s.pending && R.s.reports[1].unseen, 'only once');
 });
 
 test('raids: raiders come for the one whose house it is, not for whoever is on the island first', async (t) => {
   const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
   const first = await join('Dora'), a = await join('Edda'), s = a.session;
   const { spot } = await base(ctx, a, until);
-  place(ctx, first.session, { area: 'island', ...ctx.world.standSpot('island', spot.x + 60, spot.z + 60), yaw: 0 });
+  place(ctx, first.session, { area: ISLE, ...ctx.world.standSpot(ISLE, spot.x + 60, spot.z + 60), yaw: 0 });
   for (const p of [first.session, s]) p.motion.first = false;
   assert.equal(ctx.raids.start(s, 'zombie'), null);
   ctx.raids.of(s).pending.at = 0;
   const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && L; });
-  const C = ctx.creatures.get('island'), z = live.list[0];
-  Object.assign(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt('island', s.pos.x + 12, s.pos.z), carrying: null });
+  const C = ctx.creatures.get(ISLE), z = live.list[0];
+  Object.assign(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt(ISLE, s.pos.x + 12, s.pos.z), carrying: null });
   for (const r of live.list) if (r !== z) C.remove(r);
   await until('it heads for Edda', () => Math.hypot(z.huntX - s.pos.x, z.huntZ - s.pos.z) < 14);
   // whoever stands right in front of it is fair game too
-  place(ctx, first.session, { area: 'island', x: z.x + 0.8, y: z.y, z: z.z, yaw: 0 }); first.session.motion.first = false;
+  place(ctx, first.session, { area: ISLE, x: z.x + 0.8, y: z.y, z: z.z, yaw: 0 }); first.session.motion.first = false;
   await until('it turns on Dora', () => Math.hypot(z.huntX - first.session.pos.x, z.huntZ - first.session.pos.z) < 0.5 || first.got.some((m) => m.t === 'hit'));
 });

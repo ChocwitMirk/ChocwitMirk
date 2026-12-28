@@ -22,7 +22,7 @@ export const STANDING = {
   rookgaard: [['Xodet', 0, 5, 8], ['Paulie', -9, 6, 10], ['Captain Seahorse', -120.5, 59.5, 0]],
   // the home island quest's people (HQ_NPCS in the game's main script, hq.mjs)
   // Pickle and Fickle sell beside the depot
-  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5], ['Pickle', 21.5, -70, 5], ['Fickle', 31.5, -70, 5],
+  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5], ['Captain Seahorse', -92, 270, 5], ['Pickle', 21.5, -70, 5], ['Fickle', 31.5, -70, 5],
     ['Farmer John', 34, -62, 5], ['Cipfried', 14, -68, 5], ['Professor Nullius', 38, -68, 5]],
   newisland: [['First Mate Gully', 61, 236, 5]],
   homestead: [['Old Hester', -3.5, 11, 5]],
@@ -87,9 +87,9 @@ function calm(session) {
 // ---------- a conversation: the game's Npcs without the parts that draw
 
 function conversation(ctx, session, name) {
-  const { Npcs } = ctx.game['app/game/npc.js'], { NPCS } = ctx.game['app/data/npcs.js'], { BankTalk } = ctx.game['app/game/bank.js'];
+  const { Npcs } = ctx.game['app/game/npc.js'], { npcDef } = ctx.game['app/data/npcs.js'], { BankTalk } = ctx.game['app/game/bank.js'];
   const { itemById, isHundreds } = ctx.game['app/game/inventory.js'];
-  const inv = inventoryOf(ctx, session), n = { def: NPCS[name], name, focused: false, node: null };
+  const inv = inventoryOf(ctx, session), n = { def: npcDef(name, session.area), name, focused: false, node: null };
   const talk = Object.assign(Object.create(Npcs.prototype), {
     inv, talking: n, log: [], el: { hidden: true }, said: [], trade: null,
     bank: new BankTalk(inv),
@@ -147,7 +147,7 @@ function conversation(ctx, session, name) {
       this.npcSay(n, k.text);
     },
   });
-  if (name === 'Captain Seahorse') Object.assign(talk, captainTalk(ctx, session));   // quests.mjs
+  if (n.def === ctx.game['app/data/npcs.js'].NPCS['Captain Seahorse']) Object.assign(talk, captainTalk(ctx, session));   // quests.mjs. At Lootalulu's harbour he only sells, and never sails anybody (F161)
   // The Oracle gives you a class from level 8 and changes it whenever you like, and has outfit hunts: the game's own words and
   // rules (app/data/oracle.js, app/data/addon-hunts.js). The hunts' kills are counted in quests.mjs.
   if (name === 'The Oracle') {
@@ -174,7 +174,7 @@ function answer(session, t, ended = false) {
   talk.trade = null;
   if (!text && !ended) return;
   session.send({
-    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
+    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(!ended && npc.node?.children?.some((k) => k.keywords[0] === 'yes') && { asks: true }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
   });
 }
 const farewell = (session, t, text) => { talks.delete(session); t.talk.npcSay(t.npc, text); answer(session, t, true); };
@@ -186,9 +186,10 @@ function speak(session, msg, ctx) {
     session.send({ t: 'npcsay', npc: msg.npc, text: NOT_YET, choices: [], end: true });
     return undefined;
   }
-  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK) + more(ctx.game['app/data/npcs.js'].NPCS[msg.npc])) throw new Refuse('Go closer to talk.');
+  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK) + more(ctx.game['app/data/npcs.js'].npcDef(msg.npc, session.area))) throw new Refuse('Go closer to talk.');
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
-  if (t?.npc.name !== msg.npc || msg.open) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
+  // (the captain's def is another one at Lootalulu's harbour: a talk doesn't go on from one place to the other)
+  if (t?.npc.name !== msg.npc || t.npc.def !== ctx.game['app/data/npcs.js'].npcDef(msg.npc, session.area) || msg.open) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
   const { talk, npc } = t;
 
   if (msg.say !== undefined) {
