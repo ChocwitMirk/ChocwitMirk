@@ -102,6 +102,18 @@ test('raiders: round a steep hill, not stuck behind it', () => {
   assert.ok(run(M, nobody(), 90, () => R.live.list.every((r) => Math.hypot(r.x, r.z) < 6)), 'all of them came');
 });
 
+test('raiders: a pen keeps them off your animals until they have broken into it, and they can’t break stone fences (F191)', () => {
+  for (const type of ['wolf', 'zombie']) for (const tier of ['wood', 'stone']) {
+    const M = map({ tier }); for (const p of M.build.pieces) { p.kind = 'fence'; p.box.max[1] = 1.15; }
+    const hen = { r: { x: 0, y: 0, z: 1.1, hp: 20, dead: false } }, R = raid(M, type, ring(4, 12), { animals: [hen] }), whole = () => M.build.pieces.length === 4;
+    let through = false;
+    const died = run(M, nobody(), 120, () => { through ||= whole() && hen.r.hp < 20; return hen.r.dead; });
+    assert.ok(!through, `${type}, ${tier}: not over the fence`);
+    if (tier === 'stone') assert.equal(died, null, `${type}: stone holds`); else assert.ok(died, `${type}: in through the wood at last`);
+    assert.ok(R.live.list.some((r) => Math.hypot(r.x, r.z) < 4), `${type}, ${tier}: they came`);
+  }
+});
+
 test('raiders: when they can’t see you they still come to the house', () => {
   const M = map(), R = raid(M, 'zombie', [[30, 5]]);
   assert.ok(run(M, you({ alive: false }), 40, () => Math.hypot(R.live.list[0].x, R.live.list[0].z) < 6));
@@ -133,6 +145,7 @@ test('raiders: who wakes up in the bed of that house is back at once, and who ha
   const M = map(), p = you(), R = raid(M, 'zombie', [[6, 6]]);
   R.ctx.player = () => p;
   R.fell(); assert.equal(R._away(), false, 'in the bed');
+  assert.equal(R.live.falls, 1); R.fell(); assert.equal(R.live.falls, 2, 'from here on the page wakes you in the temple, as the server does (F46, F191)');
   Object.assign(p, { x: 10, z: 0 }); R.fell(); assert.equal(R._away(), true, 'woke up 8 m from it');
   p.x = 8; assert.equal(R._away(), true); p.x = 5; assert.equal(R._away(), false);
   p.x = 30; assert.equal(R._away(), false, 'only a new death counts');
