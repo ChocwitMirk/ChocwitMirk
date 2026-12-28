@@ -19,3 +19,10 @@ test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ level: 10, cls: 'knight' }), 'The ship to the Mainland is open');
   assert.equal(step({ level: 10 }), 'The ship to the Mainland is open');
 });
+
+test('the note at level 8 and the Quest Log tell you to build stairs up to the Oracle', () => {
+  const way = page.match(/const oracleWay = .*/)[0];
+  assert.match(new Function('TOUCH', `${way}\nreturn oracleWay();`)(false), /Build stairs up to her \(B\)/);
+  assert.doesNotMatch(new Function('TOUCH', `${way}\nreturn oracleWay();`)(true), /\(B\)/);
+  assert.equal(page.split('oracleWay()').length - 1, 2, 'said in both places');
+});
