@@ -75,7 +75,8 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   const [anna, bertil, cleo, dora] = [await join('Anna'), await join('Bertil'), await join('Cleo'), await join('Dora')], spot = plot(ctx), all = [anna, bertil, cleo, dora];
   for (const p of all) p.at(ISLE, spot.x, spot.z);
   await party(anna, bertil, cleo);
-  const f = await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4), g = await piece(bertil, 'foundation', f.x + 3, f.y, f.z);
+  const f = await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4), g = await piece(anna, 'foundation', f.x + 3, f.y, f.z);
+  g.owner = bertil.id;   // from when friends could still build together (F163)
   // Bertil owns a piece but is on Rookgaard and left the party; Cleo is there and owns nothing; Dora is there, but no friend
   bertil.send({ t: 'party', op: 'leave' }); await until('left', () => !ctx.party.same(anna.id, bertil.id));
   bertil.at('rookgaard', ctx.world.spawnPoint('rookgaard').x, ctx.world.spawnPoint('rookgaard').z);
@@ -172,7 +173,7 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   let cleo = await join('Cleo'); const dora = await join('Dora');
   for (const p of [anna, cleo, dora]) p.at(ISLE, spot.x, spot.z);
   await party(anna, cleo, dora);
-  const f = await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4); await piece(cleo, 'foundation', f.x + 3, f.y, f.z);
+  const f = await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4); (await piece(anna, 'foundation', f.x + 3, f.y, f.z)).owner = cleo.id;
   change(ctx, [anna.s], () => { const inv = inventoryOf(ctx, anna.s); inv.data.chest = [2400]; inv.changed(); });
   dora.at('rookgaard', rook.x, rook.z);
   ctx.raids.start(anna.s, 'goblin');
