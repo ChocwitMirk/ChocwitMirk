@@ -1,3 +1,16 @@
+## 2026-12-28 10:39 ET · Claude · It's Just a Dream: new first walk, dolls, wall eyes
+- **New first walk:** the game now opens with an almost normal afternoon. The front door leads back out of Nana's wardrobe, a heartbeat fills the room, and you wake up in Nana's bed.
+- **Dolls:** the wallpaper flowers turn into doll heads once in Hallway C, and three dolls rock in the blood room's pool.
+- **Wall eyes** look real now: wet, bloodshot, with lids and lashes.
+- **Nana's things** go in a pocket a few seconds after you pick them up. The glasses are taken from you at the end of the afternoon and wait by her bed at dusk.
+- **Nana's voice:** "I mean your vegetables" follows "Have you eaten?" in Hallway C.
+- **Fixed:** arms of the cleaner, the woman in the nightgown and the doctor; the neck of the lady whose head turns.
+- **Lines changed:** "Did somebody blink the sun?" and "It wasn't Nana. It was someone pretending."
+- Files: `games/its-just-a-dream/` (new: `js/first.js`, `js/dolls.js`, `assets/doll.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `79cbcb86`. Branch `claude/dream-first-walk`.
+
 ## 2026-12-28 08:16 ET · Tim · Looting Legends v0.7.519, server 0.0.210: 15 minutes outside for every player you kill, longer wands, a furnace
 CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill", and, asked whether that means sleeping players only: "every player".
 - **Every player you kill** keeps you out of safe houses, temples and your own house for 15 minutes, and it adds up: three kills, 45 minutes. It counts whoever started the fight, and in a party too. Hitting back without killing is still free. The top of the screen shows the time left. It counts only while you play.
