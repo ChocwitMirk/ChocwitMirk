@@ -26593,6 +26593,16 @@ const wandPower = (cls, magicLevel) => { const w = roleOf(cls).wand; return w ? 
 /** how hard arrows and bolts hit, times their own roll */
 const bowPower = (cls, level) => { const b = roleOf(cls).bow; return b ? b[0] * (1 + b[1] * Math.max(0, Math.min(50, level) - 8)) : 1; };
 const PVP_SHARE = 0.5;   // v0.7.444 (CM): blows between players do half, so a duel lasts longer
+/**
+ * L155 (Q21, CM: armor counts between players too, and a Ranger's bow does less to them). armor: the share of a blow each point of
+ * armor stops, armorMost: never more than this. Blows, arrows and a Knight's spells; magic goes through, as with a creature's bite, and
+ * so do bodkin bolts. bow: what is left of any arrow or bolt. All of them, not just a full draw: two quick shots do as much as one
+ * full one in less time, so with only the full draw weaker nobody would draw.
+ */
+const PVP = { armor: 0.01, armorMost: 0.4, bow: 0.5 };
+/** a hit from one player on another, before class, shield and block. armor: Inventory.stats().armor of whoever is hit; physical, pierce, bow: about the hit */
+const playerHit = (dmg, { armor = 0, physical = true, pierce = false, bow = false } = {}) => Math.max(1, Math.round(dmg * PVP_SHARE * (bow ? PVP.bow : 1)
+  * (physical && !pierce ? 1 - Math.min(PVP.armorMost, PVP.armor * Math.max(0, armor)) : 1)));
 function meleePower({ weapon, fist, fists, skills, attackSkill, mage, mul = 1 }) {
   const w = weapon;
   const atk = !fist && w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType) ? (w.attack || 10) : (fists ? 18 : 14);
@@ -26695,7 +26705,7 @@ function aimAlong(w, P, o, d, max, meets, magic = false) {
   return end({ creature: null, point: p, miss: true });
 }
 
-return { groundBelow, aimAlong, meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
+return { groundBelow, aimAlong, meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, PVP, playerHit, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -31766,6 +31776,13 @@ const isLock = (why) => /^Needs/.test(why);
 // the group cooldown each spell group shares (Tibia "exhaustion"), seconds
 const GROUP_CD = { attack: 2, healing: 1, support: 2 };
 
+/** L155 (Q21): the attack a Knight's spells count with: his weapon's, but never less than the plain sword's 14 they always had. The others keep theirs */
+const SPELL_WEAPON = { gain: 1 };   // 1: all of what the weapon has over the plain sword, 0: none of it
+function spellAttack(base, weapon) {
+  const own = base.weaponAttack || 0;
+  return own && !base.fists && weapon && ['sword', 'axe', 'club'].includes(weapon.weaponType) ? own + SPELL_WEAPON.gain * Math.max(0, (weapon.attack || 0) - own) : own;
+}
+
 // how hard a spell rolls: TFS uses a bell-shaped roll between min and max
 function rollSpell(spell, kit) {
   if (!spell.formula) return 0;
@@ -31806,7 +31823,7 @@ function partyMissed(sp, missed) {
   return `${who} too far ${L.every((q) => q.why === 'high') ? 'above or below you' : 'away'} for ${sp.name}. It reaches ${sp.party} metres.`;
 }
 
-return { get HEAL_HURT() { return HEAL_HURT; }, get partyReach() { return partyReach; }, get partyMissed() { return partyMissed; }, get conjured() { return conjured; }, get conjureFits() { return conjureFits; }, get SPELLS() { return SPELLS; }, get CLASS_KIT() { return CLASS_KIT; }, get CLASS_WHEEL() { return CLASS_WHEEL; }, get spellBlock() { return spellBlock; }, get isLock() { return isLock; }, get GROUP_CD() { return GROUP_CD; }, get rollSpell() { return rollSpell; }, get SPELL_ICON() { return SPELL_ICON; }, get ELEMENT_COLORS() { return ELEMENT_COLORS; } };
+return { get SPELL_WEAPON() { return SPELL_WEAPON; }, get spellAttack() { return spellAttack; }, get HEAL_HURT() { return HEAL_HURT; }, get partyReach() { return partyReach; }, get partyMissed() { return partyMissed; }, get conjured() { return conjured; }, get conjureFits() { return conjureFits; }, get SPELLS() { return SPELLS; }, get CLASS_KIT() { return CLASS_KIT; }, get CLASS_WHEEL() { return CLASS_WHEEL; }, get spellBlock() { return spellBlock; }, get isLock() { return isLock; }, get GROUP_CD() { return GROUP_CD; }, get rollSpell() { return rollSpell; }, get SPELL_ICON() { return SPELL_ICON; }, get ELEMENT_COLORS() { return ELEMENT_COLORS; } };
 })();
 
 // ===== app/data/hotkeys.js
@@ -57318,7 +57335,7 @@ const { MONSTERS } = __M["app/data/monsters.js"];
 const { Combat, slashTargets } = __M["app/view/combat.js"];
 const { Hud, keyName, keyOf, glyphFor } = __M["app/ui/hud.js"];
 const myKey = (a) => keyOf(settings.data.bindings, a);   // L47: the key you chose, for the texts
-const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, partyReach, partyMissed, HEAL_HURT, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
+const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellAttack, spellBlock, conjured, conjureFits, partyReach, partyMissed, HEAL_HURT, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
 const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL, lendSlots } = __M["app/data/hotkeys.js"];
 const { SHOTS, MOVES, NET_MOVES, FALLBACK } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
@@ -58239,8 +58256,9 @@ const kitCache = {};
 function currentKit() {
   const key = classKey(), base = CLASS_KIT[key] || CLASS_KIT.none, L = inv.L, lv = inv.level;
   const skills = L.skills || {}, ml = (L.mlvl || 0) + ((WANDS.get(L.equip && L.equip.weapon) || {}).ml || 0), sk = mainSkill(key, skills);   // v0.7.183: four wands / rods give +1 magic level
-  const id = key + '|' + lv + '|' + ml + '|' + sk;
-  if (!kitCache[key] || kitCache[key].id !== id) kitCache[key] = { ...base, vocation:key, id, level: lv, magic: ml, skill: sk, mana: maxManaFor(key, lv), skills };
+  const weaponAttack = spellAttack(base, inv.equipped('weapon'));   // L155
+  const id = key + '|' + lv + '|' + ml + '|' + sk + '|' + weaponAttack;
+  if (!kitCache[key] || kitCache[key].id !== id) kitCache[key] = { ...base, vocation:key, id, level: lv, magic: ml, skill: sk, weaponAttack, mana: maxManaFor(key, lv), skills };
   return kitCache[key];
 }
 function syncKit() {
@@ -65274,7 +65292,7 @@ function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
   if (!canHitPlayer(p, true)) return 0;
   dmg = Math.max(1, Math.round(dmg));
   stamT.fight = performance.now() / 1000;   // v0.7.418
-  net.sendTo(p.netPlayer, { t: 'phit', dmg, element: opts.element || 'physical', special: !!opts.special, x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
+  net.sendTo(p.netPlayer, { t: 'phit', dmg, element: opts.element || 'physical', special: !!opts.special, ...(opts.blockArmor === false && { pierce: true }), ...(opts.bow && { bow: true }), x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
   blood.spray({ x: p.x, y: p.y + 1, z: p.z }, dmg, power, Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z));
   spellFx.text({ x: p.x, y: p.y + 2, z: p.z }, String(dmg), '#ff6060', { h: 0.2 });
   markPvpHit(p);
@@ -65305,7 +65323,7 @@ function onSocial(m) {
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
-    hurt((+m.dmg || 1) * COMBAT_RULES.PVP_SHARE, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
+    hurt(COMBAT_RULES.playerHit(+m.dmg || 1, { armor: inv.stats().armor, physical: (m.element || 'physical') === 'physical', pierce: !!m.pierce, bow: !!m.bow }), ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
   } else if (m.t === 'pheal') {   // a party member's Mass Healing
     if (health.dead || !inParty(from)) return;
     const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
@@ -73101,8 +73119,8 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
   if (!hits) { spellFx.text({ x: at.x, y: at.y + 0.35, z: at.z }, 'miss', '#cfd6e6', { h: 0.16 }); target.aggro = true; tryUp(1); if (ammo) arrowLands(ammo, at, dir, 'stick'); return; }
   const fx = ammo && ammo.fx, power = fx === 'heavy' ? DIST_FX.heavyPower : move.power;
   if (fx === 'blast') { tryUp(triesFor(blastAt(at, phys, target) > 0)); return; }
-  const lost = damageCreature(target, phys, { element: 'physical', blockArmor: fx !== 'pierce' }, power);
-  const elLost = elem && !target.dead ? damageCreature(target, elem, { element: ammo.el, blockArmor: false }, 0.2) : 0;
+  const lost = damageCreature(target, phys, { element: 'physical', blockArmor: fx !== 'pierce', bow: true }, power);
+  const elLost = elem && !target.dead ? damageCreature(target, elem, { element: ammo.el, blockArmor: false, bow: true }, 0.2) : 0;
   const tag = (txt, col) => ONLINE || spellFx.text({ x: target.x, y: target.y + hovers(target) + (target.height || 0.3) + 0.45, z: target.z }, txt, col, { h: 0.14 });
   if (!target.dead && !target.netPlayer && !target.friend) {
     if (fx === 'venom') { poisonCreature(target, poisonTotal(inv.level)); }
@@ -73208,7 +73226,7 @@ function blastAt(at, phys, first = null) {
   let landed = 0;
   for (const c of [...creatures.list]) {
     if (c.dead || c.friend || Math.hypot(c.x - at.x, c.z - at.z) > DIST_FX.blastRadius + (c.radius || 0.3) || Math.abs(c.y - at.y) > 2.5) continue;
-    if (damageCreature(c, c === first ? phys : Math.max(1, Math.round(phys * (0.75 + Math.random() * 0.5))), { element: 'physical', blockArmor: true }, 0.6) > 0) landed++;
+    if (damageCreature(c, c === first ? phys : Math.max(1, Math.round(phys * (0.75 + Math.random() * 0.5))), { element: 'physical', blockArmor: true, bow: true }, 0.6) > 0) landed++;
   }
   return landed;
 }

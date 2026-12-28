@@ -117,16 +117,16 @@ function attacked(ctx, by, victim) {
   } else { st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
 }
 
-/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't,
- *  and a raised shield or two-hander stops physical blows from the front (L9). `x`, `z`: where the blow comes from */
-function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
+/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it, armour takes its share
+ *  of anything physical (L155), and a raised shield or two-hander stops physical blows from the front (L9). `x`, `z`: where the blow comes from */
+function hurt(ctx, by, r, dmg, x, z, { element, special, blockArmor, bow } = {}) {
   const victim = r.player, c = victim.character, st = states.get(ctx);
   if (!by?.character || !alive(victim)) { r.dead = !alive(victim); return 0; }
   by.foughtAt = victim.foughtAt = Date.now();   // the golden falcon stays away from a fight
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
   const R = ctx.game['app/sim/combat-rules.js'];
-  dmg = R.classTakes(c.vocation, Math.max(1, Math.round(dmg * R.PVP_SHARE)));
+  dmg = R.classTakes(c.vocation, R.playerHit(dmg, { armor: inv.stats().armor, physical: (element || 'physical') === 'physical', pierce: blockArmor === false, bow }));
   // Protector and the magic shield work against players too (hurt() in the game)
   const guard = buffOf(ctx, victim, 'guard');
   if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));

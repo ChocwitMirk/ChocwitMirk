@@ -481,8 +481,8 @@ function shoot(ctx, session, msg, r, C) {
   const hits = aimed || Math.random() * 100 < chance;
   let lost = 0, elLost = 0;
   if (hits) {
-    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
-    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
+    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', bow: true, by: session });
+    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, bow: true, by: session });
   }   // L79: a miss comes down beside it, as in single player, and it doesn't notice
   const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
   const { stuck, lands } = arrowReached(ctx, session, ammo, r, hits);
