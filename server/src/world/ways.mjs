@@ -42,7 +42,8 @@ export function ways(game, key, area) {
       if (Number.isFinite(floor) && w.caves.under(x, floor + 0.65, z)) b = [x, z, floor];
     }
     if (!b || (exit && CAVE_WAYS[b[3]]?.role !== 'out')) continue;
-    jumps.push({ a: spot(a[0], a[2], a[1], 3, 2.6), b: spot(b[0], b[2], b[1], 2.8, 2) });
+    // (the page takes you down from 2.8 m into a cave's mouth, and the server hears where you were a moment before: more on a mount under a haste spell, L146. The same at the top of the stairs up)
+    jumps.push({ a: spot(a[0], a[2], a[1], 4.6, 3), b: spot(b[0], b[2], b[1], 4, 3) });
   }
 
   // doorways: pairs with the same link; you come out 1.5 m in front of the other door
@@ -52,12 +53,12 @@ export function ways(game, key, area) {
   for (const [a, b] of pairs(M.ferries)) {
     jumps.push({ a: spot(a.x, a.y, a.z, 4.2, 3), b: spot(b.x, b.y, b.z, 6, 3) });
     if (!a.ride) continue;
-    // a turtle that swims there with you on its back: along the water between the two piers, or near either
+    // a turtle that swims there with you on its back: along the water between the two piers, or near either (you can climb on from under the water, L146)
     const speed = (a.ride.scale || 4) >= 6 ? 8 : 5, direct = flat(a, b);
     const reach = (p) => Math.min(flat(p, a), flat(p, b));
     rides.push({
       name: 'turtle', piers: [a, b], speed: (p) => (reach(p) < PIER ? 14 : speed * 1.25),
-      near: (p) => p.y > -1 && p.y < 7 && (reach(p) < PIER || (flat(p, a) + flat(p, b) < direct + 250 && w.terrainHeight(p.x, p.z) < -0.2)),
+      near: (p) => p.y > -2.6 && p.y < 7 && (reach(p) < PIER || (flat(p, a) + flat(p, b) < direct + 250 && w.terrainHeight(p.x, p.z) < -0.2)),
     });
   }
 
