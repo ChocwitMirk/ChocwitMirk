@@ -64,6 +64,7 @@ test('closing the game in a fight with a player: you stand there for the rest of
     put(v, at); put(hugo, at, 0.8);
     v.me.fightAt = 0; hit(hugo, vera.id, 5);
     v.me.fightAt -= 20000;
+    await wait(150); hugo.got.length = 0;   // (they came from somewhere else just now)
     await pull(v);
     assert.equal(ctx.players.get(vera.id), v.me, what);
     assert.ok(Math.abs(v.me.stays - Date.now() - 40000) < 3000, `${what}: the rest of the seconds`);
@@ -75,7 +76,6 @@ test('closing the game in a fight with a player: you stand there for the rest of
     v.me.stays = Date.now() - 1;
     await until('time is over', () => !ctx.players.has(vera.id));
     assert.equal(!!body(at.area, vera.id), what === 'the wild', `${what}: then as whoever signs off there`);
-    hugo.got.length = 0;
   }
   // where nobody can attack them, or without a fight with a player, they go at once as before
   const h = Z.HOUSES.newisland[20], indoors = { area: 'newisland', x: (h[0] + h[2]) / 2, y: h[4] + 0.6, z: (h[1] + h[3]) / 2 };
