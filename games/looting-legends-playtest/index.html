@@ -22222,7 +22222,8 @@ class ViewCull {
     });
     this.small = small; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
     this.apart = apart;
-    this.todo = this.todo.filter(([, s]) => !s.gone).sort((a, b) => b[2] - a[2]);
+    // (L160: a body waits here for its lighter shapes, and the slower the computer the longer. Whoever had left by then stayed in memory, about 5 MB each. `lite` goes back to null, so that they wait again if they return.)
+    this.todo = this.todo.filter(([o, s, , body]) => !s.gone && (!body || this._shown(o) !== null || (s.lite = null))).sort((a, b) => b[2] - a[2]);
   }
   /** Lighter copies are worked out one shape after the other, the costliest first. Not while a place is still coming in: only once the pictures have come
    *  smoothly for a while, or, on a computer where they never do, after LITE_PATIENCE. Until then everything far away stays whole. */
