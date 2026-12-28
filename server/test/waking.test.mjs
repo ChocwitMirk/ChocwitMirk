@@ -111,7 +111,11 @@ test('the shields hang beside the doors that open', () => {
   for (const area of ['lootalulu', 'newisland']) {
     const S = findSigns(world, area, Z.HOUSES[area]);
     assert.deepEqual(V.SIGNS[area], S.map((s) => [...s]), `${area}: run tools/find-houses.mjs and put what it prints into app/view/safe-signs.js`);
-    for (const s of S) assert.equal(Z.houseAt(area, s[0], s[1], s[2]), null, 'outside');
+    assert.equal(S.length, new Set(S.map((s) => s.house)).size, 'one for each house, none on a side wall without a door (F159)');
+    for (const s of S) {
+      assert.equal(Z.houseAt(area, s[0] + Math.sin(s[3]) * 1.3, s[1], s[2] + Math.cos(s[3]) * 1.3), null, 'it looks out of the house');
+      assert.ok(Math.hypot(s[0] - s.door[0], s[2] - s.door[1]) < 2.8, 'and hangs by the door'); assert.equal(s.length, 4, 'on the wall, not on a post');
+    }
   }
   assert.equal(new Set(findSigns(world, 'lootalulu', Z.HOUSES.lootalulu).map((s) => s.house)).size, 59);
 });
