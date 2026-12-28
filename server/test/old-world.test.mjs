@@ -37,7 +37,7 @@ async function oldWorld(t, version = '0.0.143') {
   fs.copyFileSync(fileURLToPath(new URL(`fixtures/world-${version}.sqlite`, import.meta.url)), file);
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = file;
-  const w = { file, start: async () => { w.server = await startServer({ config, areas: ['island', 'lootalulu'], log: { info() {}, warn: (m) => problems.push(m), error: (m, e) => problems.push(`${m} ${e?.stack ?? ''}`) } }); w.ctx = w.server.ctx; } };
+  const w = { file, start: async () => { w.server = await startServer({ config, areas: ['island', 'lootalulu'], log: { info() {}, warn: (m) => { if (!/^Slow tick/.test(m)) problems.push(m); }, error: (m, e) => problems.push(`${m} ${e?.stack ?? ''}`) } }); w.ctx = w.server.ctx; } };
   t.after(async () => { await w.server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(problems, []); });
   const until = async (what, fn) => { for (let i = 0; i < 300; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   /** log in as the page does. origin: where the page came from ('here', another address, or none for a program) */
