@@ -44,3 +44,5 @@ shotgun also keep some of their v1.0.21 clip. The recordings behind the v1.0.21 
 | gun_autoshotgun_01, gun_autoshotgun_02 | sovetsky_rastov72-usas-12-sound-effect-353937.mp3 (snd_fx) | https://pixabay.com/sound-effects/usas-12-sound-effect-353937/ |
 
 The `arm_*.mp3` sounds (v1.0.221, the ten new weapons, and v1.0.256, the nail gun) are not recordings. `tools/gca-arsenal/bake.py` makes them from scratch.
+
+The `swd_*.mp3` sounds (v1.0.269, the light sword) are not recordings either. `tools/gca-arsenal/sword.py` makes them from scratch.

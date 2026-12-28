@@ -39,3 +39,10 @@ for i, p in ((1, 1), (2, 1.07), (3, .94)):
     t = T(.3); b = np.maximum(0, t - .012); save(f'arm_nail_0{i}', .5 * noise(t, 2500, 9000) * env(t, .0006, .004) + (t > .012) * (1.2 * sweep(b, 310 * p, 95 * p, 45) * env(b, .001, .028) + .8 * noise(t, 500, 4200) * env(b, .001, .014) + .35 * np.sin(2 * np.pi * 2350 * p * b) * np.exp(-b / .016)) + .3 * noise(t, 3000, 11000) * env(np.maximum(0, t - .035), .012, .055) * (t > .035), .85, 1.7)
 for i, p in ((1, 1), (2, 1.19)):
     t = T(.22); save(f'arm_nail_hit_0{i}', sweep(t, 520 * p, 210 * p, 60) * env(t, .001, .022) + .5 * noise(t, 900, 5000) * env(t, .0006, .008) + sum(.22 * np.sin(2 * np.pi * f * p * t) * np.exp(-t / d) for f, d in ((3150, .05), (4870, .035), (6620, .02))), .7)
+# v1.0.267: the bow (the string, the creak of drawing it, an arrow going in) and the flamethrower catching light
+for i, p in ((1, 1), (2, 1.09)):
+    t = T(.45); save(f'arm_bow_0{i}', sum(a * np.sin(2 * np.pi * f * p * t * (1 + .05 * np.exp(-t * 40))) * np.exp(-t / d) for f, a, d in ((128, 1, .09), (257, .6, .06), (391, .35, .04), (660, .2, .025))) + .55 * noise(t, 500, 4500) * env(t, .001, .014) + .35 * noise(t, 1800, 7000) * env(t, .012, .06), .8)
+t = T(.7); u = t / t[-1]; save('arm_bow_draw', noise(t, 260, 1500) * (.35 + .65 * (np.sin(2 * np.pi * np.cumsum(17 + 24 * u) / R) > .55)) * np.sin(np.pi * u) ** .6, .5)
+for i, p in ((1, 1), (2, 1.16)):
+    t = T(.4); save(f'arm_arrow_hit_0{i}', sweep(t, 340 * p, 120 * p, 50) * env(t, .001, .035) + .6 * noise(t, 500, 3800) * env(t, .0006, .011) + .4 * np.sin(2 * np.pi * 74 * p * t) * np.sin(2 * np.pi * 27 * t) * env(t, .01, .1), .8)
+t = T(.7); save('arm_flame_on', noise(t, 60, 900) * env(t, .05, .18) + .4 * noise(t, 1200, 6000) * env(t, .02, .08), .8, 1.6)

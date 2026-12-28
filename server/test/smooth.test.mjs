@@ -216,3 +216,49 @@ test('a map you left is let go: its layer stops listening, and the page forgets 
   const html = readFileSync(new URL('index.html', page), 'utf8'), from = html.indexOf('async function switchArea('), leave = html.slice(from, html.indexOf('world = AREAS[key].build();', from));
   for (const s of ['world.tibia.layer.off()', 'training.yards = []', 'questChests = []']) assert.ok(leave.includes(s), `${s} before the new map is built`);
 });
+
+test('what the ground hides is not drawn: the caves from above, the land and its grass from a cave', () => {
+  const mesh = (name, y, tag) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), new THREE.MeshStandardMaterial()); m.name = name; m.position.set(0, y, -8); Object.assign(m.userData, tag); return m; };
+  const cave = mesh('caves', -10, { keep: true, deep: true }), land = mesh('land', 0, { keep: true, land: true }), grass = mesh('tall grass', 0.5, { keep: true });
+  const person = (y) => { const g = new THREE.BoxGeometry(1, 2, 1).translate(0, 1, 0), n = g.attributes.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+    const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial()), b = new THREE.Bone(); m.add(b); m.bind(new THREE.Skeleton([b])); m.position.set(0, y, -8); return m; };
+  const upstairs = person(0), miner = person(-12), { scene, sun, camera, cull } = stage(cave, land, grass, upstairs, miner);
+  const world = { terrainHeight: () => 0, caves: { holeGrid: { count: 0 } } }; let now = 0;
+  const seen = (y) => { camera.position.set(0, y, 0); scene.updateMatrixWorld(); for (let i = 0; i < 3; i++) cull.frame(camera, sun, (now += 50)); return [cave, land, grass, upstairs, miner].map((o) => +(o.visible && camera.layers.test(o.layers))).join(''); };
+  cull.world = world;
+  assert.equal(seen(2), '11110', 'the land and the caves at first, so that they are on the graphics card (people: one picture)');
+  now += 6000; seen(2);
+  assert.equal(seen(2), '01110', 'above the ground');
+  assert.equal(seen(-10), '10001', 'in the cave, at once');
+  assert.equal(seen(2), '01110', 'and back, at once');
+  assert.equal(seen(-0.3), '11111', 'just in the ground: everything');
+  world.caves.holeGrid.count = 1; assert.equal(seen(2), '11111', 'a cave with an opening to look into'); world.caves.holeGrid.count = 0;
+  world.levels = {}; assert.equal(seen(2), '11111', 'stairs down into cellars'); delete world.levels;
+  assert.equal(seen(2), '01110'); cull.off(); assert.ok([cave, land, grass, upstairs, miner].every((o) => o.visible && camera.layers.test(o.layers)), 'off: as it was');
+  // a map that is put away while part of it is hidden is whole when it comes back
+  seen(2); assert.equal(cave.visible, false); scene.remove(cave); now += 2000; seen(2); assert.equal(cave.visible, true);
+});
+
+test('walls of a few big faces: the same shape, texture and light in every spot', () => {
+  const { bigFaces } = game['app/view/lite-models.js'], lib = game['app/view/editor-objects.js'].editorLibrary(), rnd = seeded(5), ray = new THREE.Raycaster();
+  const shape = (id) => { let g = null; lib.assets.template(id).traverse((o) => { if (o.isMesh) g = o.geometry; }); return g; };
+  const whole = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  for (const [id, most] of [['kit.wall.sandstone', 60], ['kit.wall_window.brick', 250], ['kit.wall_door.sandstone', 150], ['kit.castle.wall', 250], ['kit.castle.tower_square', 800]]) {
+    const old = shape(id), now = bigFaces(old), A = new THREE.Mesh(old, whole), B = new THREE.Mesh(now, whole);
+    assert.ok(now.index.count / 3 < most, `${id}: ${now.index.count / 3} triangles`); assert.equal(bigFaces(old), now, 'worked out once');
+    for (const k in old.attributes) assert.equal(now.attributes[k], old.attributes[k], 'the points are the old ones');
+    old.computeBoundingBox(); const { min, max } = old.boundingBox, size = max.clone().sub(min);
+    let hits = 0; const n = id.includes('tower') ? 60 : 200;
+    for (let k = 0; k < n; k++) {
+      const to = new THREE.Vector3(min.x + rnd() * size.x, min.y + rnd() * size.y, min.z + rnd() * size.z), from = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(12).add(to);
+      ray.set(from, to.sub(from).normalize());
+      const [a, b] = [A, B].map((m) => ray.intersectObject(m)[0]); assert.equal(!!a, !!b, `${id}: a hole or a face too many`); if (!a) continue;
+      hits++; assert.ok(Math.abs(a.distance - b.distance) < 1e-3, `${id}: ${a.distance} and ${b.distance}`);
+      const at = (m, h, w) => { const g = m.geometry, q = new THREE.Vector3(), P = g.attributes.position, v = [h.face.a, h.face.b, h.face.c]; THREE.Triangle.getBarycoord(h.point, ...v.map((i) => new THREE.Vector3().fromBufferAttribute(P, i)), q); const W = g.attributes[w]; return [0, 1, 2].map((c) => v.reduce((o, i, j) => o + W.getComponent(i, c) * q.getComponent(j), 0)); };
+      if (id.includes('tower')) continue;      // its corners flickered between two textures
+      for (const w of ['cmWall', 'normal']) { const p = at(A, a, w), q = at(B, b, w); assert.ok(p.every((c, i) => Math.abs(c - q[i]) < 0.01), `${id} ${w}: ${p} and ${q}`); }
+    }
+    assert.ok(hits > n / 5, `${id}: ${hits} hits`);
+  }
+  const stone = new THREE.BoxGeometry(); assert.equal(bigFaces(stone), stone, 'anything else stays as it is');
+});

@@ -1,3 +1,66 @@
+## 2026-12-27 18:30 ET · Claude · GCA V1 v1.0.269: the light sword lunges, and looks new
+Owner: "the light sword needs to work like halos sword and send you lunging forward at the person youre aiming at. IT also needs to look better"
+- **Lunge:** with somebody under the crosshair within 8.5 m, a swing throws you at them at 27 m/s and cuts them down, full shield or not. It follows them if they run and goes up to 4 m up or down. It does not go through walls. With nobody there it is a plain cut where you stand.
+- **Sight:** two brackets round a dot. They turn red and close in when a swing will reach.
+- **Look:** two wide curved blades of light on a metal grip held across the fist, with moving light inside, a glow, an arc behind each cut, and blades that slide out when you draw it. New holds and cuts in first and third person.
+- **Sounds:** drawing it, a cut, the lunge, a hit.
+- **Bots** with the sword lunge too, from 4 to 5.5 m by difficulty. Other players' cuts can be seen and heard online.
+- Before, it jumped at the nearest person roughly in front of you within 5.6 m, not the one you aimed at.
+- Where it is: Griffball, Gun Game (last step), Fiesta.
+- Files: `games/gca-v1/index.html` (makeSword, gcaSword, gcaMelee, gcaGun, gcaBR), `games/gca-v1/assets/gca-audio/swd_*.mp3`, `tools/gca-arsenal/sword.py`, `CHANGELOG.md`.
+- Checked headless: lunges from 2 to 8 m, up a ledge, at a runner, a wall between, out of reach, switching weapon and dying in the middle of one, bots against you and each other, the bat and the hammer. Not tested: a real online match, a graphics card, a phone, a controller, the sounds by ear.
+- Rollback revision: `e9a29236`. Branch `claude/gca-v1.0.269-light-sword`.
+
+## 2026-12-27 18:20 ET · Claude · GCA V1 v1.0.268: a crossbow sight you can see through
+Owner: "the cross bow site needs to be clean so you can see threw it"
+- **Crossbow:** the scope on it was a solid tube with painted glass, so it covered what you aimed at. It now has an open ring with clear glass and a reticle in the middle, on two side plates with the bolt passing between them. No zoom, as before. Damage and reload are unchanged.
+- It shows the reticle and colour you picked for your sights in the loadout menu. A newly picked reticle now also shows on a gun that was built before you changed it.
+- Files: `games/gca-v1/index.html` (gcaBuildGun, gcaMakeGun, gcaFit), `CHANGELOG.md`.
+- Checked headless in town: from the hip, aiming, after a shot, reloading, another reticle, third person. Not tested: a real graphics card, a phone, a controller, an online match.
+- Rollback revision: `8b658c05`. Branch `claude/gca-v1.0.268-crossbow-sight`.
+
+## 2026-12-27 18:09 ET · Tim · Looting Legends v0.7.517, server 0.0.208: lighter towns and caves, pets climb stairs, nothing gets lost
+Twenty-one pull requests by Freddy and Levi's Claude.
+- **Easier on slow computers:** what the ground hides is no longer drawn ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)), castle and house walls ([1219](https://github.com/ChocwitMirk/ChocwitMirk/pull/1219)) and crowds of creatures ([1215](https://github.com/ChocwitMirk/ChocwitMirk/pull/1215)) take far less to draw. They look the same.
+- **Players' feet** hold the ground when they sneak, walk sideways, stop and stand on a hill ([1224](https://github.com/ChocwitMirk/ChocwitMirk/pull/1224)). Frogs, toads, snakes and centipedes move at the speed they go ([1227](https://github.com/ChocwitMirk/ChocwitMirk/pull/1227)).
+- **New players** are always told what to do next, up to the ship to the mainland, and notes no longer open in the middle of a fight ([1225](https://github.com/ChocwitMirk/ChocwitMirk/pull/1225)).
+- **By Levi's Claude:** Mass Healing says which friend was too far away ([1221](https://github.com/ChocwitMirk/ChocwitMirk/pull/1221)). You can log out as soon as you are up again after a death, and a bed protects you at once where nobody may fight ([1222](https://github.com/ChocwitMirk/ChocwitMirk/pull/1222)).
+- **No stutter** when the ship leaves, the game opens, or a kind of creature appears for the first time ([1200](https://github.com/ChocwitMirk/ChocwitMirk/pull/1200)).
+- **Pets and summons** follow you up and down stairs and into your own house ([1197](https://github.com/ChocwitMirk/ChocwitMirk/pull/1197)).
+- **Dragons** stand on steep slopes with all feet, and disguises lie along a hill ([1209](https://github.com/ChocwitMirk/ChocwitMirk/pull/1209)). Creatures step back and sideways when they are pushed ([1212](https://github.com/ChocwitMirk/ChocwitMirk/pull/1212)).
+- **Kyra's town houses** have their brick and stone back, and stretched floor tiles are gone in all towns ([1202](https://github.com/ChocwitMirk/ChocwitMirk/pull/1202)).
+- **Never lost any more:** coins you change at the banker with a full backpack, the old chest in the lighthouse cave ([1207](https://github.com/ChocwitMirk/ChocwitMirk/pull/1207)), several of the same thing from one body ([1211](https://github.com/ChocwitMirk/ChocwitMirk/pull/1211)), and in single player thrown spears and a pet just let out of its shard ([1213](https://github.com/ChocwitMirk/ChocwitMirk/pull/1213)).
+- **Online:** a friend's last blow counts for your quest on Settler's Isle ([1192](https://github.com/ChocwitMirk/ChocwitMirk/pull/1192)). The notes tell the new fighting rules ([1188](https://github.com/ChocwitMirk/ChocwitMirk/pull/1188)).
+- **Single player:** a locked phone rests you as closing the game does ([1214](https://github.com/ChocwitMirk/ChocwitMirk/pull/1214)).
+- **The Quara Hydromancer Scout's ice blast** did nothing, because its number was mistyped. It does 130 to 165 now ([1218](https://github.com/ChocwitMirk/ChocwitMirk/pull/1218)).
+- `TASKS.md` has lists of their own for Chocolate Milk (CM) and Jake.
+- Three ideas for showing which houses are safe wait for CM ([1187](https://github.com/ChocwitMirk/ChocwitMirk/pull/1187)).
+- Checked on all of it together: 1135 of 1135 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: how the towns and caves look on all of it together (Freddy compared pictures of each part), a real phone, Firefox, Safari, a real graphics card.
+- Rollback revision: `471116d2`.
+
+## 2026-12-27 17:40 ET · Claude · GCA V1 v1.0.267: a flamethrower and a bow
+Owner: "there needs to be a flamethrower and a bow weapon"
+- **Flamethrower:** hold fire for a stream of flame about 10 m long. Whoever it touches is hurt ten times a second and goes on burning for a moment, and the ground where it lands burns for 3 seconds. 100 in the tank.
+- **Bow:** hold fire to draw it, let go to shoot. A full draw (0.75 s) hits for 115, more to the head; a quick press is a weak shot. Arrows drop on the way and stay stuck in people, cars, walls and the ground. It doesn't bring the police.
+- Both work on players, match bots, zombies, giant bosses and people in town, in first and third person. Bots can use both on you.
+- **Where:** gun shop (flamethrower $3,000, bow $600), crates and pickups, on the street, Fiesta, the zombies box. Not in Gun Game or the Gunfight kits.
+- Somebody who leaves town while burning no longer causes an error (also with a molotov).
+- Files: `games/gca-v1/index.html` (gcaFlame, gcaBow; GCA_GUN, gcaBuildGun, gcaArsenal, gcaNades), `games/gca-v1/assets/gca-audio/arm_bow*.mp3, arm_arrow_hit*.mp3, arm_flame_on.mp3`, `tools/gca-arsenal/bake.py`, `CHANGELOG.md`.
+- Checked headless: town, matches with bots, being hit by both, zombies, a giant, the shop, first and third person, and the online messages on one machine. Not tested: a real online match, a graphics card, a phone, a controller, the sound by ear.
+- Rollback revision: `b3860009`. Branch `claude/gca-v1.0.267-flamethrower-bow`.
+
+## 2026-12-27 17:51 ET · Claude · The Leash of Dust: Chapters 1 to 5
+Tim: "can you update the website with the latest version"
+- **New to play:** Chapter 3 (Echoes in the Static), Chapter 4 (Pins and Needles) and Chapter 5 (After the Cold). Chapters 1 and 2 now follow the novel. The game was at Chapters 1 and 2 here.
+- **People:** Marvin and Lilly have their own models, Dr. Carter and a technician are new. Hands fit what they hold, and people and dogs walk round furniture.
+- **Willow has a voice** in important lines, with its own volume in Settings.
+- Faces, clothes and dogs are drawn sharper. The demo of It's Just a Dream is still inside.
+- Orange book, code `lod` or `leash`, as before.
+- Checked headless on this copy: all 16 checkpoints load, voice files load, the demo opens, the menu fits a phone on its side. Chapters 2 to 5 were played through by script in the working copy. Not checked: a real graphics card, a real phone, a controller, the sound by ear.
+- Files: `games/the-leash-of-dust/`, `CHANGELOG.md`.
+- Rollback revision: `b76f4ff6`. Branch `claude/leash-of-dust-chapter-5`.
+
 ## 2026-12-27 13:33 ET · Tim · Looting Legends v0.7.516, server 0.0.207: players can fight on the islands, creatures find their way, no standstill on arrival
 CM: "both can have pvp unless youre in a house in town then its a no pvp zone, cant walk into a pvp zone if you just attacked someone (rules work exaclty like tibia) only place thats no pvp is tutorial island"
 - **Fights between players** are allowed everywhere from level 10, except on the Home Island and inside the houses of the towns. Before, they worked only on the old mainland, where no ship goes.

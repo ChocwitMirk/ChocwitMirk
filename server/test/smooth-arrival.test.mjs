@@ -1,6 +1,8 @@
 // F144: an island is built a little at a time while you sail there, and what comes in as you arrive takes turns with the picture.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { loadGameModules, listModules } from '../shared/game-modules.mjs';
 
 const { modules } = loadGameModules();
@@ -44,4 +46,17 @@ test('in a hidden tab nobody waits', async () => {
   P.hide(); await null; await null;
   assert.equal(came.length, 5);
   assert.equal(P.myTurn(), undefined);
+});
+
+test('a map read in pieces is the same map, with pictures in between', async () => {
+  const { inPieces, atOnce } = modules['app/view/turns.js'], { convertCmworld, cmworldSteps } = modules['app/sim/cmworld.js'];
+  const area = new URL('../../games/looting-legends-playtest/assets/areas/Settlers_Isle.cmworld', import.meta.url);
+  const map = JSON.parse(gunzipSync(readFileSync(area)));
+  let pieces = 0;
+  const how = { hasAsset: () => true }, same = (d) => JSON.stringify([d.meta, [...d.heights.slice(0, 5000)], [...d.colors]]);
+  const slow = await inPieces(cmworldSteps(structuredClone(map), how), () => { pieces++; return 0; }, 0);
+  assert.ok(pieces > 5, pieces + ' pieces');
+  const whole = same(convertCmworld(structuredClone(map), how));
+  assert.ok(same(slow) === whole); assert.ok(same(atOnce(cmworldSteps(map, how))) === whole);
+  await assert.rejects(inPieces(cmworldSteps({}), () => 9), /not a .cmworld map/);
 });
