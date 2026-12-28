@@ -70,6 +70,12 @@ test('phoenix chests and supply drops: shown, opened once, gone for everyone', a
   const k = p.of('sys').length;
   p.send({ t: 'airdrop' });
   await until('once', () => p.of('sys').length > k && sys(/nothing here to open/));
+  // somebody else who tries in the same moment hears that they were beaten to it, but not later
+  const other = { ...session, character: { ...session.character, id: -1 }, send: (m) => heard.push(m.text) }, heard = [];
+  A.messages.airdrop(other, {}, ctx);
+  const clock = Date.now; Date.now = () => clock() + 4000;
+  try { A.messages.airdrop(other, {}, ctx); } finally { Date.now = clock; }
+  assert.deepEqual(heard, ['Someone else opened it first.', 'There is nothing here to open.']);
   // and it stays opened after a restart: another server on the same database
   assert.ok(!A.dropsIn({ db: ctx.db, game: ctx.game, world: ctx.world }, 'island', Date.now(), 0).some((d) => d.id === phoenix.id));
   // a crate above your level stays shut

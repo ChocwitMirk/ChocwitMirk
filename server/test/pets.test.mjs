@@ -233,6 +233,10 @@ test('pets and mounts on a server', async (t) => {
     const bear = mine('p1full'), theirs = bear.nid;
     ben.pet({ op: 'free', nid: theirs }); await ben.said(/Go closer to your pet/);
     assert.equal(pets().length, 3, "nobody lets go somebody else's");
+    for (const op of ['free', 'shard']) {
+      anna.got.length = 0; bear.ridden = true; anna.pet({ op, nid: theirs }); await anna.said(/Get off it first/); bear.ridden = null;
+    }
+    assert.equal(pets().length, 3, 'not while you ride it');
     anna.pet({ op: 'free', nid: theirs }); await anna.said(/Bear goes back to the wild\./);
     assert.deepEqual(pets().map((r) => r.kind), ['Wolf', 'Sheep']); assert.ok(!mine('p1full') && !C.byNid(theirs));
     change(ctx, [anna.s], () => { pets().splice(0, 9, ...kept); anna.inv().takeOne(anna.inv().bagIndex(RAT_SHARD)); anna.inv().changed(); });
