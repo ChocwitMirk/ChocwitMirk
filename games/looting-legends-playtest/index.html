@@ -62380,8 +62380,9 @@ function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNoti
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a house in a town or on your own island`;
 const FIGHT_RULES = [
-  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside the houses of the towns. The streets are not safe.`],
+  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe.`],
   ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free, but every player you kill keeps you out for 15 minutes more, whoever started it.'],
+  ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. There is a bounty on your head, and if you die you lose everything you carry.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
 ];
 if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
@@ -65519,7 +65520,7 @@ function paralyzeNetPlayer(p) {
 function markPvpHit(p) {
   if (!inParty(p.netPlayer)) {
     const kind = pvp.onHit('me', 'net:' + p.netPlayer, { attacker: 'You', victim: p.name });
-    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a house in a town.', 4); }
+    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and safe houses and temples are shut to you, your own house too.', 4); }
   }
 }
 // what other players send us: their hits, their kills of us, shared exp, pings and callouts
@@ -66039,7 +66040,7 @@ creatures.onHitBy = (r, opts, x, z) => {
   r.ownerHitT = creatures.clock;                                 // v0.7.334: Assist owner pets go for it
   if (r.adventurer) {
     const kind = adventurers.hitByPlayer(r);
-    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent adventurer: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a house in a town.', 4); }
+    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent adventurer: your eyes glow WHITE. Anyone may now attack you, and safe houses and temples are shut to you, your own house too.', 4); }
   }
   if (r.zombie) zmatch.onHit(r);
 };
