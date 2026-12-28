@@ -177,7 +177,7 @@ export const messages = { party: (session, msg, ctx) => act(ctx, session, msg), 
 
 export function start(ctx) {
   const { PartyNet, partyShare, partyApart } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map(), late = new Map();
-  states.set(ctx, { P, seen, gone, late, home: ctx.db?.kv.get(HOME) ?? {} });
+  states.set(ctx, { P, seen, gone, late });
   ctx.party = {
     same: (a, b) => P.same(a, b),
     atHome: (owner, id) => !ctx.players.has(owner) && !!states.get(ctx).home[owner]?.includes(id),
@@ -201,6 +201,7 @@ export function start(ctx) {
     if (late.delete(idOf(session))) tell(session, 'You were away for more than two minutes, so you are no longer in the party. Ask your friends to invite you again.');
   });
   ctx.on('player:died', (session, by) => fell(ctx, session, by));
+  states.get(ctx).home = ctx.db?.kv.get(HOME) ?? {};
   ctx.on('save', () => remember(ctx, [...ctx.players.keys()]));   // in case the server stops without a goodbye
   ctx.on('player:leave', (session) => {
     const id = idOf(session);
