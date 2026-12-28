@@ -80,3 +80,25 @@ test('a click counts when news arrives while the button is down, but never for a
   drag = 'bag:1'; el.dispatchEvent(ev('pointerdown')); win.dispatchEvent(ev('pointercancel')); const n = drawn; news(); assert.equal(drawn, n, 'nor while you drag');
   drag = null; win.dispatchEvent(ev('dragend')); await wait(5); assert.equal(drawn, n + 1);
 });
+
+test('something dear is bought once until the answer, cheap things as often as you click (L161)', () => {
+  const net = line(), said = () => net.sent.filter((m) => m.buy).length, seahorse = { name: 'Captain Seahorse', def: {} };
+  const npcs = Object.assign(Object.create({ shopRows: () => [] }), { talking: seahorse, log: [], npcSay() {}, playerName: () => 'Ann', render() {} });
+  const items = Object.assign(Object.create(ServerItems.prototype), { net, npcs, invUI: {}, _news: (f) => f() });
+  items._npcs();
+  const helmet = { item: 5461, n: 1, price: 100000 }, potion = { item: 7618, n: 1, price: 45 };
+  npcs.buy(seahorse, potion); npcs.buy(seahorse, potion); assert.equal(said(), 2);
+  npcs.buy(seahorse, helmet); npcs.buy(seahorse, helmet); assert.equal(said(), 3, 'nobody pays 100,000 gold twice by clicking again');
+  items.npcsay({ npc: 'Captain Seahorse', text: 'Here you are.', choices: [] }); npcs.buy(seahorse, helmet); assert.equal(said(), 4, 'he answered: another one, if you like');
+  items._talkAgain(); npcs.buy(seahorse, helmet); assert.equal(net.sent.filter((m) => m.buy).length, 5, 'connected again: nothing is on its way any more');
+});
+
+test('a quest chest is opened once until the answer (L161)', () => {
+  const from = page.indexOf('    let opening = -1e9;'), code = page.slice(from, page.indexOf('\n    };\n', from) + 7);
+  assert.ok(from > 0);
+  const net = line(); let now = 5000;
+  const at = new Function('net', 'performance', `let hqContext, areaKey = 'newisland'; const context = () => ({ label: "Open the pirates' chest", act: 'helmet' });\n${code}; return () => hqContext({}).run();`)(net, { now: () => now });
+  at(); at(); assert.deepEqual(net.sent, [{ t: 'hq', act: 'helmet' }]);
+  net.no(); at(); assert.equal(net.sent.length, 2, 'refused: again at once');
+  now += 1600; at(); assert.equal(net.sent.length, 3, 'no answer: again after a while');
+});
