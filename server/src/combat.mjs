@@ -6,7 +6,7 @@
 
 import { inventoryOf, sendStats, change, dropAll } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
-import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe } from './players.mjs';
+import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, roomFor, safe } from './players.mjs';
 import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
@@ -173,7 +173,7 @@ export function die(ctx, session, by, { player = false } = {}) {
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
   // your bed (S32) if you have one in this area, else the area's spawn: there too from your second death in one raid on (F46)
-  const again = !!ctx.raids?.diedAgain?.(session), bed = !again && ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(area, c.id) : null, sp = bed || ctx.world.spawnPoint(area);
+  const again = !!ctx.raids?.diedAgain?.(session), bed = !again && ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(area, c.id) : null, sp = bed || roomFor(ctx, session, area, ctx.world.spawnPoint(area));      // friends who fall together wake up beside each other (L151)
   let lost = { exp: 0, items: [], blessings: 0 }, show = null;
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
