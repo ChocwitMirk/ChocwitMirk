@@ -529,7 +529,7 @@ test('only Zafir at the pyramid bazaar sells the golden falcon, for a million go
   assert.deepEqual([b.inv.gold, b.inv.L.bag.includes(FALCON)], [0, true], 'by asking for it, too');
 });
 
-test('a mage with the seals of all seven magic shops pays 20% less for mana potions (F160)', (t) => {
+test('a mage with the seals of all seven magic shops pays half for mana potions (F160)', (t) => {
   const { KEEPERS, guildRow } = game['app/game/mage-guild.js'], { ctx, player } = server(t), a = player('Merlin'), all = npcsIn(ctx, 'rookgaard');
   startQuests(ctx);
   for (const k of KEEPERS) all.set(k.name, all.get('Xodet'));
@@ -547,11 +547,11 @@ test('a mage with the seals of all seven magic shops pays 20% less for mana poti
   assert.equal(shop(MANA), 50, 'not yet');
   for (const k of KEEPERS.filter((x) => x.name !== 'Azurine')) talk(k.name, 'guild');
   assert.match(a.saved().mageGuild.seals.join(), /Zafir/); assert.equal(guildRow(a.inv), null, 'done');
-  assert.deepEqual([shop(MANA), shop(7589), shop(7590), shop(HEALTH)], [40, 64, 96, 45], 'only mana potions');
+  assert.deepEqual([shop(MANA), shop(7589), shop(7590), shop(HEALTH)], [25, 40, 60, 45], 'only mana potions');
   a.inv.L.equip.pack = 1988; a.inv.addGold(1000); const gold = a.inv.gold;   // each class has its own purse
-  a.to('Azurine', { buy: { item: MANA } }); assert.equal(gold - a.inv.gold, 40, 'taken off once, from the shop');
-  assert.match(talk('Azurine', 'potions', 'mana potion'), /for 40 gold/); a.to('Azurine', 'yes'); assert.equal(gold - a.inv.gold, 80, 'and by asking for it');
-  as('druid'); assert.equal(shop(MANA), 40, 'the character is a member, as a Druid too');
+  a.to('Azurine', { buy: { item: MANA } }); assert.equal(gold - a.inv.gold, 25, 'taken off once, from the shop');
+  assert.match(talk('Azurine', 'potions', 'mana potion'), /for 25 gold/); a.to('Azurine', 'yes'); assert.equal(gold - a.inv.gold, 50, 'and by asking for it');
+  as('druid'); assert.equal(shop(MANA), 25, 'the character is a member, as a Druid too');
   as('paladin'); assert.equal(shop(MANA), 50, 'not as a Ranger');
   // nobody buys a potion for more than a member pays
   for (const n of Object.values(NPCS)) for (const r of n.sellList || []) if ([7620, 7589, 7590].includes(r.item)) assert.fail(`${n.name} buys mana potions`);

@@ -112,7 +112,7 @@ test('a bench, kits, unlocks, upgrades and a loot chest', async (t) => {
   assert.ok(db.worldObjects.forArea('rookgaard').some((r) => r.data.d === 'c_wood' && r.data.kit === 40320));
 });
 
-test('F162: a furnace, unlocked by Farmer John, turns ore into ingots', async (t) => {
+test('F162: a furnace, unlocked at level 20, turns ore into ingots', async (t) => {
   const clock = { now: 1.7e12 };
   t.mock.method(Date, 'now', () => clock.now);
   const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:'), FT = game['app/game/farm-tools.js'];
@@ -133,13 +133,14 @@ test('F162: a furnace, unlocked by Farmer John, turns ore into ingots', async (t
   const talk = (topic) => { let a; bags.change(ctx, [s], () => { a = toolTalk(ctx, s, topic); }); return a.text; };
   const n = (item) => (inv.L.bag.includes(item) ? inv.count(item) : 0);
 
-  // locked until Farmer John's first upgrade; a pan is copper from the start and doesn't count
+  // locked until level 20
   const at = { x: pos.x + 2, y: pos.y, z: pos.z, yaw: 0 };
   give({ stone: 80, wood: 60, iron: 20, gold: 13, 40202: 1, 2553: 1 }); FT.toolState(inv.L, 'pan');
   assert.match(say({ t: 'decor', d: did, ...at }), /isn't unlocked/);
   bags.change(ctx, [s], () => inv.addGold(10000));
-  assert.match(talk('tool-up-yes:pan'), /pieces of iron.*smelted from ore in a furnace.*copper first/);
-  assert.match(talk('tool-up-yes:pick'), /you can build a furnace/);
+  assert.match(talk('tool-up-yes:pan'), /pieces of iron.*smelted from ore in a furnace.*from level 20/);
+  assert.match(talk('tool-up-yes:pick'), /a furnace to smelt ore in.*from level 20/); assert.match(say({ t: 'decor', d: did, ...at }), /isn't unlocked/, 'an upgrade is not enough');
+  bags.change(ctx, [s], () => { inv.L.exp = game['app/game/inventory.js'].expForLevel(20) - 1; }); assert.equal(FT.furnaceKnown(inv.L), false); bags.change(ctx, [s], () => { inv.L.exp++; });
   assert.match(talk('tool-up-yes:pick'), /pieces of iron.*build one in build mode/);
   assert.equal(n(5880), 15);
   assert.equal(say({ t: 'decor', d: did, ...at }), undefined);

@@ -148,3 +148,11 @@ test('the shields hang beside the doors that open', () => {
   }
   assert.equal(new Set(findSigns(world, 'lootalulu', Z.HOUSES.lootalulu).map((s) => s.house)).size, 59);
 });
+
+test('every player you kill shuts you out of the safe places for 15 minutes more, whoever started it (Q101)', () => {
+  const { PvP } = game['app/game/pvp.js'], { clock } = game['app/game/clock.js'], P = new PvP(), t0 = clock.play; P.save = () => {};
+  P.onHit(1, 2); assert.equal(P.lockLeft(1), 60); assert.ok(P.onKill(1, 2).unjust); assert.equal(P.lockLeft(1), 900, 'the first');
+  P.onHit(1, 3); assert.equal(P.lockLeft(1), 900, 'the next blow takes nothing off'); P.onKill(1, 3); assert.equal(P.lockLeft(1), 1800, 'and the second on top');
+  P.onHit(4, 5); P.onHit(5, 4); assert.equal(P.lockLeft(5), 0, 'hitting back is free'); assert.equal(P.onKill(5, 4).unjust, false); assert.equal(P.lockLeft(5), 900, 'killing is not');
+  assert.equal(P.eyes(5), 'none'); assert.ok(P.locked(5)); clock.play += 901; assert.equal(P.locked(5), false); clock.play = t0;
+});

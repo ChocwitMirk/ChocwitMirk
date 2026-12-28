@@ -77,6 +77,7 @@ function bankAbove(w, x, y, z) {
   return false;
 }
 
+const waitWords = (s) => (s > 90 ? `${Math.ceil(s / 60)} minutes` : `${Math.max(1, Math.ceil(s))} seconds`);
 const inTown = (ctx, area, p) => !!ctx.game['app/game/zones.js'].protectedAt(area, p) || !!ctx.buildings?.indoors?.(area, p);
 /** v0.7.518 (CM): somebody else's house: only its owner and their party get in, whatever door or hole is open. Out of it anybody may go */
 const strangers = (ctx, session, from, to) => !!ctx.buildings?.shut?.(session.area, to, session.character.id) && !ctx.buildings.shut(session.area, from, session.character.id);
@@ -469,7 +470,7 @@ function move(session, msg, ctx) {
   }
   if (now - m.fixAt < QUIET_MS) return;
   m.fixAt = now;
-  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: session.eyes ? "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." : "This is a protection zone: you attacked a player, so you can't enter for a minute." }); }
+  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: session.eyes ? "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." : "This is a protection zone: you attacked or killed a player, so you can't enter for another " + waitWords(ctx.pvp?.lockLeft?.(session) ?? 60) + '.' }); }
   if (++m.refused % 20 === 0) ctx.log.warn(`${session.character.name}: ${m.refused} moves corrected, the last one: ${why}`);
   send(ctx, session, msg.seq);
 }
