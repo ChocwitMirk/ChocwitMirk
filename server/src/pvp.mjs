@@ -45,7 +45,7 @@ const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
 export function spared(ctx, a, b) {
   const Z = zones(ctx), home = (s) => !!ctx.buildings?.indoors?.(s.area, s.pos), safe = (s) => !!Z.protectedAt(s.area, s.pos) || home(s);
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
-  if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
+  if (b.motion?.first && !(Date.now() < b.exposed)) return `${b.character.name} is just arriving.`;   // their map may still be loading. (exposed: they closed the game in a fight and came back, L157)
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
     if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return FRIENDLY;

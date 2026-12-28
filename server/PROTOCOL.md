@@ -24,7 +24,7 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 `serverPassword` is the server's join password, needed for both when `/api/info` says `passwordRequired: true`.
 
 Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server_password`, `too_many_tries` (wait and try again),
-`banned`, `name_taken`, `full`, `in_use`, `server_error`. The `message` is ready to show to the player.
+`banned`, `name_taken`, `full`, `in_use`, `in_fight`, `server_error`. The `message` is ready to show to the player.
 
 One address may ask the API 300 times in 10 seconds and have 400 requests answered at the same time; more get `too_many_tries` with status 429
 (`WEB_LIMITS` in `src/http.mjs`). A server that starts with a new join password ends every login, so everybody gives it once.
@@ -47,9 +47,9 @@ below hardly wait behind them. The server measures that with WebSocket pings, up
 |---|---|---|---|
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
 | server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (the world's clock, in seconds: the time of day and the rain come from it, so they're the same for everyone), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
-| server → client | `refuse` | `code`, `message`, `playing?` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes. `playing` with `in_use`: the page that plays this account still answers, so it's another window or device and no lost connection. `old_version`: another `protocol`, or a page that this server sent to the browser with another `gameVersion` than the page it has now (it stayed open during an update). A page from elsewhere (`?server=`) gets in, with a `sys` line about the versions |
+| server → client | `refuse` | `code`, `message`, `playing?` | Couldn't enter (`bad_token`, `in_use`, `in_fight`, `banned`, `full`, `old_version`, `server_error`); the server then closes. `playing` with `in_use`: the page that plays this account still answers, so it's another window or device and no lost connection. `old_version`: another `protocol`, or a page that this server sent to the browser with another `gameVersion` than the page it has now (it stayed open during an update). A page from elsewhere (`?server=`) gets in, with a `sys` line about the versions |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection. In the first 2 minutes after entering it is 90 seconds, as long as the browser answers the server's WebSocket pings |
-| client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay |
+| client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay. Closing the connection within 60 seconds of a fight with a player, where players may fight, leaves you standing in the world for the rest of them; `enter` with the same character puts you back into it, with another one of the account it is refused (`in_fight`) |
 | server → client | `kick` | `message` | Removed by an admin or the server stopping |
 
 ### Players

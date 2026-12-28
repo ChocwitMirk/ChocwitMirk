@@ -20,6 +20,8 @@ const players = (ctx) => [...ctx.players.values()];
 
 function kick(session, message) {
   session.send({ t: 'kick', message });
+  session.putOut = true;                      // an admin's word, no way out of a fight: they don't stay in the world for the rest of it (L157)
+  if (session.stays) session.stays = 1;       // closed the game before that: out with the next tick
   session.close(4001, message);
 }
 

@@ -397,7 +397,9 @@ async function enter(session, msg, ctx) {
   if (!ctx.characters) return refuse('server_error', "This server can't load characters yet.");
   const count = (d) => entering.set(ctx, (entering.get(ctx) || 0) + d);
   const max = ctx.config.server.max_players;
-  if (ctx.players.size + (entering.get(ctx) || 0) >= max) return refuse('full', `The server is full (${max} players). Try again later.`);
+  let here = 0; for (const s of ctx.players.values()) if (!s.stays) here++;   // (whoever closed the game in a fight needs no place)
+  if (here + (entering.get(ctx) || 0) >= max) return refuse('full', `The server is full (${max} players). Try again later.`);
+  if (gone.has(session)) return;   // before loading: that takes over the body of whoever closed the game in a fight (L157)
   count(1);
   let r;
   try { r = await ctx.characters.loadForEnter(ctx, { token: msg.token, characterId: msg.characterId }); } catch (e) {
@@ -405,7 +407,7 @@ async function enter(session, msg, ctx) {
     r = { ok: false, code: 'server_error', message: 'Your character could not be loaded. Try again in a moment.' };
   } finally { count(-1); }
   if (gone.has(session)) return;
-  if (r.ok || r.code === 'in_use') session.known = true;   // someone with an account here, such as after a lost line, and no stranger (ws.mjs)
+  if (r.ok || r.code === 'in_use' || r.code === 'in_fight') session.known = true;   // someone with an account here, such as after a lost line, and no stranger (ws.mjs)
   if (!r.ok) return refuse(r.code, r.message, r.playing);
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) { const u = inUse(s); return refuse(u.code, u.message, u.playing); }
@@ -419,6 +421,7 @@ async function enter(session, msg, ctx) {
   session.seq = 0;
   session.sees = new Set();
   startMoving(session, Date.now());
+  session.exposed = r.stays || 0;   // back in their body in the middle of a fight: until then loading the map protects nobody (L157)
   // back from a reload just after dying: not up yet, then the seconds count from their first move; else only what was left
   const up = rising.get(ctx)?.get(r.character.id);
   rising.get(ctx)?.delete(r.character.id);
@@ -442,12 +445,38 @@ function leave(ctx, session) {
   if (rose(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
+  if (session.back) { for (const s of ctx.players.values()) s.sees.delete(session); session.sees.clear(); return saved; }   // they come in again this very moment: nobody sees them go
   // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)
   for (const s of ctx.players.values()) if (s.sees.delete(session)) s.send({ t: 'leave', id: c.id, ...(session.puff && { puff: true }) });
   session.sees.clear();
   ctx.log.info(`${c.name} left (${ctx.players.size} online)`);
   return saved;
 }
+
+// ---------- closing the game in a fight (Q100, L157)
+//
+// CM: "keep the player in the game for 60 seconds so they cant just log out of a fight." Whoever closes the game or loses the connection
+// within 60 seconds of a fight with a player, where they could still be attacked, stands there for the rest of those seconds. To
+// everything else they are a player as before, only without a line: they are hit, killed and robbed exactly as if they were there.
+//   session.stays    until when (ms). Nothing else sets it, so it also says that nobody is at the other end
+//   session.back     they come back (characters.mjs loadForEnter): out of the world without a sleeping body, and nobody sees them go
+
+/** the line is gone */
+function closed(ctx, session) {
+  const c = session.character, ms = !ctx.stopping && c && ctx.players.get(c.id) === session && !session.putOut && !session.adrift ? ctx.fightLeft?.(session) ?? 0 : 0;
+  if (!(ms > 0)) return leave(ctx, session);
+  const m = session.motion, high = session.pos.y - m.groundY;
+  if (high > 0 && high < 2) session.pos = { ...session.pos, y: m.groundY };   // closed in the middle of a jump
+  Object.assign(session, { stays: Date.now() + ms, anim: '', guard: null, nextLook: null });
+  ctx.log.info(`${c.name} closed the game in a fight and stays for ${Math.ceil(ms / 1000)} seconds`);
+  return ctx.emit('player:stays', session);
+}
+/** those whose time is over, or who died. `all`: the server stops */
+function endStays(ctx, all) {
+  for (const s of [...ctx.players.values()]) if (s.stays && (all || Date.now() >= s.stays || !ctx.fightLeft?.(s))) leave(ctx, s);
+}
+/** their owner signs in again */
+export function takeBack(ctx, session) { session.back = true; leave(ctx, session); return session.stays; }
 
 function move(session, msg, ctx) {
   const now = Date.now(), m = session.motion;
@@ -500,6 +529,7 @@ export const messages = {
 
 let sendIn = 0;
 export function tick(ctx) {
+  endStays(ctx);
   sendIn -= ctx.tick.dt;
   if (sendIn > 0.001) return;
   sendIn = Math.max(0, sendIn + 1 / SEND_HZ);
@@ -523,5 +553,6 @@ export async function start(ctx) {
       ctx.log.warn('src/characters.mjs is missing (task S11), so nobody can enter the world yet');
     }
   }
-  ctx.on('session:close', (session) => leave(ctx, session));
+  ctx.on('session:close', (session) => closed(ctx, session));
+  ctx.endStays = () => endStays(ctx, true);
 }
