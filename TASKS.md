@@ -712,6 +712,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Feels: a Sorcerer can't live on the runes they make themselves** · new, a question of balance for CM · Freddy (played by Claude), 2026-12-28
+  - What I did: hunted for 15 minutes at a time at level 12, 16 and 20, once with wand and spells and once only with runes made from blank ones
+  - What happened: runes alone gave 300, 1,400 and 3,200 experience an hour, the wand 4,700, 7,100 and 10,100. The stronger single-target runes give less damage for their mana than Light Magic Missile. Healing and blasts are fair, and no rune can be sold for a profit
+  - What I expected: that a higher rune is worth its mana. Numbers and suggestions: [F167](server/handoff/F167.md)
+  - Class, level and place: Sorcerer and Druid, level 8 to 20, Lootalulu, v0.7.518
+  - Browser and device: Chromium on Linux, by script
 - **Bug: a creature bites you through the floor of a house** · mended by Tim in v0.7.516 · Freddy (played by Claude), 2026-12-27
   - What I did: let a Rat hunt a player who stood right above it on the next floor, 3.4 metres higher, for a minute. Then an Orc on the upper floor, with the player right below it
   - What happened: each bit 30 times in that minute, through the floor, and never moved. The bite looks at the distance on the map and at walls, not at the height or the floor between you (`_behave` in app/sim/creature-ai.js)
