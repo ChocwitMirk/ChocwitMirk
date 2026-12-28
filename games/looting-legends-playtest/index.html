@@ -19314,6 +19314,7 @@ const addonHunts = (...a) => __M["app/data/addon-hunts.js"].addonHunts(...a), hu
 const MINE = ['bag', 'equip', 'stack', 'safeN', 'gold', 'bank', 'bless', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const NOT_YET = 'You can\'t collect things this way on this server yet.';
+const DEAR = 1000;                      // L161: from this many gold on, a second press on Buy waits for the answer to the first
 const ANSWER_MS = 1500;                 // L108: how long an answer may take on a slow line before a second press asks again
 
 class ServerItems {
@@ -19405,7 +19406,7 @@ class ServerItems {
   _talkAgain() {
     const { npcs } = this, n = npcs.talking, shop = npcs.shopping;
     if (!n) return;
-    n.focused = false; npcs.words = npcs.trade = npcs.sold = null; npcs.shopping = false; npcs.fresh = true;
+    n.focused = false; npcs.words = npcs.trade = npcs.sold = npcs.paying = null; npcs.shopping = false; npcs.fresh = true;
     npcs.playerSay('hi');
     if (shop) npcs.playerSay('shop');
   }
@@ -19494,13 +19495,18 @@ class ServerItems {
     npcs.openShop = function () { if (this.hasShop()) this.playerSay('shop'); };
     npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); };
     npcs.sellRows = function () { return this.trade ? this.trade.sell : []; };
-    npcs.buy = function (n, r) { send(n, { buy: { item: r.item, n: r.n || 1 } }); return true; };
+    // L161: on a slow line nothing changes at first, so people click again: that must not cost 100,000 gold twice
+    npcs.buy = function (n, r) {
+      const now = performance.now();
+      if (r.price >= DEAR) { if (now - (this.paying ?? -1e9) < ANSWER_MS) return false; this.paying = now; }
+      send(n, { buy: { item: r.item, n: r.n || 1 } }); return true;
+    };
     npcs.sell = function (n, r, all) { this.sold = this.inv.gold; send(n, { sell: { item: r.item, all: !!all } }); return true; };
   }
   npcsay(m) {
     const { npcs } = this, n = npcs.talking;
     if (!n || n.name !== m.npc) return;                    // you had already walked off
-    npcs.words = Array.isArray(m.choices) ? m.choices.map(String) : [];
+    npcs.words = Array.isArray(m.choices) ? m.choices.map(String) : []; npcs.paying = null;
     n.focused = !m.end;
     if (m.trade) { npcs.trade = m.trade; npcs.shopping = true; npcs.shopSel = 0; npcs.shopTab = m.trade.tab === 'sell' ? 'sell' : 'buy'; }
     const text = String(m.text || ''), me = npcs.playerName();
@@ -48728,7 +48734,7 @@ class Npcs {
   buy(n, k) {
     const inv = this.inv;
     if (this.itemOk && !this.itemOk(k.item)) { this.npcSay(n, "Sorry, I'm out of that right now."); return false; }
-    if (!inv.spendGold(k.price)) { this.npcSay(n, `You don't have enough gold. It costs ${k.price}, you have ${inv.gold}.`); return false; }
+    if (!inv.spendGold(k.price)) { this.npcSay(n, `You don't have enough gold. It costs ${k.price.toLocaleString('en-US')}, you have ${inv.gold.toLocaleString('en-US')}.`); return false; }
     if (!(n.def.catalog ? inv.giveOrStore(k.item, k.n || 1) : inv.give(k.item, k.n || 1))) {
       if (!n.def.catalog) { inv.addGold(k.price); this.npcSay(n, 'Your backpack is full. Make some room first.'); return false; }
       // v0.7.116: a catalog order is sent over: with a full backpack it waits in your chest
@@ -48737,7 +48743,7 @@ class Npcs {
       return true;
     }
     if (n.def.catalog) { this.npcSay(n, `Ordered: ${k.what}. It's in your backpack.`); this.toast && this.toast(`Ordered ${k.what} (−${k.price} gold, ${inv.gold} left)`, 2); return true; }
-    this.npcSay(n, `Here you are: ${k.what}. That's ${k.price} gold.`);
+    this.npcSay(n, `Here you are: ${k.what}. That's ${k.price.toLocaleString('en-US')} gold.`);
     this.toast && this.toast(`Bought ${k.what} (−${k.price} gold, ${inv.gold} left)`, 2);
     return true;
   }
@@ -68638,9 +68644,14 @@ if (ONLINE) {
       if (areaKey === 'homestead') { if (s.step >= 5) hqLightUp(); if (s.step >= 6) hqHouseChest(); if (s.step >= 5 && !s.cave) hqCaveChest(); }
     };
     items._show = function () { show.call(this); try { follow(); } catch (e) { console.warn('quests', e); } };
+    let opening = -1e9;   // L161: pressed again before the answer came, a chest said "There is no chest for you here" over what you had just found
     hqContext = (P) => {
       const c = context(P);
-      return c && { ...c, run: () => net.request({ t: 'hq', act: c.act || (areaKey === 'newisland' ? 'chart' : c.label === 'Light the lighthouse' ? 'light' : 'cave') }) };
+      return c && { ...c, run: () => {
+        if (performance.now() - opening < 1500) return;
+        opening = performance.now();
+        net.ask({ t: 'hq', act: c.act || (areaKey === 'newisland' ? 'chart' : c.label === 'Light the lighthouse' ? 'light' : 'cave') }, (text, kind) => { if (kind === 'warn') opening = -1e9; }, true);
+      } };
     };
   }
   // training yards: the server trains you on its own clock and says what you gain; the swings here are only for show
