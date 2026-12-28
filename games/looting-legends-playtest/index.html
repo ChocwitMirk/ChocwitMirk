@@ -1269,6 +1269,20 @@ body #intro .story p{margin-bottom:clamp(4px,1vh,10px)}
 body #intro .story .ask{font-size:1.1em}
 body #intro .story .motto{font-size:clamp(13px,2.1vh,17px);margin:clamp(6px,1.2vh,12px) 0}
 body #intro .go{margin-top:clamp(6px,1.2vh,14px)}
+/* F175: on a phone the whole menu was shrunk to half its size to fit. The story scrolls inside its own box there, and the rest stays readable */
+body #intro .name-box input{box-sizing:border-box}
+body.touch #intro{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+body.touch #intro .intro-card{max-width:none;box-sizing:border-box}
+body.touch #intro .story{display:block;max-height:26vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:16px;margin-bottom:10px;padding:10px 14px}
+body.touch #intro .story:has(~ .creator[hidden]){max-height:52vh}
+body.touch #intro .name-box{margin-bottom:10px}
+@media (orientation:landscape){
+  body.touch #intro .ll-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px 14px;align-items:start}
+  body.touch #intro .story{grid-column:1;grid-row:2;margin:0;max-height:190px}
+  body.touch #intro .name-box{grid-column:1;grid-row:1;margin:0}
+  body.touch #intro .creator{grid-column:2;grid-row:1 / span 2;margin:0}
+  body.touch #intro .story:has(~ .creator[hidden]){grid-column:2;grid-row:1}
+}
 @media (min-width:960px){
   body #intro .ll-page{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
   body #intro .story{grid-column:1;grid-row:1 / span 2;margin:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;font-size:19px}
@@ -1388,7 +1402,9 @@ body #intro .skp-sw{width:30px;height:30px}
 <script>
 /* v0.7.125: if the start menu is still taller (or wider) than the window, shrink it to fit rather than scroll */
 (function(){const intro=document.getElementById('intro'),card=intro&&intro.querySelector('.intro-card');if(!card)return;
-function fitIntro(){if(intro.hidden||intro.style.display==='none')return;card.style.zoom='';
+function fitIntro(){if(intro.hidden||intro.style.display==='none')return;card.style.zoom=card.style.width='';
+ if(document.body.classList.contains('touch')){let z=1;for(let i=0;i<6;i++){const S=getComputedStyle(intro);card.style.width=(intro.clientWidth-parseFloat(S.paddingLeft)-parseFloat(S.paddingRight))/z+'px';const n=Math.min(1,(innerHeight-20)/card.offsetHeight);if(n>=z-.005)break;z=Math.max(.45,(z+n)/2);}   // F175: a smaller card may be wider, so it needn't shrink as far
+  if(z<1)card.style.zoom=String(z);return;}
  const h=card.offsetHeight,w=card.offsetWidth,ah=innerHeight-20,aw=innerWidth-16;const z=Math.min(1,ah/h,aw/w);
  if(z<1)card.style.zoom=String(Math.max(.45,z-.005));}
 window.__fitIntro=fitIntro;addEventListener('resize',fitIntro);
@@ -48119,7 +48135,7 @@ class InventoryUI {
     const packIt = L.equip.pack && itemById(L.equip.pack);
     const packName = packIt ? packIt.name[0].toUpperCase() + packIt.name.slice(1) : 'Backpack';
     const packNote = packIt ? `${inv.baseBag()} + ${packIt.cap} from the ${esc(packIt.name)}` + (inv.baseBag() + packIt.cap > size ? ' (20 at most)' : '')
-      : (inv.level < 8 ? `${size} slots: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
+      : (inv.level < 8 ? `${size} slot${size === 1 ? '' : 's'}: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
       ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
@@ -54761,7 +54777,7 @@ class Corpses {
       id: info.id || 'corpse-' + Date.now().toString(36) + '-' + (seq++), type: r.kind,
       victimId: info.victimId, victim: info.victim, killerId: info.killerId || null, killer: info.killer || 'unknown',
       time: info.time || Date.now(), area: this.area, state: 'intact', expires: (info.time || Date.now()) + CORPSE_CONFIG.decayMs,
-      own: !!info.own,
+      own: !!info.own, dressed: info.dressed || undefined,
     };
     const c = { rec, r };
     this.list.push(c);
@@ -54772,7 +54788,7 @@ class Corpses {
   leave(area, type, x, y, z, yaw, info, loot) {
     const now = Date.now();
     (this.data[area] = this.data[area] || []).push({ id: 'corpse-' + now.toString(36) + '-' + (seq++), type, victimId: info.victimId, victim: info.victim, killerId: info.killerId || null, killer: info.killer || 'unknown',
-      time: now, area, state: 'intact', expires: now + CORPSE_CONFIG.decayMs, own: !!info.own, x, y, z, yaw, loot });
+      time: now, area, state: 'intact', expires: now + CORPSE_CONFIG.decayMs, own: !!info.own, dressed: info.dressed || undefined, x, y, z, yaw, loot });
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
   }
   async spawnBody(type, x, y, z, yaw) {
@@ -54802,6 +54818,7 @@ class Corpses {
       try {
         const r = await this.spawnBody(s.type, s.x, s.y, s.z, s.yaw || 0);
         if (pending !== this.pending) { this.creatures.despawn(r); return; }
+        if (s.dressed && this.dress) this.dress(r, s.dressed);
         r.dead = true; r.deadT = 5; r.hp = 0; r.loot = s.loot || [];
         r.x = s.x; r.y = s.y; r.z = s.z; r.yaw = s.yaw || 0;
         if (r.model && r.actions.die) { this.creatures._play(r, 'die', 0, true); r.mixer.update(10); }
@@ -66133,10 +66150,25 @@ function getUp() {
 }
 const aName = (n) => (/^(an?|the) /i.test(n) ? '' : /^[aeiou]/i.test(n) ? 'an ' : 'a ') + n.toLowerCase();
 const CORPSE_TYPE = { knight: 'Adventurer Knight', paladin: 'Adventurer Ranger', sorcerer: 'Adventurer Sorcerer', druid: 'Adventurer Druid', monk: 'Adventurer Monk', necromancer: 'Necromancer' };
+// F175: a human's body lies there as they were, in the clothes they sewed or in none, not in a Knight's armor
+{ const CT = __M["app/view/creature-models.js"].CREATURE_TYPES; CT['Adventurer Human'] = { ...CT['Adventurer Knight'], puppet: 'none' }; MONSTERS['Adventurer Human'] = { ...MONSTERS['Adventurer Knight'], name: 'Adventurer Human' }; }
+function dressBody(r, d) {
+  if (!r.model) return;
+  try {
+    const L = new Appearance(), bodies = []; r.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.outfit) bodies.push(o); });
+    for (const o of bodies) { o.geometry = o.geometry.clone(); o.material = o.material.clone(); delete o.material.userData.llAppearance; L.attachBody(o); }   // the others on this body keep their own skin
+    L.set({ skin: d.skin, build: d.build });
+    const C = new Clothes({ model: r.root }); C.onMesh = (m) => L.attachOutfit(m); C.apply(d.worn || {}, true, true);
+  } catch (e) { console.warn('dress a body', e); }
+}
+corpses.dress = dressBody;
+const wornNow = () => { const W = wardrobe(), out = {}; if (W.wear !== false) for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; };
 async function makePlayerCorpse(area, x, y, z, facing, killer, loot) {
-  const type = CORPSE_TYPE[state.outfit] || 'Adventurer Knight', info = { victimId: 'me', victim: playerName(), killerId: killer.id, killer: killer.name, own: true };
+  const type = CORPSE_TYPE[state.outfit] || 'Adventurer Human', info = { victimId: 'me', victim: playerName(), killerId: killer.id, killer: killer.name, own: true };
+  if (type === 'Adventurer Human') { const me = settings.data.look || {}; info.dressed = { skin: me.skin, build: me.build, worn: wornNow() }; }
   if (area !== corpses.area) return corpses.leave(area, type, x, y, z, facing, info, loot);   // L48: you were pulled up from under the sea meanwhile
   const r = await corpses.spawnBody(type, x, y, z, facing);
+  if (info.dressed) dressBody(r, info.dressed);
   r.dead = true; r.hp = 0; r.deadT = 0; r.rollDir = 1; r.loot = loot; r.persistent = true;
   if (r.model && r.actions.die) creatures._play(r, 'die', 0.05, true); else r.procDie = !r.fallbackRemains;
   corpses.adopt(r, info);
@@ -74117,7 +74149,7 @@ function frameBody(now) {
     // v0.7.158 (owner's plan): hold RB = spells, hold LB = runes and items, hold the D-pad (or J) = callouts, Tab = all of them.
     // Taps: RB casts your spell, LB uses your rune, D-pad ▲ pings, ▶ ▼ ◀ say a favourite callout.
     const pad = input.device === 'gamepad', L = padLayout();
-    const src = pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld && !build.active) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');   // v0.7.356: in build mode the D-pad is build's own (next / previous / tier / decor), so no callouts or pings
+    const src = !hud.started ? '' : pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld && !build.active) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');   // v0.7.356: in build mode the D-pad is build's own (next / previous / tier / decor), so no callouts or pings
     if (src) {
       if (wheelHold === -2) { /* cancelled: wait until it's let go */ }
       else if (wheelHold < 0) { wheelHold = 0; wheelSrc = src; wheelDir = f.dpadHeld; }
@@ -74216,7 +74248,7 @@ function frameBody(now) {
     const now = performance.now() / 1000;
     if (press || (f.attackHeld && now >= rtCastNext && !(combat.cur && combat.cur.move.spell))) { rtCastNext = now + 0.25; castSpellQuiet(!press); }
   } else if (input.device === 'touch' || (input.device === 'gamepad' && padLayout().holdHeavy)) {   // L66: Slash held is a heavy attack too
-    M('input.takeUiEdge'); input.takeUiEdge('attack');
+    M('input.takeUiEdge'); const tapped = input.takeUiEdge('attack');
     if (f.attackHeld && !wheel.isOpen) {
       if (atkHold < 0) { atkHold = 0; atkFired = false; }
       atkHold += real;
@@ -74225,7 +74257,7 @@ function frameBody(now) {
     } else if (atkHold >= 0) {
       if (!atkFired && !wheel.isOpen) attackPress('L');
       atkHold = -1;
-    }
+    } else if (tapped && !wheel.isOpen) attackPress('L');   // F175: a quick tap that began and ended between two frames
   } else {
     atkHold = -1;
     if (input.takeUiEdge('attack')) attackPress('L');
