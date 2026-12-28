@@ -1,3 +1,16 @@
+## 2026-12-27 18:30 ET · Claude · GCA V1 v1.0.269: the light sword lunges, and looks new
+Owner: "the light sword needs to work like halos sword and send you lunging forward at the person youre aiming at. IT also needs to look better"
+- **Lunge:** with somebody under the crosshair within 8.5 m, a swing throws you at them at 27 m/s and cuts them down, full shield or not. It follows them if they run and goes up to 4 m up or down. It does not go through walls. With nobody there it is a plain cut where you stand.
+- **Sight:** two brackets round a dot. They turn red and close in when a swing will reach.
+- **Look:** two wide curved blades of light on a metal grip held across the fist, with moving light inside, a glow, an arc behind each cut, and blades that slide out when you draw it. New holds and cuts in first and third person.
+- **Sounds:** drawing it, a cut, the lunge, a hit.
+- **Bots** with the sword lunge too, from 4 to 5.5 m by difficulty. Other players' cuts can be seen and heard online.
+- Before, it jumped at the nearest person roughly in front of you within 5.6 m, not the one you aimed at.
+- Where it is: Griffball, Gun Game (last step), Fiesta.
+- Files: `games/gca-v1/index.html` (makeSword, gcaSword, gcaMelee, gcaGun, gcaBR), `games/gca-v1/assets/gca-audio/swd_*.mp3`, `tools/gca-arsenal/sword.py`, `CHANGELOG.md`.
+- Checked headless: lunges from 2 to 8 m, up a ledge, at a runner, a wall between, out of reach, switching weapon and dying in the middle of one, bots against you and each other, the bat and the hammer. Not tested: a real online match, a graphics card, a phone, a controller, the sounds by ear.
+- Rollback revision: `e9a29236`. Branch `claude/gca-v1.0.269-light-sword`.
+
 ## 2026-12-27 18:20 ET · Claude · GCA V1 v1.0.268: a crossbow sight you can see through
 Owner: "the cross bow site needs to be clean so you can see threw it"
 - **Crossbow:** the scope on it was a solid tube with painted glass, so it covered what you aimed at. It now has an open ring with clear glass and a reticle in the middle, on two side plates with the bolt passing between them. No zoom, as before. Damage and reload are unchanged.
