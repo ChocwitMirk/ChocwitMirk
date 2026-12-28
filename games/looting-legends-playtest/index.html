@@ -21816,6 +21816,7 @@ function* seaSteps(world, level, size, seg, cx = 0, cz = 0, shelf = false) {
   sea.rotation.x = -Math.PI / 2; sea.position.set(cx, level, cz);
   sea.renderOrder = 2;
   sea.onBeforeRender = () => { mat.userData.U.uT.value = performance.now() / 1000; };
+  if (dm) sea.geometry.addEventListener('dispose', () => dm.tex.dispose());      // F155: each trip left one behind
   sea.userData.sea = true;
   return sea;
 }
@@ -22161,10 +22162,15 @@ class ViewCull {
   _part(o, a, hide) { a.hid = hide; this.key = []; if (!a.layer) o.visible = !hide; else if (hide) { a.mask = o.layers.mask; o.layers.mask = OFF; } else o.layers.mask = a.mask; }
   /** part of the scene and drawn? */
   _shown(o) { let v = true; for (let n = o; n; n = n.parent) { if (n === this.scene) return v; if (!n.visible) v = false; } return null; }
-  _scan() {
+  /** what is no longer in the scene. F155: also called as you leave a place, before its shapes are let go: their copies here were drawn once more in the new
+   *  place's warming up (view/pace.js), and three.js then kept every one of them for good */
+  tidy() {
     for (const [o, s] of this.sets) if (this._shown(o) === null) this._drop(o, s);
     for (const o of this.skins.keys()) if (this._shown(o) === null) this._free(o);
     for (const o of [...this.hid.keys()]) if (this._shown(o) === null) this._free(o);
+  }
+  _scan() {
+    this.tidy();
     const small = [], apart = new Map(); this.nextSmall = 0; this.heavy.clear();
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
     const walk = (o, fn) => { if (o.userData.together) return;
@@ -28328,6 +28334,8 @@ function ask(job, done) {
   }
   waiting.set(++nr, done); worker.postMessage({ id: nr, job });
 }
+/** F155: the copies go when the whole one goes. three.js remembers every shape it has drawn, with all its points, until it is told to let go: every long visit to an island left its lighter copies behind */
+const goAlong = (geo, q) => { geo.addEventListener('dispose', () => { for (const g of q) if (g !== geo) g.dispose(); }); return q; };
 /** The lighter copies of a geometry: [the whole one, the first step, the second ...], once `ready`. shares: how much of the triangles each keeps */
 function liteLists(geo, shares) {
   const of = known.get(geo) || new Map(), id = shares.join(); let q = of.get(id); if (q) return q;      // (a creature and its shadow ask for different steps)
@@ -28343,7 +28351,7 @@ function liteLists(geo, shares) {
         g.setIndex(new THREE.BufferAttribute(A.position.count > 65535 ? l : Uint16Array.from(l), 1));
         g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; q.push(g);
       }
-      q.ready = true;
+      q.ready = true; goAlong(geo, q);
     });
   } catch (e) { q.none = true; console.warn('lighter models', e); }
   return q;
@@ -28448,7 +28456,7 @@ function leafLists(geo) {
     g.setIndex(idx); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; return g;
   };
   const q = [geo, make()]; q.ready = true; q.loss = 0.15;      // (a bent leaf is flat now)
-  return done(q);
+  return done(goAlong(geo, q));
 }
 /** Which step to draw `far` away (steps: [[from metres, ...] ...], 0: the whole one), when step `is` is drawn now: it changes back a little nearer than it changed, so it doesn't flicker on the line. */
 function liteLevel(steps, is, far) {
@@ -44551,7 +44559,10 @@ function simplify(lib, im) {
     while (performance.now() - t < 3) {
       if (!work) { const m = plain.shift(); if (!m) { plain = null; return; } work = { m, of: m.geometry, it: bigFacesSteps(m.geometry) }; }
       let q; try { q = work.it.next(); } catch (e) { console.warn('big faces', e); work = null; continue; }
-      if (q.done) { if (work.m.geometry === work.of) work.m.geometry = q.value; work = null; }
+      if (q.done) {
+        const { m, of } = work; work = null; if (m.geometry !== of || q.value === of) continue;
+        m.geometry = q.value; if (of.userData.parts) of.dispose();      // F155: joined for this place only (L24), and nobody draws it any more
+      }
     }
     setTimeout(go, 20);
   };
@@ -60935,7 +60946,7 @@ async function switchArea(key, at = null, again = false) {
   if (areaKey === 'arena' && zmatch.on) zmatch.stop('quit');
   const was = areaKey;
   areaKey = key;
-  scene.remove(areaGroup);
+  scene.remove(areaGroup); viewCull.tidy();
   letGo(areaGroup);
   // L24: what still pointed at the old area kept all of it in memory, one more copy for every trip
   if (world.tibia && world.tibia.layer.off) world.tibia.layer.off();
@@ -74870,7 +74881,7 @@ function seaContext(P) {
 const rides = { world: null, list: [] };
 function ridesHere() {
   if (rides.world === world) return rides.list;
-  for (const r of rides.list) if (r.root && r.root.parent) r.root.parent.remove(r.root);
+  for (const r of rides.list) if (r.root) { r.root.removeFromParent(); r.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }   // F155: the picture their bones are sent in went with nobody
   rides.world = world; rides.list = [];
   const CM = __M["app/view/creature-models.js"];
   for (const f of mapMeta().ferries || []) {

@@ -278,3 +278,18 @@ test('walls of a few big faces: the same shape, texture and light in every spot'
   }
   const stone = new THREE.BoxGeometry(); assert.equal(bigFaces(stone), stone, 'anything else stays as it is');
 });
+
+test('F155: the copies of a place you leave go before its shapes do, or the next warming up brings them back for good', () => {
+  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(), camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 400), cull = new ViewCull(scene), area = new THREE.Group();
+  scene.add(sun, sun.target, area); camera.position.set(0, 3, 0);
+  const wood = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 40), m = new THREE.Matrix4();
+  for (let i = 0; i < 40; i++) wood.setMatrixAt(i, m.makeTranslation(i * 3 - 60, 0, -10));
+  area.add(wood); cull.frame(camera, sun, 1000);
+  assert.ok(cull.group.children.some((v) => v.geometry === wood.geometry), 'its copies are drawn');
+  cull.tidy(); assert.ok(cull.group.children.length, 'still here: nothing changes');
+  scene.remove(area); cull.tidy();
+  assert.equal(cull.group.children.length, 0); assert.equal(cull.sets.size, 0);
+  // and that is what the game does, in that order
+  const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.match(page, /scene\.remove\(areaGroup\); viewCull\.tidy\(\);\n\s*letGo\(areaGroup\);/);
+});
