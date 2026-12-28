@@ -64430,7 +64430,8 @@ function stepWay(task) {
   const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : null;
   if (!who) return '';
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
-  const home = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250 && near((n) => n.name === 'Registrar Quill');
+  const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
+  if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
