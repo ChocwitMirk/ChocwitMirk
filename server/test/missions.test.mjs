@@ -29,6 +29,8 @@ test('a beginner survives the places he names for the first mission, or he warns
   assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
   assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('on Lootalulu'), 'the safe one first');
   assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
+  // H11: nothing comes back while a player stands within 20 metres. Waiting in the cave brought no rat in four and a half minutes
+  assert.match(PREY.rat.where, /go outside for a minute or two, and they are back/); assert.match(PREY.cyclops.where, /once you walk off/);
   // F183: straight west of the hills is deep water; the way goes by the bazaar, and from there you see the back of the cave
   assert.match(PREY.rat.where, /Deep water lies in between, so go round by the pyramid bazaar: the cave is 140 metres north of it, and its mouth is on the north side/);
   const { MAP_PLACES } = game['app/data/npcs.js'], [bx, bz] = MAP_PLACES.find(([a, n]) => a === 'newisland' && n === 'Pyramid bazaar')[2], K = W.get('newisland').world;
