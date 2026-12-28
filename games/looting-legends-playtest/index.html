@@ -10777,7 +10777,46 @@ function underground(w, x, z, y) {
   return LV.floor.has(LV.key(tx, ty, zf)) || LV.open.has(LV.key(tx, ty, zf));
 }
 
-return { get FLOOR_H() { return FLOOR_H; }, get addLevels() { return addLevels; }, get underground() { return underground; } };
+// somewhere to stand on floor z near tile (tx, ty): searched outward up to 3 tiles
+function floorSpot(w, tx, ty, z) {
+  const LV = w.levels, y0 = LV.fy(z);
+  const busy = new Set(LV.trans.filter((t) => t.z === z && t.type !== 'up').map((t) => t.tx + ',' + t.ty));
+  const cands = [];
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) cands.push([dx * dx + dy * dy + (busy.has((tx + dx) + ',' + (ty + dy)) ? 0.5 : 0), tx + dx, ty + dy]);
+  cands.sort((a, b) => a[0] - b[0]);
+  for (const [, x0, y1] of cands) {
+    const x = LV.wx(x0), zz = LV.wx(y1);
+    const s = w.surfaceAt(x, zz, y0 + (z === 7 ? 3 : 0.6)).h;
+    if (!(s > -Infinity)) continue;
+    if (z === 7 && w.terrainHeight(x, zz) > s + 0.5) continue;   // a rock inside a hill: you'd fall out of the map from there
+    if (z === 7 ? (s < -1.2 || s > 4 || w.isDeepWater(x, zz)) : Math.abs(s - y0) > 0.7) continue;
+    let blocked = false;
+    for (const b of w.near(x, zz)) {
+      if (b.tag === 'ceiling' || x < b.min[0] - 0.3 || x > b.max[0] + 0.3 || zz < b.min[2] - 0.3 || zz > b.max[2] + 0.3) continue;
+      if (b.min[1] < s + 1.6 && b.max[1] > s + 0.45) { blocked = true; break; }
+    }
+    if (!blocked) return { x, y: s + 0.05, z: zz };
+  }
+  return null;
+}
+/** where a ladder, trapdoor or hole that you use puts you, or null: there is nothing on the other side */
+function wayOut(w, t) {
+  const up = t.type === 'use-up';
+  return floorSpot(w, t.tx, t.ty + (up ? 1 : 0), up ? t.z - 1 : t.z + 1);   // Tibia: a ladder puts you one tile south of the trapdoor above
+}
+/** Take away the ways whose other side the map doesn't have (caves and upper floors that were never made): they only said "It is blocked." Once the whole map stands. */
+function dropDeadWays(w) {
+  const LV = w.levels, dead = new Set(LV.trans.filter((t) => t.type.startsWith('use-') && !wayOut(w, t)));
+  LV.trans = LV.trans.filter((t) => !dead.has(t));
+  for (const t of dead) {       // no stairs up any more: the rock closes over them
+    const k = LV.key(t.tx, t.ty, t.z);
+    if (t.type !== 'use-up' || !LV.floor.has(k) || LV.ceil.has(k)) continue;
+    LV.ceil.add(k);
+    w.addBox(t.x - LV.T / 2, t.y + LV.FH - 0.6, t.zz - LV.T / 2, t.x + LV.T / 2, t.y + LV.FH - 0.35, t.zz + LV.T / 2, { color: 'none', tag: 'ceiling' });
+  }
+}
+
+return { wayOut, dropDeadWays, get FLOOR_H() { return FLOOR_H; }, get addLevels() { return addLevels; }, get underground() { return underground; } };
 })();
 
 // ===== app/sim/tibia-map.js
@@ -11213,7 +11252,7 @@ const { attachCaves } = __M["app/sim/caves.js"];
 // the painted heightmap and ground colours, plus the Tibia map's trees, walls,
 // floors, roofs, rocks and furniture placed on 2 m tiles.
 const { World, treeShape } = __M["app/sim/world.js"];
-const { addLevels } = __M["app/sim/levels.js"];
+const { addLevels, dropDeadWays } = __M["app/sim/levels.js"];
 const { gunzipMaybe } = __M["app/sim/gz.js"];
 
 let cached = null;
@@ -11315,6 +11354,7 @@ function buildRookgaard(data) {
   for (const [x0, z0, x1, z1] of [[-F, -F, -E, F], [E, -F, F, F], [-F, -F, F, -E], [-F, E, F, F]]) add(x0, -60, z0, x1, 60, z1, 'edge');
   // upper floors and roofs you can stand on (ground-floor floors are the terrain itself)
   for (const s of M.slabs) if (s[2] > w.terrainHeight(s[0], s[1]) + 1) add(s[0] - 1, s[2] - 0.18, s[1] - 1, s[0] + 1, s[2], s[1] + 1, 'slab');
+  if (w.levels) dropDeadWays(w);
   return w;
 }
 
@@ -57391,7 +57431,7 @@ const { Raids, RAID_TYPES, RAID_CONFIG, raidAim } = __M["app/game/raids.js"];
 const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/game/zombies.js"];
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
-const { underground } = __M["app/sim/levels.js"];
+const { underground, wayOut } = __M["app/sim/levels.js"];
 const { NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
 const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
@@ -66803,31 +66843,9 @@ function levelWay(P) {
     : /grate/.test(n) ? 'Climb down the sewer grate' : /trapdoor/.test(n) ? 'Climb down through the trapdoor' : /stair|ramp/.test(n) ? 'Go down the stairs' : 'Climb down the hole';
   return { label, run: () => changeFloor(best, up) };
 }
-// somewhere to stand on floor z near tile (tx, ty): searched outward up to 3 tiles
-function floorSpot(tx, ty, z) {
-  const LV = world.levels, y0 = LV.fy(z);
-  const busy = new Set(LV.trans.filter((t) => t.z === z && t.type !== 'up').map((t) => t.tx + ',' + t.ty));
-  const cands = [];
-  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) cands.push([dx * dx + dy * dy + (busy.has((tx + dx) + ',' + (ty + dy)) ? 0.5 : 0), tx + dx, ty + dy]);
-  cands.sort((a, b) => a[0] - b[0]);
-  for (const [, x0, y1] of cands) {
-    const x = LV.wx(x0), zz = LV.wx(y1);
-    const s = world.surfaceAt(x, zz, y0 + (z === 7 ? 3 : 0.6)).h;
-    if (!(s > -Infinity)) continue;
-    if (z === 7 && world.terrainHeight(x, zz) > s + 0.5) continue;   // a rock inside a hill: you'd fall out of the map from there
-    if (z === 7 ? (s < -1.2 || s > 4 || world.isDeepWater(x, zz)) : Math.abs(s - y0) > 0.7) continue;
-    let blocked = false;
-    for (const b of world.near(x, zz)) {
-      if (b.tag === 'ceiling' || x < b.min[0] - 0.3 || x > b.max[0] + 0.3 || zz < b.min[2] - 0.3 || zz > b.max[2] + 0.3) continue;
-      if (b.min[1] < s + 1.6 && b.max[1] > s + 0.45) { blocked = true; break; }
-    }
-    if (!blocked) return { x, y: s + 0.05, z: zz };
-  }
-  return null;
-}
 function changeFloor(t, up) {
   const to = up ? t.z - 1 : t.z + 1;
-  const spot = floorSpot(t.tx, t.ty + (up ? 1 : 0), to);   // Tibia: a ladder puts you one tile south of the trapdoor above
+  const spot = wayOut(world, t);
   if (!spot) { hud.toast('It is blocked.', 1.2); return; }
   ctrl.reset(spot, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false;
   hud.toast(up ? (to < 7 ? 'You climb up.' : to === 7 ? 'You climb out into the open.' : 'You climb up a level.') : (to > 7 ? 'You climb down into the dark.' : 'You climb down.'), 1.2);
