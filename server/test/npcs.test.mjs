@@ -215,6 +215,8 @@ test('buying: pay the price once, and nothing when poor, full or not on offer', 
   a.to('Xodet', 'hi');
   assert.match(a.to('Xodet', { buy: { item: dear.item, n: dear.n } }), /enough gold/);
   assert.match(a.to('Xodet', { sell: { item: row.item } }), /doesn't trade that/);
+  // L156: the Destroy Magic Wall rune is item 0, and is sold like any other
+  a.to('Xodet', 'hi'); { const zero = a.last.trade?.buy.find((r) => r.item === 0) ?? { n: 1, price: 100 }, had = a.inv.gold; a.to('Xodet', { buy: { item: 0, n: zero.n } }); assert.equal(a.inv.gold, had - zero.price); assert.equal(a.inv.count(0), zero.n); }
   const before = a.inv.gold;
   const other = a.inv.L.bag.length;
   while (a.inv.L.bag.length < a.inv.bagSize()) a.inv.L.bag.push(2190);

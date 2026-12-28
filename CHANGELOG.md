@@ -2,15 +2,16 @@
 CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill", and, asked whether that means sleeping players only: "every player".
 - **Every player you kill** keeps you out of safe houses, temples and your own house for 15 minutes, and it adds up: three kills, 45 minutes. It counts whoever started the fight, and in a party too. Hitting back without killing is still free. The top of the screen shows the time left. It counts only while you play.
 - **Killing a sleeping player** is murder like any other now: red eyes and a bounty on your head. Nobody earns a bounty from somebody asleep.
+- **Runes** (on the website since December 27, [1250](https://github.com/ChocwitMirk/ChocwitMirk/pull/1250), Claude in CM's project): magic shops sell them all, and blank ones. Sorcerers and Druids make runes from blank ones for mana. CM: "yes for runes".
 - **Wands and rods** reach 10 metres, six of the later ones 12.5. Before it was 4 and 5 ([1247](https://github.com/ChocwitMirk/ChocwitMirk/pull/1247), Levi's Claude).
 - **Mana potions cost half** for a Sorcerer or Druid who finished the new quest of the Mages' Guild: have a letter sealed by the keepers of all seven magic shops ([1251](https://github.com/ChocwitMirk/ChocwitMirk/pull/1251), Freddy; half is CM's number).
 - **A furnace** to build from level 20 turns iron ore and gold nuggets into the ingots that Farmer John wants for steel and golden tools ([1252](https://github.com/ChocwitMirk/ChocwitMirk/pull/1252), Freddy; level 20 is CM's).
 - **Online:** you stop at a stranger's open door instead of being thrown back ([1246](https://github.com/ChocwitMirk/ChocwitMirk/pull/1246)). You are no longer pulled back when you ride into a cave, climb on a turtle or levitate over water ([1231](https://github.com/ChocwitMirk/ChocwitMirk/pull/1231)). Big fights with fire and poison on the ground stay smooth: 3.5 ms instead of 18 for the server ([1226](https://github.com/ChocwitMirk/ChocwitMirk/pull/1226)). All by Levi's Claude.
 - A plan for the helmet of the deep, not built yet ([1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248)).
 - Files: `app/game/pvp.js`, `app/game/farm-tools.js`, `app/game/mage-guild.js` in the page; `pvp.mjs`, `sleepers.mjs`, `players.mjs`, `tools.mjs` and `shared/protocol.mjs` in `server/`, and those of the pull requests.
-- Checked: 1182 of 1182 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Checked: @@CHECKS@@.
 - Not checked: two real people fighting, how much faster mages level with the longer wands, a real phone, Firefox, Safari, a real graphics card.
-- Rollback revision: `d3807418`. Branch `claude/looting-legends-v0.7.519`.
+- Rollback revision: `@@REV@@`. Branch `claude/looting-legends-v0.7.519`.
 
 ## 2026-12-27 20:05 ET · Tim · Looting Legends v0.7.518, server 0.0.209: you wake up safe, and shields glow at the safe houses
 CM: "the spot you wake up should be safe from other players, other players shouldnt even be able to get to you if its your house, if you dont own a house then you spawn in a temple in the closest town to where you died. Temples are no pvp zones so noone can attack there. A shield should mark safe houses", and: "the sheild can look like a backlit glowing sign so you see it at night"
