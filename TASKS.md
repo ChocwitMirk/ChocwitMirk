@@ -565,6 +565,8 @@ Only you can do these. The answer can be one word, in chat to Tim.
 | C6 | **Say when** CM's server gets the new version. Until then friends there play v0.7.513, without the new fighting rules | CM | next |
 | C7 | **Decide, three numbers.** What does the diving helmet cost at Captain Seahorse? How much cheaper are mana potions after the mage guild quest (Claude would say 20%)? How is the furnace for ingots unlocked: by level, or by a quest? **CM, 2026-12-27: "100k for a diving helmet, 50% off potions for the mage guild quest. Furnace unlocked by lvl 20."** | CM | done |
 | C8 | **Send** the Tibia reference folder with the loot lists (`data/monster`) to Tim or Freddy. It isn't in this repository | CM | next |
+| C9 | **Decide, first.** Shall v0.7.519 go in, [1255](https://github.com/ChocwitMirk/ChocwitMirk/pull/1255)? Every player you kill keeps you out of safe houses for 15 minutes, wands and rods reach at least 10 metres, mana potions at half price after the guild quest, and a furnace from level 20. Its checks passed. Write "yes" there or in chat to Tim, and Tim merges it | CM | next |
+| C10 | **Decide.** Three things that others wait for: how you get the helmet of the deep ([1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248)), whether the Mages' Guild quest is the one you meant ([1251](https://github.com/ChocwitMirk/ChocwitMirk/pull/1251)), and the list of runes ([1250](https://github.com/ChocwitMirk/ChocwitMirk/pull/1250)) | CM | next |
 
 ### Jake: other browsers, ears and a second player
 
