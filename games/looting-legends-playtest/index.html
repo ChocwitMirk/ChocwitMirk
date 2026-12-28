@@ -46284,6 +46284,8 @@ function streetLamps(world) {
     return { x: o.position[0], y: o.position[1] + HEAD * s, z: o.position[2], ground: o.position[1], s, c: LIGHT.c, p: LIGHT.p, d: LIGHT.d, lamp: true };
   });
 }
+/** F199: a campfire burning at (x, y, z), as a light like the lamps' */
+const fireLight = (x, y, z) => ({ x, y: y + 0.6, z, ground: y, s: 0.8, c: 0xff8a2a, p: 16, d: 14, lamp: true });
 /** how strongly lamps burn: lit as the sun goes down, out when it is up */
 const lampLevel = (night) => { const k = Math.max(0, Math.min(1, (night - 0.25) / 0.45)); return k * k * (3 - 2 * k); };
 
@@ -46331,7 +46333,7 @@ function lampGlows(lamps, heightAt) {
   };
 }
 
-return { get STREET_LAMP() { return STREET_LAMP; }, get streetLamps() { return streetLamps; }, get lampLevel() { return lampLevel; }, get lampGlows() { return lampGlows; } };
+return { get STREET_LAMP() { return STREET_LAMP; }, get streetLamps() { return streetLamps; }, get fireLight() { return fireLight; }, get lampLevel() { return lampLevel; }, get lampGlows() { return lampGlows; } };
 })();
 
 // ===== app/game/phoenix.js
@@ -55982,12 +55984,12 @@ function incubatorMesh() {
   sign.position.set(0, 0.2, 0.352); g.add(sign);
   return g;
 }
+const MAP_FIRE = 1.7;      // F199: how much bigger Lootalulu's two fires are than the one at your camp: as big as Kyra's
 function campfireMesh() {
   const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], stone = S.stoneMaterial(0x5a5047), log = new THREE.MeshStandardMaterial({ color: 0x6a4a2c });
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(S.stoneGeometry(i, { detail: 1 }), stone); s.scale.setScalar(0.12); s.rotation.y = i * 1.7; s.position.set(Math.cos(a) * 0.38, 0.05, Math.sin(a) * 0.38); g.add(s); }
   for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), log); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; l.position.y = 0.08; g.add(l); }
-  const glow = new THREE.PointLight(0xff8a3a, 1.2, 6); glow.position.y = 0.5; g.add(glow);
-  return g;
+  return g;      // F199: its light comes from the street lamps' few (view/street-lamps.js): one of its own cost every surface in sight and lit nothing
 }
 
 class Farm {
@@ -56233,11 +56235,12 @@ class Farm {
   }
 
   // ---------------------------------------------------------------- heaters
-  addHeater(kind, x, z, id, save = true) {
+  addHeater(kind, x, z, id, save = true, map = false) {
     const y = this.carry.groundAt(x, z);
     const mesh = kind === 'incubator' ? incubatorMesh() : campfireMesh();
     mesh.position.set(x, y, z); this.group.add(mesh);
     const h = { kind, id: id || newId(kind), x, y, z, mesh };
+    if (map) { h.map = true; mesh.scale.setScalar(MAP_FIRE); }      // F196: one that belongs to the map, not to your farm
     if (kind === 'incubator') h.box = this.world.addBox(x - 0.5, y, z - 0.35, x + 0.5, y + 0.36, z + 0.35, { color: 'none', tag: 'machine' });
     this.world._grid = null;
     this.heaters.push(h);
@@ -56292,7 +56295,7 @@ class Farm {
     this._flameT -= dt;
     if (this._flameT <= 0 && this.fx) {
       this._flameT = 0.25;
-      for (const H of this.heaters) if (H.kind === 'campfire') this.fx.flames(H.x, H.z, { y: H.y + 0.05, radius: 0.18, count: 3, height: 0.6, embers: 1, smoke: Math.random() < 0.2, baseGlow: false });
+      for (const H of this.heaters) if (H.kind === 'campfire') this.fx.flames(H.x, H.z, { y: H.y + 0.05, radius: 0.18 * (H.map ? MAP_FIRE : 1), count: 3, height: 0.6 * (H.map ? MAP_FIRE : 1), embers: 1, smoke: Math.random() < 0.2, baseGlow: false });
     }
     this._saveT += dt; if (this._saveT > 10) { this._saveT = 0; this.save(); }
   }
@@ -66560,7 +66563,7 @@ function attachWorldSystems(key) {
       }
     }
     if (home && !farm.heaters.some((h) => h.kind === 'campfire')) { const C = (world.plan || ISLAND_PLAN).coop, f = spotNear(C.x + 1, C.z + 7, 6); farm.addHeater('campfire', f.x, f.z); }
-    for (const [x, z] of COOK_FIRES[key] || []) farm.addHeater('campfire', x, z, null, false).map = true;   // F196
+    for (const [x, z] of COOK_FIRES[key] || []) farm.addHeater('campfire', x, z, null, false, true);   // F196
     if (home) { placeHomeLandmarks(); placeQuestChests(); placeCaveProps(); }
   }).catch((e) => console.warn('farm', e));
   // other adventurers about Rookgaard, outside the town: one of them a wanted criminal
@@ -67708,9 +67711,16 @@ function updateLevels() {
 // v0.7.262 (Freddy): glowing cave plants light the cave round you. A few real lights stand in for all of them: each takes the
 // strongest plant near you that has none yet, fades in there, and fades out before it moves on. Made only on maps with plants.
 const GLOW_N = TOUCH ? 3 : 6;
-const { streetLamps, lampLevel, lampGlows } = __M["app/view/street-lamps.js"], { safeSigns } = __M["app/view/safe-signs.js"];
+const { streetLamps, fireLight, lampLevel, lampGlows } = __M["app/view/street-lamps.js"], { safeSigns } = __M["app/view/safe-signs.js"];
 let signView = null, signWorld = null;
-let glowPool = [], glowWorld = null, glowAt = 0, glowLamps = [], lampView = null, lampsLit = 0;
+let glowPool = [], glowWorld = null, glowAt = 0, glowLamps = [], lampView = null, lampsLit = 0, glowFires = 0;
+// F199: campfires glow at night too: nobody found one in the dark, not even from six metres
+function campfireLights() {
+  const meta = (world.rook || world.home)?.meta;
+  return [...(COOK_FIRES[areaKey] || []).map(([x, z]) => fireLight(x, world.terrainHeight(x, z), z)),
+    ...(meta?.libraryObjects || []).filter((o) => o.lib === 'newisland_campfire').map((o) => fireLight(...o.position)),
+    ...(areaKey === 'island' ? farm.heaters.filter((h) => h.kind === 'campfire').map((h) => fireLight(h.x, h.y, h.z)) : [])];
+}
 // v0.7.295: the World Editor's mine lanterns, braziers and forges (Lootalulu's mines and dwarven city) light up round them
 // like the glowing plants: they join the plants' few real lights
 const LIB_LIGHTS = { lootalulu_mine_lantern: { y: 2.05, c: 0xffb347, p: 12, d: 11 }, lootalulu_brazier: { y: 1.45, c: 0xff8a2a, p: 14, d: 12 }, lootalulu_forge: { y: 1.1, c: 0xff5a12, p: 16, d: 12 },
@@ -67742,8 +67752,10 @@ function libGlow() {
 }
 function updateGlowLights(dt) {
   updateLibFlames();
-  if (glowWorld !== world) {   // L28: and the street lamps, by night
-    lampView?.dispose(); lampView = null; glowLamps = streetLamps(world);
+  const fires = areaKey === 'island' ? farm.heaters.filter((h) => h.kind === 'campfire').length : 0;   // (the one at your camp comes with the farm, a moment later)
+  if (glowWorld !== world || glowFires !== fires) {   // L28: and the street lamps, by night
+    glowFires = fires;
+    lampView?.dispose(); lampView = null; glowLamps = [...streetLamps(world), ...campfireLights()];
     if (glowLamps.length) scene.add((lampView = lampGlows(glowLamps, (x, z, y) => world.surfaceAt(x, z, y + 1).h)).group);
   }
   if (signWorld !== world && !areaLoading) {   // v0.7.518: the shields at the safe houses and the temples
@@ -67758,7 +67770,7 @@ function updateGlowLights(dt) {
   if (glowWorld !== world) {
     glowWorld = world; glowAt = 0;
     for (const l of glowPool) scene.remove(l.light);
-    glowPool = list.length ? Array.from({ length: Math.min(GLOW_N, list.length) }, () => { const light = new THREE.PointLight(0xffffff, 0, 10, 1.7); scene.add(light); return { light, at: null, want: null }; }) : [];
+    glowPool = list.length || areaKey === 'island' ? Array.from({ length: Math.min(GLOW_N, list.length + (areaKey === 'island' && !fires ? 1 : 0)) }, () => { const light = new THREE.PointLight(0xffffff, 0, 10, 1.7); scene.add(light); return { light, at: null, want: null }; }) : [];
   }
   if (!glowPool.length) return;
   glowAt -= dt;
