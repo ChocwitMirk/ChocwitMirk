@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.210 (2026-12-27)
+
+- `PvP.lockForKill`: 15 minutes (`killLockSecs`) outside the protection zones for every player killed, on top of what earlier kills left. `marks.lock` may be longer than an hour now.
+- `ctx.pvp.sleeperKilled`: a kill in somebody's sleep goes through `onKill` with the marks the sleeper had, inside the killer's save. No bounty is paid for it.
+- The furnace (`smelt` recipes in `craft`) from level 20, and `mage-guild.js` for the price of mana potions: half for members.
+- From the pull requests: `WAND_REACH` (L154), the grid of fields and one packet for each moment (L149), rides, ladders and haste in the move check (L146).
+- With game v0.7.519. The page and the server have to go out together.
+
 ## 0.0.209 (2026-12-27)
 
 - `wakeSpot()` in `players.mjs` says where somebody wakes up: in a house of their own on any island (`ctx.buildings.homeSpot`), or else in the nearest temple (`nearestTemple` in the page's `zones.js`). `die()` and the death of a sleeper both use it. Another island goes into the same save as the death.
