@@ -17,6 +17,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- 15 ladders, stairs and holes of the old Mainland led nowhere and said "It is blocked." They no longer show (1265)
 - The trainers' trial sent you to Svargrond, and nobody said that it is an island only a boat goes to (1242)
 - Grizzly Adams sent you to cyclopes on a hill nobody can climb (1242)
 - Gully and the Quest Log sent you south for the sea chart, but it lies far to the north (1239)
