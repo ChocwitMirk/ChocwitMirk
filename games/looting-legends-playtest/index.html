@@ -447,6 +447,12 @@ table.layout td { padding: 3px 14px 3px 0; }
 /* touch controls (phones / tablets) */
 #touch { position: fixed; inset: 0; z-index: 6; }
 #t-zone { position: absolute; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* F178: a new player on a phone saw no stick, and nothing said how to walk or look around */
+.t-how { position: fixed; pointer-events: none; font: 700 14px/1.25 system-ui, sans-serif; color: #fff3dc; text-align: center; text-shadow: 0 1px 3px #000, 0 0 6px #000; animation: t-how 1.8s ease-in-out infinite alternate; }
+.t-how i { display: block; box-sizing: border-box; width: 104px; height: 104px; margin: 0 auto 6px; border-radius: 50%; border: 3px dashed rgba(255, 243, 220, .85); background: radial-gradient(circle, rgba(255, 243, 220, .55) 0 22px, rgba(30, 22, 50, .3) 23px); }
+#t-how-walk { left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 48px); width: 130px; }
+#t-how-look { right: calc(env(safe-area-inset-right, 0px) + 14px); top: 46%; width: 130px; padding: 6px 8px; box-sizing: border-box; border-radius: 10px; background: rgba(30, 22, 50, .55); }
+@keyframes t-how { from { opacity: .6; } to { opacity: 1; } }
 #t-stick { position: fixed; left: 0; top: 0; width: 112px; height: 112px; border-radius: 50%; background: rgba(30, 22, 50, .35); border: 2px solid rgba(255, 243, 220, .45); pointer-events: none; }
 #t-knob { position: absolute; left: 32px; top: 32px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 243, 220, .85); box-shadow: 0 3px 0 var(--gold-deep); }
 .tb { position: absolute; touch-action: none; -webkit-user-select: none; user-select: none; border-radius: 50%; border: 2px solid rgba(255, 228, 180, .5); background: rgba(30, 22, 50, .55); color: var(--cream); font: 15px var(--f-display); letter-spacing: .3px; display: grid; place-items: center; backdrop-filter: blur(4px); }
@@ -1318,7 +1324,7 @@ body #intro .skp-sw{width:30px;height:30px}
   -webkit-text-stroke:clamp(2px,.45vh,5px) #3a1a05;paint-order:stroke fill;filter:drop-shadow(0 .5vh 0 #2a1204) drop-shadow(0 0 2.4vh rgba(255,150,40,.45))}
 #home .h-title h1 span{display:block}
 #home .h-title h1 span + span{font-size:1.18em;margin-top:-.08em}
-#home .h-title p{margin:1.2vh 0 0;font:700 clamp(11px,1.9vh,18px) Cinzel,Georgia,serif;letter-spacing:.28em;color:#f3dca0;text-shadow:0 2px 3px #000,0 0 8px #000}
+#home .h-title p{margin:1.2vh 0 0;font:700 clamp(11px,1.9vh,18px) Cinzel,Georgia,serif;letter-spacing:min(.28em,.75vw);color:#f3dca0;text-shadow:0 2px 3px #000,0 0 8px #000}
 #home .h-panel{position:absolute;left:max(4vw,16px);bottom:max(9vh,20px);width:clamp(190px,23vh,250px);padding:clamp(12px,2vh,20px) clamp(14px,2vh,22px);display:flex;flex-direction:column;gap:clamp(7px,1.3vh,12px);
   border-radius:6px;background:linear-gradient(180deg,rgba(78,84,96,.78),rgba(40,43,52,.84)),url(assets/tex/stone_small.jpg) center/180px;
   border:2px solid #15171c;box-shadow:inset 0 0 0 2px #8d929c66,inset 0 0 0 4px #1d2027,inset 0 2px 14px rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.75)}
@@ -1416,6 +1422,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
+  <div id="t-how-walk" class="t-how" hidden><i></i>Drag here to walk</div>
+  <div id="t-how-look" class="t-how" hidden>Drag here to look around</div>
   <button class="tb" id="t-menu" aria-label="Menu">&#9776;</button>
   <button class="tb" id="t-zoom" aria-label="Camera distance: tap for Near, Mid or Far"><small>Camera</small><span id="t-zoom-lbl">Mid</span></button>
   <button class="tb" id="t-view" aria-label="Switch first or third person">View</button>
@@ -62080,10 +62088,20 @@ function questRows() {
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
 }
+// F178: how far and which way, for somebody who has never been here. In steps of 5 m, so that the box doesn't flicker
+const wayTo = (p) => { const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z; return `${Math.max(5, Math.round(Math.hypot(dx, dz) / 5) * 5)} m to the ${compass(dx, dz)}`; };
+/** the very first steps: the captain's bag (without it one thing fills your backpack, and no meat fits), then the way down to the rats */
+function firstSteps() {
+  if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return '';
+  const cap = npcs.list.find((n) => n.name === 'Captain Seahorse' && starterShore(n.z));
+  if (cap && !inv.L.equip.pack && !inv.L.seahorseBag) return `Next: get a bag from Captain Seahorse by his boat, ${wayTo(cap)}`;
+  const w = voyageQuest.rats < 3 && ctrl.pos.y > -4 && caveWays.find((q) => q.a.id === 430 && starterShore(q.a.z));
+  return w ? `Next: kill ${3 - voyageQuest.rats} rat${voyageQuest.rats === 2 ? '' : 's'} in the sewer. The grate is ${wayTo(w.a)}` : '';
+}
 /** the corner box while you are on the first islands: the one thing to do next (the Quest Log says how) */
 function nextStep() {
   const rats = voyageQuest.rats, meat = Math.min(5, voyageMeat());
-  if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' : `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
+  if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' : firstSteps() || `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
   if (readyToLeave()) return 'The ship to the Mainland is open';
   if (classKey() !== 'none') return `Next: reach level ${LEAVE_LEVEL}`;
   return classOpen() ? 'Next: choose a class' : `Next: reach level ${CLASS_LEVEL}`;
@@ -66823,7 +66841,8 @@ function travelWay(w, down, say) {
   runeFx.puff(spot.x, spot.y + 0.2, spot.z, [0x8a6a44, 0x6a4a2a, 0x4a3420], 0, 0.5, 0.8);
   const how = down ? ({ drop: 'You fall down the hole.', use: w.a.id === 430 ? 'You climb down through the sewer grate.' : 'You climb down the ladder.', walk: w.a.mouth ? 'You go down into the cave.' : 'You go down the stairs.' })[w.def.way]
     : w.b.id === 384 ? 'You climb up with your rope.' : w.b.id === 1386 ? 'You climb up the ladder.' : 'You go up the stairs.';
-  hud.toast(say || how, 1.4);
+  const dark = down ? darkTip() : '';
+  hud.toast((say || how) + dark, dark ? 5 : 1.4);
 }
 // shovel or pick on an entrance (from the use button, the backpack or a hotkey). Returns undefined if none is near.
 const JAM = { at: 0 };
@@ -67635,6 +67654,23 @@ function updateFootsteps(dt, speed) {
     c._stepT = 0.3;
     steps.at('spider', d, panTo(dx, dz), (c.radius || 0.3) > 1 ? 1.2 : 0.6);
   }
+}
+// F178: on a phone, until you have walked and looked around once: where to put your fingers
+const HOW_TOUCH = { walk: 0, look: 0, x: 0, on: false };
+function touchHow(dt) {
+  const touch = input.touch; if (!touch || tipsSeen['touch-walk'] && tipsSeen['touch-look'] && !HOW_TOUCH.on) return;
+  const on = hud.started && input.device === 'touch' && inv.level < 3 && !menu.open && !invUI.open && !npcs.talking && !voyage && !build.active && reportEl.hidden && !health.dead;
+  if (on && touch.stick && touch.state.mag > 0.3) HOW_TOUCH.walk += dt;
+  if (on && touch.look && touch.look.x !== HOW_TOUCH.x) { HOW_TOUCH.look += dt; HOW_TOUCH.x = touch.look.x; }
+  if (HOW_TOUCH.walk > 0.6) seenTip('touch-walk');
+  if (HOW_TOUCH.look > 0.15) seenTip('touch-look');
+  for (const k of ['walk', 'look']) { const el = document.getElementById('t-how-' + k), hide = !on || !!tipsSeen['touch-' + k] || !!(k === 'walk' ? touch.stick : touch.look); if (el.hidden !== hide) el.hidden = hide; }
+  HOW_TOUCH.on = on;
+}
+/** F178: you climb down into the dark without a light: how to make one. Below level 8 the spell button always is Practice Light */
+function darkTip() {
+  if (inv.level >= CLASS_LEVEL || classKey() !== 'none' || lightLeft() || carriedLight()) return '';
+  return ` It's dark: ${input.device === 'touch' ? 'tap Spell' : 'press ' + (input.device === 'gamepad' ? padLayout().spell : myKey('spell'))} for Practice Light.`;
 }
 // L43: a player's first night without a light: one line that says a torch helps, and who sells one
 const hasLight = () => !!carriedLight() || [...(inv.L.bag || []), ...Object.values(inv.L.equip || {})].some((id) => LIT_LIGHTS[id] !== undefined || LIGHT_ON[id] !== undefined || id === LANTERN_PACK);
@@ -74354,7 +74390,13 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   setLook(settings.data.look || APPEARANCE_DEFAULTS, false);
   hud.loading(null);
   refreshClothes();
-  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(function tip() { if (window.__homeOpen) setTimeout(tip, 10000); else if (Object.values(wardrobe().owned).some(Boolean)) return; else if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 4); }, 25000);
+  if (!Object.values(wardrobe().owned).some(Boolean)) {   // F178: 25 seconds into the game, not into the start screen: it came and went behind it while you typed your name
+    let left = 25; const tip = setInterval(() => {
+      if (Object.values(wardrobe().owned).some(Boolean)) { clearInterval(tip); return; }
+      if (window.__homeOpen || !hud.started || !reportEl.hidden || --left > 0) return;
+      clearInterval(tip); if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 7);
+    }, 1000);
+  }
   menu.refreshRig();
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
@@ -75670,7 +75712,7 @@ function renderFrame(dt) {
   M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); updateShields(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); touchHow(dt); updateShields(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('weather'); updateWeather(dt);
