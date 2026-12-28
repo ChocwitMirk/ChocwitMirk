@@ -25,11 +25,13 @@ import { messages as people, npcsIn } from '../src/npcs.mjs';
 import { messages as doors, place, wakeSpot } from '../src/players.mjs';
 import { ISLE } from './settled.mjs';
 import { boatTrip } from '../src/quests.mjs';
+import { messages as magic } from '../src/spells.mjs';
 
 const SPEAR = 2389, ARROW = 2544, STONE = 1294, BOW = 2456, PACK = 1988, WOOD = 5901, THATCH = 90010, FIBER = 90011, STONES = 90012;
 const TREASURE = [2400, 2472, 2514, 2470];   // single things: a magic sword, magic plate armor, a mastermind shield, golden legs
 const POTION = 7620, ORE = 5880, COINS = { 2148: 1, 2152: 100, 2160: 10000 };
 const ORE_PRICE = loadGameModules().modules['app/data/npcs.js'].NPCS.Pickle.sellList.find((r) => r.item === ORE).price;   // what Pickle pays, whatever it is today
+const { RUNES, BLANK_RUNE, makesRune } = loadGameModules().modules['app/data/runes.js'], MADE = ['sd', 'lmm', 'uh', 'chameleon', 'destroywall'].map((id) => RUNES.find((q) => q.id === id));   // made from blank ones (L158). The last is item 0
 const CLASSES = ['knight', 'paladin', 'sorcerer', 'druid'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -64,8 +66,8 @@ async function enter(ctx, name) {
     let inv;
     for (const cls of CLASSES) {
       becomeClass(ctx, s, cls); inv = inventoryOf(ctx, s);
-      inv.L.exp = expForLevel(60); inv.L.homeQuest = { step: 6 }; inv.data.leftTutorial = inv.data.mainlandReached = true; inv.L.equip = { pack: PACK }; inv.L.bag = []; inv.L.stack = {};
-      for (const [id, n] of [[SPEAR, 20], [ARROW, 80], [STONE, 50], [POTION, 2], [ORE, 200], [2152, 40], [WOOD, 300], [THATCH, 300], [FIBER, 300], [STONES, 300]]) assert.ok(inv.give(id, n));
+      inv.L.exp = expForLevel(60); inv.L.mlvl = 30; inv.L.homeQuest = { step: 6 }; inv.data.leftTutorial = inv.data.mainlandReached = true; inv.L.equip = { pack: PACK }; inv.L.bag = []; inv.L.stack = {};
+      for (const [id, n] of [[SPEAR, 20], [ARROW, 80], [STONE, 50], [POTION, 2], [ORE, 200], [2152, 40], [WOOD, 300], [BLANK_RUNE, 60], [THATCH, 300], [FIBER, 300], [STONES, 300]]) assert.ok(inv.give(id, n));
       for (const id of TREASURE) assert.ok(inv.give(id, 1));
     }
     inv.data.chest = [2492, 2466]; inv.changed();
@@ -80,18 +82,22 @@ function act(ctx, s, what, W) {
   const ground = () => ctx.db.worldObjects.forArea(ISLE).filter((o) => o.kind === 'item' && !o.data.unseen);
   const steady = (fn) => { const r = Math.random; Math.random = () => 0.5; try { fn(); } finally { Math.random = r; } };   // arrows and stones aren't lost by chance
   const i = Math.floor(Math.random() * inv.L.bag.length), item = inv.L.bag[i], go = (at) => place(ctx, s, { area: ISLE, x: at.x, y: at.y, z: at.z });
-  if (what === 'drop') { if (ground().length < 60 && item) { go(W.field); things.inv(s, { op: 'drop', from: `bag:${i}`, item, ...(Math.random() < 0.5 && { count: 1 + Math.floor(Math.random() * 5) }) }, ctx); } }
+  if (what === 'drop') { if (ground().length < 60 && item !== undefined) { go(W.field); things.inv(s, { op: 'drop', from: `bag:${i}`, item, ...(Math.random() < 0.5 && { count: 1 + Math.floor(Math.random() * 5) }) }, ctx); } }
   else if (what === 'empty') { go(W.field); for (let k = 0; k < 12 && inv.L.bag.length; k++) things.inv(s, { op: 'drop', from: 'bag:0', item: inv.L.bag[0] }, ctx); }
   else if (what === 'gather') for (const it of ground().slice(0, 12)) { go(it.data); things.pickup(s, { gid: it.id }, ctx); }
   else if (what === 'pickup') { const it = pick(ground()); if (it) { go(it.data); things.pickup(s, { gid: it.id }, ctx); } }
   else if (what === 'chest') {
     go(W.chest);
-    if (item && Math.random() < 0.5) things.inv(s, { op: 'move', from: `bag:${i}`, to: 'chest:0', item }, ctx);
+    if (item !== undefined && Math.random() < 0.5) things.inv(s, { op: 'move', from: `bag:${i}`, to: 'chest:0', item }, ctx);
     else if (inv.data.chest.length) { const k = Math.floor(Math.random() * inv.data.chest.length); things.inv(s, { op: 'move', from: `chest:${k}`, to: 'bag:0', item: inv.data.chest[k] }, ctx); }
   } else if (what === 'wear' && item) things.inv(s, { op: 'equip', from: `bag:${i}`, item }, ctx);
   else if (what === 'buy') { go(W.shop); say('Xodet', { say: 'hi' }); say('Xodet', { buy: { item: POTION } }); }
   else if (what === 'sell') { go(W.shop); say('Pickle', { say: 'hi' }); say('Pickle', { sell: { item: ORE } }); }
   else if (what === 'death') { place(ctx, s, { area: ISLE, ...W.field }); die(ctx, s, 'a test'); }
+  else if (what === 'rune') {   // twice in the same moment: the second is refused, or takes a blank one of its own
+    const mine = MADE.filter((q) => makesRune(q, c.vocation)); s.magic = null; c.mana = 1500;
+    for (let k = 0; k < 2 && mine.length; k++) { magic.makerune(s, { rune: pick(mine).id }, ctx); if (Math.random() < 0.3) s.magic = null; }
+  }
   else if (what === 'class') { change(ctx, [s], () => becomeClass(ctx, s, pick(CLASSES))); classChanged(ctx, s); }
   else if (what === 'build') {
     const mine = ctx.buildings.pieces(ISLE).filter((q) => q.owner === c.id), young = mine.filter((q) => Date.now() - (q.placedAt ?? -1e9) < 30000);
@@ -158,7 +164,7 @@ async function child(dir) {
   const server = await serve(dir, { info() {}, warn() {}, error(m, e) { fs.appendFileSync(path.join(dir, 'errors.txt'), `${m} ${e?.stack ?? ''}\n`); } }), { ctx } = server;
   const who = [await enter(ctx, 'anna'), await enter(ctx, 'bertil')], W = places(ctx, who);
   for (const s of who) if (inventoryOf(ctx, s).L.equip.weapon === BOW) change(ctx, [s], () => { delete inventoryOf(ctx, s).L.equip.weapon; });   // killed in the middle of a shot: the bow was only lent, so it mustn't end up in a backpack
-  const done = fs.openSync(path.join(dir, 'done.txt'), 'w'), kinds = ['drop', 'pickup', 'pickup', 'chest', 'wear', 'buy', 'sell', 'death', 'class', 'build', 'build', 'shot', 'shot', 'raid', 'raid'];
+  const done = fs.openSync(path.join(dir, 'done.txt'), 'w'), kinds = ['drop', 'pickup', 'pickup', 'chest', 'wear', 'buy', 'sell', 'death', 'class', 'rune', 'rune', 'build', 'build', 'shot', 'shot', 'raid', 'raid'];
   Date.now = () => real() + skip;   // the limits on how fast a person may do things count real time
   for (const s of who) { ctx.raids.start(s, 'goblin'); ctx.raids.of(s).pending.at = 0; }
   process.stdout.write('ready\n');
@@ -219,6 +225,8 @@ function ledger(file, cost) {
   }
   db.close();
   for (const [id, n] of [...Object.entries(COINS), [POTION, 50], [ORE, ORE_PRICE]]) { add('gold', (sum[id] || 0) * n); delete sum[id]; }   // what they were bought for and are sold for
+  for (const q of MADE) { add(BLANK_RUNE, (sum[q.item] || 0) / Math.max(1, q.charges)); delete sum[q.item]; }   // each made from one blank rune
+  sum[BLANK_RUNE] = Math.round(sum[BLANK_RUNE] * 1e6) / 1e6;
   return { sum, revs, problems, held };
 }
 
@@ -317,7 +325,7 @@ else {
     const dir = temp(t), file = path.join(dir, 'world.db'), server = await serve(dir, { info() {}, warn() {}, error(m, e) { throw e || new Error(m); } }), { ctx } = server, real = Date.now;
     let skip = 0;
     t.after(async () => { Date.now = real; await server.stop(); });
-    const who = [], did = {}, kinds = ['drop', 'pickup', 'empty', 'gather', 'gather', 'chest', 'wear', 'buy', 'sell', 'death', 'class', 'build', 'build', 'shot', 'shot', 'raid', 'raid', 'raid', 'sleep'];
+    const who = [], did = {}, kinds = ['drop', 'pickup', 'empty', 'gather', 'gather', 'chest', 'wear', 'buy', 'sell', 'death', 'class', 'rune', 'rune', 'build', 'build', 'shot', 'shot', 'raid', 'raid', 'raid', 'sleep'];
     for (const name of ['anna', 'bertil', 'cleo', 'dora']) who.push(await enter(ctx, name));
     const W = places(ctx, who), { Build, BUILD_MATERIALS } = ctx.game['app/game/build.js'], cost = Object.fromEntries(Object.entries(Build.prototype.cost.call({}, 'foundation', 0)).map(([m, n]) => [BUILD_MATERIALS[m], n]));
     const start = ledger(file, cost).sum, from = fs.statSync(`${file}-wal`).size, reader = new DatabaseSync(file);
@@ -372,7 +380,7 @@ else {
       for (const [id, rev] of Object.entries(last)) assert.ok(revs[id] >= rev, `round ${k}: a finished action is missing (${revs[id]} < ${rev})`);
       assert.ok(!fs.existsSync(errors), fs.existsSync(errors) && fs.readFileSync(errors, 'utf8'));
     }
-    for (const what of ['buy', 'sell', 'death', 'class', 'build', 'shot', 'drop', 'pickup']) assert.ok(did[what], `no ${what} happened`);
+    for (const what of ['buy', 'sell', 'death', 'class', 'rune', 'build', 'shot', 'drop', 'pickup']) assert.ok(did[what], `no ${what} happened`);
     t.diagnostic(JSON.stringify(did));
   });
 }
