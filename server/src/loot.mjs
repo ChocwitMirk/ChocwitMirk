@@ -11,6 +11,7 @@ const OWN_MS = 10000;              // the killer's alone for this long
 const LAST_MS = 90000;             // then the body is gone, whatever is left in it (30 s, plus 60 s for loot, in the game)
 const RANGE = 2.2 + 0.5;           // metres from the edge of the body: LOOT_RANGE in the game, plus some for the connection
 const SEE = 40, UNSEE = 45;        // metres: who is told what a body holds
+const DUST = 100;                  // metres: who is told that a body crumbles away (creatures are drawn up to about 70)
 const PER_SECOND = 20;             // things a player can take
 
 const all = new WeakMap();         // ctx -> Map area -> Map nid -> body { nid, creature, area, items, owner, freeAt, goneAt, v }
@@ -103,18 +104,29 @@ function show(ctx, session, now) {
 }
 
 /** the Disintegrate rune (main.js: creatures.crumble on the dead within r): bodies there turn to dust, with what's in them.
- *  How many bodies there were. */
+ *  Everyone near is told (`dust`), so that nobody goes on seeing them (L147). */
 export function crumble(ctx, area, x, z, r) {
-  let n = 0;
-  const C = ctx.creatures && ctx.creatures.get(area), bodies = bodiesIn(ctx, area);
-  for (const o of C ? C.sim.list : []) if (o.dead && !o.dust && Math.hypot(o.x - x, o.z - z) < r) { o.dust = true; n++; }
-  for (const b of bodies.values()) if (Math.hypot(b.creature.x - x, b.creature.z - z) < r) { b.items = []; if (!b.creature.dust) { b.creature.dust = true; n++; } }
-  return n;
+  const C = ctx.creatures && ctx.creatures.get(area), bodies = bodiesIn(ctx, area), gone = [];
+  for (const o of C ? C.sim.list : []) if (o.dead && !o.dust && Math.hypot(o.x - x, o.z - z) < r) { o.dust = true; gone.push(o); }
+  for (const b of bodies.values()) if (Math.hypot(b.creature.x - x, b.creature.z - z) < r) { b.items = []; if (!b.creature.dust) { b.creature.dust = true; gone.push(b.creature); } }
+  dust(ctx, area, gone);
+}
+/** is there a body that crumble() would turn to dust? */
+export function lies(ctx, area, x, z, r) {
+  const near = (o) => !o.dust && Math.hypot(o.x - x, o.z - z) < r, C = ctx.creatures && ctx.creatures.get(area);
+  return !!C?.sim.list.some((o) => o.dead && near(o)) || [...bodiesIn(ctx, area).values()].some((b) => near(b.creature));
+}
+/** these bodies crumble away, on every screen near them */
+export function dust(ctx, area, bodies) {
+  for (const s of ctx.players.values()) {
+    const nids = s.area === area && s.pos ? bodies.filter((o) => o.nid && Math.hypot(o.x - s.pos.x, o.z - s.pos.z) < DUST).map((o) => o.nid) : [];
+    if (nids.length) s.send({ t: 'dust', nids: nids.slice(0, 200) });
+  }
 }
 
 export function start(ctx) {
   all.set(ctx, new Map());
-  ctx.loot = { ...ctx.loot, crumble: (area, x, z, r) => crumble(ctx, area, x, z, r) };
+  ctx.loot = { ...ctx.loot, crumble: (area, x, z, r) => crumble(ctx, area, x, z, r), lies: (area, x, z, r) => lies(ctx, area, x, z, r), dust: (area, bodies) => dust(ctx, area, bodies) };
   ctx.on('creature:death', (creature, killer) => died(ctx, creature, killer));
 }
 export function tick(ctx) {

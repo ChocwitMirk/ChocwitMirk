@@ -18286,7 +18286,7 @@ const { PROTOCOL, serverAddress, packAnim, unpackAnim, chatLine } = __M["app/net
 
 const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
 // what the server tells everyone near: each game draws it for itself and doesn't pass its sparks on
-const TOLD_TO_ALL = new Set(['hit', 'thrown', 'cdoes', 'field', 'wall', 'cleared', 'plots', 'plants', 'bridge', 'airdrops', 'body', 'cspawn', 'cs', 'cgone', 'cpoly', 'cstun', 'pieces', 'nodes', 'decor', 'fx']);
+const TOLD_TO_ALL = new Set(['hit', 'thrown', 'cdoes', 'field', 'wall', 'cleared', 'plots', 'plants', 'bridge', 'airdrops', 'body', 'cspawn', 'cs', 'cgone', 'cpoly', 'cstun', 'dust', 'pieces', 'nodes', 'decor', 'fx']);
 const AT_WRAP = 100000, LATE_MAX = 0.6;   // a player's clock in `move` and `st` (ms, starts over); the furthest behind another player is drawn (s)
 const PING_S = 5, CLIP_S = 0.6, FX_PER_S = 20;
 // a creature's body is made NEAR metres before the creature distance and taken away AWAY past it, LOADING at a time, BODIES at
@@ -18677,6 +18677,7 @@ class ServerNet extends Net {
       case 'pinv': this.party.invitedBy(m); break;
       case 'pin': this.ctx.onSocial({ ...m, t: 'ping', area: this.ctx.areaKey() }); break;   // v0.7.430
       case 'body': this._body(m); break;
+      case 'dust': for (const n of m.nids || []) { const r = this.bodies.get(n); if (r) this.ctx.creatures.crumble(r); } break;   // L147: a rune turned this body to dust, or raised it
       case 'pieces': if (this.building) this.building.pieces(m); break;
       case 'nodes': if (this.building) this.building.nodes(m); break;
       case 'decor': if (this.building) this.building.decor(m); break;
@@ -58961,6 +58962,7 @@ function throwStone(rune, to, el, onLand, speed = 16) {
   spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, look: 'rune:' + rune.id, spin: 14, arc: 0.6, trail: true, burst: !['area', 'polymorph', 'drunk', 'destroyfield', 'destroywall'].includes(rune.kind), style: rune.id === 'explosion' ? 'fire' : undefined } : {});
 }
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
+const CHICKEN_SOON = 1.5;   // seconds
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
 const STOPPED_RUNES = ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'];   // walls stop these. (Healing, and raising or clearing something, don't ask)
 function useRune() {
@@ -59064,7 +59066,7 @@ function useRune() {
       } else {
         creatures.makeFriend(c, SUMMON_SECS);
         spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0xf2c21a, area: 1 });
-        hud.toast(`The ${c.def.name.toLowerCase()} follows you now (${SUMMON_SECS / 60} min).`, 1.8);
+        if (!c.mirror) hud.toast(`The ${c.def.name.toLowerCase()} follows you now (${SUMMON_SECS / 60} min).`, 1.8);   // (online the server says so, L147)
       }
     }, 20);
     return;
@@ -59139,7 +59141,7 @@ function useRune() {
       let n = 0;
       for (const c of creatures.list) {
         if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2) || !blastReaches(c, { x: cx, y: groundY(cx, cz, point.y + 1), z: cz })) continue;
-        if (rune.kind === 'drunk') { spellFx.burst({ x: c.x, y: c.y + (c.hitH || 0.2), z: c.z }, 'holy', rune.duration, 1, 'dizzy'); creatures.drunk(c, rune.duration); } else creatures.polymorph(c, rune.duration);
+        if (rune.kind === 'drunk') { spellFx.burst({ x: c.x, y: c.y + (c.hitH || 0.2), z: c.z }, 'holy', rune.duration, 1, 'dizzy'); creatures.drunk(c, rune.duration); } else if (!c.mirror) creatures.polymorph(c, rune.duration); else if (!(c.polyUntil > creatures.clock + CHICKEN_SOON)) creatures.polymorph(c, CHICKEN_SOON);   // L147: a server's creature stays one only if the server says so too, which takes a moment
         spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.3, z: c.z }, rune.kind === 'drunk' ? 'drunk' : 'polymorphed', rune.kind === 'drunk' ? '#ff9a6a' : '#9dff8a', { h: 0.16 });
         n++;
       }
