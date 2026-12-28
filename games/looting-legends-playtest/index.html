@@ -45966,10 +45966,11 @@ void main(){
   gl_FragColor = vec4(uColor, uA * fade * edge * ripple);
 }`;
 const BEAM_GEO = {};   // every beam of one size shares its shape
-function makeBeam(color = 0xfff0b0, height = 320) {
+// ownColor (F189): light added to a blue sky turns green and blue alike pale blue, so a coloured supply drop's beam covers the sky instead
+function makeBeam(color = 0xfff0b0, height = 320, ownColor = false) {
   const g = new THREE.Group();
   const mk = (r, a) => {
-    const mat = new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    const mat = new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: ownColor ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: a }, uT: { value: 0 } } });
     const m = new THREE.Mesh(BEAM_GEO[r + ',' + height] ||= new THREE.CylinderGeometry(r, r * 1.15, height, 20, 1, true).translate(0, height / 2, 0), mat);
     m.frustumCulled = false; m.renderOrder = 6; m.userData.base = a; g.add(m); return m;
@@ -65565,7 +65566,7 @@ function updateSupply(dt) {
     want.add(d.id);
     let L = sup.live.get(d.id);
     if (!L) {
-      L = { d, crate: makeSupplyCrate(d.tier), beam: makeBeam(SUPPLY.tiers[d.tier].color) };
+      L = { d, crate: makeSupplyCrate(d.tier), beam: makeBeam(SUPPLY.tiers[d.tier].color, 320, d.tier > 0) };
       L.crate.rotation.y = d.yaw; scene.add(L.crate); scene.add(L.beam); sup.live.set(d.id, L);
       // it's just started falling: tell whoever is on this map where to look
       if (!c.landed && (now - d.t) < 8000 && !sup.told.has(d.id)) {
@@ -65616,7 +65617,7 @@ function openSupply(L) {
   let spilled = 0;
   for (const e of loot) {
     const it = itemById(e.id); if (!it) continue;
-    const nm = e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name;
+    const nm = countName(e.n, it.name);
     if (inv.give(e.id, e.n)) got.push(nm);
     else { const o = carry.addItem(e.id, e.n, d.x + (Math.random() - 0.5) * 1.6, d.z + (Math.random() - 0.5) * 1.6, {}); if (o) { got.push(nm); spilled++; } }
   }
@@ -67232,7 +67233,7 @@ function gatherPlant(g) {
   for (const [id, n] of g.give) { inv.give(id, n); got.push(n + ' ' + itemById(id).name.toLowerCase()); }
   g.back = performance.now() / 1000 + GATHER_REGROW;
   g.ims.forEach((im) => { im.setMatrixAt(g.i, _zero); im.instanceMatrix.needsUpdate = true; });
-  hud.toast(g.id === 'snowpile' ? 'You pack ' + got.join(', ').replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : 'You gather the ' + g.name + ': ' + got.join(', ') + '.', 1.6);
+  hud.toast(g.id === 'snowpile' ? 'You pack ' + got.join(', ').replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : /^some /.test(g.name) ? 'You gather ' + g.name + '.' : 'You gather the ' + g.name + ': ' + got.join(', ') + '.', 1.6);
 }
 function regrowPlants() {
   const L = world.gatherables; if (!L) return; const now = performance.now() / 1000;
@@ -67307,7 +67308,7 @@ function interaction() {
   { const ld = lockedDoor(P); if (ld) return { label: 'Try the door', run: () => hud.toast('The door is locked. Nobody answers.', 1.8) }; }
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   { const fc = farmContext(P); if (fc && fc.harvest && !inTrouble(P)) return fc; }   // L53: a stone or mushroom beside a ripe plant doesn't take the button
-  { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
+  { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name.replace(/^some /, ''), run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (aimed) return aimed;
   if (way) return way;   // v0.7.113: the World Editor's cave entrances and exits
