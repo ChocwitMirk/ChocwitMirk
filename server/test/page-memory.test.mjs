@@ -61,6 +61,9 @@ test('leaving a map lets go of the holes shaped to its ground', () => {
   const own = add({}, {}), item = add({}, { sharedMapItem: true }), hole = add({ _holeGeometry: new THREE.BufferGeometry() }, { sharedMapItem: true });
   new Function('group', line)(areaGroup);
   assert.deepEqual([own.n, item.n, hole.n], [1, 0, 1]);
+  // L162: the picture of the shadows its sun throws
+  const sun = new THREE.DirectionalLight(), shadows = sun.shadow.map = new THREE.WebGLRenderTarget(4, 4), n = gone(shadows); areaGroup.add(sun, new THREE.HemisphereLight());
+  new Function('group', line)(areaGroup); assert.equal(n.n, 1);
 });
 
 test('L71: glowing eyes are one shape for everybody, and the ring round a friend goes with it', () => {
