@@ -36,3 +36,17 @@ test('the corner box names the next step of the home quest', () => {
   assert.equal(at({ step: 5 }, { left: 1 }), 'Next: build and farm on your island'); assert.equal(at({ step: 5 }), 'Next: talk to Old Hester');
   assert.equal(at({ step: 6 }), "Settler's Isle is your home"); assert.equal(at({ step: 6 }, { m: 4 }), 'Next: a mission from Grizzly Adams');
 });
+
+test('the corner box says how far and which way the next person is, round the mountain by Lootalulu\'s harbour', async () => {   // F181
+  const code = page.slice(page.indexOf('const ROUND_MOUNTAIN = '), page.indexOf('function mainlandStep() {'));
+  const all = [['The Oracle', 13, -77], ['The Oracle', -98, -214], ['Registrar Quill', 27, -64], ['Brokk Ironfist', 39, -77], ['Harbourmaster Tobias', -84, 268]].map(([name, x, z]) => ({ name, x, z }));
+  const at = (x, z, task, area = 'lootalulu', list = all) => new Function('ctrl', 'npcs', 'areaKey', 'TRAINERS', 'wayTo', `${code}; return stepWay(${JSON.stringify(task)});`)({ pos: { x, z } }, { list }, area, [['lootalulu', 'the dwarven city', 'Brokk Ironfist']],
+    (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);
+  assert.equal(at(-88, 268, 'Next: choose a class'), ' with the Oracle in the dwarven city, first 206 m, round the mountain');
+  assert.equal(at(-98, 62, 'Next: choose a class'), ' with the Oracle in the dwarven city, 178 m', 'past the mountain: straight there');
+  assert.equal(at(-100, -200, 'Next: choose a class'), ' with the Oracle, 14 m', 'the nearest one elsewhere');
+  assert.equal(at(27, -60, 'Next: talk to Registrar Quill'), ', 4 m'); assert.equal(at(39, -70, 'Next: ask a trainer about the trial'), ', 7 m');
+  assert.equal(at(27, -60, 'Next: a mission from Grizzly Adams'), ' on Kyra, by ship from the harbour, first 175 m, round the mountain');
+  assert.equal(at(0, 0, 'Next: a mission from Grizzly Adams', 'newisland', [{ name: 'Grizzly Adams', x: 0, z: 9 }]), ', 9 m');
+  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ''); assert.equal(at(0, 0, 'Next: reach level 10'), ''); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
+});

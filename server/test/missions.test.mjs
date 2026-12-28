@@ -51,6 +51,7 @@ test('Registrar Quill, Gully and the map say where things really are (L27)', asy
   near(way(town('Venore'), boat), 55, 'northeast'); near(way(town('Venore'), town('Svargrond')), 190, 'north');
   // the harbourmaster is the first person a newcomer meets, and the Quest Log sends them to Quill
   assert.match(says('Harbourmaster Tobias', 'quill'), /350 metres north of here and a little to the east/); near(way(tobias, quill), 350, 'north');
+  assert.match(says('Harbourmaster Tobias', 'quill'), /a mountain stands between\. Go straight north for 200 metres/);   // F181
   for (const [area, town, , , [x, z]] of TRAINERS) assert.ok(MAP_PLACES.some(([a, name, p]) => a === area && town.toLowerCase().includes(name.toLowerCase()) && Math.hypot(p[0] - x, p[1] - z) < 60), `${town} is on the map`);
 });
 

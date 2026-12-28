@@ -8496,7 +8496,7 @@ NPCS['Harbourmaster Tobias'] = {
     { keywords: ['kyra'], action: 'say', text: 'Kyra? The big ship at the end of the pier sails there. Stand beside it and climb aboard, no need to ask me.', children: [] },   // F53: before 'sail', so "sail to Kyra" is about Kyra
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
     // the first person a newcomer meets: the way to the town the Quest Log sends you to
-    { keywords: ['dwarven city', 'dwarven', 'city', 'town', 'quill', 'registrar', 'land', 'depot'], action: 'say', text: 'The dwarven city? Some 350 metres north of here and a little to the east. Registrar Quill has a desk there by the depot, and the shops stand round it. Your map has the name.', children: [] },
+    { keywords: ['dwarven city', 'dwarven', 'city', 'town', 'quill', 'registrar', 'land', 'depot'], action: 'say', text: 'The dwarven city? Some 350 metres north of here and a little to the east, but a mountain stands between. Go straight north for 200 metres, along the foot of it, and then north-east. The Oracle stands there, Registrar Quill has a desk by the depot, and the shops stand round it. Your map has the name.', children: [] },
     { keywords: ['ship'], hidden: true, action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard, no need to ask me.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'Tobias, harbourmaster. I keep the boats in order and the gulls off the fish.', children: [] },
   ],
@@ -61711,7 +61711,7 @@ function questRows() {
     ...jobRows(),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
-      : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
+      : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
@@ -64398,7 +64398,7 @@ function hqMissions() { return Math.min(kitno.s.m, kitno.missionCount); }
 function hqRows() {
   if (!HQ) return [];
   const s = hqState(), lv = inv.level;
-  if (s.step === 0) return !inv.data.leftTutorial ? [] : [['A Home of Your Own', (lv < HQ.lvl[0] ? `Reach level ${HQ.lvl[0]} (now ${lv}). Then talk` : 'Talk') + ' to Registrar Quill by the depot in Lootalulu\'s dwarven city, 350 metres north of the harbour. Ask about the island.'],
+  if (s.step === 0) return !inv.data.leftTutorial ? [] : [['A Home of Your Own', (lv < HQ.lvl[0] ? `Reach level ${HQ.lvl[0]} (now ${lv}). Then talk` : 'Talk') + ' to Registrar Quill by the depot in Lootalulu\'s dwarven city, 350 metres north of the harbour (go 200 metres straight north first, round the mountain). Ask about the island.' + (lv < HQ.lvl[0] ? ' Swamp Trolls live just west of the city.' : '')],
     ...(kitno.s.active || kitno.s.m ? [] : [['Hunting missions', 'Grizzly Adams gives experience and gold for hunting. He lives on top of the Rolling Hills on Kyra. The ship to Kyra lies in Lootalulu\'s harbour.']])];
   if (s.step === 1) {
     const need = [];
@@ -64418,6 +64418,24 @@ function hqRows() {
   return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.']];
 }
 /** the corner box from the Mainland on: the one thing to do next (the Quest Log says how and where) */
+// F181: "choose a class", "talk to Registrar Quill": a newcomer off the ship doesn't know where. The box says how far and which way, once a second
+// Between Lootalulu's harbour and the dwarven city stands a mountain: straight at it you end at a cliff, so the way goes round its west side
+const ROUND_MOUNTAIN = { x: -98, z: 62 };
+function wayThere(p) {
+  const P = ctrl.pos, V = ROUND_MOUNTAIN, by = areaKey === 'lootalulu' && P.x > -180 && p.x > -180 && p.x < 110 && (P.z > 72 ? p.z < 72 && P.x < -50 : P.x < 110 && p.z > 72) && Math.hypot(P.x - V.x, P.z - V.z) > 8;
+  return by ? `first ${wayTo(V)}, round the mountain` : wayTo(p);
+}
+function stepWay(task) {
+  const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
+  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : null;
+  if (!who) return '';
+  // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
+  const home = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250 && near((n) => n.name === 'Registrar Quill');
+  const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
+  if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
+  const ship = areaKey === 'lootalulu' && /Grizzly|Gully/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
+  return ship ? ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : '';
+}
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
   const hunt = !kitno.mission ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
@@ -75155,7 +75173,7 @@ function renderFrame(dt) {
     const safety = areaKey === 'island' ? 'No PvP' : safeFromPlayers(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
-    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); }
+    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); homeTask += stepWay(homeTask); }
     const task = inv.data.leftTutorial ? homeTask : nextStep();
     hud.questSummary(place, safety, task, input.device);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
