@@ -178,6 +178,7 @@ function killed(ctx, r, killer) {
   ctx.db.sleepers.remove(id);
   const fell = lost.map(([item, n], i) => ({ id: item, n, ...(i >= carried && item !== GOLD && (item === pack ? { pack: true } : { worn: true })) }));
   st.killed.at(-1).shows = fell.length ? [dropAll(ctx, row.area, fell, c.name, r)] : [];
+  if (killer?.character) ctx.pvp?.sleeperKilled?.(killer, c);
   ctx.db.audit.add('sleeper_killed', { accountId: c.accountId, characterId: id, detail: { by, byId: killer?.character.id ?? null, area: row.area, exp, items: lost } });
 }
 /** after that save: show what fell and tell everyone. If the save failed, the body is whole again. */

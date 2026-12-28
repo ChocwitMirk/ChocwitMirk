@@ -528,3 +528,31 @@ test('only Zafir at the pyramid bazaar sells the golden falcon, for a million go
   assert.match(b.to(zafir, 'falcon'), /1,000,000 gold/); b.to(zafir, 'yes');
   assert.deepEqual([b.inv.gold, b.inv.L.bag.includes(FALCON)], [0, true], 'by asking for it, too');
 });
+
+test('a mage with the seals of all seven magic shops pays half for mana potions (F160)', (t) => {
+  const { KEEPERS, guildRow } = game['app/game/mage-guild.js'], { ctx, player } = server(t), a = player('Merlin'), all = npcsIn(ctx, 'rookgaard');
+  startQuests(ctx);
+  for (const k of KEEPERS) all.set(k.name, all.get('Xodet'));
+  t.after(() => { for (const k of KEEPERS) all.delete(k.name); });
+  const as = (key) => { a.character.vocation = key; a.inv.current = key; }, talk = (who, ...say) => { a.goTo(who); a.to(who, 'hi'); return say.map((w) => a.to(who, w)).pop(); };
+  const MANA = 7620, HEALTH = 7618, shop = (item) => { talk('Azurine', 'trade'); return a.last.trade.buy.find((r) => r.item === item).price; };
+  assert.equal(KEEPERS.length, 7);
+  as('knight');
+  assert.match(talk('Azurine', 'guild'), /for Sorcerers and Druids/); assert.equal(guildRow(a.inv), null);
+  as('sorcerer');
+  assert.match(guildRow(a.inv)[1], /any magic shop/);
+  assert.match(talk('Azurine', 'guild'), /Shall I write yours/); assert.ok(!a.inv.data.mageGuild, 'only asked');
+  assert.match(talk('Azurine', 'guild', 'yes'), /1 of 7/); assert.match(talk('Azurine', 'guild'), /My seal is on your letter: 1 of 7/);
+  assert.match(guildRow(a.inv)[1], /1\/7.*Emberly Cinderwick in the dwarven city/);
+  assert.equal(shop(MANA), 50, 'not yet');
+  for (const k of KEEPERS.filter((x) => x.name !== 'Azurine')) talk(k.name, 'guild');
+  assert.match(a.saved().mageGuild.seals.join(), /Zafir/); assert.equal(guildRow(a.inv), null, 'done');
+  assert.deepEqual([shop(MANA), shop(7589), shop(7590), shop(HEALTH)], [25, 40, 60, 45], 'only mana potions');
+  a.inv.L.equip.pack = 1988; a.inv.addGold(1000); const gold = a.inv.gold;   // each class has its own purse
+  a.to('Azurine', { buy: { item: MANA } }); assert.equal(gold - a.inv.gold, 25, 'taken off once, from the shop');
+  assert.match(talk('Azurine', 'potions', 'mana potion'), /for 25 gold/); a.to('Azurine', 'yes'); assert.equal(gold - a.inv.gold, 50, 'and by asking for it');
+  as('druid'); assert.equal(shop(MANA), 25, 'the character is a member, as a Druid too');
+  as('paladin'); assert.equal(shop(MANA), 50, 'not as a Ranger');
+  // nobody buys a potion for more than a member pays
+  for (const n of Object.values(NPCS)) for (const r of n.sellList || []) if ([7620, 7589, 7590].includes(r.item)) assert.fail(`${n.name} buys mana potions`);
+});
