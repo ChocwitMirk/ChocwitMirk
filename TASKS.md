@@ -536,7 +536,7 @@ Only you can do these. The answer can be one word, in chat to Tim.
 | C2 | **Decide.** F146: shield, mark on the doorstep or blue lantern for the safe houses? [Pictures](server/handoff/F146.md) | CM | next |
 | C3 | **Decide.** Q100 and Q101: does your body stay when you close the game in a fight, and do your eyes glow when you kill somebody who sleeps? | CM | next |
 | C4 | **Play, 20 minutes, on the website, on a computer with a graphics card.** Walk through Carlin, a cave and Kyra's city. Is it smoother than last week? Does anything vanish that you should see? Do creatures walk as they should now? | CM | next |
-| C5 | **Decide.** The three oldest that friends will notice: Q5 (what potions and arrows cost), Q59 (do kills count for the whole party) and Q3 (Freddy's faster skills and raids only on Settler's Isle) | CM | next |
+| C5 | **Decide.** The three oldest that friends will notice: ~~Q5 (what potions and arrows cost)~~ (answered on December 27, see Q5), Q59 (do kills count for the whole party) and Q3 (Freddy's faster skills and raids only on Settler's Isle) | CM | next |
 | C6 | **Say when** CM's server gets the new version. Until then friends there play v0.7.513, without the new fighting rules | CM | next |
 
 ### Jake: other browsers, ears and a second player
