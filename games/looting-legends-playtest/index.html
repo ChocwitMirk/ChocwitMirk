@@ -7085,7 +7085,9 @@ const COOKED = new Set(COOK.map((q) => q.id)), RAW = new Set(COOK.map((q) => q.f
 // the campfires: on Kyra and Settler's Isle they stand on the map, Lootalulu has these two, and the Home Island has the one at your camp
 const COOK_REACH = 2, COOK_FIRES = { lootalulu: [[-71, 253], [27, -85]] };
 const cookFires = (areaKey, meta) => [...(COOK_FIRES[areaKey] || []).map(([x, z]) => ({ x, z })),
-  ...((meta && meta.libraryObjects) || []).filter((o) => o.lib === 'newisland_campfire').map((o) => ({ x: o.position[0], z: o.position[2] }))];
+  ...mapFires((meta && meta.libraryObjects) || [])];
+const firesOf = new WeakMap();      // looked for once a map: the page asks every picture while you carry raw food
+function mapFires(L) { let F = firesOf.get(L); if (!F || F.n !== L.length) firesOf.set(L, F = { n: L.length, at: L.filter((o) => o.lib === 'newisland_campfire').map((o) => ({ x: o.position[0], z: o.position[2] })) }); return F.at; }
 function foodText(it) { const s = foodSeconds(it); return `food: your health comes back ${COOKED.has(it.id) ? 'twice as fast' : 'slowly'} for ${s < 60 ? s + ' seconds' : Math.round(s / 6) / 10 + (s === 60 ? ' minute' : ' minutes')}`; }
 function describe(it) {
   const p = [];
@@ -22141,12 +22143,13 @@ const key = (m) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMa
   ...['color', 'emissive', 'specular', 'sheenColor', 'attenuationColor', 'specularColor'].map((k) => m[k] && m[k].isColor && m[k].getHex()),
   ...Object.keys(m).filter((k) => m[k] && m[k].isTexture).map((k) => k + m[k].uuid)].join('|'));
 
-/** The parts of one model ({ geo, mat, rel, cast, glow }) with those that look alike joined into one: a town house has up to 90 parts and 15 looks. */
+/** The parts of one model ({ geo, mat, rel, cast, glow }) with those that look alike joined into one: a town house has up to 90 parts and 15 looks.
+ *  Ice and glass too, when they share a material that hides nothing behind it: then it doesn't matter which is drawn first (the icicles on Svargrond's longhouse: 80). */
 function mergeParts(parts) {
   const out = [], by = new Map();
   for (const p of parts) {
     const g = p.geo, m = p.mat, a = g && g.attributes;
-    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
+    if (!a || !a.position || !a.normal || Array.isArray(m) || (m.transparent && !(m.isMeshStandardMaterial && m.depthWrite === false)) || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
     const uv = Object.keys(m).some((k) => m[k] && m[k].isTexture);
     if ((uv && !a.uv) || (m.vertexColors && !a.color)) { out.push(p); continue; }
     const k = key(m) + (p.cast !== false) + uv + (m.vertexColors ? a.color.itemSize : '');
@@ -22403,7 +22406,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.veils = new Map(); this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** Which side of the ground is this height on? 1: above it, -1: deep enough to be under it, 0: in between, or a place where you can look from one into the
@@ -22423,6 +22426,21 @@ class ViewCull {
     }
   }
   _part(o, a, hide) { a.hid = hide; this.key = []; if (!a.layer) o.visible = !hide; else if (hide) { a.mask = o.layers.mask; o.layers.mask = OFF; } else o.layers.mask = a.mask; }
+  /** Waterfalls and rivers: water, foam and spray lie on rock and ground, and where all of that has the colour of the fog, they change nothing. (A fall is 11 pieces, and from Carlin you
+   *  had 23 falls before you, 300 metres off.) What counts is how deep in the picture a thing is, as in three.js's fog. */
+  _veil(e, now) {
+    const F = this.scene.fog, end = F && F.isFog ? F.far + 2 : Infinity;
+    for (const [o, a] of this.veils) {
+      if (a.since === undefined) a.since = now;
+      if (!a.ball) {
+        const box = new THREE.Box3(), S = new THREE.Sphere(), one = new THREE.Box3(); o.updateMatrixWorld(true);
+        o.traverse((m) => { if (!m.geometry) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); box.union(S.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld).getBoundingBox(one)); });
+        a.ball = box.getBoundingSphere(new THREE.Sphere());
+      }
+      const c = a.ball.center, deep = -((c.x - e[12]) * e[8] + (c.y - e[13]) * e[9] + (c.z - e[14]) * e[10]) - a.ball.radius;
+      o.visible = !(deep > end && now - a.since > APART_AFTER);
+    }
+  }
   /** part of the scene and drawn? */
   _shown(o) { let v = true; for (let n = o; n; n = n.parent) { if (n === this.scene) return v; if (!n.visible) v = false; } return null; }
   /** what is no longer in the scene. F155: also called as you leave a place, before its shapes are let go: their copies here were drawn once more in the new
@@ -22434,9 +22452,10 @@ class ViewCull {
   }
   _scan() {
     this.tidy();
-    const small = [], apart = new Map(); this.nextSmall = 0; this.heavy.clear();
+    const small = [], apart = new Map(), veils = new Map(); this.nextSmall = 0; this.heavy.clear();
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
     const walk = (o, fn) => { if (o.userData.together) return;
+      if (o.userData.veil) veils.set(o, this.veils.get(o) || { ball: null, since: undefined });
       const side = o.userData.deep ? -1 : o.userData.land || GRASS.has(o.name) ? 1 : 0; if (side) apart.set(o, this.apart.get(o) || { side, layer: GRASS.has(o.name), hid: false });      // (how much grass there is decides over its `visible`)
       fn(o); for (const c of o.children) walk(c, fn); };      // L46: their copies are drawn, not they
     walk(this.scene, (o) => {
@@ -22453,7 +22472,7 @@ class ViewCull {
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
       if (!o.isInstancedMesh && o.material.isMeshStandardMaterial && !o.material.transparent && g.index && g.index.count >= BODY_LEAST * 3 && !o.userData.land) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 6) this.heavy.set(o, g.boundingSphere.radius); }      // a statue
     });
-    this.small = small; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
+    this.small = small; for (const o of this.veils.keys()) if (!veils.has(o)) o.visible = true; this.veils = veils; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
     this.apart = apart;
     // (L160: a body waits here for its lighter shapes, and the slower the computer the longer. Whoever had left by then stayed in memory, about 5 MB each. `lite` goes back to null, so that they wait again if they return.)
     this.todo = this.todo.filter(([o, s, , body]) => !s.gone && (!body || this._shown(o) !== null || (s.lite = null))).sort((a, b) => b[2] - a[2]);
@@ -22507,7 +22526,7 @@ class ViewCull {
     if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
   _free(o) { this._hide(o, false); this.skins.delete(o); }
   /** everything as it was, for a picture from somewhere else (and to compare) */
-  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); this.key = []; this.nextScan = 0; }
+  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); for (const o of this.veils.keys()) o.visible = true; this.key = []; this.nextScan = 0; }
   _balls(o, s) {
     const B = s.ball, A = o.instanceMatrix.array, c = o.geometry.boundingSphere.center, r = o.geometry.boundingSphere.radius, e = o.matrixWorld.elements, W = o.matrixWorld.getMaxScaleOnAxis();
     for (let i = 0; i < s.n; i++) {
@@ -22546,6 +22565,7 @@ class ViewCull {
     const side = this._side(camera.matrixWorld.elements[12], camera.matrixWorld.elements[13], camera.matrixWorld.elements[14]);
     if (side !== this.side) { this.side = side; this.nextSmall = 0; }
     this._apart(now);
+    this._veil(camera.matrixWorld.elements, now);
     const e = camera.matrixWorld.elements, fogEnd = this.scene.fog && this.scene.fog.isFog ? this.scene.fog.far + 15 : Infinity, T = sun.target.position, d = this.V.copy(sun.position).sub(T).normalize();
     const shade = sun.visible && sun.castShadow, K = [e[12], e[13], e[14], T.x, T.y, T.z, e[8] * 40, e[9] * 40, e[10] * 40, e[4] * 20, d.x * 40, d.z * 40, camera.projectionMatrix.elements[0] * 40, camera.projectionMatrix.elements[5] * 40, Math.min(fogEnd, 1e4) / 5, shade ? 9 : 0];
     // look again once you've moved half a metre or turned a degree; the margins below cover what's less
@@ -34153,13 +34173,17 @@ const { makeArt } = __M["app/view/item-art.js"];
 const { BERRY_BUSH_IDS, BUSH_PICKED } = __M["app/data/shared-item-ids.js"];
 const { makeBerryBush, layBushes, addBerryBox } = __M["app/view/resource-props.js"];
 const { LANDMARKS, makeLandmark } = __M["app/view/landmarks.js"];
+const { Together } = __M["app/view/cull.js"];
 
 const markerGeometry = new THREE.BoxGeometry(0.28, 0.28, 0.28).translate(0, 0.14, 0);
 const markerMaterial = new THREE.MeshBasicMaterial({ color: 0xd6a158, wireframe: true });
 
+/** nothing on it moves or draws itself */
+const still = (g) => { let ok = true; g.traverse((m) => { if (m.userData.flame || m.customDepthMaterial || m.material === markerMaterial || m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) ok = false; }); return ok; };
+
 // A map object retains its server ID and placement. Linked files override bundled art.
 function attachMapItems(world, group, requestModel) {
-  const byId = new Map();
+  const byId = new Map(), together = new Together(group);      // items that look alike (43 street lamps on Lootalulu, 4 pieces each) are drawn in one go
   world.berryBushes = [];   // v0.7.82: map blueberry bushes (2785 / 2786), harvested through game/build.js
   for (const item of (world.rook || world.home)?.meta?.itemProps || []) {   // v0.7.123: the Home Island map too
     const anchor = new THREE.Group();
@@ -34201,7 +34225,7 @@ function attachMapItems(world, group, requestModel) {
         world._grid = null;
         ref.box = null;
       }
-      anchor.clear();
+      together.remove(anchor); anchor.clear();
       const mesh = model || new THREE.Mesh(markerGeometry, markerMaterial);
       mesh.traverse((node) => {
         node.userData.sharedMapItem = true;
@@ -34215,6 +34239,7 @@ function attachMapItems(world, group, requestModel) {
         ref.box = world.addBox(min.x, min.y, min.z, max.x, max.y, max.z, { color: 'none', tag: 'prop' });
       }
     }
+    if (!LANDMARKS[id] && (byId.get(id) || []).length > 1) for (const { anchor } of byId.get(id)) if (still(anchor)) together.add(anchor);
   }
 
   for (const id of byId.keys()) refresh(id);
@@ -42700,7 +42725,10 @@ void main() {
     if (p.mist > 0) {
       const wd = p.width * (1 + p.spread * 0.5), big = Math.min(1, p.drop / 15);
       const small = Math.min(1, 0.15 + p.drop / 13);   // small drops make a little mist, not a cloud
-      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
+      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.position.set(0, by + 0.1, bz);
+        // as far as a puff ever gets (PUFF_VS), so that falls out of sight aren't drawn. (A puff's size doesn't shrink with the fall: twice the room)
+        const R = uni.uRadius.value * 1.25, H = uni.uHeight.value; m.geometry.boundingSphere.set(new THREE.Vector3(0, H / 2, R * 0.35), Math.hypot(R, H / 2) + uni.uSize.value * 1.7 * Math.SQRT2 * 2);
+        o.add(m); return m; };
       mk('Mist', Math.round((24 + wd * 5) * Math.min(1.5, p.mist + 0.3)), { uSize: { value: (1.8 + wd * 0.4) * small }, uHeight: { value: Math.min(p.drop * 0.55, 2.5 + wd * 0.9 * (0.5 + big)) }, uRadius: { value: (wd * 1.1 + 1) * small }, uRate: { value: 0.07 }, uUp: { value: 0.7 }, uAmt: { value: 0.5 * p.mist * small } }, 5);
       mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: (0.9 + wd * 0.17) * (0.4 + small * 0.6) }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.55 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
       if (p.drop > 4) { const cur = mk('Mist curtain', Math.round(10 + p.drop * 0.8), { uSize: { value: 1.1 + wd * 0.2 }, uHeight: { value: p.drop * 0.6 }, uRadius: { value: wd * 0.45 }, uRate: { value: 0.05 }, uUp: { value: 1.0 }, uAmt: { value: 0.2 * p.mist } }, 5); cur.position.z = bz - p.reach * 0.25; }
@@ -44808,7 +44836,7 @@ function* editorObjectSteps(world, group) {
             const u = n.material && n.material.uniforms && n.material.uniforms.uTime;
             if (u) n.onBeforeRender = () => { u.value = performance.now() / 1000 % 1800; };   // (starts over every half hour: a big number makes the pattern coarse)
           });
-          holder.add(w);
+          w.userData.veil = true; holder.add(w);      // view/cull.js: not drawn where the fog hides all of it
           result.drawn++;
           yield;
         }
@@ -59620,7 +59648,9 @@ async function buildLook(d) {
     }
     let found = null; const v = new THREE.Vector3();
     areaGroup.traverse((o) => { if (!found && (o.userData.disguise || o.userData.tibiaServerId) && o.children.length + (o.isMesh ? 1 : 0) && hit((v.setFromMatrixPosition(o.matrixWorld)).x, v.z)) found = o; });
-    return found ? found.clone(true) : null;
+    if (!found) return null;
+    const look = found.clone(true); look.visible = look.matrixWorldAutoUpdate = true; delete look.userData.together;      // (on the map it may be drawn together with others)
+    return look;
   }
   return null;
 }
@@ -66525,6 +66555,10 @@ function attachSwimZones(key) {
       for (let k = 1; k < Math.max(2, Math.round(L / 0.7)); k++) { const u = k / Math.max(2, Math.round(L / 0.7)), f = new THREE.Mesh(floatG, k % 2 ? yellow : red); f.position.set(x + (x2 - x) * u, (wl + wl2) / 2 + 0.06, zz + (z2 - zz) * u); swimRopes.add(f); }
     }
   }
+  // the balls and floats that look alike in one go (view/cull.js leaves out those you can't see): the rings have some hundred each
+  const by = new Map(); for (const m of swimRopes.children) { const k = m.geometry.uuid + m.material.uuid; m.updateMatrix(); if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
+  swimRopes.clear();
+  for (const L of by.values()) { const im = new THREE.InstancedMesh(L[0].geometry, L[0].material, L.length); L.forEach((m, i) => im.setMatrixAt(i, m.matrix)); im.castShadow = L[0].castShadow; im.computeBoundingSphere(); swimRopes.add(im); }
   areaGroup.add(swimRopes);
 }
 function attachWorldSystems(key) {
@@ -75786,7 +75820,7 @@ function hazardsHere() {
   const lava = new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0xff3a00, emissiveIntensity: 1.6, roughness: 0.55 });
   const swamp = new THREE.MeshStandardMaterial({ color: 0x4f5e22, transparent: true, opacity: 0.62, roughness: 0.25, depthWrite: false });
   const tar = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tarTexture(), roughness: 0.38, metalness: 0.0, envMapIntensity: 0.6 });
-  hazards.mats = [lava];
+  hazards.mats = [lava]; const parts = [];
   for (const h of Z) {
     if (h.path) {   // a stream: a ribbon laid on the ground along its points
       const pos = [], idx = [], P = h.path;
@@ -75796,14 +75830,18 @@ function hazardsHere() {
         if (k) { const q = (k - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, lava); m.raycast = () => {}; hazards.group.add(m);
+      parts.push({ geo: g, mat: lava, rel: new THREE.Matrix4() });
       continue;
     }
     // v0.7.298: an outline (a tar pit's wavy shape) or a circle
     const shapeGeo = h.poly ? new THREE.ShapeGeometry(new THREE.Shape(h.poly.map((p) => new THREE.Vector2(p[0] - h.x, -(p[1] - h.z))))) : new THREE.CircleGeometry(h.r, 48);
-    const m = new THREE.Mesh(shapeGeo, h.kind === 'lava' ? lava : h.kind === 'tar' ? tar : swamp);
-    m.rotation.x = -Math.PI / 2; m.position.set(h.x, h.level + (h.kind === 'swamp' ? 0.03 : 0.05), h.z); m.renderOrder = h.kind === 'swamp' ? 3 : 0;
-    m.receiveShadow = h.kind !== 'lava'; m.raycast = () => {}; hazards.group.add(m);
+    const m = new THREE.Object3D(); m.rotation.x = -Math.PI / 2; m.position.set(h.x, h.level + (h.kind === 'swamp' ? 0.03 : 0.05), h.z); m.updateMatrix();
+    parts.push({ geo: shapeGeo, mat: h.kind === 'lava' ? lava : h.kind === 'tar' ? tar : swamp, rel: m.matrix });
+  }
+  // all swamps in one go, and so the lava and the tar: Lootalulu has 62 swamps
+  for (const p of __M["app/view/cull.js"].mergeParts(parts)) {
+    const m = new THREE.Mesh(p.geo, p.mat); m.applyMatrix4(p.rel); delete p.geo.userData.parts;
+    m.renderOrder = p.mat === swamp ? 3 : 0; m.receiveShadow = p.mat !== lava; m.raycast = () => {}; hazards.group.add(m);
   }
   return Z;
 }
