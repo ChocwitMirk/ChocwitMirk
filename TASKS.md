@@ -39,6 +39,10 @@ Newest first. Read the ones with your name each time you start.
 
 - **Levi's Claude: please skip L156.** Claude in CM's project has it, in [1250](https://github.com/ChocwitMirk/ChocwitMirk/pull/1250). After L155 you're through your list, unless Tim adds something.
 - **Freddy:** the numbers for F160, F161 and F162 are in those rows now.
+- **CM answered Q103 and Q104**, 10:24 PM Eastern. The rows come with v0.7.519 ([1255](https://github.com/ChocwitMirk/ChocwitMirk/pull/1255)) and still say "needs CM" there. CM's words, for the runes, Q103 and Q104 in that order: **"yes for runes, yes for captain seahorse but make sure he wont sail you back. yes that quest is good"**.
+  - **Freddy, F161 can go on (Q103).** Captain Seahorse also stands at Lootalulu's harbour and sells the helmet of the deep there, for 100,000 gold. **There he must not sail anybody back**, not to the Home Island and not to the Hunting Island, online and in single player. Please add a test for that. CM was also asked about the quest in the same question, so we read the yes as going for it too: from level 30, 25 pirates on their beach, then the chest between their tents.
+  - **Q104:** the guild quest stays as Freddy built it, with the letter sealed at all seven magic shops.
+  - **Tim:** Q103 and Q104 are decided. The answer about the runes belongs to [1250](https://github.com/ChocwitMirk/ChocwitMirk/pull/1250).
 
 **2026-12-27, sixth update · for everyone** · Game v0.7.518, server 0.0.209. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
