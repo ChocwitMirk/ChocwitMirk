@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
-const { letGo, pose, MOVES } = loadGameModules().modules['app/view/creature-moves.js'];
+const { letGo, pose, MOVES, lies, floor } = loadGameModules().modules['app/view/creature-moves.js'];
 
 /** a creature with the bones of MOVES in a row, each lying a little askew */
 function creature(file) {
@@ -39,5 +39,16 @@ test('a bone turns about the model\'s own axes, whatever way its parent lies', (
     const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.map((d) => d * Math.PI / 180), 'YXZ'));
     const want = parent.clone().invert().multiply(turn).multiply(parent).multiply(r.rest[i]);
     assert.ok(apart(r.bones[i].quaternion, want) < 1e-9, k);
+  }
+});
+
+test('F197: what stoops on two legs lies along a hill, a troll on the same model does not, and the heavy ones never fly as they run', () => {
+  assert.ok(lies({ kind: 'Kongra', type: { file: 'troll' } }) > 0 && lies({ kind: 'Nightstalker', type: { file: 'stalker' } }) > 0 && lies({ kind: 'Emerald Hornwing', type: { file: 'hornwing' } }) > 0);
+  assert.equal(lies({ kind: 'Troll', type: { file: 'troll' } }), 0);
+  for (const [file, height] of [['cyclops', 3.5], ['earth_elemental', 2.4]]) {
+    const at = (time, weight = 1) => floor({ kind: file, height, type: { file }, actions: { run: { enabled: true, time, isScheduled: () => true, getClip: () => ({ duration: 1 }), getEffectiveWeight: () => weight } } });
+    let low = 0; for (let i = 0; i < 64; i++) { low = Math.min(low, at(i / 64)); assert.ok(Math.abs(at(i / 64) - at((i + 1) / 64)) < 0.06, `${file}: no jerk at ${i}`); }
+    assert.ok(low < -0.2, `${file} is brought down to the ground between its steps`);
+    assert.ok(Math.abs(at(0.2, 0.5) - at(0.2) / 2) < 1e-9, 'half as much while it changes from walking to running');
   }
 });

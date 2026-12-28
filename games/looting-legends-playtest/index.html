@@ -25481,8 +25481,9 @@ function bound(r, dt) {
 }
 /** F130: what goes on four legs or more, or on its belly, lies along a slope (_onSlope in app/view/creatures.js). The number: how much of a slope it runs across it leans with, sideways;
     wide, low bodies all of it, tall ones on narrow feet a part */
-const LIES = { rabbit: 0.5, rat: 0.7, spider: 1, bug: 1, quara_pincher: 1, wolf_grey: 0.4, dog: 0.4, hyena: 0.4, bear: 0.5, deer: 0.3, fawn: 0.3, horse: 0.3, cow: 0.4, pig: 0.5, sheep: 0.4, tortoise: 1, frog: 1, centipede: 1, snake: 1, rotworm: 1, dragon: 0.6 };
-const lies = (r) => (r.type && LIES[r.type.file || r.type.proc]) || 0;
+const LIES = { rabbit: 0.5, rat: 0.7, spider: 1, bug: 1, quara_pincher: 1, wolf_grey: 0.4, dog: 0.4, hyena: 0.4, bear: 0.5, deer: 0.3, fawn: 0.3, horse: 0.3, cow: 0.4, pig: 0.5, sheep: 0.4, tortoise: 1, frog: 1, centipede: 1, snake: 1, rotworm: 1, dragon: 0.6,
+  hornwing: 0.6, stalker: 0.7, Kongra: 0.7 };      // F197: the last two stoop on two legs with their long arms near the ground: upright, their hands went half a metre into a hill
+const lies = (r) => (r.type && (LIES[r.kind] || LIES[r.type.file || r.type.proc])) || 0;
 /** how far each model has to go up (or down) to have its feet on the ground, at 16 moments of a clip, in thousandths of its height (one number: all the time the same). Its feet went into the ground or hung above it, because the clips were made
     for other bodies. A claw or a toe that dips in as it pushes off is left alone. step: for a walk made in MOVES. Measured on the models (server/handoff/clean-moves.md says how); one that is not here was right already */
 const FLOOR = {
@@ -25493,14 +25494,14 @@ const FLOOR = {
   bear: { idle: [6, 5, 5, 7, 7, 7, 5, 5, 6, 7, 7, 6, 5, 6, 7, 7], walk: [-83, -76, -58, -36, -24, -37, -64, -82, -82, -64, -38, -26, -25, -30, -47, -72], run: -9 },
   bug: { step: [0, -5, -15, -18, -12, -3, 0, 0, 0, -4, -14, -18, -12, -3, 0, 0] },
   cow: { idle: [0, 3, 7, 4, 0, 0, -3, 3, -2, 7, 4, -2, 2, -4, -9, -2], walk: [-9, -7, -2, 0, 0, -2, -4, -5, -4, -5, -4, -2, -2, -5, -7, -8] },
-  cyclops: { idle: [0, 0, 0, 0, 0, 0, 2, 6, 8, 3, 0, -1, 0, 0, 0, 0] },
+  cyclops: { idle: [0, 0, 0, 0, 0, 0, 2, 6, 8, 3, 0, -1, 0, 0, 0, 0], run: [7, 8, -32, -80, -75, -48, -28, -12, 4, 2, -38, -74, -63, -34, -27, -10] },      // F197: too heavy to fly: it hung up to 30 cm above the ground between steps
   deer: { idle: [-1, -1, -2, -2, -3, -4, -5, -5, -6, -6, -6, -5, -5, -4, -2, -1], walk: [-13, -12, -16, -19, -20, -20, -18, -16, -12, -10, -14, -19, -20, -18, -15, -14] },
   demon: { step: [0, 0, -4, -6, -2, 0, 0, 0, 0, 0, -3, -4, -2, 0, 0, 0] },
   dog: { idle: [0, 0, 1, 1, 0, -1, -2, -3, -4, -5, -6, -6, -6, -5, -3, -2] },
   dwarf: { walk: [-5, -10, -14, -10, -4, -4, -10, -10, -7, -12, -14, -10, -5, -6, -9, -8] },
   dwarf_guard: { idle: [0, 3, 6, 10, 2, -3, 6, 5, 8, 2, 6, 3, 7, 2, -1, 1] },
   dwarf_soilder: { walk: [-1, -6, -10, -7, -2, 0, -1, 0, -1, -5, -8, -6, -2, 0, 0, 0] },
-  earth_elemental: { run: -20 },
+  earth_elemental: { run: [-45, -30, -66, -98, -85, -85, -72, -60, -35, -42, -73, -98, -92, -73, -73, -60] },
   emberfang: { walk: [-8, -24, -32, -26, -16, -4, 0, 0, -8, -25, -34, -28, -14, -3, 0, 0] },
   hornwing: { step: 9 },
   hyena: { step: [-8, -4, 0, 0, 0, 0, -1, -6, -9, -4, 0, 0, 0, 0, -1, -6] },
@@ -30672,11 +30673,11 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       g.b.forEach((b, k) => { b.updateMatrix(); T.m.multiply(b.matrix); T.m.decompose(T.J[i][k], T.Q[i][k], T.s); });
       const f = T.J[i][2]; rise[i] = f.x * tz - f.z * tx; low = Math.min(low, rise[i]);
     });
-    const tall = (r.height || 1) / big; low = Math.max(low, -tall * (r.person ? 0.09 : 0.14));
+    const tall = (r.height || 1) / big; low = Math.max(low, -tall * 0.09);      // F197: no lower than this, or it squats with its coat in the ground on a steep hill
     L.down += (low * big - L.down) * Math.min(1, dt * 10); r.root.position.y += L.down;
     T.t.setFromEuler(T.e.set(S.x, 0, S.z, 'YXZ'));
     L.on.forEach((g, i) => {
-      const [H, K, F] = T.J[i], Q = T.Q[i], a = H.distanceTo(K), b = K.distanceTo(F), up = Math.max(-tall * 0.05, Math.min(tall * 0.2, rise[i] - L.down / big));
+      const [H, K, F] = T.J[i], Q = T.Q[i], a = H.distanceTo(K), b = K.distanceTo(F), up = Math.max(-tall * (r.person ? 0.05 : 0.08), Math.min(tall * 0.2, rise[i] - L.down / big));
       // where the ankle has to go, and the knee between, bent the way it is bent already (forward if the leg is straight)
       const to = T.v.copy(F); to.y += up; const way = T.a.copy(to).sub(H), d = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.999, way.length())); way.normalize(); to.copy(H).addScaledVector(way, d);
       const out = T.b.copy(K).sub(H); out.addScaledVector(way, -out.dot(way)); if (r.person) { out.x *= 0.3; out.z = Math.max(out.z, 0) + a * 0.4; out.addScaledVector(way, -out.dot(way)); }      // short legs a little apart: the knee goes forward, not out to the side
@@ -31088,7 +31089,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       } else if (P.head) { P.head.rotation.y = 0.16 * Math.sin(t * 0.7) * rest; r.headIn = (0.05 * Math.sin(t * 1.3) - 0.03) * rest; }
     } else if (kind === 'hop') {                 // hops along; sits and breathes when still
       const J = CM.bound(r, dt), s = J && J.u > 0 ? Math.sin(Math.PI * J.u) * J.w * Math.min(1, 0.35 + w) : 0;   // it goes as far with each hop as it moves; its nose tipped from down to up in one picture at every landing
-      if (J) { y = J.y; rx = J.rx; }
+      if (J) { y = J.y + Math.abs(J.rx) * 0.42 * r.height; rx = J.rx; }      // F197: tipped, its nose or its feet went into the ground
       P.lL.rotation.x = P.lR.rotation.x = s * 1.1; P.aL.rotation.x = P.aR.rotation.x = s * 0.7;   // F98: the hind legs push off backwards (they swung up in front of it)
       if (w < 0.1) r.body.scale.set(1, 1 + Math.sin(r.t * 5) * 0.03, 1); else r.body.scale.set(1, 1, 1);
     } else if (kind === 'fly') {                 // hovers in the air, wings beating (faster when it flies off)
@@ -31096,7 +31097,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       P.aL.rotation.z = f * 0.75; P.aR.rotation.z = -f * 0.75;
       y = (T.float || 1) + Math.sin(r.t * 2.1) * 0.12 + f * 0.02; rx = -0.15 * w; rz += Math.sin(r.t * 1.3) * 0.12;
     } else if (kind === 'crawl') {               // a wave runs down the body; the legs ripple
-      const CRAWL = 0.32; r.crawl = (r.crawl || 0) + dt * Math.max(1.6, Math.min(40, r.speed / (CRAWL * (0.25 + w) * 0.19 * k)));      // 0.19: from the middle to the feet
+      const CRAWL = 0.42; r.crawl = (r.crawl || 0) + dt * Math.max(1.6, Math.min(40, r.speed / (CRAWL * (0.25 + w) * 0.14 * k)));      // 0.14: the feet are 0.19 from the middle, and a leg on the ground goes at about three quarters of its fastest on average (F197: they slid)
       for (let i = 0; P['s' + i]; i++) {
         const s = P['s' + i], h = s.userData.home;
         s.position.x = h[0] + Math.sin(r.crawl - i * 0.5) * 0.06 * (0.25 + w) * Math.min(1, i / 4);
@@ -31104,6 +31105,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         s.rotation.z = Math.sin(q) * 0.16 * (0.1 + w);
         s.rotation.y = Math.cos(q) * CRAWL * (0.25 + w) * Math.min(1, 0.4 + i / 4);
       }
+      y = Math.min(1, 0.25 + w) * w * 0.11 * r.height;      // F197: its feet went into the ground as they swept
       if (P.head) P.head.rotation.y = Math.sin(r.t * 1.7) * 0.25;
     } else if (kind === 'hover') {               // the shards circle the core, it crackles
       y = (T.float || 0.3) + Math.sin(r.t * 1.8) * 0.15;
@@ -31178,13 +31180,13 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (P.aR) P.aR.rotation.x = q * w;
     if (P.lR) P.lR.rotation.x = -q * w;
     if (P.aL) P.aL.rotation.x = -q * w;
-    r.body.position.y = Math.abs(q) * 0.02 * w;
     r.body.rotation.x = Math.sin(r.phase * 1.7 + 1.3) * 0.1 * w;
+    r.body.position.y = Math.abs(q) * 0.02 * w + (rat ? Math.abs(r.body.rotation.x) * 0.9 * r.height : 0);      // F197: its feet went into the ground as it rocked
     const J = CM.bound(r, dt);
     if (J) {                                   // F118: it leaps: both hind legs push off together, the front paws reach out and land first
       const leg = (p) => { p %= 1; const u = (p - CM.PUSH) / (1 - CM.PUSH); return u > 0 ? 1.05 - 1.85 * u * u * (3 - 2 * u) : -0.8 + 1.85 * p / CM.PUSH; }, hind = leg(J.p), fore = leg(J.p + 0.16);
       for (const [n, a] of [['lL', hind], ['lR', hind], ['aL', fore], ['aR', fore]]) if (P[n]) P[n].rotation.x += (a - P[n].rotation.x) * J.w;
-      r.body.position.y += J.y - r.body.position.y * J.w; r.body.rotation.x += J.rx - r.body.rotation.x * J.w;
+      r.body.position.y += J.y + (rat ? Math.abs(J.rx) * 0.55 * r.height * J.w : 0) - r.body.position.y * J.w; r.body.rotation.x += J.rx - r.body.rotation.x * J.w;
     }
     const W = r.aside, aside = W && rat ? Math.max(W.w, r.back ? 1 : 0) : 0;      // F157: pushed to the side or back, its feet go that way
     for (const n of ['lL', 'lR', 'aL', 'aR']) if (P[n]) { const a = P[n].rotation.x; P[n].rotation.z = -a * (W ? W.x : 0) * aside; P[n].rotation.x = a * (1 + ((W ? W.z : 1) - 1) * aside); }
