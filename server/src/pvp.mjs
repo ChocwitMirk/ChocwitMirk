@@ -43,7 +43,7 @@ const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
 
 /** why `a` can't hurt `b` now, or null */
 export function spared(ctx, a, b) {
-  const Z = zones(ctx), safe = (s) => !!Z.protectedAt(s.area, s.pos);
+  const Z = zones(ctx), home = (s) => !!ctx.buildings?.indoors?.(s.area, s.pos), safe = (s) => !!Z.protectedAt(s.area, s.pos) || home(s);
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
   if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
@@ -52,7 +52,7 @@ export function spared(ctx, a, b) {
     return safe(a) || safe(b) ? "You can't fight in a protection zone." : null;
   }
   if (Z.PEACEFUL.has(a.area)) return 'This is a no-PvP area: nobody can attack another player here.';
-  if ([a, b].some((s) => Z.noFightAt(s.area, s.pos))) return "You can't fight in a protection zone, such as a house in a town.";
+  if ([a, b].some((s) => Z.noFightAt(s.area, s.pos) || home(s))) return "You can't fight in a protection zone, such as a temple or a house.";
   const level = ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
   if (a.character.level < level) return `You can't attack other players until level ${level}.`;
   if (b.character.level < level) return `${b.character.name} is below level ${level}, so you can't attack them.`;

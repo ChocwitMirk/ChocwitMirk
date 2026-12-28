@@ -77,7 +77,21 @@ function bankAbove(w, x, y, z) {
   return false;
 }
 
-const inTown = (ctx, area, p) => !!ctx.game['app/game/zones.js'].protectedAt(area, p);
+const inTown = (ctx, area, p) => !!ctx.game['app/game/zones.js'].protectedAt(area, p) || !!ctx.buildings?.indoors?.(area, p);
+/** v0.7.518 (CM): somebody else's house: only its owner and their party get in, whatever door or hole is open. Out of it anybody may go */
+const strangers = (ctx, session, from, to) => !!ctx.buildings?.shut?.(session.area, to, session.character.id) && !ctx.buildings.shut(session.area, from, session.character.id);
+/** where a character wakes up after dying at `at` (CM, December 27): in their own house, wherever it is; else in the temple of the town nearest to there.
+ *  The Home Island has neither rule for whoever sailed away from it, and no temple: a bed there, or where everybody starts. { area, x, y, z, yaw } */
+export function wakeSpot(ctx, c, sailed, area, at, away = false) {
+  const id = c.id, up = area === 'underwater' && c.data?.dived;
+  if (up && ctx.world.has(up.area)) { area = up.area; at = up; }   // back up where they dived
+  const W = ctx.world, B = ctx.buildings; let best = null;
+  if (!away && B?.homeSpot) for (const a of W.areas.keys()) { if (a === 'island' && sailed) continue; const h = B.homeSpot(a, id); if (h && (!best || h.home > best.home || (h.home === best.home && a === area))) best = { area: a, ...h }; }
+  if (best) return { area: best.area, x: best.x, y: best.y, z: best.z, yaw: best.yaw };
+  const bed = area === 'island' && !away && B?.bed?.(area, id); if (bed) return { area, x: bed.x, y: bed.y, z: bed.z };
+  const T = ctx.game['app/game/zones.js'].nearestTemple(area, at.x, at.z);
+  return T ? { area, ...W.standSpot(area, T.x, T.z, { y: T.y, maxR: 5, allowRoof: true }), yaw: T.yaw } : { area, ...W.spawnPoint(area) };
+}
 /** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying', 'boat' (Captain Seahorse won't sail you yet) */
 export function checkMove(ctx, session, to, now) {
   const m = session.motion, before = m.at, why = judge(ctx, session, to, now);
@@ -185,6 +199,7 @@ function brushed(w, from, to) {
 function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
+  if (strangers(ctx, session, from, to)) return 'zone';
   if ((ctx.pvp?.barred ? ctx.pvp.barred(session) : session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const save = Math.max(1.5, lull(session, now) + 0.5);     // seconds of walking that may arrive at once: more after a break in the connection (late.mjs)

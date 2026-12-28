@@ -22,7 +22,7 @@ test('who may fight where is still the game\'s pvpLocked()', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction pvpLocked(say, other) {');
   assert.ok(at > 0);
   const body = page.slice(at, page.indexOf('\n}\n', at)).replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
-  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), '9f46ae8d7fe33717', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
+  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), 'b4f3ecdeeaac6f7b', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
 });
 
 test('fights between players, over real connections', { timeout: 60000 }, async (t) => {

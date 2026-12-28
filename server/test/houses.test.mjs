@@ -23,11 +23,11 @@ test('every town house you can go into is a protection zone, and the streets are
     for (const [id, [x, y, z]] of [...m.libraryObjects.map((o) => [o.lib, o.position]), ...m.editorObjects.map((o) => [o.assetId, o.position])]) if (enter(id)) { n++; assert.ok(Z.HOUSES[area].some((h) => x > h[0] && x < h[2] && z > h[1] && z < h[3] && Math.abs(h[4] - y) < 6), `${id} at ${x}, ${z}`); }
   }
   assert.ok(n > 50);
-  for (const [area, x, z] of [['lootalulu', -84, -218], ['lootalulu', -90.5, 202], ['lootalulu', 425.5, 94.5], ['lootalulu', -276, -189], ['lootalulu', 100, 230], ['newisland', 66, 175], ['newisland', 68.4, 143], ['newisland', 7.6, 278]]) {
+  for (const [area, x, z] of [['lootalulu', -84, -218], ['lootalulu', -90.5, 202], ['lootalulu', 432, 112], ['lootalulu', -292, -180], ['lootalulu', 100, 230], ['newisland', 66, 175], ['newisland', 68.4, 143], ['newisland', 7.6, 278]]) {
     const y = world.get(area).world.terrainHeight(x, z);
     assert.equal(Z.noFightAt(area, { x, y, z }), false, `${area} ${x}, ${z}`);
   }
-  assert.equal(Z.noFightAt('homestead', { x: 0, y: 2, z: 33 }), false); assert.equal(Z.noFightAt('island', { x: -23, y: 0.4, z: -348 }), true);
+  assert.equal(Z.noFightAt('homestead', { x: 20, y: 2, z: 0 }), false); assert.equal(Z.noFightAt('island', { x: -23, y: 0.4, z: -348 }), true);
 });
 
 const who = (id, area, p, level = 20) => ({ area, pos: { yaw: 0, ...p }, character: { id, name: 'P' + id, level, vocation: 'knight', data: {} }, motion: { first: false } });
@@ -76,13 +76,14 @@ test('in the last moment of the ban the server lets them in already', () => {
 
 const page = fs.readFileSync(GAME_PAGE, 'utf8'), cut = (name) => { const at = page.indexOf(`\nfunction ${name}(`); assert.ok(at > 0, name); return page.slice(at, page.indexOf('\n}\n', at) + 3); };
 test('the page stops you at the edge of a house in the same step, so the server never hears that you were in', () => {
-  const said = [], pos = { x: 0, y: floor, z: midZ }, vel = { x: 1, z: 0 }, banned = { on: true };
-  const c = vm.createContext({ Math, ctrl: { pos, vel }, health: { dead: false }, areaKey: 'newisland', protectedAt: Z.protectedAt, hud: { toast: (t) => said.push(t) }, pvp: { locked: () => banned.on, wanted: () => false, isMarked: () => true, lockLeft: () => 5 }, zoneWarnT: 0 });
+  const said = [], pos = { x: 0, y: floor, z: midZ }, vel = { x: 1, z: 0 }, banned = { on: true }, built = { on: false };
+  const c = vm.createContext({ Math, ctrl: { pos, vel }, health: { dead: false }, areaKey: 'newisland', protectedAt: Z.protectedAt, inTheirHouse: (p) => (built.on && p.x > 900 ? { shut: true, house: true } : null), safeFromPlayers: Z.protectedAt, hud: { toast: (t) => said.push(t) }, pvp: { locked: () => banned.on, wanted: () => false, isMarked: () => true, lockLeft: () => 5 }, zoneWarnT: 0 });
   vm.runInContext(cut('zoneSays') + cut('stopAtZone'), c);
   const walk = (x0, x1) => { const from = { x: x0, y: floor, z: midZ }; pos.x = x1; vel.x = 1; c.stopAtZone(from); return pos.x; };
   const out = H[0] - 0.05, into = H[0] + 0.05;
   assert.equal(walk(out, into), out); assert.equal(vel.x, 0); assert.match(said[0], /can't enter while your eyes glow/);
   assert.equal(walk(into, out), out, 'out again is free'); assert.equal(walk(into, into + 0.1), into + 0.1, 'and so is walking about inside'); assert.equal(walk(out - 9, into), into, 'no step at all');
   banned.on = false; assert.equal(walk(out, into), into);
+  built.on = true; c.zoneWarnT = 0; assert.equal(walk(899.9, 900.1), 899.9, "another player's house, though nobody is after you"); assert.equal(walk(900.1, 899.9), 899.9); assert.match(said.at(-1), /another player's house/);
   assert.equal(page.match(/ stopAtZone\(prev\);/g).length, 2, 'after walking and after levitating');
 });
