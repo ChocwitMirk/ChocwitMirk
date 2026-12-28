@@ -168,7 +168,7 @@ test('raids: the report says who won, and that they gave up when their time is u
   const over = (L) => {
     const M = map(), R = raid(M, 'zombie', []), said = [];
     Object.assign(R, { s: { reports: [], done: [] }, save() {}, spawnWave() { this.live.wave++; } });
-    Object.assign(R.ctx, { area: () => 'island', report: (rep) => said.push(rep.outcome) });
+    Object.assign(R.ctx, { area: () => 'homestead', report: (rep) => said.push(rep.outcome) });
     Object.assign(R.live, { killed: 0, nextWave: 0, ...L(M) });
     for (let t = 0; t < 40 && R.live; t++) { R.updateLive(1); for (const r of R.live?.list || []) if (r.carrying) r.dead = r.escaped = true; }
     return said;
@@ -201,11 +201,11 @@ test('creatures: none slips through the crack between a door and its frame', () 
 test('raiders: one never starts beside the chest, also when the house is far from it (L95)', async () => {
   // it goes home to where it came from: one that came ashore 2 m from the chest was away with your things the moment it had them
   const { createWorld } = await import('../src/world/index.mjs');
-  const W = await createWorld({ game: modules, keys: [], startArea: 'island' }), w = W.get('island').world, { coop } = w.plan;
-  const chest = W.standSpot('island', coop.x + 3.6, coop.z + 7.8);
+  const W = await createWorld({ game: modules, keys: [], startArea: 'homestead' }), w = W.get('homestead').world;
+  const chest = W.standSpot('homestead', -7.5, 12);   // hq.mjs HQ_HOUSE_CHEST
   for (const [x, z] of [[0, 0], [40, 0], [60, 0], [-60, 0], [0, 60], [0, 80]]) for (let turn = 0; turn < 24; turn++) {
     const R = Object.create(Raids.prototype), spots = [];
-    R.ctx = { area: () => 'island', world: () => w, toast() {}, stash: () => chest, build: { pieces: [] }, creatures: { list: [], spawn: async (_, sx, sz) => { spots.push([sx, sz]); return {}; } } };
+    R.ctx = { area: () => 'homestead', world: () => w, toast() {}, stash: () => chest, build: { pieces: [] }, creatures: { list: [], spawn: async (_, sx, sz) => { spots.push([sx, sz]); return {}; } } };
     R.live = { type: 'goblin', T: RAID_TYPES.goblin, wave: 0, waves: 1, per: 6, list: [], centre: { x: chest.x + x / 2, z: chest.z + z / 2 }, ang: turn / 24 * 2 * Math.PI };
     await R.spawnWave();
     assert.equal(spots.length, 6);

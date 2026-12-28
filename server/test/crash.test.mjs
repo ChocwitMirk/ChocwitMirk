@@ -22,7 +22,8 @@ import { becomeClass, change, classChanged, inventoryOf, messages as things } fr
 import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
-import { messages as doors, place } from '../src/players.mjs';
+import { messages as doors, place, wakeSpot } from '../src/players.mjs';
+import { ISLE } from './settled.mjs';
 import { boatTrip } from '../src/quests.mjs';
 
 const SPEAR = 2389, ARROW = 2544, STONE = 1294, BOW = 2456, PACK = 1988, WOOD = 5901, THATCH = 90010, FIBER = 90011, STONES = 90012;
@@ -36,10 +37,10 @@ async function serve(dir, log) {
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   Object.assign(config.server, { port: 0 });
   config.database.file = path.join(dir, 'world.db');
-  config.world.start_area = 'island';
-  const server = await startServer({ config, areas: ['island'], log });
-  // a shop and a buyer by the campfire: the real ones are in areas this test doesn't load
-  const all = npcsIn(server.ctx, 'island'), at = all.get("Farmer's Catalog");
+  config.world.start_area = ISLE;
+  const server = await startServer({ config, areas: [ISLE], log });
+  // a shop and a buyer beside somebody who lives there: the real ones are in areas this test doesn't load
+  const all = npcsIn(server.ctx, ISLE), at = [...all.values()][0];
   all.set('Xodet', { ...at }); all.set('Pickle', { ...at });
   return server;
 }
@@ -53,7 +54,7 @@ async function enter(ctx, name) {
   }
   let c = ctx.db.characters.listForAccount(account.id)[0];
   const fresh = !c;
-  if (fresh) c = ctx.db.characters.create({ accountId: account.id, name, vocation: 'none', level: 1, xp: 0, area: 'island', ...ctx.world.spawnPoint(), hp: 100, mana: 10, look: {}, data: {} });
+  if (fresh) c = ctx.db.characters.create({ accountId: account.id, name, vocation: 'none', level: 1, xp: 0, area: ISLE, ...ctx.world.spawnPoint(), hp: 100, mana: 10, look: {}, data: {} });
   const s = { id: c.id, ip: '', account: null, character: null, area: null, pos: null, got: [], send(m) { s.got.push(m); if (s.got.length > 50) s.got.shift(); }, close() { ctx.emit('session:close', s); } };
   await doors.enter(s, { t: 'enter', token: name, characterId: c.id, protocol: ctx.protocolVersion }, ctx);
   assert.ok(s.character, `${name} is in the world: ${JSON.stringify(s.got.at(-1))}`);
@@ -63,7 +64,7 @@ async function enter(ctx, name) {
     let inv;
     for (const cls of CLASSES) {
       becomeClass(ctx, s, cls); inv = inventoryOf(ctx, s);
-      inv.L.exp = expForLevel(60); inv.L.equip = { pack: PACK }; inv.L.bag = []; inv.L.stack = {};
+      inv.L.exp = expForLevel(60); inv.L.homeQuest = { step: 6 }; inv.data.leftTutorial = inv.data.mainlandReached = true; inv.L.equip = { pack: PACK }; inv.L.bag = []; inv.L.stack = {};
       for (const [id, n] of [[SPEAR, 20], [ARROW, 80], [STONE, 50], [POTION, 2], [ORE, 200], [2152, 40], [WOOD, 300], [THATCH, 300], [FIBER, 300], [STONES, 300]]) assert.ok(inv.give(id, n));
       for (const id of TREASURE) assert.ok(inv.give(id, 1));
     }
@@ -75,10 +76,10 @@ async function enter(ctx, name) {
 /** one random thing a player does, through the same functions as a message from a browser */
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 function act(ctx, s, what, W) {
-  const inv = inventoryOf(ctx, s), C = ctx.creatures.get('island'), P = s.pos, c = s.character, say = (npc, m) => people.npc(s, { t: 'npc', npc, ...m }, ctx);
-  const ground = () => ctx.db.worldObjects.forArea('island').filter((o) => o.kind === 'item' && !o.data.unseen);
+  const inv = inventoryOf(ctx, s), C = ctx.creatures.get(ISLE), P = s.pos, c = s.character, say = (npc, m) => people.npc(s, { t: 'npc', npc, ...m }, ctx);
+  const ground = () => ctx.db.worldObjects.forArea(ISLE).filter((o) => o.kind === 'item' && !o.data.unseen);
   const steady = (fn) => { const r = Math.random; Math.random = () => 0.5; try { fn(); } finally { Math.random = r; } };   // arrows and stones aren't lost by chance
-  const i = Math.floor(Math.random() * inv.L.bag.length), item = inv.L.bag[i], go = (at) => place(ctx, s, { area: 'island', x: at.x, y: at.y, z: at.z });
+  const i = Math.floor(Math.random() * inv.L.bag.length), item = inv.L.bag[i], go = (at) => place(ctx, s, { area: ISLE, x: at.x, y: at.y, z: at.z });
   if (what === 'drop') { if (ground().length < 60 && item) { go(W.field); things.inv(s, { op: 'drop', from: `bag:${i}`, item, ...(Math.random() < 0.5 && { count: 1 + Math.floor(Math.random() * 5) }) }, ctx); } }
   else if (what === 'empty') { go(W.field); for (let k = 0; k < 12 && inv.L.bag.length; k++) things.inv(s, { op: 'drop', from: 'bag:0', item: inv.L.bag[0] }, ctx); }
   else if (what === 'gather') for (const it of ground().slice(0, 12)) { go(it.data); things.pickup(s, { gid: it.id }, ctx); }
@@ -90,10 +91,10 @@ function act(ctx, s, what, W) {
   } else if (what === 'wear' && item) things.inv(s, { op: 'equip', from: `bag:${i}`, item }, ctx);
   else if (what === 'buy') { go(W.shop); say('Xodet', { say: 'hi' }); say('Xodet', { buy: { item: POTION } }); }
   else if (what === 'sell') { go(W.shop); say('Pickle', { say: 'hi' }); say('Pickle', { sell: { item: ORE } }); }
-  else if (what === 'death') { place(ctx, s, { area: 'island', ...W.field }); die(ctx, s, 'a test'); }
+  else if (what === 'death') { place(ctx, s, { area: ISLE, ...W.field }); die(ctx, s, 'a test'); }
   else if (what === 'class') { change(ctx, [s], () => becomeClass(ctx, s, pick(CLASSES))); classChanged(ctx, s); }
   else if (what === 'build') {
-    const mine = ctx.buildings.pieces('island').filter((q) => q.owner === c.id), young = mine.filter((q) => Date.now() - (q.placedAt ?? -1e9) < 30000);
+    const mine = ctx.buildings.pieces(ISLE).filter((q) => q.owner === c.id), young = mine.filter((q) => Date.now() - (q.placedAt ?? -1e9) < 30000);
     if (young.length && Math.random() < 0.5) { const q = pick(young); go({ x: q.x, y: q.y, z: q.z - 4 }); houses.piece(s, { op: 'remove', id: q.id }, ctx); }   // an old one gives only half back
     else if (mine.length < 20) { go(pick(W.beach)); houses.build(s, { kind: 'foundation', tier: 'thatch', x: s.pos.x, y: s.pos.y, z: s.pos.z + 4, yaw: 0 }, ctx); }
   } else if (what === 'shot') {
@@ -124,16 +125,15 @@ function act(ctx, s, what, W) {
       else { C.sim.hit(r, 1e6, r.x, r.z, { by: s, blockArmor: false }); reward(ctx, s, r, {}); W.bodies.push([s, r, r.loot.findIndex((l) => l.taken)]); }
     }
   }
-  W.bodies = W.bodies.filter(([{ id }, r, slot]) => { const who = ctx.players.get(id); if (!who) return true; place(ctx, who, { area: 'island', x: r.x, y: r.y, z: r.z }); bodies.loot(who, { corpse: r.nid, slot }, ctx); return r.loot.some((l) => l.taken); });
+  W.bodies = W.bodies.filter(([{ id }, r, slot]) => { const who = ctx.players.get(id); if (!who) return true; place(ctx, who, { area: ISLE, x: r.x, y: r.y, z: r.z }); bodies.loot(who, { corpse: r.nid, slot }, ctx); return r.loot.some((l) => l.taken); });
 }
 
 /** where things happen: a field, the chest by the fire, the shop, the building shore */
 function places(ctx, who) {
-  const stash = ctx.world.get('island').world.plan.coop;
-  const W = { air: 0, who, slain: 0, bear: null, bodies: [], field: ctx.world.standSpot('island', 61, -180), chest: ctx.world.standSpot('island', stash.x + 3.6, stash.z + 7.8), shop: npcsIn(ctx, 'island').get('Xodet'), beach: [] };
-  for (let i = 0; i < 100; i++) {   // the building shore, as in raids.test.mjs
-    const x = -60 + (i % 20) * 6, z = -260 - Math.floor(i / 20) * 6, at = ctx.world.standSpot('island', x, z);
-    if (at.z <= -240 && Math.hypot(at.x - x, at.z - z) < 2 && !ctx.world.get('island').world.isDeepWater(at.x, at.z + 4)) W.beach.push(at);
+  const W = { air: 0, who, slain: 0, bear: null, bodies: [], field: ctx.world.standSpot(ISLE, 0, -5), chest: ctx.raids.chest(who[0]), shop: npcsIn(ctx, ISLE).get('Xodet'), beach: [] };
+  for (let i = 0; i < 400; i++) {   // flat, dry places to build on, away from the house chest
+    const x = -60 + (i % 20) * 6, z = -40 + Math.floor(i / 20) * 6, at = ctx.world.standSpot(ISLE, x, z);
+    if (Math.hypot(at.x + 7.5, at.z - 12) > 24 && Math.hypot(at.x - x, at.z - z) < 2 && !ctx.world.get(ISLE).world.isDeepWater(at.x, at.z + 4)) W.beach.push(at);
   }
   return W;
 }
@@ -141,14 +141,14 @@ function places(ctx, who) {
 /** they close the game outside, and someone who walks by kills them in their sleep before they are back */
 async function asleep(ctx, s, W) {
   if (ctx.raids.of(s).live) return;   // leaving ends a raid, and what was stolen by then is gone: CM's rule
-  const foe = W.who.find((o) => o !== s), C = ctx.creatures.get('island'), i = W.who.indexOf(s), { name } = s.character;
-  place(ctx, s, { area: 'island', ...W.field });
+  const foe = W.who.find((o) => o !== s), C = ctx.creatures.get(ISLE), i = W.who.indexOf(s), { name } = s.character;
+  place(ctx, s, { area: ISLE, ...W.field });
   s.battleAt = Date.now();   // straight out of a battle a bed doesn't help yet, and the island is safe without one
   const { bedNear } = ctx.buildings;
   ctx.buildings.bedNear = () => W.field;
   try { s.close(); } finally { ctx.buildings.bedNear = bedNear; }
   const r = [...C.all].find((o) => o.asleep?.name === name && !o.dead);
-  if (r && Math.random() < 0.7) { place(ctx, foe, { area: 'island', ...W.field }); C.sim.hit(r, 1e6, r.x, r.z, { by: foe, blockArmor: false }); reward(ctx, foe, r, {}); W.slain++; await sleep(60); }
+  if (r && Math.random() < 0.7) { place(ctx, foe, { area: ISLE, ...W.field }); C.sim.hit(r, 1e6, r.x, r.z, { by: foe, blockArmor: false }); reward(ctx, foe, r, {}); W.slain++; await sleep(60); }
   W.who[i] = await enter(ctx, name);
 }
 
@@ -240,12 +240,12 @@ else {
       const started = (sv) => { t.after(() => sv.stop()); return { ctx: sv.ctx, stop: sv.stop, me: sv.ctx.db.characters.byName('anna'), again: async () => started(await serve(next, log)) }; };
       return started(again);
     };
-    const lying = (c, id) => c.db.worldObjects.forArea('island').filter((o) => o.kind === 'item' && o.data.item === id);
+    const lying = (c, id) => c.db.worldObjects.forArea(ISLE).filter((o) => o.kind === 'item' && o.data.item === id);
 
     // a spear stuck in a bear: nobody sees it on the ground until the server has died, or the bear
-    const field = ctx.world.standSpot('island', 61, -180), C = ctx.creatures.get('island'), bear = C.add('Bear', field.x + 4, field.z, 0, field.y);
+    const field = ctx.world.standSpot(ISLE, 0, -5), C = ctx.creatures.get(ISLE), bear = C.add('Bear', field.x + 4, field.z, 0, field.y);
     bear.hp = bear.maxHp = 1e6;
-    place(ctx, s, { area: 'island', ...field });
+    place(ctx, s, { area: ISLE, ...field });
     change(ctx, [s], () => { becomeClass(ctx, s, 'paladin'); inv.equipFromBag(inv.bagIndex(SPEAR)); inv.changed(); });
     s.lastShot = -1e9;
     const { random } = Math; Math.random = () => 0.5;
@@ -263,8 +263,8 @@ else {
     // a raider with your things: they are yours again when the server dies, and only his when it doesn't
     change(ctx, [s], () => { inv.data.chest = [2492, 2148]; inv.data.chestStack = { 2148: 500 }; inv.changed(); });
     ctx.raids.start(s, 'goblin'); ctx.raids.of(s).pending.at = 0;
-    const stash = ctx.world.get('island').world.plan.coop, chest = ctx.world.standSpot('island', stash.x + 3.6, stash.z + 7.8);
-    place(ctx, s, { area: 'island', ...ctx.world.standSpot('island', chest.x + 8, chest.z) });
+    const chest = ctx.raids.chest(s);
+    place(ctx, s, { area: ISLE, ...ctx.world.standSpot(ISLE, chest.x + 8, chest.z) });
     const thief = await until('raiders', () => ctx.raids.of(s).live?.list[0]);
     const thieves = () => ctx.raids.of(s).live?.list.filter((r) => r.carrying) || [];
     await until('they stole', () => { if (thieves().length < 2) for (const r of ctx.raids.of(s).live?.list || []) if (!r.carrying) Object.assign(r, { x: chest.x + 0.6, y: chest.y, z: chest.z, bumped: null, breach: null }); return thieves().length >= 2; });
@@ -277,7 +277,7 @@ else {
     // a server that is stopped the usual way in the middle of a raid gives it back too: nobody chose to leave (L62)
     change(after.ctx, [her], () => { her.character.data.inv.chest = [2492]; her.character.data.inv.chestStack = {}; });
     after.ctx.raids.start(her, 'goblin'); after.ctx.raids.of(her).pending.at = 0;
-    place(after.ctx, her, { area: 'island', ...after.ctx.world.standSpot('island', chest.x + 8, chest.z) });
+    place(after.ctx, her, { area: ISLE, ...after.ctx.world.standSpot(ISLE, chest.x + 8, chest.z) });
     const robber = await until('another raid', () => after.ctx.raids.of(her).live?.list[0]);
     await until('it stole', () => { if (!robber.carrying) Object.assign(robber, { x: chest.x + 0.6, y: chest.y, z: chest.z, bumped: null, breach: null }); return robber.carrying; });
     assert.deepEqual(her.character.data.inv.chest, []);
@@ -289,19 +289,19 @@ else {
     // one is killed and what it had is taken back: from then on a crash gives nothing twice
     const [dead] = thieves(), had = { ...dead.carrying }, n = s.character.data.inv.raids.held.length;
     C.sim.hit(dead, 1e6, dead.x, dead.z, { by: s, blockArmor: false }); reward(ctx, s, dead, {});
-    place(ctx, s, { area: 'island', x: dead.x, y: dead.y, z: dead.z });
+    place(ctx, s, { area: ISLE, x: dead.x, y: dead.y, z: dead.z });
     const before = ledger(path.join(dir, 'world.db'), {}).sum;
     bodies.loot(s, { corpse: dead.nid, slot: dead.loot.findIndex((l) => l.taken) }, ctx);
     assert.deepEqual(ledger(path.join(dir, 'world.db'), {}).sum, before, JSON.stringify(had));
     assert.equal(s.character.data.inv.raids.held?.length || 0, n - 1);
 
     // dead: awake where you wake, healthy, and your body where you fell, all in the save that took your things
-    place(ctx, s, { area: 'island', ...field });
+    place(ctx, s, { area: ISLE, ...field });
     const { save } = ctx.db.characters, saves = [];
     ctx.db.characters.save = (c) => { const ok = save(c); saves.push([c.hp, c.x, c.z]); return ok; };
     die(ctx, s, 'a test');
     ctx.db.characters.save = save;
-    const wake = ctx.world.spawnPoint('island'), row = ctx.db.characters.byId(s.character.id), { body } = row.data.inv.legends[row.vocation];
+    const wake = wakeSpot(ctx, s.character, true, ISLE, field), row = ctx.db.characters.byId(s.character.id), { body } = row.data.inv.legends[row.vocation];
     assert.ok(row.hp > 100 && Math.hypot(row.x - wake.x, row.z - wake.z) < 0.1, `${row.hp} ${row.x} ${row.z}`);
     assert.ok(Math.hypot(body.x - field.x, body.z - field.z) < 0.1);
     for (const [hp, x, z] of saves) assert.ok(hp > 100 && Math.hypot(x - wake.x, z - wake.z) < 0.1);
