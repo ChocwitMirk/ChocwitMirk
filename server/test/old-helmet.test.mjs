@@ -169,7 +169,7 @@ test('you can walk to the captain and to the pirates\' chest', () => {
 });
 
 test('online every quest button asks for its own thing', () => {
-  const act = /t: 'hq', act: (c\.act .*) \}\) \};/.exec(fs.readFileSync(GAME_PAGE, 'utf8'))[1], ask = new Function('c', 'areaKey', `return ${act};`);
+  const act = /t: 'hq', act: (c\.act .*) \}, \(text, kind\)/.exec(fs.readFileSync(GAME_PAGE, 'utf8'))[1], ask = new Function('c', 'areaKey', `return ${act};`);
   assert.equal(ask({ act: 'helmet', label: "Open the pirates' chest" }, 'newisland'), 'helmet');
   assert.equal(ask({ label: 'Open the chest' }, 'newisland'), 'chart');
   assert.equal(ask({ label: 'Light the lighthouse' }, 'homestead'), 'light');
