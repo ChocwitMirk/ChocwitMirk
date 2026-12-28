@@ -67,6 +67,7 @@ test('two players register, meet, talk, leave and come back where they were', as
 
   // Bertil builds a foundation out in the woods; Anna sees it when she gets there
   const [A, B] = ['Anna', 'Bertil'].map((n) => [...server.ctx.players.values()].find((s) => s.character.name === n)), plot = { area: 'rookgaard', ...server.ctx.world.standSpot('rookgaard', -120, -160) };
+  server.ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // (no house may go there any more, F163)
   const say = (kind) => b.send({ t: 'build', kind, tier: 'thatch', x: plot.x, y: plot.y, z: plot.z + 4, yaw: 0 });
   place(server.ctx, B, plot);
   say('foundation');

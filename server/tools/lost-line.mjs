@@ -58,6 +58,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   // (a slow tick says how busy this computer is, not that something was lost)
   const log = { info() {}, warn: (m) => { if (!m.startsWith('Slow tick')) wrong.push(`the server warned: ${m}`); }, error: (m, e) => e?.message !== FULL && wrong.push(`the server's error: ${m} ${e?.stack ?? ''}`) };
   const server = await startServer({ config, areas: ['island', AREA, ISLE, SHOPS], log, limits: { ...LIMITS, waitingPerIp: 1000, silentMs: SILENT_MS } }), { ctx } = server;
+  ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // the places are on the old Mainland, where no house may go any more (F163)
   const { transaction } = ctx.db, fails = new Map();   // character id -> called when what they asked for next is not saved, at the very last moment
   let inside = 0;
   ctx.db.transaction = (fn) => {
@@ -211,7 +212,8 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       const [a, b] = who, chestOf = (p) => ctx.buildings.pieces(spot.area).some((q) => q.d === 'c_wood' && q.owner === p.id);
       a.at(spot); b.at(spot, 0, 0.8);
       if (!ctx.party.same(a.id, b.id)) { a.send({ t: 'party', op: 'invite', id: b.id }); await until('the invitation', () => b.heard.some((m) => m.t === 'pinv')); b.send({ t: 'party', op: 'accept' }); await until('the party', () => ctx.party.same(a.id, b.id)); }
-      for (const [k, p] of who.entries()) if (!chestOf(p)) { p.set({ bag: [[LOOT_CHEST]] }); p.send({ t: 'decor', d: 'c_wood', x: spot.x + (k ? -1.4 : 1.4), y: spot.y, z: spot.z + 0.4, yaw: 0 }); await until('a loot chest', () => chestOf(p)); }
+      // friends can't build together any more (F163): while the second one sets theirs down, the first chest is theirs too
+      for (const [k, p] of who.entries()) if (!chestOf(p)) { const mine = k ? ctx.buildings.pieces(spot.area).filter((q) => q.owner === a.id && Math.hypot(q.x - spot.x, q.z - spot.z) < 13) : []; for (const q of mine) q.owner = p.id; p.set({ bag: [[LOOT_CHEST]] }); p.send({ t: 'decor', d: 'c_wood', x: spot.x + (k ? -1.4 : 1.4), y: spot.y, z: spot.z + 0.4, yaw: 0 }); await until('a loot chest', () => ctx.buildings.pieces(spot.area).some((q) => q.d === 'c_wood' && q.owner === p.id && !mine.includes(q))); for (const q of mine) q.owner = a.id; }
       a.set({ bag: [[MACE], [ARROW, 60]], chest: [SWORD] }); b.set({ chest: [MACE, SWORD] });
     }, steps: [
       ['into your chest in a shared house', 0, (p) => ({ t: 'inv', op: 'move', from: `bag:${p.slot(MACE)}`, to: 'chest:0', item: MACE })],

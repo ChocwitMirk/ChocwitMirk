@@ -18,6 +18,8 @@ import * as build from '../src/build.mjs';
 import { findSigns } from '../tools/find-houses.mjs';
 
 const game = loadGameModules().modules, Z = game['app/game/zones.js'], MAT = game['app/game/build.js'].BUILD_MATERIALS, page = fs.readFileSync(GAME_PAGE, 'utf8');
+// these try how building works, on the old Mainland's flat ground, where no house may go any more (F163)
+game['app/game/build.js'].Build.prototype.anywhere = true;
 const world = await createWorld({ game, startArea: 'island', keys: ['island', 'lootalulu', 'newisland', 'homestead'] });
 const who = (id, area, pos, level = 20) => ({ area, pos: { yaw: 0, ...pos }, character: { id, name: 'P' + id, level, vocation: 'knight', data: {} }, motion: { first: false } });
 const walk = (ctx, s, to) => { s.motion = { at: 0, since: 0, budget: 9, groundY: s.pos.y, air: 0, first: false, fixAt: -Infinity, badSince: null, refused: 0 }; return checkMove(ctx, s, { area: s.area, yaw: 0, ...to }, 1000); };

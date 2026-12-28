@@ -245,16 +245,18 @@ const DO = {
     const first = await put(ps[0], 'foundation', at.x, ps[0].body.pos.y, at.z);
     if (first) {
       const { x, y, z } = first;
-      for (let i = 1; i < 4; i++) await put(ps[i % ps.length], 'foundation', x + i * 3, y, z);
-      await Promise.all(ps.map(async (p, i) => {
+      // one builds it all, as only the owner can (F163); a friend uses the door
+      const p = ps[0];
+      for (let i = 1; i < 4; i++) await put(p, 'foundation', x + i * 3, y, z);
+      for (const i of ps.keys()) {
         const X = x + i * 3;
         await put(p, 'foundation', X, y, z + 3); await put(p, 'wall', X, y, z + 4.5, 0, pick(['wood', 'stone', 'thatch']));
-        if (i === 1) { await put(p, 'doorframe', X, y, z - 1.5, Math.PI); const d = await put(p, 'door', X, y, z - 1.5, Math.PI); if (d) for (const op of ['open', 'close']) { p.send({ t: 'piece', op, id: d.id }); await sleep(500); } } else await put(p, 'wall', X, y, z - 1.5, Math.PI);
+        if (i === 1) { await put(p, 'doorframe', X, y, z - 1.5, Math.PI); const d = await put(p, 'door', X, y, z - 1.5, Math.PI); if (d) for (const op of ['open', 'close']) { ps[1].send({ t: 'piece', op, id: d.id }); await sleep(500); } } else await put(p, 'wall', X, y, z - 1.5, Math.PI);
         if (i === 0) await put(p, 'wall', X - 1.5, y, z, Math.PI * 1.5); if (i === 3) await put(p, 'wall', X + 1.5, y, z, Math.PI / 2);
         await put(p, 'ceiling', X, y + 3, z); await put(p, 'ceiling', X, y + 3, z + 3);
         if (i < 2) { const bed = await put(p, 'bed', X, y, z + 3); if (bed) p.send({ t: 'piece', op: 'sleep', id: bed.id }); }
         const q = [...p.mine.values()][0]; if (q) p.send({ t: 'piece', op: 'repair', id: q.id });
-      }));
+      }
     }
     // a small field, and some wood
     await Promise.all(ps.map(async (p) => {
