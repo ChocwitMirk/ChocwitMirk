@@ -156,3 +156,26 @@ test('every player you kill shuts you out of the safe places for 15 minutes more
   P.onHit(4, 5); P.onHit(5, 4); assert.equal(P.lockLeft(5), 0, 'hitting back is free'); assert.equal(P.onKill(5, 4).unjust, false); assert.equal(P.lockLeft(5), 900, 'killing is not');
   assert.equal(P.eyes(5), 'none'); assert.ok(P.locked(5)); clock.play += 901; assert.equal(P.locked(5), false); clock.play = t0;
 });
+
+test('whoever is shut out of safe houses gets no roof over their head, by their own hand or a friend\'s', async (t) => {
+  const { ctx, a, b, top, P, home } = await hut(t), barred = new Set(), roof = () => a.make('ceiling', -120, top + 3, -155);
+  ctx.pvp = { barred: (s) => barred.has(s) };
+  a.make('doorframe', -120, top, -156.5, Math.PI);
+  a.pos = { yaw: 0, ...P(0, 0) }; b.pos = { yaw: 0, ...P(0, -5) }; barred.add(a);
+  assert.throws(roof, (e) => /safe houses are shut to you/.test(e.actual)); assert.equal(home(), null);
+  barred.clear(); barred.add(b); a.pos = { yaw: 0, ...P(0, -4) }; b.pos = { yaw: 0, ...P(0, 0) };
+  assert.throws(roof, (e) => /shut to Bertil/.test(e.actual));
+  b.pos = { yaw: 0, ...P(0, -5) }; roof(); assert.ok(home(), 'beside it they are in nobody\'s way');
+  b.pos = { yaw: 0, ...P(0, 0) }; a.make('wall', -120, top, -153.5);   // in a house already, as when they wake up there: building goes on
+});
+
+test('the page counts the marks on while it stands still, but never ahead of the server', () => {
+  const me = { whiteUntil: 0, wantedUntil: 0, lockUntil: 0 }, now = { real: 0, play: 100 };
+  const c = vm.createContext({ Math, performance: { now: () => now.real * 1000 }, clock: { now: () => now.play }, pvp: { rec: () => me } });
+  vm.runInContext(cut('\nlet marksAt = null', ';').replace('let ', 'var ') + cut('\nfunction marksCatchUp(', '\n}\n'), c);
+  c.marksCatchUp(); me.lockUntil = now.play + 900; c.marksAt = { real: 0, play: 100 };
+  const step = (real, play) => { now.real += real; now.play += play; c.marksCatchUp(); return me.lockUntil - now.play; };
+  assert.equal(step(60, 60), 840); assert.equal(step(300, 0), 541, 'five minutes in another tab'); assert.equal(step(60, 60), 481);
+  for (let i = 0; i < 40; i++) { const left = step(1, 0.7); assert.ok(left >= 480 - i && left < 484 - i, `${i}: ${left}`); }
+  assert.ok(step(2000, 0) >= 1, 'the end itself comes from the server');
+});

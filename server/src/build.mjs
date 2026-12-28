@@ -219,6 +219,8 @@ function plan(b, { kind, tier, x, y, z, yaw }) {
 
 const overlap = (a, P) => a[0][0] < P.x + 0.3 && a[1][0] > P.x - 0.3 && a[0][1] < P.y + 1.7 && a[1][1] > P.y + 0.05 && a[0][2] < P.z + 0.3 && a[1][2] > P.z - 0.3;
 
+const indoorsWith = (b, pieces, P) => !!Object.assign(Object.create(b), { pieces }).indoors(P.x, P.y + 0.05, P.z);
+
 function build(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > REACH || Math.abs(msg.y - P.y) > 12) throw new Refuse('That is too far away. Go closer.');
@@ -232,6 +234,8 @@ function build(session, msg, ctx) {
     if (why) throw new Refuse(why + (/[.!]$/.test(why) ? '' : '.'));
     const boxes = b.aabbs(want);
     for (const s of ctx.players.values()) if (s !== session && s.area === session.area && boxes.some((a) => overlap(a, s.pos))) throw new Refuse('Someone is standing in the way. Wait until they move.');
+    // who attacked or killed a player gets into no house, so none is closed over their head either
+    for (const s of ctx.players.values()) if (s.area === session.area && ctx.pvp?.barred?.(s) && flat(s.pos, want) < 6 && !indoorsWith(b, b.pieces, s.pos) && indoorsWith(b, [...b.pieces, want], s.pos)) throw new Refuse(s === session ? "You attacked or killed a player, so safe houses are shut to you: you can't build one over yourself." : `Safe houses are shut to ${s.character.name}, who attacked or killed a player. Wait until they move away.`);
     return want;
   });
   const r = (v) => +v.toFixed(3);

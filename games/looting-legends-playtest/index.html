@@ -58064,6 +58064,7 @@ function useFalcon() {
   const P = ctrl.pos;
   const foe = creatures.list.find((c) => !c.dead && !c.friend && !c.pet && (c.aggro || (c.def && c.def.flags && c.def.flags.hostile)) && Math.abs(c.y - P.y) < 5 && Math.hypot(c.x - P.x, c.z - P.z) < FALCON.foe);
   if (foe) return `The falcon won't come with ${aName ? aName(foe.def.name.toLowerCase()) : 'an enemy'} so close.`;
+  if (pvp.locked('me')) return "The falcon won't come while safe houses are shut to you: you attacked or killed a player.";
   const left = Math.ceil(((inv.L.falconAt || 0) + FALCON.rest * 1000 - Date.now()) / 1000);
   if (left > 0) return `Your golden falcon is resting (${left} s).`;
   const H = falconHome();
@@ -67378,13 +67379,23 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
   ], live ? '' : r.live ? (who ? 'You weren\'t there when it ended. This counts the whole house.' : 'You left before it was over.') : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
 }
+/** The server's marks run on while this page stands still (another tab, a locked phone), and its own play clock doesn't: take off what it missed, all but the last second */
+let marksAt = null;   // { real, play }: when the server last told us
+function marksCatchUp() {
+  if (!marksAt) return;
+  const missed = (performance.now() - marksAt.real) / 1000 - (clock.now() - marksAt.play) - 1;
+  if (missed < 1) return;
+  const me = pvp.rec('me'); marksAt.play -= missed;
+  for (const k of ['whiteUntil', 'wantedUntil', 'lockUntil']) if (me[k] > clock.now()) me[k] = Math.max(clock.now() + 1, me[k] - missed);
+}
 function pvpStatus() {
+  marksCatchUp();
   const e = pvp.eyes('me');
   const lock = e === 'none' ? pvp.lockLeft('me') : 0;
   if (e === 'none' && !lock) { pvpEl.hidden = true; return; }
   pvpEl.hidden = false; pvpEl.className = lock ? 'white' : e;
   const rec = pvp.recs.get('me');
-  const t = lock ? `⚔ You ${lock > PVP_CONFIG.lockSecs ? 'killed' : 'attacked'} a player: no way into safe houses and temples · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
+  const t = lock ? `⚔ You ${lock > PVP_CONFIG.lockSecs ? 'killed' : 'attacked or killed'} a player: no way into safe houses and temples · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
   if (pvpEl.textContent !== t) pvpEl.textContent = t;
 }
 function zmHud(m) {
@@ -68005,6 +68016,7 @@ if (ONLINE) {
   net.ctx.marks = (m) => {
     const me = pvp.rec('me'), until = clock.now() + Math.max(0, +m.left || 0);
     me.whiteUntil = m.eyes === 'white' ? until : 0; me.wantedUntil = m.eyes === 'red' ? until : 0; me.lockUntil = clock.now() + Math.max(0, +m.lock || 0); me.bounty = Math.max(0, +m.bounty || 0);
+    marksAt = { real: performance.now(), play: clock.now() };
   };
   net.ctx.showEyes = (rp, dt) => {
     const e = rp.dead ? 'none' : rp.eyes || 'none', model = rp.view.model;
