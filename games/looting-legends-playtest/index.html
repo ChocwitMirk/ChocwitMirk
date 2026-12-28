@@ -56726,7 +56726,7 @@ class Raids {
     return this.live && !r.dead ? this.route(r, T, player) : T;
   }
   /** L72: the one whose house it is has died. The raiders stay by the house until they come back to it, or hit one of them */
-  fell() { if (this.live) this.live.fell = { from: null }; }
+  fell() { if (this.live) { this.live.fell = { from: null }; this.live.falls = (this.live.falls || 0) + 1; } }
   /** a raider was hit by a blow that came from (x, z). Your own blows come from where you stand; an old fire or poison doesn't */
   struck(x, z) {
     const L = this.live, P = this.ctx.player();
@@ -56835,7 +56835,16 @@ class Raids {
   }
   preyTarget(a) {
     const c = this.ctx, L = this.live;
-    return { x: a.r.x, z: a.r.z, alive: !a.r.dead, always: true, onHit: (rr, dmg) => { c.farm.hurtAnimal(a, dmg, rr); if (a.r.dead && L) L.lost.animals++; } };
+    return { x: a.r.x, z: a.r.z, alive: !a.r.dead, always: true, onHit: (rr, dmg) => {
+      // F191: a pen keeps them out ("fences now ... to keep your farm animals in and other animals out"): they bit your animals from outside it,
+      // and ate them all without a scratch on the fence. Now they have to break in first, and stone fences they can't break
+      const sim = c.creatures.sim || c.creatures;
+      if (sim.clearTo && !sim.clearTo(rr, a.r)) {
+        rr.breach = c.build.nearestPiece((rr.x + a.r.x) / 2, (rr.z + a.r.z) / 2, 3, (p) => (WALLISH.has(p.kind) || p.kind === 'door') && Build.breakable(p, L.T.smasher || 0));
+        return;
+      }
+      c.farm.hurtAnimal(a, dmg, rr); if (a.r.dead && L) L.lost.animals++;
+    } };
   }
   steal(r) {
     const c = this.ctx, inv = c.inv, L = this.live;
@@ -66512,6 +66521,7 @@ function onPlayerDeath(by, what) {
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
   raids.fell();
+  const again = raids.live?.falls > 1;   // F46, F191: from your second death in one raid not in the bed the raiders stand round, as online
   // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
   inv.L.bodyDue = { area, x, y, z, facing, killer, lost, exp: pen.protectedLevel ? 0 : pen.exp, pack: lostPack, equip: lostEquip, washed };
   if (inv.data.lastSpot) inv.data.lastSpot = { area: inv.data.lastSpot.area };   // and you get up at the start of the area, not where you fell
@@ -66523,11 +66533,11 @@ function onPlayerDeath(by, what) {
     await makePlayerCorpse(area, x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
     inv.save();
     // v0.7.518 (CM): in your own house, wherever it is, or else in the temple of the town nearest to where you fell
-    const S = await wakePlace(area, x, z, wanted);
+    const away = again && !!raids.live, S = await wakePlace(area, x, z, wanted, away);
     ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
     getUp();
     health.safeUntil = performance.now() / 1000 + CLEAR_SECS + SAFE_SECS;
-    if (!pen.protectedLevel) setTimeout(() => hud.toast(wakeUpLosses(lostPack, lostEquip, areaKey, area, washed), 10), 1200);
+    if (!pen.protectedLevel) setTimeout(() => hud.toast((away ? 'The raiders are still at the house, so you wake up away from it. ' : '') + wakeUpLosses(lostPack, lostEquip, areaKey, area, washed), 10), 1200);
   }, DEATH_SECS * 1000);
 }
 // v0.7.248: the game was closed while you lay dead: your body, with what you dropped
@@ -66544,15 +66554,15 @@ function bodyBack() {
 // v0.7.293 (Tim, L: "when you die, it needs to tell you what you lost when you spawn back in/ wake up in the temple. it doesnt say
 // every time in your bag/backpack it just says you lost your backpack. if you lost an armor piece or anything else on your
 // equipment list it will tell you and say to hurry back to your body to retrieve your stuff"): said when you get up
-/** the spot you get up at after dying at (x, z), and takes you to its island. On the Home Island, which has no temple: your bed, or where everybody starts */
-async function wakePlace(area, x, z, wanted) {
+/** the spot you get up at after dying at (x, z), and takes you to its island. On the Home Island, which has no temple: your bed, or where everybody starts. `temple`: not in your house */
+async function wakePlace(area, x, z, wanted, temple = false) {
   if (area === 'underwater') { const b = diving.returnTo || { area: homeArea(), x: 0, z: 0 }; ({ area, x, z } = b); if (AREAS[area]) await switchArea(area).catch((e) => console.warn('up from the sea', e)); }   // back up where you dived
   const houseOn = (k) => { const B = Object.create(build); B.pieces = (build.data && build.data[k]) || []; return !!B.homeSpot(() => true, () => true); };   // before going there to look
   const here = () => build.homeSpot(() => true, (X, Y, Z) => { const s = findStandSpot(world, X, Z, { area: areaKey, y: Y + 0.3, allowRoof: true, maxR: 0.4 }); return Math.hypot(s.x - X, s.z - Z) < 0.45 && Math.abs(s.y - Y) < 0.5; });
   const as = (h) => ({ x: h.x, y: h.y, z: h.z, facing: h.yaw });
   const b = inv.L.bed, away = bedStands(b) && b.area !== areaKey && !(b.area === 'island' && inv.data.leftTutorial) && houseOn(b.area) ? b.area : null;
-  let h = here();
-  if (!h || away) {
+  let h = temple ? null : here();
+  if (!temple && (!h || away)) {
     // the house on another island: the one with the bed you slept in last comes first
     const other = away || ['homestead', 'lootalulu', 'newisland'].find((k) => k !== areaKey && k in AREAS && houseOn(k));
     if (other && AREAS[other]) {
