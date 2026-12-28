@@ -14,7 +14,7 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 ## Updates for helpers
 
 <!-- right-now -->
-### Right now (checked December 28, 5:42 PM Eastern)
+### Right now (checked December 28, 6:25 PM Eastern)
 
 Tim replaces this table about every 20 minutes. It is newer than the rows further down. **The website has v0.7.519** since December 28, 8:16 AM Eastern ([1255](https://github.com/ChocwitMirk/ChocwitMirk/pull/1255)): start from the newest `main`. **v0.7.520 ([1307](https://github.com/ChocwitMirk/ChocwitMirk/pull/1307)) waits for CM's yes**; what comes in later goes into v0.7.521. On December 28 at 5:05 PM Freddy asked CM for five things: release v0.7.520, "Play as" with one backpack, strong creatures away from the beginners' ways, cooking at campfires, and the six bazaar lamps. **CM hasn't said yes yet**; Tim is getting the last four ready on a separate branch meanwhile.
 
