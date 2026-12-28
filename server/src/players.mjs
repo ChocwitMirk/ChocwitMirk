@@ -328,6 +328,21 @@ export function place(ctx, session, pos) {
 
 const DIVING_HELMET = 5461;
 
+/** L151: friends who sail together were all set ashore on the same spot, one inside the other. Whoever comes to a taken spot stands beside it:
+ *  level with it, clear, and nothing between. Is there no such place, they share it as before */
+export function roomFor(ctx, session, area, p) {
+  const W = ctx.world, taken = (x, z) => [...ctx.players.values()].some((s) => s !== session && s.area === area && Math.hypot(s.pos.x - x, s.pos.z - z) < 0.8 && Math.abs(s.pos.y - p.y) < 2);
+  if (!taken(p.x, p.z)) return p;
+  for (const r of [1, 1.8, 2.6]) for (let k = 0; k < 8; k++) {
+    const a = (p.yaw || 0) + Math.PI / 2 + k * Math.PI / 4, x = cm(p.x + Math.sin(a) * r), z = cm(p.z + Math.cos(a) * r), h = W.heightAt(area, x, z, p.y);
+    if (h === null || Math.abs(h - p.y) > 0.4 || taken(x, z)) continue;
+    const q = { ...p, x, y: h, z };
+    if (inTown(ctx, area, q) !== inTown(ctx, area, p)) continue;      // not out of a temple's protection
+    if (!W.blocked(area, x, h, z, { r: 0.4 }) && !W.step(area, p, q)) return q;
+  }
+  return p;
+}
+
 function wearsHelmet(c) {
   const inv = (c.data && c.data.inv) || {}, L = inv.legends && inv.legends[c.vocation];
   return !!(L && L.equip && L.equip.head === DIVING_HELMET);
@@ -353,7 +368,7 @@ function travel(session, msg, ctx) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
     c.data.dived = { area: session.area, ...session.pos };
   }
-  place(ctx, session, { area: to, ...trip.arrive });
+  place(ctx, session, { area: to, ...roomFor(ctx, session, to, trip.arrive) });
   ctx.emit('player:sailed', session);
 }
 

@@ -18695,6 +18695,19 @@ class ServerNet extends Net {
   }
   _from(ch, name) { return ch === 'yell' ? name + ' yells' : ch === 'pm' ? name + ' (private)' : ch === 'party' ? name + ' (party)' : name; }
 
+  /** what comes while a map loads or the death screen is up waits until we stand there. Players' places come again all the time, but a creature's
+   *  only when it moves: the ones that had walked off meanwhile stood in their old place until their next step (L151). So the last row of each waits too */
+  _later(m) {
+    const E = this.early; if (!E || m.t === 'st') return;
+    if (m.t !== 'cs') { if (E.length < 20000) E.push(m); return; }
+    if (!Array.isArray(m.c)) return;
+    const rows = new Map(); let i = E.length - 1;
+    while (i >= 0 && E[i].t !== 'cs' && E[i].t !== 'area') i--;
+    if (i >= 0 && E[i].t === 'cs') for (const q of E.splice(i, 1)[0].c) rows.set(q[0], q);
+    for (const q of m.c) if (Array.isArray(q)) rows.set(q[0], q);
+    E.push({ t: 'cs', c: [...rows.values()] });      // without `at`: that would look like a very slow line
+  }
+
   // ------------------------------------------------------------------ in
   _message(m) {
     this.heard = performance.now(); this._nod(m);
@@ -18702,7 +18715,7 @@ class ServerNet extends Net {
     if (m.t === 'pong') { if (this.probe && m.n === this.probe.n) this.probe = null; this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
     if (TOLD_TO_ALL.has(m.t) && !this.replaying) { this.unshared(() => this._message(m)); return; }
-    if (!this.arrived) { if (this.early && this.early.length < 20000 && m.t !== 'st' && m.t !== 'cs') this.early.push(m); return; }
+    if (!this.arrived) { this._later(m); return; }
     switch (m.t) {
       case 'st': this._states(m.p); break;
       case 'join': this._join(m); break;
@@ -27273,7 +27286,9 @@ class CreatureSim {
     if (!w.near || hi.y - lo.y < 1.8) return false;
     const over = (q, p) => p.x > q.min[0] && p.x < q.max[0] && p.z > q.min[2] && p.z < q.max[2];
     const slab = (p) => w.near(p.x, p.z).some((q) => q.kind !== 'ramp' && q.max[1] - q.min[1] < 0.8 && q.min[1] > lo.y + 1.2 && q.max[1] < hi.y + 0.3 && over(q, p));   // (a floor is made of many pieces)
-    return slab(lo) && slab(hi);
+    // L151: the ground is a floor too: from the grass over a cellar an Orc bit whoever stood 3.5 m below it, in front of the stairs
+    const ground = (p) => { const h = w.terrainHeight ? w.terrainHeight(p.x, p.z) : -Infinity; return h > lo.y + 1.2 && h < hi.y + 0.3; };
+    return slab(lo) && slab(hi) || ground(lo) && ground(hi);
   }
   /** a wall, a shut door or cave rock between a creature and whoever it is after (not a fence, a tree or an open window): it can
    *  neither bite nor cast through it. What a raider wants of a house (a door, the chest) has no y and is never behind a wall */
@@ -67926,6 +67941,9 @@ if (ONLINE) {
     if (cartRide) { const { tr } = cartRide; cartRide = null; cartPlace(tr, tr.home); }
     if (seat) { seat = null; hero.stopPreview(); }
   };
+  // L151: the line broke at sea and you come back somewhere else than on the pier or where the ship goes: you died meanwhile, or were moved. The ship
+  // sailed on and ended in "The harbour can't be reached"
+  const tripOver = (area, p) => !!voyage && (area === areaKey ? Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z) > 10 : area !== voyage.key);
   const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
   let goingTo = null;
   const goTo = async (area) => {
@@ -67963,7 +67981,9 @@ if (ONLINE) {
     }
     // L129: clothes and a place take a slow computer seconds to make: let the page answer in between
     const rest = () => (first ? new Promise((r) => setTimeout(r, 0)) : null);
-    getOff(); await rest(); await goTo(w.area); await rest();
+    getOff();
+    if (tripOver(w.area, p)) offTheShip(null);
+    await rest(); await goTo(w.area); await rest();
     for (const r of [...creatures.list]) if (!r.mirror) creatures.despawn(r);      // our own game's, from before
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
     if (first) {
@@ -68177,8 +68197,8 @@ if (ONLINE) {
   // ships and diving end in switchArea: online the server is asked first, and says where you arrive
   { const go = switchArea; switchArea = async (key, ...a) => {
     if (key === goingTo) return go(key, ...a);
-    const ok = await net.travel(key);
-    if (ok !== true) hud.toast(ok, 3);
+    const v = voyage, ok = await net.travel(key);
+    if (ok !== true && !(v && voyage !== v)) hud.toast(ok, 3);      // (L151: you died as the ship docked: no word about the ship over the death screen)
     return ok === true;
   }; }
   // farming: the server keeps the plots (`plots`) and does what the tools do; they grow here by the game's own rules
