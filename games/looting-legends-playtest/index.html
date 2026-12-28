@@ -1745,7 +1745,6 @@ const RUNE_REF = {
 // every rune and spell level above 8 is squeezed onto 8..50 in the same order: new = round(8 + (old - 8) * 42 / 82),
 // so the old highest (Strong Ethereal Spear, 90) is now 50. Levels of 8 and under are unchanged.
 for (const r of RUNES) r.lvl = (RUNE_REF[r.id] && RUNE_REF[r.id].lvl) || (r.kind === 'blank' ? 0 : 19);
-// what the rune seller asks (data/npc/scripts/runes.lua): price for that many charges
 // L37: one short line on what each rune does, for the wheel and the shop
 const FIELD_WORDS = { fire: 'fire', poison: 'poison', energy: 'energy' }, BLAST_WORDS = { fire: 'fire', ice: 'ice', earth: 'stones', energy: 'lightning', physical: 'force', holy: 'holy light' };
 const RUNE_TELL = {
@@ -1766,11 +1765,32 @@ const RUNE_TELL = {
   polymorph: (r) => `Turns the creatures you aim at into chickens for ${r.duration} seconds`,
   drunk: (r) => `Makes the creatures you aim at stagger about for ${r.duration} seconds`,
   stealth: (r) => `Creatures can't see you for ${r.duration} seconds, or until you attack`,
-  blank: () => 'An empty stone: it does nothing',
+  blank: () => 'An empty stone: Sorcerers and Druids make other runes from it',
 };
 for (const r of RUNES) r.tell = RUNE_TELL[r.kind](r);
-const NO_RUNES = 'Buy runes in a magic shop';   // no creature drops any
-const RUNE_SHOP = RUNES.filter((r) => RUNE_REF[r.id] && RUNE_REF[r.id].shop).map((r) => ({ id: r.id, item: r.item, name: r.name, price: RUNE_REF[r.id].shop.price, charges: RUNE_REF[r.id].shop.charges }));
+const NO_RUNES = 'Buy runes in a magic shop';   // creatures drop only blank ones
+// L156, the one list of who makes which rune and what it costs: rune id -> [who makes it, mana to make it, price in the magic shops].
+// Both are for one rune with all its charges. CM: "sell the simple runes in magic shops", "Sorcerers make attack runes, druids make healing
+// runes and both classes can make support type runes", "strong runes only made by mages or bought from magic shops for a lot of money". Which
+// are simple, the mana (about half of Tibia's) and the prices are Claude's: CM can change them here, and nowhere else.
+const S = ['sorcerer'], D = ['druid'], B = ['sorcerer', 'druid'];
+const RUNE_LIST = {
+  // simple
+  lmm: [S, 60, 40], poisonfield: [S, 100, 60], firefield: [S, 120, 90], energyfield: [S, 160, 120], stalagmite: [S, 175, 120], hmm: [S, 175, 120],
+  icicle: [S, 230, 150], fireball: [S, 230, 150], holy: [S, 230, 150],
+  antidote: [D, 100, 50], ih: [D, 60, 95],
+  destroyfield: [B, 60, 45], convince: [B, 100, 80], disintegrate: [B, 100, 80], destroywall: [B, 100, 100], animatedead: [B, 300, 375],
+  // strong
+  poisonbomb: [S, 260, 500], stoneshower: [S, 215, 800], thunderstorm: [S, 215, 800], gfb: [S, 265, 900], avalanche: [S, 265, 900], soulfire: [S, 210, 900],
+  firebomb: [S, 300, 900], poisonwall: [S, 320, 800], firewall: [S, 390, 1200], explosion: [S, 285, 1250], energybomb: [S, 440, 1500], combustion: [S, 350, 1500],
+  energyarrow: [S, 350, 1500], sd: [S, 490, 1750], energywall: [S, 500, 1800],
+  uh: [D, 200, 350],
+  wildgrowth: [B, 300, 1000], drunk: [B, 350, 1500], polymorph: [B, 350, 1500], magicwall: [B, 375, 1750], magicprison: [B, 350, 2000], chameleon: [B, 600, 2100],
+  stealth: [B, 350, 3000], paralyze: [B, 700, 3500],
+};
+const BLANK_RUNE = 2260, BLANK_PRICE = 10;
+const RUNE_MAKE = Object.fromEntries(Object.entries(RUNE_LIST).map(([id, [vocs, mana]]) => [id, { vocs, mana }]));
+const RUNE_SHOP = Object.entries(RUNE_LIST).map(([id, [, , price]]) => { const r = RUNES.find((q) => q.id === id); return { id, item: r.item, name: r.name, price, charges: r.charges }; });
 
 // How each rune looks: which of the seven stones (by the symbol carved on it) and
 // its colour from the rune chart. glow = the colour the symbol shines in.
@@ -1809,6 +1829,27 @@ const FIELDS = {
 
 // Tibia rune exhaustion: attack runes share a 2 s cooldown, healing 1 s
 const RUNE_COOLDOWN = { attack: 2, heal: 1 };
+
+// L156 (CM: "mages make runes so they should be able to make the runes from blank runes"): one blank rune and the mana make one rune with
+// all its charges. RUNE_MAKE comes from RUNE_LIST above
+/** may this class ever make this rune? (Necromancers count as Sorcerers, as everywhere) */
+const makesRune = (r, voc) => !!(r && Object.hasOwn(RUNE_MAKE, r.id) && RUNE_MAKE[r.id].vocs.includes(voc === 'necromancer' ? 'sorcerer' : voc));
+/** the runes a mage of this kit can make now, but for the mana: the level and the magic level are those for using them */
+const runesToMake = (kit, voc) => RUNES.filter((r) => makesRune(r, voc) && kit.level >= r.lvl && kit.magic >= r.maglv);
+/** why this rune can't be made, or ''. One source of truth for the page and the server. st: { mana, blanks, tired } */
+function runeMakeBlock(r, kit, voc, st) {
+  if (!r || r.kind === 'blank') return 'There is no such rune.';
+  if (!makesRune(r, voc)) return `Your class can't make ${r.name} runes.`;
+  if (kit.level < r.lvl) return `${r.name} needs level ${r.lvl} (yours: ${kit.level})`;
+  if (kit.magic < r.maglv) return `${r.name} needs magic level ${r.maglv} (yours: ${kit.magic})`;
+  if (!(st.blanks > 0)) return 'You need a blank rune in your backpack.';
+  if (st.tired) return 'You are exhausted.';
+  if (st.mana < RUNE_MAKE[r.id].mana) return 'You do not have enough mana.';
+  return '';
+}
+/** the blank rune becomes the rune, in this backpack. true: into the backpack, false: into the chest because it was full */
+function turnBlank(inv, r) { inv.takeOne(inv.bagIndex(BLANK_RUNE)); return inv.giveOrStore(r.item, Math.max(1, r.charges)); }
+const runeMade = (r, inBag) => `You made ${/^[aeiou]/i.test(r.name) ? 'an' : 'a'} ${r.name.replace(/ rune$/i, '')} rune${r.charges > 1 ? ` with ${r.charges} charges` : ''}${inBag ? '.' : ' (backpack full: it went to your chest).'}`;
 const RUNE_RANGE = 15;      // metres (v0.7.367, CM: "the range of runes should be about 2x it is now": was 7.5)
 
 function rollRune(rune, kit) {
@@ -1818,7 +1859,7 @@ function rollRune(rune, kit) {
   return Math.round(a + (b - a) * t);
 }
 
-return { get AREAS() { return AREAS; }, get areaTiles() { return areaTiles; }, get RUNES() { return RUNES; }, get RUNE_REF() { return RUNE_REF; }, get RUNE_SHOP() { return RUNE_SHOP; }, get NO_RUNES() { return NO_RUNES; }, get RUNE_LOOK() { return RUNE_LOOK; }, get FIELDS() { return FIELDS; }, get RUNE_COOLDOWN() { return RUNE_COOLDOWN; }, get RUNE_RANGE() { return RUNE_RANGE; }, get rollRune() { return rollRune; } };
+return { get AREAS() { return AREAS; }, get areaTiles() { return areaTiles; }, get RUNES() { return RUNES; }, get RUNE_REF() { return RUNE_REF; }, get RUNE_SHOP() { return RUNE_SHOP; }, get NO_RUNES() { return NO_RUNES; }, get RUNE_LOOK() { return RUNE_LOOK; }, get FIELDS() { return FIELDS; }, get RUNE_COOLDOWN() { return RUNE_COOLDOWN; }, get RUNE_RANGE() { return RUNE_RANGE; }, get rollRune() { return rollRune; }, get BLANK_RUNE() { return BLANK_RUNE; }, get BLANK_PRICE() { return BLANK_PRICE; }, get RUNE_LIST() { return RUNE_LIST; }, get RUNE_MAKE() { return RUNE_MAKE; }, get makesRune() { return makesRune; }, get runesToMake() { return runesToMake; }, get runeMakeBlock() { return runeMakeBlock; }, get turnBlank() { return turnBlank; }, get runeMade() { return runeMade; } };
 })();
 
 // ===== app/data/items.js
@@ -2451,7 +2492,7 @@ const MONSTERS = {
    ]
   },
   "summons": [],
-  "loot": [
+  "loot": [ {"id": 2260, "chance": 5000},
    {
     "id": 2148,
     "countmax": 14,
@@ -2692,7 +2733,7 @@ const MONSTERS = {
  },
  "Minotaur Guard": {"name": "Minotaur Guard", "description": "a minotaur guard", "race": "blood", "experience": 160, "speed": 190, "health": 185, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 0, "canpushitems": 1, "canpushcreatures": 1, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "skill": 30, "attack": 50}], "armor": 15, "defense": 25, "defenses": [], "elements": {"fire": 20, "holy": 10, "ice": -10, "death": -5}, "immunities": [], "voices": {"interval": 5000, "chance": 10, "lines": ["Kirll Karrrl!", "Kaplar!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 20, "chance": 32500}, {"id": 2649, "chance": 14000}, {"id": 2388, "chance": 11750}, {"id": 2666, "chance": 11500}, {"id": 2580, "chance": 5750}, {"id": 2465, "chance": 3500}, {"id": 2464, "chance": 3000}, {"id": 2513, "chance": 2150}, {"id": 5878, "chance": 1000}, {"id": 2648, "chance": 600}, {"id": 2387, "chance": 500}, {"id": 7618, "chance": 500}, {"id": 2458, "chance": 7000}, {"id": 7588, "chance": 150}, {"id": 7401, "chance": 100}], "_note": "v0.7.314 (Tim): from Tibia's monster file minotaur guard.xml (Tibia Refrence, Mystic Spirit 9.5.19)"},
  "Minotaur Archer": {"name": "Minotaur Archer", "description": "a minotaur archer", "race": "blood", "experience": 65, "speed": 170, "health": 100, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 0, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 4, "staticattack": 90, "runonhealth": 10}, "attacks": [{"name": "melee", "interval": 2000, "skill": 10, "attack": 25}, {"name": "physical", "interval": 1000, "chance": 34, "range": 7, "min": -45, "max": -85, "shootEffect": "bolt"}], "armor": 7, "defense": 8, "defenses": [], "elements": {"fire": 20, "holy": 10, "ice": -10, "death": -5}, "immunities": [], "voices": {"interval": 5000, "chance": 10, "lines": ["Ruan Wihmpy!", "Kaplar!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 28, "chance": 18000}, {"id": 2543, "countmax": 23, "chance": 26500}, {"id": 7363, "countmax": 4, "chance": 10000}, {"id": 2458, "chance": 5000}, {"id": 2455, "chance": 9500}, {"id": 2666, "chance": 9500}, {"id": 2649, "chance": 5500}, {"id": 2465, "chance": 2750}, {"id": 5878, "chance": 2000}, {"id": 2481, "chance": 700}, {"id": 2483, "chance": 500}, {"id": 2464, "chance": 7000}, {"id": 2648, "chance": 7500}, {"id": 2513, "chance": 300}], "_note": "v0.7.314 (Tim): from Tibia's monster file minotaur archer.xml (Tibia Refrence, Mystic Spirit 9.5.19)"},
- "Minotaur Mage": {"name": "Minotaur Mage", "description": "a minotaur mage", "race": "blood", "experience": 150, "speed": 170, "health": 155, "flags": {"summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 4, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "skill": 10, "attack": 20}, {"name": "energy", "interval": 1000, "chance": 17, "range": 7, "min": -15, "max": -45, "shootEffect": "energy", "areaEffect": "energy"}, {"name": "fire", "interval": 2000, "chance": 10, "range": 7, "radius": 1, "target": 1, "min": -35, "max": -95, "shootEffect": "fire", "areaEffect": "firearea"}, {"name": "energyfield", "interval": 1000, "chance": 12, "range": 7, "radius": 1, "target": 1, "shootEffect": "energy"}], "armor": 18, "defense": 20, "defenses": [], "elements": {"energy": 20, "earth": 15, "holy": 10, "ice": -5, "death": -5}, "immunities": ["invisible"], "voices": {"interval": 5000, "chance": 10, "lines": ["Learrn tha secrret uf deathhh!", "Kaplar!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 40, "chance": 37000}, {"id": 2684, "countmax": 8, "chance": 7150}, {"id": 2050, "chance": 20000}, {"id": 2817, "chance": 17500}, {"id": 2649, "chance": 13500}, {"id": 2403, "chance": 10000}, {"id": 2461, "chance": 8000}, {"id": 2465, "chance": 3500}, {"id": 5878, "chance": 3250}, {"id": 2404, "chance": 3000}, {"id": 2648, "chance": 2500}, {"id": 7425, "chance": 1000}, {"id": 2189, "chance": 1000}, {"id": 7620, "chance": 750}], "_note": "v0.7.314 (Tim): from Tibia's monster file minotaur mage.xml (Tibia Refrence, Mystic Spirit 9.5.19)"},
+ "Minotaur Mage": {"name": "Minotaur Mage", "description": "a minotaur mage", "race": "blood", "experience": 150, "speed": 170, "health": 155, "flags": {"summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 4, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "skill": 10, "attack": 20}, {"name": "energy", "interval": 1000, "chance": 17, "range": 7, "min": -15, "max": -45, "shootEffect": "energy", "areaEffect": "energy"}, {"name": "fire", "interval": 2000, "chance": 10, "range": 7, "radius": 1, "target": 1, "min": -35, "max": -95, "shootEffect": "fire", "areaEffect": "firearea"}, {"name": "energyfield", "interval": 1000, "chance": 12, "range": 7, "radius": 1, "target": 1, "shootEffect": "energy"}], "armor": 18, "defense": 20, "defenses": [], "elements": {"energy": 20, "earth": 15, "holy": 10, "ice": -5, "death": -5}, "immunities": ["invisible"], "voices": {"interval": 5000, "chance": 10, "lines": ["Learrn tha secrret uf deathhh!", "Kaplar!"]}, "summons": [], "loot": [{"id": 2260, "chance": 15000}, {"id": 2148, "countmax": 40, "chance": 37000}, {"id": 2684, "countmax": 8, "chance": 7150}, {"id": 2050, "chance": 20000}, {"id": 2817, "chance": 17500}, {"id": 2649, "chance": 13500}, {"id": 2403, "chance": 10000}, {"id": 2461, "chance": 8000}, {"id": 2465, "chance": 3500}, {"id": 5878, "chance": 3250}, {"id": 2404, "chance": 3000}, {"id": 2648, "chance": 2500}, {"id": 7425, "chance": 1000}, {"id": 2189, "chance": 1000}, {"id": 7620, "chance": 750}], "_note": "v0.7.314 (Tim): from Tibia's monster file minotaur mage.xml (Tibia Refrence, Mystic Spirit 9.5.19)"},
  "Monk": {
   "name": "Monk",
   "description": "a monk",
@@ -2914,7 +2955,7 @@ const MONSTERS = {
     "chance": 5
    }
   ],
-  "loot": [
+  "loot": [ {"id": 2260, "chance": 20000},
    {
     "id": 2148,
     "countmax": 90,
@@ -3195,7 +3236,7 @@ const MONSTERS = {
    ]
   },
   "summons": [],
-  "loot": [
+  "loot": [ {"id": 2260, "chance": 5000},
    {
     "id": 2148,
     "countmax": 9,
@@ -6987,6 +7028,7 @@ function describe(it) {
 const TELL_USE = { rope: 'climbs a ledge', dig: 'digs', mine: 'mines rock' };
 // too long, missing or not true yet in the item's own words
 const TELL_ITEM = {
+  2260: 'Sorcerers and Druids make other runes from it, for mana',
   13173: 'catches small creatures that are nearly dead, breaks after 3 catches', 2050: 'a light to hold in your shield hand', 3976: 'fish bite sooner while you carry worms',
   5880: 'for tool upgrades and crafting', 2146: 'for the best tool upgrades, to sell, or to decorate your house',
   ...Object.fromEntries([2147, 2149, 2150, 9970, 2145, 2143, 2144].map((id) => [id, 'to decorate your house, or to sell'])),   // small gems and pearls
@@ -7680,7 +7722,7 @@ return { get GEAR_BUYS() { return GEAR_BUYS; }, get BOWS() { return BOWS; }, get
 
 // ===== app/data/npcs.js
 __M["app/data/npcs.js"] = (() => {
-const { RUNE_SHOP } = __M["app/data/runes.js"];
+const { RUNE_SHOP, BLANK_RUNE, BLANK_PRICE } = __M["app/data/runes.js"];
 const { bankerDef } = __M["app/game/bank.js"];
 const { GEAR_BUYS, BOWS, GEAR } = __M["app/data/gear-shop.js"];   // v0.7.418
 // NPCs from the Mystic Spirit 9.5.19 server files (npc/*.xml + scripts). Generated by the converter.
@@ -8197,12 +8239,16 @@ const offer = (kw, item, n, price, what, group) => ({
 });
 const an = (s) => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;   // v0.7.415: "an antidote potion"
 const XODET_OFFERS = [
+  offer('blank rune', BLANK_RUNE, 1, BLANK_PRICE, 'a blank rune', 'runes'),   // L156
   ...RUNE_SHOP.map((r) => offer(r.name.toLowerCase().replace(/ rune$/, ''), r.item, r.charges, r.price, `${an(r.name.toLowerCase().replace(/ rune$/, ''))} rune with ${r.charges} charge${r.charges > 1 ? 's' : ''}`, 'runes')),
   ...XODET_POTIONS.map(([kw, item, price, nm]) => offer(kw, item, 1, price, an(nm), 'potions')),
   ...XODET_WANDS.map(([kw, item, price]) => offer(kw, item, 1, price, an(kw), 'wands')),
   // v0.7.105 (owner): soul shards are expensive, 10,000 (a quest from the captain, or loot from strong creatures)
   offer('soul shard', 5944, 1, 10000, 'an empty soul shard', 'shards'),
 ];
+// what you say goes to the first name in it, so the longer names come first ("great fireball" isn't a fireball)
+const SAID_OFFERS = [...XODET_OFFERS].sort((a, b) => b.keywords[0].length - a.keywords[0].length);
+const RUNE_TALK = `I sell every rune there is, and blank runes for ${BLANK_PRICE} gold, which Sorcerers and Druids turn into other runes. Say the name of one to buy it, or ask to trade. You need the level and magic level to use a rune.`;
 const list = (g) => XODET_OFFERS.filter((o) => o.group === g).map((o) => o.keywords[0]).join(', ');
 NPCS.Xodet = {
   name: 'Xodet', script: 'runes.lua (Mystic Spirit: [Magic] Xodet)', look: { type: '130' },
@@ -8210,15 +8256,16 @@ NPCS.Xodet = {
   farewell: 'Good bye, |PLAYERNAME|. Come back soon.', walkaway: 'Good bye.',
   shop: true,
   keywords: [
-    { keywords: ['runes'], action: 'say', onlyFocus: true, text: 'I sell these runes: ' + list('runes') + '. Say the name of one to buy it. You need the level and magic level to use a rune.', children: XODET_OFFERS.filter((o) => o.group === 'runes') },
+    { keywords: ['runes'], action: 'say', onlyFocus: true, text: RUNE_TALK, children: [] },
     { keywords: ['potions'], action: 'say', onlyFocus: true, text: 'Potions: ' + list('potions') + '.', children: XODET_OFFERS.filter((o) => o.group === 'potions') },
     { keywords: ['wands'], action: 'say', onlyFocus: true, text: 'Wands for sorcerers, rods for druids: ' + list('wands') + '.', children: XODET_OFFERS.filter((o) => o.group === 'wands') },
     { keywords: ['first wand', 'first rod'], action: 'say', onlyFocus: true, text: 'Would you like a sample wand and rod?', children: [
       { keywords: ['yes'], action: 'gift', gift: [[2190, 1], [2182, 1]], flag: 'xodet-first-wand', text: "Take these, if you don't want them you can sell them.", already: 'I ALREADY GAVE YOU SOMETHING YOU GREEDY CAVE RAT!', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Ok then. Go find something on your own.', children: [] },
     ] },
-    ...XODET_OFFERS,
+    ...SAID_OFFERS,
   ],
+  shopList: XODET_OFFERS.map((o) => { const b = o.children[0]; return { item: b.item, n: b.n, price: b.price, what: b.what }; }),
 };
 
 // v0.7.180 (distance fighting): Grizzly Adams, the hunter, sells arrows and bolts (app/data/ammo.js). Prices PROVISIONAL,
@@ -8260,7 +8307,7 @@ const MAGIC_ROWS = XODET_OFFERS.filter((o) => o.group !== 'shards').map((o) => {
 const MAGIC_BUYS = XODET_WANDS.map(([, item, price]) => ({ item, price: Math.round(price / 5) }));
 const robe = (main, trim, dark) => ({ head: main, head2: trim, body: main, body2: trim, body3: dark, pants: main, pants2: trim, pants3: dark, cape: main, cape2: trim, cape3: dark, shoes: dark });
 function magicShopDef(name, town, banker, colors, greet) {
-  const group = (g) => XODET_OFFERS.filter((o) => o.group === g);
+  const group = (g) => SAID_OFFERS.filter((o) => o.group === g);
   return {
     name, town, outfit: 'sorcerer', colors, noHolidayHat: true, muteSpeech: true,
     greet: greet || `Welcome to the magic shop of ${town}, |PLAYERNAME|. Runes, potions, wands and rods: ask me to trade.`,
@@ -8269,7 +8316,7 @@ function magicShopDef(name, town, banker, colors, greet) {
     keywords: [
       { keywords: ['trade', 'shop', 'offer', 'wares'], action: 'shop', tab: 'buy', text: '', children: [] },
       { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
-      { keywords: ['runes'], action: 'say', onlyFocus: true, text: 'I sell these runes: ' + list('runes') + '. Say the name of one to buy it, or ask to trade. You need the level and magic level to use a rune.', children: group('runes') },
+      { keywords: ['runes'], action: 'say', onlyFocus: true, text: RUNE_TALK, children: [] },
       { keywords: ['potions', 'mana', 'health'], action: 'say', onlyFocus: true, text: 'Potions: ' + list('potions') + '.', children: group('potions') },
       { keywords: ['wands', 'rods'], action: 'say', onlyFocus: true, text: 'Wands for sorcerers, rods for druids: ' + list('wands') + '. I buy old ones back, too.', children: group('wands') },
       { keywords: ['job', 'name'], action: 'say', text: `I am ${name}, keeper of the magic shop of ${town}. Runes, potions, wands and rods.`, children: [] },
@@ -31626,7 +31673,6 @@ const SPELLS = {
     name: 'Hunter’s Eye', words: 'hunter’s eye', group: 'support', lvl: 1, fx: { look: 'eye', color: 0xff6a4a }, mana: 40, cooldown: 60, utility: 'huntEye', anyone: true,
     sound: 'holy_light',
   },
-  // v0.7.241 (Freddy: chameleon runes "should just take a lot of mana to make"): the server's adevo ina
   // v0.7.243 (Freddy): the server's exani hur (level 12, 50 mana). A one-floor ledge in front: up or down it. Anywhere else: a
   // hover in place for a few seconds, out of reach of small creatures.
   levitate: {
@@ -31638,10 +31684,6 @@ const SPELLS = {
   shapeshift: {
     name: 'Shapeshift', words: 'utevo res ina', group: 'support', lvl: 16, mana: 100, cooldown: 2, utility: 'shapeshift',
     vocs: ['sorcerer', 'druid'],
-  },
-  makeChameleon: {
-    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, fx: { look: 'rune', color: 0x6af08a }, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
-    sound: 'utility',
   },
   // The Ranger's ammunition (Freddy: "there should be a summon arrow and summon bolt spell for rangers"; CM: "based off the tibia paladin
   // spells as far as how much mana per spell etc"): the server's Conjure spells with its own mana, amounts and levels, not scaled like
@@ -31707,7 +31749,7 @@ const TELL = {
   massHealing: 'Heals you a lot, and your party close by', recovery: () => { const g = SPELLS.recovery.regen; return `Heals you ${g.amount} health every ${g.every} seconds for ${g.duration} seconds`; },
   practiseLight: (b) => `Lights up the dark around you for ${b.duration / 60} minutes`, magicRope: 'Pulls you up at a rope spot', beacon: 'A beam of light from the sky shows where your dead body lies',
   huntersEye: 'Shows creatures through walls, and you walk faster', levitate: 'Takes you up or down one floor at a ledge, or lets you float for a moment',
-  shapeshift: 'You look like the creature you aim at for a while', makeChameleon: 'Makes a Chameleon rune: use it to look like something else',
+  shapeshift: 'You look like the creature you aim at for a while',
   summonArrows: 'Makes 10 arrows', summonVenomArrows: 'Makes 7 arrows that poison what they hit', summonHawkeyeArrows: 'Makes 5 arrows that hit more often from far away',
   summonBlastArrows: 'Makes 8 arrows that hurt everything around the target', summonBolts: 'Makes 5 bolts', summonBodkinBolts: 'Makes 5 bolts that slip through armor',
   summonHeavyBolts: 'Makes 10 bolts that knock the target back', summonFood: 'Makes one or two things to eat',
@@ -47669,7 +47711,7 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
   const st = document.createElement('style'); st.id = 'inv-ask-css';
   st.textContent = `.inv-ask{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,2,.55);z-index:5}
 .inv-ask>div{max-width:300px;padding:16px 18px;border:2px solid #8a6a32;border-radius:8px;background:#2a1d0e;color:#f3e3bd;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask .inv-opts{display:grid;gap:7px}.inv-ask .inv-opts button{margin:0}
+.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask .inv-opts{display:grid;gap:7px;max-height:min(60vh,420px);overflow-y:auto}.inv-ask .inv-opts button{margin:0}
 #npc-chat .npc-shop-tabs{display:flex;gap:6px;margin:4px 0 6px}#npc-chat .npc-shop-tabs button{flex:1;padding:6px 0;border-radius:5px;border:1px solid #8a6a32;background:#2a1d0e;color:#f3e3bd;font-weight:800;cursor:pointer}#npc-chat .npc-shop-tabs button.on{background:#8a6a32;color:#fff}
 #npc-chat .npc-shop .row .sellbtns{display:flex;gap:4px;white-space:nowrap}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
 .pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
@@ -47797,6 +47839,7 @@ class InventoryUI {
   itemOptions(i) {
     const id = this.inv.L.bag[i], it = itemById(id); if (!it) return [];
     const n = this.inv.slotCount(i);
+    if (this.ask.options) return [...this.ask.options, ['no', 'Cancel']];
     if (this.ask.some) return [...[1, 5, 10, 25, 50].filter((k) => k < n).map((k) => ['some' + k, String(k)]), ['drop', `All ${n}`], ['no', 'Cancel']];   // M35: part of a stack, for a friend
     const o = [[it.kind ? 'use' : 'equip', it.kind ? 'Use' : 'Equip']];
     if (!isHundreds(id)) o.push(['safe', 'Move to safe pocket']);
@@ -47805,9 +47848,12 @@ class InventoryUI {
     o.push(['drop', n > 1 ? `Drop all ${n}` : 'Drop'], ['no', 'Cancel']);
     return o;
   }
+  /** L156: a list to pick from, over the backpack: options [[key, label]], done(key) may return a line to show */
+  choose(i, title, options, done) { this.ask = { item: i, id: this.inv.L.bag[i], title, options, done }; this.pi = 0; this.render(); }
   itemOption(v) {
     const inv = this.inv, i = this.ask.item, id = inv.L.bag[i];
     if (id !== this.ask.id || v === 'no') return null;   // the backpack changed under the box
+    if (this.ask.done) return this.ask.done(v);
     const it = itemById(id);
     if (v === 'use') return this.onUse ? this.onUse(i, it) : null;
     if (v === 'equip') return inv.equipFromBag(i);
@@ -47879,7 +47925,7 @@ class InventoryUI {
     let msg = null;
     // v0.7.320: the item options box (right-click / X on a backpack item)
     if (a === 'ask' && v === 'some' && this.ask) { this.ask.some = true; this.pi = 0; this.render(); return; }
-    if (a === 'ask' && this.ask && this.ask.item != null) { msg = this.itemOption(v); this.ask = null; if (msg) this.toast(msg); this.render(); return; }
+    if (a === 'ask' && this.ask && this.ask.item != null) { const was = this.ask; msg = this.itemOption(v); if (this.ask === was) this.ask = null; if (msg) this.toast(msg); this.render(); return; }
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
     if (this.ask) return;
     if (a === 'party' && this.onParty) { this.onParty(b.dataset.a.slice(6)); this.render(); return; }   // v0.7.158: the party section
@@ -48032,7 +48078,14 @@ class InventoryUI {
     this.el.querySelectorAll('[data-pic]').forEach((e) => { const [id, n] = e.dataset.pic.split(':'), it = itemById(+id), u = it && this.iconFor && this.iconFor(it, +n), was = e.querySelector('img'); if (u && !(was && was.getAttribute('src') === u)) e.innerHTML = this.itemPic(it, +n); });
   }
 
+  /** The question box goes where you scrolled to, not at the top (M35) */
+  placeAsk() { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }
+
   render() {
+    // L156: a list to pick from (choose) stays as it was drawn. The panel is drawn again all the time, as your mana comes back, and that
+    // took the list out from under a finger that was scrolling it, and put it back at its top
+    if (this.open && this.ask && this.ask.done && this.askDrawn === this.ask && this.el.querySelector('.inv-ask .inv-opts')) { this.placeAsk(); return; }
+    this.askDrawn = this.ask;
     const inv = this.inv, L = inv.L, lvl = inv.level;
     const chestWhy = this.chestAccess();
     if (chestWhy) this.chestOpen = false;        // walked away from the house / depot
@@ -48107,11 +48160,11 @@ class InventoryUI {
         <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit</button>
         ${this.cardHtml ? this.cardHtml() : ''}
     `}
-      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}${this.ask.some ? '<br><small>How many do you put down?</small>' : ''}</p>
+      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}${this.ask.some ? '<br><small>How many do you put down?</small>' : ''}${this.ask.title ? `<br><small>${esc(this.ask.title)}</small>` : ''}</p>
         <div class="inv-opts">${this.itemOptions(this.ask.item).map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div></div></div>`
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
-    { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }   // M35: where you scrolled to, not at the top
+    this.placeAsk();
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
@@ -57326,7 +57379,7 @@ const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
 const { Auras } = __M["app/view/auras.js"];
 const { Hits } = __M["app/view/hits.js"];
-const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
+const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune, BLANK_RUNE, RUNE_MAKE, runesToMake, makesRune, runeMakeBlock, turnBlank, runeMade } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
 const { loadItemArt, onArtReady, onArtObject, onTilesReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
 const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
@@ -58612,6 +58665,7 @@ function hotkeys() {
   const k = classKey();
   if (!Array.isArray(hotkeyStore[k]) || hotkeyStore[k].length !== 8) hotkeyStore[k] = JSON.parse(JSON.stringify(DEFAULT_HOTKEYS[k] || DEFAULT_HOTKEYS.none));
   // v0.7.49 (owner): a Human can't use (or hotkey) any spell but the two practice spells
+  if (hotkeyStore[k].some((h) => h && h.k === 'spell' && !SPELLS[h.id])) hotkeyStore[k] = hotkeyStore[k].map((h) => (h && h.k === 'spell' && !SPELLS[h.id] ? null : h));   // L156: Make Chameleon Rune is no spell any more
   if (k === 'none') hotkeyStore[k] = hotkeyStore[k].map((h) => (h && h.k === 'spell' && !/^practise/.test(h.id) && !(SPELLS[h.id] && SPELLS[h.id].anyone) ? null : h));   // v0.7.156: spells for everyone stay
   return hotkeyStore[k];
 }
@@ -59107,6 +59161,28 @@ function castChameleon(rune, T, fp) {
     if (fp && T.at) throwStone(rune, T.at, 'holy', () => { sfxOut('utility'); startDisguise(o, d, T.name, secs); }, 20);
     else { runeFlash(rune); sfxOut('utility'); startDisguise(o, d, T.name, secs); }
   });
+}
+// L156: a blank rune from the backpack: a mage picks which rune to make of it
+function pickRuneToMake(i) {
+  const kit = syncKit(), voc = vocOf(), mine = RUNES.filter((r) => makesRune(r, voc)).sort((a, b) => a.lvl - b.lvl);
+  if (!mine.length) return 'Only Sorcerers and Druids can turn a blank rune into another one.';
+  const can = runesToMake(kit, voc).sort((a, b) => a.lvl - b.lvl);
+  if (!can.length) { const r = mine[0]; return `The first rune you can make is ${r.name}, from level ${r.lvl}${r.maglv ? ` and magic level ${r.maglv}` : ''}.`; }
+  invUI.choose(i, `Which rune? You have ${Math.floor(magic.mana)} mana.`, can.map((r) => [r.id, `${r.name}${r.charges > 1 ? ` (${r.charges})` : ''} · ${RUNE_MAKE[r.id].mana} mana`]), makeRune);
+  return null;
+}
+function makeRune(id) {
+  if (health.dead) return null;
+  const r = RUNES.find((q) => q.id === id), kit = syncKit(), now = performance.now() / 1000;
+  const why = runeMakeBlock(r, kit, vocOf(), { mana: magic.mana, blanks: inv.bagIndex(BLANK_RUNE) < 0 ? 0 : 1, tired: now < (magic.group.support || 0) });
+  if (why) return why;
+  magic.group.support = now + GROUP_CD.support;
+  spellFx.heal(overPos(0), { look: 'rune', color: (RUNE_LOOK[r.id] || {}).color || 0x6af08a }); sfxOut('utility');
+  if (ONLINE) { net.request({ t: 'makerune', rune: r.id }); return null; }   // the server makes it and says so
+  magic.mana -= RUNE_MAKE[r.id].mana;
+  { const up = inv.addManaSpent(RUNE_MAKE[r.id].mana); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }
+  const inBag = turnBlank(inv, r); inv.changed();
+  return runeMade(r, inBag);
 }
 function pickChameleonItem(rune) {
   if (!invUI.open) toggleInventory(true);
@@ -59619,6 +59695,7 @@ function useItem(i, it) {
     spellFx.text(overPos(2.15), 'Munch.', '#ffb43a', { life: 1, rise: 0.2, h: 0.17 });
     return null;
   }
+  if (it.id === BLANK_RUNE) return pickRuneToMake(i);
   // v0.7.241: the chameleon rune from the backpack: pick what to look like
   if (it.kind === 'rune') {
     const rn = RUNES.find((r) => r.item === it.id);

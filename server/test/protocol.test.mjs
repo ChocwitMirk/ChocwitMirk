@@ -30,6 +30,7 @@ const GOOD = {
   craft: { t: 'craft', slot: 'weapon' },
   sew: { t: 'sew', part: 'shirt' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
+  makerune: { t: 'makerune', rune: 'sd' },
   rune: { t: 'rune', rune: 'sd', target: { nid: 4 } },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },
   pickup: { t: 'pickup', gid: 5 },
