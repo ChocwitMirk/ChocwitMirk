@@ -278,3 +278,16 @@ test('walls of a few big faces: the same shape, texture and light in every spot'
   }
   const stone = new THREE.BoxGeometry(); assert.equal(bigFaces(stone), stone, 'anything else stays as it is');
 });
+
+test('L160: whoever leaves while their body still waits for its lighter shapes is let go, and waits again when they come back', () => {
+  const { scene, sun, camera, cull } = stage(), body = (name) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.9, 120, 60), new THREE.MeshStandardMaterial()); o.name = name; o.castShadow = true; o.position.set(0, 1, -30); return o; };
+  const waiting = () => cull.todo.map(([o]) => o.name).sort().join(), here = body('here'); let now = 0;
+  const frame = () => { scene.updateMatrixWorld(); cull.frame(camera, sun, now += 2000); cull.back(); };      // two seconds a picture: a computer on which nobody's turn ever comes
+  camera.position.set(0, 2, 0); scene.add(here); frame(); frame();
+  assert.equal(waiting(), 'here');
+  const guest = body('guest');
+  for (let k = 0; k < 5; k++) {
+    scene.add(guest); frame(); frame(); assert.equal(waiting(), 'guest,here', `visit ${k}`);
+    scene.remove(guest); frame(); assert.equal(waiting(), 'here', `gone after visit ${k}`);
+  }
+});
