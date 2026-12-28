@@ -8034,6 +8034,26 @@ captain.shopList = [
   { item: 40061, n: 1, price: 700, what: 'a fiberglass rod' },
   { item: 10223, n: 1, price: 2000, what: 'a mechanical fishing rod' },
 ];
+// F161 (CM: "yes for captain seahorse but make sure he wont sail you back"): at Lootalulu's harbour he sells the helmet of the deep and nothing else,
+// and he has no trips to offer: no 'passage' or 'travel' in here (server/test/old-helmet.test.mjs). The price is CM's (C7)
+const HELMET_PRICE = 100000;
+const helmetOffer = () => buyFrom(['helmet', 'helmet of the deep', 'buy'], `A helmet of the deep for ${HELMET_PRICE.toLocaleString('en-US')} gold? With it you breathe under the sea. But it is heavy: you walk at half your speed while you wear it.`, 5461, 1, HELMET_PRICE, 'a helmet of the deep');
+const HARBOUR_CAPTAIN = {
+  name: 'Captain Seahorse', hat: 'sailor', muteSpeech: true, answerOnlyWhenAsked: true,
+  greet: 'Ahoy, |PLAYERNAME|! My sailing days are over, but I still know the sea floor. I sell the helmet of the deep. Ask me about diving.',
+  farewell: 'Fair winds!', walkaway: 'Fair winds!', shopHello: 'One helmet of the deep, polished and dry.',
+  keywords: [
+    { keywords: ['diving', 'dive', 'dive spots', 'reef', 'underwater'], action: 'say', text: 'Two good places, both marked with buoys: the reef about 260 metres east of this harbour, and the coast about 260 metres west of Kyra\'s harbour. Put the helmet on, wade in and dive. Take it off down there and you shoot straight back up for air.', children: [] },
+    helmetOffer(),
+    { keywords: ['gully', 'first mate', 'another way', 'quest', 'mission'], action: 'say', text: 'Too much gold? Then ask Gully about the helmet, in Kyra\'s harbour. He was my first mate, and he lost mine.', children: [] },
+    { keywords: ['sail', 'boat', 'ship', 'trip', 'travel', 'passage', 'home', 'home island', 'hunting island', 'rookgaard', 'mainland', 'back'], action: 'say', text: 'No, matey. I sail nobody anywhere from here, and there is no way back to the Home Island. The big ship at the end of the pier goes to Kyra.', children: [] },
+    { keywords: ['kyra'], action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard.', children: [] },
+    { keywords: ['job', 'name'], action: 'say', text: 'Captain Seahorse, matey. You sailed with me once. Now I sell what a diver needs.', children: [] },
+  ],
+  shopList: [{ item: 5461, n: 1, price: HELMET_PRICE, what: 'a helmet of the deep', note: 'breathe under the sea, half your speed' }],
+};
+/** who `name` is in this area: the captain is somebody else at Lootalulu's harbour than at the helm of his boat */
+const npcDef = (name, area) => (name === 'Captain Seahorse' && area === 'lootalulu' ? HARBOUR_CAPTAIN : NPCS[name]);
 
 // v0.7.116 (owner): "There should be another character that's dressed in a classic farmer outfit with straw hat etc called
 // farmer john that sells seeds etc but he is in the mainland. On the tutorial island next to the fire there should be a little
@@ -8487,9 +8507,11 @@ NPCS['First Mate Gully'] = {
   greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, or if you need to sail.',
   farewell: 'Fair winds, |PLAYERNAME|.', walkaway: 'Landlubbers. Always in a hurry.',
   keywords: [
+    // F161: before the chart, so "helmet quest" is about the helmet (game/old-helmet.js)
+    hqAsk('hq-helmet', ['helmet', 'old helmet', 'diving', 'pirates', 'pirate island'], 'Then not a word to the captain.'),
     hqAsk('hq-gully', ['chart', 'sea chart', 'map', 'quest', 'island', 'settler', 'deed', 'mission'], 'Then I\'ll keep my rum and my secrets.'),
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'trip'], 'Suit yourself. The sea\'s not going anywhere.'),
-    { keywords: ['seahorse', 'captain'], action: 'say', text: 'The captain and I sailed every sea there is. He went back to ferrying young ones from the islands. I stayed here with my rum.', children: [] },
+    { keywords: ['seahorse', 'captain'], action: 'say', text: 'The captain and I sailed every sea there is. These days he sells diving helmets in Lootalulu\'s harbour. Mind you, don\'t tell him what became of his old one.', children: [] },
     { keywords: ['grizzly', 'grizzly adams', 'adams', 'rolling hills'], action: 'say', text: 'Grizzly Adams? Up on top of the Rolling Hills, about 400 metres north of here. The caves are in the same hills.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'First mate, retired. I know a way through the reefs to an island nobody else can find without my old chart.', children: [] },
   ],
@@ -8520,7 +8542,7 @@ NPCS['Harbourmaster Tobias'] = {
   ],
 };
 
-return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; } };
+return { get NPCS() { return NPCS; }, get npcDef() { return npcDef; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; } };
 })();
 
 // ===== app/sim/config.js
@@ -23920,6 +23942,64 @@ class HeadGear {
 }
 
 return { get DIVING_HELMET() { return DIVING_HELMET; }, get HELMET_MATS() { return HELMET_MATS; }, get helmetParts() { return helmetParts; }, get makeDivingHelmet() { return makeDivingHelmet; }, get HeadGear() { return HeadGear; } };
+})();
+
+// ===== app/game/old-helmet.js
+__M["app/game/old-helmet.js"] = (() => {
+// F161, "The Captain's Old Helmet" (CM: "yes that quest is good"): First Mate Gully lost Captain Seahorse's diving helmet to the pirates at dice.
+// From level 30 you drive the pirates off Pirate Island, open the chest in their camp, and the helmet of the deep is yours. The page and the
+// server (hq.mjs) both use this. State: inv.data.oldHelmet = { s, k: { creature: n } }, once for the whole character, whatever class they play.
+//   s 1  the hunt and then the chest    s 2  you have the helmet, Gully doesn't know yet    s 3  done
+const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
+const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure.';
+const helmetState = (inv) => (inv.data && inv.data.oldHelmet) || { s: 0, k: {} };
+const slain = (inv, name, n) => Math.min(n, (helmetState(inv).k || {})[name] || 0);
+const helmetReady = (inv) => OLD_HELMET.hunt.every(([name, , n]) => slain(inv, name, n) >= n);
+const tally = (inv) => OLD_HELMET.hunt.map(([name, many, n]) => `${many} ${slain(inv, name, n)}/${n}`).join(', ');
+/** Gully's old sea chart comes first for whoever is on it */
+const onChart = (inv) => { const s = (inv.L.homeQuest || {}).step; return s === 2 || s === 3; };
+/** Gully's answer. Returns { text, ask, started, exp } */
+function helmetTalk(inv, yes) {
+  const s = helmetState(inv).s;
+  if (s === 3) return { text: 'Keep it. The captain has bought a new one, and he charges a fortune for it. Dive at the buoys: some 260 metres west of here, or east of Lootalulu\'s harbour.' };
+  if (s === 2) {
+    inv.data.oldHelmet.s = 3;
+    return { exp: OLD_HELMET.exp, text: 'That\'s the one, dents and all! Keep it. The captain has bought a new one, and he charges a fortune for it. Dive at the buoys: some 260 metres west of here, or east of Lootalulu\'s harbour. And not a word to him!' };
+  }
+  if (s === 1) return { text: helmetReady(inv) ? 'The beach is quiet? Then open their chest, between the four tents.' : `The pirates still hold their beach. So far: ${tally(inv)}. ${WAY}` };
+  if (inv.level < OLD_HELMET.lvl) return { text: `The captain's old helmet? I had it once... Come back at level ${OLD_HELMET.lvl}, and I'll tell you where it went. Its new owners would gut you.` };
+  if (onChart(inv)) return { text: 'One thing at a time. First my sea chart, then I\'ll tell you about the helmet.' };
+  if (!yes) return { ask: true, text: 'Can you keep a secret? Years ago I borrowed the captain\'s diving helmet, and I lost it at dice. To pirates! It lies in a chest in their camp on Pirate Island. Get it, and it\'s yours. Will you go?' };
+  inv.data.oldHelmet = { s: 1, k: {} };
+  return { started: true, text: `Drive them off their beach first, or they'll never let you near the chest: ${OLD_HELMET.hunt.map(([, many, n]) => `${n} ${many}`).join(' and ')}. ${WAY}` };
+}
+/** a kill on Kyra's map: what to tell the player, or null */
+function helmetKill(inv, name) {
+  const st = helmetState(inv), h = OLD_HELMET.hunt.find(([who]) => who === name);
+  if (st.s !== 1 || !h || slain(inv, name, h[2]) >= h[2]) return null;
+  (st.k ||= {})[name] = (st.k[name] || 0) + 1;
+  return helmetReady(inv) ? 'The pirates have had enough. Open the chest between their tents!' : `Pirates: ${tally(inv)}`;
+}
+/** opens the pirates' chest: { text, got } */
+function helmetChest(inv) {
+  const st = helmetState(inv);
+  if (st.s !== 1) return { text: 'There is no chest for you here.' };
+  if (!helmetReady(inv)) return { text: `The pirates are watching this chest. ${tally(inv)}` };
+  st.s = 2;
+  const bagged = inv.giveOrStore(OLD_HELMET.item, 1);
+  return { got: true, text: `You found Captain Seahorse's old helmet of the deep!${bagged ? '' : ' Your backpack is full, so it went to your chest.'} Tell First Mate Gully in Kyra's harbour.` };
+}
+/** its line in the Quest Log, or null */
+function helmetRow(inv) {
+  const { s } = helmetState(inv), name = 'The Captain\'s Old Helmet';
+  if (s === 3 || !s && (inv.level < OLD_HELMET.lvl || onChart(inv))) return null;
+  return [name, !s ? 'First Mate Gully in Kyra\'s harbour has a secret. Ask him about the helmet.' : s === 2 ? 'You have the helmet of the deep. Tell First Mate Gully in Kyra\'s harbour.'
+    : helmetReady(inv) ? 'The pirates are beaten. Open the chest between the four tents of their camp on Pirate Island.' : `Drive the pirates off Pirate Island: ${tally(inv)}. ${WAY}`];
+}
+/** the corner box while you are on Kyra's map, or null */
+const helmetStep = (inv) => { const { s } = helmetState(inv); return s === 1 ? (helmetReady(inv) ? 'Next: open the pirates\' chest' : `Pirates · ${tally(inv)}`) : s === 2 ? 'Next: tell First Mate Gully' : null; };
+
+return { get OLD_HELMET() { return OLD_HELMET; }, get helmetState() { return helmetState; }, get helmetReady() { return helmetReady; }, get helmetTalk() { return helmetTalk; }, get helmetKill() { return helmetKill; }, get helmetChest() { return helmetChest; }, get helmetRow() { return helmetRow; }, get helmetStep() { return helmetStep; } };
 })();
 
 // ===== app/game/diving.js
@@ -48552,7 +48632,7 @@ class Npcs {
 
   // a puppet (Leafling in an outfit) standing at x, z
   async spawn(name, x, z, facing, parent, world, outfit = 'monk', opts = {}) {
-    const def = NPCS[name];
+    const def = opts.def || NPCS[name];
     if (!def) throw new Error('no NPC ' + name);
     const gen = this.gen || 0;
     // v0.7.297: "creature:Dwarf Miner:black": a creature's model (and hair colour) instead of the Leafling in an outfit
@@ -57421,7 +57501,7 @@ return { get FreezeMarks() { return FreezeMarks; } };
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
+const { NPCS, npcDef, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
 // ---------------------------------------------------------------- training yards
 // v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
 // how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
@@ -57471,6 +57551,7 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
+const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -61796,6 +61877,7 @@ function jobRows() {
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
     : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
+  const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : y.town === 'Svargrond' ? ' on the ice island (boat from the shore north-east of Venore)' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
@@ -61965,8 +62047,8 @@ function spawnAreaNpcs(key) {
   // v0.7.328: the home island quest's people (HQ_NPCS below; a map's NPC marker wins)
   for (const [area, nm, x, z, lx, lz] of (HQ_NPCS || [])) {   // (undefined until main.js has run that far: the first area)
     if (area !== key || placed.has(nm) || !NPCS[nm]) continue;
-    const sp = findStandSpot(world, x, z, { area: key, maxR: 5 }), d = NPCS[nm];
-    npcs.spawn(nm, sp.x, sp.z, Math.atan2(lx - sp.x, lz - sp.z), areaGroup, world, d.outfit || 'none', { y: sp.y }).catch((e) => console.error('NPC', e));
+    const sp = findStandSpot(world, x, z, { area: key, maxR: 5 }), d = npcDef(nm, key);
+    npcs.spawn(nm, sp.x, sp.z, Math.atan2(lx - sp.x, lz - sp.z), areaGroup, world, d.outfit || 'none', { y: sp.y, def: d }).catch((e) => console.error('NPC', e));
   }
   // v0.7.326 (Freddy): a training yard and its trainer in every town (TRAINERS in data/npcs.js)
   training.yards = training.yards.filter((Y) => Y.area !== key); training.on = null;
@@ -62021,8 +62103,10 @@ const suppliesText = () => {
   if (rats >= 3 && meat >= 5) return 'You have everything: 3 rats slain and 5 pieces of meat. Say yes when you want to sail.';
   return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.${rats < 3 ? ' ' + RAT_HINT : ''}`;
 };
+/** the captain at the helm of his boat; at Lootalulu's harbour he only has things to sell (F161) */
+const atTheHelm = (npc) => npc.def === NPCS['Captain Seahorse'];
 npcs.info = (npc, k) => {
-  if (npc.name !== 'Captain Seahorse') return null;
+  if (!atTheHelm(npc)) return null;
   if (k.topic === 'supplies') return { text: suppliesText(), ask: !voyageQuest.completed && voyageQuest.rats >= 3 && voyageMeat() >= 5 };
   // v0.7.105 (owner): "you can do a quest to get a net ... put that into captain seahorses dialog" / "a quest to get a shard"
   const r = k.topic === 'netjob' ? netJob(inv.L, 'ask') : k.topic === 'netjob-yes' ? netJob(inv.L, 'accept') : null;
@@ -62067,7 +62151,7 @@ npcs.takeFromBag = (id, k) => {
 };
 npcs.onSell = () => sfx.playCoins && sfx.playCoins(1);
 npcs.topicVisible = (npc, k) => {
-  if (npc.name !== 'Captain Seahorse') return true;
+  if (!atTheHelm(npc)) return true;
   const outbound = starterShore(ctrl.pos.z);
   if (k.route === 'hunt') return outbound;
   if (k.route === 'home') return !outbound;
@@ -62076,7 +62160,7 @@ npcs.topicVisible = (npc, k) => {
   return true;
 };
 npcs.greeting = (npc) => {
-  if (npc.name !== 'Captain Seahorse') return null;
+  if (!atTheHelm(npc)) return null;
   const outbound = starterShore(ctrl.pos.z);
   const route = outbound ? 'hunt' : 'home';
   const topic = npc.def.keywords.find((keyword) => keyword.route === route);
@@ -62108,7 +62192,7 @@ const seahorseBag = () => {
 { const greet0 = npcs.greeting;
   npcs.greeting = (npc) => {
     const g = greet0(npc);
-    if (!g || npc.name !== 'Captain Seahorse') return g;
+    if (!g || !atTheHelm(npc)) return g;
     const gift = seahorseBag();
     return gift ? { ...g, text: g.text.replace(/^(Ahoy, \|PLAYERNAME\|! )?/, (m) => (m || 'Ahoy, |PLAYERNAME|! ') + gift) } : g;
   }; }
@@ -63905,6 +63989,7 @@ const { guildTalk, guildRow, guildDone } = __M["app/game/mage-guild.js"];
 var HQ_NPCS = [
   ['lootalulu', 'Registrar Quill', 26.5, -64, 26.5, -70],
   ['lootalulu', 'Harbourmaster Tobias', -84, 266, -88, 276],
+  ['lootalulu', 'Captain Seahorse', -92, 270, -88, 276],   // F161
   ['newisland', 'First Mate Gully', 61, 236, 71.4, 250],
   ['homestead', 'Old Hester', -3.5, 11, 0, 30],   // v0.7.329: by the campfire, facing the harbour
 ];
@@ -64555,6 +64640,7 @@ function hqRows() {
 /** the corner box from the Mainland on: the one thing to do next (the Quest Log says how and where) */
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
+  if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   const hunt = !kitno.mission ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
   if (s.step === 0) return classKey() === 'none' && classOpen() ? 'Next: choose a class' : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
@@ -64571,6 +64657,13 @@ function mainlandStep() {
   return hunt || 'Settler\'s Isle is your home';
 }
 function hqTalk(npc, topic) {
+  if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)
+    const r = helmetTalk(inv, topic.endsWith('-yes'));
+    if (r.started || r.exp) { inv.save(); questSound(); }
+    if (r.exp) { inv.addExp(r.exp); hud.toast(`The Captain's Old Helmet: ${r.exp.toLocaleString()} exp`, 2.6); setTimeout(() => levelNotices(), 400); }
+    if (r.started) hqPirateChest();
+    return r;
+  }
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
   if (topic === 'hq-care') {   // v0.7.329: chapter 5
     if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
@@ -64633,6 +64726,7 @@ function hqTalk(npc, topic) {
   const r = hqTalk(npc, k.topic); inv.changed(); return r;
 }; }
 function hqKill(c) {
+  if (areaKey === OLD_HELMET.area && c.def) { const t = helmetKill(inv, c.def.name); if (t) { inv.save(); setTimeout(() => hud.toast(t, 2.2), 900); } }
   if (c && c.hqCamp === 'cave') return;   // v0.7.332: the lighthouse cave's guards aren't a camp
   const s = hqState();
   if (c.hqBoss && areaKey === 'newisland') { s.boss = true; inv.save(); setTimeout(() => hud.toast(s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.', 2.8), 900); return; }
@@ -64695,15 +64789,16 @@ var hqFor = null;
 function hqOnArea(key) {
   if (!hqHere) return;   // the first area loads before this part of main.js has run
   const old = hqFor && hqHere.area === areaGroup ? { ...hqHere } : null; hqHere.area = areaGroup;
-  hqHere.chest = null; hqHere.light = null; hqHere.boss = null; hqHere.house = null; hqHere.cave = null; hqHere.caveGuards = null;
+  hqHere.chest = null; hqHere.light = null; hqHere.boss = null; hqHere.house = null; hqHere.cave = null; hqHere.caveGuards = null; hqHere.pirates = null;
   if (!inv || !inv.L) return;
   if (old && hqFor !== inv.L) {   // the same place for another class: what the one before had here goes
     if (old.light) old.light.removeFromParent();
-    for (const o of [old.chest, old.house, old.cave]) if (o) { o.model.removeFromParent(); world.boxes = world.boxes.filter((b) => !(b.tag === 'landmark' && Math.abs((b.min[0] + b.max[0]) / 2 - o.x) < 0.01 && Math.abs((b.min[2] + b.max[2]) / 2 - o.z) < 0.01)); world._grid = null; }
+    for (const o of [old.chest, old.house, old.cave, old.pirates]) if (o) { o.model.removeFromParent(); world.boxes = world.boxes.filter((b) => !(b.tag === 'landmark' && Math.abs((b.min[0] + b.max[0]) / 2 - o.x) < 0.01 && Math.abs((b.min[2] + b.max[2]) / 2 - o.z) < 0.01)); world._grid = null; }
     for (const c of [...creatures.list]) if ((c.hqCamp || c.hqBoss) && !c.dead) creatures.despawn(c);
   }
   hqFor = inv.L;
   const s = hqState();
+  hqPirateChest();
   if (key === 'newisland' && s.step === 3 && !s.chart) {
     const sp = findStandSpot(world, HQ_CHART.x, HQ_CHART.z, { y: HQ_CHART.y + 0.3, area: key, keepY: true, inCave: true, allowRoof: true, maxR: 6 });
     const m = makeLandmark(QUEST_CHEST); m.position.set(sp.x, sp.y, sp.z); m.rotation.y = Math.atan2(HQ_CHART.bx - sp.x, HQ_CHART.bz - sp.z); m.userData.keep = true; areaGroup.add(m);
@@ -64724,6 +64819,14 @@ function hqOnArea(key) {
     }
   }
 }
+/** F161: the chest between the tents of the pirates' camp, for whoever Gully sent there */
+function hqPirateChest() {
+  if (areaKey !== OLD_HELMET.area || hqHere.pirates || helmetState(inv).s !== 1) return;
+  const sp = findStandSpot(world, OLD_HELMET.x, OLD_HELMET.z, { area: areaKey, maxR: 6 }), m = makeLandmark(QUEST_CHEST);
+  m.position.set(sp.x, sp.y, sp.z); m.rotation.y = 0; areaGroup.add(m);
+  world.addBox(sp.x - 0.42, sp.y, sp.z - 0.42, sp.x + 0.42, sp.y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' }); world._grid = null;
+  hqHere.pirates = { x: sp.x, y: sp.y, z: sp.z, model: m };
+}
 function hqGuardian(c, s) {
   if (s.boss || Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) > 40 || Math.abs(c.y - ctrl.pos.y) > 6) return;
   if (hqHere.boss && (hqHere.boss === 'coming' || (!hqHere.boss.dead && creatures.list.includes(hqHere.boss)))) return;
@@ -64732,6 +64835,14 @@ function hqGuardian(c, s) {
   creatures.spawn(HQ_CHART.boss, bs.x, bs.z, 0, bs.y).then((r) => { if (r) r.hqBoss = true; hqHere.boss = r || null; }).catch((e) => { hqHere.boss = null; console.warn('chart guardian', e); });
 }
 function hqContext(P) {
+  if (areaKey === OLD_HELMET.area && hqHere.pirates && helmetState(inv).s === 1) {   // F161
+    const c = hqHere.pirates;
+    if (Math.hypot(c.x - P.x, c.z - P.z) < 2 && Math.abs(c.y - P.y) < 1.8) return { label: 'Open the pirates\' chest', act: 'helmet', run: () => {
+      const r = helmetChest(inv);
+      if (r.got) { inv.changed(); inv.save(); itemSound(); spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0x9adfff }); spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+ helmet of the deep', ['#ffffff', '#9adfff'], { h: 0.2, life: 1.8, rise: 0.5 }); }
+      hud.toast(r.text, r.got ? 4 : 2.6);
+    } };
+  }
   if (areaKey === 'homestead' && hqHere.cave) {   // v0.7.332
     const c = hqHere.cave, s = hqState();
     hqCaveGuards(c, s);
@@ -68687,7 +68798,9 @@ if (ONLINE) {
       if (q.home > was.home) { questSound(); const text = { 1: '+1 quest point', 2: 'Deed to Settler\'s Isle', 6: '+2 quest points' }[q.home]; if (text) say(text); }
     };
     const show = items._show, context = hqContext;
+    let oldHelmet = null;   // F161: how far the captain's old helmet was, for its sounds
     const follow = () => {
+      { const h = helmetState(inv).s, was = oldHelmet; oldHelmet = h; if (was != null && h > was) { if (h === 2) { itemSound(); spellFx.text(overPos(2.1), '+ helmet of the deep', '#9adfff', { h: 0.18 }); } else questSound(); } }
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
       const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count } };   // Grizzly Adams' missions
       if (inv.data.leftTutorial) inv.data.mainlandReached = true;
@@ -68695,12 +68808,13 @@ if (ONLINE) {
       if (areaLoading || !world || !hqHere) return;
       const s = hqState();
       if (areaKey === 'newisland' && s.step === 3 && !s.chart && !hqHere.chest) hqOnArea('newisland');
+      hqPirateChest();
       if (areaKey === 'homestead') { if (s.step >= 5) hqLightUp(); if (s.step >= 6) hqHouseChest(); if (s.step >= 5 && !s.cave) hqCaveChest(); }
     };
     items._show = function () { show.call(this); try { follow(); } catch (e) { console.warn('quests', e); } };
     hqContext = (P) => {
       const c = context(P);
-      return c && { ...c, run: () => net.request({ t: 'hq', act: areaKey === 'newisland' ? 'chart' : c.label === 'Light the lighthouse' ? 'light' : 'cave' }) };
+      return c && { ...c, run: () => net.request({ t: 'hq', act: c.act || (areaKey === 'newisland' ? 'chart' : c.label === 'Light the lighthouse' ? 'light' : 'cave') }) };
     };
   }
   // training yards: the server trains you on its own clock and says what you gain; the swings here are only for show

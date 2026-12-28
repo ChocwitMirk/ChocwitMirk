@@ -13,6 +13,9 @@
 //           Harbourmaster Tobias sail you there, and `hq { act: 'cave' }` opens the lighthouse cave's chest once its guards are dead
 //   step 6  done: the house chest by Hester's campfire opens your depot (inventory.mjs asks ctx.homeChest)
 //
+// Gully also sends you for the captain's old helmet of the deep (F161): the game's own app/game/old-helmet.js, with its chest on Pirate
+// Island opened by `hq { act: 'helmet' }`.
+//
 // The numbers are the game's (test/hq.test.mjs fails if the game changes them).
 
 import { change, inventoryOf } from './inventory.mjs';
@@ -26,6 +29,7 @@ export const HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
 export const HQ_NPCS = [
   ['lootalulu', 'Registrar Quill', 26.5, -64],
   ['lootalulu', 'Harbourmaster Tobias', -84, 266],
+  ['lootalulu', 'Captain Seahorse', -92, 270],
   ['newisland', 'First Mate Gully', 61, 236],
   ['homestead', 'Old Hester', -3.5, 11],
 ];
@@ -135,9 +139,16 @@ export function hqTalk(ctx, session, name, topic) {
 
 // ---------- the places: the chart's chest, the camps, the lighthouse, the cave's chest
 
-const spots = new Map();   // 'chart' | 'cave' -> { x, y, z }: where the game puts the chest (worked out once)
+const spots = new Map();   // 'chart' | 'cave' | 'helmet' -> { x, y, z }: where the game puts the chest (worked out once)
 function spotOf(ctx, which) {
   if (spots.has(which)) return spots.get(which);
+  if (which === 'helmet') {
+    const { area, x, z } = helmet(ctx).OLD_HELMET;
+    if (!ctx.world.areas.has(area)) return null;
+    const at = ctx.world.standSpot(area, x, z, { maxR: 6 });
+    spots.set(which, at);
+    return at;
+  }
   const [area, c] = which === 'chart' ? ['newisland', HQ_CHART] : ['homestead', HQ_CAVE];
   if (!ctx.world.areas.has(area)) return null;
   const s = ctx.world.standSpot(area, c.x, c.z, { y: c.y + 0.3, keepY: true, inCave: true, allowRoof: true, maxR: which === 'chart' ? 6 : 4 });
@@ -223,11 +234,41 @@ function counts(ctx, creature, session) {
   }
 }
 
+// ---------- the captain's old helmet (F161)
+
+const helmet = (ctx) => ctx.game['app/game/old-helmet.js'];
+/** Gully's answer about it, inside a change() */
+function helmetTalk(ctx, session, topic) {
+  const inv = inventoryOf(ctx, session), r = helmet(ctx).helmetTalk(inv, topic.endsWith('-yes'));
+  if (r.exp) {
+    const lv = inv.addExp(r.exp);
+    say(session, `The Captain's Old Helmet: ${r.exp.toLocaleString('en-US')} exp${lv ? `. You advanced to level ${lv}!` : ''}`, 'note');
+  }
+  return { text: r.text, ...(r.ask && { ask: true }) };
+}
+function helmetKilled(ctx, creature, killer) {
+  const { OLD_HELMET, helmetKill } = helmet(ctx);
+  if (!killer?.character || creature.friend || killer.area !== OLD_HELMET.area || !OLD_HELMET.hunt.some(([name]) => name === creature.def?.name)) return;
+  for (const s of ctx.questers?.(killer) ?? [killer]) {   // the party close by too, once party.mjs says who that is (Q59)
+    const inv = inventoryOf(ctx, s);
+    let text = null;
+    change(ctx, [s], () => { text = helmetKill(inv, creature.def.name); if (text) inv.changed(); });
+    if (text) say(s, text, 'note');
+  }
+}
+
 // ---------- hq { act }: what the game's "Open the chest" / "Light the lighthouse" buttons ask for
 
 function act(session, msg, ctx) {
   const inv = inventoryOf(ctx, session), s = hqState(inv), P = session.pos, C = ctx.creatures?.get(session.area);
   const no = (text) => say(session, text, 'warn');
+  if (msg.act === 'helmet') {
+    const c = session.area === helmet(ctx).OLD_HELMET.area && spotOf(ctx, 'helmet');
+    if (!c || !near(P, c, 2.6, 1.8)) return no('There is no chest for you here.');
+    let r = null;
+    change(ctx, [session], () => { r = helmet(ctx).helmetChest(inv); if (r.got) inv.changed(); });
+    return r.got ? say(session, r.text, 'note') : no(r.text);
+  }
   if (msg.act === 'chart') {
     const c = session.area === 'newisland' && s.step === 3 && !s.chart && spotOf(ctx, 'chart');
     if (!c || !near(P, c, 2.6, 1.8)) return no('There is no chest for you here.');
@@ -286,10 +327,10 @@ export function start(ctx) {
   ctx.npcInfo = (session, name, topic) => {
     if (!String(topic || '').startsWith('hq-')) return before?.(session, name, topic) ?? null;
     let r = null;
-    change(ctx, [session], () => { r = hqTalk(ctx, session, name, topic); inventoryOf(ctx, session).changed(); });
+    change(ctx, [session], () => { r = topic.startsWith('hq-helmet') ? helmetTalk(ctx, session, topic) : hqTalk(ctx, session, name, topic); inventoryOf(ctx, session).changed(); });
     return r;
   };
   const others = ctx.homeChest;   // decor.mjs's loot chests
   ctx.homeChest = (session, reach) => homeChest(ctx, session, reach) || !!others?.(session, reach);
-  ctx.on('creature:death', (creature, killer) => killed(ctx, creature, killer));
+  ctx.on('creature:death', (creature, killer) => { killed(ctx, creature, killer); helmetKilled(ctx, creature, killer); });
 }

@@ -43,7 +43,7 @@ function message(ctx, me) {
     pluck: () => ({ yaw }),
     dis: () => ({ d: one([null, { k: 'l', n: 'Wolf' }, { k: 'i', id: item, n: 1 }]) }),
     train: () => ({ station: one(['melee', 'archery', 'spar', 'magic']), on: rnd() < 0.6 }),
-    hq: () => ({ act: one(['chart', 'light', 'cave']) }),
+    hq: () => ({ act: one(['chart', 'light', 'cave', 'helmet']) }),
     fish: () => ({ caught: rnd() < 0.5, ...(rnd() < 0.7 && { kind: one([2667, 2669, 2670, 1, item]) }), x: P.x + near(), z: P.z + near(), ...(rnd() < 0.5 && { bait: true }) }),
     card: () => ({ d: one(['hunter', 'driftwood', word()]) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
