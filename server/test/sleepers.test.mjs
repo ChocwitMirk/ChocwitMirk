@@ -256,7 +256,9 @@ test('CM\'s rule: no signing off or sleeping within 60 seconds of a battle, with
   await refused('a player hit her');
   assert.ok(battleLeft(b.me) > 0, 'and whoever hit her');
 
-  // closing the game can't be stopped: a bed doesn't protect her until the 60 seconds are over
+  // closing the game can't be stopped: a bed doesn't protect her until the 60 seconds are over. (After a fight with a player she would
+  // stand there awake first, wherever her bed is: stay-in-fight.test.mjs. Here a creature was the last)
+  a.me.fightAt = 0;
   const { bedNear } = ctx.buildings, bed = { kind: 'bed', ...a.me.pos };
   ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
   t.after(() => { ctx.buildings.bedNear = bedNear; });

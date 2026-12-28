@@ -77,7 +77,7 @@ const inBattle = (session) => { session.battleAt = Date.now(); };
 export const battleLeft = (session) => (session.dead ? 0 : Math.max(0, Math.ceil(((session.battleAt ?? 0) + BATTLE_MS - Date.now()) / 1000)));
 /** L157: milliseconds they still have to stay in the world after closing the game (players.mjs): the rest of the 60 seconds after a fight
  *  with a player (session.fightAt), unless nobody could attack them where they are */
-const fightLeft = (ctx, session) => (session.dead || !(session.character.hp > 0) || !ctx.config.world.pvp || spareAwake(ctx, { area: session.area, x: session.pos.x, y: session.pos.y, z: session.pos.z }, session.character) ? 0 : Math.max(0, (session.fightAt ?? 0) + BATTLE_MS - Date.now()));
+const fightLeft = (ctx, session) => (session.dead || !(session.character.hp > 0) || !ctx.config.world.pvp || spareAwake(ctx, { area: session.area, x: session.pos.x, y: session.pos.y, z: session.pos.z }, session.character) ? 0 : Math.max(0, Math.min(session.fightAt ?? 0, session.battleAt ?? 0) + BATTLE_MS - Date.now()));   // (a fight is a battle too: whoever may sign off has none left)
 /** once a second: their game hears of the last blow, for its Log out button and beds */
 function tellBattle(session) {
   if (!session.battleAt || session.battleTold === session.battleAt) return;
@@ -202,7 +202,7 @@ function fallAsleep(ctx, session) {
   const c = session.character, { area } = session, bed = ctx.buildings?.bedNear?.(area, session.pos) ?? null;
   const at = bed ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
   // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
-  if (session.stays) session.battleAt = session.closedIn;   // blows they took while they stood there don't make it longer
+  if (session.stays && !session.back) session.battleAt = session.closedIn;   // blows they took while they stood there don't make it longer
   const stays = !session.back && c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level));
   const row = stays && (bed || !ctx.stopping) ? { characterId: c.id, area, ...at } : null;
   const left = battleLeft(session);   // they closed the game in a battle

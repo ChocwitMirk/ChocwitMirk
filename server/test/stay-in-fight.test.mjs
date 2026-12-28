@@ -126,6 +126,7 @@ test('coming back in that time: in their body, with its health, and loading the 
   assert.equal(w.me.character.hp, hp);
   assert.ok(Math.hypot(w.me.pos.x - pos.x, w.me.pos.z - pos.z) < 0.5);
   assert.ok(w.me.motion.first, 'her map still loads');
+  assert.ok(ctx.battleLeft(w.me) >= 58, 'the last blow she took counts for signing off');
   assert.ok(hit(hugo, vera.id, 5) > 0);
   assert.ok(!hugo.got.some((m) => m.t === 'leave' && m.id === vera.id));
   assert.ok(!body('lootalulu', vera.id));
@@ -146,4 +147,16 @@ test('an admin puts them out, and a server that stops keeps nobody', { timeout: 
   assert.ok(ctx.players.get(vera.id)?.stays);
   await server.stop();
   assert.equal(ctx.players.size, 0);
+});
+
+test('when everybody from outside loses the line at once, it is nobody\'s own doing and nobody has to stand there', { timeout: 60000 }, async (t) => {
+  const { ctx, person, hit, street } = await world(t), vera = await person('Vera', 20000), hanna = await person('Hanna', 60000);
+  const v = await vera.join(), h = await hanna.join();
+  put(v, street); put(h, street, 0.8);
+  for (const [p, ip] of [[v, '203.0.113.5'], [h, '198.51.100.7']]) { p.me.ip = ip; p.me.home = ip; }   // two homes (addresses for examples)
+  hit(h, vera.id, 5);
+  await pull(v);
+  assert.ok(ctx.players.get(vera.id)?.stays, 'the first might have done it herself');
+  h.ws.terminate();
+  await until('both are gone', () => !ctx.players.size);
 });
