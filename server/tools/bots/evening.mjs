@@ -10,6 +10,9 @@
 //   node tools/bots/evening.mjs --day --minutes 480 --out day         a server nobody stops (L128): two parties of three, and a stranger who
 //                                                                    comes once, every round. Every hour a line about the disk as well
 //
+//   node tools/bots/evening.mjs --brawl --players 30 --minutes 20    all of them against each other in the middle of Carlin (L149), with runes, fire
+//                                                                    and energy on the ground. Whoever dies is back after three seconds
+//
 // To compare two versions, copy the three files evening*.mjs and lag.mjs into the older one's server/tools and run both.
 //
 // A round is eight scenes. In seven of them each party does something of its own, and in the last all eight fight in one place.
@@ -29,9 +32,9 @@ import { checkServer } from '../../shared/protocol.mjs';
 import { createWorld } from '../../src/world/index.mjs';
 import { startLag } from '../lag.mjs';
 
-const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, day: { type: 'boolean', default: false }, snapshots: { type: 'string' } } });
+const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, day: { type: 'boolean', default: false }, brawl: { type: 'boolean', default: false }, snapshots: { type: 'string' } } });
 if (!(+opt.scene > 5 && +opt.minutes > 0)) { console.error('--scene is the length of a scene in seconds (more than 5), --minutes how long it all takes'); process.exit(1); }
-const STEPS = (opt.players ?? (opt.day ? '6' : '8')).split(',').map(Number), CROWD = !!opt.players, SIZE = opt.day && !CROWD ? 3 : 4, COUNT = Math.max(...STEPS), SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], MAPS = ['rookgaard', 'island', 'lootalulu', 'homestead', 'newisland'], JOBS = ['fight', 'build', 'fight', 'trade'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
+const STEPS = (opt.players ?? (opt.brawl ? '30' : opt.day ? '6' : '8')).split(',').map(Number), CROWD = !!opt.players || opt.brawl, SIZE = opt.day && !CROWD ? 3 : 4, COUNT = Math.max(...STEPS), SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], MAPS = ['rookgaard', 'island', 'lootalulu', 'homestead', 'newisland'], JOBS = ['fight', 'build', 'fight', 'trade'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
 const SCENES = ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
 const FIGHT = {
   knight: { reach: 1.3, kind: 'melee', every: 0.6, spells: ['berserk', 'groundshaker', 'whirlwindThrow'] },
@@ -54,6 +57,7 @@ const ask = (name, args) => new Promise((yes, no) => { waiting.set(++asked, { ye
 
 // ---------- a player
 const game = loadGameModules().modules, { Controller } = game['app/sim/controller.js'], { MOVE } = game['app/sim/config.js'], world = await createWorld({ game });
+let BRAWL = null;   // the runes of each class, once the brawl is on
 const count = { sent: 0, sentBytes: 0, got: 0, bytes: 0, fixes: 0, broke: 0, back: 0, slowest: 0 }, warned = {}, bad = {}, did = {}, sizes = {}, pings = [];
 const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 
@@ -111,7 +115,8 @@ class Player {
       case 'pinv': this.send({ t: 'party', op: 'accept' }); break;
       case 'party': this.members = m.members?.length ?? 0; break;
       case 'stay': add(warned, `${m.to}: ${m.message}`); break;
-      case 'died': add(did, 'deaths'); break;
+      case 'died': add(did, 'deaths'); this.hp = 1; break;
+      case 'stats': this.hp = m.hp / m.maxHp; break;
       case 'raid': for (const k of ['warn', 'start', 'stole', 'report', 'off']) if (m[k]) add(did, `raid ${k}`); if (m.report) add(did, `raid ${m.report.outcome}`); break;
       case 'sys': if (m.kind === 'warn') add(warned, m.text.replace(/\d+/g, '#').replace(/Player \w+/g, 'Player')); break;
       case 'pong': pings.push(performance.now() - this.pingAt); this.pingAt = 0; break;
@@ -147,6 +152,25 @@ class Player {
     return true;
   }
 
+  /** L149: against whoever is nearest, with blows, spells and a rune every two seconds */
+  brawl() {
+    const P = this.body.pos, F = FIGHT[this.vocation], far = (o) => Math.hypot(o.body.pos.x - P.x, o.body.pos.z - P.z);
+    if (!F) return false;
+    if (!(this.foe?.on && this.foe.area === this.area && this.foeUntil > Date.now())) {
+      this.foe = here.filter((o) => o !== this && o.on && o.area === this.area && far(o) < 60).sort((a, b) => far(a) - far(b))[Math.floor(Math.random() * 3)]; this.foeUntil = Date.now() + 6000;
+    }
+    const o = this.foe; if (!o) return false;
+    const d = far(o), Q = o.body.pos; this.gait = 'sprint'; this.angle = Math.atan2(Q.x - P.x, Q.z - P.z); this.rest = d < F.reach;
+    this.hitIn -= 1 / SENDS; this.castIn -= 1 / SENDS; this.runeIn = (this.runeIn ?? Math.random() * 2) - 1 / SENDS; this.healIn = (this.healIn ?? 0) - 1 / SENDS;
+    if (this.hp < 0.5 && this.healIn <= 0) { this.healIn = 1.05; add(did, 'healed'); this.send({ t: 'rune', rune: BRAWL[this.vocation][0] }); }
+    if (d < 14 && this.runeIn <= 0) { this.runeIn = 2.05; const all = BRAWL[this.vocation].slice(1), rune = pick(all); add(did, 'runes'); this.send({ t: 'rune', rune, ...(['sd', 'hmm', 'icicle', 'paralyze'].includes(rune) ? { target: { player: o.id } } : { x: r2(Q.x), y: r2(Q.y), z: r2(Q.z) }) }); }
+    if (!this.rest) return true;
+    this.body.facing = this.angle;
+    if (this.hitIn <= 0) { this.hitIn = F.every; add(did, 'blows'); this.send({ t: 'attack', target: { player: o.id }, kind: F.kind, ...(F.move && { move: F.move, power: 0.6 }) }); this.send({ t: 'fx', ar: this.area, o: 's', n: 'swing', a: ['jab1', 0] }); }
+    if (this.castIn <= 0) { this.castIn = 2.2; add(did, 'spells'); this.send({ t: 'cast', spell: F.spells[this.turn = ((this.turn ?? 0) + 1) % F.spells.length], target: { player: o.id } }); }
+    return true;
+  }
+
   /** one fifteenth of a second */
   play() {
     if (!this.on) return;
@@ -154,6 +178,7 @@ class Player {
     if (this.still) this.rest = true;
     else if (this.shy > Date.now()) this.rest = false;
     else if (this.rival && this.duel(this.rival)) this.turnIn = 0;
+    else if (BRAWL && this.brawl()) this.turnIn = 0;
     else if (this.fights && this.hunt()) this.turnIn = 0;
     else if (--this.turnIn <= 0) { this.angle = Math.random() * 7; this.gait = Math.random() < 0.4 ? 'sprint' : 'run'; this.rest = Math.random() < 0.3; this.turnIn = 15 + Math.random() * 45; }
     for (let i = 0; i < 4; i++) b.step({ moveX: this.rest ? 0 : Math.sin(this.angle), moveZ: this.rest ? 0 : Math.cos(this.angle), gait: this.gait, jumpPressed: !this.still && Math.random() < 0.005, jumpHeld: true }, 1 / 60);
@@ -289,8 +314,31 @@ async function together(ps) {
   for (const p of ps.slice(1)) if (!(p.members > 1)) { ps[0].send({ t: 'party', op: 'invite', id: p.id }); await p.until(() => p.members > 1, 1500); }
 }
 
+async function over() {
+  log(`done: ${JSON.stringify(did)}`); log(`told: ${JSON.stringify(warned, null, 1)}`); log(`wrong: ${JSON.stringify(bad, null, 1)}`);
+  clearInterval(beat); done = true; for (const p of players) p.away = true;
+  log(`the server's log: ${JSON.stringify(await ask('stop'), null, 1)}`);
+  process.exit(0);
+}
+
+/** L149: the same fight for as long as you like, measured minute by minute; the memory after every second one */
+async function brawl() {
+  BRAWL = await ask('brawl', { ids: here.map((p) => p.id) });
+  await sleep(5000);
+  const rows = [], memory = [];
+  while ((Date.now() - began) / 60000 < +opt.minutes + 0.5) {
+    const before = { ...count }, was = { ...sizes }, at = pings.length, r = await ask('measure', { seconds: SCENE }), P = pings.slice(at).sort((a, b) => a - b), each = (v) => +(v / 1024 / SCENE / here.length).toFixed(2);
+    Object.assign(r, { down: each(count.bytes - before.bytes), msgs: Math.round((count.got - before.got) / SCENE / here.length), fixes: count.fixes - before.fixes, broke: count.broke - before.broke, ping: Math.round(P[P.length >> 1] ?? 0), ping95: Math.round(P[Math.floor(P.length * 0.95)] ?? 0), types: Object.fromEntries(Object.entries(sizes).map(([t, v]) => [t, each(v - (was[t] ?? 0))]).sort((a, b) => b[1] - a[1]).slice(0, 7)) });
+    rows.push(r);
+    log(`tick ${r.mean} mean, ${r.p50} / ${r.p99} / ${r.max} ms, ${r.slow} slow; with messages ${r.load.mean} mean, ${r.load.p99} / ${r.load.max}, ${r.load.slow} slow; stall ${r.stall}, cpu ${r.cpu}%, ${r.deaths} deaths, ${r.lies.fields} fields, ${r.lies.walls} walls, ${r.down} KB/s, ${r.msgs} msg/s, ping ${r.ping} / ${r.ping95}, ${r.fixes} fixes, ${r.broke} lines broke | ${Object.entries(r.pieces).map(([k, v]) => `${k} ${v}`).join(', ')} | ${Object.entries(r.asked).map(([k, q]) => `${k} ${q.n}x ${q.ms} (${q.max})`).join(', ')} | ${Object.entries(r.types).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    if (rows.length % 2) { memory.push({ minute: +minute(), ...(await ask('memory', {})) }); log(`   memory ${JSON.stringify(memory.at(-1))}`); }
+    fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ rows, memory, did, warned, bad, count, said: await ask('said') }, null, 1));
+  }
+}
+
 /** L90: half of the groups hunt, on all maps, the others build and trade, and they change places after every scene */
 async function crowd() {
+  if (opt.brawl) { await brawl(); return over(); }
   const steps = [];
   log(`${COUNT} players on ${url}`);
   for (const [n, size] of STEPS.entries()) {
@@ -314,10 +362,7 @@ async function crowd() {
     log(`   ${size} players: ${JSON.stringify({ ...steps[n], rows: undefined })}`);
     fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ steps, did, warned, bad, count, said: await ask('said') }, null, 1));
   }
-  log(`done: ${JSON.stringify(did)}`); log(`told: ${JSON.stringify(warned, null, 1)}`); log(`wrong: ${JSON.stringify(bad, null, 1)}`);
-  clearInterval(beat); done = true; for (const p of players) p.away = true;
-  log(`the server's log: ${JSON.stringify(await ask('stop'), null, 1)}`);
-  process.exit(0);
+  return over();
 }
 
 // ---------- the evening

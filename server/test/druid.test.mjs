@@ -83,6 +83,16 @@ test('the druid: spells, rods, healing, conjuring and poison', async (t) => {
     await used(w.mana * (big ? 3 : 1), `${w.id} ${move}`);
     assert.equal(side.hp < 1e6, big, `${move} and the one beside it`);
   }
+  // L154: each hits at its whole reach, and not 4 m beyond it
+  const { shotRange } = await import('../src/combat.mjs'), { MOVES } = ctx.game['app/data/attacks.js'], away = bear(-9, 0);
+  for (const w of rods) {
+    wear(w.id); fresh();
+    const reach = shotRange(ctx.game, MOVES.rodBolt, inv.equipped('weapon')), put = (d) => Object.assign(away, { hp: 1e6, x: P.x - d, z: P.z, kx: 0, kz: 0, trail: [] }), ask = () => p.send({ t: 'attack', target: { nid: away.nid }, kind: 'wand', move: 'rodBolt' });
+    assert.ok(reach >= 10, `${w.id} ${reach}`);
+    put(reach + 4); ask(); put(reach + 4); await new Promise((r) => setTimeout(r, 60)); assert.equal(away.hp, 1e6, `${w.id} too far`); assert.equal(c.mana, 5000);
+    put(reach + (away.radius || 0.2)); ask(); await until(`${w.id} at ${reach} m`, () => away.hp < 1e6);
+  }
+  C.remove(away);
 
   // healing runes: yourself, or the creature you aim at
   for (const rune of RUNES.filter((r) => r.kind === 'heal')) {
