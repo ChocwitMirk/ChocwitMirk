@@ -29,6 +29,8 @@ test('a beginner survives the places he names for the first mission, or he warns
   assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
   assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('on Lootalulu'), 'the safe one first');
   assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
+  // H11: nothing comes back while a player stands within 20 metres. Waiting in the cave brought no rat in four and a half minutes
+  assert.match(PREY.rat.where, /go outside for a minute or two, and they are back/); assert.match(PREY.cyclops.where, /once you walk off/);
   assert.match(PREY.spider.where, /^Poison spiders.*Tarantulas count too, but they are much stronger/);
 });
 
