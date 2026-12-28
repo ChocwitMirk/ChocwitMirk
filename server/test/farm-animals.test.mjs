@@ -91,3 +91,12 @@ test('with something in your arms the button puts it down, also beside the Farme
   assert.equal(button({ npc: catalog, held: { name: 'wooden crate' } }).sub, '', 'only an egg says how warm it is');
   assert.match(button({ npc: { name: 'Tobias', def: {} }, held }).label, /^Talk to/, 'people still come first');
 });
+
+test('F193: an animal says how it is, and what it eats once it is hungry', () => {
+  const { Farm } = loadGameModules().modules['app/game/farm.js'], { clock } = loadGameModules().modules['app/game/clock.js'];
+  const f = new Farm({ creatures: {}, carry: { objs: [] }, inv: null }), hen = f.newAnimal('chicken', 0, 0, { sex: 'f', adult: true, hunger: 0.2 });
+  assert.equal(f.how(hen), 'fed');
+  hen.hunger = 0.55; assert.match(f.how(hen), /^hungry · eats \w+, \w+ or red apple$/);
+  hen.hunger = 1.1; assert.match(f.how(hen), /^starving · eats /);
+  assert.match(f.how(f.newAnimal('pig', 0, 0, { born: clock.now(), hunger: 0 })), /^growing 0% · fed$/);
+});

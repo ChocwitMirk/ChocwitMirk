@@ -103,7 +103,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
+| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `free`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
 | server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `foe?`, `summon?` | This creature is that player's pet, and whether they're riding it. `foe` (L63): the `nid` of the creature it's fighting, sent by itself or on your order. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
 | server → client | `soul` | `nid`, `id?`, `kind?`, `x?`, `y?`, `z?`, `secs`, `taken?` | The body of your dead pet lies there for `secs` more seconds: sent when you come back to the area. `secs: 0`, to everyone in the area: it is gone (`taken`: a soul shard took its soul) |
 
@@ -118,6 +118,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
   `ignore` (bool) and `name` (up to 16 letters, empty clears it). `recall` (L63) needs no `nids`: my pets that wait in another area follow me again and come to me; `val`: only those of this
   `group`. Orders are the game's own, kept in the pet's record.
 - `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
+- `free` (`nid`): that pet leaves me for good.
 - Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
   other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
 

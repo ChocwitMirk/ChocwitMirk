@@ -218,6 +218,27 @@ test('pets and mounts on a server', async (t) => {
     await until('it stands there again', () => mine(id));
   });
 
+  await t.test('F193: told to stay on another map, then sealed: out of the shard it comes with you; and you can let a pet go for good', async () => {
+    const { id } = pets()[0], use = (item) => anna.send({ t: 'inv', op: 'use', from: `bag:${anna.inv().bagIndex(item)}`, item });
+    change(ctx, [anna.s], () => { Object.assign(pets()[0].cmd, { move: 'stay', stay: { x: 0, y: 0, z: 0, area: 'rookgaard' } }); anna.inv().give(SHARD); });
+    anna.got.length = 0; use(SHARD); await anna.said(/goes into the soul shard/);
+    Object.assign(anna.inv().L.shardPets[0].cmd.stay, { area: 'lootalulu' });
+    use(RAT_SHARD); await anna.said(/\(level \d+\) bursts out/);
+    assert.equal(pets()[0].cmd.move, 'follow'); assert.ok(mine(id));
+    // three that fit in no shard: it says what helps, and one can go
+    const kept = structuredClone(pets());
+    change(ctx, [anna.s], () => { pets().splice(0, 9, ...['Wolf', 'Bear', 'Sheep'].map((kind, i) => ({ id: `p${i}full`, kind, exp: 0, skill: 10, tries: 0 }))); anna.inv().give(RAT_SHARD); anna.inv().changed(); });
+    use(RAT_SHARD); await anna.said(/already have 3 pets\. Let one go first/);
+    await until('the bear', () => mine('p1full'));
+    const bear = mine('p1full'), theirs = bear.nid;
+    ben.pet({ op: 'free', nid: theirs }); await ben.said(/Go closer to your pet/);
+    assert.equal(pets().length, 3, "nobody lets go somebody else's");
+    anna.pet({ op: 'free', nid: theirs }); await anna.said(/Bear goes back to the wild\./);
+    assert.deepEqual(pets().map((r) => r.kind), ['Wolf', 'Sheep']); assert.ok(!mine('p1full') && !C.byNid(theirs));
+    change(ctx, [anna.s], () => { pets().splice(0, 9, ...kept); anna.inv().takeOne(anna.inv().bagIndex(RAT_SHARD)); anna.inv().changed(); });
+    await until('the rat again', () => mine(id));
+  });
+
   await t.test('L150: with a full backpack its shard joins those in the chest, and all of them come out again', async () => {
     const { id } = pets()[0], inv = anna.inv(), had = structuredClone([inv.L.bag, inv.L.stack, inv.data.chest, inv.data.chestStack]);
     const use = (item) => anna.send({ t: 'inv', op: 'use', from: `bag:${inv.bagIndex(item)}`, item });

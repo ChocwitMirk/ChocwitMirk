@@ -6016,7 +6016,7 @@ const CAPTURE_GOODS = [
   { id: SOUL_SHARD, name: 'soul shard', kind: 'shard', art: 'soul_shard', icon: '🔷', weight: 2,
     desc: 'An empty soul shard. A creature you catch with a net goes into it, like a cryopod. Use it to put a creature that follows you into it.' },
   { id: DEAD_SHARD, name: 'soul shard (fallen pet)', kind: 'shard', art: 'soul_shard', glow: true, icon: '💀', weight: 2.5,
-    desc: 'A soul shard holding the soul of a pet that died. Only a necromancer can bring it back to life.' },
+    desc: 'A soul shard holding the soul of a pet that died. Only Necromancer Mortis, by the dragon lords in the west of Kyra, can bring it back to life.' },
   ...Object.entries(CATCHABLE).map(([kind, v]) => ({
     id: v.filled, name: 'soul shard (' + kind.toLowerCase() + ')', kind: 'shard', art: 'soul_shard', glow: true, icon: '💠', weight: 2.5, holds: kind,
     desc: `A soul shard holding a ${kind.toLowerCase()}. Use it to let the ${kind.toLowerCase()} out: it follows you, and the empty shard comes back to you.`,
@@ -8139,6 +8139,7 @@ NPCS['Farmer John'] = {
   keywords: [
     { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
+    { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets are all you can keep. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
     { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
     ...FARM_SHOP(),
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
@@ -55771,6 +55772,7 @@ __M["app/game/farm.js"] = (() => {
 
 const { clock } = __M["app/game/clock.js"];
 const { newId } = __M["app/game/carry.js"];
+const { itemById } = __M["app/game/inventory.js"];
 
 const SPECIES = {
   chicken: { type: 'Chicken', name: 'chicken', young: 'chick', egg: true, layEvery: 420, fertileRange: 9, incubate: 600, growSecs: 1800,
@@ -55911,9 +55913,14 @@ class Farm {
     const who = adult ? (rec.species === 'chicken' ? (rec.sex === 'f' ? 'hen' : 'rooster') : (rec.sex === 'f' ? 'female ' : 'male ') + S.name) : S.young;
     const bits = [];
     if (!adult) bits.push('growing ' + Math.floor(g * 100) + '%');
-    bits.push(rec.hunger >= 1 ? 'starving' : rec.hunger > 0.6 ? 'hungry' : 'fed');
+    bits.push(rec.hunger >= 1 ? 'starving' : rec.hunger > 0.5 ? 'hungry' : 'fed');
     if (rec.pregnantUntil > clock.now()) bits.push('expecting (' + Math.ceil((rec.pregnantUntil - clock.now()) / 60) + ' min)');
     return who + ' · ' + bits.join(' · ');
+  }
+  /** F193: under its button: hungry or fed, growing, expecting; and when it wants food, what it eats */
+  how(rec) {
+    const eats = [...new Set(SPECIES[rec.species].eats.map((id) => (itemById(id) || {}).name).filter(Boolean))];
+    return this.label(rec).split(' · ').slice(1).join(' · ') + (rec.hunger > 0.5 ? ' · eats ' + eats.slice(0, -1).join(', ') + ' or ' + eats.at(-1) : '');
   }
   _grow(a, force) {
     const S = SPECIES[a.rec.species], g = this.growth(a.rec), k = S.babyScale + (1 - S.babyScale) * g;
@@ -62998,7 +63005,7 @@ function netTouch(c) {
   if (catchNet.item === TRAINING_NET && !starterShore(ctrl.pos.z)) { say('training', 'The training net is too worn for these critters. It only works on the Home Island.', 2.2); return; }
   // full followers and no empty shard: nowhere for it to go
   const shardAt = inv.bagIndex(SOUL_SHARD);
-  if (shardAt < 0 && Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { say('full', `You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
+  if (shardAt < 0 && Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { say('full', petsFull(), 2.4); return; }
   caught(c, chk.kind, shardAt);
 }
 function caught(c, kind, shardAt) {
@@ -63332,6 +63339,13 @@ function petIntoShard(c) {
   inv.changed();
   hud.toast(`${petTitle(c)} goes into the soul shard.`, 1.8);
 }
+/** F193: you part with a pet for good */
+function petFree(c) {
+  if (c.ridden) return;
+  creatures.poof(c.x, c.y + 0.2, c.z, 0.7); creatures.despawn(c);
+  if (c.petRec) dropPet(c.petRec);
+  hud.toast(`${petTitle(c)} goes back to the wild.`, 2);
+}
 // ================================================================ v0.7.344: MOUNTS
 // CM: "a 'Mounts' system where you can tame certain creatures to ride them to get places faster. Im thinking wolfs, bears,
 // horses (we will add them eventually), maybe even a sheep or more rare black sheep mount".
@@ -63365,6 +63379,13 @@ function mountFoodIn(M) { for (const id of M.food) { const i = inv.bagIndex(id);
 function mountFoodNames(M) { const n = [...new Set(M.food.map((id) => itemById(id).name))]; return n.length > 1 ? n.slice(0, -1).join(', ') + ' or ' + n[n.length - 1] : n[0]; }
 function wornOut(c) { return c.stunUntil > creatures.clock && (ONLINE ? c.worn : c.tame && c.tame.calm); }
 function followerFull() { return Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS; }
+// F193: it said to put one in a soul shard, and no wolf, bear or sheep fits in one. The server says the same (src/pets.mjs)
+function petsFull() {
+  const L = petList(), away = L.filter((r) => !petHere(r)).length;
+  return `You already have ${MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((r) => filledShardOf(r.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).`;
+}
+/** out of a shard or back from the dead it comes with you, whatever it was told before: told to stay, it stood on another island (F193) */
+function petAlong(rec) { Object.assign(petCmd(rec), { move: 'follow', go: null, stay: null }); return rec; }
 // every frame: wild mounts that drop into red health give up for a moment; checks for getting off
 let mountTickT = 0;
 function mountTick(dt) {
@@ -63386,7 +63407,7 @@ function mountTick(dt) {
     if (!T.told || now - T.told > 30) {
       T.told = now;
       const food = mountFoodIn(M);
-      hud.toast(`The ${lowName(c)} is worn out. ${food ? `Feed it ${itemById(food.id).name} now to tame it (${T.n}/${M.feeds}).` : `Feed it ${mountFoodNames(M)} to tame it. You have none with you.`}`, 3);
+      hud.toast(`The ${lowName(c)} is worn out. ${followerFull() ? petsFull() : food ? `Feed it ${itemById(food.id).name} now to tame it (${T.n}/${M.feeds}).` : `Feed it ${mountFoodNames(M)} to tame it. You have none with you.`}`, 3);
     }
   }
 }
@@ -63417,14 +63438,14 @@ function feedContext(P, tired) {
     const o = carry.nearest(P, ctrl.facing);
     return o && o.kind === 'item' && !o.inside && AMMO_BY_ID.has(o.item) ? { label: `Go closer to feed the ${name}`, run: () => hud.toast(`Go closer to feed the ${name}.`, 1.2) } : null;
   }
-  if (followerFull()) return { label: `Tame the ${name}`, run: () => hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4) };
+  if (followerFull()) return { label: `Tame the ${name}`, run: () => hud.toast(petsFull(), 2.4) };
   if (!food) return { label: `Tame the ${name} (needs ${mountFoodNames(M)})`, run: () => hud.toast(`The ${name} wants ${mountFoodNames(M)}. You have none with you.`, 2.2) };
   return { label: `Feed the ${name} ${itemById(food.id).name} (${n}/${M.feeds})`, run: () => mountFeed(best) };
 }
 function mountFeed(c) {
   const M = mountDef(c); if (!M || c.dead || c.pet) return;
   const food = mountFoodIn(M); if (!food) return;
-  if (followerFull()) { hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
+  if (followerFull()) { hud.toast(petsFull(), 2.4); return; }
   inv.takeOne(food.i); inv.changed();
   const now = creatures.clock, T = c.tame || (c.tame = { n: 0, t: now });
   T.n++; T.t = now;
@@ -63459,7 +63480,7 @@ function mountTame(c) {
 async function devGiveMount(kind) {
   const M = MOUNTS[kind]; if (!M) return;
   if (areaKey === 'underwater' || areaKey === 'arena') { hud.toast('Not here: go back up on land first.', 2); return; }
-  if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
+  if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { hud.toast(petsFull(), 2.4); return; }
   const a = ctrl.facing, x = ctrl.pos.x + Math.sin(a) * 2, z = ctrl.pos.z + Math.cos(a) * 2;
   let c;
   try { c = await creatures.spawn(kind, x, z, a + Math.PI); }
@@ -63636,6 +63657,7 @@ function petMenuEntries(menuId, c) {
       E('info', 'ℹ', 'Pet info', '', 'Level, health, experience and its orders.'),
       E('@group', '⚑', 'Group ▸', PET_GROUPS[C.group], 'Its command group, and whether it hears group orders.'),
       extra,
+      E('@free', '🕊', 'Let go ▸', '', 'It leaves you for good and makes room for another.'),   // F193: nobody could ever part with a wolf, a bear or a sheep
       ...(mountDef(c) ? [E('ride', '🐎', 'Ride', Math.round(mountDef(c).speed * 100 - 100) + '% faster', 'Climb on its back and ride it.', { lock: !!mount || ctrl.swimming, block: ctrl.swimming ? 'Not in the water' : 'You are riding' })] : []),   // v0.7.344
     ];
   }
@@ -63653,6 +63675,7 @@ function petMenuEntries(menuId, c) {
   }
   if (menuId === 'combat') return [...Object.entries(PET_COMBAT).map(([k, [n, ic, info]]) => E('c:' + k, ic, n, '', info, { on: C.combat === k, lock: !caps.fight && k !== 'passive' && k !== 'flee', block: 'It can\'t fight' })), back];
   if (menuId === 'dist') return [...PET_DISTS.map((n, i) => E('d:' + i, ['·', '∙', '•', '●', '⬤'][i], n, (PET_AI_DIST[i] + Math.max(0, (c.radius || 0.3) - 0.3) * 2.2 + 0.25).toFixed(1) + ' m', 'Bigger creatures keep a little further away.', { on: C.dist === i })), back];
+  if (menuId === 'free') return [E('free', '🕊', 'Yes, let it go', 'for good', `${petTitle(c)} (level ${petLevel(c.petRec)}) goes back to the wild. You can't call it back.`), back];
   if (menuId === 'group') return [...Object.entries(PET_GROUPS).map(([k, n]) => E('grp:' + k, k ? '⚑' : '·', n, '', k ? `Put it in your ${n.toLowerCase()}.` : 'In no group.', { on: C.group === k })), E('ignore', C.ignore ? '🔇' : '🔊', C.ignore ? 'Hear group orders' : 'Ignore group orders', '', C.ignore ? 'It obeys the group wheel again.' : 'Only orders given to it alone reach it.', { on: C.ignore }), back];
   return [back];
 }
@@ -63736,6 +63759,7 @@ const petUi = {
       hud.toast(`You pat ${petTitle(c)}.`, 1.2);
     }
     else if (id === 'shard') petIntoShard(c);
+    else if (id === 'free') petFree(c);
     else if (id === 'ride') mountStart(c);   // v0.7.344
     return false;
   },
@@ -63891,7 +63915,7 @@ function useShard(i, it) {
   const kind = it.holds || kindInShard(it.id);
   if (kind) {
     // let it out: it follows you, the empty shard comes back
-    if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) return `You already have ${MAX_FOLLOWERS} pets (some may be waiting where you told them to stay).`;
+    if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) return petsFull();
     if (areaKey === 'underwater') return 'Not under the sea: it would drown.';
     inv.takeOne(i);
     inv.giveOrStore(SOUL_SHARD, 1);
@@ -63899,10 +63923,10 @@ function useShard(i, it) {
     spellFx.heal({ x, y: ctrl.pos.y, z }, { color: 0x6ad8ff });
     const SP = inv.L.shardPets || (inv.L.shardPets = []), si = SP.findIndex((r) => r.kind === kind), rec = si >= 0 ? SP.splice(si, 1)[0] : newPetRec(kind);
     // yours at once: closing the game or travelling while its model loaded lost it. If it can't be made now, checkPets tries again
-    addPet(rec); petsSpawning = true;
+    addPet(petAlong(rec)); petsSpawning = true;
     creatures.spawn(kind, x, z, a + Math.PI).then((c) => { creatures.makePet(c); applyPetStats(c, rec, false); creatures.poof(c.x, c.y + 0.2, c.z, 0.8); })
       .catch((e) => console.warn('shard', e)).finally(() => { petsSpawning = false; });
-    hud.toast(`The ${kind.toLowerCase()} bursts out of the soul shard and follows you.`, 2);
+    hud.toast(`${rec.name || 'The ' + kind.toLowerCase()} (level ${petLevel(rec)}) bursts out of the soul shard and follows you.`, 2);
     return null;
   }
   // v0.7.300 (Tim): an empty shard by your dead pet's body takes its soul (for the necromancer)
@@ -65109,7 +65133,7 @@ function necroTalk(step) {
     inv.changed();
     return { text: `It is done. You already have ${MAX_FOLLOWERS} following you, so your ${name} wakes inside a soul shard. Let it out when there is room.` };
   }
-  addPet(rec); inv.changed(); setTimeout(() => spawnPets(), 200);
+  addPet(petAlong(rec)); inv.changed(); setTimeout(() => spawnPets(), 200);
   return { text: `It is done. Your ${name} breathes again, level ${petLevel(rec)} as it was. Keep it alive this time.` };
 }
 { const info3 = npcs.info; npcs.info = (npc, k) => {
@@ -66375,7 +66399,7 @@ creatures.onDeath = ((orig) => (r, opts) => {
     if (rec) { r.persistent = true; r.petCorpse = { rec, at: performance.now() }; if (!ONLINE) leavePetBody(r, rec); }
     if (ONLINE) { if (orig) orig(r, opts); return; }   // the server tells you
     const shard = inv.bagIndex(SOUL_SHARD) >= 0;
-    hud.toast(`Your ${petName(r)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find a necromancer.' : ' Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.' : ''}`, 4);
+    hud.toast(`Your ${petName(r)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : ' Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.' : ''}`, 4);
   } else {
     try { petExp(r, opts && opts.by && opts.by.pet ? opts.by : null); } catch (e) { console.warn('pet exp', e); }
   }
@@ -67331,14 +67355,15 @@ function interaction() {
   { const fc = farmContext(P); if (fc) return fc; }
   const a = farm.near(P, 1.4);
   if (a) {
-    if (a.rec.hunger > 0.5 && farm.foodFor(a)) return { label: 'Feed the ' + farm.label(a.rec).split(' · ')[0], run: () => { farm.feed(a); } };
-    if (!carry.canLift(a.carryObj)) return { label: 'Pick up the ' + farm.label(a.rec).split(' · ')[0], run: () => carry.pick(a.carryObj) };
+    if (a.rec.hunger > 0.5 && farm.foodFor(a)) return { label: 'Feed the ' + farm.label(a.rec).split(' · ')[0], sub: farm.how(a.rec), run: () => { farm.feed(a); } };
+    if (!carry.canLift(a.carryObj)) return { label: 'Pick up the ' + farm.label(a.rec).split(' · ')[0], sub: farm.how(a.rec), run: () => carry.pick(a.carryObj) };
   }
   const o = carry.nearest(P, ctrl.facing);
   if (o) {
     if (o.kind === 'item') return takeContext(o);
     if (o.egg && !o.egg.fertile) return { label: 'Take the egg (food)', run: () => { if (inv.give(2695, 1)) farm.removeEgg(o); else hud.toast(inv.fullText()); } };
-    return { label: 'Pick up ' + o.name, sub: o.egg ? farm.eggState(o).text : '', run: () => carry.pick(o) };
+    const an = farm.animals.find((q) => q.carryObj === o);
+    return { label: 'Pick up ' + o.name, sub: o.egg ? farm.eggState(o).text : an ? farm.how(an.rec) : '', run: () => carry.pick(o) };
   }
   const c = corpses.near(P);
   if (c && !c.bones && !(c.r.loot && c.r.loot.length)) return { label: 'Drag the body', run: () => { corpses.grab(c); hud.toast('Dragging the body. Hide it somewhere, or feed it to a grinder.', 2); } };
@@ -68751,6 +68776,7 @@ if (ONLINE) {
     petIntoShard = (c) => net.ask({ t: 'pet', op: 'shard', nid: c.mirror }, (text) => {
       if (/ goes into the soul shard\.$/.test(text)) { spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0x6ad8ff }); creatures.poof(c.x, c.y + 0.2, c.z, 0.7); }
     });
+    petFree = (c) => net.ask({ t: 'pet', op: 'free', nid: c.mirror }, (text) => { if (/ goes back to the wild\.$/.test(text)) creatures.poof(c.x, c.y + 0.2, c.z, 0.7); });
     useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
     petOrder = (list, what, val, group) => {
       list = list.filter((c) => c && c.serverPet && c.petRec && !c.dead);
