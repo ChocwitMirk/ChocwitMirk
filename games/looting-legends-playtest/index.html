@@ -19480,6 +19480,10 @@ class ServerItems {
     if (!n || n.name !== m.npc) return;                    // you had already walked off
     npcs.words = Array.isArray(m.choices) ? m.choices.map(String) : [];
     n.focused = !m.end;
+    // F171: what `n.node` is in a game of your own: the controller's highlight goes to Yes when he asks something, to the first word when there are new words
+    const key = npcs.words.join('|');
+    if (m.asks) n.node = { children: [{ keywords: ['yes'] }] };
+    else if (!n.node || n.node.key !== key) n.node = { key, children: [] };
     if (m.trade) { npcs.trade = m.trade; npcs.shopping = true; npcs.shopSel = 0; npcs.shopTab = m.trade.tab === 'sell' ? 'sell' : 'buy'; }
     const text = String(m.text || ''), me = npcs.playerName();
     if (m.end) npcs.shopping = false;
@@ -47711,7 +47715,8 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
   const st = document.createElement('style'); st.id = 'inv-ask-css';
   st.textContent = `.inv-ask{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,2,.55);z-index:5}
 .inv-ask>div{max-width:300px;padding:16px 18px;border:2px solid #8a6a32;border-radius:8px;background:#2a1d0e;color:#f3e3bd;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask .inv-opts{display:grid;gap:7px;max-height:min(60vh,420px);overflow-y:auto}.inv-ask .inv-opts button{margin:0}
+.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask .inv-opts{display:grid;gap:7px;max-height:min(60vh,420px);overflow-y:auto}.inv-ask .inv-opts button{margin:0}.inv-ask button.inv-no{width:100%;margin:9px 0 0}
+body.touch .inv-ask .inv-opts{max-height:min(60vh,420px,calc(100vh - 190px))}body.touch .inv-ask .inv-no{min-height:42px}
 #npc-chat .npc-shop-tabs{display:flex;gap:6px;margin:4px 0 6px}#npc-chat .npc-shop-tabs button{flex:1;padding:6px 0;border-radius:5px;border:1px solid #8a6a32;background:#2a1d0e;color:#f3e3bd;font-weight:800;cursor:pointer}#npc-chat .npc-shop-tabs button.on{background:#8a6a32;color:#fff}
 #npc-chat .npc-shop .row .sellbtns{display:flex;gap:4px;white-space:nowrap}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
 .pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
@@ -47793,7 +47798,7 @@ class InventoryUI {
   pad(p) {
     if (!this.open) return;
     // v0.7.156: the "drop your backpack?" box takes the controller while it's up (B = no)
-    if (this.ask && p.back) { this.ask = null; this.render(); return; }
+    if (this.ask && p.back) { this.closeAsk(); return; }
     if (this.ask && this.ask.item != null && (p.alt || p.drop)) return;   // v0.7.320: the options box takes A only
     if (p.back) { this.show(false); if (this.onClose) this.onClose(); return; }
     const btns = this._btns();
@@ -47814,7 +47819,9 @@ class InventoryUI {
       });
       if (best >= 0) this.pi = best;
     };
-    if (p.left) pick(-1, 0); if (p.right) pick(1, 0); if (p.up) pick(0, -1); if (p.down) pick(0, 1);
+    // F171: a list of options goes row by row. Cancel stands still below it, so the nearest button on screen would be Cancel too soon
+    if (this.ask && this.ask.item != null) this.pi = Math.max(0, Math.min(btns.length - 1, this.pi + (p.down ? 1 : 0) - (p.up ? 1 : 0)));
+    else { if (p.left) pick(-1, 0); if (p.right) pick(1, 0); if (p.up) pick(0, -1); if (p.down) pick(0, 1); }
     const fire = (right) => { const b = btns[this.pi]; if (b) this._click({ target: b, preventDefault() {}, shiftKey: false }, right); };
     const selected = btns[this.pi].dataset.a;
     if (p.drop && selected === 'slot:pack' && !this.ask) { this.dropPack(); return; }   // v0.7.156: Y on the backpack slot
@@ -47850,6 +47857,13 @@ class InventoryUI {
   }
   /** L156: a list to pick from, over the backpack: options [[key, label]], done(key) may return a line to show */
   choose(i, title, options, done) { this.ask = { item: i, id: this.inv.L.bag[i], title, options, done }; this.pi = 0; this.render(); }
+  /** F171: a box over the backpack closes: the controller's highlight goes back to what it was about, not to the top of the window */
+  closeAsk() {
+    const was = this.ask; this.ask = null; this.render(); if (!was || !this.padMode) return;
+    // (the slot is empty when that was the last one: then the one before it)
+    const at = this._btns().findLastIndex((b) => { const [a, v] = b.dataset.a.split(':'); return was.item == null ? b.dataset.a === 'slot:pack' : a === 'bag' && +v <= was.item; });
+    if (at >= 0) { this.pi = at; this._shownPi = -1; this.highlight(); }
+  }
   itemOption(v) {
     const inv = this.inv, i = this.ask.item, id = inv.L.bag[i];
     if (id !== this.ask.id || v === 'no') return null;   // the backpack changed under the box
@@ -47870,9 +47884,8 @@ class InventoryUI {
     if (!this.onDropPack) return;
     const r = this.onDropPack(sure);
     if (r && r.ask) { this.ask = { text: r.ask }; this.pi = 1; this.render(); return; }
-    this.ask = null;
     if (r) this.toast(r);
-    this.render();
+    this.closeAsk();
   }
   highlight(scrolling = false) {
     const btns = this._btns();
@@ -47919,14 +47932,15 @@ class InventoryUI {
 
   _click(e, right) {
     const b = e.target.closest('[data-a]');
+    if (!b && this.ask && e.target.classList && e.target.classList.contains('inv-ask')) { this.closeAsk(); return; }   // F171: a tap beside the box is Cancel
     if (!b) { if (this.star && e.target.closest && e.target.closest('.tree-sky')) { this.star = null; this.render(); } return; }   // v0.7.284
     e.preventDefault();
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
     // v0.7.320: the item options box (right-click / X on a backpack item)
     if (a === 'ask' && v === 'some' && this.ask) { this.ask.some = true; this.pi = 0; this.render(); return; }
-    if (a === 'ask' && this.ask && this.ask.item != null) { const was = this.ask; msg = this.itemOption(v); if (this.ask === was) this.ask = null; if (msg) this.toast(msg); this.render(); return; }
-    if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
+    if (a === 'ask' && this.ask && this.ask.item != null) { const was = this.ask; msg = this.itemOption(v); if (msg) this.toast(msg); if (this.ask === was) this.closeAsk(); else this.render(); return; }
+    if (a === 'ask') { if (v === 'yes') this.dropPack(true); else this.closeAsk(); return; }
     if (this.ask) return;
     if (a === 'party' && this.onParty) { this.onParty(b.dataset.a.slice(6)); this.render(); return; }   // v0.7.158: the party section
     if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
@@ -48161,7 +48175,7 @@ class InventoryUI {
         ${this.cardHtml ? this.cardHtml() : ''}
     `}
       </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}${this.ask.some ? '<br><small>How many do you put down?</small>' : ''}${this.ask.title ? `<br><small>${esc(this.ask.title)}</small>` : ''}</p>
-        <div class="inv-opts">${this.itemOptions(this.ask.item).map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div></div></div>`
+        <div class="inv-opts">${this.itemOptions(this.ask.item).filter(([k]) => k !== 'no').map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div><button class="inv-no" data-a="ask:no">Cancel</button></div></div>`
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
     this.placeAsk();

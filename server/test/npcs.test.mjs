@@ -119,12 +119,13 @@ test('"Say yes when you want to sail" is a question: his supplies answer takes a
   a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
   a.to(CAP, 'hi');
   assert.match(a.to(CAP, 'supplies'), /kill 3 rats \(0\/3\)/);
-  assert.ok(!a.last.choices.includes('yes'), 'nothing to say yes to yet');
+  assert.ok(!a.last.choices.includes('yes') && !a.last.asks, 'nothing to say yes to yet');
   a.to(CAP, 'yes'); assert.equal(a.last.sail, undefined);
   change(ctx, [a], () => { a.inv.data.voyageQuest = { rats: 3, completed: false }; a.inv.give(2666, 5); });
   assert.match(a.to(CAP, 'supplies'), /Say yes when you want to sail/);
   assert.ok(a.last.choices.includes('yes') && a.last.choices.includes('no'), 'with buttons');
-  assert.match(a.to(CAP, 'no'), /when you're ready/);
+  assert.equal(a.last.asks, true, 'and the page is told, for the controller (F171)');
+  assert.match(a.to(CAP, 'no'), /when you're ready/); assert.equal(a.last.asks, undefined);
   a.to(CAP, 'supplies'); a.to(CAP, 'yes');
   assert.deepEqual([a.last.sail, a.last.end], ['hunt', true]);
 });

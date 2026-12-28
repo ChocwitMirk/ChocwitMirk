@@ -174,7 +174,7 @@ function answer(session, t, ended = false) {
   talk.trade = null;
   if (!text && !ended) return;
   session.send({
-    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
+    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(!ended && npc.node?.children?.some((k) => k.keywords[0] === 'yes') && { asks: true }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
   });
 }
 const farewell = (session, t, text) => { talks.delete(session); t.talk.npcSay(t.npc, text); answer(session, t, true); };
