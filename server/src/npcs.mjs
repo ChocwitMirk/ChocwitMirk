@@ -14,7 +14,6 @@ const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKA
 const more = (def) => Math.max(0, (def?.reach || 0) - TALK);   // someone you can speak to from further off (L43: the captain, from the end of the dock)
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
 const CLASS_LEVEL = 8;                           // CLASS_LEVEL in the game's main script
-const FIGHT_MS = 10000;                          // this long after a blow between players counts as a fight, as for the falcon
 const NOT_YET = "I can't help you with that online yet.";
 
 // Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
@@ -82,7 +81,8 @@ const distance = (session, at) => Math.min(reach(session, at), ...(at.also || []
 /** Another class has its own level and things, so changing in a fight, or with marked eyes, would be a way out of losing any */
 function calm(session) {
   if (session.eyes) throw new Refuse('The Oracle turns away from you while your eyes glow. Come back when they stop.');
-  if (Date.now() - (session.foughtAt ?? 0) < FIGHT_MS) throw new Refuse("You can't change your class while you are fighting. Wait 10 seconds after the last blow.");
+  const left = battleLeft(session);   // L159: with the Oracle as with "Play as", and coming back to the game doesn't end it (sleepers.mjs)
+  if (left > 0) throw new Refuse(`You can't change your class so soon after a battle. Wait ${left} second${left === 1 ? '' : 's'}.`);
 }
 
 // ---------- a conversation: the game's Npcs without the parts that draw

@@ -42,6 +42,20 @@ test('picking up and looting ask once until the answer', () => {
   talk.no(); loot(); assert.equal(talk.sent.length, 3);
 });
 
+test('while you change your class, nothing is sent about the things of the one you were, and a second press does not ask again (L159)', () => {
+  const net = line(), told = [], items = Object.assign(Object.create(ServerItems.prototype), { net, asked: new Map(), waits: new Map(), inv: { data: { legends: {} }, count: () => 1 }, toast: (m) => told.push(m), _show() {}, _sweep() {} });
+  const potion = { id: 7618, kind: 'potion' }, sent = () => net.sent.map((m) => m.t + (m.op || '')).join();
+  let refused = 0;
+  const all = () => { items._ask('drop', 'bag:0', 2148); items.take({ gid: 4, name: 'sword' }); items.use(0, potion, () => refused++); };
+  items.playAs('none'); items.playAs('none'); all();
+  assert.equal(sent(), 'playas'); assert.equal(refused, 1, 'the potion may be drunk right after'); assert.match(told.at(-1), /changing your class/);
+  items.become('none', { bag: [] }); all(); assert.equal(sent(), 'playas,invdrop,pickup,invuse', 'the answer came');
+  net.sent.length = 0; items.waits.clear();
+  items.playAs('knight'); net.no(); all(); assert.equal(sent(), 'playas,invdrop,pickup,invuse', 'refused: at once again');
+  net.sent.length = 0; items.waits.clear();
+  items.playAs('knight'); items.leave(); all(); assert.equal(sent(), 'playas,invdrop,pickup,invuse', 'the line broke');
+});
+
 test('a door pressed twice opens, and shuts when you want it to', async () => {
   const net = line(), q = { id: 1, kind: 'door', x: 0, z: 0, open: false, owner: 'me', mesh: { userData: {} } }, attach = () => {};
   const build = { pieces: [q], nodes: [], attach, nearDoor: () => q, draw() {}, collide() {}, prompt: { dataset: {} } };
