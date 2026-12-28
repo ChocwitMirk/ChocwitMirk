@@ -14057,7 +14057,7 @@ function halfOf(clip, legs) {
   const H = clip._halves || (clip._halves = {}), k = legs ? 'legs' : 'top';
   return H[k] || (H[k] = new THREE.AnimationClip(clip.name + ' ' + k, clip.duration, clip.tracks.filter((t) => LEG_BONES.test(t.name) === legs)));
 }
-const SLOW_STEP = 0.7;      // m/s: slower than this the steps get shorter
+const SLOW_STEP = 0.35;      // m/s: slower than this the steps get shorter
 const SNEAK_HEAD_TILT = 0.35;
 const CROUCH_STEP = 0.9;    // m/s the crouched walk is made for
 const SWIM_LIFT = 0.55;
