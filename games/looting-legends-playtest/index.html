@@ -7110,7 +7110,18 @@ class Inventory {
   }
   // does this class have a record yet (has it ever been played)?
   hasLegend(key) { return !!this.data.legends[key]; }
-  setLegend(key) { this.current = key || 'none'; this.fixPockets(); this.fixAmmoSlots(); this.mergeStacks(); this.trimBag(); this.changed(); }
+  setLegend(key) { this.current = key || 'none'; this.shareHome(); this.fixPockets(); this.fixAmmoSlots(); this.mergeStacks(); this.trimBag(); this.changed(); }
+  /** Freddy, 2026-12-28: "you dont create a whole new character you just switch what class youre playing as": the quest for Settler's Isle counts once.
+   *  Whoever you become knows the farthest any of your classes got (in an old save each had its own) */
+  shareHome() {
+    const all = Object.values(this.data.legends).map((L) => L && L.homeQuest).filter(Boolean); if (!all.length) return;
+    const Q = { ...all.reduce((a, b) => ((b.step || 0) > (a.step || 0) ? b : a)), camps: {} };
+    for (const q of all) {
+      for (const k of ['boss', 'chart', 'lit', 'cave']) if (q[k]) Q[k] = q[k];
+      for (const [id, n] of Object.entries(q.camps || {})) Q.camps[id] = Math.max(Q.camps[id] || 0, n);
+    }
+    this.L.homeQuest = JSON.parse(JSON.stringify(Q));
+  }
   // v0.7.292 (Tim): spears saved one to a slot before they stacked go together into one slot
   mergeStacks() {
     const L = this.L, st = L.stack || (L.stack = {});
@@ -8183,7 +8194,7 @@ NPCS['The Oracle'] = {
       { keywords: ['yes'], action: 'info', topic: 'oracle-addons-yes', text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then come back when you are ready to hunt.', children: [] },
     ] },
-    ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((c) => ({ keywords: c === 'paladin' ? ['ranger', 'paladin'] : [c],   // v0.7.289: the Paladin is the Ranger
+    ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer', 'none'].map((c) => ({ keywords: c === 'none' ? ['human'] : c === 'paladin' ? ['ranger', 'paladin'] : [c],   // v0.7.289: the Paladin is the Ranger
     action: 'info', topic: 'oracle-class', cls: c, text: '', children: [
       { keywords: ['yes'], action: 'info', topic: 'oracle-class-yes', cls: c, text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then think it over. I will be here.', children: [] },
@@ -47964,7 +47975,13 @@ class InventoryUI {
         <small>${pct.toFixed(1)}% · ${Math.max(0, goal - current).toLocaleString()} ${unit} to advance</small></div>`;
     };
     const ml = L.mlvl || 0;
+    // who you can play as: the human and every class you have been (Freddy, 2026-12-28)
+    const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
+    const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
+    const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
+      <p class="inv-hint">${why || 'Each has its own level, skills and attack points.'}</p>` : '';
     return `<section aria-label="Character skills">
+      ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
       ${this.staminaHtml ? this.staminaHtml() : ''}
       ${progress('Magic Level', ml, L.manaSpent || 0, manaForMagicLevel(inv.current, ml), 'mana spent')}
@@ -52100,19 +52117,19 @@ __M["app/data/oracle.js"] = (() => {
 const { addonHunts } = __M["app/data/addon-hunts.js"];
 const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a shield', paladin: 'shoots from afar with bows and crossbows',
   sorcerer: 'casts fire and energy with wands', druid: 'heals and casts ice and earth with rods', monk: 'fights with fists and focus',
-  necromancer: 'commands death with wands' };
-const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((key) => ({ key, name: key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
+  necromancer: 'commands death with wands', none: 'has no vocation, and keeps the level, skills and attack points you had as one' };
+const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer', 'none'].map((key) => ({ key, name: key === 'none' ? 'Human' : key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
 const ORACLE_WAIT = 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a vocation.';
 /** her answer about a topic: text, { text, ask: true }, or null when it isn't about classes */
 function oracleTalk(k, s) {
-  const L = ORACLE_CLASSES.find((l) => l.key === k.cls), open = ORACLE_CLASSES.filter((l) => s.allowed(l.key));
-  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. You may come back and change whenever you like.';
+  const L = ORACLE_CLASSES.find((l) => l.key === k.cls), open = ORACLE_CLASSES.filter((l) => l.key !== 'none' && s.allowed(l.key));
+  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. Between those you have been, the human too, you may change in any temple, in your house or in another safe place.';
   if (!L) return null;
   if (!s.open) return 'Return to me at level 8, |PLAYERNAME|.';
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it. The stash chest by the campfire on the Home Island is yours already: put what you want to keep in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear, and your level, skills and attack points, stay with the human you are now. You can be that human again whenever you are in a temple, in your house or in another safe place. The stash chest by the campfire on the Home Island is shared: put what your new vocation should have in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -52124,7 +52141,18 @@ function oracleTalk(k, s) {
 function oracleTopic(k, s) {
   if (k.topic === 'oracle-addons' && !addonHunts(s.current).length) return false;
   if (!s.open) return false;
-  return k.topic !== 'oracle-class' || s.allowed(k.cls);
+  return k.topic !== 'oracle-class' || (s.allowed(k.cls) && (k.cls !== 'none' || s.current !== 'none'));
+}
+/** Freddy, 2026-12-28: "You can switch from your different classes to human or etc at temples or at your house / inside safe zones". Why you can't become
+ *  `key` right here, or ''. s = { current, played: you have been that one (the Oracle gives you a new one), safe: a protection zone or a house you may be in,
+ *  battle: seconds until your fight is over, eyes: marked for killing players } */
+function switchBlock(key, s) {
+  if (!ORACLE_CLASSES.some((l) => l.key === key) || !s.played) return 'Only the Oracle can give you a new vocation.';
+  if (key === s.current) return 'You are that already.';
+  if (s.eyes) return "You can't change your class while your eyes glow.";
+  if (!s.safe) return 'You can change your class in a temple, in your house or in another protection zone, or with the Oracle.';
+  if (s.battle > 0) return `You can't change your class so soon after a battle. Wait ${s.battle} second${s.battle === 1 ? '' : 's'}.`;
+  return '';
 }
 
 // v0.7.416 (CM: "Give every class one"): a class you've never played starts with a plain weapon in hand, item ids
@@ -52137,7 +52165,7 @@ function giveFirstWeapon(inv) {
   return true;
 }
 
-return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { return giveFirstWeapon; }, get ORACLE_CLASSES() { return ORACLE_CLASSES; }, get ORACLE_WAIT() { return ORACLE_WAIT; }, get oracleTalk() { return oracleTalk; }, get oracleTopic() { return oracleTopic; } };
+return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { return giveFirstWeapon; }, get ORACLE_CLASSES() { return ORACLE_CLASSES; }, get ORACLE_WAIT() { return ORACLE_WAIT; }, get oracleTalk() { return oracleTalk; }, get oracleTopic() { return oracleTopic; }, get switchBlock() { return switchBlock; } };
 })();
 
 // ===== app/version.js
@@ -60996,7 +61024,7 @@ const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36
 const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),
   onClose: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
-  onLegend: (k) => setOutfit(k),
+  onLegend: (k) => switchClass(k),
   onDropPack: (sure) => dropPack(sure),   // v0.7.156
   onDrop: (index, count) => {
     const id=inv.L.bag[index],it=itemById(id);
@@ -61706,7 +61734,7 @@ function questRows() {
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -68413,10 +68441,10 @@ if (ONLINE) {
       if (off.length) D.addons = { ...D.addons, [voc]: Object.fromEntries(off.map((id) => [id, false])) };
       settings.save();
     }
-    hud.toast('Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
+    hud.toast(voc === 'none' ? 'Human again…' : 'Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
     return setOutfit(voc, true).then(() => {
       if (state.outfit !== voc) return;
-      hud.toast('Outfit: ' + state.outfitName, 1.6);
+      hud.toast(voc === 'none' ? 'You are the human again.' : 'Outfit: ' + state.outfitName, 1.6);
       setTimeout(() => hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4), 1700);
     });
   };
@@ -68744,10 +68772,10 @@ function setOutfit(key, quiet) {
   if (key && key !== 'none' && !classOpen() && !isDev()) { if (!quiet) hud.toast(`Classes unlock at level ${CLASS_LEVEL}.`, 1.6); return Promise.resolve(); }
   // v0.7.49 (owner): you change class only on your Home Island (loading a saved game may put your class back anywhere)
   if (!quiet && key !== state.outfit && !oracleChoosing && !isDev()) {   // v0.7.191: the developer window's outfit check can
-    hud.toast(`Speak to the Oracle ${inv.data.leftTutorial ? '' : 'on your Home Island or '}at the temple in any town to change vocation.`, 2.4); return Promise.resolve(); }
+    hud.toast('You change class in your inventory\'s Skills tab, in a temple, your house or another protection zone. The Oracle gives you new ones.', 2.6); return Promise.resolve(); }
   const o = OUTFITS.find((x) => x.key === key) || OUTFITS[0];
   state.outfitLoading = o.key;
-  if (!quiet) hud.toast(o.key === 'none' ? 'Outfit off' : 'Putting on ' + o.name + '…', 1.2);
+  if (!quiet) hud.toast(o.key === 'none' ? 'Human again…' : 'Putting on ' + o.name + '…', 1.2);
   menu.refreshOutfits();
   return outfits.wear(o.key).then((k) => {
     applyArmMargin();
@@ -68772,7 +68800,7 @@ function setOutfit(key, quiet) {
     state.outfitLoading = false;
     settings.data.outfit = k; settings.save();
     refreshClothes();
-    if (!quiet) hud.toast(k === 'none' ? 'Outfit: none' : 'Outfit: ' + state.outfitName, 1.6);
+    if (!quiet) hud.toast(k === 'none' ? 'You are the human again.' : 'Outfit: ' + state.outfitName, 1.6);
     menu.refreshOutfits();
   }).catch((err) => {
     console.error(err);
@@ -68780,6 +68808,21 @@ function setOutfit(key, quiet) {
     hud.toast("Couldn't load the " + o.name + ' outfit.', 3);
     menu.refreshOutfits();
   });
+}
+// Freddy, 2026-12-28: between the human and the classes you have been you switch in any safe place (the inventory's Skills tab); a new one comes from the Oracle
+function switchWhy(key) {
+  const safe = !!protectedAt(areaKey, ctrl.pos) || !!(inTheirHouse(ctrl.pos) && !inTheirHouse(ctrl.pos).shut);
+  return __M["app/data/oracle.js"].switchBlock(key, { current: inv.current, played: inv.hasLegend(key), safe, battle: battleLeft(), eyes: !ONLINE && pvp.wanted('me') });
+}
+/** what stands in the way here, whichever you choose */
+invUI.switchWhy = () => (isDev() ? '' : switchWhy(['none', ...LEGENDS.map((l) => l.key)].find((k) => k !== inv.current && inv.hasLegend(k))));
+function switchClass(key) {
+  if (key === inv.current || state.outfitLoading || health.dead) return;
+  const why = isDev() && !ONLINE ? '' : switchWhy(key);
+  if (why) { hud.toast(why, 2.6); return; }
+  if (ONLINE) { net.request({ t: 'playas', vocation: key }); return; }   // the server decides
+  oracleChoosing = true; let done; try { done = setOutfit(key); } finally { oracleChoosing = false; }
+  Promise.resolve(done).then(() => { if (invUI.open) invUI.render(); });
 }
 function cycleOutfit(dir = 1) {
   const choices = OUTFITS.filter((outfit) => allowedClass(outfit.key));

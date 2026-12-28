@@ -19,7 +19,11 @@ for (const v of ['0.7.339', '0.7.400', '0.7.447']) {
     assert.deepEqual(Object.keys(inv.data.legends), ['none', 'knight', 'sorcerer']);
     for (const [key, L] of Object.entries(was.legends)) {
       inv.setLegend(key);
-      for (const k of ['exp', 'mlvl', 'manaSpent', 'skills', 'tries', 'bank', 'points', 'bless', 'equip', 'pets', 'shardPets', 'deadShards', 'homeQuest', 'quests', 'mirn']) assert.deepEqual(inv.L[k], L[k], `${key}: ${k}`);
+      for (const k of ['exp', 'mlvl', 'manaSpent', 'skills', 'tries', 'bank', 'points', 'bless', 'equip', 'pets', 'shardPets', 'deadShards', 'quests', 'mirn']) assert.deepEqual(inv.L[k], L[k], `${key}: ${k}`);
+      // the quest for Settler's Isle counts once: whoever you play knows the farthest any class got
+      const far = Object.values(was.legends).map((q) => q.homeQuest).filter(Boolean).sort((p, q) => q.step - p.step)[0], Q = inv.L.homeQuest;
+      for (const q of [far, L.homeQuest]) for (const k of ['boss', 'chart', 'lit', 'cave']) if (q?.[k]) assert.ok(Q[k], `${key}: homeQuest ${k}`);
+      if (far) { assert.equal(Q.step, far.step, `${key}: homeQuest`); for (const [id, n] of Object.entries(far.camps || {})) assert.ok(Q.camps[id] >= n, `${key}: camp ${id}`); }
       same(inv.L.bag, L.bag, `${key}: backpack`); for (const id of [...L.bag, ...Object.values(L.equip)]) known(id, `${key}'s things`);
       for (const [id, n] of Object.entries(L.stack)) assert.equal(L.bag.includes(+id) ? inv.L.stack[id] : inv.pocketCount('safe'), n, `${key}: how many of ${itemById(+id).name}`);
       for (const p of [...L.pets, ...(L.shardPets ?? []), ...(L.deadShards ?? [])]) assert.ok(G['app/data/creature-types.js'].CREATURE_TYPES[p.kind], `a pet ${p.kind}`);
