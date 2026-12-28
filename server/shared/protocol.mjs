@@ -173,6 +173,7 @@ const CLIENT = {
   fish: { caught: bool, kind: opt(id), x: coord, z: coord, bait: opt(bool) },
   block: { on: bool, held: opt(bool) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
+  makerune: { rune: word },
   rune: { rune: word, target: opt(target), x: opt(coord), y: opt(height), z: opt(coord) },
   inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: itemId, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
