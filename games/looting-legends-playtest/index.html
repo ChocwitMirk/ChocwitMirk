@@ -18752,9 +18752,12 @@ class ServerNet extends Net {
     const t = now - w.delay;
     let i = W.length - 1; while (i > 0 && W[i].t > t) i--;
     const a = W[i], b = W[i + 1] || a, span = b.t - a.t, u = span > 0 ? Math.max(0, Math.min(1, (t - a.t) / span)) : 0;
-    const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u, z = a.z + (b.z - a.z) * u, off = Math.hypot(x - r.x, z - r.z);
-    const k = off > 6 || off < 0.6 ? 1 : Math.min(1, dt * 12);                              // (just made, or let go by its rider: it comes over, or is set there when far)
-    r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k;
+    const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u, z = a.z + (b.z - a.z) * u, free = !(now - w.ran < 0.3), l = !free && w.last || { x, y, z }; w.ran = now;
+    // how far it was shoved off its way (you walked into it): it goes there and comes back within a moment. `free`: its rider just let go, so it comes back from where it is, or is set there when far. It jumped up to 0.8 m in one picture
+    const p = w.off || (w.off = { x: 0, y: 0, z: 0 }), dx = r.x - l.x - p.x, dy = r.y - l.y - p.y, dz = r.z - l.z - p.z, off = Math.hypot(r.x - l.x, r.z - l.z);
+    const go = free ? 1 : Math.min(1, 8 * dt / Math.max(1e-6, Math.hypot(dx, dy, dz))), near = off > 6 ? 0 : Math.max(0, 1 - dt * 12);
+    p.x = (p.x + dx * go) * near; p.y = (p.y + dy * go) * near; p.z = (p.z + dz * go) * near;
+    r.x = x + p.x; r.y = y + p.y; r.z = z + p.z; w.last = { x, y, z };
     let d = b.yaw - a.yaw; d = a.yaw + Math.atan2(Math.sin(d), Math.cos(d)) * u - r.yaw; r.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 15);
     const v = span > 0 && t >= a.t && t < b.t ? Math.min(12, Math.hypot(b.x - a.x, b.z - a.z) / span) : 0;
     r.speed += (v - r.speed) * Math.min(1, dt * 20); if (r.speed < 0.02) r.speed = 0;
