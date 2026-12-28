@@ -9,9 +9,9 @@ Four wishes of Freddy's from December 28, and what the helpers finished after v0
 - **Messages** at the top of the screen no longer wipe each other away ([1314](https://github.com/ChocwitMirk/ChocwitMirk/pull/1314)). **Supply drops** have beams in their own colour ([1312](https://github.com/ChocwitMirk/ChocwitMirk/pull/1312)), and the slower of two players reads who was first ([1319](https://github.com/ChocwitMirk/ChocwitMirk/pull/1319)).
 - **Raids:** no dying over and over in your own bed, and pens keep raiders out ([1315](https://github.com/ChocwitMirk/ChocwitMirk/pull/1315)). **Food and farming** say what they really do ([1316](https://github.com/ChocwitMirk/ChocwitMirk/pull/1316)). **Pets:** you can let one go, and they come along again ([1317](https://github.com/ChocwitMirk/ChocwitMirk/pull/1317)).
 - Reports, nothing built from them: [1311](https://github.com/ChocwitMirk/ChocwitMirk/pull/1311), [1313](https://github.com/ChocwitMirk/ChocwitMirk/pull/1313).
-- Checked: @@CHECKED@@
+- Checked: 1292 of 1292 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. In the real page, single player: cooked at both new campfires, and a minute after eating raw meat gave 10 health, cooked meat 20.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card. The new campfires were not looked at with a real graphics card, and nobody has fought at the creatures' new places.
-- Rollback revision: @@BACK@@. Branch `claude/looting-legends-v0.7.521`.
+- Rollback revision: the merge of v0.7.520 ([1307](https://github.com/ChocwitMirk/ChocwitMirk/pull/1307)). Branch `claude/looting-legends-v0.7.521`.
 
 ## 2026-12-28 17:43 ET · Claude · It's Just a Dream: the doll lady, Hallway E, Nana's recordings
 - **New opening:** calm until Hallway E. A lady invites you into her all-white room full of porcelain dolls. Then Hallway E turns dark and red, a woman cries, somebody screams, and you run back through the door and out of Nana's wardrobe.
