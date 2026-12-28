@@ -81,6 +81,16 @@ test('the sorcerer: spells, wands, mana, magic level, the magic shield and Shape
     await used(w.mana * (big ? 3 : 1), `${w.id} ${move}`);
     assert.equal(side.hp < 1e6, big, `${move} and the one beside it`);
   }
+  // L154: each hits at its whole reach, and not 4 m beyond it
+  const { shotRange } = await import('../src/combat.mjs'), { MOVES } = ctx.game['app/data/attacks.js'], away = bear(-9, 0);
+  for (const w of wands) {
+    wear(w.id); fresh();
+    const reach = shotRange(ctx.game, MOVES.wandBolt, inv.equipped('weapon')), put = (d) => Object.assign(away, { hp: 1e6, x: P.x - d, z: P.z, kx: 0, kz: 0, trail: [] }), ask = () => p.send({ t: 'attack', target: { nid: away.nid }, kind: 'wand', move: 'wandBolt' });
+    assert.ok(reach >= 10, `${w.id} ${reach}`);
+    put(reach + 4); ask(); put(reach + 4); await new Promise((r) => setTimeout(r, 60)); assert.equal(away.hp, 1e6, `${w.id} too far`); assert.equal(c.mana, 5000);
+    put(reach + (away.radius || 0.2)); ask(); await until(`${w.id} at ${reach} m`, () => away.hp < 1e6);
+  }
+  C.remove(away);
   // fired at nothing, the mana goes too and trains magic level; without the level, the class or the mana nothing happens
   const wand = wands.find((w) => w.level > 10), fire = (move = 'wandBolt') => p.send({ t: 'attack', target: { nid: near.nid }, kind: 'wand', move });
   wear(wand.id); fresh();
