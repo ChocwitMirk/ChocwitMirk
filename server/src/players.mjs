@@ -467,6 +467,7 @@ function closed(ctx, session) {
   if (!(ms > 0)) return leave(ctx, session);
   const m = session.motion, high = session.pos.y - m.groundY;
   if (high > 0 && high < 2) session.pos = { ...session.pos, y: m.groundY };   // closed in the middle of a jump
+  m.first = false;   // closed while the map of another place still loaded: nobody loads it any more, and it would shelter them the whole time
   Object.assign(session, { stays: Date.now() + ms, anim: '', guard: null, nextLook: null });
   ctx.log.info(`${c.name} closed the game in a fight and stays for ${Math.ceil(ms / 1000)} seconds`);
   return ctx.emit('player:stays', session);

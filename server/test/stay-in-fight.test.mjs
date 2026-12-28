@@ -160,3 +160,15 @@ test('when everybody from outside loses the line at once, it is nobody\'s own do
   h.ws.terminate();
   await until('both are gone', () => !ctx.players.size);
 });
+
+test('taking the ship, or any way to another map, and closing the game while it loads is no way out either', { timeout: 60000 }, async (t) => {
+  const { ctx, person, body, hit, street, spot } = await world(t), vera = await person('Vera', 20000), hugo = await (await person('Hugo', 60000)).join();
+  const v = await vera.join(), dock = spot('newisland', 68, 143);
+  put(v, street); put(hugo, street, 0.8); hit(hugo, vera.id, 5);
+  place(ctx, v.me, dock); assert.ok(v.me.motion.first, 'her map loads');
+  await pull(v);
+  assert.ok(ctx.players.get(vera.id)?.stays);
+  put(hugo, dock, 0.8);
+  assert.ok(hit(hugo, vera.id, 5) > 0);
+  assert.ok(!body('newisland', vera.id));
+});
