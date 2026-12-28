@@ -52008,6 +52008,20 @@ function closeGaps(out) {
     for (const o of w) { o.position[0] = g.position[0] + side * (far - (far - from(o)) * k); o.scale[0] *= k; }
   }
 }
+// F177: things on Kyra that stood in one another: [model, x, z, and where it stands now: x, y, z]
+const APART = [
+  ['newisland_well', 90.4, 164, 90.4, 4, 160.6],                // half in a house of the coastal city
+  ['nature.tree_round', 158.2, 227.9, 154.6, 4, 227.9],         // in the city wall
+  ['nature.tree_pine', -39.4, 242.5, -45, 4.4, 243],            // in a tower of that wall
+  ['biome.palm', -371.5, -79.8, -371.5, 5, -76.8],              // through the roof of a house in the desert
+  ['biome.palm', -372, 92.3, -377, 5, 94.6],                  // in an obelisk
+  ['biome.cactus', -196.3, -20.4, -199.5, 4.8, -21.2],          // in the railing of the causeway to the bazaar
+];
+function moveApart(out) {
+  for (const [id, x, z, ...to] of APART) for (const o of [...out.editorObjects, ...out.libraryObjects]) {
+    if ((o.assetId || o.lib) === id && Math.abs(o.position[0] - x) < 0.1 && Math.abs(o.position[2] - z) < 0.1) o.position = to;
+  }
+}
 /** a World Editor map as the game reads it */
 function convertCmworld(d, opts) { return __M["app/view/turns.js"].atOnce(cmworldSteps(d, opts)); }
 function* cmworldSteps(d, opts = {}) {
@@ -52262,7 +52276,7 @@ function* cmworldSteps(d, opts = {}) {
     out.caveWays.push({a,b});
   }
   yield;
-  closeGaps(out);
+  closeGaps(out); moveApart(out);
   yield;
   const sp = (d.objects || []).find((o) => o.assetId === 'gameplay.spawn');
   const spx = sp ? sp.position[0] : 0, spz = sp ? sp.position[2] : 0;
