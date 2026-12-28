@@ -52,6 +52,12 @@ test('pets come along; more than can follow you wait in soul shards, big ones un
   const many = make({ none: blank({}), druid: blank({ pets: Array.from({ length: 6 }, (_, i) => pet(small, 10 + i)) }) }, 'none'); assert.equal(many.L.pets.length, 6); many.setLegend('druid'); assert.equal(many.L.pets.length, 6);
 });
 
+test('where you fell last goes along, so the beacon finds your backpack', () => {
+  const at = (time) => ({ area: 'lootalulu', x: time, y: 0, z: 0, time }), inv = make({ none: blank({ body: at(3) }), knight: blank({ body: at(9) }), druid: blank({ body: at(5) }) }, 'none');
+  assert.equal(inv.L.body.time, 9);
+  inv.setLegend('druid'); assert.equal(inv.L.body.time, 9); assert.equal(inv.data.legends.none.body, undefined);
+});
+
 test('any old save: nothing lost, nothing doubled, whichever class you play', () => {
   let seed = 7; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
   const things = ['ham', 'health potion', 'mana potion', 'rope', 'sword', 'spear', 'arrow', 'small stone', 'plate armor', 'bow'].map(id), packs = [undefined, id('bag'), id('backpack')], keys = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];

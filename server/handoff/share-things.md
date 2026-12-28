@@ -9,8 +9,8 @@ Freddy was asked on 2026-12-28 whether the classes should share backpack, gold a
 
 ## The rule, in single player and online
 
-- Shared: the backpack and what is in it, the two safe pockets, coins, the bank account, pets (also in soul shards, and fallen ones), and what belongs to the things themselves: upgrades of an item, farm tools, how worn spears and the net are.
-- Per class: worn gear, level, skills, attack points, blessings, outfit add-ons, quests and gifts that come once, your own dead body.
+- Shared: the backpack and what is in it, the two safe pockets, coins, the bank account, pets (also in soul shards, and fallen ones), and what belongs to the things themselves: upgrades of an item, farm tools, how worn spears and the net are. Also where you fell last (online), because the backpack lies there: the beacon finds it whoever you play.
+- Per class: worn gear, level, skills, attack points, blessings, outfit add-ons, quests and gifts that come once.
 - The size of the backpack goes by your highest level, or it would shrink each time you play a low human.
 - With two packs the bigger one goes on your back and the other into the backpack.
 
@@ -33,4 +33,5 @@ The first time a save is opened (or somebody comes online), everything the class
 - `test/old-saves.test.mjs` now asks that everything the classes had together is still there.
 - `tools/lost-line.mjs` (cut connections and failed saves, also while changing class): nothing lost or doubled.
 - In the page, single player: an old save with a human and a Knight joined, switched in a temple, with the wolf coming along.
+- Online with two test players, by the online thread: an old character with four classes, 358 rounds of quick switches with things put down and picked up, 25 cut connections, a failed save. Nothing lost or doubled. They found that the beacon forgot your body after a switch; that is mended here.
 - Not with real players online.

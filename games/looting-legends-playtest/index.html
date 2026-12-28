@@ -7195,6 +7195,7 @@ class Inventory {
     if (O.tools) { const T = L.tools || (L.tools = {}), worth = (t) => [t.t || 0, (t.b || []).reduce((a, b) => a + 1 + (b.r || 0), 0)]; for (const [k, t] of Object.entries(O.tools)) { const a = T[k] && worth(T[k]), b = worth(t); if (!a || b[0] > a[0] || (b[0] === a[0] && b[1] > a[1])) T[k] = t; } }
     if (O.spearWear) { const W = L.spearWear || (L.spearWear = {}); for (const [id, l] of Object.entries(O.spearWear)) W[id] = [...(W[id] || []), ...l].slice(-40); }
     for (const k of ['netUses', 'falconAt']) if (O[k]) L[k] = Math.max(L[k] || 0, O[k]);
+    if (O.body && !(L.body && L.body.time >= O.body.time)) L.body = O.body;   // where you fell last (online): the backpack lies there, so the beacon finds it whoever you play
     this.handedOver(O);
   }
   /** a class you don't play has none of the shared things (the page does this too when the server gives you another class: net-items.js) */
@@ -7203,7 +7204,7 @@ class Inventory {
     for (const k of ['safe', 'safe2', 'pack']) if (O.equip) delete O.equip[k];
     for (const k of ['bank', 'gold']) if (O[k]) O[k] = 0;
     for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest']) if (O[k]) O[k] = [];
-    for (const k of ['safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt']) delete O[k];
+    for (const k of ['safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
   }
   /** more pets than can follow you (an old save): the small ones wait in soul shards, the others until there is room */
   fitPets(L, had) {
