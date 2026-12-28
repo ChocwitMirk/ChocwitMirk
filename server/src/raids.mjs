@@ -270,7 +270,7 @@ function stateOf(ctx, session) {
     try {
       change(ctx, [session], () => {
         steal.call(raid, r);
-        if (r.carrying?.id && raid.live) { S.held.set(r, { id: r.carrying.id, n: r.carrying.n }); keep(ctx, session, S); }   // worked out without you, it's gone at once
+        if (r.carrying?.n && raid.live) { S.held.set(r, { id: r.carrying.id, n: r.carrying.n }); keep(ctx, session, S); }   // worked out without you, it's gone at once
       });
     } catch (e) { S.held.delete(r); r.carrying = null; throw e; }
     delete r.loot;
@@ -428,7 +428,7 @@ const startPiece = (ctx) => {
     of: (session) => { const S = stateOf(ctx, session); return { ...S.raid.s, live: S.raid.live }; },
   };
   // what a raider stole is on its body (the game's r.loot)
-  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying && creature.carrying.id) loot.push({ id: creature.carrying.id, n: creature.carrying.n, from: { id: creature.raidOwner, name: creature.raidOf }, taken: (by) => taken(ctx, creature, by), gone: () => !!creature.kept }); });
+  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying?.n) loot.push({ id: creature.carrying.id, n: creature.carrying.n, from: { id: creature.raidOwner, name: creature.raidOf }, taken: (by) => taken(ctx, creature, by), gone: () => !!creature.kept }); });
   // CM's rule: signing off ends a raid or calls off the warning
   ctx.on('player:leave', (session) => {
     const S = states.get(session);

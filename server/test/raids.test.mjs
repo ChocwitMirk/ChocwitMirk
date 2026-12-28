@@ -174,7 +174,8 @@ test('raids: a connection that goes dead during the warning holds the raid back:
   c.ws.terminate();
 });
 
-test('raids: goblins steal from the chest; a dead one gives it back, one that gets away keeps it, and the report says so', async (t) => {
+// (the second time two Destroy Magic Wall runes: they are item 0, which looked like nothing, so they were lost for good)
+for (const things of [[2400, 2376], [0, 0]]) test(`raids: goblins steal from the chest; a dead one gives it back, one that gets away keeps it, and the report says so (${things})`, async (t) => {
   const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
   const a = await join('Cecil'), s = a.session, C = ctx.creatures.get(ISLE), chest = () => inventoryOf(ctx, s).data.chest;
   await base(ctx, a, until);
@@ -192,7 +193,7 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   assert.equal(ctx.raids.of(s).live, live, 'still on');
   assert.ok(all.every((r) => C.sim.list.includes(r)), 'the raiders are awake');
   // two of them at the chest, with two things in it
-  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [...things]; inv.changed(); });
   const at = ctx.raids.chest(s), [one, two] = all;
   place(ctx, s, { area: ISLE, ...ctx.world.standSpot(ISLE, at.x + 8, at.z), yaw: 0 });
   // a raid can bring a third goblin, which would take one of the two things first
@@ -201,6 +202,7 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 });
   await until('both have something', () => one.carrying && two.carrying);
   assert.equal(chest().length, 0, 'gone from the chest');
+  await until('written down, for when the server dies', () => inventoryOf(ctx, s).data.raids?.held?.length === 2);
   await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));
   // the first is killed: what it took is on its body
   const loot = [];
