@@ -252,3 +252,10 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   const back = await C.join();
   assert.equal((await until('the welcome', () => back.got.find((m) => m.t === 'welcome'))).pvpOff, true);
 });
+
+test('H15: the page of rules names temples and red eyes, and a server without fights still explains logging out', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nconst FIGHT_RULES = ['), code = page.slice(at, page.indexOf('\n];\n', at) + 3);
+  const rules = new Function('PROTECT_LEVEL', 'SAFE_BEDS', `${code}\nreturn FIGHT_RULES;`)(10, 'in a bed');
+  assert.match(rules[0][1], /inside temples and houses/); assert.match(rules.find(([k]) => k === 'If you murder')[1], /red for an hour/);
+  assert.equal(rules.at(-1)[0], 'Logging out'); assert.match(page, /\.\.\.FIGHT_RULES\.slice\(-1\)\]/);
+});

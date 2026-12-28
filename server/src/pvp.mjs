@@ -112,7 +112,7 @@ function attacked(ctx, by, victim) {
   if (by === victim) return;
   if (!ctx.party?.same(idOf(by), idOf(victim))) {
     const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: victim.character.name });
-    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a house in a town.", 'warn');
+    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and safe houses and temples are shut to you, your own house too.", 'warn');
     show(ctx, by);
   } else { st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
 }
@@ -152,7 +152,12 @@ function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
 }
 
 /** v0.7.519 (CM): every player you kill keeps you out of the safe places for 15 minutes more */
-const shutOut = (ctx, killer) => tell(killer, `Safe houses and temples are shut to you for ${Math.ceil(states.get(ctx).P.lockLeft(idOf(killer)) / 60)} minutes, your own house too.`, 'warn');
+// Glowing eyes keep them out as well, and red ones last longer than the 15 minutes for each kill (H15): say when the door really opens
+const shutOut = (ctx, killer) => {
+  const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil(Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) / 60);
+  const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} hour${mins < 120 ? '' : 's'}${mins % 60 ? ` and ${mins % 60} minutes` : ''}`;
+  tell(killer, `Safe houses and temples are shut to you for ${time}, your own house too.`, 'warn');
+};
 
 /** v0.7.519 (CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill"): this runs
  *  inside the killer's save, as the rest of that death does (sleepers.mjs). `c`: the sleeper's character. Nobody earns a bounty from somebody asleep */
