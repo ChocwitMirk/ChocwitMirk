@@ -6086,6 +6086,24 @@ const UPGRADE_COST = {
   4: { gold: 25000, item: 2146, n: 5, what: 'small sapphires' },// iridium (5 iridium bars)
 };
 
+// F162 (CM: "players can make ingots from ore if they build someting to do it", "a build item they can unlcok to build"): the
+// furnace, a decoration (main.js decorDefs, server/src/decor.mjs). Your first upgrade with Farmer John unlocks it. Both
+// recipes and the unlock are PROVISIONAL (C7). An ingot takes 6 nuggets because Pickle pays 850 for one and 5,000 for an
+// ingot: with 5, smelting would earn gold.
+const FURNACE = { id: 'w_furnace', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, reach: 2.3 };
+const SMELT = [
+  { smelt: true, id: 2225, cost: { iron: 3, wood: 1 } },
+  { smelt: true, id: 9971, icon: '🪙', cost: { gold: 6, wood: 2 } },
+];
+/** has Farmer John made one of this character's tools better yet? (the pan starts as copper) */
+const furnaceKnown = (L) => Object.entries(L.tools || {}).some(([k, s]) => FARM_TOOLS[k] && s.t > FARM_TOOLS[k].tiers[0]);
+/** what Farmer John adds when you're short of something a furnace makes */
+function furnaceHint(L, item) {
+  if (!SMELT.some((q) => q.id === item)) return '';
+  return furnaceKnown(L) ? ' You can smelt them from ore in a furnace: build one in build mode, under Decor.' : ' They are smelted from ore in a furnace. Let me upgrade one of your tools to copper first, then you can build one.';
+}
+const FURNACE_NEWS = ' And now you know your metal: you can build a furnace (build mode, under Decor) and smelt ore for the next steps.';
+
 // ---- blessings (NoxiousOT magic items): rarities and bonuses
 const RARITY = ['Common', 'Uncommon', 'Rare', 'Elite', 'Legendary'];
 const RARITY_ODDS = [0.5, 0.27, 0.14, 0.07, 0.02];
@@ -6169,7 +6187,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { attrSays, nothingNews, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { attrSays, nothingNews, FURNACE, SMELT, furnaceKnown, furnaceHint, FURNACE_NEWS, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -8022,6 +8040,7 @@ NPCS['Farmer John'] = {
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
     // tools, Stardew's Clint style (main.js npcs.info works out prices and does it)
     TOOL_TOPIC('upgrade', ['upgrade', 'upgrades', 'tools'], 'tool-up'),
+    { keywords: ['furnace', 'ingot', 'smelt', 'iron'], action: 'say', text: "Better tools want better metal. Once I've upgraded one of your tools to copper, you can build a furnace of stone in build mode, under Decor. Three iron ore make a piece of iron, and six gold nuggets make a gold ingot. The ore comes from the veins in the mines.", children: [] },
   ],
 };
 for (const k of NPCS['Farmer John'].keywords) if (k.shop) k.hidden = true;
@@ -49537,7 +49556,7 @@ const ZONES = {
 const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
 // L44: things you use offer that first: they can only be demolished with the interact key from where you can also use them
 // (main.js benchNear and lootChestNear, nearBed below)
-const USE_REACH = { w_bench: 2.3, c_wood: 2.0, c_iron: 2.0, bed: 1.8, sleepbag: 1.8 };
+const USE_REACH = { w_bench: 2.3, w_furnace: 2.3, c_wood: 2.0, c_iron: 2.0, bed: 1.8, sleepbag: 1.8 };
 const DEMO_HOLD = 1.2, DEMO_REACH = 6;   // v0.7.356: hold the interact key this long to demolish one of your pieces outside build mode, from this close
 // decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
 // as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
@@ -63656,12 +63675,13 @@ function toolTalk(k) {
   if (q.no) return { text: q.no };
   const C = q.cost, have = bagCount(C.item);
   if (!yes) return { text: `Upgrade your ${name} to ${q.to} for ${C.gold.toLocaleString()} gold and ${C.n} ${C.what}?`, ask: true };
-  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.` };
+  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.${FT.furnaceHint(L, C.item)}` };
   if (inv.gold < C.gold) return { text: `That's ${C.gold.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
   inv.spendGold(C.gold);
   takeN(C.item, C.n);
+  const first = !FT.furnaceKnown(L);
   s.t = q.next; inv.changed(); syncTools();
-  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!` };
+  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!${first ? FT.FURNACE_NEWS : ''}` };
 }
 { const info0 = npcs.info; npcs.info = (npc, k) => toolTalk(k) || info0(npc, k); }
 // v0.7.152: Professor Nullius and the MIRN ring (game/mirn.js)
@@ -63755,6 +63775,7 @@ function decorDefs() {
   K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
   K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
   D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and use it to craft furniture, loot chests, gear upgrades and a glider' });
+  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv.L), src: 'Let Farmer John upgrade one of your tools; it smelts iron ore and gold nuggets for his next upgrades' });   // F162
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });
@@ -63945,6 +63966,17 @@ function decorMesh(p, ghostMat) {
       decorBox(g, 0.5, 0.03, 0.3, -0.35, 0.965, 0.1, M.wood); const pl = decorBox(g, 0.32, 0.06, 0.08, 0.15, 0.98, 0.18, M.dark); pl.rotation.y = 0.5;   // a plank and a plane
       break;
     }
+    case 'w_furnace': {   // F162: a stone furnace: a wide base, a glowing mouth, a chimney, wood and a bar in front
+      const glow = new THREE.MeshStandardMaterial({ color: 0xff8a2a, emissive: 0xff5a10, emissiveIntensity: 1.6, roughness: 1 });
+      decorBox(g, 1.3, 0.16, 1.1, 0, 0.08, 0, M.dark); decorBox(g, 1.16, 0.84, 0.86, 0, 0.58, -0.08, M.stone);
+      decorBox(g, 0.86, 0.22, 0.66, 0, 1.11, -0.1, M.stone); decorBox(g, 0.42, 0.5, 0.42, 0, 1.36, -0.16, M.stone); decorBox(g, 0.5, 0.08, 0.5, 0, 1.62, -0.16, M.dark);
+      decorBox(g, 0.56, 0.4, 0.04, 0, 0.46, 0.345, glow);
+      for (const x of [-0.33, 0.33]) decorBox(g, 0.12, 0.48, 0.12, x, 0.44, 0.38, M.iron);
+      decorBox(g, 0.78, 0.12, 0.14, 0, 0.72, 0.38, M.iron);
+      for (let k = 0; k < 3; k++) { const log = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), M.wood); log.rotation.z = Math.PI / 2; log.position.set(-0.36 + (k === 2 ? 0 : k * 0.11 - 0.055), k === 2 ? 0.29 : 0.21, 0.47); g.add(log); }
+      decorBox(g, 0.26, 0.08, 0.12, 0.4, 0.2, 0.47, M.gold);
+      break;
+    }
     case 'stand': {
       decorBox(g, 0.7, 0.12, 0.7, 0, 0.06, 0, M.stone); decorBox(g, 0.4, 0.75, 0.4, 0, 0.49, 0, M.stone); decorBox(g, 0.6, 0.08, 0.6, 0, 0.9, 0, M.wood);
       const it = p.it && itemById(p.it);
@@ -64043,9 +64075,11 @@ function decorNear(P, ids, r) {
   return best;
 }
 const benchNear = (P) => decorNear(P, ['w_bench'], 2.3);
+const furnaceNear = (P) => decorNear(P, [FT.FURNACE.id], FT.FURNACE.reach);   // F162
+const notAt = (r) => (r.smelt ? (furnaceNear(ctrl.pos) ? null : 'Stand at a furnace') : benchNear(ctrl.pos) ? null : 'Stand at a crafting bench');
 const lootChestNear = (P) => decorNear(P, ['c_wood', 'c_iron'], 2.0);
 function craftItem(r) {
-  if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
+  const away = notAt(r); if (away) return away;
   const it = itemById(r.id);
   if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) return 'You already have a ' + it.name + '.';
   const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
@@ -64076,8 +64110,9 @@ function upgradeItem(slot) {
   return null;
 }
 // ---- the panel
-const craftUI = { open: false, tab: 0, sel: 0, el: null, msg: '' };
+const craftUI = { open: false, tab: 0, sel: 0, el: null, msg: '', furnace: false };   // furnace: the same window at a furnace (F162)
 function craftRows() {
+  if (craftUI.furnace) return FT.SMELT.map((r) => ({ r }));
   const tab = CRAFT_TABS[craftUI.tab];
   if (tab === 'Upgrades') return UPGRADE.slots.map((s) => ({ up: upgradeInfo(s) }));
   return CRAFT.filter((r) => r.tab === tab).map((r) => ({ r }));
@@ -64101,7 +64136,7 @@ function renderCraft() {
   }
   const rows = craftRows(); craftUI.sel = Math.max(0, Math.min(rows.length - 1, craftUI.sel));
   const btn = 'border:0;border-radius:10px;padding:5px 12px;font-weight:800;cursor:pointer;';
-  const tabs = CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
+  const tabs = craftUI.furnace ? '' : CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
   // L44: what came of the last click stands in its own row, by the button
   const said = (i) => (craftUI.msg && i === craftUI.msgSel ? `<br><span class="said" style="color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg)}</span>` : '');
   const line = (i, icon, name, sub, cost, label, ok, have) => `<div${i === craftUI.sel ? ' class="on"' : ''} style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
@@ -64111,8 +64146,8 @@ function renderCraft() {
     if (row.r) {
       const r = row.r, it = itemById(r.id), have = (inv.L.bag.includes(r.id) ? inv.count(r.id) : 0);
       const owned = r.one && (have || inv.data.chest.includes(r.id));
-      const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab.';
-      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost), have);
+      const sub = r.smelt ? (r.id === 2225 ? 'Farmer John needs 5 for a steel tool.' : 'Farmer John needs 5 for a golden tool.') : r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab.';
+      return line(i, r.icon || it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : r.smelt ? 'Smelt' : 'Craft', !owned && !craftMissing(r.cost), have);
     }
     const u = row.up, nm = { weapon: 'Weapon', shield: 'Shield', head: 'Helmet', body: 'Armour', legs: 'Legs', feet: 'Boots' }[u.slot];
     if (u.none) return line(i, '▫️', nm + ': nothing worn', 'Wear or hold something to upgrade it.', '', '', false);
@@ -64123,10 +64158,10 @@ function renderCraft() {
     return line(i, u.it.icon, nm + ': ' + u.it.name + cur, 'To +' + (u.lv + 1) + ': ' + bonus(u.next) + ' in all.', craftCostHtml(u.cost), 'Upgrade', !craftMissing(u.cost));
   }).join('');
   const pad = input.device === 'gamepad';
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">${craftUI.furnace ? '🔥 Furnace' : '🔨 Crafting bench'}</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
     + `<div class="tabs-row">${tabs}</div>${body}`
-    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
-    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : TOUCH ? 'Tap Craft or Upgrade' : `Click Craft / Upgrade · ${myKey('talk')} or Esc closes`}</p>`;
+    + (craftUI.furnace ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">Iron ore and gold nuggets come from the ore veins in the mines.</p>' : CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
+    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? (craftUI.furnace ? 'D-pad: choose · A: smelt · B: close' : 'D-pad: choose · LB / RB: tab · A: craft · B: close') : TOUCH ? (craftUI.furnace ? 'Tap Smelt' : 'Tap Craft or Upgrade') : `Click ${craftUI.furnace ? 'Smelt' : 'Craft / Upgrade'} · ${myKey('talk')} or Esc closes`}</p>`;
   el.hidden = false;
 }
 function craftDo() {
@@ -64137,8 +64172,9 @@ function craftDo() {
   else return;
   craftUI.msg = why || done; craftUI.msgBad = !!why; craftUI.msgSel = craftUI.sel;
 }
-function openCraft() {
+function openCraft(furnace = false) {
   if (craftUI.open) return;
+  if (craftUI.furnace !== furnace) { craftUI.furnace = furnace; craftUI.sel = 0; }
   craftUI.open = true; craftUI.msg = ''; renderCraft();
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 }
@@ -64149,7 +64185,7 @@ function closeCraft() {
 }
 // the game's frame while the panel is open: you stand at the bench; a controller picks with the D-pad
 function craftFrame() {
-  if (health.dead || !benchNear(ctrl.pos)) { closeCraft(); return; }
+  if (health.dead || !(craftUI.furnace ? furnaceNear : benchNear)(ctrl.pos)) { closeCraft(); return; }
   const E = (k) => input.takeUiEdge(k);
   const up = E('padUp'), down = E('padDown'), lb = E('pad:LB') || E('padLeft'), rb = E('pad:RB') || E('padRight'), a = E('pad:A'), b = E('pad:B');
   const t = E('talk'), iv = E('inventory');
@@ -64157,8 +64193,8 @@ function craftFrame() {
   if (b || t || iv) { closeCraft(); return; }
   let ch = false;
   if (up) { craftUI.sel--; ch = true; } if (down) { craftUI.sel++; ch = true; }
-  if (lb) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
-  if (rb) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
+  if (lb && !craftUI.furnace) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
+  if (rb && !craftUI.furnace) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
   if (a) { craftDo(); ch = true; }
   if (ch) { renderCraft(); const on = craftUI.el.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
 }
@@ -66745,7 +66781,7 @@ function interaction() {
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
-  { const cb = !build.active && benchNear(P); if (cb) return { label: 'Use the crafting bench', run: () => openCraft() }; }   // v0.7.363
+  { const cb = !build.active && decorNear(P, ['w_bench', FT.FURNACE.id], 2.3); if (cb) return cb.d === 'w_bench' ? { label: 'Use the crafting bench', run: () => openCraft() } : { label: 'Use the furnace', run: () => openCraft(true) }; }   // v0.7.363, F162
   { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
@@ -68370,7 +68406,7 @@ if (ONLINE) {
       net.ask(m, (text, kind) => { if (craftUI.open && craftUI.tab === tab) { craftUI.msg = text; craftUI.msgBad = kind === 'warn'; craftUI.msgSel = sel; renderCraft(); } }, true);
     };
     craftItem = (r) => {
-      if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
+      const away = notAt(r); if (away) return away;
       const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
       made = { id: r.id, n: inv.L.bag.includes(r.id) ? inv.count(r.id) : 0 };
       ask({ t: 'craft', id: r.id }); return null;
@@ -75203,7 +75239,7 @@ try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNT
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
 try { window.__lab.hotLab = { bumper, setBumper, tapBumper, buildPages, pageEntries, pagedSelect, openPaged, get paged() { return paged; }, set paged(v) { paged = v; }, hotkeys, setHotkey, equipHotkey, wheelEntries, inv, itemById, health, input, menu, magic, padSlotsOn }; } catch (e) { /* tests only */ }   // v0.7.357
 try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
-try { window.__lab.craftLab = { CRAFT, UPGRADE, craftItem, upgradeItem, upgradeInfo, openCraft, closeCraft, renderCraft, craftUI, benchNear, lootChestNear, craftHave, inv, build, ctrl, itemById, get glider() { return gliderObj; }, decorList, decorDefs }; } catch (e) { /* tests only */ }   // v0.7.363
+try { window.__lab.craftLab = { CRAFT, UPGRADE, craftItem, upgradeItem, upgradeInfo, openCraft, closeCraft, renderCraft, craftUI, benchNear, furnaceNear, lootChestNear, craftHave, inv, build, ctrl, itemById, get glider() { return gliderObj; }, decorList, decorDefs }; } catch (e) { /* tests only */ }   // v0.7.363
 try { window.__lab.falconLab = { useFalcon, falconHome, bedStands, build, inv, ctrl, health, get area() { return areaKey; }, get loading() { return areaLoading; } }; } catch (e) { /* tests only */ }   // v0.7.362
 try { window.__lab.kazLab = { get doorways() { return doorways; }, get chests() { return kazChests; }, passDoor, doorAhead, openKazChest, kazContext, placeKazChests, KAZ_PLACES, caveSpawnBlocked, get caveWays() { return caveWays; }, inv, ctrl, get npcs() { return npcs; } }; } catch (e) { /* tests only */ }   // v0.7.369
 // v0.7.369: tests only: render a still from any spot (R: leave out what's farther than R m, so software rendering keeps up)

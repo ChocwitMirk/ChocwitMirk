@@ -13,6 +13,7 @@ import { openInventory } from '../src/characters.mjs';
 import * as bags from '../src/inventory.mjs';
 import * as build from '../src/build.mjs';
 import * as decor from '../src/decor.mjs';
+import { toolTalk } from '../src/tools.mjs';
 
 const game = loadGameModules().modules, { BUILD_MATERIALS: MAT } = game['app/game/build.js'];
 const PLOT = { x: -120, z: -160 };
@@ -109,4 +110,64 @@ test('a bench, kits, unlocks, upgrades and a loot chest', async (t) => {
   assert.ok(!ctx.homeChest(s, 2.6));
   // saved with its kind
   assert.ok(db.worldObjects.forArea('rookgaard').some((r) => r.data.d === 'c_wood' && r.data.kit === 40320));
+});
+
+test('F162: a furnace, unlocked by Farmer John, turns ore into ingots', async (t) => {
+  const clock = { now: 1.7e12 };
+  t.mock.method(Date, 'now', () => clock.now);
+  const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:'), FT = game['app/game/farm-tools.js'];
+  const world = await createWorld({ game, keys: [], startArea: 'rookgaard' });
+  const ctx = { db, game, world, players: new Map(), config: { world: { start_area: 'rookgaard' } }, tick: { n: 0, dt: 0.05 }, log, ...createEvents(log) };
+  bags.start(ctx); decor.start(ctx); build.start(ctx);
+  const { id: did, name, box, cost, reach } = FT.FURNACE, D = decor.decorDef(did);
+  assert.deepEqual([D.name, D.box, D.cost], [name, box, cost], 'the same furnace on both sides');
+  const account = db.accounts.create({ name: 'Smith', passHash: 'x' }), data = { inv: {} };
+  openInventory(ctx, data.inv, 'knight').L.exp = 4200;
+  const pos = { ...world.standSpot('rookgaard', PLOT.x, PLOT.z), yaw: 0 };
+  const { id } = db.characters.create({ accountId: account.id, name: 'Smith', vocation: 'knight', level: 8, xp: 4200, area: 'rookgaard', ...pos, hp: 100, mana: 10, look: {}, data });
+  const s = { account, character: db.characters.byId(id), area: 'rookgaard', pos, seq: 0, sees: new Set(), got: [], send(m) { const r = checkServer(m); assert.ok(r.ok, r.error); s.got.push(structuredClone(m)); } };
+  ctx.players.set(id, s); ctx.emit('player:enter', s);
+  const inv = bags.inventoryOf(ctx, s), M = { ...MAT, iron: 5880, gold: 2157 };
+  const give = (o) => bags.change(ctx, [s], () => { for (const [m, n] of Object.entries(o)) assert.ok(inv.give(M[m] ?? Number(m), n)); });
+  const say = (m) => { const r = check(m); assert.ok(r.ok, r.error); clock.now += 1000; s.got.length = 0; (build.messages[m.t] || decor.messages[m.t])(s, r.msg, ctx); const e = s.got.find((x) => x.t === 'sys'); return e?.kind === 'warn' ? e.text : undefined; };
+  const talk = (topic) => { let a; bags.change(ctx, [s], () => { a = toolTalk(ctx, s, topic); }); return a.text; };
+  const n = (item) => (inv.L.bag.includes(item) ? inv.count(item) : 0);
+
+  // locked until Farmer John's first upgrade; a pan is copper from the start and doesn't count
+  const at = { x: pos.x + 2, y: pos.y, z: pos.z, yaw: 0 };
+  give({ stone: 80, wood: 60, iron: 20, gold: 13, 40202: 1, 2553: 1 }); FT.toolState(inv.L, 'pan');
+  assert.match(say({ t: 'decor', d: did, ...at }), /isn't unlocked/);
+  bags.change(ctx, [s], () => inv.addGold(10000));
+  assert.match(talk('tool-up-yes:pan'), /pieces of iron.*smelted from ore in a furnace.*copper first/);
+  assert.match(talk('tool-up-yes:pick'), /you can build a furnace/);
+  assert.match(talk('tool-up-yes:pick'), /pieces of iron.*build one in build mode/);
+  assert.equal(n(5880), 15);
+  assert.equal(say({ t: 'decor', d: did, ...at }), undefined);
+  assert.equal(n(M.stone), 40);
+
+  // smelting only at the furnace, and nothing else there
+  s.pos = { ...pos, x: at.x - 6 };
+  assert.match(say({ t: 'craft', id: 2225 }), /Stand at your furnace/);
+  s.pos = { ...pos, x: at.x - reach + 0.4 };
+  assert.match(say({ t: 'craft', id: 40310 }), /crafting bench/);
+  for (let i = 0; i < 5; i++) assert.equal(say({ t: 'craft', id: 2225 }), undefined);
+  assert.deepEqual([n(2225), n(5880)], [5, 0]);
+  assert.match(say({ t: 'craft', id: 2225 }), /3 more iron ore/);
+  assert.equal(say({ t: 'craft', id: 9971 }), undefined); assert.equal(say({ t: 'craft', id: 9971 }), undefined);
+  assert.match(say({ t: 'craft', id: 9971 }), /5 more gold nugget/);
+  assert.deepEqual([n(9971), n(2157)], [2, 1]);
+  // a full backpack takes nothing
+  const keep = structuredClone({ bag: inv.L.bag, stack: inv.L.stack });
+  inv.L.bag = [5880, 5901, ...Array(inv.bagSize() - 2).fill(2376)]; inv.L.stack = { 5880: 10, 5901: 10 };
+  assert.match(say({ t: 'craft', id: 2225 }), /backpack is full/); assert.deepEqual([n(5880), n(5901)], [10, 10]);
+  Object.assign(inv.L, keep);
+  // and the steel step goes on
+  assert.match(talk('tool-up-yes:pick'), /steel pickaxe/); assert.equal(n(2225), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('F162: smelting never earns gold at a shop', () => {
+  const FT = game['app/game/farm-tools.js'], page = fs.readFileSync(GAME_PAGE, 'utf8'), price = (id) => +(new RegExp(`\\[${id}, (\\d+), \\d+, '`).exec(page) || [0, 0])[1];
+  assert.ok(price(9971) > 0 && price(2157) > 0);
+  for (const r of FT.SMELT) assert.ok(price(r.id) <= Object.entries(r.cost).reduce((a, [m, k]) => a + k * price(decor.MAT[m]), 0), String(r.id));
 });
