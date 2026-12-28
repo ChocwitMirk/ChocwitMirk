@@ -68433,6 +68433,7 @@ if (ONLINE) {
   // v0.7.413: the Oracle gave you a class, or you went back to one: its own level, skills and things, and how you wore its outfit
   net.ctx.becameClass = (m) => {
     const voc = String(m.vocation), D = settings.data, d = m.look && m.look.dress;
+    leaveClass();
     items.become(voc, m.legend);
     if (d) {
       D.outfitStyles = { ...D.outfitStyles, [voc]: d.style || '' };
@@ -68766,6 +68767,11 @@ function spawnItem(id) {
   else hud.toast('Backpack full: ' + it.name + ' → chest', 1.6);
 }
 
+/** another class from now on: the spells that were on the old one end, and the creatures it convinced or raised go (its pets wait with it). Online the server does the same */
+function leaveClass() {
+  for (const k of Object.keys(magic.buffs)) if (k !== 'paralyze' && k !== 'poison') delete magic.buffs[k];
+  if (!ONLINE) for (const c of [...creatures.list]) if (c.friend && !c.pet && !c.ghost) creatures.despawn(c);
+}
 function setOutfit(key, quiet) {
   // the class outfits are the classes: locked until level 8 (the developer window can still try them on)
   if (!allowedClass(key)) return Promise.resolve();
@@ -68784,6 +68790,7 @@ function setOutfit(key, quiet) {
     // v0.7.49 (owner): each class is its own character. One you've never played starts at level 8 with fresh skills
     // and magic level 0; one you've played carries on from its own level, skills and magic level.
     const fresh = k !== 'none' && !inv.hasLegend(k);
+    if (!ONLINE && k !== inv.current) leaveClass();
     inv.setLegend(k); inv.migrateGold();
     if (fresh && !ONLINE && __M["app/data/oracle.js"].giveFirstWeapon(inv)) inv.changed();   // v0.7.416: and a first weapon (online the server gives it)
     refreshPets();   // v0.7.104: each character has its own pets
