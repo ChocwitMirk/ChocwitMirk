@@ -533,13 +533,15 @@ const acts = {
   off: (ctx, session) => getOff(ctx, session),
   shard(ctx, session, msg) {
     const r = myPet(ownerOf(session), msg.nid);
-    if (!r || r.ridden || away(session, r) > 8) throw new Refuse('Go closer to your pet.');
+    if (r?.ridden) throw new Refuse('Get off it first.');
+    if (!r || away(session, r) > 8) throw new Refuse('Go closer to your pet.');
     change(ctx, [session], () => intoShard(ctx, session, r))();
   },
   /** F193: you part with a pet for good */
   free(ctx, session, msg) {
     const o = ownerOf(session), r = myPet(o, msg.nid);
-    if (!r || r.ridden || away(session, r) > HEAR) throw new Refuse('Go closer to your pet.');
+    if (r?.ridden) throw new Refuse('Get off it first.');
+    if (!r || away(session, r) > HEAR) throw new Refuse('Go closer to your pet.');
     change(ctx, [session], () => {
       const inv = inventoryOf(ctx, session), L = petsOf(inv), i = L.findIndex((p) => p.id === r.petRec.id);
       if (i < 0) throw new Refuse('That is not your pet.');
