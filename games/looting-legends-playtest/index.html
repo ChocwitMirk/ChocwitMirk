@@ -8418,6 +8418,8 @@ const TRAINERS = [
 // v0.7.326 (Freddy: "the trainers trial should be a quest consisting of a few different things to do. (you must visit each
 // training yard in each town, completing a full round of training at each one"): a round is TRAIN_ROUND actions at every station
 const TRAIN_ROUND = 5;
+// F182: what a new class at level 8 hunts until Registrar Quill's first job at 10, for the Quest Log (server/test/hunts.test.mjs measures it)
+const NEAR_CITY = 'To hunt near the city: Swamp Trolls live 60 metres to the west, poison spiders 60 metres to the north. Keep away from the Emerald Hornwings 95 metres to the north-west: they are too strong for you yet.';
 // L27: names on the map (game/automap.js), so you can find the towns people speak of: [area, name, middle (x, z)]
 const MAP_PLACES = [
   ['lootalulu', 'Dwarven city', [27, -68]], ['lootalulu', 'Carlin', [-84, -221]], ['lootalulu', 'Svargrond', [-278, -184]], ['lootalulu', 'Venore', [-334, 2]], ['lootalulu', 'Darashia', [425, 97]],
@@ -8502,7 +8504,7 @@ NPCS['Harbourmaster Tobias'] = {
   ],
 };
 
-return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; } };
+return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; }, get NEAR_CITY() { return NEAR_CITY; } };
 })();
 
 // ===== app/sim/config.js
@@ -52107,7 +52109,7 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it. The stash chest by the campfire on the Home Island is yours already: put what you want to keep in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it. ' + (s.left ? 'Your stash chest is shared by all your classes, and opens at any depot in a town' : 'The stash chest by the campfire on the Home Island is yours already') + ': put what you want to keep in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -57315,7 +57317,7 @@ return { get FreezeMarks() { return FreezeMarks; } };
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
+const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES, NEAR_CITY } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
 // ---------------------------------------------------------------- training yards
 // v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
 // how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
@@ -61710,7 +61712,7 @@ function questRows() {
     ...hqRows(),
     ...jobRows(),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -64398,7 +64400,7 @@ function hqMissions() { return Math.min(kitno.s.m, kitno.missionCount); }
 function hqRows() {
   if (!HQ) return [];
   const s = hqState(), lv = inv.level;
-  if (s.step === 0) return !inv.data.leftTutorial ? [] : [['A Home of Your Own', (lv < HQ.lvl[0] ? `Reach level ${HQ.lvl[0]} (now ${lv}). Then talk` : 'Talk') + ' to Registrar Quill by the depot in Lootalulu\'s dwarven city, 350 metres north of the harbour (go 200 metres straight north first, round the mountain). Ask about the island.' + (lv < HQ.lvl[0] ? ' Swamp Trolls live just west of the city.' : '')],
+  if (s.step === 0) return !inv.data.leftTutorial ? [] : [['A Home of Your Own', (lv < HQ.lvl[0] ? `Reach level ${HQ.lvl[0]} (now ${lv}). Then talk` : 'Talk') + ' to Registrar Quill by the depot in Lootalulu\'s dwarven city, 350 metres north of the harbour (go 200 metres straight north first, round the mountain). Ask about the island.' + (lv < HQ.lvl[0] ? ' ' + NEAR_CITY : '')],
     ...(kitno.s.active || kitno.s.m ? [] : [['Hunting missions', 'Grizzly Adams gives experience and gold for hunting. He lives on top of the Rolling Hills on Kyra. The ship to Kyra lies in Lootalulu\'s harbour.']])];
   if (s.step === 1) {
     const need = [];
@@ -64695,7 +64697,7 @@ function necroTalk(step) {
 // Each class you may play is a topic; she asks once, and Yes changes your vocation (the same setOutfit the inventory used).
 { const info2 = npcs.info; npcs.info = (npc, k) => {
   if (npc.name !== 'The Oracle') return info2(npc, k);
-  return oracleTalk(k, { open: classOpen() || isDev(), allowed: allowedClass, current: state.outfit, become: (key) => { oracleChoosing = true; try { setOutfit(key); } finally { oracleChoosing = false; } } });
+  return oracleTalk(k, { open: classOpen() || isDev(), left: inv.data.leftTutorial, allowed: allowedClass, current: state.outfit, become: (key) => { oracleChoosing = true; try { setOutfit(key); } finally { oracleChoosing = false; } } });
 }; }
 // v0.7.220: the Oracle's outfit hunts
 { const info3 = npcs.info; npcs.info = (npc, k) => {

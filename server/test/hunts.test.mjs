@@ -59,3 +59,12 @@ test('she says where each of them lives, and it is right (L69)', async () => {
   assert.ok(huntTalk(L, 'knight', 'ask', I).text.endsWith(huntWhere({ kind: 'Orc' }, I)), 'and when you ask again');
   assert.ok(huntTalk(L, 'knight', 'ask', 'homestead').text.endsWith(huntWhere({ kind: 'Orc' }, M)), 'after you sailed: the Mainland\'s');
 });
+
+test('the Quest Log says what a new class can hunt near the dwarven city, and what to keep away from (F182)', async () => {
+  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES, NEAR_CITY } = game['app/data/npcs.js'];
+  const [cx, cz] = MAP_PLACES.find(([a, n]) => a === 'lootalulu' && n === 'Dwarven city')[2], live = mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') });
+  for (const [kind, words, metres, x, z] of [['Swamp Troll', 'Swamp Trolls live 60 metres to the west', 60, -1, 0], ['Poison Spider', 'poison spiders 60 metres to the north', 60, 0, -1], ['Emerald Hornwing', 'Emerald Hornwings 95 metres to the north-west', 95, -0.71, -0.71]]) {
+    assert.ok(NEAR_CITY.includes(words), words);
+    assert.ok(live.some((s) => { const dx = s.pos[0] - cx, dz = s.pos[2] - cz, d = Math.hypot(dx, dz); return s.type === kind && Math.abs(d - metres) <= 8 && (dx * x + dz * z) / d > 0.85; }), words);
+  }
+});

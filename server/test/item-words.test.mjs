@@ -47,8 +47,10 @@ test('a full backpack points a newcomer to the captain\'s bag, and the Oracle sa
   assert.match(inv.fullText(), /^Your backpack is full\. Gold coins fill 3 of the \d+ places\. A banker /);
   inv.L.bag.push(2671, 2671, 2671);
   assert.equal(inv.fullText(), 'Your backpack is full. Drop something, or take it to your chest.');
-  const { oracleTalk } = G['app/data/oracle.js'], ask = (current) => oracleTalk({ topic: 'oracle-class', cls: 'knight' }, { open: true, allowed: () => true, current, become() {} });
+  const { oracleTalk } = G['app/data/oracle.js'], ask = (current, left) => oracleTalk({ topic: 'oracle-class', cls: 'knight' }, { open: true, left, allowed: () => true, current, become() {} });
   assert.match(ask('none').text, /stays behind .* chest first\. Do you wish to become a Knight\?$/);
   assert.match(ask('none').text, /stash chest by the campfire on the Home Island/);   // F88
+  assert.match(ask('none', true).text, /stash chest .* opens at any depot in a town: put .* chest first\. Do you wish/);   // F182: no ship goes back to the Home Island
+  assert.doesNotMatch(ask('none', true).text, /Home Island/);
   assert.doesNotMatch(ask('druid').text, /stays behind/);
 });
