@@ -191,7 +191,7 @@ function airdrop(session, msg, ctx) {
     .map((d) => ({ d, far: Math.hypot(d.x - Q.x, d.z - Q.z) })).filter(({ d, far }) => far < reach(d) && Math.abs(d.y - Q.y) < 2)
     .sort((a, b) => a.far - b.far)[0]?.d;
   if (!d) return say('There is nothing here to open.', 'warn');
-  const S = stateOf(ctx), inv = inventoryOf(ctx, session), { itemById } = ctx.game['app/game/inventory.js'];
+  const S = stateOf(ctx), inv = inventoryOf(ctx, session), { itemById, countName } = ctx.game['app/game/inventory.js'];
   let loot, T = null;
   if (d.kind === 'phoenix') loot = P(ctx).phoenixLoot(d.k, session.area);
   else {
@@ -204,7 +204,7 @@ function airdrop(session, msg, ctx) {
   change(ctx, [session], () => {
     for (const e of loot) {
       const it = itemById(e.id); if (!it) continue;
-      got.push(e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name);
+      got.push(countName(e.n, it.name));
       if (!giveOrChest(ctx, inv, e.id, e.n)) chested++;
     }
     inv.changed();
