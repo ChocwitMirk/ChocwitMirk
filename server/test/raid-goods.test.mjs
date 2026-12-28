@@ -9,7 +9,7 @@ const { Raids } = loadGameModules().modules['app/game/raids.js'];
 function raid(s = { reports: [], done: [], pending: null }) {
   const R = Object.create(Raids.prototype), chest = [], shown = [], list = [];
   R.s = s; R._t = 0; R.saves = 0; R.save = () => { R.saves++; }; R.over = () => false; R.showUnseen = () => shown.push(R.s.reports.at(-1));
-  R.ctx = { solo: true, area: () => 'island', toast() {}, creatures: { list }, level: () => 20, player: () => ({ x: 0, z: 0 }), stash: () => null, banner() {},
+  R.ctx = { solo: true, area: () => 'homestead', toast() {}, creatures: { list }, level: () => 20, player: () => ({ x: 0, z: 0 }), stash: () => null, banner() {},
     build: { pieces: [], savedPieces: () => [], quench() {} }, farm: { animals: [], summary: () => ({ animals: [] }) },
     inv: { data: { chest: [] }, chestCount: () => 1, putAway: (id, n) => chest.push([id, n]) } };
   const thief = (n, dead) => { const r = { dead, carrying: { id: 2152, n }, loot: [{ id: 2152, n }] }; R.live.list.push(r); list.push(r); return r; };

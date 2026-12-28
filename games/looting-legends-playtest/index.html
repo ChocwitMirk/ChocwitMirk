@@ -56231,7 +56231,9 @@ return { get Crops() { return Crops; } };
 
 // ===== app/game/raids.js
 __M["app/game/raids.js"] = (() => {
-// Creature raids on your home (the Home Island farm): rare, and each kind of raider wants something.
+// Creature raids on your home on Settler's Isle: rare, and each kind of raider wants something.
+// Q3 (CM, 2026-12-27: "the raids should only happen once youre to the mainland and youre over lvl 20"): only once the island's quest is
+// done (A Home of Your Own, chapter 5) and never on the Home Island, where they used to come until you sailed.
 //
 //   Goblins    steal from your stash chest and run for it (kill one to get its haul back)
 //   Trolls     steal food and building materials, break weak fences and doors, grab livestock
@@ -56259,7 +56261,8 @@ const { Build, WALLISH } = __M["app/game/build.js"];
 const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
 
 const RAID_CONFIG = {
-  home: 'island',
+  home: 'homestead',
+  questStep: 6,                  // A Home of Your Own (inv.L.homeQuest.step) is done: the house chest stands
   minLevel: 20,                  // v0.7.425 (CM: "you dont see raids until lvl 20, zombie raids at 30, fire raids at 40"): below this level no raids come
   meanActiveDays: 5,             // one raid per this many active days, on average
   activeDaySecs: 2 * 3600,       // PLAY seconds that make an "active day" (2 hours, your call)
@@ -56298,7 +56301,14 @@ class Raids {
     this.live = null;
     this.s = { pressure: 0, lastRaidPlay: -1e9, pending: null, reports: [], done: [], awaySince: null };
     try { Object.assign(this.s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) { /* fresh */ }
+    this.newHome();
     this._t = 0;
+  }
+  /** a save from when raids came to the Home Island: a warning for it is off, and its reports aren't about your home now */
+  newHome() {
+    if (this.s.home === RAID_CONFIG.home) return;
+    this.s.home = RAID_CONFIG.home; this.s.pending = null;
+    for (const r of this.s.reports) r.unseen = false;
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch (_) { /* storage off */ } }
 
@@ -56331,8 +56341,8 @@ class Raids {
   }
   developed(P) { return P.pieces.length >= 3 || P.animals.length >= 2 || P.chest.length >= 3; }
 
-  /** v0.7.444 (CM: "Stop raids after sailing"): once you sailed for the Mainland you can't go back to defend the island */
-  over() { return !!this.ctx.inv.data.leftTutorial; }
+  /** no raids for this character now: not on the Mainland yet, or Settler's Isle isn't this class's home yet (each class has its own quest) */
+  over() { const { data, L } = this.ctx.inv; return !data.leftTutorial || !(L && L.homeQuest && L.homeQuest.step >= RAID_CONFIG.questStep); }
   callOff() {
     if (this.live) this.finishLive('left');
     if (this.s.pending) { this.s.pending = null; this.save(); }
@@ -56420,7 +56430,7 @@ class Raids {
     if (this.live) return 'A raid is already on';
     type = type || this.pick(this.property(), 99) || 'goblin';
     if (awaySecs > 0) { this.warnAway(type); this.s.pending.at = Date.now() + awaySecs * 1000; this.save(); return null; }
-    if (this.ctx.area() !== RAID_CONFIG.home) return 'Go to the Home Island first';
+    if (this.ctx.area() !== RAID_CONFIG.home) return 'Go to Settler\'s Isle first';
     this.warnHome(type); this.s.pending.at = Date.now() + 3000; this.save();
     return null;
   }
@@ -62308,7 +62318,7 @@ const grinder = new Grinder({ scene, carry, inv, fx: spellFx, sfx: machineSound,
 const farm = new Farm({ creatures, carry, toast: (m) => hud.toast(m, 2.2), fx: spellFx, inv });
 farm.hour = () => (sky.hour ?? 12);
 farm.onKilled = (a, by) => { if (by && areaKey === RAID_CONFIG.home) hud.toast(`A ${by.def.name.toLowerCase()} killed one of your ${SPECIES[a.rec.species].name}s!`, 2); };
-let stash = null;                 // the chest at home (your shared storage): goblins come for it
+let stash = null;                 // the chest by the Home Island's campfire (your shared storage)
 const zmatch = new ZombieMatch({
   creatures, world: () => world, fx: spellFx, toast: (m, t) => hud.toast(m, t || 2.2), player: () => ctrl.pos,
   boards: (b) => drawBoards(b), hud: (m) => zmHud(m),
@@ -62373,6 +62383,7 @@ const FIGHT_RULES = [
 ];
 if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
+const RAIDS_NOTE = 'raidsOn520';   // not raidsOn20: who had that one was told about the Home Island (Q3)
 function levelNotices() {
   if (noteQuiet < 3) return;   // noticeStep asks again every second
   const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
@@ -62392,19 +62403,20 @@ function levelNotices() {
       ...FIGHT_RULES,
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
-      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, trolls after your supplies, and worse later. Build strong walls. They stop when you sail for the Mainland.`],
+      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
   if (ONLINE && lv >= PROTECT_LEVEL && !seen(NEW_RULES) && !net.pvpOff) { mark(NEW_RULES); showReport('NEW RULES FOR FIGHTS', FIGHT_RULES, 'You find them again in the menu, under Controls.'); return; }
-  if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen('raidsOn' + RAID_CONFIG.minLevel)) { mark('raidsOn' + RAID_CONFIG.minLevel); setTimeout(() => hud.toast(`Level ${RAID_CONFIG.minLevel}: Home raids can now happen.`, 4), notices['pvpSoon' + PROTECT_LEVEL] > Date.now() - 2000 ? 6000 : 0); }
+  if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen(RAIDS_NOTE)) { mark(RAIDS_NOTE); hud.toast("Creatures may now raid your home on Settler's Isle, for your chest, your animals or your house. Build strong walls.", 6); }
 }
 setInterval(noticeStep, 1000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
-  player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
+  player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.level, maxLevel, world: () => world, stash: () => (hqHere && hqHere.house) || null,   // the house chest (hqHouseChest)
+ 
   banner: (p, secs, home) => raidBanner(p, secs, home),
   report: (r, live) => raidReport(r, live),
 });
@@ -62423,7 +62435,7 @@ function starterIsland() { return { v: 1, animals: [], eggs: [], heaters: [] }; 
   const FLAG = 'll-bare-island-v1';
   try {
     if (localStorage.getItem(FLAG)) return;
-    const home = RAID_CONFIG.home;
+    const home = 'island';
     if (grinder.data[home]) { delete grinder.data[home]; grinder.save(); }
     if (carry.data[home]) { delete carry.data[home]; localStorage.setItem('ll-props-v1', JSON.stringify(carry.data)); }
     const F = farm.data[home];
@@ -65975,7 +65987,7 @@ function attachWorldSystems(key) {
   corpses.world = world; corpses.attach(key, world).then(bodyBack).catch((e) => console.warn('corpses', e));
   arriving = performance.now() + 400; try { carry.attach(world, areaGroup, key); } finally { arriving = plainT = 0; }   // L116
   if ((build.data[key] || []).length || build.pieces.length) thingsFall();   // L83
-  const home = key === RAID_CONFIG.home;
+  const home = key === 'island';
   // The Home Island starts bare: nature, the dock and boat, and a campfire. No grinder (unlocked much later),
   // no stash chest, no animals, no props: everything else is yours to build or bring.
   grinder.attach(world, areaGroup, key, null);
@@ -66841,7 +66853,7 @@ function openQuestChest(c) {
 }
 function nearOracle() {   // v0.7.356: the Home Island statue, or the shrine in a town's temple (placeTempleOracles); returns the one you're at
   const at = (o) => o && o.npc && Math.abs(o.y - ctrl.pos.y) < 2.5 && Math.hypot(o.x - ctrl.pos.x, o.z - ctrl.pos.z) < 2.6;
-  if (areaKey === RAID_CONFIG.home && at(oracle)) return oracle;
+  if (areaKey === 'island' && at(oracle)) return oracle;
   return templeOracles.find(at) || null;
 }
 
@@ -67452,7 +67464,7 @@ function raidBanner(p, secs, home) {
   raidBannerEl.hidden = false;
   const T = RAID_TYPES[p.type], farm = p.whose ? `${escHtml(p.whose)}'s farm` : 'your farm';     // `whose`: a friend's, online (L51)
   const aim = escHtml(raidAim(p.type, p.whose, p.away && !home));
-  const html = p.away && !home ? `WARNING — ${p.whose ? 'A HOUSE YOU BUILT ON' : 'YOUR HOME'} IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching ${farm} on the Home Island. ${aim} Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
+  const html = p.away && !home ? `WARNING — ${p.whose ? 'A HOUSE YOU BUILT ON' : 'YOUR HOME'} IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching ${farm} on Settler's Isle. ${aim} Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
     : `${T.name} approaching ${farm}!<small>${aim} Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
@@ -68030,7 +68042,7 @@ if (ONLINE) {
   const raidWarns = new Map();     // whose farm ('' is yours, L51) -> its warning. The one that comes first is shown
   raids.update = () => {
     if (!raidWarns.size) return;
-    if (raids.over()) raidWarns.clear();   // you sailed away for good
+    if (raids.over()) raidWarns.delete('');   // another class, whose home this isn't: the server calls it off (a friend's goes on)
     for (const [whose, w] of raidWarns) if (w.at <= Date.now()) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
     const next = [...raidWarns.values()].sort((a, b) => a.at - b.at)[0];
     raidBanner(next, next && (next.at - Date.now()) / 1000, areaKey === RAID_CONFIG.home);
@@ -68532,8 +68544,7 @@ if (ONLINE) {
   const arrive = net.ctx.arrive;
   net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first);
     if (!first) delete magic.buffs.poison;   // (the server has let go of it)
-    if (first) net.ctx.plain();
-    if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
+    if (first) net.ctx.plain(); };
   { const use = useItem; useItem = (i, it) => {
     if (it && it.use === 'douse' && !health.dead) {      // the water bucket: the server puts the fire out
       net.request({ t: 'douse' });
@@ -68816,7 +68827,7 @@ menu.ctx.worldTools = () => [
     ['w-grind', 'Place the grinder here (testing: it unlocks much later)', () => { const why = build.zoneMsg(ctrl.pos.x, ctrl.pos.z); if (why) { hud.toast(why); return; } grinder.moveTo(ctrl.pos.x + Math.sin(ctrl.facing) * 3, ctrl.pos.z + Math.cos(ctrl.facing) * 3, ctrl.facing); }],
     ['w-fire', 'Light a campfire here', () => { const why = build.zoneMsg(ctrl.pos.x, ctrl.pos.z); if (why) { hud.toast(why); return; } farm.addHeater('campfire', ctrl.pos.x + Math.sin(ctrl.facing) * 2, ctrl.pos.z + Math.cos(ctrl.facing) * 2); }],
     ['w-bucket', 'Give a water bucket', () => { inv.give(2005, 1); hud.toast('Water bucket in your backpack: use it beside a fire.'); }],
-    ['w-raid', 'Start a home raid now (Home Island)', () => { const why = raids.debugStart(); if (why) hud.toast(why); }],
+    ['w-raid', 'Start a home raid now (Settler\'s Isle)', () => { const why = raids.debugStart(); if (why) hud.toast(why); }],
     ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { raids.debugStart(null, 60); }],
   ], note: `Raids: about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
   { title: 'Zombie Survival', items: [
@@ -75221,7 +75232,9 @@ function updateWorldSystems(dt, wdt, vis, facing) {
   checkPets(dt);   // v0.7.292 (Tim)
   mountTick(dt);   // v0.7.344
   petTick(dt);     // v0.7.300
-  M('raids.update'); raids.update(dt);
+  // Single player: not before you're back where you were, as the class you were. The title screen stands on the Home Island and you start as a human
+  // without a home, so a raid that was due at your house was called off, or counted as missed
+  M('raids.update'); if (ONLINE || (resumed && hud.started && inv.current === (settings.data.outfit || 'none'))) raids.update(dt);
   M('zmatch.update'); zmatch.update(wdt);
   if (!health.dead) {
     updateZones(dt);
