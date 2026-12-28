@@ -24,7 +24,7 @@ const TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks 
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
 ];
-// ok(u): u = { missions, hq (L.homeQuest), bag, furnace (Farmer John has upgraded a tool) }
+// ok(u): u = { missions, hq (L.homeQuest), bag, level }
 const hq = (u) => u.hq || {}, home = (u) => (hq(u).step || 0) >= 6, cave = (u) => !!hq(u).cave;
 export const DECOR = [];
 for (const [id, , name, mi] of TROPHIES) DECOR.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, ok: (u) => u.missions >= mi });
@@ -47,7 +47,7 @@ K('f_bench', 'Furniture', 'Long bench', [1.6, 0.48, 0.4], 40319);
 K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
 K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
 DECOR.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true });
-DECOR.push({ id: 'w_furnace', cat: 'Workshop', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, ok: (u) => u.furnace });   // farm-tools.js FURNACE
+DECOR.push({ id: 'w_furnace', cat: 'Workshop', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, ok: (u) => u.level >= 20 });   // farm-tools.js FURNACE
 DECOR.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave });
 DECOR.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave });
 DECOR.push({ id: 'stand', cat: 'Display', name: 'Display stand', box: [0.7, 1.0, 0.7], cost: { wood: 8, stone: 6 }, ok: home });
@@ -55,7 +55,7 @@ const BY_ID = new Map(DECOR.map((D) => [D.id, D]));
 export const decorDef = (id) => BY_ID.get(id) ?? null;
 
 /** what decides this character's unlocks */
-const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag, furnace: ctx.game['app/game/farm-tools.js'].furnaceKnown(inv.L) });
+const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag, level: inv.level });
 
 /** the entry for a decoration this player wants to place, as the game's decorList offers it, or why not.
  *  it: the item for a display stand. A kit in the bag is used first (free); else the materials, once unlocked. */

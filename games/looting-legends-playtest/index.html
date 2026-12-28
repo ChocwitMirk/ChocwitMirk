@@ -6087,22 +6087,18 @@ const UPGRADE_COST = {
 };
 
 // F162 (CM: "players can make ingots from ore if they build someting to do it", "a build item they can unlcok to build"): the
-// furnace, a decoration (main.js decorDefs, server/src/decor.mjs). Your first upgrade with Farmer John unlocks it. Both
-// recipes and the unlock are PROVISIONAL (C7). An ingot takes 6 nuggets because Pickle pays 850 for one and 5,000 for an
-// ingot: with 5, smelting would earn gold.
-const FURNACE = { id: 'w_furnace', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, reach: 2.3 };
+// furnace, a decoration (main.js decorDefs, server/src/decor.mjs), "unlocked by lvl 20" (C7). What it costs and both recipes are
+// PROVISIONAL. An ingot takes 6 nuggets because Pickle pays 850 for one and 5,000 for an ingot: with 5, smelting would earn gold.
+const FURNACE = { id: 'w_furnace', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, reach: 2.3, level: 20 };
 const SMELT = [
   { smelt: true, id: 2225, cost: { iron: 3, wood: 1 } },
   { smelt: true, id: 9971, icon: '🪙', cost: { gold: 6, wood: 2 } },
 ];
-/** has Farmer John made one of this character's tools better yet? (the pan starts as copper) */
-const furnaceKnown = (L) => Object.entries(L.tools || {}).some(([k, s]) => FARM_TOOLS[k] && s.t > FARM_TOOLS[k].tiers[0]);
 /** what Farmer John adds when you're short of something a furnace makes */
-function furnaceHint(L, item) {
+function furnaceHint(level, item) {
   if (!SMELT.some((q) => q.id === item)) return '';
-  return furnaceKnown(L) ? ' You can smelt them from ore in a furnace: build one in build mode, under Decor.' : ' They are smelted from ore in a furnace. Let me upgrade one of your tools to copper first, then you can build one.';
+  return level >= FURNACE.level ? ' You can smelt them from ore in a furnace: build one in build mode, under Decor.' : ` They are smelted from ore in a furnace. You can build one from level ${FURNACE.level}.`;
 }
-const FURNACE_NEWS = ' And now you know your metal: you can build a furnace (build mode, under Decor) and smelt ore for the next steps.';
 
 // ---- blessings (NoxiousOT magic items): rarities and bonuses
 const RARITY = ['Common', 'Uncommon', 'Rare', 'Elite', 'Legendary'];
@@ -6187,7 +6183,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { attrSays, nothingNews, FURNACE, SMELT, furnaceKnown, furnaceHint, FURNACE_NEWS, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { attrSays, nothingNews, FURNACE, SMELT, furnaceHint, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -8040,7 +8036,7 @@ NPCS['Farmer John'] = {
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
     // tools, Stardew's Clint style (main.js npcs.info works out prices and does it)
     TOOL_TOPIC('upgrade', ['upgrade', 'upgrades', 'tools'], 'tool-up'),
-    { keywords: ['furnace', 'ingot', 'smelt', 'iron'], action: 'say', text: "Better tools want better metal. Once I've upgraded one of your tools to copper, you can build a furnace of stone in build mode, under Decor. Three iron ore make a piece of iron, and six gold nuggets make a gold ingot. The ore comes from the veins in the mines.", children: [] },
+    { keywords: ['furnace', 'ingot', 'smelt', 'iron'], action: 'say', text: "Better tools want better metal. From level 20 you can build a furnace of stone in build mode, under Decor. Three iron ore make a piece of iron, and six gold nuggets make a gold ingot. The ore comes from the veins in the mines.", children: [] },
   ],
 };
 for (const k of NPCS['Farmer John'].keywords) if (k.shop) k.hidden = true;
@@ -62205,6 +62201,7 @@ const FIGHT_RULES = [
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
 ];
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
+const FURNACE_NOTE = 'furnaceOn' + FT.FURNACE.level;
 function levelNotices() {
   if (noteQuiet < 3) return;   // noticeStep asks again every second
   const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
@@ -62229,6 +62226,7 @@ function levelNotices() {
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
   if (ONLINE && lv >= PROTECT_LEVEL && !seen(NEW_RULES) && !net.pvpOff) { mark(NEW_RULES); showReport('NEW RULES FOR FIGHTS', FIGHT_RULES, 'You find them again in the menu, under Controls.'); return; }
+  if (lv >= FT.FURNACE.level && !seen(FURNACE_NOTE)) { mark(FURNACE_NOTE); hud.toast(`Level ${FT.FURNACE.level}: you can build a furnace now, in build mode under Decor. It smelts ore into ingots for Farmer John's better tools.`, 6); return; }   // F162
   if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen('raidsOn' + RAID_CONFIG.minLevel)) { mark('raidsOn' + RAID_CONFIG.minLevel); setTimeout(() => hud.toast(`Level ${RAID_CONFIG.minLevel}: Home raids can now happen.`, 4), notices['pvpSoon' + PROTECT_LEVEL] > Date.now() - 2000 ? 6000 : 0); }
 }
 setInterval(noticeStep, 1000);
@@ -63675,13 +63673,12 @@ function toolTalk(k) {
   if (q.no) return { text: q.no };
   const C = q.cost, have = bagCount(C.item);
   if (!yes) return { text: `Upgrade your ${name} to ${q.to} for ${C.gold.toLocaleString()} gold and ${C.n} ${C.what}?`, ask: true };
-  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.${FT.furnaceHint(L, C.item)}` };
+  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.${FT.furnaceHint(inv.level, C.item)}` };
   if (inv.gold < C.gold) return { text: `That's ${C.gold.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
   inv.spendGold(C.gold);
   takeN(C.item, C.n);
-  const first = !FT.furnaceKnown(L);
   s.t = q.next; inv.changed(); syncTools();
-  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!${first ? FT.FURNACE_NEWS : ''}` };
+  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!` };
 }
 { const info0 = npcs.info; npcs.info = (npc, k) => toolTalk(k) || info0(npc, k); }
 // v0.7.152: Professor Nullius and the MIRN ring (game/mirn.js)
@@ -63775,7 +63772,7 @@ function decorDefs() {
   K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
   K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
   D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and use it to craft furniture, loot chests, gear upgrades and a glider' });
-  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv.L), src: 'Let Farmer John upgrade one of your tools; it smelts iron ore and gold nuggets for his next upgrades' });   // F162
+  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => inv.level >= FT.FURNACE.level, src: 'Reach level ' + FT.FURNACE.level + '; it smelts iron ore and gold nuggets for his next upgrades' });   // F162
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });

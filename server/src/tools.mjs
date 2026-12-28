@@ -79,12 +79,11 @@ export function toolTalk(ctx, session, topic) {
   if (q.no) return { text: q.no };
   const { gold, item, n, what: stuff } = q.cost;
   if (!yes) return { text: `Upgrade your ${had} to ${q.to} for ${gold.toLocaleString('en-US')} gold and ${n} ${stuff}?`, ask: true };
-  if (bagCount(inv, item) < n) return { text: `I need ${n} ${stuff} for that, and you have ${bagCount(inv, item)}.${FT.furnaceHint(L, item)}` };
+  if (bagCount(inv, item) < n) return { text: `I need ${n} ${stuff} for that, and you have ${bagCount(inv, item)}.${FT.furnaceHint(inv.level, item)}` };
   if (inv.gold < gold) return { text: `That's ${gold.toLocaleString('en-US')} gold. You have ${inv.gold.toLocaleString('en-US')}.` };
   inv.spendGold(gold); take(inv, item, n);
-  const first = !FT.furnaceKnown(L);
   s.t = q.next; inv.changed();
-  return { text: `There you go: your ${name(kind)}. Treat it well!${first ? FT.FURNACE_NEWS : ''}` };
+  return { text: `There you go: your ${name(kind)}. Treat it well!` };
 }
 
 /** the axe as build.mjs gathers with it: useAxe() in the game's main script. null without one. */
