@@ -74668,7 +74668,7 @@ function seaContext(P) {
 const rides = { world: null, list: [] };
 function ridesHere() {
   if (rides.world === world) return rides.list;
-  for (const r of rides.list) if (r.root && r.root.parent) r.root.parent.remove(r.root);
+  for (const r of rides.list) if (r.root) { r.root.removeFromParent(); r.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }   // F155: the picture their bones are sent in went with nobody
   rides.world = world; rides.list = [];
   const CM = __M["app/view/creature-models.js"];
   for (const f of mapMeta().ferries || []) {
