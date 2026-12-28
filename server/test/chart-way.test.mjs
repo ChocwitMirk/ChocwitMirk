@@ -34,6 +34,10 @@ test('the corner box names the next step of the home quest', () => {
   assert.equal(at({ step: 1 }, { trial: 'new' }), 'Next: ask a trainer about the trial'); assert.equal(at({ step: 1 }, { trial: 'active' }), "Trainers' trial · 1/2 yards");
   assert.equal(at({ step: 1 }), 'Next: buy the deed from Quill'); assert.equal(at({ step: 2 }, { lv: 17 }), 'Next: reach level 20'); assert.equal(at({ step: 2 }, { lv: 17, m: 2 }), 'Next: a mission from Grizzly Adams');
   assert.equal(at({ step: 2 }), 'Next: find First Mate Gully'); assert.equal(at({ step: 3 }), "Next: find Gully's sea chart"); assert.equal(at({ step: 3, chart: true }), 'Next: take Gully his sea chart');
+  // F198: a mission you have taken comes first with the sea chart too, and one that is done until you live on the island
+  for (const step of [2, 3]) { assert.equal(at({ step }, { m: 3, active: true }), 'Mission · goblins 3/20'); assert.equal(at({ step }, { m: 3, active: true, done: true }), 'Next: back to Grizzly Adams'); }
+  assert.equal(at({ step: 4 }, { left: 3, m: 3, active: true }), 'Next: sail with First Mate Gully'); assert.equal(at({ step: 4 }, { left: 3, m: 3, active: true, done: true }), 'Next: back to Grizzly Adams');
+  assert.equal(at({ step: 4 }, { left: 2, area: 'homestead', m: 3, active: true, done: true }), 'Clear the island · 1/3 camps');
   assert.equal(at({ step: 4 }, { left: 3 }), 'Next: sail with First Mate Gully'); assert.equal(at({ step: 4 }, { left: 2, area: 'homestead' }), 'Clear the island · 1/3 camps'); assert.equal(at({ step: 4 }, { area: 'homestead' }), 'Next: light the old lighthouse');
   assert.equal(at({ step: 5 }, { left: 1 }), 'Next: build and farm on your island'); assert.equal(at({ step: 5 }), 'Next: talk to Old Hester');
   assert.equal(at({ step: 6 }), "Settler's Isle is your home"); assert.equal(at({ step: 6 }, { m: 4 }), 'Next: a mission from Grizzly Adams');
@@ -51,7 +55,15 @@ test('the corner box says how far and which way the next person is, round the mo
   assert.equal(at(27, -60, 'Next: talk to Registrar Quill'), ', 4 m'); assert.equal(at(39, -70, 'Next: ask a trainer about the trial'), ', 7 m');
   assert.equal(at(27, -60, 'Next: a mission from Grizzly Adams'), ' on Kyra, by ship from the harbour, first 175 m, round the mountain');
   assert.equal(at(0, 0, 'Next: a mission from Grizzly Adams', 'newisland', [{ name: 'Grizzly Adams', x: 0, z: 9 }]), ', 9 m');
-  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ''); assert.equal(at(0, 0, 'Next: reach level 10'), ''); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
+  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ' in the caves on Kyra'); assert.equal(at(0, 0, 'Next: reach level 10'), ''); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
+});
+
+test('the corner box says where the caves with the sea chart are, and it is right', async () => {   // F198
+  const code = page.slice(page.indexOf('const CHART_WAY_IN = '), page.indexOf('function stepWay(task) {'));
+  const at = (x, y, z, area = 'newisland') => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return chartWay();`)({ pos: { x, y, z } }, area, (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);
+  assert.equal(at(62, 4, 232), ', the cave is 192 m'); assert.equal(at(4, 5, 52), ' down in this cave'); assert.equal(at(4, -24, 52), '', 'in the caves the ladders are in the Quest Log'); assert.equal(at(0, 5, 0, 'homestead'), '');
+  const W = await createWorld({ game: loadGameModules().modules, keys: ['newisland'], startArea: 'newisland' }), door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a;
+  const [x, z] = /CHART_WAY_IN = \{ x: (-?\d+), z: (-?\d+)/.exec(code).slice(1).map(Number); assert.ok(Math.hypot(door[0] - x, door[1] - z) < 3);
 });
 
 test('the corner box says where the mission\'s creatures are, and it is right', async () => {   // F183

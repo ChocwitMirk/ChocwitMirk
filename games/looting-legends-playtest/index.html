@@ -65041,8 +65041,16 @@ function preyWay(prey) {
   if (Math.hypot(w.x - P.x, w.z - P.z) < 25) return '';   // you're there: look around
   return w.by && P.x > -195 ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
 }
+// F198: the sea chart lies in the caves under the Rolling Hills: the way in, until you are in them (server/test/chart-way.test.mjs measures it on the map)
+const CHART_WAY_IN = { x: 2, z: 50 };
+function chartWay() {
+  if (areaKey === 'lootalulu') return ' in the caves on Kyra';
+  if (areaKey !== 'newisland' || ctrl.pos.y < -5) return '';
+  return Math.hypot(CHART_WAY_IN.x - ctrl.pos.x, CHART_WAY_IN.z - ctrl.pos.z) < 8 ? ' down in this cave' : `, the cave is ${wayTo(CHART_WAY_IN)}`;
+}
 function stepWay(task) {
   if (task.startsWith('Mission · ')) return preyWay(kitno.prey());
+  if (/Gully's sea chart/.test(task)) return chartWay();
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
   const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : null;
   if (!who) return '';
@@ -65066,6 +65074,7 @@ function mainlandStep() {
     return reach(HQ.lvl[1]) || (inv.gold >= HQ.deed ? 'Next: buy the deed from Quill' : inv.gold + inv.bank >= HQ.deed ? 'Next: get your gold from a banker'
       : `Gold for the deed · ${(inv.gold + inv.bank).toLocaleString()}/${HQ.deed.toLocaleString()}`);
   }
+  if (G.active && hunt && (s.step < 4 || (s.step < 6 && kitno.done() && areaKey !== 'homestead'))) return hunt;   // F198: a mission you have taken comes first here too, and its reward isn't forgotten
   if (s.step === 2) return reach(HQ.lvl[2]) || 'Next: find First Mate Gully';
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
   if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
