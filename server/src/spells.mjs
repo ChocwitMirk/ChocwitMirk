@@ -218,14 +218,15 @@ function paralyzePlayer(ctx, by, victim, r) {
 }
 /** Mass Healing (healParty in the game): your party members close by are healed as well, each with a roll of their own */
 function healParty(ctx, session, sp, kit, inv) {
-  const c = session.character, P = session.pos, healed = [];
+  const S = ctx.game['app/data/spells.js'], c = session.character, P = session.pos, healed = [], missed = [];
   if (!ctx.party) return;
   for (const s of ctx.players.values()) {
     const o = s.character;
     if (s === session || !s.pos || s.area !== session.area || s.dead || !(o.hp > 0) || !ctx.party.same(c.id, o.id)) continue;
-    if (Math.hypot(s.pos.x - P.x, s.pos.z - P.z) > sp.party + LAG || Math.abs(s.pos.y - P.y) > 3) continue;
+    const why = S.partyReach(sp, P, s.pos, LAG);
+    if (why) { if (o.hp < maxHp(o, ctx) * S.HEAL_HURT) missed.push({ name: o.name, why, away: Math.hypot(s.pos.x - P.x, s.pos.z - P.z) }); continue; }
     const before = o.hp;
-    o.hp = Math.min(maxHp(o, ctx), o.hp + Math.round(ctx.game['app/data/spells.js'].rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
+    o.hp = Math.min(maxHp(o, ctx), o.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
     cureParalyze(s);
     const got = Math.round(o.hp - before);
     if (got) { healed.push(`${o.name} +${got}`); s.send({ t: 'sys', kind: 'info', text: `${c.name}'s ${sp.name}: +${got}` }); }
@@ -236,6 +237,8 @@ function healParty(ctx, session, sp, kit, inv) {
     for (const near of nearby(ctx, s, 60)) if (near !== s && (near === session || near.sees.has(s))) near.send(show);
   }
   if (healed.length) session.send({ t: 'sys', kind: 'info', text: `${sp.name}: ${healed.join(', ')}` });
+  const text = S.partyMissed(sp, missed);   // L148: the mana is gone, so say why a friend got nothing
+  if (text) session.send({ t: 'sys', kind: 'note', text });
 }
 function cureParalyze(session) {
   if (!session.buffs?.paralyze) return;

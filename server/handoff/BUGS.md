@@ -17,6 +17,16 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The level 8 note opened in the middle of a fight, and the corner box never said what to do after the first voyage (1225)
+- A Quara Hydromancer Scout's ice blast did nothing (1218)
+- No stamina came back while the phone was locked or the laptop shut with the game open (1214)
+- Thrown spears were lost when you travelled or closed the game while they flew or were stuck in a creature (1213)
+- A pet was lost if you travelled or closed the game while it came out of its soul shard (1213)
+- Several of a thing that does not stack (a Demon's assassin stars, throwing knives) came as one when you looted them (1211)
+- Your armour stayed in your body when you came back for it with a full backpack (1211)
+- Changing coins at a banker with a full backpack lost them (1207)
+- The old chest in the lighthouse cave was missing after you lit the lighthouse, until you left the island and came back (1207)
+- The house chest on Settler's Isle stood in your doorway if you had built your house by the campfire (1207)
 - What a fallen raider had taken from your chest was lost for good if you didn't loot the body in time, travelled or closed the game (1147)
 - Closing the game in the middle of a raid lost what the raiders carried without a report (1147)
 - With the game open in two tabs, the older one wrote its old save over the new one, and what you had done since was gone (1143)
