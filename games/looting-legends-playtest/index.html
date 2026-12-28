@@ -61088,6 +61088,8 @@ function* dressArea(world, group, key) {
 /** the shapes of an area that nobody needs any more */
 function letGo(group) {
   group.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts || o._holeGeometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own; L56: and so is a hole shaped to its ground
+  // L162: and the picture of its sun's shadows, 32 MB on the graphics card. Each island you left kept its own until the browser happened to tidy up
+  group.traverse((o) => { if (o.isLight && o.dispose) o.dispose(); });
 }
 /** Is the island under your feet still the stand-in from before its map was read? The map being ready doesn't say so: for somebody new online it is
  *  read while they type a name (L107), and then they stood on an empty sea. Only the real island has the map's ground */
