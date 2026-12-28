@@ -30,3 +30,21 @@ test('the anchor line and the place you arrive at stay clear, and the map names 
 test('the rock ring is as high in the corners as between them', () => {
   for (let x = -48; x <= 48; x += 4) for (const z of [-48, 48]) assert.ok(U.seabedHeight(x, z) > 12 && U.seabedHeight(x, z) < 24, `${x}, ${z}: ${U.seabedHeight(x, z)}`);
 });
+
+test('the diving screen ends when you are killed, and says "Could not" only when nothing else was said (L163)', async () => {
+  const { Diving, DIVE_SECS } = game['app/game/diving.js'], said = [];
+  const dive = (go) => {
+    const d = Object.assign(Object.create(Diving.prototype), { key: 'lootalulu', trip: null, marks: null, el: {}, toast: (m) => said.push(m), wearing: () => true });
+    d.trip = { dir: 'down', start: performance.now() - DIVE_SECS * 1000, dur: DIVE_SECS, go, done: false, html: '' };
+    return d;
+  };
+  const done = () => new Promise((r) => setTimeout(r, 0));
+  let d = dive(async () => false); d.frame(); await done();
+  assert.deepEqual([said.splice(0), d.trip, d.el.hidden], [['Could not dive here.'], null, true]);
+  d = dive(async () => false); d.failed = () => {}; d.frame(); await done();                 // online the server's reason is on the screen
+  assert.deepEqual([said.splice(0), d.trip], [[], null]);
+  let answer; d = dive(() => new Promise((r) => { answer = r; })); d.frame(); d.stop(); assert.equal(d.el.hidden, true);
+  const next = d.trip = { dir: 'up' }; answer(true); await done();
+  assert.deepEqual([said.splice(0), d.trip], [[], next], 'an answer that comes later changes nothing');
+  d.trip = null; assert.equal(d.frame(), false);
+});
