@@ -873,7 +873,7 @@ the rest to Tim.
   - What I expected: the shot goes off. On such a ledge a mage gets bitten and doesn't know why nothing works
   - Class, level and place: Druid and Sorcerer, level 60, the dragon lords' cave and the wyrms' mountain on Kyra, online (v0.7.489; those lines are the same in v0.7.495)
   - Browser and device: Chromium on Linux, no graphics card
-- **The helmet of the deep can't be had, so nobody can dive** · Q69, needs CM · Freddy (played by Claude), 2026-12-25
+- **The helmet of the deep can't be had, so nobody can dive** · Q69, decided · Freddy (played by Claude), 2026-12-25
   - What I did: looked for a way to get the helmet of the deep in every shop, quest, creature and supply crate
   - What happened: there is none, and nobody in the game speaks of diving. The dive spots themselves can be reached since F81
   - What I expected: a way to earn or buy it, and somebody who tells you
@@ -891,7 +891,7 @@ the rest to Tim.
   - What I expected: some light on the floor, or water that darkens too
   - Class, level and place: Knight and Druid, under the sea, 22:00 in the game
   - Browser and device: as above
-- **Small: three things the Quara should drop aren't in the game** · Q70, needs CM · Freddy (played by Claude), 2026-12-25
+- **Small: three things the Quara should drop aren't in the game** · Q70, decided · Freddy (played by Claude), 2026-12-25
   - What I did: hunted all kinds of Quara
   - What happened: their loot lists name items 5895 (fish fin), 2240 and 2226, which the game doesn't have, so they never drop. A Knight finds 700 to 900 gold an hour there
   - What I expected: that the most dangerous sea creatures leave something
@@ -911,7 +911,7 @@ the rest to Tim.
   - Class, level and place: Knight, level 50, scarab cave on Kyra, online (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: Scarabs, Mummies and Kongras drop only worms** · Q70, needs CM · Freddy (played by Claude), 2026-12-24
+- **Feels: Scarabs, Mummies and Kongras drop only worms** · Q70, decided · Freddy (played by Claude), 2026-12-24
   - What I did: killed over 150 Scarabs, Ancient Scarabs, Mummies and Kongras with a party of four
   - What happened: worms, and not one gold coin. Their loot lists hold no gold. Neither do those of Emberfang, the Wyrm, and the Pirate Marauder, Cutthroat, Buccaneer and Corsair
   - What I expected: some gold from creatures worth 115 to 1,550 experience
@@ -1037,7 +1037,7 @@ the rest to Tim.
   - What I expected: a smaller pack as well
   - Class, level and place: Ranger level 11 to 13, Durgan Ironbeard on Lootalulu
   - Browser and device: as above, v0.7.452
-- **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
+- **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, decided · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
   - What I expected: a way to get both, or a price in things you can find
@@ -1055,7 +1055,7 @@ the rest to Tim.
   - What I expected: something for a wand, or a line that says why not
   - Class, level and place: Druid and Sorcerer weapons, crafting bench
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **Feels: helmets, armor, legs and boots never show on your body** · Q31, needs CM · Freddy (played by Claude), 2026-12-24
+- **Feels: helmets, armor, legs and boots never show on your body** · Q31, decided · Freddy (played by Claude), 2026-12-24
   - What I did: put on all 16 helmets, 16 armors, 7 legs and 4 boots, one at a time
   - What happened: the character looks the same every time. Only the weapon, the shield and the backpack show. If that's meant, because outfits decide the look, nothing in the game says so
   - What I expected: to see a new helmet, or a line that tells me outfits decide how I look
@@ -1067,19 +1067,19 @@ the rest to Tim.
   - What I expected: the best hunting to be a bit better than the rest, not two to five times
   - Class, level and place: Knight and Sorcerer, level 20 to 40, the scarabs and wyrms on Kyra
   - Browser and device: no browser, a script on our own test server, game v0.7.445, server 0.0.141. The whole table and suggestions are in `server/handoff/F30.md`
-- **26 of the 40 runes can't be got by a player, and two are on starting hotkeys** · Q27, needs CM · Freddy (played by Claude), 2026-12-24
+- **26 of the 40 runes can't be got by a player, and two are on starting hotkeys** · Q27, decided · Freddy (played by Claude), 2026-12-24
   - What I did: went through all runes, the shops, every creature's loot and the spells, and threw each rune with ones I was given
   - What happened: they work, but no shop, creature or spell gives Fireball, Icicle, Holy Missile, Avalanche, Thunderstorm, the bombs, the fields, most walls and others. Holy Missile is on the Ranger's starting hotkeys and Avalanche on the Druid's. With no runes the game says "Find runes on defeated creatures", but none drops any
   - What I expected: a way to get each rune, and starting hotkeys with runes I can buy
   - Class, level and place: all classes, level 60, Home Island. Where they come from is read from the shop, loot and spell lists
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142. The full list is in `server/handoff/F36.md`
-- **Feels: a better weapon never makes a Knight's spells stronger** · Q21, needs CM · Freddy (played by Claude), 2026-12-24
+- **Feels: a better weapon never makes a Knight's spells stronger** · Q21, decided · Freddy (played by Claude), 2026-12-24
   - What I did: measured each Knight spell and read how the damage is worked out
   - What happened: every weapon counts as attack 14 in his spells, so Berserk does the same with a training sword as with a fire sword. This belongs to Q21
   - What I expected: that the sword in my hand counts
   - Class, level and place: Knight, level 60, Home Island
   - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. Damage and mana of every spell are in `server/handoff/F36.md`
-- **Pirates, mummies, scarabs and wyrms carry only worms** · Q24, needs CM · Freddy (played by Claude), 2026-12-24
+- **Pirates, mummies, scarabs and wyrms carry only worms** · Q24, decided · Freddy (played by Claude), 2026-12-24
   - What I did: went through the loot of every creature on the maps players can reach
   - What happened: a Wyrm (1,825 health), an Ancient Scarab, a Mummy, all four kinds of pirates and a Kongra can only drop worms, and a Scorpion drops nothing
   - What I expected: some gold and something to sell, as from other creatures that strong
@@ -1091,7 +1091,7 @@ the rest to Tim.
   - What I expected: that Pickle takes the rings and amulets, and somebody the rest
   - Class, level and place: any
   - Browser and device: game v0.7.444
-- **Feels: a Knight's attack spells make him weaker against one enemy** · Q21, needs CM · Freddy (played by Claude), 2026-12-23
+- **Feels: a Knight's attack spells make him weaker against one enemy** · Q21, decided · Freddy (played by Claude), 2026-12-23
   - What I did: measured a Knight at level 20 and 40 with swings alone, and with every attack spell as soon as it was ready
   - What happened: with spells he did about a tenth less damage (213 against 187 a second at level 40, skill 60), because he doesn't swing while casting
   - What I expected: a spell that costs mana to be worth more than the swings it replaces
@@ -1116,21 +1116,21 @@ the rest to Tim.
 |---|---|---|
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Two older pull requests were never merged: [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
-| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
+| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps **CM, 2026-12-27: "Mana potions can be cheaper for mages if they complete the mage guild quest."** How much cheaper isn't said. Then: **"Arrows stay same price because rnagers can use summon arrow spell to make arrows."** | decided |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) **CM on December 27: "both can have pvp unless youre in a house in town then its a no pvp zone", "rules work exaclty like tibia", "only place thats no pvp is tutorial island".** In since v0.7.516 | decided |
 | Q18 | From L20 and L23: a button for lock-on on touch? (Block and the heavy attack have one since v0.7.482.) Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
 | Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |
-| Q21 | From [F32](server/handoff/F32.md): the Knight wins every duel. A Knight's attack spells do less than the swings they replace. Druids can only block with the first wooden shield. A Druid's mana lasts for six Mass Healings, about 12 seconds. A better weapon never makes a Knight's spells stronger ([F36](server/handoff/F36.md)). New from [F45](server/handoff/F45.md): with their level points spent, two level 100 Knights with skill 80 need 9 seconds with the best swords and 27 with plain ones, while a Ranger who draws the bow fully kills a mage in 2 seconds from level 50 on. Skill 80 takes about 390,000 blows that hit. Armor does nothing between players. What should change? | needs CM |
-| Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) | needs CM |
+| Q21 | From [F32](server/handoff/F32.md): the Knight wins every duel. A Knight's attack spells do less than the swings they replace. Druids can only block with the first wooden shield. A Druid's mana lasts for six Mass Healings, about 12 seconds. A better weapon never makes a Knight's spells stronger ([F36](server/handoff/F36.md)). New from [F45](server/handoff/F45.md): with their level points spent, two level 100 Knights with skill 80 need 9 seconds with the best swords and 27 with plain ones, while a Ranger who draws the bow fully kills a mage in 2 seconds from level 50 on. Skill 80 takes about 390,000 blows that hit. Armor does nothing between players. What should change? **CM, 2026-12-27: "you are correct"**, to this plan of Claude's: armor counts between players too, a Knight's attack spells get stronger with a better weapon, and a Ranger's fully drawn bow does less to players. No numbers are chosen yet. Not asked yet: the Druid's shield, and the mana for Mass Healing | decided |
+| Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) **CM, 2026-12-27: "the loot should be random like tibia there should be a loot list that says what items the creatures loot in the tibia reference folder."** The game's creatures were made from such files (ArchaicOT, Tibia 9.86, `data/monster/*.xml`, as the top of `app/data/monsters.js` in the page says). The folder itself isn't in this repository: ask CM for it. **Still open:** who buys rings, amulets, horns, teeth and bones? | partly decided, needs CM |
 | Q25 | From [L26](server/handoff/L26.md): online a bed is only your home, since the night is everyone's and can't be slept away. Is that right? And should a harvest go to your chest when the backpack is full, as in single player? | needs CM |
 | Q26 | From [L32](server/handoff/L32.md) and [L27](server/handoff/L27.md): a hard blow no longer costs a Ranger the shot. Should it cost something, such as a part of the draw? And may the map show the names of towns you haven't been to? It does now, in a paler colour | needs CM |
-| Q27 | 26 of the 40 runes can't be got by a player. Sell them in the magic shops, let creatures drop them, or leave them out? ([F36](server/handoff/F36.md)) | needs CM |
+| Q27 | 26 of the 40 runes can't be got by a player. Sell them in the magic shops, let creatures drop them, or leave them out? ([F36](server/handoff/F36.md)) **CM, 2026-12-27: "yes sell the simple runes in magic shops. mages make runes so they should be able to make the runes from blank runes they get from killing creatures or buying at the magic store. Sorcerers make attack runes, druids make healing runes and both classes can make support type runes like chameleon runes".** Which runes count as simple, and the prices, aren't said. **CM, 2026-12-27: "strong runes only made by mages or bought from magic shops for a lot of money."** So creatures drop blank runes, not finished strong ones | decided |
 | Q28 | Kyra's scarabs (level 20 to 30) and wyrms (level 40) give two to five times as much experience an hour as the rest. Lower it, or spread them out? ([F30](server/handoff/F30.md)) | needs CM |
 | Q29 | Should the standing lantern a player can build give light too, now that street lamps do? ([L28](server/handoff/L28.md)) | needs CM |
-| Q31 | Helmets, armor, legs and boots never show on your character, only the outfit does. Is that meant? If so, the game could say it in one line, since a real look for 43 pieces is a big job ([F37](server/handoff/F37.md)) | needs CM |
+| Q31 | Helmets, armor, legs and boots never show on your character, only the outfit does. Is that meant? If so, the game could say it in one line, since a real look for 43 pieces is a big job ([F37](server/handoff/F37.md)) **CM, 2026-12-27: "the only thing that shows when you wear it is the helmet of the deep."** So the rest stays unseen, and only the outfit shows. A line in the game that says so was Claude's suggestion; CM didn't mention it | decided |
 | Q32 | Other players' footsteps make no sound. Should you hear somebody walk up behind you? It matters in fights between players ([L34](server/handoff/L34.md)) | needs CM |
-| Q33 | Farmer John's upgrades stop at copper: nobody can get pieces of iron or gold ingots. Where should they come from, or should he ask for something else? Shears and the milk pail are sold but do nothing yet: take them out of the shop? And should wands and rods get upgrades at the bench? ([F42](server/handoff/F42.md)) | needs CM |
+| Q33 | Farmer John's upgrades stop at copper: nobody can get pieces of iron or gold ingots. Where should they come from, or should he ask for something else? Shears and the milk pail are sold but do nothing yet: take them out of the shop? And should wands and rods get upgrades at the bench? ([F42](server/handoff/F42.md)) **CM, 2026-12-27: "yes players can make ingots from ore if they build someting to do it. (basically a build item they can unlcok to build)".** How it is unlocked and what it costs aren't said. **Still open:** the shears and the milk pail, and upgrades for wands and rods | partly decided, needs CM |
 | Q34 | Buildings on Settler's Isle never go, so 17 big builders fill it for good, even after they stop playing. Should the pieces of somebody who hasn't been on for 90 days start to wear? And should deleted characters go for good after 90 days? ([L38](server/handoff/L38.md)) | needs CM |
 | Q35 | Whoever dies under the sea wakes up under the sea, where the Quara wait. Should they wake on land at the anchor instead? The backpack then stays below until they get a new helmet of the deep ([F43](server/handoff/F43.md)) | needs CM |
 | Q37 | A small button in the Keys tab that empties a key slot, so that an action has no key. OK to add? ([L47](server/handoff/L47.md)) | needs CM |
@@ -1151,7 +1151,7 @@ the rest to Tim.
 | Q52 | From [M9](server/handoff/M9.md): raiders after your chest go to the stash at the campfire, not to the loot chest in your house, so standing at your door defends nothing. Should they come to the house? | needs CM |
 | Q53 | From [L78](server/handoff/L78.md): locked on, an arrow goes to where a running creature is, not to where it will be, so it mostly misses. Should it aim ahead by itself? That makes shooting easier | needs CM |
 | Q54 | Walls stop wands, rods, attack spells and runes now, as they stop arrows. Doors must be open; windows and fences let them through. Healing goes through walls as before ([notes](server/handoff/walls-stop-magic.md)). This was Claude's choice. `MAGIC_STOPS_AT_WALLS = false` in the page switches it back | CM can still change it |
-| Q55 | From [F56](server/handoff/F56.md): a Ranger finds good hunting at every level from 10 to 20, but a Druid or Sorcerer alone has no better place than trolls and the orc camp until level 20. What holds them back is mana, and that wands and rods reach 4 metres where a bow reaches 21. Should wands and rods reach further? | needs CM |
+| Q55 | From [F56](server/handoff/F56.md): a Ranger finds good hunting at every level from 10 to 20, but a Druid or Sorcerer alone has no better place than trolls and the orc camp until level 20. What holds them back is mana, and that wands and rods reach 4 metres where a bow reaches 21. Should wands and rods reach further? **CM, 2026-12-27: "yes wands and rods should be at least 10 meters with some shooting a little further."** | decided |
 | Q56 | From [L85](server/handoff/L85.md): when somebody hits you, the red edge is the same all round. Should it be stronger on the side the blow came from? | needs CM |
 | Q57 | Claude's choices in [F65](server/handoff/F65.md): steel tools are light blue and iridium ones purple, and in first person the bowstring comes back half as far as before, so that your hand doesn't cover the view | CM can still change it |
 | Q58 | From [H6](server/handoff/H6.md): a level 60 killed one dragon, and a level 1 friend in the party, 160 metres away, went to level 5. In Tibia only players of about the same level who are close together share. A limit here too? **CM: "Limit it like Tibia".** In since v0.7.493 | decided |
@@ -1165,8 +1165,8 @@ the rest to Tim.
 | Q66 | From [M13](server/handoff/M13.md): should mining and panning pay less? **CM: "Pay 15 gold per ore".** Pickle paid 40. In since v0.7.495 | decided |
 | Q67 | From [L91](server/handoff/L91.md): a display stand that is smashed takes the thing on it along. Should that fall to the ground? And should a trained pet keep its training when you give it to a friend? | needs CM |
 | Q68 | From [L92](server/handoff/L92.md): should your character be protected while your phone is locked? It would also be a way out of any fight, so nothing was changed | needs CM |
-| Q69 | From [F81](server/handoff/F81.md): nobody can dive, because the helmet of the deep can't be had anywhere. A shop, a quest or a rare find? Who tells players about it? And should your things wash ashore when you lose the helmet below, and some light stay on the sea floor at night? | needs CM |
-| Q70 | From [F79](server/handoff/F79.md) and F81: Scarabs, Mummies, Kongras, the Wyrm, Emberfang and four pirates drop no gold at all, and three things the Quara should drop don't exist. Give them something? | needs CM |
+| Q69 | From [F81](server/handoff/F81.md): nobody can dive, because the helmet of the deep can't be had anywhere. A shop, a quest or a rare find? Who tells players about it? And should your things wash ashore when you lose the helmet below, and some light stay on the sea floor at night? **CM, 2026-12-27: "Diving helmet is something that is either very expensive you can buy from captain seahorse (only after getting to the mainland) or it is something you can get from doing a quest on the pirate island."** Then: **"Diving helmet from the shops and quest both."** The shop price isn't said. **Still open:** things that wash ashore when you lose the helmet below, and light on the sea floor at night | partly decided, needs CM |
+| Q70 | From [F79](server/handoff/F79.md) and F81: Scarabs, Mummies, Kongras, the Wyrm, Emberfang and four pirates drop no gold at all, and three things the Quara should drop don't exist. Give them something? **CM, 2026-12-27: random loot like in Tibia, from the list in CM's Tibia reference folder.** CM's words and where the folder is: Q24 | decided |
 | Q71 | From F79: in a party the class that stands at the back goes home poor. Should gold be shared by those who are close by, as experience is? | needs CM |
 | Q72 | From F79: a friend's light spell doesn't light your screen. Should it? | needs CM |
 | Q73 | From [L95](server/handoff/L95.md): raiders never start within 14 metres of your chest any more. The same for the outer buildings of a wide base? | needs CM |
@@ -1186,10 +1186,10 @@ the rest to Tim.
 | Q88 | From [M23](server/handoff/M23.md): birds are hardly worth hunting. Chickens and Turkeys have meat about 2 times in 100, Seagulls and Parrots give nothing. 1 or 2 meat from every Turkey, and a feather from a Seagull now and then? Claude would say yes | needs CM |
 | Q89 | From [M25](server/handoff/M25.md): a creature you can't see at all behind a tree still hits you in 15 of 18 tries, while the tree stops your own shots. Only walls, shut doors and cave rock stop a creature. Should trees and boulders stop them too? Claude would say yes, for both sides alike | needs CM |
 | Q90 | From L127 ([1020](https://github.com/ChocwitMirk/ChocwitMirk/pull/1020)): when nobody from outside gets through to the server any more, nothing hurts them until they are back, and their party waits 15 minutes. Two friends who cut their internet together would get it too. **CM, 2026-12-25: yes.** In since v0.7.507. To take it out: the line with `s.adrift =` in `server/src/outage.mjs` | decided |
-| Q91 | From [M31](server/handoff/M31.md): two friends build one house, and one goes offline. The party ends, so the other can't build on it any more, or open a door the friend placed. Should whoever owns a piece of a house still be allowed to build there and use its doors, as L51 already counts them as friends in a raid? Claude would say yes, for doors and building, and leave taking down to the owner | needs CM |
+| Q91 | From [M31](server/handoff/M31.md): two friends build one house, and one goes offline. The party ends, so the other can't build on it any more, or open a door the friend placed. Should whoever owns a piece of a house still be allowed to build there and use its doors, as L51 already counts them as friends in a raid? Claude would say yes, for doors and building, and leave taking down to the owner **CM, 2026-12-27: "houses should only be able to be built onto by their owner and the only houses that you can build are the ones on your island, the ones on the regular main land islands are static and do not change".** So a friend in your party no longer builds on your house either. Then: **"Yes friends can open your house door when youre offline. Houses already on mainland should stay (i dont think anyone has built anything there)".** So never remove a house that stands | decided |
 | Q92 | From [M29](server/handoff/M29.md): online, no cow lives anywhere, so the milk pail (100 gold) can't be used, and sheep can't be shorn yet. Put a few cows on the farm islands, and let the shears (100 gold) work on sheep? Claude would say yes to both | needs CM |
 | Q93 | From [M27](server/handoff/M27.md): the net can't catch a Seagull or a Parrot. Should the Parrot be a pet you can catch? Claude would say yes to the Parrot | needs CM |
-| Q94 | From [M35](server/handoff/M35.md): there is no trade window. You put a thing on the ground and trust the other, and a stranger can take it first. Build one, where both see what the other puts in and both agree before anything changes hands? Claude would say yes, as a job of its own | needs CM |
+| Q94 | From [M35](server/handoff/M35.md): there is no trade window. You put a thing on the ground and trust the other, and a stranger can take it first. Build one, where both see what the other puts in and both agree before anything changes hands? Claude would say yes, as a job of its own **CM, 2026-12-27: "no need for a trading window, i like that aspect."** Trading stays as it is | decided |
 | Q81 | From [F100](server/handoff/F100.md): the plucked chicken leg or the red drumstick for meat? **Freddy, 2026-12-25: keep the red drumstick.** The unused leg is taken out | decided |
 | Q95 | From [round five](server/handoff/single-player-round-five.md): attack points earned before you choose a class stay behind, so a new Knight starts at level 8 with none. Is that intended? | needs CM |
 | Q96 | From [progress-kept](server/handoff/progress-kept.md): the quest for your own island belongs to each class. Whoever finished it as a Knight must do it again as a Druid. Is that intended? | needs CM |
