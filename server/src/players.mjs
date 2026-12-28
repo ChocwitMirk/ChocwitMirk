@@ -323,7 +323,7 @@ function surface(ctx, session) {
   place(ctx, session, known && ctx.world.has(known.area) ? known : { area: home, ...ctx.world.spawnPoint(home) });
 }
 
-const AIR_MS = 15000;      // the page takes whoever has no helmet on back up within seconds; if it doesn't, the server does (L163)
+const AIR_MS = 15000;      // the page takes whoever has no helmet on back up within seconds, and the server after that (L163)
 function breathe(ctx, session, now) {
   if (session.area !== 'underwater' || session.dead || wearsHelmet(session.character)) { session.airless = 0; return; }
   session.airless ||= now;
