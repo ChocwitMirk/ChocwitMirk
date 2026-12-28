@@ -4,6 +4,7 @@
 //
 // A kill's experience goes to the killer and the members close by whose level is near theirs, as in Tibia (partyApart): 20% more for
 // each one past the first, split evenly. Combat asks ctx.xpShares for that, and this replaces its answer.
+// Quests and missions count a kill for every member within the same distance, whatever their level (ctx.questers, Q59).
 //
 // In chat, without any buttons: /party, /party invite <name>, /party join, /party no, /party leave, /party remove <name>, /party ff on|off
 //
@@ -144,7 +145,7 @@ function fell(ctx, session, by) {
 export const messages = { party: (session, msg, ctx) => act(ctx, session, msg), pin };
 
 export function start(ctx) {
-  const { PartyNet, partyShare, partyApart } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map(), late = new Map();
+  const { PartyNet, partyShare, partyApart, partyQuest } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map(), late = new Map();
   states.set(ctx, { P, seen, gone, late });
   ctx.party = {
     same: (a, b) => P.same(a, b),
@@ -160,6 +161,11 @@ export function start(ctx) {
     const me = row(ctx, killer), others = (P.mine(idOf(killer))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== killer && !partyApart(me, row(ctx, s)));
     const each = partyShare(xp, others.length + 1);
     return [killer, ...others].map((s) => [s, each]);
+  };
+  /** whose quests a kill counts for (Q59): the killer's and every member's close by, whatever their level */
+  ctx.questers = (killer) => {
+    const me = row(ctx, killer);
+    return [killer, ...(P.mine(idOf(killer))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== killer && partyQuest(me, row(ctx, s)))];
   };
   ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session));
     // the first one back: from here the others have their two minutes

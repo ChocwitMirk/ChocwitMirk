@@ -15828,6 +15828,8 @@ const INVITE_SECS = 60;
 
 /** each member's share of a kill's experience, for a party of n on the same map */
 function partyShare(xp, n) { return n < 2 ? xp : Math.round(xp * (1 + PARTY_BONUS * (n - 1)) / n); }
+/** Q59: a kill counts for the quests of every member on the same map within PARTY_NEAR metres, whatever their level */
+function partyQuest(a, b) { return a.area === b.area && Math.hypot(a.x - b.x, a.z - b.z) <= PARTY_NEAR; }
 /** why two members don't share experience, as in Tibia: 'map', 'far' (more than PARTY_NEAR metres, up and down not counted) or 'level' (the lower
  *  level is under two thirds of the higher, rounded down, so that levels 1 and 2 share). '' when they do. Each is { level, area, x, z } */
 function partyApart(a, b) {
@@ -15935,7 +15937,7 @@ class PartyNet {
   _changed() { if (this.onChange) try { this.onChange(); } catch (e) { console.warn('party', e); } }
 }
 
-return { get PARTY_MAX() { return PARTY_MAX; }, get PARTY_BONUS() { return PARTY_BONUS; }, get INVITE_SECS() { return INVITE_SECS; }, get PARTY_NEAR() { return PARTY_NEAR; }, get partyShare() { return partyShare; }, get partyApart() { return partyApart; }, get PartyNet() { return PartyNet; } };
+return { get PARTY_MAX() { return PARTY_MAX; }, get PARTY_BONUS() { return PARTY_BONUS; }, get INVITE_SECS() { return INVITE_SECS; }, get PARTY_NEAR() { return PARTY_NEAR; }, get partyShare() { return partyShare; }, get partyApart() { return partyApart; }, get partyQuest() { return partyQuest; }, get PartyNet() { return PartyNet; } };
 })();
 
 // ===== app/view/hair.js
@@ -17264,7 +17266,7 @@ const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js
 const ROOM_PREFIX = 'looting-legends-test-';
 const STATE_HZ = 15, CREATURE_HZ = 10;
 const INTERP_DELAY = 0.1;                 // remote players are drawn this many seconds behind (smooth)
-const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'ppara', 'pheal', 'pkill', 'pxp']);
+const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'ppara', 'pheal', 'pkill', 'pxp', 'pquest']);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function loadPeerJs() {
@@ -17524,7 +17526,7 @@ class Net {
         try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); }
         break;
       }
-      case 'phit': case 'ppara': case 'pheal': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
+      case 'phit': case 'ppara': case 'pheal': case 'pkill': case 'pxp': case 'pquest': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
       case 'pack': if (this.isHost) this._relay(from, m); try { this.ctx.onPack && this.ctx.onPack(m); } catch (e) { console.warn('net pack', e); } break;   // v0.7.156
       // v0.7.179: a player blocked a blow: sparks off their shield or blade, for everyone in that area
       case 'dis': {   // v0.7.241: a player's chameleon disguise
@@ -65321,6 +65323,9 @@ function onSocial(m) {
     const n = staminaExp(Math.max(0, Math.round(+m.amount || 0))); if (!n || !inParty(from)) return;
     inv.addExp(n); staminaHunt();
     spellFx.text(overPos(2.1), `+${n} exp (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
+  } else if (m.t === 'pquest') {   // Q59: a friend's kill close by counts for my quests too
+    const why = inParty(from) ? partyWhyNot(from) : 'away';
+    if (!why || why === 'level') questKills({ def: { name: String(m.what || '').slice(0, 40) }, hqBoss: !!m.boss, hqCamp: m.camp ? String(m.camp).slice(0, 20) : undefined });
   } else if (m.t === 'ping') {
     if (m.area !== areaKey || !inParty(from)) return;
     addPing({ from, name: String(m.name || 'Someone').slice(0, 24), x: +m.x, y: +m.y, z: +m.z, kind: PING_KIND[m.kind] ? m.kind : 'place', label: String(m.label || '').slice(0, 30), area: m.area }, false);
@@ -65400,7 +65405,7 @@ function partyHtml() {
     h += '</ul>';
     if (P.isLeader()) h += `<button class="inv-quest" data-a="party:ff">Friendly fire: ${p.ff ? 'ON' : 'OFF'}</button>`;
     else h += `<p class="inv-hint">Friendly fire is ${p.ff ? 'ON' : 'OFF'} (the leader decides).</p>`;
-    h += `<p class="inv-hint">Kills are shared with party members within ${PARTY_NEAR} metres whose level is close to yours (at least two thirds of the higher one): +20% exp for each extra member, split evenly.</p>`;
+    h += `<p class="inv-hint">Kills are shared with party members within ${PARTY_NEAR} metres whose level is close to yours (at least two thirds of the higher one): +20% exp for each extra member, split evenly. For quests and missions, a kill counts for everyone within ${PARTY_NEAR} metres, whatever their level.</p>`;
   } else h += '<em>none</em></div>';
   if (P.invited && P.invited.until > Date.now()) h += `<p class="inv-hint">${esc(P.invited.name)} invited you.</p><button class="inv-quest" data-a="party:accept">Join ${esc(P.invited.name)}'s party</button><button class="inv-quest" data-a="party:decline">No thanks</button>`;
   if (!p || P.isLeader()) {
@@ -72399,14 +72404,27 @@ menu.ctx.sleepDev = () => [
 globalThis.__llSleep = { stamina, staminaMul, staminaRegen, sleepSpot, nearBed, logOut, wakeUp, wokeUp, addSleeper, sleepers, carrySnap, syncSleepers,
   get inv() { return inv; }, get ctrl() { return ctrl; }, get areaKey() { return areaKey; }, get creatures() { return creatures; }, get net() { return net; }, get rig() { return rig; }, get hero() { return hero; }, get menu() { return menu; }, get build() { return build; }, get hud() { return hud; },
   setOutfit: (k) => setOutfit(k), damage: (c, n) => damageCreature(c, n), lootAll: () => lootAll(), gainExp: (c) => gainExp(c), sw: (k) => switchArea(k), tp: (v) => teleportTo(v), places: () => placeGroups() };
+/** a kill of mine, or of a party member close by (Q59), for every quest that counts kills */
+function questKills(c) {
+  const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900);
+  const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000);   // v0.7.105: the captain's rat job
+  hqKill(c);   // v0.7.328: the home island quest's guardian and camps
+  const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400);   // v0.7.220: the Oracle's outfit hunts
+  if (starterShore(ctrl.pos.z) && c.def.name === 'Rat' && !voyageQuest.completed) { voyageQuest.rats = Math.min(3, voyageQuest.rats + 1); inv.save(); }
+}
+/** friend to friend, without a server: tell the party members close by */
+function questForParty(c) {
+  if (!net || !net.on || ONLINE) return;
+  for (const id of net.party.mine()?.members || []) {
+    const why = partyWhyNot(id); if (id === net.myId || why && why !== 'level') continue;
+    net.sendTo(id, { t: 'pquest', what: c.def.name, boss: !!c.hqBoss, camp: c.hqCamp || '' });
+  }
+}
 // experience from the monster file; levels give attack-skill points
 function gainExp(c) {
   if (c.asleep) { sleeperSlain(c); return; }   // v0.7.333: a sleeping player: their things are in the body
   if (c.adventurer) { rollLoot(c); return; }      // a player's death has its own messages (creatures.onDeath)
-  if (c.def && !c.friend) { const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900); }
-  if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
-  if (c.def && !c.friend) hqKill(c);   // v0.7.328: the home island quest's guardian and camps
-  if (c.def && !c.friend) { const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400); }   // v0.7.220: the Oracle's outfit hunts
+  if (c.def && !c.friend) { questKills(c); questForParty(c); }
   noteQuiet = 0;   // a note about a new level waits until the fight is over
   let xp = Math.round(c.def?.experience || 0);   // v0.7.284: Hunter's Eye's old +6% XP is gone (L's new ranks)
   const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
@@ -72417,7 +72435,6 @@ function gainExp(c) {
   // the loot stays in the body until you take it (chance is out of 100000, like the server's files)
   rollLoot(c);
   if (starterShore(ctrl.pos.z) && c.def?.name === 'Rat' && !c.friend && !voyageQuest.completed) {
-    voyageQuest.rats = Math.min(3, voyageQuest.rats + 1);
     const meat = c.loot.find((item) => item.id === MEAT);
     if (meat) meat.n = Math.max(2, meat.n);
     else c.loot.push({ id: MEAT, n: 2 });

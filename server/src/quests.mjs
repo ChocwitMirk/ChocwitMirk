@@ -111,6 +111,8 @@ const MEAT = 2666;
 export const voyageOf = (inv) => (inv.data.voyageQuest ||= { rats: 0, completed: false });
 const meatOf = (inv) => (inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT));
 const onStarterShore = (session) => session.area === 'island' && session.pos.z < CROSSING_Z;
+/** whose quests a kill counts for: the killer's, and the party's close by (party.mjs, Q59) */
+const questers = (ctx, killer) => ctx.questers?.(killer) ?? [killer];
 const ratHere = (creature, killer) => killer?.character && creature.def?.name === 'Rat' && !creature.friend && onStarterShore(killer);
 const hintOf = (ctx) => ctx.game['app/sim/island.js'].RAT_HINT;
 /** Captain Seahorse's 'supplies' answer (main.js suppliesText) */
@@ -242,34 +244,41 @@ export function start(ctx) {
   });
   // the voyage rats: counted, and at least 2 meat on each
   ctx.on('creature:loot', (creature, killer, loot) => {
-    if (!ratHere(creature, killer) || voyageOf(inventoryOf(ctx, killer)).completed) return;
+    if (!ratHere(creature, killer) || questers(ctx, killer).every((s) => voyageOf(inventoryOf(ctx, s)).completed)) return;
     const meat = loot.find((l) => l.id === MEAT);
     if (meat) meat.n = Math.max(2, meat.n); else loot.push({ id: MEAT, n: 2 });
   });
   ctx.on('creature:death', (creature, killer) => {
     if (!ratHere(creature, killer)) return;
-    const inv = inventoryOf(ctx, killer), v = voyageOf(inv);
-    if (v.completed || v.rats >= 3) return;
-    change(ctx, [killer], () => { v.rats += 1; inv.changed(); });
-    killer.send({ t: 'sys', kind: 'info', text: `Voyage supplies: ${v.rats}/3 rats.` });
+    for (const s of questers(ctx, killer)) {
+      const inv = inventoryOf(ctx, s), v = voyageOf(inv);
+      if (v.completed || v.rats >= 3 || !onStarterShore(s)) continue;
+      change(ctx, [s], () => { v.rats += 1; inv.changed(); });
+      s.send({ t: 'sys', kind: 'info', text: `Voyage supplies: ${v.rats}/3 rats.` });
+    }
   });
   ctx.on('creature:death', (creature, killer) => {
     if (!killer || !creature.def || creature.friend || !killer.character) return;
-    let said = null;
-    try { change(ctx, [killer], () => { said = kitnoOf(ctx, killer).onKill(creature.def.name);
-      if (creature.byPet) return;
-      const inv = inventoryOf(ctx, killer), c = cardOf(inv);
-      c.k = (c.k || 0) + 1; inv.changed();
-    }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
-    if (said) killer.send({ t: 'sys', kind: 'note', text: `Mission: ${said}` });
+    for (const s of questers(ctx, killer)) {
+      let said = null;
+      try { change(ctx, [s], () => { said = kitnoOf(ctx, s).onKill(creature.def.name);
+        if (creature.byPet || s !== killer) return;   // the calling card counts only your own kills
+        const inv = inventoryOf(ctx, s), c = cardOf(inv);
+        c.k = (c.k || 0) + 1; inv.changed();
+      }); } catch (e) { ctx.log.warn(`mission kill for ${s.character.name}: ${e.message}`); }
+      if (said) s.send({ t: 'sys', kind: 'note', text: `Mission: ${said}` });
+    }
   });
   // the Oracle's outfit hunts (npcs.mjs): the count is in the class's own record, legends[class].quests.addons
   ctx.on('creature:death', (creature, killer) => {
     if (!killer?.character || !creature.def || creature.friend) return;
-    const { huntBook, huntKill } = ctx.game['app/data/addon-hunts.js'], inv = inventoryOf(ctx, killer);
-    if (!inv.L.quests?.addons || !huntBook(inv.L).on) return;
-    let said = null;
-    change(ctx, [killer], () => { said = huntKill(inv.L, killer.character.vocation, creature.def.name); if (said) inv.changed(); });
-    if (said) killer.send({ t: 'sys', kind: 'note', text: said });
+    const { huntBook, huntKill } = ctx.game['app/data/addon-hunts.js'];
+    for (const s of questers(ctx, killer)) {
+      const inv = inventoryOf(ctx, s);
+      if (!inv.L.quests?.addons || !huntBook(inv.L).on) continue;
+      let said = null;
+      change(ctx, [s], () => { said = huntKill(inv.L, s.character.vocation, creature.def.name); if (said) inv.changed(); });
+      if (said) s.send({ t: 'sys', kind: 'note', text: said });
+    }
   });
 }

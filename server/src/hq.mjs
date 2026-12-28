@@ -206,7 +206,7 @@ function killed(ctx, creature, killer) {
   if (!killer?.character || creature.hqCamp === 'cave') return;
   const mine = creature.hqBoss || creature.hqFor; if (!mine) return;
   const owner = [...ctx.players.values()].find((q) => q.character?.id === mine && q.area === killer.area);
-  for (const session of new Set([owner, killer])) if (session) counts(ctx, creature, session);
+  for (const session of new Set([owner, ...(ctx.questers?.(killer) ?? [killer])])) if (session) counts(ctx, creature, session);   // Q59: the party close by too
 }
 function counts(ctx, creature, session) {
   const inv = inventoryOf(ctx, session), s = hqState(inv);
