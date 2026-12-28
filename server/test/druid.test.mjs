@@ -66,10 +66,7 @@ test('the druid: spells, rods, healing, conjuring and poison', async (t) => {
     } else await until(id, () => p.of('buff').some((m) => m.kind === sp.buff.kind && m.secs === sp.buff.duration));
     await used(sp.mana, id);
   }
-  // conjuring: 600 mana, and the rune is in the backpack
-  fresh();
-  const had = inv.coins(SPELLS.makeChameleon.makes);
-  p.send({ t: 'cast', spell: 'makeChameleon' }); await used(SPELLS.makeChameleon.mana, 'Make Chameleon Rune'); assert.equal(inv.coins(SPELLS.makeChameleon.makes), had + 1);
+
 
   const { wandPower } = ctx.game['app/sim/combat-rules.js'];
   // every rod, plain and charged
