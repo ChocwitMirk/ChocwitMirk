@@ -211,6 +211,8 @@ function berriesAt(A, P, at) {
   return n && Math.hypot(n.x - P.x, n.z - P.z) - n.r <= BERRY_REACH ? n : null;
 }
 
+/** the page's wakesHere() */
+const wakesHere = (area) => (area === 'island' ? 'you wake up here if you die on this island' : 'with a roof over it you wake up here if you die');
 const falconToo = (inv) => (inv.bagIndex(40300) >= 0 ? ', and your golden falcon flies you here' : '');
 /** friends who built on this one's base hear that theirs came down with it */
 function othersLost(ctx, gone, owner) {
@@ -271,7 +273,7 @@ function build(session, msg, ctx) {
   const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock(), ...(isBed(p) && { home: Date.now() }) };
   made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
-  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: with a roof over it you wake up here if you die${falconToo(inv)}.` });
+  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: ${wakesHere(session.area)}${falconToo(inv)}.` });
   if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
 }
 const isBed = (p) => p.kind === 'bed' || p.kind === 'sleepbag';
@@ -350,7 +352,7 @@ function sleep(ctx, session, q) {
   const home = Date.now();
   ctx.db.worldObjects.update(q.id, rowData({ ...q, home }));
   q.home = home;
-  say(`This ${name} is home now: with a roof over it you wake up here if you die${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
+  say(`This ${name} is home now: ${wakesHere(session.area)}${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
 }
 
 function swing(ctx, A, q, open) {

@@ -6459,7 +6459,7 @@ const GOODS = [
   { id: 2552, name: 'hoe', kind: 'tool', icon: '⛏️', use: 'till', weight: 30, desc: 'Use it to dig a farm plot in front of you (on your island). Then plant a crop item in it.' },
   // v0.7.362 (CM: "a golden falcon like on noxious ot that will teleport you to your home island or your last made bed"):
   // every character carries one; use it and it flies you to the last bed or sleeping bag you built or slept in, or home
-  { id: 40300, name: 'golden falcon', kind: 'tool', icon: '🦅', use: 'falcon', weight: 2, desc: 'Use it and the falcon flies you to the last bed or sleeping bag you built or slept in, or to your home island if you have none. Not with an enemy close by. It rests 60 seconds between flights.' },
+  { id: 40300, name: 'golden falcon', kind: 'tool', icon: '🦅', use: 'falcon', weight: 2, desc: 'Use it and the falcon flies you to the last bed or sleeping bag you built or slept in, or home if you have none. Not with an enemy close by. It rests 60 seconds between flights.' },
   // v0.7.363 (CM: "a glider that can glide you off a mountain"): made at a crafting bench. Carry it, jump off something high
   // and press jump again in the air to open it; jump again (or land) to fold it away
   { id: 40301, name: 'glider', kind: 'tool', icon: '🪂', use: 'glider', weight: 12, desc: 'Carry it in your backpack. Jump off a cliff, a roof or a mountain and press jump again in the air to open it: you sail down slowly and steer where you go. Hold sprint to dive faster. Jump again to fold it away.' },
@@ -8502,7 +8502,7 @@ NPCS['Old Hester'] = {
   keywords: [
     { keywords: ['home', 'house', 'settle', 'island', 'quest', 'task', 'tasks', 'roots', 'help'], action: 'info', topic: 'hq-care', text: '', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'I kept the lighthouse and the fields for the last settler, long ago. Now I keep them for you.', children: [] },
-    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island, and nothing out here will smash it.', children: [] },
+    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island. But once you have settled, and from level 20 on, creatures come to raid it. So build strong walls: stone holds best.', children: [] },
     { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds on Lootalulu, in the dwarven city.', children: [] },
   ],
 };
@@ -49858,7 +49858,6 @@ class Build {
     { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
     this.fell = this.settle(); this.decayAt = performance.now() / 1000 + 5;
     this.plotMarks();
-    this.inPlot = null;
   }
   // green flags around each build plot in the main world
   plotMarks() {
@@ -50752,13 +50751,6 @@ class Build {
       if (fell) this.settle();
       if (this.dirty) { this.dirty = false; this.save(); }
     }
-    // walking onto / off a build plot
-    const plot = plotAt(this.key, pos.x, pos.z);
-    if (plot !== this.inPlot) {
-      if (plot) this.toast('Build zone: ' + plot.name + ' — creatures do normal damage to buildings here' + (plot.near ? ' (watch out: ' + plot.near + ')' : ''));
-      else if (this.inPlot) this.toast('You left the build zone: creatures hit buildings out here ' + OUTSIDE_ZONE_MUL + '× harder');
-      this.inPlot = plot;
-    }
     for (const n of this.nodes) if (n.regrow && n.regrow < now) { n.regrow = 0; if (n.mesh) n.mesh.visible = true; }
     for (const n of this.nodes) if (n.berryBack && n.berryBack < now) { n.berryBack = 0; n.id = BLUEBERRY_BUSH; if (n.mesh) setBerryBushPicked(n.mesh, false); }
     // a door you can reach
@@ -51229,7 +51221,7 @@ const touchUi = () => document.body.classList.contains('touch');
 // k(action): the key for it, or null when you play by touch (L59)
 const buildGuide = (k) => `
 <div class="group build-guide"><h4>How building works</h4>
-<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land outside the towns. Everything you build is saved.</p>
+<p class="note">Build little bases the way ARK: Survival Evolved does it, on your own island: the Home Island, and later Settler's Isle. Only a sleeping bag and a crafting bench may stand anywhere outside the towns. Everything you build is saved.</p>
 <ol style="margin:6px 0 10px 18px;padding:0;line-height:1.55">
 <li><b>Gather materials.</b> Hit trees for wood and thatch, rocks for stone and bushes for fiber (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 axe hits chop a tree down, leaving a stump that grows back after about an hour of play. A pick in your backpack gets far more stone.</li>
 <li><b>Open build mode</b> with ${k ? k('build') + ', or the 🔨 button on a touch screen' : 'the 🔨 button'}.</li>
@@ -51240,7 +51232,7 @@ const buildGuide = (k) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down, but raiders can smash what you built there. Houses that already stood on the other islands stay. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
@@ -58095,7 +58087,7 @@ function sleepIn(bed) {
   if (foe) { hud.toast(`You can't sleep with ${aName ? aName(foe.def.name.toLowerCase()) : 'an enemy'} so close.`, 2.4); return; }
   inv.L.bed = { area: areaKey, x: bed.x, y: bed.y, z: bed.z, kind: bed.kind }; inv.changed();
   const h = sky.hour != null ? sky.hour : 12, night = h >= 19 || h < 5.5;
-  if (!night) { hud.toast(`You aren't tired yet. This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is home now: with a roof over it you wake up here if you die${hasFalcon() ? ', and where your golden falcon flies you' : ''}.`, 3); return; }
+  if (!night) { hud.toast(`You aren't tired yet. This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is home now: ${wakesHere()}${hasFalcon() ? ', and where your golden falcon flies you' : ''}.`, 3); return; }
   // fade to black, skip to the morning, fade back
   let veil = document.getElementById('sleep-veil');
   if (!veil) { veil = document.createElement('div'); veil.id = 'sleep-veil'; veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:50;display:flex;align-items:center;justify-content:center;color:#e9dcc0;font:600 22px Georgia,serif'; document.body.appendChild(veil); }
@@ -58105,7 +58097,7 @@ function sleepIn(bed) {
     let target = dayStart + daySeconds(6.5); if (target <= t) target += DAY_SECS;
     S.dayOffset = (S.dayOffset || 0) + (target - t); settings.save();
     healFull();
-    setTimeout(() => { veil.style.opacity = '0'; hud.toast(`You wake up rested. Good morning! (This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is home: with a roof over it you wake up here if you die.)`, 3.2); }, 900);
+    setTimeout(() => { veil.style.opacity = '0'; hud.toast(`You wake up rested. Good morning! (This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is home: ${wakesHere()}.)`, 3.2); }, 900);
   }, 1300);
 }
 // ---- v0.7.362 (CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or
@@ -58160,6 +58152,8 @@ function useFalcon() {
 }
 // v0.7.512 (Tim: "should not be a free item"): new characters don't get one any more. Whoever has one keeps it.
 const hasFalcon = () => inv.bagIndex(FALCON.id) >= 0;
+// F173: since v0.7.518 only a house counts (wakePlace), but on the Home Island a bed under the open sky does too
+const wakesHere = () => (areaKey === 'island' ? 'you wake up here if you die on this island' : 'with a roof over it you wake up here if you die');
 // ---- v0.7.141 (owner: "mushrooms ... should be 'springy' when hopping on them"): land on a toadstool's cap (falling onto it)
 // and it squashes and throws you up; it wobbles back with a spring. world.bouncers from view/editor-objects.js.
 const _bS = new THREE.Matrix4(), _bM = new THREE.Matrix4();
@@ -62349,7 +62343,7 @@ function quietMoment() {
 let noteQuiet = 0;
 function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
-const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a house in a town or on your own island`;
+const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
   ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside the houses of the towns. The streets are not safe.`],
   ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free, but every player you kill keeps you out for 15 minutes more, whoever started it.'],
@@ -67911,7 +67905,7 @@ net.ctx.partyList = partyList;
 net.party.onChange = () => { if (invUI.open) invUI.render(); };
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
-build.onBed = (q) => { inv.L.bed = { area: areaKey, x: q.x, y: q.y, z: q.z, kind: q.kind }; inv.changed(); hud.toast(`Your new ${q.kind === 'bed' ? 'bed' : 'sleeping bag'} is home now: you wake up here if you die on this island${hasFalcon() ? ', and your golden falcon flies you here' : ''}.`, 3.2); };   // v0.7.362
+build.onBed = (q) => { inv.L.bed = { area: areaKey, x: q.x, y: q.y, z: q.z, kind: q.kind }; inv.changed(); hud.toast(`Your new ${q.kind === 'bed' ? 'bed' : 'sleeping bag'} is home now: ${wakesHere()}${hasFalcon() ? ', and your golden falcon flies you here' : ''}.`, 3.2); };   // v0.7.362
 // everyone else sees our moves, look and clothes
 { const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); };
   const sp = hero.stopPreview.bind(hero); hero.stopPreview = () => { const p = hero.preview, was = p && p.stopping; sp(); if (p && !was && p.stopping) net.animStop(); }; }   // L45
