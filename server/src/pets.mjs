@@ -567,7 +567,7 @@ export function start(ctx) {
   const dismiss = (session) => { const o = owners.get(session); if (o) for (const C of ctx.creatures?.values() ?? []) for (const r of C.all) if (r.friend && !r.pet && r.owner === o) { C.tame(r, null, ctx.tick.now / 1000); C.remove(r); } };
   ctx.on('player:area', (session) => { away1(session); dismiss(session); ownerOf(session).mourned = null; });
   ctx.on('player:leave', (session) => { away1(session); dismiss(session); });
-  ctx.on('player:class', away1);   // each class has its own
+  ctx.on('player:class', (session) => { away1(session); dismiss(session); });   // they come along: gather() brings them back
 }
 
 export function tick(ctx) {

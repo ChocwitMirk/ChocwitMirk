@@ -7,7 +7,7 @@ import { openDb } from '../src/db/index.mjs';
 import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openInventory } from '../src/characters.mjs';
-import { change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
+import { becomeClass, change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
 import { messages, HALLS, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
 import { start as startQuests } from '../src/quests.mjs';
 import { hqState, hqTalk } from '../src/hq.mjs';
@@ -372,7 +372,7 @@ test('the Oracle\'s outfit hunts: she asks, kills count, and she hands the add-o
   assert.match(a.to('The Oracle', 'add-ons'), /Shoulder plates and cape/, 'then the next one');
 });
 
-test('the Oracle: no class before level 8, then every class is a character of its own, and a failed save changes nothing', (t) => {
+test('the Oracle: no class before level 8, then every class has its own level, skills and worn gear, and a failed save changes nothing', (t) => {
   const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle'), c = a.character, { expForLevel } = game['app/game/inventory.js'];
   a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
   // back to how a new character starts
@@ -410,17 +410,17 @@ test('the Oracle: no class before level 8, then every class is a character of it
   const told = a.got.map((m) => m.t);
   assert.ok(told.indexOf('class') >= 0 && told.indexOf('class') < told.indexOf('stats'), String(told));
   const m = a.got.find((x) => x.t === 'class');
-  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [], { weapon: 2380 }, 'knight', 'santa']);
+  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [2376], { weapon: 2380 }, 'knight', 'santa']);
   assert.deepEqual([c.vocation, c.level, c.hp, inv.level], ['knight', 8, 135, 8]);
   // the knight trains; then a sorcerer starts from nothing, and the knight is as they were left
   change(ctx, [a], () => { inv.L.exp = expForLevel(20); inv.L.skills.sword = 40; inv.L.mlvl = 3; inv.give(2376, 1); inv.changed(); });
   c.look.dress = { ...c.look.dress, style: 'evil' };
   a.to('The Oracle', 'sorcerer'); a.to('The Oracle', 'yes');
-  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [], '']);
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [2376, 2376], '']);
   assert.ok(c.hp <= 135);
   assert.equal(inv.L.equip.weapon, 2190, 'a wand');
   a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
-  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [2376], 'evil', false]);
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [2376, 2376], 'evil', false]);
   // a class you go back to gets nothing new, and every other new class gets a weapon it can use
   delete inv.L.equip.weapon;
   for (const [say, key, name] of [['ranger', 'paladin', 'bow'], ['druid', 'druid', 'snakebite rod']]) {
@@ -558,4 +558,46 @@ test('a mage with the seals of all seven magic shops pays half for mana potions 
   as('paladin'); assert.equal(shop(MANA), 50, 'not as a Ranger');
   // nobody buys a potion for more than a member pays
   for (const n of Object.values(NPCS)) for (const r of n.sellList || []) if ([7620, 7589, 7590].includes(r.item)) assert.fail(`${n.name} buys mana potions`);
+});
+
+test('in a safe place you switch between the human and the classes you have been; each keeps its level, skills and attack points', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), c = a.character, { inv } = a, { expForLevel } = game['app/game/inventory.js'], Z = game['app/game/zones.js'];
+  const say = (vocation) => { a.got.length = 0; messages.playas(a, { t: 'playas', vocation }, ctx); return a.got.filter((m) => m.t === 'sys').at(-1)?.text; };
+  const [, x, y, z] = Z.TEMPLES.lootalulu.find(([n]) => n === 'Carlin'), temple = { x, y, z, yaw: 0 }, wild = { x: x + 60, y, z, yaw: 0 };
+  Object.assign(inv.data, { legends: {}, chest: [], constellation: [] }); c.vocation = 'none'; inv.setLegend('none');
+  Object.assign(inv.L, { exp: expForLevel(9), points: 5, attackSkill: 3, homeQuest: { step: 2, chart: true, camps: { bears: 1 } } });
+  change(ctx, [a], () => becomeClass(ctx, a, 'knight'));
+  assert.deepEqual([inv.L.points, inv.L.attackSkill], [0, 0], 'they stay with the human');
+  assert.deepEqual([inv.L.homeQuest.step, inv.L.homeQuest.chart], [2, true], 'the quest for the island comes along');
+  change(ctx, [a], () => { inv.L.exp = expForLevel(20); Object.assign(inv.L.homeQuest, { step: 6, lit: true }); inv.changed(); });
+  a.area = 'lootalulu'; a.foughtAt = a.battleAt = 0;
+
+  a.pos = wild; assert.match(say('none'), /in a temple, in your house/); assert.equal(c.vocation, 'knight');
+  a.pos = temple;
+  assert.match(say('druid'), /Only the Oracle/); assert.match(say('monk'), /Only the Oracle/); assert.match(say('__proto__'), /Only the Oracle/);
+  a.battleAt = Date.now(); assert.match(say('none'), /so soon after a battle/); a.battleAt = 0;
+  a.eyes = 'red'; assert.match(say('none'), /eyes glow/); a.eyes = undefined;
+  assert.equal(c.vocation, 'knight');
+
+  assert.equal(say('none'), undefined);
+  assert.deepEqual([c.vocation, c.level, inv.L.points, inv.L.attackSkill, inv.L.homeQuest.step, inv.L.homeQuest.camps.bears], ['none', 9, 5, 3, 6, 1]);
+  const m = a.got.find((q) => q.t === 'class'); assert.deepEqual([m.vocation, m.fresh, m.look.outfit], ['none', false, 'none']);
+  assert.match(say('none'), /already/);
+  say('knight'); assert.deepEqual([c.vocation, c.level], ['knight', 20]);
+
+  // in a house: only where they are let in
+  a.pos = wild; const { buildings } = ctx; let shut = true;
+  ctx.buildings = { ...buildings, indoors: () => ({}), shut: () => shut };
+  assert.match(say('none'), /in a temple/); shut = false; say('none'); assert.equal(c.vocation, 'none');
+  ctx.buildings = buildings;
+  assert.equal(ctx.db.characters.byId(c.id).vocation, 'none', 'saved');
+});
+
+test('an old save in which each class had its own quest for Settler\'s Isle: whoever you are knows the farthest one', () => {
+  const inv = new (game['app/game/inventory.js'].Inventory)(); inv.save = () => {};
+  inv.data.legends = { none: { exp: 0, bag: [], equip: {} }, knight: { exp: 9e6, bag: [], equip: {}, homeQuest: { step: 6, lit: true, camps: { bears: 2 }, tasks: { walls: 3 } } }, druid: { exp: 9e5, bag: [], equip: {}, homeQuest: { step: 1, boss: true, camps: { trolls: 3 } } } };
+  inv.setLegend('druid');
+  assert.deepEqual(inv.L.homeQuest, { step: 6, lit: true, boss: true, camps: { bears: 2, trolls: 3 }, tasks: { walls: 3 } });
+  assert.equal(inv.data.legends.knight.homeQuest.boss, undefined, 'the others are left as they are until they are played');
+  inv.setLegend('none'); assert.equal(inv.L.homeQuest.step, 6);
 });

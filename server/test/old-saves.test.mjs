@@ -17,14 +17,36 @@ for (const v of ['0.7.339', '0.7.400', '0.7.447']) {
 
     // the characters: levels, skills, money, gear, backpack, with every number
     assert.deepEqual(Object.keys(inv.data.legends), ['none', 'knight', 'sorcerer']);
+    const shared = { bag: [], pets: [], shardPets: [], deadShards: [], bank: 0 };
     for (const [key, L] of Object.entries(was.legends)) {
       inv.setLegend(key);
-      for (const k of ['exp', 'mlvl', 'manaSpent', 'skills', 'tries', 'bank', 'points', 'bless', 'equip', 'pets', 'shardPets', 'deadShards', 'homeQuest', 'quests', 'mirn']) assert.deepEqual(inv.L[k], L[k], `${key}: ${k}`);
-      same(inv.L.bag, L.bag, `${key}: backpack`); for (const id of [...L.bag, ...Object.values(L.equip)]) known(id, `${key}'s things`);
-      for (const [id, n] of Object.entries(L.stack)) assert.equal(L.bag.includes(+id) ? inv.L.stack[id] : inv.pocketCount('safe'), n, `${key}: how many of ${itemById(+id).name}`);
+      for (const k of ['exp', 'mlvl', 'manaSpent', 'skills', 'tries', 'points', 'bless', 'quests', 'mirn']) assert.deepEqual(inv.L[k], L[k], `${key}: ${k}`);
+      const worn = (E) => Object.fromEntries(Object.entries(E).filter(([slot]) => !['pack', 'safe', 'safe2'].includes(slot))); assert.deepEqual(worn(inv.L.equip), worn(L.equip), `${key}: what they wear`);
+      // the quest for Settler's Isle counts once: whoever you play knows the farthest any class got
+      const far = Object.values(was.legends).map((q) => q.homeQuest).filter(Boolean).sort((p, q) => q.step - p.step)[0], Q = inv.L.homeQuest;
+      for (const q of [far, L.homeQuest]) for (const k of ['boss', 'chart', 'lit', 'cave']) if (q?.[k]) assert.ok(Q[k], `${key}: homeQuest ${k}`);
+      if (far) { assert.equal(Q.step, far.step, `${key}: homeQuest`); for (const [id, n] of Object.entries(far.camps || {})) assert.ok(Q.camps[id] >= n, `${key}: camp ${id}`); }
+      for (const id of [...L.bag, ...Object.values(L.equip)]) known(id, `${key}'s things`);
       for (const p of [...L.pets, ...(L.shardPets ?? []), ...(L.deadShards ?? [])]) assert.ok(G['app/data/creature-types.js'].CREATURE_TYPES[p.kind], `a pet ${p.kind}`);
+      for (const k of ['pets', 'shardPets', 'deadShards']) shared[k].push(...(L[k] ?? []));
+      shared.bank += L.bank || 0;
     }
-    same(inv.data.chest, was.chest, 'chest'); assert.deepEqual(inv.data.chestStack, was.chestStack); was.chest.forEach((id) => known(id, 'the chest'));
+    // the backpack, gold and pets are the same for all of them (Freddy, 2026-12-28), and hold what they had together; what doesn't fit is in the chest
+    const { isHundreds } = G['app/game/inventory.js'], WORN = ['pack', 'safe', 'safe2'];
+    const count = (list, chest, chestStack = {}) => {
+      const n = {}, add = (id, k) => { n[id] = (n[id] || 0) + k; }, pile = (bag, st = {}) => { for (const id of new Set(bag)) add(id, isHundreds(id) || itemById(id).stack ? st[id] || 1 : bag.filter((i) => i === id).length); };
+      for (const L of list) { pile(L.bag, L.stack); for (const slot of WORN) if (L.equip[slot]) add(L.equip[slot], L.safeN?.[slot] || 1); }
+      pile(chest, chestStack); return n;
+    };
+    // (these versions kept how many the safe pocket holds in the stack)
+    const before = Object.values(was.legends).map((L) => ({ ...L, safeN: L.safeN ?? (L.equip.safe ? { safe: L.bag.includes(L.equip.safe) ? 1 : L.stack[L.equip.safe] || 1 } : undefined) }));
+    for (const key of Object.keys(was.legends)) {
+      inv.setLegend(key);
+      assert.deepEqual(count(Object.values(inv.data.legends), inv.data.chest, inv.data.chestStack), count(before, was.chest, was.chestStack), `${key}: everything together`);
+      assert.equal(inv.L.bank, shared.bank, `${key}: bank`); assert.ok(inv.L.bag.length <= inv.bagSize());
+      const ids = (l) => l.map((p) => JSON.stringify(p)).sort(); for (const k of ['pets', 'shardPets', 'deadShards']) assert.deepEqual(ids(inv.L[k] ?? []), ids(shared[k]), `${key}: ${k}`);
+    }
+    for (const id of was.chest) assert.ok(inv.data.chest.includes(id), `chest: ${id}`); was.chest.forEach((id) => known(id, 'the chest'));
     for (const k of ['constellation', 'treePoints', 'voyageQuest', 'stamina']) assert.deepEqual(inv.data[k], was[k], k);
     was.constellation.forEach((id) => assert.ok(G['app/data/constellation.js'].STAR_BY_ID[id] ?? G['app/data/constellation.js'].STAR_BY_ID.get?.(id), `star ${id}`));
 

@@ -1388,7 +1388,7 @@ body #intro .skp-sw{width:30px;height:30px}
       <p>Here, on this humble island, you&rsquo;ll rediscover who you are and discover who you could become.</p>
       <p class="motto">Fight. Loot. Build. Farm. Grow.</p>
       <p>Learn to survive, gather resources, hone your skills, and carve out a place in this unfamiliar world.</p>
-      <p>Upon reaching level 8, you&rsquo;ll unlock the ability to choose your class and begin mastering its unique abilities. You may switch between classes throughout your adventure, but each class maintains its own experience, levels, and skills. Your progress is never lost when switching between them.</p>
+      <p>Upon reaching level 8, you&rsquo;ll unlock the ability to choose your class and begin mastering its unique abilities. You may switch between classes throughout your adventure, but each class maintains its own experience, levels, skills, and worn gear. They all share one backpack, your gold, and your pets. Your progress is never lost when switching between them.</p>
     </div>
     <div class="name-box">
       <label for="pname">Your character's name</label>
@@ -7191,7 +7191,83 @@ class Inventory {
   }
   // does this class have a record yet (has it ever been played)?
   hasLegend(key) { return !!this.data.legends[key]; }
-  setLegend(key) { this.current = key || 'none'; this.fixPockets(); this.fixAmmoSlots(); this.mergeStacks(); this.trimBag(); this.changed(); }
+  setLegend(key) { this.current = key || 'none'; this.shareHome(); this.shareThings(); this.fixPockets(); this.fixAmmoSlots(); this.mergeStacks(); this.toldAway = (this.toldAway || 0) + this.trimBag(); this.changed(); }
+  /** Freddy, 2026-12-28: one backpack, one purse and the same pets for all your classes; what you wear stays with each class. The one you play carries
+   *  it all, so a switch hands it over, and an old save, where each class had its own, is joined the first time. What doesn't fit goes to the chest
+   *  (toldAway: how many things, for a message). Online only the server does this (`apart` in the page) */
+  shareThings() {
+    if (this.apart) return;
+    const L = this.L, had = Math.max(0, ...Object.values(this.data.legends).map((O) => ((O && O.pets) || []).length));
+    for (const O of Object.values(this.data.legends)) if (O && O !== L) this.joinThings(L, O);
+    this.fitPets(L, had);
+  }
+  joinThings(L, O) {
+    this.fixPockets(O);
+    const st = L.stack || (L.stack = {}), os = O.stack || {}, E = L.equip || (L.equip = {}), F = O.equip || {}, bag = O.bag || [], spare = [];
+    const put = (id, n) => {
+      const it = itemById(id);
+      if (isHundreds(id)) { st[id] = (st[id] || 0) + n; syncCoinSlots(L.bag, st, id); }
+      else if (!it || !it.stack) L.bag.push(id);
+      else if (L.bag.includes(id)) st[id] = (st[id] || 1) + n;
+      else { L.bag.push(id); st[id] = n; }
+    };
+    for (const id of Object.keys(os).map(Number)) if (isHundreds(id) && os[id] > 0 && !bag.includes(id)) bag.push(id);
+    for (const [i, id] of bag.entries()) {
+      const it = itemById(id), first = bag.indexOf(id) === i;
+      if (isHundreds(id)) { if (first) put(id, os[id] || 1); } else if (!it || !it.stack) put(id, 1);
+      else if (first) put(id, Math.max(os[id] || 1, bag.filter((b) => b === id).length));   // (before v0.7.292 spears had a slot each)
+    }
+    for (const k of ['safe', 'safe2']) if (F[k]) {   // the safe pockets are the backpack's
+      const n = (O.safeN && O.safeN[k]) || 1;
+      if (E[k]) put(F[k], n); else { E[k] = F[k]; if (O.safeN && O.safeN[k]) (L.safeN || (L.safeN = {}))[k] = n; }
+    }
+    if (F.pack) {   // the bigger one on your back
+      const cap = (id) => (itemById(id) || {}).cap || 0;
+      if (!E.pack) E.pack = F.pack; else if (cap(F.pack) > cap(E.pack)) { spare.push(E.pack); E.pack = F.pack; } else spare.push(F.pack);
+    }
+    for (const id of spare) put(id, 1);
+    const gold = (O.bank || 0) + (O.gold > 0 ? O.gold : 0);
+    if (gold) L.bank = (L.bank || 0) + gold;
+    for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest']) if (Array.isArray(O[k]) && O[k].length) L[k] = [...(L[k] || []), ...O[k]];
+    // what belongs to the things: upgrades of a kind of item, the farm tools, the throws of each spear, the catches of the net, the falcon's rest
+    if (O.upg) { const U = L.upg || (L.upg = {}); for (const [id, n] of Object.entries(O.upg)) U[id] = Math.max(U[id] || 0, n); }
+    if (O.tools) { const T = L.tools || (L.tools = {}), worth = (t) => [t.t || 0, (t.b || []).reduce((a, b) => a + 1 + (b.r || 0), 0)]; for (const [k, t] of Object.entries(O.tools)) { const a = T[k] && worth(T[k]), b = worth(t); if (!a || b[0] > a[0] || (b[0] === a[0] && b[1] > a[1])) T[k] = t; } }
+    if (O.spearWear) { const W = L.spearWear || (L.spearWear = {}); for (const [id, l] of Object.entries(O.spearWear)) W[id] = [...(W[id] || []), ...l].slice(-40); }
+    for (const k of ['netUses', 'falconAt']) if (O[k]) L[k] = Math.max(L[k] || 0, O[k]);
+    if (O.body && !(L.body && L.body.time >= O.body.time)) L.body = O.body;   // where you fell last (online): the backpack lies there, so the beacon finds it whoever you play
+    this.handedOver(O);
+  }
+  /** a class you don't play has none of the shared things (the page does this too when the server gives you another class: net-items.js) */
+  handedOver(O) {
+    O.bag = []; O.stack = {};
+    for (const k of ['safe', 'safe2', 'pack']) if (O.equip) delete O.equip[k];
+    for (const k of ['bank', 'gold']) if (O[k]) O[k] = 0;
+    for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest']) if (O[k]) O[k] = [];
+    for (const k of ['safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
+  }
+  /** more pets than can follow you (an old save): the small ones wait in soul shards, the others until there is room */
+  fitPets(L, had) {
+    const { MAX_FOLLOWERS, filledShardOf } = __M["app/data/capture.js"], pets = L.pets, rest = L.petsRest || [], kind = (r) => (typeof r === 'string' ? r : r.kind);
+    while (rest.length && (pets || []).length < MAX_FOLLOWERS) (L.pets || (L.pets = [])).push(rest.shift());
+    while (pets && pets.length > Math.max(had, MAX_FOLLOWERS)) {
+      let i = pets.length - 1; while (i >= MAX_FOLLOWERS && !filledShardOf(kind(pets[i]))) i--;
+      const small = i >= MAX_FOLLOWERS, [rec] = pets.splice(small ? i : pets.length - 1, 1);
+      if (!small) { (L.petsRest || (L.petsRest = [])).push(rec); continue; }
+      if (typeof rec !== 'string') (L.shardPets || (L.shardPets = [])).push(rec);
+      this.giveOrStore(filledShardOf(kind(rec)));
+    }
+  }
+  /** Freddy, 2026-12-28: "you dont create a whole new character you just switch what class youre playing as": the quest for Settler's Isle counts once.
+   *  Whoever you become knows the farthest any of your classes got (in an old save each had its own) */
+  shareHome() {
+    const all = Object.values(this.data.legends).map((L) => L && L.homeQuest).filter(Boolean); if (!all.length) return;
+    const Q = { ...all.reduce((a, b) => ((b.step || 0) > (a.step || 0) ? b : a)), camps: {} };
+    for (const q of all) {
+      for (const k of ['boss', 'chart', 'lit', 'cave']) if (q[k]) Q[k] = q[k];
+      for (const [id, n] of Object.entries(q.camps || {})) Q.camps[id] = Math.max(Q.camps[id] || 0, n);
+    }
+    this.L.homeQuest = JSON.parse(JSON.stringify(Q));
+  }
   // v0.7.292 (Tim): spears saved one to a slot before they stacked go together into one slot
   mergeStacks() {
     const L = this.L, st = L.stack || (L.stack = {});
@@ -7217,8 +7293,9 @@ class Inventory {
   // v0.7.392: how many are in a safe pocket (L.safeN: a stack goes in whole and comes back whole)
   pocketCount(slot) { const it = itemById(this.L.equip[slot]); return !it ? 0 : it.stack ? (this.L.safeN && this.L.safeN[slot]) || 1 : 1; }
   // stacks put in a pocket before v0.7.392: their number was left behind in the backpack's counts
-  fixPockets() {
-    const L = this.L, st = L.stack || {};
+  fixPockets(L = this.L) {
+    if (!L.equip || !L.bag) return;
+    const st = L.stack || {};
     for (const k of ['safe', 'safe2']) {
       const id = L.equip[k], it = itemById(id); if (!it || !it.stack || (L.safeN && L.safeN[k])) continue;
       const left = !L.bag.includes(id) && st[id] > 0; (L.safeN || (L.safeN = {}))[k] = left ? st[id] : 1; if (left) delete st[id];
@@ -7232,7 +7309,12 @@ class Inventory {
   // to make the storage any larger. You always have a "backpack" on but when wearing an item backpack it gives you more
   // storage (up to 20 slots)". The built-in pack: 1 slot a level up to 8; a worn bag or backpack adds its slots (a bag 8,
   // a backpack 20), 20 at most. Skill-tree pockets still add to the built-in pack, inside the 20.
-  baseBag() { return Math.min(BAG_BY_LEVEL_MAX, Math.max(1, this.level)) + (this.perks.bag || 0); }
+  // (one backpack for all your classes, so your highest level counts: it doesn't shrink when you play the human)
+  baseBag() {
+    let lv = Math.max(1, this.level);
+    if (lv < BAG_BY_LEVEL_MAX) for (const o of Object.values(this.data.legends)) lv = Math.max(lv, levelFor((o && o.exp) || 0));
+    return Math.min(BAG_BY_LEVEL_MAX, lv) + (this.perks.bag || 0);
+  }
   bagSize() {
     const pack = this.L.equip.pack && itemById(this.L.equip.pack);
     return Math.min(BAG_MAX, this.baseBag() + (pack ? pack.cap || 0 : 0));
@@ -8284,7 +8366,7 @@ NPCS['The Oracle'] = {
       { keywords: ['yes'], action: 'info', topic: 'oracle-addons-yes', text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then come back when you are ready to hunt.', children: [] },
     ] },
-    ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((c) => ({ keywords: c === 'paladin' ? ['ranger', 'paladin'] : [c],   // v0.7.289: the Paladin is the Ranger
+    ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer', 'none'].map((c) => ({ keywords: c === 'none' ? ['human'] : c === 'paladin' ? ['ranger', 'paladin'] : [c],   // v0.7.289: the Paladin is the Ranger
     action: 'info', topic: 'oracle-class', cls: c, text: '', children: [
       { keywords: ['yes'], action: 'info', topic: 'oracle-class-yes', cls: c, text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then think it over. I will be here.', children: [] },
@@ -19538,7 +19620,7 @@ class ServerItems {
   }
   /** v0.7.413: another class: from now on `mine` is that class's own record */
   become(voc, legend) {
-    this.voc = voc; this.mine = copy(legend); this.inv.data.legends[voc] = copy(legend); this.inv.current = voc; this.drunk = null;
+    this.voc = voc; this.mine = copy(legend); this.inv.data.legends[voc] = copy(legend); for (const [k, O] of Object.entries(this.inv.data.legends)) if (k !== voc) this.inv.handedOver(O); this.inv.current = voc; this.drunk = null;
     this._show();
   }
   invset({ slots }) {
@@ -48248,7 +48330,13 @@ class InventoryUI {
         <small>${pct.toFixed(1)}% · ${Math.max(0, goal - current).toLocaleString()} ${unit} to advance</small></div>`;
     };
     const ml = L.mlvl || 0;
+    // who you can play as: the human and every class you have been (Freddy, 2026-12-28)
+    const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
+    const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
+    const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
+      <p class="inv-hint">${why || 'Each has its own level, skills and attack points.'}</p>` : '';
     return `<section aria-label="Character skills">
+      ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
       ${this.staminaHtml ? this.staminaHtml() : ''}
       ${progress('Magic Level', ml, L.manaSpent || 0, manaForMagicLevel(inv.current, ml), 'mana spent')}
@@ -52408,19 +52496,19 @@ __M["app/data/oracle.js"] = (() => {
 const { addonHunts } = __M["app/data/addon-hunts.js"];
 const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a shield', paladin: 'shoots from afar with bows and crossbows',
   sorcerer: 'casts fire and energy with wands', druid: 'heals and casts ice and earth with rods', monk: 'fights with fists and focus',
-  necromancer: 'commands death with wands' };
-const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((key) => ({ key, name: key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
+  necromancer: 'commands death with wands', none: 'has no vocation, and keeps the level, skills and attack points you had as one' };
+const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer', 'none'].map((key) => ({ key, name: key === 'none' ? 'Human' : key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
 const ORACLE_WAIT = 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a vocation.';
 /** her answer about a topic: text, { text, ask: true }, or null when it isn't about classes */
 function oracleTalk(k, s) {
-  const L = ORACLE_CLASSES.find((l) => l.key === k.cls), open = ORACLE_CLASSES.filter((l) => s.allowed(l.key));
-  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. You may come back and change whenever you like.';
+  const L = ORACLE_CLASSES.find((l) => l.key === k.cls), open = ORACLE_CLASSES.filter((l) => l.key !== 'none' && s.allowed(l.key));
+  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. Between those you have been, the human too, you may change in any temple, in your house or in another safe place.';
   if (!L) return null;
   if (!s.open) return 'Return to me at level 8, |PLAYERNAME|.';
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it. ' + (s.left ? 'Your stash chest is shared by all your classes, and opens at any depot in a town' : 'The stash chest by the campfire on the Home Island is yours already') + ': put what you want to keep in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you wear, and your level, skills and attack points, stay with the human you are now. Your backpack, your gold and your pets come along. You can be that human again whenever you are in a temple, in your house or in another safe place. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -52432,7 +52520,18 @@ function oracleTalk(k, s) {
 function oracleTopic(k, s) {
   if (k.topic === 'oracle-addons' && !addonHunts(s.current).length) return false;
   if (!s.open) return false;
-  return k.topic !== 'oracle-class' || s.allowed(k.cls);
+  return k.topic !== 'oracle-class' || (s.allowed(k.cls) && (k.cls !== 'none' || s.current !== 'none'));
+}
+/** Freddy, 2026-12-28: "You can switch from your different classes to human or etc at temples or at your house / inside safe zones". Why you can't become
+ *  `key` right here, or ''. s = { current, played: you have been that one (the Oracle gives you a new one), safe: a protection zone or a house you may be in,
+ *  battle: seconds until your fight is over, eyes: marked for killing players } */
+function switchBlock(key, s) {
+  if (!ORACLE_CLASSES.some((l) => l.key === key) || !s.played) return 'Only the Oracle can give you a new vocation.';
+  if (key === s.current) return 'You are that already.';
+  if (s.eyes) return "You can't change your class while your eyes glow.";
+  if (!s.safe) return 'You can change your class in a temple, in your house or in another protection zone, or with the Oracle.';
+  if (s.battle > 0) return `You can't change your class so soon after a battle. Wait ${s.battle} second${s.battle === 1 ? '' : 's'}.`;
+  return '';
 }
 
 // v0.7.416 (CM: "Give every class one"): a class you've never played starts with a plain weapon in hand, item ids
@@ -52445,7 +52544,7 @@ function giveFirstWeapon(inv) {
   return true;
 }
 
-return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { return giveFirstWeapon; }, get ORACLE_CLASSES() { return ORACLE_CLASSES; }, get ORACLE_WAIT() { return ORACLE_WAIT; }, get oracleTalk() { return oracleTalk; }, get oracleTopic() { return oracleTopic; } };
+return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { return giveFirstWeapon; }, get ORACLE_CLASSES() { return ORACLE_CLASSES; }, get ORACLE_WAIT() { return ORACLE_WAIT; }, get oracleTalk() { return oracleTalk; }, get oracleTopic() { return oracleTopic; }, get switchBlock() { return switchBlock; } };
 })();
 
 // ===== app/version.js
@@ -61313,7 +61412,10 @@ function giveBeaconHotkey(say) {
   if (i >= 0) { hk[i] = { k: 'spell', id: 'beacon' }; saveHotkeys(); }
   if (say) hud.toast(i >= 0 ? 'New spell: Beacon of the Fallen. It lights a beam over your body after you die. It\'s on your spell wheel.' : 'New spell: Beacon of the Fallen. Put it on your wheel in Menu → Hotkeys.', 4);
 }
+inv.apart = ONLINE;   // online the server hands your things over
+if (!ONLINE && inv.hasLegend(settings.data.outfit)) inv.setLegend(settings.data.outfit);   // the class you play next comes first, so its own things stay in the backpack
 inv.setLegend(state.outfit);
+setTimeout(() => thingsAway(), 5000);
 // v0.7.140: gold used to be a plain number; now it's coins in the backpack. An old count goes to the bank (it may not fit)
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
@@ -61335,7 +61437,7 @@ const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36
 const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),
   onClose: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
-  onLegend: (k) => setOutfit(k),
+  onLegend: (k) => switchClass(k),
   onDropPack: (sure) => dropPack(sure),   // v0.7.156
   onDrop: (index, count) => {
     const id=inv.L.bag[index],it=itemById(id);
@@ -62046,7 +62148,8 @@ function questRows() {
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`]
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`]
+      : LEAVE_CLASSES.some((k) => k !== 'none' && inv.hasLegend(k)) ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -68867,6 +68970,7 @@ if (ONLINE) {
   // v0.7.413: the Oracle gave you a class, or you went back to one: its own level, skills and things, and how you wore its outfit
   net.ctx.becameClass = (m) => {
     const voc = String(m.vocation), D = settings.data, d = m.look && m.look.dress;
+    leaveClass();
     items.become(voc, m.legend);
     if (d) {
       D.outfitStyles = { ...D.outfitStyles, [voc]: d.style || '' };
@@ -68875,10 +68979,10 @@ if (ONLINE) {
       if (off.length) D.addons = { ...D.addons, [voc]: Object.fromEntries(off.map((id) => [id, false])) };
       settings.save();
     }
-    hud.toast('Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
+    hud.toast(voc === 'none' ? 'Human again…' : 'Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
     return setOutfit(voc, true).then(() => {
       if (state.outfit !== voc) return;
-      hud.toast('Outfit: ' + state.outfitName, 1.6);
+      hud.toast(voc === 'none' ? 'You are the human again.' : 'Outfit: ' + state.outfitName, 1.6);
       setTimeout(() => hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4), 1700);
     });
   };
@@ -69208,16 +69312,27 @@ function spawnItem(id) {
   else hud.toast('Backpack full: ' + it.name + ' → chest', 1.6);
 }
 
+/** another class from now on: the spells that were on the old one end, and the creatures it convinced or raised go (your pets come along). Online the server does the same */
+function leaveClass() {
+  for (const k of Object.keys(magic.buffs)) if (k !== 'paralyze' && k !== 'poison') delete magic.buffs[k];
+  if (!ONLINE) for (const c of [...creatures.list]) if (c.friend && !c.pet && !c.ghost) creatures.despawn(c);
+}
+/** your classes share one backpack: what didn't fit in it when they were joined */
+function thingsAway() {
+  if (inv.toldAway && !hud.started) { setTimeout(() => thingsAway(), 2000); return; }   // (still on the start screen)
+  const n = inv.toldAway; inv.toldAway = 0;
+  if (n && !ONLINE) hud.toast(`Your classes share one backpack now. ${n === 1 ? 'One thing' : n + ' things'} didn't fit and went to your chest.`, 5);
+}
 function setOutfit(key, quiet) {
   // the class outfits are the classes: locked until level 8 (the developer window can still try them on)
   if (!allowedClass(key)) return Promise.resolve();
   if (key && key !== 'none' && !classOpen() && !isDev()) { if (!quiet) hud.toast(`Classes unlock at level ${CLASS_LEVEL}.`, 1.6); return Promise.resolve(); }
   // v0.7.49 (owner): you change class only on your Home Island (loading a saved game may put your class back anywhere)
   if (!quiet && key !== state.outfit && !oracleChoosing && !isDev()) {   // v0.7.191: the developer window's outfit check can
-    hud.toast(`Speak to the Oracle ${inv.data.leftTutorial ? '' : 'on your Home Island or '}at the temple in any town to change vocation.`, 2.4); return Promise.resolve(); }
+    hud.toast('You change class in your inventory\'s Skills tab, in a temple, your house or another protection zone. The Oracle gives you new ones.', 2.6); return Promise.resolve(); }
   const o = OUTFITS.find((x) => x.key === key) || OUTFITS[0];
   state.outfitLoading = o.key;
-  if (!quiet) hud.toast(o.key === 'none' ? 'Outfit off' : 'Putting on ' + o.name + '…', 1.2);
+  if (!quiet) hud.toast(o.key === 'none' ? 'Human again…' : 'Putting on ' + o.name + '…', 1.2);
   menu.refreshOutfits();
   return outfits.wear(o.key).then((k) => {
     applyArmMargin();
@@ -69226,9 +69341,10 @@ function setOutfit(key, quiet) {
     // v0.7.49 (owner): each class is its own character. One you've never played starts at level 8 with fresh skills
     // and magic level 0; one you've played carries on from its own level, skills and magic level.
     const fresh = k !== 'none' && !inv.hasLegend(k);
-    inv.setLegend(k); inv.migrateGold();
+    if (!ONLINE && k !== inv.current) leaveClass();
+    inv.setLegend(k); inv.migrateGold(); if (hud.started) setTimeout(() => thingsAway(), 4200);
     if (fresh && !ONLINE && __M["app/data/oracle.js"].giveFirstWeapon(inv)) inv.changed();   // v0.7.416: and a first weapon (online the server gives it)
-    refreshPets();   // v0.7.104: each character has its own pets
+    refreshPets();   // they come along
     if (k !== 'none' && (inv.L.exp || 0) < expForLevel(CLASS_START_LEVEL)) { inv.L.exp = expForLevel(CLASS_START_LEVEL); inv.changed(); }
     if (fresh && !health.dead) { health.hp = health.max; syncKit(); magic.mana = magic.max; }   // v0.7.249: a new class starts full
     if (healthDue) { const L = healthDue; healthDue = null; if (!fresh) healthBack(L); }   // F69
@@ -69242,7 +69358,7 @@ function setOutfit(key, quiet) {
     state.outfitLoading = false;
     settings.data.outfit = k; settings.save();
     refreshClothes();
-    if (!quiet) hud.toast(k === 'none' ? 'Outfit: none' : 'Outfit: ' + state.outfitName, 1.6);
+    if (!quiet) hud.toast(k === 'none' ? 'You are the human again.' : 'Outfit: ' + state.outfitName, 1.6);
     menu.refreshOutfits();
   }).catch((err) => {
     console.error(err);
@@ -69250,6 +69366,21 @@ function setOutfit(key, quiet) {
     hud.toast("Couldn't load the " + o.name + ' outfit.', 3);
     menu.refreshOutfits();
   });
+}
+// Freddy, 2026-12-28: between the human and the classes you have been you switch in any safe place (the inventory's Skills tab); a new one comes from the Oracle
+function switchWhy(key) {
+  const safe = !!protectedAt(areaKey, ctrl.pos) || !!(inTheirHouse(ctrl.pos) && !inTheirHouse(ctrl.pos).shut);
+  return __M["app/data/oracle.js"].switchBlock(key, { current: inv.current, played: inv.hasLegend(key), safe, battle: battleLeft(), eyes: !ONLINE && pvp.wanted('me') });
+}
+/** what stands in the way here, whichever you choose */
+invUI.switchWhy = () => (isDev() ? '' : switchWhy(['none', ...LEGENDS.map((l) => l.key)].find((k) => k !== inv.current && inv.hasLegend(k))));
+function switchClass(key) {
+  if (key === inv.current || state.outfitLoading || health.dead) return;
+  const why = isDev() && !ONLINE ? '' : switchWhy(key);
+  if (why) { hud.toast(why, 2.6); return; }
+  if (ONLINE) { net.request({ t: 'playas', vocation: key }); return; }   // the server decides
+  oracleChoosing = true; let done; try { done = setOutfit(key); } finally { oracleChoosing = false; }
+  Promise.resolve(done).then(() => { if (invUI.open) invUI.render(); });
 }
 function cycleOutfit(dir = 1) {
   const choices = OUTFITS.filter((outfit) => allowedClass(outfit.key));
