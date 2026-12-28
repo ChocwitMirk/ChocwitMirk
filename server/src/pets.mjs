@@ -132,7 +132,12 @@ function gather(ctx, o) {
 // ---------- catching and taming
 
 const room = (ctx, inv) => petsOf(inv).length < ctx.game['app/data/capture.js'].MAX_FOLLOWERS;
-const needRoom = (ctx, inv) => { const { MAX_FOLLOWERS } = ctx.game['app/data/capture.js']; if (!room(ctx, inv)) throw new Refuse(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`); };
+/** no room for another (petsFull in the main script says the same) */
+function fullText(ctx, session, inv) {
+  const G = ctx.game['app/data/capture.js'], L = petsOf(inv), away = L.filter((rec) => !isHere(rec, session.area)).length;
+  return `You already have ${G.MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((rec) => G.filledShardOf(rec.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).`;
+}
+const needRoom = (ctx, session, inv) => { if (!room(ctx, inv)) throw new Refuse(fullText(ctx, session, inv)); };
 function keep(ctx, session, r, rec, C) {
   C.tame(r, ownerOf(session), ctx.tick.now / 1000);
   r.petArea = session.area;
@@ -163,7 +168,7 @@ function caught(ctx, session, msg) {
   if (!chk.ok) return;
   if (training && !homeIsland(session.area, session.pos.z)) throw new Refuse('The training net is too worn for these critters. It only works on the Home Island.');
   const shard = inv.bagIndex(G.SOUL_SHARD) >= 0;
-  if (!shard) needRoom(ctx, inv);
+  if (!shard) needRoom(ctx, session, inv);
   const rec = newRecord(chk.kind);
   let text = `Gotcha! You caught ${an(name)}.`;
   change(ctx, [session], () => {
@@ -201,7 +206,7 @@ function feed(ctx, session, msg) {
   const name = low(r.def.name), me = session.character.id;
   if (!M) throw new Refuse(`You can't tame ${an(name)}. Only animals you can ride are tamed with food.`);
   if (M.wild && !wornOut(C, r)) throw new Refuse(`The ${name} is too wild. Wear it down to red health first.`);
-  needRoom(ctx, inv);
+  needRoom(ctx, session, inv);
   const food = foodIn(inv, M);
   if (!food) throw new Refuse(`The ${name} wants ${foodNames(ctx, M)}. You have none with you.`);
   const T = (r.tame ||= { by: {}, t: 0 }), now = C.sim.clock, n = (T.by[me] || 0) + 1, done = n >= M.feeds, rec = done && newRecord(r.def.name);
@@ -233,8 +238,8 @@ function tire(ctx, C, sessions) {
     T.told = now;
     for (const s of near) {
       if (!ownerOf(s).hits.has(r)) continue;   // only who fights it
-      const food = foodIn(inventoryOf(ctx, s), M), name = low(r.def.name);
-      say(s, `The ${name} is worn out. ${food ? `Feed it ${ctx.game['app/game/inventory.js'].itemById(food).name} now to tame it (${T.by[s.character.id] || 0}/${M.feeds}).` : `Feed it ${foodNames(ctx, M)} to tame it. You have none with you.`}`);
+      const mine = inventoryOf(ctx, s), food = foodIn(mine, M), name = low(r.def.name);
+      say(s, `The ${name} is worn out. ${!room(ctx, mine) ? fullText(ctx, s, mine) : food ? `Feed it ${ctx.game['app/game/inventory.js'].itemById(food).name} now to tame it (${T.by[s.character.id] || 0}/${M.feeds}).` : `Feed it ${foodNames(ctx, M)} to tame it. You have none with you.`}`);
     }
   }
 }
@@ -376,7 +381,7 @@ function useShard(ctx, session, i, it) {
   }
   const kind = G.kindInShard(it.id);
   if (kind) {                            // let it out; the empty shard comes back
-    if (!room(ctx, inv)) throw new Refuse(`You already have ${G.MAX_FOLLOWERS} pets (some may be waiting where you told them to stay).`);
+    needRoom(ctx, session, inv);
     if (NO_PETS.has(session.area)) throw new Refuse('Not under the sea: it would drown. Let it out on land.');
     const S = list(inv, 'shardPets'), k = S.findIndex((r) => r.kind === kind), rec = k >= 0 ? S.splice(k, 1)[0] : newRecord(kind);
     Object.assign(orders(rec), { move: 'follow', go: null, stay: null });
@@ -384,7 +389,7 @@ function useShard(ctx, session, i, it) {
     inv.takeOne(i);
     inv.giveOrStore(G.SOUL_SHARD);
     inv.changed();
-    return () => { gather(ctx, o); say(session, `The ${low(kind)} bursts out of the soul shard and follows you.`); };
+    return () => { gather(ctx, o); say(session, `${rec.name || `The ${low(kind)}`} (level ${petLevel(ctx, rec)}) bursts out of the soul shard and follows you.`); };
   }
   if (it.id !== G.SOUL_SHARD) throw new Refuse("That can't be used.");
   // by your dead pet's body it takes its soul
@@ -485,7 +490,7 @@ function died(ctx, key, r) {
   inv.changed();
   souls.get(ctx).push({ nid: r.nid, rec, owner: session.character.id, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 });
   const shard = inv.bagIndex(ctx.game['app/data/capture.js'].SOUL_SHARD) >= 0;
-  say(session, `Your ${low(rec.kind)} died. ${shard ? 'Use an empty soul shard by its body to keep its soul (10 minutes), then find a necromancer.' : 'Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.'}`, 'warn');
+  say(session, `Your ${low(rec.kind)} died. ${shard ? 'Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : 'Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.'}`, 'warn');
 }
 /** the body of a dead pet is gone: everyone there clears it away */
 function buried(ctx, body, taken) {
@@ -530,6 +535,19 @@ const acts = {
     const r = myPet(ownerOf(session), msg.nid);
     if (!r || r.ridden || away(session, r) > 8) throw new Refuse('Go closer to your pet.');
     change(ctx, [session], () => intoShard(ctx, session, r))();
+  },
+  /** F193: you part with a pet for good */
+  free(ctx, session, msg) {
+    const o = ownerOf(session), r = myPet(o, msg.nid);
+    if (!r || r.ridden || away(session, r) > HEAR) throw new Refuse('Go closer to your pet.');
+    change(ctx, [session], () => {
+      const inv = inventoryOf(ctx, session), L = petsOf(inv), i = L.findIndex((p) => p.id === r.petRec.id);
+      if (i < 0) throw new Refuse('That is not your pet.');
+      L.splice(i, 1);
+      inv.changed();
+    });
+    leave(ctx, o, r);
+    say(session, `${title(r.petRec)} goes back to the wild.`);
   },
 };
 export const messages = {
