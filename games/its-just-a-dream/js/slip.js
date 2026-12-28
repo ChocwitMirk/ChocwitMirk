@@ -51,7 +51,8 @@ export function afternoon(X, T) {
     // the bird sings the same four notes, over and over
     if (k < 2 && (bird -= dt) < 0) { bird = 3.4; A.play('birdSame'); }
     // --- 0: almost right
-    if (first(X, 'sun', t > 10.5)) D.off(.38); if (first(X, 'sun2', t > 13)) think(X, 'Somebody blinked|the sun.');
+    if (first(X, 'sun', t > 13)) D.off(.38); // the first time, nobody says anything. The second time, out in the hallway, the child asks
+    if (k === 1 && !held && S.hallAt === undefined) S.hallAt = t; if (k === 1 && !held && first(X, 'sun2', t > S.hallAt + 7)) { D.off(.42); X.after(1.7, () => think(X, 'Did somebody|blink the sun?')); }
     if (first(X, 'in hall', P.x > 6.4)) { k = Math.max(k, 1); S.odd = Math.max(S.odd, 1); X.after(.8, () => { A.play('creak', [5.6, 1, 5.3]); }); }
     // --- 1: the cleaner walks until you have passed her. Then she stops walking and is only ever nearer
     if (C.g && C.mode === 'walk' && k === 1 && P.x > C.g.position.x + 1.5 && hyp(P.x - C.g.position.x, P.z - C.g.position.z) > 2 && P.x > 8 && !seen(C.g, 1.3)) { C.mode = 'follow'; let hop = 0, n = 0; C.step = dt => { const g = C.g, d = hyp(P.x - g.position.x, P.z - g.position.z); if (seen(g, 1.35)) { g.userData.pose(0, dt, 0); g.userData.turn('Head', 0, 0, .32); hop = 1.2; if (n > 1) first(X, 'cl', true) && think(X, 'She never moved|when I looked.'); return; } if ((hop -= dt) < 0 && d > 3.1) { hop = R(.7, 1.3); const p = S.plan.path(g.position.x, g.position.z, P.x, P.z); if (p && p.length > 2) { const q = p[Math.min(1, p.length - 2)]; n++; put3(X, g, q[0], q[1], Math.atan2(P.x - q[0], P.z - q[1])); g.userData.pose(0, 0, 0); g.userData.turn('Head', 0, 0, .32); A.play('walk', [q[0], .1, q[1]], .45); } } }; }
