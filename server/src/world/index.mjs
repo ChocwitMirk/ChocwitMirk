@@ -28,6 +28,8 @@ import { inSpot, trips, ways } from './ways.mjs';
 const BODY = [0.1, 0.5, 1];   // metres above the feet
 export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge']);
 const PRESSED = 0.1, THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
+const BEND = 0.25;          // metres: how far a jump or a step up can be from the straight line between two places
+const LIFT = 0.2;           // metres: how far your feet may be under the top of what you stand on
 const SINK = 0.6;           // how far feet may be under a floor before it counts as going through it
 const ROUND = 0.02;          // metres: what rounding a place to a centimetre can shift it
 const DEEP = 0.6;           // the same for how far past the edge of deep water you may be
@@ -64,15 +66,16 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   // The body from feet y to head: boxes you can't step onto, and cave rock. r: the body's radius.
-  function solidAt(w, x, y, z, { r = MOVE.radius, soft = true, step = MOVE.stepHeight, head = MOVE.height } = {}) {
+  function solidAt(w, x, y, z, o) { for (const b of solidsAt(w, x, y, z, o)) return b; return null; }
+  /** all of them: one you may pass must not hide the next one (L143) */
+  function* solidsAt(w, x, y, z, { r = MOVE.radius, soft = true, step = MOVE.stepHeight, head = MOVE.height } = {}) {
     for (const b of w.near(x, z)) {
       if (b.tag === 'ceiling' || b.max[1] <= y + step || b.min[1] >= y + head - 0.02 || (!soft && SOFT.has(b.tag))) continue;
       const dx = x - Math.max(b.min[0], Math.min(x, b.max[0])), dz = z - Math.max(b.min[2], Math.min(z, b.max[2]));
-      if (dx * dx + dz * dz < r * r) return b;
+      if (dx * dx + dz * dz < r * r) yield b;
     }
     const C = w.caves;
-    if (C && C.inBox(x, z) && C.solid(x, y + 1, z) && C.under(x, y + 1, z)) return 'rock';
-    return null;
+    if (C && C.inBox(x, z) && C.solid(x, y + 1, z) && C.under(x, y + 1, z)) yield 'rock';
   }
   /** opts.r: radius (0.3); opts.soft false: ignore trees, bushes, rocks and loose things (SOFT) */
   const blocked = (area, x, y, z, opts) => solidAt(get(area).world, x, y, z, opts);
@@ -82,7 +85,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   /** is somebody at P already in this box (or in cave rock)? P can be in several at once: the big rocks overlap (L119) */
-  const inside = (w, hit, P, r = THIN) => (hit === 'rock' ? solidAt(w, P.x, P.y, P.z, { r, soft: false }) === hit : solidAt({ near: () => [hit] }, P.x, P.y, P.z, { r, soft: false }) === hit);
+  const inside = (w, hit, P, r = THIN) => (hit === 'rock' ? solidAt({ near: () => [], caves: w.caves }, P.x, P.y, P.z) === hit : solidAt({ near: () => [hit] }, P.x, P.y, P.z, { r, soft: false, step: MOVE.stepHeight + 0.05 }) === hit);
 
   /** L142: between a wall and a bush, a bank or the edge of the water the page presses you a little nearer to the wall than THIN. As
    *  long as you stay outside it, that's no way through. In a slit, with something close on the other side too, it stays forbidden */
@@ -107,16 +110,23 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   function step(area, from, to) {
     const w = get(area).world;
     const top = Math.max(from.y, to.y), low = Math.min(from.y, to.y);
-    // Walls between the two points. The higher of the two heights counts for stepping over things, the lower for ducking under.
+    // Walls between the two points. At each spot on the way you can be a little higher or lower than on a straight line, and what you'd
+    // touch at every one of those heights is in the way. Where you end up, you stand: there it is your whole body (L143)
     const len = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.ceil(len / 0.1));
-    for (let i = 1; i <= n; i++) {
-      const x = from.x + (to.x - from.x) * i / n, z = from.z + (to.z - from.z) * i / n;
-      const o = { r: THIN, soft: false, step: MOVE.stepHeight + 0.05, head: MOVE.height - 0.3 - (top - low) }, hit = solidAt(w, x, top, z, o);
-      if (!hit) continue;
-      // already inside it (something was built or loaded over you): let you out. Whoever is only pressed against it can go along it and
-      // away from it, no nearer: they aren't inside, or everybody could walk through a wall in two steps (L142)
-      if (inside(w, hit, from, PRESSED)) continue;
-      if (inside(w, hit, from) ? solidAt(w, x, top, z, { ...o, r: PRESSED }) : !pressed(w, x, top, z, o)) return 'wall';
+    for (let i = 1; i <= n + 1; i++) {
+      const k = Math.min(1, i / n), x = from.x + (to.x - from.x) * k, z = from.z + (to.z - from.z) * k, y = from.y + (to.y - from.y) * k;
+      const hi = i > n ? to.y : Math.min(top, y + BEND), lo = i > n ? to.y : Math.max(low, y - BEND);
+      const o = { r: THIN, soft: false, step: MOVE.stepHeight + 0.05, head: MOVE.height - 0.3 - (hi - lo) };
+      for (const hit of solidsAt(w, x, hi, z, o)) {
+        // already inside it (something was built or loaded over you): let you out. Whoever is only pressed against it can go along it and
+        // away from it, no nearer: they aren't inside, or everybody could walk through a wall in two steps (L142)
+        if (inside(w, hit, from, PRESSED)) continue;
+        if (inside(w, hit, from) ? solidAt(w, x, hi, z, { ...o, r: PRESSED }) : !pressed(w, x, hi, z, o)) return 'wall';
+      }
+      // over a wall you're on top of it, not with your feet in it: the page lifts you onto a step at once, and in the air it stops you (L143)
+      for (const b of solidsAt(w, x, hi, z, { r: 1e-3, soft: false, step: LIFT, head: MOVE.stepHeight + 0.1 })) {
+        if (b !== 'rock' && b.max[1] > from.y + LIFT && Math.min(x - b.min[0], b.max[0] - x, z - b.min[2], b.max[2] - z) > ROUND && !inside(w, b, from, 1e-3)) return 'wall';
+      }
     }
     // sinking out of a cave's air into its rock, from the feet to the chest (L139). The chest alone counts for nothing, nor does a jump:
     // on a slope under a low roof the page lets you in a little, and from some low corners a jump is the way out

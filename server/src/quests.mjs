@@ -94,7 +94,7 @@ function mirnInfo(ctx, session, topic) {
   const inv = inventoryOf(ctx, session), M = ctx.game['app/game/mirn.js'];
   const r = M.mirnTalk(inv.L, step, mirnCtx(ctx, inv));
   if (!r) return null;
-  if (r.give && !inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest.'; }
+  if (r.give && !inv.giveOrStore(r.give)) r.text += ' Your backpack is full, so it went to your chest.';
   inv.changed();
   return r;
 }
@@ -154,8 +154,7 @@ export function captainBag(inv) {
   L.seahorseBag = true;
   let where = 'I\'ve put it on your back';
   if (!L.equip.pack) L.equip.pack = BAG;
-  else if (inv.give(BAG, 1)) where = 'It\'s in your backpack';
-  else { inv.data.chest.push(BAG); where = 'Your backpack\'s full, so I put it in your chest'; }
+  else where = inv.giveOrStore(BAG) ? 'It\'s in your backpack' : 'Your backpack\'s full, so I put it in your chest';
   inv.changed();
   return `First, a gift: a sailor needs room for loot. Take this bag, it holds 8 more things. ${where}.`;
 }

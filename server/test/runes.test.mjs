@@ -109,6 +109,39 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   use('animatedead', at(-1, 0)); await until('a third', () => near.risen);   // a mage may have three
   use('animatedead', at(-1, 0)); await told(/cannot control more/);
   use('disintegrate', at(0, 7)); await until('dust', () => aimed.dust); seen.add('disintegrate');
+  // L147: nothing happens before the stone lands. 12 m are 0.75 s for a stone, 0.55 s for a missile and 0.6 s for the other two
+  const flight = async (id, secs, more, done) => {
+    use(id, more); await until(`${id} is thrown`, () => left(id) === 2); const t = Date.now();
+    assert.ok(!done(), `${id} waits`); await until(`${id} lands`, done);
+    const took = (Date.now() - t) / 1000; assert.ok(took > secs - 0.15 && took < secs + 0.6, `${id} took ${took} s`);
+  };
+  const fresh = (kind) => { clear(); ctx.fields.clear(); return add(0, 12, kind); }, nid = (o) => ({ target: { nid: o.nid } });
+  let o = fresh(); await flight('polymorph', 0.75, at(0, 12), () => o.poly);
+  o = fresh(); await flight('drunk', 0.75, at(0, 12), () => o.drunkUntil > C.sim.clock);
+  o = fresh(); await flight('gfb', 0.75, nid(o), () => o.hp < 1e5);
+  o = fresh(); await flight('firebomb', 0.75, at(0, 12), () => o.hp < 1e5);
+  o = fresh(); await flight('firefield', 0.75, at(0, 12), () => o.hp < 1e5);   // the field itself hurts nobody earlier either
+  o = fresh(); await flight('sd', 0.55, nid(o), () => o.hp < 1e5);
+  o = fresh(); await flight('soulfire', 0.55, nid(o), () => o.burn);
+  o = fresh(); await flight('paralyze', 0.6, nid(o), () => o.slowUntil > C.sim.clock);
+  o = fresh('Troll'); await flight('convince', 0.6, nid(o), () => o.friend); assert.ok(!session.rising);
+  // whoever is gone when it lands isn't changed, and who came meanwhile is
+  o = fresh(); const comes = add(0, 5); use('polymorph', at(0, 12)); await until('thrown', () => left('polymorph') === 2);
+  [o.z, comes.z] = [comes.z, o.z]; await until('it lands on the other', () => comes.poly); assert.ok(!o.poly);
+  // what died in the meantime isn't hit again, and a dead one can't be convinced
+  o = fresh('Troll'); use('convince', nid(o)); await until('thrown', () => left('convince') === 2); C.sim.hit(o, 1e6, P.x, P.z, { blockArmor: false }); await told(/too late for the troll/); assert.ok(!o.friend);
+  o = fresh('Troll'); o.wooed = ctx.tick.now / 1000 + 1; use('convince', nid(o)); await told(/already on its way/); assert.equal(left('convince'), 3);
+  // bodies: everyone near hears which ones are gone. Two raised at once count for the limit while their stones fly
+  const dust = (r) => p.of('dust').some((m) => m.nids.includes(r.nid)), dead = (x, z) => { const r = add(x, z, 'Rat'); C.sim.hit(r, 1e6, P.x, P.z, { blockArmor: false }); return r; };
+  clear(); o = dead(0, 12); await flight('disintegrate', 0.75, at(0, 12), () => dust(o)); assert.ok(o.dust);
+  o = dead(0, 12); await flight('animatedead', 0.75, at(0, 12), () => dust(o)); assert.equal(C.all.filter((r) => r.kind === 'Skeleton' && r.friend).length, 1);
+  session.rising = 2; dead(0, 12); use('animatedead', at(0, 12)); await told(/cannot control more/); session.rising = 0;
+  // a slow line: the thrower is told a shorter wait, others the whole one
+  session.rtt = 0.3; use('firefield', at(0, 12)); assert.ok(Math.abs((await until('field', () => p.of('field')[0])).wait - 0.45) < 0.05); session.rtt = 0;
+  // whoever left the map in the meantime changes nothing there any more
+  o = fresh(); use('polymorph', at(0, 12)); await until('thrown', () => left('polymorph') === 2); const was = session.area; session.area = 'nowhere';
+  await new Promise((f) => setTimeout(f, 1000)); session.area = was; assert.ok(!o.poly);
+
   // L37: with nothing there you keep the rune, and may use another at once
   const kept = async (id, text) => { use(id, at(0, 7)); await told(text); assert.equal(left(id), 3, `${id} is kept`); assert.ok(!session.magic?.group.runeA, id); };
   clear(); ctx.fields.clear(); await kept('disintegrate', /no body there/); await kept('destroyfield', /no field there/);

@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.209 (2026-12-27)
+
+- `wakeSpot()` in `players.mjs` says where somebody wakes up: in a house of their own on any island (`ctx.buildings.homeSpot`), or else in the nearest temple (`nearestTemple` in the page's `zones.js`). `die()` and the death of a sleeper both use it. Another island goes into the same save as the death.
+- The temples (`TEMPLES` in `zones.js`) are protection zones: `protectedAt` covers them.
+- The inside of a house a player built (`ctx.buildings.indoors`: a floor with a roof or a floor overhead) is one too. `checkMove` refuses the way in with `zone` to everybody but its owner, their party and whoever built part of its floors (`shut`, `guest`). Strangers can't put rune walls or fields in it. Whoever signs off in it is safe.
+- `tools/find-houses.mjs` also prints where the shields hang (`findSigns`, for `app/view/safe-signs.js`).
+- From the pull requests: the check of walls (L143), glowing eyes and doors (L144), runes that wait for their stone with the new message `dust` (L147), `giveOrStore` for everything given (L150).
+- With game v0.7.518. The page and the server have to go out together.
+
 ## 0.0.208 (2026-12-27)
 
 - Creatures woken for a quest count for whoever they were woken for, also when a friend gives the last blow (`hq.mjs`).

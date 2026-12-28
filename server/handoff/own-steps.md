@@ -31,12 +31,13 @@ What is left comes mostly from the moments a foot touches down and lifts off.
 
 - By script at 12 speeds forwards and 14 directions sideways and back.
 - Online with two players: walking, running, sideways, diagonally, backwards and sneaking, on both screens, and up and down a town's stairs. The foot was on both screens as good as in the script.
+- Online with two players, by touch at phone size (390 x 664, in a pretend phone) and with a pretend controller, from a very light push to a full one, sideways and back in first person, and with a push that keeps changing: both screens match and nothing jerks. A very light push (under 0.7 m/s) still dragged the feet, so full steps now start at 0.35 m/s (`SLOW_STEP`): at 0.41 m/s the standing foot slides 0.03 m/s instead of 0.25. At 0.2 m/s and less it still drags a little.
 - Pictures bare and in the Knight outfit, on a hill of 25 degrees and on flat sand.
 - All 1,099 server tests pass, `unknown-names.mjs` is clean, all 41 test saves load. After that run of the tests I only changed how far the body may sink on a hill, and loaded the saves again.
 
 ## Not checked
 
-- A real phone or a controller's stick.
+- A real phone or a real controller.
 - Pictures of the feet on the steep stairs of a town, and other outfits with long skirts on a hill.
 - Swimming: the feet touch nothing there, so I left it alone.
 - The sound of sneaking steps follows the walk's rhythm, as before, so it can be a little beside the feet.
