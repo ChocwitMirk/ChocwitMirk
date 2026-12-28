@@ -55,6 +55,8 @@ test('things you use can be demolished with E only where they can be used', () =
     const m = new RegExp(`const ${name} = \\(P\\) => decorNear\\(P, \\[(.*?)\\], ([\\d.]+)\\)`).exec(page);
     for (const id of ids) { assert.ok(m[1].includes(id)); assert.equal(reach[id], +m[2], id); }
   }
+  assert.match(page, /const furnaceNear = \(P\) => decorNear\(P, \[FT\.FURNACE\.id\], FT\.FURNACE\.reach\)/);
+  const { FURNACE } = loadGameModules().modules['app/game/farm-tools.js']; assert.equal(reach[FURNACE.id], FURNACE.reach);
   const bed = +/nearBed\(pos\) \{ let best = null, bd = ([\d.]+)/.exec(page)[1];
   assert.deepEqual([reach.bed, reach.sleepbag], [bed, bed]);
   const b = Object.assign(Object.create(Build.prototype), { world: {}, owner: 'me' });
