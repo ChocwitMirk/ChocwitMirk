@@ -32,10 +32,10 @@ export function buffOf(ctx, session, kind) { const b = session.buffs && session.
 
 /** the game's currentKit() for a player on the server */
 export function kitFor(ctx, c, inv) {
-  const { CLASS_KIT, spellAttack } = ctx.game['app/data/spells.js'], V = ctx.game['app/data/vocations.js'], { WANDS } = ctx.game['app/data/wands.js'];
+  const { CLASS_KIT, weaponSpells } = ctx.game['app/data/spells.js'], V = ctx.game['app/data/vocations.js'], { WANDS } = ctx.game['app/data/wands.js'];
   const key = CLASS_KIT[c.vocation] ? c.vocation : 'none', base = CLASS_KIT[key] || CLASS_KIT.none, L = inv.L, lv = inv.level;
   const skills = L.skills || {}, ml = (L.mlvl || 0) + ((WANDS.get(L.equip && L.equip.weapon) || {}).ml || 0);
-  return { ...base, vocation: key, level: lv, magic: ml, skill: V.mainSkill(key, skills), mana: V.maxManaFor(key, lv), skills, weaponAttack: spellAttack(base, inv.equipped('weapon')) };
+  return { ...base, vocation: key, level: lv, magic: ml, skill: V.mainSkill(key, skills), mana: V.maxManaFor(key, lv), skills, blow: weaponSpells(base, inv.equipped('weapon'), L.attackSkill) };
 }
 
 const alive = (r) => r && !r.dead && !r.friend && !r.pet;

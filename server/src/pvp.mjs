@@ -18,6 +18,7 @@
 
 import { addressKey } from './accounts.mjs';
 import { die, raised } from './combat.mjs';
+import { maxHp } from './characters.mjs';
 import { clearShot } from './arrows.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
@@ -126,7 +127,7 @@ function hurt(ctx, by, r, dmg, x, z, { element, special, blockArmor, bow } = {})
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
   const R = ctx.game['app/sim/combat-rules.js'];
-  dmg = R.classTakes(c.vocation, R.playerHit(dmg, { armor: inv.stats().armor, physical: (element || 'physical') === 'physical', pierce: blockArmor === false, bow }));
+  dmg = R.classTakes(c.vocation, R.playerHit(dmg, { armor: inv.stats().armor, physical: (element || 'physical') === 'physical', pierce: blockArmor === false, health: maxHp(c, ctx), bow }));
   // Protector and the magic shield work against players too (hurt() in the game)
   const guard = buffOf(ctx, victim, 'guard');
   if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));

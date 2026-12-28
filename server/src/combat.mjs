@@ -473,7 +473,8 @@ function shoot(ctx, session, msg, r, C) {
   if (power === null) return;
   const under = lvl < (ammo.level || 0);
   let mul = k * (under ? 0.5 : 1);
-  mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
+  const strong = move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power;   // 1: drawn all the way
+  mul *= SHOTS.bow.mul * strong * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
   const elAtk = ammo.el ? ammo.elAtk + (weapon.attack || 0) : 0;
   const elem = elAtk ? Math.max(1, Math.round(A.rollDamage(lvl, sk, elAtk) * mul)) : 0;
@@ -481,8 +482,8 @@ function shoot(ctx, session, msg, r, C) {
   const hits = aimed || Math.random() * 100 < chance;
   let lost = 0, elLost = 0;
   if (hits) {
-    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', bow: true, by: session });
-    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, bow: true, by: session });
+    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', bow: strong * phys / (phys + elem), by: session });
+    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, bow: strong * elem / (phys + elem), by: session });
   }   // L79: a miss comes down beside it, as in single player, and it doesn't notice
   const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
   const { stuck, lands } = arrowReached(ctx, session, ammo, r, hits);
