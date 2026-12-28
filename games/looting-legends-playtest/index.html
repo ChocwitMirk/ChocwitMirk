@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.518 — 12/27/2026</title>
+<title>Looting Legends Movement Lab — v0.7.519 — 12/27/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6127,6 +6127,26 @@ const UPGRADE_COST = {
   4: { gold: 25000, item: 2146, n: 5, what: 'small sapphires' },// iridium (5 iridium bars)
 };
 
+// F162 (CM: "players can make ingots from ore if they build someting to do it", "a build item they can unlcok to build"): the
+// furnace, a decoration (main.js decorDefs, server/src/decor.mjs). Level 20 unlocks it (CM, December 27: "Furnace unlocked
+// by lvl 20"). What it costs and both recipes are PROVISIONAL. An ingot takes 6 nuggets because Pickle pays 850 for one and 5,000 for an
+// ingot: with 5, smelting would earn gold.
+const FURNACE = { id: 'w_furnace', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, reach: 2.3 };
+const SMELT = [
+  { smelt: true, id: 2225, cost: { iron: 3, wood: 1 } },
+  { smelt: true, id: 9971, icon: '🪙', cost: { gold: 6, wood: 2 } },
+];
+const FURNACE_LEVEL = 20, furnaceKnown = (L) => __M["app/game/inventory.js"].levelFor(L.exp || 0) >= FURNACE_LEVEL;
+/** has Farmer John made one of this character's tools better yet? (the pan starts as copper) */
+const upgradedOnce = (L) => Object.entries(L.tools || {}).some(([k, s]) => FARM_TOOLS[k] && s.t > FARM_TOOLS[k].tiers[0]);
+/** what Farmer John adds when you're short of something a furnace makes */
+function furnaceHint(L, item) {
+  if (!SMELT.some((q) => q.id === item)) return '';
+  return furnaceKnown(L) ? ' You can smelt them from ore in a furnace: build one in build mode, under Decor.' : ' They are smelted from ore in a furnace. You can build one from level ' + FURNACE_LEVEL + '.';
+}
+/** what he says with your first upgrade: how the next steps go */
+const furnaceNews = (L) => (furnaceKnown(L) ? ' For the next steps, build a furnace (build mode, under Decor) and smelt ore in it.' : ` For the next steps you need a furnace to smelt ore in. You can build one from level ${FURNACE_LEVEL}.`);
+
 // ---- blessings (NoxiousOT magic items): rarities and bonuses
 const RARITY = ['Common', 'Uncommon', 'Rare', 'Elite', 'Legendary'];
 const RARITY_ODDS = [0.5, 0.27, 0.14, 0.07, 0.02];
@@ -6210,7 +6230,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { attrSays, nothingNews, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { attrSays, nothingNews, FURNACE, SMELT, FURNACE_LEVEL, furnaceKnown, upgradedOnce, furnaceHint, furnaceNews, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -6333,11 +6353,12 @@ function ammoKindOf(w) {
 }
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
 const BOW_REACH = 3;   // v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
+const WAND_REACH = 2.5;   // L154 (CM: "wands and rods should be at least 10 meters with some shooting a little further"): 3 squares 4 m -> 10 m, 4 squares 5 m -> 12.5 m
 /** how far a weapon in your hand shoots or throws, in metres (L82: the shop and the tooltips say this; Tibia's `range` counts squares) */
 function reachOf(w) {
   const kind = ammoKindOf(w);
   if (w.weaponType === 'distance' && !kind) return __M["app/data/attacks.js"].SHOTS.throw.range;
-  return ((w.range || (kind ? 6 : 3)) + 1) * (kind === 'arrow' ? BOW_REACH : 1);
+  return ((w.range || (kind ? 6 : 3)) + 1) * (kind === 'arrow' ? BOW_REACH : w.weaponType === 'wand' ? WAND_REACH : 1);
 }
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
@@ -8064,6 +8085,7 @@ NPCS['Farmer John'] = {
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
     // tools, Stardew's Clint style (main.js npcs.info works out prices and does it)
     TOOL_TOPIC('upgrade', ['upgrade', 'upgrades', 'tools'], 'tool-up'),
+    { keywords: ['furnace', 'ingot', 'smelt', 'iron'], action: 'say', text: "Better tools want better metal. From level 20 you can build a furnace of stone in build mode, under Decor. Three iron ore make a piece of iron, and six gold nuggets make a gold ingot. The ore comes from the veins in the mines.", children: [] },
   ],
 };
 for (const k of NPCS['Farmer John'].keywords) if (k.shop) k.hidden = true;
@@ -8319,6 +8341,10 @@ function magicShopDef(name, town, banker, colors, greet) {
       { keywords: ['runes'], action: 'say', onlyFocus: true, text: RUNE_TALK, children: [] },
       { keywords: ['potions', 'mana', 'health'], action: 'say', onlyFocus: true, text: 'Potions: ' + list('potions') + '.', children: group('potions') },
       { keywords: ['wands', 'rods'], action: 'say', onlyFocus: true, text: 'Wands for sorcerers, rods for druids: ' + list('wands') + '. I buy old ones back, too.', children: group('wands') },
+      { keywords: ['guild', 'quest', 'mission', 'seal', 'letter'], action: 'info', topic: 'mage-guild', text: '', children: [
+        { keywords: ['yes'], action: 'info', topic: 'mage-guild-yes', text: '', children: [] },
+        { keywords: ['no'], action: 'say', reset: true, text: 'As you wish. The guild is patient.', children: [] },
+      ] },
       { keywords: ['job', 'name'], action: 'say', text: `I am ${name}, keeper of the magic shop of ${town}. Runes, potions, wands and rods.`, children: [] },
       { keywords: ['bank', 'banker', 'gold', 'money'], action: 'say', text: `${banker} the banker is just over there. Your gold is safe with him.`, children: [] },
       ...group('runes'), ...group('potions'), ...group('wands'),
@@ -32767,7 +32793,7 @@ class SpellFx {
     this.scene.add(m);
     const dur = Math.max(0.08, from.distanceTo(to) / speed);
     this.missiles.push({ mesh: m, own: !opts.obj, from: from.clone(), to: to.clone(), t: 0, dur, onHit, element, col, trailT: 0,
-      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy, big });
+      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy, big, after: opts.after });
   }
   // what a missile leaves behind as it flies
   _trail(m) {
@@ -32890,6 +32916,7 @@ class SpellFx {
       const m = this.missiles[i];
       m.t += dt;
       const u = Math.min(1, m.t / m.dur);
+      if (m.after) m.after(m.to);   // L154: it flies after what it is meant for
       const prevX = m.mesh.position.x, prevY = m.mesh.position.y, prevZ = m.mesh.position.z;
       m.mesh.position.lerpVectors(m.from, m.to, u);
       m.mesh.position.y += Math.sin(u * Math.PI) * m.arc;
@@ -48185,6 +48212,42 @@ function levelForExp(exp) { let L = 1; while (expForLevel(L + 1) <= exp) L++; re
 return { get InventoryUI() { return InventoryUI; } };
 })();
 
+// ===== app/game/mage-guild.js
+__M["app/game/mage-guild.js"] = (() => {
+// F160 (CM: "Mana potions can be cheaper for mages if they complete the mage guild quest"). The Mages' Guild: the keepers of the seven
+// magic shops. A Sorcerer or Druid gets a guild letter from any of them and has all seven seal it; from then on mana potions cost a
+// mage GUILD_CUT less in every shop. Half: CM, December 27 ("50% off potions for the mage guild quest"). The quest and its name are PROVISIONAL (Q104 in TASKS.md).
+// State: inv.data.mageGuild = { seals: [names] }, for the whole character: Sorcerer and Druid share it, other classes pay the full price.
+const { TOWN_SHOPS } = __M["app/data/npcs.js"];
+const GUILD_CUT = 0.5, GUILD_POTIONS = [7620, 7589, 7590];
+const KEEPERS = TOWN_SHOPS.map(([area, town, name]) => ({ name, place: town + (area === 'newisland' ? ' on Kyra' : town === 'Svargrond' ? ' on the ice island' : '') }));
+const isMage = (inv) => inv.current === 'sorcerer' || inv.current === 'druid';
+const seals = (inv) => { const g = inv.data && inv.data.mageGuild, L = g && Array.isArray(g.seals) ? g.seals : []; return KEEPERS.filter((k) => L.includes(k.name)); };
+const guildDone = (inv) => seals(inv).length === KEEPERS.length;
+/** what this character pays for something in a shop */
+const guildPrice = (inv, item, price) => (GUILD_POTIONS.includes(item) && inv && isMage(inv) && guildDone(inv) ? Math.round(price * (1 - GUILD_CUT)) : price);
+const missing = (inv) => { const have = seals(inv); return KEEPERS.filter((k) => !have.includes(k)).map((k) => `${k.name} in ${k.place}`).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+/** a keeper's answer about the guild. step: 'ask' | 'yes'. Returns { text, ask, sealed, joined } */
+function guildTalk(inv, keeper, step) {
+  const share = Math.round(GUILD_CUT * 100) + '%', have = seals(inv);
+  if (!isMage(inv)) return { text: "The Mages' Guild? That is for Sorcerers and Druids. We keepers of the magic shops look after our own." };
+  if (guildDone(inv)) return { text: `You are one of us. Mana potions cost you ${share} less in every magic shop.` };
+  if (!have.length && step !== 'yes') return { ask: true, text: `We keepers of the seven magic shops are the Mages' Guild. Our members pay ${share} less for mana potions. To join, carry a guild letter to all seven of us, and let each one seal it. Shall I write yours?` };
+  if (have.some((k) => k.name === keeper)) return { text: `My seal is on your letter: ${have.length} of ${KEEPERS.length}. You still need ${missing(inv)}.` };
+  inv.data.mageGuild = { seals: [...have.map((k) => k.name), keeper] };
+  if (guildDone(inv)) return { sealed: true, joined: true, text: `The last seal! Welcome to the Mages' Guild. From now on mana potions cost you ${share} less, in every magic shop.` };
+  return { sealed: true, text: `${have.length ? 'Your guild letter? Here is my seal' : 'Here is your guild letter, with my seal on it'}: ${have.length + 1} of ${KEEPERS.length}. You still need ${missing(inv)}.` };
+}
+/** its line in the Quest Log, or null */
+function guildRow(inv) {
+  if (!isMage(inv) || guildDone(inv)) return null;
+  const n = seals(inv).length;
+  return ["The Mages' Guild", n ? `Seals on your guild letter: ${n}/${KEEPERS.length}. Ask about the guild: ${missing(inv)}.` : `Ask the keeper of any magic shop about the guild. Members pay ${Math.round(GUILD_CUT * 100)}% less for mana potions.`];
+}
+
+return { get GUILD_CUT() { return GUILD_CUT; }, get GUILD_POTIONS() { return GUILD_POTIONS; }, get KEEPERS() { return KEEPERS; }, get guildDone() { return guildDone; }, get guildPrice() { return guildPrice; }, get guildTalk() { return guildTalk; }, get guildRow() { return guildRow; } };
+})();
+
 // ===== app/game/npc.js
 __M["app/game/npc.js"] = (() => {
 
@@ -48192,6 +48255,7 @@ __M["app/game/npc.js"] = (() => {
 // Say "hi" to get their attention, then use their keywords (shown as buttons,
 // or type them), "bye" to leave. Dialogue comes from the server files (data/npcs.js).
 const { NPCS, TOWN_SHOPS } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS
+const { guildPrice } = __M["app/game/mage-guild.js"];
 const { makeModelFromType } = __M["app/view/creature-models.js"];
 const HOL = __M["app/game/holidays.js"];
 
@@ -48600,7 +48664,8 @@ class Npcs {
       this.npcSay(n, (r && typeof r === 'object' ? r.text : r) || k.text);
     } else if (k.action === 'say') {
       n.node = k.reset || !k.children.length ? null : k;
-      this.npcSay(n, k.text);
+      const b = k.children.find((c) => c.action === 'buy');   // "Do you want to buy a mana potion for 50 gold?": what it costs you
+      this.npcSay(n, b ? k.text.replace(`for ${b.price} gold`, `for ${guildPrice(this.inv, b.item, b.price)} gold`) : k.text);
     } else if (k.action === 'travel') {
       // the ship sails: a moment for "Set the sails!", then off to the other area.
       // travelBlock (main.js) can refuse first, e.g. the blood stains of a fresh PvP fight
@@ -48627,7 +48692,7 @@ class Npcs {
     } else if (k.action === 'buy') {
       // v0.7.22: shops (Xodet): pay, then it goes into your backpack
       n.node = null;
-      this.buy(n, k);
+      this.buy(n, { ...k, price: guildPrice(this.inv, k.item, k.price) });
     } else if (k.action === 'gift') {
       const inv = this.inv; n.node = null;
       let given = false; try { given = localStorage.getItem('ll-' + k.flag) === '1'; } catch (_) { /* storage off */ }
@@ -48664,7 +48729,8 @@ class Npcs {
   // ---- v0.7.105 (owner): "NPCs that sell things should also have a little button for "shop" that brings up a shop
   // menu to purchase things ... The shop menu should have pictures next to the items and prices".
   // An NPC's def.shopList ({ item, n, price, what, note }) is its menu; without one, its 'buy' keywords make the menu.
-  shopRows(n) {
+  shopRows(n) { return this.allRows(n).map((r) => { const price = guildPrice(this.inv, r.item, r.price); return price === r.price ? r : { ...r, price }; }); }
+  allRows(n) {
     if (n.def.shopList) return n.def.shopList;
     const rows = [], seen = new Set();
     const walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy' && !seen.has(k.item + ':' + k.n)) { seen.add(k.item + ':' + k.n); rows.push({ item: k.item, n: k.n || 1, price: k.price, what: k.what }); } walk(k.children); } };
@@ -49590,7 +49656,7 @@ const ZONES = {
 const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
 // L44: things you use offer that first: they can only be demolished with the interact key from where you can also use them
 // (main.js benchNear and lootChestNear, nearBed below)
-const USE_REACH = { w_bench: 2.3, c_wood: 2.0, c_iron: 2.0, bed: 1.8, sleepbag: 1.8 };
+const USE_REACH = { w_bench: 2.3, w_furnace: 2.3, c_wood: 2.0, c_iron: 2.0, bed: 1.8, sleepbag: 1.8 };
 const DEMO_HOLD = 1.2, DEMO_REACH = 6;   // v0.7.356: hold the interact key this long to demolish one of your pieces outside build mode, from this close
 // decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
 // as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
@@ -50216,18 +50282,18 @@ class Build {
     return found.length ? found.sort((a, b) => a.t - b.t)[0].q : null;
   }
   /** the floor of a building under (x, z), no higher than y: a foundation or a ceiling, or null */
-  floorUnder(x, z, y) {
+  floorUnder(x, z, y, more = 0) {
     let best = null;
-    for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
+    for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1 + more) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
     return best;
   }
   /** the floor somebody built that a thing at (x, y, z) lies on, up to a storey below it, or null. Things in a house don't crumble */
-  houseFloor(x, y, z) { const q = this.floorUnder(x, z, y + 0.3); return q && y - this.top(q) < WALL_H ? q : null; }
-  /** v0.7.518: in a house that a player built: on a floor of it, with a roof or another floor overhead. The floor, or null */
-  indoors(x, y, z) {
-    const f = this.houseFloor(x, y, z); if (!f) return null;
+  houseFloor(x, y, z, more = 0) { const q = this.floorUnder(x, z, y + 0.3, more); return q && y - this.top(q) < WALL_H ? q : null; }
+  /** v0.7.518: in a house that a player built: on a floor of it, with a roof or another floor overhead. The floor, or null. `more`: that many metres round it count too */
+  indoors(x, y, z, more = 0) {
+    const f = this.houseFloor(x, y, z, more); if (!f) return null;
     const lo = this.top(f) + 1.9, hi = lo + 7;
-    return this.pieces.some((q) => (q.kind === 'roof' ? q.y + CELL / 2 > lo && q.y < hi && Math.abs(q.x - x) < CELL / 2 + 0.1 && Math.abs(q.z - z) < CELL / 2 + 0.1 : CEILS.has(q.kind) && this.top(q) > lo && this.top(q) < hi && this.over(q, x, z, 0.1))) ? f : null;
+    return this.pieces.some((q) => (q.kind === 'roof' ? q.y + CELL / 2 > lo && q.y < hi && Math.abs(q.x - x) < CELL / 2 + 0.1 + more && Math.abs(q.z - z) < CELL / 2 + 0.1 + more : CEILS.has(q.kind) && this.top(q) > lo && this.top(q) < hi && this.over(q, x, z, 0.1 + more))) ? f : null;
   }
   /** where somebody wakes up in the house they own: by the bed built or slept in last, or else on a floor of it. mine(piece): is it theirs?
    *  clear(x, y, z): can one stand there? { x, y, z, yaw, home } or null: no house, or no room in it */
@@ -52130,7 +52196,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.518';   // v0.7.518: you wake up safe after dying: in your own house, or in the temple of the nearest town. Nobody else gets into your house. Glowing shields beside the safe houses' doors, a ring round every temple
+const VERSION = '0.7.519';   // v0.7.519: every player you kill keeps you out of safe houses for 15 minutes; wands and rods reach 10 metres and more; a furnace at level 20; the Mages' Guild: mana potions for half
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54323,6 +54389,7 @@ const { clock } = __M["app/game/clock.js"];
 const PVP_CONFIG = {
   whiteSecs: 15 * 60,          // white eyes after an unjustified attack (Tibia: 15 min)
   lockSecs: 60,                // no way into a protection zone after any attack on a player that wasn't self-defence (Tibia: 60 s)
+  killLockSecs: 15 * 60,       // and for every player you kill, whoever started it: it adds up (CM, December 27: "15 minutes for every person you kill", "every player")
   wantedBaseSecs: 60 * 60,     // wanted time for the first unjustified kill (play time). PROVISIONAL
   wantedPerKill: 0.5,          // each recent kill adds this much more wanted time per kill (severity)
   wantedMaxSecs: 24 * 3600,
@@ -54381,7 +54448,9 @@ class PvP {
   /** Tibia's protection zone block: they have just attacked a player, or their eyes glow. Hitting back doesn't bring it */
   locked(id) { return this.isMarked(id) || this.lockLeft(id) > 0; }
   lockLeft(id) { const r = this.recs.get(id); return r ? Math.max(0, (r.lockUntil || 0) - clock.now()) : 0; }
-  lock(id, name) { this.rec(id, name).lockUntil = clock.now() + PVP_CONFIG.lockSecs; }
+  lock(id, name) { const r = this.rec(id, name); r.lockUntil = Math.max(r.lockUntil || 0, clock.now() + PVP_CONFIG.lockSecs); }
+  /** v0.7.519: they killed a player. The minute from the blows before it doesn't count on top; what earlier kills left does */
+  lockForKill(id, name) { const r = this.rec(id, name), t = clock.now(), left = this.lockLeft(id); r.lockUntil = t + (left > PVP_CONFIG.lockSecs ? left : 0) + PVP_CONFIG.killLockSecs; }
   // has `a` attacked `b` recently (so b hitting back is self-defence)?
   attacked(a, b) { const r = this.recs.get(a); return !!(r && r.aggro[b] && r.aggro[b] > clock.now()); }
 
@@ -54391,7 +54460,7 @@ class PvP {
     if (attacker === victim) return 'justified';
     const A = this.rec(attacker, names.attacker), t = clock.now();
     let kind;
-    if (!this.attacked(victim, attacker)) A.lockUntil = t + PVP_CONFIG.lockSecs;
+    if (!this.attacked(victim, attacker)) this.lock(attacker);
     if (this.isMarked(victim)) kind = 'justified';                    // marked players are fair game
     else if (this.attacked(victim, attacker)) kind = 'defence';       // they started it
     else {
@@ -54412,6 +54481,7 @@ class PvP {
     const K = this.rec(killer, names.killer), V = this.rec(victim, names.victim), t = clock.now();
     const victimMarked = this.isMarked(victim), selfDefence = this.attacked(victim, killer);
     const out = { unjust: false, bounty: 0 };
+    this.lockForKill(killer);
     if (!victimMarked && !selfDefence) {
       out.unjust = true;
       K.kills.push(Date.now()); K.totalUnjust++;
@@ -57400,7 +57470,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, aThing, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, ammoKindOf, BOW_REACH, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { AMMO_BY_ID, ammoKindOf, BOW_REACH, reachOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -61701,6 +61771,7 @@ function questRows() {
     ]),
     ...hqRows(),
     ...jobRows(),
+    ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
@@ -62219,12 +62290,12 @@ const zmatch = new ZombieMatch({
 const PROTECT_LEVEL = PVP_CONFIG.protectedLevel;
 // v0.7.518 (CM: "other players shouldnt even be able to get to you if its your house"): the house somebody built that this place is in, as a protection
 // zone, or null. Nobody attacks a player in it, and only its owner and their party get in
-const inTheirHouse = (p) => {
-  const f = build && build.pieces.length ? build.indoors(p.x, (p.y ?? ctrl.pos.y) + 0.05, p.z) : null; if (!f) return null;
+const inTheirHouse = (p, more = 0) => {
+  const f = build && build.pieces.length ? build.indoors(p.x, (p.y ?? ctrl.pos.y) + 0.05, p.z, more) : null; if (!f) return null;
   const mine = !ONLINE || f.owner === 'me' || build.pieces.some((q) => q.owner === 'me' && build.isCell(q) && Math.hypot(q.x - f.x, q.z - f.z) < 9);   // (or whoever built a floor of it too)
   return { name: mine ? 'Your house' : "This player's house", house: true, built: true, shut: !mine && !f.friend };
 };
-const safeFromPlayers = (area, p, more = 0) => protectedAt(area, p, more) || (area === areaKey ? inTheirHouse(p) : null);
+const safeFromPlayers = (area, p, more = 0) => protectedAt(area, p, more) || (area === areaKey ? inTheirHouse(p, more) : null);
 function pvpLocked(say, other) {
   if (areaKey === 'island') {
     if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Your island is a no-PvP area: nobody can attack another player here.', 2); }
@@ -62259,7 +62330,7 @@ function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNoti
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a house in a town or on your own island`;
 const FIGHT_RULES = [
   ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside the houses of the towns. The streets are not safe.`],
-  ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free.'],
+  ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free, but every player you kill keeps you out for 15 minutes more, whoever started it.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
 ];
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
@@ -63136,11 +63207,13 @@ function mountEnd(quiet) {
   if (hero.preview && hero.preview.name === MOUNT.sitClip) hero.stopPreview();
   if (!c || c.dead || quiet || !creatures.list.includes(c)) return;
   // you step down beside it (whichever side is open)
-  const sx = Math.cos(ctrl.facing), sz = -Math.sin(ctrl.facing), off = (c.radius || 0.4) + 0.45;
+  const sx = Math.cos(ctrl.facing), sz = -Math.sin(ctrl.facing), off = (c.radius || 0.4) + 0.45, up = !ctrl.grounded;
   for (const s of [-1, 1, 0]) {
     const x = c.x + sx * off * s, z = c.z + sz * off * s;
-    if (s === 0 || !creatures.blocked(x, z, c.y + 0.1)) { ctrl.reset({ x, y: c.y + 0.05, z }, ctrl.facing); prev = ctrl.snapshot(); break; }
+    // (and nothing between: beside a thin wall or a fence you got off on the other side of it, L146)
+    if (s === 0 || (!creatures.blocked(x, z, c.y + 0.1) && !creatures.blocked((c.x + x) / 2, (c.z + z) / 2, c.y + 0.1))) { ctrl.reset({ x, y: c.y + 0.05, z }, ctrl.facing); prev = ctrl.snapshot(); break; }
   }
+  if (up) { ctrl.grounded = false; ctrl.sinceGrounded = 999; }   // off in the middle of a jump: you fall from there. You could jump again in the air, and online the server pulled you back (L146)
   c.goal = null; c.speed = 0;
 }
 // things that get you off
@@ -63733,12 +63806,13 @@ function toolTalk(k) {
   if (q.no) return { text: q.no };
   const C = q.cost, have = bagCount(C.item);
   if (!yes) return { text: `Upgrade your ${name} to ${q.to} for ${C.gold.toLocaleString()} gold and ${C.n} ${C.what}?`, ask: true };
-  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.` };
+  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.${FT.furnaceHint(L, C.item)}` };
   if (inv.gold < C.gold) return { text: `That's ${C.gold.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
   inv.spendGold(C.gold);
   takeN(C.item, C.n);
+  const first = !FT.upgradedOnce(L);
   s.t = q.next; inv.changed(); syncTools();
-  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!` };
+  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!${first ? FT.furnaceNews(L) : ''}` };
 }
 { const info0 = npcs.info; npcs.info = (npc, k) => toolTalk(k) || info0(npc, k); }
 // v0.7.152: Professor Nullius and the MIRN ring (game/mirn.js)
@@ -63751,6 +63825,14 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
   const r = step ? mirnTalk(inv.L, step, mirnCtx) : null; if (!r) return null;
   if (r.give) { if (!inv.giveOrStore(r.give, 1)) { r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(overPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
   inv.changed(); return r;
+}; }
+// F160: the Mages' Guild (game/mage-guild.js)
+const { guildTalk, guildRow, guildDone } = __M["app/game/mage-guild.js"];
+{ const info6 = npcs.info; npcs.info = (npc, k) => {
+  if (!/^mage-guild/.test(k.topic || '')) return info6(npc, k);
+  const r = guildTalk(inv, npc.name, k.topic === 'mage-guild-yes' ? 'yes' : 'ask');
+  if (r.sealed) { inv.changed(); if (r.joined) questSound(); else itemSound(); }
+  return r;
 }; }
 
 // ---- v0.7.328 (Freddy: "After you get to the main island areas, the main quest line is to unlock your new home island which is
@@ -63832,6 +63914,7 @@ function decorDefs() {
   K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
   K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
   D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and use it to craft furniture, loot chests, gear upgrades and a glider' });
+  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv.L), src: 'Reach level ' + FT.FURNACE_LEVEL + '; it smelts iron ore and gold nuggets for his next upgrades' });   // F162
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });
@@ -64022,6 +64105,17 @@ function decorMesh(p, ghostMat) {
       decorBox(g, 0.5, 0.03, 0.3, -0.35, 0.965, 0.1, M.wood); const pl = decorBox(g, 0.32, 0.06, 0.08, 0.15, 0.98, 0.18, M.dark); pl.rotation.y = 0.5;   // a plank and a plane
       break;
     }
+    case 'w_furnace': {   // F162: a stone furnace: a wide base, a glowing mouth, a chimney, wood and a bar in front
+      const glow = new THREE.MeshStandardMaterial({ color: 0xff8a2a, emissive: 0xff5a10, emissiveIntensity: 1.6, roughness: 1 });
+      decorBox(g, 1.3, 0.16, 1.1, 0, 0.08, 0, M.dark); decorBox(g, 1.16, 0.84, 0.86, 0, 0.58, -0.08, M.stone);
+      decorBox(g, 0.86, 0.22, 0.66, 0, 1.11, -0.1, M.stone); decorBox(g, 0.42, 0.5, 0.42, 0, 1.36, -0.16, M.stone); decorBox(g, 0.5, 0.08, 0.5, 0, 1.62, -0.16, M.dark);
+      decorBox(g, 0.56, 0.4, 0.04, 0, 0.46, 0.345, glow);
+      for (const x of [-0.33, 0.33]) decorBox(g, 0.12, 0.48, 0.12, x, 0.44, 0.38, M.iron);
+      decorBox(g, 0.78, 0.12, 0.14, 0, 0.72, 0.38, M.iron);
+      for (let k = 0; k < 3; k++) { const log = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), M.wood); log.rotation.z = Math.PI / 2; log.position.set(-0.36 + (k === 2 ? 0 : k * 0.11 - 0.055), k === 2 ? 0.29 : 0.21, 0.47); g.add(log); }
+      decorBox(g, 0.26, 0.08, 0.12, 0.4, 0.2, 0.47, M.gold);
+      break;
+    }
     case 'stand': {
       decorBox(g, 0.7, 0.12, 0.7, 0, 0.06, 0, M.stone); decorBox(g, 0.4, 0.75, 0.4, 0, 0.49, 0, M.stone); decorBox(g, 0.6, 0.08, 0.6, 0, 0.9, 0, M.wood);
       const it = p.it && itemById(p.it);
@@ -64120,9 +64214,11 @@ function decorNear(P, ids, r) {
   return best;
 }
 const benchNear = (P) => decorNear(P, ['w_bench'], 2.3);
+const furnaceNear = (P) => decorNear(P, [FT.FURNACE.id], FT.FURNACE.reach);   // F162
+const notAt = (r) => (r.smelt ? (furnaceNear(ctrl.pos) ? null : 'Stand at a furnace') : benchNear(ctrl.pos) ? null : 'Stand at a crafting bench');
 const lootChestNear = (P) => decorNear(P, ['c_wood', 'c_iron'], 2.0);
 function craftItem(r) {
-  if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
+  const away = notAt(r); if (away) return away;
   const it = itemById(r.id);
   if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) return 'You already have a ' + it.name + '.';
   const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
@@ -64153,8 +64249,9 @@ function upgradeItem(slot) {
   return null;
 }
 // ---- the panel
-const craftUI = { open: false, tab: 0, sel: 0, el: null, msg: '' };
+const craftUI = { open: false, tab: 0, sel: 0, el: null, msg: '', furnace: false };   // furnace: the same window at a furnace (F162)
 function craftRows() {
+  if (craftUI.furnace) return FT.SMELT.map((r) => ({ r }));
   const tab = CRAFT_TABS[craftUI.tab];
   if (tab === 'Upgrades') return UPGRADE.slots.map((s) => ({ up: upgradeInfo(s) }));
   return CRAFT.filter((r) => r.tab === tab).map((r) => ({ r }));
@@ -64178,7 +64275,7 @@ function renderCraft() {
   }
   const rows = craftRows(); craftUI.sel = Math.max(0, Math.min(rows.length - 1, craftUI.sel));
   const btn = 'border:0;border-radius:10px;padding:5px 12px;font-weight:800;cursor:pointer;';
-  const tabs = CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
+  const tabs = craftUI.furnace ? '' : CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
   // L44: what came of the last click stands in its own row, by the button
   const said = (i) => (craftUI.msg && i === craftUI.msgSel ? `<br><span class="said" style="color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg)}</span>` : '');
   const line = (i, icon, name, sub, cost, label, ok, have) => `<div${i === craftUI.sel ? ' class="on"' : ''} style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
@@ -64188,8 +64285,8 @@ function renderCraft() {
     if (row.r) {
       const r = row.r, it = itemById(r.id), have = (inv.L.bag.includes(r.id) ? inv.count(r.id) : 0);
       const owned = r.one && (have || inv.data.chest.includes(r.id));
-      const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab.';
-      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost), have);
+      const sub = r.smelt ? (r.id === 2225 ? 'Farmer John needs 5 for a steel tool.' : 'Farmer John needs 5 for a golden tool.') : r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab.';
+      return line(i, r.icon || it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : r.smelt ? 'Smelt' : 'Craft', !owned && !craftMissing(r.cost), have);
     }
     const u = row.up, nm = { weapon: 'Weapon', shield: 'Shield', head: 'Helmet', body: 'Armour', legs: 'Legs', feet: 'Boots' }[u.slot];
     if (u.none) return line(i, '▫️', nm + ': nothing worn', 'Wear or hold something to upgrade it.', '', '', false);
@@ -64200,10 +64297,10 @@ function renderCraft() {
     return line(i, u.it.icon, nm + ': ' + u.it.name + cur, 'To +' + (u.lv + 1) + ': ' + bonus(u.next) + ' in all.', craftCostHtml(u.cost), 'Upgrade', !craftMissing(u.cost));
   }).join('');
   const pad = input.device === 'gamepad';
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">${craftUI.furnace ? '🔥 Furnace' : '🔨 Crafting bench'}</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
     + `<div class="tabs-row">${tabs}</div>${body}`
-    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
-    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : TOUCH ? 'Tap Craft or Upgrade' : `Click Craft / Upgrade · ${myKey('talk')} or Esc closes`}</p>`;
+    + (craftUI.furnace ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">Iron ore and gold nuggets come from the ore veins in the mines.</p>' : CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
+    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? (craftUI.furnace ? 'D-pad: choose · A: smelt · B: close' : 'D-pad: choose · LB / RB: tab · A: craft · B: close') : TOUCH ? (craftUI.furnace ? 'Tap Smelt' : 'Tap Craft or Upgrade') : `Click ${craftUI.furnace ? 'Smelt' : 'Craft / Upgrade'} · ${myKey('talk')} or Esc closes`}</p>`;
   el.hidden = false;
 }
 function craftDo() {
@@ -64214,8 +64311,9 @@ function craftDo() {
   else return;
   craftUI.msg = why || done; craftUI.msgBad = !!why; craftUI.msgSel = craftUI.sel;
 }
-function openCraft() {
+function openCraft(furnace = false) {
   if (craftUI.open) return;
+  if (craftUI.furnace !== furnace) { craftUI.furnace = furnace; craftUI.sel = 0; }
   craftUI.open = true; craftUI.msg = ''; renderCraft();
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 }
@@ -64226,7 +64324,7 @@ function closeCraft() {
 }
 // the game's frame while the panel is open: you stand at the bench; a controller picks with the D-pad
 function craftFrame() {
-  if (health.dead || !benchNear(ctrl.pos)) { closeCraft(); return; }
+  if (health.dead || !(craftUI.furnace ? furnaceNear : benchNear)(ctrl.pos)) { closeCraft(); return; }
   const E = (k) => input.takeUiEdge(k);
   const up = E('padUp'), down = E('padDown'), lb = E('pad:LB') || E('padLeft'), rb = E('pad:RB') || E('padRight'), a = E('pad:A'), b = E('pad:B');
   const t = E('talk'), iv = E('inventory');
@@ -64234,8 +64332,8 @@ function craftFrame() {
   if (b || t || iv) { closeCraft(); return; }
   let ch = false;
   if (up) { craftUI.sel--; ch = true; } if (down) { craftUI.sel++; ch = true; }
-  if (lb) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
-  if (rb) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
+  if (lb && !craftUI.furnace) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
+  if (rb && !craftUI.furnace) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
   if (a) { craftDo(); ch = true; }
   if (ch) { renderCraft(); const on = craftUI.el.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
 }
@@ -66111,7 +66209,7 @@ async function wakePlace(area, x, z, wanted) {
   return { x: s.x, y: s.y, z: s.z, facing: T.yaw };
 }
 function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
-  const T = protectedAt(areaKey, ctrl.pos), where = area === 'rookgaard' || area === 'mainland' ? 'You wake up in the temple.' : T && T.temple ? `You wake up in ${T.name[0].toLowerCase() + T.name.slice(1)}.` : inTheirHouse(ctrl.pos) ? 'You wake up in your house.' : 'You wake up.';
+  const T = protectedAt(areaKey, ctrl.pos), where = inTheirHouse(ctrl.pos) ? 'You wake up in your house.' : area === 'rookgaard' || area === 'mainland' ? 'You wake up in the temple.' : T && T.temple ? `You wake up in ${T.name[0].toLowerCase() + T.name.slice(1)}.` : 'You wake up.';
   const things = [];
   if (pack) {
     const extra = [pack.things ? `${pack.things} thing${pack.things > 1 ? 's' : ''}` : '', pack.gold ? `${pack.gold} gold` : ''].filter(Boolean).join(' and ');
@@ -66120,10 +66218,10 @@ function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
   for (const id of equip) { const it = itemById(id); things.push(it ? (/^(a|an|the) /i.test(it.name) ? it.name : `your ${it.name}`) : 'a piece of your equipment'); }
   if (!things.length) return `${where} You kept all your things.`;
   const list = things.length === 1 ? things[0] : things.slice(0, -1).join(', ') + ' and ' + things[things.length - 1];
-  const many = things.length > 1 || pack;
+  const many = things.length > 1 || !!(pack && (pack.things || pack.gold));
   if (ONLINE && washed) return `${where} You lost ${list}. ${many ? 'They' : 'It'} washed up on the shore nearest to where you fell, and anyone can take ${many ? 'them' : 'it'}.`;   // L55
-  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell: ${things.length > 1 || pack ? 'they lie' : 'it lies'} on the ground, and anyone can take ${things.length > 1 || pack ? 'them' : 'it'}.`;
-  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${things.length > 1 || pack ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
+  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell${fell === areaKey ? '' : ` (${AREAS[fell].name})`}: ${many ? 'they lie' : 'it lies'} on the ground, and anyone can take ${many ? 'them' : 'it'}.`;
+  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${many ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
@@ -66146,14 +66244,15 @@ async function makePlayerCorpse(area, x, y, z, facing, killer, loot) {
 let zoneWarnT = 0;
 function zoneSays(z) {
   if (zoneWarnT > 0) return;
-  zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked a player, so you can't enter for another ${Math.ceil(pvp.lockLeft('me'))} seconds`}.`, 2.5);
+  zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked or killed a player, so you can't enter for another ${fmtTime(pvp.lockLeft('me'))}`}.`, 2.5);
 }
 /** L144: after every step you take: walking into one, you stop at its edge. Once a frame was too late: the server had been told already that you were in, and pulled you back over and over */
 function stopAtZone(from) {
   if (health.dead || Math.hypot(ctrl.pos.x - from.x, ctrl.pos.z - from.z) > 2) return;   // (a jump that far was no step)
-  const h = inTheirHouse(ctrl.pos);
-  if (h && h.shut && !inTheirHouse(from)?.shut) {       // somebody else's house: only they and their party get in
-    ctrl.pos.x = from.x; ctrl.pos.z = from.z; ctrl.vel.x = 0; ctrl.vel.z = 0; if (inTheirHouse(ctrl.pos)?.shut) ctrl.pos.y = from.y;
+  // somebody else's house: only they and their party get in. A hair more than on the server here too (L153: it threw you back over and over at the door)
+  const shut = (p, more) => !!inTheirHouse(p, more)?.shut, into = (more) => shut(ctrl.pos, more) && !shut(from, more);
+  if (into(0.03) || into(0)) {
+    ctrl.pos.x = from.x; ctrl.pos.z = from.z; ctrl.vel.x = 0; ctrl.vel.z = 0; if (into(0.03) || into(0)) ctrl.pos.y = from.y;
     if (zoneWarnT <= 0) { zoneWarnT = 3; hud.toast("This is another player's house. Only they and their party can go in.", 2.5); }
     return;
   }
@@ -66483,7 +66582,7 @@ function updateCaveWays() {
     if (w.def.way === 'drop' && wayOpen(w) && dA < 0.45 && dyA > -0.6 && dyA < 0.9) { travelWay(w, true); return; }
     if (w.a.mouth) {                                              // into a cave mouth, anywhere across its opening
       const f = w.a.mouth, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = (P.x - f.X) * c - (P.z - f.Z) * s, lz = (P.x - f.X) * s + (P.z - f.Z) * c - f.face * f.k;
-      const inside = Math.abs(lx) < 2 * f.k && lz < 0.5 && lz > -1.6 * f.k && Math.abs(dyA) < 1.8 && dA < 2.8;   // 2.8: the server lets you go down from 3 m
+      const inside = Math.abs(lx) < 2 * f.k && lz < 0.5 && lz > -1.6 * f.k && Math.abs(dyA) < 1.8 && dA < 2.8;   // 2.8: the server lets you go down from 4.6 m
       if (!inside) w.left = true;                                 // coming out, you have to be out before you can go in again
       else if (w.left !== false) { travelWay(w, true); return; }
     } else if (w.def.walkIn) {                                           // v0.7.115: step into the ladder hole or the stairwell and down you go
@@ -66822,7 +66921,7 @@ function interaction() {
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
-  { const cb = !build.active && benchNear(P); if (cb) return { label: 'Use the crafting bench', run: () => openCraft() }; }   // v0.7.363
+  { const cb = !build.active && decorNear(P, ['w_bench', FT.FURNACE.id], 2.3); if (cb) return cb.d === 'w_bench' ? { label: 'Use the crafting bench', run: () => openCraft() } : { label: 'Use the furnace', run: () => openCraft(true) }; }   // v0.7.363, F162
   { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
@@ -67362,7 +67461,7 @@ function pvpStatus() {
   if (e === 'none' && !lock) { pvpEl.hidden = true; return; }
   pvpEl.hidden = false; pvpEl.className = lock ? 'white' : e;
   const rec = pvp.recs.get('me');
-  const t = lock ? `⚔ You attacked a player: no way into houses in town · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
+  const t = lock ? `⚔ You ${lock > PVP_CONFIG.lockSecs ? 'killed' : 'attacked'} a player: no way into safe houses and temples · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
   if (pvpEl.textContent !== t) pvpEl.textContent = t;
 }
 function zmHud(m) {
@@ -68006,7 +68105,9 @@ if (ONLINE) {
     if (!lost.protectedLevel) {
       const items = Array.isArray(lost.items) ? lost.items : [], worn = items.filter((it) => it.worn), bag = items.filter((it) => !it.worn && !it.pack), area = areaKey;
       const pack = lost.backpack ? { things: bag.length, gold: 0, pack: (items.find((it) => it.pack) || {}).id || null } : null;
-      setTimeout(() => tellFate(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), area, area, lost.washed === true), 10), 1200);
+      // (once you're there: your house can be on another island, which takes a while to load, L153)
+      const upAt = performance.now(), tell = () => { if (!net.arrived && performance.now() - upAt < 60000) { setTimeout(tell, 300); return; } tellFate(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), areaKey, area, lost.washed === true), 10); };
+      setTimeout(tell, 1200);
     }
   };
   // melee: the nearest creature or player in the swing (players only where fights are allowed); the server checks the reach and rolls the damage
@@ -68447,7 +68548,7 @@ if (ONLINE) {
       net.ask(m, (text, kind) => { if (craftUI.open && craftUI.tab === tab) { craftUI.msg = text; craftUI.msgBad = kind === 'warn'; craftUI.msgSel = sel; renderCraft(); } }, true);
     };
     craftItem = (r) => {
-      if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
+      const away = notAt(r); if (away) return away;
       const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
       made = { id: r.id, n: inv.L.bag.includes(r.id) ? inv.count(r.id) : 0 };
       ask({ t: 'craft', id: r.id }); return null;
@@ -68499,11 +68600,11 @@ if (ONLINE) {
     const news = () => {
       const D = inv.data, L = inv.L, was = known, q = known = {
         L, bag: !!L.seahorseBag, net: L.quests && L.quests.net && L.quests.net.s === 'done', mirn: L.mirn && L.mirn.quest === 'done', home: (L.homeQuest || {}).step || 0, chart: !!(L.homeQuest || {}).chart, cave: !!(L.homeQuest || {}).cave,
-        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0, orbs: bagCount(FT.ORB),
+        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0, orbs: bagCount(FT.ORB), guild: guildDone(inv),
       };
       if (!was) return;
       const say = (text, color = '#ffe27a') => { try { spellFx.text(overPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
-      if (q.voyage && !was.voyage || q.missions > was.missions) questSound();
+      if (q.voyage && !was.voyage || q.missions > was.missions || q.guild && !was.guild) questSound();
       if (q.trial && !was.trial) { itemSound(); say('+2 hours of training', '#ffd27a'); }
       if (q.gifts > was.gifts) itemSound();
       if (was.L !== L) return;                 // another class: its own quests
@@ -73009,6 +73110,7 @@ function shotRange(move) {
   const w = inv.equipped('weapon');
   if (move.stone) return SHOTS.stone.range;   // v0.7.145
   if (move.shot === 'throw') return SHOTS.throw.range;
+  if (move.shot === 'wand' && w) return reachOf(w);   // L154
   const r = ((w && w.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
   return move.shot === 'bow' && ammoKindOf(w) === 'arrow' ? r * BOW_REACH : r;   // v0.7.347: bows reach much farther
 }
@@ -73067,7 +73169,9 @@ function fireShot(move) {
         // the charged pulse splashes onto creatures right next to the target
         for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3 && blastReaches(c, target)) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
       }
-    } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy });
+    } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy,
+      // L154: it always hits, and at 10 m a runner is 3 m further on when it lands. (Whoever jumps away from it, through a portal say, it doesn't follow)
+      after: target ? (p) => { if (!target.dead && Math.hypot(target.x - p.x, target.z - p.z) < 2) to.copy(p.set(target.x, target.y + (target.hitH || 0.2), target.z)); } : undefined });
     rig.kick(move.heavy ? 0.14 : 0.06);
     return;
   }
@@ -75280,7 +75384,7 @@ try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNT
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
 try { window.__lab.hotLab = { bumper, setBumper, tapBumper, buildPages, pageEntries, pagedSelect, openPaged, get paged() { return paged; }, set paged(v) { paged = v; }, hotkeys, setHotkey, equipHotkey, wheelEntries, inv, itemById, health, input, menu, magic, padSlotsOn }; } catch (e) { /* tests only */ }   // v0.7.357
 try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
-try { window.__lab.craftLab = { CRAFT, UPGRADE, craftItem, upgradeItem, upgradeInfo, openCraft, closeCraft, renderCraft, craftUI, benchNear, lootChestNear, craftHave, inv, build, ctrl, itemById, get glider() { return gliderObj; }, decorList, decorDefs }; } catch (e) { /* tests only */ }   // v0.7.363
+try { window.__lab.craftLab = { CRAFT, UPGRADE, craftItem, upgradeItem, upgradeInfo, openCraft, closeCraft, renderCraft, craftUI, benchNear, furnaceNear, lootChestNear, craftHave, inv, build, ctrl, itemById, get glider() { return gliderObj; }, decorList, decorDefs }; } catch (e) { /* tests only */ }   // v0.7.363
 try { window.__lab.falconLab = { useFalcon, falconHome, bedStands, build, inv, ctrl, health, get area() { return areaKey; }, get loading() { return areaLoading; } }; } catch (e) { /* tests only */ }   // v0.7.362
 try { window.__lab.kazLab = { get doorways() { return doorways; }, get chests() { return kazChests; }, passDoor, doorAhead, openKazChest, kazContext, placeKazChests, KAZ_PLACES, caveSpawnBlocked, get caveWays() { return caveWays; }, inv, ctrl, get npcs() { return npcs; } }; } catch (e) { /* tests only */ }   // v0.7.369
 // v0.7.369: tests only: render a still from any spot (R: leave out what's farther than R m, so software rendering keeps up)

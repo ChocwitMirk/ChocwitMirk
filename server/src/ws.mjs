@@ -39,10 +39,14 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     let waiting = 0;
     for (const s of sessions) if (!s.character && s.home === home) waiting++;
     if (waiting >= limits.waitingPerIp || !strangers.left(home)) return refuse(socket, '429 Too Many Requests');
-    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, home, pageFrom(req, ctx.config.server.behind_proxy)));
+    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, home, pageFrom(req, ctx.config.server.behind_proxy), socket));
   });
 
-  function connect(ws, ip, home, page) {
+  function connect(ws, ip, home, page, socket) {
+    let held = false;
+    // L149: whatever goes to one player in the same moment (a tick, or the answer to one message) leaves in one go. Handing each message
+    // to the system by itself was a fifth of all the work in a big fight
+    const together = () => { if (held) return; held = true; socket.cork(); process.nextTick(() => { held = false; socket.uncork(); }); };
     const session = {
       id: nextId++, ws, ip, home, page, account: null, character: null, area: null, pos: null,
       lineAt: Date.now(),   // the last sign of life: a message, or the browser's own answer to a ping (M17)
@@ -51,6 +55,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
         if (ws.bufferedAmount > limits.bufferedBytes) { session.dropped = true; end(); ws.terminate(); return; }
+        together();
         ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
       /** Ask the browser for a sign of life now; the pace of the files hangs on it (pace.mjs). Returns the ping's name. */

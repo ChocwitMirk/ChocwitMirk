@@ -98,6 +98,12 @@ function mirnInfo(ctx, session, topic) {
   inv.changed();
   return r;
 }
+/** the Mages' Guild (app/game/mage-guild.js): the game's own guildTalk; its state is in the character's progress, as in the game */
+function guildInfo(ctx, session, name, topic) {
+  const inv = inventoryOf(ctx, session), r = ctx.game['app/game/mage-guild.js'].guildTalk(inv, name, topic === 'mage-guild-yes' ? 'yes' : 'ask');
+  if (r.sealed) inv.changed();
+  return r;
+}
 /** magic damage after the MIRN ring (worn and charged: 90% less), as the game's creatures.onSpell */
 export function mirnCut(ctx, session, dmg, element) {
   if (!(dmg > 0) || element === 'physical') return dmg;
@@ -230,6 +236,7 @@ export function start(ctx) {
   const before = ctx.npcInfo;   // pets.mjs starts first and puts Captain Seahorse's and Necromancer Mortis' answers there
   ctx.npcInfo = (session, name, topic) => (name === 'Professor Nullius' ? mirnInfo(ctx, session, topic) : null)
     ?? (name === 'Captain Seahorse' && topic === 'supplies' ? supplies(ctx, session) : null)
+    ?? (/^mage-guild(-yes)?$/.test(topic) ? guildInfo(ctx, session, name, topic) : null)
     ?? before?.(session, name, topic) ?? null;
   ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
   // sailing to the Mainland ends the starter islands (switchArea in the main script): `leftTutorial` starts the home island quest

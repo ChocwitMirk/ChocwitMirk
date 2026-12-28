@@ -62,6 +62,11 @@ export const boltReaches = (ctx, session, r, ago = 0) => {
 };
 /** a wand or rod tells when its bolt lands */
 export const wandReaches = (ctx, session, r) => boltReaches(ctx, session, r, Math.min(1, flight(session.pos, r, BOLT)));
+/** L154: how far r was from you while the bolt flew, at the nearest: its range counted as it left, and either of you may have run on since */
+export function wandDistance(ctx, session, r) {
+  const P = session.pos, ago = Math.min(1, flight(P, r, BOLT)), from = [P, ...before(session, ago)], to = [r, ...lately(r, r, Date.now() / 1000, behind(session, r) + ago)];
+  return Math.min(...from.flatMap((p) => to.map((q) => Math.hypot(q.x - p.x, q.z - p.z))));
+}
 /** a missile or strike tells when the hands have come forward (updatePendingCast in main.js): so many seconds after the look */
 export function castTime(ctx) { const { from, hit, speed } = ctx.game['app/data/attacks.js'].MOVES.castPush.clip; return (hit - from) / speed; }
 /** No closed wall between where a wave, a blast or a field starts and r. `from`: that place; without it, it starts at the player */
