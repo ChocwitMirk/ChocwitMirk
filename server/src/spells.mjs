@@ -287,11 +287,11 @@ export function rune(session, msg, ctx) {
   if (creature ? (single || blast) && !creature.player && !boltReaches(ctx, session, creature) : blast && !blastReaches(ctx, session, { x: cx, y: spotY(cx, cz), z: cz })) return no(IN_THE_WAY);
   const from0 = { x: cx, y: blast ? spotY(cx, cz) : cy, z: cz }, caught = (o) => blastReaches(ctx, session, o, { from: from0 });   // no closed wall between where it goes off and o
 
-  const flies = Math.hypot(cx - P.x, cz - P.z) / (BOLT_SPEED[r.kind] || STONE_SPEED);   // seconds until the thrown stone lands
+  const airSecs = Math.hypot(cx - P.x, cz - P.z) / (BOLT_SPEED[r.kind] || STONE_SPEED);   // seconds until the thrown stone lands
   // walls and fields show then. The thrower threw it a little earlier than the server heard of it, and hears back a little later
-  const shows = (s) => (s === session ? Math.max(0, flies - (session.rtt || 0)) : flies);
+  const flies = (s) => (s === session ? Math.max(0, airSecs - (session.rtt || 0)) : airSecs);
   const area = session.area, here = () => ctx.players.get(c.id) === session && session.area === area;   // whoever left the world or this map in the meantime does nothing here any more
-  const onLanding = (go, early = 0) => { const wait = flies - early; if (wait > 0) soon(ctx, wait, go); else go(); };
+  const onLanding = (go, early = 0) => { const wait = airSecs - early; if (wait > 0) soon(ctx, wait, go); else go(); };
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
   if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
     M.group[key] = from + RN.RUNE_COOLDOWN.heal;
@@ -309,8 +309,8 @@ export function rune(session, msg, ctx) {
   if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
   if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
     let n = 0;
-    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6, shows);
-    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8, shows);
+    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6, flies);
+    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8, flies);
     else n = ctx.loot?.lies?.(area, cx, cz, 1.6) ? 1 : 0;
     // with nothing there the rune is kept, as Animate Dead does (L37)
     if (!n) return warn(r.kind === 'disintegrate' ? 'There is no body there.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.');
@@ -338,7 +338,7 @@ export function rune(session, msg, ctx) {
       if (!(creature.def.flags && creature.def.flags.convinceable) || !cost) return warn(`You can't convince a ${name}.`);
       if (c.mana < cost) return warn(`Convincing a ${name} takes ${cost} mana.`);
       M.group[key] = from + RN.RUNE_COOLDOWN.attack;
-      creature.wooed = now + flies + 0.1;
+      creature.wooed = now + airSecs + 0.1;
       change(ctx, [session], () => { c.mana -= cost; const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
       sendStats(ctx, session);
       session.rising = (session.rising || 0) + 1;
@@ -386,7 +386,7 @@ export function rune(session, msg, ctx) {
     const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     for (const [i, j] of spots) {
       const x = cx + i, z = cz + j, h = ctx.world.heightAt ? ctx.world.heightAt(session.area, x, z, cy + 1) : null;
-      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z, shows);
+      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z, flies);
     }
     return;
   }
@@ -447,9 +447,9 @@ export function rune(session, msg, ctx) {
     addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => {   // each on the ground under it, on a slope too
       const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
       return { x, z, y: spotY(x, z) };
-    }).filter(caught), r.field, cy, session, shows);
+    }).filter(caught), r.field, cy, session, flies);
     if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
-    for (const [o] of hits) (o.player || o).fieldCd = now + 2 + (o.player ? 0 : flies);   // the bomb is their first hurt from it; the fields go on in 2 s
+    for (const [o] of hits) (o.player || o).fieldCd = now + 2 + (o.player ? 0 : airSecs);   // the bomb is their first hurt from it; the fields go on in 2 s
   }
   const strike = (list) => {
     for (const [o, dmg, opts] of list) {
