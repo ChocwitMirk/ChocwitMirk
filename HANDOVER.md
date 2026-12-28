@@ -28,7 +28,7 @@ CM's server is open to friends since December 25.
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.520 and server 0.0.211 hold every pull request for this game that was finished on December 28, 8:30 AM Eastern, except those that wait for CM's yes: 1268, 1270 and 1305 ("Play as"), 1295 (lamps). What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
+**Done:** game v0.7.521 and server 0.0.212 hold every pull request for this game that was finished on December 28, 5:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
 
 **On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
@@ -36,7 +36,7 @@ the edge of the water) reaches friends only with the next build. **The page and 
 **What comes next, in this order:**
 
 1. What CM or a friend reports from playing. On the first evening CM found three faults of the kind where page and server disagree: berries that couldn't be picked, springy mushrooms, a falcon that was free. That kind comes before everything else.
-2. CM's yes or no to "Play as" (1268, 1270, 1305) and to the lamps (1295).
+2. What people say about "Play as", cooking and the creatures' new places (v0.7.521).
 3. Two real people in a fight, and somebody with a Mac or an iPhone: scripts have tried the rest.
 4. The missions for level 25 to 60 (F174) and the sea floor (F176), once CM has chosen.
 5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice Q59 first (kills that count for a quest). C8 holds up jobs of others.

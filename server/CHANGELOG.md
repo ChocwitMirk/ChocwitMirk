@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.212 (2026-12-28)
+
+- "Play as": one backpack, purse and pets for all of a character's classes, joined the first time an old character comes in ([1309](https://github.com/ChocwitMirk/ChocwitMirk/pull/1309), with [1268](https://github.com/ChocwitMirk/ChocwitMirk/pull/1268), [1270](https://github.com/ChocwitMirk/ChocwitMirk/pull/1270) and [1305](https://github.com/ChocwitMirk/ChocwitMirk/pull/1305)).
+- `craft` also cooks: `id` is the raw piece (`COOK` in the page's `inventory.js`), within reach of a campfire (`campfireNear` in `decor.mjs`). `L.cookedUntil`: how long food heals twice as much (`fedHeal`, `regen.mjs`).
+- Creature places: `MOVED` and `gentle` in the page's `map-spawns.js` (F186, F187).
+- From the pull requests: words for things in heaps ([1312](https://github.com/ChocwitMirk/ChocwitMirk/pull/1312)), pets out of their shard ([1317](https://github.com/ChocwitMirk/ChocwitMirk/pull/1317)), who opened a supply drop ([1319](https://github.com/ChocwitMirk/ChocwitMirk/pull/1319)).
+- With game v0.7.521. The page and the server have to go out together.
+
 ## 0.0.211 (2026-12-28)
 
 - Raids: only on `homestead`, from level 20, for characters who sailed (F165, [1261](https://github.com/ChocwitMirk/ChocwitMirk/pull/1261)). Item 0 counts as a thing ([1283](https://github.com/ChocwitMirk/ChocwitMirk/pull/1283)).
