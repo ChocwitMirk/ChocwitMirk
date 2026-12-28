@@ -1,4 +1,4 @@
-// L156: a mage turns a blank rune into another one, for mana. The table of runes is CM's to decide, so this test brings its own.
+// L156: a mage turns a blank rune into another one, for mana. The list may change (CM decides), so the first test brings its own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,6 +9,7 @@ import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
+import { loadGameModules } from '../shared/game-modules.mjs';
 import { asClass } from './as-class.mjs';
 
 test('making runes from blank ones', async (t) => {
@@ -37,7 +38,7 @@ test('making runes from blank ones', async (t) => {
   const { expForLevel } = ctx.game['app/game/inventory.js'], R = ctx.game['app/data/runes.js'], sd = R.RUNES.find((r) => r.id === 'sd'), was = { ...R.RUNE_MAKE };
   for (const k of Object.keys(R.RUNE_MAKE)) delete R.RUNE_MAKE[k];
   t.after(() => { for (const k of Object.keys(R.RUNE_MAKE)) delete R.RUNE_MAKE[k]; Object.assign(R.RUNE_MAKE, was); });
-  Object.assign(R.RUNE_MAKE, { sd: { mana: 490, vocs: ['sorcerer'] }, uh: { mana: 200, vocs: ['druid'] }, chameleon: { mana: 600, vocs: ['sorcerer', 'druid'] } });
+  Object.assign(R.RUNE_MAKE, { sd: { mana: 490, vocs: ['sorcerer'] }, uh: { mana: 200, vocs: ['druid'] }, chameleon: { mana: 600, vocs: ['sorcerer', 'druid'] }, destroywall: { mana: 100, vocs: ['sorcerer', 'druid'] } });
   const set = (level, magic, blanks) => change(ctx, [session], () => {
     inv.L.exp = expForLevel(level); inv.L.mlvl = magic; inv.L.manaSpent = 0;
     while (inv.bagIndex(R.BLANK_RUNE) >= 0) inv.takeOne(inv.bagIndex(R.BLANK_RUNE));
@@ -45,7 +46,7 @@ test('making runes from blank ones', async (t) => {
   });
   const make = (rune) => { p.got.length = 0; p.send({ t: 'makerune', rune }); };
   const says = (kind, re) => until(String(re), () => p.of('sys').find((m) => m.kind === kind && re.test(m.text)));
-  const rested = () => { session.magic = { cd: {}, group: {} }; }, blanks = () => inv.count(R.BLANK_RUNE), have = (r) => (inv.bagIndex(r.item) < 0 ? 0 : inv.count(r.item));
+  const rested = () => { session.magic = { cd: {}, group: {} }; }, blanks = () => (inv.bagIndex(R.BLANK_RUNE) < 0 ? 0 : inv.count(R.BLANK_RUNE)), have = (r) => (inv.bagIndex(r.item) < 0 ? 0 : inv.count(r.item));
 
   // what is refused costs nothing
   set(60, 25, 3); c.mana = 1000; rested();
@@ -59,9 +60,12 @@ test('making runes from blank ones', async (t) => {
   c.mana = 1000; const spent = inv.L.manaSpent;
   make('sd'); await says('note', /You made a Sudden Death rune with 3 charges\./);
   assert.equal(have(sd), sd.charges); assert.equal(blanks(), 2); assert.ok(c.mana <= 520 && c.mana >= 510, String(c.mana)); assert.equal(inv.L.manaSpent, spent + 490);
-  const { mine } = p.of('invset')[0].slots; assert.ok(mine.bag.includes(sd.item), 'the page hears of it');
+  const { mine } = (await until('invset', () => p.of('invset')[0])).slots; assert.ok(mine.bag.includes(sd.item), 'the page hears of it');
   make('sd'); await says('warn', /exhausted/); assert.equal(have(sd), sd.charges);
   rested(); c.mana = 1000; make('sd'); await says('note', /You made/); assert.equal(have(sd), sd.charges * 2);
+
+  // the Destroy Magic Wall rune is item 0
+  const dw = R.RUNES.find((r) => r.id === 'destroywall'); rested(); c.mana = 1000; set(60, 25, 1); make('destroywall'); await says('note', /Destroy Magic Wall rune\./); assert.equal(have(dw), 1);
 
   // the last blank rune leaves its place, so a full backpack has room for the new one
   const ch = R.RUNES.find((r) => r.id === 'chameleon');
@@ -74,5 +78,29 @@ test('making runes from blank ones', async (t) => {
 
   // whom the runes are for
   const kit = { level: 99, magic: 99 };
-  assert.deepEqual(['sorcerer', 'necromancer', 'druid', 'knight', 'paladin', 'none'].map((v) => R.runesToMake(kit, v).map((r) => r.id).join()), ['sd,chameleon', 'sd,chameleon', 'uh,chameleon', '', '', '']);
+  assert.deepEqual(['sorcerer', 'necromancer', 'druid', 'knight', 'paladin', 'none'].map((v) => R.runesToMake(kit, v).map((r) => r.id).join()), ['sd,chameleon,destroywall', 'sd,chameleon,destroywall', 'uh,chameleon,destroywall', '', '', '']);
+});
+
+test('the list: every rune is made by somebody and sold in every magic shop', () => {
+  const { modules: G } = loadGameModules(), R = G['app/data/runes.js'], { NPCS } = G['app/data/npcs.js'], { MONSTERS } = G['app/data/monsters.js'], { maxManaFor } = G['app/data/vocations.js'], { SPELLS } = G['app/data/spells.js'];
+  const real = R.RUNES.filter((r) => r.kind !== 'blank');
+  assert.deepEqual(Object.keys(R.RUNE_LIST).sort(), real.map((r) => r.id).sort());
+  const HEAL = ['heal', 'cure'], ATTACK = ['missile', 'area', 'field'];   // CM: Sorcerers make attack runes, Druids healing ones, both the rest
+  for (const r of real) {
+    const [vocs, mana, price] = R.RUNE_LIST[r.id];
+    assert.deepEqual(vocs, HEAL.includes(r.kind) ? ['druid'] : ATTACK.includes(r.kind) ? ['sorcerer'] : ['sorcerer', 'druid'], r.id);
+    assert.ok(mana > 0 && price > R.BLANK_PRICE, r.id);
+    if (r.id !== 'chameleon') assert.ok(maxManaFor(vocs[0], r.lvl) >= mana, `${r.id}: a mage who may use it has the mana to make it`);
+  }
+  const shops = Object.values(NPCS).filter((n) => (n.shopList || []).some((r) => r.item === 7620)); assert.ok(shops.length >= 8, String(shops.length));
+  for (const n of shops) {
+    for (const r of real) { const row = n.shopList.find((q) => q.item === r.item); assert.ok(row, `${n.name}: ${r.name}`); assert.deepEqual([row.n, row.price], [r.charges, R.RUNE_LIST[r.id][2]]); }
+    assert.equal(n.shopList.find((q) => q.item === R.BLANK_RUNE).price, R.BLANK_PRICE);
+    // what you say goes to the rune you named, not to one whose name is part of it
+    for (const r of real) { const say = r.name.toLowerCase().replace(/ rune$/, ''), hit = n.keywords.find((k) => k.keywords.some((w) => new RegExp(`(^|\\W)${w}($|\\W)`).test(say))); assert.equal(hit.children[0].item, r.item, `${n.name}: ${say}`); }
+  }
+  const ids = new Set(real.map((r) => r.item).filter(Boolean)), drops = [];
+  for (const [k, m] of Object.entries(MONSTERS)) for (const l of m.loot || []) { assert.ok(!ids.has(l.id), `${k} drops a finished rune`); if (l.id === R.BLANK_RUNE) drops.push(k); }
+  assert.deepEqual(drops.sort(), ['Dwarf Geomancer', 'Goblin', 'Minotaur Mage', 'Necromancer', 'Orc', 'Stalker']);
+  assert.ok(!SPELLS.makeChameleon, 'there is one way to make a rune');
 });
