@@ -8403,7 +8403,7 @@ NPCS['Registrar Quill'] = {
     // L27: where the things are that he sends you to (from his desk: +x is east, +z is south)
     { keywords: ['kyra', 'ship', 'harbour', 'harbor'], action: 'say', text: 'Kyra is the big island across the water. Its ship lies in our harbour, some 350 metres south of here and a little to the west. Look for Harbourmaster Tobias at the pier.', children: [] },
     { keywords: ['grizzly', 'grizzly adams', 'adams', 'missions', 'mission', 'rolling hills'], action: 'say', text: 'Grizzly Adams, the hunter? He lives on top of the Rolling Hills on Kyra, about 400 metres north of its harbour. Ask him for a mission.', children: [] },
-    { keywords: ['trial', 'trainers', 'trainer', 'training', 'yards', 'yard'], action: 'say', text: 'Any trainer can set you the trial. Seven towns have a training yard. Brokk Ironfist\'s is here in the dwarven city. Carlin lies 200 metres north-west, Svargrond 350 west and a bit north, Venore 350 due west, and Darashia 400 east and a bit south, in the desert. The other two are on Kyra: the coastal city by the harbour, and the pyramid bazaar, 400 metres north-west of it. Your map has their names.', children: [] },
+    { keywords: ['trial', 'trainers', 'trainer', 'training', 'yards', 'yard'], action: 'say', text: 'Any trainer can set you the trial. Seven towns have a training yard. Brokk Ironfist\'s is here in the dwarven city. Carlin lies 200 metres north-west, Venore 350 due west, and Darashia 400 east and a bit south, in the desert. Svargrond is on the ice island north of Venore: take the boat from the shore 55 metres north-east of Venore. The other two are on Kyra: the coastal city by the harbour, and the pyramid bazaar, 400 metres north-west of it. Your map has their names.', children: [] },
     { keywords: ['gully', 'first mate'], action: 'say', text: 'Gully was first mate to Captain Seahorse. These days he drinks by the pier in Kyra\'s harbour.', children: [] },
     hqAsk('hq-reg', ['island', 'land', 'deed', 'settler', 'home', 'quest', 'house'], 'As you wish. The island will wait. Land is patient.'),
     { keywords: ['job', 'name'], action: 'say', text: 'I keep the land rolls of the crown: who owns what, and who may build where. Dull work, until someone wants an island.', children: [] },
@@ -8440,6 +8440,8 @@ NPCS['Harbourmaster Tobias'] = {
   keywords: [
     { keywords: ['kyra'], action: 'say', text: 'Kyra? The big ship at the end of the pier sails there. Stand beside it and climb aboard, no need to ask me.', children: [] },   // F53: before 'sail', so "sail to Kyra" is about Kyra
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
+    // the first person a newcomer meets: the way to the town the Quest Log sends you to
+    { keywords: ['dwarven city', 'dwarven', 'city', 'town', 'quill', 'registrar', 'land', 'depot'], action: 'say', text: 'The dwarven city? Some 350 metres north of here and a little to the east. Registrar Quill has a desk there by the depot, and the shops stand round it. Your map has the name.', children: [] },
     { keywords: ['ship'], hidden: true, action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard, no need to ask me.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'Tobias, harbourmaster. I keep the boats in order and the gulls off the fish.', children: [] },
   ],
@@ -48678,7 +48680,7 @@ const PREY = {
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
     where: "Minotaurs roam Lootalulu's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
-    where: 'Cyclopes live on Lootalulu, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
+    where: 'One cyclops lives 140 metres west of Lootalulu\'s harbour, and one 120 metres south of Venore. New ones come after a minute. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -61436,7 +61438,7 @@ function jobRows() {
     : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
-    const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
+    const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : y.town === 'Svargrond' ? ' on the ice island (boat from the shore north-east of Venore)' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
     rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Each station ${TRAIN_ROUND} times. Yards left: ${left.map(yard).join(', ')}.` : 'All yards done. Go to any trainer for your two hours of training.']);
   }
   return rows;
@@ -64124,14 +64126,14 @@ function hqMissions() { return Math.min(kitno.s.m, kitno.missionCount); }
 function hqRows() {
   if (!HQ) return [];
   const s = hqState(), lv = inv.level;
-  if (s.step === 0) return lv >= HQ.lvl[0] && inv.data.leftTutorial ? [['A Home of Your Own', 'Talk to Registrar Quill by the depot in Lootalulu\'s dwarven city. Ask about the island.'],
-    ...(kitno.s.active || kitno.s.m ? [] : [['Hunting missions', 'Grizzly Adams gives experience and gold for hunting. He lives on top of the Rolling Hills on Kyra.']])] : [];
+  if (s.step === 0) return !inv.data.leftTutorial ? [] : [['A Home of Your Own', (lv < HQ.lvl[0] ? `Reach level ${HQ.lvl[0]} (now ${lv}). Then talk` : 'Talk') + ' to Registrar Quill by the depot in Lootalulu\'s dwarven city, 350 metres north of the harbour. Ask about the island.'],
+    ...(kitno.s.active || kitno.s.m ? [] : [['Hunting missions', 'Grizzly Adams gives experience and gold for hunting. He lives on top of the Rolling Hills on Kyra. The ship to Kyra lies in Lootalulu\'s harbour.']])];
   if (s.step === 1) {
     const need = [];
     if (lv < HQ.lvl[1]) need.push(`reach level ${HQ.lvl[1]} (now ${lv})`);
     if (hqMissions() < HQ.missions) need.push(`finish ${HQ.missions} of Grizzly Adams' missions (${hqMissions()}/${HQ.missions}; he lives on top of the Rolling Hills on Kyra)`);
     if (trainState().q !== 'done') need.push(trainState().q === 'active' ? 'finish the trainers\' trial' : 'finish the trainers\' trial (ask the trainer in any town)');
-    return [['A Home of Your Own: Proof of Settler', need.length ? 'To earn the deed: ' + need.join(', ') + '. Then pay Registrar Quill ' + HQ.deed.toLocaleString() + ' gold.' : `Ready: bring Registrar Quill ${HQ.deed.toLocaleString()} gold for the deed.`]];
+    return [['A Home of Your Own: Proof of Settler', need.length ? 'To earn the deed: ' + need.join(', ') + '. Then pay Registrar Quill ' + HQ.deed.toLocaleString() + ' gold.' : `Bring Registrar Quill ${HQ.deed.toLocaleString()} gold for the deed. You carry ${inv.gold.toLocaleString()}${inv.bank ? ` and have ${inv.bank.toLocaleString()} in the bank` : ''}.`]];
   }
   if (s.step === 2) return [['A Home of Your Own: A Captain Who Knows the Way', lv < HQ.lvl[2] ? `Reach level ${HQ.lvl[2]} (now ${lv}), then find First Mate Gully in Kyra's harbour.` : 'Find First Mate Gully in Kyra\'s harbour and ask about the chart.']];
   if (s.step === 3) return [['A Home of Your Own: The Sea Chart', s.chart ? 'You have the sea chart. Bring it to First Mate Gully in Kyra\'s harbour.' : `Find Gully's chart in a chest on the bottom floor of the Rolling Hills caves (Kyra). ${HQ_CAVES} ${s.boss ? 'The giant spider is dead.' : 'It is in the tunnel just before a giant spider\'s nest: take it and turn back, or bring friends.'}`]];
@@ -64148,11 +64150,12 @@ function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
   const hunt = !kitno.mission ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
-  if (s.step === 0) return lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
+  if (s.step === 0) return classKey() === 'none' && classOpen() ? 'Next: choose a class' : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
     if (hqMissions() < HQ.missions) return hunt;
     if (t.q !== 'done') { const all = trialYards(); return t.q === 'active' ? `Trainers' trial · ${all.filter((y) => trialRoundDone(t, y.name)).length}/${all.length} yards` : 'Next: ask a trainer about the trial'; }
-    return reach(HQ.lvl[1]) || 'Next: buy the deed from Quill';
+    return reach(HQ.lvl[1]) || (inv.gold >= HQ.deed ? 'Next: buy the deed from Quill' : inv.gold + inv.bank >= HQ.deed ? 'Next: get your gold from a banker'
+      : `Gold for the deed · ${(inv.gold + inv.bank).toLocaleString()}/${HQ.deed.toLocaleString()}`);
   }
   if (s.step === 2) return reach(HQ.lvl[2]) || 'Next: find First Mate Gully';
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';

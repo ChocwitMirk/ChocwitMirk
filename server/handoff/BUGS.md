@@ -17,6 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The trainers' trial sent you to Svargrond, and nobody said that it is an island only a boat goes to (1242)
+- Grizzly Adams sent you to cyclopes on a hill nobody can climb (1242)
 - Gully and the Quest Log sent you south for the sea chart, but it lies far to the north (1239)
 - From the Mainland on, the corner box named the quest but not the next step (1239)
 - The level 8 note opened in the middle of a fight, and the corner box never said what to do after the first voyage (1225)
