@@ -116,7 +116,7 @@ let crumbled = [];
 const others = [], asking = () => [...ctx.players.values()].find((s) => s.asking)?.character.id;
 function watchCrumbling() {
   const W = ctx.db.worldObjects, { remove, create, update } = W, near = new Map(); let row = [];
-  W.remove = (id) => { const r = near.get(id); near.delete(id); if (r) { if (!row.length) queueMicrotask(() => { row = []; }); row.push(r); const by = asking(); if (by) others.push({ ...r, by, t: Date.now(), sign: 1 }); else if (r.data.until < Date.now()) crumbled.push({ ...r, t: Date.now() }); } return remove(id); };
+  W.remove = (id) => { const r = near.get(id); near.delete(id); if (r) { if (/\bdropAt\b/.test(new Error().stack)) { if (!row.length) queueMicrotask(() => { row = []; }); row.push(r); } const by = asking(); if (by) others.push({ ...r, by, t: Date.now(), sign: 1 }); else if (r.data.until < Date.now()) crumbled.push({ ...r, t: Date.now() }); } return remove(id); };
   // a backpack somebody took a part of (takePack)
   W.update = (id, data) => {
     const r = near.get(id), by = asking();
