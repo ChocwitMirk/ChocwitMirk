@@ -27177,7 +27177,9 @@ class CreatureSim {
     if (!w.near || hi.y - lo.y < 1.8) return false;
     const over = (q, p) => p.x > q.min[0] && p.x < q.max[0] && p.z > q.min[2] && p.z < q.max[2];
     const slab = (p) => w.near(p.x, p.z).some((q) => q.kind !== 'ramp' && q.max[1] - q.min[1] < 0.8 && q.min[1] > lo.y + 1.2 && q.max[1] < hi.y + 0.3 && over(q, p));   // (a floor is made of many pieces)
-    return slab(lo) && slab(hi);
+    // L151: the ground is a floor too: from the grass over a cellar an Orc bit whoever stood 3.5 m below it, in front of the stairs
+    const ground = (p) => { const h = w.terrainHeight ? w.terrainHeight(p.x, p.z) : -Infinity; return h > lo.y + 1.2 && h < hi.y + 0.3; };
+    return slab(lo) && slab(hi) || ground(lo) && ground(hi);
   }
   /** a wall, a shut door or cave rock between a creature and whoever it is after (not a fence, a tree or an open window): it can
    *  neither bite nor cast through it. What a raider wants of a house (a door, the chest) has no y and is never behind a wall */
