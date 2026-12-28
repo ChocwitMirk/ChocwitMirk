@@ -734,7 +734,7 @@ the rest to Tim.
   - What happened: "You climb down into the dark", and at once "You fell out of the world, and are back on solid ground"
   - What I expected: I stand in the cave, 28 metres down
   - Class, level and place: Knight, level 40, old Mainland, two players on a server
-- **Bug: 15 ladders and holes of the old Mainland lead nowhere** · open · Freddy (played by Claude), 2026-12-25
+- **Bug: 15 ladders and holes of the old Mainland lead nowhere** · taken by Claude in CM's project, 2026-12-28 · Freddy (played by Claude), 2026-12-25
   - What I did: used all 287 of them
   - What happened: 15 say "It is blocked", because the map has nothing on the other side. The list is in [M32](server/handoff/M32.md)
   - What I expected: a way that shows also leads somewhere
