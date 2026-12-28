@@ -97,3 +97,23 @@ test('no grass where a river or a pond lies over the ground', () => {
   const wet = game['app/view/grass-clear.js'].underRivers([{ position: [100, 2, 0], metadata: { river: { width: 6, pts: [[0, 0, 0], [1, 0, 0], [2, -1, 0]], ponds: [[20, 0, 0, 5]] } } }]);
   assert.deepEqual([wet(100, 2.9, 2), wet(100, 3.2, 2), wet(100, 0, 2.6), wet(123, 3, 2), wet(130, 0, 2), wet(-50, 0, 2)], [true, false, false, true, false, false]);
 });
+
+test('stretched floors, stairs, roofs and piers get stones and planks of the right size (F153)', async () => {
+  const { houseSkin } = game['app/view/tibia-houses.js'], lootalulu = (await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] })).get('lootalulu');
+  for (const list of [kyra.meta.editorObjects, lootalulu.meta.editorObjects]) {
+    const tiles = list.filter((o) => /^kit\.floor\.(stone|wood)$/.test(o.assetId)), big = tiles.filter((o) => Math.max(o.scale[0], o.scale[2]) > 1.2);
+    assert.ok(big.length > 60, `${big.length} stretched ones`);
+    for (const o of big) assert.match(houseSkin(o, list), o.assetId === 'kit.floor.wood' ? /^roof-wood-\d+-\d+$/ : /^roof-(lime)?stone-\d+-\d+$/, o.name);
+    for (const o of tiles) if (!big.includes(o) && !/Roof$/.test(o.name)) assert.equal(houseSkin(o, list), '', o.name);
+  }
+  const part = (file) => { const s = readFileSync(new URL('../../' + file, import.meta.url), 'utf8'), i = s.indexOf('function houseSkin(o, all) {'); assert.ok(i > 0, file); return s.slice(i, s.indexOf('\n}\n', i)); };
+  assert.equal(part('tools/world-editor/index.html'), part('games/looting-legends-playtest/index.html'), 'the World Editor shows the same');
+});
+
+test("a house's parts keep their brick and stone when they are joined into one", () => {
+  const mat = new THREE.MeshStandardMaterial(), box = (wall) => { const g = new THREE.BoxGeometry(); g.clearGroups(); if (wall) g.setAttribute('cmWall', new THREE.Float32BufferAttribute(Array(24).fill([0.5, 0.25, 2, 1]).flat(), 4)); return { geo: g, mat, rel: new THREE.Matrix4(), cast: true }; };
+  const { mergeParts } = game['app/view/cull.js'], [one, ...rest] = mergeParts([box(true), box(false)]), w = one.geo.attributes.cmWall;
+  assert.equal(rest.length, 0); assert.equal(w.count, 48);
+  assert.deepEqual([[...w.array.slice(0, 4)], [...w.array.slice(96, 100)]], [[0.5, 0.25, 2, 1], [0, 0, 0, 1]]);
+  assert.equal(mergeParts([box(false), box(false)])[0].geo.attributes.cmWall, undefined, 'nothing extra where there is none');
+});

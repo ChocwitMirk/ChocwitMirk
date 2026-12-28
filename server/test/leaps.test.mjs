@@ -64,3 +64,12 @@ test('F145: steep stairs are felt all the way up, not only now and then', () => 
   const stairs = (x, z, y) => { const h = Math.max(0, Math.min(3.5, z * 1.75)); return h > y + 0.4 ? null : h; };
   for (let z = 0.8; z < 1.4; z += 0.05) for (const radius of [0.3, 0.45]) { const r = run((x, zz, y) => stairs(x, zz + z, y ?? 1e9), { radius, y: z * 1.75 }); assert.ok(Math.abs(r.root.rotation.x + 0.7) < 0.02, `at ${z.toFixed(2)}, radius ${radius}: ${r.root.rotation.x}`); }
 });
+
+test('F151: a dragon across a steep hill is told how high the ground is under each foot, and nothing at an edge', () => {
+  const i = page.indexOf('\n  _underFeet(r, S, on, lean) {'), under = vm.runInNewContext(`({${page.slice(i, page.indexOf('\n  }\n', i) + 4)}})`, { Math, THREE: {
+    Euler: class { set(x, y, z) { Object.assign(this, { x, y, z }); } }, Vector3: class { set(x, y, z) { Object.assign(this, { x, y, z }); return this; } applyEuler(e) { const { x, y } = this; this.x = x * Math.cos(e.z) - y * Math.sin(e.z); this.y = x * Math.sin(e.z) + y * Math.cos(e.z); return this; } } } })._underFeet;
+  const feet = [[0.2, 0], [-0.2, 0]], r = { x: 0, y: 0, z: 0, height: 2, root: { rotation: { y: 0 } }, mv: { feet } }, at = (ground, S) => { under.call({ ground }, r, S, true, 0.6); return S; };
+  const S = at((x) => x * 0.8, { wx: 0, wz: 0.4, wup: 0 }), x = 0.4 * Math.cos(0.4), left = x * 0.8 - 0.4 * Math.sin(0.4);
+  assert.ok(Math.abs(S.feet[0] - left) < 1e-9 && Math.abs(S.feet[1] + left) < 1e-9 && left > 0.1, S.feet.join()); assert.ok(S.roll > 0.2, 'its soles tip further');
+  assert.deepEqual([...at((x) => (x > 0 ? 0 : -3), { wx: 0, wz: 0, wup: 0 }).feet], [0, 0], 'over an edge');
+});
