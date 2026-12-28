@@ -6482,7 +6482,7 @@ const GOODS = [
   { id: 40061, name: 'fiberglass rod', kind: 'tool', icon: '🎣', use: 'fish', weight: 8, rod: { bar: 0.04, cast: 1.15, bait: 2, reel: 1.1, skill: 20 }, desc: 'A bigger green bar, longer casts, and worms work twice as well. Needs fishing skill 20.' },
   { id: 10223, name: 'mechanical fishing rod', kind: 'tool', icon: '🎣', use: 'fish', weight: 10, rod: { bar: 0.07, cast: 1.3, bait: 2, reel: 1.25, skill: 35 }, desc: 'The best rod: the biggest green bar, the longest casts, worms twice as good and fish reel in faster. Needs fishing skill 35.' },
   // farming (v0.7.73): Tibia's hoe and watering can (game/crops.js)
-  { id: 2552, name: 'hoe', kind: 'tool', icon: '⛏️', use: 'till', weight: 30, desc: 'Use it to dig a farm plot in front of you (on your island). Then plant a crop item in it.' },
+  { id: 2552, name: 'hoe', kind: 'tool', icon: '⛏️', use: 'till', weight: 30, desc: 'Use it to dig a farm plot in front of you (on your island, or anywhere outside the towns). Then plant a crop item in it.' },
   // v0.7.362 (CM: "a golden falcon like on noxious ot that will teleport you to your home island or your last made bed"):
   // every character carries one; use it and it flies you to the last bed or sleeping bag you built or slept in, or home
   { id: 40300, name: 'golden falcon', kind: 'tool', icon: '🦅', use: 'falcon', weight: 2, desc: 'Use it and the falcon flies you to the last bed or sleeping bag you built or slept in, or home if you have none. Not with an enemy close by. It rests 60 seconds between flights.' },
@@ -7064,6 +7064,9 @@ function boosted(it) {
   }
   return o;
 }
+// F194: how long food lasts, as eatFood counts it, and what it does meanwhile (hungry, no health comes back by itself)
+const foodSeconds = (it) => Math.max(12, (it.eat || 5) * 12);
+function foodText(it) { const s = foodSeconds(it); return `food: your health comes back slowly for ${s < 60 ? s + ' seconds' : Math.round(s / 6) / 10 + (s === 60 ? ' minute' : ' minutes')}`; }
 function describe(it) {
   const p = [];
   { const x = describeHook.fn && it && describeHook.fn(it); if (x) p.push(x); }
@@ -7075,7 +7078,7 @@ function describe(it) {
   if (it.heal) p.push('Heals ' + it.heal[0] + '–' + it.heal[1]);
   if (it.mana) p.push('Mana ' + it.mana[0] + '–' + it.mana[1]);
   if (it.cure) p.push('Cures poison');
-  if (it.eat) p.push('Food: restores health over time');
+  if (it.eat) p.push('F' + foodText(it).slice(1));
   if (it.desc) p.push(it.desc);
   if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.map((v) => (v === 'paladin' ? 'ranger' : v)).join(', ') + ')' : ''));
   if (it.kind === 'tool' && ({ rope: 1, dig: 1, mine: 1, douse: 1 })[it.use]) p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
@@ -7106,7 +7109,7 @@ function shopTell(it) {
   if (it.heal) p.push(`heals ${it.heal[0]}–${it.heal[1]} health`);
   if (it.mana) p.push(`gives ${it.mana[0]}–${it.mana[1]} mana`);
   if (it.cure) p.push('cures poison');
-  if (it.eat) p.push('food: restores health over time');
+  if (it.eat) p.push(foodText(it));
   if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push(`reaches ${reachOf(it)} m`);
   if (it.kind === 'tool' && !it.desc && TELL_USE[it.use]) p.push(TELL_USE[it.use]);
   if (it.desc) p.push(it.desc.replace(', more with your magic level,', ',').replace(/^(Wand|Rod): /, '').replace(' Always hits.', '').replace(/ Use it to load it\.$/, '').replace(/\.$/, ''));
@@ -7352,7 +7355,7 @@ class Inventory {
   // fullness from food (Tibia: each food adds regeneration time; you can't go past 20 minutes: "You are full.")
   fullSeconds() { return Math.max(0, ((this.L.fullUntil || 0) - Date.now()) / 1000); }
   eatFood(it) {
-    const add = Math.max(12, (it.eat || 5) * 12), left = this.fullSeconds();
+    const add = foodSeconds(it), left = this.fullSeconds();
     if (left + add > FULL_MAX) return false;
     this.L.fullUntil = Date.now() + (left + add) * 1000;
     this.changed(); return true;
@@ -7587,7 +7590,7 @@ class Inventory {
   }
 }
 
-return { get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -8565,7 +8568,7 @@ NPCS['Old Hester'] = {
     { keywords: ['home', 'house', 'settle', 'island', 'quest', 'task', 'tasks', 'roots', 'help'], action: 'info', topic: 'hq-care', text: '', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'I kept the lighthouse and the fields for the last settler, long ago. Now I keep them for you.', children: [] },
     { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island. But once you have settled, and from level 20 on, creatures come to raid it. So build strong walls: stone holds best.', children: [] },
-    { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds on Lootalulu, in the dwarven city.', children: [] },
+    { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds, hoes and watering cans on Lootalulu, in the dwarven city.', children: [] },
   ],
 };
 NPCS['Harbourmaster Tobias'] = {
@@ -48443,7 +48446,7 @@ class InventoryUI {
 function fullTxt(inv) {
   const s = inv.fullSeconds(), f = Math.min(1, s / FULL_MAX);
   const word = f >= 0.95 ? 'Full' : f > 0.6 ? 'Well fed' : f > 0.05 ? 'Fed' : 'Hungry';
-  return `<div class="inv-full" title="${Math.ceil(s / 60)} min of food left (at most ${FULL_MAX / 60})"><span>🍖 ${word}</span><i><i style="width:${(f * 100).toFixed(0)}%"></i></i></div>`;
+  return `<div class="inv-full" title="${Math.ceil(s / 60)} min of food left (at most ${FULL_MAX / 60})"><span>🍖 ${word}${s >= 1 ? ` · ${Math.ceil(s / 60)} min` : ''}</span><i><i style="width:${(f * 100).toFixed(0)}%"></i></i></div>`;
 }
 function levelForExp(exp) { let L = 1; while (expForLevel(L + 1) <= exp) L++; return L; }
 
@@ -56222,6 +56225,13 @@ function fmtLeft(ms) {
   return h + ' h' + (r ? ' ' + r + ' min' : '');
 }
 
+const HOE_REACH = 1.1;   // how far ahead a hoe digs (toolCells in main.js, farm.mjs on the server). F194: standing still after digging, the plot had no button one time in five
+/** what planting says; F194: melons and pumpkins outlast one watering, and nothing said so */
+function plantedText(crop, seeds) {
+  const C = CROPS[crop];
+  return `Planted ${seeds ? `seeds (${C.name})` : C.name}: about ${C.grow < 1.5 ? Math.round(C.grow * 60) + ' minutes' : C.grow + ' hours'} while watered.${C.grow * 3600000 > WATER_MS ? ` One watering lasts ${WATER_MS / 3600000} hours, so come back to water it again.` : ''}`;
+}
+
 class CropWorld {
   /** data: the saved JSON ({ v: 2, areas: { [area]: { plots: { [id]: plot } } } }) */
   constructor(data) {
@@ -56232,7 +56242,7 @@ class CropWorld {
   list(area, now) { const P = this.plots(area); return Object.values(P).map((p) => advance(p, now)); }
   plotAt(area, x, z) { return this.plots(area)[plotId(x, z)] || null; }
   /** the plot a little ahead of a position (or under it) */
-  ahead(area, pos, facing, d = 0.9) { return this.plotAt(area, pos.x + Math.sin(facing) * d, pos.z + Math.cos(facing) * d) || this.plotAt(area, pos.x, pos.z); }
+  ahead(area, pos, facing, d = 0.9) { return this.plotAt(area, pos.x + Math.sin(facing) * d, pos.z + Math.cos(facing) * d) || this.plotAt(area, pos.x, pos.z) || this.plotAt(area, pos.x + Math.sin(facing) * HOE_REACH, pos.z + Math.cos(facing) * HOE_REACH); }
   owned(by) { let n = 0; for (const A of Object.values(this.data.areas)) for (const p of Object.values(A.plots)) if (p.owner === by) n++; return n; }
 
   /**
@@ -56306,7 +56316,7 @@ class CropWorld {
   }
 }
 
-return { get WATER_MS() { return WATER_MS; }, get CAN_MAX() { return CAN_MAX; }, get MAX_PLOTS_PER_OWNER() { return MAX_PLOTS_PER_OWNER; }, get STAGES() { return STAGES; }, get CROPS() { return CROPS; }, get MIXED_SEEDS() { return MIXED_SEEDS; }, get PLANTABLE() { return PLANTABLE; }, get growMs() { return growMs; }, get TOOLS() { return TOOLS; }, get cellOf() { return cellOf; }, get plotId() { return plotId; }, get advance() { return advance; }, get ripe() { return ripe; }, get wet() { return wet; }, get msLeft() { return msLeft; }, get fmtLeft() { return fmtLeft; }, get CropWorld() { return CropWorld; } };
+return { get plantedText() { return plantedText; }, get WATER_MS() { return WATER_MS; }, get CAN_MAX() { return CAN_MAX; }, get MAX_PLOTS_PER_OWNER() { return MAX_PLOTS_PER_OWNER; }, get STAGES() { return STAGES; }, get CROPS() { return CROPS; }, get MIXED_SEEDS() { return MIXED_SEEDS; }, get PLANTABLE() { return PLANTABLE; }, get growMs() { return growMs; }, get TOOLS() { return TOOLS; }, get cellOf() { return cellOf; }, get plotId() { return plotId; }, get advance() { return advance; }, get ripe() { return ripe; }, get wet() { return wet; }, get msLeft() { return msLeft; }, get fmtLeft() { return fmtLeft; }, get CropWorld() { return CropWorld; } };
 })();
 
 // ===== app/game/crops.js
@@ -57735,7 +57745,7 @@ const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, aThing, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_REACH, reachOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -57775,7 +57785,7 @@ const { Carry, PROPS } = __M["app/game/carry.js"];
 const { Grinder, MATERIAL_ITEM } = __M["app/game/grinder.js"];
 const { Farm, SPECIES } = __M["app/game/farm.js"];
 const { Crops } = __M["app/game/crops.js"];
-const { CROPS, PLANTABLE, MIXED_SEEDS, CAN_MAX, TOOLS, plotId } = __M["app/game/crops-core.js"];
+const { CROPS, PLANTABLE, MIXED_SEEDS, CAN_MAX, TOOLS, plotId, plantedText } = __M["app/game/crops-core.js"];
 const FT = __M["app/game/farm-tools.js"];
 const { Raids, RAID_TYPES, RAID_CONFIG, raidAim } = __M["app/game/raids.js"];
 const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/game/zombies.js"];
@@ -59026,7 +59036,7 @@ const hotItemOk = (it) => !!it && HOT_ITEM_KINDS.includes(it.kind);
 function hotItemCount(it) { return inv.bagIndex(it.id) >= 0 || (it.use === 'fish' && inv.L.equip.weapon === it.id) ? (it.stack ? inv.count(it.id) : 1) : 0; }
 function hotItemWhat(it) {
   if (it.kind === 'potion') return it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison';
-  if (it.kind === 'food') return 'Food' + (it.eat ? ': fills you for ' + it.eat + ' min' : '');
+  if (it.kind === 'food') return it.eat ? 'F' + foodText(it).slice(1) : 'Food';
   return 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', multi: 'rope, shovel and pick', fish: 'fishing', till: 'dig a farm plot', water: 'water crops' }[it.use] || 'use');
 }
 // the RB / X card for an item: its name, how many you have, and the potion (or tool) exhaust as the cooldown sweep
@@ -66213,6 +66223,11 @@ function besideContext(P) {
   const f = ctrl.facing; facePlot(p); const c = farmContext(P); ctrl.facing = f;
   return c && { ...c, run: () => { facePlot(p); c.run(); } };
 }
+/** F194: a dry plot and no water to pour: what is missing */
+function howToWater() {
+  if (inv.bagIndex(FT.FARM_TOOLS.can.item) < 0) return "You need a watering can: Farmer John sells one, and so does the farmer's catalog.";
+  return crops.can > 0 ? 'Use your watering can.' : 'Your watering can is empty: use it facing water to fill it.';
+}
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
@@ -66231,13 +66246,13 @@ function farmContext(P) {
       const r = crops.act({ type: 'plant', id: p.id, item: s, by: playerId() });
       if (!r.ok) { if (r.msg) hud.toast(r.msg, 1.6); return; }
       inv.takeOne(b); crops.lastSeed = s;
-      const C = CROPS[r.plot.crop];
-      hud.toast(`Planted ${s === MIXED_SEEDS ? 'seeds (' + C.name + ')' : C.name}: about ${C.grow < 1.5 ? Math.round(C.grow * 60) + ' minutes' : C.grow + ' hours'} while watered.`, 2.4);
+      const said = plantedText(r.plot.crop, s === MIXED_SEEDS);
+      hud.toast(said, said.length > 70 ? 4 : 2.4);
     } };
   }
   const can = canWater(p);   // M29: from the backpack every watering was four taps
   if (can) return { label: `Water the ${CROPS[p.crop].name} · ${crops.label(p).split(' · ')[1]}`, run: () => { const m = useWateringCan(can); if (m) hud.toast(m, 2); } };
-  return { label: crops.label(p), run: () => hud.toast(crops.label(p) + (crops.label(p).includes('needs water') ? '. Use a watering can.' : '. Water keeps it growing, even while you\'re away.'), 2) };
+  return { label: crops.label(p), run: () => hud.toast(crops.label(p) + (crops.label(p).includes('needs water') ? '. ' + howToWater() : '. Water keeps it growing, even while you\'re away.'), 2) };
 }
 let tipsSeen = {}; try { tipsSeen = JSON.parse(localStorage.getItem('ll-tips-v1') || '{}') || {}; } catch (_) { tipsSeen = {}; }
 function seenTip(k) { if (tipsSeen[k]) return true; tipsSeen[k] = 1; try { localStorage.setItem('ll-tips-v1', JSON.stringify(tipsSeen)); } catch (_) { /* storage off */ } return false; }
