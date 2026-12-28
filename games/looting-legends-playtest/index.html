@@ -50163,18 +50163,18 @@ class Build {
     return found.length ? found.sort((a, b) => a.t - b.t)[0].q : null;
   }
   /** the floor of a building under (x, z), no higher than y: a foundation or a ceiling, or null */
-  floorUnder(x, z, y) {
+  floorUnder(x, z, y, more = 0) {
     let best = null;
-    for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
+    for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1 + more) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
     return best;
   }
   /** the floor somebody built that a thing at (x, y, z) lies on, up to a storey below it, or null. Things in a house don't crumble */
-  houseFloor(x, y, z) { const q = this.floorUnder(x, z, y + 0.3); return q && y - this.top(q) < WALL_H ? q : null; }
-  /** v0.7.518: in a house that a player built: on a floor of it, with a roof or another floor overhead. The floor, or null */
-  indoors(x, y, z) {
-    const f = this.houseFloor(x, y, z); if (!f) return null;
+  houseFloor(x, y, z, more = 0) { const q = this.floorUnder(x, z, y + 0.3, more); return q && y - this.top(q) < WALL_H ? q : null; }
+  /** v0.7.518: in a house that a player built: on a floor of it, with a roof or another floor overhead. The floor, or null. `more`: that many metres round it count too */
+  indoors(x, y, z, more = 0) {
+    const f = this.houseFloor(x, y, z, more); if (!f) return null;
     const lo = this.top(f) + 1.9, hi = lo + 7;
-    return this.pieces.some((q) => (q.kind === 'roof' ? q.y + CELL / 2 > lo && q.y < hi && Math.abs(q.x - x) < CELL / 2 + 0.1 && Math.abs(q.z - z) < CELL / 2 + 0.1 : CEILS.has(q.kind) && this.top(q) > lo && this.top(q) < hi && this.over(q, x, z, 0.1))) ? f : null;
+    return this.pieces.some((q) => (q.kind === 'roof' ? q.y + CELL / 2 > lo && q.y < hi && Math.abs(q.x - x) < CELL / 2 + 0.1 + more && Math.abs(q.z - z) < CELL / 2 + 0.1 + more : CEILS.has(q.kind) && this.top(q) > lo && this.top(q) < hi && this.over(q, x, z, 0.1 + more))) ? f : null;
   }
   /** where somebody wakes up in the house they own: by the bed built or slept in last, or else on a floor of it. mine(piece): is it theirs?
    *  clear(x, y, z): can one stand there? { x, y, z, yaw, home } or null: no house, or no room in it */
@@ -62142,12 +62142,12 @@ const zmatch = new ZombieMatch({
 const PROTECT_LEVEL = PVP_CONFIG.protectedLevel;
 // v0.7.518 (CM: "other players shouldnt even be able to get to you if its your house"): the house somebody built that this place is in, as a protection
 // zone, or null. Nobody attacks a player in it, and only its owner and their party get in
-const inTheirHouse = (p) => {
-  const f = build && build.pieces.length ? build.indoors(p.x, (p.y ?? ctrl.pos.y) + 0.05, p.z) : null; if (!f) return null;
+const inTheirHouse = (p, more = 0) => {
+  const f = build && build.pieces.length ? build.indoors(p.x, (p.y ?? ctrl.pos.y) + 0.05, p.z, more) : null; if (!f) return null;
   const mine = !ONLINE || f.owner === 'me' || build.pieces.some((q) => q.owner === 'me' && build.isCell(q) && Math.hypot(q.x - f.x, q.z - f.z) < 9);   // (or whoever built a floor of it too)
   return { name: mine ? 'Your house' : "This player's house", house: true, built: true, shut: !mine && !f.friend };
 };
-const safeFromPlayers = (area, p, more = 0) => protectedAt(area, p, more) || (area === areaKey ? inTheirHouse(p) : null);
+const safeFromPlayers = (area, p, more = 0) => protectedAt(area, p, more) || (area === areaKey ? inTheirHouse(p, more) : null);
 function pvpLocked(say, other) {
   if (areaKey === 'island') {
     if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Your island is a no-PvP area: nobody can attack another player here.', 2); }
@@ -66034,7 +66034,7 @@ async function wakePlace(area, x, z, wanted) {
   return { x: s.x, y: s.y, z: s.z, facing: T.yaw };
 }
 function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
-  const T = protectedAt(areaKey, ctrl.pos), where = area === 'rookgaard' || area === 'mainland' ? 'You wake up in the temple.' : T && T.temple ? `You wake up in ${T.name[0].toLowerCase() + T.name.slice(1)}.` : inTheirHouse(ctrl.pos) ? 'You wake up in your house.' : 'You wake up.';
+  const T = protectedAt(areaKey, ctrl.pos), where = inTheirHouse(ctrl.pos) ? 'You wake up in your house.' : area === 'rookgaard' || area === 'mainland' ? 'You wake up in the temple.' : T && T.temple ? `You wake up in ${T.name[0].toLowerCase() + T.name.slice(1)}.` : 'You wake up.';
   const things = [];
   if (pack) {
     const extra = [pack.things ? `${pack.things} thing${pack.things > 1 ? 's' : ''}` : '', pack.gold ? `${pack.gold} gold` : ''].filter(Boolean).join(' and ');
@@ -66043,10 +66043,10 @@ function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
   for (const id of equip) { const it = itemById(id); things.push(it ? (/^(a|an|the) /i.test(it.name) ? it.name : `your ${it.name}`) : 'a piece of your equipment'); }
   if (!things.length) return `${where} You kept all your things.`;
   const list = things.length === 1 ? things[0] : things.slice(0, -1).join(', ') + ' and ' + things[things.length - 1];
-  const many = things.length > 1 || pack;
+  const many = things.length > 1 || !!(pack && (pack.things || pack.gold));
   if (ONLINE && washed) return `${where} You lost ${list}. ${many ? 'They' : 'It'} washed up on the shore nearest to where you fell, and anyone can take ${many ? 'them' : 'it'}.`;   // L55
-  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell: ${things.length > 1 || pack ? 'they lie' : 'it lies'} on the ground, and anyone can take ${things.length > 1 || pack ? 'them' : 'it'}.`;
-  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${things.length > 1 || pack ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
+  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell${fell === areaKey ? '' : ` (${AREAS[fell].name})`}: ${many ? 'they lie' : 'it lies'} on the ground, and anyone can take ${many ? 'them' : 'it'}.`;
+  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${many ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
@@ -66074,9 +66074,10 @@ function zoneSays(z) {
 /** L144: after every step you take: walking into one, you stop at its edge. Once a frame was too late: the server had been told already that you were in, and pulled you back over and over */
 function stopAtZone(from) {
   if (health.dead || Math.hypot(ctrl.pos.x - from.x, ctrl.pos.z - from.z) > 2) return;   // (a jump that far was no step)
-  const h = inTheirHouse(ctrl.pos);
-  if (h && h.shut && !inTheirHouse(from)?.shut) {       // somebody else's house: only they and their party get in
-    ctrl.pos.x = from.x; ctrl.pos.z = from.z; ctrl.vel.x = 0; ctrl.vel.z = 0; if (inTheirHouse(ctrl.pos)?.shut) ctrl.pos.y = from.y;
+  // somebody else's house: only they and their party get in. A hair more than on the server here too (L153: it threw you back over and over at the door)
+  const shut = (p, more) => !!inTheirHouse(p, more)?.shut, into = (more) => shut(ctrl.pos, more) && !shut(from, more);
+  if (into(0.03) || into(0)) {
+    ctrl.pos.x = from.x; ctrl.pos.z = from.z; ctrl.vel.x = 0; ctrl.vel.z = 0; if (into(0.03) || into(0)) ctrl.pos.y = from.y;
     if (zoneWarnT <= 0) { zoneWarnT = 3; hud.toast("This is another player's house. Only they and their party can go in.", 2.5); }
     return;
   }
@@ -67929,7 +67930,9 @@ if (ONLINE) {
     if (!lost.protectedLevel) {
       const items = Array.isArray(lost.items) ? lost.items : [], worn = items.filter((it) => it.worn), bag = items.filter((it) => !it.worn && !it.pack), area = areaKey;
       const pack = lost.backpack ? { things: bag.length, gold: 0, pack: (items.find((it) => it.pack) || {}).id || null } : null;
-      setTimeout(() => tellFate(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), area, area, lost.washed === true), 10), 1200);
+      // (once you're there: your house can be on another island, which takes a while to load, L153)
+      const upAt = performance.now(), tell = () => { if (!net.arrived && performance.now() - upAt < 60000) { setTimeout(tell, 300); return; } tellFate(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), areaKey, area, lost.washed === true), 10); };
+      setTimeout(tell, 1200);
     }
   };
   // melee: the nearest creature or player in the swing (players only where fights are allowed); the server checks the reach and rolls the damage
