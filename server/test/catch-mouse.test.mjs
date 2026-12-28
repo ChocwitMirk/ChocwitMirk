@@ -61,17 +61,17 @@ for (const silent of [false, true]) test(`where the mouse can't be caught at all
 test('the chat and a late answer of the browser leave the mouse to a note, a question and the backpack', () => {
   const cut = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i > 0 && j > i, a); return page.slice(i, j); };
   const did = [], W = { menu: { open: false, show() { did.push('menu'); } }, invUI: { open: false }, craftUI: { open: false }, npcs: { talking: null }, askEl: null, reportEl: { hidden: true },
-    TOUCH: false, hud: { started: true, setLocked() {} }, input: { requestLock() { did.push('ask'); }, releaseLock() { did.push('give'); } }, net: null, voyage: null, diving: {}, sleepState: {}, petUi: { escAt: -1e9 } };
-  const busy = cut('const mouseBusy = ', '\n'), relock = cut('  relock: () => {', '\n'), change = cut('input.onLockChange = (locked) => {', '\n};') + '\n};';
-  new Function('W', `with (W) { ${busy}\n W.chatClosed = ({\n${relock}\n }).relock;\n ${change} }`)(W);
+    TOUCH: false, hud: { started: true, setLocked() {} }, input: { requestLock() { did.push('ask'); }, releaseLock() { did.push('give'); } }, document: { pointerLockElement: {}, addEventListener(k, f) { W.caught = f; } } };
+  const busy = cut('const mouseBusy = ', '\n'), relock = cut('  relock: () => {', '\n'), change = cut('document.addEventListener(\'pointerlockchange\', () => { if (document.pointerLockElement && ', '\n');
+  new Function('W', `with (W) { ${busy}\n W.chatClosed = ({\n${relock}\n }).relock;\n ${change}\n }`)(W);
   const run = (f) => { did.length = 0; f(); return did.join(); };
   assert.equal(run(W.chatClosed), 'ask', 'nothing open: back to the game');
-  assert.equal(run(() => W.input.onLockChange(true)), '');
+  assert.equal(run(() => W.caught()), '');
   for (const [open, shut, late] of [[() => { W.reportEl.hidden = false; }, () => { W.reportEl.hidden = true; }, 'give'], [() => { W.askEl = {}; }, () => { W.askEl = null; }, 'give'],
     [() => { W.invUI.open = true; }, () => { W.invUI.open = false; }, ''], [() => { W.craftUI.open = true; }, () => { W.craftUI.open = false; }, ''], [() => { W.npcs.talking = {}; }, () => { W.npcs.talking = null; }, '']]) {
     open();
     assert.equal(run(W.chatClosed), '', 'the mouse stays free');
-    assert.equal(run(() => W.input.onLockChange(true)), late);   // (a click beside the backpack may still catch it, to look around)
+    assert.equal(run(() => W.caught()), late);   // (a click beside the backpack may still catch it, to look around)
     shut();
   }
 });

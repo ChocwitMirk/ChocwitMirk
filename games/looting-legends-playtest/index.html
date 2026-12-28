@@ -67337,6 +67337,7 @@ function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showR
 let askEl = null;
 /** L170: something is open that needs the mouse itself, so the game doesn't take it back for turning the camera */
 const mouseBusy = () => menu.open || invUI.open || craftUI.open || !!npcs.talking || !!askEl || !reportEl.hidden;
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (askEl || !reportEl.hidden)) input.releaseLock(); });   // the browser gave it a moment after a note or a question opened: their buttons need it
 function askFirst(title, text, yes, no, run) {
   if (askEl) askEl.close(true);
   const el = document.createElement('div'); el.className = 'll-card-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
@@ -73484,7 +73485,6 @@ let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
   if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !askEl && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
-  if (locked && (askEl || !reportEl.hidden)) input.releaseLock();   // L170: the browser gave it a moment after a note or a question opened: their buttons need it
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
