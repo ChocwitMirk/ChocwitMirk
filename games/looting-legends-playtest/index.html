@@ -281,6 +281,11 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #toast.pop { animation: pop .22s ease-out; }
 #toast { z-index: 70; width: max-content; box-sizing: border-box; white-space: pre-line; }   /* L40: over every window, and beside the open inventory where there's room */
 @media (min-width: 861px) { body:has(#inv:not([hidden])) #toast { left: calc((100vw - 412px) / 2); max-width: calc(100vw - 444px); } }
+#toast:has(> div) { border-radius: 18px; }   /* F192: more than one message at a time */
+#toast > div + div { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); }
+@media (max-height: 500px) { #toast:has(> div) { padding: 4px 14px; font-size: 12px; } #toast > div + div { margin-top: 2px; padding-top: 2px; } }   /* a phone on its side */
+#toast > .new { animation: toastline .22s ease-out; }
+@keyframes toastline { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop { from { transform: translateX(-50%) scale(.92); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%); font-weight: 800; color: var(--cream); text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); left: 50%; transform: translateX(-50%); font-weight: 700; color: var(--cream); text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
@@ -683,7 +688,7 @@ body.touch #t-inv { width: 40px; height: 40px; border-radius: 12px; right: max(1
   .row { grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr) 54px; gap: 8px; }
   .brand small { display: block; margin: 4px 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { #toast.pop { animation: none; } .sw, .sw::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #toast.pop, #toast > .new { animation: none; } .sw, .sw::after { transition: none; } }
 
 /* v0.7.69 (owner): health and mana as two bars along the bottom; the controls key moved to Settings > Controls,
    and what you can do right now (talk, loot...) shows as a small prompt above the bars */
@@ -31466,11 +31471,27 @@ class Hud {
   toast(msg, secs = 2) {
     if (window.__homeOpen && document.getElementById('menu')?.hidden !== false) return;   // L66: the game's messages lay over the title screen and the log in form
     if (document.hidden || this.keep && performance.now() < this.keep) { (this.missed ||= []).push(msg); if (this.missed.length > 3) this.missed.shift(); return; }   // L92: nobody sees it now, or it would wipe away what you missed
-    const t = this.el.toast;
-    t.textContent = msg; t.hidden = false;
-    t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
-    clearTimeout(this._tt);
-    this._tt = setTimeout(() => { t.hidden = true; }, secs * 1000);
+    // F192: while hunting, every "slain" and "You loot" wiped away a new level, a supply drop or a full backpack before anybody could
+    // read it. Small talk still takes the place of small talk, on the last line; anything else stays until there was time to read it
+    msg = String(msg);
+    const t = this.el.toast, now = performance.now(), same = (m) => m.replace(/\d[\d,.]*/g, '#');
+    const small = /^[^.!]+ slain \(|^You loot (?!.* full)|^\+\d|^Sold |^The .+ is worn out|…$/.test(msg), line = { msg, small, at: now, secs, until: now + secs * 1000 };
+    const L = (this.lines || []).filter((l) => l.until > now && same(l.msg) !== same(msg) && !msg.startsWith(l.msg) && (small ? !l.small : !l.msg.endsWith('…') && (l.small || now < l.at + 800 + l.msg.length * 55)));
+    if (small) L.push(line); else L.splice(L.findIndex((l) => l.small) + 1 ? L.length - 1 : L.length, 0, line);   // small talk last
+    const big = L.filter((l) => !l.small && l !== line), most = Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3;
+    if (big.length + !line.small > most) L.splice(L.indexOf(big.reduce((a, b) => (b.secs < a.secs ? b : a))), 1);   // too many: the briefest goes
+    this.lines = L;
+    const show = (fresh) => {
+      if (this.lines.length < 2) { t.textContent = this.lines.map((l) => l.msg).join(); return; }
+      t.replaceChildren(...this.lines.map((l) => { const d = document.createElement('div'); d.textContent = l.msg; if (l === fresh) d.className = 'new'; return d; }));
+    };
+    show(line); t.hidden = false;
+    t.classList.remove('pop'); void t.offsetWidth; if (L.length < 2) t.classList.add('pop');
+    const next = () => {   // each line goes when its own time is up
+      clearTimeout(this._tt);
+      this._tt = setTimeout(() => { const n = performance.now() + 5; this.lines = this.lines.filter((l) => l.until > n); if (this.lines.length) { show(); next(); } else t.hidden = true; }, Math.max(0, Math.min(...this.lines.map((l) => l.until)) - performance.now()));
+    };
+    next();
   }
   /** you look at the game again: the last things it said meanwhile, that you were killed for one */
   back() {
