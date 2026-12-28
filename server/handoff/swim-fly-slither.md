@@ -24,12 +24,13 @@ I drove all 102 kinds through standing, setting off, a turn of 90 degrees and a 
 ## How it was tested
 
 - The same measurements on the old and the new page, and a film of both side by side.
-- `npm test`: 1,098 of 1,099 passed. The one that failed is "killed in the middle of everything, again and again" in crash.test.mjs (round 2: item 2456, the bow, was there once more than expected). It passed in five runs on its own afterwards. This change only touches how the page draws creatures, so I don't think it comes from here, but I didn't find out why it failed. Whoever has the server's saving may want to look.
+- Online with two players, wandering and hunting: the four move the same on both screens, and the hops, waves and legs go by the speed there too.
+- `npm test`: all 1,099 pass. In an earlier run "killed in the middle of everything" (crash.test.mjs) failed once; that was the test itself, and PR 1232 mends it.
 - `npm run saves`: 41 of 41 ok.
 
 ## Not checked
 
-- With a second player, on a phone, or on a real graphics card.
+- On a phone or a real graphics card.
 - The Centipede's feet still slide by about half its speed: its legs are stiff, so they can't keep still on the ground.
 
 ## For whoever merges
