@@ -1,4 +1,5 @@
 // The floors of Marigold House. Each stage is the same place, remembered worse.
+import { whiteRoom } from './white.js';
 import { THREE, CS, H, DADO, Batch, Plan, dreamMat, rbox, limb, U } from './world.js';
 import * as T from './textures.js';
 import * as P from './props.js';
@@ -14,7 +15,7 @@ export const LOOK = [
   { day: [0, 0, 0], lamp: [.95, .62, .45], amb: [.010, .006, .007], sun: null, decay: 1, hour: 3.1, out: 'night', fog: [0x060202, .045], expo: 1.0, sat: .7, tint: [1.08, .94, .9], grain: .15, ca: 2.0, vig: .95, scale: .85, warp: .55, trip: 1.4, wet: .9 },
   { day: [1.55, 1.28, .95], lamp: [.42, .33, .2], amb: [.05, .045, .04], sun: [0xffd79a, 11, [.38, -.78, .95]], decay: 0, hour: 3.1, out: 'day', fog: [0xe9d9b8, .008], expo: 1.05, sat: 1.1, tint: [1.04, 1.0, .93], grain: .035, ca: .5, vig: .35, scale: 1, warp: .05, trip: .25, wet: .5 },
 ];
-LOOK[30] = { ...LOOK[0], sky: [1.6, 1.7, 1.5] }; for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
+LOOK[32] = LOOK[30] = { ...LOOK[0], sky: [1.6, 1.7, 1.5] }; for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
 
 export function materials(style, L) {
   T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = T.cloth(), pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
@@ -82,8 +83,8 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
 
 // ---------- stage assembly ----------
 export function buildStage(n, renderer) {
-  const first = n === 30; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
-  const L = LOOK[n], group = new THREE.Group(), S = { n, first, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
+  const arrive = n === 32, first = n === 30 || arrive; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
+  const L = LOOK[n], group = new THREE.Group(), S = { n, first, arrive, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
   const maze = n === 3, style = maze ? 'maze' : L.style || 'home', mats = materials(style, L), b = new Batch(); S.mats = mats;
   const word = (x, y, z, text, at, r = 1.8, o = {}) => S.words.push({ p: [x, y, z], text, at: at || [x, z], r, ...o });
   const item = (o) => { S.items.push(o); return o; };
@@ -121,12 +122,15 @@ export function buildStage(n, renderer) {
     plan = new Plan(23, 18); plan.rect('N', 0, 0, 5, 5).rect('C', 5, 2, 18, 2).rect('C', 21, 4, 2, 14).rect('D', 11, 4, 8, 7).rect('B', 16, 12, 5, 4).rect('R', 6, 4, 4, 5); plan.rails.add('C');
     for (const x of [1, 2, 3]) plan.set('h', x, 0, 2); for (const x of [7, 9, 11, 13, 15, 17, 19]) plan.set('h', x, 2, 2); for (const x of [12, 14, 16]) plan.set('h', x, 11, 2);
     plan.set('v', 5, 3, 5); for (const x of [13, 14, 15]) plan.set('h', x, 4, 4); plan.set('v', 21, 13, 5); plan.set('h', 21, 18, 5).set('h', 22, 18, 5);
+    if (first) plan.set('v', 23, 2, 5).set('v', 23, 3, 5); // Hallway E
     const wrong = n === 2; plan.set('h', 7, 4, n === 2 ? 5 : 3, 4).set('h', 10, 4, 3, wrong ? 9 : 5).set('h', 19, 4, 3, wrong ? 9 : 6); plan.set('v', 23, 5, 3, wrong ? 9 : 7).set('v', 23, 8, 3, n === 1 ? 6 : 8).set('v', 23, 11, 3, wrong ? 9 : 1).set('v', 23, 15, 3, wrong ? 9 : 2).set('v', 21, 6, 3, wrong ? 9 : 3).set('v', 21, 9, 3, wrong ? 9 : 4);
     if (n <= 1) { plan.rect('Q', 19, 8, 2, 4); plan.set('v', 21, 9, 5); plan.lamp(20, 9.5, 0, 1.15); } // room 4: 22.8..25.2, 9.6..14.4
+    if (first) { plan.rect('W', 19, 4, 2, 4).set('v', 21, 6, 5).lamp(20, 5.1, 0, 1.5).lamp(20, 6.9, 0, 1.5); } // her white room: js/white.js
     if (n === 2) { plan.rect('V', 19, 5, 2, 3); plan.set('v', 21, 6, 5); plan.lamp(20, 6.5, 0, .75); } // the room that drips: 22.8..25.2, 6..9.6
     const f = n === 2 ? [2, 0, 2, 1, 3, 2, 0, 2, 3, 1] : [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], dim = n === 0 || n === 5 ? .5 : 1; [7, 10, 13, 16, 19].forEach((x, i) => plan.lamp(x, 3, f[i], dim)); [3, 6, 9, 12, 15, 17].forEach((z, i) => plan.lamp(22, z, f[4 + i] ?? 1, dim * (n === 2 && i > 3 ? 1.2 : 1)));
     [[13, 6], [17, 6], [13, 9], [17, 9]].forEach(([x, z], i) => plan.lamp(x, z, n === 2 ? [3, 2, 0, 3][i] : 0, dim * (n === 2 ? .8 : 1))); plan.lamp(18.5, 14, n === 2 ? 2 : 1, 1.7).lamp(8, 6.5, 0, 1); plan.lamp(2.48 / CS, 5.6 / CS, 0, n === 0 || n === 5 ? .25 : .42, 1.0, false);
     plan.finish();
+    if (first) whiteRoom(b, plan, P);
     nanaRoom({ lump: [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
     // corridor
     b.push([6.075, 1.55, 2.9], [0, Math.PI / 2, 0]); b.pop(); const sw = 4.73;
@@ -205,8 +209,9 @@ export function buildStage(n, renderer) {
   S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .04], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.05], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
   S.place = k => { const [p, r] = S.lay[k]; return thing(S.make[k], [S.bed.x + p[0], p[1], S.bed.pz + p[2]], r, k === 'hair' ? 1.25 : k === 'glasses' ? 1.4 : 1.15); };
   if (n <= 2 || n === 5) S.roomDoor = door('v', 5, 3, 9, { flip: true });
-  if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); S.exitL = door('h', 21, 18, -1); S.exitR = door('h', 22, 18, -1, { flip: true }); }
+  if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); S.exitL = door('h', 21, 18, -1); S.exitR = door('h', 22, 18, -1, { flip: true }); if (first) { S.eL = door('v', 23, 2, -1, { col: 0x5c4c44 }); S.eR = door('v', 23, 3, -1, { col: 0x5c4c44, flip: true }); } }
   if (n <= 1) S.four = door('v', 21, 9, 4, { flip: true });
+  if (first) S.whiteDoor = door('v', 21, 6, -1, { col: 0xe9ecee, turn: -1 });
   if (n === 2) S.wetDoor = door('v', 21, 6, 9, { flip: true });
   if (n === 2) { S.hairDoor = door('h', 7, 4, 4); }
   S.door = door; S.dyn = fill => P.dyn(mats, fill); S.doorsFn?.(door);

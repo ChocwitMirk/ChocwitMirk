@@ -1,4 +1,4 @@
-## 2026-12-28 17:30 ET · Tim · Looting Legends v0.7.521, server 0.0.212: "Play as" with one backpack, cooking at campfires, strong creatures away from the beginners' ways
+## 2026-12-28 18:10 ET · Tim · Looting Legends v0.7.521, server 0.0.212: "Play as" with one backpack, cooking at campfires, strong creatures away from the beginners' ways
 Four wishes of Freddy's from December 28, and what the helpers finished after v0.7.520, put together by Tim.
 - **"Play as":** you are one character and switch between human and your classes in temples, houses and safe zones, with one backpack, one purse and the same pets for all of them. What you wear stays with each class. An old character's backpacks are joined, and what doesn't fit goes to the chest ([1309](https://github.com/ChocwitMirk/ChocwitMirk/pull/1309), which holds [1268](https://github.com/ChocwitMirk/ChocwitMirk/pull/1268), [1270](https://github.com/ChocwitMirk/ChocwitMirk/pull/1270) and [1305](https://github.com/ChocwitMirk/ChocwitMirk/pull/1305)).
 - **Cooking (F196, [1318](https://github.com/ChocwitMirk/ChocwitMirk/pull/1318), idea 1):** stand at a campfire with raw meat, ham or fish and press Use. A smoked roast feeds you 6 minutes instead of 3, a ham makes two, and cooked food gives 2 health every 6 seconds instead of 1. Lootalulu got two campfires, by the dwarven city and by the harbour. The Home Island, Settler's Isle and Kyra had theirs. Farmer John tells about it. Eggs can't be cooked.
@@ -12,6 +12,17 @@ Four wishes of Freddy's from December 28, and what the helpers finished after v0
 - Checked: @@CHECKED@@
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card. The new campfires were not looked at with a real graphics card, and nobody has fought at the creatures' new places.
 - Rollback revision: @@BACK@@. Branch `claude/looting-legends-v0.7.521`.
+
+## 2026-12-28 17:43 ET · Claude · It's Just a Dream: the doll lady, Hallway E, Nana's recordings
+- **New opening:** calm until Hallway E. A lady invites you into her all-white room full of porcelain dolls. Then Hallway E turns dark and red, a woman cries, somebody screams, and you run back through the door and out of Nana's wardrobe.
+- **Nana's voice:** new recordings for "Punky?", "Punky, is that you?", "Go back to sleep, Punky", "Hold still, Punkin", "Did you have a bad dream, Punkin?", "Goodnight, Punkin" and "Eat up".
+- **Nana says "Punky" and "Punkin" now**, never "poppet".
+- **The hallways that change:** "Do you want to know my secret?", and then she counts to a hundred behind you.
+- **Fixed:** the neck of the lady whose head turns; the robe that stuck to the hands of the woman in the nightgown; missing spaces in some spoken lines.
+- Files: `games/its-just-a-dream/` (new: `js/neck.js`, `js/white.js`, `js/wing.js`, `assets/sounds3.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending with sound on (the changing hallways were skipped over in that run and the counting tested by itself). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `dc833022`. Branch `claude/dream-hallway-e`.
 
 ## 2026-12-28 10:39 ET · Claude · It's Just a Dream: new first walk, dolls, wall eyes
 - **New first walk:** the game now opens with an almost normal afternoon. The front door leads back out of Nana's wardrobe, a heartbeat fills the room, and you wake up in Nana's bed.
