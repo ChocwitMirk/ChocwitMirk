@@ -8430,7 +8430,7 @@ NPCS['Old Hester'] = {
     { keywords: ['home', 'house', 'settle', 'island', 'quest', 'task', 'tasks', 'roots', 'help'], action: 'info', topic: 'hq-care', text: '', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'I kept the lighthouse and the fields for the last settler, long ago. Now I keep them for you.', children: [] },
     { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island, and nothing out here will smash it.', children: [] },
-    { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds on the Mainland.', children: [] },
+    { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds on Lootalulu, in the dwarven city.', children: [] },
   ],
 };
 NPCS['Harbourmaster Tobias'] = {
@@ -48604,23 +48604,23 @@ const KEY = 'll-kitno-v1';
 // (+x is east, +z is south; server/test/missions.test.mjs measures it on the maps)
 const PREY = {
   rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'],
-    where: 'Cave rats live in a cave 235 metres west of the Rolling Hills. There are only a few at a time, but nothing else is near them, and new ones come every minute or two. Many more are on the Mainland, down the ladder 100 metres south of the dwarven city, but ghouls, dwarf soldiers and a giant spider live there too: only go if you are strong.' },
+    where: 'Cave rats live in a cave 235 metres west of the Rolling Hills. There are only a few at a time, but nothing else is near them, and new ones come every minute or two. Many more are on Lootalulu, down the ladder 100 metres south of the dwarven city, but ghouls, dwarf soldiers and a giant spider live there too: only go if you are strong.' },
   spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'],
-    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas count too, but they are much stronger. They sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
+    where: 'Poison spiders crawl about 100 metres east of Carlin, on Lootalulu. Tarantulas count too, but they are much stronger. They sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
   wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'],
     where: 'A pack of wolves runs 140 metres east of the Rolling Hills.' },
   goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'],
     where: 'Goblins camp 60 metres east of the Rolling Hills, and more of them 135 metres east.' },
   orc: { one: 'orc', many: 'orcs', names: ['Orc'],
-    where: 'Orcs camp in the south-west of the Mainland, 290 metres west of its harbour.' },
+    where: 'Orcs camp in the south-west of Lootalulu, 290 metres west of its harbour.' },
   troll: { one: 'troll', many: 'trolls', names: ['Troll'],
     where: 'Trolls live 85 metres west of the Rolling Hills, and more of them 145 metres south-west.' },
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
-    where: "Minotaurs roam the Mainland's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
+    where: "Minotaurs roam Lootalulu's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
-    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
+    where: 'Cyclopes live on Lootalulu, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
-    where: "One demon lives in the north-east of the Mainland, 300 metres east of Carlin. Don't go there unprepared." },
+    where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
     where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
@@ -48674,6 +48674,8 @@ class KillingInTheNameOf {
     const m = this.mission; if (!m) return '';
     return m.kill.map(([p, n]) => `${PREY[p].many} ${Math.min(n, this.s.count[p] || 0)}/${n}`).join(', ');
   }
+  /** the first kind that's still missing, for the corner box: "goblins 3/20" */
+  left() { const m = this.mission, k = m && m.kill.find(([p, n]) => (this.s.count[p] || 0) < n); return k ? `${PREY[k[0]].many} ${this.s.count[k[0]] || 0}/${k[1]}` : ''; }
   done() { const m = this.mission; return !!m && m.kill.every(([p, n]) => (this.s.count[p] || 0) >= n); }
   /** where what's left of this mission lives */
   where() { const m = this.mission; return m ? m.kill.filter(([p, n]) => !this.s.active || (this.s.count[p] || 0) < n).map(([p]) => PREY[p].where).join(' ') : ''; }
@@ -51738,11 +51740,11 @@ const ADDON_HUNTS = {
 const HUNT_WHERE = {
   Orc: ["Orcs camp on the Hunting Island, 315 metres south of the captain's dock and a little to the west.", PREY.orc.where],
   Minotaur: ["Minotaurs live on the Hunting Island, 255 metres south of the captain's dock.", PREY.minotaur.where],
-  Troll: ["Trolls live on the Hunting Island, 150 metres south of the captain's dock.", "Trolls live on the Mainland, 130 metres north-west of its harbour."],
-  Skeleton: ["Skeletons walk the Hunting Island, 340 metres south-west of the captain's dock.", 'Skeletons walk the graveyard on the Mainland, 210 metres south of Darashia.'],
+  Troll: ["Trolls live on the Hunting Island, 150 metres south of the captain's dock.", "Trolls live on Lootalulu, 130 metres north-west of its harbour."],
+  Skeleton: ["Skeletons walk the Hunting Island, 340 metres south-west of the captain's dock.", 'Skeletons walk the graveyard on Lootalulu, 210 metres south of Darashia.'],
   Wolf: ["Wolves run on the Hunting Island, 250 metres south of the captain's dock.", 'A pack of wolves runs on Kyra, 140 metres east of the Rolling Hills.'],
-  Snake: ["Snakes hide on the Hunting Island, 125 metres south-east of the captain's dock.", 'Snakes hide on the Mainland, 65 metres south-east of Carlin.'],
-  'Poison Spider': ["Poison spiders crawl on the Hunting Island, 220 metres south-west of the captain's dock.", 'Poison spiders crawl on the Mainland, about 100 metres east of Carlin.'],
+  Snake: ["Snakes hide on the Hunting Island, 125 metres south-east of the captain's dock.", 'Snakes hide on Lootalulu, 65 metres south-east of Carlin.'],
+  'Poison Spider': ["Poison spiders crawl on the Hunting Island, 220 metres south-west of the captain's dock.", 'Poison spiders crawl on Lootalulu, about 100 metres east of Carlin.'],
   Rotworm: ["Rotworms dig on the Hunting Island, 300 metres south-west of the captain's dock.", 'Rotworms dig in a cave on Kyra. The way in is 125 metres west of the Rolling Hills.'],
 };
 /** where the prey of hunt h lives, for someone who is in this area now */
@@ -61374,7 +61376,7 @@ function jobRows() {
     : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
-    const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
+    const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
     rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Each station ${TRAIN_ROUND} times. Yards left: ${left.map(yard).join(', ')}.` : 'All yards done. Go to any trainer for your two hours of training.']);
   }
   return rows;
@@ -63459,6 +63461,8 @@ var HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
 // the sea chart's chest and the giant spider: the far south of the Rolling Hills caves' bottom floor (Kyra). v0.7.439 (CM: "so they are
 // not instantly killed"): the chest is in the tunnel, about 28 m before the spider's nest, and the spider only comes when it notices you.
 // You can take the chart without killing it; killing it still gives the trophy
+// how to get to it, as the Quest Log and Gully say it (+z is south; server/test/chart-way.test.mjs measures it on the map)
+var HQ_CAVES = 'The way in is 215 metres south of the hilltop. The first ladder down is at the north end, the second back at the south end, and the chest is far to the north.';
 var HQ_CHART = { x: 65, z: -151, y: -51.2, boss: 'Giant Spider', bx: 41, bz: -166 };
 // the island's camps: [id, name, [[creature, n]...], x, z]
 var HQ_CAMPS = [
@@ -64060,16 +64064,17 @@ function hqMissions() { return Math.min(kitno.s.m, kitno.missionCount); }
 function hqRows() {
   if (!HQ) return [];
   const s = hqState(), lv = inv.level;
-  if (s.step === 0) return lv >= HQ.lvl[0] && inv.data.leftTutorial ? [['A Home of Your Own', 'Talk to Registrar Quill by the depot in Lootalulu\'s dwarven city. Ask about the island.']] : [];
+  if (s.step === 0) return lv >= HQ.lvl[0] && inv.data.leftTutorial ? [['A Home of Your Own', 'Talk to Registrar Quill by the depot in Lootalulu\'s dwarven city. Ask about the island.'],
+    ...(kitno.s.active || kitno.s.m ? [] : [['Hunting missions', 'Grizzly Adams gives experience and gold for hunting. He lives on top of the Rolling Hills on Kyra.']])] : [];
   if (s.step === 1) {
     const need = [];
     if (lv < HQ.lvl[1]) need.push(`reach level ${HQ.lvl[1]} (now ${lv})`);
-    if (hqMissions() < HQ.missions) need.push(`finish ${HQ.missions} of Grizzly Adams' missions (${hqMissions()}/${HQ.missions})`);
-    if (trainState().q !== 'done') need.push('finish the trainers\' trial');
+    if (hqMissions() < HQ.missions) need.push(`finish ${HQ.missions} of Grizzly Adams' missions (${hqMissions()}/${HQ.missions}; he lives on top of the Rolling Hills on Kyra)`);
+    if (trainState().q !== 'done') need.push(trainState().q === 'active' ? 'finish the trainers\' trial' : 'finish the trainers\' trial (ask the trainer in any town)');
     return [['A Home of Your Own: Proof of Settler', need.length ? 'To earn the deed: ' + need.join(', ') + '. Then pay Registrar Quill ' + HQ.deed.toLocaleString() + ' gold.' : `Ready: bring Registrar Quill ${HQ.deed.toLocaleString()} gold for the deed.`]];
   }
   if (s.step === 2) return [['A Home of Your Own: A Captain Who Knows the Way', lv < HQ.lvl[2] ? `Reach level ${HQ.lvl[2]} (now ${lv}), then find First Mate Gully in Kyra's harbour.` : 'Find First Mate Gully in Kyra\'s harbour and ask about the chart.']];
-  if (s.step === 3) return [['A Home of Your Own: The Sea Chart', s.chart ? 'You have the sea chart. Bring it to First Mate Gully in Kyra\'s harbour.' : `Find Gully's chart in a chest on the bottom floor of the Rolling Hills caves (Kyra), far to the south. ${s.boss ? 'The giant spider is dead.' : 'It is in the tunnel just before a giant spider\'s nest: take it and turn back, or bring friends.'}`]];
+  if (s.step === 3) return [['A Home of Your Own: The Sea Chart', s.chart ? 'You have the sea chart. Bring it to First Mate Gully in Kyra\'s harbour.' : `Find Gully's chart in a chest on the bottom floor of the Rolling Hills caves (Kyra). ${HQ_CAVES} ${s.boss ? 'The giant spider is dead.' : 'It is in the tunnel just before a giant spider\'s nest: take it and turn back, or bring friends.'}`]];
   if (s.step === 4) {
     const left = hqCampsLeft();
     if (lv < HQ.lvl[3]) return [['A Home of Your Own: Clearing the Island', `Reach level ${HQ.lvl[3]} (now ${lv}), then ask First Mate Gully to sail you to the island.`]];
@@ -64077,6 +64082,23 @@ function hqRows() {
   }
   if (s.step === 5) return [['A Home of Your Own: Putting Down Roots', `Talk to Old Hester on Settler's Isle. Build and farm on the island: ${hqTaskList()}.${hqTasksLeft().length ? '' : ' All done: tell Hester!'}`]];
   return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.']];
+}
+/** the corner box from the Mainland on: the one thing to do next (the Quest Log says how and where) */
+function mainlandStep() {
+  const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
+  const hunt = !kitno.mission ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
+  const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
+  if (s.step === 0) return lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
+  if (s.step === 1) {
+    if (hqMissions() < HQ.missions) return hunt;
+    if (t.q !== 'done') { const all = trialYards(); return t.q === 'active' ? `Trainers' trial · ${all.filter((y) => trialRoundDone(t, y.name)).length}/${all.length} yards` : 'Next: ask a trainer about the trial'; }
+    return reach(HQ.lvl[1]) || 'Next: buy the deed from Quill';
+  }
+  if (s.step === 2) return reach(HQ.lvl[2]) || 'Next: find First Mate Gully';
+  if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
+  if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
+  if (s.step === 5) return hqTasksLeft().length ? 'Next: build and farm on your island' : 'Next: talk to Old Hester';
+  return hunt || 'Settler\'s Isle is your home';
 }
 function hqTalk(npc, topic) {
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
@@ -64123,13 +64145,13 @@ function hqTalk(npc, topic) {
   if (s.step < 2) return { text: 'An island? There\'s an island, sure. But the crown would want a deed before I sail anyone there. Ask the registrar in Lootalulu.' };
   if (s.step === 2) {
     if (lv < HQ.lvl[2]) return { text: `You've got a deed, I see. But the caves where my chart lies would eat you alive. Come back at level ${HQ.lvl[2]}.` };
-    if (!yes) return { ask: true, text: 'A deed to Settler\'s Isle! Only my old sea chart shows the way through its reefs, and I lost it running from a giant spider, down on the bottom floor of the Rolling Hills caves, far to the south. Fetch it?' };
+    if (!yes) return { ask: true, text: 'A deed to Settler\'s Isle! Only my old sea chart shows the way through its reefs, and I lost it running from a giant spider, down on the bottom floor of the Rolling Hills caves. Fetch it?' };
     s.step = 3; done();
     if (areaKey === 'newisland') hqOnArea('newisland');   // the chest and its guardian, now
-    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves and head far south. The chart\'s in a chest in the tunnel, just before the spider\'s nest. Grab it and go: that beast kills seasoned heroes, so leave it be or bring friends.' };
+    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves. ' + HQ_CAVES + ' It\'s in the tunnel, just before the spider\'s nest. Grab it and go: that beast kills seasoned heroes, so leave it be or bring friends.' };
   }
   if (s.step === 3) {
-    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves, far south. The chest is in the tunnel before the spider\'s nest, so don\'t go any further in.' };
+    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves. ' + HQ_CAVES + ' It\'s in the tunnel before the spider\'s nest, so don\'t go any further in.' };
     s.step = 4; done();
     return { text: `My chart! Every reef marked in my own hand. ${lv >= HQ.lvl[3] ? 'Ask me to sail and I\'ll take you over.' : `When you're level ${HQ.lvl[3]}, ask me to sail. The island's overrun, and I won't land a weakling there.`}` };
   }
@@ -74736,7 +74758,7 @@ function renderFrame(dt) {
     const safety = areaKey === 'island' ? 'No PvP' : protectedAt(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
-    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = (hqRows()[0] || ['Quest log'])[0]; }
+    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); }
     const task = inv.data.leftTutorial ? homeTask : nextStep();
     hud.questSummary(place, safety, task, input.device);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;

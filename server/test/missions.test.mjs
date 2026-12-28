@@ -27,7 +27,7 @@ test('a beginner survives the places he names for the first mission, or he warns
   const cave = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-desert-cave').a, there = by('newisland', cave[0], cave[1], 40);
   assert.ok(there.some((s) => s.type === 'Cave Rat' && s.count >= 3 && s.respawn <= 120));
   assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
-  assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('Mainland'), 'the safe one first');
+  assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('on Lootalulu'), 'the safe one first');
   assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
   assert.match(PREY.spider.where, /^Poison spiders.*Tarantulas count too, but they are much stronger/);
 });
@@ -90,5 +90,5 @@ test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)'
   kitno.s = { m: 6, active: false, count: {} }; assert.deepEqual(rows(), []);
   train.q = 'active'; train.yards = { 'Brokk Ironfist': { melee: 5, archery: 5 }, 'Sergeant Brynja': { melee: 5, archery: 2 } };
   assert.equal(rows()[0][0], 'The trainers\' trial: 1 of 7 yards');
-  assert.match(rows()[0][1], /Yards left: Carlin \(archery target 2\/5\), Svargrond, Venore, Darashia, the coastal city, the pyramid bazaar\./);
+  assert.match(rows()[0][1], /Yards left: Carlin \(archery target 2\/5\), Svargrond, Venore, Darashia, the coastal city on Kyra, the pyramid bazaar on Kyra\./);
 });

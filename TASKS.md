@@ -522,7 +522,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F155 | **Measure and code.** An hour in single player with trips between all islands, caves and towns, and closing nothing: does memory grow, does it get slower? Since v0.7.517 much is hidden and shown again, so look there first | next |
 | F156 | **Look.** The new hiding of what the ground covers ([1216](https://github.com/ChocwitMirk/ChocwitMirk/pull/1216)): stand at every cave mouth, stairway, window and hilltop hole on Lootalulu and Kyra and look both ways, by day and night, also with first person view and zoom. Does anything vanish that should be seen? | next |
 | F157 | **Looks.** A sidestep of its own for the creatures you meet most (wolf, troll, orc, rat, spider). Now they use the ordinary walk sideways, and the feet slip a little | next |
-| F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | next |
+| F158 | **Play.** Single player, round six: levels 20 to 40 on Kyra with all four classes, going only by quests and what the game says. Where does somebody not know what to do next? | done: [F158](server/handoff/F158.md) |
 
 ### Chocolate Milk (CM, ChocwitMirk): decide and play
 
@@ -1198,6 +1198,7 @@ the rest to Tim.
 | Q99 | From [L145](server/handoff/L145.md): somebody can be killed again and again where they wake up, every 10.8 seconds, down to level 9. Shall that place on Lootalulu and Kyra be a protection zone, as Tibia's temples are? Claude would say yes | needs CM |
 | Q100 | From L145: closing the game in a street of Lootalulu's towns or on Settler's Isle makes you vanish out of a fight at once. Shall the body stay for the rest of the 60 seconds? Whoever loses the connection in a fight could then be robbed | needs CM |
 | Q101 | From L145: killing a sleeping player brings no glowing eyes and no 60 seconds outside the houses. Shall it? | needs CM |
+| Q102 | From [F158](server/handoff/F158.md): after level 25 no quest leads anywhere on Kyra. Should there be missions there, and which? Three ideas: (a) level 25 to 30: the Rolling Hills caves, clear the Tarantulas on the bottom floor; (b) level 30 to 35: a Kyra townsperson pays for driving the pirates off their beach and then off their ship; (c) level 35 to 40: the desert, first the lions and Nomads, then a Dragon, best with a friend. The scarabs' tomb already gives the most experience, so it needs no extra reward. | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? (The Quara scout's ice spell works since v0.7.517: its number was mistyped.) Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
