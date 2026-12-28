@@ -102,6 +102,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     clearInterval(saver);
     const closed = new Promise((r) => web.close(r)); // no new requests
     await sockets.stop(message);
+    ctx.endStays?.();      // whoever closed the game in a fight (players.mjs)
     web.closeIdleConnections();
     const hurry = setTimeout(() => web.closeAllConnections(), 2000);
     await closed; // requests that were running may still use the database

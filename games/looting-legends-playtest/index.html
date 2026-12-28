@@ -62371,6 +62371,7 @@ const FIGHT_RULES = [
   ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free, but every player you kill keeps you out for 15 minutes more, whoever started it.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
 ];
+if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
 function levelNotices() {
   if (noteQuiet < 3) return;   // noticeStep asks again every second
@@ -72598,7 +72599,7 @@ function wokeUp(m) {
 }
 // ---- menu: Log out, and the developer tools
 menu.ctx.onLogout = () => logOut();
-menu.ctx.fightRules = () => (ONLINE && net && net.pvpOff ? [['Player vs player', 'Players can\'t fight each other on this server.'], ...FIGHT_RULES.slice(2)] : FIGHT_RULES);
+menu.ctx.fightRules = () => (ONLINE && net && net.pvpOff ? [['Player vs player', 'Players can\'t fight each other on this server.'], ...FIGHT_RULES.slice(-1)] : FIGHT_RULES);
 menu.ctx.sleepDevNote = () => `Stamina ${hm(stamina().m)} of 42:00 (x${staminaMul()} experience). Here: ${sleepSpot().safe ? 'safe' : 'wilderness'}${nearBed() ? ', by a bed' : ''}. Sleeping bodies kept by this game: ${sleepers.list.length}.`;
 menu.ctx.sleepDev = () => [
   ['l-st-full', 'Stamina: full (42:00, 2x)', () => { stamina().m = STAM.max; inv.save(); stamBar(); }],

@@ -13,7 +13,7 @@ const SAY_MS = 8000, DROP_MS = 14000;
 const AT_ONCE_MS = 3000;  // lines that break within this break together
 const states = new WeakMap();   // ctx -> { lost: [{ home, at }], down: said that nobody gets through, seenAt: the last look }
 
-const outside = (ctx) => [...ctx.players.values()].filter((s) => !atHome(s.ip));
+const outside = (ctx) => [...ctx.players.values()].filter((s) => !s.stays && !atHome(s.ip));   // (stays: closed the game in a fight, L157)
 const homes = (list) => new Set(list.map((s) => s.home)).size;
 
 function say(ctx) {
@@ -25,12 +25,17 @@ function say(ctx) {
 
 export function start(ctx) {
   states.set(ctx, { lost: [], down: false, seenAt: Date.now() });
-  ctx.on('player:leave', (session) => {
+  const lost = (session) => {
     const S = states.get(ctx), at = Date.now();
     if (!session.dropped || atHome(session.ip)) return;
     S.lost = [...S.lost.filter((q) => at - q.at < AT_ONCE_MS), { home: session.home, at }];
-    if (homes(S.lost) > 1 && !outside(ctx).some((s) => s !== session)) say(ctx);
-  });
+    if (homes(S.lost) > 1 && !outside(ctx).some((s) => s !== session)) {
+      say(ctx);
+      for (const s of ctx.players.values()) if (s.stays && s.dropped && !atHome(s.ip)) s.stays = 1;   // no player's own doing: nobody has to stand there for it
+    }
+  };
+  ctx.on('player:stays', lost);
+  ctx.on('player:leave', (session) => { if (!session.stays) lost(session); });
 }
 
 export function tick(ctx) {
