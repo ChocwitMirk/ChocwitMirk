@@ -18,14 +18,17 @@ test('six friends who arrive at one place stand beside each other, on the pier a
     spots.push([area, W.spawnPoint(area)]);
     for (const t of W.get(area).trips) { const s = W.has(t.to) && t.arrive(); if (s) spots.push([t.to, { ...W.standSpot(t.to, s.x, s.z, { y: s.y }), yaw: s.yaw }]); }
   }
-  assert.ok(spots.length > 5);
+  const T = game['app/game/zones.js'].nearestTemple;
+  for (const [area, x, z] of [['lootalulu', -88, 272], ['newisland', 71, 256]]) { const t = T(area, x, z), s = W.standSpot(area, t.x, t.z, { y: t.y, maxR: 5, allowRoof: true }); spots.push([area, { ...s, yaw: t.yaw }]); }
+  assert.ok(spots.length > 7);
   for (const [area, p] of spots) {
-    const players = new Map(), ctx = { world: W, players };
+    const players = new Map(), ctx = { game, world: W, players };
     for (let i = 0; i < 6; i++) {
       const q = roomFor(ctx, {}, area, p);
       if (!i) assert.deepEqual(q, p, 'the first one stands where everybody did');
       assert.ok(flat(q, p) < 3 && Math.abs(q.y - p.y) <= 0.4, `${area}: ${JSON.stringify(q)}`);
       assert.equal(q.yaw, p.yaw);
+      assert.equal(!!game['app/game/zones.js'].protectedAt(area, q), !!game['app/game/zones.js'].protectedAt(area, p), 'not out of a temple');
       assert.equal(W.blocked(area, q.x, q.y, q.z), null);
       for (const { pos } of players.values()) assert.ok(flat(pos, q) >= 0.8, `${area}: number ${i + 1} stands in a friend`);
       players.set(i, { area, pos: q });
@@ -35,7 +38,7 @@ test('six friends who arrive at one place stand beside each other, on the pier a
 
 test('nobody makes room for yourself, for somebody on another map or a floor higher, and without room they share the spot', () => {
   const p = { x: 0, y: 0, z: 0, yaw: 1 }, open = { heightAt: () => 0, blocked: () => null, step: () => null }, me = { area: 'a', pos: p };
-  const at = (players, world = open) => roomFor({ world, players: new Map(players.map((s, i) => [i, s])) }, me, 'a', p);
+  const at = (players, world = open) => roomFor({ game, world, players: new Map(players.map((s, i) => [i, s])) }, me, 'a', p);
   assert.equal(at([me]), p);
   assert.equal(at([{ area: 'b', pos: p }]), p);
   assert.equal(at([{ area: 'a', pos: { ...p, y: 3.5 } }]), p);

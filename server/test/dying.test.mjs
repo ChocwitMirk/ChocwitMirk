@@ -208,3 +208,19 @@ test('reloading while getting up keeps the safe seconds, and reloading again add
   s = await back();
   assert.ok(!safe(s), 'and nothing once it is over');
 });
+
+// v0.7.518 (CM): whoever owns a house wakes up in it, also when they fell on another island
+test('you wake up at home on another island, saved in the same moment as the death', async (t) => {
+  const { ctx, player } = await world(t, ['newisland', 'homestead']), a = await player('Hilda'), { session } = a, id = session.character.id;
+  const spot = ctx.world.standSpot('homestead', 20, 0); ctx.buildings.homeSpot = (area, who) => (area === 'homestead' && who === id ? { x: spot.x, y: spot.y, z: spot.z, yaw: 1, home: 1 } : null);
+  place(ctx, session, { area: 'newisland', ...ctx.world.spawnPoint('newisland') }); rich(ctx, session); const fell = { ...session.pos }, saves = [], save = ctx.db.characters.save; ctx.db.characters.save = (c) => { const r = save.call(ctx.db.characters, c); if (c.id === id) { const k = ctx.db.characters.byId(id); saves.push([k.area, Math.round(k.x), k.data.inv.legends.knight.body?.area]); } return r; };
+  await until('on Kyra', () => a.of('area')[0]); a.got.length = 0; die(ctx, session, 'Zombie');
+  assert.equal(session.area, 'homestead'); assert.ok(Math.hypot(session.pos.x - spot.x, session.pos.z - spot.z) < 0.1);
+  assert.deepEqual(saves[0], ['homestead', Math.round(spot.x), 'newisland'], 'in one save: awake at home, the body where they fell');
+  const list = await until('the new area', () => a.of('area')[0] && a.got.filter((m) => ['died', 'area'].includes(m.t)));
+  assert.deepEqual(list.map((m) => m.t), ['died', 'area']); assert.equal(list[1].area, 'homestead');
+  assert.equal(session.dead, false); assert.ok(safe(session)); assert.notEqual(fell.x, session.pos.x);
+  // without the house: the temple nearest to where they fell
+  ctx.buildings.homeSpot = () => null; place(ctx, session, { area: 'newisland', x: -200, y: 5.1, z: -10 }); die(ctx, session, 'Zombie');
+  assert.match(ctx.game['app/game/zones.js'].protectedAt(session.area, session.pos).name, /pyramid bazaar/);
+});

@@ -157,6 +157,7 @@ async function child(dir) {
   let skip = 0;
   const server = await serve(dir, { info() {}, warn() {}, error(m, e) { fs.appendFileSync(path.join(dir, 'errors.txt'), `${m} ${e?.stack ?? ''}\n`); } }), { ctx } = server;
   const who = [await enter(ctx, 'anna'), await enter(ctx, 'bertil')], W = places(ctx, who);
+  for (const s of who) if (inventoryOf(ctx, s).L.equip.weapon === BOW) change(ctx, [s], () => { delete inventoryOf(ctx, s).L.equip.weapon; });   // killed in the middle of a shot: the bow was only lent, so it mustn't end up in a backpack
   const done = fs.openSync(path.join(dir, 'done.txt'), 'w'), kinds = ['drop', 'pickup', 'pickup', 'chest', 'wear', 'buy', 'sell', 'death', 'class', 'build', 'build', 'shot', 'shot', 'raid', 'raid'];
   Date.now = () => real() + skip;   // the limits on how fast a person may do things count real time
   for (const s of who) { ctx.raids.start(s, 'goblin'); ctx.raids.of(s).pending.at = 0; }

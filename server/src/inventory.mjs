@@ -156,18 +156,9 @@ export function classChanged(ctx, session) {
 
 /** Into the backpack (true), or the chest when that's full (false), inside a change(). Things that stack join their stack there,
  *  so a script that keeps making them can't fill the database. */
-export function giveOrChest(ctx, inv, id, n = 1) {
-  if (inv.give(id, n)) return true;
-  toChest(ctx, inv, id, n);
-  return false;
-}
-export function toChest(ctx, inv, id, n = 1) {
-  const { chest } = inv.data, { itemById, isHundreds } = ctx.game['app/game/inventory.js'], stacks = itemById(id)?.stack, counts = (inv.data.chestStack ||= {});
-  if (stacks && chest.includes(id)) counts[id] = (counts[id] || 1) + n;
-  else { chest.push(id); if (stacks) counts[id] = n; }
-  if (isHundreds(id)) for (let slots = chest.filter((x) => x === id).length; slots * 100 < counts[id]; slots++) chest.splice(chest.indexOf(id), 0, id);
-  inv.changed();
-}
+export const giveOrChest = (ctx, inv, id, n = 1) => inv.giveOrStore(id, n);
+/** all n of it into the chest, joining its stack there */
+export const toChest = (ctx, inv, id, n = 1) => inv.putAway(id, n);
 
 // ---------- items on the ground
 

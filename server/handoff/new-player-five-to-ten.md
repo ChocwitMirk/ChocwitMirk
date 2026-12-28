@@ -13,10 +13,14 @@ Then the ship to the Mainland. This branch holds PRs 1200, 1207, 1211, 1213, 121
 - Quest Log: with all supplies in hand it says to go and sail. New row "The Mainland": level 10, from the Home Island, one way. The Oracle's rows say
   that she stands on top of the hill, and on the Mainland they no longer send you to the Home Island, where you can't go back.
 
+- The level 8 note and the Quest Log now say "Build stairs up to her (B)" (question Q64). A level 8 character got up in the browser with the game's own
+  building, aiming and walking: three thatch staircases, 9 wood, 12 thatch and 9 fiber in all, on the west side (x 15.2, 18 and 21.3 at z -330). The
+  materials were given, not gathered. The first must touch the foot of the hill: two metres too far out and the next one is refused ("Nothing to
+  hold it up") or you slide off between them. You have to jump on to a staircase. Only tried in single player. The hill and the Oracle stay as they were.
+- The Oracle only gives a class from level 8. Nobody has to reach her: you can sail at level 10 as a Human and choose in a Mainland town.
+
 Tests: `server/test/next-step.test.mjs`, `server/test/level-notes.test.mjs`.
 
 ## Not changed
 
-- The Oracle's hill is too steep to walk up (60 to 76 degrees, you can walk 50), and nothing says that you have to build your way up. That text is
-  question Q64 in TASKS.md. The script was put on top of the hill; building up by hand (H13) was not tried.
 - Supply drops are announced to players who are too low to open them (it does say which level they need).
