@@ -84,6 +84,7 @@ test('killed, closed the page at once, and found asleep: they hear of both', { t
   v.at('newisland', sp.x, sp.y, sp.z); hugo.at('newisland', sp.x + 1, sp.y, sp.z);
   v.me.character.hp = 1; sim.hit(ctx.pvp.standIn(v.me), 99, hugo.me.pos.x, hugo.me.pos.z, { by: hugo.me });
   await until('she dies', () => v.got.find((m) => m.t === 'died'));
+  v.at('newisland', sp.x, sp.y, sp.z);   // (out of the temple, where her body would vanish)
   v.ws.terminate();
   await until('gone', () => !ctx.players.has(vera.id));
   const r = body('newisland', vera.id); r.hp = 1;
@@ -99,5 +100,5 @@ test('the page counts as the server does', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), from = (start, chars) => { const at = page.indexOf(start); assert.ok(at > 0, start); return page.slice(at, at + chars); };
   assert.match(from('  async _died(m) {', 200), /this\.battleUntil = 0;/, 'a death ends the battle (sleepers.mjs player:died)');
   assert.match(from('function sleepSpot() {', 300), /x: cm\(ctrl\.pos\.x\)/, 'places reach the server in centimetres');
-  assert.match(from('function sleeperLocked(say) {', 700), /protectedAt\(areaKey, P\)/, 'nobody attacks a sleeper from inside a house in a town');
+  assert.match(from('function sleeperLocked(say) {', 700), /safeFromPlayers\(areaKey, P\)/, 'nobody attacks a sleeper from inside a house in a town');
 });

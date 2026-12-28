@@ -21,6 +21,7 @@
 import { maxHp, openInventory } from './characters.mjs';
 import { tell } from './chat.mjs';
 import { change, dropAll, inventoryOf, sendStats } from './inventory.mjs';
+import { wakeSpot } from './players.mjs';
 
 export const STAM = { max: 42 * 60, top: 41.5 * 60, green: 40 * 60, double: 2, bonus: 1.5, delay: 10, rate: 1 / 3, greenRate: 1 / 6, noBed: 0.25, hunt: 60 };
 const HOME = new Set(['island', 'homestead', 'course', 'arena']);
@@ -86,7 +87,7 @@ function tellBattle(session) {
 const protectedLevel = (ctx) => ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
 /** true when someone who logs out here vanishes */
 export function safeToSleep(ctx, area, { x, y, z }, level) {
-  return level < protectedLevel(ctx) || HOME.has(area) || !!ctx.world.inSafeZone(area, x, z) || !!ctx.game['app/game/zones.js'].protectedAt(area, { x, y, z }) || !!ctx.game['app/game/zones.js'].inNoPvpZone(area, x, z);
+  return level < protectedLevel(ctx) || HOME.has(area) || !!ctx.world.inSafeZone(area, x, z) || !!ctx.game['app/game/zones.js'].protectedAt(area, { x, y, z }) || !!ctx.buildings?.indoors?.(area, { x, y, z }) || !!ctx.game['app/game/zones.js'].inNoPvpZone(area, x, z);
 }
 
 /** the game's main script makes these kinds when it starts, so the server makes them too */
@@ -103,7 +104,7 @@ function bodyKinds(game) {
 }
 
 /** L145: could nobody attack them there if they were awake? Then nobody can hurt their body in a bed either, not even right after a battle */
-const spareAwake = (ctx, row, c) => c.level < protectedLevel(ctx) || ctx.game['app/game/zones.js'].noFightAt(row.area, row);
+const spareAwake = (ctx, row, c) => c.level < protectedLevel(ctx) || ctx.game['app/game/zones.js'].noFightAt(row.area, row) || !!ctx.buildings?.indoors?.(row.area, row);
 
 /** put the body of a sleeping character (a row of `sleepers`) into the world */
 function lieDown(ctx, row, c) {
@@ -130,7 +131,7 @@ function wake(ctx, id) {
 function spared(ctx, session, r) {
   const P = session.pos, level = protectedLevel(ctx);
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
-  if (ctx.game['app/game/zones.js'].protectedAt(session.area, P)) return "You can't attack from inside a protection zone. Step out of it first.";
+  if (ctx.game['app/game/zones.js'].protectedAt(session.area, P) || ctx.buildings?.indoors?.(session.area, P)) return "You can't attack from inside a protection zone. Step out of it first.";
   if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;
 }
@@ -169,7 +170,7 @@ function killed(ctx, r, killer) {
   const exp = Math.min(L.exp || 0, pen.exp || 0);
   L.exp = (L.exp || 0) - exp;
   if (L.bless?.length) L.bless = [];
-  Object.assign(c, { xp: L.exp, level: levelFor(L.exp), area: row.area }, ctx.world.spawnPoint(row.area));   // they wake up in the temple
+  Object.assign(c, { xp: L.exp, level: levelFor(L.exp), }, wakeSpot(ctx, c, !!inv.data?.leftTutorial, row.area, r));   // in their own house, or in the nearest temple
   c.hp = maxHp(c, ctx);
   const by = killer?.character.name ?? 'Someone';
   c.data.sleep = { ...c.data.sleep, fate: { by, things: lost.length, exp } };

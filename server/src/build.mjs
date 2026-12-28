@@ -238,7 +238,7 @@ function build(session, msg, ctx) {
   const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock(), ...(isBed(p) && { home: Date.now() }) };
   made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
-  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: you wake up here if you die on this island${falconToo(inv)}.` });
+  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: with a roof over it you wake up here if you die${falconToo(inv)}.` });
   if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
 }
 const isBed = (p) => p.kind === 'bed' || p.kind === 'sleepbag';
@@ -317,7 +317,7 @@ function sleep(ctx, session, q) {
   const home = Date.now();
   ctx.db.worldObjects.update(q.id, rowData({ ...q, home }));
   q.home = home;
-  say(`This ${name} is home now: you wake up here if you die on this island${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
+  say(`This ${name} is home now: with a roof over it you wake up here if you die${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
 }
 
 function swing(ctx, A, q, open) {
@@ -479,6 +479,14 @@ export function start(ctx) {
     },
     /** the floor somebody built that a thing lies on, or null: what lies in a house doesn't crumble (inventory.mjs) */
     houseFloor(area, { x, y, z }) { const A = areaOf(ctx, area); return A ? A.floorsNear(x, z, (b) => b.houseFloor(x, y, z)) : null; },
+    /** v0.7.518: the floor of the house a player built that this place is in (a roof or a floor overhead), or null */
+    indoors(area, { x, y, z }) { const A = areaOf(ctx, area); return A && A.b.pieces.length && A.floorsNear(x, z, (b) => b.houseFloor(x, y + 0.05, z)) ? A.b.indoors(x, y + 0.05, z) : null; },
+    /** may they walk into the house that this floor is part of? Its owner, their party, and whoever built part of it */
+    guest: (area, f, id) => f.owner === id || !!ctx.party?.same(f.owner, id) || areaOf(ctx, area).b.pieces.some((q) => q.owner === id && areaOf(ctx, area).b.isCell(q) && flat(q, f) < 9),
+    /** is that inside the house of somebody who hasn't let them in? */
+    shut(area, p, id) { const f = ctx.buildings.indoors(area, p); return !!f && !ctx.buildings.guest(area, f, id); },
+    /** where this character wakes up in a house of their own on that island: { x, y, z, yaw, home }, or null */
+    homeSpot: (area, id) => areaOf(ctx, area)?.b.homeSpot((q) => q.owner === id, (x, y, z) => !ctx.world.blocked(area, x, y + 0.05, z, { r: 0.3 })) ?? null,
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
     ignite(area, id) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return !!(p && A.b.ignite(p)); },
     /** put out these pieces (raids.mjs, L82) */

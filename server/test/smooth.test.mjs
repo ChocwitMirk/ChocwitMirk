@@ -135,6 +135,22 @@ test('a person far away is drawn with fewer triangles, and everyone else always 
   look(60, 300); look(60, 400); cull.back(); assert.equal(o.geometry, g, 'also when a picture was not drawn');
 });
 
+test('a person near you is drawn whole, and only the shadow has fewer triangles', () => {
+  const { scene, sun, camera, cull } = stage(), g = new THREE.SphereGeometry(1, 200, 120), whole = g.index, [mid, few, less] = [[100, 60], [50, 30], [20, 12]].map((q) => new THREE.SphereGeometry(1, ...q));
+  const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial()); o.castShadow = true; o.position.set(0, 0, -4); scene.add(o); scene.updateMatrixWorld();
+  cull.frame(camera, sun, 100); assert.ok(cull.todo.some((t) => t[0] === o), 'asked for, though it is near'); cull.back();
+  cull.bodies.set(g, { lite: Object.assign([g, mid, few, less], { ready: true }) }); cull.frame(camera, sun, 200);
+  assert.equal(o.geometry, g); assert.equal(g.index, whole, 'the picture has the whole one');
+  o.onBeforeShadow(null, o, camera, null, g); assert.equal(g.index, few.index, 'the simplest that is still fine enough'); o.onAfterShadow(null, o, camera, null, g); assert.equal(g.index, whole, 'and right after it the whole one again');
+  o.onBeforeShadow(null, o, camera, null, mid); assert.notEqual(mid.index, few.index, 'one that is light already stays'); o.onAfterShadow(null, o, camera, null, mid);
+  cull.back(); cull.on = false; o.onBeforeShadow(null, o, camera, null, g); assert.equal(g.index, whole, 'switched off');
+});
+
+test('a creature and its shadow can ask for different steps of one shape', () => {
+  const { liteLists } = game['app/view/lite-models.js'], g = new THREE.SphereGeometry(1, 8, 6);
+  assert.notEqual(liteLists(g, [1 / 2]), liteLists(g, [1 / 3])); assert.equal(liteLists(g, [1 / 2]), liteLists(g, [1 / 2]), 'and each is worked out once');
+});
+
 test('lighter shapes wait until a place has come in and the pictures come smoothly, but not for ever', () => {
   const { sun, camera, cull } = stage(), run = (from, to, step) => { for (let t = from; t < to; t += step) { cull.frame(camera, sun, t); if (!cull.todo.length) return t; } return null; };
   const wait = () => { cull.todo = [[null, { gone: true }, 1]]; cull._scan = () => {}; };      // (the shape itself is already gone: only the time counts)
