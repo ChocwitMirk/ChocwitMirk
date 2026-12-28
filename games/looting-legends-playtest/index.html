@@ -8418,8 +8418,6 @@ const TRAINERS = [
 // v0.7.326 (Freddy: "the trainers trial should be a quest consisting of a few different things to do. (you must visit each
 // training yard in each town, completing a full round of training at each one"): a round is TRAIN_ROUND actions at every station
 const TRAIN_ROUND = 5;
-// F182: what a new class at level 8 hunts until Registrar Quill's first job at 10, for the Quest Log (server/test/hunts.test.mjs measures it)
-const NEAR_CITY = 'To hunt near the city: Swamp Trolls live 60 metres to the west, poison spiders 60 metres to the north. Keep away from the Emerald Hornwings 95 metres to the north-west: they are too strong for you yet.';
 // L27: names on the map (game/automap.js), so you can find the towns people speak of: [area, name, middle (x, z)]
 const MAP_PLACES = [
   ['lootalulu', 'Dwarven city', [27, -68]], ['lootalulu', 'Carlin', [-84, -221]], ['lootalulu', 'Svargrond', [-278, -184]], ['lootalulu', 'Venore', [-334, 2]], ['lootalulu', 'Darashia', [425, 97]],
@@ -8504,7 +8502,7 @@ NPCS['Harbourmaster Tobias'] = {
   ],
 };
 
-return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; }, get NEAR_CITY() { return NEAR_CITY; } };
+return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; } };
 })();
 
 // ===== app/sim/config.js
@@ -52040,6 +52038,8 @@ const HUNT_WHERE = {
   'Poison Spider': ["Poison spiders crawl on the Hunting Island, 220 metres south-west of the captain's dock.", 'Poison spiders crawl on Lootalulu, about 100 metres east of Carlin.'],
   Rotworm: ["Rotworms dig on the Hunting Island, 300 metres south-west of the captain's dock.", 'Rotworms dig in a cave on Kyra. The way in is 125 metres west of the Rolling Hills.'],
 };
+// F182: what a new class at level 8 hunts until Registrar Quill's first job at 10, for the Quest Log (server/test/hunts.test.mjs measures it)
+const NEAR_CITY = 'To hunt near the city: Swamp Trolls live 60 metres to the west, poison spiders 60 metres to the north. Keep away from the Emerald Hornwings 95 metres to the north-west: they are too strong for you yet.';
 /** where the prey of hunt h lives, for someone who is in this area now */
 const huntWhere = (h, area) => (HUNT_WHERE[h.kind] || [])[area === 'island' ? 0 : 1] || '';
 const addonHunts = (key) => (ADDON_HUNTS[key] || []).map(([style, id, kind, many, n]) => ({ style, id, kind, many, n, tag: style + ':' + id }));
@@ -52079,7 +52079,7 @@ function huntTalk(L, key, step, area) {
   return { ask: true, text: `Your next add-on for the ${p.look} is: ${p.name}. Hunt ${next.n} ${next.many} for me and it is yours. Will you?` };
 }
 
-return { get ADDON_HUNTS() { return ADDON_HUNTS; }, get addonHunts() { return addonHunts; }, get huntBook() { return huntBook; }, get huntPiece() { return huntPiece; }, get huntOff() { return huntOff; }, get huntKill() { return huntKill; }, get huntTalk() { return huntTalk; }, get huntWhere() { return huntWhere; } };
+return { get ADDON_HUNTS() { return ADDON_HUNTS; }, get addonHunts() { return addonHunts; }, get huntBook() { return huntBook; }, get huntPiece() { return huntPiece; }, get huntOff() { return huntOff; }, get huntKill() { return huntKill; }, get huntTalk() { return huntTalk; }, get huntWhere() { return huntWhere; }, get NEAR_CITY() { return NEAR_CITY; } };
 })();
 
 // ===== app/data/class-access.js
@@ -57317,7 +57317,7 @@ return { get FreezeMarks() { return FreezeMarks; } };
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES, NEAR_CITY } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
+const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
 // ---------------------------------------------------------------- training yards
 // v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
 // how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
@@ -60303,7 +60303,7 @@ outfits.addonState = () => settings.data.addons || {};
 // order; the count and what's earned sit on that class's own record (legends[key].quests.addons). The developer window opens everything.
 // The creatures are ones the Home and Hunting Islands have. Numbers are PROVISIONAL.
 // v0.7.406: the hunts and what she says about them are in data/addon-hunts.js, which the online server uses too
-const { ADDON_HUNTS, addonHunts, huntBook, huntOff, huntKill, huntTalk, huntPiece, huntWhere } = __M["app/data/addon-hunts.js"];
+const { ADDON_HUNTS, addonHunts, huntBook, huntOff, huntKill, huntTalk, huntPiece, huntWhere, NEAR_CITY } = __M["app/data/addon-hunts.js"];
 const { oracleTalk, oracleTopic, ORACLE_WAIT } = __M["app/data/oracle.js"];
 const addonBook = (key) => huntBook(inv.data.legends[key]);
 const huntHere = (key, id) => { const st = (outfits.styleOf(key) || { id: '' }).id; return addonHunts(key).find((h) => h.style === st && h.id === id); };

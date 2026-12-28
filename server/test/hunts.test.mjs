@@ -61,7 +61,7 @@ test('she says where each of them lives, and it is right (L69)', async () => {
 });
 
 test('the Quest Log says what a new class can hunt near the dwarven city, and what to keep away from (F182)', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES, NEAR_CITY } = game['app/data/npcs.js'];
+  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'], { NEAR_CITY } = game['app/data/addon-hunts.js'];
   const [cx, cz] = MAP_PLACES.find(([a, n]) => a === 'lootalulu' && n === 'Dwarven city')[2], live = mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') });
   for (const [kind, words, metres, x, z] of [['Swamp Troll', 'Swamp Trolls live 60 metres to the west', 60, -1, 0], ['Poison Spider', 'poison spiders 60 metres to the north', 60, 0, -1], ['Emerald Hornwing', 'Emerald Hornwings 95 metres to the north-west', 95, -0.71, -0.71]]) {
     assert.ok(NEAR_CITY.includes(words), words);
