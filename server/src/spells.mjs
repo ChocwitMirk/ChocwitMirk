@@ -366,7 +366,8 @@ export function rune(session, msg, ctx) {
     const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     for (const [i, j] of spots) {
       const x = cx + i, z = cz + j, h = ctx.world.heightAt ? ctx.world.heightAt(session.area, x, z, cy + 1) : null;
-      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z, flies);
+      const y = Number.isFinite(h) ? h : cy;
+      if (!ctx.game['app/game/zones.js'].protectedAt(session.area, { x, y, z })) addWall(ctx, session.area, r, x, y, z, flies);   // none inside a house: L144
     }
     return;
   }
@@ -424,7 +425,7 @@ export function rune(session, msg, ctx) {
     addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => {   // each on the ground under it, on a slope too
       const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
       return { x, z, y: spotY(x, z) };
-    }).filter(caught), r.field, cy, session, flies);
+    }).filter((t) => caught(t) && !ctx.game['app/game/zones.js'].protectedAt(session.area, t)), r.field, cy, session, flies);
     if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
     for (const [o] of hits) (o.player || o).fieldCd = now + 2;   // the bomb was their first hurt from it; the fields go on in 2 s
   }

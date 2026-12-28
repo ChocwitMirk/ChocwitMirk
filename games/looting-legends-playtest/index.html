@@ -54198,28 +54198,23 @@ let ball = null;   // L71: one shape for everybody's eyes; made for each player,
  * opts.eye: [height share, forward, half spacing] where the eyes sit (defaults fit the Leafling body).
  */
 function attachEyes(root, height, opts = {}) {
-  const [hy, fwd, sep] = opts.eye || [0.885, 0.105, 0.042];
+  // L144: the painted eyes of the character, seen from its head bone (measured on leafling.glb). They were looked for by a bone name three.js doesn't keep
+  // ("spine.005" loads as "spine005"), so the glow sat inside the big round head and nobody ever saw it
+  let head = null;
+  root.traverse((o) => { if (o.isBone && !head && /^spine\.?005$/.test(o.name)) head = o; });
+  const [hy, fwd, sep] = opts.eye || [0.885, 0.105, 0.042], apart = head ? 0.101 : sep;
   const g = new THREE.Group(); g.name = 'pvp-eyes'; g.visible = false;
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  const geo = ball || (ball = new THREE.SphereGeometry(0.017, 10, 8));
+  const geo = ball || (ball = new THREE.SphereGeometry(0.017, 10, 8)), size = head ? 0.3 : 0.16;
   const sprites = [];
   for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(geo, mat); e.position.set(s * sep, 0, 0); g.add(e);
+    const e = new THREE.Mesh(geo, mat); e.position.set(s * apart, 0, 0); if (head) e.scale.set(2.2, 4.5, 1.2); g.add(e);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    sp.scale.set(0.16, 0.16, 1); sp.position.set(s * sep, 0, 0.01); g.add(sp); sprites.push(sp);
+    sp.scale.set(size, size, 1); sp.position.set(s * apart, 0, head ? 0.05 : 0.01); g.add(sp); sprites.push(sp);
   }
-  // ride on the head bone if there is one, so the eyes follow the head as it moves
-  root.updateMatrixWorld(true);
-  let head = null;
-  root.traverse((o) => { if (o.isBone && !head && /spine\.006$|^spine\.005$|^head$|head(?!.*end)/i.test(o.name) && !/end|front|top/i.test(o.name)) head = o; });
-  const spot = new THREE.Vector3(0, height * hy, fwd);
-  if (head) {
-    const w = root.localToWorld(spot.clone());
-    const s = new THREE.Vector3(); head.getWorldScale(s);
-    head.add(g); g.position.copy(head.worldToLocal(w)); g.scale.setScalar(1 / (s.x || 1));
-    const q = new THREE.Quaternion(); head.getWorldQuaternion(q); const rq = new THREE.Quaternion(); root.getWorldQuaternion(rq);
-    g.quaternion.copy(q.invert().multiply(rq));
-  } else { g.position.copy(spot); root.add(g); }
+  // on the head bone, so the eyes follow the head as it moves
+  if (head) { g.position.set(-0.005, 0.24, 0.322); head.add(g); }
+  else { g.position.set(0, height * hy, fwd); root.add(g); }
   let mode = 'none', t = Math.random() * 6;
   return {
     group: g,
@@ -54233,7 +54228,7 @@ function attachEyes(root, height, opts = {}) {
       if (!g.visible) return;
       t += dt;
       const k = mode === 'red' ? 0.85 + 0.25 * Math.sin(t * 5) : 0.8 + 0.1 * Math.sin(t * 2.2);
-      for (const sp of sprites) { sp.scale.setScalar(0.16 * k); sp.material.opacity = 0.75 * k; }
+      for (const sp of sprites) { sp.scale.setScalar(size * k); sp.material.opacity = 0.75 * k; }
     },
     dispose() { if (g.parent) g.parent.remove(g); },
   };
@@ -58149,6 +58144,7 @@ function castSpell(slot) {
     if (target && !reaches(target)) { inTheWay(); return; }
     if (sp.needTarget && !target) { hud.toast(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.', 1.2); return; }
     if (sp.shape === 'melee' && target && Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) - (target.radius || 0.2) > 1.6) { hud.toast('Get next to a creature first.', 1.2); return; }
+    if (target && target.netPlayer && !canHitPlayer(target, true)) return;   // protected: no mana spent (L144)
   }
   magic.mana -= sp.mana; magic.cd[id] = now + sp.cooldown; magic.group[sp.group] = now + (GROUP_CD[sp.group] || 1);
   { const up = inv.addManaSpent(sp.mana); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }   // v0.7.49
@@ -59023,6 +59019,7 @@ function useRune() {
   if (creature ? STOPPED_RUNES.includes(rune.kind) && !boltReaches(creature)
     : point && ['area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !blastReaches({ x: point.x, y: groundY(point.x, point.z, point.y + 1), z: point.z })) { inTheWay(); return; }
   if (rune.kind === 'missile') {
+    if (creature && creature.netPlayer && !canHitPlayer(creature, true)) return;   // protected: nothing flies, and the rune isn't spent (L144)
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     runeFlash(rune);
     sfxOut(rune.element === 'fire' ? 'atk_bolt' : 'atk_missile');
@@ -59120,6 +59117,7 @@ function useRune() {
     });
     return;
   }
+  if (['prison', 'wall', 'field'].includes(rune.kind) && protectedAt(areaKey, point)) { hud.toast("You can't do that in a protection zone.", 1.6); return; }   // L144: the server says no as well
   if (rune.kind === 'prison') {
     // custom/magic prison.lua: magic walls on the eight tiles around the spot (the centre stays open)
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
@@ -59160,7 +59158,7 @@ function useRune() {
   spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
   const cx = point.x, cz = point.z;
   const land = new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz);
-  const tiles = placeTiles(rune, cx, cz, yaw, land);
+  const tiles = placeTiles(rune, cx, cz, yaw, land).filter((t) => rune.kind !== 'field' || !protectedAt(areaKey, t));   // (a wall of fire across a doorway stops at the door, L144)
   const el = rune.kind === 'field' ? FIELDS[rune.field].element : rune.element;
   throwStone(rune, land, el, () => {
     if (rune.id === 'explosion') { sfxOut('boom', {}, { x: cx, z: cz }); sfxOut(bigBoom(), { vol: 0.6 }, { x: cx, z: cz }); }
@@ -64992,7 +64990,7 @@ const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
     if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
-    return !(protectedAt(areaKey, ctrl.pos) || protectedAt(areaKey, p));
+    return !((ONLINE && net.pvpOff) || protectedAt(areaKey, ctrl.pos) || protectedAt(areaKey, p));   // (or the server has fights switched off, L144)
   }
   return !pvpLocked(say, p);
 }
@@ -65768,22 +65766,29 @@ async function makePlayerCorpse(area, x, y, z, facing, killer, loot) {
 }
 
 // ---- protection zones: marked players (white or red eyes) can't get in, and wanted ones are put outside
-let zoneWarnT = 0, lastOut = null;
+let zoneWarnT = 0;
+function zoneSays(z) {
+  if (zoneWarnT > 0) return;
+  zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked a player, so you can't enter for another ${Math.ceil(pvp.lockLeft('me'))} seconds`}.`, 2.5);
+}
+/** L144: after every step you take: walking into one, you stop at its edge. Once a frame was too late: the server had been told already that you were in, and pulled you back over and over */
+function stopAtZone(from) {
+  if (!pvp.locked('me') || health.dead || Math.hypot(ctrl.pos.x - from.x, ctrl.pos.z - from.z) > 2) return;   // (a jump that far was no step)
+  const z = protectedAt(areaKey, ctrl.pos, 0.03);   // a hair more than on the server: places are sent to it rounded
+  if (!z || protectedAt(areaKey, from, 0.03)) return;
+  ctrl.pos.x = from.x; ctrl.pos.z = from.z; ctrl.vel.x = 0; ctrl.vel.z = 0;
+  if (protectedAt(areaKey, ctrl.pos, 0.03)) ctrl.pos.y = from.y;   // (up or down into it)
+  zoneSays(z);
+}
 function updateZones(dt) {
   zoneWarnT -= dt;
-  const z = protectedAt(areaKey, ctrl.pos, 0.03), marked = pvp.locked('me');   // a hair more than on the server: places are sent to it rounded
-  if (!z) { lastOut = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z }; return; }
-  if (!marked || health.dead) return;
-  if (lastOut && Math.hypot(lastOut.x - ctrl.pos.x, lastOut.z - ctrl.pos.z) < 3) {
-    // walked into the edge: you stop there
-    ctrl.pos.x = lastOut.x; ctrl.pos.z = lastOut.z; ctrl.vel.x = 0; ctrl.vel.z = 0;
-  } else if (z.house) return;   // in it already when they were locked out: as in Tibia, nobody throws them out
-  else {
-    // inside already (loaded in, respawned, eyes turned while inside): moved to just outside, on open ground
-    const o = outsideZone(world, areaKey, ctrl.pos.x, ctrl.pos.z);
-    if (o) { ctrl.reset({ x: o.x, y: o.y, z: o.z }, ctrl.facing); prev = ctrl.snapshot(); }
-  }
-  if (zoneWarnT <= 0) { zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked a player, so you can't enter for another ${Math.ceil(pvp.lockLeft('me'))} seconds`}.`, 2.5); }
+  const z = protectedAt(areaKey, ctrl.pos, 0.03);
+  if (!z || !pvp.locked('me') || health.dead) return;
+  if (z.house) return;   // in it already when they were locked out: as in Tibia, nobody throws them out
+  // inside already (loaded in, respawned, eyes turned while inside): moved to just outside, on open ground
+  const o = outsideZone(world, areaKey, ctrl.pos.x, ctrl.pos.z);
+  if (o) { ctrl.reset({ x: o.x, y: o.y, z: o.z }, ctrl.facing); prev = ctrl.snapshot(); }
+  zoneSays(z);
 }
 
 // v0.7.102 (owner): "add a small chest to the home island" and "a 3d statue that looks like the oracle from tibia because
@@ -73952,7 +73957,7 @@ function frameBody(now) {
     if (lev) {   // v0.7.243: Levitate
       if (strafe) ctrl.facing = aimBusy && rig.mode !== 'first' ? combatYaw : rig.yaw;
       else if (lev.kind === 'hover' && !stunned && Math.hypot(wx, wz) > 0.05) ctrl.facing += wrapAngle(Math.atan2(wx, wz) - ctrl.facing) * (1 - Math.exp(-10 * SIM_DT));
-      levStep(SIM_DT, !!e.jump && !stunned);
+      levStep(SIM_DT, !!e.jump && !stunned); stopAtZone(prev);
       acc -= SIM_DT; steps++; simTicks++;
       if (steps > 8) { acc = 0; break; }
       continue;
@@ -73961,6 +73966,7 @@ function frameBody(now) {
       moveX: stunned ? 0 : wx * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), moveZ: stunned ? 0 : wz * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), analog: f.analog, gait: sneak.on || drawingBow ? 'walk' : gait, strafe, aimFacing: aimBusy && rig.mode !== 'first' ? combatYaw : rig.yaw,   /* v0.7.272: in first person the body faces your view */
       jumpPressed: !stunned && !dazed && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !dazed && !!e.dodge && !bUsed,
     }, SIM_DT);
+    stopAtZone(prev);
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
     if (e.dodge && combat.cur && (combat.progress < 0 || combat.progress > 1)) combat.cancel();
     for (const ev of ctrl.events) handleEvent(ev);
@@ -74689,7 +74695,7 @@ function updateWorldSystems(dt, wdt, vis, facing) {
   sysT -= dt;
   if (sysT <= 0) { sysT = 0.25; updatePredators(); }
   M('updateCreatureStructures'); updateCreatureStructures(dt);
-  if (heroEyes) { const e = pvp.eyes('me'); if (heroEyes.mode !== e) heroEyes.set(e); heroEyes.update(dt); }
+  if (heroEyes) { const e = pvp.eyes('me'); if (heroEyes.mode !== e) heroEyes.set(e); heroEyes.group.visible = e !== 'none' && !hero.headHidden; heroEyes.update(dt); }
   else if (hero.loaded) attachHeroEyes();
   M('pvpStatus'); pvpStatus();
   // the note over a body you look at closely

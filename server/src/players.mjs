@@ -185,7 +185,7 @@ function brushed(w, from, to) {
 function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
-  if ((session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
+  if ((ctx.pvp?.barred ? ctx.pvp.barred(session) : session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const save = Math.max(1.5, lull(session, now) + 0.5);     // seconds of walking that may arrive at once: more after a break in the connection (late.mjs)
   const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));

@@ -1,7 +1,9 @@
 // Where players may fight (CM, December 27): everywhere but on the tutorial island and in the houses of the towns, which work like Tibia's protection zones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { spared } from '../src/pvp.mjs';
 import { checkMove } from '../src/players.mjs';
@@ -62,4 +64,25 @@ test('whoever is locked can\'t walk into a house, but out of one', () => {
   const walk = (s, to) => { s.motion = { at: 0, since: 0, budget: 5, groundY: s.pos.y, air: 0, first: false, fixAt: -Infinity, badSince: null, refused: 0 }; return checkMove(ctx, s, { area: 'newisland', yaw: 0, ...to }, 200); };
   const [out, into] = door, go = (locked, from, to) => walk(Object.assign(who(1, 'newisland', from), locked), to);
   assert.equal(go({}, out, into), null); assert.equal(go({ pzLock: true }, out, into), 'zone'); assert.equal(go({ eyes: 'white' }, out, into), 'zone'); assert.equal(go({ pzLock: true }, into, out), null);
+});
+
+// L144: the page counts the seconds for itself, a little behind or ahead of the server. It must never let somebody in first
+test('in the last moment of the ban the server lets them in already', () => {
+  const session = who(1, 'newisland', { x: 0, y: 4, z: 0 }), pvp = { barred: () => true }, c = { ...ctx, pvp };
+  const w = world.get('newisland').world, at = (x) => ({ x, z: midZ, y: w.surfaceAt(x, midZ, floor + 0.4).h });
+  const step = () => { Object.assign(session, { pos: { yaw: 0, ...at(H[0] - 0.3) }, eyes: 'white', motion: { at: 0, since: 0, budget: 5, groundY: at(H[0] - 0.3).y, air: 0, first: false, fixAt: -Infinity, badSince: null, refused: 0 } }); return checkMove(c, session, { area: 'newisland', yaw: 0, ...at(H[0] + 0.3) }, 200); };
+  assert.equal(step(), 'zone'); pvp.barred = () => false; assert.notEqual(step(), 'zone');
+});
+
+const page = fs.readFileSync(GAME_PAGE, 'utf8'), cut = (name) => { const at = page.indexOf(`\nfunction ${name}(`); assert.ok(at > 0, name); return page.slice(at, page.indexOf('\n}\n', at) + 3); };
+test('the page stops you at the edge of a house in the same step, so the server never hears that you were in', () => {
+  const said = [], pos = { x: 0, y: floor, z: midZ }, vel = { x: 1, z: 0 }, banned = { on: true };
+  const c = vm.createContext({ Math, ctrl: { pos, vel }, health: { dead: false }, areaKey: 'newisland', protectedAt: Z.protectedAt, hud: { toast: (t) => said.push(t) }, pvp: { locked: () => banned.on, wanted: () => false, isMarked: () => true, lockLeft: () => 5 }, zoneWarnT: 0 });
+  vm.runInContext(cut('zoneSays') + cut('stopAtZone'), c);
+  const walk = (x0, x1) => { const from = { x: x0, y: floor, z: midZ }; pos.x = x1; vel.x = 1; c.stopAtZone(from); return pos.x; };
+  const out = H[0] - 0.05, into = H[0] + 0.05;
+  assert.equal(walk(out, into), out); assert.equal(vel.x, 0); assert.match(said[0], /can't enter while your eyes glow/);
+  assert.equal(walk(into, out), out, 'out again is free'); assert.equal(walk(into, into + 0.1), into + 0.1, 'and so is walking about inside'); assert.equal(walk(out - 9, into), into, 'no step at all');
+  banned.on = false; assert.equal(walk(out, into), into);
+  assert.equal(page.match(/ stopAtZone\(prev\);/g).length, 2, 'after walking and after levitating');
 });
