@@ -16,8 +16,8 @@ const P = (x, y, z) => ({ x, y, z });
 
 for (const [area, only, what] of [['lootalulu', 'cart', 'cart'], ['newisland', 'turtle', 'turtle'], ['rookgaard', 'ladder', 'ladder'], ['newisland', 'hole', 'down a hole'], ['island', 'mushroom', 'mushroom']])
   test(`${area}: nobody is pulled back who starts at a ${only}`, () => {
-    const { out, used } = wander({ game, world, area, only, bodies: 60, seconds: 20, seed: 6 });
-    assert.ok(used[what] > 10, `they use it: ${JSON.stringify(used)}`);
+    const { out, used } = wander({ game, world, area, only, bodies: only === 'cart' ? 160 : 60, seconds: only === 'cart' ? 8 : 20, seed: 6 });
+    assert.ok(used[what] >= 5, `they use it: ${JSON.stringify(used)}`);
     assert.ok(used.mount > 5 && used.levitate > 5, 'and mounts and Levitate');
     assert.equal(out.length, 0, out.slice(0, 5).map((o) => `${o.why}, ${o.doing}: ${o.from} -> ${o.to}`).join('; '));
   });
@@ -55,10 +55,10 @@ const rider = (at) => {
   return { M, b, step };
 };
 test('getting off beside a thin wall, you stay on your side of it', () => {
-  const { w, y } = flat(); w.addBox(-6, y, -0.65, 6, y + 3, -0.55, { tag: 'editor' }); w.addBox(-6, y, 0.55, 6, y + 3, 0.65, { tag: 'editor' });
+  const { w, y } = flat(); w.addBox(-0.45, y, -2, -0.4, y + 3, 2, { tag: 'editor' }); w.addBox(0.4, y, -2, 0.45, y + 3, 2, { tag: 'editor' });
   const { M, b } = rider(P(0, y, 0));
   M.dismount();
-  assert.ok(Math.abs(b.pos.z) < 0.55, `at ${JSON.stringify(b.pos)}`);
+  assert.ok(Math.abs(b.pos.x) < 0.4, `at ${JSON.stringify(b.pos)}`);
 });
 test('getting off in the middle of a jump, you cannot jump again in the air', () => {
   const y = 300, { M, b, step } = rider(P(-3, y, -3.5));

@@ -68,7 +68,7 @@ export function pageMoves({ game, world, area, now, rnd = Math.random }) {
   const M = {
     turtles, spots: [], api: c.api,
     get ctrl() { return c.ctrl; }, set ctrl(b) { c.ctrl = b; },
-    reset() { c.api.clear(); for (const t of turtles) { t.rec.busy = false; t.rec.home(); } },
+    reset() { c.api.clear(); for (const t of c.cartTracks) c.cartPlace(t, t.home); for (const t of turtles) { t.rec.busy = false; t.rec.home(); } },
     /** climbs on a pet standing at p that runs `speed` times as fast; off again: Dodge */
     mount(p, speed) { const pet = { ...p, pet: true, petRec: {}, radius: 0.5, def: { name: 'Pet', speed } }; c.creatures.list = [pet]; c.mountStart(pet); return !!c.api.mount; },
     dismount() { c.mountEnd(); },
