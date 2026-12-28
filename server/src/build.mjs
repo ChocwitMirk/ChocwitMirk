@@ -26,6 +26,7 @@ import { tooFast } from './chat.mjs';
 import { soldBy } from './tools.mjs';
 import { place as movePlayer } from './players.mjs';
 import { decorDef, decorChoice } from './decor.mjs';
+import { PIECE_KINDS } from '../shared/protocol.mjs';
 
 const ROW = 'build';               // world_objects.kind
 const SLEEP_REACH = 3;              // metres to a bed, as bedNear
@@ -88,6 +89,7 @@ class Area {
     b.trees = { shake() {}, fell: (n) => { n.felled = true; n.back = performance.now() / 1000 + TREE_BACK; } };
     b.seedNodes();
     this.nodes = b.nodes;
+    this.strange = [];             // L166, load()
     this.down = new Set();         // trees, rocks and bushes that are used up for now
   }
 
@@ -164,7 +166,7 @@ class Area {
   lower(gone) {
     const left = [];
     for (const q of this.b.pieces) {
-      if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone)) continue;
+      if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone) || (!gone && this.byStrange(q))) continue;
       left.push({ ...q });
       q.y = this.b.landing(q);
       this.b.collide(q);
@@ -175,13 +177,22 @@ class Area {
   }
 
   load(now) {
-    for (const r of this.ctx.db.worldObjects.forArea(this.key)) if (r.kind === ROW) this.b.addPiece({ ...r.data, id: r.id, owner: r.ownerId });
+    const strange = this.strange = [];   // L166: pieces that only a later version knows, after an update was taken back. They stay in the database until it returns
+    for (const r of this.ctx.db.worldObjects.forArea(this.key)) if (r.kind === ROW) {
+      if (!this.knows(r.data)) { strange.push(r.data); continue; }
+      if (r.data.it) this.ctx.game['app/game/inventory.js'].knowStrange({ chest: [r.data.it] });   // on a display stand
+      this.b.addPiece({ ...r.data, id: r.id, owner: r.ownerId });
+    }
+    if (strange.length) this.ctx.log.warn(`${this.key}: ${strange.length} building piece${strange.length > 1 ? 's are' : ' is'} from a newer version of the game. Nobody sees them now, and they are back with that version`);
     this.wear(now);
-    // rules or land that changed with an update may have left something in the air
-    for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p))) this.destroy(p, 'fell down');
+    // rules or land that changed with an update may have left something in the air. (Not what one of those pieces may hold up)
+    for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p)) && !this.byStrange(p)) this.destroy(p, 'fell down');
     this.lower();
     return this.b.pieces.length;
   }
+  /** L166: is this a piece this version has? */
+  knows(d) { const { TIER_HP } = this.ctx.game['app/game/build.js']; return d.kind === 'decor' ? !!decorDef(d.d) : PIECE_KINDS.includes(d.kind) && !!TIER_HP[d.tier]; }
+  byStrange(p) { return this.strange.some((q) => flat(p, q) < 11); }
   wear(now) { for (const p of [...this.b.pieces]) if (!p.gone) this.b.decay(p, now); }
   /** only hits need saving: wear follows from `rep`, the time of the last repair */
   saveHits() {

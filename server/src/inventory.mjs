@@ -41,6 +41,7 @@ function bagOf(ctx, session) {
   if (!b) {
     const c = session.character;
     c.data.inv ||= {};
+    ctx.game['app/game/inventory.js'].knowStrange(c.data.inv);   // things from a later version, after an update was taken back (L166)
     b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
@@ -169,6 +170,7 @@ function groundOf(ctx, area) {
   if (!g) {
     areas.set(area, g = new Map());
     for (const r of ctx.db.worldObjects.forArea(area)) if (r.kind === KIND) { const { unseen, ...it } = r.data; g.set(r.id, { gid: r.id, ...it }); }
+    for (const it of g.values()) { const all = [[it.item, it.n], ...it.inside || []]; ctx.game['app/game/inventory.js'].knowStrange({ chest: all.map(([id]) => id), chestStack: Object.fromEntries(all.filter(([, n]) => n > 1)) }); }   // L166
   }
   return g;
 }
@@ -362,6 +364,9 @@ function act(session, msg, ctx) {
   const id = box === 'bag' ? inv.L.bag[i] : box === 'chest' ? inv.data.chest[i] : inv.L.equip[slotOk(rest)];
   // the game may have asked before it heard of the last change: never act on another item than the one it means
   if (id === undefined || id !== msg.item || !ctx.game['app/game/inventory.js'].itemById(id)) { bagOf(ctx, session).dirty = true; throw new Refuse('That item is not there any more.'); }
+
+  // L166: put away and taken out like anything else, but whoever put it down or used it up would have lost it
+  if (ctx.game['app/game/inventory.js'].itemById(id).strange && msg.op !== 'move' && msg.op !== 'unequip') throw new Refuse('This is from a newer version of the game. Keep it: when that version is back, you can use it again.');
 
   const what = msg.op === 'move' ? `${box}>${toBox}` : `${msg.op}:${box}`;
   if (what === 'drop:bag') {
