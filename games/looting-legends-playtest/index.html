@@ -56560,7 +56560,7 @@ class Raids {
   keepGoods() {
     const L = this.live, c = this.ctx, B = this.bodies || (this.bodies = []);
     if (!L && !B.length && !this.s.goods) return;
-    if (L) for (const r of L.list) if (r.dead && !r.escaped && r.carrying && r.carrying.id && !r.noted) { r.noted = true; const it = (r.loot || []).find((l) => l.id === r.carrying.id); if (it) B.push({ r, it }); }
+    if (L) for (const r of L.list) if (r.dead && !r.escaped && r.carrying && r.carrying.n && !r.noted) { r.noted = true; const it = (r.loot || []).find((l) => l.id === r.carrying.id); if (it) B.push({ r, it }); }
     const back = !L && !B.length && this.s.goods ? this.s.goods.slice() : [];      // the game was closed
     for (const b of [...B]) {
       const taken = !(b.r.loot || []).includes(b.it), gone = !c.creatures.list.includes(b.r);
@@ -56836,8 +56836,8 @@ class Raids {
   /** the report of a raid if it ended now */
   reportOf(L, how) {
     // v0.7.404: raiders still carrying something when the raid ends take it with them
-    const leaving = L.list.filter((r) => !r.dead && r.carrying && r.carrying.id).map((r) => r.carrying);
-    const stolen = [...(L.lostGoods || []), ...leaving].filter((g) => g.id);
+    const leaving = L.list.filter((r) => !r.dead && r.carrying && r.carrying.n).map((r) => r.carrying);
+    const stolen = [...(L.lostGoods || []), ...leaving].filter((g) => g.n);   // by how many: 0 is an item too, the Destroy Magic Wall rune
     // v0.7.408: what the raid cost your buildings, counted from what stood when it began: a piece that burns down after the
     // raider that lit it has gone counts too (blows alone missed those).
     if (L.had && this.ctx.area() !== RAID_CONFIG.home) {   // L82: what fell or burnt down before you left, from the saved buildings
