@@ -6,6 +6,7 @@
 //                 through setDecorApi. Each one is unlocked by the game's rule: Grizzly Adams' missions for trophies, the
 //                 home island quest's chapters, a kit from the bench. A display stand takes a piece of gear from the bag.
 //   crafting      `craft { id }` at your own crafting bench (a decoration, w_bench): furniture and loot chest kits, the glider.
+//   smelting      `craft { id }` at your own furnace (w_furnace, F162): farm-tools.js SMELT, iron ore and gold nuggets into ingots.
 //   upgrades      `craft { slot }` at the bench: +1 to +3 for what you wear or hold, per kind of item for this character
 //                 (L.upg[item id], as in the game). The game's inventory.js reads it through upgradeHook (attack, defence,
 //                 armour), so the server's own fights count it.
@@ -23,7 +24,7 @@ const TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks 
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
 ];
-// ok(u): u = { missions, hq (L.homeQuest), bag }
+// ok(u): u = { missions, hq (L.homeQuest), bag, furnace (Farmer John has upgraded a tool) }
 const hq = (u) => u.hq || {}, home = (u) => (hq(u).step || 0) >= 6, cave = (u) => !!hq(u).cave;
 export const DECOR = [];
 for (const [id, , name, mi] of TROPHIES) DECOR.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, ok: (u) => u.missions >= mi });
@@ -46,6 +47,7 @@ K('f_bench', 'Furniture', 'Long bench', [1.6, 0.48, 0.4], 40319);
 K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
 K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
 DECOR.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true });
+DECOR.push({ id: 'w_furnace', cat: 'Workshop', name: 'Furnace', box: [1.3, 1.5, 1.1], cost: { stone: 40, wood: 10 }, ok: (u) => u.furnace });   // farm-tools.js FURNACE
 DECOR.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave });
 DECOR.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave });
 DECOR.push({ id: 'stand', cat: 'Display', name: 'Display stand', box: [0.7, 1.0, 0.7], cost: { wood: 8, stone: 6 }, ok: home });
@@ -53,7 +55,7 @@ const BY_ID = new Map(DECOR.map((D) => [D.id, D]));
 export const decorDef = (id) => BY_ID.get(id) ?? null;
 
 /** what decides this character's unlocks */
-const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag });
+const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag, furnace: ctx.game['app/game/farm-tools.js'].furnaceKnown(inv.L) });
 
 /** the entry for a decoration this player wants to place, as the game's decorList offers it, or why not.
  *  it: the item for a display stand. A kit in the bag is used first (free); else the materials, once unlocked. */
@@ -123,10 +125,11 @@ function craft(session, msg, ctx) {
   if (!session.character || session.dead) return;
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
   try {
-    if (!decorNear(ctx, session, ['w_bench'], BENCH_REACH)) throw new Refuse('Stand at your crafting bench.');
+    const { SMELT, FURNACE } = ctx.game['app/game/farm-tools.js'], smelt = SMELT.find((q) => q.id === msg.id);
+    if (smelt ? !decorNear(ctx, session, [FURNACE.id], FURNACE.reach) : !decorNear(ctx, session, ['w_bench'], BENCH_REACH)) throw new Refuse(`Stand at your ${smelt ? 'furnace' : 'crafting bench'}.`);
     const inv = inventoryOf(ctx, session), { itemById, upgradeBonus } = ctx.game['app/game/inventory.js'];
     if (msg.id != null) {   // main.js craftItem
-      const r = CRAFT.find((q) => q.id === msg.id);
+      const r = smelt || CRAFT.find((q) => q.id === msg.id);
       if (!r) throw new Refuse('The bench can\'t make that.');
       const it = itemById(r.id);
       if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) throw new Refuse(`You already have a ${it.name}.`);
@@ -134,7 +137,7 @@ function craft(session, msg, ctx) {
       const spent = Object.keys(r.cost).filter((m) => have(inv, m) === r.cost[m]).map((m) => MAT[m]);   // the last of a material frees its place
       if (!inv.roomFor([[r.id, 1]], spent)) throw new Refuse(inv.fullText());
       change(ctx, [session], () => { pay(inv, r.cost); if (!inv.give(r.id, 1)) throw new Refuse('Your backpack is full.'); });
-      return say(`You craft ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}.`);
+      return say(`You ${smelt ? 'smelt' : 'craft'} ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}.`);
     }
     // main.js upgradeItem
     if (!UPGRADE.slots.includes(msg.slot)) throw new Refuse('Nothing in that slot.');
