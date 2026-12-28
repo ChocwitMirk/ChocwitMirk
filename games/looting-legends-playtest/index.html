@@ -10018,6 +10018,16 @@ function makeCaveVolume(data, heightAt) {
     return Infinity;
   }
 
+  /** F156: how far a camera can go from o along d (at most `max`) and still have rock no nearer than `room` on any side. A ray that runs along a wall never
+   *  meets it, and the camera then looked out through it. In a narrow place less room will do: most of what there is at o. */
+  function cameraRoom(o, d, max, room = 0.45) {
+    const at = (t) => { const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t; return -carve(x, y, z); };
+    room = Math.min(room, at(0) * 0.8); if (open || !(room > 0)) return max;      // an open cave: out in the air there is room, though nothing is carved
+    let t = max, have = at(t); if (have >= room) return max;
+    while (t > 0) { const u = Math.max(0, t - 0.15), h = at(u); if (h >= room) return u + (t - u) * (h - room) / (h - have || 1); t = u; have = h; }
+    return 0;
+  }
+
   // ---- the mesh: surface nets over a voxel grid. Plain arrays: { pos, nrm, col, idx } (linear colours).
   // v0.7.307: one grid over the box round ALL the caves got coarse once an island had caves far apart (Lootalulu: 2.3 m
   // cells, Kyra with the new caves: 2.9 m; the walls went blocky). Now the caves are meshed in 32 m tiles, each only as tall
@@ -10143,7 +10153,7 @@ function makeCaveVolume(data, heightAt) {
     for (const s of segs) if (s.room && x > s.min[0] - 2 && x < s.max[0] + 2 && z > s.min[2] - 2 && z < s.max[2] + 2 && y > s.min[1] - 2 && y < s.max[1] + 1) return true;
     return false;
   }
-  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, hasFloor, floorBelow, ceilingAbove, pushOut, raycast, mesh, meshSteps, floorSpots };
+  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, hasFloor, floorBelow, ceilingAbove, pushOut, raycast, cameraRoom, mesh, meshSteps, floorSpots };
 }
 
 return { get makeCaveVolume() { return makeCaveVolume; } };
@@ -12907,7 +12917,9 @@ class CameraRig {
     if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
     const back = fwd.clone().negate();
     const hit = this.world.raycast(origin.toArray(), back.toArray(), wantDist + 0.3, 0.22);
-    const allowed = Math.max(0.35, Math.min(wantDist, hit - 0.08));
+    let far = Math.min(wantDist, hit - 0.08);
+    const cave = this.world.caves; if (cave && far > 0.35 && cave.under(origin.x, origin.y, origin.z)) far = cave.cameraRoom(origin.toArray(), back.toArray(), far);
+    const allowed = Math.max(0.35, far);
     this.obstructed = allowed < wantDist - 0.05;
     this.wantDist = wantDist;
     // pull in fast, ease back out slowly: no popping when passing pillars
@@ -44292,6 +44304,26 @@ function addEditorCollision(world, o, def, parts, M, drawn = null) {
 }
 
 /**
+ * F156: a cliff in a cave can be so tall that it comes out of the ground above. From up there the caves aren't drawn (view/cull.js), so what sticks out is
+ * drawn a second time, in the same place, on its own. Gives those copies of `im`, or null.
+ */
+function sticksOut(world, im) {
+  const P = im.geometry.attributes.position, M = new THREE.Matrix4(), v = new THREE.Vector3(), out = [];
+  if (!im.geometry.boundingSphere) im.geometry.computeBoundingSphere();
+  for (let i = 0; i < im.count; i++) {
+    im.getMatrixAt(i, M); const b = im.geometry.boundingSphere, r = b.radius * M.getMaxScaleOnAxis(); v.copy(b.center).applyMatrix4(M);
+    let low = Infinity; for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) { const h = world.terrainHeight(v.x + x * r, v.z + z * r); if (Number.isFinite(h)) low = Math.min(low, h); }
+    if (v.y + r < low - 1) continue;      // far below: most are
+    for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(M); if (v.y > world.terrainHeight(v.x, v.z)) { out.push(i); break; } }
+  }
+  if (!out.length) return null;
+  const c = new THREE.InstancedMesh(im.geometry, im.material, out.length), q = new THREE.Color();
+  out.forEach((i, k) => { im.getMatrixAt(i, M); c.setMatrixAt(k, M); if (im.instanceColor) { im.getColorAt(i, q); c.setColorAt(k, q); } });
+  c.computeBoundingSphere(); c.castShadow = im.castShadow; c.receiveShadow = im.receiveShadow; c.name = im.name + ' (out of the ground)'; c.userData.sharedMapItem = true; c.raycast = () => {};      // the cave's own one answers
+  return c;
+}
+
+/**
  * Draw the editor objects of the current area (world.rook.meta.editorObjects, written by sim/cmworld.js) and add their
  * collision. Returns { drawn, missing: { assetId: count } }.
  */
@@ -44315,7 +44347,7 @@ function* editorObjectSteps(world, group) {
   const waters = [];
   for (const part of [up, down]) {
   if (!part.length) continue;
-  const holder = new THREE.Group();
+  const holder = new THREE.Group(), caves = part === down;
   holder.name = part === down ? 'editor objects (caves)' : 'editor objects';
   if (part === down) holder.userData.keep = holder.userData.deep = true; else holder.userData.surface = true;
   group.add(holder);
@@ -44387,6 +44419,7 @@ function* editorObjectSteps(world, group) {
           im.name = id;
           if (part.mat.userData.wallTex) simplify(lib, im);
           holder.add(im);
+          if (caves && world.terrainHeight && typeof document !== 'undefined') { const out = sticksOut(world, im); if (out) group.add(out); }
         }
       }
       for (let i = 0; i < objs.length; i++) boxes += addEditorCollision(world, objs[i], def, house ? house.collide : parts, mats[i]);
@@ -44444,7 +44477,7 @@ function simplify(lib, im) {
   setTimeout(wait, 500);
 }
 
-return { get editorLibrary() { return editorLibrary; }, get editorLibraryInfo() { return editorLibraryInfo; }, get hasEditorAsset() { return hasEditorAsset; }, get GATHER() { return GATHER; }, get addEditorCollision() { return addEditorCollision; }, get inCave() { return inCave; }, get attachEditorObjects() { return attachEditorObjects; }, get editorObjectSteps() { return editorObjectSteps; } };
+return { get sticksOut() { return sticksOut; }, get editorLibrary() { return editorLibrary; }, get editorLibraryInfo() { return editorLibraryInfo; }, get hasEditorAsset() { return hasEditorAsset; }, get GATHER() { return GATHER; }, get addEditorCollision() { return addEditorCollision; }, get inCave() { return inCave; }, get attachEditorObjects() { return attachEditorObjects; }, get editorObjectSteps() { return editorObjectSteps; } };
 })();
 
 // ===== app/view/weathered-stone.js
