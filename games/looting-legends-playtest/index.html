@@ -48140,10 +48140,10 @@ return { get InventoryUI() { return InventoryUI; } };
 __M["app/game/mage-guild.js"] = (() => {
 // F160 (CM: "Mana potions can be cheaper for mages if they complete the mage guild quest"). The Mages' Guild: the keepers of the seven
 // magic shops. A Sorcerer or Druid gets a guild letter from any of them and has all seven seal it; from then on mana potions cost a
-// mage GUILD_CUT less in every shop. The quest, its name and the share are PROVISIONAL (C7 and Q103 in TASKS.md).
+// mage GUILD_CUT less in every shop. Half price is CM's (C7); the quest and its name are PROVISIONAL (Q103 in TASKS.md).
 // State: inv.data.mageGuild = { seals: [names] }, for the whole character: Sorcerer and Druid share it, other classes pay the full price.
 const { TOWN_SHOPS } = __M["app/data/npcs.js"];
-const GUILD_CUT = 0.2, GUILD_POTIONS = [7620, 7589, 7590];
+const GUILD_CUT = 0.5, GUILD_POTIONS = [7620, 7589, 7590];
 const KEEPERS = TOWN_SHOPS.map(([area, town, name]) => ({ name, place: town + (area === 'newisland' ? ' on Kyra' : town === 'Svargrond' ? ' on the ice island' : '') }));
 const isMage = (inv) => inv.current === 'sorcerer' || inv.current === 'druid';
 const seals = (inv) => { const g = inv.data && inv.data.mageGuild, L = g && Array.isArray(g.seals) ? g.seals : []; return KEEPERS.filter((k) => L.includes(k.name)); };
