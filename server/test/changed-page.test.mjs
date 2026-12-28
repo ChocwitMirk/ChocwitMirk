@@ -93,7 +93,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
     look: [{ look: { outfit: 'necromancer', height: 50, dress: { style: 'x', hat: 'crown', addons: ['1', '2'] }, skin: '<b>' } }],
     attack: [{ target: { nid: pet.nid }, kind: 'melee' }, { target: { player: cheat.id }, kind: 'melee' }, { target: { nid: 999999 }, kind: 'wand' }],
     shoot: [{ move: 'bowShot', x: 4000, z: 4000 }, { move: 'stoneThrow' }, { move: 'constructor' }], chop: [{ x: C0.x, z: C0.z }],
-    cast: [{ spell: 'constructor' }, { spell: 'conjureArrow' }, { spell: 'beacon' }, { spell: 'shapeshift' }], rune: [{ rune: 'suddenDeath' }, { rune: 'chameleon' }, { rune: 'magicWall', x: P.x, z: P.z }],
+    cast: [{ spell: 'constructor' }, { spell: 'conjureArrow' }, { spell: 'beacon' }, { spell: 'shapeshift' }], makerune: [{ rune: 'sd' }, { rune: 'constructor' }], rune: [{ rune: 'suddenDeath' }, { rune: 'chameleon' }, { rune: 'magicWall', x: P.x, z: P.z }],
     star: [{ id: 'stride' }, { id: 'constructor' }], point: [{}, {}], playas: [{ vocation: 'druid' }, { vocation: 'monk' }, { vocation: 'constructor' }], card: [{ d: 'constructor' }], falcon: [{}], noticed: [{ id: 'classes999' }, { id: 'constructor' }],
     hq: [{ act: 'chart' }, { act: 'light' }, { act: 'cave' }], chest: [{}], bridge: [{ i: 0 }, { i: 999 }], airdrop: [{}], pluck: [{ yaw: 0 }],
     dis: [{ d: { k: 'l', n: 'Demon' } }, { d: { k: 'i', id: 2400, n: 1e9 } }],
