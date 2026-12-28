@@ -48078,7 +48078,14 @@ class InventoryUI {
     this.el.querySelectorAll('[data-pic]').forEach((e) => { const [id, n] = e.dataset.pic.split(':'), it = itemById(+id), u = it && this.iconFor && this.iconFor(it, +n), was = e.querySelector('img'); if (u && !(was && was.getAttribute('src') === u)) e.innerHTML = this.itemPic(it, +n); });
   }
 
+  /** The question box goes where you scrolled to, not at the top (M35) */
+  placeAsk() { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }
+
   render() {
+    // L156: a list to pick from (choose) stays as it was drawn. The panel is drawn again all the time, as your mana comes back, and that
+    // took the list out from under a finger that was scrolling it, and put it back at its top
+    if (this.open && this.ask && this.ask.done && this.askDrawn === this.ask && this.el.querySelector('.inv-ask .inv-opts')) { this.placeAsk(); return; }
+    this.askDrawn = this.ask;
     const inv = this.inv, L = inv.L, lvl = inv.level;
     const chestWhy = this.chestAccess();
     if (chestWhy) this.chestOpen = false;        // walked away from the house / depot
@@ -48157,7 +48164,7 @@ class InventoryUI {
         <div class="inv-opts">${this.itemOptions(this.ask.item).map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div></div></div>`
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
-    { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }   // M35: where you scrolled to, not at the top
+    this.placeAsk();
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
