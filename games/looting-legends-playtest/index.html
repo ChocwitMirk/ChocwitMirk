@@ -73476,8 +73476,9 @@ window.__distance = { OWN_FADE, ownFade, ownFadeEase, fadeOwn, fireShot, loadedA
 input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
 input.onLockChange = (locked) => {
+  if (locked && menu.open) { input.releaseLock(); return; }   // L165: the settings are open: the mouse belongs to them, or no button of theirs can be pressed
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !askEl && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
+  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && !diving.trip && reportEl.hidden && !askEl && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
