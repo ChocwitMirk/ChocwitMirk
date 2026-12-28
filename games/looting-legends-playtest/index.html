@@ -8273,6 +8273,10 @@ function magicShopDef(name, town, banker, colors, greet) {
       { keywords: ['runes'], action: 'say', onlyFocus: true, text: 'I sell these runes: ' + list('runes') + '. Say the name of one to buy it, or ask to trade. You need the level and magic level to use a rune.', children: group('runes') },
       { keywords: ['potions', 'mana', 'health'], action: 'say', onlyFocus: true, text: 'Potions: ' + list('potions') + '.', children: group('potions') },
       { keywords: ['wands', 'rods'], action: 'say', onlyFocus: true, text: 'Wands for sorcerers, rods for druids: ' + list('wands') + '. I buy old ones back, too.', children: group('wands') },
+      { keywords: ['guild', 'quest', 'mission', 'seal', 'letter'], action: 'info', topic: 'mage-guild', text: '', children: [
+        { keywords: ['yes'], action: 'info', topic: 'mage-guild-yes', text: '', children: [] },
+        { keywords: ['no'], action: 'say', reset: true, text: 'As you wish. The guild is patient.', children: [] },
+      ] },
       { keywords: ['job', 'name'], action: 'say', text: `I am ${name}, keeper of the magic shop of ${town}. Runes, potions, wands and rods.`, children: [] },
       { keywords: ['bank', 'banker', 'gold', 'money'], action: 'say', text: `${banker} the banker is just over there. Your gold is safe with him.`, children: [] },
       ...group('runes'), ...group('potions'), ...group('wands'),
@@ -48134,6 +48138,42 @@ function levelForExp(exp) { let L = 1; while (expForLevel(L + 1) <= exp) L++; re
 return { get InventoryUI() { return InventoryUI; } };
 })();
 
+// ===== app/game/mage-guild.js
+__M["app/game/mage-guild.js"] = (() => {
+// F160 (CM: "Mana potions can be cheaper for mages if they complete the mage guild quest"). The Mages' Guild: the keepers of the seven
+// magic shops. A Sorcerer or Druid gets a guild letter from any of them and has all seven seal it; from then on mana potions cost a
+// mage GUILD_CUT less in every shop. The quest, its name and the share are PROVISIONAL (C7 and Q103 in TASKS.md).
+// State: inv.data.mageGuild = { seals: [names] }, for the whole character: Sorcerer and Druid share it, other classes pay the full price.
+const { TOWN_SHOPS } = __M["app/data/npcs.js"];
+const GUILD_CUT = 0.2, GUILD_POTIONS = [7620, 7589, 7590];
+const KEEPERS = TOWN_SHOPS.map(([area, town, name]) => ({ name, place: town + (area === 'newisland' ? ' on Kyra' : town === 'Svargrond' ? ' on the ice island' : '') }));
+const isMage = (inv) => inv.current === 'sorcerer' || inv.current === 'druid';
+const seals = (inv) => { const g = inv.data && inv.data.mageGuild, L = g && Array.isArray(g.seals) ? g.seals : []; return KEEPERS.filter((k) => L.includes(k.name)); };
+const guildDone = (inv) => seals(inv).length === KEEPERS.length;
+/** what this character pays for something in a shop */
+const guildPrice = (inv, item, price) => (GUILD_POTIONS.includes(item) && inv && isMage(inv) && guildDone(inv) ? Math.round(price * (1 - GUILD_CUT)) : price);
+const missing = (inv) => { const have = seals(inv); return KEEPERS.filter((k) => !have.includes(k)).map((k) => `${k.name} in ${k.place}`).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+/** a keeper's answer about the guild. step: 'ask' | 'yes'. Returns { text, ask, sealed, joined } */
+function guildTalk(inv, keeper, step) {
+  const share = Math.round(GUILD_CUT * 100) + '%', have = seals(inv);
+  if (!isMage(inv)) return { text: "The Mages' Guild? That is for Sorcerers and Druids. We keepers of the magic shops look after our own." };
+  if (guildDone(inv)) return { text: `You are one of us. Mana potions cost you ${share} less in every magic shop.` };
+  if (!have.length && step !== 'yes') return { ask: true, text: `We keepers of the seven magic shops are the Mages' Guild. Our members pay ${share} less for mana potions. To join, carry a guild letter to all seven of us, and let each one seal it. Shall I write yours?` };
+  if (have.some((k) => k.name === keeper)) return { text: `My seal is on your letter: ${have.length} of ${KEEPERS.length}. You still need ${missing(inv)}.` };
+  inv.data.mageGuild = { seals: [...have.map((k) => k.name), keeper] };
+  if (guildDone(inv)) return { sealed: true, joined: true, text: `The last seal! Welcome to the Mages' Guild. From now on mana potions cost you ${share} less, in every magic shop.` };
+  return { sealed: true, text: `${have.length ? 'Your guild letter? Here is my seal' : 'Here is your guild letter, with my seal on it'}: ${have.length + 1} of ${KEEPERS.length}. You still need ${missing(inv)}.` };
+}
+/** its line in the Quest Log, or null */
+function guildRow(inv) {
+  if (!isMage(inv) || guildDone(inv)) return null;
+  const n = seals(inv).length;
+  return ["The Mages' Guild", n ? `Seals on your guild letter: ${n}/${KEEPERS.length}. Ask about the guild: ${missing(inv)}.` : `Ask the keeper of any magic shop about the guild. Members pay ${Math.round(GUILD_CUT * 100)}% less for mana potions.`];
+}
+
+return { get GUILD_CUT() { return GUILD_CUT; }, get GUILD_POTIONS() { return GUILD_POTIONS; }, get KEEPERS() { return KEEPERS; }, get guildDone() { return guildDone; }, get guildPrice() { return guildPrice; }, get guildTalk() { return guildTalk; }, get guildRow() { return guildRow; } };
+})();
+
 // ===== app/game/npc.js
 __M["app/game/npc.js"] = (() => {
 
@@ -48141,6 +48181,7 @@ __M["app/game/npc.js"] = (() => {
 // Say "hi" to get their attention, then use their keywords (shown as buttons,
 // or type them), "bye" to leave. Dialogue comes from the server files (data/npcs.js).
 const { NPCS, TOWN_SHOPS } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS
+const { guildPrice } = __M["app/game/mage-guild.js"];
 const { makeModelFromType } = __M["app/view/creature-models.js"];
 const HOL = __M["app/game/holidays.js"];
 
@@ -48549,7 +48590,8 @@ class Npcs {
       this.npcSay(n, (r && typeof r === 'object' ? r.text : r) || k.text);
     } else if (k.action === 'say') {
       n.node = k.reset || !k.children.length ? null : k;
-      this.npcSay(n, k.text);
+      const b = k.children.find((c) => c.action === 'buy');   // "Do you want to buy a mana potion for 50 gold?": what it costs you
+      this.npcSay(n, b ? k.text.replace(`for ${b.price} gold`, `for ${guildPrice(this.inv, b.item, b.price)} gold`) : k.text);
     } else if (k.action === 'travel') {
       // the ship sails: a moment for "Set the sails!", then off to the other area.
       // travelBlock (main.js) can refuse first, e.g. the blood stains of a fresh PvP fight
@@ -48576,7 +48618,7 @@ class Npcs {
     } else if (k.action === 'buy') {
       // v0.7.22: shops (Xodet): pay, then it goes into your backpack
       n.node = null;
-      this.buy(n, k);
+      this.buy(n, { ...k, price: guildPrice(this.inv, k.item, k.price) });
     } else if (k.action === 'gift') {
       const inv = this.inv; n.node = null;
       let given = false; try { given = localStorage.getItem('ll-' + k.flag) === '1'; } catch (_) { /* storage off */ }
@@ -48613,7 +48655,8 @@ class Npcs {
   // ---- v0.7.105 (owner): "NPCs that sell things should also have a little button for "shop" that brings up a shop
   // menu to purchase things ... The shop menu should have pictures next to the items and prices".
   // An NPC's def.shopList ({ item, n, price, what, note }) is its menu; without one, its 'buy' keywords make the menu.
-  shopRows(n) {
+  shopRows(n) { return this.allRows(n).map((r) => { const price = guildPrice(this.inv, r.item, r.price); return price === r.price ? r : { ...r, price }; }); }
+  allRows(n) {
     if (n.def.shopList) return n.def.shopList;
     const rows = [], seen = new Set();
     const walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy' && !seen.has(k.item + ':' + k.n)) { seen.add(k.item + ':' + k.n); rows.push({ item: k.item, n: k.n || 1, price: k.price, what: k.what }); } walk(k.children); } };
@@ -61626,6 +61669,7 @@ function questRows() {
     ]),
     ...hqRows(),
     ...jobRows(),
+    ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
@@ -63678,6 +63722,14 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
   const r = step ? mirnTalk(inv.L, step, mirnCtx) : null; if (!r) return null;
   if (r.give) { if (!inv.giveOrStore(r.give, 1)) { r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(overPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
   inv.changed(); return r;
+}; }
+// F160: the Mages' Guild (game/mage-guild.js)
+const { guildTalk, guildRow, guildDone } = __M["app/game/mage-guild.js"];
+{ const info6 = npcs.info; npcs.info = (npc, k) => {
+  if (!/^mage-guild/.test(k.topic || '')) return info6(npc, k);
+  const r = guildTalk(inv, npc.name, k.topic === 'mage-guild-yes' ? 'yes' : 'ask');
+  if (r.sealed) { inv.changed(); if (r.joined) questSound(); else itemSound(); }
+  return r;
 }; }
 
 // ---- v0.7.328 (Freddy: "After you get to the main island areas, the main quest line is to unlock your new home island which is
@@ -68429,11 +68481,11 @@ if (ONLINE) {
     const news = () => {
       const D = inv.data, L = inv.L, was = known, q = known = {
         L, bag: !!L.seahorseBag, net: L.quests && L.quests.net && L.quests.net.s === 'done', mirn: L.mirn && L.mirn.quest === 'done', home: (L.homeQuest || {}).step || 0, chart: !!(L.homeQuest || {}).chart, cave: !!(L.homeQuest || {}).cave,
-        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0, orbs: bagCount(FT.ORB),
+        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0, orbs: bagCount(FT.ORB), guild: guildDone(inv),
       };
       if (!was) return;
       const say = (text, color = '#ffe27a') => { try { spellFx.text(overPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
-      if (q.voyage && !was.voyage || q.missions > was.missions) questSound();
+      if (q.voyage && !was.voyage || q.missions > was.missions || q.guild && !was.guild) questSound();
       if (q.trial && !was.trial) { itemSound(); say('+2 hours of training', '#ffd27a'); }
       if (q.gifts > was.gifts) itemSound();
       if (was.L !== L) return;                 // another class: its own quests
