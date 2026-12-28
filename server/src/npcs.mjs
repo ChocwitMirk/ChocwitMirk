@@ -8,6 +8,7 @@ import { tooFast } from './chat.mjs';
 import { trainerSpot } from './training.mjs';
 import { becomeClass, change, classChanged, inventoryOf, Refuse } from './inventory.mjs';
 import { bestLevel, captainTalk, kitnoOf, missionReward } from './quests.mjs';
+import { battleLeft } from './sleepers.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const more = (def) => Math.max(0, (def?.reach || 0) - TALK);   // someone you can speak to from further off (L43: the captain, from the end of the dock)
@@ -152,7 +153,7 @@ function conversation(ctx, session, name) {
   // rules (app/data/oracle.js, app/data/addon-hunts.js). The hunts' kills are counted in quests.mjs.
   if (name === 'The Oracle') {
     const { oracleTalk, oracleTopic, ORACLE_WAIT } = ctx.game['app/data/oracle.js'], { canUseClass } = ctx.game['app/data/class-access.js'];
-    const s = { allowed: (key) => canUseClass(key, false), become: (key) => { calm(session); becomeClass(ctx, session, key); }, get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
+    const s = { left: inv.data.leftTutorial, allowed: (key) => canUseClass(key, false), become: (key) => { calm(session); becomeClass(ctx, session, key); }, get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
     Object.assign(talk, {
       greeting: () => (s.open ? null : { text: ORACLE_WAIT, children: [] }),
       topicVisible: (_, k) => oracleTopic(k, s),
@@ -219,7 +220,28 @@ function allowed(session) {
   return true;
 }
 
+/** Freddy, 2026-12-28: in a temple, a house they may be in or another protection zone they switch between the human and the classes they have been.
+ *  A new class still comes from the Oracle. The words and the rule are the game's own (switchBlock in app/data/oracle.js) */
+function playAs(session, msg, ctx) {
+  if (!session.character || session.dead || session.character.hp <= 0) return;
+  const { switchBlock } = ctx.game['app/data/oracle.js'], { canUseClass } = ctx.game['app/data/class-access.js'], B = ctx.buildings, { area, pos, character: c } = session, key = msg.vocation;
+  const safe = !!ctx.game['app/game/zones.js'].protectedAt(area, pos) || !!(B?.indoors?.(area, pos) && !B.shut(area, pos, c.id));
+  const why = switchBlock(key, { current: c.vocation, played: canUseClass(key, false) && inventoryOf(ctx, session).hasLegend(key), safe, battle: battleLeft(session), eyes: !!session.eyes });
+  if (why) throw new Refuse(why);
+  calm(session);
+  change(ctx, [session], () => becomeClass(ctx, session, key));
+  classChanged(ctx, session);
+}
+
 export const messages = {
+  playas(session, msg, ctx) {
+    if (!allowed(session)) return tooFast(session);
+    try { playAs(session, msg, ctx); } catch (e) {
+      if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: switching class failed and was undone`, e);
+      session.send({ t: 'sys', kind: 'warn', text: e instanceof Refuse ? e.message : "That didn't work. Try again." });
+    }
+    return undefined;
+  },
   npc(session, msg, ctx) {
     if (!allowed(session)) return tooFast(session);
     try { speak(session, msg, ctx); } catch (e) {

@@ -126,6 +126,8 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   const [m, bones] = await raise();
   assert.deepEqual([m.owner, m.name], [session.character.id, 'Skeleton']); assert.ok(m.summon > 175 && m.summon <= 180, String(m.summon));
   bones.friendUntil = 0; await told(/Your skeleton is gone/); assert.ok(bones.gone);
+  // nor does it come along to another of your classes
+  const [, bony] = await raise(); ctx.emit('player:class', session); assert.ok(bony.gone);
   const [, second] = await raise();
   place(ctx, session, { area: session.area === 'rookgaard' ? 'island' : 'rookgaard', ...ctx.world.standSpot(session.area === 'rookgaard' ? 'island' : 'rookgaard', 0, 0) });
   await until('left behind', () => second.gone); assert.ok(!C.sim.petsHere.length);

@@ -530,5 +530,7 @@ export function start(ctx) {
   const kept = new Map();   // character id -> what was on them, and when they left
   ctx.on('player:leave', (session) => { keep(ctx, kept, session); });
   ctx.on('player:enter', (session) => { giveBack(ctx, kept, session); });
+  // a class's spells end when you switch to another: no Sorcerer's magic shield on a Knight. (The page does the same: leaveClass)
+  ctx.on('player:class', (session) => { for (const k of Object.keys(session.buffs || {})) if (k !== 'paralyze') delete session.buffs[k]; });
   for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
 }

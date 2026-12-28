@@ -53,6 +53,9 @@ test('haste, the Stealth rune and a disguise go on after a dropped connection, f
   assert.equal(two.session.disguise.d.n, 'Rat');
   assert.deepEqual(said.map((m) => m.kind), ['speed'], 'the page is told, and not of what is over');
   assert.ok(said[0].secs > 15 && said[0].secs <= 20, `it wasn't made longer: ${said[0].secs}`);
+  // another class: its spells end, and what somebody else did to them doesn't
+  two.session.buffs.paralyze = { from: now, until: now + 5, mul: 0.5 }; two.session.buffs.manaShield = { until: now + 20 };
+  ctx.emit('player:class', two.session); assert.deepEqual(Object.keys(two.session.buffs), ['paralyze']);
   // not for somebody who died meanwhile
   two.session.dead = true; two.ws.terminate(); await gone();
   assert.equal((await enter()).session.buffs, undefined);
