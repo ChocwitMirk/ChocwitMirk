@@ -52182,7 +52182,7 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear, and your level, skills and attack points, stay with the human you are now. You can be that human again whenever you are in a temple, in your house or in another safe place. The stash chest by the campfire on the Home Island is shared: put what your new vocation should have in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear, and your level, skills and attack points, stay with the human you are now. You can be that human again whenever you are in a temple, in your house or in another safe place. ' + (s.left ? 'Your chest is shared, and opens at any depot' : 'The stash chest by the campfire on the Home Island is shared') + ': put what your new vocation should have in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -61812,6 +61812,7 @@ function questRows() {
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
+      : LEAVE_CLASSES.some((k) => k !== 'none' && inv.hasLegend(k)) ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town.' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -64796,7 +64797,7 @@ function necroTalk(step) {
 // Each class you may play is a topic; she asks once, and Yes changes your vocation (the same setOutfit the inventory used).
 { const info2 = npcs.info; npcs.info = (npc, k) => {
   if (npc.name !== 'The Oracle') return info2(npc, k);
-  return oracleTalk(k, { open: classOpen() || isDev(), allowed: allowedClass, current: state.outfit, become: (key) => { oracleChoosing = true; try { setOutfit(key); } finally { oracleChoosing = false; } } });
+  return oracleTalk(k, { open: classOpen() || isDev(), left: inv.data.leftTutorial, allowed: allowedClass, current: state.outfit, become: (key) => { oracleChoosing = true; try { setOutfit(key); } finally { oracleChoosing = false; } } });
 }; }
 // v0.7.220: the Oracle's outfit hunts
 { const info3 = npcs.info; npcs.info = (npc, k) => {

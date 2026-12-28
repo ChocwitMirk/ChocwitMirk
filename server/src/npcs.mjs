@@ -153,7 +153,7 @@ function conversation(ctx, session, name) {
   // rules (app/data/oracle.js, app/data/addon-hunts.js). The hunts' kills are counted in quests.mjs.
   if (name === 'The Oracle') {
     const { oracleTalk, oracleTopic, ORACLE_WAIT } = ctx.game['app/data/oracle.js'], { canUseClass } = ctx.game['app/data/class-access.js'];
-    const s = { allowed: (key) => canUseClass(key, false), become: (key) => { calm(session); becomeClass(ctx, session, key); }, get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
+    const s = { left: inv.data.leftTutorial, allowed: (key) => canUseClass(key, false), become: (key) => { calm(session); becomeClass(ctx, session, key); }, get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
     Object.assign(talk, {
       greeting: () => (s.open ? null : { text: ORACLE_WAIT, children: [] }),
       topicVisible: (_, k) => oracleTopic(k, s),

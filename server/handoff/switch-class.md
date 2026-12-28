@@ -33,3 +33,8 @@ Already shared before: Grizzly Adams' missions, the trainers' trial, the Mages' 
 - Tests: npcs, protocol, fuzz, changed page, crash, raids, old saves and others that touch it (208), and all 42 test saves. The full suite wasn't run on this change.
 - In the page, single player: refused in the street, knight to human and back in Carlin's temple, and still the human after closing the game.
 - Online with two test players, by the online thread: 74 switches in 75 seconds, mixed with dropping, wearing and cut connections, and nothing was lost or doubled. Allowed and refused where it should be. That was before spells and summoned creatures ended with the switch. Not with real players.
+
+## Added after F168 (everything together, single player)
+
+- Who switched back to the human read "Choose a class: Unlocked. Talk to the Oracle", with the stairs up to her, as if they had never had one. The Quest Log now says that they are the human and where they can switch.
+- On the Mainland the Oracle still sent a human to the stash chest on the Home Island, where nobody can go any more. There she now says that the chest opens at any depot.
