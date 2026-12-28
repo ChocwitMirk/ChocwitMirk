@@ -7163,6 +7163,7 @@ class Inventory {
     for (const q of all) {
       for (const k of ['boss', 'chart', 'lit', 'cave']) if (q[k]) Q[k] = q[k];
       for (const [id, n] of Object.entries(q.camps || {})) Q.camps[id] = Math.max(Q.camps[id] || 0, n);
+      if (q.tasks && (q.step || 0) === (Q.step || 0)) Q.tasks = Object.fromEntries(Object.keys({ ...Q.tasks, ...q.tasks }).map((k) => [k, Math.max((Q.tasks || {})[k] || 0, q.tasks[k] || 0)]));   // L159: two that got equally far
     }
     this.L.homeQuest = JSON.parse(JSON.stringify(Q));
   }
@@ -19443,7 +19444,15 @@ class ServerItems {
   }
   /** fn() draws windows because of news from the server */
   _news(fn) { const L = [this.invUI, this.npcs]; for (const u of L) u.serverDraws = true; try { return fn(); } finally { for (const u of L) u.serverDraws = false; } }
-  _ask(op, from, item, more) { this.net._out({ t: 'inv', op, from, item, ...more }); return null; }
+  /** L159: another of your classes (the inventory's Skills tab). Until the answer comes the page still shows the things of the one you were, and by the
+   *  time an order about them arrives you may be the other: so nothing is sent until then, and a second press doesn't ask again */
+  playAs(key) {
+    if (this._turning()) return;
+    this.turning = performance.now() + 4000;   // as long as ask() waits for an answer
+    this.net.ask({ t: 'playas', vocation: key }, () => { this.turning = 0; }, true);
+  }
+  _turning() { const on = performance.now() < (this.turning || 0); if (on) this.toast('One moment: you are changing your class.', 1.6); return on; }
+  _ask(op, from, item, more) { if (this._turning()) return null; this.net._out({ t: 'inv', op, from, item, ...more }); return null; }
 
   // ------------------------------------------------------------------ what you have
   _inventory() {
@@ -19458,6 +19467,7 @@ class ServerItems {
     invUI.onDropPack = (sure) => {
       const { bag: inside, equip } = inv.L, pk = itemById(equip.pack), n = inside.length;
       if (!pk) return 'You aren\'t wearing a backpack. (The pack you start with can\'t come off.)';
+      if (this._turning()) return null;
       if (n && !sure) return { ask: `Drop your ${pk.name} with ${n === 1 ? 'the 1 thing' : 'all ' + n + ' things'} in it? It stays on the ground for 7 game days, and anyone can pick it up.` };
       this.net.ask({ t: 'inv', op: 'drop', from: 'slot:pack', item: equip.pack });
       return null;
@@ -19474,6 +19484,7 @@ class ServerItems {
   /** a potion, food or ammo from backpack slot i. refused(): the server said no */
   use(i, it, refused = () => {}) {
     if (it.kind === 'ammo') return this._ask('use', 'bag:' + i, it.id);
+    if (this._turning()) { refused(); return null; }
     this.drunk = { item: it, n: this.inv.count(it.id), at: performance.now() };
     this.net.ask({ t: 'inv', op: 'use', from: 'bag:' + i, item: it.id }, (text, kind) => { if (kind === 'warn') refused(); }, true);
     return null;
@@ -19486,7 +19497,7 @@ class ServerItems {
     put(L, { equip: {}, bag: [], ...this.mine }, MINE); put(this.inv.data, { chest: [], constellation: [], ...this.shared }, SHARED);
   }
   /** logged in, or connected again: c is the welcome's character */
-  leave() { this.mine = this.shared = null; this._sweep(); this.asked.clear(); this.waits.clear(); }
+  leave() { this.turning = 0; this.mine = this.shared = null; this._sweep(); this.asked.clear(); this.waits.clear(); }
   enter(c, again) {
     const { inv } = this, d = (c.data && c.data.inv) || {}, { legends, ...shared } = copy(d);
     this.voc = c.vocation || 'none';
@@ -19507,7 +19518,7 @@ class ServerItems {
   }
   /** v0.7.413: another class: from now on `mine` is that class's own record */
   become(voc, legend) {
-    this.voc = voc; this.mine = copy(legend); this.inv.data.legends[voc] = copy(legend); this.inv.current = voc; this.drunk = null;
+    this.turning = 0; this.voc = voc; this.mine = copy(legend); this.inv.data.legends[voc] = copy(legend); this.inv.current = voc; this.drunk = null;
     this._show();
   }
   invset({ slots }) {
@@ -19563,7 +19574,7 @@ class ServerItems {
   take(o) {
     // L108: pressed again before the answer came: asking twice would only bring "Someone else was faster" about what you took yourself
     const now = performance.now();
-    if (now - (this.waits.get(o.gid) ?? -1e9) < ANSWER_MS) return;
+    if (now - (this.waits.get(o.gid) ?? -1e9) < ANSWER_MS || this._turning()) return;
     this.waits.set(o.gid, now);
     const no = () => this.waits.clear();
     if (o.inside) { this.net.ask({ t: 'pickup', gid: o.gid }, (text, kind) => { if (kind === 'warn') no(); }, true); return; }   // a full backpack: the server says what you got
@@ -69146,7 +69157,7 @@ function setOutfit(key, quiet) {
 // Freddy, 2026-12-28: between the human and the classes you have been you switch in any safe place (the inventory's Skills tab); a new one comes from the Oracle
 function switchWhy(key) {
   const safe = !!protectedAt(areaKey, ctrl.pos) || !!(inTheirHouse(ctrl.pos) && !inTheirHouse(ctrl.pos).shut);
-  return __M["app/data/oracle.js"].switchBlock(key, { current: inv.current, played: inv.hasLegend(key), safe, battle: battleLeft(), eyes: !ONLINE && pvp.wanted('me') });
+  return __M["app/data/oracle.js"].switchBlock(key, { current: inv.current, played: inv.hasLegend(key), safe, battle: battleLeft(), eyes: ONLINE ? pvp.isMarked('me') : pvp.wanted('me') });   // (the server says no to white eyes as well, L159)
 }
 /** what stands in the way here, whichever you choose */
 invUI.switchWhy = () => (isDev() ? '' : switchWhy(['none', ...LEGENDS.map((l) => l.key)].find((k) => k !== inv.current && inv.hasLegend(k))));
@@ -69154,7 +69165,7 @@ function switchClass(key) {
   if (key === inv.current || state.outfitLoading || health.dead) return;
   const why = isDev() && !ONLINE ? '' : switchWhy(key);
   if (why) { hud.toast(why, 2.6); return; }
-  if (ONLINE) { net.request({ t: 'playas', vocation: key }); return; }   // the server decides
+  if (ONLINE) { net.items.playAs(key); return; }   // the server decides
   oracleChoosing = true; let done; try { done = setOutfit(key); } finally { oracleChoosing = false; }
   Promise.resolve(done).then(() => { if (invUI.open) invUI.render(); });
 }

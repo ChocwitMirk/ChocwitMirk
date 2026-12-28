@@ -403,8 +403,9 @@ test('the Oracle: no class before level 8, then every class is a character of it
 
   a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
   // S43: not as a way out of a fight between players, or of being wanted
-  a.foughtAt = Date.now(); a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
-  a.foughtAt = 0; a.eyes = 'red'; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
+  a.battleAt = Date.now() - 50000; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');   // the same 60 seconds as for "Play as" (L159)
+  assert.match(a.got.filter((m) => m.t === 'sys').at(-1).text, /so soon after a battle\. Wait (9|10) seconds/);
+  a.battleAt = 0; a.eyes = 'red'; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
   a.eyes = undefined; a.to('The Oracle', 'bye'); a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
   assert.match(a.to('The Oracle', 'yes'), /From now on you are a Knight/);
   const told = a.got.map((m) => m.t);
@@ -600,4 +601,23 @@ test('an old save in which each class had its own quest for Settler\'s Isle: who
   assert.deepEqual(inv.L.homeQuest, { step: 6, lit: true, boss: true, camps: { bears: 2, trolls: 3 }, tasks: { walls: 3 } });
   assert.equal(inv.data.legends.knight.homeQuest.boss, undefined, 'the others are left as they are until they are played');
   inv.setLegend('none'); assert.equal(inv.L.homeQuest.step, 6);
+  // L159: two that got equally far. Going there and back takes nothing away
+  inv.data.legends = { none: { exp: 0, bag: [], equip: {}, homeQuest: { step: 5, camps: {}, tasks: { walls: 0, bed: 1 } } }, knight: { exp: 9e6, bag: [], equip: {}, homeQuest: { step: 5, camps: {}, tasks: { walls: 3 } } } };
+  for (const k of ['knight', 'none', 'knight']) { inv.setLegend(k); assert.deepEqual(inv.L.homeQuest.tasks, { walls: 3, bed: 1 }, k); }
+});
+
+test('L159: asked for twice in the same moment, with orders about things behind it: one switch, and nobody is doubled or loses anything', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), c = a.character, { inv } = a, [, x, y, z] = game['app/game/zones.js'].TEMPLES.lootalulu.find(([n]) => n === 'Carlin');
+  Object.assign(inv.data, { legends: {}, chest: [], constellation: [] }); c.vocation = 'none'; inv.setLegend('none');
+  change(ctx, [a], () => { inv.give(2148, 90); inv.give(2376, 1); becomeClass(ctx, a, 'knight'); inv.L.bag = []; inv.L.stack = {}; inv.L.equip = {}; inv.give(2148, 40); });
+  a.area = 'lootalulu'; a.pos = { x, y, z, yaw: 0 }; a.battleAt = 0;
+  const all = () => Object.fromEntries(Object.entries(c.data.inv.legends).map(([k, L]) => [k, [L.bag, L.stack?.[2148]]])), before = structuredClone(all());
+  for (const vocation of ['none', 'none', 'knight', 'none', 'knight', 'knight']) messages.playas(a, { t: 'playas', vocation }, ctx);
+  assert.deepEqual(all(), before); assert.equal(c.vocation, 'knight'); assert.equal(inv.current, 'knight');
+  assert.deepEqual(ctx.db.characters.byId(c.id).data.inv.legends.none.bag, before.none[0], 'saved');
+  // the save fails: still who they were, with everything
+  const { saveMany } = ctx.db.characters, { error } = ctx.log; ctx.db.characters.saveMany = () => { throw new Error('disk full'); }; ctx.log.error = () => {};
+  messages.playas(a, { t: 'playas', vocation: 'none' }, ctx);
+  ctx.db.characters.saveMany = saveMany; ctx.log.error = error;
+  assert.deepEqual(all(), before); assert.equal(c.vocation, 'knight'); assert.equal(inv.current, 'knight');
 });
