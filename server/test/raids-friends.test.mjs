@@ -91,7 +91,7 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   ctx.raids.of(anna.s).pending.at = 0;
   const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && L; });
   live.waves = 1;
-  await until('the horn and the wave', () => cleo.raid('start').length && cleo.said(/^RAID! .* attack Anna's farm!$/) && cleo.said(/goblins$/));
+  await until('the horn and the wave', () => cleo.raid('start').length && cleo.said(/^RAID! .* at Anna's farm!$/) && cleo.said(/goblins$/));
   assert.ok(!bertil.raid('start').length && !bertil.said(/goblins$/), 'not the waves, while he is somewhere else');
 
   // two thieves: Cleo kills one and takes the thing back, the other gets away
@@ -186,7 +186,7 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   assert.equal(dora.raid('start').length, 0);
   // Dora comes home while they are here
   dora.at(ISLE, spot.x, spot.z);
-  await until('Dora hears it', () => dora.raid('start').length && dora.said(/^RAID! Goblin raiding party attack Anna's farm! Wave 1 of 1, \d raiders? left\.$/));
+  await until('Dora hears it', () => dora.raid('start').length && dora.said(/^RAID! Goblin raiding party at Anna's farm! Wave 1 of 1, \d raiders? left\.$/));
   // Cleo signs off, and back on: a new page has heard nothing yet
   cleo.ws.close(); await until('Cleo is gone', () => !ctx.players.has(cleo.id));
   cleo = await join('Cleo', cleo);
