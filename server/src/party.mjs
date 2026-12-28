@@ -84,6 +84,14 @@ function forget(ctx, id, members) {
   if (changed) ctx.db?.kv.set(HOME, home);
 }
 
+/** `leave` without a party: the owner takes back what their last party may do while they're away. False when there was nothing to take back */
+function forgetAll(ctx, id) {
+  const { home } = states.get(ctx);
+  if (!home[id]) return false;
+  delete home[id]; ctx.db?.kv.set(HOME, home);
+  return true;
+}
+
 function act(ctx, session, msg) {
   const { P } = states.get(ctx), me = idOf(session), now = Date.now();
   if (!may(rates, session, BURST, EVERY_MS)) return tell(session, "You're doing that too fast. Wait a moment.", 'warn');
@@ -95,6 +103,7 @@ function act(ctx, session, msg) {
     if (open && open.from !== me && open.until > now) return tell(session, 'They are answering another invitation. Try again in a minute.', 'warn');
   }
   const was = P.mine(me);
+  if (op === 'leave' && !was && forgetAll(ctx, me)) return tell(session, "The party you were in last can't use your doors any more while you're away.");
   if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party. Type /party invite and a name to start one.", 'warn');
   if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that. Type /party to see who leads.', 'warn');
   if (op === 'accept' && was) return tell(session, "You're already in a party. Type /party leave first.", 'warn');
@@ -124,6 +133,7 @@ function command(ctx, session, text) {
   const { P, seen } = states.get(ctx), op = { invite: 'invite', join: 'accept', no: 'decline', leave: 'leave', remove: 'kick', ff: 'ff' }[m[1]?.toLowerCase()], rest = m[2]?.trim();
   const p = P.mine(idOf(session));
   if (!m[1] && p) tell(session, `Your party: ${p.members.map((id) => seen.get(id).name + (id === p.leader ? ' (leader)' : '') + (ctx.players.has(id) ? '' : ' (away)')).join(', ')}.`);
+  if (!m[1] && !p && states.get(ctx).home[idOf(session)]) tell(session, 'Whoever was in your last party can still use your doors while you\'re away. Say "/party leave" to end that.');
   if (!op || (['invite', 'kick'].includes(op) && !rest) || (op === 'ff' && !/^(on|off)$/i.test(rest ?? ''))) { tell(session, COMMANDS); return true; }
   const named = (ids) => [...ids].find((id) => seen.get(id)?.name.toLowerCase() === rest.toLowerCase());
   if (op === 'invite' || op === 'kick') {

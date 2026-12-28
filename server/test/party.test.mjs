@@ -108,6 +108,11 @@ test('while an owner is away, whoever was in their last party is still their fri
   assert.equal(home(a, b), false, 'he left it');
   a.enter(); a.party('invite', { id: b.id }); b.party('accept'); a.party('invite', { id: c.id }); c.party('accept'); a.party('kick', { id: b.id }); a.leave();
   assert.deepEqual([home(a, b), home(a, c)], [false, true], 'removed');
+  s.step(121000); s.step(); a.enter(); assert.equal(s.ctx.party.same(a.id, c.id), false);
+  a.says('/party'); assert.ok(a.got.some((m) => /can still use your doors.*"\/party leave"/.test(m.text)));
+  assert.match(a.party('leave'), /can't use your doors any more/, 'the owner ends it without a party too'); assert.equal(s.ctx.db.kv.get('party.home')[a.id], undefined);
+  s.ctx.emit('save'); a.leave(); assert.equal(home(a, c), false);
+  a.enter(); assert.match(a.party('leave'), /not in a party/, 'nothing left to end');
 });
 
 test('a kill: shared experience in the same area, saved for all, and the party may loot at once', (t) => {

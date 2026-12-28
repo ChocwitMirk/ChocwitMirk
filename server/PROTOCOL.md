@@ -230,7 +230,7 @@ number of backpack slots).
 - A refused `build`, `piece` or `gather` gets a `sys` line with the reason. A piece that worked arrives in `pieces`, and the
   materials in `invset`. An `id` you already have in `add` is that piece again: its health or its door changed.
 - Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece. The owner's party can use its doors, also
-  while the owner is away (then: the last party the owner was in), and so can whoever built part of that floor (F163); anyone can walk through while
+  while the owner is away (then: the last party the owner was in, until the owner sends `party` `leave`, which works for this without a party too), and so can whoever built part of that floor (F163); anyone can walk through while
   it's open. Nobody can build within 12 m of someone else's building, friends neither, or in a protection zone.
 - Houses go only on your own island: the Home Island and Settler's Isle (F163). Elsewhere only a sleeping bag and the crafting bench go. What stands there stays.
 - Placing a foundation under your own feet lifts you onto it: you get a `fix`.
