@@ -130,3 +130,18 @@ test("a house's parts keep their brick and stone when they are joined into one",
   assert.deepEqual([[...w.array.slice(0, 4)], [...w.array.slice(96, 100)]], [[0.5, 0.25, 2, 1], [0, 0, 0, 1]]);
   assert.equal(mergeParts([box(false), box(false)])[0].geo.attributes.cmWall, undefined, 'nothing extra where there is none');
 });
+
+test("street lamps light the traders of Kyra's pyramid bazaar and stand in nobody's way", () => {
+  const lamps = kyra.meta.itemProps.filter((o) => o.id === 1479 && Math.hypot(o.position[0] + 250, o.position[2] + 15) < 40).map((o) => o.position);
+  assert.equal(lamps.length, 6);
+  for (const [name, x, z] of [['the banker', -244.5, -18], ['the magic shop', -236, -16], ['the trainer', -252, -19.4], ['the depot', -240, -15]]) {
+    const d = Math.min(...lamps.map(([a, , b]) => Math.hypot(a - x, b - z)));
+    assert.ok(d > 2 && d < 9, `${name}: the next lamp is ${d.toFixed(1)} m away`);
+  }
+  for (const [x, y, z] of lamps) {
+    assert.ok(Math.abs(kyra.world.terrainHeight(x, z) - y) < 0.05, 'on the ground');
+    // a player still gets past on both sides: whatever else is there leaves 1 m
+    const near = kyra.world.boxes.filter((b) => b.max[1] > y + 0.2 && b.min[1] < y + 1.8 && b.min[0] < x + 1 && b.max[0] > x - 1 && b.min[2] < z + 1 && b.max[2] > z - 1 && !(b.min[0] <= x && b.max[0] >= x && b.min[2] <= z && b.max[2] >= z));
+    assert.deepEqual(near.map((b) => b.tag), [], `at ${x},${z}`);
+  }
+});

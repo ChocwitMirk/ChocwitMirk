@@ -52075,6 +52075,7 @@ const THICK = { wall_stone: 0.55, wall_wood: 0.4, wall_frame: 0.45, rail_stone: 
 
 // opts.hasAsset(assetId): true when the game has the editor's own model for that asset (view/editor-objects.js).
 // Those objects go to meta.editorObjects and are drawn with the editor's model; anything else gets a simple stand-in.
+const BAZAAR_LAMPS = [[-229.5, -20.8], [-237.2, -10.8], [-245.3, -21], [-253.2, -10.8], [-261.2, -20.2], [-269.2, -10.8]];
 /**
  * Rows set out a little too wide on the maps: the wall round Kyra's desert city had a gap of 80 cm after every piece on two of
  * its sides, a landing stage there had gaps in its floor, and Carlin's wall stopped 2 m short of its gate, on both sides.
@@ -52389,6 +52390,8 @@ function* cmworldSteps(d, opts = {}) {
   yield;
   closeGaps(out); moveApart(out);
   yield;
+  // F179: at night nobody found the traders at Kyra's pyramid bazaar: street lamps between the tents, left and right in turn
+  if (out.libraryObjects.some((o) => o.lib === 'newisland_bazaar_tent')) for (const [x, z] of BAZAAR_LAMPS) out.itemProps.push({ id: 1479, name: 'Street Lamp', position: [x, height(x, z), z], rotation: [0, 0, 0], scale: [1, 1, 1], collision: 'box' });
   const sp = (d.objects || []).find((o) => o.assetId === 'gameplay.spawn');
   const spx = sp ? sp.position[0] : 0, spz = sp ? sp.position[2] : 0;
   const creatures = new Map((d.creatures || []).map(c=>[c.id,c.name]));
