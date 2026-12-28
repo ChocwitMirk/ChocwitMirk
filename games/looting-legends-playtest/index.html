@@ -6901,6 +6901,19 @@ for (const g of GOODS) {
   BY_ID.set(it.id, it); CATALOG.push(it);
 }
 const itemById = (id) => BY_ID.get(id);
+/** L166, online: after an update was taken back a character can have things that only the later version knows. They get a name and a question mark
+ *  here, so that they lie in the backpack, count and move like anything else, and nothing is lost until that version is back. data: inv.data */
+function knowStrange({ legends, chest, chestStack }) {
+  const look = (ids, stack) => {
+    for (const id of ids || []) if (Number.isInteger(id) && id > 0 && !(BY_ID.has(id) && !BY_ID.get(id).strange)) {
+      if (!BY_ID.has(id)) BY_ID.set(id, { id, name: 'thing from a newer version', slotType: '', weaponType: '', attack: 0, defense: 0, armor: 0, extradef: 0, range: 0, cap: 0, element: '', slot: null, icon: '❔', strange: true,
+        desc: 'The game went back to an older version, which does not know this. It stays with you until the newer one returns' });
+      if (stack && stack[id]) BY_ID.get(id).stack = true;
+    }
+  };
+  for (const L of Object.values(legends || {})) if (L) { look(Object.values(L.equip || {})); look(L.bag, L.stack); }
+  look(chest, chestStack);
+}
 // v0.7.415: "2 gold coins", "an antidote potion", "5 wood", "3 pieces of iron"
 const NO_PLURAL = /(wood|thatch|fiber|leather|meat|bread|ore|garlic|wheat|dust|fish|perch|pike|trout|salmon|shrimp|s)$/i;
 /** an item's name with how many there are, or "a" / "an" for one */
@@ -7527,7 +7540,7 @@ class Inventory {
   }
 }
 
-return { get aThing() { return aThing; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -19285,7 +19298,7 @@ __M["app/net/server-items.js"] = (() => {
 // v0.7.380: online mode: your items and the NPCs live on the server (server/PROTOCOL.md: inv, invset, pickup, items, npc, npcsay).
 // The game's inventory and talk panel only show them: a click sends what you want to do, and the server's answer changes what
 // you see. Nothing here runs in single player.
-const { itemById, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
+const { itemById, isCoin, COIN_VALUE, knowStrange } = __M["app/game/inventory.js"];
 const { constellationBonuses } = __M["app/data/constellation.js"];
 const addonHunts = (...a) => __M["app/data/addon-hunts.js"].addonHunts(...a), huntBook = (L) => (L.quests && L.quests.addons) || { done: [] };   // (that file comes later in the page)
 
@@ -19366,6 +19379,7 @@ class ServerItems {
     const put = (to, from, keys) => { for (const k of keys) { if (from[k] === undefined) delete to[k]; else to[k] = copy(from[k]); } };
     const L = this.inv.data.legends[this.voc] || (this.inv.data.legends[this.voc] = { exp: 0 });
     put(L, { equip: {}, bag: [], ...this.mine }, MINE); put(this.inv.data, { chest: [], constellation: [], ...this.shared }, SHARED);
+    knowStrange(this.inv.data);
   }
   /** logged in, or connected again: c is the welcome's character */
   leave() { this.mine = this.shared = null; this._sweep(); this.asked.clear(); this.waits.clear(); }
@@ -48103,7 +48117,7 @@ class InventoryUI {
     const slot = (k) => {
       const s = slotDef(k), id = L.equip[k];
       const label = k === 'weapon' && !id && leg ? leg.weapon : s.label;
-      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${id ? esc(itemById(id).name) : label}">
+      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${id ? esc((itemById(id) || { name: '?' }).name) : label}">
         ${id ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
