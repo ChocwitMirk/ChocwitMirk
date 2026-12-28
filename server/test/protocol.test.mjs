@@ -15,6 +15,7 @@ const GOOD = {
   block: { t: 'block', on: true, held: false },
   star: { t: 'star', id: 'stride' },
   point: { t: 'point' },
+  playas: { t: 'playas', vocation: 'none' },
   card: { t: 'card', d: 'hunter' },
   falcon: { t: 'falcon' },
   noticed: { t: 'noticed', id: 'pvpSoon10' },

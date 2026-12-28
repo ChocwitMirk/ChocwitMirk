@@ -48,6 +48,7 @@ function message(ctx, me) {
     card: () => ({ d: one(['hunter', 'driftwood', word()]) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     point: () => ({}),
+    playas: () => ({ vocation: one(['none', 'knight', 'druid', 'monk', word()]) }),
     falcon: () => ({}),
     noticed: () => ({ id: one(['classes8', 'pvpSoon10', 'raidsOn20', 'classes' + int(0, 999), word()]) }),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),

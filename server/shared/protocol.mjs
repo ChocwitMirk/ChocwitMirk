@@ -157,6 +157,7 @@ const CLIENT = {
   chop: { x: coord, z: coord, move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   star: { id: word },
   point: {},
+  playas: { vocation: word },   // another of the classes they have been, or the human ('none'), in a safe place
   card: { d: str(1, 20, /^[a-z]+$/) },
   falcon: {},
   noticed: { id: str(1, 20, /^(classes|pvpSoon|pvpOn|raidsOn)\d{1,3}$/) },
