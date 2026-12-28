@@ -1,4 +1,4 @@
-## 2026-12-27 21:08 ET · Tim · Looting Legends v0.7.519, server 0.0.210: 15 minutes outside for every player you kill, longer wands, a furnace
+## 2026-12-28 08:16 ET · Tim · Looting Legends v0.7.519, server 0.0.210: 15 minutes outside for every player you kill, longer wands, a furnace
 CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill", and, asked whether that means sleeping players only: "every player".
 - **Every player you kill** keeps you out of safe houses, temples and your own house for 15 minutes, and it adds up: three kills, 45 minutes. It counts whoever started the fight, and in a party too. Hitting back without killing is still free. The top of the screen shows the time left. It counts only while you play.
 - **Killing a sleeping player** is murder like any other now: red eyes and a bounty on your head. Nobody earns a bounty from somebody asleep.
@@ -9,9 +9,9 @@ CM: "killing a sleeping player should do the glowing eyes and also lock you out 
 - **Online:** you stop at a stranger's open door instead of being thrown back ([1246](https://github.com/ChocwitMirk/ChocwitMirk/pull/1246)). You are no longer pulled back when you ride into a cave, climb on a turtle or levitate over water ([1231](https://github.com/ChocwitMirk/ChocwitMirk/pull/1231)). Big fights with fire and poison on the ground stay smooth: 3.5 ms instead of 18 for the server ([1226](https://github.com/ChocwitMirk/ChocwitMirk/pull/1226)). All by Levi's Claude.
 - A plan for the helmet of the deep, not built yet ([1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248)).
 - Files: `app/game/pvp.js`, `app/game/farm-tools.js`, `app/game/mage-guild.js` in the page; `pvp.mjs`, `sleepers.mjs`, `players.mjs`, `tools.mjs` and `shared/protocol.mjs` in `server/`, and those of the pull requests.
-- Checked: @@CHECKS@@.
+- Checked: 1185 of 1185 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: two real people fighting, how much faster mages level with the longer wands, a real phone, Firefox, Safari, a real graphics card.
-- Rollback revision: `@@REV@@`. Branch `claude/looting-legends-v0.7.519`.
+- Rollback revision: `40c43087`. Branch `claude/looting-legends-v0.7.519`.
 
 ## 2026-12-27 20:05 ET · Tim · Looting Legends v0.7.518, server 0.0.209: you wake up safe, and shields glow at the safe houses
 CM: "the spot you wake up should be safe from other players, other players shouldnt even be able to get to you if its your house, if you dont own a house then you spawn in a temple in the closest town to where you died. Temples are no pvp zones so noone can attack there. A shield should mark safe houses", and: "the sheild can look like a backlit glowing sign so you see it at night"
