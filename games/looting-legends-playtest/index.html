@@ -58858,7 +58858,7 @@ function castSpell(slot) {
   const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot;
   const sp = SPELLS[id];
   if (!sp) return;
-  if (classKey() === 'none' && !/^practise/.test(id) && !sp.anyone) { hud.toast(`A Human only knows Practice Light and Practice Healing. Reach level ${CLASS_LEVEL} and pick a class with the Oracle. She stands in every town.`, 2); return; }
+  if (classKey() === 'none' && !/^practise/.test(id) && !sp.anyone) { hud.toast(`A Human only knows Practice Light and Practice Healing. ${noClassYet() ? `Reach level ${CLASS_LEVEL} and pick a class with the Oracle. She stands in every town.` : 'Play as your class again in a temple, your house or another protection zone (inventory, Skills tab).'}`, 2); return; }
   const now = performance.now() / 1000;
   const why = spellBlock(id, kit, spellState());
   if (why) { hud.toast(BLOCK_MSG[why] || (sp.name + ': ' + why.toLowerCase() + (why === 'Needs a melee weapon' ? (input.device === 'keyboard' ? ` (${myKey('inventory')}: inventory)` : input.device === 'gamepad' ? ' (View: inventory)' : '') : '')), 1.3); return; }
@@ -62117,6 +62117,8 @@ const starterShore = (z) => areaKey === 'island' && (!world.home || z < CROSSING
 const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE_LEVEL;
 // v0.7.306 (Tim): you may leave once any of Human, Knight, Ranger (paladin), Sorcerer or Druid has reached level 10
 const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
+/** the human who has never been anything else: they still have a class to choose (who has one can play as it again: inventory, Skills tab) */
+const noClassYet = () => classKey() === 'none' && !LEAVE_CLASSES.some((k) => k !== 'none' && inv.hasLegend(k));
 const readyToLeave = () => LEAVE_CLASSES.some((k) => inv.hasLegend(k) && levelFor(inv.data.legends[k].exp || 0) >= LEAVE_LEVEL);
 const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
 // L27: the jobs you said yes to that count something: the Captain's rats, Grizzly's missions and the trainers' trial
@@ -62149,7 +62151,7 @@ function questRows() {
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`]
-      : LEAVE_CLASSES.some((k) => k !== 'none' && inv.hasLegend(k)) ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
+      : !noClassYet() ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -62170,7 +62172,7 @@ function nextStep() {
   const rats = voyageQuest.rats, meat = Math.min(5, voyageMeat());
   if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' : firstSteps() || `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
   if (readyToLeave()) return 'The ship to the Mainland is open';
-  if (classKey() !== 'none') return `Next: reach level ${LEAVE_LEVEL}`;
+  if (!noClassYet()) return `Next: reach level ${LEAVE_LEVEL}`;
   return classOpen() ? 'Next: choose a class' : `Next: reach level ${CLASS_LEVEL}`;
 }
 function openQuestLog() {
@@ -64936,7 +64938,7 @@ function mainlandStep() {
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   const hunt = !kitno.mission ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
-  if (s.step === 0) return classKey() === 'none' && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
+  if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
     if (hqMissions() < HQ.missions) return hunt;
     if (t.q !== 'done') { const all = trialYards(); return t.q === 'active' ? `Trainers' trial · ${all.filter((y) => trialRoundDone(t, y.name)).length}/${all.length} yards` : 'Next: ask a trainer about the trial'; }

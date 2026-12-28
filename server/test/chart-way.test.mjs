@@ -21,9 +21,9 @@ test('the caves with the sea chart lie as Gully and the Quest Log say', async ()
 
 test('the corner box names the next step of the home quest', () => {
   const code = page.slice(page.indexOf('function mainlandStep() {'), page.indexOf('function hqTalk(npc, topic) {'));
-  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight' } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'classKey', 'classOpen', 'helmetStep', `${code}\nreturn mainlandStep();`)(
+  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight' } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', `${code}\nreturn mainlandStep();`)(
     () => ({ chart: false, ...q }), { level: lv, gold, bank }, { s: { m, active }, mission: m < 6 ? {} : null, done: () => done, left: () => 'goblins 3/20' }, () => ({ q: trial }), { lvl: [10, 15, 20, 25], missions: 2, deed: 5000 }, () => m,
-    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls, () => lv >= 8, () => null);
+    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null);
   assert.equal(at({ step: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 0 }, { cls: 'none' }), 'Next: choose a class'); assert.equal(at({ step: 0 }, { lv: 8 }), 'Next: reach level 10');
   // F184: a mission you have taken shows before you ever spoke with Quill too

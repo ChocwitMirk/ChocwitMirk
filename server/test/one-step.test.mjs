@@ -50,6 +50,15 @@ test('from v0.7.513 to this version in one step: everybody and everything is whe
     t.after(() => ws.terminate());
     return until(`${name} comes in`, () => ctx.players.get(c.id));
   };
+  // every thing, coin and pet of all their classes and the chest, and what each class keeps for itself
+  const { itemById, isHundreds } = ctx.game['app/game/inventory.js'], SHARED = ['bag', 'stack', 'equip', 'safeN', 'bank', 'gold', 'pets', 'shardPets', 'deadShards', 'petBodies', 'petsRest', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body'], CARRIED = ['pack', 'safe', 'safe2'];
+  const everything = ({ legends, chest, chestStack }) => {
+    const n = { gold: 0 }, pets = [], add = (id, k) => { n[id] = (n[id] || 0) + k; }, pile = (l, st = {}) => { for (const id of new Set(l)) add(id, isHundreds(id) || itemById(id).stack ? st[id] || 1 : l.filter((i) => i === id).length); };
+    for (const L of Object.values(legends)) { pile(L.bag, L.stack); for (const s of CARRIED) if (L.equip[s]) add(L.equip[s], L.safeN?.[s] || 1); n.gold += (L.bank || 0) + (L.gold || 0); for (const k of ['pets', 'shardPets', 'deadShards', 'petsRest']) pets.push(...(L[k] || []).map((p) => p.id)); }
+    pile(chest, chestStack); return { n, pets: pets.sort() };
+  };
+  const own = (L) => ({ ...Object.fromEntries(Object.entries(L).filter(([k]) => !SHARED.includes(k))), worn: Object.fromEntries(Object.entries(L.equip).filter(([s]) => !CARRIED.includes(s))) });
+  let joined = 0;
   const P = {}, was = Object.fromEntries(before.characters.map((r) => [r.name, r]));
   for (const { name } of before.characters) {
     if (name === 'Erik') continue;                    // he was left inside a hillside when this world was made, and the old server took him to the start as well
@@ -58,18 +67,24 @@ test('from v0.7.513 to this version in one step: everybody and everything is whe
     assert.ok(Math.hypot(s.pos.x - old.x, s.pos.z - old.z) < 0.01 && Math.abs(s.pos.y - old.y) < 0.6, `${name} comes back where they were: ${JSON.stringify(s.pos)}`);
     assert.equal(s.character.vocation, old.vocation);
     const { raids, stamina, ...inv } = inventoryOf(ctx, s).data, { raids: r1, stamina: s1, ...inv1 } = data.inv;
-    assert.deepEqual(inv, inv1, `${name} has everything`);
+    if (Object.keys(inv1.legends).length < 2) { assert.deepEqual(inv, inv1, `${name} has everything`); continue; }
+    // whoever has more than one class: the backpack, gold and pets are the same for all of them now (Freddy, 2026-12-28), so everything together is still there
+    joined++;
+    assert.deepEqual(everything(inv), everything(inv1), `${name} has everything`);
+    for (const [k, L] of Object.entries(inv1.legends)) assert.deepEqual(own(inv.legends[k]), own(L), `${name} as ${k}`);
+    const { legends: _, chest: c1, chestStack: s2, ...rest } = inv, { legends: __, chest: c2, chestStack: s3, ...rest1 } = inv1; assert.deepEqual(rest, rest1, name);
   }
+  assert.ok(joined, 'somebody has two classes');
   assert.equal(P.Nora.eyes, 'red', 'a murderer is still one');
   const pets = ctx.creatures.get('lootalulu'); P.Danny.motion.first = false;      // his map is loaded
   await until('the wolf and the bear are with Danny', () => ['Rex', 'Bruno'].every((n) => pets.sim.list.some((r) => r.petRec?.name === n)));
   assert.equal(ctx.crops.list('island').length, 6);
 
   // the huts, also where nobody can build a new one any more
-  const own = (name, kind) => ctx.buildings.pieces(was[name].area).find((q) => q.owner === was[name].id && q.kind === kind);
+  const piece = (name, kind) => ctx.buildings.pieces(was[name].area).find((q) => q.owner === was[name].id && q.kind === kind);
   const says = (s, msg) => { const send = s.send, said = []; s.send = (m, ...a) => { if (m.t === 'sys') said.push(m.text); return send.call(s, m, ...a); }; try { building.piece(s, { t: 'piece', ...msg }, ctx); } finally { s.send = send; } return said.join(); };
   for (const name of ['Anna', 'Kim', 'Harry', 'Gustav', 'Faye']) {
-    const s = P[name], f = own(name, 'foundation'), door = own(name, 'door'), wall = own(name, 'wall');
+    const s = P[name], f = piece(name, 'foundation'), door = piece(name, 'door'), wall = piece(name, 'wall');
     place(ctx, s, { area: was[name].area, x: f.x + 0.5, y: f.y + 0.03, z: f.z + 0.9, yaw: 0 });
     assert.equal(says(s, { op: 'open', id: door.id }), '', `${name}'s door opens`);
     assert.ok(door.open);
@@ -78,7 +93,7 @@ test('from v0.7.513 to this version in one step: everybody and everything is whe
   }
 
   // Anna's hut has a room that her friend Cara built, and Bobby, whom neither knows, signed off in there
-  const door = own('Anna', 'door'), room = own('Anna', 'foundation'), inside = { x: door.x, z: room.z + 0.4 }, outside = { x: door.x, z: door.z + 2 };
+  const door = piece('Anna', 'door'), room = piece('Anna', 'foundation'), inside = { x: door.x, z: room.z + 0.4 }, outside = { x: door.x, z: door.z + 2 };
   const walk = (s, from, to) => {
     place(ctx, s, { area: 'homestead', x: from.x, y: ctx.world.heightAt('homestead', from.x, from.z, room.y + 0.3), z: from.z, yaw: 0 });
     for (let i = 1; i <= 12; i++) {
