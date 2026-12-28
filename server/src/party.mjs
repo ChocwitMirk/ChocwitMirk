@@ -9,6 +9,7 @@
 //
 // For other pieces, ctx.party (all ids are character ids):
 //   same(a, b)              true when those two are in one party
+//   atHome(owner, id)       true when that owner is out of the game, and `id` was in the last party they were in: friends still use the doors (F163)
 //   friendlyFire(a, b)      true when they are, and the leader lets members hurt each other (S35)
 //   command(session, text)  a chat line that starts with /party; returns false for anything else
 //   say(session, message)   party chat; returns false when they're in no party
@@ -22,6 +23,7 @@ import { DEATH_MS } from './players.mjs';
 const BACK_MS = 120000;            // someone whose connection drops keeps their place this long
 const ALL_MS = 15 * 60000;         // but when nobody of the party is here, as after a break of the server's own line, it waits for them this long (L127)
 const LATE_MS = 12 * 3600e3;       // and is told that it's gone if they come back within this
+const HOME = 'party.home';         // server_kv: { character id: [who was in the last party they were in] }
 const BURST = 6, EVERY_MS = 700;   // party actions a player can do
 const PINS = 4, PIN_MS = 700, PIN_FAR = 250;   // marks a player can set, and how far off (the game's aim reaches 160 m)
 const states = new WeakMap();      // ctx -> { P: PartyNet, net, seen: Map id -> last known member row, gone: Map id -> { until, left }, late: Map id -> when they lost their place }
@@ -64,6 +66,24 @@ function pin(session, { x, y, z, kind, label }, ctx) {
   for (const s of p.members.map((m) => ctx.players.get(m))) if (s && s !== session && s.area === session.area) s.send({ t: 'pin', from: id, name, x, y, z, kind, ...(label && { label }) });
 }
 
+/** F163: who was last in a party with this player, kept for while they're away: a party ends two minutes after they leave, and with a restart */
+function remember(ctx, ids) {
+  const st = states.get(ctx); let changed = false;
+  for (const id of ids) {
+    const others = (st.P.mine(id)?.members ?? []).filter((m) => m !== id), was = st.home[id] ?? [];
+    if (!others.length || (others.length === was.length && others.every((m) => was.includes(m)))) continue;
+    st.home[id] = others; changed = true;
+  }
+  if (changed) ctx.db?.kv.set(HOME, st.home);
+}
+/** somebody left that party or was removed from it: from now on they and the others are no friends of each other's houses */
+function forget(ctx, id, members) {
+  const { home } = states.get(ctx); let changed = false;
+  const drop = (a, b) => { if (home[a]?.includes(b)) { home[a] = home[a].filter((m) => m !== b); if (!home[a].length) delete home[a]; changed = true; } };
+  for (const m of members) { drop(id, m); drop(m, id); }
+  if (changed) ctx.db?.kv.set(HOME, home);
+}
+
 function act(ctx, session, msg) {
   const { P } = states.get(ctx), me = idOf(session), now = Date.now();
   if (!may(rates, session, BURST, EVERY_MS)) return tell(session, "You're doing that too fast. Wait a moment.", 'warn');
@@ -78,7 +98,9 @@ function act(ctx, session, msg) {
   if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party. Type /party invite and a name to start one.", 'warn');
   if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that. Type /party to see who leads.', 'warn');
   if (op === 'accept' && was) return tell(session, "You're already in a party. Type /party leave first.", 'warn');
+  const before = [...was?.members ?? []];
   P.hostOp(me, { op, to: id, id, inviter: id, on: msg.on });
+  if ((op === 'leave' || op === 'kick') && !P.mine(op === 'leave' ? me : id)) forget(ctx, op === 'leave' ? me : id, before);
   if (op === 'leave') tell(session, 'You left the party.');
   if (op === 'accept') levels(ctx, session, was);
   update(ctx);
@@ -145,9 +167,10 @@ export const messages = { party: (session, msg, ctx) => act(ctx, session, msg), 
 
 export function start(ctx) {
   const { PartyNet, partyShare, partyApart } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map(), late = new Map();
-  states.set(ctx, { P, seen, gone, late });
+  states.set(ctx, { P, seen, gone, late, home: ctx.db?.kv.get(HOME) ?? {} });
   ctx.party = {
     same: (a, b) => P.same(a, b),
+    atHome: (owner, id) => !ctx.players.has(owner) && !!states.get(ctx).home[owner]?.includes(id),
     friendlyFire: (a, b) => P.friendlyFire(a, b),
     command: (session, text) => command(ctx, session, text),
     say(session, message) {
@@ -168,8 +191,10 @@ export function start(ctx) {
     if (late.delete(idOf(session))) tell(session, 'You were away for more than two minutes, so you are no longer in the party. Ask your friends to invite you again.');
   });
   ctx.on('player:died', (session, by) => fell(ctx, session, by));
+  ctx.on('save', () => remember(ctx, [...ctx.players.keys()]));   // in case the server stops without a goodbye
   ctx.on('player:leave', (session) => {
     const id = idOf(session);
+    remember(ctx, [id]);
     P.invites.delete(id);
     for (const [to, inv] of P.invites) if (inv.from === id) P.invites.delete(to);
     if (P.mine(id)) gone.set(id, { until: Date.now() + BACK_MS, left: Date.now() }); else seen.delete(id);

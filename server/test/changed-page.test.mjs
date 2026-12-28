@@ -70,6 +70,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
   const calm = () => { for (const C of ctx.creatures.values()) for (const r of [...C.all]) if (!r.pet && !r.hqCamp) C.remove(r); };
 
   // the owner has a house with a door, a bed, a field, a pet, a chest and something on the ground
+  ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // no house may go there any more (F163)
   owner.go('rookgaard', -120, -160);
   change(ctx, [owner.me], () => { const inv = owner.inv(); inv.L.exp = 200000; for (const [id, n] of [[5901, 900], [90010, 300], [90011, 300], [90012, 300], [2552, 1]]) inv.give(id, n); inv.L.pets = [{ id: 'p1abc', kind: 'Wolf', exp: 100, skill: 10, tries: 0 }]; inv.data.chest.push(2400); inv.changed(); });
   const P = owner.me.pos;

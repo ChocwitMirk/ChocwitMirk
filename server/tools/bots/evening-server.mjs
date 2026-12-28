@@ -157,7 +157,7 @@ const DO = {
   },
   build({ ids, party }) {
     const at = shore(party), { BUILD_MATERIALS: M } = ctx.game['app/game/build.js'];
-    ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4], [...Object.values(M).map((m) => [m, 400]), ...FARMING.map((t) => [t, 1]), [WHEAT, 5]]); healed.add(id); put(s, HOME, { x: at.x + i * 3, z: at.z - 3 }, 0); } });
+    ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4], [...Object.values(M).map((m) => [m, i ? 400 : 1500]), ...FARMING.map((t) => [t, 1]), [WHEAT, 5]]); healed.add(id); put(s, HOME, { x: at.x + i * 3, z: at.z - 3 }, 0); } });
     return at;
   },
   raid({ ids, party, type }) {

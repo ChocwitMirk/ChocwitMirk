@@ -52,16 +52,14 @@ test('a door pressed twice opens, and shuts when you want it to', async () => {
   q.waits = 0; q.open = true; press(); assert.equal(ops(), 'open,open,close');
 });
 
-test("beside a stranger's building the ghost is red, beside a friend's it is green (M31, L137)", () => {
+test("beside a stranger's building the ghost is red, a friend's too, unless it is in your own house (M31, F163)", () => {
   const net = { ...line(), party: { parties: [] } }, theirs = { id: 1, kind: 'wall', x: 0, z: 0, owner: 'other' };
   const build = { pieces: [theirs], nodes: [], attach() {}, check: () => null };
   serverBuild({ build, trees: {}, net, toast() {} });
   const at = (x) => build.check({ kind: 'foundation', x, z: 0 }, {});
-  assert.match(at(11), /someone else's building: join their party/); assert.equal(at(12.5), null);
-  net.party.parties = [{ members: [7] }]; assert.match(at(3), /join their party/, 'alone in a party');
-  net.party.parties = [{ members: [7, 8] }]; assert.equal(at(3), null, 'an older server says nothing about it, and decides');
-  theirs.friend = false; assert.match(at(3), /join their party/, 'in a party, but not with them');
-  theirs.friend = true; assert.equal(at(3), null); delete theirs.friend;
+  assert.match(at(11), /someone else's building: only they build there/); assert.equal(at(12.5), null);
+  net.party.parties = [{ members: [7, 8] }]; theirs.friend = true; assert.match(at(3), /only they build there/, 'friends neither (F163)');
+  theirs.yours = true; assert.equal(at(3), null, 'their old piece in a house of yours'); delete theirs.yours; delete theirs.friend;
   net.party.parties = []; theirs.owner = 'me'; assert.equal(at(3), null);
 });
 

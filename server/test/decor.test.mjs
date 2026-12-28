@@ -15,6 +15,8 @@ import * as build from '../src/build.mjs';
 import * as decor from '../src/decor.mjs';
 
 const game = loadGameModules().modules, { BUILD_MATERIALS: MAT } = game['app/game/build.js'];
+// these try how building works, on the old Mainland's flat ground, where no house may go any more (F163)
+game['app/game/build.js'].Build.prototype.anywhere = true;
 const PLOT = { x: -120, z: -160 };
 
 test('the catalogue and the bench are the game\'s', () => {
@@ -79,9 +81,9 @@ test('a bench, kits, unlocks, upgrades and a loot chest', async (t) => {
   assert.ok(s.got.some((m) => m.t === 'decor' && m.add.some((r) => r[1] === 'f_table')), 'told in `decor`');
   // everyone sees that it burns, and that it's charred (L60)
   const table = mine().find((q) => q.d === 'f_table'), told = () => { s.got.length = 0; for (let i = 0; i < 5; i++) { ctx.tick.n += 1; build.tick(ctx); } return s.got.filter((m) => m.t === 'decor').flatMap((m) => m.add).findLast((r) => r[0] === table.id)?.slice(9); };
-  assert.ok(ctx.buildings.ignite('rookgaard', table.id)); assert.deepEqual(told(), [true, false, false]);
-  table.fire = null; table.burnt = true; assert.deepEqual(told(), [false, true, false]);
-  table.burnt = false; assert.deepEqual(told(), [false, false, false]);
+  assert.ok(ctx.buildings.ignite('rookgaard', table.id)); assert.deepEqual(told(), [true, false, false, false]);
+  table.fire = null; table.burnt = true; assert.deepEqual(told(), [false, true, false, false]);
+  table.burnt = false; assert.deepEqual(told(), [false, false, false, false]);
   // picking it up gives the kit back
   assert.equal(say({ t: 'piece', op: 'remove', id: table.id }), undefined);
   assert.ok(has(40310), 'the kit came back');
