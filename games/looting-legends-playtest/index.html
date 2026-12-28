@@ -23911,7 +23911,7 @@ __M["app/game/old-helmet.js"] = (() => {
 // server (hq.mjs) both use this. State: inv.data.oldHelmet = { s, k: { creature: n } }, once for the whole character, whatever class they play.
 //   s 1  the hunt and then the chest    s 2  you have the helmet, Gully doesn't know yet    s 3  done
 const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
-const WAY = 'Walk to Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure.';
+const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure.';
 const helmetState = (inv) => (inv.data && inv.data.oldHelmet) || { s: 0, k: {} };
 const slain = (inv, name, n) => Math.min(n, (helmetState(inv).k || {})[name] || 0);
 const helmetReady = (inv) => OLD_HELMET.hunt.every(([name, , n]) => slain(inv, name, n) >= n);
