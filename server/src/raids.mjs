@@ -121,7 +121,7 @@ function greetLate(ctx, session, S) {
     if (S.here.has(s) || s.motion?.first) continue;       // (not before their map has loaded)
     S.here.add(s); S.heard.add(s.character.id);
     s.send({ t: 'raid', start: true });
-    say(s, `RAID! ${L.T.name} attack ${session.character.name}'s farm!${alive ? ` Wave ${L.wave} of ${L.waves}, ${alive} raider${alive === 1 ? '' : 's'} left.` : ''}`);
+    say(s, `RAID! ${L.T.name} at ${session.character.name}'s farm!${alive ? ` Wave ${L.wave} of ${L.waves}, ${alive} raider${alive === 1 ? '' : 's'} left.` : ''}`);
   }
 }
 /** someone dies while raiders are at a house they defend: have they died in this raid before? Then they don't wake up in the bed the raiders stand round (F46) */

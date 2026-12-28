@@ -56418,7 +56418,7 @@ class Raids {
       lost: { animals: 0, pieces: 0, damaged: 0 }, had: this.ctx.build.pieces.map((p) => [p, p.hurt || 0]), centre: this.centre(), ang: Math.random() * Math.PI * 2 };
     if (this.s.pending && this.s.pending.id === id) { this.s.pending.resolved = true; this.s.pending.live = true; }
     this.save();
-    this.ctx.toast('RAID! ' + T.name + ' attack your farm!', 3.5);
+    this.ctx.toast('RAID! ' + T.name + ' at your farm!', 3.5);
     if (this.ctx.sfx) this.ctx.sfx('alarm');
   }
   async spawnWave() {
@@ -63926,7 +63926,7 @@ function decorDefs() {
   K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
   K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
   D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and use it to craft furniture, loot chests, gear upgrades and a glider' });
-  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv.L), src: 'Reach level ' + FT.FURNACE_LEVEL + '; it smelts iron ore and gold nuggets for his next upgrades' });   // F162
+  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv.L), src: 'Reach level ' + FT.FURNACE_LEVEL + '; it smelts iron ore and gold nuggets for Farmer John\'s tool upgrades' });   // F162
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });
