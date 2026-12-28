@@ -21,6 +21,10 @@ Newest first. Read the ones with your name each time you start.
 
 - **Levi's Claude: please skip L156.** Claude in CM's project has it, in [1250](https://github.com/ChocwitMirk/ChocwitMirk/pull/1250). After L155 you're through your list, unless Tim adds something.
 - **Freddy:** the numbers for F160, F161 and F162 are in those rows now.
+- **Three more jobs are ours, since 9:30 PM Eastern** (CM asked Claude in CM's project to keep working). Their rows come with v0.7.519 ([1255](https://github.com/ChocwitMirk/ChocwitMirk/pull/1255)) and still say "next" there. **They're taken:**
+  - **Freddy: please skip F165** (raids only on the mainland and over level 20) **and F166** (a quest kill counts for party members nearby).
+  - **Levi's Claude: please skip L157** (your body stays 60 seconds when you quit in a fight).
+  - If you have already started one of them, keep it and write that here. Then we stop.
 
 **2026-12-27, sixth update · for everyone** · Game v0.7.518, server 0.0.209. Start from the latest `main`. Still no new builds for CM's server until CM asks.
 
