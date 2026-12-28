@@ -103,7 +103,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
           if (m.t === 'welcome') { this.told = { vocation: m.character.vocation, data: m.character.data }; yes(null); return; }
           const D = this.told?.data.inv;
           if (m.t === 'invset') { for (const [to, now] of [[D.legends[this.told.vocation], m.slots.mine], [D, m.slots.shared]]) for (const [k, v] of Object.entries(now || {})) if (v === null) delete to[k]; else to[k] = v; }
-          if (m.t === 'class') { this.told.vocation = m.vocation; D.legends[m.vocation] = m.legend; }
+          if (m.t === 'class') { this.told.vocation = m.vocation; D.legends[m.vocation] = m.legend; for (const [k, O] of Object.entries(D.legends)) if (k !== m.vocation) ctx.game['app/game/inventory.js'].Inventory.prototype.handedOver(O); }
           if (m.t === 'items') { for (const g of m.gone) this.ground.delete(g); for (const [gid, item, k, x, , z] of m.add) this.ground.set(gid, { item, n: k, x, z, inside: m.packs?.find((p) => p[0] === gid)?.[1] || 0 }); }   // gone first, as in the page: a number may be used again
           if (m.t === 'pieces' || m.t === 'decor') { for (const g of m.gone || []) this.pieces.delete(g); for (const p of m.add) this.pieces.set(p[0], m.t === 'decor' ? { kind: p[1], x: p[2], z: p[4] } : { kind: p[1], x: p[3], z: p[5] }); }
           this.heard.push(m); this.hear?.(m);

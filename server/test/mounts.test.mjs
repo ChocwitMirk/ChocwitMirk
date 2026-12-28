@@ -90,7 +90,7 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   // badly hurt: you're told
   C.sim.onPetHurt(wolf, rat, 1); await told(/Your wolf is badly hurt!/);
   const kinds = () => mine().map((r) => r.def.name).sort().join();
-  changeClass('knight'); await until('the knight has none', () => !mine().length); assert.equal(pets().length, 0);
+  changeClass('knight'); await until('they come along with the knight', () => kinds() === 'Rat,Sheep,Wolf'); assert.equal(pets().length, 3);
   changeClass('druid'); await until('they are back', () => kinds() === 'Rat,Sheep,Wolf');
   assert.deepEqual([pets()[1].name, pets()[1].skill, pets()[1].tries], ['Fang', 12, 3]);
 

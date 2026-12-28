@@ -18,7 +18,7 @@ Freddy, 2026-12-28: "do keep attack points etc but only as a base human. You can
 
 ## Left per class on purpose
 
-- Backpack, gold, pets and worn gear. Whether they should be shared is asked of Freddy.
+- Worn gear. Backpack, gold and pets are shared since Freddy's answer: see share-things.md.
 - Errands and chests that give a thing once (the training net, the MIRN ring, the treasure chests) and the outfit add-ons: sharing those would take a reward away from the other classes.
 
 Already shared before: Grizzly Adams' missions, the trainers' trial, the Mages' Guild, the chest and the skill tree.

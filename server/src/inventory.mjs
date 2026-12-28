@@ -72,6 +72,10 @@ function sendChanges(ctx, session) {
   tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
+  if (b.inv.toldAway) {   // your classes share one backpack: what didn't fit when they were joined
+    session.send({ t: 'sys', kind: 'note', text: `Your classes share one backpack now. ${b.inv.toldAway === 1 ? 'One thing' : `${b.inv.toldAway} things`} didn't fit and went to your chest.` });
+    b.inv.toldAway = 0;
+  }
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
   b.sent = now;
   if (mine || shared) session.send({ t: 'invset', slots: { ...(mine && { mine }), ...(shared && { shared }) } });
@@ -101,6 +105,7 @@ export function change(ctx, sessions, fn, also = null) {
       o.c.data.inv = o.inv;
       o.b.inv.data = o.inv;
       o.b.inv.current = o.vocation;
+      o.b.inv.toldAway = 0;
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
@@ -117,10 +122,10 @@ export function change(ctx, sessions, fn, also = null) {
   } catch (e) { back(); throw e; } finally { undo = outer; }
 }
 
-// ---------- classes: each is a character of its own (setOutfit in the game's main script)
+// ---------- classes: each has its own level, skills and worn gear (setOutfit in the game's main script)
 
 /** The Oracle makes them a `key` (or they switch to one they have been, 'none' is the human: npcs.mjs), inside a change(). One they never played starts at level 8 with a first weapon; one
- *  they played carries on with its own level, skills, things, gold and pets. The chest and the skill tree are shared. */
+ *  they played carries on with its own level, skills and worn gear. The backpack, gold and pets come along (Inventory.shareThings), and the chest and the skill tree are shared. */
 export function becomeClass(ctx, session, key) {
   const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
   const fresh = !inv.hasLegend(key), { dress } = c.look || {}, dresses = { ...c.data.dresses, ...(dress && { [c.vocation]: dress }) };
