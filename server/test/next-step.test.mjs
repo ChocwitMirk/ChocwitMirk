@@ -45,8 +45,11 @@ test('F178: first the bag, then the way down to the rats, with how far and which
 
 test('F178: the dark sewer names the button that makes light, until you have a class', () => {
   const at = page.indexOf('function darkTip()'), code = page.slice(at, page.indexOf('\n}', at) + 2);
-  const tip = ({ level = 1, light = 0, device = 'touch' }) => new Function('inv', 'CLASS_LEVEL', 'classKey', 'lightLeft', 'carriedLight', 'input', 'padLayout', 'myKey', `${code}\nreturn darkTip();`)(
-    { level }, 8, () => 'none', () => light, () => 0, { device }, () => ({ spell: 'RB' }), () => 'R');
+  const tip = ({ level = 1, light = 0, device = 'touch', cls = 'none', slot = 4 }) => new Function('inv', 'classKey', 'lightLeft', 'carriedLight', 'input', 'padLayout', 'myKey', 'wheelSlots', `${code}\nreturn darkTip();`)(
+    { level }, () => cls, () => light, () => 0, { device }, () => ({ spell: 'RB' }), (k) => (k === 'spell' ? 'R' : k.slice(3)), () => Array.from({ length: 8 }, (_, i) => (i === slot ? { k: 'spell', id: 'practiseLight' } : null)));
   assert.match(tip({}), /tap Spell for Practice Light/); assert.match(tip({ device: 'gamepad' }), /press RB/); assert.match(tip({ device: 'keyboard' }), /press R /);
-  assert.equal(tip({ light: 0.5 }), ''); assert.equal(tip({ level: 8 }), '');
+  assert.equal(tip({ light: 0.5 }), ''); assert.equal(tip({ level: 20 }), '');
+  // F183: a new class has other spells on the button. The first cave on Kyra was black, and nothing said how to make light
+  assert.match(tip({ level: 10, cls: 'knight' }), /hold Spell, turn to Support spells and pick Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'gamepad' }), /hold RB, turn/);
+  assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard' }), /press 5 for Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard', slot: -1 }), /hold R, turn/);
 });
