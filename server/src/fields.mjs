@@ -161,11 +161,11 @@ export function tick(ctx) {
   for (const [area, L] of ctx.fields) {
     take(L, (f) => f.until <= now);
     if (!L.length) continue;
-    const C = ctx.creatures && ctx.creatures.get(area), met = [];   // [field, creature or player, is it a creature?]
+    const C = ctx.creatures && ctx.creatures.get(area), met = [];   // [field, creature or player, is it a creature?]. `lands`: when its stone comes down, once L147 is in
     if (C) for (const r of C.sim.list) {
       if (r.dead || r.friend || r.pet || now < (r.fieldCd || 0)) continue;
       const reach = 0.55 + (r.radius || 0.2) * 0.5;
-      around(L, r.x, r.z, reach, (f) => { if (Math.hypot(r.x - f.x, r.z - f.z) <= reach && Math.abs(r.y - f.y) <= 1) met.push([f, r, true]); });
+      around(L, r.x, r.z, reach, (f) => { if (!(f.lands > now) && Math.hypot(r.x - f.x, r.z - f.z) <= reach && Math.abs(r.y - f.y) <= 1) met.push([f, r, true]); });
     }
     for (const s of ctx.players.values()) {
       const P = s.pos;
