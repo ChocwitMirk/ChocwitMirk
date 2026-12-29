@@ -18833,7 +18833,7 @@ class ServerNet extends Net {
           if (e.lost) broke = Date.now();
           if (e.code === 'in_use' && broke && ++busy <= BUSY_MAX && !(e.playing && Date.now() - broke > ELSEWHERE_MS)) {   // our own old connection still stands there (see _again)
             this.waits = 'Your connection broke, and the server hasn\'t noticed yet. It lets you in within half a minute.'; await new Promise((r) => setTimeout(r, BUSY_MS));
-          } else if ((e.code === 'network' || e.opened) && (broke ? k < 6 : k < 2 && Date.now() - from < 20000)) {
+          } else if ((e.code === 'network' || e.opened) && (broke ? k < 6 : k < 3 && Date.now() - from < 20000)) {
             k++; if (!e.lost && !e.opened) { this.waits = 'The connection broke. Trying again…'; await new Promise((r) => setTimeout(r, 1500 * k)); }
           } else throw e;
         }
@@ -57851,14 +57851,14 @@ class OnlineLogin {
     try {
       const i = this.info = await this.net.api('GET', '/api/info');
       if (i.protocol !== 1) { this._say('This server and this game are different versions. Reload the page to get the newest game.'); }
-      if (el()) el().innerHTML = `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`;
+      if (el()) el().innerHTML = this._about(i);
       this._moved(i.movedTo);
-      if (again && !this.busy) this._say('');
+      if (again && !this.busy && (this.box.querySelector('.err') || {}).textContent === again) this._say('');   // L181: only its own words, not what came of the last button
       const j = this.box.querySelector('[data-join]'); if (j) { j.hidden = !i.passwordRequired; j.querySelector('input').required = !!i.passwordRequired; }
     } catch (e) {   // L172: asks again as long as this form is open. The field for the join password comes with the answer
       if (!form || el() !== form) return;
       if (!this.busy) this._say(e.message);
-      setTimeout(() => { if (el() === form) this._info(true); }, 3000);
+      setTimeout(() => { if (el() === form) this._info(e.message); }, 3000);
     }
   }
   /** L121: this server has a new address (moved_to in server.ini). Not said on the server's own computer or at home, where nothing moved */
@@ -57871,9 +57871,12 @@ class OnlineLogin {
     p.querySelector('button').onclick = () => { location.href = u.origin + '/' + window.__LL_ONLINE.carry(); };
     w.after(p);
   }
-  _where() { return `<p class="who where"><b>${esc(this.net.addr.name || 'Server')}</b></p>`; }
+  _about(i) { return `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`; }
+  /** L181: what the server told already stands there at once, and before that its place is kept: the answer came a moment later and pushed the buttons
+   *  away from under the mouse, so a click on "Log In" or "Enter Game" went beside it */
+  _where() { return `<p class="who where">${this.info ? this._about(this.info) : `<b>${esc(this.net.addr.name || 'Server')}</b><span style="flex-basis:100%">&nbsp;</span>`}</p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
-  _join() { return '<label data-join hidden>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"></label>'; }
+  _join() { const on = this.info && this.info.passwordRequired; return `<label data-join${on ? '' : ' hidden'}>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"${on ? ' required' : ''}></label>`; }
 
   // ---------- log in
   login() {
