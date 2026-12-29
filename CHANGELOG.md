@@ -5,7 +5,7 @@ CM's answers of December 29 ([1394](https://github.com/ChocwitMirk/ChocwitMirk/p
 - **Arrows and bolts:** buy 1 to 100 with a slider, at the same price for each as before (P3, [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401)).
 - **Fights between players:** only when your levels are at most 40 apart, or when both are level 100 or more. The class you play right now counts. Still none below level 10 (P7, [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396)).
 - **The Quest Log** is easy to read with every quest open: counts in sight, long directions folded up. On phones the corner box is no longer cut off (F220, [1397](https://github.com/ChocwitMirk/ChocwitMirk/pull/1397)).
-- Checked: @@CHECKED@@
+- Checked: 1419 of 1419 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `354724a6`. Branch `claude/looting-legends-v0.7.530`.
 
