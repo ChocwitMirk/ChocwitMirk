@@ -160,3 +160,10 @@ test('the corner box leads to the hole, and to Kadir from Kyra', () => {
   assert.equal(at('lootalulu', 405, 100, 'Hunt · skeletons 0/20'), ' · 300,218'); assert.equal(at('lootalulu', 430, 300, 'Hunt · skeletons 0/20', 11), '', 'among the graves'); assert.equal(at('lootalulu', 340, 250, 'Hunt · skeletons 0/20', -11), '', 'in the tunnel');
   assert.equal(at('lootalulu', 405, 100, 'Next: back to Kadir the Blade'), ', Kadir the Blade'); assert.equal(at('newisland', 0, 0, 'Next: a hunt from Kadir the Blade'), ' on Lootalulu, by ship from the harbour, First Mate Gully');
 });
+
+test('the Quest Log names the next hunt before you may take it, one at a time', () => {
+  const inv = { level: 36, data: {}, L: {} }, names = () => H.huntRows(inv, true).map((r) => r[0]);
+  assert.deepEqual(H.huntRows(inv), [], 'not for somebody who is still at the first missions'); assert.deepEqual(names(), ["The Scarabs' Tomb"]); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 40 \(now 36\), then ask Anhur the Sentinel, .*about the scarabs\.$/);
+  inv.level = 40; assert.deepEqual(names(), ["The Scarabs' Tomb", 'The Pirate Ship']); assert.match(H.huntRows(inv, true)[0][1], /has a hunt for you/); assert.equal(H.huntAhead(inv).lvl, 45);
+  inv.level = 60; assert.equal(H.huntAhead(inv), null);
+});
