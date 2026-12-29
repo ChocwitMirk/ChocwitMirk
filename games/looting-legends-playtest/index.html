@@ -32480,7 +32480,7 @@ const DEFAULT_HOTKEYS = {
 
 /**
  * What the 8 slots hold right now. A new class's spells are mostly still locked, so two of those slots lend their place: to Practice
- * Healing until the class has a healing spell it can cast, and to Practice Light until all its own spells are open. Only slots that
+ * Healing until the class has a healing spell it can cast, and to its light (Light from level 8, before that Practice Light) until all its own spells are open. Only slots that
  * still hold the starting set's spell are lent, the one that opens last first; the player's own choices stay.
  */
 function lendSlots(slots, cls, level) {
@@ -32492,7 +32492,8 @@ function lendSlots(slots, cls, level) {
   const locked = slots.map((h, i) => (h && h.k === 'spell' && first[i] && first[i].id === h.id && SPELLS[h.id] && SPELLS[h.id].lvl > level ? i : -1))
     .filter((i) => i >= 0).sort((a, b) => SPELLS[slots[b].id].lvl - SPELLS[slots[a].id].lvl);
   const out = [...slots];
-  for (const id of [!heals && 'practiseHealing', 'practiseLight']) if (id && !has(id) && locked.length) out[locked.shift()] = s(id);
+  const lit = ['practiseLight', 'light', 'greatLight'].some(has) ? '' : SPELLS.light.lvl <= level ? 'light' : 'practiseLight';   // nights with light: it stayed on Practice Light
+  for (const id of [!heals && 'practiseHealing', lit]) if (id && !has(id) && locked.length) out[locked.shift()] = s(id);
   return out;
 }
 
@@ -59502,6 +59503,7 @@ function equipHotkey(i) {
   if (h.k === 'spell' && SPELLS[h.id]) {
     const sp = SPELLS[h.id], why = spellBlock(h.id, syncKit(), spellState());
     if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
+    if (sp.buff?.kind === 'light' && classKey() !== 'none') { castSpell(h.id); return; }   // as on the wheel (F183): a light took the place of your healing spell on the Heal button, and wasn't lit
     const slot = slotFor(h.id);
     if (slot === 'attack') equipSpell(h.id); else equipSupport(h.id);
     const btn = pad ? (slot === 'attack' ? padLayout().spell : padLayout().heal || 'tap LB') : keyName((settings.data.bindings[slot === 'attack' ? 'spell' : 'heal'] || [slot === 'attack' ? 'KeyR' : 'KeyF'])[0]);
@@ -61759,8 +61761,7 @@ inv.onLevelUp = (level, previous) => {
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
   hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana.${inv.L.points > 0 ? ` ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.` : ''}`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
-  const lit = classKey() !== 'none' && ['light', 'greatLight'].find((id) => SPELLS[id].lvl > previous && SPELLS[id].lvl <= level);
-  if (lit) setTimeout(() => hud.toast(`New spell: ${SPELLS[lit].name}. ${SPELLS[lit].tell}. It's on your spell wheel under Support spells.`, 4), 7600);
+  newLight(classKey() !== 'none' && ['light', 'greatLight'].find((id) => SPELLS[id].lvl > previous && SPELLS[id].lvl <= level), 7600);
 };
 // v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
 function giveBeaconHotkey(say) {
@@ -66598,7 +66599,7 @@ function pagedSelect(i) {
     if (a.k === 'spell') {
       const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
       if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
-      if (sp.utility || (classKey() === 'none' && !/^practise/.test(a.id))) { castSpell(a.id); return; }
+      if (sp.utility || (classKey() === 'none' ? !/^practise/.test(a.id) : sp.buff?.kind === 'light')) { castSpell(a.id); return; }   // a light is lit at once here too: it took the attack spell's place on RB, and stayed dark
       if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else if (B === 'x') setBumper('x', a.id === supportSpell() ? null : { k: 'spell', id: a.id }); else setBumper('lb', { k: 'spell', id: a.id });
     } else if (B === 'x') setBumper('x', { k: 'rune', id: a.r.id });
     else if (B === 'lb') { setBumper('lb', null); runes.sel = RUNES.indexOf(a.r); } else setBumper('rb', { k: 'rune', id: a.r.id });
@@ -68206,6 +68207,17 @@ function touchHow(dt) {
   for (const k of ['walk', 'look']) { const el = document.getElementById('t-how-' + k), hide = !on || !!tipsSeen['touch-' + k] || !!(k === 'walk' ? touch.stick : touch.look); if (el.hidden !== hide) el.hidden = hide; }
   HOW_TOUCH.on = on;
 }
+/** a light spell you have just learned: what it does and how to cast it. A new class starts at level 8 and knows Light at once, so it hears it too */
+function newLight(id, ms) {
+  if (!id) return;
+  setTimeout(() => { if (classKey() !== 'none') hud.toast(`New spell: ${SPELLS[id].name}. ${SPELLS[id].tell}: ${lightHow(id)}.`, 5); }, ms);
+}
+/** how to cast a light spell with what you hold: "press 2", or the way to it on the wheel */
+function lightHow(id) {
+  const i = wheelSlots().findIndex((h) => h && h.k === 'spell' && h.id === id);
+  return input.device === 'keyboard' && i >= 0 ? `press ${myKey('hot' + (i + 1))}`
+    : `hold ${input.device === 'touch' ? 'Spell' : input.device === 'gamepad' ? padLayout().spell : myKey('spell')}, turn to Support spells and pick ${SPELLS[id].name}`;
+}
 /** the best light spell you know */
 const bestLight = () => (classKey() !== 'none' && ['greatLight', 'light'].find((id) => inv.level >= SPELLS[id].lvl)) || 'practiseLight';
 /** F178: you climb down into the dark without a light: how to make one. Below level 8 the spell button always is Practice Light */
@@ -68213,9 +68225,9 @@ function darkTip() {
   if (inv.level >= 20 || lightLeft() || carriedLight()) return '';
   // F183: a class has its own spells on the button, and Practice Light sits on the third page of the wheel
   if (classKey() !== 'none') {
-    const best = bestLight(), has = (id) => wheelSlots().findIndex((h) => h && h.k === 'spell' && h.id === id), i = has(best) >= 0 ? has(best) : has('practiseLight');
-    return input.device === 'keyboard' && i >= 0 ? ` It's dark: press ${myKey('hot' + (i + 1))} for ${SPELLS[wheelSlots()[i].id].name}.`
-      : ` It's dark: hold ${input.device === 'touch' ? 'Spell' : input.device === 'gamepad' ? padLayout().spell : myKey('spell')}, turn to Support spells and pick ${SPELLS[best].name}.`;
+    const best = bestLight(), on = ['greatLight', 'light', 'practiseLight'].find((id) => wheelSlots().some((h) => h && h.k === 'spell' && h.id === id));
+    if (input.device !== 'keyboard' || !on) return ` It's dark: ${lightHow(best)}.`;
+    return ` It's dark: ${lightHow(on)} for ${SPELLS[on].name}.`;
   }
   return ` It's dark: ${input.device === 'touch' ? 'tap Spell' : 'press ' + (input.device === 'gamepad' ? padLayout().spell : myKey('spell'))} for Practice Light.`;
 }
@@ -68223,7 +68235,11 @@ function darkTip() {
 const hasLight = () => !!carriedLight() || [...(inv.L.bag || []), ...Object.values(inv.L.equip || {})].some((id) => LIT_LIGHTS[id] !== undefined || LIGHT_ON[id] !== undefined || id === LANTERN_PACK);
 let nightSince = 0;
 function torchTip(fell) {
-  if (areaKey === 'underwater' || tipsSeen.torch || hasLight() || seenTip('torch')) return false;
+  if (areaKey === 'underwater' || tipsSeen.torch) return false;
+  // Light and Great Light show more than a torch, and leave your shield hand free
+  const own = bestLight() !== 'practiseLight', how = own ? darkTip() : '';
+  if (own && !how || hasLight() || seenTip('torch')) return false;
+  if (own) { hud.toast(`${fell ? 'Night falls' : "It's night"}.${how} A torch works too, but not as far, and it takes your shield hand.`, 7); return true; }
   hud.toast(`${fell ? 'Night falls' : "It's night"}. A torch shows you more than Practice Light. ${['lootalulu', 'newisland', 'homestead'].includes(areaKey) ? 'Fickle in the dwarven city sells them.' : 'Captain Seahorse sells them at his boat.'}`, 7);
   return true;
 }
@@ -68238,7 +68254,7 @@ function dayPhaseNotices() {
   const first = lastPhase === null; lastPhase = p;
   if (first || !hud.started) return;
   if (p === 'night' && torchTip(true)) return;
-  hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: `Night falls. ${SPELLS[bestLight()].name} helps you see.` }[p], 2.2);
+  hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: 'Night falls.' + (darkTip() || ` ${SPELLS[bestLight()].name} helps you see.`) }[p], p === 'night' ? 4 : 2.2);
 }
 // the new-game button needs two presses within 4 seconds
 let newGameAsk = 0;
@@ -69415,6 +69431,7 @@ if (ONLINE) {
   net.ctx.becameClass = (m) => {
     const voc = String(m.vocation), D = settings.data, d = m.look && m.look.dress;
     leaveClass();
+    if (m.fresh) newLight('light', 7500);
     items.become(voc, m.legend);
     if (d) {
       D.outfitStyles = { ...D.outfitStyles, [voc]: d.style || '' };
@@ -69791,6 +69808,7 @@ function setOutfit(key, quiet) {
     refreshPets();   // they come along
     if (k !== 'none' && (inv.L.exp || 0) < expForLevel(CLASS_START_LEVEL)) { inv.L.exp = expForLevel(CLASS_START_LEVEL); inv.changed(); }
     if (fresh && !health.dead) { health.hp = health.max; syncKit(); magic.mana = magic.max; }   // v0.7.249: a new class starts full
+    if (fresh && !ONLINE) newLight('light', 6500);
     if (healthDue) { const L = healthDue; healthDue = null; if (!fresh) healthBack(L); }   // F69
     Promise.resolve(bodyBack()).catch((e) => console.warn('corpse', e));
     if (!ONLINE && hqFor !== inv.L && !areaLoading) hqOnArea(areaKey);
