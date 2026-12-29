@@ -1,3 +1,14 @@
+## 2026-12-29 04:35 ET · Tim · Looting Legends v0.7.530, server 0.0.221: no raids for now, fewer supply drops, arrows by the piece
+CM's answers of December 29 ([1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)), built by Claude in CM's project, and Freddy's Quest Log. Put together by Tim.
+- **Home raids are switched off for now** (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). CM: "lets disable raids for now". No raid code is gone: one switch, `RAIDS_ON`, brings them back.
+- **Supply drops** come once every 20 minutes on each map instead of every 5, one beam at a time with a break between them, and only where you can walk to (P3, [1398](https://github.com/ChocwitMirk/ChocwitMirk/pull/1398)).
+- **Arrows and bolts:** buy 1 to 100 with a slider, at the same price for each as before (P3, [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401)).
+- **Fights between players:** only when your levels are at most 40 apart, or when both are level 100 or more. The class you play right now counts. Still none below level 10 (P7, [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396)).
+- **The Quest Log** is easy to read with every quest open: counts in sight, long directions folded up. On phones the corner box is no longer cut off (F220, [1397](https://github.com/ChocwitMirk/ChocwitMirk/pull/1397)).
+- Checked: 1419 of 1419 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `354724a6`. Branch `claude/looting-legends-v0.7.530`.
+
 ## 2026-12-29 04:05 ET · Tim · Looting Legends v0.7.529, server 0.0.220: the game names the nearest next quest
 By Freddy and Levi's Claude, put together by Tim.
 - **The corner box and the Quest Log** name whichever quest comes first. After the cyclopes at level 35 the box skipped three quests and said "reach level 55" ([1392](https://github.com/ChocwitMirk/ChocwitMirk/pull/1392)).

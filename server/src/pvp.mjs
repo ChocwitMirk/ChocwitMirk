@@ -42,6 +42,8 @@ const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
 
 // ---------- who may hurt whom
 
+/** CM, 2026-12-29: only players at most 40 levels apart can fight, or two of level 100 or more, by the class each plays now. Friends who spar too */
+const apart = (ctx, a, b) => ctx.game['app/game/pvp.js'].levelsApart(a.character.level, b.character.level, b.character.name) || null;
 /** why `a` can't hurt `b` now, or null */
 export function spared(ctx, a, b) {
   const Z = zones(ctx), home = (s) => !!ctx.buildings?.indoors?.(s.area, s.pos), safe = (s) => !!Z.protectedAt(s.area, s.pos) || home(s);
@@ -50,14 +52,14 @@ export function spared(ctx, a, b) {
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
     if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return FRIENDLY;
-    return safe(a) || safe(b) ? "You can't fight in a protection zone." : null;
+    return safe(a) || safe(b) ? "You can't fight in a protection zone." : apart(ctx, a, b);
   }
   if (Z.PEACEFUL.has(a.area)) return 'This is a no-PvP area: nobody can attack another player here.';
   if ([a, b].some((s) => Z.noFightAt(s.area, s.pos) || home(s))) return "You can't fight in a protection zone, such as a temple or a house.";
   const level = ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
   if (a.character.level < level) return `You can't attack other players until level ${level}.`;
   if (b.character.level < level) return `${b.character.name} is below level ${level}, so you can't attack them.`;
-  return null;
+  return apart(ctx, a, b);
 }
 /** `at`: where b stands, or stood */
 const hidden = (ctx, a, b, at = b.pos) => ctx.world.hidden(a.area, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, { x: at.x, y: at.y + 1, z: at.z });

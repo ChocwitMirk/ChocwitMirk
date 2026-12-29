@@ -484,6 +484,33 @@ test('the gear shops: both keepers stand in their towns, sell bows and gear, and
   assert.match(a.to(name, { sell: { item: 2472 } }), /don't have any/, 'what you wear is safe');
 });
 
+test('arrows and bolts: any number from 1 to 100, at the price per piece of the pile', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 1000), all = npcsIn(ctx, 'rookgaard'), ARROW = 2544, QUARTZ = 18304;
+  for (const name of ['Durgan Ironbeard', 'Grizzly Adams']) {      // one with a shop list, one who sells by his words
+    const had = all.get(name);
+    all.set(name, all.get('Xodet')); t.after(() => (had ? all.set(name, had) : all.delete(name)));
+    change(ctx, [a], () => { a.inv.L.bag = []; a.inv.L.stack = {}; a.inv.spendGold(a.inv.gold); a.inv.addGold(1000); });
+    a.goTo(name); a.to(name, 'hi'); a.to(name, 'shop');
+    const row = a.last.trade.buy.find((r) => r.item === ARROW);
+    assert.deepEqual(row, { item: ARROW, n: 100, price: 300, upTo: 100 }, name);
+    for (const r of a.last.trade.buy.filter((q) => q.upTo)) assert.ok(Number.isInteger(r.price / r.n) && r.upTo === 100, `${itemById(r.item).name}: whole gold for each`);
+    let gold = 1000, have = 0;
+    for (const n of [1, 25, 37, 100]) {
+      a.to(name, { buy: { item: ARROW, n } }); gold -= 3 * n; have += n;
+      assert.deepEqual([a.inv.gold, a.inv.count(ARROW)], [gold, have], `${name}: ${n} arrows`);
+      assert.ok(a.last.text.includes(`${n} arrow${n > 1 ? 's' : ''}. That's ${3 * n} gold`), a.last.text);
+    }
+    assert.match(a.to(name, { buy: { item: ARROW, n: 101 } }), /doesn't trade that/);
+    a.to(name, 'hi');   // (a refusal ends the talk)
+    a.to(name, { buy: { item: QUARTZ, n: 60 } });
+    assert.match(a.last.text, /enough gold.*1,200/, '60 of the dearest at 20 each');
+    a.to(name, { buy: { item: QUARTZ, n: 3 } });
+    assert.deepEqual([a.inv.gold, a.inv.count(QUARTZ)], [gold - 60, 3]);
+  }
+  a.to('Durgan Ironbeard', 'hi');
+  assert.match(a.to('Durgan Ironbeard', { buy: { item: 2389, n: 2 } }), /doesn't trade that/, 'spears still come in fives');
+});
+
 test('nobody pays as much for a thing as another shop asks, and the free first weapons are worth nothing at the gear shops', () => {
   const paid = new Map();
   const asks = (n) => {   // every price an NPC asks, from the shop page and from the talk

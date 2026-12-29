@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.529 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.530 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -201,14 +201,14 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .row { grid-template-columns: minmax(0, 1fr) minmax(150px, 300px) 64px; }
 #menu .row.check { grid-template-columns: minmax(0, 1fr) 52px; }
 #menu .row output { min-width: 46px; justify-self: end; padding: 3px 8px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; font: 700 12.5px var(--f-mono); text-align: center; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
-#menu input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
-#menu input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
+:is(#menu, #npc-chat) input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
+:is(#menu, #npc-chat) input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
   background: linear-gradient(90deg, #ffc548, #f08a12) 0 0 / var(--p, 50%) 100% no-repeat, #2b1b10; }
-#menu input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; margin-top: -4.5px; transform: rotate(45deg); border-radius: 3px;
+:is(#menu, #npc-chat) input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; margin-top: -4.5px; transform: rotate(45deg); border-radius: 3px;
   background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
-#menu input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; }
-#menu input[type="range"]::-moz-range-progress { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ffc548, #f08a12); }
-#menu input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
+:is(#menu, #npc-chat) input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; }
+:is(#menu, #npc-chat) input[type="range"]::-moz-range-progress { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ffc548, #f08a12); }
+:is(#menu, #npc-chat) input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
 #menu .sw { width: 48px; height: 24px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000; }
 #menu .sw::after { top: 2px; left: 2px; width: 18px; height: 18px; background: radial-gradient(circle at 35% 35%, #d8d0c4, #8a8070 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 #menu .row.check input:checked + .sw { background: #3b2a10; }
@@ -621,9 +621,10 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #npc-chat .npc-shop .nm small { color: #f3c98a; font: 600 12px var(--f-body); }
 #npc-chat .npc-shop .pr { font: 800 15px var(--f-body); color: #ffe27a; white-space: nowrap; }
 #npc-chat .npc-shop .row.poor .pr { color: #e88a7a; }
+#npc-chat .npc-shop .nm input { display: block; box-sizing: border-box; margin: 2px 0 0; padding: 0 4px; } #npc-chat .npc-shop .row:has(.nm input) .pr { min-width: 66px; text-align: right; }   /* how many arrows */
 #npc-chat .npc-shop .row button { padding: 7px 16px; border-radius: 10px; border: 2px solid #ffe27a; background: linear-gradient(180deg, #5fd15a, #2f9a35); color: #fff; font: 800 14px var(--f-body); cursor: pointer; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
 #npc-chat .npc-shop .row button:disabled { background: #6b5a48; border-color: #8a7660; color: #cbb9a2; cursor: not-allowed; }
-#npc-chat .npc-type input { flex: 1; padding: 7px 10px; border-radius: 10px; border: 1px solid #c58a3a; background: rgba(0,0,0,.3); color: #fff6e0; font: 600 14px var(--f-body); }
+#npc-chat .npc-type input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 10px; border: 1px solid #c58a3a; background: rgba(0,0,0,.3); color: #fff6e0; font: 600 14px var(--f-body); }
 #npc-chat .npc-type button { padding: 7px 14px; border-radius: 10px; border: 2px solid #e9b44c; background: #2a3f8a; color: #ffe9a8; font: 700 13px var(--f-body); cursor: pointer; }
 #inv .pfocus { outline: 3px solid #fff6a0; outline-offset: 2px; box-shadow: 0 0 16px #ffd84a !important; }
 #inv .inv-bar em.gold { background: rgba(120,80,10,.55); color: #ffe27a; }
@@ -788,7 +789,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
   #menu.dock .tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; } #menu.dock .tabs button { flex: none; }
 }
 #quest-hud { position: fixed; top: max(64px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8; max-width: min(320px, 52vw); padding: .55rem .75rem; border: 1px solid #a88154; border-radius: 8px; background: #171d22ee; color: #f7e9d2; font: 600 .78rem/1.45 system-ui, sans-serif; text-align: right; white-space: pre-line; cursor: pointer; }
-@media (max-width: 900px) and (min-width: 621px), (max-width: 900px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); } }   /* H10: a tablet held upright, a small phone on its side: below the Training bar */
+@media (max-width: 900px) and (min-width: 621px), (max-height: 500px) and (orientation: landscape), (max-width: 900px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); } }   /* H10: a tablet held upright, a small phone on its side: below the Training bar */
 #quest-hud:hover, #quest-hud:focus-visible { background: #2b3438; outline: 1px solid #ead7a5; }
 /* L52: your party: a bar for each, under the quest box (--quest-end: its lower edge). On a phone at the left, below the buttons */
 #party-hud { position: fixed; top: calc(var(--quest-end, 136px) + 8px); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 6; width: 220px; display: grid; gap: 4px; pointer-events: none; }
@@ -849,13 +850,13 @@ body.touch #npc-chat header button { width: 40px; height: 40px; flex: none; }
 body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; }
 body.touch #npc-chat .npc-choices { gap: 7px; } body.touch #npc-chat :is(.npc-choices, .npc-shop-tabs, .npc-type) button { min-height: 38px; }
 body.touch #npc-chat .npc-shop { flex: 0 1 auto; min-height: 84px; } body.touch #npc-chat .npc-shop > * { flex: none; }
-body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
+body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .nm input { height: 38px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
 body.touch #npc-chat .npc-shop ~ .npc-log { flex-shrink: 0; max-height: 84px; }
 @media (max-width: 620px) and (orientation: portrait) {   /* the price goes below the name */
   body.touch #npc-chat .npc-shop .row { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 0; }
   body.touch #npc-chat .npc-shop .row > :is(.pic, button, .sellbtns) { grid-row: 1 / 3; } body.touch #npc-chat .npc-shop .row > :is(button, .sellbtns) { grid-column: 3; }
   body.touch #npc-chat .npc-shop .pic { width: 48px; height: 48px; } body.touch #npc-chat .npc-shop .pic img { width: 44px; height: 44px; }
-  body.touch #npc-chat .npc-shop .nm { align-self: end; } body.touch #npc-chat .npc-shop .pr { grid-area: 2 / 2; }
+  body.touch #npc-chat .npc-shop .nm { align-self: end; } body.touch #npc-chat .npc-shop .pr { grid-area: 2 / 2; } body.touch #npc-chat .npc-shop .row:has(.nm input) .pr { text-align: left; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   body.touch #npc-chat { width: min(640px, calc(100vw - 16px)); padding: 6px 12px 8px; } body.touch #npc-chat header { margin-bottom: 4px; }
@@ -881,7 +882,10 @@ body.touch:has(:is(#inv, #craft-bench):not([hidden])) #toast { top: auto; bottom
   body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { --at: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); top: var(--at); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; animation-name: toastline; max-width: min(360px, calc(62vw - 34px)); border-radius: 14px; padding: 5px 12px; font-size: 12px; line-height: 1.3; }
 }
 /* a small phone on its side: the quest box lay over Block and the pet's button. It stands above them now, small, beside the bars (F204: at the left the chat lay over it) */
+@media (max-height: 400px) and (orientation: landscape) { body.touch #quest-hud { max-width: 44vw; } }   /* long directions stay above Block */
 @media (max-height: 345px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 54px); box-sizing: border-box; max-width: 27vw; max-height: 62px; overflow: hidden; padding: 3px 8px; font-size: 10px; line-height: 1.25; } }
+/* the way to a hunt is five lines long: the bars make room for a wider box beside them */
+@media (max-height: 345px) and (min-width: 540px) and (orientation: landscape) { body.touch #vitals { left: calc(50% - 21px); width: calc(100vw - 394px); } body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 52px); max-width: 204px; max-height: 67px; padding: 2px 8px; line-height: 1.2; } }
 /* F204: upright, below a long quest box and below your party with "Tap to chat" */
 @media (max-width: 620px) and (orientation: portrait) {
   body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { top: max(calc(env(safe-area-inset-top, 0px) + 231px), calc(var(--quest-end, 0px) + 8px)); }
@@ -1124,6 +1128,7 @@ body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; 
 #ll-report td { border-bottom: 1px solid rgba(110, 70, 30, .25); padding: 6px 0; }
 #ll-report tr:last-child td { border-bottom: 0; }
 #ll-report td:last-child { color: #8a4a0c; }
+#ll-report summary { cursor: pointer; padding: 3px 0; color: #6b4a1e; font-style: italic; } #ll-report details { font-weight: 400; } body.touch #ll-report summary { padding: 9px 0; }   /* F220: a long way, folded up */
 #ll-report td.para b { font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; }
 #ll-report p { color: #d8b26a; font: italic 13px var(--ll-serif); opacity: 1; text-align: center; }
 #ll-report button { display: block; width: auto; margin: 14px auto 2px; padding: 7px 40px; }
@@ -8052,8 +8057,17 @@ const GEAR = [
 return { get GEAR_BUYS() { return GEAR_BUYS; }, get BOWS() { return BOWS; }, get GEAR() { return GEAR; }, get GEAR_MOST() { return GEAR_MOST; } };
 })();
 
+// ===== app/data/switches.js
+__M["app/data/switches.js"] = (() => {
+// Parts of the game that can be switched off without taking them out. The server reads the same ones.
+// P6 (CM, 2026-12-29: "lets disable raids for now"): home raids. `true` brings them back, online and in single player, with every text about them.
+const RAIDS_ON = false;
+return { get RAIDS_ON() { return RAIDS_ON; } };
+})();
+
 // ===== app/data/npcs.js
 __M["app/data/npcs.js"] = (() => {
+const { RAIDS_ON } = __M["app/data/switches.js"];
 const { RUNE_SHOP, BLANK_RUNE, BLANK_PRICE } = __M["app/data/runes.js"];
 const { bankerDef } = __M["app/game/bank.js"];
 const { GEAR_BUYS, BOWS, GEAR } = __M["app/data/gear-shop.js"];   // v0.7.418
@@ -8625,6 +8639,8 @@ NPCS.Xodet = {
 
 // v0.7.180 (distance fighting): Grizzly Adams, the hunter, sells arrows and bolts (app/data/ammo.js). Prices PROVISIONAL,
 // near the reference server's 3 gold an arrow and 4 a bolt; the special ones cost more.
+// CM: "you should be able to buy 1-100 arrows with a slider option": n and price are the pile you're offered first, upTo the most at once
+const AMMO_MOST = 100;
 const AMMO_OFFERS = [
   ['arrows', 2544, 100, 300, '100 arrows', 'arrows'], ['venom arrows', 2545, 50, 300, '50 venom arrows', 'arrows'], ['blast arrows', 2546, 50, 400, '50 blast arrows', 'arrows'],
   ['hawkeye arrows', 7364, 50, 250, '50 hawkeye arrows', 'arrows'], ['storm arrows', 7838, 50, 300, '50 storm arrows', 'arrows'], ['rime arrows', 7839, 50, 300, '50 rime arrows', 'arrows'],
@@ -8635,7 +8651,7 @@ const AMMO_OFFERS = [
   // v0.7.347: the new bolts, priced like their arrows plus a little
   ['venom bolts', 90801, 50, 350, '50 venom bolts', 'bolts'], ['blast bolts', 90802, 50, 450, '50 blast bolts', 'bolts'], ['hawkeye bolts', 90803, 50, 300, '50 hawkeye bolts', 'bolts'],
   ['storm bolts', 90804, 50, 350, '50 storm bolts', 'bolts'], ['rime bolts', 90805, 50, 350, '50 rime bolts', 'bolts'], ['ember bolts', 90806, 50, 350, '50 ember bolts', 'bolts'], ['thorn bolts', 90807, 50, 350, '50 thorn bolts', 'bolts'],
-].map(([kw, item, n, price, what, group]) => offer(kw, item, n, price, what, group));
+].map(([kw, item, n, price, what, group]) => { const o = offer(kw, item, n, price, what, group); o.children[0].upTo = AMMO_MOST; return o; });
 NPCS['Grizzly Adams'].keywords.push(
   { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
   ...AMMO_OFFERS,
@@ -8714,7 +8730,7 @@ for (const [area, town, mage, colors, banker, suit] of TOWN_SHOPS) {
 // v0.7.423 (CM: "an archery/equipment shop that buys equpment (for not much gold) and sells stuff as well"): bows, Grizzly's
 // arrows and bolts at his prices, and plain weapons and armour. They buy nearly any weapon or armour (app/data/gear-shop.js). The
 // two keepers are from CM's NPC guide: Durgan Ironbeard, the dwarven blacksmith, and Scarlet Anne, the pirates' weapons merchant.
-const AMMO_ROWS = AMMO_OFFERS.map((o) => { const b = o.children[0]; return { item: b.item, n: b.n, price: b.price, what: b.what }; });
+const AMMO_ROWS = AMMO_OFFERS.map((o) => { const b = o.children[0]; return { item: b.item, n: b.n, price: b.price, what: b.what, upTo: b.upTo }; });
 const GEAR_ROWS = [...BOWS, ...AMMO_ROWS.filter((r) => r.item === 2544 || r.item === 2543), ...GEAR, ...AMMO_ROWS.filter((r) => r.item !== 2544 && r.item !== 2543)];
 const gearShopDef = (name, looks, say) => ({
   name, muteSpeech: true, ...looks, greet: say.greet, farewell: say.farewell, walkaway: say.walkaway, shopHello: say.shop, sellHello: say.sell, sellNone: say.none,
@@ -8844,7 +8860,7 @@ NPCS['Old Hester'] = {
   keywords: [
     { keywords: ['home', 'house', 'settle', 'island', 'quest', 'task', 'tasks', 'roots', 'help'], action: 'info', topic: 'hq-care', text: '', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'I kept the lighthouse and the fields for the last settler, long ago. Now I keep them for you.', children: [] },
-    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island. But once you have settled, and from level 20 on, creatures come to raid it. So build strong walls: stone holds best.', children: [] },
+    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island.' + (RAIDS_ON ? ' But once you have settled, and from level 20 on, creatures come to raid it. So build strong walls: stone holds best.' : ''), children: [] },
     { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds, hoes and watering cans on Lootalulu, in the dwarven city.', children: [] },
   ],
 };
@@ -19944,7 +19960,7 @@ class ServerItems {
     npcs.choices = function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; };
     npcs.hasShop = function () { return !!this.words && this.words.includes('shop'); };
     npcs.openShop = function () { if (this.hasShop()) this.playerSay('shop'); };
-    npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); };
+    npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), upTo: 0, ...r })); };   // (a server from before the slider sells whole piles only)
     npcs.sellRows = function () { return this.trade ? this.trade.sell : []; };
     // L161: on a slow line nothing changes at first, so people click again: that must not cost 100,000 gold twice
     npcs.buy = function (n, r) {
@@ -24464,7 +24480,7 @@ function helmetRow(inv) {
   const { s } = helmetState(inv), name = 'The Captain\'s Old Helmet';
   if (s === 3 || !s && (inv.level < OLD_HELMET.lvl || onChart(inv))) return null;
   return [name, !s ? 'First Mate Gully in Kyra\'s harbour has a secret. Ask him about the helmet.' : s === 2 ? 'You have the helmet of the deep. Tell First Mate Gully in Kyra\'s harbour.'
-    : helmetReady(inv) ? 'The pirates are beaten. Open the chest between the four tents of their camp on Pirate Island.' : `Drive the pirates off Pirate Island: ${tally(inv)}. ${WAY}`];
+    : helmetReady(inv) ? 'The pirates are beaten. Open the chest between the four tents of their camp on Pirate Island.' : `Drive the pirates off Pirate Island: ${tally(inv)}.`, ...(s === 1 && !helmetReady(inv) ? [WAY] : [])];
 }
 /** the corner box while you are on Kyra's map, or null */
 const helmetStep = (inv) => { const { s } = helmetState(inv); return s === 1 ? (helmetReady(inv) ? 'Next: open the pirates\' chest' : `Pirates · ${tally(inv)}`) : s === 2 ? 'Next: tell First Mate Gully' : null; };
@@ -24568,7 +24584,8 @@ function huntKill(inv, area, name) {
 const huntAhead = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => !stateOf(inv, id).s && inv.level < H.lvl && (!H.after || stateOf(inv, H.after).s === 2)).map(([, H]) => H).sort((a, b) => a.lvl - b.lvl)[0] || null;
 /** the lines in the Quest Log. `ahead`: also the next one you are still too low for */
 const huntRows = (inv, ahead) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H) || ahead && H === huntAhead(inv); }).map(([id, H]) => [H.name,
-  !stateOf(inv, id).s && inv.level < H.lvl ? `Reach level ${H.lvl} (now ${inv.level}), then ask ${H.home}, about the ${H.word}.` : !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
+  !stateOf(inv, id).s && inv.level < H.lvl ? `Reach level ${H.lvl} (now ${inv.level}), then ask ${H.home}, about the ${H.word}.` : !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}.`,
+  ...(stateOf(inv, id).s && !huntReady(inv, id) ? [H.way] : [])]);   // F220: the way is a part of its own, the log can fold it up
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
   const all = Object.entries(TOWN_HUNTS), taken = all.filter(([id, H]) => stateOf(inv, id).s === 1 && (!area || H.area === area));
@@ -31905,7 +31922,7 @@ const FIXED = {
   move: { pad: '<span class="pad pad-stick">LS</span>', key: (k) => k('forward') + k('left') + k('back') + k('right') },
   look: { pad: '<span class="pad pad-stick">RS</span>', key: () => '<kbd>Mouse</kbd>' },
   zoom: { get pad() { return padLayout().zoomIn ? padSpan(padLayout().zoomIn) + padSpan(padLayout().zoomOut) : ''; }, key: () => '<kbd>Wheel</kbd>' },
-  lb: { pad: padSpan('LB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
+  lb: { pad: padSpan('LB'), key: () => '' }, fewerMore: { pad: padSpan('LB') + padSpan('RB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
   hotkeys: { get pad() { return padLayout().hotUp ? '<span class="pad pad-stick">D-pad</span>' : ''; }, key: (k) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => k('hot' + n)).join('') },
   menu: { pad: padSpan('MENU'), key: () => '<kbd>Esc</kbd>' },
   padMove: { pad: '<span class="pad pad-stick">D-pad</span>', key: () => '<kbd>Mouse</kbd>' },
@@ -32885,6 +32902,7 @@ const CSS = `
 #swheel.tap .page { top: -58px; left: 20px; right: 20px; padding: 14px 0; font-size: 23px; line-height: 30px; border-radius: 16px; background: rgba(30,18,6,.72); }
 #swheel.tap .hint { font-size: 18px; bottom: -40px; }
 @media (max-height: 420px) { #swheel.tap .ring { transform: scale(.55); } }
+@media (max-width: 345px) { #swheel.tap .hint { font-size: 16px; } }   /* the whole line on a small phone */
 `;
 
 const R = 172;            // slot ring radius, px
@@ -46800,6 +46818,33 @@ function lampGlows(lamps, heightAt) {
 return { get STREET_LAMP() { return STREET_LAMP; }, get streetLamps() { return streetLamps; }, get fireLight() { return fireLight; }, get lampLevel() { return lampLevel; }, get lampGlows() { return lampGlows; } };
 })();
 
+// ===== app/game/drop-ground.js
+__M["app/game/drop-ground.js"] = (() => {
+// CM: "supply drops should only be where players can walk". The spots of each map a supply drop may land on: a grid of n by n
+// spots, `step` metres apart, one bit for each that can be walked to from where you arrive (no boat needed). Worked out by
+// walking the maps (server/tools/drop-ground.mjs, which writes it here); run that again after a change to a map. The page and
+// the server (server/src/airdrops.mjs) both use this.
+const DROP_GROUND = {
+  rookgaard: { x0: -248, z0: -248, step: 3, n: 166, bits: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAgAIAAAAAAAABAAAAAAAAAAAAAAAAcAAAAAAAAEAAAAAAAAAAAAAAAACAPwAAAAAAABAAAAAAAAAAAAAAAADgDAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAIAEAAAAgAEAAAAAAAIAAAAAAAAAAGAAAAAAOBAAAAAAAAAAAAAAAAAAADgAAAAADooAAAAAAAAAAAAAAAAAAA8AAAAABwsAAAAAAAAAAAAAAAAAAAMAAADAQAcAAAAAAAAAAAAAAAAAYAAAAAAYMAAAAAAAAAAAAAAAAAAAAAAAAAAEfgAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAgAIAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAZAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlAAAAAAAAAAAAAAAAAAAAAAAAAIAMAAAAAAAAAAAAAAAAAAAAAAAAAIAHAAAAAAAACAAAAAAAAgAAAAAAAFAAAAAAAgAAHgAAAAAAAAAAAAAAAAAAAACAAwAABwAAAAACAAAAAAAAAAAAAAAAAQDgAQAABwAAAAAAAAAAAAAAAAAAAABwAACAAAAAAAAAAAAAAAAAAAAAAAAIAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAQB0AAAAAAAAAAAAAAAAAAAAAAAAAwAcAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AEAAAAAAAAAAAAAAAAAAAAAAAAA8gAAAAAAAAAAAAAAAAAAAAAAAAAAfgAAAAAAAAAAAAAAAAAAAAAAAACALwAAAAAAAAAAAAAAAAAAAAAAAAAgAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' },
+  island: { x0: -376, z0: -376, step: 8, n: 95, bits: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAwA8AAAAAAAAAAAAA+B8AAAAAAAAAAAAA/D8AAAAAAAAAAAAAzD4AAAAAAAAAAAAAHDgAAAAAAAAIAAAABhwAAAAAAAAHAAAAABgAAAAAAIAHAAAAAA4AAAAAAOABAAAAAAcAAAAAAPABAAAAAAMAAAAAAPwAAAAAgAEAAAAAAH4AAAAAgAAAAAAAAD8AAAAAYAAAAAAAgH8AAAAAMAAAAAAA4D8AAAAAHAAAAAAA8H8AAECADwAAAAAA+H8AAPCgAwAAAAAA/D8AAMD5AQAAAAAAfwwAAIQ/AAAAAACAHwYAAP8PAIAAAADADwIAoP8DAIABAADAAwAA6A8AAMABAAAAAAAA8AEAAMAAAAAAAAAAPwAAAOAAAAAAAAB6HgAAAHAAAAAAIAD+DgAAAHAAAAAAegD/HwAAADgAAAAAf+PfHwAAABwAAACA/////wEAAA4AAAAA/v///wEA4AcAAACA/////wAA4AMAAABAf/x/PwAA4AEAAACAH/z/HwAA4AEAAADAB9j/AwAA8AEAAADgAND/AAAA/AAAAAAAQPA/AAAAdgAAAAAAYeABAACAOQAAAADg8GMAAADAGAAAAAB4+AMAAABgDgAAAAB8/wMAAAA4AwAAAAB+/wAAAACYAQAAAACgfwAAAADuAAAAAADgHwAAAAB/AAAAAABgAAAAAID/AAAAAAAAAAAAAODvAAAAAAAAAAAAAPAjAAAAAAAAAAAAAPwRAAAAAAAAAAAAAP4cAAAAAAAAAAAAgP8HAAAAAAAAAAAA4P8DAAAAAAAAAAAAcPcBAAAAAAAAAAAA/D8AAAAAAAAAAAAA/j8AAAAAAAAAAACA/x8AAAAAAAAAAADg/wcAAAAAAAAAAAD4/wMAAAAAAAAAAAD+fwAAAAAAAAAAAIC/PwAAAAAAAAAAAPD/DwAAAAAAAAAAAPz/BwAAAAAAAAAAgP/+AAAAAAAAAAAAwP9/AAAAAAAAAAAAwPsfAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' },
+  lootalulu: { x0: -504, z0: -504, step: 8, n: 127, bits: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAACA/wEAAAAAAAAAAAAAAAAA+P8DAAAAAAAAAAAAAAAAAP//AwAAAAAAAAAAAAAAAOD//wMAAAAAAAAAAAAAAAC8//8BAAAAAAAAAAAAAAOA////AAAAAAAAAAAAAAEC4P//NwAAAAAAAAAAAIAAA/j//x8AAAAAAAAAAAAAAAP///8PAAAAAAAAAAAAAIDH////BwAAAAAAAAAAAArA///f/QEAAAAAAAAAAIAH4N////8DAAAAAAAAAADgB/j/////AQAAAAAAAAAA8AP8/f/f+wEAAAAAAAAAAPgD///7//0AAAAAAAAAAAD8//////v+AAAAAAAAAAAA/L////9ffwAAAAAAAAAAAP7/////r38AAAAAAAAAAAD/3////8E/AAAAAAAAAACA//7/////HwAAAAAAAAAAwP//////vw8AAAAAAAAAAPD///////8HAAAAAAAAAAD8////////AQAAAAAAAAAA///v////fwAAAAAAAAAAwP///////z8AAAAAAAAAAOD/uwbw//8PAAAAAAAAAADg/88D8P//BwAAAAAAAAAA4P3/Afz//wMAAAAAAAAAAPD9/wD+/f8BAAAAAAAAAAAo/H8A/u//AAAAAAAAAAAADPw+AP//PwAAAAAAAAAAAAe9H8D//x8AAAAAAAAA+HPkfg/A//8PAAAAAAAA+P8/G/8H8P//BwAAAAAAAPx/Lsr/A/D/v///PwAAAAD8OzhAPwCw7/3//z8AAAAA/D8Q0C8AwP/7//d/AAAAAPwfgHACAID/////fwAAAAB+D0EwAQDp7zP9/nEAAAAA/9sBXAAAxf/+//9/AAAAgP+jRC4AAMf///eHLwAAAAD8B8APAACm/eb/gx4AAAAAvh/4AwAA2P/A/0APAAAAgP+/fwAAwLgv4H/wBwAAGMH/3/8CAID9H/B/2AMAAP7g//8fAHgB/A/ov58DAAD/////ByD/AfoH8P8BAADA//6/+wGA/zAuA/7/AAAA8P///+cCxHsw/83fXwAAAHz/////BPJ/kP/+/x8AAAD////vfwHpC8j/9+8PAADA/////10A+APwv/7/BwAA8P////8fgPwB8Pv7/wcAAPz/////BwA4AuD9/38DAAD////f/wPAgAD4/R/4BwCA/8////8FwAAA/f8P+AEAwPvH////AQAegP/9A/gBAOD3///9/wEABMD//wH8AADw+/+//f8DAALw//kA/gAA+P//////DAAA3vt/AH8AALz/9///PwEAAH7wHAB/AAD+//33/08FAIAv8D/APQAA9/////+PAAAADvwf8A8AgP/////7TwIAAAR+v78HAMD/3/////8BAACGfb/fAQCA/v/n//1/AAAA//77PwAA4P//8f/3HQAAgP+f/wcAAOD/f/v77g8AAMD///8AAADw//7/3/8DAADg//0fAAAAsP39////AQAA8MD/BgAAAPj+7///fwAAAAAAfgAAAAD4//9/AA4AAAAAAAAAEAAAuPfuAwAAAAAAAAAAAB4AAPj/HQAAAAAAAAAAAAAdAAD4/wEAAAAAAAAAAACACAAA+D8AAAAAAAAAAAAAwAYAAHgHAAAAAAAAAAAAAOADAAAAAAAAAAAAAAAAAACgAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' },
+  newisland: { x0: -632, z0: -632, step: 8, n: 159, bits: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAD+PwAAAAAAAAAAAAAAAAAAAAAAAP//GQAAAAAAAAAAAAAAAD4AAADw//8CAAAAAAAAAAAAAA/4fwAAAPj//wMAAAAAAAAAAADwH+//AACA/v//AQAAAAAAAAAAAPz///kBAOD///8BAAAAAAAAAAAA/v////8P+P///wEABwAAAAAAAAD//////w/+////AYAHAAAAAAAAwP//////h//+//8B4AMAAAAAAADw//////+B//7//wHwAwAAAAAAAPj/////fwD+////AfwDAAAAAAAA/vv/t/8/AP7///8B/AEAAAAAAID//////x8A/////wB+AAAAAAAAwP//////D6D/////AAQAAAAAAADw//9fAPwH+P///38AAAAAAAAAAOj/3zsA/oP+////fwAEAAAAAAAA/vf/HwD/wf////8/gAEAAAAAAAD///8NgP/w/////28AAAAAAAAAgP///wfAffD///f/fwABAAAAAADA///+A+A/8P//8/8/AAAAAAAAAOD//+8B8B/4///3/z8AIAAAAAAA8P///wD4H/z/3+D/H0AQAAAAAAD8//9/APwP/P8/5/8LIAgAAAAAAP7//y8A/gf8/5/j/wcIBAAAAAAA////HwD+A/7/C/j/AQQAAAAAAID///8PgP8B/78P/v8BCAIAAAAAwP//B/D//4H////+/gMCAQAAAADg//8D+P//gP//9///AQEBAAAAAOD//wH8/3/A//////8AgAAAAAAAuP//AP73f/D/////f2AAAAAAAAD8/18A94E/+P//P/w/QEAAAAAAAPz/P4D//3//D/8B8A8tIAAAAAAA/v8fwHXoD/4BPgDgDwYAAAAAAAD7/w/g//8HfwAPAOAHBAAAAAAAgO//B/D//wE9AAcA4MEABAAAAADA8/////9/gB+AAQDwAAABAAAAAKD47//D/x/AH8ABAFggwAAAAAAA8Pgf+P//D+Af8AAAPgAQAAAAAADw9w/8//8DcP//AIAPAgQAAAAAAPi/B/7+/wD4//8B8IeAAAAAAAAA+P8Df/t3APz//we/CyAAAAAAAAD8/oH7/z+A////v3sGEAAAAAAAAO7/wP//H+D/////vwAEAAAAAAAA/3/g//8H8P+///8/AAAAAAAAAID//////wF8FfT//x8AAAAAAAAA4P/+///3AP//////DgAAAAAAAAD4////7z+A//////8HIAAAAAAAANz/7///P+C/iP7v/wAAAAAAAAAA//29/78P8P//////AAAAAAAAAIDv/wD+/wf8/////3+AAAAAAAAAwP8fAPz/A/9XAYABMAAAAAAAAADg/wQA/P/g///9//8fAAAAAAAAAOD/AQD8N/D//yr1UgcAAAAAAAAAeL8AAP4f+P9v//7/AQAAAAAAAAD8PwAAng94/7/KvdYBAAAAAAAAAP4fAMDPB/7/37//fwAAAAAAAAAA/g8AwN8H/v+vUu81AAAAAAAAAACHBgCo/wG+//f/zx8AAAAAAAAAwPMDAPB3AP//+///BwAAAAAAAADA+wEA+C+A//9V6r0GAAAAAAAAAMD/AQD+HwD///7//wEAAAAAAAAAwP8BgP8HAP9/lXqtAAAAAAAAAACg/wHwfwAA/7//H38AAAAAAAAAAMB/B/4fAID/38EBfAAAAAAAAAAAgP/1/wEAgP9vQAAeAAAAAAAAAACAnv9/AAAA/h9AAAcAAAAAAAAAAAAABAwAAAD+DyDAAQAAAAAAAAAAAAAAAAAAAP4D4H8AAAAAAAAAAAAAAAAAAAAAAADwAwAAAAAAAAAAAAAAAAAAAAAAAPgAAAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' },
+  homestead: { x0: -120, z0: -120, step: 4, n: 61, bits: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAEAAAAAAAD+BwAAAAAA4P8BAAAAAAD+XwAAAAAAwP8fAAAAAADM/wMAAAAA4P4/AAAAAADu/w8AAAAA4P8/CQAAAAD8/98DAAAAgN///wEAAADw/z9/AAAAAP7//w8AAACA////AwAAAPD//34AAAAA/v//DwAAAKD///8AAAAAvP//HwAAAMD//v8DAAAA+P/vfwAAAAD///8PAAAA4P///wAAAAD85/8PAAAAgH/4/wAAAADgDv8PAAAAAPjzfwAAAAAA//8HAAAAAMC/fwAAAAAA4AEDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' },
+};
+const found = new Map();
+/** [[x, z], ...] in an area, or null for a map that hasn't been walked */
+function dropGround(area) {
+  if (!Object.hasOwn(DROP_GROUND, area)) return null;
+  if (!found.has(area)) {
+    const G = DROP_GROUND[area], bits = atob(G.bits), out = [];
+    for (let k = 0; k < G.n * G.n; k++) if (bits.charCodeAt(k >> 3) & (1 << (k & 7))) out.push([G.x0 + (k % G.n) * G.step, G.z0 + Math.floor(k / G.n) * G.step]);
+    found.set(area, out);
+  }
+  return found.get(area);
+}
+return { DROP_GROUND, dropGround };
+})();
+
 // ===== app/game/phoenix.js
 __M["app/game/phoenix.js"] = (() => {
 // v0.7.156 (owner): "once every 30 minutes there should be an phoenix loot drop thats always somewhere random on the map. it
@@ -48559,6 +48604,7 @@ return { get TREE_VIEWBOX() { return TREE_VIEWBOX; }, get constellationTreeSvg()
 
 // ===== app/ui/inventory-ui.js
 __M["app/ui/inventory-ui.js"] = (() => {
+const { RAIDS_ON } = __M["app/data/switches.js"];
 // The inventory panel (I): legend + level, XP, attack skill, equipment,
 // backpack with a safe pocket, the shared chest and the legend switcher.
 const { LOOT_TOKEN } = __M["app/data/tokens.js"];
@@ -48870,7 +48916,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for home raids, for the furnace and for what you lose when you die.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -49597,10 +49643,18 @@ class Npcs {
   allRows(n) {
     if (n.def.shopList) return n.def.shopList;
     const rows = [], seen = new Set();
-    const walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy' && !seen.has(k.item + ':' + k.n)) { seen.add(k.item + ':' + k.n); rows.push({ item: k.item, n: k.n || 1, price: k.price, what: k.what }); } walk(k.children); } };
+    const walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy' && !seen.has(k.item + ':' + k.n)) { seen.add(k.item + ':' + k.n); rows.push({ item: k.item, n: k.n || 1, price: k.price, what: k.what, ...(k.upTo && { upTo: k.upTo }) }); } walk(k.children); } };
     walk(n.def.keywords);
     return rows;
   }
+  // CM: a row with `upTo` (arrows and bolts) is sold by the piece, from 1 to that many, at the price per piece of its pile.
+  /** the row for q pieces */
+  rowOf(r, q) { return { ...r, n: q, price: Math.ceil(r.price * q / r.n), what: `${q} ${String(r.what || '').replace(/^\d+ /, '').replace(q === 1 ? /s$/ : /$^/, '')}` }; }
+  /** what somebody asks for: n of an item, as one of the piles on offer or by the piece. The server asks this too */
+  rowFor(n, item, q) { const L = this.shopRows(n).filter((r) => r.item === item), r = L.find((x) => (x.n || 1) === q) || L.find((x) => q >= 1 && q <= x.upTo); return r && (r.n || 1) !== q ? this.rowOf(r, q) : r; }
+  /** the row as the slider stands: until you move it, the pile or as many as your gold buys */
+  picked(r) { return r.upTo ? this.rowOf(r, this.amounts?.get(r.item) || Math.max(1, Math.min(r.n, Math.floor(this.inv.gold * r.n / r.price)))) : r; }
+  setAmount(r, q) { (this.amounts ||= new Map()).set(r.item, Math.max(1, Math.min(r.upTo, Math.round(q) || 1))); }
   hasShop(n) { return !!n && n.focused && (this.shopRows(n).length > 0 || this.sellRows(n).length > 0); }
   // v0.7.320 (Freddy: Pickle and Fickle buy as well as sell): def.sellList ({ item, price }) is what the NPC buys from you
   sellRows(n) { return (n && n.def.sellList) || []; }
@@ -49641,6 +49695,7 @@ class Npcs {
     const rows = selling ? this.sellPage(n) : this.shopRows(n), gold = this.inv.gold;
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
     const pic = (r) => this.shopPic(r.item);
+    const title = (r) => (r.n > 1 ? r.n + ' × ' : '') + (this.itemName ? this.itemName(r.item) : r.what), part = (r) => ((r.n - 1) / (r.upTo - 1) * 100).toFixed(1) + '%';
     // v0.7.320: Buy / Sell pages (controller: left / right)
     const tabs = both ? `<div class="npc-shop-tabs">${[['buy', 'Buy'], ['sell', 'Sell']].map(([t, l]) => `<button data-t="${t}" class="${(selling ? 'sell' : 'buy') === t ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
     const sellHtml = () => rows.map((r, i) => {
@@ -49658,18 +49713,29 @@ class Npcs {
     this.el.innerHTML = `
       <header><b>${esc(n.name)}${both && this.el.ownerDocument.body.classList.contains('touch') ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       ${tabs}
-      <div class="npc-shop">${selling ? sellHtml() || `<p>${esc(n.def.sellNone || '')}</p>` : rows.map((r, i) => {
-        const name = this.itemName ? this.itemName(r.item) : r.what;
-        const poor = gold < r.price;
+      <div class="npc-shop">${selling ? sellHtml() || `<p>${esc(n.def.sellNone || '')}</p>` : rows.map((row, i) => {
+        const r = this.picked(row), poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
-          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${((t) => (t ? `<small>${esc(t)}</small>` : ''))([r.note || (this.tellOf && this.tellOf(r.item)), this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</span>
+          <span class="nm"><b>${esc(title(r))}</b>${((t) => (t ? `<small>${esc(t)}</small>` : ''))([r.note || (this.tellOf && this.tellOf(r.item)), this.needOf && this.needOf(r.item), r.upTo && `${(row.price / row.n).toLocaleString()} gold each`].filter(Boolean).join(' · '))}${r.upTo ? `<input type="range" min="1" max="${r.upTo}" step="1" value="${r.n}" data-am="${i}" aria-label="How many" aria-valuetext="${esc(title(r))}" style="--p:${part(r)}">` : ''}</span>
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
       <div class="npc-log">${this.log.slice(-2).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>`;
     this.el.querySelector('[data-s="__back"]').onclick = () => this.closeShop();
     this.el.querySelectorAll('[data-b]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopBuy(+b.dataset.b); }; });
+    // the slider changes its own row only: drawing the list again would take it out of your hand
+    this.el.querySelectorAll('[data-am]').forEach((s) => {
+      s.oninput = () => {
+        const row = this.shopRows(n)[+s.dataset.am]; if (!row || !row.upTo) return;
+        this.setAmount(row, +s.value);
+        const r = this.picked(row), e = s.closest('.row'), poor = this.inv.gold < r.price;
+        e.querySelector('.nm b').textContent = title(r); e.querySelector('.pr').firstChild.data = r.price.toLocaleString() + ' ';
+        e.classList.toggle('poor', poor); e.querySelector('[data-b]').disabled = poor;
+        s.style.setProperty('--p', part(r)); s.setAttribute('aria-valuetext', title(r));
+      };
+      s.onpointerup = () => setTimeout(() => s.blur(), 0);   // the keys go back to the game
+    });
     this.el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopTabTo(b.dataset.t); }; });
     this.el.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sl, false); }; });
     this.el.querySelectorAll('[data-sa]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sa, true); }; });
@@ -49678,7 +49744,7 @@ class Npcs {
     if (!was || was.sel !== this.shopSel) this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
     this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = this._shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
   }
-  shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, r); }
+  shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, this.picked(r)); }
 
   // the buttons on offer right now
   choices() {
@@ -49732,6 +49798,9 @@ class Npcs {
       if (both && (e.left || e.right)) { this.shopTabTo(selling ? 'buy' : 'sell'); return; }
       if (e.left || e.up) { this.shopSel = (this.shopSel - 1 + N) % N; this.render(); }
       if (e.right || e.down) { this.shopSel = (this.shopSel + 1) % N; this.render(); }
+      // LB / RB: five fewer or five more arrows
+      const row = !selling && (e.fewer || e.more) ? this.shopRows(n)[this.shopSel] : null;
+      if (row && row.upTo) { const q = this.picked(row).n; this.setAmount(row, e.more ? Math.floor(q / 5) * 5 + 5 : Math.ceil(q / 5) * 5 - 5); this.render(); }
       if (e.accept) { if (selling) this.shopSell(this.shopSel, false); else this.shopBuy(this.shopSel); }
       if (e.alt && selling) this.shopSell(this.shopSel, true);
       if (e.back) this.closeShop();
@@ -53167,7 +53236,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.529';   // v0.7.529: the corner box and the Quest Log name the nearest next quest
+const VERSION = '0.7.530';   // v0.7.530: home raids off for now, supply drops a quarter as often, 1 to 100 arrows with a slider, fights between players only within 40 levels, a Quest Log you can read
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -55370,6 +55439,8 @@ const PVP_CONFIG = {
   bountyMax: 50000,
   claimCooldownMs: 24 * 3600e3,// the same killer can't claim the same victim's bounty twice in a day
   protectedLevel: 10,          // below this level: no PvP and no losses on death (the user's rule, v0.7.4)
+  levelGap: 40,                // two players can only fight when the levels they play now are at most this far apart (CM, December 29: "a lvl 100 cant attack anyone lower than a lvl 60")
+  openLevel: 100,              // but from this level on anyone can fight anyone who has reached it too (CM: "a 103 can be attacked by a 197")
   expLossPct: 10,              // % of experience lost on death at level 10+ (Tibia 7.x: about 10%)
   blessExpCut: 8,              // % less per blessing
 };
@@ -55514,6 +55585,12 @@ class PvP {
   }
 }
 
+/** why somebody of level `mine` can't attack a player of level `other`, called `name`, or ''. It works both ways, so nobody is hit who may not hit back */
+function levelsApart(mine, other, name) {
+  const { levelGap: G, openLevel: O } = PVP_CONFIG;
+  if (Math.abs(mine - other) <= G || (mine >= O && other >= O)) return '';
+  return `${name} is level ${other}. At level ${mine} you can only fight players from level ${Math.max(PVP_CONFIG.protectedLevel, Math.min(O, mine - G))}${mine >= O ? ' up' : ` to ${mine + G}`}.`;
+}
 /**
  * What a death costs. Below level 10: nothing. Otherwise experience and the item-loss chances, cut by blessings.
  * least: the experience it can't take you below.
@@ -55535,7 +55612,7 @@ function deathCost(inv, wanted = false) {
   return deathPenalty({ level: inv.topLevel, exp: L.exp || 0, blessings: (L.bless || []).length, wanted, least: inv.current === 'none' ? 0 : expForLevel(CLASS_START_LEVEL) });
 }
 
-return { get PVP_CONFIG() { return PVP_CONFIG; }, get CONTAINER_LOSS() { return CONTAINER_LOSS; }, get EQUIP_LOSS() { return EQUIP_LOSS; }, get PvP() { return PvP; }, get deathPenalty() { return deathPenalty; }, get deathCost() { return deathCost; } };
+return { get PVP_CONFIG() { return PVP_CONFIG; }, get CONTAINER_LOSS() { return CONTAINER_LOSS; }, get EQUIP_LOSS() { return EQUIP_LOSS; }, get PvP() { return PvP; }, get deathPenalty() { return deathPenalty; }, get deathCost() { return deathCost; }, get levelsApart() { return levelsApart; } };
 })();
 
 // ===== app/view/eyes.js
@@ -57240,8 +57317,10 @@ const { findStandSpot } = __M["app/game/zones.js"];
 const { itemById, isHundreds, syncCoinSlots } = __M["app/game/inventory.js"];
 const { Build, WALLISH } = __M["app/game/build.js"];
 const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
+const { RAIDS_ON } = __M["app/data/switches.js"];
 
 const RAID_CONFIG = {
+  on: RAIDS_ON,                  // P6: off, no raid starts and one that was due never comes
   home: 'homestead',
   questStep: 6,                  // A Home of Your Own (inv.L.homeQuest.step) is done: the house chest stands
   minLevel: 20,                  // v0.7.425 (CM: "you dont see raids until lvl 20, zombie raids at 30, fire raids at 40"): below this level no raids come
@@ -57322,8 +57401,9 @@ class Raids {
   }
   developed(P) { return P.pieces.length >= 3 || P.animals.length >= 2 || P.chest.length >= 3; }
 
-  /** no raids for this character now: not on the Mainland yet, or Settler's Isle isn't this class's home yet (each class has its own quest) */
-  over() { const { data, L } = this.ctx.inv; return !data.leftTutorial || !(L && L.homeQuest && L.homeQuest.step >= RAID_CONFIG.questStep); }
+  /** no raids for this character now: they are switched off, it is not on the Mainland yet, or Settler's Isle isn't this class's home yet (each class has its own quest) */
+  over() { return !RAID_CONFIG.on || this.noHome(); }
+  noHome() { const { data, L } = this.ctx.inv; return !data.leftTutorial || !(L && L.homeQuest && L.homeQuest.step >= RAID_CONFIG.questStep); }
   callOff() {
     if (this.live) this.finishLive('left');
     if (this.s.pending) { this.s.pending = null; this.save(); }
@@ -57332,10 +57412,10 @@ class Raids {
   update(dt) {
     const c = this.ctx, area = c.area(), home = area === RAID_CONFIG.home, now = Date.now();
     if (c.solo) this.keepGoods();
-    if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
-    this._t += dt;
     // L82: you closed the game in the middle of a raid: it is over, and so are its fires
     if (this.s.pending?.live && !this.live) { const rep = this.s.pending.so; this.s.pending = null; c.build.quench?.(RAID_CONFIG.home); if (rep) this.s.reports = [...this.s.reports, rep].slice(-12); this.save(); if (rep && home) this.showUnseen(); }
+    if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
+    this._t += dt;
     // a pending away-raid: counts down in real time, whatever you do
     const pend = this.s.pending;
     if (pend && !pend.resolved) {
@@ -57408,6 +57488,7 @@ class Raids {
   }
   /** Lab tools: start one now (here, or as an away warning that comes in `secs`) */
   debugStart(type, awaySecs = 0) {
+    if (!RAID_CONFIG.on) return 'Raids are switched off';
     if (this.live) return 'A raid is already on';
     type = type || this.pick(this.property(), 99) || 'goblin';
     if (awaySecs > 0) { this.warnAway(type); this.s.pending.at = Date.now() + awaySecs * 1000; this.save(); return null; }
@@ -58541,7 +58622,7 @@ const { Grass } = __M["app/view/grass.js"];
 const { Footprints, underRivers } = __M["app/view/grass-clear.js"];
 const { WaterFx } = __M["app/view/water-fx.js"];
 const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
-const { PvP, deathCost, PVP_CONFIG } = __M["app/game/pvp.js"];
+const { PvP, deathCost, levelsApart, PVP_CONFIG } = __M["app/game/pvp.js"];
 const { attachEyes } = __M["app/view/eyes.js"];
 const { Adventurers, VOCATIONS } = __M["app/game/adventurers.js"];
 const HOL = __M["app/game/holidays.js"];
@@ -59487,7 +59568,7 @@ function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
   if (c.netPlayer) return hitNetPlayer(c, dmg, opts, power);   // v0.7.158: another player
-  if (c.asleep && sleeperLocked(true)) return 0;   // v0.7.333: a sleeping player (no attacking from a protection zone, nor below level 10)
+  if (c.asleep && sleeperLocked(true, c.asleep)) return 0;   // v0.7.333: a sleeping player (no attacking from a protection zone, nor below level 10)
   if (!c.dead) stamT.fight = performance.now() / 1000;   // v0.7.418: any blow counts as a battle
   if (!c.asleep && c.def && c.def.experience > 0) staminaHunt();   // v0.7.333: you're hunting
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
@@ -62810,13 +62891,13 @@ function jobRows() {
   const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, kitno.waits ? `Reach level ${kitno.waits} (now ${inv.level}), then ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.` : !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
-    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}. ${kitno.where()}`]);
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}.`, ...(G.active && !kitno.done() && !kitno.waits ? [kitno.where()] : [])]);
   const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
   if (inv.data.leftTutorial) rows.push(...townHuntRows(inv, kitno.s.m >= 5));   // F215; after his fifth mission the log also says which comes next
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : y.town === 'Svargrond' ? ' on the ice island (boat from the shore north-east of Venore)' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
-    rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Each station ${TRAIN_ROUND} times. Yards left: ${left.map(yard).join(', ')}.` : 'All yards done. Go to any trainer for your two hours of training.']);
+    rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Do each station ${TRAIN_ROUND} times in every yard.` : 'All yards done. Go to any trainer for your two hours of training.', ...(left.length ? [`${left.map(yard).join(', ')}.`, 'Yards left'] : [])]);
   }
   return rows;
 }
@@ -62835,7 +62916,7 @@ function questRows() {
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`]
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}.`, `In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`, 'Change your class']
       : !noClassYet() ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
@@ -62862,8 +62943,10 @@ function nextStep() {
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
-  showReport('Quest Log', questRows());
+  showReport('Quest Log', inOrder(questRows()));
 }
+// F220: with every quest open the log was four screens of text. What you can collect stands first, what is only there to look up last
+const inOrder = (rows) => { const rank = ([name, text]) => (/^(Done\. Go back|Hunt done|All yards done)/.test(text) ? 0 : name === 'Your class' || /^Done\. Settler/.test(text) ? 2 : 1); return [0, 1, 2].flatMap((n) => rows.filter((r) => rank(r) === n)); };
 hud.createQuestLog(openQuestLog);
 document.addEventListener('keydown', (event) => {
   if (event.code !== 'KeyM' || event.repeat || event.ctrlKey || event.altKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || '')) return;
@@ -63412,7 +63495,7 @@ function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNoti
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
-  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe.`],
+  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe. But only with somebody at most ${PVP_CONFIG.levelGap} levels above or below you, by the class each of you plays right now. From level ${PVP_CONFIG.openLevel} on you can fight anyone else who has reached it.`],
   ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Every player you kill keeps you out for 15 minutes more. Hitting back is free, and so is killing somebody who attacked you first.'],
   ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. The 15 minutes outside only start when your eyes are normal again. There is a bounty on your head, and if you die you lose everything you carry.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
@@ -63442,7 +63525,7 @@ function levelNotices() {
       ...FIGHT_RULES,
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
-      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`],
+      ...(RAID_CONFIG.on ? [['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`]] : []),
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
@@ -66268,16 +66351,17 @@ function openPhoenixChest() {
 //
 //   Tiers (ARK's colours): white, green, blue, purple, yellow, red. Better tiers are rarer, hold more and better things, and need
 //   a higher level to open (ARK's level gates), so a low-level player can see a red beam but can't open it yet.
-//   Where: SUPPLY.slots drops per map at a time, each in its own part of the map (the map is cut into slices round its middle,
-//   turned a little for every new drop), on open dry ground outside towns. Never on the tutorial Home Island's home spot.
-//   When: each slot drops a new crate every SUPPLY.every; the slots are staggered, so a new one falls somewhere every
-//   SUPPLY.every / SUPPLY.slots. A crate stays until it's opened or its slot's next one falls.
+//   Where: anywhere on the map you can walk to (app/game/drop-ground.js), on open dry ground outside towns. Never on the
+//   tutorial Home Island's home spot.
+//   When: one crate every SUPPLY.every. It stays until it's opened or SUPPLY.stay is over, so the sky is empty for a while before
+//   the next one (CM: "about 1/4 as often ... it needs to have a bit of a break between them"; it was four at a time).
 //   Shared: like the phoenix, the timing, the spots, the tiers and the loot come from the real time (Date.now) and a seed, so
 //   every player in a shared game sees the same crates. Opening one tells the others (net.packOp), and it's gone for them too.
 // Every number is PROVISIONAL.
 const SUPPLY = {
-  every: 20 * 60e3,        // each slot drops a crate every 20 minutes (with 4 slots: a new crate somewhere every 5 minutes)
-  slots: 4,                // crates on a map at once, each in its own part of the map
+  every: 20 * 60e3,        // each slot drops a crate every 20 minutes
+  slots: 1,                // crates on a map at once
+  stay: 10 * 60e3,         // the crate and its beam are gone this long after it started falling
   jitter: 60e3,            // ...at a seeded moment in the first minute of its turn
   alt: 150,                // metres above the ground it starts falling from
   fall: 45,                // seconds under the parachute (ARK's drops come down slowly)
@@ -66364,13 +66448,11 @@ function supplyLoot(ti, r) {
 }
 
 const sup = { area: null, drops: new Map(), live: new Map(), told: new Set() };
-// a spot in slice s of the map (the slices turn a little with every drop), on open dry ground outside towns
+// a spot you can walk to, on open dry ground outside towns (a map that hasn't been walked: any open dry ground)
 function supplySpot(area, s, k) {
   const T = world.terrain; if (!T) return null;
   const n = T.n || T.nx, nz = T.n || T.nz, x0 = T.x0, z0 = T.z0, x1 = x0 + T.cs * n, z1 = z0 + T.cs * nz;
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const r = supplyRandom(area, s, k, 'spot'), sea = world.waterLevel != null ? world.waterLevel : 0;
-  const turn = r() * Math.PI * 2, slice = (Math.PI * 2) / SUPPLY.slots;
+  const r = supplyRandom(area, s, k, 'spot'), sea = world.waterLevel != null ? world.waterLevel : 0, ground = __M["app/game/drop-ground.js"].dropGround(area);
   const ok = (x, z) => {
     if (area === 'island' && (!world.home || z < CROSSING_Z + 8)) return false;   // the tutorial's home spot: never (like the phoenix)
     if (world.terrainHeight(x, z) < sea + 0.6) return false;
@@ -66378,14 +66460,11 @@ function supplySpot(area, s, k) {
     try { if (typeof calmAt === 'function' && calmAt(x, z)) return false; } catch (_) { /* no calm zones here */ }
     return true;
   };
-  for (let pass = 0; pass < 2; pass++) {
-    for (let i = 0; i < 400; i++) {
-      const x = x0 + 8 + r() * (x1 - x0 - 16), z = z0 + 8 + r() * (z1 - z0 - 16);
-      if (pass === 0) { const a = ((Math.atan2(z - cz, x - cx) - turn) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); if (Math.floor(a / slice) !== s) continue; }
-      if (!ok(x, z)) continue;
-      const y = standAtSpot(x, z); if (y == null) continue;
-      return { x, y, z, yaw: r() * Math.PI * 2 };
-    }
+  for (let i = 0; i < 800; i++) {
+    const [x, z] = ground ? ground[Math.floor(r() * ground.length)] : [x0 + 8 + r() * (x1 - x0 - 16), z0 + 8 + r() * (z1 - z0 - 16)];
+    if (!ok(x, z)) continue;
+    const y = standAtSpot(x, z); if (y == null) continue;
+    return { x, y, z, yaw: r() * Math.PI * 2 };
   }
   return null;
 }
@@ -66459,7 +66538,7 @@ function updateSupply(dt) {
   const now = supplyNow(), t = performance.now() / 1000, want = new Set();
   for (let s = 0; s < SUPPLY.slots; s++) {
     const k = supplyCurrent(s, now), d = supplyDrop(s, k);
-    if (!d || supplyOpened.has(d.id)) continue;
+    if (!d || supplyOpened.has(d.id) || now >= d.t + SUPPLY.stay) continue;
     const c = supplyAt(d, now); if (!c) continue;
     want.add(d.id);
     let L = sup.live.get(d.id);
@@ -66470,7 +66549,7 @@ function updateSupply(dt) {
       if (!c.landed && (now - d.t) < 8000 && !sup.told.has(d.id)) {
         sup.told.add(d.id);
         const T = SUPPLY.tiers[d.tier], dx = d.x - ctrl.pos.x, dz = d.z - ctrl.pos.z;
-        hud.toast(`A ${T.name.toLowerCase()} supply drop is falling ${Math.round(Math.hypot(dx, dz))} m to the ${compass(dx, dz)}. Follow the ${T.name.toLowerCase()} beam of light!` + (inv.level < T.level ? ` (You need level ${T.level} to open it.)` : ''), 4.5);
+        hud.toast(`A ${T.name.toLowerCase()} supply drop is falling ${Math.round(Math.hypot(dx, dz))} m to the ${compass(dx, dz)}. Follow the ${T.name.toLowerCase()} beam of light! It stays ${SUPPLY.stay / 60e3} minutes.` + (inv.level < T.level ? ` (You need level ${T.level} to open it.)` : ''), 4.5);
       }
     }
     const T = SUPPLY.tiers[d.tier];
@@ -66685,20 +66764,25 @@ function netFoes() {
     const P = rp.view.root.position;
     let p = netProxies.get(rp.id);
     if (!p) { p = { netPlayer: rp.id, radius: 0.32, height: 1.7, hitH: 1.0, def: { race: 'blood', name: rp.name, experience: 0 }, dead: false }; netProxies.set(rp.id, p); }
-    p.x = P.x; p.y = P.y; p.z = P.z; p.name = rp.name; p.def.name = rp.name;
+    p.x = P.x; p.y = P.y; p.z = P.z; p.name = rp.name; p.def.name = rp.name; p.level = rp.level;
     out.push(p);
   }
   return out;
 }
 const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
 // may I hurt this player? In your party: only with friendly fire on (and not in a protection zone), and no PvP marks. Others:
-// the usual PvP rules (level 10, not on your island, not in a protection zone).
+// the usual PvP rules (level 10, not on your island, not in a protection zone). And always: at most 40 levels apart, or both 100 or more (spared() in server/src/pvp.mjs does the same).
+function tooFarApart(p, say) {
+  const why = p.level > 0 && levelsApart(inv.level, p.level, p.name || 'That player');
+  if (why && say && !(tooFarApart.t > performance.now())) { tooFarApart.t = performance.now() + 3000; hud.toast(why, 2.6); }
+  return !!why;
+}
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
     if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
-    return !((ONLINE && net.pvpOff) || safeFromPlayers(areaKey, ctrl.pos) || safeFromPlayers(areaKey, p));   // (or the server has fights switched off, L144)
+    return !((ONLINE && net.pvpOff) || safeFromPlayers(areaKey, ctrl.pos) || safeFromPlayers(areaKey, p) || tooFarApart(p, say));   // (or the server has fights switched off, L144)
   }
-  return !pvpLocked(say, p);
+  return !pvpLocked(say, p) && !tooFarApart(p, say);
 }
 function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
   if (!canHitPlayer(p, true)) return 0;
@@ -66732,6 +66816,7 @@ function onSocial(m) {
     const party = inParty(from);
     if (party && !net.party.friendlyFire(net.myId, from)) return;
     if (party ? safeFromPlayers(areaKey, ctrl.pos) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
+    if (tooFarApart({ level: +m.lv || net.remotes.get(from)?.level })) return;
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
@@ -68678,7 +68763,7 @@ function openGrindPicker() {
 // ---- what the control box (bottom left) shows right now: built from the same bindings the game reads
 function hintContext(act) {
   if (menu.open) return null;
-  if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
+  if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [...(npcs.shopRows(npcs.talking)[npcs.shopSel]?.upTo ? [['fewerMore', 'How many']] : []), ['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
   if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : invUI.chestOpen ? 'Store / take' : 'Wear / use'], ...(invUI.pickHook ? [] : [['padX', 'Options']]), ['padBack', 'Close']] };
   if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
@@ -68746,7 +68831,7 @@ function showReport(title, rows, note) {
   reportEl.dataset.kind = title === 'Quest Log' ? 'quest' : '';
   reportEl.hidden = false;
   // short values sit on the right; longer explanations get a line of their own under their heading
-  reportEl.innerHTML = `<div class="card"><h3>${title}</h3><div class="rep-all"><table>${rows.map(([a, b]) => String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}</div><button id="rep-ok">OK</button></div>`;
+  reportEl.innerHTML = `<div class="card"><h3>${title}</h3><div class="rep-all"><table>${rows.map(([a, b, more, label = 'How to get there']) => more ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}<details${input.device === 'gamepad' || label === 'How to get there' && rows.filter((r) => r[2] && !r[3]).length === 1 ? ' open' : ''}><summary>${label}</summary>${more}</details></td></tr>` : String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}</div><button id="rep-ok">OK</button></div>`;
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
   reportEl.querySelector('#rep-ok').onclick = closeReport;
 }
@@ -69331,7 +69416,7 @@ if (ONLINE) {
   const raidWarns = new Map();     // whose farm ('' is yours, L51) -> its warning. The one that comes first is shown
   raids.update = () => {
     if (!raidWarns.size) return;
-    if (raids.over()) raidWarns.delete('');   // another class, whose home this isn't: the server calls it off (a friend's goes on)
+    if (raids.noHome()) raidWarns.delete('');   // another class, whose home this isn't: the server calls it off (a friend's goes on). Not over(): whether raids are on is the server's word
     for (const [whose, w] of raidWarns) if (w.at <= Date.now() && net.welcomed) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
     const next = [...raidWarns.values()].filter((w) => w.at > Date.now()).sort((a, b) => a.at - b.at)[0];
     raidBanner(next, next && (next.at - Date.now()) / 1000, areaKey === RAID_CONFIG.home);
@@ -70123,7 +70208,7 @@ menu.ctx.worldTools = () => [
     ['w-crim', 'Spawn a WANTED criminal near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 7, ctrl.pos.z + Math.cos(ctrl.facing) * 7); adventurers.spawn(s.x, s.z, { criminal: true }); }],
     ['w-lv7', 'Show the level ' + PROTECT_LEVEL + ' notice again', () => { delete notices['pvpSoon' + PROTECT_LEVEL]; delete notices['pvpOn' + PROTECT_LEVEL]; levelNotices(); if (inv.level < PROTECT_LEVEL - 1) hud.toast('It appears at level ' + (PROTECT_LEVEL - 1) + '.'); }],
     ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, first: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
-  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids at level ${RAID_CONFIG.minLevel}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
+  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids ${RAID_CONFIG.on ? 'at level ' + RAID_CONFIG.minLevel : 'are switched off'}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
   { title: 'Farm, grinder and raids', items: [
     ['w-chick', 'Add a hen and a rooster here', () => { farm.addAnimal('chicken', ctrl.pos.x + 1, ctrl.pos.z, { sex: 'f', adult: true }); farm.addAnimal('chicken', ctrl.pos.x - 1, ctrl.pos.z, { sex: 'm', adult: true }); }],
     ['w-egg', 'A fertile egg in front of you', () => { const e = { id: 'egg-' + Date.now().toString(36), species: 'chicken', fertile: true, progress: 0, viability: 1, laid: clock.now(), parents: [], x: ctrl.pos.x + Math.sin(ctrl.facing), z: ctrl.pos.z + Math.cos(ctrl.facing) }; e.y = carry.groundAt(e.x, e.z, ctrl.pos.y + 1); farm._addEgg(e); }],
@@ -70131,8 +70216,8 @@ menu.ctx.worldTools = () => [
     ['w-fire', 'Light a campfire here', () => { const why = build.zoneMsg(ctrl.pos.x, ctrl.pos.z); if (why) { hud.toast(why); return; } farm.addHeater('campfire', ctrl.pos.x + Math.sin(ctrl.facing) * 2, ctrl.pos.z + Math.cos(ctrl.facing) * 2); }],
     ['w-bucket', 'Give a water bucket', () => { inv.give(2005, 1); hud.toast('Water bucket in your backpack: use it beside a fire.'); }],
     ['w-raid', 'Start a home raid now (Settler\'s Isle)', () => { const why = raids.debugStart(); if (why) hud.toast(why); }],
-    ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { raids.debugStart(null, 60); }],
-  ], note: `Raids: about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
+    ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { const why = raids.debugStart(null, 60); if (why) hud.toast(why); }],
+  ], note: `Raids: ${RAID_CONFIG.on ? '' : 'switched off (RAIDS_ON). When on, '}about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
   { title: 'Zombie Survival', items: [
     ['w-zm', areaKey === 'arena' ? 'Leave the arena' : 'Play Zombie Survival', () => switchArea(areaKey === 'arena' ? homeArea() : 'arena')],
   ], note: 'A separate wave mode with its own score. Only a small gold and experience reward comes back with you.' },
@@ -73699,7 +73784,7 @@ async function spawnSleeper(s) {
     await (globalThis.__llHeroLibs || Promise.resolve());
     const r = await creatures.spawn('Sleeping ' + s.voc, s.x, s.z, s.facing, s.y);
     if (!sleepers.list.includes(s) || s.area !== areaKey) { creatures.despawn(r); return; }
-    r.asleep = { uid: s.uid, name: s.name, test: s.test }; r.hp = r.maxHp = sleeperHp(s.level);
+    r.asleep = { uid: s.uid, name: s.name, level: s.level, test: s.test }; r.hp = r.maxHp = sleeperHp(s.level);
     r.y = s.y; decorateSleeper(r, s.name);
     sleepers.live.set(s.uid, r);
   } catch (e) { console.warn('sleeper', e); } finally { s.spawning = false; }
@@ -73722,9 +73807,11 @@ function sleeperZs() {
     spellFx.text({ x: r.x + Math.sin(r.yaw) * 0.6, y: r.y + 0.55, z: r.z + Math.cos(r.yaw) * 0.6 }, r.zT % 4 ? 'z' : 'Z', '#b8c8ff', { h: r.zT % 4 ? 0.14 : 0.2, life: 2.2, rise: 0.6 });
   }
 }
-function sleeperLocked(say) {
+function sleeperLocked(say, body) {
   const P = ctrl.pos, warn = (t) => { if (say && !(sleeperLocked.t > performance.now())) { sleeperLocked.t = performance.now() + 3000; hud.toast(t, 2.4); } return true; };
   if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
+  const far = body && body.level > 0 && levelsApart(inv.level, body.level, body.name);   // (online the page doesn't know their level: the server says no)
+  if (far) return warn(far);
   if (safeFromPlayers(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');   // L145: the houses in the towns too
   return false;
 }
@@ -75528,6 +75615,8 @@ function frameBody(now) {
     const l = input.takeUiEdge('padLeft'), r = input.takeUiEdge('padRight'), pA = input.takeUiEdge('pad:A'), pB = input.takeUiEdge('pad:B');
     // v0.7.141 (owner: "farmers catalog needs to be navigatible with controller"): up / down too, and the left stick steps like the D-pad
     const pu = input.takeUiEdge('padUp'), pd = input.takeUiEdge('padDown');
+    const lb = input.takeUiEdge('pad:LB'), rb = input.takeUiEdge('pad:RB');
+    if (lb || rb) for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune']) input.takeUiEdge(k);   // what they do in a fight doesn't wait for the end of the talk
     const sv = input.frameStick ? input.frameStick() : [0, 0];
     npcStick.t -= dt;
     let su = false, sd = false, sl = false, sr = false;
@@ -75535,7 +75624,7 @@ function frameBody(now) {
     else { npcStick.t = 0; npcStick.first = true; }
     const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), pX = input.takeUiEdge('pad:X'), e = input.takeEdges();
     // controller: A says it, B (or View) leaves (menu buttons, whichever button interacts). Keyboard: Space says it, Q / T / E leave.
-    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX });
+    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX, fewer: lb, more: rb });
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }

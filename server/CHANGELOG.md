@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.221 (2026-12-29)
+
+- Home raids are off: `RAIDS_ON` in the page's `app/data/switches.js` (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). A raid that was due in a saved world never comes.
+- Players can fight when their levels are at most 40 apart, or both are 100 or more: `levelsApart()` in `pvp.js`, asked by every kind of attack (P7, [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396)).
+- Supply drops: one every 20 minutes on each map, one beam at a time, only on ground you can walk to (`app/game/drop-ground.js`, written by `tools/drop-ground.mjs`; run it again after a change to a map) (P3, [1398](https://github.com/ChocwitMirk/ChocwitMirk/pull/1398)).
+- Ammunition by the piece, 1 to 100 (`upTo` in `PROTOCOL.md`, P3, [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401)).
+- With game v0.7.530. The page and the server have to go out together.
+
 ## 0.0.220 (2026-12-29)
 
 - New pirates come aboard while friends are on the ship: on a ship a dead creature comes back when nobody is within 12 metres, not 20 (`DECK_CLEAR`, [1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).

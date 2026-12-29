@@ -62,6 +62,7 @@ test('raids: the game\'s rules are the ones the server runs', () => {
 test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => {
   const { Raids, RAID_CONFIG } = loadGameModules().modules['app/game/raids.js'], R = Object.create(Raids.prototype);
   assert.equal(RAID_CONFIG.minLevel, 20);
+  RAID_CONFIG.on = true;   // (P6)
   const P = { chest: [1], animals: [1], pieces: [{ kind: 'wall', tier: 'wood' }] }, at = (lvl) => R.eligibleTypes(P, lvl).map(([k]) => k).sort();
   assert.deepEqual(at(20), ['cyclops', 'goblin', 'troll', 'wolf']);
   assert.deepEqual(at(29), at(20));
@@ -367,4 +368,21 @@ test('raids: a wave arrives one raider at a time, so nobody waits for all of the
   await until('she has left', () => turns.length && !ctx.players.size);
   await new Promise((r) => setTimeout(r, 300));
   assert.equal([...sim.list].filter((r) => r.raidOwner && !r.dead && !r.gone).length, 0, 'no raider without a raid');
+});
+
+test('raids switched off (P6): none starts, one under way is over, a warning is off, and what an earlier raid did is still told', async (t) => {
+  const { ctx, until, join } = await setup(t);
+  const a = await join('Olga'), s = a.session, K = ctx.game['app/game/raids.js'].RAID_CONFIG;
+  await base(ctx, a, until);
+  assert.equal(ctx.raids.start(s, 'goblin'), null); ctx.raids.of(s).pending.at = 0;
+  const live = await until('raiders', () => { const L = ctx.raids.of(s).live; return L?.list.length && !L.placing && L; });
+  K.on = false;
+  await until('the raid is over', () => !ctx.raids.of(s).live && live.list.every((r) => r.gone || r.dead), 200);
+  assert.equal(ctx.raids.of(s).pending, null);
+  assert.equal(ctx.raids.start(s, 'goblin'), 'Raids are switched off');
+  await until('the report', () => a.of('raid').some((m) => m.report), 200);
+  // a warning that was already counting down
+  K.on = true; assert.equal(ctx.raids.start(s, 'goblin', { away: true }), null); K.on = false;
+  await until('the warning is off', () => !ctx.raids.of(s).pending, 200);
+  assert.equal(ctx.raids.of(s).live, null);
 });
