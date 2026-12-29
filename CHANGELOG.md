@@ -4,7 +4,7 @@ Since v0.7.521 all classes share one backpack. Nothing is lost when an old chara
 - **Pets that wait for room** are named in the inventory, and come by themselves once there is room.
 - Checked: 1307 of 1307 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Freddy tried it with an old character in single player and on a test server: 728 things, the gold and seven pets, all still there.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
-- Rollback revision: `a0a5ea69`. Branch `claude/looting-legends-v0.7.523`.
+- Rollback revision: `96f4795e`. Branch `claude/looting-legends-v0.7.523`.
 
 ## 2026-12-28 22:05 ET · Tim · Looting Legends v0.7.522, server 0.0.213: faster drawing, small touch screens put in order
 Freddy's work after v0.7.521, put together by Tim.
