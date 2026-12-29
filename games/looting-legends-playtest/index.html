@@ -24564,9 +24564,11 @@ function huntKill(inv, area, name) {
   }
   return null;
 }
-/** the lines in the Quest Log */
-const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H); }).map(([id, H]) => [H.name,
-  !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
+/** the next hunt you are still too low for, or null */
+const huntAhead = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => !stateOf(inv, id).s && inv.level < H.lvl && (!H.after || stateOf(inv, H.after).s === 2)).map(([, H]) => H).sort((a, b) => a.lvl - b.lvl)[0] || null;
+/** the lines in the Quest Log. `ahead`: also the next one you are still too low for */
+const huntRows = (inv, ahead) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H) || ahead && H === huntAhead(inv); }).map(([id, H]) => [H.name,
+  !stateOf(inv, id).s && inv.level < H.lvl ? `Reach level ${H.lvl} (now ${inv.level}), then ask ${H.home}, about the ${H.word}.` : !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
   const all = Object.entries(TOWN_HUNTS), taken = all.filter(([id, H]) => stateOf(inv, id).s === 1 && (!area || H.area === area));
@@ -24583,7 +24585,7 @@ function huntStep(inv, area) {
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -58466,7 +58468,7 @@ const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } 
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
-const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
+const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -62810,7 +62812,7 @@ function jobRows() {
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, kitno.waits ? `Reach level ${kitno.waits} (now ${inv.level}), then ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.` : !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
     : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}. ${kitno.where()}`]);
   const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
-  if (inv.data.leftTutorial) rows.push(...townHuntRows(inv));   // F215
+  if (inv.data.leftTutorial) rows.push(...townHuntRows(inv, kitno.s.m >= 5));   // F215; after his fifth mission the log also says which comes next
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : y.town === 'Svargrond' ? ' on the ice island (boat from the shore north-east of Venore)' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
@@ -65730,7 +65732,8 @@ function mainlandStep() {
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
   if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
   if (s.step === 5) return hqTasksLeft().length ? 'Next: build and farm on your island' : 'Next: talk to Old Hester';
-  return hunt || townHuntStep(inv) || (kitno.waits ? `Next: reach level ${kitno.waits}` : 'Settler\'s Isle is your home');
+  const ahead = [kitno.waits, townHuntAhead(inv)?.lvl].filter(Boolean);   // whichever comes first: at 36 it said "reach level 55", past three hunts
+  return hunt || townHuntStep(inv) || (ahead.length ? `Next: reach level ${Math.min(...ahead)}` : 'Settler\'s Isle is your home');
 }
 function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)
