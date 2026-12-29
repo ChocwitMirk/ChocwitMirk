@@ -68,13 +68,18 @@ function differences(was, now) {
   for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[k] !== now[k]) out[k] = now[k] === undefined ? null : JSON.parse(now[k]);
   return Object.keys(out).length ? out : null;
 }
+/** L202: the page shows it as one window (`joined`): as lines it was gone behind the note about fights before anybody had read it.
+ *  Without news about sharing (a backpack that was too full) it's an ordinary note */
+export function sayJoined(ctx, session, told) {
+  ctx.game['app/game/inventory.js'].joinRows(told).forEach(([, text], i) => session.send({ t: 'sys', kind: 'note', text, ...(told.first && { joined: i ? true : told }) }));
+}
 function sendChanges(ctx, session) {
   const b = bagOf(ctx, session);
   tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
   const told = b.inv.joinTold();   // your classes share one backpack: what became of their things when they were joined (F206: pets too)
-  if (told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(told)) session.send({ t: 'sys', kind: 'note', text });
+  if (told) sayJoined(ctx, session, told);
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
   b.sent = now;
   if (mine || shared) session.send({ t: 'invset', slots: { ...(mine && { mine }), ...(shared && { shared }) } });
