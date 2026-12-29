@@ -49744,9 +49744,9 @@ const PREY = {
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
-    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar.' },
+    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands and fire spells at home. Don\'t go alone.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
-    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar." },
+    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar. Its mouth is on the east side of the desert hill, up a gravel path from the north: 115 metres west and 205 metres south of the bazaar. Two live there at a time, with two dragons beside them, and new ones come after three minutes. Take friends." },
 };
 const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 100: 'one hundred' };
 
@@ -49762,6 +49762,7 @@ const MISSIONS = [
   { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
   { id: 'cyclops', lvl: 35, kill: [['cyclopscave', 20]], exp: 20000, gold: 2000 },
   { id: 'wyrm', lvl: 55, kill: [['wyrm', 10]], exp: 50000, gold: 5000 },   // F217
+  { id: 'dragon', lvl: 60, kill: [['dragon', 5], ['dragonlord', 3]], exp: 60000, gold: 6000 },   // the original script's own mission
   { id: 'demon', lvl: 60, kill: [['demon', 1]], exp: 60000, gold: 7500 },   // always his last
 ];
 // the sixth mission until F215, in two halves now. Whoever is on it finishes it as it was; it counts as the demon's
@@ -64893,7 +64894,7 @@ function hqPoints() { try { const st = hqState().step; return (st >= 1 ? 1 : 0) 
 var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it: its number, or its id (game/kitno.js)]
   ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
-  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['demon', 'Demon', 'Demon trophy', 'demon'],
+  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['dragon', 'Dragon', 'Dragon trophy', 'dragon'], ['demon', 'Demon', 'Demon trophy', 'demon'],
 ];
 var DECOR_DEFS = null;
 var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
@@ -65575,13 +65576,16 @@ const PREY_AT = {
   tarantula: { area: 'newisland', x: 2, z: 50, cave: true }, carrionworm: { area: 'newisland', x: 2, z: 50, cave: true },   // F215: the way in
   cyclopscave: { area: 'lootalulu', x: 35.7, z: 29, cave: true },
   wyrm: { area: 'newisland', x: 251, z: -179, by: { x: 184, z: 74, name: 'the path up the east mountain', past: (P) => P.x > 190 && P.z < 80 && P.y > 11 } },   // F217: the path starts there
+  // from the Rolling Hills deep water lies in between, so by the bazaar
+  dragon: { area: 'newisland', x: -357, z: 152, by: { x: -226, z: -22, name: 'the pyramid bazaar' } },
+  dragonlord: { area: 'newisland', x: -358.7, z: 190, cave: true, by: { x: -226, z: -22, name: 'the pyramid bazaar' }, inside: (P) => P.x < -365 && P.x > -440 && P.z > 160 && P.z < 215 && P.y < 4.5 },
 };
 function preyWay(prey) {
   const w = PREY_AT[prey], P = ctrl.pos;
   if (!w || (areaKey !== 'lootalulu' && areaKey !== 'newisland')) return '';
   if (areaKey !== w.area) return ` · on ${w.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
-  if (w.cave && P.y < -5) return '';   // in the caves the ladders are in the Quest Log
-  if (w.cave) return Math.hypot(w.x - P.x, w.z - P.z) < 8 ? ' · down in this cave' : ` · the cave is ${wayTo(w)}`;
+  if (w.cave && (P.y < -5 || w.inside && w.inside(P))) return '';   // in the caves the ladders are in the Quest Log
+  if (w.cave && !(w.by && P.x > -195)) return Math.hypot(w.x - P.x, w.z - P.z) < 8 ? w.inside ? ' · in this cave' : ' · down in this cave' : ` · the cave is ${wayTo(w)}`;
   if (Math.hypot(w.x - P.x, w.z - P.z) < 25) return '';   // you're there: look around
   return w.by && !(w.by.past ? w.by.past(P) : P.x <= -195) ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
 }
