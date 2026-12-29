@@ -3,6 +3,26 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.221 (2026-12-29)
+
+- Home raids are off: `RAIDS_ON` in the page's `app/data/switches.js` (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). A raid that was due in a saved world never comes.
+- Players can fight when their levels are at most 40 apart, or both are 100 or more: `levelsApart()` in `pvp.js`, asked by every kind of attack (P7, [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396)).
+- Supply drops: one every 20 minutes on each map, one beam at a time, only on ground you can walk to (`app/game/drop-ground.js`, written by `tools/drop-ground.mjs`; run it again after a change to a map) (P3, [1398](https://github.com/ChocwitMirk/ChocwitMirk/pull/1398)).
+- Ammunition by the piece, 1 to 100 (`upTo` in `PROTOCOL.md`, P3, [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401)).
+- With game v0.7.530. The page and the server have to go out together.
+
+## 0.0.220 (2026-12-29)
+
+- New pirates come aboard while friends are on the ship: on a ship a dead creature comes back when nobody is within 12 metres, not 20 (`DECK_CLEAR`, [1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).
+- The bots switch class and cook ([1339](https://github.com/ChocwitMirk/ChocwitMirk/pull/1339)): an hour with twenty of them, memory and speed as before, nothing lost or doubled.
+- With game v0.7.529.
+
+## 0.0.219 (2026-12-29)
+
+- The page goes out without the game's code (43 KB instead of 2 MB), and fetches it in four pieces that are asked for again when the line breaks (`splitPage` in `http.mjs`, L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
+- Five more quests ([1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383)). `after` in `town-hunts.js`: a hunt that has to be paid first.
+- With game v0.7.528. The page and the server have to go out together.
+
 ## 0.0.218 (2026-12-29)
 
 - Three quests: two of Grizzly Adams, saved by name from the sixth on, and `town-hunts.js` for hunts that townspeople give (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)). The class that hands one in may be at most three levels below it (H18, [1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)).

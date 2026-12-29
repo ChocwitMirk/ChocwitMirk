@@ -21,7 +21,8 @@ test('Old Hester warns you about raids on her island, and says from which level'
   const { RAID_CONFIG } = game['app/game/raids.js'], { NPCS } = game['app/data/npcs.js'];
   const said = Object.values(NPCS).flatMap((n) => n.keywords || []).filter((k) => /^Press B to build\. A foundation/.test(k.text || '')).map((k) => k.text);
   assert.equal(said.length, 1); assert.equal(RAID_CONFIG.home, 'homestead');
-  assert.match(said[0], new RegExp(`from level ${RAID_CONFIG.minLevel} on, creatures come to raid it`));
+  const warned = new RegExp(`from level ${RAID_CONFIG.minLevel} on, creatures come to raid it`);
+  if (RAID_CONFIG.on) assert.match(said[0], warned); else assert.doesNotMatch(said[0], /raid/, 'switched off (P6): she promises none');
 });
 
 test('the note about logging out names the temples, and nobody finds you in one', async () => {

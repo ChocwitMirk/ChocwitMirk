@@ -21,9 +21,9 @@ test('the caves with the sea chart lie as Gully and the Quest Log say', async ()
 
 test('the corner box names the next step of the home quest', () => {
   const code = page.slice(page.indexOf('function mainlandStep() {'), page.indexOf('function hqTalk(npc, topic) {'));
-  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight', waits = 0, hunt = null } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', 'townHuntStep', `${code}\nreturn mainlandStep();`)(
+  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight', waits = 0, hunt = null, ahead = null } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', 'townHuntStep', 'townHuntAhead', `${code}\nreturn mainlandStep();`)(
     () => ({ chart: false, ...q }), { level: lv, gold, bank }, { s: { m, active }, mission: m < 6 ? {} : null, done: () => done, waits, left: () => 'goblins 3/20' }, () => ({ q: trial }), { lvl: [10, 15, 20, 25], missions: 2, deed: 5000 }, () => m,
-    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null, (_, a) => (a ? null : hunt));
+    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null, (_, a) => (a ? null : hunt), () => ahead);
   assert.equal(at({ step: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 0 }, { cls: 'none' }), 'Next: choose a class'); assert.equal(at({ step: 0 }, { lv: 8 }), 'Next: reach level 10');
   // F184: a mission you have taken shows before you ever spoke with Quill too
@@ -41,6 +41,8 @@ test('the corner box names the next step of the home quest', () => {
   assert.equal(at({ step: 4 }, { left: 3 }), 'Next: sail with First Mate Gully'); assert.equal(at({ step: 4 }, { left: 2, area: 'homestead' }), 'Clear the island · 1/3 camps'); assert.equal(at({ step: 4 }, { area: 'homestead' }), 'Next: light the old lighthouse');
   assert.equal(at({ step: 5 }, { left: 1 }), 'Next: build and farm on your island'); assert.equal(at({ step: 5 }), 'Next: talk to Old Hester');
   assert.equal(at({ step: 6 }), "Settler's Isle is your home"); assert.equal(at({ step: 6 }, { m: 4 }), 'Next: a mission from Grizzly Adams');
+  // whichever is nearest, Grizzly's next mission or the next hunt of a townsman: at 36 it said 55, past three hunts
+  assert.equal(at({ step: 6 }, { lv: 36, m: 5, waits: 55, ahead: { lvl: 40 } }), 'Next: reach level 40'); assert.equal(at({ step: 6 }, { lv: 24, m: 5, waits: 25, ahead: { lvl: 40 } }), 'Next: reach level 25'); assert.equal(at({ step: 6 }, { ahead: { lvl: 45 } }), 'Next: reach level 45');
   assert.equal(at({ step: 6 }, { m: 5, waits: 25 }), 'Next: reach level 25'); assert.equal(at({ step: 6 }, { hunt: 'Next: a hunt from Anhur the Sentinel' }), 'Next: a hunt from Anhur the Sentinel'); assert.equal(at({ step: 3 }, { m: 5, waits: 25 }), "Next: find Gully's sea chart");   // F215
 });
 
@@ -74,6 +76,10 @@ test('the corner box says where the mission\'s creatures are, and it is right', 
   assert.equal(at(5, -165, 'spider'), ' · on Lootalulu'); assert.equal(at(4, -72, 'spider', 'lootalulu'), ' · 140 m'); assert.equal(at(0, 0, 'wolf', 'lootalulu'), ' · on Kyra');
   assert.equal(at(0, 0, 'minotaur'), '', 'several places: the Quest Log says them'); assert.equal(at(0, 0, 'rat', 'homestead'), ''); assert.equal(at(0, 0, ''), '');
   assert.equal(at(5, -165, 'tarantula'), ' · the cave is 215 m'); assert.equal(at(0, 0, 'tarantula', 'lootalulu'), ' · on Kyra');   // F215
+  const up = (x, y, z) => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return preyWay('wyrm');`)({ pos: { x, y, z } }, 'newisland', (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);   // F217: one way up the mountain
+  assert.equal(up(5, 21, -165), ' · first to the path up the east mountain, 299 m'); assert.equal(up(213, 17, 61), ' · 243 m', 'on the path'); assert.equal(up(251, 73, -175), '');
+  const lair = (x, y, z) => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return preyWay('dragonlord');`)({ pos: { x, y, z } }, 'newisland', (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);   // the dragons
+  assert.equal(at(5, -165, 'dragon'), ' · first to the pyramid bazaar, 272 m'); assert.equal(at(-244, -17, 'dragon'), ' · 203 m'); assert.equal(lair(5, 21, -165), ' · first to the pyramid bazaar, 272 m'); assert.equal(lair(-345, 8, 142), ' · the cave is 50 m'); assert.equal(lair(-357, 21, 187), ' · in this cave'); assert.equal(lair(-402, 0, 188), '', 'inside');
   // on the maps: such a creature, or the way in to it, is right there
   const game = loadGameModules().modules, { PREY } = game['app/game/kitno.js'], { mapSpawnList } = game['app/game/map-spawns.js'], W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
   const AT = new Function(`${code}; return PREY_AT;`)();

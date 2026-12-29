@@ -116,7 +116,7 @@ function lieDown(ctx, row, c) {
   wake(ctx, c.id);
   const r = C.add(`Sleeping ${VOC.includes(c.vocation) ? c.vocation : 'knight'}`, row.x, row.z, c.yaw, row.y);
   r.y = row.y;
-  r.asleep = { id: c.id, name: c.name, bed: !!c.data.sleep?.bed, until: spareAwake(ctx, row, c) ? 0 : c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
+  r.asleep = { id: c.id, name: c.name, level: c.level, bed: !!c.data.sleep?.bed, until: spareAwake(ctx, row, c) ? 0 : c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
   r.hp = r.maxHp = 185 + 5 * Math.max(8, c.level);
   states.get(ctx).bodies.set(c.id, { creature: r, area: row.area });
 }
@@ -134,6 +134,8 @@ function wake(ctx, id) {
 function spared(ctx, session, r) {
   const P = session.pos, level = protectedLevel(ctx);
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
+  const far = ctx.game['app/game/pvp.js'].levelsApart(session.character.level, r.asleep.level, r.asleep.name);
+  if (far) return far;
   if (ctx.game['app/game/zones.js'].protectedAt(session.area, P) || ctx.buildings?.indoors?.(session.area, P)) return "You can't attack from inside a protection zone. Step out of it first.";
   if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;

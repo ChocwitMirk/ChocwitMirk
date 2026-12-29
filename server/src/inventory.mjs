@@ -86,6 +86,11 @@ function sendChanges(ctx, session) {
 export function sendStats(ctx, session) {
   const c = syncSession(session, ctx), inv = inventoryOf(ctx, session);
   tellClass(ctx, session);
+  const b = bagOf(ctx, session);
+  if (b.level !== c.level) {   // whoever sees them knows their level: who may fight whom goes by it
+    if (b.level) { const m = { t: 'join', ...playerLook(session) }; for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send(m); }
+    b.level = c.level;
+  }
   session.send({ t: 'stats', hp: c.hp, maxHp: maxHp(c, ctx), mana: c.mana, maxMana: maxMana(c, ctx), xp: c.xp, level: c.level, cap: inv.bagSize(), stamina: c.data.inv.stamina?.m ?? 0 });
 }
 

@@ -23,7 +23,7 @@ const TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks 
   ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 'demon'],
-  ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'],
+  ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['dragon', 'Dragon', 'Dragon trophy', 'dragon'],
 ];
 // ok(u): u = { mission(number or id), hq (L.homeQuest), bag, furnace (one of their classes is level 20) }
 const hq = (u) => u.hq || {}, home = (u) => (hq(u).step || 0) >= 6, cave = (u) => !!hq(u).cave;

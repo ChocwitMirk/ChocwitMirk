@@ -108,7 +108,7 @@ export async function play({ log, ask, urls, bad, did, shots }) {
     await page.addInitScript(before);
     await page.route(/^https:\/\//, (rt) => { const m = rt.request().url().match(/three@0\.160\.0\/(.*)$/); return m ? rt.fulfill({ path: path.join(THREE_DIR, m[1]), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }) : rt.abort(); });
     // one extra line in the page, so that this file can reach its insides
-    await page.route(homes[i], async (rt) => { const a = await fetch(homes[i]).catch(() => null); await rt.fulfill(a?.ok ? { status: 200, contentType: 'text/html; charset=utf-8', body: (await a.text()).replace(HOOK, `\nwindow.__ev = (s) => eval(s);${HOOK}`) } : { status: 502, body: 'no answer' }); });
+    await page.route(homes[i], async (rt) => { const a = await fetch(new URL('index.html', homes[i])).catch(() => null); await rt.fulfill(a?.ok ? { status: 200, contentType: 'text/html; charset=utf-8', body: (await a.text()).replace(HOOK, `\nwindow.__ev = (s) => eval(s);${HOOK}`) } : { status: 502, body: 'no answer' }); });
     await page.goto(homes[i], { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForFunction(() => window.__lab, null, { timeout: 90000 });
     const submit = () => page.evaluate(() => document.querySelector('#home .ol form').requestSubmit());
@@ -184,7 +184,7 @@ export async function play({ log, ask, urls, bad, did, shots }) {
       const beside = () => ask('watch', { name: NAMES[0], id: party[n % party.length].id, cls: CLASSES[0] }).then(() => ask('watch', { name: NAMES[1], id: party[(n + 1) % party.length].id, cls: CLASSES[1] }));
       while (Date.now() < until) {
         await beside().catch((e) => log(`beside: ${e.message.split('\n')[0]}`));
-        await all((quiet) => { if (window.bot) { bot.on = !!__lab.net.on; bot.takes = !quiet; } }, ['runes', 'quit'].includes(scene));
+        await all((quiet) => { if (window.bot) { bot.on = !!__lab.net.on; bot.takes = !quiet; } }, ['runes', 'quit', 'classes', 'cook'].includes(scene));
         await wait(3000);
         if (Math.random() < 0.7) await pages[1].evaluate((name) => window.__rune && __lab.net.on && __rune(name), ['Sudden Death', 'Light Magic Missile', 'Heavy Magic Missile', 'Great Fireball', 'Fire Bomb'][Math.floor(Math.random() * 5)]).catch((e) => wrong('Bob', e.message));
         if (shots && n % 6 === 1 && !this.shot) { this.shot = true; await this.photo(`${shots}-${String(n).padStart(3, '0')}.jpg`); }
