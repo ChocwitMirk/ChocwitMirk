@@ -79,9 +79,9 @@ test('killed as the ship docks: no word about the ship over the death screen', a
   const code = between('  { const go = switchArea; switchArea = async (key, ...a) => {', '\n  }; }\n');
   const sail = async (die, answer) => {
     const said = [], c = { goingTo: null, voyage: {}, switchArea: () => 'went', hud: { toast: (m) => said.push(m) }, net: { travel: async () => { if (die) c.voyage = null; return answer; } } };
-    vm.runInNewContext(code, c); return [await c.switchArea('lootalulu'), said.join()];
+    vm.runInNewContext(code, c); return [await c.switchArea('lootalulu'), said.join(), ...(c.voyage?.why ? [c.voyage.why] : [])];
   };
   assert.deepEqual(await sail(true, 'No ship here.'), [false, '']);
-  assert.deepEqual(await sail(false, 'No ship here.'), [false, 'No ship here.']);
+  assert.deepEqual(await sail(false, 'No ship here.'), [false, 'No ship here.', 'No ship here.'], 'and the ship\'s window keeps the reason (L205)');
   assert.deepEqual(await sail(false, true), [true, '']);
 });
