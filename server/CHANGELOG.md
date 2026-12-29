@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.218 (2026-12-29)
 
-- Three quests: two of Grizzly Adams, saved by name from the sixth on, and `town-hunts.js` for hunts that townspeople give (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)). The class that hands one in needs its level (H18, [1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)).
+- Three quests: two of Grizzly Adams, saved by name from the sixth on, and `town-hunts.js` for hunts that townspeople give (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)). The class that hands one in may be at most three levels below it (H18, [1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)).
 - A raid wave looks for the raiders' places one at a time: 44 ms at worst instead of 290 (L177, [1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
 - With game v0.7.527. The page and the server have to go out together.
 

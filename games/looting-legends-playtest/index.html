@@ -24475,7 +24475,8 @@ function huntTalk(inv, id, yes) {
   if (s === 2) return { text: H.over };
   if (s === 1) {
     if (!huntReady(inv, id)) return { text: `Not yet. So far: ${huntTally(inv, id)}. ${H.way}` };
-    if (inv.level < H.lvl) return { text: `Well done! But this reward is for somebody of level ${H.lvl} or more. Come back as a class that has it.` };   // H18
+    const low = H.lvl - __M["app/game/kitno.js"].HAND_IN_SLACK;
+    if (inv.level < low) return { text: `Well done! But this reward is for somebody of level ${low} or more. Come back as a class that has it.` };   // H18
     inv.data.townHunts[id].s = 2;
     return { text: H.paid, exp: H.exp, gold: H.gold };
   }
@@ -49740,7 +49741,7 @@ const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7:
 
 // The first five come one after the other. From the sixth on each has an id and a level (F215, CM's yes to the plan in server/handoff/F174.md):
 // a save remembers those by id, so new ones can come in between and nobody loses their place. s.m stays the number of missions finished
-const LADDER = 5;
+const LADDER = 5, HAND_IN_SLACK = 3;   // levels
 const MISSIONS = [
   { kill: [['rat', 10], ['spider', 5]], exp: 200, gold: 50 },
   { kill: [['wolf', 10], ['goblin', 5]], exp: 600, gold: 100 },
@@ -49833,8 +49834,9 @@ class KillingInTheNameOf {
       return { text: lone(m) ? 'Good, come back when it is dead. If you don\'t know where it lives, ask me "where".' : 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: lone(m) ? [] : ['grizzly_come_back'] };
     }
     if (!this.done()) return { text: lone(m) ? `The ${PREY[m.kill[0][0]].one} is still alive.` : "You didn't kill them all.", voice: lone(m) ? [] : ['grizzly_not_all'], note: this.progress() };
-    // H18: the class that hands it in gets the experience, so it needs the mission's level too: no reward of a level 50 Knight's kills for a level 8 Druid
-    if (m.lvl > this.level()) return { text: `Well done! But this reward is for somebody of level ${m.lvl} or more. Come back as a class that has it.`, voice: [] };
+    // H18: the class that hands it in gets the experience, so it needs the mission's level too: no reward of a level 50 Knight's kills for a level 8 Druid.
+    // Whoever lost a level or two by dying since they took it still gets it
+    if (m.lvl - HAND_IN_SLACK > this.level()) return { text: `Well done! But this reward is for somebody of level ${m.lvl - HAND_IN_SLACK} or more. Come back as a class that has it.`, voice: [] };
     const reward = { exp: m.exp, gold: m.gold };
     if (m.id) { this.s.did = [...this.did, m.id]; delete this.s.on; }
     this.s.m++; this.s.active = false; this.s.count = {}; this.save();
@@ -49842,7 +49844,7 @@ class KillingInTheNameOf {
   }
 }
 
-return { get PREY() { return PREY; }, get MISSIONS() { return MISSIONS; }, get KillingInTheNameOf() { return KillingInTheNameOf; } };
+return { HAND_IN_SLACK, get PREY() { return PREY; }, get MISSIONS() { return MISSIONS; }, get KillingInTheNameOf() { return KillingInTheNameOf; } };
 })();
 
 // ===== app/game/zones.js
