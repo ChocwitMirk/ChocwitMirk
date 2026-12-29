@@ -32127,6 +32127,19 @@ const SPELLS = {
     sound: 'holy_light',       // v0.7.41 (owner's holy spell clip; v0.7.40 had no sound)
     buff: { kind: 'light', duration: 180, radius: 6 },   // v0.7.223 (Freddy): reaches half as far (was 12)
   },
+  // Freddy, 2026-12-29: "the light spells besides practice light should also light up things around you. i like the dark because it
+  // helps make the light spell more usefull". The server's Light and Great Light (utevo lux, utevo gran lux: levels, mana and
+  // minutes as in spells.xml), for every class. power and fade: how bright, and how fast it fades with distance (updateMagicLight)
+  light: {
+    name: 'Light', words: 'utevo lux', group: 'support', lvl: 8, mana: 20, cooldown: 2,
+    vocs: ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'], sound: 'holy_light',
+    buff: { kind: 'light', duration: 360, radius: 20, power: 40, fade: 1.2 },
+  },
+  greatLight: {
+    name: 'Great Light', words: 'utevo gran lux', group: 'support', lvl: 13, mana: 60, cooldown: 2,
+    vocs: ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'], sound: 'holy_light',
+    buff: { kind: 'light', duration: 660, radius: 34, power: 60, fade: 1.05 },
+  },
   // v0.7.114 (owner): Tibia's Magic Rope (spells.xml: exani tera, level 9, 20 mana, every vocation). Not on the wheel: at a
   // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
   magicRope: {
@@ -32218,7 +32231,8 @@ const TELL = {
   practiseHealing: 'Heals you a little', lightHealing: 'Heals you a little', woundCleansing: 'Heals you', intenseHealing: 'Heals you well', divineHealing: 'Heals you a lot',
   ultimateHealing: 'Heals you a lot', salvation: 'Heals you a lot, more than Divine Healing', intenseWoundCleansing: 'Heals you a great deal, once in a long while',
   massHealing: 'Heals you a lot, and your party close by', recovery: () => { const g = SPELLS.recovery.regen; return `Heals you ${g.amount} health every ${g.every} seconds for ${g.duration} seconds`; },
-  practiseLight: (b) => `Lights up the dark around you for ${b.duration / 60} minutes`, magicRope: 'Pulls you up at a rope spot', beacon: 'A beam of light from the sky shows where your dead body lies',
+  practiseLight: (b) => `Lights up the dark around you for ${b.duration / 60} minutes`,
+  light: (b) => `Lights up the ground, people and creatures around you for ${b.duration / 60} minutes`, greatLight: (b) => `Lights up everything far around you for ${b.duration / 60} minutes`, magicRope: 'Pulls you up at a rope spot', beacon: 'A beam of light from the sky shows where your dead body lies',
   huntersEye: 'Shows creatures through walls, and you walk faster', levitate: 'Takes you up or down one floor at a ledge, or lets you float for a moment',
   shapeshift: 'You look like the creature you aim at for a while',
   summonArrows: 'Makes 10 arrows', summonVenomArrows: 'Makes 7 arrows that poison what they hit', summonHawkeyeArrows: 'Makes 5 arrows that hit more often from far away',
@@ -46362,17 +46376,19 @@ __M["app/view/street-lamps.js"] = (() => {
 // glow round its lantern, and one on the ground where that is flat, which shows while the lamp is too far off for a real
 // light. All glows of a map are two draw calls, and none of it adds a light, so a town of lamps costs what one lamp does.
 const STREET_LAMP = 1479, HEAD = 2.77;   // the item's id, and how high its lantern hangs
-const LIGHT = { c: 0xffb35c, p: 26, d: 17 };
+// k: how fast it fades with distance. Freddy, 2026-12-29: "torches and lamps in town should just be brighter as well as
+// fireplaces", and the night itself stays dark. So they reach much further, and the spot right under them hardly gains
+const LIGHT = { c: 0xffb35c, p: 42, d: 32, k: 1.2 };
 
 /** the lamps of a map, as lights for main.js's glow pool */
 function streetLamps(world) {
   return ((world.rook || world.home)?.meta?.itemProps || []).filter((o) => o.id === STREET_LAMP).map((o) => {
     const s = Math.max(0.5, Math.abs(o.scale?.[1] || 1));
-    return { x: o.position[0], y: o.position[1] + HEAD * s, z: o.position[2], ground: o.position[1], s, c: LIGHT.c, p: LIGHT.p, d: LIGHT.d, lamp: true };
+    return { x: o.position[0], y: o.position[1] + HEAD * s, z: o.position[2], ground: o.position[1], s, c: LIGHT.c, p: LIGHT.p, d: LIGHT.d, k: LIGHT.k, lamp: true };
   });
 }
-/** F199: a campfire burning at (x, y, z), as a light like the lamps' */
-const fireLight = (x, y, z) => ({ x, y: y + 0.6, z, ground: y, s: 0.8, c: 0xff8a2a, p: 16, d: 14, lamp: true });
+/** F199: a campfire burning at (x, y, z), as a light like the lamps'. up: its light stands that much above the glow, or it only grazes the ground */
+const fireLight = (x, y, z) => ({ x, y: y + 0.6, z, ground: y, s: 0.8, c: 0xff9238, p: 48, d: 30, k: 1.2, up: 1.1, lamp: true });
 /** how strongly lamps burn: lit as the sun goes down, out when it is up */
 const lampLevel = (night) => { const k = Math.max(0, Math.min(1, (night - 0.25) / 0.45)); return k * k * (3 - 2 * k); };
 
@@ -46409,7 +46425,7 @@ function lampGlows(lamps, heightAt) {
   const group = new THREE.Group(); group.name = 'lamp glows';
   const flat = lamps.filter((l) => [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([x, z]) => Math.abs(heightAt(l.x + x, l.z + z, l.ground) - l.ground) < 0.3));
   group.add(glowMesh(lamps.map((l) => [l.x, l.y, l.z, l.s]), 2.6, false, 0.75, 1));
-  if (flat.length) group.add(glowMesh(flat.map((l) => [l.x, l.ground + 0.06, l.z, l.s]), 11, true, 0.09, 0));
+  if (flat.length) group.add(glowMesh(flat.map((l) => [l.x, l.ground + 0.06, l.z, l.s]), 18, true, 0.2, 0));
   return {
     group, flat: flat.length,
     update(level, fogFar) {
@@ -59282,7 +59298,7 @@ function applyBuff(sp) {
   const b = sp.buff, now = performance.now() / 1000;
   magic.buffs[b.kind] = { until: now + b.duration, dur: b.duration, mul: b.mul || 1, name: sp.name, radius: b.radius };
   spellFx.heal(overPos(0), (Object.values(SPELLS).find((o) => o.buff && o.name === sp.name) || {}).fx || { color: b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });   // (online `sp` is only what the server told us)
-  hud.toast(sp.name + ' for ' + b.duration + ' s', 1.4);
+  hud.toast(sp.name + ' for ' + (b.duration < 300 ? b.duration + ' s' : Math.round(b.duration / 60) + ' minutes'), 1.4);
 }
 function buff(kind) { const b = magic.buffs[kind]; return b && performance.now() / 1000 < b.until ? b : null; }
 
@@ -61597,6 +61613,8 @@ inv.onLevelUp = (level, previous) => {
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
   hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana.${inv.L.points > 0 ? ` ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.` : ''}`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
+  const lit = classKey() !== 'none' && ['light', 'greatLight'].find((id) => SPELLS[id].lvl > previous && SPELLS[id].lvl <= level);
+  if (lit) setTimeout(() => hud.toast(`New spell: ${SPELLS[lit].name}. ${SPELLS[lit].tell}. It's on your spell wheel under Support spells.`, 4), 7600);
 };
 // v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
 function giveBeaconHotkey(say) {
@@ -66445,7 +66463,7 @@ function pagedSelect(i) {
     const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
     if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
     // F183: Practice Light too, for a class: it took the place of your healing spell on the Heal button
-    if (sp.utility || (classKey() === 'none' ? !/^practise/.test(a.id) : a.id === 'practiseLight')) { castSpell(a.id); return; }   // cast straight away
+    if (sp.utility || (classKey() === 'none' ? !/^practise/.test(a.id) : sp.buff?.kind === 'light')) { castSpell(a.id); return; }   // cast straight away
     const slot = slotFor(a.id);
     if (slot === 'attack') equipSpell(a.id); else equipSupport(a.id);
     hud.toast(TOUCH ? `${sp.name} is on the ${slot === 'attack' ? 'Spell' : 'Heal'} button` : `${sp.name} ready (${pad ? (slot === 'attack' ? 'tap RB' : padLayout().heal) : keyName((settings.data.bindings[slot === 'attack' ? 'spell' : 'heal'] || [slot === 'attack' ? 'KeyR' : 'KeyF'])[0])})`, 1.1);
@@ -67834,8 +67852,8 @@ function campfireLights() {
 }
 // v0.7.295: the World Editor's mine lanterns, braziers and forges (Lootalulu's mines and dwarven city) light up round them
 // like the glowing plants: they join the plants' few real lights
-const LIB_LIGHTS = { lootalulu_mine_lantern: { y: 2.05, c: 0xffb347, p: 12, d: 11 }, lootalulu_brazier: { y: 1.45, c: 0xff8a2a, p: 14, d: 12 }, lootalulu_forge: { y: 1.1, c: 0xff5a12, p: 16, d: 12 },
-  newisland_brazier: { y: 1.45, c: 0xff8a2a, p: 14, d: 12 } };   // v0.7.298: the New Island's braziers glow too
+const LIB_LIGHTS = { lootalulu_mine_lantern: { y: 2.05, c: 0xffb347, p: 18, d: 18, k: 1.2 }, lootalulu_brazier: { y: 1.45, c: 0xff8a2a, p: 22, d: 20, k: 1.2 }, lootalulu_forge: { y: 1.1, c: 0xff5a12, p: 24, d: 20, k: 1.2 },
+  newisland_brazier: { y: 1.45, c: 0xff8a2a, p: 22, d: 20, k: 1.2 } };   // v0.7.298: the New Island's braziers glow too
 // v0.7.298 (Tim): the game's animated flames on braziers and forges (the models keep only their glowing coals): [height, width, tall, count]
 const LIB_FLAMES = { lootalulu_brazier: [1.2, 0.62, 1.05, 2], newisland_brazier: [1.2, 0.62, 1.05, 2], lootalulu_forge: [0.95, 0.75, 0.7, 3] };
 const libFlames = { world: null, list: [] };
@@ -67859,7 +67877,7 @@ function libGlow() {
   if (world._libGlow) return world._libGlow;
   const L = (world.rook || world.home)?.meta?.libraryObjects;
   if (!L) return [];
-  return (world._libGlow = L.filter((o) => LIB_LIGHTS[o.lib]).map((o) => { const g = LIB_LIGHTS[o.lib], s = Math.max(0.5, Math.abs(o.scale[1] || 1)); return { x: o.position[0], y: o.position[1] + g.y * s, z: o.position[2], c: g.c, p: g.p, d: g.d }; }));
+  return (world._libGlow = L.filter((o) => LIB_LIGHTS[o.lib]).map((o) => { const g = LIB_LIGHTS[o.lib], s = Math.max(0.5, Math.abs(o.scale[1] || 1)); return { x: o.position[0], y: o.position[1] + g.y * s, z: o.position[2], c: g.c, p: g.p, d: g.d, k: g.k }; }));
 }
 function updateGlowLights(dt) {
   updateLibFlames();
@@ -67888,7 +67906,13 @@ function updateGlowLights(dt) {
   if (glowAt <= 0) {
     glowAt = 0.2;
     const P = ctrl.pos, near = [];
-    for (const g of list) { if (g.lamp && lampsLit < 0.01) continue; const d = Math.hypot(g.x - P.x, (g.y - P.y - 1) * 1.4, g.z - P.z); if (d < 34) near.push([g, g.p / (2 + d * d * 0.12) * (glowPool.some((l) => l.want === g) ? 1.35 : 1)]); }
+    const deep = (x, y, z) => !!world.caves && world.caves.under(x, y, z), below = deep(P.x, P.y + 0.9, P.z);
+    for (const g of list) {
+      if (g.lamp && lampsLit < 0.01) continue;
+      // they reach far now, and light goes through the ground: nothing from a street into the cave under it, or up from there
+      if (g.k && Math.abs(g.y - P.y) > 6 && (g.deep ??= deep(g.x, g.y, g.z)) !== below) continue;
+      const d = Math.hypot(g.x - P.x, (g.y - P.y - 1) * 1.4, g.z - P.z); if (d < 34) near.push([g, g.p / (2 + d * d * 0.12) * (glowPool.some((l) => l.want === g) ? 1.35 : 1)]);
+    }
     near.sort((a, b) => b[1] - a[1]);
     const take = [];
     for (const [g] of near) { if (take.length >= glowPool.length) break; if (!take.some((q) => Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z) < Math.min(2.6, (q.d + g.d) * 0.15))) take.push(g); }
@@ -67897,7 +67921,7 @@ function updateGlowLights(dt) {
   }
   for (const l of glowPool) {
     const L = l.light;
-    if (l.at !== l.want) { L.intensity -= L.intensity * Math.min(1, dt * 5) + dt * 0.6; if (L.intensity <= 0.05) { L.intensity = 0; l.at = l.want; if (l.at) { L.position.set(l.at.x, l.at.y, l.at.z); L.color.setHex(l.at.c); L.distance = l.at.d; } } }
+    if (l.at !== l.want) { L.intensity -= L.intensity * Math.min(1, dt * 5) + dt * 0.6; if (L.intensity <= 0.05) { L.intensity = 0; l.at = l.want; if (l.at) { L.position.set(l.at.x, l.at.y + (l.at.up || 0), l.at.z); L.color.setHex(l.at.c); L.distance = l.at.d; L.decay = l.at.k || 1.7; } } }
     else if (l.at) L.intensity += (l.at.p * (l.at.lamp ? lampsLit : 1) - L.intensity) * Math.min(1, dt * 3);
   }
 }
@@ -67911,8 +67935,9 @@ function updateMagicLight(dt) {
   const want = b ? Math.min(1, left / 10) : 0;
   magicLightK += (want - magicLightK) * Math.min(1, dt * 3);
   // Keep the light in the scene's light count so casting does not rebuild map shaders.
-  magicLight.intensity = magicLightK > 0.01 ? magicLightK * 40 : 0;
-  if (b && b.radius) magicLight.distance = b.radius;
+  const how = b && Object.values(SPELLS).find((s) => s.name === b.name && s.buff);
+  if (how) { magicLight.distance = how.buff.radius; magicLight.decay = how.buff.fade || 1.4; magicLight.userData.power = how.buff.power || 40; }
+  magicLight.intensity = magicLightK > 0.01 ? magicLightK * (magicLight.userData.power || 40) : 0;
   magicLight.position.set(ctrl.pos.x, ctrl.pos.y + 3.0, ctrl.pos.z);
   updateLightOrbs(dt);
 }
@@ -68035,14 +68060,16 @@ function touchHow(dt) {
   for (const k of ['walk', 'look']) { const el = document.getElementById('t-how-' + k), hide = !on || !!tipsSeen['touch-' + k] || !!(k === 'walk' ? touch.stick : touch.look); if (el.hidden !== hide) el.hidden = hide; }
   HOW_TOUCH.on = on;
 }
+/** the best light spell you know */
+const bestLight = () => (classKey() !== 'none' && ['greatLight', 'light'].find((id) => inv.level >= SPELLS[id].lvl)) || 'practiseLight';
 /** F178: you climb down into the dark without a light: how to make one. Below level 8 the spell button always is Practice Light */
 function darkTip() {
   if (inv.level >= 20 || lightLeft() || carriedLight()) return '';
   // F183: a class has its own spells on the button, and Practice Light sits on the third page of the wheel
   if (classKey() !== 'none') {
-    const i = wheelSlots().findIndex((h) => h && h.k === 'spell' && h.id === 'practiseLight');
-    return input.device === 'keyboard' && i >= 0 ? ` It's dark: press ${myKey('hot' + (i + 1))} for Practice Light.`
-      : ` It's dark: hold ${input.device === 'touch' ? 'Spell' : input.device === 'gamepad' ? padLayout().spell : myKey('spell')}, turn to Support spells and pick Practice Light.`;
+    const best = bestLight(), has = (id) => wheelSlots().findIndex((h) => h && h.k === 'spell' && h.id === id), i = has(best) >= 0 ? has(best) : has('practiseLight');
+    return input.device === 'keyboard' && i >= 0 ? ` It's dark: press ${myKey('hot' + (i + 1))} for ${SPELLS[wheelSlots()[i].id].name}.`
+      : ` It's dark: hold ${input.device === 'touch' ? 'Spell' : input.device === 'gamepad' ? padLayout().spell : myKey('spell')}, turn to Support spells and pick ${SPELLS[best].name}.`;
   }
   return ` It's dark: ${input.device === 'touch' ? 'tap Spell' : 'press ' + (input.device === 'gamepad' ? padLayout().spell : myKey('spell'))} for Practice Light.`;
 }
@@ -68065,7 +68092,7 @@ function dayPhaseNotices() {
   const first = lastPhase === null; lastPhase = p;
   if (first || !hud.started) return;
   if (p === 'night' && torchTip(true)) return;
-  hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: 'Night falls. Practice Light helps you see.' }[p], 2.2);
+  hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: `Night falls. ${SPELLS[bestLight()].name} helps you see.` }[p], 2.2);
 }
 // the new-game button needs two presses within 4 seconds
 let newGameAsk = 0;
