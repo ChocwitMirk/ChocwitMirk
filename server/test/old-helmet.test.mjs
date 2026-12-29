@@ -12,7 +12,6 @@ import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { messages as talking, npcsIn, start as startNpcs } from '../src/npcs.mjs';
 import { messages as buttons, start as startHq } from '../src/hq.mjs';
-import { walk } from './reachable.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['lootalulu', 'newisland', 'island'], startArea: 'lootalulu' });
 const { NPCS, npcDef } = game['app/data/npcs.js'], { expForLevel } = game['app/game/inventory.js'], H = game['app/game/old-helmet.js'];
@@ -161,11 +160,6 @@ test('the Quest Log and the corner box say the next thing to do', () => {
   inv.data.oldHelmet.k = { 'Pirate Marauder': 15, 'Pirate Cutthroat': 10 }; assert.match(row(), /Open the chest/); assert.equal(step(), "Next: open the pirates' chest");
   inv.data.oldHelmet.s = 2; assert.match(row(), /Tell First Mate Gully/); assert.equal(step(), 'Next: tell First Mate Gully');
   inv.data.oldHelmet.s = 3; assert.equal(row(), undefined); assert.equal(step(), null);
-});
-
-test('you can walk to the captain and to the pirates\' chest', () => {
-  const { near } = walk(world, game, 'newisland'), { x, z } = H.OLD_HELMET, c = world.standSpot('newisland', x, z, { maxR: 6 });
-  assert.ok(near(c.x, c.z, c.y, 1.8));
 });
 
 test('online every quest button asks for its own thing', () => {

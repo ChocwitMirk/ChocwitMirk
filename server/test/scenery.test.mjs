@@ -9,6 +9,7 @@ import { createWorld } from '../src/world/index.mjs';
 
 const game = loadGameModules().modules, { seaShelf, addRookDetail } = game['app/view/scene.js'], { SHELF } = game['app/view/water.js'];
 const world = await createWorld({ game, startArea: 'newisland', keys: ['newisland'] }), kyra = world.get('newisland');
+const other = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] }), lootalulu = other.get('lootalulu');
 
 test("every piece of a cave's wall looks into the cave", () => {
   const { pos, idx } = game['app/sim/cave-volume.js'].makeCaveVolume(kyra.world.caves.data, () => 1e4).mesh();
@@ -87,7 +88,6 @@ test('water lilies float, and those on wet ground stay', () => {
 });
 
 test("walls and landing stages have no gaps between their pieces, and Carlin's wall reaches its gate", async () => {
-  const other = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] });
   const E = kyra.meta.editorObjects, wall = E.filter((o) => o.assetId === 'kit.wall.sandstone' && o.scale[0] > 2.3);
   assert.equal(wall.length, 120);
   for (const x of [-495.1, -219.3]) {
@@ -112,7 +112,7 @@ test('no grass where a river or a pond lies over the ground', () => {
 });
 
 test('stretched floors, stairs, roofs and piers get stones and planks of the right size (F153)', async () => {
-  const { houseSkin } = game['app/view/tibia-houses.js'], lootalulu = (await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] })).get('lootalulu');
+  const { houseSkin } = game['app/view/tibia-houses.js'];
   for (const list of [kyra.meta.editorObjects, lootalulu.meta.editorObjects]) {
     const tiles = list.filter((o) => /^kit\.floor\.(stone|wood)$/.test(o.assetId)), big = tiles.filter((o) => Math.max(o.scale[0], o.scale[2]) > 1.2);
     assert.ok(big.length > 60, `${big.length} stretched ones`);
@@ -147,7 +147,7 @@ test("street lamps light the traders of Kyra's pyramid bazaar and stand in nobod
 });
 
 test('F216: a lamp stands by the people, ships and the bridge you need at night', async () => {
-  const loot = (await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] })).get('lootalulu');
+  const loot = lootalulu;
   const near = (area, x, z, most = 9) => {
     const L = area.meta.itemProps.filter((o) => o.id === 1479).map((o) => o.position), d = Math.min(...L.map((p) => Math.hypot(p[0] - x, p[2] - z)));
     assert.ok(d > 1 && d < most, `${x},${z}: the next lamp is ${d.toFixed(1)} m away`);
