@@ -7776,7 +7776,9 @@ class Inventory {
     this.changed(); return '';
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
-  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** the captain's bag is one gift for the whole character: the classes share the backpack, and every new class got another one */
+  get hadCaptainsBag() { return Object.values(this.data.legends || {}).some((L) => L && L.seahorseBag); }
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.hadCaptainsBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
   /** M20: is it worth saying that a body's things don't fit? Once, and again after ten minutes, when a place has come free since,
    *  or when they try the same body once more. `now`: milliseconds */
   fullNews(body, now) {
@@ -53733,7 +53735,7 @@ class Menu {
       }).join('');
       const any = Object.values(W.owned).some(Boolean);
       parts = [{ html: `<div class="group"><h4>Outfit</h4>
-          <p class="note">Your basic human outfit. Sew each piece from fiber (pull it from bushes) on your <b>Home Island</b>, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' — go home to sew'}. A class outfit is worn instead of these.</p>
+          <p class="note">Your basic human outfit. Sew each piece from fiber (from ferns here, from bushes on the Hunting Island) on your <b>Home Island</b>, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' — go home to sew'}. A class outfit is worn instead of these.</p>
           ${rows}
           ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}</div>`,
         bind: () => {
@@ -61629,7 +61631,7 @@ function sewClothes(part) {
   if (!P) return 'Nothing to sew.';
   if (W.owned[part]) return `You already have ${part === 'pants' ? 'trousers' : part === 'shoes' ? 'shoes' : 'a shirt'}.`;
   if (areaKey !== 'island') return 'You can sew clothes on your Home Island.';
-  if (fiberCount() < P.fiber) return `You need ${P.fiber} fiber (you have ${fiberCount()}). Pull it from bushes.`;
+  if (fiberCount() < P.fiber) return `You need ${P.fiber} fiber (you have ${fiberCount()}). Gather ferns for it, or pull it from bushes on the Hunting Island.`;
   for (let k = 0; k < P.fiber; k++) { const i = inv.bagIndex(90011); if (i < 0) break; inv.takeOne(i); }
   W.owned[part] = true; W.colors[part] = W.colors[part] || P.color; W.wear = true;
   settings.save(); refreshClothes();
@@ -62920,7 +62922,7 @@ function jobRows() {
   return rows;
 }
 // The Oracle's hill can't be walked up. Tried in the game: three staircases straight up its side reach the top, the first one close to the foot
-const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : ' (B)'}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Fiber grows on the Hunting Island.`;
+const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : ' (B)'}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Ferns give a little fiber, the bushes on the Hunting Island much more.`;
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : voyageMeat() < 5 ? '. Rats drop meat.' : '. That is everything: talk to Captain Seahorse and sail.'}`;
   return [
@@ -62951,13 +62953,16 @@ function firstSteps() {
   const w = voyageQuest.rats < 3 && ctrl.pos.y > -4 && caveWays.find((q) => q.a.id === 430 && starterShore(q.a.z));
   return w ? `Next: kill ${3 - voyageQuest.rats} rat${voyageQuest.rats === 2 ? '' : 's'} in the sewer. The grate is ${wayTo(w.a)}` : '';
 }
+/** where somebody on your own shore stands: ', 40 m to the south'. '' when they aren't there */
+const whereIs = (name) => { const n = areaKey === 'island' && npcs.list.find((q) => q.name === name && starterShore(q.z) === starterShore(ctrl.pos.z)); return n ? ', ' + wayTo(n) : ''; };
 /** the corner box while you are on the first islands: the one thing to do next (the Quest Log says how) */
 function nextStep() {
   const rats = voyageQuest.rats, meat = Math.min(5, voyageMeat());
-  if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' : firstSteps() || `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
-  if (readyToLeave()) return 'The ship to the Mainland is open';
+  if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' + whereIs('Captain Seahorse') : firstSteps() || `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
+  const home = areaKey === 'island' && !starterShore(ctrl.pos.z) ? '. Sail home first' : '';   // the Oracle and the ship to the Mainland are both on the Home Island
+  if (readyToLeave()) return 'The ship to the Mainland is open' + (home || whereIs('Captain Seahorse'));
   if (!noClassYet()) return `Next: reach level ${LEAVE_LEVEL}`;
-  return classOpen() ? 'Next: choose a class' : `Next: reach level ${CLASS_LEVEL}`;
+  return classOpen() ? 'Next: choose a class' + (home || (whereIs('The Oracle') && ' with the Oracle, on the hill' + whereIs('The Oracle'))) : `Next: reach level ${CLASS_LEVEL}`;
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
@@ -63227,7 +63232,7 @@ npcs.greeting = (npc) => {
 const BAG_ID = 1987;
 const seahorseBag = () => {
   const L = inv.L;
-  if (L.seahorseBag) return '';
+  if (inv.hadCaptainsBag) return '';
   L.seahorseBag = true; itemSound();
   let where;
   if (!L.equip.pack) { L.equip.pack = BAG_ID; where = 'I’ve put it on your back'; }
@@ -63533,7 +63538,7 @@ function levelNotices() {
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
       ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later. Between those you have been you change in any temple, in your house or in another safe place (inventory, Skills tab).'],   // v0.7.124: the class is chosen at the Oracle
       ...(inv.data.leftTutorial ? [] : [['The way up to her', oracleWay()]]),
-      ['Hunting Island', 'Keep hunting here to get used to your new class.'],
+      ['Hunting Island', 'Keep hunting there to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
     return;   // the next note waits for a quiet moment of its own
   }
@@ -68999,7 +69004,7 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
       const own = !!W.owned[k], cur = W.colors[k] || P.color;
       const sw = C.colors.map((c) => `<button class="swatch${c === cur ? ' on' : ''}" data-a="of:color:${k}:${c}" title="${LABEL[k]}: this colour" style="background:${c}"></button>`).join('');
       return `<div class="of-row"><span><b>${LABEL[k]}</b> <small>${own ? 'yours' : P.fiber + ' fiber to sew'}</small></span>
-        ${own ? `<div class="swatches">${sw}</div>` : `<button class="btn" data-a="of:sew:${k}" title="Sew a ${LABEL[k].toLowerCase()} from ${P.fiber} fiber"${home && fiber >= P.fiber ? '' : ' disabled'}>Sew (${P.fiber} fiber)</button>`}</div>`;
+        ${own ? `<div class="swatches">${sw}</div>` : `<button class="btn" data-a="of:sew:${k}" title="Sew ${k === 'shirt' ? 'a shirt' : LABEL[k].toLowerCase()} from ${P.fiber} fiber"${home && fiber >= P.fiber ? '' : ' disabled'}>Sew (${P.fiber} fiber)</button>`}</div>`;
     }).join('');
     const any = Object.values(W.owned).some(Boolean);
     const U = skinUnlocks();
@@ -69009,7 +69014,7 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
     // v0.7.191: the class outfit's style, hat and add-ons are in the outfit window (the inventory's Outfit button)
     const k = state.outfit;
     const cls = !k || k === 'none' ? `<p class="inv-hint">${!noClassYet() ? 'Your class outfits belong to your classes. The human wears what you sew.' : classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
-    return cls + `<p class="inv-hint">Sew each piece from fiber (pull it from bushes) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
+    return cls + `<p class="inv-hint">Sew each piece from fiber (from ferns here, from bushes on the Hunting Island) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
       ${rows}
       ${any ? `<button class="btn of-wear" data-a="of:wear" title="Wear or take off your sewn clothes">${W.wear !== false ? '✔ Wearing my clothes' : '✘ Not wearing my clothes'}</button>` : ''}
       <h5>Skin colour</h5>${skinRows}<div class="of-skinpal"></div>`;
@@ -75464,7 +75469,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
     let left = 25; const tip = setInterval(() => {
       if (Object.values(wardrobe().owned).some(Boolean)) { clearInterval(tip); return; }
       if (window.__homeOpen || !hud.started || !reportEl.hidden || --left > 0) return;
-      clearInterval(tip); if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 7);
+      clearInterval(tip); if (!seenTip('clothes-start')) hud.toast('No clothes yet! Gather ferns for fiber, then sew a shirt or trousers: your inventory › Outfit.', 7);
     }, 1000);
   }
   menu.refreshRig();

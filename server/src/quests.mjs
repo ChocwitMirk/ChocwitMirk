@@ -159,7 +159,7 @@ const BAG = 1987, TOWNS = new Set(['lootalulu', 'newisland']);
 /** The captain's gift the first time you talk (main.js seahorseBag): a bag on your back, or in the backpack or chest. Inside a change(). */
 export function captainBag(inv) {
   const { L } = inv;
-  if (L.seahorseBag) return '';
+  if (inv.hadCaptainsBag) return '';
   L.seahorseBag = true;
   let where = 'I\'ve put it on your back';
   if (!L.equip.pack) L.equip.pack = BAG;
