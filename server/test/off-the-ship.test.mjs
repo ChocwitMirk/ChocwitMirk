@@ -37,3 +37,12 @@ test('after you die in a beach chair nobody is told any more that you lie in it'
   assert.match(page.slice(at, at + 260), /this\.animStop\(\);/, 'before the messages are held back');
   assert.match(page, /\n  animStop\(\) \{ this\.clip = \{/, 'also while the connection is away');
 });
+
+test('when the ship does not take you, its window says why until you press something (L205)', () => {
+  const fn = page.indexOf('\nfunction updateVoyage()'), from = page.indexOf('  if (left <= 0) status = ', fn), line = page.slice(from, page.indexOf('\n', from));
+  assert.ok(fn > 0 && from > fn);
+  const says = (v) => { const c = { left: 0, status: '', cut: false, v }; vm.runInNewContext(line, c); return c.status.replace(/ <button.*/, ''); };
+  assert.equal(says({ failed: 'the map did not load', why: 'First get rid of those blood stains!' }), 'First get rid of those blood stains!');
+  assert.equal(says({ failed: 'no such file' }), "The harbour can't be reached.");
+  assert.match(page, /v\.failed = v\.why = null; prepareTrip/, 'a second try starts without the old words');
+});
