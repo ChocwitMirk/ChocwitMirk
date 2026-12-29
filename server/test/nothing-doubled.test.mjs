@@ -13,7 +13,7 @@ import { GAME_PAGE } from '../shared/game-modules.mjs';
 import { openInventory } from '../src/characters.mjs';
 import { die, reward } from '../src/combat.mjs';
 import { parseConfig } from '../src/config.mjs';
-import { becomeClass, change, giveOrChest, inventoryOf, messages as things } from '../src/inventory.mjs';
+import { becomeClass, change, classChanged, giveOrChest, inventoryOf, messages as things } from '../src/inventory.mjs';
 import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
@@ -186,6 +186,19 @@ test('one backpack for all classes: switch, wear, shop, bank, put down for a fri
   assert.equal(Object.keys(did).length, 13, `everything was done: ${JSON.stringify(did)}`);
   assert.ok(trap.sprung > 50);
   t.diagnostic(`${JSON.stringify(did)}, ${trap.sprung} not saved`);
+});
+
+test('small stones held for throwing by one class, put down by another: the hand is empty, on the page too (L203)', async (t) => {
+  const area = 'newisland', { ctx, enter, at } = await world(t, area), s = await enter('Anna', 20), inv = inventoryOf(ctx, s), STONE = 1294, o = [...npcsIn(ctx, area)].find(([n]) => n === 'The Oracle')[1];
+  const as = (key) => { change(ctx, [s], () => becomeClass(ctx, s, key)); classChanged(ctx, s); }, told = () => s.got.filter((m) => m.t === 'invset' && m.slots.mine?.equip).at(-1).slots.mine.equip;
+  at(s, { x: o.x + 0.6, y: o.y, z: o.z }); change(ctx, [s], () => { inv.L.equip.pack = PACK; giveOrChest(ctx, inv, STONE, 5); inv.changed(); });
+  as('knight'); delete inv.L.equip.weapon;
+  things.inv(s, { t: 'inv', op: 'equip', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, STONE);
+  as('druid'); things.inv(s, { t: 'inv', op: 'drop', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.ok(!inv.L.bag.includes(STONE));
+  as('knight'); assert.equal(inv.L.equip.weapon, undefined); assert.equal(told().weapon, undefined);
+  // and as one class
+  change(ctx, [s], () => giveOrChest(ctx, inv, STONE, 5)); things.inv(s, { t: 'inv', op: 'equip', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, STONE);
+  things.inv(s, { t: 'inv', op: 'drop', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, undefined);
 });
 
 test('two reach for the same thing at the same moment: one has it, the other hears so', async (t) => {

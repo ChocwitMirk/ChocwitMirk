@@ -75,6 +75,7 @@ function sendChanges(ctx, session) {
   b.dirty = false;
   const told = b.inv.joinTold();   // your classes share one backpack: what became of their things when they were joined (F206: pets too)
   if (told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(told)) session.send({ t: 'sys', kind: 'note', text });
+  b.inv.equipped('weapon');   // L203: small stones held for throwing are in the backpack; when the last are gone (put down, or thrown as another class), the hand is empty. This clears it, as on the page
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
   b.sent = now;
   if (mine || shared) session.send({ t: 'invset', slots: { ...(mine && { mine }), ...(shared && { shared }) } });
