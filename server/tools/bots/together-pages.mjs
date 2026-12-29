@@ -155,7 +155,11 @@ export async function play({ log, ask, urls, bad, did, shots }) {
   /** the server said goodbye: the button brings the login screen, and their character is in the list there */
   async function back(i) {
     const page = pages[i];
-    await page.waitForSelector('#net-lost button', { timeout: 30000 });
+    // (the goodbye can get lost on the line with breaks: then the page only sees a broken line, and comes back by itself)
+    let how = null;
+    for (const end = Date.now() + 40000; !how && Date.now() < end; await wait(500)) { if (await page.$('#net-lost button')) how = 'button'; else if ((await look(i).catch(() => null)) && !(await page.$('#net-lost button'))) how = 'itself'; }
+    if (!how) throw new Error('neither a button nor the game');
+    if (how === 'itself') { log(`${NAMES[i]} came back by itself`); did('a page came back after the restart'); return; }
     log(`${NAMES[i]} reads: ${(await page.evaluate(() => document.querySelector('#net-lost p').textContent))}`);
     await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), page.evaluate(() => document.querySelector('#net-lost button').click())]);
     await page.waitForFunction(() => window.__lab && [...document.querySelectorAll('#home button')].some((b) => b.textContent.trim() === 'Enter Game'), null, { timeout: 90000 });
