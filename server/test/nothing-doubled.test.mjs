@@ -190,7 +190,7 @@ test('one backpack for all classes: switch, wear, shop, bank, put down for a fri
 
 test('small stones held for throwing by one class, put down by another: the hand is empty, on the page too (L203)', async (t) => {
   const area = 'newisland', { ctx, enter, at } = await world(t, area), s = await enter('Anna', 20), inv = inventoryOf(ctx, s), STONE = 1294, o = [...npcsIn(ctx, area)].find(([n]) => n === 'The Oracle')[1];
-  const as = (key) => { change(ctx, [s], () => becomeClass(ctx, s, key)); classChanged(ctx, s); }, told = () => s.got.filter((m) => m.t === 'invset' && m.slots.mine?.equip).at(-1).slots.mine.equip;
+  const as = (key) => { change(ctx, [s], () => becomeClass(ctx, s, key)); classChanged(ctx, s); }, told = () => s.got.map((m) => (m.t === 'class' ? m.legend.equip : m.t === 'invset' && m.slots.mine?.equip)).filter(Boolean).at(-1);
   at(s, { x: o.x + 0.6, y: o.y, z: o.z }); change(ctx, [s], () => { inv.L.equip.pack = PACK; giveOrChest(ctx, inv, STONE, 5); inv.changed(); });
   as('knight'); delete inv.L.equip.weapon;
   things.inv(s, { t: 'inv', op: 'equip', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, STONE);
