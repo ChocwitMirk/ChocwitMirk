@@ -7,10 +7,11 @@ import { createWorld } from '../src/world/index.mjs';
 import { spawnPlan } from '../src/creatures.mjs';
 
 const game = loadGameModules().modules;
+// one for all of them: they only look at it
+const W = await createWorld({ game, keys: ['island', 'lootalulu', 'newisland'], startArea: 'island' });
 const { ADDON_HUNTS, addonHunts, huntBook, huntKill, huntTalk, huntWhere } = game['app/data/addon-hunts.js'];
 
 test('everything the Oracle asks for lives on the starter islands', async () => {
-  const W = await createWorld({ game, keys: ['island'], startArea: 'island' });
   const live = new Set(spawnPlan(game, W.get('island')).plan.map((s) => s.kind));
   for (const [key, hunts] of Object.entries(ADDON_HUNTS)) for (const [, , kind] of hunts) assert.ok(live.has(kind), `${kind} for a ${key}`);
 });
@@ -33,7 +34,7 @@ for (const key of ['knight', 'paladin', 'sorcerer', 'druid']) test(`a ${key} can
 });
 
 test('she says where each of them lives, and it is right (L69)', async () => {
-  const W = await createWorld({ game, keys: ['island', 'lootalulu', 'newisland'], startArea: 'island' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'];
+  const { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'];
   const { HUNT_PORT } = game['app/sim/island.js'], I = 'island', M = 'lootalulu', K = 'newisland', dock = HUNT_PORT.arrive;
   const place = (area, name) => { const [x, z] = MAP_PLACES.find(([a, n]) => a === area && n === name)[2]; return { x, z }; };
   const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], 'south-west': [-0.71, 0.71], 'south-east': [0.71, 0.71], 'north-west': [-0.71, -0.71] };
@@ -61,7 +62,7 @@ test('she says where each of them lives, and it is right (L69)', async () => {
 });
 
 test('the Quest Log says what a new class can hunt near the dwarven city, and what to keep away from (F182)', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'], { NEAR_CITY } = game['app/data/addon-hunts.js'];
+  const { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'], { NEAR_CITY } = game['app/data/addon-hunts.js'];
   const [cx, cz] = MAP_PLACES.find(([a, n]) => a === 'lootalulu' && n === 'Dwarven city')[2], live = mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') });
   for (const [kind, words, metres, x, z] of [['Swamp Troll', 'Swamp Trolls live 60 metres to the west', 60, -1, 0], ['Poison Spider', 'poison spiders 60 metres to the north', 60, 0, -1], ['Emerald Hornwing', 'Emerald Hornwings 150 metres to the north-east', 150, 0.71, -0.71]]) {
     assert.ok(NEAR_CITY.includes(words), words);

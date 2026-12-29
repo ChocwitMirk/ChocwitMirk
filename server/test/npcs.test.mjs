@@ -12,7 +12,7 @@ import { messages, HALLS, npcsIn, ORACLES, start, STANDING, tick } from '../src/
 import { start as startQuests } from '../src/quests.mjs';
 import { hqState, hqTalk } from '../src/hq.mjs';
 
-const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] });
+const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] }), kyra = await createWorld({ game, keys: ['newisland'] });
 const { NPCS } = game['app/data/npcs.js'], { itemById } = game['app/game/inventory.js'];
 
 function server(t) {
@@ -460,7 +460,6 @@ test('the Oracle\'s outfit hunts: every class has its own, and changing class ke
 
 test('the gear shops: both keepers stand in their towns, sell bows and gear, and buy found gear cheaply', async (t) => {
   const { GEAR_SHOPS } = game['app/data/npcs.js'], { GEAR_MOST } = game['app/data/gear-shop.js'];
-  const kyra = await createWorld({ game, keys: ['newisland'] });
   for (const [area, name, [x, z]] of GEAR_SHOPS) {
     const at = npcsIn({ world: area === 'lootalulu' ? world : kyra, game }, area).get(name);
     assert.ok(at && Math.hypot(at.x - x, at.z - z) <= 4.5 && at.y > 0, `${name} ${JSON.stringify(at)}`);
@@ -545,7 +544,7 @@ test('the captain buys fish, Farmer John and his catalog buy crops, and nobody e
 test('only Zafir at the pyramid bazaar sells the golden falcon, for a million gold', async (t) => {
   const FALCON = 40300, zafir = 'Zafir the Saffron', sellers = Object.keys(NPCS).filter((k) => (NPCS[k].shopList || []).some((r) => r.item === FALCON));
   assert.deepEqual(sellers, [zafir]);
-  assert.ok(npcsIn({ world: await createWorld({ game, keys: ['newisland'] }), game }, 'newisland').get(zafir), 'he stands on Kyra');
+  assert.ok(npcsIn({ world: kyra, game }, 'newisland').get(zafir), 'he stands on Kyra');
   const { ctx, player } = server(t), a = player('Anna', 1000000), b = player('Bert', 999999), all = npcsIn(ctx, 'rookgaard');
   all.set(zafir, all.get('Xodet'));
   t.after(() => all.delete(zafir));
