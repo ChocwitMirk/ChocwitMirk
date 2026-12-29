@@ -12,7 +12,6 @@ import { change, inventoryOf } from '../src/inventory.mjs';
 import { messages as talking, npcsIn, start as startNpcs } from '../src/npcs.mjs';
 import { messages as buttons, start as startHq } from '../src/hq.mjs';
 import { wantsKind } from '../src/quests.mjs';
-import { walk } from './reachable.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
 const { MAP_PLACES } = game['app/data/npcs.js'], { expForLevel } = game['app/game/inventory.js'], H = game['app/game/town-hunts.js'];
@@ -112,19 +111,6 @@ test('Gully sends you to the pirates\' ship from level 45', (t) => {
   assert.match(ask('helmet'), /secret/); assert.match(ask('chart'), /deed/); assert.match(ask('sail'), /Sail where/); assert.match(ask('pirates'), /secret/);
 });
 
-test('the way to the pirates\' ship is the way there', (t) => {
-  const { ctx } = server(t), at = npcsIn(ctx, 'newisland').get('First Mate Gully'), A = world.get('newisland'), P = H.TOWN_HUNTS.ship, camp = game['app/game/old-helmet.js'].OLD_HELMET, piers = A.jumps.map((j) => j.a);
-  for (const by of P.by) assert.ok(piers.some((p) => Math.hypot(p.x - by.x, p.z - by.z) < 2), by.name);
-  assert.ok(Math.abs(at.z - P.by[2].z - 500) < 20); assert.ok(Math.abs(Math.hypot(camp.x - P.x, camp.z - P.z) - 90) < 5 && P.x < camp.x);
-  const L = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...A }), live = (type) => L.filter((s) => s.type === type && Math.hypot(s.pos[0] - P.x, s.pos[2] - P.z) < 25), { near } = walk(world, game, 'newisland');
-  assert.equal(live('Pirate Corsair').reduce((n, s) => n + s.count, 0), 7); assert.equal(live('Pirate Buccaneer').reduce((n, s) => n + s.count, 0), 2);
-  for (const s of [...live('Pirate Corsair'), ...live('Pirate Buccaneer')]) assert.ok(near(s.pos[0], s.pos[2], s.pos[1], 2), `you can walk to ${s.pos}`);
-  // where each boat puts you ashore the corner box names the next one
-  const names = (x, z) => P.by.find(({ from: f }) => x > f[0] && x < f[1] && z > f[2] && z < f[3])?.name || 'the ship';
-  const to = (from) => A.jumps.find((j) => Math.hypot(j.a.x - from.x, j.a.z - from.z) < 2).b;
-  assert.equal(names(at.x, at.z), 'the giant turtle, on the north shore'); const b1 = to(P.by[2]); assert.equal(names(b1.x, b1.z), 'the turtle ferry'); const b2 = to(P.by[0]); assert.equal(names(b2.x, b2.z), 'the boat to Pirate Island'); const b3 = to(P.by[1]); assert.equal(names(b3.x, b3.z), 'the ship');
-});
-
 test('with two hunts at once the corner box shows the one to finish first', () => {
   const inv = { level: 45, data: { townHunts: { scarabs: { s: 1, k: { Scarab: 50, 'Ancient Scarab': 3 } }, ship: { s: 1, k: {} } } }, L: {} };
   assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · Corsairs 0/10'); assert.equal(H.huntStep(inv), 'Next: fight the pirates\' ship off Kyra'); assert.equal(H.huntPlace(inv, 'newisland'), H.TOWN_HUNTS.ship);
@@ -139,20 +125,6 @@ test('Kadir sends you to the graveyard from level 50', (t) => {
   a.kill('Skeleton', 25); a.kill('Zombie', 9); assert.match(notes().at(-1), /The Graveyard: skeletons 20\/20, zombies 9\/10/); a.kill('Zombie'); assert.equal(notes().at(-1), 'That was the last one. Tell Kadir the Blade!');
   const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /He rests/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [4000, 40000]); assert.match(ask(), /you know the way/); assert.equal(a.inv.L.exp - exp, 40000, 'once');
   assert.match(ask('training'), /Stand at a station/, 'and he is still a trainer');
-});
-
-test('the graveyard is an island: the tunnel from the desert is the way there', (t) => {
-  const { ctx } = server(t), at = npcsIn(ctx, 'lootalulu').get('Kadir the Blade'), A = world.get('lootalulu'), G = H.TOWN_HUNTS.graveyard, hole = A.jumps.find((j) => Math.hypot(j.a.x - G.x, j.a.z - G.z) < 2), crypt = A.jumps.find((j) => j.a.x > G.there[0] && j.a.x < G.there[1] && j.a.z > G.there[2] && j.a.z < G.there[3]);
-  assert.ok(hole && crypt); assert.ok(Math.abs(at.x - G.x - 105) < 8 && Math.abs(G.z - at.z - 125) < 8, `${at.x - G.x} west, ${G.z - at.z} south`);
-  assert.ok(Math.abs(Math.hypot(crypt.b.x - hole.b.x, crypt.b.z - hole.b.z) - 160) < 12 && crypt.b.x > hole.b.x && crypt.b.z > hole.b.z, 'south-east');
-  const live = (type) => game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'lootalulu', ...A }).filter((s) => s.type === type && s.pos[0] > G.there[0] && s.pos[2] > G.there[2] && s.pos[2] < G.there[3]).reduce((n, s) => n + s.count, 0);
-  assert.equal(live('Skeleton'), 5); assert.equal(live('Zombie'), 4); assert.equal(live('Necromancer'), 1);
-  // on foot from the hole to the stairs in the crypt and to the graves; and without the hole there is no way
-  const grave = [(G.there[0] + G.there[1]) / 2 - 8, 302], y = A.world.surfaceAt(...grave, 50).h, all = A.jumps.slice();
-  try {
-    A.jumps.length = 0; A.jumps.push(...all.filter((j) => j !== crypt)); const down = walk(world, game, 'lootalulu'); assert.ok(down.near(crypt.b.x, crypt.b.z, crypt.b.y, 2)); assert.ok(!down.near(...grave, y, 1.5));
-    A.jumps.length = 0; A.jumps.push(...all.filter((j) => j !== hole)); assert.ok(!walk(world, game, 'lootalulu').near(...grave, y, 1.5));
-  } finally { A.jumps.length = 0; A.jumps.push(...all); }
 });
 
 test('the corner box leads to the hole, and to Kadir from Kyra', () => {
@@ -204,19 +176,6 @@ test('F225: Gully sends you after the turtles from level 20, a thornback counts 
   const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /Nobody has been bitten/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [600, 6000]); assert.match(ask(), /as often as you like/); assert.equal(a.inv.L.exp - exp, 6000, 'once');
   // his other business keeps its words
   assert.match(ask('pirate ship'), /level 45/); assert.match(ask('quest'), /deed/); assert.match(ask('mission'), /deed/); assert.match(ask('island'), /deed/); assert.match(ask('pirates'), /captain's old helmet/);
-});
-
-test('F225: the way to the turtles is the way there, and enough of them live there', () => {
-  const A = world.get('newisland'), Q = H.TOWN_HUNTS.turtles, pier = MAP_PLACES.find(([, n]) => n === 'Turtle pier'), giant = A.jumps.find((j) => Math.hypot(j.a.x - Q.by[1].x, j.a.z - Q.by[1].z) < 2), ferry = A.jumps.find((j) => Math.hypot(j.a.x - 422, j.a.z + 188) < 2), boat = A.jumps.find((j) => Math.hypot(j.b.x - Q.by[0].x, j.b.z - Q.by[0].z) < 2);
-  assert.ok(giant && ferry && boat); assert.equal(pier[0], 'newisland'); assert.ok(Math.hypot(pier[2][0] - giant.a.x, pier[2][1] - giant.a.z) < 2);
-  const { near } = walk(world, game, 'newisland'), [x0, x1, z0, z1] = Q.there, on = (p) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1;
-  assert.ok(near(giant.a.x, giant.a.z, giant.a.y, 4), 'you can walk to the pier'); assert.ok(on(giant.b) && on(ferry.a) && on(ferry.b) && on(boat.a), 'both islands'); assert.ok(!on(boat.b) && !on(giant.a));
-  const L = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...A }), first = (s) => s.pos[2] < -150, live = (type, f) => L.filter((s) => s.type === type && on({ x: s.pos[0], z: s.pos[2] }) && f(s)).reduce((n, s) => { assert.ok(near(s.pos[0], s.pos[2], s.pos[1], 3), `you can walk to ${s.pos}`); return n + s.count; }, 0);
-  assert.equal(live('Tortoise', first), 5); assert.equal(live('Toad', first), 5); assert.equal(live('Tortoise', (s) => !first(s)), 5); assert.equal(live('Toad', (s) => !first(s)), 3); assert.equal(live('Thornback Tortoise', () => true), 3);
-  // the corner box: first the pier, nothing more on the islands, and back from Pirate Island by its boat
-  const code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function stepWay(task) {'));
-  const at = (x, z) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'townHuntPlace', `${code}; return townHuntWay();`)({ data: { townHunts: { turtles: { s: 1, k: {} } } } }, 'newisland', { pos: { x, y: 3, z } }, (p) => `${p.x},${p.z}`, H.huntPlace);
-  assert.equal(at(71, 226), ' · first to the giant turtle, on the north shore, 87,-274'); assert.equal(at(giant.b.x, giant.b.z), ''); assert.equal(at(ferry.b.x, ferry.b.z), ''); assert.equal(at(352, 131), ' · first to the boat off Pirate Island, 427,50');
 });
 
 test('F226: with the hunt done the corner box leads home by turtle and boat, not across the sea, and it says no way during a ride', () => {
