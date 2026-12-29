@@ -7,6 +7,8 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - Killing whoever struck first costs no 15 minutes. After a murder the 15 minutes start when the red eyes end. Who began a fight is remembered through signing off, for 15 minutes without a blow (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
 - `Inventory.topLevel` counts for raids and the furnace, `deathCost` for what a death costs (P2, [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353)).
+- Whoever strikes a friend in the party first is the attacker, also after leaving the party (L180, [1356](https://github.com/ChocwitMirk/ChocwitMirk/pull/1356)).
+- Fights between players: armor, arrows and the Knight's attack spells (L155, [1364](https://github.com/ChocwitMirk/ChocwitMirk/pull/1364)).
 - The spells Light and Great Light ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347), [1355](https://github.com/ChocwitMirk/ChocwitMirk/pull/1355)).
 - With game v0.7.526. The page and the server have to go out together.
 
