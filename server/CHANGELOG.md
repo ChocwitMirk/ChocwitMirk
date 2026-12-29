@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.219 (2026-12-29)
+
+- The page goes out without the game's code (43 KB instead of 2 MB), and fetches it in four pieces that are asked for again when the line breaks (`splitPage` in `http.mjs`, L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
+- Five more quests ([1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383)). `after` in `town-hunts.js`: a hunt that has to be paid first.
+- With game v0.7.528. The page and the server have to go out together.
+
 ## 0.0.218 (2026-12-29)
 
 - Three quests: two of Grizzly Adams, saved by name from the sixth on, and `town-hunts.js` for hunts that townspeople give (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)). The class that hands one in may be at most three levels below it (H18, [1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)).
