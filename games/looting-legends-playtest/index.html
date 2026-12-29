@@ -12150,6 +12150,13 @@ class Input {
     // anywhere else it stops waiting, so a tab or another slot can still be clicked.
     const take = (e, code) => { e.preventDefault(); e.stopImmediatePropagation(); this._finishRebind(code); };
     let menuUntil = 0;
+    // F208: a browser takes the mouse back as long as Escape is down, and that opened the settings again. See requestLock.
+    this._on(window, 'keydown', (e) => { this.escDown = codeFor(e) === 'Escape'; }, true);
+    this._on(window, 'keyup', (e) => {
+      if (codeFor(e) !== 'Escape') return;
+      this.escDown = false;
+      if (this.lockAfterEsc) { this.lockAfterEsc = false; if (!(this.mouseBusy && this.mouseBusy())) this.requestLock(); }
+    }, true);
     this._on(window, 'keydown', (e) => { if (this.rebinding && !e.repeat) take(e, codeFor(e)); }, true);
     this._on(window, 'mousedown', (e) => { if (this.rebinding && e.button) { if (e.button === 2) menuUntil = performance.now() + 1500; take(e, 'Mouse' + e.button); } }, true);
     this._on(window, 'click', (e) => {
@@ -12166,7 +12173,7 @@ class Input {
       this.device = 'keyboard';
     });
     this._on(window, 'keyup', (e) => this.keys.delete(codeFor(e)));
-    this._on(window, 'blur', () => this.keys.clear());
+    this._on(window, 'blur', () => { this.keys.clear(); this.escDown = this.lockAfterEsc = false; });
     this._on(this.target, 'mousedown', (e) => {
       const code = 'Mouse' + e.button;
       if (e.button === 1) e.preventDefault();          // no autoscroll: the middle button is the heavy attack
@@ -12214,6 +12221,8 @@ class Input {
 
   /** ask the browser for the mouse. byClick: a click on the view asks, so when that is refused, the buttons play without it */
   requestLock(byClick = false) {
+    if (byClick) this.escDown = this.lockAfterEsc = false;
+    else if (this.escDown) { this.lockAfterEsc = true; return; }   // F208: closed with Escape: when the key comes up
     this.lockByClick = byClick;
     try {
       const p = this.target.requestPointerLock && this.target.requestPointerLock({ unadjustedMovement: true });
@@ -68156,6 +68165,7 @@ function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showR
 let askEl = null;
 /** L170: something is open that needs the mouse itself, so the game doesn't take it back for turning the camera */
 const mouseBusy = () => menu.open || invUI.open || craftUI.open || !!npcs.talking || !!askEl || !reportEl.hidden;
+input.mouseBusy = mouseBusy;   // F208
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (askEl || !reportEl.hidden)) input.releaseLock(); });   // the browser gave it a moment after a note or a question opened: their buttons need it
 function askFirst(title, text, yes, no, run) {
   if (askEl) askEl.close(true);
