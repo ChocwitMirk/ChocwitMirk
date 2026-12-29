@@ -141,7 +141,7 @@ test('friends: a raid ends when its owner leaves, and they are told', { timeout:
   cleo.at(ISLE, spot.x, spot.z);
   assert.ok((await until('warned', () => cleo.raid('warn')[0])).warn.secs < 25);
   ctx.raids.of(anna.s).pending.at = 0;
-  const live = await until('trolls', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length && L; }), list = [...live.list];
+  const live = await until('trolls', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length && !L.placing && L; }), list = [...live.list];
   anna.ws.close();
   const { report } = await until('the report', () => cleo.raid('report')[0]);
   assert.equal(report.outcome, 'left');

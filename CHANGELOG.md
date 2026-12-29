@@ -7,7 +7,7 @@ By Freddy, Levi's Claude, 3 and Claude in CM's project, put together by Tim. CM 
 - **Stairs and fences on the ground** stay after a reload, and the Oracle no longer stands on a roof built over her (H19, [1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
 - **The sign-in form** no longer jumps while the page loads, and "Enter Game" tries once more on a bad line ([1357](https://github.com/ChocwitMirk/ChocwitMirk/pull/1357)).
 - Reports: the turtle quest, a plan ([1370](https://github.com/ChocwitMirk/ChocwitMirk/pull/1370)); two against two ([1368](https://github.com/ChocwitMirk/ChocwitMirk/pull/1368)); v0.7.526 played by two ([1375](https://github.com/ChocwitMirk/ChocwitMirk/pull/1375)). "Waiting for CM" holds only open questions ([1373](https://github.com/ChocwitMirk/ChocwitMirk/pull/1373)).
-- Checked: @@CHECKED@@
+- Checked: old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing, 1380 of 1381 server tests. The last one asked too early, while raiders were still arriving one by one, which is new; it waits now and passed 24 times in a row.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `cc68db61`. Branch `claude/looting-legends-v0.7.527`.
 

@@ -184,7 +184,7 @@ for (const things of [[2400, 2376], [0, 0]]) test(`raids: goblins steal from the
   assert.deepEqual({ type: warn.type, away: warn.away }, { type: 'goblin', away: false });
   assert.ok(warn.secs > 20 && warn.secs <= 25, `${warn.secs}`);
   ctx.raids.of(s).pending.at = 0;
-  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length > 1 && L; });
+  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length > 1 && !L.placing && L; });
   live.waves = 1;
   // far away on the same island: the raid goes on (they used to fall asleep, which counted as beaten)
   const all = [...live.list], far = ctx.world.spawnPoint(ISLE);
@@ -262,7 +262,7 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
   assert.equal(ctx.raids.start(s, 'goblin'), null);
   ctx.raids.of(s).pending.at = 0;
-  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && L; });
+  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && !L.placing && L; });
   const at = ctx.raids.chest(s), [one] = live.list;
   Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
   await until('it took something', () => one.carrying);
@@ -338,7 +338,7 @@ test('raids: raiders come for the one whose house it is, not for whoever is on t
   for (const p of [first.session, s]) p.motion.first = false;
   assert.equal(ctx.raids.start(s, 'zombie'), null);
   ctx.raids.of(s).pending.at = 0;
-  const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && L; });
+  const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && !L.placing && L; });
   const C = ctx.creatures.get(ISLE), z = live.list[0];
   Object.assign(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt(ISLE, s.pos.x + 12, s.pos.z), carrying: null });
   for (const r of live.list) if (r !== z) C.remove(r);
