@@ -51,7 +51,7 @@ export async function packTight(plain, until = () => false, { rest = 3, piece = 
  *  and Safari, and nothing in it can load it again. So the first piece is small, and it fetches the rest itself, again if need be (__loading.code in
  *  the page). The empty lines in front keep the line numbers in error messages as they are in index.html.
  *  Resolves nothing for a page that doesn't know how: that one goes out whole. */
-export function splitPage(plain, base, count = 4) {
+export function splitPage(plain, base, count = 8) {
   const open = '<script type="module">', a = plain.indexOf(open), b = a < 0 ? -1 : plain.indexOf('</script>', a);
   if (b < 0 || !plain.includes('async code(urls, all)')) return null;
   let lines = 0; for (let i = plain.indexOf(10); i >= 0 && i < a; i = plain.indexOf(10, i + 1)) lines++;
@@ -148,8 +148,8 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     } catch { return null; }
   };
 
-  async function readPlain(name) {
-    let plain = await fs.promises.readFile(name);
+  async function readPlain(name, raw) {
+    let plain = raw ?? await fs.promises.readFile(name);
     if (plain[0] === 0x1f && plain[1] === 0x8b) plain = await gunzip(plain);   // a packed map (tools/pack-map.mjs): it goes out as any other text, zipped here and then tighter
     // this is how the game page knows it was opened from a server (online mode)
     if (name === await spelled(gamePage)) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
@@ -161,11 +161,17 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
   const PIECE = /^\/page\/([\w-]{22})\/(\d)\.js$/;
   let two = { tag: '', data: null };
   function halves(real, tag) {
-    if (two.tag !== tag) { const mine = two = { tag, data: readPlain(real).then((plain) => splitPage(plain, `page/${tag}/`)) }; mine.data.catch(() => { if (two === mine) two = { tag: '', data: null }; }); }
+    if (two.tag !== tag) {
+      const mine = two = { tag, data: (async () => {   // L187: named after what was really read. A page that is being replaced at this very moment could be another one than the tag says, and browsers keep the pieces for good
+        const raw = await fs.promises.readFile(real), name = crypto.createHash('sha256').update(raw).digest('base64url').slice(0, 22), cut = splitPage(await readPlain(real, raw), `page/${name}/`);
+        return cut && { ...cut, name };
+      })() };
+      mine.data.catch(() => { if (two === mine) two = { tag: '', data: null }; });
+    }
     return two.data;
   }
   /** the page without its code (piece -1) or one piece of it, ready to go out */
-  const halfOf = (real, tag, half, piece, tighter) => textOf(`${real}#${piece}`, tag, tighter, async () => { const plain = piece < 0 ? half.shell : half.pieces[piece]; return { plain, small: await gzip(plain) }; });
+  const halfOf = (real, tag, half, piece, tighter) => textOf(`${real}#${piece}`, half.name, tighter, async () => { const plain = piece < 0 ? half.shell : half.pieces[piece]; return { plain, small: await gzip(plain) }; });
 
   let closed = false, packing = Promise.resolve();
   /** A text file from memory; packs the page tighter in the background when somebody can read that */
@@ -270,8 +276,8 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     const ext = path.extname(name).toLowerCase();
     const real = await spelled(name), tag = await tagOf(real, stat);
     const half = part || pathname === '/' ? await halves(real, tag) : null, piece = part ? Number(part[2]) : -1;   // (/index.html is still the whole page)
-    if (part && (part[1] !== tag || !half?.pieces[piece])) throw fail(404, 'bad_request', 'There is no such file.');
-    const own = half && !part ? `${tag}-s` : tag;
+    if (part && (part[1] !== half?.name || !half.pieces[piece])) throw fail(404, 'bad_request', 'There is no such file.');
+    const own = half ? half.name + (part ? '' : '-s') : tag;
     const etag = `"${own}"`, zipEtag = `"${own}-z"`, tightEtag = `"${own}-b"`; // the packed bytes have their own names, so half of one is never joined to the other
     const headers = {
       'Content-Type': TYPES[part ? '.js' : ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', ETag: etag,

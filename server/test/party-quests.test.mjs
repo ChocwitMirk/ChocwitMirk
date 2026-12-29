@@ -113,3 +113,19 @@ test('the page and the server offer the same trophies, however far you are with 
   });
   assert.deepEqual(seen, ['', '', '', 't_demon', 't_tarantula', 't_tarantula', 't_demon,t_tarantula', 't_demon,t_tarantula']);
 });
+
+test('the five hunts from level 45 to 60 count for the party too, and only up to the number asked for (L186)', (t) => {
+  const { ctx, a, b, c, dies } = three(t), all = [a, b, c], { TOWN_HUNTS } = game['app/game/town-hunts.js'], { MISSIONS, PREY } = game['app/game/kitno.js'];
+  // [creature, number], and what each of the three has of it
+  const hunts = [...['ship', 'kings', 'graveyard'].map((id) => [id, TOWN_HUNTS[id].area, TOWN_HUNTS[id].hunt.map(([name, , n]) => [name, n]),
+    (inv) => { inv.data.townHunts = { [id]: { s: 1, k: {} } }; }, (p, name) => inventoryOf(ctx, p).data.townHunts[id].k[name] || 0]),
+  ...['wyrm', 'dragon'].map((id) => [id, 'newisland', MISSIONS.find((m) => m.id === id).kill.map(([prey, n]) => [PREY[prey].names[0], n]),
+    (inv) => { inv.data.kitno = { m: 7, did: [], on: id, active: true, count: {} }; }, (p, name) => quests.kitnoOf(ctx, p).s.count[Object.keys(PREY).find((k) => PREY[k].names[0] === name)] || 0])];
+  for (const [id, area, prey, take, has] of hunts) {
+    for (const p of all) { p.area = area; take(inventoryOf(ctx, p)); inventoryOf(ctx, p).changed(); }
+    for (const [name, n] of prey) {
+      c.pos.x = 31; dies(name, a); dies(name, b); assert.deepEqual(all.map((p) => has(p, name)), [2, 2, 0], `${id}: ${name}, a friend too far off`);
+      c.pos.x = 0; for (let i = 0; i < n - 1; i++) dies(name, all[i % 3]); assert.deepEqual(all.map((p) => has(p, name)), [n, n, n - 1], `${id}: ${name}, no more than ${n}`);
+    }
+  }
+});

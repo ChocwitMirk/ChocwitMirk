@@ -292,3 +292,30 @@ test('H15: the page of rules names temples and red eyes, and a server without fi
   assert.match(rules[0][1], /inside temples and houses/); assert.match(rules[0][1], /at most 40 levels above or below you.*From level 100 on/); assert.match(rules.find(([k]) => k === 'If you murder')[1], /red for an hour/);
   assert.equal(rules.at(-1)[0], 'Logging out'); assert.match(page, /\.\.\.FIGHT_RULES\.slice\(-1\)\]/);
 });
+
+test("a Knight's hits reach a player weaker, and in full from weapon skill 80 (L188)", { timeout: 60000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-knight-')), { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0; config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error() {} } }), { ctx } = server, sockets = [];
+  t.after(async () => { for (const w of sockets) w.close(); await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (where, body, token) => (await fetch(`http://localhost:${server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
+  const join = async (name, vocation) => {
+    await post('/api/register', { account: name, password: 'a long password' });
+    const { token } = await post('/api/login', { account: name, password: 'a long password' });
+    const { character: { id } } = asClass(ctx, await post('/api/characters', { name, look: {} }, token), vocation), ws = new WebSocket(`ws://localhost:${server.port}/ws`); sockets.push(ws);
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'enter', token, characterId: id, protocol: 1, gameVersion: '1' })));
+    for (let i = 0; i < 500 && !ctx.players.get(id); i++) await new Promise((r) => setTimeout(r, 20));
+    const s = ctx.players.get(id); assert.ok(s, name); return s;
+  };
+  const kim = await join('Kim', 'knight'), rob = await join('Rob', 'paladin'), sue = await join('Sue', 'sorcerer');
+  for (const s of [kim, rob, sue]) place(ctx, s, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', ...WILD) });
+  const C = ctx.creatures.get('rookgaard'), R = ctx.game['app/sim/combat-rules.js'], { low, high } = R.PVP.knight, inv = (s) => inventoryOf(ctx, s);
+  inv(sue).L.equip = {}; inv(sue).changed();
+  const hit = (by, opts) => { sue.dead = false; sue.character.hp = 1e6; return C.sim.hit(ctx.pvp.standIn(sue), 1000, by.pos.x, by.pos.z, { element: 'physical', blockArmor: true, by, ...opts }); };
+  const trained = (s, lv) => { for (const k of ['sword', 'axe', 'club', 'fist', 'distance']) inv(s).L.skills[k] = lv; };
+  const all = 1000 * R.PVP_SHARE, near = (n, want) => assert.ok(Math.abs(n - want) <= 1, `${n}, not ${want}`);
+  trained(kim, 40); trained(rob, 40);
+  near(hit(kim), all * low); near(hit(rob), all);
+  near(hit(kim, { element: 'fire', blockArmor: false }), all); near(hit(kim, { blockArmor: false }), all);
+  trained(kim, 80); near(hit(kim), all * high);
+});
