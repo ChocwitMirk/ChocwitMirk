@@ -62943,7 +62943,25 @@ function nextStep() {
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
-  showReport('Quest Log', inOrder(questRows()));
+  const rows = inOrder(questRows());
+  logShown = JSON.stringify(rows); logLooked = performance.now();
+  showReport('Quest Log', rows);
+}
+// Online the world goes on behind the open Quest Log, and a friend's kills count for you too: it follows them, and what you unfolded stays open
+let logShown = '', logLooked = 0;
+function keepQuestLog() {
+  if (performance.now() - logLooked < 1000) return;
+  logLooked = performance.now();
+  const rows = inOrder(questRows()), now = JSON.stringify(rows);
+  if (now === logShown) return;
+  logShown = now;
+  const nameOf = (d) => d.closest('td').querySelector('b').textContent, all = () => [...reportEl.querySelectorAll('details')];
+  const was = new Map(all().map((d) => [nameOf(d), d.open])), top = reportEl.querySelector('.rep-all').scrollTop;
+  const at = document.activeElement, on = at?.id === 'rep-ok' ? '' : at?.tagName === 'SUMMARY' && reportEl.contains(at) ? nameOf(at) : null;
+  showReport('Quest Log', rows);
+  for (const d of all()) if (was.has(nameOf(d))) d.open = was.get(nameOf(d));
+  reportEl.querySelector('.rep-all').scrollTop = top;
+  if (on !== null) (all().find((d) => nameOf(d) === on)?.querySelector('summary') || reportEl.querySelector('#rep-ok')).focus();
 }
 // F220: with every quest open the log was four screens of text. What you can collect stands first, what is only there to look up last
 const inOrder = (rows) => { const rank = ([name, text]) => (/^(Done\. Go back|Hunt done|All yards done)/.test(text) ? 0 : name === 'Your class' || /^Done\. Settler/.test(text) ? 2 : 1); return [0, 1, 2].flatMap((n) => rows.filter((r) => rank(r) === n)); };
@@ -75599,7 +75617,7 @@ function frameBody(now) {
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
     input.takeEdges();
-    if (paused) acc = 0;
+    if (paused) { acc = 0; if (!reportEl.hidden) keepQuestLog(); }
     renderFrame(paused);
     return;
   }
