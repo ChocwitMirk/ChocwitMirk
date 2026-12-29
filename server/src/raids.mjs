@@ -8,7 +8,8 @@
 //   - Away (signed in, somewhere else for a while): the game's 15-minute warning. Come home in time and you fight it;
 //     stay away and it is worked out without you, as in the game. Sign off before it comes and it is called off.
 //   - A connection that went quiet during the warning: the raid waits. Back on it in time, it comes; else it is called off (M17).
-//   - Signing off during a raid ends it: the raiders leave, and nothing more is taken.
+//   - Signing off during a raid ends it: the raiders leave, and nothing more is taken. What a killed one still had on its body is back in the chest (L178).
+//   - A broken connection counts as signing off, but the words say so, and who comes back hears that the raid was called off (L178).
 //
 // "Your base" is the building pieces you own on Settler's Isle; the stash is your house chest there (hq.mjs), with your own
 // chest's contents. Farm animals don't exist online (testing menu only), so wolf packs never come.
@@ -67,6 +68,7 @@ function buildFacade(ctx, session) {
 }
 const NO_FARM = { area: null, animals: [], summary: () => ({ animals: [] }), preyFor: () => null, hurtAnimal() {}, removeSaved: () => [], removeAnimal() {} };
 
+const TELL_MS = 15 * 60000;       // whose connection broke while a raid was on its way hears that it was called off, if they're back so soon (the longest warning)
 const TOUCH = 4.5;                // metres between the middles of two pieces of one house (a cell is 3 m)
 const THERE = 60;                 // metres from the house or the stash: a party member here is in on the raid
 
@@ -139,11 +141,11 @@ function diedAgain(ctx, session) {
 }
 /** the warning is over, or the raid itself: the owner is gone */
 function callOff(ctx, session, S) {
-  const whose = session.character.name, live = !!S.raid.live;
+  const whose = session.character.name, live = !!S.raid.live, left = session.dropped ? 'lost the connection' : 'left';
   for (const s of live ? there(ctx, session, S) : S.told) {
     if (ctx.players.get(s.character?.id) !== s) continue;
     s.send({ t: 'raid', off: true, whose });
-    say(s, live ? `${whose} left, so the raid is over and the raiders are gone.` : `${whose} left, so the raid on ${whose}'s farm is off.`, 'note');
+    say(s, live ? `${whose} ${left}, so the raid is over and the raiders are gone.` : `${whose} ${left}, so the raid on ${whose}'s farm is off.`, 'note');
   }
   S.told.clear();
 }
@@ -194,6 +196,7 @@ function stateOf(ctx, session) {
   raid.live = null; raid._t = 0;
   raid.s = { lastRaidPlay: -1e9, play: 0, pending: null, reports: [], done: [], ...structuredClone(inv.data.raids || {}) };
   const left = raid.s.held; delete raid.s.held;
+  const { off } = raid.s; delete raid.s.off;
   raid.newHome();
   raid.s.pending = null;                       // a warning from an earlier visit doesn't carry over a sign-off (CM's rule)
   S = { raid, awaySince: null, dirty: true, held: new Map(), house: null, told: new Set(), heard: new Set(), here: new Set(), fallen: new Set(), goods: [] };   // fallen: ids of who has died in this raid; told: sessions that were warned; heard: ids of friends who know of this raid; here: sessions that heard the horn; goods: what raiders of the last raid took: { r, id, n, by, said, owner: the owner took it back }
@@ -248,7 +251,7 @@ function stateOf(ctx, session) {
         L.lost.pieces = Math.max(L.lost.pieces, S.house.pieces.filter(([p]) => p.gone).length);
         L.lost.damaged = S.house.pieces.filter(([p, hurt]) => !p.gone && (p.hurt || 0) > hurt).length;
       }
-      const saved = S.goods.filter((g) => g.r.dead && !g.r.escaped).map((g) => ({ id: g.id, n: g.n, ...(g.by && { by: g.by }), ...(g.owner && { owner: true }) }));
+      const saved = S.goods.filter((g) => g.r.dead && !g.r.escaped).map((g) => ({ id: g.id, n: g.n, ...(g.by && { by: g.by }), ...(g.owner && { owner: true }), ...(g.chest && { chest: true }) }));
       if (saved.length) L.saved = saved;
     }
     return Raids.prototype.finishLive.call(raid, how);
@@ -284,6 +287,7 @@ function stateOf(ctx, session) {
     change(ctx, [session], () => { for (const { id, n } of left) toChest(ctx, inv, id, n); keep(ctx, session, S); });
     say(session, 'The server stopped during a raid. What the raiders were carrying off is back in your chest.', 'info');
   }
+  if (off && Date.now() - off < TELL_MS) say(session, 'Your connection broke, so the raid on your farm was called off.');
   return S;
 }
 
@@ -323,23 +327,40 @@ function sweep(ctx, L) {
   if (!C || !L) return;
   for (const r of L.list) if (r.removeMe && !r.gone) C.remove(r);
 }
-function endLive(ctx, S, how) {
+function endLive(ctx, S, how, cut) {
   const L = S.raid.live;
   if (!L) return;
   const rep = S.raid.finishLive(how);
   // S69: signed off mid-raid: what was taken by then waits for you, shown when you're next home (it used to be lost). L57: also
   // when nothing was taken, or whose connection broke for a moment finds the raiders gone and never hears why
-  if (rep && how === 'left') rep.unseen = true;
+  if (rep && how === 'left') { rep.unseen = true; if (cut) rep.cut = true; }
   const C = ctx.creatures.get(HOME);
   for (const r of L.list) if (!r.gone && C) C.remove(r);
   return rep;
+}
+
+/** L178: the owner is gone and the bodies go with the raid. What the killed raiders had taken and nobody picked up yet is back in the chest, as
+ *  in single player and when the server stops: a line that broke for a second cost what you had just won back */
+function clearBodies(ctx, session, S) {
+  const lie = [...S.held].filter(([r]) => r.dead && !r.escaped && r.loot?.some((l) => l.taken));
+  if (!lie.length) return;
+  try { change(ctx, [session], () => {
+    for (const [r, had] of lie) {
+      const g = S.goods.find((q) => q.r === r);
+      toChest(ctx, inventoryOf(ctx, session), had.id, had.n);
+      S.held.delete(r); if (g) g.chest = true;
+      undoWith(() => { S.held.set(r, had); if (g) delete g.chest; });
+    }
+    keep(ctx, session, S);
+  }); } catch (e) { ctx.log.error('raids: what lay on the bodies', e); S.stuck = true; }   // it stays in `held`, and is back in the chest next time
 }
 
 /** you signed off, or play a class that has no home here: a warning is called off, and a raid ends. Your friends hear it */
 function leave(ctx, session, S) {
   const { live, s } = S.raid;
   if (live || (s.pending && !s.pending.resolved)) callOff(ctx, session, S);
-  if (live) reportFriends(ctx, session, S, endLive(ctx, S, 'left'), true);
+  if (live) { clearBodies(ctx, session, S); reportFriends(ctx, session, S, endLive(ctx, S, 'left', session.dropped), true); }
+  else if (s.pending && !s.pending.resolved && session.dropped) s.off = Date.now();
   s.pending = null; S.dirty = true;
 }
 
@@ -435,7 +456,7 @@ const startPiece = (ctx) => {
     if (!S) return;
     // the server stops: as when it dies, what the raiders carry stays in `held`, and is back in the chest next time (L62)
     const held = [...S.held.keys()];
-    if (!ctx.stopping) { leave(ctx, session, S); S.held.clear(); }
+    if (!ctx.stopping) { leave(ctx, session, S); if (!S.stuck) S.held.clear(); }
     try { persist(ctx, session, S); } catch (e) { ctx.log.error('raids: saving on leave', e); for (const r of held) r.kept = true; }   // it stays theirs, so nobody finds it on the raider
     states.delete(session);
   });
