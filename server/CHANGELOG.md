@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.231 (2026-12-29)
+
+- No change to the server's own code. The page: taps on shops, party and bank ([1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- With game v0.7.540.
+
 ## 0.0.230 (2026-12-29)
 
 - The hand is emptied when the last small stones leave the shared backpack ([1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)). New tests for the way there and back ([1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
