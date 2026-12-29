@@ -157,6 +157,14 @@ test('what you see first comes first, and the page knows how far the character a
     get(HERO); await turn(); assert.equal(asked.at(-1), HERO, 'asked for again: loaded again');
   }
   {
+    const { window, asked, answer } = visit(), CAPE = 'assets/outfits/knight_cape.glb', get = (u, how) => { window.fetch(u, how).catch(() => {}); };
+    get(MAP); get(CAPE); get('assets/creatures/deer.glb'); await turn();
+    assert.deepEqual(asked, [MAP, 'assets/creatures/deer.glb'], 'an outfit waits for the map you stand and wait for');
+    await answer(MAP); await turn(); assert.equal(asked.at(-1), CAPE);
+    get('assets/areas/next.cmworld', { priority: 'low' }); get('assets/outfits/druid_hood.glb'); await turn();
+    assert.equal(asked.at(-1), 'assets/outfits/druid_hood.glb', 'but not for one that is fetched ahead while you play');
+  }
+  {
     const { window, asked } = visit(), stop = new AbortController();
     window.__loading.hero(); window.fetch('assets/items.glb').catch(() => {});
     const got = window.fetch(HERO, { signal: stop.signal }).catch((e) => e.message); stop.abort();
