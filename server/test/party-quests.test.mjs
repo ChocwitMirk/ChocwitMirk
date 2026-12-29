@@ -86,3 +86,30 @@ test('friend to friend, without a server, the killer tells the same members, and
   assert.match(page, /const SOCIAL = new Set\([^)]*'pquest'/); assert.match(page, /case 'pxp': case 'pquest': try/);
   assert.match(page, /if \(!why \|\| why === 'level'\) questKills\(/);
 });
+
+test('the quests from level 25 count for the party too, at any level, and only up to the number asked for (L182)', (t) => {
+  const { ctx, a, b, c, dies } = three(t), on = (id) => { const { MISSIONS } = game['app/game/kitno.js']; return MISSIONS.find((m) => m.id === id).kill; };
+  const take = (id) => { for (const p of [a, b, c]) { inventoryOf(ctx, p).data.kitno = { m: 5, did: [], on: id, active: true, count: {} }; inventoryOf(ctx, p).changed(); } };
+  const counts = () => [a, b, c].map((p) => ({ ...quests.kitnoOf(ctx, p).s.count }));
+  take('tarantula'); assert.deepEqual(on('tarantula'), [['tarantula', 20], ['carrionworm', 10]]);
+  c.pos.x = 31; for (let i = 0; i < 12; i++) { dies('Tarantula', i % 2 ? a : b); dies('Carrion Worm', a); }
+  assert.deepEqual(counts(), [{ tarantula: 12, carrionworm: 10 }, { tarantula: 12, carrionworm: 10 }, {}], 'level 1 or 60, whoever struck; not the friend too far off');
+  c.pos.x = 0; for (let i = 0; i < 9; i++) dies('Tarantula', c);
+  assert.deepEqual(counts().map((k) => k.tarantula), [20, 20, 9]);
+  take('cyclops'); dies('Cyclops', b); dies('Demon', b); assert.deepEqual(counts(), Array(3).fill({ cyclopscave: 1 }));
+  take('demon'); dies('Demon', b); dies('Demon', a); assert.deepEqual(counts(), Array(3).fill({ demon: 1 }));
+});
+
+test('the page and the server offer the same trophies, however far you are with Grizzly Adams (L182)', async (t) => {
+  const { DECOR, decorChoice } = await import('../src/decor.mjs'), s = server(t), a = s.player('Anna', 60), inv = inventoryOf(s.ctx, a);
+  const src = fs.readFileSync(GAME_PAGE, 'utf8'), list = vm.runInNewContext(src.match(/var DECOR_TROPHIES = (\[[\s\S]*?\n\]);/)[1]);
+  assert.match(src, /for \(const \[id, cr, name, mi\] of DECOR_TROPHIES\)[^\n]*ok: \(\) => kitno\.has\(mi\)/);
+  const stages = [{ m: 0 }, { m: 5 }, { m: 5, active: true, count: { cyclops: 3 } }, { m: 6 }, { m: 6, did: ['tarantula'] }, { m: 7, did: ['tarantula', 'cyclops'], on: 'demon', active: true }, { m: 7, did: ['demon', 'tarantula'] }, { m: 8, did: ['demon', 'tarantula', 'cyclops'] }];
+  const seen = stages.map((k) => {
+    inv.data.kitno = { active: false, count: {}, ...k }; inv.changed();
+    const page = [...list].filter(([, , , mi]) => quests.kitnoOf(s.ctx, a).has(mi)).map(([id]) => 't_' + id).sort();
+    assert.deepEqual(DECOR.filter((D) => page.includes(D.id) || list.some(([id]) => 't_' + id === D.id)).filter((D) => decorChoice(s.ctx, a, inv, D.id).D).map((D) => D.id).sort(), page, JSON.stringify(k));
+    return page.filter((id) => /demon|tarantula/.test(id)).join();
+  });
+  assert.deepEqual(seen, ['', '', '', 't_demon', 't_tarantula', 't_tarantula', 't_demon,t_tarantula', 't_demon,t_tarantula']);
+});
