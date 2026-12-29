@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.226 (2026-12-29)
+
+- No change to the server's own code. Words of the quests ([1433](https://github.com/ChocwitMirk/ChocwitMirk/pull/1433)), the bots do the ten newest quests ([1417](https://github.com/ChocwitMirk/ChocwitMirk/pull/1417)).
+- With game v0.7.535.
+
 ## 0.0.225 (2026-12-29)
 
 - Who waits for creatures that stay away is told why, and another cave floor no longer counts ([1428](https://github.com/ChocwitMirk/ChocwitMirk/pull/1428)). `UPDATE-DAY.md` goes into the built folder ([1429](https://github.com/ChocwitMirk/ChocwitMirk/pull/1429)).
