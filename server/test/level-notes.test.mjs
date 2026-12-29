@@ -21,7 +21,7 @@ function game({ online = true, level = 1, cls = 'none' } = {}) {
     ONLINE: online, net: { on: true, chatInput: { hidden: true }, request: (m) => W.told.push(m.id) }, hud: { started: true, toast() {} }, health: { dead: false }, areaLoading: false,
     battleLeft: () => W.left, STAM: { fight: 60 }, reportEl: { hidden: true }, menu: {}, invUI: {}, craftUI: {}, wheel: {}, build: {}, npcs: {}, voyage: null, askEl: null, petUi: {}, sleepState: {}, cartRide: null,
     ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level, data: {}, L: {} }, JOIN_WAITS: 'joinWaits', JOINED: 'joined522', saveNotices: () => { W.stored++; }, petLabel: (r) => r.kind, escHtml: (x) => x, joinRows: (w) => [['', JSON.stringify(w)]], oracleWay: () => 'stairs', notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: () => { W.stored++; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10,
-    RAID_CONFIG: { minLevel: 20 }, classKey: () => cls, raids: { over: () => false }, setTimeout: () => {},
+    RAID_CONFIG: { minLevel: 20, on: true }, classKey: () => cls, raids: { over: () => false }, setTimeout: () => {},
     showReport: (title) => { W.shown.push(title); env.reportEl.hidden = false; },
   };
   W.env = env;

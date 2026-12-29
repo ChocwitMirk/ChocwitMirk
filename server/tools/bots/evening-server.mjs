@@ -237,6 +237,7 @@ const DO = {
     ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4]); healed.add(id); put(s, HOME, { x: at.x + 5, z: at.z + 4 }, HOME === 'island' ? 14 : 10); } });
     if (!owner) return 'the owner is away';
     change(ctx, [owner], () => { const inv = inventoryOf(ctx, owner); inv.data.chest = [2400, 2376, 2461, 2398]; inv.changed(); });
+    ctx.game['app/game/raids.js'].RAID_CONFIG.on = true;   // off in the game for now (P6), but played here
     const no = ctx.raids.start(owner, type);
     if (!no) setTimeout(() => { const on = ctx.players.get(ids[0]) && ctx.raids.of(owner).pending; if (on) on.at = 0; }, 3000);
     return no;

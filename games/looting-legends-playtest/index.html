@@ -8052,8 +8052,17 @@ const GEAR = [
 return { get GEAR_BUYS() { return GEAR_BUYS; }, get BOWS() { return BOWS; }, get GEAR() { return GEAR; }, get GEAR_MOST() { return GEAR_MOST; } };
 })();
 
+// ===== app/data/switches.js
+__M["app/data/switches.js"] = (() => {
+// Parts of the game that can be switched off without taking them out. The server reads the same ones.
+// P6 (CM, 2026-12-29: "lets disable raids for now"): home raids. `true` brings them back, online and in single player, with every text about them.
+const RAIDS_ON = false;
+return { get RAIDS_ON() { return RAIDS_ON; } };
+})();
+
 // ===== app/data/npcs.js
 __M["app/data/npcs.js"] = (() => {
+const { RAIDS_ON } = __M["app/data/switches.js"];
 const { RUNE_SHOP, BLANK_RUNE, BLANK_PRICE } = __M["app/data/runes.js"];
 const { bankerDef } = __M["app/game/bank.js"];
 const { GEAR_BUYS, BOWS, GEAR } = __M["app/data/gear-shop.js"];   // v0.7.418
@@ -8844,7 +8853,7 @@ NPCS['Old Hester'] = {
   keywords: [
     { keywords: ['home', 'house', 'settle', 'island', 'quest', 'task', 'tasks', 'roots', 'help'], action: 'info', topic: 'hq-care', text: '', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'I kept the lighthouse and the fields for the last settler, long ago. Now I keep them for you.', children: [] },
-    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island. But once you have settled, and from level 20 on, creatures come to raid it. So build strong walls: stone holds best.', children: [] },
+    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island.' + (RAIDS_ON ? ' But once you have settled, and from level 20 on, creatures come to raid it. So build strong walls: stone holds best.' : ''), children: [] },
     { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds, hoes and watering cans on Lootalulu, in the dwarven city.', children: [] },
   ],
 };
@@ -48557,6 +48566,7 @@ return { get TREE_VIEWBOX() { return TREE_VIEWBOX; }, get constellationTreeSvg()
 
 // ===== app/ui/inventory-ui.js
 __M["app/ui/inventory-ui.js"] = (() => {
+const { RAIDS_ON } = __M["app/data/switches.js"];
 // The inventory panel (I): legend + level, XP, attack skill, equipment,
 // backpack with a safe pocket, the shared chest and the legend switcher.
 const { LOOT_TOKEN } = __M["app/data/tokens.js"];
@@ -48868,7 +48878,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for home raids, for the furnace and for what you lose when you die.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -57238,8 +57248,10 @@ const { findStandSpot } = __M["app/game/zones.js"];
 const { itemById, isHundreds, syncCoinSlots } = __M["app/game/inventory.js"];
 const { Build, WALLISH } = __M["app/game/build.js"];
 const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
+const { RAIDS_ON } = __M["app/data/switches.js"];
 
 const RAID_CONFIG = {
+  on: RAIDS_ON,                  // P6: off, no raid starts and one that was due never comes
   home: 'homestead',
   questStep: 6,                  // A Home of Your Own (inv.L.homeQuest.step) is done: the house chest stands
   minLevel: 20,                  // v0.7.425 (CM: "you dont see raids until lvl 20, zombie raids at 30, fire raids at 40"): below this level no raids come
@@ -57320,8 +57332,9 @@ class Raids {
   }
   developed(P) { return P.pieces.length >= 3 || P.animals.length >= 2 || P.chest.length >= 3; }
 
-  /** no raids for this character now: not on the Mainland yet, or Settler's Isle isn't this class's home yet (each class has its own quest) */
-  over() { const { data, L } = this.ctx.inv; return !data.leftTutorial || !(L && L.homeQuest && L.homeQuest.step >= RAID_CONFIG.questStep); }
+  /** no raids for this character now: they are switched off, it is not on the Mainland yet, or Settler's Isle isn't this class's home yet (each class has its own quest) */
+  over() { return !RAID_CONFIG.on || this.noHome(); }
+  noHome() { const { data, L } = this.ctx.inv; return !data.leftTutorial || !(L && L.homeQuest && L.homeQuest.step >= RAID_CONFIG.questStep); }
   callOff() {
     if (this.live) this.finishLive('left');
     if (this.s.pending) { this.s.pending = null; this.save(); }
@@ -57330,10 +57343,10 @@ class Raids {
   update(dt) {
     const c = this.ctx, area = c.area(), home = area === RAID_CONFIG.home, now = Date.now();
     if (c.solo) this.keepGoods();
-    if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
-    this._t += dt;
     // L82: you closed the game in the middle of a raid: it is over, and so are its fires
     if (this.s.pending?.live && !this.live) { const rep = this.s.pending.so; this.s.pending = null; c.build.quench?.(RAID_CONFIG.home); if (rep) this.s.reports = [...this.s.reports, rep].slice(-12); this.save(); if (rep && home) this.showUnseen(); }
+    if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
+    this._t += dt;
     // a pending away-raid: counts down in real time, whatever you do
     const pend = this.s.pending;
     if (pend && !pend.resolved) {
@@ -57406,6 +57419,7 @@ class Raids {
   }
   /** Lab tools: start one now (here, or as an away warning that comes in `secs`) */
   debugStart(type, awaySecs = 0) {
+    if (!RAID_CONFIG.on) return 'Raids are switched off';
     if (this.live) return 'A raid is already on';
     type = type || this.pick(this.property(), 99) || 'goblin';
     if (awaySecs > 0) { this.warnAway(type); this.s.pending.at = Date.now() + awaySecs * 1000; this.save(); return null; }
@@ -63440,7 +63454,7 @@ function levelNotices() {
       ...FIGHT_RULES,
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
-      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`],
+      ...(RAID_CONFIG.on ? [['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`]] : []),
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
@@ -69328,7 +69342,7 @@ if (ONLINE) {
   const raidWarns = new Map();     // whose farm ('' is yours, L51) -> its warning. The one that comes first is shown
   raids.update = () => {
     if (!raidWarns.size) return;
-    if (raids.over()) raidWarns.delete('');   // another class, whose home this isn't: the server calls it off (a friend's goes on)
+    if (raids.noHome()) raidWarns.delete('');   // another class, whose home this isn't: the server calls it off (a friend's goes on). Not over(): whether raids are on is the server's word
     for (const [whose, w] of raidWarns) if (w.at <= Date.now() && net.welcomed) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
     const next = [...raidWarns.values()].filter((w) => w.at > Date.now()).sort((a, b) => a.at - b.at)[0];
     raidBanner(next, next && (next.at - Date.now()) / 1000, areaKey === RAID_CONFIG.home);
@@ -70120,7 +70134,7 @@ menu.ctx.worldTools = () => [
     ['w-crim', 'Spawn a WANTED criminal near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 7, ctrl.pos.z + Math.cos(ctrl.facing) * 7); adventurers.spawn(s.x, s.z, { criminal: true }); }],
     ['w-lv7', 'Show the level ' + PROTECT_LEVEL + ' notice again', () => { delete notices['pvpSoon' + PROTECT_LEVEL]; delete notices['pvpOn' + PROTECT_LEVEL]; levelNotices(); if (inv.level < PROTECT_LEVEL - 1) hud.toast('It appears at level ' + (PROTECT_LEVEL - 1) + '.'); }],
     ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, first: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
-  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids at level ${RAID_CONFIG.minLevel}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
+  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids ${RAID_CONFIG.on ? 'at level ' + RAID_CONFIG.minLevel : 'are switched off'}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
   { title: 'Farm, grinder and raids', items: [
     ['w-chick', 'Add a hen and a rooster here', () => { farm.addAnimal('chicken', ctrl.pos.x + 1, ctrl.pos.z, { sex: 'f', adult: true }); farm.addAnimal('chicken', ctrl.pos.x - 1, ctrl.pos.z, { sex: 'm', adult: true }); }],
     ['w-egg', 'A fertile egg in front of you', () => { const e = { id: 'egg-' + Date.now().toString(36), species: 'chicken', fertile: true, progress: 0, viability: 1, laid: clock.now(), parents: [], x: ctrl.pos.x + Math.sin(ctrl.facing), z: ctrl.pos.z + Math.cos(ctrl.facing) }; e.y = carry.groundAt(e.x, e.z, ctrl.pos.y + 1); farm._addEgg(e); }],
@@ -70128,8 +70142,8 @@ menu.ctx.worldTools = () => [
     ['w-fire', 'Light a campfire here', () => { const why = build.zoneMsg(ctrl.pos.x, ctrl.pos.z); if (why) { hud.toast(why); return; } farm.addHeater('campfire', ctrl.pos.x + Math.sin(ctrl.facing) * 2, ctrl.pos.z + Math.cos(ctrl.facing) * 2); }],
     ['w-bucket', 'Give a water bucket', () => { inv.give(2005, 1); hud.toast('Water bucket in your backpack: use it beside a fire.'); }],
     ['w-raid', 'Start a home raid now (Settler\'s Isle)', () => { const why = raids.debugStart(); if (why) hud.toast(why); }],
-    ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { raids.debugStart(null, 60); }],
-  ], note: `Raids: about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
+    ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { const why = raids.debugStart(null, 60); if (why) hud.toast(why); }],
+  ], note: `Raids: ${RAID_CONFIG.on ? '' : 'switched off (RAIDS_ON). When on, '}about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
   { title: 'Zombie Survival', items: [
     ['w-zm', areaKey === 'arena' ? 'Leave the arena' : 'Play Zombie Survival', () => switchArea(areaKey === 'arena' ? homeArea() : 'arena')],
   ], note: 'A separate wave mode with its own score. Only a small gold and experience reward comes back with you.' },
