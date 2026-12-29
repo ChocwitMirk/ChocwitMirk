@@ -4,7 +4,7 @@ By Freddy and Levi's Claude, put together by Tim.
 - **Online the pirate ship** no longer runs out of pirates while two friends are on her, so the quest can be finished ([1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).
 - **Correction:** with the right potions only the Druid in the graveyard can't manage alone. The Sorcerer needs two trips for the pirate ship ([1392](https://github.com/ChocwitMirk/ChocwitMirk/pull/1392)).
 - Reports: level 1 to 60 on paper, and where there is nothing to do ([1393](https://github.com/ChocwitMirk/ChocwitMirk/pull/1393)); an hour with twenty bots ([1339](https://github.com/ChocwitMirk/ChocwitMirk/pull/1339)). CM's answer on supply drops is in `TASKS.md` ([1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)).
-- Checked: @@CHECKED@@
+- Checked: 1406 of 1406 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `22ecbb70`. Branch `claude/looting-legends-v0.7.529`.
 
