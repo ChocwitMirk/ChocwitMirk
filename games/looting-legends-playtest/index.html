@@ -21,7 +21,7 @@
   window.__LL_ONLINE = { server: server };
   var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
   var PRE = 'll-online:', SETTINGS = 'll-rebuild-settings-v1', mem = new Map();
-  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1, 'll-wheel-v1': 1, 'll-support-v1': 1 }; KEEP[SETTINGS] = 1;
+  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1, 'll-wheel-v1': 1, 'll-support-v1': 1, 'll-joined-v1': 1 }; KEEP[SETTINGS] = 1;
   // the map you uncovered online is kept in this browser too, one per server, apart from the single-player one
   var MAP = 'll-automap-v1:', mapKey = function (k) { return PRE + server + ':' + k; };
   // the settings also hold how the single-player character looks: the online one has its own from the server
@@ -19181,6 +19181,11 @@ class ServerNet extends Net {
       case 'sys': {
         const text = String(m.text || '').slice(0, 300), asked = this._answered(m.re);
         if (m.kind === 'quiet') { if (asked) asked.done(text, m.kind); break; }   // M24: what you were told a moment ago, only for the page
+        if (m.joined) {   // L202: a window tells it, one after the other with the other notes. The lines stay in the chat, for whoever opens it
+          this.chatLog.push({ name: null, text: String(m.text || '').slice(0, 1500), t: -1e9 });
+          if (typeof m.joined === 'object') this.ctx.joined(m.joined);
+          break;
+        }
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
         else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
@@ -63582,6 +63587,22 @@ function quietMoment() {
 // how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
 let noteQuiet = 0;
 function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
+// L202: an old friend's first minute after the update: first what became of their things, then some time to look round, then the rules
+const NOTE_REST = 20;   // seconds
+let noteAfter = 3;
+/** online the server says it, once: kept in this browser until it was shown, for whoever closes the game first */
+const JOIN_KEEP = 'll-joined-v1';   // { server and character: what was said }; one of the few things an online page keeps (KEEP at the top)
+function joinKeep(told) {   // told: undefined asks, null forgets
+  let all = {}; try { all = JSON.parse(localStorage.getItem(JOIN_KEEP)) || {}; } catch (_) { /* storage off */ }
+  const who = `${window.__LL_ONLINE && window.__LL_ONLINE.server} ${net && net.who && net.who.characterId}`; if (told === undefined) return all[who] || null;
+  if (told) all[who] = told; else if (all[who]) delete all[who]; else return null;
+  try { localStorage.setItem(JOIN_KEEP, JSON.stringify(all)); } catch (_) { /* storage off */ }
+  return told;
+}
+function joinedOnline({ first, away, shards, rest }) {
+  const list = (a) => (Array.isArray(a) ? a.slice(0, 200).map((x) => String(x).slice(0, 80)) : []);
+  joinKeep(notices[JOIN_WAITS] = { first: !!first, away: +away || 0, shards: list(shards), rest: list(rest) });
+}
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
@@ -63594,11 +63615,12 @@ if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no 
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
 const RAIDS_NOTE = 'raidsOn520';   // not raidsOn20: who had that one was told about the Home Island (Q3)
 function levelNotices() {
-  if (noteQuiet < 3) return;   // noticeStep asks again every second
+  if (noteQuiet < noteAfter) return;   // noticeStep asks again every second
   const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } saveNotices(); };
   // F206: also for who was joined before this note existed and wonders where a pet is
-  const wait = ONLINE ? null : notices[JOIN_WAITS] || (!seen(JOINED) && (inv.L.petsRest || []).length ? { rest: inv.L.petsRest.map(petLabel) } : null);
-  if (wait) { delete notices[JOIN_WAITS]; mark(JOINED); showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
+  const wait = notices[JOIN_WAITS] || (!ONLINE && !seen(JOINED) && (inv.L.petsRest || []).length ? { rest: inv.L.petsRest.map(petLabel) } : null);
+  noteAfter = 3;
+  if (wait) { delete notices[JOIN_WAITS]; if (ONLINE) { joinKeep(null); noteAfter = NOTE_REST; } else mark(JOINED); showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
   if (lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
@@ -69419,6 +69441,7 @@ net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearH
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
   notices = {};   // what this browser has seen says nothing about this character (L97)
+  net.ctx.joined = joinedOnline;
   net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
   net.ctx.dress = () => {
     const key = state.outfit; if (!outfits.piecesOf(key)) return undefined;   // no class outfit on (yet): the server keeps what it has
@@ -69465,7 +69488,7 @@ if (ONLINE) {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
     if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
     if (first) {
-      notices = { ...d.notices };
+      notices = { ...d.notices }; const before = joinKeep(); if (before) notices[JOIN_WAITS] = before;   // L202
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
       if (c.name) localStorage.setItem('ll.playerName', String(c.name));
       if (d.inv && d.inv.legends) { inv.data = d.inv; inv.data.constellation = Array.isArray(inv.data.constellation) ? inv.data.constellation : []; inv.perks = __M["app/data/constellation.js"].constellationBonuses(inv.data.constellation); }
