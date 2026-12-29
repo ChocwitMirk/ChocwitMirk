@@ -14,6 +14,7 @@ export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
 export const SEE = 90, UNSEE = 100; // metres, as for players
 const NEAR = 45;                    // metres: nearer creatures are told of twice as often
 const RESPAWN_CLEAR = 20;           // a dead creature only comes back when no player is this close to its spawn (Tibia)
+const DECK_CLEAR = 12;              // on a ship, as in single player: she is 30 m long, so two friends aboard would keep the pirates away for good
 const DEFAULT_RESPAWN = 90;         // seconds
 const SPOT_TRIES = 6;               // tries to find a creature a free spot before it waits for its next turn
 // The game thinks for at most 40 creatures at a time, all near you, and some of its checks compare every creature with every
@@ -383,7 +384,7 @@ export function createAreaCreatures(ctx, areaKey) {
       }
       for (let i = s.due.length - 1; i >= 0; i--) {
         if (tried || s.due[i] > now) continue;
-        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
+        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < (s.deck ? DECK_CLEAR : RESPAWN_CLEAR))) continue;
         tried = true;
         if (spawnOne(s, sessions.map((p) => p.pos))) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }

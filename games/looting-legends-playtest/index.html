@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.528 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.529 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -24564,9 +24564,11 @@ function huntKill(inv, area, name) {
   }
   return null;
 }
-/** the lines in the Quest Log */
-const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H); }).map(([id, H]) => [H.name,
-  !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
+/** the next hunt you are still too low for, or null */
+const huntAhead = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => !stateOf(inv, id).s && inv.level < H.lvl && (!H.after || stateOf(inv, H.after).s === 2)).map(([, H]) => H).sort((a, b) => a.lvl - b.lvl)[0] || null;
+/** the lines in the Quest Log. `ahead`: also the next one you are still too low for */
+const huntRows = (inv, ahead) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H) || ahead && H === huntAhead(inv); }).map(([id, H]) => [H.name,
+  !stateOf(inv, id).s && inv.level < H.lvl ? `Reach level ${H.lvl} (now ${inv.level}), then ask ${H.home}, about the ${H.word}.` : !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
   const all = Object.entries(TOWN_HUNTS), taken = all.filter(([id, H]) => stateOf(inv, id).s === 1 && (!area || H.area === area));
@@ -24583,7 +24585,7 @@ function huntStep(inv, area) {
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -53165,7 +53167,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.528';   // v0.7.528: five more quests for level 45 to 60, the map comes before your outfit, a friend's light orb lasts as long as the spell
+const VERSION = '0.7.529';   // v0.7.529: the corner box and the Quest Log name the nearest next quest
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -58466,7 +58468,7 @@ const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } 
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
-const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
+const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -62810,7 +62812,7 @@ function jobRows() {
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, kitno.waits ? `Reach level ${kitno.waits} (now ${inv.level}), then ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.` : !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
     : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}. ${kitno.where()}`]);
   const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
-  if (inv.data.leftTutorial) rows.push(...townHuntRows(inv));   // F215
+  if (inv.data.leftTutorial) rows.push(...townHuntRows(inv, kitno.s.m >= 5));   // F215; after his fifth mission the log also says which comes next
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : y.town === 'Svargrond' ? ' on the ice island (boat from the shore north-east of Venore)' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
@@ -65730,7 +65732,8 @@ function mainlandStep() {
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
   if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
   if (s.step === 5) return hqTasksLeft().length ? 'Next: build and farm on your island' : 'Next: talk to Old Hester';
-  return hunt || townHuntStep(inv) || (kitno.waits ? `Next: reach level ${kitno.waits}` : 'Settler\'s Isle is your home');
+  const ahead = [kitno.waits, townHuntAhead(inv)?.lvl].filter(Boolean);   // whichever comes first: at 36 it said "reach level 55", past three hunts
+  return hunt || townHuntStep(inv) || (ahead.length ? `Next: reach level ${Math.min(...ahead)}` : 'Settler\'s Isle is your home');
 }
 function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)

@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.220 (2026-12-29)
+
+- New pirates come aboard while friends are on the ship: on a ship a dead creature comes back when nobody is within 12 metres, not 20 (`DECK_CLEAR`, [1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).
+- The bots switch class and cook ([1339](https://github.com/ChocwitMirk/ChocwitMirk/pull/1339)): an hour with twenty of them, memory and speed as before, nothing lost or doubled.
+- With game v0.7.529.
+
 ## 0.0.219 (2026-12-29)
 
 - The page goes out without the game's code (43 KB instead of 2 MB), and fetches it in four pieces that are asked for again when the line breaks (`splitPage` in `http.mjs`, L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
