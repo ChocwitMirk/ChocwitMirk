@@ -1,3 +1,16 @@
+## 2026-12-29 04:08 ET · Claude · It's Just a Dream: Round One, the painter, the hungry man, new voices
+- **Round One:** the lady with the dolls, a door that has to be shaken three times, and a nurse. Then an old man asks you to paint a picture with him by following his lines, and the game keeps your picture. Past the double doors is a new hallway that comes out of Nana's wardrobe.
+- **New people and places:** a jigsaw to help with, the hungry man (three times), the sweater vest man's room with his grandfather clock, a phone that rings until you answer, a bigger doll room, and Ring Around the Rosie at night.
+- **Voices:** the hungry man, the cleaning lady and the jigsaw lady speak. Voices get quieter with distance and muffled behind walls.
+- **More sounds:** bones, church bells, wind chimes, a television that changes channels and others. The tune for picking things up is gone.
+- **Paintings** hang in the halls. Nobody walks through anybody any more. Text no longer overlaps, and doors wait until you've read what a room has to say.
+- **Mr Alder** is now Mrs. Adler.
+- **Credit** on the title screen: "Groceries Pack!" by tulex_art, CC BY 4.0, for some of the food.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+
 ## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
 By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
 - **Five more quests** (F217, [1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383), which holds [1379](https://github.com/ChocwitMirk/ChocwitMirk/pull/1379) to [1382](https://github.com/ChocwitMirk/ChocwitMirk/pull/1382)): the pirates' ship from level 45 (30,000 experience, 3,000 gold), the graveyard from level 50 (40,000 and 4,000), the scarabs' tomb again from level 50, which a Druid can do alone (40,000 and 4,000), the wyrms from level 55 (50,000 and 5,000), and dragons and dragon lords from level 60 (60,000 and 6,000). The Quest Log and the corner box lead there.
