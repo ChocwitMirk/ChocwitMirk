@@ -1,3 +1,24 @@
+## 2026-12-29 04:11 ET · Claude · GCA V1 v1.0.272: a grapple gun, and a shrink ray
+Owner: "we need to add a grapple gun that works like the suction cup grapple gun on fortnite. there should also be a shrink ray that turns characters small for 15 seconds making all their damage and everything be 1/10 of what it usually is, they can be stepped on and squished to be killed when small"
+- **Grapple gun** (`gcaGrapple`): shoots a red suction cup on a rope up to 60 m. Where it sticks (wall, roof, ground, car, person) it pulls you there; near the top of a wall it carries you up and over the edge. Jump lets go early and you keep your speed. A miss uses no ammo, a fall afterwards doesn't hurt, and it does no damage. $1,200, 10 shots.
+- **Shrink ray** (`gcaShrink`): whoever it hits is a tenth of their size for 15 seconds. They do a tenth of the damage, move and jump at about a tenth, and what hits them counts ten times. Anybody of normal size who walks on them squishes them. Works on people in town, animals, bots, zombies and players, and on you. Giants are too big for it. Nobody can be shrunk again for 3 seconds after growing back. $4,200, 6 shots.
+- Both are in the gun shop, in crates, on the ground and in matches. The shrink ray is also in Fiesta and the zombie box, and bots use it and step on you.
+- Files: `games/gca-v1/index.html`, seven sounds `games/gca-v1/assets/gca-audio/arm_*.mp3` made by `tools/gca-arsenal/gadgets.py`, `CHANGELOG.md`.
+- Checked in the running game (headless): grappling onto roofs, ledges, ground and a person, missing, letting go; shrinking and squishing a person in town, a match bot, a zombie and yourself; growing back after 15 seconds; buying both; the online messages, simulated; nine older guns still work. Not tested: a real online match, a phone, a controller, a crowded match for speed, the sounds by ear.
+- Rollback revision: `8fc72130`. Branch `claude/gca-v1.0.272-grapple-and-shrink`.
+## 2026-12-29 04:08 ET · Claude · It's Just a Dream: Round One, the painter, the hungry man, new voices
+- **Round One:** the lady with the dolls, a door that has to be shaken three times, and a nurse. Then an old man asks you to paint a picture with him by following his lines, and the game keeps your picture. Past the double doors is a new hallway that comes out of Nana's wardrobe.
+- **New people and places:** a jigsaw to help with, the hungry man (three times), the sweater vest man's room with his grandfather clock, a phone that rings until you answer, a bigger doll room, and Ring Around the Rosie at night.
+- **Voices:** the hungry man, the cleaning lady and the jigsaw lady speak. Voices get quieter with distance and muffled behind walls.
+- **More sounds:** bones, church bells, wind chimes, a television that changes channels and others. The tune for picking things up is gone.
+- **Paintings** hang in the halls. Nobody walks through anybody any more. Text no longer overlaps, and doors wait until you've read what a room has to say.
+- **Mr Alder** is now Mrs. Adler.
+- **Credit** on the title screen: "Groceries Pack!" by tulex_art, CC BY 4.0, for some of the food.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+
 ## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
 By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
 - **Five more quests** (F217, [1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383), which holds [1379](https://github.com/ChocwitMirk/ChocwitMirk/pull/1379) to [1382](https://github.com/ChocwitMirk/ChocwitMirk/pull/1382)): the pirates' ship from level 45 (30,000 experience, 3,000 gold), the graveyard from level 50 (40,000 and 4,000), the scarabs' tomb again from level 50, which a Druid can do alone (40,000 and 4,000), the wyrms from level 55 (50,000 and 5,000), and dragons and dragon lords from level 60 (60,000 and 6,000). The Quest Log and the corner box lead there.
