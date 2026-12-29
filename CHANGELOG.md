@@ -1,3 +1,15 @@
+## 2026-12-29 00:35 ET · Tim · Looting Legends v0.7.524, server 0.0.215: nothing gets lost in the safe pocket, and many small mends
+By Levi's Claude, Freddy and 3, put together by Tim.
+- **No more lost things:** Destroy Magic Wall runes in a safe pocket looked like an empty pocket, and the next thing put there destroyed them ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of very old saves are all counted when backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).
+- **Killed in your sleep** before your first visit with the shared backpack: you are told that your other things are in the chest ([1345](https://github.com/ChocwitMirk/ChocwitMirk/pull/1345)).
+- **Escape** closes the settings, the campfire and the bench, and they stay closed (F208, [1336](https://github.com/ChocwitMirk/ChocwitMirk/pull/1336)).
+- **Controller:** the highlight stays in the chest, names stay in sight, and a talk no longer starts on "Yes" (F209, [1342](https://github.com/ChocwitMirk/ChocwitMirk/pull/1342)).
+- **Words:** fourteen texts about classes, backpacks, gold and pets fit "Play as" (F210, [1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)). The rune card no longer says "undefined" ([1346](https://github.com/ChocwitMirk/ChocwitMirk/pull/1346)). The raid report adds up ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)).
+- **Reports:** a world of v0.7.513 can be updated in one step and taken back ([1338](https://github.com/ChocwitMirk/ChocwitMirk/pull/1338)); a party of four ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)); cooking makes neither endless gold nor health, and two kills with one spell add up ([1337](https://github.com/ChocwitMirk/ChocwitMirk/pull/1337)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, a real controller, Safari on a Mac, a real graphics card.
+- Rollback revision: `63a56738`. Branch `claude/looting-legends-v0.7.524`.
+
 ## 2026-12-28 22:45 ET · Tim · Looting Legends v0.7.523, server 0.0.214: old players are told where their things and pets went
 Since v0.7.521 all classes share one backpack. Nothing is lost when an old character's backpacks are joined, but it could look like it. By Freddy (F206, [1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
 - **A window** says what the classes share, how many things went to the chest and where it opens, and which pets wait. Before, it was one line for five seconds.
