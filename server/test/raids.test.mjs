@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 import { loadGameModules } from '../shared/game-modules.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
-import { inventoryOf, change } from '../src/inventory.mjs';
+import { becomeClass, classChanged, inventoryOf, change } from '../src/inventory.mjs';
 import { asClass } from './as-class.mjs';
 import { ISLE, plot, settle } from './settled.mjs';
 
@@ -70,7 +70,7 @@ test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => 
   assert.ok(at(40).includes('fire'));
   // the game page's own clock: level 19 never gets one, level 20 does, once the class has its home on Settler's Isle (Q3)
   const tries = (lvl, { sailed = true, step = 6 } = {}) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
-    Object.assign(R, { ctx: { inv: { data: { leftTutorial: sailed }, L: { homeQuest: { step } } }, level: () => lvl, maxLevel: () => 99, area: () => ISLE }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
+    Object.assign(R, { ctx: { inv: { data: { leftTutorial: sailed }, L: { homeQuest: { step } } }, level: () => lvl, area: () => ISLE }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
     R.update(1); } finally { Math.random = random; } return n; };
   assert.equal(RAID_CONFIG.home, ISLE);
   assert.equal(tries(19), 0); assert.equal(tries(20), 1);
@@ -278,6 +278,28 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   assert.deepEqual(m.report.stolen, live.list.filter((r) => r.carrying?.id).map((r) => ({ id: r.carrying.id, n: 1 })).sort((p, q) => (p.id === one.carrying.id ? -1 : q.id === one.carrying.id)));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
+});
+
+test('raids: they come by the highest level of all your classes, whichever you play (P2)', async (t) => {
+  const { ctx, until, join } = await setup(t);
+  const a = await join('Sigrid'), { session } = a, { expForLevel } = ctx.game['app/game/inventory.js'];
+  await base(ctx, a, until);
+  const inv = inventoryOf(ctx, session), knight = (lv) => change(ctx, [session], () => { inv.data.legends.knight.exp = expForLevel(lv); inv.changed(); });
+  change(ctx, [session], () => { for (const id of [2376, 2461, 1988]) inv.putAway(id, 1); becomeClass(ctx, session, 'druid'); }); classChanged(ctx, session);
+  assert.deepEqual([session.character.vocation, session.character.level], ['druid', 8]);
+  knight(19);
+  const { random } = Math; t.after(() => { Math.random = random; });
+  Math.random = () => 0;   // every second would bring one
+  try {
+    const from = ctx.raids.of(session).play || 0;
+    await until('three seconds', () => ctx.raids.of(session).play >= from + 3);
+    assert.equal(ctx.raids.of(session).pending, null, 'none while no class is level 20');
+    knight(80);
+    await until('a raid on its way', () => ctx.raids.of(session).pending);
+  } finally { Math.random = random; }
+  ctx.raids.of(session).pending.type = 'goblin'; ctx.raids.of(session).pending.at = Date.now();
+  const live = await until('raiders', () => ctx.raids.of(session).live);
+  assert.ok(live.per >= 7, `as many as for level 80: ${live.per}`);
 });
 
 test('raids: a class without a home on the isle has none: one on its way is called off, one going on ends (Q3)', async (t) => {

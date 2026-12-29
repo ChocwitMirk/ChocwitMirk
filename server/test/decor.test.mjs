@@ -142,9 +142,12 @@ test('F162: a furnace, unlocked at level 20, turns ore into ingots', async (t) =
   bags.change(ctx, [s], () => inv.addGold(10000));
   assert.match(talk('tool-up-yes:pan'), /pieces of iron.*smelted from ore in a furnace.*from level 20/);
   assert.match(talk('tool-up-yes:pick'), /a furnace to smelt ore in.*from level 20/); assert.match(say({ t: 'decor', d: did, ...at }), /isn't unlocked/, 'an upgrade is not enough');
-  bags.change(ctx, [s], () => { inv.L.exp = game['app/game/inventory.js'].expForLevel(20) - 1; }); assert.equal(FT.furnaceKnown(inv.L), false); bags.change(ctx, [s], () => { inv.L.exp++; });
+  bags.change(ctx, [s], () => { inv.L.exp = game['app/game/inventory.js'].expForLevel(20) - 1; }); assert.equal(FT.furnaceKnown(inv), false); bags.change(ctx, [s], () => { inv.L.exp++; });
   assert.match(talk('tool-up-yes:pick'), /pieces of iron.*build one in build mode/);
   assert.equal(n(5880), 15);
+  // P2: the highest level of all your classes counts, so a low class of somebody who got to 20 builds one too
+  bags.change(ctx, [s], () => { inv.L.exp = 4200; }); assert.match(say({ t: 'decor', d: did, ...at }), /isn't unlocked/);
+  bags.change(ctx, [s], () => { inv.data.legends.druid = { ...structuredClone(inv.L), exp: game['app/game/inventory.js'].expForLevel(20), bag: [], stack: {}, equip: {} }; });
   assert.equal(say({ t: 'decor', d: did, ...at }), undefined);
   assert.equal(n(M.stone), 40);
 
