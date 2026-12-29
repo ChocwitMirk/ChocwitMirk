@@ -75,15 +75,15 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew
 }
 
 /**
- * The game's death penalty (app/game/pvp.js deathPenalty, the same steps as onPlayerDeath in the game): from level 8 you
+ * The game's death penalty (app/game/pvp.js deathCost, the same steps as onPlayerDeath in the game): once one of your classes is level 10 you
  * lose some experience, maybe your backpack with everything in it (and your gold), and maybe each worn item; blessings
  * soften it and are used up. What you lose is left on the ground where you fell. Returns what was lost.
  */
 export function deathLosses(ctx, inv, { wanted = false, random = Math.random } = {}) {
-  const { deathPenalty } = ctx.game['app/game/pvp.js'];
+  const { deathCost } = ctx.game['app/game/pvp.js'];
   const { isHundreds } = ctx.game['app/game/inventory.js'];
   const L = inv.L, bless = (L.bless || []).length;
-  const pen = deathPenalty({ level: inv.level, exp: L.exp || 0, blessings: bless, wanted });
+  const pen = deathCost(inv, wanted);
   const out = { exp: 0, items: [], blessings: 0, protectedLevel: !!pen.protectedLevel };
   if (pen.protectedLevel) return out;
   if (pen.exp) { out.exp = Math.min(L.exp || 0, pen.exp); L.exp = Math.max(0, (L.exp || 0) - pen.exp); }
