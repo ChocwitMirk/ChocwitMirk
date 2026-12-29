@@ -12,7 +12,7 @@ import { startServer } from '../src/main.mjs';
 import { becomeClass, classChanged, inventoryOf, change } from '../src/inventory.mjs';
 import { asClass } from './as-class.mjs';
 import { ISLE, plot, settle } from './settled.mjs';
-import { hold, rob } from './thieves.mjs';
+import { hold, putAt, rob } from './thieves.mjs';
 
 async function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-raids-'));
@@ -341,9 +341,9 @@ test('raids: raiders come for the one whose house it is, not for whoever is on t
   ctx.raids.of(s).pending.at = 0;
   const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && !L.placing && L; });
   const C = ctx.creatures.get(ISLE), z = live.list[0];
-  Object.assign(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt(ISLE, s.pos.x + 12, s.pos.z), carrying: null });
+  putAt(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt(ISLE, s.pos.x + 12, s.pos.z) });
   for (const r of live.list) if (r !== z) C.remove(r);
-  await until('it heads for Edda', () => Math.hypot(z.huntX - s.pos.x, z.huntZ - s.pos.z) < 14);
+  await until('it heads for Edda', () => Math.hypot(z.huntX - s.pos.x, z.huntZ - s.pos.z) < 8);   // (it stands 12 metres away)
   // whoever stands right in front of it is fair game too
   place(ctx, first.session, { area: ISLE, x: z.x + 0.8, y: z.y, z: z.z, yaw: 0 }); first.session.motion.first = false;
   await until('it turns on Dora', () => Math.hypot(z.huntX - first.session.pos.x, z.huntZ - first.session.pos.z) < 0.5 || first.got.some((m) => m.t === 'hit'));
