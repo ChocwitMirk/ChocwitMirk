@@ -214,6 +214,10 @@ function stateOf(ctx, session) {
       get list() { return C ? [...C.sim.list, ...(raid.live ? raid.live.list.filter((r) => r.escaped && !r.counted) : [])] : []; },
       spawn: async (kind, x, z, yaw) => {
         if (!C) throw new Error('no creatures on Settler\'s Isle');
+        // finding a dry place for one raider can take 50 ms by the sea, and a wave has up to a dozen: everything else gets a turn before each (L177)
+        const L = raid.live;
+        await new Promise(setImmediate);
+        if (raid.live !== L) return null;          // over meanwhile: the game's spawnWave stops
         const r = C.add(kind, x, z, yaw, ctx.world.heightAt(HOME, x, z));
         if (!r) throw new Error('no such creature: ' + kind);
         r.raidOwner = session.character.id; r.raidOf = session.character.name;

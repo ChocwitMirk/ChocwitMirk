@@ -325,3 +325,24 @@ test('raids: raiders come for the one whose house it is, not for whoever is on t
   place(ctx, first.session, { area: ISLE, x: z.x + 0.8, y: z.y, z: z.z, yaw: 0 }); first.session.motion.first = false;
   await until('it turns on Dora', () => Math.hypot(z.huntX - first.session.pos.x, z.huntZ - first.session.pos.z) < 0.5 || first.got.some((m) => m.t === 'hit'));
 });
+
+test('raids: a wave arrives one raider at a time, so nobody waits for all of them, and none stays when the raid ends meanwhile (L177)', async (t) => {
+  const { ctx, until, join } = await setup(t), anna = await join('Anna');
+  await base(ctx, anna, until);
+  const C = ctx.creatures.get(ISLE), { add, sim } = C, turns = []; let turn = 0, on = true, leave = false;
+  (function next() { turn++; if (on) setImmediate(next); })();
+  t.after(() => { on = false; });
+  C.add = (...a) => { const r = add.apply(C, a); if (a[0] === 'Goblin') { turns.push(turn); if (leave) anna.ws.close(); } return r; };
+  const raid = () => { assert.ok(!ctx.raids.start(anna.session, 'goblin')); ctx.raids.of(anna.session).pending.at = 0; };
+  raid();
+  await until('the first wave', () => { const L = ctx.raids.of(anna.session).live; return L && L.wave === 1 && !L.placing && L.list.length; });
+  const { live } = ctx.raids.of(anna.session);
+  assert.ok(live.list.length > 1 && live.list.length === turns.length, `${live.list.length} raiders`);
+  assert.equal(new Set(turns).size, turns.length, 'each in a turn of its own');
+  assert.ok(live.list.every((r) => r.raid === live && r.raidOwner === anna.session.character.id));
+  // she signs off as the next wave comes in
+  turns.length = 0; leave = true; live.waves = 2; live.wave = 1; for (const r of [...live.list]) sim.hit(r, 1e6, r.x, r.z, { by: anna.session, blockArmor: false });
+  await until('she has left', () => turns.length && !ctx.players.size);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal([...sim.list].filter((r) => r.raidOwner && !r.dead && !r.gone).length, 0, 'no raider without a raid');
+});
