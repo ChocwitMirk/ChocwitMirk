@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadGameModules } from '../shared/game-modules.mjs';
 import { ISLE } from './settled.mjs';
 
-const { Raids, RAID_CONFIG } = loadGameModules().modules['app/game/raids.js'];
+const game = loadGameModules().modules, { Raids, RAID_CONFIG } = game['app/game/raids.js'];
 const settled = { data: { leftTutorial: true, chest: [2400], chestStack: {} }, L: { homeQuest: { step: 6 } } };
 
 /** the game's own raid clock at home on Settler's Isle, level 50, on the unluckiest day there is */
@@ -36,6 +36,15 @@ test('single player: closed in the middle of a raid, the fires go out and the re
     const g = alone({ pending: { id: 'x', type: 'fire', area: ISLE, at: 0, resolved: true, live: true, so: { id: 'x', stolen: [], unseen: true } } }); g.step(); g.step();
     assert.deepEqual([g.R.s.pending, g.did.quenched, g.did.reports.map((r) => r.id), g.did.live], [null, 1, ['x'], 0]);
   });
+});
+
+test('what people say, what things are for and how building works speak of raids only while they are on (P8)', () => {
+  const said = [], seen = new Set(), look = (v) => { if (typeof v === 'string') said.push(v); else if (v && typeof v === 'object' && !seen.has(v)) { seen.add(v); Object.values(v).forEach(look); } };
+  look(game['app/data/npcs.js'].NPCS); look(game['app/game/inventory.js'].CATALOG.map((i) => i.desc));
+  const { buildGuide } = game['app/game/build.js']; said.push(buildGuide(null), buildGuide((k) => k));
+  assert.ok(said.length > 1000);
+  const found = said.filter((x) => /\braid(s|ers?|ed|ing)?\b/i.test(x));
+  if (game['app/data/switches.js'].RAIDS_ON) assert.ok(found.length >= 3); else assert.deepEqual(found, []);
 });
 
 // online: test/raids.test.mjs, at the end
