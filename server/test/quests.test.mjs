@@ -85,6 +85,8 @@ test('missions and the skill tree', async (t) => {
   for (const say of ['mission', 'yes']) { p.send({ t: 'npc', npc: 'Grizzly Adams', say }); await new Promise((r) => setTimeout(r, 300)); }
   await until('paid', () => sys(/Mission reward/));
   assert.ok(/here is your reward/i.test(said()));
+  assert.deepEqual(p.of('npcsay').find((m) => /^I have a mission/.test(m.text)).voice.slice(0, 2), ['grizzly_mission_kill', 'grizzly_ten'], 'F227: his recorded words come along');
+  assert.deepEqual(p.of('npcsay').at(-1).voice, ['grizzly_reward']);
   assert.equal(inv.L.exp, exp0 + reward.exp);
   assert.equal(inv.gold, gold0 + reward.gold);
   void missionReward;

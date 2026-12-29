@@ -19992,7 +19992,8 @@ class ServerItems {
     const text = String(m.text || ''), me = npcs.playerName();
     if (m.end) npcs.shopping = false;
     if (npcs.sold != null) { if (npcs.inv.gold > npcs.sold && npcs.onSell) npcs.onSell(npcs.inv.gold - npcs.sold); npcs.sold = null; }
-    this._news(() => npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]));
+    const voice = Array.isArray(m.voice) && m.voice.every((k) => /^\w{1,60}$/.test(k)) && m.voice;   // F227: Grizzly's lines are put together from recorded words, online he was silent
+    this._news(() => npcs.npcSay(n, text, voice || n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]));
     if (m.sail) { npcs.end(); npcs.onTravel(m.sail === 'mainland' ? 'lootalulu' : 'island', m.sail); return; }
     if (m.end) setTimeout(() => { if (npcs.talking === n && !n.focused) npcs.end(); }, 1400);
   }
@@ -49981,7 +49982,7 @@ class KillingInTheNameOf {
       const have = this.s.count[prey] || 0;
       if (have >= need) continue;
       this.s.count[prey] = have + 1; this.save();
-      return `${PREY[prey].many}: ${have + 1}/${need}`;
+      return `${PREY[prey].many}: ${have + 1}/${need}${this.done() ? '. That was the last one. Tell Grizzly Adams!' : ''}`;
     }
     return null;
   }
@@ -58583,8 +58584,8 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
-const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
-const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
+const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetReady, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
+const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntReady: townHuntReady, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -62195,7 +62196,8 @@ inv.onLevelUp = (level, previous) => {
   syncKit(); magic.mana = magic.max; health.hp = health.max;
   const milestone = Math.floor(level / 10) > Math.floor(previous / 10);
   // v0.7.99 (owner's clip, with effects); the old synthesized jingle if it hasn't loaded
-  if (sfx.buf.level_up) sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true }); else sfx.synth('levelUp', { vol: 0.29, milestone });
+  // F227: a reward that makes you go up a level: first the quest's tune, then the level's. They played on top of each other
+  if (sfx.buf.level_up) setTimeout(() => sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true, delay: questTuneLeft() }), 100); else sfx.synth('levelUp', { vol: 0.29, milestone });
   spellFx.celebrateLevel(overPos(1.25), milestone);
   spellFx.text(overPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
@@ -63025,6 +63027,12 @@ npcs.bank.onDeposit = () => sfx.play('bank_deposit', { vol: 0.7, exact: true, fr
 // v0.7.225 (Freddy): "when you get an item from an npc (like a quest item, like the first backpack you get from captain seahorse)"
 const itemSound = () => sfx.play('item_received', { vol: 0.6, exact: true });
 const questSound = () => sfx.play('quest_complete', { vol: 0.8, exact: true });
+/** how long the quest's tune still plays, in seconds */
+function questTuneLeft() { const at = sfx.last.quest_complete, b = sfx.buf.quest_complete; return at && b && sfx.ctx ? Math.max(0, Math.min(b.duration, at + b.duration - 0.3 - sfx.ctx.currentTime)) : 0; }
+/** F227: the last kill of a quest is heard, in the middle of a fight nobody reads the note. Which quests are ready to hand in: */
+const questsReady = () => (kitno.s.active && kitno.done() ? 1 : 0) + (helmetState(inv).s === 1 && helmetReady(inv) ? 1 : 0) + Object.keys(TOWN_HUNTS).filter((id) => inv.data.townHunts?.[id]?.s === 1 && townHuntReady(inv, id)).length;
+/** shows what a kill meant for your quests, with the sound if it was the last one */
+function killNote(text, secs, wait, last) { setTimeout(() => { hud.toast(text, secs); if (last) itemSound(); }, wait); }
 npcs.onGift = itemSound;
 // v0.7.140: coins that don't fit in the backpack (change, rewards) go to the chest
 inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} gold in coins went to your chest.`, 3);
@@ -65877,7 +65885,7 @@ function mainlandStep() {
 function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)
     const r = helmetTalk(inv, topic.endsWith('-yes'));
-    if (r.started || r.exp) { inv.save(); questSound(); }
+    if (r.started || r.exp) { inv.save(); if (r.exp) questSound(); else itemSound(); }   // F227: the quest's tune is for its end
     if (r.exp) { inv.addExp(r.exp); hud.toast(`The Captain's Old Helmet: ${r.exp.toLocaleString()} exp`, 2.6); setTimeout(() => levelNotices(), 400); }
     if (r.started) hqPirateChest();
     return r;
@@ -65885,7 +65893,7 @@ function hqTalk(npc, topic) {
   if (topic.startsWith('hq-hunt-')) {   // F215: the townspeople's hunts (game/town-hunts.js)
     const id = townHuntNow(inv, topic.slice(8).replace(/-yes$/, '')), r = townHuntTalk(inv, id, topic.endsWith('-yes'));
     if (r.gold) inv.addGold(r.gold);
-    if (r.started || r.exp) { inv.save(); questSound(); }
+    if (r.started || r.exp) { inv.save(); if (r.exp) questSound(); else itemSound(); }   // F227: the quest's tune is for its end
     if (r.exp) { inv.addExp(r.exp); hud.toast(`${TOWN_HUNTS[id].name}: ${r.exp.toLocaleString()} exp, ${r.gold.toLocaleString()} gold`, 2.6); setTimeout(() => levelNotices(), 400); }
     return r;
   }
@@ -65951,8 +65959,8 @@ function hqTalk(npc, topic) {
   const r = hqTalk(npc, k.topic); inv.changed(); return r;
 }; }
 function hqKill(c) {
-  if (areaKey === OLD_HELMET.area && c.def) { const t = helmetKill(inv, c.def.name); if (t) { inv.save(); setTimeout(() => hud.toast(t, 2.2), 900); } }
-  if (c.def) { const t = townHuntKill(inv, areaKey, c.def.name); if (t) { inv.save(); setTimeout(() => hud.toast(t, 2.2), 900); } }   // F215
+  if (areaKey === OLD_HELMET.area && c.def) { const ready = questsReady(), t = helmetKill(inv, c.def.name); if (t) { inv.save(); killNote(t, 2.2, 900, questsReady() > ready); } }
+  if (c.def) { const ready = questsReady(), t = townHuntKill(inv, areaKey, c.def.name); if (t) { inv.save(); killNote(t, 2.2, 900, questsReady() > ready); } }   // F215
   if (c && c.hqCamp === 'cave') return;   // v0.7.332: the lighthouse cave's guards aren't a camp
   const s = hqState();
   if (c.hqBoss && areaKey === 'newisland') { s.boss = true; inv.save(); setTimeout(() => hud.toast(s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.', 2.8), 900); return; }
@@ -70109,13 +70117,15 @@ if (ONLINE) {
       if (q.home > was.home) { questSound(); const text = { 1: '+1 quest point', 2: 'Deed to Settler\'s Isle', 6: '+2 quest points' }[q.home]; if (text) say(text); }
     };
     const show = items._show, context = hqContext;
+    let ready = null;       // F227: how many quests were ready to hand in
     let townHunts = null;   // F215: the same for the townspeople's hunts
     let oldHelmet = null;   // F161: how far the captain's old helmet was, for its sounds
     const follow = () => {
-      { const h = helmetState(inv).s, was = oldHelmet; oldHelmet = h; if (was != null && h > was) { if (h === 2) { itemSound(); spellFx.text(overPos(2.1), '+ helmet of the deep', '#9adfff', { h: 0.18 }); } else questSound(); } }
-      { const t = Object.values(inv.data.townHunts || {}).reduce((n, h) => n + (h.s || 0), 0), was = townHunts; townHunts = t; if (was != null && t > was) questSound(); }
+      { const h = helmetState(inv).s, was = oldHelmet; oldHelmet = h; if (was != null && h > was) { if (h === 1) itemSound(); else if (h === 2) { itemSound(); spellFx.text(overPos(2.1), '+ helmet of the deep', '#9adfff', { h: 0.18 }); } else questSound(); } }
+      { const all = Object.values(inv.data.townHunts || {}), t = [all.filter((h) => h.s > 0).length, all.filter((h) => h.s === 2).length], was = townHunts; townHunts = t; if (was && t[1] > was[1]) questSound(); else if (was && t[0] > was[0]) itemSound(); }
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
       const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count }, did: k.did, on: k.on };   // Grizzly Adams' missions
+      { const n = questsReady(), was = ready; ready = n; if (was != null && n > was) itemSound(); }   // F227: that was the last one
       if (inv.data.leftTutorial) inv.data.mainlandReached = true;
       cardFollow(); news();
       if (areaLoading || !world || !hqHere) return;
@@ -74115,7 +74125,7 @@ globalThis.__llSleep = { stamina, staminaMul, staminaRegen, sleepSpot, nearBed, 
   setOutfit: (k) => setOutfit(k), damage: (c, n) => damageCreature(c, n), lootAll: () => lootAll(), gainExp: (c) => gainExp(c), sw: (k) => switchArea(k), tp: (v) => teleportTo(v), places: () => placeGroups() };
 /** a kill of mine, or of a party member close by (Q59), for every quest that counts kills */
 function questKills(c) {
-  const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900);
+  const ready = questsReady(), k = kitno.onKill(c.def.name); if (k) killNote('Mission: ' + k, kitno.done() ? 2.8 : 1.6, 900, questsReady() > ready);
   const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000);   // v0.7.105: the captain's rat job
   hqKill(c);   // v0.7.328: the home island quest's guardian and camps
   const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400);   // v0.7.220: the Oracle's outfit hunts
