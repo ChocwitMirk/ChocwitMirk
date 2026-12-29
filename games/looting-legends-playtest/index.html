@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.523 — 12/28/2026</title>
+<title>Looting Legends Movement Lab — v0.7.524 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7210,10 +7210,12 @@ const FULL_MAX = 1200;   // seconds of fullness at most (Tibia)
 // F206: the note after the classes' things were put together. The page shows it as a window, the server says it as a line
 const petLabel = (r) => (typeof r === 'string' ? r : r.name ? `${r.name} (${r.kind})` : r.kind);
 const listOf = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
+/** F210: "let one go first" isn't enough while others wait: they come first (Inventory.petsBack) */
+const restLine = (rest) => (rest && rest.length ? ` But ${listOf(rest.map(petLabel))} ${rest.length > 1 ? 'wait' : 'waits'} for room already, and ${rest.length > 1 ? 'come' : 'comes'} first.` : '');
 function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
   const one = away === 1;
   return [
-    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level and your skills stay with each class.']] : []),
+    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level, your skills and your blessings stay with each class.']] : []),
     ...(away ? [['In your chest', `${one ? 'One thing' : away + ' things'} didn't fit and went to your chest. Any depot in a town opens it, and so does the chest in your house. ${one ? 'It is the last one' : 'They are the last ones'} in there.`]] : []),
     ...(shards.length ? [['In soul shards', `Three pets can follow you. ${listOf(shards)} ${shards.length > 1 ? 'are each' : 'is'} in a soul shard, in your backpack or your chest.`]] : []),
     ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
@@ -7257,6 +7259,7 @@ class Inventory {
     if (this.apart) return;
     const L = this.L, all = Object.values(this.data.legends), had = Math.max(0, ...all.map((O) => ((O && O.pets) || []).length));
     if (all.filter((O) => O && ((O.bag || []).length || (O.pets || []).length || O.bank > 0)).length > 1) this.toldJoin = true;   // F206: the first time, for joinTold
+    this.mergeStacks();   // L176: spears that still have a slot each become one stack first, or the join counts them as one
     for (const O of Object.values(this.data.legends)) if (O && O !== L) this.joinThings(L, O);
     this.fitPets(L, had);
   }
@@ -7276,9 +7279,9 @@ class Inventory {
       if (isHundreds(id)) { if (first) put(id, os[id] || 1); } else if (!it || !it.stack) put(id, 1);
       else if (first) put(id, Math.max(os[id] || 1, bag.filter((b) => b === id).length));   // (before v0.7.292 spears had a slot each)
     }
-    for (const k of ['safe', 'safe2']) if (F[k]) {   // the safe pockets are the backpack's
+    for (const k of ['safe', 'safe2']) if (F[k] != null) {   // the safe pockets are the backpack's (L176: 0 is an item too, the Destroy Magic Wall rune)
       const n = (O.safeN && O.safeN[k]) || 1;
-      if (E[k]) put(F[k], n); else { E[k] = F[k]; if (O.safeN && O.safeN[k]) (L.safeN || (L.safeN = {}))[k] = n; }
+      if (E[k] != null) put(F[k], n); else { E[k] = F[k]; if (O.safeN && O.safeN[k]) (L.safeN || (L.safeN = {}))[k] = n; }
     }
     if (F.pack) {   // the bigger one on your back
       const cap = (id) => (itemById(id) || {}).cap || 0;
@@ -7519,7 +7522,7 @@ class Inventory {
   }
   unequip(slot) {
     const L = this.L;
-    if (!L.equip[slot]) return null;
+    if (L.equip[slot] == null) return null;   // L176: not `!`, the Destroy Magic Wall rune is item 0
     if (slot === 'safe' || slot === 'safe2') {   // v0.7.392: the whole stack comes back
       if (!this._backToBag(L.equip[slot], this.pocketCount(slot))) return 'Your backpack is full.';
       delete L.equip[slot]; if (L.safeN) delete L.safeN[slot]; this.changed(); return null;
@@ -7538,11 +7541,11 @@ class Inventory {
     if (id == null) return;
     if (isHundreds(id)) return;   // v0.7.140: coins don't go in the safe pocket (v0.7.145: nor small stones)
     // v0.7.284: with the second pocket (Pack Lashing rank 3) a right-click fills the empty one first
-    const k = key || (L.equip.safe && this.perks.safe2 && !L.equip.safe2 ? 'safe2' : 'safe');
+    const k = key || (L.equip.safe != null && this.perks.safe2 && L.equip.safe2 == null ? 'safe2' : 'safe');
     // v0.7.392: a stack goes in whole, with its number, and what was in the pocket comes back whole
     const it = itemById(id), n = it && it.stack ? this.count(id) : 0, st = L.stack || (L.stack = {}), was = L.equip[k], wi = itemById(was), wn = this.pocketCount(k);
     L.bag.splice(i, 1); if (n) delete st[id];
-    if (was) { if (wi && wi.stack && L.bag.includes(was)) st[was] = (st[was] || 1) + wn; else { L.bag.splice(i, 0, was); if (wi && wi.stack) st[was] = wn; } }
+    if (was != null) { if (wi && wi.stack && L.bag.includes(was)) st[was] = (st[was] || 1) + wn; else { L.bag.splice(i, 0, was); if (wi && wi.stack) st[was] = wn; } }
     L.equip[k] = id;
     if (n) (L.safeN || (L.safeN = {}))[k] = n; else if (L.safeN) delete L.safeN[k];
     this.changed();
@@ -7747,7 +7750,7 @@ class Inventory {
   }
 }
 
-return { petLabel, listOf, joinRows, COOK, COOK_MAT, COOK_NAME, COOK_REACH, COOK_FIRES, cookFires, get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { petLabel, listOf, restLine, joinRows, COOK, COOK_MAT, COOK_NAME, COOK_REACH, COOK_FIRES, cookFires, get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -8299,7 +8302,7 @@ NPCS['Farmer John'] = {
   keywords: [
     { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
-    { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets are all you can keep. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
+    { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets can follow you. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
     { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
     ...FARM_SHOP(),
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
@@ -8439,7 +8442,7 @@ NPCS["Farmer's Catalog"] = {
 NPCS['The Oracle'] = {
   name: 'The Oracle', still: true, muteSpeech: true, answerOnlyWhenAsked: true,
   greet: '|PLAYERNAME|, I have watched you grow. Who will you be? Choose a vocation below, or ask me about vocations or add-ons.',
-  farewell: 'Go well, |PLAYERNAME|. Come back to me whenever you wish to change.', walkaway: 'Come back when you are ready to choose.',
+  farewell: 'Go well, |PLAYERNAME|. Come back to me whenever you seek another road.', walkaway: 'Come back when you are ready to choose.',
   keywords: [
     { keywords: ['vocation', 'vocations', 'class', 'classes', 'help'], action: 'info', topic: 'oracle-help', text: '', children: [] },
     { keywords: ['add-ons', 'add-on', 'addons', 'addon', 'outfit', 'hunt'], action: 'info', topic: 'oracle-addons', text: '', children: [
@@ -12150,6 +12153,13 @@ class Input {
     // anywhere else it stops waiting, so a tab or another slot can still be clicked.
     const take = (e, code) => { e.preventDefault(); e.stopImmediatePropagation(); this._finishRebind(code); };
     let menuUntil = 0;
+    // F208: a browser takes the mouse back as long as Escape is down, and that opened the settings again. See requestLock.
+    this._on(window, 'keydown', (e) => { this.escDown = codeFor(e) === 'Escape'; }, true);
+    this._on(window, 'keyup', (e) => {
+      if (codeFor(e) !== 'Escape') return;
+      this.escDown = false;
+      if (this.lockAfterEsc) { this.lockAfterEsc = false; if (!(this.mouseBusy && this.mouseBusy())) this.requestLock(); }
+    }, true);
     this._on(window, 'keydown', (e) => { if (this.rebinding && !e.repeat) take(e, codeFor(e)); }, true);
     this._on(window, 'mousedown', (e) => { if (this.rebinding && e.button) { if (e.button === 2) menuUntil = performance.now() + 1500; take(e, 'Mouse' + e.button); } }, true);
     this._on(window, 'click', (e) => {
@@ -12166,7 +12176,7 @@ class Input {
       this.device = 'keyboard';
     });
     this._on(window, 'keyup', (e) => this.keys.delete(codeFor(e)));
-    this._on(window, 'blur', () => this.keys.clear());
+    this._on(window, 'blur', () => { this.keys.clear(); this.escDown = this.lockAfterEsc = false; });
     this._on(this.target, 'mousedown', (e) => {
       const code = 'Mouse' + e.button;
       if (e.button === 1) e.preventDefault();          // no autoscroll: the middle button is the heavy attack
@@ -12214,6 +12224,8 @@ class Input {
 
   /** ask the browser for the mouse. byClick: a click on the view asks, so when that is refused, the buttons play without it */
   requestLock(byClick = false) {
+    if (byClick) this.escDown = this.lockAfterEsc = false;
+    else if (this.escDown) { this.lockAfterEsc = true; return; }   // F208: closed with Escape: when the key comes up
     this.lockByClick = byClick;
     try {
       const p = this.target.requestPointerLock && this.target.requestPointerLock({ unadjustedMovement: true });
@@ -19650,7 +19662,7 @@ class ServerItems {
     const { inv, invUI } = this, bag = (op, more) => (i) => (inv.L.bag[i] == null ? null : this._ask(op, 'bag:' + i, inv.L.bag[i], more));
     inv.equipFromBag = bag('equip');
     inv.equipToSlot = (i, slot) => bag('move', { to: 'slot:' + slot })(i);
-    inv.toSafe = (i, key) => bag('move', { to: 'slot:' + (key || (inv.L.equip.safe && inv.perks.safe2 && !inv.L.equip.safe2 ? 'safe2' : 'safe')) })(i);
+    inv.toSafe = (i, key) => bag('move', { to: 'slot:' + (key || (inv.L.equip.safe != null && inv.perks.safe2 && inv.L.equip.safe2 == null ? 'safe2' : 'safe')) })(i);
     inv.toChest = bag('move', { to: 'chest:0' });
     inv.fromChest = (i) => (inv.data.chest[i] == null ? null : this._ask('move', 'chest:' + i, inv.data.chest[i], { to: 'bag:0' }));
     inv.unequip = (slot) => (inv.L.equip[slot] == null ? null : this._ask('unequip', 'slot:' + slot, inv.L.equip[slot]));
@@ -31810,7 +31822,7 @@ class Hud {
       this.rnGem.style.background = icon ? `center / 150% no-repeat url(${icon})` : c;
       this.rnGem.classList.toggle('stone', !!icon);
       this.rnName.textContent = r.name;
-      const kindTxt = { missile: r.burn ? 'burns' : 'missile', area: 'blast', field: 'magic field', heal: 'healing', chameleon: 'copies what you face', wall: 'solid wall ' + r.duration + ' s', paralyze: 'slows a creature', convince: 'tames a creature', animate: 'raises a skeleton', destroyfield: 'clears fields', destroywall: 'breaks walls', disintegrate: 'clears corpses', cure: 'cures poison', blank: 'blank' }[r.kind];
+      const kindTxt = { missile: r.burn ? 'burns' : 'missile', area: 'blast', field: 'magic field', heal: 'healing', chameleon: 'copies what you face', wall: 'solid wall ' + r.duration + ' s', paralyze: 'slows a creature', convince: 'tames a creature', animate: 'raises a skeleton', destroyfield: 'clears fields', destroywall: 'breaks walls', disintegrate: 'clears corpses', cure: 'cures poison', blank: 'blank', prison: 'walls all around, ' + r.duration + ' s', polymorph: 'turns creatures into chickens', drunk: 'makes creatures drunk', stealth: 'hides you from creatures' }[r.kind];
       this.rnInfo.textContent = `${kindTxt} · lvl ${r.lvl || 0} · magic ${r.maglv} · ×${st.charges} · ${st.sel + 1}/${list.length}`;
       this.rnEl.classList.toggle('locked', kit.magic < r.maglv || kit.level < (r.lvl || 0));
       this.rnKeys.textContent = keys;
@@ -48192,7 +48204,7 @@ body.touch .inv-ask .inv-opts{max-height:min(60vh,420px,calc(100vh - 190px))}bod
 @media (max-height:480px) and (orientation:landscape){body.touch .inv-ask>div{max-width:min(420px,96%);padding:10px 14px}body.touch .inv-ask p{margin-bottom:8px}body.touch .inv-ask .inv-opts{grid-template-columns:repeat(3,minmax(88px,1fr));max-height:calc(100vh - 150px)}}
 #npc-chat .npc-shop-tabs{display:flex;gap:6px;margin:4px 0 6px}#npc-chat .npc-shop-tabs button{flex:1;padding:6px 0;border-radius:5px;border:1px solid #8a6a32;background:#2a1d0e;color:#f3e3bd;font-weight:800;cursor:pointer}#npc-chat .npc-shop-tabs button.on{background:#8a6a32;color:#fff}
 #npc-chat .npc-shop .row .sellbtns{display:flex;gap:4px;white-space:nowrap}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
-.pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
+.pad-item-info{position:sticky;bottom:0;z-index:3;margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:#20150a;color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}#inv.with-pad .bgrid .bslot{scroll-margin-bottom:64px}
 .inv-party{margin:6px 0}.inv-party .party-list{list-style:none;margin:4px 0;padding:0 6px;color:#f3e3bd;font-size:13px}.inv-party .party-list li{padding:2px 0}.inv-party .party-list button{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #8a6a32;background:#3a2810;color:#ffe9b8;cursor:pointer}
 .ico-sm{transform:scale(.8)}
 .ico-small{font-size:.68em;display:inline-block;transform:translateY(8%)}
@@ -48360,6 +48372,15 @@ class InventoryUI {
     if (r) this.toast(r);
     this.closeAsk();
   }
+  /** F209: with a controller, a thing that goes to the chest or comes out of it makes one list shorter and the other longer. The highlight stays
+   *  at its place in its own list (the last thing, when there is nothing after it): it went to the next button on the page, so pressing A
+   *  again closed the chest or opened build mode */
+  stayAt() {
+    if (!this.padMode || this.ask || this._shownPi !== this.pi || !/^(bag|chest):/.test(this._on || '')) return;
+    const [list, at] = this._on.split(':'), near = this._btns().map((b, i) => [i, b.dataset.a.split(':')]).filter(([, [a]]) => a === list);
+    const to = near.findLast(([, [, v]]) => +v <= +at) || near[0];
+    this.pi = to ? to[0] : Math.max(0, this._btns().findIndex((b) => b.dataset.a === (list === 'chest' ? 'chestToggle' : 'slot:pack')));
+  }
   highlight(scrolling = false) {
     const btns = this._btns();
     btns.forEach((b, i) => b.classList.toggle('pfocus', i === (this.pi || 0) && this.padMode)); this.el.classList.toggle('with-pad', !!this.padMode);   // L41: the Ability Tree shows what the star you're on does
@@ -48373,7 +48394,7 @@ class InventoryUI {
     text.textContent=this.padMode && b ? b.title : '';text.hidden=!text.textContent;
     // only bring the highlight into view when it moves (v0.7.148: so the right stick can scroll away from it)
     if (b && this.padMode && !scrolling && this._shownPi !== this.pi) b.scrollIntoView({ block: 'nearest' });
-    this._shownPi = this.pi;
+    this._shownPi = this.pi; this._on = b && b.dataset.a;
   }
 
   _drop(from, to) {
@@ -48416,7 +48437,7 @@ class InventoryUI {
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else this.closeAsk(); return; }
     if (this.ask) return;
     if (a === 'party' && this.onParty) { this.onParty(b.dataset.a.slice(6)); this.render(); return; }   // v0.7.158: the party section
-    if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
+    if (a === 'tab') { this.tab = v; this.pi = Math.max(0, this._btns().indexOf(b)); this.mapPan = null; this.render(); }   // F209: the highlight stays on the tab, for the next one
     else if (a === 'mapzoom' && this.automap) {                       // v0.7.108: the map's zoom, 1 to 6 pixels a metre
       const Z = [1, 2, 3, 4, 6], k = Z.indexOf(this.automap.zoom);
       this.automap.zoom = Z[Math.max(0, Math.min(Z.length - 1, (k < 0 ? 1 : k) + (v === 'in' ? 1 : -1)))];
@@ -48474,7 +48495,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills and attack points.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -48523,7 +48544,7 @@ class InventoryUI {
       <div class="tree-branches">${labels.map((label) => `<span>${label}</span>`).join('')}</div>
       <div class="tree-sky"><svg class="tree-art" viewBox="${TREE_VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${constellationTree()}</svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${roots}${edges}<circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="3" fill="#c5d8ff" opacity=".3"/><circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="1.6" fill="#edf5ff"/></svg>${stars}</div>
       ${detail}
-      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : touchUi() ? 'Tap a star to see what it does and to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
+      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : touchUi() ? 'Tap a star to see what it does and to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests. All your classes share this tree, and each of them earns points for it.</small>
     </section>`;
   }
 
@@ -48595,10 +48616,10 @@ class InventoryUI {
     // Grey bevelled squares with a faint outline of what goes there; the item's name shows when you point at it.
     const slotDef = (k) => SLOTS.find((x) => x.key === k);
     const slot = (k) => {
-      const s = slotDef(k), id = L.equip[k];
-      const label = k === 'weapon' && !id && leg ? leg.weapon : s.label;
-      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${id ? esc((itemById(id) || { name: '?' }).name) : label}">
-        ${id ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
+      const s = slotDef(k), id = L.equip[k], full = id != null;   // L176: item 0 is the Destroy Magic Wall rune
+      const label = k === 'weapon' && !full && leg ? leg.weapon : s.label;
+      return `<button class="islot t-${k}${full ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${full ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${full ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${full ? esc((itemById(id) || { name: '?' }).name) : label}">
+        ${full ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
     const stat = (label, value, title) => `<div class="pd-stat" title="${title}"><small>${label}</small><b>${value}</b></div>`;
@@ -48607,7 +48628,7 @@ class InventoryUI {
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
-      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? this.padMode ? ' (A: use)' : touchUi() ? '' : ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
+      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${this.chestOpen && this.padMode ? ' (A: to the chest)' : itemById(id) && itemById(id).kind ? this.padMode ? ' (A: use)' : touchUi() ? '' : ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
     }
     // v0.7.116: the backpack is a Tibia container: its name and how full it is on top, the slots in rows you scroll
     const packIt = L.equip.pack && itemById(L.equip.pack);
@@ -48616,7 +48637,7 @@ class InventoryUI {
       : (inv.level < 8 ? `${size} slot${size === 1 ? '' : 's'}: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
-      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
+      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)}${this.padMode ? ' (A: to the backpack)' : touchUi() ? '' : ' (click: to backpack)'}">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || `<em>Empty. With the chest open, ${this.padMode ? 'press A on' : touchUi() ? 'tap' : 'click'} a backpack item to store it.</em>`}</div>` : '';
     // v0.7.125 (owner): no "Switch character" in the inventory: the class list shows only while the Oracle is asking (later also the Mainland)
     const legends = LEGENDS.filter((l) => this.canUseClass(l.key)).map((l) => {
       const d = inv.data.legends[l.key];
@@ -48646,7 +48667,7 @@ class InventoryUI {
         <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : touchUi() ? "Tap to use or wear · Hold your finger on an item for its options (safe pocket, loot list, drop) · Hold it on the backpack slot to drop the whole backpack" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
         ${this.partyHtml ? this.partyHtml() : ''}
-        ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
+        ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your classes"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
         <button class="inv-quest inv-build" data-a="build" title="Build walls, floors, doors and more. Getting attacked turns it off."><span aria-hidden="true">🔨</span> ${this.buildOn && this.buildOn() ? 'Leave build mode' : 'Build mode'}</button>
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
@@ -48659,6 +48680,7 @@ class InventoryUI {
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
     this.placeAsk();
+    this.stayAt();
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
@@ -49039,7 +49061,7 @@ class Npcs {
 
   // ---- conversation
   open(npc) {
-    this.talking = npc; this.sel = 0; this.log = [];
+    this.talking = npc; this.sel = 0; this.log = []; this._selNode = this._selFocus = undefined;   // F209: the first topic again, not Yes, also after another talk
     this.el.hidden = false;
     this.onOpen && this.onOpen();
     this.playerSay('hi');
@@ -52612,7 +52634,7 @@ function huntKill(L, key, kind) {
 /** what the Oracle says, step 'ask' (also hands the finished one over) or 'yes', to someone in this area: { text, ask?, changed?, earned?: the hunt } */
 function huntTalk(L, key, step, area) {
   const H = addonHunts(key);
-  if (!H.length) return { text: 'Choose a vocation first. Then we can speak of add-ons.' };
+  if (!H.length) return { text: 'A human earns no add-ons. Choose a vocation, or play as one you have been, and we can speak of them.' };
   const b = huntBook(L), on = H.find((h) => h.tag === b.on), next = H.find((h) => !b.done.includes(h.tag));
   if (step === 'yes') {
     if (on || !next) return { text: 'Ask me about add-ons.' };
@@ -52661,7 +52683,8 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you wear, and your level, skills and attack points, stay with the human you are now. Your backpack, your gold and your pets come along. You can be that human again whenever you are in a temple, in your house or in another safe place. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    const now = s.current === 'none' || !s.current ? 'human' : (ORACLE_CLASSES.find((l) => l.key === s.current) || { name: 'human' }).name;   // F210: from one class to another she said nothing about it
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. What you wear, and your level, skills and attack points, stay with the ${now} you are now. Your backpack, your gold and your pets come along. You can be that ${now} again whenever you are in a temple, in your house or in another safe place. Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -52703,12 +52726,12 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.523';   // v0.7.523: a window tells old players where their things and pets went when their backpacks were joined
+const VERSION = '0.7.524';   // v0.7.524: no more lost runes in the safe pocket and lost old spears, Escape keeps the settings closed, a controller stays where it was, words that fit the shared backpack
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/28/26';     // mm/dd/yy
+const BUILD_DATE = '12/29/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -53184,8 +53207,7 @@ class Menu {
       parts = [{ html: `<div class="group"><h4>Outfit</h4>
           <p class="note">Your basic human outfit. Sew each piece from fiber (pull it from bushes) on your <b>Home Island</b>, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' — go home to sew'}. A class outfit is worn instead of these.</p>
           ${rows}
-          ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}
-          <p class="note">Coming later, as in Tibia: more outfits for each class (Knight, Ranger, Sorcerer, Druid…) and their add-ons, earned through quests.</p></div>`,
+          ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}</div>`,
         bind: () => {
           this.root.querySelectorAll('[data-sew]').forEach((b) => { b.onclick = () => { C.sew(b.dataset.sew); this.render(); }; });
           this.root.querySelectorAll('[data-cl]').forEach((b) => { b.onclick = () => { C.color(b.dataset.cl, b.dataset.c); this.render(); }; });
@@ -58010,7 +58032,7 @@ const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { petLabel, listOf, joinRows, Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { petLabel, listOf, restLine, joinRows, Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_REACH, reachOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -62922,7 +62944,7 @@ function levelNotices() {
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
-      ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
+      ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later. Between those you have been you change in any temple, in your house or in another safe place (inventory, Skills tab).'],   // v0.7.124: the class is chosen at the Oracle
       ...(inv.data.leftTutorial ? [] : [['The way up to her', oracleWay()]]),
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
@@ -62932,7 +62954,7 @@ function levelNotices() {
     mark('pvpSoon' + PROTECT_LEVEL); if (ONLINE) mark(NEW_RULES);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
       ...FIGHT_RULES,
-      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
+      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
       ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
@@ -63654,7 +63676,7 @@ function followerFull() { return Math.max(creatures.pets.length, petList().lengt
 // F193: it said to put one in a soul shard, and no wolf, bear or sheep fits in one. The server says the same (src/pets.mjs)
 function petsFull() {
   const L = petList(), away = L.filter((r) => !petHere(r)).length;
-  return `You already have ${MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((r) => filledShardOf(r.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).`;
+  return `You already have ${MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((r) => filledShardOf(r.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).${restLine(inv.L.petsRest)}`;
 }
 /** out of a shard or back from the dead it comes with you, whatever it was told before: told to stay, it stood on another island (F193) */
 function petAlong(rec) { Object.assign(petCmd(rec), { move: 'follow', go: null, stay: null }); return rec; }
@@ -65414,7 +65436,7 @@ function necroTalk(step) {
   if (step === 'ask') return { text: `Your ${name}, level ${petLevel(rec)}. Its soul still clings to the shard. ${price.toLocaleString()} gold, and I pour it back into flesh. Shall I?`, ask: true };
   if (inv.gold < price) return { text: `${price.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}. The dead are patient; I am not.` };
   const full0 = filledShardOf(rec.kind), room = Math.max(creatures.pets.length, petList().length) < MAX_FOLLOWERS;
-  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and your ${name} is too big for a shard. Come back when there is room.` };
+  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and your ${name} is too big for a shard. Come back when there is room.${restLine(inv.L.petsRest)}` };
   inv.spendGold(price);
   inv.takeOne(at); D.shift();
   rec.hp = null;
@@ -68083,7 +68105,7 @@ function hintContext(act) {
   if (menu.open) return null;
   if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
-  if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
+  if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : invUI.chestOpen ? 'Store / take' : 'Wear / use'], ...(invUI.pickHook ? [] : [['padX', 'Options']]), ['padBack', 'Close']] };
   if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', build.decorOn ? 'Choose a decoration' : 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', build.decorOn ? 'Decor Book' : 'Material'], ['buildDecor', build.decorOn ? 'Back to building' : 'Decorate'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
   if (wheel.isOpen && wheel.pet && input.device === 'gamepad') return {};   // H2: the line under the wheel says it all, this strip lay behind it
@@ -68158,6 +68180,7 @@ function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showR
 let askEl = null;
 /** L170: something is open that needs the mouse itself, so the game doesn't take it back for turning the camera */
 const mouseBusy = () => menu.open || invUI.open || craftUI.open || !!npcs.talking || !!askEl || !reportEl.hidden;
+input.mouseBusy = mouseBusy;   // F208
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (askEl || !reportEl.hidden)) input.releaseLock(); });   // the browser gave it a moment after a note or a question opened: their buttons need it
 function askFirst(title, text, yes, no, run) {
   if (askEl) askEl.close(true);
@@ -68176,7 +68199,9 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
   for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
   const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
   // what a killed raider had taken: a friend has it, or it was on the body (you get told if a friend takes it later)
-  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.chest ? 'back in the chest' : g.owner ? (who || 'you') + ' took it back' : g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
+  const back = new Map();   // F207: one friend may have won back the same thing from several raiders
+  for (const g of r.saved || []) { const k = g.id + '|' + (g.chest ? 1 : g.owner ? '' : g.by || 0), q = back.get(k); if (q) q.n += g.n; else back.set(k, { ...g }); }
+  const saved = [...back.values()].map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.chest ? 'back in the chest' : g.owner ? (who || 'you') + ' took ' + (g.n > 1 ? 'them' : 'it') + ' back' : g.by ? escHtml(g.by) + ' took ' + (g.n > 1 ? 'them' : 'it') : 'on the raider\'s body'})`).join(', ');
   showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
     ...(who && live ? [['Farm', `${who}'s`]] : []),
     ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed ? 'Driven off' : r.stolen.length ? 'They got away' : 'They gave up', timeout: 'They gave up', left: `${who || 'You'} ${r.cut ? 'lost the connection' : 'left'}` }[r.outcome] || r.outcome]] : []),
@@ -68305,7 +68330,7 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
     // gives your the first outfit when you ask about classes"): your class outfit's style, hat and add-ons, here whenever you like
     // v0.7.191: the class outfit's style, hat and add-ons are in the outfit window (the inventory's Outfit button)
     const k = state.outfit;
-    const cls = !k || k === 'none' ? `<p class="inv-hint">${classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
+    const cls = !k || k === 'none' ? `<p class="inv-hint">${!noClassYet() ? 'Your class outfits belong to your classes. The human wears what you sew.' : classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
     return cls + `<p class="inv-hint">Sew each piece from fiber (pull it from bushes) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
       ${rows}
       ${any ? `<button class="btn of-wear" data-a="of:wear" title="Wear or take off your sewn clothes">${W.wear !== false ? '✔ Wearing my clothes' : '✘ Not wearing my clothes'}</button>` : ''}
@@ -69500,7 +69525,7 @@ menu.ctx.worldTools = () => [
     ['w-hq', 'Home island quest: skip to the next chapter', () => { hqSkip(); return true; }],   // v0.7.328
     ['w-train', 'Fill training time (1 hour)', () => { trainState().bank = TRAIN_CAP; inv.save(); hud.toast('Training time: ' + trainWords(trainLeft()) + '.', 1.4); return true; }],   // v0.7.326
     ['w-sk', 'Gain 5 in every fighting skill', () => { const L = inv.L; for (const k of Object.keys(L.skills)) L.skills[k] += 5; inv.changed(); hud.toast('Skills +5.', 1.4); return true; }],
-  ], note: (() => { const L = inv.L, sk = L.skills || {}; return `${syncKit().cls}: level ${inv.level} · magic level ${L.mlvl || 0} · fist ${sk.fist} · club ${sk.club} · sword ${sk.sword} · axe ${sk.axe} · distance ${sk.distance} · shielding ${sk.shielding}. Every class keeps its own; change class on your Home Island.`; })() },
+  ], note: (() => { const L = inv.L, sk = L.skills || {}; return `${syncKit().cls}: level ${inv.level} · magic level ${L.mlvl || 0} · fist ${sk.fist} · club ${sk.club} · sword ${sk.sword} · axe ${sk.axe} · distance ${sk.distance} · shielding ${sk.shielding}. Every class keeps its own; change class in the inventory's Skills tab, in a safe place.`; })() },
   { title: 'Save', items: [
     ['w-newgame', 'Start a new game (deletes this browser\'s Looting Legends save)', () => {
       if (!confirmNewGame()) return true;
