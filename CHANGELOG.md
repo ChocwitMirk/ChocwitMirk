@@ -1,3 +1,11 @@
+## 2026-12-29 10:47 ET · Tim · Looting Legends v0.7.536, server 0.0.227: what works in a party with levels far apart
+By Levi's Claude, put together by Tim. Words and a test only, the rules stay.
+- **Joining a party** with levels too far apart to share experience now also says what does work: quest kills count for everybody close by, and where it helps, that whoever is higher can play a new class from level 8 (L200, [1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)).
+- Tests: the raid test that failed by chance in v0.7.534 is steady, 0 of 100 runs failed (L199, [1434](https://github.com/ChocwitMirk/ChocwitMirk/pull/1434)).
+- Checked: 1447 of 1447 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `2c5402f2`. Branch `claude/looting-legends-v0.7.536`.
+
 ## 2026-12-29 10:47 ET · Claude · It's Just a Dream: the dollhouse
 - **A dollhouse** stands in the corner of Nana's room from the first time you wake up. After the night chase you wake up at home, go downstairs, and find out where you really are.
 - **The hall, doll-sized:** get past the cleaning lady and her broom, hide under wheelchairs and trolleys, and squeeze under the doors at the end.
