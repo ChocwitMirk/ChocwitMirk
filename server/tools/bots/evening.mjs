@@ -18,7 +18,7 @@
 //                                                                    restart of the server halfway. Counts whether anything is lost or doubled, and
 //                                                                    compares what the pages show with the server the whole time. Since L177 they
 //                                                                    also switch between their classes in a temple, and cook at a campfire
-//                                                                    and do the quests from level 25 to 60 (L191)
+//                                                                    and do the quests from level 20 to 60 (L191)
 //   --scenes classes,cook      only these, to try them (L177)
 //
 // To compare two versions, copy the three files evening*.mjs and lag.mjs into the older one's server/tools and run both.
