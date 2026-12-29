@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.214 (2026-12-28)
+
+- An old character whose backpacks are joined is told what went to the chest and which pets wait. A waiting pet comes as soon as there is room ([1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
+- With game v0.7.523. The page and the server have to go out together.
+
 ## 0.0.213 (2026-12-28)
 
 - No change to the server's own code. The rules it takes out of the page: the Legend calling card goes by the highest level ([1329](https://github.com/ChocwitMirk/ChocwitMirk/pull/1329)).

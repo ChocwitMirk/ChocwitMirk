@@ -1,3 +1,11 @@
+## 2026-12-28 22:45 ET · Tim · Looting Legends v0.7.523, server 0.0.214: old players are told where their things and pets went
+Since v0.7.521 all classes share one backpack. Nothing is lost when an old character's backpacks are joined, but it could look like it. By Freddy (F206, [1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
+- **A window** says what the classes share, how many things went to the chest and where it opens, and which pets wait. Before, it was one line for five seconds.
+- **Pets that wait for room** are named in the inventory, and come by themselves once there is room.
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `a0a5ea69`. Branch `claude/looting-legends-v0.7.523`.
+
 ## 2026-12-28 22:05 ET · Tim · Looting Legends v0.7.522, server 0.0.213: faster drawing, small touch screens put in order
 Freddy's work after v0.7.521, put together by Tim.
 - **Speed:** 21% fewer draw calls at 35 places, 34 to 43% fewer in Svargrond, looking the same ([1326](https://github.com/ChocwitMirk/ChocwitMirk/pull/1326)).
