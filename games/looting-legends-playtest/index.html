@@ -18726,7 +18726,7 @@ const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead'
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
   let f = 0; FLAGS.forEach((k, i) => { if (a[k]) f |= 1 << i; });
-  const out = [num(a.speed), num(a.vy), f, num(a.airTime), num(a.dodgeU), a.block | 0, num(a.light, 0), ((a.clip && a.clip.n) | 0) % 1000].join(',');
+  const out = [num(a.speed), num(a.vy), f, num(a.airTime), num(a.dodgeU), a.block | 0, num(a.light), ((a.clip && a.clip.n) | 0) % 1000].join(',');
   const c = a.clip, o = (v) => (v == null || !Number.isFinite(+v) ? '' : num(v));
   const clip = c && c.name && /^[\x21-\x2b\x2d-\x7e]{1,40}$/.test(c.name) ? [c.name, (c.loop ? 1 : 0) | (c.hold ? 2 : 0), o(c.from), o(c.to), o(c.speed), o(c.fade)] : null;
   const more = [a.flip > 0 && a.flip < 1 ? num(a.flip) : '', Array.isArray(a.act) ? a.act[0] + a.act.slice(1).map((v) => num(v)).join(';') : '', a.hand > 0 ? a.hand | 0 : ''];   // L45, L88
