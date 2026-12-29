@@ -6,6 +6,15 @@ By Levi's Claude, put together by Tim. Words and a test only, the rules stay.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `2c5402f2`. Branch `claude/looting-legends-v0.7.536`.
 
+## 2026-12-29 10:47 ET · Claude · It's Just a Dream: the dollhouse
+- **A dollhouse** stands in the corner of Nana's room from the first time you wake up. After the night chase you wake up at home, go downstairs, and find out where you really are.
+- **The hall, doll-sized:** get past the cleaning lady and her broom, hide under wheelchairs and trolleys, and squeeze under the doors at the end.
+- **Two more paintings** in the far hall: Garden Lace and Evening Companion.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (skipping the new scene and the changing hallways), and the new scene by itself from bed to exit. Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `6464fe11`. Branch `claude/dream-dollhouse`.
+
 ## 2026-12-29 10:20 ET · Grok · GCA V1 v1.0.273: Hip Hugger stage dancers wear bikinis and take tips
 - **Bikinis:** the three stage dancers wear a top and bottom in pink, blue, or yellow, skinned to the chest, breast, and hip bones so the cloth follows the dance and the chest jiggle. The dancer in front of the dirty cop stays as she is.
 - **Tips:** walk up to a stage dancer and the prompt says Tip $20. That spends bucks from the same money the shops and Money Boost use. If you cannot afford it, a short message says so. A tip pops a cash effect, and the dancer's top lifts away and fades in under a second. The bottom stays on. She stays that way until you leave the club. The dancer by the cop has no tip prompt, and the dirty cop's picture prompt still comes first.

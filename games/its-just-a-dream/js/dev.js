@@ -14,7 +14,8 @@ export const PLACES = [
   [21, 'The soft floor', []], [11, 'Christmas memory', []], [22, 'The three ladies', []],
   [12, 'Hallway C, supper', [['The hungry man eats too fast', h => h.put(8.2, 6.4, 5, 5.4)], ['The blue screen', h => { h.put(12, 9.6, 16, 9.6); h.later(1.2, () => h.crash()); }]]],
   [2, 'Night', [['The hungry man, the third time', h => { h.torch(); h.put(18.4, 6.7, 21.7, 5.9); }], ['The doll room, Ring Around the Rosie', h => { h.torch(); h.put(26.4, 11.6, 25.2, 11.4); }], ['The room where it drips', h => { h.torch(); h.put(26.4, 7.8, 25.2, 7.8); }], ['The vest man\'s clock runs backwards', h => { h.torch(); h.S.vestDoor.want = 1; h.put(26.2, 13.8, 30, 13.2); }], ['The TV warning', h => { h.torch(); h.put(17, 8.4, 13.9, 9.2); }], ['Nana\'s hair, then the church bell and the chase', h => { h.torch(); if (h.S.hairDoor) { h.S.hairDoor.locked = false; h.S.hairDoor.onTry = null; h.S.hairDoor.want = 1; } h.put(10.2, 8.2, 10.9, 9.6); }]]],
-  [15, 'False waking: Nana\'s room again', []], [17, 'False waking: upside down', []], [19, 'False waking: the maggots', []], [18, 'False waking: at night', []],
+  [23, 'Home, and out of the dollhouse', [['Downstairs, before the missing wall', h => h.S.jump('down')], ['On the floor of Nana\'s room', h => h.S.jump('room')], ['In the hall with the cleaning lady', h => h.S.jump('hall')], ['The last stretch, she always sees you', h => h.S.jump('end')]]],
+  [15, 'False waking: out from under her bed', []], [17, 'False waking: upside down', []], [19, 'False waking: the maggots', []], [18, 'False waking: at night', []],
   [20, 'The hallways that change', [['The clock is here', h => { h.S.dbg.halls = 12; }]]],
   [13, 'Hallway D, medical', [['The operation', h => { if (h.S.theatre) h.S.theatre.want = 1; h.put(16, 9.4, 16.4, 5.5); }]]],
   [16, 'The blanket memory', []], [3, 'The maze', []], [14, 'Hallway E, for real', []], [4, 'The long room', []], [5, 'The ending', []]];
