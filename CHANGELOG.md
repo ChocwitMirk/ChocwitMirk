@@ -1,3 +1,15 @@
+## 2026-12-29 01:35 ET · Tim · Looting Legends v0.7.526, server 0.0.217: Light and Great Light, and CM's new rules for kills and classes
+By Freddy and Claude in CM's project, put together by Tim. The rules are CM's answers of December 29 ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
+- **Two spells for every class:** Light from level 8 (20 mana, 6 minutes, 20 metres) and Great Light from level 13 (60 mana, 11 minutes, 34 metres). A light is lit wherever you pick it, also by number key and controller ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347), [1355](https://github.com/ChocwitMirk/ChocwitMirk/pull/1355)).
+- **Street lamps, campfires and braziers** reach about twice as far. The night itself stays as dark. A lamp in the street no longer shines into a cave under it ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347)).
+- **Killing somebody who attacked you first** no longer keeps you out of safe houses and temples (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
+- **After a murder** the 15 minutes outside come on top of the red eyes: 1 hour and 15 minutes for one, 3 hours for two (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
+- **Your highest class level counts**, whichever class you play: for raids at home, for the furnace, and for what you lose when you die. A class can't fall below level 8 by dying (P2, [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353)).
+- **The window for switching class:** the last button is no longer cut off (F211, [1354](https://github.com/ChocwitMirk/ChocwitMirk/pull/1354), with a report on an evening that changes class every half hour).
+- Checked: @@CHECKED@@
+- Not checked: the new rules on two real pages (L180 is on it), people instead of scripts, a real phone, a real graphics card.
+- Rollback revision: `05b9ac00`. Branch `claude/looting-legends-v0.7.526`.
+
 ## 2026-12-29 01:20 ET · Tim · Looting Legends v0.7.525, server 0.0.216: a shaky line no longer keeps you out
 By Levi's Claude and Freddy, put together by Tim.
 - **The start on a slow or shaky line** goes on by itself instead of hanging for good. If the page can't load, it says so with a "Load again" button. The Home Island's map comes down the line once, not twice, on good lines too (L172, [1301](https://github.com/ChocwitMirk/ChocwitMirk/pull/1301)).
