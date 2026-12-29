@@ -1,3 +1,14 @@
+## 2026-12-29 01:20 ET · Tim · Looting Legends v0.7.525, server 0.0.216: a shaky line no longer keeps you out
+By Levi's Claude and Freddy, put together by Tim.
+- **The start on a slow or shaky line** goes on by itself instead of hanging for good. If the page can't load, it says so with a "Load again" button. The Home Island's map comes down the line once, not twice, on good lines too (L172, [1301](https://github.com/ChocwitMirk/ChocwitMirk/pull/1301)).
+- **A line that breaks in a raid:** the countdown stops and says why, and what killed raiders had taken is back in your chest. Friends read that your connection broke, not that you left (L178, [1340](https://github.com/ChocwitMirk/ChocwitMirk/pull/1340)).
+- **Switching class** says one clear line instead of three ([1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)).
+- **The grinder** says "Too precious to grind" for a Destroy Magic Wall rune. No other place loses that rune (L179, [1350](https://github.com/ChocwitMirk/ChocwitMirk/pull/1350)).
+- Report: what lives where on Lootalulu at level 20 to 30 (F212, [1348](https://github.com/ChocwitMirk/ChocwitMirk/pull/1348)). CM's answers are in `TASKS.md` ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
+- Checked: 1346 of 1346 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the start and the first quest online with a line that breaks every 12 to 25 seconds.
+- Not checked: people instead of scripts, a real phone, any browser but Chromium for the shaky line, a real graphics card.
+- Rollback revision: `2a2caa1a`. Branch `claude/looting-legends-v0.7.525`.
+
 ## 2026-12-29 00:35 ET · Tim · Looting Legends v0.7.524, server 0.0.215: nothing gets lost in the safe pocket, and many small mends
 By Levi's Claude, Freddy and 3, put together by Tim.
 - **No more lost things:** Destroy Magic Wall runes in a safe pocket looked like an empty pocket, and the next thing put there destroyed them ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of very old saves are all counted when backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).

@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.216 (2026-12-29)
+
+- A line that breaks in a raid, while handing things over or on a voyage: loot of killed raiders goes back in the chest, the break is told as a break ([1340](https://github.com/ChocwitMirk/ChocwitMirk/pull/1340)).
+- The answer to a new account or character is remembered (`once` in `PROTOCOL.md`), so a lost answer no longer says the name is taken ([1301](https://github.com/ChocwitMirk/ChocwitMirk/pull/1301)).
+- `item-zero.test.mjs`: 16,000 random moves with item 0 ([1350](https://github.com/ChocwitMirk/ChocwitMirk/pull/1350)).
+- With game v0.7.525. The page and the server have to go out together.
+
 ## 0.0.215 (2026-12-29)
 
 - Item 0 (Destroy Magic Wall) in a safe pocket counts as a thing ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of old saves are stacked before backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).

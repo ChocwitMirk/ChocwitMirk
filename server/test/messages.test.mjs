@@ -37,7 +37,7 @@ test('a full backpack is not small talk', () => {
 
 test('the same message with another number, and the end of a wait, still take its place', () => {
   const S = screen(); S.say('10 arrows left.', 1.4); S.say('9 arrows left.', 1.4); assert.deepEqual(S.shown(), ['9 arrows left.']);
-  S.wait(5); S.say('Putting on Sorcerer…', 6); S.say('Outfit: Sorcerer', 2); assert.deepEqual(S.shown(), ['Outfit: Sorcerer']);
+  S.wait(5); S.say('Changing to Sorcerer…', 6); S.say('You are a Sorcerer again: level 9, magic level 2.', 2); assert.deepEqual(S.shown(), ['You are a Sorcerer again: level 9, magic level 2.']);
 });
 
 test('what you had time to read makes room, and there are never more than three and a line of small talk, two on a phone', () => {
@@ -66,4 +66,12 @@ test('online on a phone nothing covers a button: chat, party and putting things 
 test('what a friend puts down beside a campfire comes before cooking, if it fits in your backpack (F204)', () => {
   const l = page.split('\n').find((x) => x.includes("label: 'Cook at the campfire'"));
   assert.ok(l.indexOf('takeContext(o)') > 0 && l.indexOf('takeContext(o)') < l.indexOf('Cook at the campfire')); assert.match(l, /inv\.roomFor\(\[\[o\.item, o\.n \|\| 1\]\]\)/);
+});
+
+test('a switch of class says one clear line: what you are now, and its own level (F210)', () => {
+  const src = page.match(/const youAreNow = [\s\S]*?\n[\s\S]*?; \};\n/)[0];
+  const say = new Function('inv', 'OUTFITS', src + 'return youAreNow;')({ level: 12, L: { mlvl: 3 } }, [{ key: 'none', name: 'Human' }, { key: 'knight', name: 'Knight' }]);
+  assert.equal(say('knight', false), 'You are a Knight again: level 12, magic level 3.');
+  assert.equal(say('knight', true), 'You are a Knight now: level 12, magic level 3, all skills 10.');
+  assert.equal(say('none', false), 'You are the human again: level 12, magic level 3.');
 });

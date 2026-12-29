@@ -13,6 +13,7 @@ export const LIMITS = {
   strangersPerMinute: 60,    // connections from one address that ended without entering (L109); who only has to wait for their own lost line isn't counted
   bufferedBytes: 1024 * 1024, // a player this far behind on reading is gone
 };
+const NO_ANSWER = 4001;   // the page gave up a connection that had gone silent. If the line comes back later, this is what arrives (L178)
 const BEFORE_ENTER = new Set(['enter', 'ping', 'bye']);
 
 /** Which game page is calling: 'here' when this server sent it to the browser, 'elsewhere' (?server=), or null for a program without a page */
@@ -97,7 +98,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     }, Math.min(1000, limits.enterMs, limits.silentMs));
 
     sessions.add(session);
-    ws.on('close', (code) => { if (!ended && code === 1006) session.dropped = true; end(); });   // 1006: nobody said goodbye
+    ws.on('close', (code) => { if (!ended && (code === 1006 || code === NO_ANSWER)) session.dropped = true; end(); });   // 1006: nobody said goodbye
     ws.on('pong', (data) => {   // only what was asked, once
       session.lineAt = Date.now();
       const at = data.toString('latin1');
