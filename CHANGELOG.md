@@ -1,3 +1,12 @@
+## 2026-12-29 13:32 ET · Claude · It's Just a Dream: Hallway E, twice
+- **Hallway E comes in two parts.** The first time, it gets darker and redder with every step, and it doesn't end well. The dollhouse now comes right after it, and then you have to go back.
+- **The dollhouse level** is in soft focus, like a dream.
+- **Hallway E the second time** is wrong from the first step.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways and the middle of the dollhouse level were skipped in that run; the dollhouse level was run by itself). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `adc3853d`. Branch `claude/dream-hallway-e`.
+
 ## 2026-12-29 12:54 ET · Tim · Looting Legends v0.7.538, server 0.0.229: the party list says where a friend is
 By Levi's Claude, put together by Tim. Only online.
 - **The party list:** an arrow and the distance for a friend more than 30 metres away. Turn until the arrow points up, then walk. On another floor it says "cave", "outside", "above" or "below", on another island its name (L204, [1441](https://github.com/ChocwitMirk/ChocwitMirk/pull/1441)).

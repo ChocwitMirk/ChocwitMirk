@@ -95,7 +95,7 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
 
 // ---------- stage assembly ----------
 export function buildStage(n, renderer) {
-  const arrive = n === 32, first = n === 30 || arrive; const small = n === 23; if (small) n = 1; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
+  const arrive = n === 32, first = n === 30 || arrive; const small = n === 23, again = n === 33; if (small) n = 1; if (again) n = 2; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
   const L = LOOK[n], group = new THREE.Group(), S = { n, first, arrive, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
   const maze = n === 3, style = maze ? 'maze' : L.style || 'home', mats = materials(style, L), b = new Batch(); S.mats = mats;
   const word = (x, y, z, text, at, r = 1.8, o = {}) => S.words.push({ p: [x, y, z], text, at: at || [x, z], r, ...o });
@@ -148,7 +148,7 @@ export function buildStage(n, renderer) {
     if (vest) { plan.rect('J', 23, 10, 4, 4).set('v', 23, 11, 5); plan.lamp(25, 12.2, n === 2 ? 3 : 0, n === 2 ? .8 : 1.75).lamp(30.95 / CS, 16.3 / CS, n === 2 ? 3 : 0, n === 2 ? 0.02 : .45, 1.1, false); } // the man in the vest: js/vest.js
     plan.finish(); if (vest) vestFurniture(b, box, n);
     if (doll) whiteRoom(b, plan, P, n === 2);
-    nanaRoom({ lump: [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
+    nanaRoom({ lump: again ? 0 : [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
     // corridor
     b.push([6.075, 1.55, 2.9], [0, Math.PI / 2, 0]); b.pop(); const sw = 4.73;
     [[14.25, 2, 1.0], [20.75, 4, .74], [21.75, 1, .44]].forEach(([x, i, w]) => { b.push([x, 1.62, sw], [0, Math.PI, 0]); P.photo(b, i, w); b.pop(); });
@@ -235,7 +235,7 @@ export function buildStage(n, renderer) {
   if (n === 2) S.wetDoor = door('v', 21, 6, 9, { flip: true });
   if (n === 2) { S.hairDoor = door('h', 7, 4, 4); }
   S.door = door; S.dyn = fill => P.dyn(mats, fill); S.doorsFn?.(door);
-  if (n === 2 || maze || L.nurse || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first) S.nurse.visible = false; }
+  if (n === 2 || maze || L.nurse || n === 31 || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first || again || n === 31) S.nurse.visible = false; }
   if (n === 4 || n === 5) { S.nana = P.nana(mats, { knit: n === 5 }); S.nana.visible = n === 5; if (n === 5) { S.nana.position.set(S.chair.x, 0, S.chair.z); S.nana.rotation.y = Math.PI; } else S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
   S.start ||= n === 5 ? [2.35, 4.4] : n === 4 ? [3.0, 1.0] : [4.25, 1.8]; S.look ||= n === 0 ? [1.5, .6, 4.6] : n === 5 ? [3.5, 1.05, 1.2] : n === 4 ? [2.2, .9, 24] : maze ? [6, 1.1, 2.4] : [1.5, .7, 5.2];
   S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;
