@@ -20,7 +20,7 @@
 
 import { maxHp, openInventory } from './characters.mjs';
 import { tell } from './chat.mjs';
-import { change, dropAll, inventoryOf, sendStats } from './inventory.mjs';
+import { change, dropAll, inventoryOf, sayJoined, sendStats } from './inventory.mjs';
 import { wakeSpot } from './players.mjs';
 
 export const STAM = { max: 42 * 60, top: 41.5 * 60, green: 40 * 60, double: 2, bonus: 1.5, delay: 10, rate: 1 / 3, greenRate: 1 / 6, noBed: 0.25, hunt: 60 };
@@ -243,7 +243,7 @@ function wakeUp(ctx, session) {
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
-  if (f?.told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(f.told)) session.send({ t: 'sys', kind: 'note', text });
+  if (f?.told) sayJoined(ctx, session, f.told);
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);
