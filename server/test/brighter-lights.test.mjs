@@ -36,3 +36,10 @@ test('lamps and campfires light what stands around them', () => {
   assert.equal(lamps.lampLevel(0), 0, 'out by day');
   assert.match(page, /L\.decay = l\.at\.k \|\| 1\.7/);
 });
+
+test('a light is lit at once wherever a class picks it: number key, quick wheel, and the wheels by finger and by controller', () => {
+  const part = (from, to) => { const at = page.indexOf(from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at)); };
+  // it took the place of the healing spell on the Heal button (keys), or of the attack spell on RB (controller), and stayed dark
+  const key = part('function equipHotkey(i)', 'const slot = slotFor(h.id)'); assert.match(key, /sp\.buff\?\.kind === 'light' && classKey\(\) !== 'none'\) \{ castSpell\(h\.id\); return; \}/);
+  const wheel = part('function pagedSelect(i)', "} else if (a.k === 'rune') {"); assert.equal(wheel.match(/sp\.buff\?\.kind === 'light'\)\) \{ castSpell\(a\.id\); return; \}/g).length, 2);
+});
