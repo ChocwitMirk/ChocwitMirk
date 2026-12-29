@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.218 (2026-12-29)
+
+- Three quests: two of Grizzly Adams, saved by name from the sixth on, and `town-hunts.js` for hunts that townspeople give (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)). The class that hands one in may be at most three levels below it (H18, [1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)).
+- A raid wave looks for the raiders' places one at a time: 44 ms at worst instead of 290 (L177, [1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
+- With game v0.7.527. The page and the server have to go out together.
+
 ## 0.0.217 (2026-12-29)
 
 - Killing whoever struck first costs no 15 minutes. After a murder the 15 minutes start when the red eyes end. Who began a fight is remembered through signing off, for 15 minutes without a blow (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).

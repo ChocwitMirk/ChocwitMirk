@@ -186,8 +186,24 @@ test('a line that breaks while you go in: it goes in again by itself, also while
   assert.deepEqual((await go(() => err('network'), () => err('network'), null)).slice(0, 2), ['in', 3]);
   assert.deepEqual((await go(() => err('in_use', { playing: true }))).slice(0, 2), ['in_use', 1], 'somebody plays there: said at once');
   const there = await go(lost, () => err('in_use', { playing: true })); assert.equal(there[0], 'in_use'); assert.ok(there[2] <= 12, 'somebody else took it meanwhile');
+  assert.equal((await go(() => err('network'), () => err('network'), () => err('network'), null))[0], 'in', 'nothing gets through for 5 seconds');
   assert.deepEqual((await go(() => err('bad_token'))).slice(0, 2), ['bad_token', 1]);
-  const off = await go(() => err('network')); assert.equal(off[0], 'network'); assert.ok(off[2] <= 6, `a server that is off is said soon (${off[2]} s)`);
+  const off = await go(() => err('network')); assert.equal(off[0], 'network'); assert.ok(off[2] <= 10, `a server that is off is said soon (${off[2]} s)`);
   assert.deepEqual((await go(lost)).slice(0, 2), ['network', 7], 'not for ever');
   assert.deepEqual((await go(() => new Error('no map'))).slice(0, 2), ['no map', 1]);
+});
+
+// ---------- the sign-in form
+test('L181: the answer about the server doesn\'t push the buttons away from under the mouse', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { OnlineLogin } = loadGameModules().modules['app/ui/online-login.js'], info = { protocol: 1, name: 'My <World>', players: 2, maxPlayers: 50, motd: 'Hello', passwordRequired: true };
+  const where = {}, err = { textContent: '', classList: { toggle() {} }, scrollIntoView() {} }, input = {}, join = { hidden: true, querySelector: () => input }, all = { '.where': where, '.err': err, '[data-join]': join };
+  let answer = () => { throw new Error('no line'); };
+  const f = Object.assign(Object.create(OnlineLogin.prototype), { info: null, busy: false, box: { querySelector: (q) => all[q] || null }, net: { addr: { name: 'here' }, api: async () => answer() } });
+  assert.match(f._where(), /<b>here<\/b><span style="flex-basis:100%">&nbsp;<\/span>/, 'the second line has its place from the start'); assert.match(f._join(), /data-join hidden>/);
+  await f._info(); assert.equal(err.textContent, 'no line');
+  err.textContent = 'That name is taken.'; answer = () => info; t.mock.timers.tick(3000); await new Promise((r) => setImmediate(r));
+  assert.equal(err.textContent, 'That name is taken.', 'what came of the button stays'); assert.match(where.innerHTML, /My &lt;World&gt;.*2 of 50 online.*Hello/); assert.equal(join.hidden, false); assert.equal(input.required, true);
+  assert.equal(f._where(), `<p class="who where">${where.innerHTML}</p>`, 'the next form shows it at once'); assert.doesNotMatch(f._join(), /hidden/); assert.match(f._join(), / required>/);
+  answer = () => { throw new Error('no line'); }; await f._info(); answer = () => info; t.mock.timers.tick(3000); await new Promise((r) => setImmediate(r)); assert.equal(err.textContent, '', 'its own words go once the line is back');
 });
