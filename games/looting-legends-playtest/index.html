@@ -55023,7 +55023,7 @@ const { clock } = __M["app/game/clock.js"];
 const PVP_CONFIG = {
   whiteSecs: 15 * 60,          // white eyes after an unjustified attack (Tibia: 15 min)
   lockSecs: 60,                // no way into a protection zone after any attack on a player that wasn't self-defence (Tibia: 60 s)
-  killLockSecs: 15 * 60,       // and for every player you kill, whoever started it: it adds up (CM, December 27: "15 minutes for every person you kill", "every player")
+  killLockSecs: 15 * 60,       // and for every player you kill: it adds up (CM, December 27: "15 minutes for every person you kill"). Not for one who attacked you first, and after a murder it starts when the red eyes end (CM, December 29)
   wantedBaseSecs: 60 * 60,     // wanted time for the first unjustified kill (play time). PROVISIONAL
   wantedPerKill: 0.5,          // each recent kill adds this much more wanted time per kill (severity)
   wantedMaxSecs: 24 * 3600,
@@ -55040,7 +55040,7 @@ const CONTAINER_LOSS = [100, 70, 45, 25, 10, 0];
 const EQUIP_LOSS = [10, 7, 4.5, 2.5, 1, 0];
 
 const KEY = 'll-pvp-v1';
-const blank = (id, name) => ({ id, name, whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, lockUntil: 0 });
+const blank = (id, name) => ({ id, name, whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, first: {}, lockUntil: 0 });
 
 class PvP {
   constructor() {
@@ -55083,8 +55083,18 @@ class PvP {
   locked(id) { return this.isMarked(id) || this.lockLeft(id) > 0; }
   lockLeft(id) { const r = this.recs.get(id); return r ? Math.max(0, (r.lockUntil || 0) - clock.now()) : 0; }
   lock(id, name) { const r = this.rec(id, name); r.lockUntil = Math.max(r.lockUntil || 0, clock.now() + PVP_CONFIG.lockSecs); }
-  /** v0.7.519: they killed a player. The minute from the blows before it doesn't count on top; what earlier kills left does */
-  lockForKill(id, name) { const r = this.rec(id, name), t = clock.now(), left = this.lockLeft(id); r.lockUntil = t + (left > PVP_CONFIG.lockSecs ? left : 0) + PVP_CONFIG.killLockSecs; }
+  /** v0.7.519: they killed a player. The minute from the blows before it doesn't count on top; what earlier kills left does.
+   *  P1: it all runs after the red eyes. `redWas`: when those would have ended before this kill */
+  lockForKill(id, name, redWas = this.rec(id, name).wantedUntil) {
+    const r = this.rec(id, name), t = clock.now(), left = (r.lockUntil || 0) - Math.max(t, redWas);
+    r.lockUntil = Math.max(t, r.wantedUntil) + (left > PVP_CONFIG.lockSecs ? left : 0) + PVP_CONFIG.killLockSecs;
+  }
+  /** P1: did `a` strike the first blow in the fight with `b`? (aggro below doesn't tell: it leaves out blows at somebody whose eyes glow) */
+  began(a, b) { const r = this.recs.get(a); return !!(r && r.first && r.first[b] > clock.now()); }
+  /** a blow from `a` at `b`: the fight goes on, or `a` begins one */
+  blow(a, b) { const [x, y] = this.began(b, a) ? [b, a] : [a, b], r = this.rec(x); (r.first || (r.first = {}))[y] = clock.now() + PVP_CONFIG.whiteSecs; }
+  /** one of them died, so that fight is over: whoever strikes next begins a new one */
+  fightOver(a, b) { for (const [x, y] of [[a, b], [b, a]]) { const r = this.recs.get(x); if (r && r.first) delete r.first[y]; } }
   // has `a` attacked `b` recently (so b hitting back is self-defence)?
   attacked(a, b) { const r = this.recs.get(a); return !!(r && r.aggro[b] && r.aggro[b] > clock.now()); }
 
@@ -55094,6 +55104,7 @@ class PvP {
     if (attacker === victim) return 'justified';
     const A = this.rec(attacker, names.attacker), t = clock.now();
     let kind;
+    this.blow(attacker, victim);
     if (!this.attacked(victim, attacker)) this.lock(attacker);
     if (this.isMarked(victim)) kind = 'justified';                    // marked players are fair game
     else if (this.attacked(victim, attacker)) kind = 'defence';       // they started it
@@ -55109,13 +55120,12 @@ class PvP {
     if (attacker === 'me') this.save();
     return kind;
   }
-  /** a kill. Returns { unjust, bounty } (bounty: the reward the killer earned, 0 if none) */
+  /** a kill. Returns { unjust, bounty, free } (bounty: the reward the killer earned, 0 if none; free: they were attacked first, so no 15 minutes) */
   onKill(killer, victim, names = {}) {
     if (killer === victim || !killer) return { unjust: false, bounty: 0 };
     const K = this.rec(killer, names.killer), V = this.rec(victim, names.victim), t = clock.now();
     const victimMarked = this.isMarked(victim), selfDefence = this.attacked(victim, killer);
-    const out = { unjust: false, bounty: 0 };
-    this.lockForKill(killer);
+    const out = { unjust: false, bounty: 0, free: false }, redWas = K.wantedUntil;
     if (!victimMarked && !selfDefence) {
       out.unjust = true;
       K.kills.push(Date.now()); K.totalUnjust++;
@@ -55126,7 +55136,12 @@ class PvP {
       K.bounty = Math.min(PVP_CONFIG.bountyMax, K.bounty + PVP_CONFIG.bountyBase + PVP_CONFIG.bountyPerSeverity * (sev - 1));
       if (!K.bountyFrom.includes(victim)) K.bountyFrom.push(victim);
       this.emit({ type: 'red', id: killer, victim, severity: sev, bounty: K.bounty });
-    } else if (this.wanted(victim)) out.bounty = this.claimBounty(killer, victim);
+    } else {
+      out.free = this.began(victim, killer);
+      if (this.wanted(victim)) out.bounty = this.claimBounty(killer, victim);
+    }
+    if (!out.free) this.lockForKill(killer, undefined, redWas);
+    this.fightOver(killer, victim);
     if (killer === 'me' || victim === 'me') this.save();
     return out;
   }
@@ -63040,8 +63055,8 @@ function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNoti
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
   ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe.`],
-  ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Hitting back is free, but every player you kill keeps you out for 15 minutes more, whoever started it.'],
-  ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. There is a bounty on your head, and if you die you lose everything you carry.'],
+  ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Every player you kill keeps you out for 15 minutes more. Hitting back is free, and so is killing somebody who attacked you first.'],
+  ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. The 15 minutes outside only start when your eyes are normal again. There is a bounty on your head, and if you die you lose everything you carry.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
 ];
 if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
@@ -68337,8 +68352,8 @@ function pvpStatus() {
   const lock = e === 'none' ? pvp.lockLeft('me') : 0;
   if (e === 'none' && !lock) { pvpEl.hidden = true; return; }
   pvpEl.hidden = false; pvpEl.className = lock ? 'white' : e;
-  const rec = pvp.recs.get('me');
-  const t = lock ? `⚔ You ${lock > PVP_CONFIG.lockSecs ? 'killed' : 'attacked or killed'} a player: no way into safe houses and temples · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
+  const rec = pvp.recs.get('me'), after = Math.round(pvp.lockLeft('me') - pvp.wantedLeft('me'));   // P1: what comes after the red eyes
+  const t = lock ? `⚔ You ${lock > PVP_CONFIG.lockSecs ? 'killed' : 'attacked or killed'} a player: no way into safe houses and temples · ${fmtTime(lock)}` : e === 'red' ? `👁 RED EYES · WANTED ${fmtTime(pvp.wantedLeft('me'))} · bounty ${rec.bounty} gold${after > 0 ? ` · then ${fmtTime(after)} more outside safe houses` : ''}` : `👁 WHITE EYES · ${fmtTime(pvp.whiteLeft('me'))}`;
   if (pvpEl.textContent !== t) pvpEl.textContent = t;
 }
 function zmHud(m) {
@@ -69657,7 +69672,7 @@ menu.ctx.worldTools = () => [
     ['w-adv', 'Spawn an innocent adventurer near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 5, ctrl.pos.z + Math.cos(ctrl.facing) * 5); adventurers.spawn(s.x, s.z, {}); }],
     ['w-crim', 'Spawn a WANTED criminal near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 7, ctrl.pos.z + Math.cos(ctrl.facing) * 7); adventurers.spawn(s.x, s.z, { criminal: true }); }],
     ['w-lv7', 'Show the level ' + PROTECT_LEVEL + ' notice again', () => { delete notices['pvpSoon' + PROTECT_LEVEL]; delete notices['pvpOn' + PROTECT_LEVEL]; levelNotices(); if (inv.level < PROTECT_LEVEL - 1) hud.toast('It appears at level ' + (PROTECT_LEVEL - 1) + '.'); }],
-    ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
+    ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, first: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
   ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids at level ${RAID_CONFIG.minLevel}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
   { title: 'Farm, grinder and raids', items: [
     ['w-chick', 'Add a hen and a rooster here', () => { farm.addAnimal('chicken', ctrl.pos.x + 1, ctrl.pos.z, { sex: 'f', adult: true }); farm.addAnimal('chicken', ctrl.pos.x - 1, ctrl.pos.z, { sex: 'm', adult: true }); }],
