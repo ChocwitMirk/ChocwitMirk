@@ -7,8 +7,8 @@ import { GAME_PAGE } from '../shared/game-modules.mjs';
 const page = fs.readFileSync(GAME_PAGE, 'utf8');
 const code = page.slice(page.indexOf('function nextStep() {'), page.indexOf('function openQuestLog() {'));
 
-const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none', been = false }) => new Function('voyageQuest', 'voyageMeat', 'readyToLeave', 'noClassYet', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', `${code}\nreturn nextStep();`)(
-  { rats, completed }, () => meat, () => level >= 10, () => cls === 'none' && !been, () => level >= 8, 10, 8, () => '');
+const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none', been = false, z = -340, list = [] }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'whereIs', 'voyageQuest', 'voyageMeat', 'readyToLeave', 'noClassYet', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', `${code}\nreturn nextStep();`)(
+  'island', (v) => v < -235, { pos: { x: 0, z } }, { list }, (who) => (list.includes(who) ? ', 40 m to the south' : ''), { rats, completed }, () => meat, () => level >= 10, () => cls === 'none' && !been, () => level >= 8, 10, 8, () => '');
 
 test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ completed: false, rats: 1, meat: 9 }), 'Voyage Supplies · Rats 1/3 · Meat 5/5');
@@ -19,6 +19,12 @@ test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ level: 10, cls: 'knight' }), 'The ship to the Mainland is open');
   assert.equal(step({ level: 9, been: true }), 'Next: reach level 10', 'the human again, with a class to go back to');
   assert.equal(step({ level: 10 }), 'The ship to the Mainland is open');
+  // how far and which way, and from the Hunting Island first home
+  const list = ['Captain Seahorse', 'The Oracle'];
+  assert.equal(step({ completed: false, list }), 'Next: sail with Captain Seahorse, 40 m to the south');
+  assert.equal(step({ level: 8, list }), 'Next: choose a class with the Oracle, on the hill, 40 m to the south');
+  assert.equal(step({ level: 10, list }), 'The ship to the Mainland is open, 40 m to the south');
+  assert.equal(step({ level: 8, z: -50, list }), 'Next: choose a class. Sail home first'); assert.equal(step({ level: 10, z: -50, list }), 'The ship to the Mainland is open. Sail home first');
 });
 
 test('the note at level 8 and the Quest Log tell you to build stairs up to the Oracle', () => {
@@ -42,6 +48,12 @@ test('F178: first the bag, then the way down to the rats, with how far and which
   assert.equal(steps({ bag: true, y: -9 }), '', 'down there it counts them');
   assert.equal(steps({ bag: true, rats: 3 }), '');
   assert.equal(steps({ z: -100 }), ''); assert.equal(steps({ area: 'lootalulu' }), '');
+});
+
+test('whereIs: the captain on your own shore, and nobody who is not there', () => {
+  const at = (z, name, area = 'island') => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', `${dir}${first}\nreturn whereIs(${JSON.stringify(name)});`)(area, (v) => v < -235, { pos: { x: 0, y: 0, z } }, { list: [{ name: 'Captain Seahorse', x: 0, z: -199 }, { name: 'Captain Seahorse', x: 0, z: -300 }] });
+  assert.equal(at(-340, 'Captain Seahorse'), ', 40 m to the south'); assert.equal(at(-179, 'Captain Seahorse'), ', 20 m to the north');
+  assert.equal(at(-340, 'The Oracle'), ''); assert.equal(at(-340, 'Captain Seahorse', 'lootalulu'), '');
 });
 
 test('F178: the dark sewer names the button that makes light, until you have a class', () => {
