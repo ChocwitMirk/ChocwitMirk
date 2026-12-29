@@ -108,7 +108,7 @@ export async function play({ log, ask, urls, bad, did, shots }) {
     await page.addInitScript(before);
     await page.route(/^https:\/\//, (rt) => { const m = rt.request().url().match(/three@0\.160\.0\/(.*)$/); return m ? rt.fulfill({ path: path.join(THREE_DIR, m[1]), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }) : rt.abort(); });
     // one extra line in the page, so that this file can reach its insides
-    await page.route(homes[i], async (rt) => { const a = await fetch(homes[i]).catch(() => null); await rt.fulfill(a?.ok ? { status: 200, contentType: 'text/html; charset=utf-8', body: (await a.text()).replace(HOOK, `\nwindow.__ev = (s) => eval(s);${HOOK}`) } : { status: 502, body: 'no answer' }); });
+    await page.route(homes[i], async (rt) => { const a = await fetch(new URL('index.html', homes[i])).catch(() => null); await rt.fulfill(a?.ok ? { status: 200, contentType: 'text/html; charset=utf-8', body: (await a.text()).replace(HOOK, `\nwindow.__ev = (s) => eval(s);${HOOK}`) } : { status: 502, body: 'no answer' }); });
     await page.goto(homes[i], { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForFunction(() => window.__lab, null, { timeout: 90000 });
     const submit = () => page.evaluate(() => document.querySelector('#home .ol form').requestSubmit());

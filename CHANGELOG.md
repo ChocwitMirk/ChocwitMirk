@@ -1,11 +1,49 @@
-## 2026-12-29 02:55 ET · Claude · GCA V1 v1.0.272: a grapple gun, and a shrink ray
+## 2026-12-29 04:11 ET · Claude · GCA V1 v1.0.272: a grapple gun, and a shrink ray
 Owner: "we need to add a grapple gun that works like the suction cup grapple gun on fortnite. there should also be a shrink ray that turns characters small for 15 seconds making all their damage and everything be 1/10 of what it usually is, they can be stepped on and squished to be killed when small"
 - **Grapple gun** (`gcaGrapple`): shoots a red suction cup on a rope up to 60 m. Where it sticks (wall, roof, ground, car, person) it pulls you there; near the top of a wall it carries you up and over the edge. Jump lets go early and you keep your speed. A miss uses no ammo, a fall afterwards doesn't hurt, and it does no damage. $1,200, 10 shots.
 - **Shrink ray** (`gcaShrink`): whoever it hits is a tenth of their size for 15 seconds. They do a tenth of the damage, move and jump at about a tenth, and what hits them counts ten times. Anybody of normal size who walks on them squishes them. Works on people in town, animals, bots, zombies and players, and on you. Giants are too big for it. Nobody can be shrunk again for 3 seconds after growing back. $4,200, 6 shots.
 - Both are in the gun shop, in crates, on the ground and in matches. The shrink ray is also in Fiesta and the zombie box, and bots use it and step on you.
 - Files: `games/gca-v1/index.html`, seven sounds `games/gca-v1/assets/gca-audio/arm_*.mp3` made by `tools/gca-arsenal/gadgets.py`, `CHANGELOG.md`.
 - Checked in the running game (headless): grappling onto roofs, ledges, ground and a person, missing, letting go; shrinking and squishing a person in town, a match bot, a zombie and yourself; growing back after 15 seconds; buying both; the online messages, simulated; nine older guns still work. Not tested: a real online match, a phone, a controller, a crowded match for speed, the sounds by ear.
-- Rollback revision: `114dd203`. Branch `claude/gca-v1.0.272-grapple-and-shrink`.
+- Rollback revision: `8fc72130`. Branch `claude/gca-v1.0.272-grapple-and-shrink`.
+## 2026-12-29 04:08 ET · Claude · It's Just a Dream: Round One, the painter, the hungry man, new voices
+- **Round One:** the lady with the dolls, a door that has to be shaken three times, and a nurse. Then an old man asks you to paint a picture with him by following his lines, and the game keeps your picture. Past the double doors is a new hallway that comes out of Nana's wardrobe.
+- **New people and places:** a jigsaw to help with, the hungry man (three times), the sweater vest man's room with his grandfather clock, a phone that rings until you answer, a bigger doll room, and Ring Around the Rosie at night.
+- **Voices:** the hungry man, the cleaning lady and the jigsaw lady speak. Voices get quieter with distance and muffled behind walls.
+- **More sounds:** bones, church bells, wind chimes, a television that changes channels and others. The tune for picking things up is gone.
+- **Paintings** hang in the halls. Nobody walks through anybody any more. Text no longer overlaps, and doors wait until you've read what a room has to say.
+- **Mr Alder** is now Mrs. Adler.
+- **Credit** on the title screen: "Groceries Pack!" by tulex_art, CC BY 4.0, for some of the food.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+
+## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
+By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
+- **Five more quests** (F217, [1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383), which holds [1379](https://github.com/ChocwitMirk/ChocwitMirk/pull/1379) to [1382](https://github.com/ChocwitMirk/ChocwitMirk/pull/1382)): the pirates' ship from level 45 (30,000 experience, 3,000 gold), the graveyard from level 50 (40,000 and 4,000), the scarabs' tomb again from level 50, which a Druid can do alone (40,000 and 4,000), the wyrms from level 55 (50,000 and 5,000), and dragons and dragon lords from level 60 (60,000 and 6,000). The Quest Log and the corner box lead there.
+- **Hard ones**, by a script alone: the Sorcerer died on the pirates' ship, the Druid in the graveyard, the Knight at the dragons. A friend helps.
+- **The map comes before your outfit** on a first visit to Lootalulu, Kyra or Settler's Isle: about 6 seconds sooner on a slow line, and your outfit a few seconds later ([1378](https://github.com/ChocwitMirk/ChocwitMirk/pull/1378)).
+- **On CM's server a broken line** no longer ends on the browser's own error page: the first piece of the page is small, and the rest is asked for again (L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
+- **A friend's light orb** shrinks as its time runs out. It disappeared at half time before (L185, [1377](https://github.com/ChocwitMirk/ChocwitMirk/pull/1377)).
+- **A campfire under a roof** stays on the ground after a reload ([1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- Reports: the first three quests online, every kill counted and each paid once ([1367](https://github.com/ChocwitMirk/ChocwitMirk/pull/1367)); Druid and Ranger at level 20 to 30 ([1385](https://github.com/ChocwitMirk/ChocwitMirk/pull/1385)).
+- Checked: 1396 of 1396 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each quest was played by a script.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `169f6c09`. Branch `claude/looting-legends-v0.7.528`.
+
+## 2026-12-29 02:40 ET · Tim · Looting Legends v0.7.527, server 0.0.218: three quests for level 25 to 40, and more light where it was needed
+By Freddy, Levi's Claude, 3 and Claude in CM's project, put together by Tim. CM said yes to the quests in [1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351).
+- **Three quests** (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)): Grizzly Adams sends you after tarantulas and carrion worms from level 25 (10,000 experience, 1,000 gold) and after twenty cyclopes from level 35 (20,000 and 2,000). Anhur the Sentinel in the pyramid bazaar sends you to the scarabs' tomb from level 40 (25,000 and 2,500). The demon is Grizzly's last mission now, from level 60. The Quest Log and the corner box lead there.
+- **The class that hands a quest in** may be at most three levels below the quest's, because it gets the experience ([1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)). It counts for these three and the demon, not for Grizzly's first five.
+- **Eleven more lamps** where it was too dark: Kyra's drawbridge and shopping street, Grizzly Adams, Svargrond, Venore, Darashia and two piers (F216, [1366](https://github.com/ChocwitMirk/ChocwitMirk/pull/1366)).
+- **Lighter fights:** creatures that die or appear cost the page about half as much ([1369](https://github.com/ChocwitMirk/ChocwitMirk/pull/1369)). A raid wave no longer stops the server for a moment ([1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
+- **Stairs and fences on the ground** stay after a reload, and the Oracle no longer stands on a roof built over her (H19, [1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- **The sign-in form** no longer jumps while the page loads, and "Enter Game" tries once more on a bad line ([1357](https://github.com/ChocwitMirk/ChocwitMirk/pull/1357)).
+- Reports: the turtle quest, a plan ([1370](https://github.com/ChocwitMirk/ChocwitMirk/pull/1370)); two against two ([1368](https://github.com/ChocwitMirk/ChocwitMirk/pull/1368)); v0.7.526 played by two ([1375](https://github.com/ChocwitMirk/ChocwitMirk/pull/1375)). "Waiting for CM" holds only open questions ([1373](https://github.com/ChocwitMirk/ChocwitMirk/pull/1373)).
+- Checked: old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing, 1380 of 1381 server tests. The last one asked too early, while raiders were still arriving one by one, which is new; it waits now and passed 24 times in a row.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `cc68db61`. Branch `claude/looting-legends-v0.7.527`.
 
 ## 2026-12-29 01:10 ET · Grok · GCA V1 v1.0.271: Hip Hugger dancers play club dances, each with her own hair
 - **Dances:** the three stage dancers rotate through Boom Dance, Pop Dance LSA2 and Pod Baby Groove, each starting on a different clip and time, with a half-second crossfade when the clip changes. The dancer in front of the dirty cop loops Not Your Mom and faces him. The four clips live in `assets/anim-boom-dance.glb`. Chest jiggle still runs on top of the dance.

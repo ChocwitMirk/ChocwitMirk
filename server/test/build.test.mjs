@@ -433,6 +433,45 @@ test('single player: a sleeping bag comes down when its floor is smashed, demoli
   }
 });
 
+test('single player: what stands on the ground is still there after a reload (H19)', () => {
+  const make = (ground) => {
+    const saved = [['stairs', 'thatch'], ['pillar', 'wood'], ['fence', 'wood'], ['sleepbag', 'thatch'], ['foundation', 'wood']].map(([kind, tier], i) => ({ id: 'p' + i, kind, tier, x: i * 20, y: 5, z: 0, a: 0, rep: Date.now() }));
+    const b = Object.create(Build.prototype); let stored = null;
+    Object.assign(b, { data: { island: saved }, pieces: [], fx: null, owner: 'local', setActive() {}, seedNodes() {}, plotMarks() {}, toast() {}, save() { stored = this.pieces.length; },
+      removePiece(p) { this.pieces.splice(this.pieces.indexOf(p), 1); }, addPiece(p) { this.pieces.push({ maxHp: 100, hp: 100, ...p }); return p; } });
+    return { b, world: { terrainHeight: () => ground }, group: { add() {} }, stored: () => stored };
+  };
+  // the page starts on the stand-in island, whose ground there is the sea's: nothing falls, and nothing is saved over
+  const { b, world, group, stored } = make(-2.4);
+  b.attach(world, group, 'island', true);
+  assert.equal(b.pieces.length, 5); assert.equal(b.fell, 0); assert.equal(stored(), null);
+  assert.equal(b.decayAt, Infinity, 'and nothing wears down there');
+  // then the map's land comes
+  b.attach({ terrainHeight: () => 5 }, group, 'island');
+  assert.equal(b.pieces.length, 5); assert.equal(b.fell, 0); assert.ok(b.decayAt < Infinity);
+  // on the real land, what has nothing under it still falls
+  const other = make(-2.4); other.b.attach(other.world, other.group, 'island');
+  assert.deepEqual(other.b.pieces.map((p) => p.kind), ['foundation']);
+  // the page says so at every place where buildings are put on a world
+  const calls = fs.readFileSync(GAME_PAGE, 'utf8').match(/\bbuild\.attach\([^\n]*?\);/g);
+  assert.equal(calls.length, 3); for (const c of calls) assert.match(c, /, onStandIn\(\)\);$/);
+});
+
+test('single player: the Oracle and the chest stay on the ground under a roof somebody built (H19)', () => {
+  const { groundUnderRoof } = game['app/game/zones.js'];
+  const box = (lo, hi, tag) => ({ min: [0, lo, 0], max: [3, hi, 3], tag });
+  const at = (...boxes) => groundUnderRoof({ terrain: {}, terrainHeight: () => 10, surfaceAt: (x, z, max) => [{ h: 10, src: { kind: 'terrain' } }, ...boxes.map((b) => ({ h: b.max[1], src: b }))]
+    .filter((s) => s.h <= max).reduce((a, s) => (s.h > a.h ? s : a), { h: -Infinity, src: null }) }, 1, 1);
+  assert.equal(at(), 10);
+  assert.equal(at(box(14, 14.25, 'build')), 10, 'a ceiling');
+  assert.equal(at(box(14, 14.25, 'build'), box(17, 17.25, 'build')), 10, 'two of them');
+  assert.equal(at(box(8, 10.3, 'build'), box(14, 14.25, 'build')), 10.3, 'the floor of the house, not its roof');
+  assert.equal(at(box(10, 11, 'rock')), 11, 'a rock, as before');
+  // the campfire, the incubator and the grinder ask the same
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  assert.equal(page.match(/(?:= |\.)groundUnderRoof\((?:world|this\.world), /g).length, 3); assert.doesNotMatch(page, /surfaceAt\([^)]*, 50\)/);
+});
+
 test('the bed you slept in last is home, until you build a newer one (L26)', async (t) => {
   const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'), home = () => s.ctx.buildings.bed(a.area, a.character.id).id; a.give(LOTS);
   const bag = (dx) => { assert.equal(a.build('sleepbag', PLOT.x + dx, a.pos.y, PLOT.z + 1.5, 0, 'thatch'), undefined); return s.last(); };
