@@ -10,7 +10,7 @@ By Freddy, Claude in CM's project and Levi's Claude, put together by Tim. The ru
 - **The window for switching class:** the last button is no longer cut off (F211, [1354](https://github.com/ChocwitMirk/ChocwitMirk/pull/1354), with a report on an evening that changes class every half hour).
 - **Speed:** Kyra and Settler's Isle have a fifth to a half fewer things to draw, looking the same ([1360](https://github.com/ChocwitMirk/ChocwitMirk/pull/1360)).
 - Report: what lives where on Kyra at level 20 to 30 (F213, [1359](https://github.com/ChocwitMirk/ChocwitMirk/pull/1359)).
-- Checked: @@CHECKED@@
+- Checked: 1367 of 1367 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the rules for kills, classes and fights on two real pages.
 - Not checked: people instead of scripts, a real phone, a real graphics card.
 - Rollback revision: `05b9ac00`. Branch `claude/looting-legends-v0.7.526`.
 
