@@ -53159,6 +53159,21 @@ const HUNT_WHERE = {
   Rotworm: ["Rotworms dig on the Hunting Island, 300 metres south-west of the captain's dock.", 'Rotworms dig in a cave on Kyra. The way in is 125 metres west of the Rolling Hills.'],
 };
 // F182: what a new class at level 8 hunts until Registrar Quill's first job at 10, for the Quest Log (server/test/hunts.test.mjs measures it)
+// F229: what to hunt on the Hunting Island, below level 3 and from then on (played by script, server/handoff/F229.md). at: where they live;
+// server/test/hunts.test.mjs measures it on the map
+const FIRST_PREY = [
+  { below: 3, many: 'rats', kinds: ['Rat', 'Cave Rat'], at: [[63, -171], [102, -164], [139, -130], [134, -65]] },
+  { below: 10, many: 'trolls', kinds: ['Troll'], at: [[50, -51], [82, -37], [29, -6]] },
+];
+/** what suits this level, and the camp nearest to (x, z): { many, x, z, away } */
+function firstPrey(level, x, z) {
+  const p = FIRST_PREY.find((q) => level < q.below); if (!p) return null;
+  const [px, pz] = [...p.at].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0];
+  return { many: p.many, x: px, z: pz, away: Math.hypot(px - x, pz - z) };
+}
+/** the same for the Quest Log */
+const firstPreyText = (level) => level < 3 ? 'Rats and cave rats, near the boat on the Hunting Island. Leave the trolls until level 3: several come at once.'
+  : 'Trolls on the Hunting Island. Lure them away from the others, one at a time. They drop axes, shields and helmets: put these on, bare hands are much weaker.' + (level < 8 ? ' Keep away from Minotaurs and orcs, they are too strong for you yet.' : '');
 const NEAR_CITY = 'To hunt near the city: Swamp Trolls live 60 metres to the west, poison spiders 60 metres to the north. Keep away from the Emerald Hornwings 150 metres to the north-east: they are too strong for you yet.';
 /** where the prey of hunt h lives, for someone who is in this area now */
 const huntWhere = (h, area) => (HUNT_WHERE[h.kind] || [])[area === 'island' ? 0 : 1] || '';
@@ -53199,7 +53214,7 @@ function huntTalk(L, key, step, area) {
   return { ask: true, text: `Your next add-on for the ${p.look} is: ${p.name}. Hunt ${next.n} ${next.many} for me and it is yours. Will you?` };
 }
 
-return { get ADDON_HUNTS() { return ADDON_HUNTS; }, get addonHunts() { return addonHunts; }, get huntBook() { return huntBook; }, get huntPiece() { return huntPiece; }, get huntOff() { return huntOff; }, get huntKill() { return huntKill; }, get huntTalk() { return huntTalk; }, get huntWhere() { return huntWhere; }, get NEAR_CITY() { return NEAR_CITY; } };
+return { get ADDON_HUNTS() { return ADDON_HUNTS; }, get addonHunts() { return addonHunts; }, get huntBook() { return huntBook; }, get huntPiece() { return huntPiece; }, get huntOff() { return huntOff; }, get huntKill() { return huntKill; }, get huntTalk() { return huntTalk; }, get huntWhere() { return huntWhere; }, get NEAR_CITY() { return NEAR_CITY; }, get FIRST_PREY() { return FIRST_PREY; }, get firstPrey() { return firstPrey; }, get firstPreyText() { return firstPreyText; } };
 })();
 
 // ===== app/data/class-access.js
@@ -61532,7 +61547,7 @@ outfits.addonState = () => settings.data.addons || {};
 // order; the count and what's earned sit on that class's own record (legends[key].quests.addons). The developer window opens everything.
 // The creatures are ones the Home and Hunting Islands have. Numbers are PROVISIONAL.
 // v0.7.406: the hunts and what she says about them are in data/addon-hunts.js, which the online server uses too
-const { ADDON_HUNTS, addonHunts, huntBook, huntOff, huntKill, huntTalk, huntPiece, huntWhere, NEAR_CITY } = __M["app/data/addon-hunts.js"];
+const { ADDON_HUNTS, addonHunts, huntBook, huntOff, huntKill, huntTalk, huntPiece, huntWhere, NEAR_CITY, firstPrey, firstPreyText } = __M["app/data/addon-hunts.js"];
 const { oracleTalk, oracleTopic, ORACLE_WAIT } = __M["app/data/oracle.js"];
 const addonBook = (key) => huntBook(inv.data.legends[key]);
 const huntHere = (key, id) => { const st = (outfits.styleOf(key) || { id: '' }).id; return addonHunts(key).find((h) => h.style === st && h.id === id); };
@@ -62951,6 +62966,7 @@ function questRows() {
       ['Hunting Island', voyageQuest.completed ? 'Captain Seahorse sails you there and back whenever you like. Hunt there, and bring building materials back to the Home Island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
       ...(!voyageQuest.completed ? [] : [['The Mainland', readyToLeave() ? 'The ship is ready. Talk to Captain Seahorse on the Home Island when you want to go. It is a one-way trip: he never brings you back.'
         : `Reach level ${LEAVE_LEVEL}. Then Captain Seahorse can take you there from the Home Island. Current level ${inv.level}.`]]),
+      ...(voyageQuest.completed && inv.level < LEAVE_LEVEL ? [['What to hunt', firstPreyText(inv.level)]] : []),   // F229
     ]),
     ...hqRows(),
     ...jobRows(),
@@ -62975,14 +62991,21 @@ function firstSteps() {
 }
 /** where somebody on your own shore stands: ', 40 m to the south'. '' when they aren't there */
 const whereIs = (name) => { const n = areaKey === 'island' && npcs.list.find((q) => q.name === name && starterShore(q.z) === starterShore(ctrl.pos.z)); return n ? ', ' + wayTo(n) : ''; };
+/** F229: "reach level 8" didn't say how: what to hunt at your level, and where its nearest camp is */
+function preyStep() {
+  if (areaKey !== 'island') return '';
+  if (starterShore(ctrl.pos.z)) return ' on the Hunting Island. Sail with Captain Seahorse' + whereIs('Captain Seahorse');
+  const p = firstPrey(inv.level, ctrl.pos.x, ctrl.pos.z);
+  return !p ? '' : p.away < 25 ? `. Hunt the ${p.many} here` : `. Hunt ${p.many}, ${wayTo(p)}`;
+}
 /** the corner box while you are on the first islands: the one thing to do next (the Quest Log says how) */
 function nextStep() {
   const rats = voyageQuest.rats, meat = Math.min(5, voyageMeat());
   if (!voyageQuest.completed) return rats >= 3 && meat >= 5 ? 'Next: sail with Captain Seahorse' + whereIs('Captain Seahorse') : firstSteps() || `Voyage Supplies · Rats ${rats}/3 · Meat ${meat}/5`;
   const home = areaKey === 'island' && !starterShore(ctrl.pos.z) ? '. Sail home first' : '';   // the Oracle and the ship to the Mainland are both on the Home Island
   if (readyToLeave()) return 'The ship to the Mainland is open' + (home || whereIs('Captain Seahorse'));
-  if (!noClassYet()) return `Next: reach level ${LEAVE_LEVEL}`;
-  return classOpen() ? 'Next: choose a class' + (home || (whereIs('The Oracle') && ' with the Oracle, on the hill' + whereIs('The Oracle'))) : `Next: reach level ${CLASS_LEVEL}`;
+  if (!noClassYet()) return `Next: reach level ${LEAVE_LEVEL}` + preyStep();
+  return classOpen() ? 'Next: choose a class' + (home || (whereIs('The Oracle') && ' with the Oracle, on the hill' + whereIs('The Oracle'))) : `Next: reach level ${CLASS_LEVEL}` + preyStep();
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
