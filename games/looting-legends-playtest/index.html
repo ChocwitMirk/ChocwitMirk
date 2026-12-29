@@ -8783,6 +8783,8 @@ const hqAsk = (topic, words, no) => ({ keywords: words, action: 'info', topic, t
 // F215, F217: the townspeople's hunts (game/town-hunts.js)
 NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, or the scarabs.';
 NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'hunt', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'));
+NPCS['Kadir the Blade'].greet = 'Welcome to the training yard of Darashia, |PLAYERNAME|. Ask me about training, your training time, my trial, or the graveyard.';
+NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies', 'hunt'], 'I understand. Not everyone can strike at the dead.'));
 NPCS['Registrar Quill'] = {
   name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
   greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
@@ -24455,7 +24457,7 @@ __M["app/game/town-hunts.js"] = (() => {
 // State: inv.data.townHunts = { [id]: { s: 1 taken, 2 paid, k: { creature: n } } }
 //   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
 //   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
-//   near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
+//   there: inside this square you have arrived, so the corner box says no more    near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
   scarabs: {
     name: 'The Scarabs\' Tomb', word: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
@@ -24479,6 +24481,16 @@ const TOWN_HUNTS = {
     way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. She lies on the west side of the island, 90 metres from the pirates\' tents. The Buccaneers stand on the upper deck. When the decks are empty, wait two minutes for more. Bring potions, or a friend.',
     paid: 'Not a sail in sight! The first quiet morning in years. Here, the harbour paid for this.',
     over: 'They are patching her up again, the fools. Board her as often as you like.',
+  },
+  // the graveyard is an island: the only way there is the tunnel from the hole in the desert to its crypt, and the hole is a rope spot from below
+  graveyard: {
+    name: 'The Graveyard', word: 'graveyard', task: 'clear the graveyard on Lootalulu', who: 'Kadir the Blade', home: 'Kadir the Blade, the trainer in Darashia on Lootalulu', lvl: 50, exp: 40000, gold: 4000,
+    area: 'lootalulu', x: 300, z: 218, there: [400, 465, 265, 335], hunt: [['Skeleton', 'skeletons', 20], ['Zombie', 'zombies', 10]],
+    early: 'My grandfather lies in the graveyard south of here. Lies? He walks, they say. Come back at level 50, and I\'ll ask you a favour.',
+    ask: 'The dead of Darashia have left their graves, my grandfather among them. Lay them to rest: 20 skeletons and 10 zombies. Will you do it?',
+    way: 'The graveyard is an island of its own, and no boat lands there. The way in is a hole in the desert, 105 metres west and 125 metres south of Darashia\'s training yard. Follow the tunnel south-east for 170 metres, past the skeletons, to a crypt. Its stairs lead up among the graves. Only a few zombies walk there at a time, and new ones come after a minute. Beware of the necromancer, and bring a rope: without one you can\'t climb back out of the hole.',
+    paid: 'He rests? Then so can I, at last. Take this, from all of Darashia.',
+    over: 'My grandfather sleeps. If others wake, you know the way.',
   },
 };
 const stateOf = (inv, id) => ((inv.data && inv.data.townHunts) || {})[id] || { s: 0, k: {} };
@@ -65559,6 +65571,7 @@ function chartWay() {
 }
 function townHuntWay() {
   const H = townHuntPlace(inv, areaKey), P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < (H.near || 8)) return '';
+  const t = H.there; if (t && P.x > t[0] && P.x < t[1] && P.z > t[2] && P.z < t[3]) return '';
   const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
 }
 function stepWay(task) {
@@ -65566,7 +65579,7 @@ function stepWay(task) {
   if (task.startsWith('Mission · ')) return preyWay(kitno.prey());
   if (/Gully's sea chart/.test(task)) return chartWay();
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
-  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : null;
+  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : null;
   if (!who) return '';
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
@@ -65574,7 +65587,8 @@ function stepWay(task) {
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
-  return ship ? ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : '';
+  const back = areaKey === 'newisland' && /Kadir/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
+  return ship ? ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
 }
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
