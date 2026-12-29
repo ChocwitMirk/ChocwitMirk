@@ -8620,7 +8620,7 @@ NPCS['Grizzly Adams'].keywords.push(
 );
 // where the creatures of his missions live (game/kitno.js PREY)
 NPCS['Grizzly Adams'].keywords.push(
-  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders'], ['tarantula', 'tarantulas'], ['carrionworm', 'carrion worm', 'carrion worms', 'worm', 'worms'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
+  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders'], ['tarantula', 'tarantulas'], ['wyrm', 'wyrms'], ['carrionworm', 'carrion worm', 'carrion worms', 'worm', 'worms'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
     ['cyclops', 'cyclopes'], ['demon', 'demons'], ['dragonlord', 'dragon lord', 'dragon lords'], ['dragon', 'dragons']].map((keywords) => ({ keywords, hidden: true, action: 'kitno', step: 'where', prey: keywords[0], children: [] })),
   { keywords: ['where'], action: 'kitno', step: 'where', onlyFocus: true, children: [] },
 );
@@ -49720,6 +49720,8 @@ const PREY = {
   // the mission from level 35 needs many, so it leads to the eight in one cave (server/test/missions.test.mjs walks there)
   cyclopscave: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
     where: 'Eight cyclopes live together deep under the mountain south of the dwarven city, on Lootalulu. Climb down the ladder 100 metres south of the city. From its foot go 60 metres east, past ghouls and dwarf soldiers: there a slope leads down to them. New ones come after three minutes.' },
+  wyrm: { one: 'wyrm', many: 'wyrms', names: ['Wyrm'], mute: true,   // F217: no recorded word
+    where: 'Five wyrms nest on top of the high mountain in the east of Kyra. The path up starts at its south-west foot, 175 metres east and 235 metres south of the Rolling Hills. Follow it round the south side and then north, 350 metres to the top. New ones come after two minutes. More of them live inside the mountain, among elementals and nightstalkers: leave those alone.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -49740,6 +49742,7 @@ const MISSIONS = [
   { kill: [['minotaur', 20], ['cyclops', 5]], exp: 10000, gold: 1000 },
   { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
   { id: 'cyclops', lvl: 35, kill: [['cyclopscave', 20]], exp: 20000, gold: 2000 },
+  { id: 'wyrm', lvl: 55, kill: [['wyrm', 10]], exp: 50000, gold: 5000 },   // F217
   { id: 'demon', lvl: 60, kill: [['demon', 1]], exp: 60000, gold: 7500 },   // always his last
 ];
 // the sixth mission until F215, in two halves now. Whoever is on it finishes it as it was; it counts as the demon's
@@ -64871,7 +64874,7 @@ function hqPoints() { try { const st = hqState().step; return (st >= 1 ? 1 : 0) 
 var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it: its number, or its id (game/kitno.js)]
   ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
-  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['demon', 'Demon', 'Demon trophy', 'demon'],
+  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['demon', 'Demon', 'Demon trophy', 'demon'],
 ];
 var DECOR_DEFS = null;
 var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
@@ -65552,6 +65555,7 @@ const PREY_AT = {
   troll: { area: 'newisland', x: -77, z: -182 }, cyclops: { area: 'lootalulu', x: -290, z: 200 }, demon: { area: 'lootalulu', x: 216, z: -278 },
   tarantula: { area: 'newisland', x: 2, z: 50, cave: true }, carrionworm: { area: 'newisland', x: 2, z: 50, cave: true },   // F215: the way in
   cyclopscave: { area: 'lootalulu', x: 35.7, z: 29, cave: true },
+  wyrm: { area: 'newisland', x: 251, z: -179, by: { x: 184, z: 74, name: 'the path up the east mountain', past: (P) => P.x > 190 && P.z < 80 && P.y > 11 } },   // F217: the path starts there
 };
 function preyWay(prey) {
   const w = PREY_AT[prey], P = ctrl.pos;
@@ -65560,7 +65564,7 @@ function preyWay(prey) {
   if (w.cave && P.y < -5) return '';   // in the caves the ladders are in the Quest Log
   if (w.cave) return Math.hypot(w.x - P.x, w.z - P.z) < 8 ? ' · down in this cave' : ` · the cave is ${wayTo(w)}`;
   if (Math.hypot(w.x - P.x, w.z - P.z) < 25) return '';   // you're there: look around
-  return w.by && P.x > -195 ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
+  return w.by && !(w.by.past ? w.by.past(P) : P.x <= -195) ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
 }
 // F198: the sea chart lies in the caves under the Rolling Hills: the way in, until you are in them (server/test/chart-way.test.mjs measures it on the map)
 const CHART_WAY_IN = { x: 2, z: 50 };

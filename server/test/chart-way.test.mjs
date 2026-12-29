@@ -74,6 +74,8 @@ test('the corner box says where the mission\'s creatures are, and it is right', 
   assert.equal(at(5, -165, 'spider'), ' · on Lootalulu'); assert.equal(at(4, -72, 'spider', 'lootalulu'), ' · 140 m'); assert.equal(at(0, 0, 'wolf', 'lootalulu'), ' · on Kyra');
   assert.equal(at(0, 0, 'minotaur'), '', 'several places: the Quest Log says them'); assert.equal(at(0, 0, 'rat', 'homestead'), ''); assert.equal(at(0, 0, ''), '');
   assert.equal(at(5, -165, 'tarantula'), ' · the cave is 215 m'); assert.equal(at(0, 0, 'tarantula', 'lootalulu'), ' · on Kyra');   // F215
+  const up = (x, y, z) => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return preyWay('wyrm');`)({ pos: { x, y, z } }, 'newisland', (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);   // F217: one way up the mountain
+  assert.equal(up(5, 21, -165), ' · first to the path up the east mountain, 299 m'); assert.equal(up(213, 17, 61), ' · 243 m', 'on the path'); assert.equal(up(251, 73, -175), '');
   // on the maps: such a creature, or the way in to it, is right there
   const game = loadGameModules().modules, { PREY } = game['app/game/kitno.js'], { mapSpawnList } = game['app/game/map-spawns.js'], W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
   const AT = new Function(`${code}; return PREY_AT;`)();
