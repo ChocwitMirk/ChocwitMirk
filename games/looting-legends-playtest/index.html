@@ -24482,6 +24482,18 @@ const TOWN_HUNTS = {
     paid: 'Not a sail in sight! The first quiet morning in years. Here, the harbour paid for this.',
     over: 'They are patching her up again, the fools. Board her as often as you like.',
   },
+  // Anhur's next hunt, once his first is paid (after): the same word leads to both. Only scarabs, so that a Druid can do it alone (CM), and
+  // before the graveyard, because it is the easier of the two at 50
+  kings: {
+    name: 'The Kings\' Second Night', word: 'scarabs', after: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 50, exp: 40000, gold: 4000,
+    area: 'newisland', x: -510.7, z: -190, by: [{ x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] }],
+    hunt: [['Scarab', 'scarabs', 100]],
+    early: 'The tomb is quiet, thanks to you. Go and hunt there as often as you like. But I know scarabs: they will be back in numbers. See me again at level 50.',
+    ask: 'They are back, and there are twice as many. Leave the ancient ones alone this time. Slay 100 scarabs, and the kings will sleep. Will you go?',
+    way: 'You know the way: leave the bazaar on its east side, go 180 metres north, past the east side of the rat cave, then 300 metres west. Stay near the mouth of the tomb. The ancient scarab sits right at the end, and you don\'t need it. If you fight with magic, bring strong mana potions, and come out for more before they run out: I keep your count.',
+    paid: 'A hundred! Now even I can sleep. Take this. You have earned it twice.',
+    over: 'The kings sleep, and so do I. Go and hunt in the tomb as often as you like.',
+  },
   // the graveyard is an island: the only way there is the tunnel from the hole in the desert to its crypt, and the hole is a rope spot from below
   graveyard: {
     name: 'The Graveyard', word: 'graveyard', task: 'clear the graveyard on Lootalulu', who: 'Kadir the Blade', home: 'Kadir the Blade, the trainer in Darashia on Lootalulu', lvl: 50, exp: 40000, gold: 4000,
@@ -24495,6 +24507,13 @@ const TOWN_HUNTS = {
 };
 const stateOf = (inv, id) => ((inv.data && inv.data.townHunts) || {})[id] || { s: 0, k: {} };
 const slainOf = (inv, id, name, n) => Math.min(n, (stateOf(inv, id).k || {})[name] || 0);
+/** the hunt this giver is at: the next one once the one before is paid */
+function huntNow(inv, id) {
+  const next = stateOf(inv, id).s === 2 && Object.keys(TOWN_HUNTS).find((k) => TOWN_HUNTS[k].after === id);
+  return next ? huntNow(inv, next) : id;
+}
+/** may you have it: old enough, and the one before is paid */
+const huntOpen = (inv, H) => inv.level >= H.lvl && (!H.after || stateOf(inv, H.after).s === 2);
 const huntReady = (inv, id) => TOWN_HUNTS[id].hunt.every(([name, , n]) => slainOf(inv, id, name, n) >= n);
 const huntTally = (inv, id) => TOWN_HUNTS[id].hunt.map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`).join(', ');
 /** the answer of whoever gives it. Returns { text, ask, started, exp, gold }: exp and gold are for the caller to pay */
@@ -24522,7 +24541,7 @@ function huntKill(inv, area, name) {
   return null;
 }
 /** the lines in the Quest Log */
-const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && inv.level >= H.lvl; }).map(([id, H]) => [H.name,
+const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H); }).map(([id, H]) => [H.name,
   !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
@@ -24534,13 +24553,13 @@ function huntStep(inv, area) {
     if (huntReady(inv, id)) return `Next: back to ${H.who}`;
     return area ? `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}` : `Next: ${H.task}`;
   }
-  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && inv.level >= H.lvl);
+  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && huntOpen(inv, H));
   return next ? `Next: a hunt from ${next[1].who}` : null;
 }
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -58351,7 +58370,7 @@ const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } 
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
-const { TOWN_HUNTS, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
+const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -65623,7 +65642,7 @@ function hqTalk(npc, topic) {
     return r;
   }
   if (topic.startsWith('hq-hunt-')) {   // F215: the townspeople's hunts (game/town-hunts.js)
-    const id = topic.slice(8).replace(/-yes$/, ''), r = townHuntTalk(inv, id, topic.endsWith('-yes'));
+    const id = townHuntNow(inv, topic.slice(8).replace(/-yes$/, '')), r = townHuntTalk(inv, id, topic.endsWith('-yes'));
     if (r.gold) inv.addGold(r.gold);
     if (r.started || r.exp) { inv.save(); questSound(); }
     if (r.exp) { inv.addExp(r.exp); hud.toast(`${TOWN_HUNTS[id].name}: ${r.exp.toLocaleString()} exp, ${r.gold.toLocaleString()} gold`, 2.6); setTimeout(() => levelNotices(), 400); }

@@ -160,3 +160,17 @@ test('the corner box leads to the hole, and to Kadir from Kyra', () => {
   assert.equal(at('lootalulu', 405, 100, 'Hunt · skeletons 0/20'), ' · 300,218'); assert.equal(at('lootalulu', 430, 300, 'Hunt · skeletons 0/20', 11), '', 'among the graves'); assert.equal(at('lootalulu', 340, 250, 'Hunt · skeletons 0/20', -11), '', 'in the tunnel');
   assert.equal(at('lootalulu', 405, 100, 'Next: back to Kadir the Blade'), ', Kadir the Blade'); assert.equal(at('newisland', 0, 0, 'Next: a hunt from Kadir the Blade'), ' on Lootalulu, by ship from the harbour, First Mate Gully');
 });
+
+test('Anhur\'s second hunt: a hundred scarabs from level 50, after the first is paid', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 50), at = npcsIn(ctx, 'newisland').get(ANHUR);
+  const ask = () => { a.goTo('newisland', at); a.to(ANHUR, { say: 'hi', open: true }); return a.to(ANHUR, 'scarabs'); }, level = (n) => change(ctx, [a], () => { a.inv.L.exp = expForLevel(n); a.inv.changed(); });
+  const row = () => H.huntRows(a.inv).find(([name]) => name === H.TOWN_HUNTS.kings.name)?.[1];
+  assert.match(ask(), /50 scarabs and 3 of the ancient/, 'the first one comes first'); assert.equal(row(), undefined);
+  change(ctx, [a], () => { a.inv.data.townHunts = { scarabs: { s: 2, k: {} }, ship: { s: 2, k: {} } }; a.inv.changed(); }); level(49);
+  assert.match(ask(), /again at level 50/); a.to(ANHUR, 'yes'); assert.equal(a.inv.data.townHunts.kings, undefined); assert.equal(H.huntStep(a.inv), null); level(50);
+  assert.match(row(), /has a hunt for you. Ask about the scarabs/); assert.equal(H.huntStep(a.inv), 'Next: a hunt from Anhur the Sentinel');
+  assert.match(ask(), /Slay 100 scarabs/); assert.match(a.to(ANHUR, 'yes'), /near the mouth/); assert.deepEqual(a.saved().townHunts.kings, { s: 1, k: {} });
+  a.kill('Ancient Scarab', 2); a.kill('Scarab', 99); assert.deepEqual([a.inv.data.townHunts.scarabs, a.inv.data.townHunts.kings], [{ s: 2, k: {} }, { s: 1, k: { Scarab: 99 } }]); assert.equal(H.huntStep(a.inv, 'newisland'), 'Hunt · scarabs 99/100');
+  a.kill('Scarab'); const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /A hundred!/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [4000, 40000]);
+  assert.match(ask(), /kings sleep/); assert.equal(a.inv.L.exp - exp, 40000, 'once');
+});
