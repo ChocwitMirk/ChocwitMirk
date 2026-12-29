@@ -131,6 +131,26 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   assert.equal(anna.saved().data.sleep, undefined);
 });
 
+test('an old character robbed before they came back hears what became of the other classes\' things, once (L176)', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil');
+  let a = await anna.join(); a.to(...WILD); await a.bye();
+  const c = anna.saved(), legends = c.data.inv.legends;   // as v0.7.513 saved them: each class with its own things
+  const old = (bag, pets) => ({ exp: 20000, attackSkill: 0, points: 0, equip: {}, bag, gold: 0, bless: [], pets });
+  legends.knight.bag = Array(8).fill(MACE); legends.druid = old(Array(20).fill(MACE), ['cat', 'rat']); legends.paladin = old(Array(20).fill(MACE), ['cat', 'rat']);
+  assert.ok(w.ctx.db.characters.save(c));
+  const b = await bertil.join(); b.to(WILD[0] + 1, WILD[1]);
+  const r = await w.until('the body', () => w.body(anna.id)); r.hp = 1; let n = 0;
+  await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' }); return b.said(/Bertil killed Anna in their sleep/); });
+  const inv = anna.saved().data.inv, chest = inv.chest.filter((i) => i === MACE).length;
+  const fell = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').flatMap(({ data: g }) => [[g.item, g.n || 1], ...(g.inside || [])]).filter(([i]) => i === MACE).reduce((s, [, k]) => s + k, 0);
+  assert.equal(chest + fell, 48, 'nothing lost');
+  a = await anna.join();
+  await w.until('Anna hears of the chest', () => a.said(/went to your chest/));
+  assert.ok(a.said(/While you slept, Bertil found you/)); assert.ok(a.said(/All your classes/)); assert.ok(a.said(/Three pets can follow you/));
+  await a.bye(); a = await anna.join(); await w.until('in again', () => a.said(/Online now/));
+  assert.equal(a.said(/went to your chest|All your classes/), undefined, 'only once');
+});
+
 test('bodies survive a restart, vanish when you come back, and are never left in safe places', { timeout: 60000 }, async (t) => {
   const w = await world(t), anna = await w.person('Anna'), low = await w.person('Lowell', 4200);
   let a = await anna.join(), l = await low.join();
