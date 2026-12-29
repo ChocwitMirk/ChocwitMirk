@@ -108,3 +108,21 @@ test('M16: building by touch: ⟲ ⟳ turn furniture as well as walls, and Decor
   assert.match(page, /row = touch \? '' : tab;/);
   assert.match(page, /body\.touch\.building #quest-hud \{ display: none; \}/);
 });
+
+test('F175: a quick tap on Slash strikes once, also when it began and ended between two frames', () => {
+  const from = page.indexOf("  } else if (input.device === 'touch' || (input.device === 'gamepad' && padLayout().holdHeavy))"), to = page.indexOf('  } else {\n    atkHold = -1;', from);
+  assert.ok(from > 0 && to > from);
+  const code = page.slice(page.indexOf('\n', from), to), struck = [], ctx = vm.createContext({ M() {}, wheel: { isOpen: false }, HEAVY_HOLD: 0.35, atkHold: -1, atkFired: false, attackPress: (k) => struck.push(k), real: 1 / 60 });
+  const frame = (tapped, held) => { Object.assign(ctx, { f: { attackHeld: held }, input: { takeUiEdge: () => tapped } }); vm.runInContext(`{${code}}`, ctx); return struck.splice(0); };
+  assert.deepEqual(frame(true, false), ['L'], 'down and up between two frames');
+  assert.deepEqual(frame(false, false), []);
+  assert.deepEqual([frame(true, true), frame(false, true), frame(false, false), frame(false, false)].flat(), ['L'], 'a slower tap: once');
+  assert.deepEqual([frame(true, true), ...Array.from({ length: 30 }, () => frame(false, true)), frame(false, false)].flat(), ['H'], 'held: one heavy attack');
+  ctx.wheel.isOpen = true; assert.deepEqual(frame(true, false), [], 'not while the wheel is open');
+});
+
+test('F175: the body of somebody without a class is not a Knight, and nothing is pinged before you are in the game', () => {
+  assert.match(page, /CORPSE_TYPE\[state\.outfit\] \|\| 'Adventurer Human'/);
+  assert.match(page, /CT\['Adventurer Human'\] = \{ \.\.\.CT\['Adventurer Knight'\], puppet: 'none' \}/);
+  assert.match(page, /const src = !hud\.started \? '' : pad \?/);
+});

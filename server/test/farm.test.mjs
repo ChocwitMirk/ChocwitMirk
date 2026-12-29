@@ -13,6 +13,8 @@ import * as build from '../src/build.mjs';
 import * as farm from '../src/farm.mjs';
 
 const game = loadGameModules().modules, HOUR = 3600e3, DAY = 24 * HOUR;
+// these try how building works, on the old Mainland's flat ground, where no house may go any more (F163)
+game['app/game/build.js'].Build.prototype.anywhere = true;
 const HOE = 2552, CAN = 7734, PICK = 2553, SCYTHE = 40201, CARROT = 2684, PEAS = 12639, MELON = 2682;
 const FIELD = { x: -120, z: -160 };   // the wolf woods clearing
 

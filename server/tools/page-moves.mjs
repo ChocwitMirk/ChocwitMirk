@@ -45,9 +45,9 @@ export function pageMoves({ game, world, area, now, rnd = Math.random }) {
   /** Creatures.blocked for a pet (app/view/creatures.js): a step, a drop, a wall or deep water */
   const petCant = (x, z, y) => { const h = w.surfaceAt(x, z, y + 0.4).h; return !(Math.abs(h - y) <= 0.3) || !!world.blocked(area, x, h, z, { r: 0.35 }) || w.isDeepWater(x, z, h); };
   const c = vm.createContext({
-    THREE, MOVE, CAVE_WAYS, makeLandmark, makeShaft, mouthAt: game['app/view/library-objects.js'].mouthAt, alignHole: game['app/sim/shovel.js'].alignHole, SAFE_ZONES: zones.SAFE_ZONES,
+    THREE, MOVE, CAVE_WAYS, makeLandmark, makeShaft, mouthAt: game['app/view/library-objects.js'].mouthAt, alignHole: game['app/sim/shovel.js'].alignHole, wayOut: game['app/sim/levels.js'].wayOut, SAFE_ZONES: zones.SAFE_ZONES,
     findStandSpot: zones.findStandSpot, world: w, areaKey: area, areaGroup: new THREE.Group(), automap: {}, ctrl: null, prev: null, rig: {}, health: { dead: false, hp: 100, max: 100 }, magic: { cd: {} }, sneak: {}, seat: null, voyage: null,
-    creatures: { list: [], poof: nothing, blocked: petCant }, hero: { clips: { Chair_Sit_Idle_M: {} }, playPreview: nothing, preview: null }, catchNet: {}, carry: {}, corpses: {}, blockState: {}, combat: {}, sfx: quiet, rideFrom: nothing, seenTip: () => true, petTitle: () => 'Pet', pvp: { wanted: () => false }, hud: quiet, sfxAt: nothing, spellFx: quiet, runeFx: quiet, startFerry: nothing, warnDeadly: nothing, mapMeta: () => meta,
+    creatures: { list: [], poof: nothing, blocked: petCant }, hero: { clips: { Chair_Sit_Idle_M: {} }, playPreview: nothing, preview: null }, catchNet: {}, carry: {}, corpses: {}, blockState: {}, combat: {}, sfx: quiet, rideFrom: nothing, seenTip: () => true, darkTip: () => '', petTitle: () => 'Pet', pvp: { wanted: () => false }, hud: quiet, sfxAt: nothing, spellFx: quiet, runeFx: quiet, startFerry: nothing, warnDeadly: nothing, mapMeta: () => meta,
     performance: { now: () => now() * 1000 }, setTimeout: (fn) => fn(),
     _bS: new THREE.Matrix4(), _bM: new THREE.Matrix4(),
   });

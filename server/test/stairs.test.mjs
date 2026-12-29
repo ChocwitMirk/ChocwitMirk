@@ -70,3 +70,16 @@ test('it does not bite you through the floor of a house, from below or from abov
     assert.ok(bites > 3, `${kind} on your floor bites (${bites})`);
   }
 });
+
+test('L151: nor through the ground, down into a cellar or up out of it', () => {
+  for (const [mine, yours] of [[-UP, 0], [0, -UP]]) {
+    const C = house(), w = C.world; w.boxes = []; w.ramps = []; w._grid = null;
+    w.addBox(-6, -UP - 0.3, 2, 6, -UP, 14, { color: 'none', tag: 'cave-floor' });
+    const r = C.spawnData('Orc', 0, 8, 0, 0), you = { x: 0.5, y: yours, z: 8, alive: true };
+    r.y = mine; assert.equal(C._floorBetween(r, you), true, `from ${mine} to ${yours}`);
+    you.y = mine; assert.equal(C._floorBetween(r, you), false, 'on the same floor');
+  }
+  const C = house(), r = C.spawnData('Orc', 0, -3, 0, 0);
+  C.world.terrainHeight = (x) => (x > 0 ? 2.5 : 0); C.world.boxes = []; C.world._grid = null; r.y = 0;
+  assert.equal(C._floorBetween(r, { x: 0.5, y: 2.5, z: -3 }), false, 'a ledge beside it is no floor over it');
+});

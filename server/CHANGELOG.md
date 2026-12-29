@@ -3,6 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.211 (2026-12-28)
+
+- Raids: only on `homestead`, from level 20, for characters who sailed (F165, [1261](https://github.com/ChocwitMirk/ChocwitMirk/pull/1261)). Item 0 counts as a thing ([1283](https://github.com/ChocwitMirk/ChocwitMirk/pull/1283)).
+- Quests count for the party within 30 metres (F166, [1262](https://github.com/ChocwitMirk/ChocwitMirk/pull/1262)). The helmet of the deep: shop, chest and Gully's quest (F161, [1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248)).
+- Whoever leaves in a fight stays as a body for the rest of the 60 seconds (L157, [1258](https://github.com/ChocwitMirk/ChocwitMirk/pull/1258)).
+- Building only on the own island and by the owner; who may open doors is kept in the database (F163, [1254](https://github.com/ChocwitMirk/ChocwitMirk/pull/1254)).
+- Diving ([1277](https://github.com/ChocwitMirk/ChocwitMirk/pull/1277), [1278](https://github.com/ChocwitMirk/ChocwitMirk/pull/1278)), arriving beside each other and where creatures really are ([1235](https://github.com/ChocwitMirk/ChocwitMirk/pull/1235)), falcon and roofs while shut out ([1263](https://github.com/ChocwitMirk/ChocwitMirk/pull/1263)), one time for "shut out" in all messages ([1264](https://github.com/ChocwitMirk/ChocwitMirk/pull/1264)).
+- Old data of a newer version is kept, not dropped: building pieces, worn items, unknown islands (L166, [1285](https://github.com/ChocwitMirk/ChocwitMirk/pull/1285)).
+- A server of v0.7.513 can be updated to this one in one step, and back (L168, [1292](https://github.com/ChocwitMirk/ChocwitMirk/pull/1292)).
+- With game v0.7.520. The page and the server have to go out together.
+
 ## 0.0.210 (2026-12-27)
 
 - `PvP.lockForKill`: 15 minutes (`killLockSecs`) outside the protection zones for every player killed, on top of what earlier kills left. `marks.lock` may be longer than an hour now.

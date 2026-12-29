@@ -22,6 +22,24 @@
 - The Leash of Dust and the demo inside it are unchanged.
 - Rollback revision: `79cbcb86`. Branch `claude/dream-first-walk`.
 
+## 2026-12-28 08:58 ET · Tim · Looting Legends v0.7.520, server 0.0.211: raids on Settler's Isle, quests for the whole party, the helmet of the deep
+Everything that Freddy and Levi's Claude finished since v0.7.519, put together by Tim. Rules by CM, quoted in the rows of `TASKS.md`.
+- **Raids** come only to your house on Settler's Isle, once you have reached the mainland and are level 20. Never on the Home Island (Q3, [1261](https://github.com/ChocwitMirk/ChocwitMirk/pull/1261)). A Destroy Magic Wall rune that raiders steal can be won back ([1283](https://github.com/ChocwitMirk/ChocwitMirk/pull/1283)).
+- **Party quests:** a kill counts for the quests of everybody in the party on the same map within 30 metres (Q59, [1262](https://github.com/ChocwitMirk/ChocwitMirk/pull/1262)).
+- **The helmet of the deep:** Captain Seahorse sells it at Lootalulu's harbour for 100,000 gold and sails nobody back from there. Or earn it from level 30 in a quest of First Mate Gully on Pirate Island (Q69, [1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248), [1275](https://github.com/ChocwitMirk/ChocwitMirk/pull/1275)).
+- **Diving:** the way up can be seen, big corals are solid, dive spots stand on the maps, and a dive no longer opens the settings ([1277](https://github.com/ChocwitMirk/ChocwitMirk/pull/1277), [1278](https://github.com/ChocwitMirk/ChocwitMirk/pull/1278), [1289](https://github.com/ChocwitMirk/ChocwitMirk/pull/1289)).
+- **Nobody gets out of a fight by closing the game:** the body stays for the rest of the 60 seconds and can be killed and robbed. In a safe place you go at once (Q100, [1258](https://github.com/ChocwitMirk/ChocwitMirk/pull/1258)).
+- **Building:** only the owner builds on a house, and only on their own island. A sleeping bag and the crafting bench still go anywhere. Friends open your doors while you are away. Houses that stand, stay (Q91, [1254](https://github.com/ChocwitMirk/ChocwitMirk/pull/1254)).
+- **Shut out for killing:** no golden falcon and no roof built over you in that time, and the messages say how long it really lasts ([1263](https://github.com/ChocwitMirk/ChocwitMirk/pull/1263), [1264](https://github.com/ChocwitMirk/ChocwitMirk/pull/1264)).
+- **New players** are told how to walk on a phone, where the sewer grate is, how to make light, and which way to go on Lootalulu and Kyra ([1267](https://github.com/ChocwitMirk/ChocwitMirk/pull/1267), [1298](https://github.com/ChocwitMirk/ChocwitMirk/pull/1298), [1300](https://github.com/ChocwitMirk/ChocwitMirk/pull/1300), [1303](https://github.com/ChocwitMirk/ChocwitMirk/pull/1303), [1304](https://github.com/ChocwitMirk/ChocwitMirk/pull/1304), [1306](https://github.com/ChocwitMirk/ChocwitMirk/pull/1306)). Quick taps on Slash count, and the start screen can be read on a phone ([1290](https://github.com/ChocwitMirk/ChocwitMirk/pull/1290)).
+- **One shield for each of the 78 safe houses**, on the wall by its door ([1253](https://github.com/ChocwitMirk/ChocwitMirk/pull/1253)). On Kyra a well and some palms no longer stand in walls ([1294](https://github.com/ChocwitMirk/ChocwitMirk/pull/1294)). Ladders of the old Mainland that lead nowhere are gone ([1265](https://github.com/ChocwitMirk/ChocwitMirk/pull/1265), [1271](https://github.com/ChocwitMirk/ChocwitMirk/pull/1271)).
+- **Memory:** players who left, islands you left and their shadow pictures go ([1256](https://github.com/ChocwitMirk/ChocwitMirk/pull/1256), [1276](https://github.com/ChocwitMirk/ChocwitMirk/pull/1276), [1284](https://github.com/ChocwitMirk/ChocwitMirk/pull/1284)). An hour with 20 bots runs through ([1273](https://github.com/ChocwitMirk/ChocwitMirk/pull/1273)).
+- **Also:** a slow line no longer buys dear things twice ([1275](https://github.com/ChocwitMirk/ChocwitMirk/pull/1275)), friends arrive beside each other ([1235](https://github.com/ChocwitMirk/ChocwitMirk/pull/1235)), a controller finds its place again ([1279](https://github.com/ChocwitMirk/ChocwitMirk/pull/1279)), four bugs in Firefox and in every browser ([1296](https://github.com/ChocwitMirk/ChocwitMirk/pull/1296)), texts that the new rules made wrong ([1274](https://github.com/ChocwitMirk/ChocwitMirk/pull/1274), [1282](https://github.com/ChocwitMirk/ChocwitMirk/pull/1282)), things from a newer version survive going back to an older one ([1285](https://github.com/ChocwitMirk/ChocwitMirk/pull/1285)).
+- Reports and plans, nothing built from them: missions for level 25 to 60 ([1287](https://github.com/ChocwitMirk/ChocwitMirk/pull/1287)), the sea floor ([1288](https://github.com/ChocwitMirk/ChocwitMirk/pull/1288)), who can't be seen at night ([1299](https://github.com/ChocwitMirk/ChocwitMirk/pull/1299)), runes ([1272](https://github.com/ChocwitMirk/ChocwitMirk/pull/1272)), level 40 to 60 ([1281](https://github.com/ChocwitMirk/ChocwitMirk/pull/1281)). Tests and notes: [1269](https://github.com/ChocwitMirk/ChocwitMirk/pull/1269), [1280](https://github.com/ChocwitMirk/ChocwitMirk/pull/1280), [1286](https://github.com/ChocwitMirk/ChocwitMirk/pull/1286), [1291](https://github.com/ChocwitMirk/ChocwitMirk/pull/1291), [1292](https://github.com/ChocwitMirk/ChocwitMirk/pull/1292), [1293](https://github.com/ChocwitMirk/ChocwitMirk/pull/1293), [1297](https://github.com/ChocwitMirk/ChocwitMirk/pull/1297), [1302](https://github.com/ChocwitMirk/ChocwitMirk/pull/1302).
+- Checked: 1262 of 1262 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude and Freddy played nearly all of it together by script: two pages for half an hour, single player for an hour, and a world of v0.7.513 taken over in one step.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `992dc038`. Branch `claude/looting-legends-v0.7.520`.
+
 ## 2026-12-28 08:16 ET · Tim · Looting Legends v0.7.519, server 0.0.210: 15 minutes outside for every player you kill, longer wands, a furnace
 CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill", and, asked whether that means sleeping players only: "every player".
 - **Every player you kill** keeps you out of safe houses, temples and your own house for 15 minutes, and it adds up: three kills, 45 minutes. It counts whoever started the fight, and in a party too. Hitting back without killing is still free. The top of the screen shows the time left. It counts only while you play.
@@ -802,7 +820,6 @@ From Freddy's note that some quiz signs were in odd spots.
 - Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
 - Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
 
-
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
 - **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
@@ -1176,7 +1193,6 @@ L: "cm had tim take over as the main dev so make sure thats all updated to him i
 - Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
 - Only text: no change to the game or the server, and no new version number.
 - Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
-
 
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
@@ -1552,7 +1568,6 @@ L: "cm had tim take over as the main dev so make sure thats all updated to him i
 - Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
 - Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
-
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"

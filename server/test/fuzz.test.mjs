@@ -43,7 +43,7 @@ function message(ctx, me) {
     pluck: () => ({ yaw }),
     dis: () => ({ d: one([null, { k: 'l', n: 'Wolf' }, { k: 'i', id: item, n: 1 }]) }),
     train: () => ({ station: one(['melee', 'archery', 'spar', 'magic']), on: rnd() < 0.6 }),
-    hq: () => ({ act: one(['chart', 'light', 'cave']) }),
+    hq: () => ({ act: one(['chart', 'light', 'cave', 'helmet']) }),
     fish: () => ({ caught: rnd() < 0.5, ...(rnd() < 0.7 && { kind: one([2667, 2669, 2670, 1, item]) }), x: P.x + near(), z: P.z + near(), ...(rnd() < 0.5 && { bait: true }) }),
     card: () => ({ d: one(['hunter', 'driftwood', word()]) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
@@ -83,6 +83,7 @@ test('random messages, garbage and floods', { timeout: 240000 }, async (t) => {
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
   const server = await startServer({ config, log: { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) } }), { ctx } = server;
+  ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // so that they get to build, on ground where no house may go any more (F163)
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const url = `http://localhost:${server.port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (what, fn) => { for (let i = 0; i < 300; i++) { const v = fn(); if (v) return v; await wait(20); } throw new Error('never happened: ' + what); };

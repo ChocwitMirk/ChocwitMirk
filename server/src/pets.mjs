@@ -556,9 +556,11 @@ export function start(ctx) {
   ctx.on('creature:hit', ({ creature, session, area: key }) => { const C = ctx.creatures.get(key); if (C) ownerOf(session).hurt = { by: creature, t: C.sim.clock }; });
   ctx.on('creature:death', (creature, killer) => {
     if (!killer) return;
-    const inv = inventoryOf(ctx, killer), text = ctx.game['app/data/capture.js'].questKill(inv.L, creature.def?.name);
-    if (text) say(killer, text, 'note');
-    inv.changed();
+    for (const s of ctx.questers?.(killer) ?? [killer]) {   // Q59: the party close by too
+      const inv = inventoryOf(ctx, s), text = ctx.game['app/data/capture.js'].questKill(inv.L, creature.def?.name);
+      if (text) say(s, text, 'note');
+      inv.changed();
+    }
   });
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };
   // creatures you convinced or raised don't come along to another area, nor wait for you when you log out

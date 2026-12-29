@@ -7,8 +7,8 @@ import { GAME_PAGE } from '../shared/game-modules.mjs';
 const page = fs.readFileSync(GAME_PAGE, 'utf8');
 const code = page.slice(page.indexOf('function nextStep() {'), page.indexOf('function openQuestLog() {'));
 
-const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none' }) => new Function('voyageQuest', 'voyageMeat', 'readyToLeave', 'classKey', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', `${code}\nreturn nextStep();`)(
-  { rats, completed }, () => meat, () => level >= 10, () => cls, () => level >= 8, 10, 8);
+const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none' }) => new Function('voyageQuest', 'voyageMeat', 'readyToLeave', 'classKey', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', `${code}\nreturn nextStep();`)(
+  { rats, completed }, () => meat, () => level >= 10, () => cls, () => level >= 8, 10, 8, () => '');
 
 test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ completed: false, rats: 1, meat: 9 }), 'Voyage Supplies · Rats 1/3 · Meat 5/5');
@@ -25,4 +25,31 @@ test('the note at level 8 and the Quest Log tell you to build stairs up to the O
   assert.match(new Function('TOUCH', `${way}\nreturn oracleWay();`)(false), /Build stairs up to her \(B\)/);
   assert.doesNotMatch(new Function('TOUCH', `${way}\nreturn oracleWay();`)(true), /\(B\)/);
   assert.equal(page.split('oracleWay()').length - 1, 2, 'said in both places');
+});
+
+// ---------- F178: the first ten minutes on a phone
+const from = page.indexOf('const wayTo = (p) =>'), first = page.slice(from, page.indexOf('/** the corner box while', from)), dir = page.slice(page.indexOf('function compass(dx, dz)'), page.indexOf('function supplyNow()'));
+const steps = ({ pack = null, bag = false, rats = 0, y = 0, z = -340, area = 'island' }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'inv', 'voyageQuest', 'caveWays', `${dir}${first}\nreturn firstSteps();`)(
+  area, (v) => v < -235, { pos: { x: 0, y, z } }, { list: [{ name: 'Captain Seahorse', x: 64, z: -199 }, { name: 'Captain Seahorse', x: 0, z: -300 }] },
+  { L: { equip: { pack }, seahorseBag: bag } }, { rats }, [{ a: { id: 384, x: 0, z: -341 } }, { a: { id: 430, x: 30, z: -340 } }]);
+
+test('F178: first the bag, then the way down to the rats, with how far and which way', () => {
+  assert.equal(steps({}), 'Next: get a bag from Captain Seahorse by his boat, 40 m to the south', 'the captain on this shore, not the one on the Hunting Island');
+  assert.match(steps({ y: -9, rats: 3 }), /get a bag/, 'without it no meat fits, so it says so in the sewer too');
+  assert.equal(steps({ bag: true }), 'Next: kill 3 rats in the sewer. The grate is 30 m to the east');
+  assert.equal(steps({ pack: 1987, rats: 2 }), 'Next: kill 1 rat in the sewer. The grate is 30 m to the east');
+  assert.equal(steps({ bag: true, y: -9 }), '', 'down there it counts them');
+  assert.equal(steps({ bag: true, rats: 3 }), '');
+  assert.equal(steps({ z: -100 }), ''); assert.equal(steps({ area: 'lootalulu' }), '');
+});
+
+test('F178: the dark sewer names the button that makes light, until you have a class', () => {
+  const at = page.indexOf('function darkTip()'), code = page.slice(at, page.indexOf('\n}', at) + 2);
+  const tip = ({ level = 1, light = 0, device = 'touch', cls = 'none', slot = 4 }) => new Function('inv', 'classKey', 'lightLeft', 'carriedLight', 'input', 'padLayout', 'myKey', 'wheelSlots', `${code}\nreturn darkTip();`)(
+    { level }, () => cls, () => light, () => 0, { device }, () => ({ spell: 'RB' }), (k) => (k === 'spell' ? 'R' : k.slice(3)), () => Array.from({ length: 8 }, (_, i) => (i === slot ? { k: 'spell', id: 'practiseLight' } : null)));
+  assert.match(tip({}), /tap Spell for Practice Light/); assert.match(tip({ device: 'gamepad' }), /press RB/); assert.match(tip({ device: 'keyboard' }), /press R /);
+  assert.equal(tip({ light: 0.5 }), ''); assert.equal(tip({ level: 20 }), '');
+  // F183: a new class has other spells on the button. The first cave on Kyra was black, and nothing said how to make light
+  assert.match(tip({ level: 10, cls: 'knight' }), /hold Spell, turn to Support spells and pick Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'gamepad' }), /hold RB, turn/);
+  assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard' }), /press 5 for Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard', slot: -1 }), /hold R, turn/);
 });

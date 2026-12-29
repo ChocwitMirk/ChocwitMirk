@@ -16,7 +16,7 @@ function raid(over = {}) {
   R.save = () => {};
   const toasts = [], reports = [];
   R.ctx = {
-    area: () => 'island', toast: (m) => toasts.push(m), report: (r) => reports.push(r), level: () => 20,
+    area: () => 'homestead', toast: (m) => toasts.push(m), report: (r) => reports.push(r), level: () => 20,
     build: { pieces: [], savedPieces: () => [], nearestPiece: () => null, damageSaved: () => null },
     farm: { animals: [], summary: () => ({ animals: [] }), preyFor: () => null, area: null, removeSaved: () => [] },
     inv: { data: { chest: [] }, chestCount: () => 1, changed() {} }, creatures: { list: [] }, ...over,
@@ -66,17 +66,17 @@ test('raids: leaving mid-raid, what was taken before is in the one report', () =
 
 test('raids: "cyclopes", and every raider starts on dry land', async () => {
   const { createWorld } = await import('../src/world/index.mjs');
-  const W = await createWorld({ game, keys: [], startArea: 'island' }), w = W.get('island').world, spawned = [];
+  const W = await createWorld({ game, keys: [], startArea: 'homestead' }), w = W.get('homestead').world, spawned = [];
   const { R, toasts } = raid({ world: () => w, creatures: { list: [], spawn: async (k, x, z) => { const r = { x, z }; spawned.push(r); return r; } } });
   const L = live(R, 'cyclops'); L.wave = 0; L.per = 3;
   // a base right on the shore: half the circle round it is sea
   let shore = null;
-  for (let i = 0; i < 4000 && !shore; i++) {
+  for (let i = 0; i < 10800 && !shore; i++) {
     const x = (i % 80) * 6 - 240, z = Math.floor(i / 80) * 6 - 400;
     if (w.isDeepWater(x, z) || !w.isDeepWater(x + 20, z) || !w.isDeepWater(x - 20, z + 25) === false) continue;
     if (w.isDeepWater(x + 30, z) && !w.isDeepWater(x - 30, z)) shore = { x, z };
   }
-  assert.ok(shore, 'a shore on the Home Island');
+  assert.ok(shore, 'a shore on Settler\'s Isle');
   L.centre = shore;
   for (let k = 0; k < 6; k++) { L.ang = k; await R.spawnWave(); }
   const wet = spawned.filter((r) => w.isDeepWater(r.x, r.z) || (w.waterAt?.(r.x, r.z) ?? -Infinity) > w.terrainHeight(r.x, r.z) + 0.02);

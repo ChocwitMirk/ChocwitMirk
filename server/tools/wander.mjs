@@ -51,7 +51,7 @@ export function wander({ game, world, area, bodies = 300, seconds = 25, seed = 1
   for (let n = 0; n < bodies; n++) {
     const q = spots.length && (only || rnd() < 0.5) ? spots[Math.floor(rnd() * spots.length)] : null, p = q ? near(q) : start(), b = new Controller(w, MOVE); b.glideOk = () => true; b.gliderOk = true; b.reset(p, 0);
     const me = { area, character: { level, vocation: 'knight', look: {}, data: {} }, topLevel: -1, pos: { ...p, yaw: 0 }, motion: { at: 0, since: 0, budget: 5, groundY: p.y, air: 0, first: false, fixAt: -Infinity, badSince: null, refused: 0 } };
-    let a = rnd() * 7, gait = 'run', until = 0, hold = false, next = 1 / hz, glider = rnd() < glide, was = '', mount = 0, tickY = p.y, since = 0, i = 0;
+    let a = rnd() * 7, gait = 'run', until = 0, hold = false, next = 1 / hz, glider = rnd() < glide, was = '', mount = 0, tickY = p.y, since = 0, i = 0, again = 0;   // again: nobody presses twice between two messages, up a ladder and down again
     const haste = !plain && rnd() < 0.3 ? topSpeed(game, me.character) / MOVE.sprintSpeed : 1;
     if (M) { M.ctrl = b; M.reset(); clock += 1000; }
     const t0 = clock, stand = () => { if (M) M.reset(); b.reset(me.pos, b.facing); was = ''; };
@@ -70,10 +70,10 @@ export function wander({ game, world, area, bodies = 300, seconds = 25, seed = 1
       if (!M) b.step(input, 1 / 60);
       else {
         clock = t0 + t; b.speedMul = haste * (mount || 1); b.gliderOk = !mount;
-        if (!busy && rnd() < (q ? 0.02 : 0.004)) {                                                          // something to use
+        if (!busy && t >= again && rnd() < (q ? 0.02 : 0.004)) {                                                          // something to use
           const can = Object.entries(M.can()).filter(([k]) => k !== 'levitate' || rnd() < 0.15), pick = can[Math.floor(rnd() * can.length)];
           if (pick) {
-            const [what, run] = pick; was = what; used[what] = (used[what] || 0) + 1; run();
+            const [what, run] = pick; again = t + 0.15; was = what; used[what] = (used[what] || 0) + 1; run();
             if (what === 'levitate') me.levitate = { until: t * 1000 + 6000, x: me.pos.x, y: me.pos.y, z: me.pos.z };
           } else if (!mount && b.grounded && !b.swimming && i > since + 30 && rnd() < 0.3) climbOn();
         }

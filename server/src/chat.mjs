@@ -106,5 +106,7 @@ export function start(ctx) {
     tell(session, online(ctx));
     others(session, `${session.character.name} joined the game.`);
   });
-  ctx.on('player:leave', (session) => others(session, session.dropped ? `${session.character.name} lost the connection.` : `${session.character.name} left the game.`));
+  const left = (session) => others(session, session.dropped ? `${session.character.name} lost the connection.` : `${session.character.name} left the game.`);
+  ctx.on('player:stays', left);                                             // closed the game in a fight (L157): said then, not when their body goes
+  ctx.on('player:leave', (session) => { if (!session.stays) left(session); });
 }

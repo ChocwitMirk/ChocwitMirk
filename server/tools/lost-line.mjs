@@ -35,7 +35,7 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, n]) => n).so
 const minus = (a, b) => tidy(Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, typeof a[k] === 'string' || typeof b[k] === 'string' ? (a[k] === b[k] ? 0 : `${b[k]} > ${a[k]}`) : +((a[k] ?? 0) - (b[k] ?? 0)).toFixed(3)])));
 
 const GROUPS = 3;   // so many players do the same change at the same time, each in a place of their own
-const ALL = ['shop', 'bank', 'trade', 'pack', 'chest', 'house', 'wear', 'craft', 'build', 'rob', 'tame', 'quest', 'loot', 'spear', 'oracle'];
+const ALL = ['shop', 'bank', 'trade', 'pack', 'chest', 'house', 'wear', 'craft', 'build', 'rob', 'tame', 'quest', 'loot', 'spear', 'oracle', 'helmet', 'dear'];
 
 /** Everything a character has, counted. data: character.data */
 export function countAll(ctx, vocation, data) {
@@ -45,7 +45,7 @@ export function countAll(ctx, vocation, data) {
   const { itemById } = ctx.game['app/game/inventory.js'];
   const chest = inv.data.chest || [];
   for (const id of new Set(chest)) add(`chest ${id}`, itemById(id)?.stack ? inv.data.chestStack?.[id] || 1 : chest.filter((x) => x === id).length);
-  out.class = vocation; out.bank = L.bank || 0; out.exp = L.exp || 0; out.missions = inv.data.kitno?.m || 0; out.stars = inv.data.constellation.length; out.food = L.fullUntil > Date.now() ? 1 : 0;
+  out.class = vocation; out.bank = L.bank || 0; out.exp = L.exp || 0; out.missions = inv.data.kitno?.m || 0; out.helmet = inv.data.oldHelmet?.s || 0; out.stars = inv.data.constellation.length; out.food = L.fullUntil > Date.now() ? 1 : 0;
   for (const key of ['pets', 'shardPets', 'deadShards']) for (const p of L[key] || []) add(`${key} ${p.kind}`);
   for (const [id, n] of Object.entries(L.upg || {})) add(`upgrade ${id}`, n);
   return out;
@@ -58,6 +58,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   // (a slow tick says how busy this computer is, not that something was lost)
   const log = { info() {}, warn: (m) => { if (!m.startsWith('Slow tick')) wrong.push(`the server warned: ${m}`); }, error: (m, e) => e?.message !== FULL && wrong.push(`the server's error: ${m} ${e?.stack ?? ''}`) };
   const server = await startServer({ config, areas: ['island', AREA, ISLE, SHOPS], log, limits: { ...LIMITS, waitingPerIp: 1000, silentMs: SILENT_MS } }), { ctx } = server;
+  ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // the places are on the old Mainland, where no house may go any more (F163)
   const { transaction } = ctx.db, fails = new Map();   // character id -> called when what they asked for next is not saved, at the very last moment
   let inside = 0;
   ctx.db.transaction = (fn) => {
@@ -117,7 +118,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       change(ctx, [s], () => {
         if (c.vocation !== 'knight') { c.vocation = 'knight'; this.inv.setLegend('knight'); }
         const { inv } = this, d = inv.data;
-        d.legends = { knight: d.legends.knight }; inv.L.exp = this.exp; d.chest = []; d.chestStack = {}; d.constellation = []; delete d.kitno; delete d.treePoints;
+        d.legends = { knight: d.legends.knight }; inv.L.exp = this.exp; d.chest = []; d.chestStack = {}; d.constellation = []; delete d.kitno; delete d.treePoints; delete d.oldHelmet;
         for (const k of ['pets', 'shardPets', 'deadShards', 'upg', 'fullUntil', 'spearWear', 'netUses', 'bank']) delete inv.L[k];
         Object.assign(inv.L, { bag: [], stack: {}, equip: { pack: BAG, ...wears } }, more.mine); Object.assign(d, more.shared);
         for (const [id, k = 1] of bag) if (!inv.give(id, k)) throw new Error(`no room for ${id}`);
@@ -183,6 +184,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   const wild = (kind, spot, more) => Object.assign(beasts(spot).add(kind, spot.x + 1.2, spot.z, 0, spot.y), { ours: true, ...more });
   const { NPCS } = ctx.game['app/data/npcs.js'];
   const shop = SHOP, bank = [...npcsIn(ctx, AREA).keys()].find((k) => NPCS[k].keywords.some((w) => /bank/.test(w.action || '')));
+  const old = ctx.game['app/game/old-helmet.js'], GULLY = 'First Mate Gully', CAPTAIN = 'Captain Seahorse';
   const oracle = [AREA, ISLE, 'island'].find((a) => npcsIn(ctx, a).has('The Oracle'));
   const drop = (id, more) => (p) => ({ t: 'inv', op: 'drop', from: `bag:${p.slot(id)}`, item: id, ...more });
   const take = (item) => async (p, job) => ({ t: 'pickup', gid: await until('they see it lying there', () => [...p.ground].find(([, o]) => o.item === item && Math.hypot(o.x - job.spot.x, o.z - job.spot.z) < NEAR)?.[0]) });
@@ -211,7 +213,8 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       const [a, b] = who, chestOf = (p) => ctx.buildings.pieces(spot.area).some((q) => q.d === 'c_wood' && q.owner === p.id);
       a.at(spot); b.at(spot, 0, 0.8);
       if (!ctx.party.same(a.id, b.id)) { a.send({ t: 'party', op: 'invite', id: b.id }); await until('the invitation', () => b.heard.some((m) => m.t === 'pinv')); b.send({ t: 'party', op: 'accept' }); await until('the party', () => ctx.party.same(a.id, b.id)); }
-      for (const [k, p] of who.entries()) if (!chestOf(p)) { p.set({ bag: [[LOOT_CHEST]] }); p.send({ t: 'decor', d: 'c_wood', x: spot.x + (k ? -1.4 : 1.4), y: spot.y, z: spot.z + 0.4, yaw: 0 }); await until('a loot chest', () => chestOf(p)); }
+      // friends can't build together any more (F163): while the second one sets theirs down, the first chest is theirs too
+      for (const [k, p] of who.entries()) if (!chestOf(p)) { const mine = k ? ctx.buildings.pieces(spot.area).filter((q) => q.owner === a.id && Math.hypot(q.x - spot.x, q.z - spot.z) < 13) : []; for (const q of mine) q.owner = p.id; p.set({ bag: [[LOOT_CHEST]] }); p.send({ t: 'decor', d: 'c_wood', x: spot.x + (k ? -1.4 : 1.4), y: spot.y, z: spot.z + 0.4, yaw: 0 }); await until('a loot chest', () => ctx.buildings.pieces(spot.area).some((q) => q.d === 'c_wood' && q.owner === p.id && !mine.includes(q))); for (const q of mine) q.owner = a.id; }
       a.set({ bag: [[MACE], [ARROW, 60]], chest: [SWORD] }); b.set({ chest: [MACE, SWORD] });
     }, steps: [
       ['into your chest in a shared house', 0, (p) => ({ t: 'inv', op: 'move', from: `bag:${p.slot(MACE)}`, to: 'chest:0', item: MACE })],
@@ -245,6 +248,13 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       ['loot a body', 0, async (p) => { await until('what the body holds', () => p.heard.some((m) => m.t === 'body' && m.corpse === p.prey.nid && m.items.length)); return { t: 'loot', corpse: p.prey.nid, all: true }; }]] },
     spear: { ready: ({ who: [a], spot }) => { a.set({ wears: { weapon: SPEAR }, bag: [[SPEAR]] }); a.at(spot); }, steps: [
       ['throw a spear', 0, (p, { spot }) => ({ t: 'shoot', move: 'spearThrow', power: 0.5, x: spot.x, z: spot.z + 5 })], ['pick the spear up', 0, take(SPEAR), (p, { spot }) => p.at(spot, 0, 4)]] },
+    helmet: { spot: () => { const { area, x, z } = old.OLD_HELMET; return { area, ...ctx.world.standSpot(area, x, z, { maxR: 6 }) }; }, ready: ({ who: [a], spot }) => {   // L161: the captain's old helmet
+      a.set({ more: { shared: { oldHelmet: { s: 1, k: Object.fromEntries(old.OLD_HELMET.hunt.map(([who, , n]) => [who, n])) } } } }); a.at(spot, 1);
+    }, steps: [
+      ['open the pirates\' chest', 0, () => ({ t: 'hq', act: 'helmet' }), (p, { spot }) => p.at(spot, 1)],
+      ['tell Gully about the helmet', 0, () => ({ t: 'npc', npc: GULLY, say: 'helmet' }), async (p) => { p.at(npc(GULLY, ISLE)); await p.talk(GULLY); }]] },
+    dear: { spot: () => npc(CAPTAIN, SHOPS), ready: ({ who: [a], spot }) => { a.set({ gold: 250000 }); a.at(spot); }, steps: [
+      ['buy the helmet of the deep', 0, () => ({ t: 'npc', npc: CAPTAIN, buy: { item: old.OLD_HELMET.item } }), (p) => p.talk(CAPTAIN, 'shop')]] },
     oracle: { spot: () => npc('The Oracle', oracle), ready: ({ who: [a], spot }) => { a.set({ bag: [[MACE]] }); a.s.foughtAt = 0; a.at(spot); }, steps: [
       ['another class from the Oracle', 0, () => ({ t: 'npc', npc: 'The Oracle', say: 'yes' }), (p) => p.talk('The Oracle', 'sorcerer')]] },
   };

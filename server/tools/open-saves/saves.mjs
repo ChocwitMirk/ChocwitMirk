@@ -55,7 +55,7 @@ function house(wide, deep, high, decor = [], more = {}) {
   return P;
 }
 const pet = (kind, i = 0) => ({ id: 'oddp' + i, kind, exp: i * 700, skill: 10 + i % 20, tries: 0, name: i % 2 ? 'Pet ' + i : undefined });
-const raid = (type, o = {}) => ({ pressure: 0, lastRaidPlay: 1, pending: { id: 'raid-odd', type, area: 'island', at: NOW - 30e3, warned: NOW - 90e3, away: false, resolved: false, ...o }, reports: [], done: [], awaySince: null });
+const raid = (type, o = {}) => ({ home: 'homestead', pressure: 0, lastRaidPlay: 1, pending: { id: 'raid-odd', type, area: 'homestead', at: NOW - 30e3, warned: NOW - 90e3, away: false, resolved: false, ...o }, reports: [], done: [], awaySince: null });
 const animals = () => { const kinds = Object.keys(SPECIES); return Array.from({ length: 24 }, (_, i) => ({ id: 'odda' + i, species: kinds[i % kinds.length], sex: i % 8 < 4 ? 'f' : 'm', born: i % 3 ? -5000 : 0, hunger: (i % 10) / 10, owner: 'me', parents: null, lastLay: 0, lastBreed: 0, pregnantUntil: i % 8 < 4 ? 50 : 0, pregnantBy: null, tamed: true, x: AT.x + 20 + i % 6, y: AT.y, z: AT.z + Math.floor(i / 6), hp: 5 })); };
 const field = () => { const P = {}, all = Object.keys(CROPS); for (let i = 0; i < 80; i++) { const x = -20 + i % 10, z = -340 + Math.floor(i / 10), id = `${x}_${z}`; P[id] = { id, x: x + 0.5, z: z + 0.5, owner: 'local', tilledAt: NOW - HOUR, stage: 0, grownMs: 0, at: NOW, wetUntil: i % 2 ? NOW + HOUR : 0, harvests: 0, ...(i % 6 ? { crop: +all[i % all.length], stage: i % 5, grownMs: i * 1e5, plantedAt: NOW - HOUR, plantedBy: 'local' } : {}) }; } return P; };
 
@@ -104,9 +104,13 @@ export function oddSaves() {
     add('a dead body of every kind', player({ 'll-corpses-v1': { island: bodies } }), 'L.corpses.list.length > 10'); }
 
   // raids: closed in the middle of one, and one that was due while the page was closed
-  const HOME = { 'll.build.v1': { island: house(4, 3, 1) }, data: { chest: CATALOG.filter((i) => i.slot).slice(0, 40).map((i) => i.id) } };
+  const chest = CATALOG.filter((i) => i.slot).slice(0, 40).map((i) => i.id), isle = house(4, 3, 1).map((p) => ({ ...p, x: p.x - AT.x + 2, y: +(p.y - AT.y + 4.35).toFixed(3), z: p.z - AT.z - 6 }));
+  const HOME = { 'll.build.v1': { homestead: isle }, L: { homeQuest: { step: 6 } }, data: { ...LEFT, lastSpot: { area: 'homestead' }, chest } };
   add('closed in the middle of a raid', player({ ...HOME, 'll-raids-v1': raid('goblin', { resolved: true, live: true }) }), 'L.build.pieces.length > 0');
   for (const type of Object.keys(RAID_TYPES)) add(`a raid due now: ${type}`, player({ ...HOME, 'll-raids-v1': raid(type) }), `!!L.raids.live && L.raids.live.type === '${type}'`);
+
+  // they used to come to the Home Island: one that is still due there never comes
+  add('a raid due on the Home Island, where they used to come', player({ 'll.build.v1': { island: house(4, 3, 1) }, data: { chest }, 'll-raids-v1': { ...raid('goblin', { area: 'island' }), home: undefined } }), 'L.build.pieces.length > 0 && !L.raids.live && !L.raids.s.pending');
 
   // every outfit, with every add-on earned
   const worn = (cls, style, hat, equip) => player({ cls, L: { equip: Object.fromEntries(Object.entries(equip).map(([slot, name]) => [slot, idOf(name)])), quests: { addons: { done: ADDON_HUNTS[cls].map((h) => h.tag), on: null, n: 0 } } }, look: { outfitStyles: { [cls]: style }, outfitHat: hat, look: { height: 1, build: 2, skin: '#8d5524' } } });

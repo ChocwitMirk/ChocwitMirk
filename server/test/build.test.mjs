@@ -11,6 +11,8 @@ import * as bags from '../src/inventory.mjs';
 import * as build from '../src/build.mjs';
 
 const game = loadGameModules().modules, { Build, PIECES, KIND_HP, BUILD_MATERIALS: MAT, DECAY_HOURS } = game['app/game/build.js'];
+// these try how building works, on the old Mainland's flat ground, where no house may go any more (F163)
+Build.prototype.anywhere = true;
 const HOUR = 3600e3, PLOT = { x: -120, z: -160 };   // the wolf woods clearing
 const HATCHET = game['app/game/inventory.js'].CATALOG.find((i) => i.weaponType === 'axe').id;
 
@@ -109,9 +111,12 @@ test('your building is yours', async (t) => {
   assert.match(b.piece('remove', { id: 999 }), /not there/);
   assert.equal(s.rows().length, 5);
   b.pos = { ...b.pos, x: h.x, y: h.top, z: h.z - 2.5 };
-  s.ctx.party = { same: () => true };                           // friends use the door and build on, and that's all
+  s.ctx.party = { same: () => true };                           // friends use the door, and that's all (F163)
   assert.equal(b.piece('open', h.door), undefined); assert.match(b.piece('remove', h.door), /someone else/);
-  assert.equal(b.build('foundation', h.x + 3, h.top, h.z), undefined); assert.equal(s.last().owner, b.character.id);
+  assert.match(b.build('foundation', h.x + 3, h.top, h.z), /Only they can build on it/); assert.equal(s.rows().length, 5);
+  s.ctx.party = { same: () => false, atHome: (o, id) => o === a.character.id && id === b.character.id };   // and while the owner is away
+  assert.equal(b.piece('close', h.door), undefined); assert.match(b.build('wall', h.x + 1.5, h.top, h.z, Math.PI / 2), /someone else/);
+  s.ctx.party = null; assert.match(b.piece('open', h.door), /someone else/);
 });
 
 test('nobody gets walled in or lifted by someone else; your own foundation lifts you', async (t) => {
@@ -339,14 +344,19 @@ test('repairing says so and takes the soot off; blows are shown; a raider keeps 
   assert.equal(a.build('sleepbag', h.x, h.top, h.z), undefined); assert.match(note(), /^Your new sleeping bag is home now/);
 });
 
-test('two friends on one base: each builds, opens and keeps their own, and hears when it falls', async (t) => {
+/** hands a piece to somebody else, as if they had built it, back when friends could (F163) */
+const give = (s, id, to) => { const p = s.ctx.buildings.pieces('rookgaard').find((q) => q.id === id); p.owner = to.character.id; return p; };
+
+test('friends who built together before: whoever has most of the floor builds on, each keeps their own, and hears when it falls', async (t) => {
   const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS); b.give(LOTS);
   s.ctx.party = { same: () => true };
   const x = PLOT.x, z = PLOT.z + 5; b.pos = { ...b.pos, x: b.pos.x + 4 };
   assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const f = s.last();
-  assert.equal(b.build('wall', x, f.y, z + 1.5), undefined); const wall = s.last();
-  assert.match(a.build('wall', x, f.y, z + 1.5), /already built/, 'the slower one of two at the same spot');
-  assert.equal(b.build('ceiling', x, f.y + 3, z), undefined); assert.equal(a.build('wall', x, f.y, z - 1.5), undefined);
+  assert.equal(a.build('wall', x, f.y, z + 1.5), undefined); const wall = s.last();
+  assert.equal(a.build('ceiling', x, f.y + 3, z), undefined); const top = s.last();
+  give(s, wall.id, b); give(s, top.id, b);
+  assert.match(b.build('wall', x, f.y, z - 1.5), /Only they can build on it/, 'one floor each: the first one counts');
+  assert.match(a.build('wall', x, f.y, z + 1.5), /already built/); assert.equal(a.build('wall', x, f.y, z - 1.5), undefined, 'your own house, with a piece of a friend in it');
   assert.match(a.piece('remove', wall), /someone else/); assert.match(b.piece('repair', f), /someone else/);
   const wood = b.have('wood');
   s.clock.now += 60000; b.got.length = 0;
@@ -355,22 +365,31 @@ test('two friends on one base: each builds, opens and keeps their own, and hears
   assert.equal(b.have('wood'), wood); assert.equal(b.got.find((m) => m.t === 'sys').text, '2 of your building pieces fell: what held them up is gone.');
 });
 
-test('the page hears which pieces are a friend\'s, and again when that changes (L137)', async (t) => {
-  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil', { x: PLOT.x + 6, z: PLOT.z }), c = s.player('Cilla'); for (const p of [a, b, c]) p.give(LOTS);
-  let party = []; s.ctx.party = { same: (x, y) => party.includes(x) && party.includes(y) };
+test('the page hears which pieces are a friend\'s, and again when that changes (L137); and which stand in your own house (F163)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil', { x: PLOT.x + 6, z: PLOT.z }); a.give(LOTS);
+  let party = [], away = []; s.ctx.party = { same: (x, y) => party.includes(x) && party.includes(y), atHome: (o, id) => away.includes(o) && id === b.character.id };
   assert.equal(a.build('foundation', PLOT.x, a.pos.y, PLOT.z + 5), undefined); const hers = s.last();
-  // a free spot for the stranger, far enough away
-  const spot = [16, -16, 20, -20, 24, -24, 28, -28].flatMap((x) => [0, 8, -8].map((z) => ({ x: PLOT.x + x, z: PLOT.z + 5 + z }))).find((q) => { c.pos = { ...s.world.standSpot('rookgaard', q.x, q.z - 4), yaw: 0 }; return !c.build('foundation', q.x, c.pos.y, q.z); });
-  assert.ok(spot); const strange = s.last();
-  const heard = () => { b.got.length = 0; s.look(); return b.got.filter((m) => m.t === 'pieces').flatMap((m) => m.add).map((r) => [r[0], r[9], r[12]]); };
-  assert.deepEqual(heard().sort(), [[hers.id, false, false], [strange.id, false, false]].sort());
-  assert.deepEqual(heard(), [], 'nothing new');
-  party = [a, b].map((p) => p.character.id); assert.deepEqual(heard(), [[hers.id, false, true]], 'only the friend\'s');
-  b.pos = { ...a.pos }; assert.equal(b.build('wall', hers.x, hers.y, hers.z + 1.5), undefined); const own = s.last();
-  assert.deepEqual(heard(), [[own.id, true, false]], 'your own is yours, not a friend\'s');
-  b.pos = { ...c.pos }; assert.match(b.build('wall', strange.x, strange.y, strange.z + 1.5), /too close to someone/, 'in a party, but not with them');
-  party = []; heard(); b.pos = { ...a.pos }; heard();
-  assert.match(b.build('wall', hers.x, hers.y, hers.z - 1.5), /too close to someone/, 'and no longer with her');
+  const heard = (p = b) => { p.got.length = 0; s.look(); return p.got.filter((m) => m.t === 'pieces').flatMap((m) => m.add).map((r) => [r[0], r[9], r[12], r[13]]); };
+  assert.deepEqual(heard(), [[hers.id, false, false, false]]); assert.deepEqual(heard(), [], 'nothing new');
+  party = [a, b].map((p) => p.character.id); assert.deepEqual(heard(), [[hers.id, false, true, false]], 'a friend\'s');
+  party = []; assert.deepEqual(heard(), [[hers.id, false, false, false]]);
+  away = [a.character.id]; assert.deepEqual(heard(), [[hers.id, false, true, false]], 'and while she is away');
+  assert.equal(a.build('wall', PLOT.x, hers.y, PLOT.z + 6.5), undefined); const wall = s.last(); give(s, wall.id, b);
+  heard(a); s.ctx.buildings.damage('rookgaard', wall.id, 30, { smasher: 3 });
+  assert.deepEqual(heard(a), [[wall.id, false, false, true]], 'his wall in her house');
+});
+
+test('houses go on your own island only, and what stands elsewhere stays (F163)', async (t) => {
+  Build.prototype.anywhere = false; t.after(() => { Build.prototype.anywhere = true; });
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS);
+  assert.match(a.build('foundation', PLOT.x, a.pos.y, PLOT.z + 5), /^You can only build on your own island/);
+  assert.equal(a.build('sleepbag', PLOT.x, a.pos.y, PLOT.z + 3), undefined, 'a night in the woods is no house');
+  Build.prototype.anywhere = true; const h = hut(s, a, { x: PLOT.x, z: PLOT.z + 8 }); Build.prototype.anywhere = false;
+  assert.match(a.build('wall', h.x + 1.5, h.top, h.z, Math.PI / 2), /your own island/);
+  a.pos = { ...a.pos, x: h.x, y: h.top, z: h.z - 2.5 }; assert.equal(a.piece('open', h.door), undefined); assert.equal(a.piece('repair', h.wall) ?? '', '');
+  const b = Object.create(Build.prototype); for (const [key, z, may] of [['homestead', 0, true], ['island', 5, true], ['island', 500, false], ['rookgaard', 0, false], ['lootalulu', 0, false], ['newisland', 0, false]]) {
+    b.key = key; b.homeBuildAllowed = (at) => key === 'island' && at < 100; assert.equal(b.ownLand(z), may, `${key} ${z}`);
+  }
 });
 
 test('a sleeping bag comes down with the floor under it (L51)', async (t) => {
@@ -380,7 +399,7 @@ test('a sleeping bag comes down with the floor under it (L51)', async (t) => {
   for (const how of ['smashed', 'removed']) {
     assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const f = s.last();
     assert.ok(f.y > ground + 0.05 && f.y < ground + 0.5, `${f.y - ground} above the ground`);
-    assert.equal(b.build('sleepbag', x, f.y, z), undefined); const bag = s.last();
+    assert.equal(a.build('sleepbag', x, f.y, z), undefined); const bag = s.last(); give(s, bag.id, b);
     s.look(); b.got.length = 0;
     if (how === 'smashed') s.ctx.buildings.damage('rookgaard', f.id, 1e6, {}); else a.piece('remove', f);
     b.got.length = 0; s.look();
@@ -392,7 +411,7 @@ test('a sleeping bag comes down with the floor under it (L51)', async (t) => {
   // one that stands on two floors' worth of support stays: only its own floor counts
   assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const f = s.last();
   assert.equal(a.build('foundation', x + 3, f.y, z), undefined); const g = s.last();
-  assert.equal(b.build('sleepbag', x, f.y, z), undefined); const bag = s.last();
+  assert.equal(a.build('sleepbag', x, f.y, z), undefined); const bag = s.last(); give(s, bag.id, b);
   a.piece('remove', g);
   assert.equal(s.rows().find((r) => r.id === bag.id).data.y, bag.y);
 });

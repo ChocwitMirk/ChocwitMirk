@@ -11,7 +11,7 @@ import { startServer } from '../src/main.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { ARROW, DRAW, STONES_KEPT, clearShot, drawn } from '../src/arrows.mjs';
 import { asClass } from './as-class.mjs';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { shotCooldown, shotMove } from '../src/combat.mjs';
 import { weaponKind } from '../src/swings.mjs';
 
@@ -189,4 +189,15 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
     else await until(id, () => p.of('buff').some((m) => m.kind === sp.buff.kind));
     assert.ok(c.mana < 5000 - sp.mana + 20, `${id} takes its mana`);
   }
+});
+
+test('F184: in single player the first 100 arrows wait until your backpack has room', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), code = page.slice(page.indexOf('function loadedAmmo(w) {'), page.indexOf('// venom arrows: poison on a creature'));
+  let room = false; const L = { bag: [] }, had = {};
+  const inv = { L, coins: (id) => had[id] || 0, bagIndex: (id) => L.bag.indexOf(id), give: (id, n) => { if (room) { L.bag.push(id); had[id] = n; } return room; }, changed() {} };
+  const load = new Function('inv', 'ammoKindOf', 'AMMO_BY_ID', 'ONLINE', 'hud', `${code}\nreturn loadedAmmo({});`), AMMO = new Map([[2544, { id: 2544, ammo: 'arrow' }]]);
+  const shot = () => load(inv, () => 'arrow', AMMO, false, { toast() {} });
+  assert.equal(shot(), null, 'no room'); assert.ok(!L.ammoGift.arrow, 'they still come later');
+  room = true; assert.equal(shot().id, 2544); assert.equal(had[2544], 100);
+  L.bag.length = 0; had[2544] = 0; assert.equal(shot(), null, 'only once');
 });
