@@ -23,7 +23,7 @@ By Levi's Claude and Freddy, put together by Tim.
 - Report: what lives where on Lootalulu at level 20 to 30 (F212, [1348](https://github.com/ChocwitMirk/ChocwitMirk/pull/1348)). CM's answers are in `TASKS.md` ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
 - Checked: 1346 of 1346 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the start and the first quest online with a line that breaks every 12 to 25 seconds.
 - Not checked: people instead of scripts, a real phone, any browser but Chromium for the shaky line, a real graphics card.
-- Rollback revision: `05b9ac00`. Branch `claude/looting-legends-v0.7.525`.
+- Rollback revision: `2a2caa1a`. Branch `claude/looting-legends-v0.7.525`.
 
 ## 2026-12-29 00:35 ET · Tim · Looting Legends v0.7.524, server 0.0.215: nothing gets lost in the safe pocket, and many small mends
 By Levi's Claude, Freddy and 3, put together by Tim.
