@@ -1,3 +1,14 @@
+## 2026-12-28 22:05 ET · Tim · Looting Legends v0.7.522, server 0.0.213: faster drawing, small touch screens put in order
+Freddy's work after v0.7.521, put together by Tim.
+- **Speed:** 21% fewer draw calls at 35 places, 34 to 43% fewer in Svargrond, looking the same ([1326](https://github.com/ChocwitMirk/ChocwitMirk/pull/1326)).
+- **Small touch screens:** messages, the quest box and the chat no longer cover buttons or open windows, all amounts show when you put something down, and the inventory's ✕ stays in sight ([1327](https://github.com/ChocwitMirk/ChocwitMirk/pull/1327), [1330](https://github.com/ChocwitMirk/ChocwitMirk/pull/1330)).
+- **At a campfire** a thing on the ground can be picked up while you carry raw meat ([1330](https://github.com/ChocwitMirk/ChocwitMirk/pull/1330)). This one counts on a computer too.
+- **The Legend calling card** goes by your highest level and no longer comes and goes when you switch class ([1329](https://github.com/ChocwitMirk/ChocwitMirk/pull/1329)).
+- Reports: new players around the dwarven city hardly die any more and cooking saves potions ([1324](https://github.com/ChocwitMirk/ChocwitMirk/pull/1324)); what is still too dark at night ([1325](https://github.com/ChocwitMirk/ChocwitMirk/pull/1325)); cooking and "Play as" online with two pages, nothing lost or doubled ([1328](https://github.com/ChocwitMirk/ChocwitMirk/pull/1328)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `2a61f37e`. Branch `claude/looting-legends-v0.7.522`.
+
 ## 2026-12-28 18:10 ET · Tim · Looting Legends v0.7.521, server 0.0.212: "Play as" with one backpack, cooking at campfires, strong creatures away from the beginners' ways
 Four wishes of Freddy's from December 28, and what the helpers finished after v0.7.520, put together by Tim.
 - **"Play as":** you are one character and switch between human and your classes in temples, houses and safe zones, with one backpack, one purse and the same pets for all of them. What you wear stays with each class. An old character's backpacks are joined, and what doesn't fit goes to the chest ([1309](https://github.com/ChocwitMirk/ChocwitMirk/pull/1309), which holds [1268](https://github.com/ChocwitMirk/ChocwitMirk/pull/1268), [1270](https://github.com/ChocwitMirk/ChocwitMirk/pull/1270) and [1305](https://github.com/ChocwitMirk/ChocwitMirk/pull/1305)).

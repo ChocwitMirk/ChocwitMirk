@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.213 (2026-12-28)
+
+- No change to the server's own code. The rules it takes out of the page: the Legend calling card goes by the highest level ([1329](https://github.com/ChocwitMirk/ChocwitMirk/pull/1329)).
+- With game v0.7.522.
+
 ## 0.0.212 (2026-12-28)
 
 - "Play as": one backpack, purse and pets for all of a character's classes, joined the first time an old character comes in ([1309](https://github.com/ChocwitMirk/ChocwitMirk/pull/1309), with [1268](https://github.com/ChocwitMirk/ChocwitMirk/pull/1268), [1270](https://github.com/ChocwitMirk/ChocwitMirk/pull/1270) and [1305](https://github.com/ChocwitMirk/ChocwitMirk/pull/1305)).
