@@ -49425,6 +49425,9 @@ const PREY = {
     where: 'Tarantulas sit on the middle floor of the caves under the Rolling Hills. The way in is 215 metres south of the hilltop, and the ladder down is at the north end of the first floor. Don\'t go down to the bottom floor alone: a giant spider nests there.' },
   carrionworm: { one: 'carrion worm', many: 'carrion worms', names: ['Carrion Worm'], mute: true,
     where: 'Carrion worms crawl on the middle floor of the caves under the Rolling Hills too, between the tarantulas.' },
+  // the mission from level 35 needs many, so it leads to the eight in one cave (server/test/missions.test.mjs walks there)
+  cyclopscave: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
+    where: 'Eight cyclopes live together deep under the mountain south of the dwarven city, on Lootalulu. Climb down the ladder 100 metres south of the city. From its foot go 60 metres east, past ghouls and dwarf soldiers: there a slope leads down to them. New ones come after three minutes.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -49444,8 +49447,11 @@ const MISSIONS = [
   { kill: [['troll', 20], ['orc', 10]], exp: 4000, gold: 500 },
   { kill: [['minotaur', 20], ['cyclops', 5]], exp: 10000, gold: 1000 },
   { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
-  { id: 'demon', old: true, kill: [['cyclops', 30], ['demon', 1]], exp: 50000, gold: 5000 },
+  { id: 'cyclops', lvl: 35, kill: [['cyclopscave', 20]], exp: 20000, gold: 2000 },
+  { id: 'demon', lvl: 60, kill: [['demon', 1]], exp: 60000, gold: 7500 },   // always his last
 ];
+// the sixth mission until F215, in two halves now. Whoever is on it finishes it as it was; it counts as the demon's
+const OLD_SIXTH = { id: 'demon', kill: [['cyclops', 30], ['demon', 1]], exp: 50000, gold: 5000 };
 
 const vk = (w) => 'grizzly_' + w.replace(/ /g, '_');
 // "ten rats" for the text, and its voice pieces
@@ -49453,7 +49459,10 @@ function amount(prey, n) {
   const P = PREY[prey], w = n === 1 ? P.one : P.many;
   return { text: n + ' ' + w, voice: P.mute ? null : [vk(NUM[n]), vk(w)] };
 }
+/** only one to kill: "when it is dead" instead of "when you killed them" */
+const lone = (m) => m.kill.length === 1 && m.kill[0][1] === 1;
 function both(m) {
+  if (m.kill.length === 1) return amount(...m.kill[0]);
   const a = amount(...m.kill[0]), b = amount(...m.kill[1]);
   return { text: a.text + ' and ' + b.text, voice: a.voice && b.voice && [...a.voice, 'grizzly_and', ...b.voice] };
 }
@@ -49472,7 +49481,7 @@ class KillingInTheNameOf {
   get mission() {
     if (this.s.m < LADDER) return MISSIONS[this.s.m];
     const later = MISSIONS.slice(LADDER);
-    if (this.s.active) return later.find((m) => (this.s.on ? m.id === this.s.on : m.old)) || null;   // old: from before F215, saves don't name it
+    if (this.s.active) return this.s.on ? later.find((m) => m.id === this.s.on) || null : OLD_SIXTH;   // saves from before F215 don't name it
     return later.find((m) => !this.has(m.id)) || null;
   }
   /** the level of the class you play: the page and the server put theirs here */
@@ -49519,10 +49528,10 @@ class KillingInTheNameOf {
     if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
     if (this.waits) return this.tooLow();
     if (!this.s.active) {
-      this.s.active = true; this.s.count = {}; if (m.id && !m.old) this.s.on = m.id; this.save();
-      return { text: 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: ['grizzly_come_back'] };
+      this.s.active = true; this.s.count = {}; if (m.id) this.s.on = m.id; this.save();
+      return { text: lone(m) ? 'Good, come back when it is dead. If you don\'t know where it lives, ask me "where".' : 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: lone(m) ? [] : ['grizzly_come_back'] };
     }
-    if (!this.done()) return { text: "You didn't kill them all.", voice: ['grizzly_not_all'], note: this.progress() };
+    if (!this.done()) return { text: lone(m) ? `The ${PREY[m.kill[0][0]].one} is still alive.` : "You didn't kill them all.", voice: lone(m) ? [] : ['grizzly_not_all'], note: this.progress() };
     const reward = { exp: m.exp, gold: m.gold };
     if (m.id) { this.s.did = [...this.did, m.id]; delete this.s.on; }
     this.s.m++; this.s.active = false; this.s.count = {}; this.save();
@@ -62349,7 +62358,7 @@ function jobRows() {
   const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, kitno.waits ? `Reach level ${kitno.waits} (now ${inv.level}), then ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.` : !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
-    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}. ${kitno.where()}`]);
   const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
@@ -65171,6 +65180,7 @@ const PREY_AT = {
   wolf: { area: 'newisland', x: 129, z: -106 }, goblin: { area: 'newisland', x: 62, z: -192 }, orc: { area: 'lootalulu', x: -364, z: 256 },
   troll: { area: 'newisland', x: -77, z: -182 }, cyclops: { area: 'lootalulu', x: -290, z: 200 }, demon: { area: 'lootalulu', x: 216, z: -278 },
   tarantula: { area: 'newisland', x: 2, z: 50, cave: true }, carrionworm: { area: 'newisland', x: 2, z: 50, cave: true },   // F215: the way in
+  cyclopscave: { area: 'lootalulu', x: 35.7, z: 29, cave: true },
 };
 function preyWay(prey) {
   const w = PREY_AT[prey], P = ctrl.pos;
