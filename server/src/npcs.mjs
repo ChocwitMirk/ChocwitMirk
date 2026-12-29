@@ -125,7 +125,7 @@ function conversation(ctx, session, name) {
       if (!this.shopping) return;
       this.trade = {
         tab: this.shopTab, gold: inv.gold,
-        buy: this.shopRows(n).map((r) => ({ item: r.item, n: r.n || 1, price: r.price })),
+        buy: this.shopRows(n).map((r) => ({ item: r.item, n: r.n || 1, price: r.price, ...(r.upTo && { upTo: r.upTo }) })),
         sell: this.sellRows(n).map((r) => ({ item: r.item, price: r.price, have: this.countOf(r.item) })),
       };
     },
@@ -202,7 +202,7 @@ function speak(session, msg, ctx) {
   } else {
     if (!npc.focused) throw new Refuse('Say hi first.');
     const { item, n = 1, all = false } = msg.buy || msg.sell;
-    const row = msg.buy ? talk.shopRows(npc).find((r) => r.item === item && (r.n || 1) === n) : talk.sellRows(npc).find((r) => r.item === item);
+    const row = msg.buy ? talk.rowFor(npc, item, n) : talk.sellRows(npc).find((r) => r.item === item);
     if (!row) throw new Refuse(`${npc.name} doesn't trade that.`);
     change(ctx, [session], () => (msg.buy ? talk.buy(npc, row) : talk.sell(npc, row, all)));
   }
