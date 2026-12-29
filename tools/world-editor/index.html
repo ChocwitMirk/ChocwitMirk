@@ -26206,7 +26206,10 @@ void main() {
     if (p.mist > 0) {
       const wd = p.width * (1 + p.spread * 0.5), big = Math.min(1, p.drop / 15);
       const small = Math.min(1, 0.15 + p.drop / 13);   // small drops make a little mist, not a cloud
-      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
+      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.position.set(0, by + 0.1, bz);
+        // as far as a puff ever gets (PUFF_VS), so that falls out of sight aren't drawn. (A puff's size doesn't shrink with the fall: twice the room)
+        const R = uni.uRadius.value * 1.25, H = uni.uHeight.value; m.geometry.boundingSphere.set(new THREE.Vector3(0, H / 2, R * 0.35), Math.hypot(R, H / 2) + uni.uSize.value * 1.7 * Math.SQRT2 * 2);
+        o.add(m); return m; };
       mk('Mist', Math.round((24 + wd * 5) * Math.min(1.5, p.mist + 0.3)), { uSize: { value: (1.8 + wd * 0.4) * small }, uHeight: { value: Math.min(p.drop * 0.55, 2.5 + wd * 0.9 * (0.5 + big)) }, uRadius: { value: (wd * 1.1 + 1) * small }, uRate: { value: 0.07 }, uUp: { value: 0.7 }, uAmt: { value: 0.5 * p.mist * small } }, 5);
       mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: (0.9 + wd * 0.17) * (0.4 + small * 0.6) }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.55 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
       if (p.drop > 4) { const cur = mk('Mist curtain', Math.round(10 + p.drop * 0.8), { uSize: { value: 1.1 + wd * 0.2 }, uHeight: { value: p.drop * 0.6 }, uRadius: { value: wd * 0.45 }, uRate: { value: 0.05 }, uUp: { value: 1.0 }, uAmt: { value: 0.2 * p.mist } }, 5); cur.position.z = bz - p.reach * 0.25; }

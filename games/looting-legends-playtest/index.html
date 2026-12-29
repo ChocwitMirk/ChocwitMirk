@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.521 — 12/28/2026</title>
+<title>Looting Legends Movement Lab — v0.7.522 — 12/28/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -801,11 +801,11 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
 body.touch #party-hud .pm { height: 17px; padding: 0 7px; gap: 5px; } body.touch #party-hud .pm b { font-size: 11px; } body.touch #party-hud .pm small { font-size: 10px; }
 body.touch:has(#netchat.open) #party-hud { display: none; }
-@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 131px); width: calc(50vw - 34px); } body.touch:has(#party-hud:not([hidden])) #quest-hud { box-sizing: border-box; max-width: 50vw; } body.touch #netchat { --under: 322px; } body.touch:has(#party-hud:not([hidden])) #netbadge { top: calc(var(--party-end, 0px) + 6px); } }
-@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); width: 312px; grid-template-columns: 1fr 1fr; gap: 2px 4px; } body.touch #netchat { --under: 164px; } }
+@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 131px); width: calc(50vw - 34px); } body.touch:has(#party-hud:not([hidden])) #quest-hud { box-sizing: border-box; max-width: 50vw; } body.touch #netchat { --under: 268px; --over: max(calc(env(safe-area-inset-top, 0px) + 196px), calc(var(--party-end, 0px) + 54px), var(--quest-end, 0px)); } body.touch:has(#party-hud:not([hidden])) #netbadge { top: calc(var(--party-end, 0px) + 6px); } }
+@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); width: 312px; grid-template-columns: 1fr 1fr; gap: 2px 4px; } body.touch #netchat { --under: 164px; --over: max(calc(env(safe-area-inset-top, 0px) + 78px), var(--party-end, 0px)); } }
 @media (max-height: 480px) and (orientation: landscape), (max-width: 620px) and (orientation: portrait) {   /* the chat's lines stay below the party */
-  body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; max-height: max(24px, calc(100dvh - var(--under) - env(safe-area-inset-bottom, 0px) - var(--party-end, 0px) - 6px)); }
-  body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) .ln { flex: none; }
+  body.touch #netchat:not(.open) > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; max-height: max(24px, calc(100dvh - var(--under) - env(safe-area-inset-bottom, 0px) - var(--over) - 6px)); }
+  body.touch #netchat:not(.open) .ln { flex: none; }
 }
 @media (max-width: 350px) { #party-hud .how.pct { display: none; } }
 /* L59: on a phone, upright and sideways: windows fit the screen, what you close them with stays in reach, and what you tap is
@@ -867,6 +867,26 @@ body.touch #craft-bench > div:first-child { position: sticky; top: 0; z-index: 2
 body.touch #craft-bench .tabs-row { position: sticky; top: 54px; z-index: 2; display: flex; gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; background: #1e160e; }
 body.touch #craft-bench button { min-height: 40px; flex: none; } body.touch #craft-bench .tabs-row button { flex: 1 0 auto; margin: 0 !important; padding: 5px 8px !important; }
 body.touch:has(:is(#npc-chat, #ll-report):not([hidden])) #toast { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+/* F204: on its side the shop fills the screen: a message lay over your gold and the way back. It stands over the shopkeeper's line */
+@media (max-height: 480px) and (orientation: landscape) { body.touch:has(#npc-chat:not([hidden]) .npc-shop) #toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); padding: 5px 12px; font-size: 12px; line-height: 1.3; } }
+/* F203: Close stays in sight while your things scroll */
+body.touch #inv .inv-x { position: sticky; display: block; top: 10px; z-index: 5; margin: -4px 0 -26px auto; }
+/* a raid's line and your skull stand where the messages do: those go below them */
+body.touch:has(:is(#raid-banner, #pvp-status):not([hidden])):not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { margin-top: 32px; } body.touch:has(#raid-banner:not([hidden])):has(#pvp-status:not([hidden])):not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { margin-top: 80px; }
+/* F203: a message stays off what you want to read or press. With a window open it stands at the bottom: it lay over your classes and what you cook */
+body.touch:has(:is(#inv, #craft-bench):not([hidden])) #toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+@media (max-width: 380px) and (orientation: portrait) { body.touch #toast { padding: 5px 12px; font-size: 12.5px; line-height: 1.3; } }
+@media (max-height: 480px) and (orientation: landscape) {   /* on its side: at the left, it covered the buttons */
+  body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { --at: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); top: var(--at); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; animation-name: toastline; max-width: min(360px, calc(62vw - 34px)); border-radius: 14px; padding: 5px 12px; font-size: 12px; line-height: 1.3; }
+}
+/* a small phone on its side: the quest box lay over Block and the pet's button. It stands above them now, small, beside the bars (F204: at the left the chat lay over it) */
+@media (max-height: 345px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 54px); box-sizing: border-box; max-width: 27vw; max-height: 62px; overflow: hidden; padding: 3px 8px; font-size: 10px; line-height: 1.25; } }
+/* F204: upright, below a long quest box and below your party with "Tap to chat" */
+@media (max-width: 620px) and (orientation: portrait) {
+  body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { top: max(calc(env(safe-area-inset-top, 0px) + 231px), calc(var(--quest-end, 0px) + 8px)); }
+  body.touch:has(#party-hud:not([hidden])):not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { top: max(calc(env(safe-area-inset-top, 0px) + 231px), calc(var(--quest-end, 0px) + 8px), calc(var(--party-end, 0px) + 60px)); }
+}
+@media (max-width: 380px) and (orientation: portrait) { body.touch #netbadge { padding: 8px 8px; font-size: 11px; } }
 body.touch:has(#you-died-text.on) :is(#quest-hud, #party-hud, #raid-banner) { visibility: hidden; }   /* 'You died' stands there */
 /* a raid on its way: below the bars, the quest box and the party list */
 body.touch #raid-banner, body.touch #pvp-status { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); }
@@ -7085,7 +7105,9 @@ const COOKED = new Set(COOK.map((q) => q.id)), RAW = new Set(COOK.map((q) => q.f
 // the campfires: on Kyra and Settler's Isle they stand on the map, Lootalulu has these two, and the Home Island has the one at your camp
 const COOK_REACH = 2, COOK_FIRES = { lootalulu: [[-71, 253], [27, -85]] };
 const cookFires = (areaKey, meta) => [...(COOK_FIRES[areaKey] || []).map(([x, z]) => ({ x, z })),
-  ...((meta && meta.libraryObjects) || []).filter((o) => o.lib === 'newisland_campfire').map((o) => ({ x: o.position[0], z: o.position[2] }))];
+  ...mapFires((meta && meta.libraryObjects) || [])];
+const firesOf = new WeakMap();      // looked for once a map: the page asks every picture while you carry raw food
+function mapFires(L) { let F = firesOf.get(L); if (!F || F.n !== L.length) firesOf.set(L, F = { n: L.length, at: L.filter((o) => o.lib === 'newisland_campfire').map((o) => ({ x: o.position[0], z: o.position[2] })) }); return F.at; }
 function foodText(it) { const s = foodSeconds(it); return `food: your health comes back ${COOKED.has(it.id) ? 'twice as fast' : 'slowly'} for ${s < 60 ? s + ' seconds' : Math.round(s / 6) / 10 + (s === 60 ? ' minute' : ' minutes')}`; }
 function describe(it) {
   const p = [];
@@ -22141,12 +22163,13 @@ const key = (m) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMa
   ...['color', 'emissive', 'specular', 'sheenColor', 'attenuationColor', 'specularColor'].map((k) => m[k] && m[k].isColor && m[k].getHex()),
   ...Object.keys(m).filter((k) => m[k] && m[k].isTexture).map((k) => k + m[k].uuid)].join('|'));
 
-/** The parts of one model ({ geo, mat, rel, cast, glow }) with those that look alike joined into one: a town house has up to 90 parts and 15 looks. */
+/** The parts of one model ({ geo, mat, rel, cast, glow }) with those that look alike joined into one: a town house has up to 90 parts and 15 looks.
+ *  Ice and glass too, when they share a material that hides nothing behind it: then it doesn't matter which is drawn first (the icicles on Svargrond's longhouse: 80). */
 function mergeParts(parts) {
   const out = [], by = new Map();
   for (const p of parts) {
     const g = p.geo, m = p.mat, a = g && g.attributes;
-    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
+    if (!a || !a.position || !a.normal || Array.isArray(m) || (m.transparent && !(m.isMeshStandardMaterial && m.depthWrite === false)) || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
     const uv = Object.keys(m).some((k) => m[k] && m[k].isTexture);
     if ((uv && !a.uv) || (m.vertexColors && !a.color)) { out.push(p); continue; }
     const k = key(m) + (p.cast !== false) + uv + (m.vertexColors ? a.color.itemSize : '');
@@ -22403,7 +22426,7 @@ class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.veils = new Map(); this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** Which side of the ground is this height on? 1: above it, -1: deep enough to be under it, 0: in between, or a place where you can look from one into the
@@ -22423,6 +22446,21 @@ class ViewCull {
     }
   }
   _part(o, a, hide) { a.hid = hide; this.key = []; if (!a.layer) o.visible = !hide; else if (hide) { a.mask = o.layers.mask; o.layers.mask = OFF; } else o.layers.mask = a.mask; }
+  /** Waterfalls and rivers: water, foam and spray lie on rock and ground, and where all of that has the colour of the fog, they change nothing. (A fall is 11 pieces, and from Carlin you
+   *  had 23 falls before you, 300 metres off.) What counts is how deep in the picture a thing is, as in three.js's fog. */
+  _veil(e, now) {
+    const F = this.scene.fog, end = F && F.isFog ? F.far + 2 : Infinity;
+    for (const [o, a] of this.veils) {
+      if (a.since === undefined) a.since = now;
+      if (!a.ball) {
+        const box = new THREE.Box3(), S = new THREE.Sphere(), one = new THREE.Box3(); o.updateMatrixWorld(true);
+        o.traverse((m) => { if (!m.geometry) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); box.union(S.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld).getBoundingBox(one)); });
+        a.ball = box.getBoundingSphere(new THREE.Sphere());
+      }
+      const c = a.ball.center, deep = -((c.x - e[12]) * e[8] + (c.y - e[13]) * e[9] + (c.z - e[14]) * e[10]) - a.ball.radius;
+      o.visible = !(deep > end && now - a.since > APART_AFTER);
+    }
+  }
   /** part of the scene and drawn? */
   _shown(o) { let v = true; for (let n = o; n; n = n.parent) { if (n === this.scene) return v; if (!n.visible) v = false; } return null; }
   /** what is no longer in the scene. F155: also called as you leave a place, before its shapes are let go: their copies here were drawn once more in the new
@@ -22434,9 +22472,10 @@ class ViewCull {
   }
   _scan() {
     this.tidy();
-    const small = [], apart = new Map(); this.nextSmall = 0; this.heavy.clear();
+    const small = [], apart = new Map(), veils = new Map(); this.nextSmall = 0; this.heavy.clear();
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
     const walk = (o, fn) => { if (o.userData.together) return;
+      if (o.userData.veil) veils.set(o, this.veils.get(o) || { ball: null, since: undefined });
       const side = o.userData.deep ? -1 : o.userData.land || GRASS.has(o.name) ? 1 : 0; if (side) apart.set(o, this.apart.get(o) || { side, layer: GRASS.has(o.name), hid: false });      // (how much grass there is decides over its `visible`)
       fn(o); for (const c of o.children) walk(c, fn); };      // L46: their copies are drawn, not they
     walk(this.scene, (o) => {
@@ -22453,7 +22492,7 @@ class ViewCull {
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
       if (!o.isInstancedMesh && o.material.isMeshStandardMaterial && !o.material.transparent && g.index && g.index.count >= BODY_LEAST * 3 && !o.userData.land) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 6) this.heavy.set(o, g.boundingSphere.radius); }      // a statue
     });
-    this.small = small; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
+    this.small = small; for (const o of this.veils.keys()) if (!veils.has(o)) o.visible = true; this.veils = veils; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
     this.apart = apart;
     // (L160: a body waits here for its lighter shapes, and the slower the computer the longer. Whoever had left by then stayed in memory, about 5 MB each. `lite` goes back to null, so that they wait again if they return.)
     this.todo = this.todo.filter(([o, s, , body]) => !s.gone && (!body || this._shown(o) !== null || (s.lite = null))).sort((a, b) => b[2] - a[2]);
@@ -22507,7 +22546,7 @@ class ViewCull {
     if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
   _free(o) { this._hide(o, false); this.skins.delete(o); }
   /** everything as it was, for a picture from somewhere else (and to compare) */
-  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); this.key = []; this.nextScan = 0; }
+  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); for (const o of this.veils.keys()) o.visible = true; this.key = []; this.nextScan = 0; }
   _balls(o, s) {
     const B = s.ball, A = o.instanceMatrix.array, c = o.geometry.boundingSphere.center, r = o.geometry.boundingSphere.radius, e = o.matrixWorld.elements, W = o.matrixWorld.getMaxScaleOnAxis();
     for (let i = 0; i < s.n; i++) {
@@ -22546,6 +22585,7 @@ class ViewCull {
     const side = this._side(camera.matrixWorld.elements[12], camera.matrixWorld.elements[13], camera.matrixWorld.elements[14]);
     if (side !== this.side) { this.side = side; this.nextSmall = 0; }
     this._apart(now);
+    this._veil(camera.matrixWorld.elements, now);
     const e = camera.matrixWorld.elements, fogEnd = this.scene.fog && this.scene.fog.isFog ? this.scene.fog.far + 15 : Infinity, T = sun.target.position, d = this.V.copy(sun.position).sub(T).normalize();
     const shade = sun.visible && sun.castShadow, K = [e[12], e[13], e[14], T.x, T.y, T.z, e[8] * 40, e[9] * 40, e[10] * 40, e[4] * 20, d.x * 40, d.z * 40, camera.projectionMatrix.elements[0] * 40, camera.projectionMatrix.elements[5] * 40, Math.min(fogEnd, 1e4) / 5, shade ? 9 : 0];
     // look again once you've moved half a metre or turned a degree; the margins below cover what's less
@@ -31568,7 +31608,7 @@ class Hud {
   }
   /** keeps the lower edge of something on the screen in a CSS variable, for what stands below it */
   edge(el, name) {
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (el.offsetHeight) this.d.body.style.setProperty(name, el.offsetTop + el.offsetHeight + 'px'); }).observe(el);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (el.offsetHeight) this.d.body.style.setProperty(name, el.offsetTop + el.offsetHeight + 'px'); else if (name === '--party-end') this.d.body.style.setProperty(name, '0px'); }).observe(el);   // F204: you left the party: nothing keeps clear of it any more
   }
 
   questSummary(place, safety, task, device) {
@@ -34153,13 +34193,17 @@ const { makeArt } = __M["app/view/item-art.js"];
 const { BERRY_BUSH_IDS, BUSH_PICKED } = __M["app/data/shared-item-ids.js"];
 const { makeBerryBush, layBushes, addBerryBox } = __M["app/view/resource-props.js"];
 const { LANDMARKS, makeLandmark } = __M["app/view/landmarks.js"];
+const { Together } = __M["app/view/cull.js"];
 
 const markerGeometry = new THREE.BoxGeometry(0.28, 0.28, 0.28).translate(0, 0.14, 0);
 const markerMaterial = new THREE.MeshBasicMaterial({ color: 0xd6a158, wireframe: true });
 
+/** nothing on it moves or draws itself */
+const still = (g) => { let ok = true; g.traverse((m) => { if (m.userData.flame || m.customDepthMaterial || m.material === markerMaterial || m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) ok = false; }); return ok; };
+
 // A map object retains its server ID and placement. Linked files override bundled art.
 function attachMapItems(world, group, requestModel) {
-  const byId = new Map();
+  const byId = new Map(), together = new Together(group);      // items that look alike (43 street lamps on Lootalulu, 4 pieces each) are drawn in one go
   world.berryBushes = [];   // v0.7.82: map blueberry bushes (2785 / 2786), harvested through game/build.js
   for (const item of (world.rook || world.home)?.meta?.itemProps || []) {   // v0.7.123: the Home Island map too
     const anchor = new THREE.Group();
@@ -34201,7 +34245,7 @@ function attachMapItems(world, group, requestModel) {
         world._grid = null;
         ref.box = null;
       }
-      anchor.clear();
+      together.remove(anchor); anchor.clear();
       const mesh = model || new THREE.Mesh(markerGeometry, markerMaterial);
       mesh.traverse((node) => {
         node.userData.sharedMapItem = true;
@@ -34215,6 +34259,7 @@ function attachMapItems(world, group, requestModel) {
         ref.box = world.addBox(min.x, min.y, min.z, max.x, max.y, max.z, { color: 'none', tag: 'prop' });
       }
     }
+    if (!LANDMARKS[id] && (byId.get(id) || []).length > 1) for (const { anchor } of byId.get(id)) if (still(anchor)) together.add(anchor);
   }
 
   for (const id of byId.keys()) refresh(id);
@@ -42700,7 +42745,10 @@ void main() {
     if (p.mist > 0) {
       const wd = p.width * (1 + p.spread * 0.5), big = Math.min(1, p.drop / 15);
       const small = Math.min(1, 0.15 + p.drop / 13);   // small drops make a little mist, not a cloud
-      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
+      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.position.set(0, by + 0.1, bz);
+        // as far as a puff ever gets (PUFF_VS), so that falls out of sight aren't drawn. (A puff's size doesn't shrink with the fall: twice the room)
+        const R = uni.uRadius.value * 1.25, H = uni.uHeight.value; m.geometry.boundingSphere.set(new THREE.Vector3(0, H / 2, R * 0.35), Math.hypot(R, H / 2) + uni.uSize.value * 1.7 * Math.SQRT2 * 2);
+        o.add(m); return m; };
       mk('Mist', Math.round((24 + wd * 5) * Math.min(1.5, p.mist + 0.3)), { uSize: { value: (1.8 + wd * 0.4) * small }, uHeight: { value: Math.min(p.drop * 0.55, 2.5 + wd * 0.9 * (0.5 + big)) }, uRadius: { value: (wd * 1.1 + 1) * small }, uRate: { value: 0.07 }, uUp: { value: 0.7 }, uAmt: { value: 0.5 * p.mist * small } }, 5);
       mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: (0.9 + wd * 0.17) * (0.4 + small * 0.6) }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.55 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
       if (p.drop > 4) { const cur = mk('Mist curtain', Math.round(10 + p.drop * 0.8), { uSize: { value: 1.1 + wd * 0.2 }, uHeight: { value: p.drop * 0.6 }, uRadius: { value: wd * 0.45 }, uRate: { value: 0.05 }, uUp: { value: 1.0 }, uAmt: { value: 0.2 * p.mist } }, 5); cur.position.z = bz - p.reach * 0.25; }
@@ -44808,7 +44856,7 @@ function* editorObjectSteps(world, group) {
             const u = n.material && n.material.uniforms && n.material.uniforms.uTime;
             if (u) n.onBeforeRender = () => { u.value = performance.now() / 1000 % 1800; };   // (starts over every half hour: a big number makes the pattern coarse)
           });
-          holder.add(w);
+          w.userData.veil = true; holder.add(w);      // view/cull.js: not drawn where the fog hides all of it
           result.drawn++;
           yield;
         }
@@ -48112,6 +48160,7 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
 .inv-ask>div{max-width:300px;padding:16px 18px;border:2px solid #8a6a32;border-radius:8px;background:#2a1d0e;color:#f3e3bd;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 .inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask .inv-opts{display:grid;gap:7px;max-height:min(60vh,420px);overflow-y:auto}.inv-ask .inv-opts button{margin:0}.inv-ask button.inv-no{width:100%;margin:9px 0 0}
 body.touch .inv-ask .inv-opts{max-height:min(60vh,420px,calc(100vh - 190px))}body.touch .inv-ask .inv-no{min-height:42px}
+@media (max-height:480px) and (orientation:landscape){body.touch .inv-ask>div{max-width:min(420px,96%);padding:10px 14px}body.touch .inv-ask p{margin-bottom:8px}body.touch .inv-ask .inv-opts{grid-template-columns:repeat(3,minmax(88px,1fr));max-height:calc(100vh - 150px)}}
 #npc-chat .npc-shop-tabs{display:flex;gap:6px;margin:4px 0 6px}#npc-chat .npc-shop-tabs button{flex:1;padding:6px 0;border-radius:5px;border:1px solid #8a6a32;background:#2a1d0e;color:#f3e3bd;font-weight:800;cursor:pointer}#npc-chat .npc-shop-tabs button.on{background:#8a6a32;color:#fff}
 #npc-chat .npc-shop .row .sellbtns{display:flex;gap:4px;white-space:nowrap}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
 .pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
@@ -48494,7 +48543,8 @@ class InventoryUI {
   }
 
   /** The question box goes where you scrolled to, not at the top (M35) */
-  placeAsk() { const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }
+  placeAsk() { if (!this._askTurn && typeof window !== 'undefined') window.addEventListener('resize', this._askTurn = () => this.placeAsk());   // F204: you turn the phone with the box open: half of it ran off the screen
+    const box = this.ask && this.el.querySelector('.inv-ask'); if (box) Object.assign(box.style, { top: this.el.scrollTop + 'px', bottom: 'auto', height: this.el.clientHeight + 'px' }); }
 
   render() {
     // L156: a list to pick from (choose) stays as it was drawn. The panel is drawn again all the time, as your mana comes back, and that
@@ -52624,7 +52674,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.521';   // v0.7.521: "Play as" with one backpack for all your classes, cooking at campfires, strong creatures away from the beginners' ways, lamps at the bazaar
+const VERSION = '0.7.522';   // v0.7.522: a fifth fewer draw calls, small touch screens put in order, the Legend card stays
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -59623,7 +59673,9 @@ async function buildLook(d) {
     }
     let found = null; const v = new THREE.Vector3();
     areaGroup.traverse((o) => { if (!found && (o.userData.disguise || o.userData.tibiaServerId) && o.children.length + (o.isMesh ? 1 : 0) && hit((v.setFromMatrixPosition(o.matrixWorld)).x, v.z)) found = o; });
-    return found ? found.clone(true) : null;
+    if (!found) return null;
+    const look = found.clone(true); look.visible = look.matrixWorldAutoUpdate = true; delete look.userData.together;      // (on the map it may be drawn together with others)
+    return look;
   }
   return null;
 }
@@ -66528,6 +66580,10 @@ function attachSwimZones(key) {
       for (let k = 1; k < Math.max(2, Math.round(L / 0.7)); k++) { const u = k / Math.max(2, Math.round(L / 0.7)), f = new THREE.Mesh(floatG, k % 2 ? yellow : red); f.position.set(x + (x2 - x) * u, (wl + wl2) / 2 + 0.06, zz + (z2 - zz) * u); swimRopes.add(f); }
     }
   }
+  // the balls and floats that look alike in one go (view/cull.js leaves out those you can't see): the rings have some hundred each
+  const by = new Map(); for (const m of swimRopes.children) { const k = m.geometry.uuid + m.material.uuid; m.updateMatrix(); if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
+  swimRopes.clear();
+  for (const L of by.values()) { const im = new THREE.InstancedMesh(L[0].geometry, L[0].material, L.length); L.forEach((m, i) => im.setMatrixAt(i, m.matrix)); im.castShadow = L[0].castShadow; im.computeBoundingSphere(); swimRopes.add(im); }
   areaGroup.add(swimRopes);
 }
 function attachWorldSystems(key) {
@@ -66643,7 +66699,8 @@ function questsDone() {
   const L = inv.L, mirn = mirnState(L), net = L.quests && L.quests.net;
   return (voyageQuest.completed ? 1 : 0) + Math.min(kitno.s.m, kitno.missionCount) + (mirn.quest === 'done' ? 1 : 0) + (net && net.s === 'done' ? 1 : 0) + hqPoints();   // v0.7.328: hqPoints
 }
-function cardStats() { const c = cardData(); return { q: questsDone(), k: c.k || 0, p: c.p || 0, lv: inv.level }; }
+// F205: the card is yours, not your class's: your highest level counts. Coming back as a level 8 human hid the Legend card and "unlocked" it again
+function cardStats() { const c = cardData(); return { q: questsDone(), k: c.k || 0, p: c.p || 0, lv: maxLevel() }; }
 // anything newly unlocked: remembered for good, with a toast
 function cardCheck(quiet) {
   const c = cardData(), S = cardStats(), got = [];
@@ -67545,7 +67602,7 @@ function interaction() {
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
   { const cb = !build.active && decorNear(P, ['w_bench', FT.FURNACE.id], 2.3); if (cb) return cb.d === 'w_bench' ? { label: 'Use the crafting bench', run: () => openCraft() } : { label: 'Use the furnace', run: () => openCraft(true) }; }   // v0.7.363, F162
-  if (!build.active && cookable().length && cookFireNear(P)) return { label: 'Cook at the campfire', run: () => openCraft(false, true) };   // F196
+  if (!build.active && cookable().length && cookFireNear(P)) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && inv.roomFor([[o.item, o.n || 1]])) return takeContext(o); return { label: 'Cook at the campfire', run: () => openCraft(false, true) }; }   // F196 (F204: what a friend puts down for you at the fire comes first)
   { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
@@ -75798,7 +75855,7 @@ function hazardsHere() {
   const lava = new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0xff3a00, emissiveIntensity: 1.6, roughness: 0.55 });
   const swamp = new THREE.MeshStandardMaterial({ color: 0x4f5e22, transparent: true, opacity: 0.62, roughness: 0.25, depthWrite: false });
   const tar = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tarTexture(), roughness: 0.38, metalness: 0.0, envMapIntensity: 0.6 });
-  hazards.mats = [lava];
+  hazards.mats = [lava]; const parts = [];
   for (const h of Z) {
     if (h.path) {   // a stream: a ribbon laid on the ground along its points
       const pos = [], idx = [], P = h.path;
@@ -75808,14 +75865,18 @@ function hazardsHere() {
         if (k) { const q = (k - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, lava); m.raycast = () => {}; hazards.group.add(m);
+      parts.push({ geo: g, mat: lava, rel: new THREE.Matrix4() });
       continue;
     }
     // v0.7.298: an outline (a tar pit's wavy shape) or a circle
     const shapeGeo = h.poly ? new THREE.ShapeGeometry(new THREE.Shape(h.poly.map((p) => new THREE.Vector2(p[0] - h.x, -(p[1] - h.z))))) : new THREE.CircleGeometry(h.r, 48);
-    const m = new THREE.Mesh(shapeGeo, h.kind === 'lava' ? lava : h.kind === 'tar' ? tar : swamp);
-    m.rotation.x = -Math.PI / 2; m.position.set(h.x, h.level + (h.kind === 'swamp' ? 0.03 : 0.05), h.z); m.renderOrder = h.kind === 'swamp' ? 3 : 0;
-    m.receiveShadow = h.kind !== 'lava'; m.raycast = () => {}; hazards.group.add(m);
+    const m = new THREE.Object3D(); m.rotation.x = -Math.PI / 2; m.position.set(h.x, h.level + (h.kind === 'swamp' ? 0.03 : 0.05), h.z); m.updateMatrix();
+    parts.push({ geo: shapeGeo, mat: h.kind === 'lava' ? lava : h.kind === 'tar' ? tar : swamp, rel: m.matrix });
+  }
+  // all swamps in one go, and so the lava and the tar: Lootalulu has 62 swamps
+  for (const p of __M["app/view/cull.js"].mergeParts(parts)) {
+    const m = new THREE.Mesh(p.geo, p.mat); m.applyMatrix4(p.rel); delete p.geo.userData.parts;
+    m.renderOrder = p.mat === swamp ? 3 : 0; m.receiveShadow = p.mat !== lava; m.raycast = () => {}; hazards.group.add(m);
   }
   return Z;
 }
