@@ -47,3 +47,9 @@ test('what you had time to read makes room, and there are never more than three 
     P.say('No arrows.', 2); const s = P.shown(); assert.equal(s.length, n); assert.equal(s.at(-1), LOOT); assert.ok(s.includes('No arrows.'), 'the newest is always there');
   }
 });
+
+test('on a phone a message stands clear of open windows and, on its side, of the buttons (F203)', () => {
+  assert.match(page, /body\.touch:has\(:is\(#inv, #craft-bench\):not\(\[hidden\]\)\) #toast \{ top: auto; bottom:/);
+  assert.match(page, /@media \(max-height: 480px\) and \(orientation: landscape\) \{[^\n]*\n  body\.touch:not\([^\n]*#toast \{[^\n]*left: max\(14px/);
+  assert.match(page, /body\.touch #inv \.inv-x \{ position: sticky;/);
+});

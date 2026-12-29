@@ -867,12 +867,27 @@ body.touch #craft-bench > div:first-child { position: sticky; top: 0; z-index: 2
 body.touch #craft-bench .tabs-row { position: sticky; top: 54px; z-index: 2; display: flex; gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; background: #1e160e; }
 body.touch #craft-bench button { min-height: 40px; flex: none; } body.touch #craft-bench .tabs-row button { flex: 1 0 auto; margin: 0 !important; padding: 5px 8px !important; }
 body.touch:has(:is(#npc-chat, #ll-report):not([hidden])) #toast { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+/* F203: Close stays in sight while your things scroll */
+body.touch #inv .inv-x { position: sticky; display: block; top: 10px; z-index: 5; margin: -4px 0 -26px auto; }
+/* a raid's line and your skull stand where the messages do: those go below them */
+body.touch:has(:is(#raid-banner, #pvp-status):not([hidden])):not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { margin-top: 32px; } body.touch:has(#raid-banner:not([hidden])):has(#pvp-status:not([hidden])):not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { margin-top: 80px; }
+/* F203: a message stays off what you want to read or press. With a window open it stands at the bottom: it lay over your classes and what you cook */
+body.touch:has(:is(#inv, #craft-bench):not([hidden])) #toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+@media (max-width: 380px) and (orientation: portrait) { body.touch #toast { padding: 5px 12px; font-size: 12.5px; line-height: 1.3; } }
+@media (max-height: 480px) and (orientation: landscape) {   /* on its side: at the left, it covered the buttons */
+  body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { --at: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); top: var(--at); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; animation-name: toastline; max-width: min(360px, calc(62vw - 34px)); border-radius: 14px; padding: 5px 12px; font-size: 12px; line-height: 1.3; }
+}
+@media (max-height: 345px) and (orientation: landscape) {   /* a small phone on its side: the quest box lay over Block and the pet's button, now it stands at the left */
+  body.touch #quest-hud { top: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); right: auto; left: max(14px, env(safe-area-inset-left, 0px)); text-align: left; }
+  body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { --at: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); }
+}
 body.touch:has(#you-died-text.on) :is(#quest-hud, #party-hud, #raid-banner) { visibility: hidden; }   /* 'You died' stands there */
 /* a raid on its way: below the bars, the quest box and the party list */
 body.touch #raid-banner, body.touch #pvp-status { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); }
 body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; } body.touch #raid-banner:not([hidden]) ~ #pvp-status { margin-top: 50px; }
 @media (max-width: 620px) and (orientation: portrait) { body.touch:has(#party-hud:not([hidden])) :is(#raid-banner, #pvp-status) { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px) + 54px) + 6px); } }   /* L69: "Tap to chat" stands below the party */
 @media (max-height: 480px) and (orientation: landscape) { body.touch #raid-banner, body.touch #pvp-status { top: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(62vw - 34px); } body.touch #raid-banner { font-size: 12px; } }
+@media (max-height: 345px) and (orientation: landscape) { body.touch #raid-banner, body.touch #pvp-status { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); } }
 </style>
 <style>
 #inv .inv-tabs { display:flex; gap:6px; margin:0 0 12px; }
