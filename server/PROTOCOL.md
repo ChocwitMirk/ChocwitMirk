@@ -177,8 +177,8 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `asks?`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons. `asks`: a yes or no question is open |
 
 **`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
-`trade { tab: buy|sell, gold, buy: [{ item, n, price }], sell: [{ item, price, have }] }`. Then `buy` names a row by its `item` and `n`
-(the pack size, 1 if left out), and `sell` sells one, or with `all` everything of it in the backpack. `end: true`
+`trade { tab: buy|sell, gold, buy: [{ item, n, price, upTo? }], sell: [{ item, price, have }] }`. Then `buy` names a row by its `item` and `n`
+(the pack size, 1 if left out; with `upTo`, any number from 1 to that, at the row's price per piece), and `sell` sells one, or with `all` everything of it in the backpack. `end: true`
 means the conversation is over: after `bye`, or on walking more than 5.5 m away. `sail: hunt|home|mainland` (with `end`) means Captain
 Seahorse sails now: the game shows the crossing, then moves there (`hunt`, `home`) or asks with `travel` (`mainland`).
 

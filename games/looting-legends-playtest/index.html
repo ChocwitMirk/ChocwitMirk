@@ -201,14 +201,14 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .row { grid-template-columns: minmax(0, 1fr) minmax(150px, 300px) 64px; }
 #menu .row.check { grid-template-columns: minmax(0, 1fr) 52px; }
 #menu .row output { min-width: 46px; justify-self: end; padding: 3px 8px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; font: 700 12.5px var(--f-mono); text-align: center; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
-#menu input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
-#menu input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
+:is(#menu, #npc-chat) input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
+:is(#menu, #npc-chat) input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
   background: linear-gradient(90deg, #ffc548, #f08a12) 0 0 / var(--p, 50%) 100% no-repeat, #2b1b10; }
-#menu input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; margin-top: -4.5px; transform: rotate(45deg); border-radius: 3px;
+:is(#menu, #npc-chat) input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; margin-top: -4.5px; transform: rotate(45deg); border-radius: 3px;
   background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
-#menu input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; }
-#menu input[type="range"]::-moz-range-progress { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ffc548, #f08a12); }
-#menu input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
+:is(#menu, #npc-chat) input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; }
+:is(#menu, #npc-chat) input[type="range"]::-moz-range-progress { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ffc548, #f08a12); }
+:is(#menu, #npc-chat) input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
 #menu .sw { width: 48px; height: 24px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000; }
 #menu .sw::after { top: 2px; left: 2px; width: 18px; height: 18px; background: radial-gradient(circle at 35% 35%, #d8d0c4, #8a8070 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 #menu .row.check input:checked + .sw { background: #3b2a10; }
@@ -621,6 +621,7 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #npc-chat .npc-shop .nm small { color: #f3c98a; font: 600 12px var(--f-body); }
 #npc-chat .npc-shop .pr { font: 800 15px var(--f-body); color: #ffe27a; white-space: nowrap; }
 #npc-chat .npc-shop .row.poor .pr { color: #e88a7a; }
+#npc-chat .npc-shop .nm input { display: block; box-sizing: border-box; margin: 2px 0 0; padding: 0 4px; } #npc-chat .npc-shop .row:has(.nm input) .pr { min-width: 66px; text-align: right; }   /* how many arrows */
 #npc-chat .npc-shop .row button { padding: 7px 16px; border-radius: 10px; border: 2px solid #ffe27a; background: linear-gradient(180deg, #5fd15a, #2f9a35); color: #fff; font: 800 14px var(--f-body); cursor: pointer; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
 #npc-chat .npc-shop .row button:disabled { background: #6b5a48; border-color: #8a7660; color: #cbb9a2; cursor: not-allowed; }
 #npc-chat .npc-type input { flex: 1; padding: 7px 10px; border-radius: 10px; border: 1px solid #c58a3a; background: rgba(0,0,0,.3); color: #fff6e0; font: 600 14px var(--f-body); }
@@ -849,13 +850,13 @@ body.touch #npc-chat header button { width: 40px; height: 40px; flex: none; }
 body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; }
 body.touch #npc-chat .npc-choices { gap: 7px; } body.touch #npc-chat :is(.npc-choices, .npc-shop-tabs, .npc-type) button { min-height: 38px; }
 body.touch #npc-chat .npc-shop { flex: 0 1 auto; min-height: 84px; } body.touch #npc-chat .npc-shop > * { flex: none; }
-body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
+body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .nm input { height: 38px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
 body.touch #npc-chat .npc-shop ~ .npc-log { flex-shrink: 0; max-height: 84px; }
 @media (max-width: 620px) and (orientation: portrait) {   /* the price goes below the name */
   body.touch #npc-chat .npc-shop .row { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 0; }
   body.touch #npc-chat .npc-shop .row > :is(.pic, button, .sellbtns) { grid-row: 1 / 3; } body.touch #npc-chat .npc-shop .row > :is(button, .sellbtns) { grid-column: 3; }
   body.touch #npc-chat .npc-shop .pic { width: 48px; height: 48px; } body.touch #npc-chat .npc-shop .pic img { width: 44px; height: 44px; }
-  body.touch #npc-chat .npc-shop .nm { align-self: end; } body.touch #npc-chat .npc-shop .pr { grid-area: 2 / 2; }
+  body.touch #npc-chat .npc-shop .nm { align-self: end; } body.touch #npc-chat .npc-shop .pr { grid-area: 2 / 2; } body.touch #npc-chat .npc-shop .row:has(.nm input) .pr { text-align: left; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   body.touch #npc-chat { width: min(640px, calc(100vw - 16px)); padding: 6px 12px 8px; } body.touch #npc-chat header { margin-bottom: 4px; }
@@ -8625,6 +8626,8 @@ NPCS.Xodet = {
 
 // v0.7.180 (distance fighting): Grizzly Adams, the hunter, sells arrows and bolts (app/data/ammo.js). Prices PROVISIONAL,
 // near the reference server's 3 gold an arrow and 4 a bolt; the special ones cost more.
+// CM: "you should be able to buy 1-100 arrows with a slider option": n and price are the pile you're offered first, upTo the most at once
+const AMMO_MOST = 100;
 const AMMO_OFFERS = [
   ['arrows', 2544, 100, 300, '100 arrows', 'arrows'], ['venom arrows', 2545, 50, 300, '50 venom arrows', 'arrows'], ['blast arrows', 2546, 50, 400, '50 blast arrows', 'arrows'],
   ['hawkeye arrows', 7364, 50, 250, '50 hawkeye arrows', 'arrows'], ['storm arrows', 7838, 50, 300, '50 storm arrows', 'arrows'], ['rime arrows', 7839, 50, 300, '50 rime arrows', 'arrows'],
@@ -8635,7 +8638,7 @@ const AMMO_OFFERS = [
   // v0.7.347: the new bolts, priced like their arrows plus a little
   ['venom bolts', 90801, 50, 350, '50 venom bolts', 'bolts'], ['blast bolts', 90802, 50, 450, '50 blast bolts', 'bolts'], ['hawkeye bolts', 90803, 50, 300, '50 hawkeye bolts', 'bolts'],
   ['storm bolts', 90804, 50, 350, '50 storm bolts', 'bolts'], ['rime bolts', 90805, 50, 350, '50 rime bolts', 'bolts'], ['ember bolts', 90806, 50, 350, '50 ember bolts', 'bolts'], ['thorn bolts', 90807, 50, 350, '50 thorn bolts', 'bolts'],
-].map(([kw, item, n, price, what, group]) => offer(kw, item, n, price, what, group));
+].map(([kw, item, n, price, what, group]) => { const o = offer(kw, item, n, price, what, group); o.children[0].upTo = AMMO_MOST; return o; });
 NPCS['Grizzly Adams'].keywords.push(
   { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
   ...AMMO_OFFERS,
@@ -8714,7 +8717,7 @@ for (const [area, town, mage, colors, banker, suit] of TOWN_SHOPS) {
 // v0.7.423 (CM: "an archery/equipment shop that buys equpment (for not much gold) and sells stuff as well"): bows, Grizzly's
 // arrows and bolts at his prices, and plain weapons and armour. They buy nearly any weapon or armour (app/data/gear-shop.js). The
 // two keepers are from CM's NPC guide: Durgan Ironbeard, the dwarven blacksmith, and Scarlet Anne, the pirates' weapons merchant.
-const AMMO_ROWS = AMMO_OFFERS.map((o) => { const b = o.children[0]; return { item: b.item, n: b.n, price: b.price, what: b.what }; });
+const AMMO_ROWS = AMMO_OFFERS.map((o) => { const b = o.children[0]; return { item: b.item, n: b.n, price: b.price, what: b.what, upTo: b.upTo }; });
 const GEAR_ROWS = [...BOWS, ...AMMO_ROWS.filter((r) => r.item === 2544 || r.item === 2543), ...GEAR, ...AMMO_ROWS.filter((r) => r.item !== 2544 && r.item !== 2543)];
 const gearShopDef = (name, looks, say) => ({
   name, muteSpeech: true, ...looks, greet: say.greet, farewell: say.farewell, walkaway: say.walkaway, shopHello: say.shop, sellHello: say.sell, sellNone: say.none,
@@ -19944,7 +19947,7 @@ class ServerItems {
     npcs.choices = function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; };
     npcs.hasShop = function () { return !!this.words && this.words.includes('shop'); };
     npcs.openShop = function () { if (this.hasShop()) this.playerSay('shop'); };
-    npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); };
+    npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), upTo: 0, ...r })); };   // (a server from before the slider sells whole piles only)
     npcs.sellRows = function () { return this.trade ? this.trade.sell : []; };
     // L161: on a slow line nothing changes at first, so people click again: that must not cost 100,000 gold twice
     npcs.buy = function (n, r) {
@@ -31903,7 +31906,7 @@ const FIXED = {
   move: { pad: '<span class="pad pad-stick">LS</span>', key: (k) => k('forward') + k('left') + k('back') + k('right') },
   look: { pad: '<span class="pad pad-stick">RS</span>', key: () => '<kbd>Mouse</kbd>' },
   zoom: { get pad() { return padLayout().zoomIn ? padSpan(padLayout().zoomIn) + padSpan(padLayout().zoomOut) : ''; }, key: () => '<kbd>Wheel</kbd>' },
-  lb: { pad: padSpan('LB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
+  lb: { pad: padSpan('LB'), key: () => '' }, fewerMore: { pad: padSpan('LB') + padSpan('RB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
   hotkeys: { get pad() { return padLayout().hotUp ? '<span class="pad pad-stick">D-pad</span>' : ''; }, key: (k) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => k('hot' + n)).join('') },
   menu: { pad: padSpan('MENU'), key: () => '<kbd>Esc</kbd>' },
   padMove: { pad: '<span class="pad pad-stick">D-pad</span>', key: () => '<kbd>Mouse</kbd>' },
@@ -49595,10 +49598,18 @@ class Npcs {
   allRows(n) {
     if (n.def.shopList) return n.def.shopList;
     const rows = [], seen = new Set();
-    const walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy' && !seen.has(k.item + ':' + k.n)) { seen.add(k.item + ':' + k.n); rows.push({ item: k.item, n: k.n || 1, price: k.price, what: k.what }); } walk(k.children); } };
+    const walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy' && !seen.has(k.item + ':' + k.n)) { seen.add(k.item + ':' + k.n); rows.push({ item: k.item, n: k.n || 1, price: k.price, what: k.what, ...(k.upTo && { upTo: k.upTo }) }); } walk(k.children); } };
     walk(n.def.keywords);
     return rows;
   }
+  // CM: a row with `upTo` (arrows and bolts) is sold by the piece, from 1 to that many, at the price per piece of its pile.
+  /** the row for q pieces */
+  rowOf(r, q) { return { ...r, n: q, price: Math.ceil(r.price * q / r.n), what: `${q} ${String(r.what || '').replace(/^\d+ /, '').replace(q === 1 ? /s$/ : /$^/, '')}` }; }
+  /** what somebody asks for: n of an item, as one of the piles on offer or by the piece. The server asks this too */
+  rowFor(n, item, q) { const L = this.shopRows(n).filter((r) => r.item === item), r = L.find((x) => (x.n || 1) === q) || L.find((x) => q >= 1 && q <= x.upTo); return r && (r.n || 1) !== q ? this.rowOf(r, q) : r; }
+  /** the row as the slider stands: until you move it, the pile or as many as your gold buys */
+  picked(r) { return r.upTo ? this.rowOf(r, this.amounts?.get(r.item) || Math.max(1, Math.min(r.n, Math.floor(this.inv.gold * r.n / r.price)))) : r; }
+  setAmount(r, q) { (this.amounts ||= new Map()).set(r.item, Math.max(1, Math.min(r.upTo, Math.round(q) || 1))); }
   hasShop(n) { return !!n && n.focused && (this.shopRows(n).length > 0 || this.sellRows(n).length > 0); }
   // v0.7.320 (Freddy: Pickle and Fickle buy as well as sell): def.sellList ({ item, price }) is what the NPC buys from you
   sellRows(n) { return (n && n.def.sellList) || []; }
@@ -49639,6 +49650,7 @@ class Npcs {
     const rows = selling ? this.sellPage(n) : this.shopRows(n), gold = this.inv.gold;
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
     const pic = (r) => this.shopPic(r.item);
+    const title = (r) => (r.n > 1 ? r.n + ' × ' : '') + (this.itemName ? this.itemName(r.item) : r.what), part = (r) => ((r.n - 1) / (r.upTo - 1) * 100).toFixed(1) + '%';
     // v0.7.320: Buy / Sell pages (controller: left / right)
     const tabs = both ? `<div class="npc-shop-tabs">${[['buy', 'Buy'], ['sell', 'Sell']].map(([t, l]) => `<button data-t="${t}" class="${(selling ? 'sell' : 'buy') === t ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
     const sellHtml = () => rows.map((r, i) => {
@@ -49656,18 +49668,29 @@ class Npcs {
     this.el.innerHTML = `
       <header><b>${esc(n.name)}${both && this.el.ownerDocument.body.classList.contains('touch') ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       ${tabs}
-      <div class="npc-shop">${selling ? sellHtml() || `<p>${esc(n.def.sellNone || '')}</p>` : rows.map((r, i) => {
-        const name = this.itemName ? this.itemName(r.item) : r.what;
-        const poor = gold < r.price;
+      <div class="npc-shop">${selling ? sellHtml() || `<p>${esc(n.def.sellNone || '')}</p>` : rows.map((row, i) => {
+        const r = this.picked(row), poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
-          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${((t) => (t ? `<small>${esc(t)}</small>` : ''))([r.note || (this.tellOf && this.tellOf(r.item)), this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</span>
+          <span class="nm"><b>${esc(title(r))}</b>${((t) => (t ? `<small>${esc(t)}</small>` : ''))([r.note || (this.tellOf && this.tellOf(r.item)), this.needOf && this.needOf(r.item), r.upTo && `${(row.price / row.n).toLocaleString()} gold each`].filter(Boolean).join(' · '))}${r.upTo ? `<input type="range" min="1" max="${r.upTo}" step="1" value="${r.n}" data-am="${i}" aria-label="How many" aria-valuetext="${esc(title(r))}" style="--p:${part(r)}">` : ''}</span>
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
       <div class="npc-log">${this.log.slice(-2).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>`;
     this.el.querySelector('[data-s="__back"]').onclick = () => this.closeShop();
     this.el.querySelectorAll('[data-b]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopBuy(+b.dataset.b); }; });
+    // the slider changes its own row only: drawing the list again would take it out of your hand
+    this.el.querySelectorAll('[data-am]').forEach((s) => {
+      s.oninput = () => {
+        const row = this.shopRows(n)[+s.dataset.am]; if (!row || !row.upTo) return;
+        this.setAmount(row, +s.value);
+        const r = this.picked(row), e = s.closest('.row'), poor = this.inv.gold < r.price;
+        e.querySelector('.nm b').textContent = title(r); e.querySelector('.pr').firstChild.data = r.price.toLocaleString() + ' ';
+        e.classList.toggle('poor', poor); e.querySelector('[data-b]').disabled = poor;
+        s.style.setProperty('--p', part(r)); s.setAttribute('aria-valuetext', title(r));
+      };
+      s.onpointerup = () => setTimeout(() => s.blur(), 0);   // the keys go back to the game
+    });
     this.el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopTabTo(b.dataset.t); }; });
     this.el.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sl, false); }; });
     this.el.querySelectorAll('[data-sa]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sa, true); }; });
@@ -49676,7 +49699,7 @@ class Npcs {
     if (!was || was.sel !== this.shopSel) this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
     this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = this._shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
   }
-  shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, r); }
+  shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, this.picked(r)); }
 
   // the buttons on offer right now
   choices() {
@@ -49730,6 +49753,9 @@ class Npcs {
       if (both && (e.left || e.right)) { this.shopTabTo(selling ? 'buy' : 'sell'); return; }
       if (e.left || e.up) { this.shopSel = (this.shopSel - 1 + N) % N; this.render(); }
       if (e.right || e.down) { this.shopSel = (this.shopSel + 1) % N; this.render(); }
+      // LB / RB: five fewer or five more arrows
+      const row = !selling && (e.fewer || e.more) ? this.shopRows(n)[this.shopSel] : null;
+      if (row && row.upTo) { const q = this.picked(row).n; this.setAmount(row, e.more ? Math.floor(q / 5) * 5 + 5 : Math.ceil(q / 5) * 5 - 5); this.render(); }
       if (e.accept) { if (selling) this.shopSell(this.shopSel, false); else this.shopBuy(this.shopSel); }
       if (e.alt && selling) this.shopSell(this.shopSel, true);
       if (e.back) this.closeShop();
@@ -68675,7 +68701,7 @@ function openGrindPicker() {
 // ---- what the control box (bottom left) shows right now: built from the same bindings the game reads
 function hintContext(act) {
   if (menu.open) return null;
-  if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
+  if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [...(npcs.shopRows(npcs.talking)[npcs.shopSel]?.upTo ? [['fewerMore', 'How many']] : []), ['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
   if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : invUI.chestOpen ? 'Store / take' : 'Wear / use'], ...(invUI.pickHook ? [] : [['padX', 'Options']]), ['padBack', 'Close']] };
   if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
@@ -75525,6 +75551,8 @@ function frameBody(now) {
     const l = input.takeUiEdge('padLeft'), r = input.takeUiEdge('padRight'), pA = input.takeUiEdge('pad:A'), pB = input.takeUiEdge('pad:B');
     // v0.7.141 (owner: "farmers catalog needs to be navigatible with controller"): up / down too, and the left stick steps like the D-pad
     const pu = input.takeUiEdge('padUp'), pd = input.takeUiEdge('padDown');
+    const lb = input.takeUiEdge('pad:LB'), rb = input.takeUiEdge('pad:RB');
+    if (lb || rb) for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune']) input.takeUiEdge(k);   // what they do in a fight doesn't wait for the end of the talk
     const sv = input.frameStick ? input.frameStick() : [0, 0];
     npcStick.t -= dt;
     let su = false, sd = false, sl = false, sr = false;
@@ -75532,7 +75560,7 @@ function frameBody(now) {
     else { npcStick.t = 0; npcStick.first = true; }
     const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), pX = input.takeUiEdge('pad:X'), e = input.takeEdges();
     // controller: A says it, B (or View) leaves (menu buttons, whichever button interacts). Keyboard: Space says it, Q / T / E leave.
-    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX });
+    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX, fewer: lb, more: rb });
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }
