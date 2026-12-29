@@ -4,7 +4,7 @@ By Levi's Claude, put together by Tim.
 - **When the ship won't take you**, for example with glowing eyes, the reason stays in the ship's window instead of being gone after 3 seconds (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
 - **Small stones for throwing:** when the last ones left the backpack while you played another class, the server kept them in the first class's hand. Now it empties the hand like the page (L203, [1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)).
 - Reports: an hour with one backpack for all classes, nothing lost or doubled ([1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)); there and back with three friends on a slow line, nobody left behind ([1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
-- Checked: @@CHECKED@@
+- Checked: 1454 of 1454 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `5e95ded6`. Branch `claude/looting-legends-v0.7.539`.
 
