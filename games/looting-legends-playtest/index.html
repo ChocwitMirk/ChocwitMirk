@@ -1508,8 +1508,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   var t = setInterval(function () {
     if (window.__llUp) { clearInterval(t); times(0); if (el) el.remove(); return; }
     if (window.__llNo) { say('A part of the game could not be loaded. Is your internet connection working?'); again(); return; }
-    if (document.readyState !== 'loading' && !window.__llEnd) { say('The connection broke while the game was loading.'); again(); return; }
-    var s = document.scripts[document.scripts.length - 1], n = s && s.childNodes.length ? s.childNodes.length + ':' + s.lastChild.length : '', now = document.readyState + document.scripts.length + '/' + n;
+    if (document.readyState !== 'loading' && !window.__llEnd && !window.__llCode) { say('The connection broke while the game was loading.'); again(); return; }
+    var s = document.scripts[document.scripts.length - 1], n = s && s.childNodes.length ? s.childNodes.length + ':' + s.lastChild.length : '', now = document.readyState + document.scripts.length + '/' + n + '/' + (window.__llCode ? window.__llCode.got : '');
     if (now !== last) { if (n && last && scripts === document.scripts.length) grows = true; scripts = document.scripts.length; last = now; still = 0; if (el) { el.remove(); el = null; } return; }
     if (++still < (grows ? 10 : 20)) return;
     say('This takes longer than usual.');
@@ -1582,11 +1582,11 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     }
   };
   /** L172: fetch that doesn't give up when the line breaks or falls silent: it asks for the rest. `rest(n)`: waits before the n-th try in a row */
-  async function steady(url, init, rest) {
+  async function steady(url, init, rest, still = QUIET) {
     const sig = init && init.signal; let got = 0, tag = null, bad = 0, ended = false;
     const once = async () => {   // one connection: its answer, and read() that gives the next bytes ({ done } at the end)
       const stop = new AbortController(), end = () => stop.abort(); let quiet = null;
-      const poke = () => { clearTimeout(quiet); quiet = setTimeout(end, QUIET); }, close = () => { clearTimeout(quiet); if (sig) sig.removeEventListener('abort', end); };
+      const poke = () => { clearTimeout(quiet); quiet = setTimeout(end, still); }, close = () => { clearTimeout(quiet); if (sig) sig.removeEventListener('abort', end); };
       if (sig) { if (sig.aborted) end(); else sig.addEventListener('abort', end); }
       try {
         poke();
@@ -1654,6 +1654,25 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     } finally { leave(); }
   };
   window.__loading = {
+    /** L184: a server sends this page without the game's code (1.7 of its 1.75 MB), and calls this in its place: where the pieces of the code are, and
+     *  how many bytes they have together. A page that breaks off on its way is thrown away by Firefox and Safari, and their own error page comes up,
+     *  where nothing of ours can help. The small first piece hardly ever breaks off, and the rest is asked for again as often as it takes. */
+    async code(urls, all) {
+      const st = window.__llCode = { got: 0, all }, el = document.getElementById('home-load'), was = el && el.textContent, blobs = []; let k = 0;
+      const some = async () => {
+        while (k < urls.length) {
+          const i = k++, from = await steady(urls[i], undefined, wait, 8000), parts = [];   // (nothing else is on the line yet, so silence means that it is dead)
+          if (!from.read) throw new Error(urls[i] + ': HTTP ' + from.r.status);   // the server has a newer game by now: the page is loaded again
+          for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); st.got += value.length; if (el) el.textContent = `Loading the game… ${Math.min(100, Math.floor(st.got / all * 100))}%`; }
+          blobs[i] = new Blob(parts);
+        }
+      };
+      try { await Promise.all([some(), some()]); } catch (e) { console.error(e); window.__llNo = true; return; }
+      if (el) el.textContent = was;
+      window.__llEnd = true; this.hero();
+      const s = document.createElement('script'), url = URL.createObjectURL(new Blob(blobs, { type: 'text/javascript' }));
+      s.type = 'module'; s.onload = () => URL.revokeObjectURL(url); s.src = url; document.body.appendChild(s);
+    },
     /** asks for the character before the game itself has started up */
     hero() { const stop = new AbortController(); early = { stop, answer: first(HERO, { signal: stop.signal }) }; early.answer.catch(() => { /* whoever wants it hears of it */ }); },
     /** 'hero', 'map' or '' for what is on its way that you can't play without, and how much of it is in, 0 to 1 (null: not known) */
@@ -76905,5 +76924,5 @@ return {  };
 </script>
 
 <div id="catch-banner" role="status" hidden></div>
-<script>window.__llEnd = true; if (window.__loading) window.__loading.hero();   /* L107: the page is in. Starting the game up takes a second or two, and the line was idle meanwhile */</script></body>
+<script>if (!window.__llCode) { window.__llEnd = true; if (window.__loading) window.__loading.hero(); }   /* L107: the page is in. Starting the game up takes a second or two, and the line was idle meanwhile */</script></body>
 </html>
