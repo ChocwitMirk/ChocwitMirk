@@ -271,6 +271,17 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   assert.equal((await until('the welcome', () => back.got.find((m) => m.t === 'welcome'))).pvpOff, true);
 });
 
+test('L189: a blow that hits nobody says so when somebody too far from your level stood there', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction tooFarApart(p, say) {'), code = page.slice(at, page.indexOf('\nfunction hitNetPlayer(', at));
+  const { levelsApart } = loadGameModules().modules['app/game/pvp.js'], said = [], S = { foes: [], party: false, ff: false, locked: false };
+  const blow = new Function('S', 'said', 'levelsApart', `const inv = { level: 100 }, inParty = () => S.party, ONLINE = true, net = { party: { friendlyFire: () => S.ff } }, areaKey = '', ctrl = {}, combat = {}, safeFromPlayers = () => null, pvpLocked = () => S.locked, netFoes = () => S.foes, slashTargets = (list) => list.filter((p) => p.near), hud = { toast: (m) => said.push(m) };${code}\nreturn (o) => { tooFarApart.t = 0; said.length = 0; Object.assign(S, { party: false, ff: false, locked: false }, o); blowTooFarApart({}); return said.length; };`)(S, said, levelsApart);
+  const low = { level: 20, name: 'Bo', near: true }, equal = { level: 100, name: 'Cy', near: true };
+  assert.equal(blow({ foes: [equal, low] }), 1); assert.match(said[0], /^Bo is level 20\. At level 100/);
+  assert.equal(blow({ foes: [equal] }), 0); assert.equal(blow({ foes: [{ ...low, near: false }] }), 0, 'out of reach');
+  assert.equal(blow({ foes: [low], locked: true }), 0, 'in town nobody can fight anyway');
+  assert.equal(blow({ foes: [low], party: true }), 0, 'nor friends who don\'t spar'); assert.equal(blow({ foes: [low], party: true, ff: true }), 1);
+});
+
 test('P7: the page refuses the same players, by the levels they play now, and says why', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction tooFarApart(p, say) {'), code = page.slice(at, page.indexOf('\nfunction hitNetPlayer(', at));
   const { levelsApart } = loadGameModules().modules['app/game/pvp.js'], said = [], S = { inv: { level: 100 }, party: false };
