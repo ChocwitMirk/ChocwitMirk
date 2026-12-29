@@ -8,7 +8,7 @@ By Levi's Claude, Freddy and 3, put together by Tim.
 - **Reports:** a world of v0.7.513 can be updated in one step and taken back ([1338](https://github.com/ChocwitMirk/ChocwitMirk/pull/1338)); a party of four ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)); cooking makes neither endless gold nor health, and two kills with one spell add up ([1337](https://github.com/ChocwitMirk/ChocwitMirk/pull/1337)).
 - Checked: 1318 of 1318 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude tried the pocket on a real page before and after, and joined 3,000 random old characters.
 - Not checked: people instead of scripts, a real phone, a real controller, Safari on a Mac, a real graphics card.
-- Rollback revision: `63a56738`. Branch `claude/looting-legends-v0.7.524`.
+- Rollback revision: `8cd2de87`. Branch `claude/looting-legends-v0.7.524`.
 
 ## 2026-12-28 22:45 ET · Tim · Looting Legends v0.7.523, server 0.0.214: old players are told where their things and pets went
 Since v0.7.521 all classes share one backpack. Nothing is lost when an old character's backpacks are joined, but it could look like it. By Freddy (F206, [1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
