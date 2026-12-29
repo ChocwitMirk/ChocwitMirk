@@ -10,7 +10,7 @@ The last of the nine quests of [the plan](F174.md): 5 Dragons and 3 Dragon Lords
 - **It leads there:** the corner box goes to the pyramid bazaar first, because deep water lies in the straight way from him, and then to the dragons or to the mouth of the dragon lords' cave. Grizzly and the Quest Log tell the same way. A test walks it from the bazaar.
 - **He says that fire does nothing to them.** My first Sorcerer had a fire wand and killed nothing.
 - **A Dragon trophy** for your house comes with it, as with his other missions.
-- **Old saves:** whoever had finished the wyrms, or the demon before, gets the dragons next. Nothing else moves.
+- **Old saves:** whoever has finished the demon already gets the dragons after the missions that come before them. Nothing else moves.
 
 ## Tried
 
@@ -26,6 +26,8 @@ Played alone by a script at level 60, with gear for the level, 15 strong health 
 
 The plan says it may need a friend, and that fits. The Druid does better here than the plan expected. **For CM:** alone the Knight has the hardest time, because he has to stand in the fire.
 
-**Online:** two test players in a party shared every kill, wherever it was, and one was paid once. The kills there were set off by a script, not fought.
+**Online:** two test players in a party stood by the dragons and shared every kill. One handed the mission in and was paid once, with the trophy. The kills there were set off by a script, not fought.
+
+**Checks:** all 1,390 tests pass, and all 42 old saves open, with this and the level 50 quest together.
 
 **Not tried:** a real fight there with two players, real players online, a real phone.
