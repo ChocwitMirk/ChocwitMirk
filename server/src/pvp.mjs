@@ -132,7 +132,8 @@ function hurt(ctx, by, r, dmg, x, z, { element, special, blockArmor, bow } = {})
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
   const R = ctx.game['app/sim/combat-rules.js'];
-  dmg = R.classTakes(c.vocation, R.playerHit(dmg, { armor: inv.stats().armor, physical: (element || 'physical') === 'physical', pierce: blockArmor === false, health: maxHp(c, ctx), bow }));
+  const its = by.character.vocation === 'knight' && inventoryOf(ctx, by), knight = its ? R.knightSkill('knight', its.equipped('weapon'), its.L.skills, { element, blockArmor, bow }) : 0;   // L188
+  dmg = R.classTakes(c.vocation, R.playerHit(dmg, { knight, armor: inv.stats().armor, physical: (element || 'physical') === 'physical', pierce: blockArmor === false, health: maxHp(c, ctx), bow }));
   // Protector and the magic shield work against players too (hurt() in the game)
   const guard = buffOf(ctx, victim, 'guard');
   if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));
