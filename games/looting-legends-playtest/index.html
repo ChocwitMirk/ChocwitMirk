@@ -31808,7 +31808,7 @@ class Hud {
       this.rnGem.style.background = icon ? `center / 150% no-repeat url(${icon})` : c;
       this.rnGem.classList.toggle('stone', !!icon);
       this.rnName.textContent = r.name;
-      const kindTxt = { missile: r.burn ? 'burns' : 'missile', area: 'blast', field: 'magic field', heal: 'healing', chameleon: 'copies what you face', wall: 'solid wall ' + r.duration + ' s', paralyze: 'slows a creature', convince: 'tames a creature', animate: 'raises a skeleton', destroyfield: 'clears fields', destroywall: 'breaks walls', disintegrate: 'clears corpses', cure: 'cures poison', blank: 'blank' }[r.kind];
+      const kindTxt = { missile: r.burn ? 'burns' : 'missile', area: 'blast', field: 'magic field', heal: 'healing', chameleon: 'copies what you face', wall: 'solid wall ' + r.duration + ' s', paralyze: 'slows a creature', convince: 'tames a creature', animate: 'raises a skeleton', destroyfield: 'clears fields', destroywall: 'breaks walls', disintegrate: 'clears corpses', cure: 'cures poison', blank: 'blank', prison: 'walls all around, ' + r.duration + ' s', polymorph: 'turns creatures into chickens', drunk: 'makes creatures drunk', stealth: 'hides you from creatures' }[r.kind];
       this.rnInfo.textContent = `${kindTxt} · lvl ${r.lvl || 0} · magic ${r.maglv} · ×${st.charges} · ${st.sel + 1}/${list.length}`;
       this.rnEl.classList.toggle('locked', kit.magic < r.maglv || kit.level < (r.lvl || 0));
       this.rnKeys.textContent = keys;
