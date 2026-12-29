@@ -45236,6 +45236,19 @@ function shotShape(parts, M) {
   }));
 }
 
+/** L214: the box round a rock as it lies there. The turned box of a turned rock would be metres too wide: a leaning cliff stopped players in the open */
+const cornersOf = new WeakMap(), _corner = new THREE.Vector3();
+function rockBox(geo, M, box) {
+  let C = cornersOf.get(geo);
+  if (!C) {   // every corner once: triangles share them
+    const P = geo.attributes.position, seen = new Set(); C = [];
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = x + ',' + y + ',' + z; if (!seen.has(k)) { seen.add(k); C.push(x, y, z); } }
+    cornersOf.set(geo, C);
+  }
+  box.makeEmpty();
+  for (let i = 0; i < C.length; i += 3) box.expandByPoint(_corner.set(C[i], C[i + 1], C[i + 2]).applyMatrix4(M));
+}
+
 /** Collision for one placed object, from the parts of its model (world-space boxes). drawn: the parts you see, when those are others. */
 function addEditorCollision(world, o, def, parts, M, drawn = null) {
   if (GRAVE.test(o.assetId)) {
@@ -45301,6 +45314,7 @@ function addEditorCollision(world, o, def, parts, M, drawn = null) {
     if (_b.isEmpty()) continue;
     const w = _b.max.x - _b.min.x, d = _b.max.z - _b.min.z, h = _b.max.y - _b.min.y;
     if (h < 0.3 && w < 0.7 && d < 0.7) continue; // pebbles, grass tufts: walk over them
+    if (ROCKS.test(o.assetId) || /lava_rock/.test(o.assetId)) rockBox(geo, _m, _b);
     const box = world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
     box.rock = ROCKS.test(o.assetId);   // rock: grass grows right up to it
     if (ROUND.test(o.assetId)) box.shape = shotShape(drawn || [{ geo, rel }], M);
