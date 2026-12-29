@@ -2,17 +2,18 @@
 // puts it back in the chest, and closing the game in the middle of a raid leaves a report of what they got away with.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import { readFileSync } from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 
 const { Raids } = loadGameModules().modules['app/game/raids.js'];
 
 function raid(s = { reports: [], done: [], pending: null }) {
   const R = Object.create(Raids.prototype), chest = [], shown = [], list = [];
   R.s = s; R._t = 0; R.saves = 0; R.save = () => { R.saves++; }; R.over = () => false; R.showUnseen = () => shown.push(R.s.reports.at(-1));
-  R.ctx = { solo: true, area: () => 'island', toast() {}, creatures: { list }, level: () => 20, player: () => ({ x: 0, z: 0 }), stash: () => null, banner() {},
+  R.ctx = { solo: true, area: () => 'homestead', toast() {}, creatures: { list }, level: () => 20, player: () => ({ x: 0, z: 0 }), stash: () => null, banner() {},
     build: { pieces: [], savedPieces: () => [], quench() {} }, farm: { animals: [], summary: () => ({ animals: [] }) },
     inv: { data: { chest: [] }, chestCount: () => 1, putAway: (id, n) => chest.push([id, n]) } };
-  const thief = (n, dead) => { const r = { dead, carrying: { id: 2152, n }, loot: [{ id: 2152, n }] }; R.live.list.push(r); list.push(r); return r; };
+  const thief = (n, dead, id = 2152) => { const r = { dead, carrying: { id, n }, loot: [{ id, n }] }; R.live.list.push(r); list.push(r); return r; };
   const begin = () => { R.s.pending = { id: 'r1', type: 'goblin', live: true, resolved: true }; R.startLive('goblin', 'r1'); R.live.list = []; };
   return { R, chest, shown, list, thief, begin };
 }
@@ -47,8 +48,28 @@ test('closing the game in the middle: goods on bodies are in the chest again, an
   assert.deepEqual(again.chest, [], 'only once');
 });
 
+test('a Destroy Magic Wall rune, item 0, is a thing like any other; raiders who gave up with nothing took nothing', () => {
+  const { R, thief, begin } = raid(); begin();
+  thief(1, true, 0); thief(1, false, 0); thief(0, false, 0); R.keepGoods();
+  assert.deepEqual(R.s.goods, [{ id: 0, n: 1 }]);
+  const next = reopened(R); next.R.update(0.01);
+  assert.deepEqual(next.chest, [[0, 1]]);
+  assert.deepEqual(next.shown[0].stolen, [{ id: 0, n: 1 }]);
+});
+
 test('online the server keeps the goods, not the page', () => {
   const { R, thief, begin } = raid(); begin(); R.ctx.solo = false; R.updateLive = () => {};
   thief(7, true); R.update(0.01);
   assert.equal(R.s.goods, undefined);
+});
+
+test('F207: the report adds up what one friend won back from several raiders', () => {
+  const page = readFileSync(GAME_PAGE, 'utf8'), from = page.indexOf('function raidReport('), code = page.slice(from, page.indexOf('\n}\n', from) + 2);
+  let rows = null;
+  const show = new Function('escHtml', 'itemById', 'showReport', `${code}; return raidReport;`)(String, (id) => ({ name: { 1: 'sword', 2: 'axe' }[id] }), (title, list) => { rows = Object.fromEntries(list); });
+  const rep = { name: 'Goblins', killed: 5, outcome: 'won', stolen: [], animals: 0, destroyed: 0, damaged: 0,
+    saved: [{ id: 1, n: 1, by: 'Bosse' }, { id: 1, n: 1, by: 'Cilla' }, { id: 1, n: 1, by: 'Bosse' }, { id: 2, n: 1, owner: true }, { id: 2, n: 1 }] };
+  show(rep, true, 'Astrid');
+  assert.equal(rows['Got back from the raiders'], "2 sword (Bosse took them), 1 sword (Cilla took it), 1 axe (Astrid took it back), 1 axe (on the raider's body)");
+  assert.equal(rep.saved[0].n, 1, 'the report itself stays as it was');
 });

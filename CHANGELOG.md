@@ -1,3 +1,106 @@
+## 2026-12-29 00:35 ET · Tim · Looting Legends v0.7.524, server 0.0.215: nothing gets lost in the safe pocket, and many small mends
+By Levi's Claude, Freddy and 3, put together by Tim.
+- **No more lost things:** Destroy Magic Wall runes in a safe pocket looked like an empty pocket, and the next thing put there destroyed them ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of very old saves are all counted when backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).
+- **Killed in your sleep** before your first visit with the shared backpack: you are told that your other things are in the chest ([1345](https://github.com/ChocwitMirk/ChocwitMirk/pull/1345)).
+- **Escape** closes the settings, the campfire and the bench, and they stay closed (F208, [1336](https://github.com/ChocwitMirk/ChocwitMirk/pull/1336)).
+- **Controller:** the highlight stays in the chest, names stay in sight, and a talk no longer starts on "Yes" (F209, [1342](https://github.com/ChocwitMirk/ChocwitMirk/pull/1342)).
+- **Words:** fourteen texts about classes, backpacks, gold and pets fit "Play as" (F210, [1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)). The rune card no longer says "undefined" ([1346](https://github.com/ChocwitMirk/ChocwitMirk/pull/1346)). The raid report adds up ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)).
+- **Reports:** a world of v0.7.513 can be updated in one step and taken back ([1338](https://github.com/ChocwitMirk/ChocwitMirk/pull/1338)); a party of four ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)); cooking makes neither endless gold nor health, and two kills with one spell add up ([1337](https://github.com/ChocwitMirk/ChocwitMirk/pull/1337)).
+- Checked: 1318 of 1318 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude tried the pocket on a real page before and after, and joined 3,000 random old characters.
+- Not checked: people instead of scripts, a real phone, a real controller, Safari on a Mac, a real graphics card.
+- Rollback revision: `8cd2de87`. Branch `claude/looting-legends-v0.7.524`.
+
+## 2026-12-28 22:45 ET · Tim · Looting Legends v0.7.523, server 0.0.214: old players are told where their things and pets went
+Since v0.7.521 all classes share one backpack. Nothing is lost when an old character's backpacks are joined, but it could look like it. By Freddy (F206, [1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
+- **A window** says what the classes share, how many things went to the chest and where it opens, and which pets wait. Before, it was one line for five seconds.
+- **Pets that wait for room** are named in the inventory, and come by themselves once there is room.
+- Checked: 1307 of 1307 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Freddy tried it with an old character in single player and on a test server: 728 things, the gold and seven pets, all still there.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `96f4795e`. Branch `claude/looting-legends-v0.7.523`.
+
+## 2026-12-28 22:05 ET · Tim · Looting Legends v0.7.522, server 0.0.213: faster drawing, small touch screens put in order
+Freddy's work after v0.7.521, put together by Tim.
+- **Speed:** 21% fewer draw calls at 35 places, 34 to 43% fewer in Svargrond, looking the same ([1326](https://github.com/ChocwitMirk/ChocwitMirk/pull/1326)).
+- **Small touch screens:** messages, the quest box and the chat no longer cover buttons or open windows, all amounts show when you put something down, and the inventory's ✕ stays in sight ([1327](https://github.com/ChocwitMirk/ChocwitMirk/pull/1327), [1330](https://github.com/ChocwitMirk/ChocwitMirk/pull/1330)).
+- **At a campfire** a thing on the ground can be picked up while you carry raw meat ([1330](https://github.com/ChocwitMirk/ChocwitMirk/pull/1330)). This one counts on a computer too.
+- **The Legend calling card** goes by your highest level and no longer comes and goes when you switch class ([1329](https://github.com/ChocwitMirk/ChocwitMirk/pull/1329)).
+- Reports: new players around the dwarven city hardly die any more and cooking saves potions ([1324](https://github.com/ChocwitMirk/ChocwitMirk/pull/1324)); what is still too dark at night ([1325](https://github.com/ChocwitMirk/ChocwitMirk/pull/1325)); cooking and "Play as" online with two pages, nothing lost or doubled ([1328](https://github.com/ChocwitMirk/ChocwitMirk/pull/1328)).
+- Checked: 1302 of 1302 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Freddy tried the touch screen fixes with three players on a test server.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `6c2910aa`. Branch `claude/looting-legends-v0.7.522`.
+
+## 2026-12-28 18:10 ET · Tim · Looting Legends v0.7.521, server 0.0.212: "Play as" with one backpack, cooking at campfires, strong creatures away from the beginners' ways
+Four wishes of Freddy's from December 28, and what the helpers finished after v0.7.520, put together by Tim.
+- **"Play as":** you are one character and switch between human and your classes in temples, houses and safe zones, with one backpack, one purse and the same pets for all of them. What you wear stays with each class. An old character's backpacks are joined, and what doesn't fit goes to the chest ([1309](https://github.com/ChocwitMirk/ChocwitMirk/pull/1309), which holds [1268](https://github.com/ChocwitMirk/ChocwitMirk/pull/1268), [1270](https://github.com/ChocwitMirk/ChocwitMirk/pull/1270) and [1305](https://github.com/ChocwitMirk/ChocwitMirk/pull/1305)).
+- **Cooking (F196, [1318](https://github.com/ChocwitMirk/ChocwitMirk/pull/1318), idea 1):** stand at a campfire with raw meat, ham or fish and press Use. A smoked roast feeds you 6 minutes instead of 3, a ham makes two, and cooked food gives 2 health every 6 seconds instead of 1. Lootalulu got two campfires, by the dwarven city and by the harbour. The Home Island, Settler's Isle and Kyra had theirs. Farmer John tells about it. Campfires glow at night on all four islands ([1322](https://github.com/ChocwitMirk/ChocwitMirk/pull/1322)). Eggs can't be cooked.
+- **Strong creatures away from the beginners' ways on Lootalulu:** the two Emerald Hornwings now live 150 metres north-east of the dwarven city ([1308](https://github.com/ChocwitMirk/ChocwitMirk/pull/1308)), two Cyclopes and two Nomads stand further from the ways (Grizzly Adams tells you the new places), and no Kongras within 150 metres of the city ([1310](https://github.com/ChocwitMirk/ChocwitMirk/pull/1310), B to E). F and G on Kyra stay. The World Editor still shows the old places: `MOVED` in the page moves them.
+- **Creatures seen from close by** (F197, [1321](https://github.com/ChocwitMirk/ChocwitMirk/pull/1321)): the running Cyclops and Earth Elemental no longer float, and Hornwings, Nightstalkers, Kongras and Demons no longer sink into a hill. Looks only.
+- **The corner box** no longer hides your mission behind Gully's quest, and says how far the sea chart's cave is (F198, [1320](https://github.com/ChocwitMirk/ChocwitMirk/pull/1320)).
+- **Six street lamps** at Kyra's pyramid bazaar (F179, [1295](https://github.com/ChocwitMirk/ChocwitMirk/pull/1295)).
+- **Messages** at the top of the screen no longer wipe each other away ([1314](https://github.com/ChocwitMirk/ChocwitMirk/pull/1314)). **Supply drops** have beams in their own colour ([1312](https://github.com/ChocwitMirk/ChocwitMirk/pull/1312)), and the slower of two players reads who was first ([1319](https://github.com/ChocwitMirk/ChocwitMirk/pull/1319)).
+- **Raids:** no dying over and over in your own bed, and pens keep raiders out ([1315](https://github.com/ChocwitMirk/ChocwitMirk/pull/1315)). **Food and farming** say what they really do ([1316](https://github.com/ChocwitMirk/ChocwitMirk/pull/1316)). **Pets:** you can let one go, and they come along again ([1317](https://github.com/ChocwitMirk/ChocwitMirk/pull/1317)).
+- Reports, nothing built from them: [1311](https://github.com/ChocwitMirk/ChocwitMirk/pull/1311), [1313](https://github.com/ChocwitMirk/ChocwitMirk/pull/1313).
+- Checked: 1295 of 1295 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. In the real page, single player: cooked at both new campfires, and a minute after eating raw meat gave 10 health, cooked meat 20.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card. The new campfires were not looked at with a real graphics card, and only a script has fought at the creatures' new places.
+- Rollback revision: `c8e45d2d`. Branch `claude/looting-legends-v0.7.521`.
+
+## 2026-12-28 17:43 ET · Claude · It's Just a Dream: the doll lady, Hallway E, Nana's recordings
+- **New opening:** calm until Hallway E. A lady invites you into her all-white room full of porcelain dolls. Then Hallway E turns dark and red, a woman cries, somebody screams, and you run back through the door and out of Nana's wardrobe.
+- **Nana's voice:** new recordings for "Punky?", "Punky, is that you?", "Go back to sleep, Punky", "Hold still, Punkin", "Did you have a bad dream, Punkin?", "Goodnight, Punkin" and "Eat up".
+- **Nana says "Punky" and "Punkin" now**, never "poppet".
+- **The hallways that change:** "Do you want to know my secret?", and then she counts to a hundred behind you.
+- **Fixed:** the neck of the lady whose head turns; the robe that stuck to the hands of the woman in the nightgown; missing spaces in some spoken lines.
+- Files: `games/its-just-a-dream/` (new: `js/neck.js`, `js/white.js`, `js/wing.js`, `assets/sounds3.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending with sound on (the changing hallways were skipped over in that run and the counting tested by itself). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `dc833022`. Branch `claude/dream-hallway-e`.
+
+## 2026-12-28 10:39 ET · Claude · It's Just a Dream: new first walk, dolls, wall eyes
+- **New first walk:** the game now opens with an almost normal afternoon. The front door leads back out of Nana's wardrobe, a heartbeat fills the room, and you wake up in Nana's bed.
+- **Dolls:** the wallpaper flowers turn into doll heads once in Hallway C, and three dolls rock in the blood room's pool.
+- **Wall eyes** look real now: wet, bloodshot, with lids and lashes.
+- **Nana's things** go in a pocket a few seconds after you pick them up. The glasses are taken from you at the end of the afternoon and wait by her bed at dusk.
+- **Nana's voice:** "I mean your vegetables" follows "Have you eaten?" in Hallway C.
+- **Fixed:** arms of the cleaner, the woman in the nightgown and the doctor; the neck of the lady whose head turns.
+- **Lines changed:** "Did somebody blink the sun?" and "It wasn't Nana. It was someone pretending."
+- Files: `games/its-just-a-dream/` (new: `js/first.js`, `js/dolls.js`, `assets/doll.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `79cbcb86`. Branch `claude/dream-first-walk`.
+
+## 2026-12-28 08:58 ET · Tim · Looting Legends v0.7.520, server 0.0.211: raids on Settler's Isle, quests for the whole party, the helmet of the deep
+Everything that Freddy and Levi's Claude finished since v0.7.519, put together by Tim. Rules by CM, quoted in the rows of `TASKS.md`.
+- **Raids** come only to your house on Settler's Isle, once you have reached the mainland and are level 20. Never on the Home Island (Q3, [1261](https://github.com/ChocwitMirk/ChocwitMirk/pull/1261)). A Destroy Magic Wall rune that raiders steal can be won back ([1283](https://github.com/ChocwitMirk/ChocwitMirk/pull/1283)).
+- **Party quests:** a kill counts for the quests of everybody in the party on the same map within 30 metres (Q59, [1262](https://github.com/ChocwitMirk/ChocwitMirk/pull/1262)).
+- **The helmet of the deep:** Captain Seahorse sells it at Lootalulu's harbour for 100,000 gold and sails nobody back from there. Or earn it from level 30 in a quest of First Mate Gully on Pirate Island (Q69, [1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248), [1275](https://github.com/ChocwitMirk/ChocwitMirk/pull/1275)).
+- **Diving:** the way up can be seen, big corals are solid, dive spots stand on the maps, and a dive no longer opens the settings ([1277](https://github.com/ChocwitMirk/ChocwitMirk/pull/1277), [1278](https://github.com/ChocwitMirk/ChocwitMirk/pull/1278), [1289](https://github.com/ChocwitMirk/ChocwitMirk/pull/1289)).
+- **Nobody gets out of a fight by closing the game:** the body stays for the rest of the 60 seconds and can be killed and robbed. In a safe place you go at once (Q100, [1258](https://github.com/ChocwitMirk/ChocwitMirk/pull/1258)).
+- **Building:** only the owner builds on a house, and only on their own island. A sleeping bag and the crafting bench still go anywhere. Friends open your doors while you are away. Houses that stand, stay (Q91, [1254](https://github.com/ChocwitMirk/ChocwitMirk/pull/1254)).
+- **Shut out for killing:** no golden falcon and no roof built over you in that time, and the messages say how long it really lasts ([1263](https://github.com/ChocwitMirk/ChocwitMirk/pull/1263), [1264](https://github.com/ChocwitMirk/ChocwitMirk/pull/1264)).
+- **New players** are told how to walk on a phone, where the sewer grate is, how to make light, and which way to go on Lootalulu and Kyra ([1267](https://github.com/ChocwitMirk/ChocwitMirk/pull/1267), [1298](https://github.com/ChocwitMirk/ChocwitMirk/pull/1298), [1300](https://github.com/ChocwitMirk/ChocwitMirk/pull/1300), [1303](https://github.com/ChocwitMirk/ChocwitMirk/pull/1303), [1304](https://github.com/ChocwitMirk/ChocwitMirk/pull/1304), [1306](https://github.com/ChocwitMirk/ChocwitMirk/pull/1306)). Quick taps on Slash count, and the start screen can be read on a phone ([1290](https://github.com/ChocwitMirk/ChocwitMirk/pull/1290)).
+- **One shield for each of the 78 safe houses**, on the wall by its door ([1253](https://github.com/ChocwitMirk/ChocwitMirk/pull/1253)). On Kyra a well and some palms no longer stand in walls ([1294](https://github.com/ChocwitMirk/ChocwitMirk/pull/1294)). Ladders of the old Mainland that lead nowhere are gone ([1265](https://github.com/ChocwitMirk/ChocwitMirk/pull/1265), [1271](https://github.com/ChocwitMirk/ChocwitMirk/pull/1271)).
+- **Memory:** players who left, islands you left and their shadow pictures go ([1256](https://github.com/ChocwitMirk/ChocwitMirk/pull/1256), [1276](https://github.com/ChocwitMirk/ChocwitMirk/pull/1276), [1284](https://github.com/ChocwitMirk/ChocwitMirk/pull/1284)). An hour with 20 bots runs through ([1273](https://github.com/ChocwitMirk/ChocwitMirk/pull/1273)).
+- **Also:** a slow line no longer buys dear things twice ([1275](https://github.com/ChocwitMirk/ChocwitMirk/pull/1275)), friends arrive beside each other ([1235](https://github.com/ChocwitMirk/ChocwitMirk/pull/1235)), a controller finds its place again ([1279](https://github.com/ChocwitMirk/ChocwitMirk/pull/1279)), four bugs in Firefox and in every browser ([1296](https://github.com/ChocwitMirk/ChocwitMirk/pull/1296)), texts that the new rules made wrong ([1274](https://github.com/ChocwitMirk/ChocwitMirk/pull/1274), [1282](https://github.com/ChocwitMirk/ChocwitMirk/pull/1282)), things from a newer version survive going back to an older one ([1285](https://github.com/ChocwitMirk/ChocwitMirk/pull/1285)).
+- Reports and plans, nothing built from them: missions for level 25 to 60 ([1287](https://github.com/ChocwitMirk/ChocwitMirk/pull/1287)), the sea floor ([1288](https://github.com/ChocwitMirk/ChocwitMirk/pull/1288)), who can't be seen at night ([1299](https://github.com/ChocwitMirk/ChocwitMirk/pull/1299)), runes ([1272](https://github.com/ChocwitMirk/ChocwitMirk/pull/1272)), level 40 to 60 ([1281](https://github.com/ChocwitMirk/ChocwitMirk/pull/1281)). Tests and notes: [1269](https://github.com/ChocwitMirk/ChocwitMirk/pull/1269), [1280](https://github.com/ChocwitMirk/ChocwitMirk/pull/1280), [1286](https://github.com/ChocwitMirk/ChocwitMirk/pull/1286), [1291](https://github.com/ChocwitMirk/ChocwitMirk/pull/1291), [1292](https://github.com/ChocwitMirk/ChocwitMirk/pull/1292), [1293](https://github.com/ChocwitMirk/ChocwitMirk/pull/1293), [1297](https://github.com/ChocwitMirk/ChocwitMirk/pull/1297), [1302](https://github.com/ChocwitMirk/ChocwitMirk/pull/1302).
+- Checked: 1262 of 1262 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude and Freddy played nearly all of it together by script: two pages for half an hour, single player for an hour, and a world of v0.7.513 taken over in one step.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `992dc038`. Branch `claude/looting-legends-v0.7.520`.
+
+## 2026-12-28 08:16 ET · Tim · Looting Legends v0.7.519, server 0.0.210: 15 minutes outside for every player you kill, longer wands, a furnace
+CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill", and, asked whether that means sleeping players only: "every player".
+- **Every player you kill** keeps you out of safe houses, temples and your own house for 15 minutes, and it adds up: three kills, 45 minutes. It counts whoever started the fight, and in a party too. Hitting back without killing is still free. The top of the screen shows the time left. It counts only while you play.
+- **Killing a sleeping player** is murder like any other now: red eyes and a bounty on your head. Nobody earns a bounty from somebody asleep.
+- **Runes** (on the website since December 27, [1250](https://github.com/ChocwitMirk/ChocwitMirk/pull/1250), Claude in CM's project): magic shops sell them all, and blank ones. Sorcerers and Druids make runes from blank ones for mana. CM: "yes for runes".
+- **Wands and rods** reach 10 metres, six of the later ones 12.5. Before it was 4 and 5 ([1247](https://github.com/ChocwitMirk/ChocwitMirk/pull/1247), Levi's Claude).
+- **Mana potions cost half** for a Sorcerer or Druid who finished the new quest of the Mages' Guild: have a letter sealed by the keepers of all seven magic shops ([1251](https://github.com/ChocwitMirk/ChocwitMirk/pull/1251), Freddy; half is CM's number).
+- **A furnace** to build from level 20 turns iron ore and gold nuggets into the ingots that Farmer John wants for steel and golden tools ([1252](https://github.com/ChocwitMirk/ChocwitMirk/pull/1252), Freddy; level 20 is CM's).
+- **Online:** you stop at a stranger's open door instead of being thrown back ([1246](https://github.com/ChocwitMirk/ChocwitMirk/pull/1246)). You are no longer pulled back when you ride into a cave, climb on a turtle or levitate over water ([1231](https://github.com/ChocwitMirk/ChocwitMirk/pull/1231)). Big fights with fire and poison on the ground stay smooth: 3.5 ms instead of 18 for the server ([1226](https://github.com/ChocwitMirk/ChocwitMirk/pull/1226)). All by Levi's Claude.
+- A plan for the helmet of the deep, not built yet ([1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248)).
+- Files: `app/game/pvp.js`, `app/game/farm-tools.js`, `app/game/mage-guild.js` in the page; `pvp.mjs`, `sleepers.mjs`, `players.mjs`, `tools.mjs` and `shared/protocol.mjs` in `server/`, and those of the pull requests.
+- Checked: 1185 of 1185 server tests, old saves 41 of 41, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: two real people fighting, how much faster mages level with the longer wands, a real phone, Firefox, Safari, a real graphics card.
+- Rollback revision: `40c43087`. Branch `claude/looting-legends-v0.7.519`.
+
 ## 2026-12-27 20:05 ET · Tim · Looting Legends v0.7.518, server 0.0.209: you wake up safe, and shields glow at the safe houses
 CM: "the spot you wake up should be safe from other players, other players shouldnt even be able to get to you if its your house, if you dont own a house then you spawn in a temple in the closest town to where you died. Temples are no pvp zones so noone can attack there. A shield should mark safe houses", and: "the sheild can look like a backlit glowing sign so you see it at night"
 - **You own a house: you wake up in it**, also when you died on another island. A house is a floor with a roof or a second floor over it. A bed in it says where. A sleeping bag under the open sky no longer counts, except on the Home Island.
@@ -763,7 +866,6 @@ From Freddy's note that some quiz signs were in odd spots.
 - Checked headless: rode all six with a simulated controller (47 to 54 m each, full lean); wheel roll matched the distance to the centimetre. Also a wheelie on the uploaded dirt bike. Not tested: play by hand, a phone, online with a second player.
 - Rollback revision: `d91c1f3`. Branch `claude/gca-v1.0.182-bike-wheels`.
 
-
 ## 2026-12-26 · Claude · It's Just a Dream: five hallways, dream loops and the author's cast
 - **All six original floors, Nana's four missing pieces and the ending are kept.** The new places sit between them.
 - **Hallway B, memory care:** an L-shaped hallway that loops into itself, five times, changing each time.
@@ -1137,7 +1239,6 @@ L: "cm had tim take over as the main dev so make sure thats all updated to him i
 - Unchanged: Claude in CM's project merges until "Tim merges now" stands on top of `TASKS.md`. CM still decides how the game plays and runs CM's server. Older entries stay as they were.
 - Only text: no change to the game or the server, and no new version number.
 - Rollback revision: `e804eee5`. Branch `levi/tim-main-developer`.
-
 
 ## 2026-12-25 20:00 ET · Claude · GCA V1 v1.0.153: skateboarding that feels like Skate 3, and ollies don't hurt
 3: "ollieing on a skateboard is doing damage to the player and I do not want that unless they fall. The skate physics need worked on a bit to feel more like skate 3. It still feels a little clunky"
@@ -1513,7 +1614,6 @@ L: "cm had tim take over as the main dev so make sure thats all updated to him i
 - Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
 - Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
-
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"

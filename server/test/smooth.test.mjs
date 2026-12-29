@@ -278,3 +278,31 @@ test('walls of a few big faces: the same shape, texture and light in every spot'
   }
   const stone = new THREE.BoxGeometry(); assert.equal(bigFaces(stone), stone, 'anything else stays as it is');
 });
+
+test('F155: the copies of a place you leave go before its shapes do, or the next warming up brings them back for good', () => {
+  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(), camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 400), cull = new ViewCull(scene), area = new THREE.Group();
+  scene.add(sun, sun.target, area); camera.position.set(0, 3, 0);
+  const wood = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 40), m = new THREE.Matrix4();
+  for (let i = 0; i < 40; i++) wood.setMatrixAt(i, m.makeTranslation(i * 3 - 60, 0, -10));
+  area.add(wood); cull.frame(camera, sun, 1000);
+  assert.ok(cull.group.children.some((v) => v.geometry === wood.geometry), 'its copies are drawn');
+  cull.tidy(); assert.ok(cull.group.children.length, 'still here: nothing changes');
+  scene.remove(area); cull.tidy();
+  assert.equal(cull.group.children.length, 0); assert.equal(cull.sets.size, 0);
+  // and that is what the game does, in that order
+  const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.match(page, /scene\.remove\(areaGroup\); viewCull\.tidy\(\);\n\s*letGo\(areaGroup\);/);
+});
+
+test('L160: whoever leaves while their body still waits for its lighter shapes is let go, and waits again when they come back', () => {
+  const { scene, sun, camera, cull } = stage(), body = (name) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.9, 120, 60), new THREE.MeshStandardMaterial()); o.name = name; o.castShadow = true; o.position.set(0, 1, -30); return o; };
+  const waiting = () => cull.todo.map(([o]) => o.name).sort().join(), here = body('here'); let now = 0;
+  const frame = () => { scene.updateMatrixWorld(); cull.frame(camera, sun, now += 2000); cull.back(); };      // two seconds a picture: a computer on which nobody's turn ever comes
+  camera.position.set(0, 2, 0); scene.add(here); frame(); frame();
+  assert.equal(waiting(), 'here');
+  const guest = body('guest');
+  for (let k = 0; k < 5; k++) {
+    scene.add(guest); frame(); frame(); assert.equal(waiting(), 'guest,here', `visit ${k}`);
+    scene.remove(guest); frame(); assert.equal(waiting(), 'here', `gone after visit ${k}`);
+  }
+});

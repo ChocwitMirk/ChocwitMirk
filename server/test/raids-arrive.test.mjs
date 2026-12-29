@@ -102,6 +102,18 @@ test('raiders: round a steep hill, not stuck behind it', () => {
   assert.ok(run(M, nobody(), 90, () => R.live.list.every((r) => Math.hypot(r.x, r.z) < 6)), 'all of them came');
 });
 
+test('raiders: a pen keeps them off your animals until they have broken into it, and they can’t break stone fences (F191)', () => {
+  for (const type of ['wolf', 'zombie']) for (const tier of ['wood', 'stone']) {
+    const M = map({ tier }); for (const p of M.build.pieces) { p.kind = 'fence'; p.box.max[1] = 1.15; }
+    const hen = { r: { x: 0, y: 0, z: 1.1, hp: 20, dead: false } }, R = raid(M, type, ring(4, 12), { animals: [hen] }), whole = () => M.build.pieces.length === 4;
+    let through = false;
+    const died = run(M, nobody(), 120, () => { through ||= whole() && hen.r.hp < 20; return hen.r.dead; });
+    assert.ok(!through, `${type}, ${tier}: not over the fence`);
+    if (tier === 'stone') assert.equal(died, null, `${type}: stone holds`); else assert.ok(died, `${type}: in through the wood at last`);
+    assert.ok(R.live.list.some((r) => Math.hypot(r.x, r.z) < 4), `${type}, ${tier}: they came`);
+  }
+});
+
 test('raiders: when they can’t see you they still come to the house', () => {
   const M = map(), R = raid(M, 'zombie', [[30, 5]]);
   assert.ok(run(M, you({ alive: false }), 40, () => Math.hypot(R.live.list[0].x, R.live.list[0].z) < 6));
@@ -133,6 +145,7 @@ test('raiders: who wakes up in the bed of that house is back at once, and who ha
   const M = map(), p = you(), R = raid(M, 'zombie', [[6, 6]]);
   R.ctx.player = () => p;
   R.fell(); assert.equal(R._away(), false, 'in the bed');
+  assert.equal(R.live.falls, 1); R.fell(); assert.equal(R.live.falls, 2, 'from here on the page wakes you in the temple, as the server does (F46, F191)');
   Object.assign(p, { x: 10, z: 0 }); R.fell(); assert.equal(R._away(), true, 'woke up 8 m from it');
   p.x = 8; assert.equal(R._away(), true); p.x = 5; assert.equal(R._away(), false);
   p.x = 30; assert.equal(R._away(), false, 'only a new death counts');
@@ -168,7 +181,7 @@ test('raids: the report says who won, and that they gave up when their time is u
   const over = (L) => {
     const M = map(), R = raid(M, 'zombie', []), said = [];
     Object.assign(R, { s: { reports: [], done: [] }, save() {}, spawnWave() { this.live.wave++; } });
-    Object.assign(R.ctx, { area: () => 'island', report: (rep) => said.push(rep.outcome) });
+    Object.assign(R.ctx, { area: () => 'homestead', report: (rep) => said.push(rep.outcome) });
     Object.assign(R.live, { killed: 0, nextWave: 0, ...L(M) });
     for (let t = 0; t < 40 && R.live; t++) { R.updateLive(1); for (const r of R.live?.list || []) if (r.carrying) r.dead = r.escaped = true; }
     return said;
@@ -201,11 +214,11 @@ test('creatures: none slips through the crack between a door and its frame', () 
 test('raiders: one never starts beside the chest, also when the house is far from it (L95)', async () => {
   // it goes home to where it came from: one that came ashore 2 m from the chest was away with your things the moment it had them
   const { createWorld } = await import('../src/world/index.mjs');
-  const W = await createWorld({ game: modules, keys: [], startArea: 'island' }), w = W.get('island').world, { coop } = w.plan;
-  const chest = W.standSpot('island', coop.x + 3.6, coop.z + 7.8);
+  const W = await createWorld({ game: modules, keys: [], startArea: 'homestead' }), w = W.get('homestead').world;
+  const chest = W.standSpot('homestead', -7.5, 12);   // hq.mjs HQ_HOUSE_CHEST
   for (const [x, z] of [[0, 0], [40, 0], [60, 0], [-60, 0], [0, 60], [0, 80]]) for (let turn = 0; turn < 24; turn++) {
     const R = Object.create(Raids.prototype), spots = [];
-    R.ctx = { area: () => 'island', world: () => w, toast() {}, stash: () => chest, build: { pieces: [] }, creatures: { list: [], spawn: async (_, sx, sz) => { spots.push([sx, sz]); return {}; } } };
+    R.ctx = { area: () => 'homestead', world: () => w, toast() {}, stash: () => chest, build: { pieces: [] }, creatures: { list: [], spawn: async (_, sx, sz) => { spots.push([sx, sz]); return {}; } } };
     R.live = { type: 'goblin', T: RAID_TYPES.goblin, wave: 0, waves: 1, per: 6, list: [], centre: { x: chest.x + x / 2, z: chest.z + z / 2 }, ang: turn / 24 * 2 * Math.PI };
     await R.spawnWave();
     assert.equal(spots.length, 6);

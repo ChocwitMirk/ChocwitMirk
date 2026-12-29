@@ -41,6 +41,7 @@ function bagOf(ctx, session) {
   if (!b) {
     const c = session.character;
     c.data.inv ||= {};
+    ctx.game['app/game/inventory.js'].knowStrange(c.data.inv);   // things from a later version, after an update was taken back (L166)
     b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
@@ -72,6 +73,8 @@ function sendChanges(ctx, session) {
   tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
+  const told = b.inv.joinTold();   // your classes share one backpack: what became of their things when they were joined (F206: pets too)
+  if (told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(told)) session.send({ t: 'sys', kind: 'note', text });
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
   b.sent = now;
   if (mine || shared) session.send({ t: 'invset', slots: { ...(mine && { mine }), ...(shared && { shared }) } });
@@ -101,6 +104,7 @@ export function change(ctx, sessions, fn, also = null) {
       o.c.data.inv = o.inv;
       o.b.inv.data = o.inv;
       o.b.inv.current = o.vocation;
+      o.b.inv.joinTold();
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
@@ -117,16 +121,16 @@ export function change(ctx, sessions, fn, also = null) {
   } catch (e) { back(); throw e; } finally { undo = outer; }
 }
 
-// ---------- classes: each is a character of its own (setOutfit in the game's main script)
+// ---------- classes: each has its own level, skills and worn gear (setOutfit in the game's main script)
 
-/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with a first weapon; one
- *  they played carries on with its own level, skills, things, gold and pets. The chest and the skill tree are shared. */
+/** The Oracle makes them a `key` (or they switch to one they have been, 'none' is the human: npcs.mjs), inside a change(). One they never played starts at level 8 with a first weapon; one
+ *  they played carries on with its own level, skills and worn gear. The backpack, gold and pets come along (Inventory.shareThings), and the chest and the skill tree are shared. */
 export function becomeClass(ctx, session, key) {
   const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
   const fresh = !inv.hasLegend(key), { dress } = c.look || {}, dresses = { ...c.data.dresses, ...(dress && { [c.vocation]: dress }) };
   c.vocation = key;
   inv.setLegend(key);
-  if (!((inv.L.exp || 0) >= start)) inv.L.exp = start;
+  if (key !== 'none' && !((inv.L.exp || 0) >= start)) inv.L.exp = start;
   if (fresh) ctx.game['app/data/oracle.js'].giveFirstWeapon(inv);
   inv.changed();
   if (dress) c.data.dresses = dresses;     // each class's outfit stays as it was worn; the hat goes along
@@ -169,6 +173,7 @@ function groundOf(ctx, area) {
   if (!g) {
     areas.set(area, g = new Map());
     for (const r of ctx.db.worldObjects.forArea(area)) if (r.kind === KIND) { const { unseen, ...it } = r.data; g.set(r.id, { gid: r.id, ...it }); }
+    for (const it of g.values()) { const all = [[it.item, it.n], ...it.inside || []]; ctx.game['app/game/inventory.js'].knowStrange({ chest: all.map(([id]) => id), chestStack: Object.fromEntries(all.filter(([, n]) => n > 1)) }); }   // L166
   }
   return g;
 }
@@ -362,6 +367,9 @@ function act(session, msg, ctx) {
   const id = box === 'bag' ? inv.L.bag[i] : box === 'chest' ? inv.data.chest[i] : inv.L.equip[slotOk(rest)];
   // the game may have asked before it heard of the last change: never act on another item than the one it means
   if (id === undefined || id !== msg.item || !ctx.game['app/game/inventory.js'].itemById(id)) { bagOf(ctx, session).dirty = true; throw new Refuse('That item is not there any more.'); }
+
+  // L166: put away and taken out like anything else, but whoever put it down or used it up would have lost it
+  if (ctx.game['app/game/inventory.js'].itemById(id).strange && msg.op !== 'move' && msg.op !== 'unequip') throw new Refuse('This is from a newer version of the game. Keep it: when that version is back, you can use it again.');
 
   const what = msg.op === 'move' ? `${box}>${toBox}` : `${msg.op}:${box}`;
   if (what === 'drop:bag') {

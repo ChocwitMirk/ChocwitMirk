@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openDb } from '../src/db/index.mjs';
@@ -17,6 +18,8 @@ import * as build from '../src/build.mjs';
 import { findSigns } from '../tools/find-houses.mjs';
 
 const game = loadGameModules().modules, Z = game['app/game/zones.js'], MAT = game['app/game/build.js'].BUILD_MATERIALS, page = fs.readFileSync(GAME_PAGE, 'utf8');
+// these try how building works, on the old Mainland's flat ground, where no house may go any more (F163)
+game['app/game/build.js'].Build.prototype.anywhere = true;
 const world = await createWorld({ game, startArea: 'island', keys: ['island', 'lootalulu', 'newisland', 'homestead'] });
 const who = (id, area, pos, level = 20) => ({ area, pos: { yaw: 0, ...pos }, character: { id, name: 'P' + id, level, vocation: 'knight', data: {} }, motion: { first: false } });
 const walk = (ctx, s, to) => { s.motion = { at: 0, since: 0, budget: 9, groundY: s.pos.y, air: 0, first: false, fixAt: -Infinity, badSince: null, refused: 0 }; return checkMove(ctx, s, { area: s.area, yaw: 0, ...to }, 1000); };
@@ -106,12 +109,79 @@ test('nobody but you and your party gets into it, and nobody is hurt in it', asy
   f.owner = 999; assert.equal(go(a, out, into), null, 'whoever built part of its floors gets in too');
 });
 
+// L153: the page rounds the place it tells the server. It stopped a stranger a millimetre before the edge, the server read that as in, and threw them back over and over
+const cut = (start, end) => { const at = page.indexOf(start); assert.ok(at > 0, start); return page.slice(at + 1, page.indexOf(end, at) + end.length); };
+test('at the door of somebody else the page stops you where the server lets you stand', async (t) => {
+  const { ctx, a, b, top, P, area } = await hut(t);
+  a.make('doorframe', -120, top, -156.5, Math.PI); a.make('ceiling', -120, top + 3, -155);
+  const { Build } = game['app/game/build.js'], view = Object.assign(Object.create(Build.prototype), { pieces: ctx.buildings.pieces(area).map((q) => ({ ...q, owner: 'others', friend: false })) });
+  const pos = { x: 0, y: top, z: 0 }, c = vm.createContext({ Math, ONLINE: true, build: view, ctrl: { pos, vel: {} }, health: { dead: false }, areaKey: area, protectedAt: () => null, hud: { toast() {} }, pvp: { locked: () => false }, zoneWarnT: 0 });
+  vm.runInContext(cut('\nconst inTheirHouse = ', '\n};\n').replace('const ', 'var ') + cut('\nconst safeFromPlayers = ', ';\n').replace('const ', 'var ') + cut('\nfunction stopAtZone(', '\n}\n'), c);
+  let nearest = 9;
+  for (let k = 0; k < 40; k++) {
+    Object.assign(pos, P(-0.4 + k * 0.02, -2.2)); let heard = { ...pos };
+    for (let i = 0; i < 260; i++) {
+      const from = { ...pos }; pos.z += 0.0037 + k * 0.0001; pos.x += 0.0004; c.stopAtZone(from);
+      const to = { x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2) };
+      b.pos = { yaw: 0, ...heard }; assert.equal(walk(ctx, b, to), null, JSON.stringify([k, i, pos])); heard = to;
+    }
+    nearest = Math.min(nearest, -156.6 - pos.z);
+  }
+  assert.ok(nearest > 0 && nearest < 0.05, `and that is right at the door: ${nearest}`);
+  Object.assign(pos, P(0, -1.4)); c.stopAtZone(P(0, -1.65)); assert.ok(pos.z < -156.6, 'not one step in');
+  Object.assign(pos, P(0, -1.65)); c.stopAtZone(P(0, -1.4)); assert.ok(pos.z < -156.6, 'out again is free');
+  for (const q of view.pieces) q.friend = true; Object.assign(pos, P(0, -1.4)); c.stopAtZone(P(0, -1.65)); assert.equal(pos.z, -156.4, 'a friend walks in');
+});
+
+test('when you wake up on another island, the page says where, and on which one your things lie', () => {
+  const c = vm.createContext({ ONLINE: true, AREAS: { lootalulu: { name: 'Lootalulu' }, newisland: { name: 'Kyra' } }, areaKey: 'newisland', ctrl: { pos: {} }, home: true, protectedAt: () => null, itemById: (id) => ({ name: id }) });
+  vm.runInContext('var inTheirHouse = () => home;' + cut('\nfunction wakeUpLosses(', '\n}\n'), c);
+  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 2, gold: 0 }, [], 'newisland', 'lootalulu'), 'You wake up in your house. You lost your bag and everything in it (2 things). Hurry back to where you fell (Lootalulu): they lie on the ground, and anyone can take them.');
+  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 0, gold: 0 }, [], 'newisland', 'newisland'), 'You wake up in your house. You lost your bag. Hurry back to where you fell: it lies on the ground, and anyone can take it.');
+  assert.match(page, /if \(!net\.arrived && performance\.now\(\) - upAt < 60000\)/, 'and only once you are there');
+});
+
 test('the shields hang beside the doors that open', () => {
   const V = game['app/view/safe-signs.js'];
   for (const area of ['lootalulu', 'newisland']) {
     const S = findSigns(world, area, Z.HOUSES[area]);
     assert.deepEqual(V.SIGNS[area], S.map((s) => [...s]), `${area}: run tools/find-houses.mjs and put what it prints into app/view/safe-signs.js`);
-    for (const s of S) assert.equal(Z.houseAt(area, s[0], s[1], s[2]), null, 'outside');
+    assert.equal(S.length, new Set(S.map((s) => s.house)).size, 'one for each house, none on a side wall without a door (F159)');
+    for (const s of S) {
+      assert.equal(Z.houseAt(area, s[0] + Math.sin(s[3]) * 1.3, s[1], s[2] + Math.cos(s[3]) * 1.3), null, 'it looks out of the house');
+      assert.ok(Math.hypot(s[0] - s.door[0], s[2] - s.door[1]) < 2.8, 'and hangs by the door'); assert.equal(s.length, 4, 'on the wall, not on a post');
+    }
   }
   assert.equal(new Set(findSigns(world, 'lootalulu', Z.HOUSES.lootalulu).map((s) => s.house)).size, 59);
+});
+
+test('every player you kill shuts you out of the safe places for 15 minutes more, whoever started it (Q101)', () => {
+  const { PvP } = game['app/game/pvp.js'], { clock } = game['app/game/clock.js'], P = new PvP(), t0 = clock.play; P.save = () => {};
+  P.onHit(1, 2); assert.equal(P.lockLeft(1), 60); assert.ok(P.onKill(1, 2).unjust); assert.equal(P.lockLeft(1), 900, 'the first');
+  P.onHit(1, 3); assert.equal(P.lockLeft(1), 900, 'the next blow takes nothing off'); P.onKill(1, 3); assert.equal(P.lockLeft(1), 1800, 'and the second on top');
+  P.onHit(4, 5); P.onHit(5, 4); assert.equal(P.lockLeft(5), 0, 'hitting back is free'); assert.equal(P.onKill(5, 4).unjust, false); assert.equal(P.lockLeft(5), 900, 'killing is not');
+  assert.equal(P.eyes(5), 'none'); assert.ok(P.locked(5)); clock.play += 901; assert.equal(P.locked(5), false); clock.play = t0;
+});
+
+test('whoever is shut out of safe houses gets no roof over their head, by their own hand or a friend\'s', async (t) => {
+  const { ctx, a, b, top, P, home } = await hut(t), barred = new Set(), roof = () => a.make('ceiling', -120, top + 3, -155);
+  ctx.pvp = { barred: (s) => barred.has(s) };
+  a.make('doorframe', -120, top, -156.5, Math.PI);
+  a.pos = { yaw: 0, ...P(0, 0) }; b.pos = { yaw: 0, ...P(0, -5) }; barred.add(a);
+  assert.throws(roof, (e) => /safe houses are shut to you/.test(e.actual)); assert.equal(home(), null);
+  barred.clear(); barred.add(b); a.pos = { yaw: 0, ...P(0, -4) }; b.pos = { yaw: 0, ...P(0, 0) };
+  assert.throws(roof, (e) => /shut to Bertil/.test(e.actual));
+  b.pos = { yaw: 0, ...P(0, -5) }; roof(); assert.ok(home(), 'beside it they are in nobody\'s way');
+  b.pos = { yaw: 0, ...P(0, 0) }; a.make('wall', -120, top, -153.5);   // in a house already, as when they wake up there: building goes on
+});
+
+test('the page counts the marks on while it stands still, but never ahead of the server', () => {
+  const me = { whiteUntil: 0, wantedUntil: 0, lockUntil: 0 }, now = { real: 0, play: 100 };
+  const c = vm.createContext({ Math, performance: { now: () => now.real * 1000 }, clock: { now: () => now.play }, pvp: { rec: () => me } });
+  vm.runInContext(cut('\nlet marksAt = null', ';').replace('let ', 'var ') + cut('\nfunction marksCatchUp(', '\n}\n'), c);
+  c.marksCatchUp(); me.lockUntil = now.play + 900; c.marksAt = { real: 0, play: 100 };
+  const step = (real, play) => { now.real += real; now.play += play; c.marksCatchUp(); return me.lockUntil - now.play; };
+  assert.equal(step(60, 60), 840); assert.equal(step(300, 0), 541, 'five minutes in another tab'); assert.equal(step(60, 60), 481);
+  for (let i = 0; i < 40; i++) { const left = step(1, 0.7); assert.ok(left >= 480 - i && left < 484 - i, `${i}: ${left}`); }
+  assert.ok(step(2000, 0) >= 1, 'the end itself comes from the server');
 });

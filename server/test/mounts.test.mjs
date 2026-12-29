@@ -86,11 +86,11 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   change(ctx, [session], () => { const v = invOf(ctx, session); v.L.pets = ['Rat', 'Wolf', 'Sheep'].map((kind, i) => ({ id: `pet${i}`, kind, exp: kind === 'Wolf' ? expForLevel(5) : 0, skill: 12, tries: 3, name: kind === 'Wolf' ? 'Fang' : undefined, hp: 9 })); v.changed(); });
   await until('all three', () => mine().length === MAX_FOLLOWERS);
   const wolf = mine().find((r) => r.def.name === 'Wolf'); assert.equal(wolf.petLevel, 5); assert.ok(wolf.hp >= 9 && wolf.hp <= 10, `kept its health: ${wolf.hp}`);   // 9, and it may have healed 1 by now
-  give(NET); const rat = add('Rat'); rat.hp = 1; await ready(); pet({ op: 'catch', nid: rat.nid, item: NET }); await told(/already have 3 creatures/);
+  give(NET); const rat = add('Rat'); rat.hp = 1; await ready(); pet({ op: 'catch', nid: rat.nid, item: NET }); await told(/already have 3 pets/);
   // badly hurt: you're told
   C.sim.onPetHurt(wolf, rat, 1); await told(/Your wolf is badly hurt!/);
   const kinds = () => mine().map((r) => r.def.name).sort().join();
-  changeClass('knight'); await until('the knight has none', () => !mine().length); assert.equal(pets().length, 0);
+  changeClass('knight'); await until('they come along with the knight', () => kinds() === 'Rat,Sheep,Wolf'); assert.equal(pets().length, 3);
   changeClass('druid'); await until('they are back', () => kinds() === 'Rat,Sheep,Wolf');
   assert.deepEqual([pets()[1].name, pets()[1].skill, pets()[1].tries], ['Fang', 12, 3]);
 
@@ -126,6 +126,8 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   const [m, bones] = await raise();
   assert.deepEqual([m.owner, m.name], [session.character.id, 'Skeleton']); assert.ok(m.summon > 175 && m.summon <= 180, String(m.summon));
   bones.friendUntil = 0; await told(/Your skeleton is gone/); assert.ok(bones.gone);
+  // nor does it come along to another of your classes
+  const [, bony] = await raise(); ctx.emit('player:class', session); assert.ok(bony.gone);
   const [, second] = await raise();
   place(ctx, session, { area: session.area === 'rookgaard' ? 'island' : 'rookgaard', ...ctx.world.standSpot(session.area === 'rookgaard' ? 'island' : 'rookgaard', 0, 0) });
   await until('left behind', () => second.gone); assert.ok(!C.sim.petsHere.length);

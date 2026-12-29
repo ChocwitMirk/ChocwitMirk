@@ -31,5 +31,6 @@ test('with a full backpack they wait in the chest', () => {
 });
 test('a pet let out of its soul shard is yours before its model has loaded', () => {
   const use = main.match(/function useShard\(i, it\) \{[\s\S]*?\n\}/)[0];
-  assert.ok(use.indexOf('addPet(rec)') > 0 && use.indexOf('addPet(rec)') < use.indexOf('creatures.spawn(kind'));
+  const own = use.indexOf('addPet(petAlong(rec))');
+  assert.ok(own > 0 && own < use.indexOf('creatures.spawn(kind'));
 });

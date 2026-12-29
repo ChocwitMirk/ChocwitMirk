@@ -7,7 +7,7 @@ import { openDb } from '../src/db/index.mjs';
 import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openInventory } from '../src/characters.mjs';
-import { change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
+import { becomeClass, change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
 import { messages, HALLS, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
 import { start as startQuests } from '../src/quests.mjs';
 import { hqState, hqTalk } from '../src/hq.mjs';
@@ -119,12 +119,13 @@ test('"Say yes when you want to sail" is a question: his supplies answer takes a
   a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
   a.to(CAP, 'hi');
   assert.match(a.to(CAP, 'supplies'), /kill 3 rats \(0\/3\)/);
-  assert.ok(!a.last.choices.includes('yes'), 'nothing to say yes to yet');
+  assert.ok(!a.last.choices.includes('yes') && !a.last.asks, 'nothing to say yes to yet');
   a.to(CAP, 'yes'); assert.equal(a.last.sail, undefined);
   change(ctx, [a], () => { a.inv.data.voyageQuest = { rats: 3, completed: false }; a.inv.give(2666, 5); });
   assert.match(a.to(CAP, 'supplies'), /Say yes when you want to sail/);
   assert.ok(a.last.choices.includes('yes') && a.last.choices.includes('no'), 'with buttons');
-  assert.match(a.to(CAP, 'no'), /when you're ready/);
+  assert.equal(a.last.asks, true, 'and the page is told, for the controller (F171)');
+  assert.match(a.to(CAP, 'no'), /when you're ready/); assert.equal(a.last.asks, undefined);
   a.to(CAP, 'supplies'); a.to(CAP, 'yes');
   assert.deepEqual([a.last.sail, a.last.end], ['hunt', true]);
 });
@@ -215,6 +216,8 @@ test('buying: pay the price once, and nothing when poor, full or not on offer', 
   a.to('Xodet', 'hi');
   assert.match(a.to('Xodet', { buy: { item: dear.item, n: dear.n } }), /enough gold/);
   assert.match(a.to('Xodet', { sell: { item: row.item } }), /doesn't trade that/);
+  // L156: the Destroy Magic Wall rune is item 0, and is sold like any other
+  a.to('Xodet', 'hi'); { const zero = a.last.trade?.buy.find((r) => r.item === 0) ?? { n: 1, price: 100 }, had = a.inv.gold; a.to('Xodet', { buy: { item: 0, n: zero.n } }); assert.equal(a.inv.gold, had - zero.price); assert.equal(a.inv.count(0), zero.n); }
   const before = a.inv.gold;
   const other = a.inv.L.bag.length;
   while (a.inv.L.bag.length < a.inv.bagSize()) a.inv.L.bag.push(2190);
@@ -369,7 +372,7 @@ test('the Oracle\'s outfit hunts: she asks, kills count, and she hands the add-o
   assert.match(a.to('The Oracle', 'add-ons'), /Shoulder plates and cape/, 'then the next one');
 });
 
-test('the Oracle: no class before level 8, then every class is a character of its own, and a failed save changes nothing', (t) => {
+test('the Oracle: no class before level 8, then every class has its own level, skills and worn gear, and a failed save changes nothing', (t) => {
   const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle'), c = a.character, { expForLevel } = game['app/game/inventory.js'];
   a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
   // back to how a new character starts
@@ -400,24 +403,25 @@ test('the Oracle: no class before level 8, then every class is a character of it
 
   a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
   // S43: not as a way out of a fight between players, or of being wanted
-  a.foughtAt = Date.now(); a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
-  a.foughtAt = 0; a.eyes = 'red'; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
+  a.battleAt = Date.now() - 50000; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');   // the same 60 seconds as for "Play as" (L159)
+  assert.match(a.got.filter((m) => m.t === 'sys').at(-1).text, /so soon after a battle\. Wait (9|10) seconds/);
+  a.battleAt = 0; a.eyes = 'red'; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
   a.eyes = undefined; a.to('The Oracle', 'bye'); a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
   assert.match(a.to('The Oracle', 'yes'), /From now on you are a Knight/);
   const told = a.got.map((m) => m.t);
   assert.ok(told.indexOf('class') >= 0 && told.indexOf('class') < told.indexOf('stats'), String(told));
   const m = a.got.find((x) => x.t === 'class');
-  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [], { weapon: 2380 }, 'knight', 'santa']);
+  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [2376], { weapon: 2380 }, 'knight', 'santa']);
   assert.deepEqual([c.vocation, c.level, c.hp, inv.level], ['knight', 8, 135, 8]);
   // the knight trains; then a sorcerer starts from nothing, and the knight is as they were left
   change(ctx, [a], () => { inv.L.exp = expForLevel(20); inv.L.skills.sword = 40; inv.L.mlvl = 3; inv.give(2376, 1); inv.changed(); });
   c.look.dress = { ...c.look.dress, style: 'evil' };
   a.to('The Oracle', 'sorcerer'); a.to('The Oracle', 'yes');
-  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [], '']);
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [2376, 2376], '']);
   assert.ok(c.hp <= 135);
   assert.equal(inv.L.equip.weapon, 2190, 'a wand');
   a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
-  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [2376], 'evil', false]);
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [2376, 2376], 'evil', false]);
   // a class you go back to gets nothing new, and every other new class gets a weapon it can use
   delete inv.L.equip.weapon;
   for (const [say, key, name] of [['ranger', 'paladin', 'bow'], ['druid', 'druid', 'snakebite rod']]) {
@@ -527,4 +531,93 @@ test('only Zafir at the pyramid bazaar sells the golden falcon, for a million go
   b.inv.addGold(1); b.to(zafir, 'hi');
   assert.match(b.to(zafir, 'falcon'), /1,000,000 gold/); b.to(zafir, 'yes');
   assert.deepEqual([b.inv.gold, b.inv.L.bag.includes(FALCON)], [0, true], 'by asking for it, too');
+});
+
+test('a mage with the seals of all seven magic shops pays half for mana potions (F160)', (t) => {
+  const { KEEPERS, guildRow } = game['app/game/mage-guild.js'], { ctx, player } = server(t), a = player('Merlin'), all = npcsIn(ctx, 'rookgaard');
+  startQuests(ctx);
+  for (const k of KEEPERS) all.set(k.name, all.get('Xodet'));
+  t.after(() => { for (const k of KEEPERS) all.delete(k.name); });
+  const as = (key) => { a.character.vocation = key; a.inv.current = key; }, talk = (who, ...say) => { a.goTo(who); a.to(who, 'hi'); return say.map((w) => a.to(who, w)).pop(); };
+  const MANA = 7620, HEALTH = 7618, shop = (item) => { talk('Azurine', 'trade'); return a.last.trade.buy.find((r) => r.item === item).price; };
+  assert.equal(KEEPERS.length, 7);
+  as('knight');
+  assert.match(talk('Azurine', 'guild'), /for Sorcerers and Druids/); assert.equal(guildRow(a.inv), null);
+  as('sorcerer');
+  assert.match(guildRow(a.inv)[1], /any magic shop/);
+  assert.match(talk('Azurine', 'guild'), /Shall I write yours/); assert.ok(!a.inv.data.mageGuild, 'only asked');
+  assert.match(talk('Azurine', 'guild', 'yes'), /1 of 7/); assert.match(talk('Azurine', 'guild'), /My seal is on your letter: 1 of 7/);
+  assert.match(guildRow(a.inv)[1], /1\/7.*Emberly Cinderwick in the dwarven city/);
+  assert.equal(shop(MANA), 50, 'not yet');
+  for (const k of KEEPERS.filter((x) => x.name !== 'Azurine')) talk(k.name, 'guild');
+  assert.match(a.saved().mageGuild.seals.join(), /Zafir/); assert.equal(guildRow(a.inv), null, 'done');
+  assert.deepEqual([shop(MANA), shop(7589), shop(7590), shop(HEALTH)], [25, 40, 60, 45], 'only mana potions');
+  a.inv.L.equip.pack = 1988; a.inv.addGold(1000); const gold = a.inv.gold;   // each class has its own purse
+  a.to('Azurine', { buy: { item: MANA } }); assert.equal(gold - a.inv.gold, 25, 'taken off once, from the shop');
+  assert.match(talk('Azurine', 'potions', 'mana potion'), /for 25 gold/); a.to('Azurine', 'yes'); assert.equal(gold - a.inv.gold, 50, 'and by asking for it');
+  as('druid'); assert.equal(shop(MANA), 25, 'the character is a member, as a Druid too');
+  as('paladin'); assert.equal(shop(MANA), 50, 'not as a Ranger');
+  // nobody buys a potion for more than a member pays
+  for (const n of Object.values(NPCS)) for (const r of n.sellList || []) if ([7620, 7589, 7590].includes(r.item)) assert.fail(`${n.name} buys mana potions`);
+});
+
+test('in a safe place you switch between the human and the classes you have been; each keeps its level, skills and attack points', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), c = a.character, { inv } = a, { expForLevel } = game['app/game/inventory.js'], Z = game['app/game/zones.js'];
+  const say = (vocation) => { a.got.length = 0; messages.playas(a, { t: 'playas', vocation }, ctx); return a.got.filter((m) => m.t === 'sys').at(-1)?.text; };
+  const [, x, y, z] = Z.TEMPLES.lootalulu.find(([n]) => n === 'Carlin'), temple = { x, y, z, yaw: 0 }, wild = { x: x + 60, y, z, yaw: 0 };
+  Object.assign(inv.data, { legends: {}, chest: [], constellation: [] }); c.vocation = 'none'; inv.setLegend('none');
+  Object.assign(inv.L, { exp: expForLevel(9), points: 5, attackSkill: 3, homeQuest: { step: 2, chart: true, camps: { bears: 1 } } });
+  change(ctx, [a], () => becomeClass(ctx, a, 'knight'));
+  assert.deepEqual([inv.L.points, inv.L.attackSkill], [0, 0], 'they stay with the human');
+  assert.deepEqual([inv.L.homeQuest.step, inv.L.homeQuest.chart], [2, true], 'the quest for the island comes along');
+  change(ctx, [a], () => { inv.L.exp = expForLevel(20); Object.assign(inv.L.homeQuest, { step: 6, lit: true }); inv.changed(); });
+  a.area = 'lootalulu'; a.foughtAt = a.battleAt = 0;
+
+  a.pos = wild; assert.match(say('none'), /in a temple, in your house/); assert.equal(c.vocation, 'knight');
+  a.pos = temple;
+  assert.match(say('druid'), /Only the Oracle/); assert.match(say('monk'), /Only the Oracle/); assert.match(say('__proto__'), /Only the Oracle/);
+  a.battleAt = Date.now(); assert.match(say('none'), /so soon after a battle/); a.battleAt = 0;
+  a.eyes = 'red'; assert.match(say('none'), /eyes glow/); a.eyes = undefined;
+  assert.equal(c.vocation, 'knight');
+
+  assert.equal(say('none'), undefined);
+  assert.deepEqual([c.vocation, c.level, inv.L.points, inv.L.attackSkill, inv.L.homeQuest.step, inv.L.homeQuest.camps.bears], ['none', 9, 5, 3, 6, 1]);
+  const m = a.got.find((q) => q.t === 'class'); assert.deepEqual([m.vocation, m.fresh, m.look.outfit], ['none', false, 'none']);
+  assert.match(say('none'), /already/);
+  say('knight'); assert.deepEqual([c.vocation, c.level], ['knight', 20]);
+
+  // in a house: only where they are let in
+  a.pos = wild; const { buildings } = ctx; let shut = true;
+  ctx.buildings = { ...buildings, indoors: () => ({}), shut: () => shut };
+  assert.match(say('none'), /in a temple/); shut = false; say('none'); assert.equal(c.vocation, 'none');
+  ctx.buildings = buildings;
+  assert.equal(ctx.db.characters.byId(c.id).vocation, 'none', 'saved');
+});
+
+test('an old save in which each class had its own quest for Settler\'s Isle: whoever you are knows the farthest one', () => {
+  const inv = new (game['app/game/inventory.js'].Inventory)(); inv.save = () => {};
+  inv.data.legends = { none: { exp: 0, bag: [], equip: {} }, knight: { exp: 9e6, bag: [], equip: {}, homeQuest: { step: 6, lit: true, camps: { bears: 2 }, tasks: { walls: 3 } } }, druid: { exp: 9e5, bag: [], equip: {}, homeQuest: { step: 1, boss: true, camps: { trolls: 3 } } } };
+  inv.setLegend('druid');
+  assert.deepEqual(inv.L.homeQuest, { step: 6, lit: true, boss: true, camps: { bears: 2, trolls: 3 }, tasks: { walls: 3 } });
+  assert.equal(inv.data.legends.knight.homeQuest.boss, undefined, 'the others are left as they are until they are played');
+  inv.setLegend('none'); assert.equal(inv.L.homeQuest.step, 6);
+  // L159: two that got equally far. Going there and back takes nothing away
+  inv.data.legends = { none: { exp: 0, bag: [], equip: {}, homeQuest: { step: 5, camps: {}, tasks: { walls: 0, bed: 1 } } }, knight: { exp: 9e6, bag: [], equip: {}, homeQuest: { step: 5, camps: {}, tasks: { walls: 3 } } } };
+  for (const k of ['knight', 'none', 'knight']) { inv.setLegend(k); assert.deepEqual(inv.L.homeQuest.tasks, { walls: 3, bed: 1 }, k); }
+});
+
+test('L159: asked for twice in the same moment, with orders about things behind it: one switch, and nobody is doubled or loses anything', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), c = a.character, { inv } = a, [, x, y, z] = game['app/game/zones.js'].TEMPLES.lootalulu.find(([n]) => n === 'Carlin');
+  Object.assign(inv.data, { legends: {}, chest: [], constellation: [] }); c.vocation = 'none'; inv.setLegend('none');
+  change(ctx, [a], () => { inv.give(2148, 90); inv.give(2376, 1); becomeClass(ctx, a, 'knight'); inv.L.bag = []; inv.L.stack = {}; inv.L.equip = {}; inv.give(2148, 40); });
+  a.area = 'lootalulu'; a.pos = { x, y, z, yaw: 0 }; a.battleAt = 0;
+  const all = () => Object.fromEntries(Object.entries(c.data.inv.legends).map(([k, L]) => [k, [L.bag, L.stack?.[2148]]])), before = structuredClone(all());
+  for (const vocation of ['none', 'none', 'knight', 'none', 'knight', 'knight']) messages.playas(a, { t: 'playas', vocation }, ctx);
+  assert.deepEqual(all(), before); assert.equal(c.vocation, 'knight'); assert.equal(inv.current, 'knight');
+  assert.deepEqual(ctx.db.characters.byId(c.id).data.inv.legends.none.bag, before.none[0], 'saved');
+  // the save fails: still who they were, with everything
+  const { saveMany } = ctx.db.characters, { error } = ctx.log; ctx.db.characters.saveMany = () => { throw new Error('disk full'); }; ctx.log.error = () => {};
+  messages.playas(a, { t: 'playas', vocation: 'none' }, ctx);
+  ctx.db.characters.saveMany = saveMany; ctx.log.error = error;
+  assert.deepEqual(all(), before); assert.equal(c.vocation, 'knight'); assert.equal(inv.current, 'knight');
 });

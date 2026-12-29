@@ -75,6 +75,9 @@ const words = (min) => { const m = Math.round(min), h = Math.floor(m / 60), r = 
 const inBattle = (session) => { session.battleAt = Date.now(); };
 /** whole seconds until this player may sign off or sleep: 0 when no battle was close enough */
 export const battleLeft = (session) => (session.dead ? 0 : Math.max(0, Math.ceil(((session.battleAt ?? 0) + BATTLE_MS - Date.now()) / 1000)));
+/** L157: milliseconds they still have to stay in the world after closing the game (players.mjs): the rest of the 60 seconds after a fight
+ *  with a player (session.fightAt), unless nobody could attack them where they are */
+const fightLeft = (ctx, session) => (session.dead || !(session.character.hp > 0) || !ctx.config.world.pvp || spareAwake(ctx, { area: session.area, x: session.pos.x, y: session.pos.y, z: session.pos.z }, session.character) ? 0 : Math.max(0, Math.min(session.fightAt ?? 0, session.battleAt ?? 0) + BATTLE_MS - Date.now()));   // (a fight is a battle too: whoever may sign off has none left)
 /** once a second: their game hears of the last blow, for its Log out button and beds */
 function tellBattle(session) {
   if (!session.battleAt || session.battleTold === session.battleAt) return;
@@ -173,11 +176,13 @@ function killed(ctx, r, killer) {
   Object.assign(c, { xp: L.exp, level: levelFor(L.exp), }, wakeSpot(ctx, c, !!inv.data?.leftTutorial, row.area, r));   // in their own house, or in the nearest temple
   c.hp = maxHp(c, ctx);
   const by = killer?.character.name ?? 'Someone';
-  c.data.sleep = { ...c.data.sleep, fate: { by, things: lost.length, exp } };
+  const told = inv.joinTold();   // an old character's classes were put together just now (F206): they hear of it when they come back (L176)
+  c.data.sleep = { ...c.data.sleep, fate: { by, things: lost.length, exp, ...(told && { told }) } };
   if (!ctx.db.characters.save(c)) throw new Error(`${c.name} was changed elsewhere, so their body wasn't robbed`);
   ctx.db.sleepers.remove(id);
   const fell = lost.map(([item, n], i) => ({ id: item, n, ...(i >= carried && item !== GOLD && (item === pack ? { pack: true } : { worn: true })) }));
   st.killed.at(-1).shows = fell.length ? [dropAll(ctx, row.area, fell, c.name, r)] : [];
+  if (killer?.character) ctx.pvp?.sleeperKilled?.(killer, c);
   ctx.db.audit.add('sleeper_killed', { accountId: c.accountId, characterId: id, detail: { by, byId: killer?.character.id ?? null, area: row.area, exp, items: lost } });
 }
 /** after that save: show what fell and tell everyone. If the save failed, the body is whole again. */
@@ -198,12 +203,13 @@ function fallAsleep(ctx, session) {
   const c = session.character, { area } = session, bed = ctx.buildings?.bedNear?.(area, session.pos) ?? null;
   const at = bed ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
   // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
-  const stays = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level));
+  if (session.stays && !session.back) session.battleAt = session.closedIn;   // blows they took while they stood there don't make it longer
+  const stays = !session.back && c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level));
   const row = stays && (bed || !ctx.stopping) ? { characterId: c.id, area, ...at } : null;
   const left = battleLeft(session);   // they closed the game in a battle
   const { fell } = session, untold = fell && (session.wakes || fell.until > Date.now());   // they closed the game before the page told them what dying cost them (L48), or their phone slept through it: they haven't moved since (L92)
-  c.data.sleep = { at: Date.now(), bed: !!bed, ...(untold && { fell: { by: fell.by, player: fell.player, lost: fell.lost, away: !(fell.until > Date.now()) } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!stays && { gone: true }), ...(session.dropped && { cut: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
-  session.puff = !stays && !session.dead;
+  c.data.sleep = { at: Date.now(), bed: !!bed, ...(untold && { fell: { by: fell.by, player: fell.player, lost: fell.lost, away: !(fell.until > Date.now()) } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(session.back && { fight: session.fightAt }), ...(!stays && { gone: true }), ...(session.dropped && { cut: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
+  session.puff = !stays && !session.back && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
 }
@@ -221,6 +227,7 @@ export function fellWords(ctx, { by, player, lost, away }) {
 function wakeUp(ctx, session) {
   const c = session.character, S = staminaOf(session), { sleep } = c.data;
   if (sleep?.battle > Date.now() && !sleep.fate) session.battleAt = sleep.battle - BATTLE_MS;   // closing the game and coming back doesn't end a battle
+  if (sleep?.fight) session.fightAt = sleep.fight;   // nor a fight with a player (L157)
   const before = S.m, slept = ctx.db.sleepers.get(c.id);
   const from = sleep?.at ?? c.lastSeen, away = from ? Math.max(0, Date.now() - from) / 60000 : 0;   // without `sleep` the server stopped before it could write it
   try {
@@ -230,10 +237,11 @@ function wakeUp(ctx, session) {
   if (sleep?.fate && sleep.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');   // killed, closed the page on the death screen, and then found asleep: they hear of both (L145)
   wake(ctx, c.id);
   const now = staminaOf(session).m, got = now - before, f = sleep?.fate;
-  if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out in a bed, in a house in a town or on your own island.`, 'warn');
+  if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out in a bed, in a temple, in a house in a town or on your own island.`, 'warn');
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
+  if (f?.told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(f.told)) session.send({ t: 'sys', kind: 'note', text });
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);
@@ -270,10 +278,12 @@ export function start(ctx) {
   const share = ctx.xpShares ?? ((killer, xp) => [[killer, xp]]);   // parties share first, then everyone's own stamina counts
   ctx.xpShares = (...args) => (share(...args) ?? []).map(([s, n]) => [s, Math.round(n * staminaMul(staminaOf(s).m))]);
   ctx.battleLeft = battleLeft;
+  ctx.fightLeft = (session) => fightLeft(ctx, session);
   ctx.on('creature:hit', ({ session }) => { huntOf(session).bitten = ctx.tick.now / 1000; inBattle(session); });
-  ctx.on('player:fight', (by, victim) => { inBattle(by); inBattle(victim); });
+  ctx.on('player:fight', (by, victim) => { inBattle(by); inBattle(victim); by.fightAt = victim.fightAt = Date.now(); });
+  ctx.on('player:stays', (session) => { session.closedIn = session.battleAt; });
   ctx.on('party:share', (session) => { huntOf(session).struck = ctx.tick.now / 1000; });   // sharing a party's hunt is hunting, as in the game
-  ctx.on('player:died', (session) => { session.battleAt = 0; });
+  ctx.on('player:died', (session) => { session.battleAt = session.closedIn = session.fightAt = 0; if (session.stays && session.fell) session.fell.until = 0; });   // (killed while they stood there: "while you were away")
   ctx.on('creature:death', (r, killer) => { if (r.asleep) killed(ctx, r, killer); });
   ctx.on('player:leave', (session) => { settle(ctx); fallAsleep(ctx, session); });
   ctx.on('player:enter', (session) => { settle(ctx); wakeUp(ctx, session); });

@@ -1,0 +1,32 @@
+// One piece of skin between her collar and her jaw. Its lines are straight when she faces forward, so they wind into spirals as her head goes round.
+import { THREE, dreamMat } from './world.js';
+import { lady } from './lady.js';
+const NV = 34, NA = 84, PI = Math.PI, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// take the torn edge where two halves of the model were parted, and tuck it inside the neck where nobody can see it
+function tucked(g, keep, near, tuck) {
+  const p = g.attributes.position, I = g.index, id = new Map(), w = new Int32Array(p.count), L = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 5e4)).join(); if (!id.has(k)) id.set(k, id.size); w[i] = id.get(k); }
+  for (let i = 0; i < I.count; i += 3) { const T = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (T.every(v => keep(p.getX(v), p.getY(v), p.getZ(v)))) L.push(...T); }
+  const E = new Map(); for (let i = 0; i < L.length; i += 3) for (let j = 0; j < 3; j++) { const a = w[L[i + j]], b = w[L[i + (j + 1) % 3]], k = a < b ? a + ',' + b : b + ',' + a; E.set(k, (E.get(k) || 0) + 1); }
+  const rim = new Set(); for (const [k, n] of E) if (n === 1) k.split(',').forEach(v => rim.add(+v)); const q = p.clone(), out = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { out.fromBufferAttribute(p, i); if (rim.has(w[i]) && near(out.x, out.y, out.z)) { tuck(out); q.setXYZ(i, out.x, out.y, out.z); } }
+  const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, k === 'position' ? q : g.attributes[k]); o.setIndex(L); return o;
+}
+function skinTone() { const im = lady.d.map.image, c = document.createElement('canvas'), S = 256; c.width = c.height = S; const x = c.getContext('2d'); x.drawImage(im, 0, 0, S, S); const d = x.getImageData(0, 0, S, S).data, P = lady.d.g.attributes.position, U = lady.d.g.attributes.uv; let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < P.count; i++) { const Y = P.getY(i), Z = P.getZ(i); if (Y < 1.585 || Y > 1.70 || Z < .02) continue; const q = ((U.getY(i) * (S - 1) | 0) * S + (U.getX(i) * (S - 1) | 0)) * 4; if (d[q] > d[q + 1] * 1.12 && d[q] > 95) { r += d[q]; g += d[q + 1]; b += d[q + 2]; n++; } } return n ? new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace) : new THREE.Color(0xd9a896); }
+export function neckFor(one, plan) {
+  const bm = one.body.children[0], hm = one.g.children[0], cz = -.075; // the middle of her neck, in front of the back of the chair
+  bm.geometry = tucked(bm.geometry, (x, y) => !(y > 1.092 && Math.abs(x) < .15), (x, y) => y > 1.05 && Math.abs(x) < .13, v => { v.x *= .55; v.z = cz + (v.z - cz) * .55; v.y -= .012; });
+  hm.geometry = tucked(hm.geometry, (x, y) => y > -.030, (x, y) => y < .05, v => { v.x *= .45; v.z = .004 + (v.z - .004) * .45; v.y = Math.max(v.y, -.01) + .022; });
+  const g = new THREE.BufferGeometry(), N = (NV + 1) * (NA + 1), pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), uv = new Float32Array(N * 2), ix = []; for (let v = 0; v < NV; v++) for (let a = 0; a < NA; a++) { const i = v * (NA + 1) + a, j = i + NA + 1; ix.push(i, j, i + 1, i + 1, j, j + 1); } for (const [k, a, s] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.BufferAttribute(a, s)); g.setIndex(ix);
+  const me = new THREE.Mesh(g, dreamMat({ roughness: .62, side: THREE.DoubleSide }, { dyn: one.body.userData.u, lit: true })); me.frustumCulled = false; me.castShadow = me.receiveShadow = true; one.body.add(me); const tone = skinTone().lerp(new THREE.Color(.62, .47, .41), .45), red = new THREE.Color(.62, .22, .20), t = new THREE.Color(), H = new THREE.Matrix4(), B = new THREE.Vector3(), T = new THREE.Vector3();
+  return { mesh: me, set(turn) { // turn: how far the head has gone round, in radians
+    const tw = Math.min(turn, 2.1 * PI), s = Math.min(1, Math.abs(tw) / PI), k = Math.min(1, Math.abs(tw) / 1.2); one.g.updateMatrix(); one.body.updateMatrix(); H.copy(one.body.matrix).invert().multiply(one.g.matrix);
+    for (let v = 0; v <= NV; v++) { const f = v / NV, wind = tw * sm(.04, .96, f), pinch = 1 - (.05 + .20 * s) * Math.sin(PI * f) ** 1.5; for (let a = 0; a <= NA; a++) { const i = v * (NA + 1) + a, q = a / NA * 2 * PI, m0 = q; // q stays with the skin
+      // cords and creases follow the skin, so twisting winds them round
+      const cord = .0035 * k * Math.cos(9 * m0 + 1.3) + .0022 * k * Math.cos(17 * m0 + .4) - .0012 * (1 - k) * Math.sin(f * 24 + Math.cos(m0) * 1.2), env = Math.sin(PI * f) ** .7, r = pinch * (1 + .10 * (1 - f) ** 3) + cord * env / .055;
+      B.set(Math.sin(q) * .060 * r, 1.066, cz + .004 + Math.cos(q) * .062 * r); const h = q; T.set(Math.sin(h) * .054 * r, .012, .004 + Math.cos(h) * .060 * r).applyMatrix4(H); // both ends turn with what they are fixed to
+      // the point on the way up: same distance from the middle, but wound round by its height
+      const mx = (0) + (H.elements[12]) * f, mz = (cz + .004) * (1 - f) + (H.elements[14]) * f, y = B.y + (T.y - B.y) * f, an = q + wind0(H, one, wind, f, tw), R = .060 * r * (1 - f) + .056 * r * f; pos[i * 3] = mx + Math.sin(an) * R * .97; pos[i * 3 + 1] = y; pos[i * 3 + 2] = mz + Math.cos(an) * R * 1.03;
+      const cr = Math.max(0, -cord * env / .0057), dirt = .16 * sm(.75, 1, f) + .28 * sm(.20, 0, f), bl = (.10 + .34 * cr) * s * env; t.copy(tone).lerp(red, Math.min(.16, bl * .4)).multiplyScalar(1 - .38 * cr - dirt); t.toArray(col, i * 3); uv[i * 2] = a / NA; uv[i * 2 + 1] = f; } }
+    const W = NA + 1; for (let v = 0; v <= NV; v++) for (let a = 0; a <= NA; a++) { const i = v * W + a, l = (v * W + (a - 1 + NA) % NA) * 3, r = (v * W + (a + 1) % NA) * 3, d = (Math.max(0, v - 1) * W + a) * 3, u = (Math.min(NV, v + 1) * W + a) * 3, ax = pos[r] - pos[l], ay = pos[r + 1] - pos[l + 1], az = pos[r + 2] - pos[l + 2], bx = pos[u] - pos[d], by = pos[u + 1] - pos[d + 1], bz = pos[u + 2] - pos[d + 2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const n = Math.hypot(nx, ny, nz) || 1; nor[i * 3] = nx / n; nor[i * 3 + 1] = ny / n; nor[i * 3 + 2] = nz / n; }
+    for (const k of ['position', 'normal', 'color']) g.attributes[k].needsUpdate = true; } };
+}
+const wind0 = (H, one, wind) => -wind; // the head turns the other way about the upright, seen from above

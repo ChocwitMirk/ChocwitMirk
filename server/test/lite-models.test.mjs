@@ -88,3 +88,18 @@ test('L110: a hen, a rooster and a chick are plainer birds further away, of the 
     see(1); assert.equal(shapes()[0], whole[0], 'and whole again');
   }
 });
+
+test('F155: the lighter copies go when the whole one goes', async (t) => {
+  // three.js lets go of a shape only when it hears `dispose`
+  const { liteLists, leafLists } = modules['app/view/lite-models.js'], gone = (q) => { const n = []; q.forEach((g, i) => g.addEventListener('dispose', () => n.push(i))); return n; };
+  const { Worker: was } = globalThis; t.after(() => { globalThis.Worker = was; });
+  globalThis.Worker = class { postMessage({ id, job }) { setTimeout(() => this.onmessage({ data: { id, lists: fewerTriangles(job) } })); } terminate() {} };
+  const ball = new THREE.SphereGeometry(1, 48, 32), q = liteLists(ball, [0.3, 0.1]);
+  for (let i = 0; i < 100 && !q.ready; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(q.length, 3); const a = gone(q); ball.dispose(); assert.deepEqual(a.sort(), [0, 1, 2]);
+  // a bush of loose leaves, each of them four triangles
+  const P = [], N = [], I = [];
+  for (let l = 0; l < 12; l++) { for (const [x, z] of [[0, 0], [1, -0.4], [2, 0], [1, 0.4], [1, 0]]) { P.push(x + l * 5, l, z); N.push(0, 1, 0); } for (const [i, k] of [[0, 1], [1, 2], [2, 3], [3, 0]]) I.push(l * 5 + 4, l * 5 + k, l * 5 + i); }
+  const bush = new THREE.BufferGeometry(); bush.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bush.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); bush.setIndex(I);
+  const leaves = leafLists(bush); assert.equal(leaves.length, 2); const b = gone(leaves); bush.dispose(); assert.deepEqual(b.sort(), [0, 1]);
+});

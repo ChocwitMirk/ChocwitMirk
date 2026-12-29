@@ -51,7 +51,8 @@ export function afternoon(X, T) {
     // the bird sings the same four notes, over and over
     if (k < 2 && (bird -= dt) < 0) { bird = 3.4; A.play('birdSame'); }
     // --- 0: almost right
-    if (first(X, 'sun', t > 10.5)) D.off(.38); if (first(X, 'sun2', t > 13)) think(X, 'Somebody blinked|the sun.');
+    if (first(X, 'sun', t > 13)) D.off(.38); // the first time, nobody says anything. The second time, out in the hallway, the child asks
+    if (k === 1 && !held && S.hallAt === undefined) S.hallAt = t; if (k === 1 && !held && first(X, 'sun2', t > S.hallAt + 7)) { D.off(.42); X.after(1.7, () => think(X, 'Did somebody|blink the sun?')); }
     if (first(X, 'in hall', P.x > 6.4)) { k = Math.max(k, 1); S.odd = Math.max(S.odd, 1); X.after(.8, () => { A.play('creak', [5.6, 1, 5.3]); }); }
     // --- 1: the cleaner walks until you have passed her. Then she stops walking and is only ever nearer
     if (C.g && C.mode === 'walk' && k === 1 && P.x > C.g.position.x + 1.5 && hyp(P.x - C.g.position.x, P.z - C.g.position.z) > 2 && P.x > 8 && !seen(C.g, 1.3)) { C.mode = 'follow'; let hop = 0, n = 0; C.step = dt => { const g = C.g, d = hyp(P.x - g.position.x, P.z - g.position.z); if (seen(g, 1.35)) { g.userData.pose(0, dt, 0); g.userData.turn('Head', 0, 0, .32); hop = 1.2; if (n > 1) first(X, 'cl', true) && think(X, 'She never moved|when I looked.'); return; } if ((hop -= dt) < 0 && d > 3.1) { hop = R(.7, 1.3); const p = S.plan.path(g.position.x, g.position.z, P.x, P.z); if (p && p.length > 2) { const q = p[Math.min(1, p.length - 2)]; n++; put3(X, g, q[0], q[1], Math.atan2(P.x - q[0], P.z - q[1])); g.userData.pose(0, 0, 0); g.userData.turn('Head', 0, 0, .32); A.play('walk', [q[0], .1, q[1]], .45); } } }; }
@@ -61,7 +62,7 @@ export function afternoon(X, T) {
     if (k === 1 && inDay()) { const n = ladies.length; for (const g of ladies) if (seen(g, .7)) saw += dt; if (n && n < 5 && saw > .7 && (dupT -= dt) < 0) { const q = LAD[n]; if (!X.looking(q[0], 1.2, q[1], 1.5) && hyp(P.x - q[0], P.z - q[1]) > 2 && lady(...q)) { saw = 0; dupT = 1.6; A.play('walk', [q[0], .1, q[1]], .35); } } if (n > 2) first(X, 'dup', true) && think(X, 'There was one of her|a minute ago.');
       if (first(X, 'heads', near(X, 17.6, 7.6, 2.2) && t > 6)) X.after(3.4, () => { if (k === 1) Z.glimpse(truth(X, D, T, { who: [['blue', .5, 2.2], ['gown', -.55, 2.6]] }), { t: .13, v: .5 }); }); }
     // --- 2: you pick them up, and something picks you up
-    if (k < 2 && !held && G.held.includes('glasses')) { held = 1; A.hush?.(2.2); X.after(1.5, () => Z.takeover({ d: 4.6, face: 'lady', say: '"Poppet?"', mid: gone, done() { D.off(.5); X.after(1.6, () => think(X, 'Everybody got up.|Nobody said goodbye.')); } })); }
+    if (k < 2 && !held && G.held.includes('glasses')) { held = 1; A.hush?.(2.2); X.after(1.5, () => Z.takeover({ d: 4.6, face: 'lady', say: '"Punky?"', mid: gone, done() { D.off(.5); X.after(1.6, () => think(X, 'Everybody got up.|Nobody said goodbye.')); } })); }
     if (k < 2) return;
     // --- 3: the ladies. They turn round when the light does
     if (first(X, 'corridor', P.z < 4.7)) { A.play('musicboxBack', [26.4, 1, 12]); }
@@ -81,7 +82,7 @@ export function dusk(X, T) {
   S.slip = dt => {
     if (X.mode !== 'play') return;
     if (first(X, 'd1', P.x > 10.5 && P.x < 14 && P.z < 4.8)) Z.glimpse(here, { v: .45 });
-    if (first(X, 'd2', P.x > 24.9 && P.z > 6.6)) Z.takeover({ d: 3.6, face: 'dollnurse', say: '"Hold still, poppet."' });
+    if (first(X, 'd2', P.x > 24.9 && P.z > 6.6)) Z.takeover({ d: 3.6, face: 'dollnurse', say: '"Hold still, Punkin."' });
     // the telly has been waiting for somebody to come and see
     if (!tele && S.tv && hyp(P.x - S.tv.x, P.z - S.tv.z) < 1.9 && X.looking(13.8, .5, 9.2, 1.6)) { tele = 1; S.tv.off = 1; S.tv.dt.fill(3); for (let i = 3; i < S.tv.dt.length; i += 4) S.tv.dt[i] = 255; S.tv.t.needsUpdate = true; A.play('switch'); A.hush?.(3.4); X.after(.9, () => X.say('It switched itself off.', 2)); X.after(3.1, () => { A.play('sting', 1); A.play('screech', [13.9, .4, 9.2]); Z.burst([{ t: .34, face: 'daynurse', gl: .25, o: { zoom: 1.5, side: -.6 } }, { t: .09, gl: .8 }, { t: .3, face: 'daynurse', gl: .45, o: { zoom: 2.6, roll: .3, side: .5 } }, { t: .3, gl: .6 }], { force: 1, v: .9 }); X.Pad.rumble(1, 1, 500); G.shake = X.opt.calm ? .1 : .7; S.tv.off = 0; X.after(.7, () => { A.play('gasp', .9); X.scare(.8); }); X.after(1.2, () => X.lampsOut(1.2)); }); }
     // she comes in while you have your hands full

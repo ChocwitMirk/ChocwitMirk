@@ -3,6 +3,51 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.215 (2026-12-29)
+
+- Item 0 (Destroy Magic Wall) in a safe pocket counts as a thing ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of old saves are stacked before backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).
+- Whoever is killed asleep before their first visit with the shared backpack is told where their other things went ([1345](https://github.com/ChocwitMirk/ChocwitMirk/pull/1345)).
+- The raid report adds up the same things ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)). Words about pets ([1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)).
+- **A server of v0.7.513 can be updated to this one in one step:** tried with a full world, there and back ([1338](https://github.com/ChocwitMirk/ChocwitMirk/pull/1338), `handoff/L176.md`).
+- With game v0.7.524. The page and the server have to go out together.
+
+## 0.0.214 (2026-12-28)
+
+- An old character whose backpacks are joined is told what went to the chest and which pets wait. A waiting pet comes as soon as there is room ([1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
+- With game v0.7.523. The page and the server have to go out together.
+
+## 0.0.213 (2026-12-28)
+
+- No change to the server's own code. The rules it takes out of the page: the Legend calling card goes by the highest level ([1329](https://github.com/ChocwitMirk/ChocwitMirk/pull/1329)).
+- With game v0.7.522.
+
+## 0.0.212 (2026-12-28)
+
+- "Play as": one backpack, purse and pets for all of a character's classes, joined the first time an old character comes in ([1309](https://github.com/ChocwitMirk/ChocwitMirk/pull/1309), with [1268](https://github.com/ChocwitMirk/ChocwitMirk/pull/1268), [1270](https://github.com/ChocwitMirk/ChocwitMirk/pull/1270) and [1305](https://github.com/ChocwitMirk/ChocwitMirk/pull/1305)).
+- `craft` also cooks: `id` is the raw piece (`COOK` in the page's `inventory.js`), within reach of a campfire (`campfireNear` in `decor.mjs`). `L.cookedUntil`: how long food heals twice as much (`fedHeal`, `regen.mjs`).
+- Creature places: `MOVED` and `gentle` in the page's `map-spawns.js` (F186, F187).
+- From the pull requests: words for things in heaps ([1312](https://github.com/ChocwitMirk/ChocwitMirk/pull/1312)), pets out of their shard ([1317](https://github.com/ChocwitMirk/ChocwitMirk/pull/1317)), who opened a supply drop ([1319](https://github.com/ChocwitMirk/ChocwitMirk/pull/1319)).
+- With game v0.7.521. The page and the server have to go out together.
+
+## 0.0.211 (2026-12-28)
+
+- Raids: only on `homestead`, from level 20, for characters who sailed (F165, [1261](https://github.com/ChocwitMirk/ChocwitMirk/pull/1261)). Item 0 counts as a thing ([1283](https://github.com/ChocwitMirk/ChocwitMirk/pull/1283)).
+- Quests count for the party within 30 metres (F166, [1262](https://github.com/ChocwitMirk/ChocwitMirk/pull/1262)). The helmet of the deep: shop, chest and Gully's quest (F161, [1248](https://github.com/ChocwitMirk/ChocwitMirk/pull/1248)).
+- Whoever leaves in a fight stays as a body for the rest of the 60 seconds (L157, [1258](https://github.com/ChocwitMirk/ChocwitMirk/pull/1258)).
+- Building only on the own island and by the owner; who may open doors is kept in the database (F163, [1254](https://github.com/ChocwitMirk/ChocwitMirk/pull/1254)).
+- Diving ([1277](https://github.com/ChocwitMirk/ChocwitMirk/pull/1277), [1278](https://github.com/ChocwitMirk/ChocwitMirk/pull/1278)), arriving beside each other and where creatures really are ([1235](https://github.com/ChocwitMirk/ChocwitMirk/pull/1235)), falcon and roofs while shut out ([1263](https://github.com/ChocwitMirk/ChocwitMirk/pull/1263)), one time for "shut out" in all messages ([1264](https://github.com/ChocwitMirk/ChocwitMirk/pull/1264)).
+- Old data of a newer version is kept, not dropped: building pieces, worn items, unknown islands (L166, [1285](https://github.com/ChocwitMirk/ChocwitMirk/pull/1285)).
+- A server of v0.7.513 can be updated to this one in one step, and back (L168, [1292](https://github.com/ChocwitMirk/ChocwitMirk/pull/1292)).
+- With game v0.7.520. The page and the server have to go out together.
+
+## 0.0.210 (2026-12-27)
+
+- `PvP.lockForKill`: 15 minutes (`killLockSecs`) outside the protection zones for every player killed, on top of what earlier kills left. `marks.lock` may be longer than an hour now.
+- `ctx.pvp.sleeperKilled`: a kill in somebody's sleep goes through `onKill` with the marks the sleeper had, inside the killer's save. No bounty is paid for it.
+- The furnace (`smelt` recipes in `craft`) from level 20, and `mage-guild.js` for the price of mana potions: half for members.
+- From the pull requests: `WAND_REACH` (L154), the grid of fields and one packet for each moment (L149), rides, ladders and haste in the move check (L146).
+- With game v0.7.519. The page and the server have to go out together.
+
 ## 0.0.209 (2026-12-27)
 
 - `wakeSpot()` in `players.mjs` says where somebody wakes up: in a house of their own on any island (`ctx.buildings.homeSpot`), or else in the nearest temple (`nearestTemple` in the page's `zones.js`). `die()` and the death of a sleeper both use it. Another island goes into the same save as the death.

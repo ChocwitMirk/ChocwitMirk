@@ -6,14 +6,14 @@
 
 import { inventoryOf, sendStats, change, dropAll } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
-import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe, wakeSpot } from './players.mjs';
+import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, roomFor, safe, wakeSpot } from './players.mjs';
 import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { SPEAR, isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
 import { lands, seen, shaky, soon, waitFor } from './late.mjs';
-import { DRAW, FAR, IN_THE_WAY, SLOWEST, arrowKept, arrowReached, blastReaches, clearShot, tooSteep, comesDown, drawn, stoneReached, wandReaches } from './arrows.mjs';
+import { DRAW, FAR, IN_THE_WAY, SLOWEST, arrowKept, arrowReached, blastReaches, clearShot, tooSteep, comesDown, drawn, stoneReached, wandDistance, wandReaches } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -173,7 +173,8 @@ export function die(ctx, session, by, { player = false } = {}) {
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
   // your own house, else the nearest temple (wakeSpot): there too from your second death in one raid on (F46)
-  const again = !!ctx.raids?.diedAgain?.(session), sp = wakeSpot(ctx, c, !!inv.data?.leftTutorial, area, at, again);
+  const again = !!ctx.raids?.diedAgain?.(session), up = wakeSpot(ctx, c, !!inv.data?.leftTutorial, area, at, again);
+  const sp = ctx.buildings?.indoors?.(up.area, up) ? up : { ...up, ...roomFor(ctx, session, up.area, up) };      // friends who fall together wake up beside each other in the temple (L151)
   let lost = { exp: 0, items: [], blessings: 0 }, show = null;
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
@@ -329,9 +330,10 @@ export function shotMove(game, id, weapon, kind, vocation) {
   return game['app/data/ammo.js'].ammoKindOf(weapon) ? MOVES.bowShot : null;
 }
 export function shotRange(game, move, weapon) {
-  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf, BOW_REACH } = game['app/data/ammo.js'];
+  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf, BOW_REACH, reachOf } = game['app/data/ammo.js'];
   if (move.stone) return SHOTS.stone.range;
   if (move.shot === 'throw') return SHOTS.throw.range;
+  if (move.shot === 'wand' && weapon) return reachOf(weapon);
   const r = ((weapon && weapon.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
   return move.shot === 'bow' && ammoKindOf(weapon) === 'arrow' ? r * BOW_REACH : r;
 }
@@ -396,10 +398,12 @@ function shoot(ctx, session, msg, r, C) {
   const move = shotMove(G, msg.move, weapon, msg.kind, c.vocation);
   if (!move) return warn(session, msg.kind === 'wand' ? 'You need a wand or rod for that.' : 'You need a bow, a crossbow or small stones for that.');
   const now = ctx.tick.now / 1000;
-  const P = session.pos, there = seen(session, r, now), dist = Math.hypot(there.x - P.x, there.z - P.z), bow = move.shot === 'bow';
+  const P = session.pos, there = seen(session, r, now), far = shotRange(G, move, weapon) + SLACK, bow = move.shot === 'bow';
+  let dist = Math.hypot(there.x - P.x, there.z - P.z);
+  if (move.shot === 'wand' && dist - (r.radius || 0.2) > far) dist = wandDistance(ctx, session, r);
   // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
   const aimed = bow && !!msg.aimed;
-  if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && tooSteep(ctx, session, r, dist, shotRange(G, move, weapon) + SLACK))) return;
+  if (dist - (r.radius || 0.2) > (aimed ? FAR : far) || (!aimed && tooSteep(ctx, session, r, dist, far))) return;
   if (bow && !clearShot(ctx, session, r)) return warn(session, IN_THE_WAY);
   if (move.shot === 'wand' && !wandReaches(ctx, session, r)) { sendStats(ctx, session); return warn(session, IN_THE_WAY); }   // (the page has taken the mana already)
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;

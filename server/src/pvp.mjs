@@ -46,7 +46,7 @@ const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
 export function spared(ctx, a, b) {
   const Z = zones(ctx), home = (s) => !!ctx.buildings?.indoors?.(s.area, s.pos), safe = (s) => !!Z.protectedAt(s.area, s.pos) || home(s);
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
-  if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
+  if (b.motion?.first && !(Date.now() < b.exposed)) return `${b.character.name} is just arriving.`;   // their map may still be loading. (exposed: they closed the game in a fight and came back, L157)
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
     if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return FRIENDLY;
@@ -113,7 +113,7 @@ function attacked(ctx, by, victim) {
   if (by === victim) return;
   if (!ctx.party?.same(idOf(by), idOf(victim))) {
     const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: victim.character.name });
-    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a house in a town.", 'warn');
+    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and safe houses and temples are shut to you, your own house too.", 'warn');
     show(ctx, by);
   } else { st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
 }
@@ -152,9 +152,34 @@ function hurt(ctx, by, r, dmg, x, z, { element, special, blockArmor, bow } = {})
   return lost;
 }
 
+/** v0.7.519 (CM): every player you kill keeps you out of the safe places for 15 minutes more */
+// Glowing eyes keep them out as well, and red ones last longer than the 15 minutes for each kill (H15): say when the door really opens
+const shutOut = (ctx, killer) => {
+  const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil(Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) / 60);
+  const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} hour${mins < 120 ? '' : 's'}${mins % 60 ? ` and ${mins % 60} minutes` : ''}`;
+  tell(killer, `Safe houses and temples are shut to you for ${time}, your own house too.`, 'warn');
+};
+
+/** v0.7.519 (CM: "killing a sleeping player should do the glowing eyes and also lock you out of safe houses for 15 minutes for every person you kill"): this runs
+ *  inside the killer's save, as the rest of that death does (sleepers.mjs). `c`: the sleeper's character. Nobody earns a bounty from somebody asleep */
+function sleeperKilled(ctx, killer, c) {
+  const { P } = states.get(ctx), k = idOf(killer);
+  if (ctx.party?.same(k, c.id)) P.lockForKill(k, killer.character.name);
+  else {
+    load(ctx, { character: c });                      // the marks they fell asleep with: a murderer may be killed in their sleep
+    const K = P.rec(k, killer.character.name), had = K.bounty, again = K.bountyFrom.includes(c.id);
+    P.rec(c.id, c.name).bounty = 0;
+    const res = P.onKill(k, c.id, { killer: killer.character.name, victim: c.name });
+    P.forget(c.id);
+    if (res.unjust && again) K.bounty = had;
+    if (res.unjust) tell(killer, `You murdered ${c.name} in their sleep. Your eyes burn RED: you are WANTED with a bounty of ${K.bounty} gold. If you die now you lose everything you carry.`, 'warn');
+  }
+  store(ctx, killer); shutOut(ctx, killer); show(ctx, killer);
+}
+
 function killed(ctx, { victim, killer }) {
   const { P } = states.get(ctx), k = idOf(killer), v = idOf(victim), names = { killer: killer.character.name, victim: victim.character.name };
-  if (ctx.party?.same(k, v)) tell(killer, `You killed ${names.victim}, your party member (friendly fire).`);
+  if (ctx.party?.same(k, v)) { P.lockForKill(k, names.killer); store(ctx, killer); tell(killer, `You killed ${names.victim}, your party member (friendly fire).`); }
   else {
     // Two rules for the server, so nobody makes gold with a second account: a bounty is never paid to someone at the same address,
     // and killing the same player again doesn't raise it.
@@ -175,6 +200,7 @@ function killed(ctx, { victim, killer }) {
     else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);
     else tell(killer, `${names.victim} is dead (justified).`);
   }
+  shutOut(ctx, killer);
   die(ctx, victim, killer.character.name, { player: true });
   show(ctx, killer); show(ctx, victim);
 }
@@ -247,7 +273,7 @@ export function start(ctx) {
     C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg, x, z, opts) : hit.call(this, r, dmg, x, z, opts); };
   }
   const mark = (by, victim) => { by.foughtAt = victim.foughtAt = Date.now(); ctx.emit('player:fight', by, victim); attacked(ctx, by, victim); };
-  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s, magic) => foes(ctx, s, magic), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)), barred: (s) => { const id = idOf(s); return Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)) > NEAR_END; } };
+  ctx.pvp = { sleeperKilled: (killer, c) => sleeperKilled(ctx, killer, c), lockLeft: (s) => P.lockLeft(idOf(s)), attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s, magic) => foes(ctx, s, magic), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)), barred: (s) => { const id = idOf(s); return Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)) > NEAR_END; } };
   ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
   ctx.on('player:leave', (session) => {
     settle(ctx);                   // someone who dies and pulls the plug has still died

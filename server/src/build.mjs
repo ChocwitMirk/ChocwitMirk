@@ -5,6 +5,10 @@
 // A piece is a world_objects row of kind 'build', owned by the character who placed it. Its walls and floors are part of
 // ctx.world, so they stop players, creatures and lines of sight like any other wall.
 //
+// Who may do what (F163, CM's rules): houses only go on your own island (the game's Build.ownLand), and only the owner builds on theirs. Older
+// houses that friends built together stay, and whoever has most of the floor goes on building. A door opens for the owner, their friends (those
+// in the party, or for an owner who is away: in the last one they were in) and everybody who built part of the floor.
+//
 // For other pieces, ctx.buildings:
 //   damage(area, id, dmg, how?)      hurt a piece; how as in the game: { smasher: 0-3 } for creatures. Returns the damage done
 //   near(area, pos, metres)          the piece closest to a point, or null
@@ -22,11 +26,13 @@ import { tooFast } from './chat.mjs';
 import { soldBy } from './tools.mjs';
 import { place as movePlayer } from './players.mjs';
 import { decorDef, decorChoice } from './decor.mjs';
+import { PIECE_KINDS } from '../shared/protocol.mjs';
 
 const ROW = 'build';               // world_objects.kind
 const SLEEP_REACH = 3;              // metres to a bed, as bedNear
 const REACH = 13.5;                // metres: 10 m of aiming plus the 2.6 m a piece may jump to a snap spot
 const DOOR_REACH = 3;
+const TOUCH = 3.3;                 // metres between the middles of two pieces of one house: a cell is 3
 const OTHERS = 12;                 // metres to keep from someone else's building
 const PER_PLAYER = 600, PER_AREA = 10000;
 const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
@@ -43,6 +49,8 @@ const known = new WeakMap();       // session -> { pieces: Map piece -> what was
 const knownBy = (session) => known.get(session) ?? known.set(session, { pieces: new Map(), down: new Set(), left: {}, at: {} }).get(session);
 const areaOf = (ctx, key) => states.get(ctx)?.areas.get(key);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** a friend of the owner: in their party now, or while they're away: in the last one they were in (party.mjs) */
+const friends = (ctx, owner, id) => !!(ctx.party?.same(owner, id) || ctx.party?.atHome?.(owner, id));
 
 // ---------- one area's buildings
 
@@ -61,13 +69,13 @@ class Area {
       p.hp = Math.min(p.hp ?? p.maxHp, p.maxHp);
       p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = `${p.hurt || 0}:${p.fire ? Math.round(p.fire.left) : ''}:${!!p.burnt}`;
       if (p.fire) p.fire.emit = 0;
-      b.collide(p); b.pieces.push(p); b.sills(p); this.floors = null;
+      b.collide(p); b.pieces.push(p); b.sills(p); this.floors = this.houses = null;
       return p;
     };
     b.removePiece = (p) => {
       for (const [list, mine] of [[this.world.boxes, p.boxes], [this.world.ramps, p.ramps]]) for (const o of mine) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }
       this.world._grid = null;
-      b.pieces.splice(b.pieces.indexOf(p), 1); b.sills(p); this.floors = null;
+      b.pieces.splice(b.pieces.indexOf(p), 1); b.sills(p); this.floors = this.houses = null;
       p.gone = true;
     };
     b.destroyPiece = (p, why) => { this.hits.push([p, 0]); this.destroy(p, why); };
@@ -81,6 +89,7 @@ class Area {
     b.trees = { shake() {}, fell: (n) => { n.felled = true; n.back = performance.now() / 1000 + TREE_BACK; } };
     b.seedNodes();
     this.nodes = b.nodes;
+    this.strange = [];             // L166, load()
     this.down = new Set();         // trees, rocks and bushes that are used up for now
   }
 
@@ -96,6 +105,32 @@ class Area {
     const all = this.b.pieces;
     this.b.pieces = near;
     try { return near.length ? fn(this.b) : null; } finally { this.b.pieces = all; }
+  }
+  /** whose house this piece is part of: of all the pieces that touch each other, whoever has most of the floor, or else laid the first piece */
+  houseOf(p) {
+    if (!this.houses) {
+      this.houses = new Map();
+      const at = (v) => Math.floor(v / TOUCH), key = (a, c) => `${a},${c}`, grid = new Map();
+      for (const q of this.b.pieces) { const k = key(at(q.x), at(q.z)); (grid.get(k) || grid.set(k, []).get(k)).push(q); }
+      for (const first of this.b.pieces) {
+        if (this.houses.has(first)) continue;
+        const all = [first]; this.houses.set(first, null);
+        for (const q of all) for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (const r of grid.get(key(at(q.x) + a, at(q.z) + c)) || [])
+          if (!this.houses.has(r) && flat(q, r) < TOUCH && Math.abs(q.y - r.y) < 4) { this.houses.set(r, null); all.push(r); }
+        all.sort((q, r) => q.id - r.id);
+        const floors = all.filter((q) => this.b.isCell(q)), n = new Map();
+        for (const q of floors.length ? floors : all.slice(0, 1)) n.set(q.owner, (n.get(q.owner) || 0) + 1);
+        const owner = [...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+        for (const q of all) this.houses.set(q, owner);
+      }
+    }
+    return this.houses.get(p);
+  }
+  /** is there a building of somebody else so close that this player can't build here? */
+  tooClose(at, me) { return this.b.pieces.some((q) => q.owner !== me && flat(q, at) < OTHERS && this.houseOf(q) !== me); }
+  /** may they open this door? Whoever may walk into the house behind it may */
+  opens(q, id) {
+    return q.owner === id || friends(this.ctx, q.owner, id) || this.b.pieces.some((f) => this.b.isCell(f) && flat(f, q) < 2.2 && Math.abs(f.y - q.y) < 1 && this.ctx.buildings.guest(this.key, f, id));
   }
   /** run fn while the game's code only looks at the pieces near a spot */
   around({ x, z }, metres, fn, from = this.b.pieces) {
@@ -131,7 +166,7 @@ class Area {
   lower(gone) {
     const left = [];
     for (const q of this.b.pieces) {
-      if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone)) continue;
+      if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone) || (!gone && this.byStrange(q))) continue;
       left.push({ ...q });
       q.y = this.b.landing(q);
       this.b.collide(q);
@@ -142,13 +177,22 @@ class Area {
   }
 
   load(now) {
-    for (const r of this.ctx.db.worldObjects.forArea(this.key)) if (r.kind === ROW) this.b.addPiece({ ...r.data, id: r.id, owner: r.ownerId });
+    const strange = this.strange = [];   // L166: pieces that only a later version knows, after an update was taken back. They stay in the database until it returns
+    for (const r of this.ctx.db.worldObjects.forArea(this.key)) if (r.kind === ROW) {
+      if (!this.knows(r.data)) { strange.push(r.data); continue; }
+      if (r.data.it) this.ctx.game['app/game/inventory.js'].knowStrange({ chest: [r.data.it] });   // on a display stand
+      this.b.addPiece({ ...r.data, id: r.id, owner: r.ownerId });
+    }
+    if (strange.length) this.ctx.log.warn(`${this.key}: ${strange.length} building piece${strange.length > 1 ? 's are' : ' is'} from a newer version of the game. Nobody sees them now, and they are back with that version`);
     this.wear(now);
-    // rules or land that changed with an update may have left something in the air
-    for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p))) this.destroy(p, 'fell down');
+    // rules or land that changed with an update may have left something in the air. (Not what one of those pieces may hold up)
+    for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p)) && !this.byStrange(p)) this.destroy(p, 'fell down');
     this.lower();
     return this.b.pieces.length;
   }
+  /** L166: is this a piece this version has? */
+  knows(d) { const { TIER_HP } = this.ctx.game['app/game/build.js']; return d.kind === 'decor' ? !!decorDef(d.d) : PIECE_KINDS.includes(d.kind) && !!TIER_HP[d.tier]; }
+  byStrange(p) { return this.strange.some((q) => flat(p, q) < 11); }
   wear(now) { for (const p of [...this.b.pieces]) if (!p.gone) this.b.decay(p, now); }
   /** only hits need saving: wear follows from `rep`, the time of the last repair */
   saveHits() {
@@ -178,6 +222,8 @@ function berriesAt(A, P, at) {
   return n && Math.hypot(n.x - P.x, n.z - P.z) - n.r <= BERRY_REACH ? n : null;
 }
 
+/** the page's wakesHere() */
+const wakesHere = (area) => (area === 'island' ? 'you wake up here if you die on this island' : 'with a roof over it you wake up here if you die');
 const falconToo = (inv) => (inv.bagIndex(40300) >= 0 ? ', and your golden falcon flies you here' : '');
 /** friends who built on this one's base hear that theirs came down with it */
 function othersLost(ctx, gone, owner) {
@@ -219,11 +265,13 @@ function plan(b, { kind, tier, x, y, z, yaw }) {
 
 const overlap = (a, P) => a[0][0] < P.x + 0.3 && a[1][0] > P.x - 0.3 && a[0][1] < P.y + 1.7 && a[1][1] > P.y + 0.05 && a[0][2] < P.z + 0.3 && a[1][2] > P.z - 0.3;
 
+const indoorsWith = (b, pieces, P) => !!Object.assign(Object.create(b), { pieces }).indoors(P.x, P.y + 0.05, P.z);
+
 function build(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > REACH || Math.abs(msg.y - P.y) > 12) throw new Refuse('That is too far away. Go closer.');
   if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a protection zone. Go further from the town.");
-  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse(`That is too close to someone else's building. Stay ${OTHERS} m away from it, or join their party.`);
+  if (A.tooClose(msg, me)) throw new Refuse(`That is too close to someone else's building. Only they can build on it. Stay ${OTHERS} m away from it.`);
   if (A.b.pieces.length >= PER_AREA) throw new Refuse('There is no room for more buildings in this area. Build in another one.');
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
   const p = A.around(msg, 17, (b) => {
@@ -232,13 +280,15 @@ function build(session, msg, ctx) {
     if (why) throw new Refuse(why + (/[.!]$/.test(why) ? '' : '.'));
     const boxes = b.aabbs(want);
     for (const s of ctx.players.values()) if (s !== session && s.area === session.area && boxes.some((a) => overlap(a, s.pos))) throw new Refuse('Someone is standing in the way. Wait until they move.');
+    // who attacked or killed a player gets into no house, so none is closed over their head either
+    for (const s of ctx.players.values()) if (s.area === session.area && ctx.pvp?.barred?.(s) && flat(s.pos, want) < 6 && !indoorsWith(b, b.pieces, s.pos) && indoorsWith(b, [...b.pieces, want], s.pos)) throw new Refuse(s === session ? "You attacked or killed a player, so safe houses are shut to you: you can't build one over yourself." : `Safe houses are shut to ${s.character.name}, who attacked or killed a player. Wait until they move away.`);
     return want;
   });
   const r = (v) => +v.toFixed(3);
   const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock(), ...(isBed(p) && { home: Date.now() }) };
   made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
-  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: with a roof over it you wake up here if you die${falconToo(inv)}.` });
+  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: ${wakesHere(session.area)}${falconToo(inv)}.` });
   if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
 }
 const isBed = (p) => p.kind === 'bed' || p.kind === 'sleepbag';
@@ -272,7 +322,7 @@ function decor(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > 10 || Math.abs(msg.y - P.y) > 6) throw new Refuse('That is too far away. Go closer.');
   if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a protection zone. Go further from the town.");
-  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse(`That is too close to someone else's building. Stay ${OTHERS} m away from it, or join their party.`);
+  if (A.tooClose(msg, me)) throw new Refuse(`That is too close to someone else's building. Only they can build on it. Stay ${OTHERS} m away from it.`);
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
   const pick = decorChoice(ctx, session, inv, msg.d, msg.it);
   if (pick.why) throw new Refuse(pick.why);
@@ -301,7 +351,7 @@ function piece(session, msg, ctx) {
   if (!q) throw new Refuse('That is not there any more.');
   const door = msg.op === 'open' || msg.op === 'close', me = session.character.id;
   if (msg.op === 'sleep') return sleep(ctx, session, q);
-  if (q.owner !== me && !(door && ctx.party?.same(q.owner, me))) throw new Refuse(door ? 'That door belongs to someone else. Only they and their party can use it.' : 'That belongs to someone else.');
+  if (q.owner !== me && !(door && A.opens(q, me))) throw new Refuse(door ? 'That door belongs to someone else. Only they and their party can use it.' : 'That belongs to someone else.');
   if (flat(q, P) > (door ? DOOR_REACH : REACH) || Math.abs(q.y - P.y) > (door ? 2 : 12)) throw new Refuse('Go closer first.');
   if (door) return swing(ctx, A, q, msg.op === 'open');
   A.b.inv = inv;
@@ -317,7 +367,7 @@ function sleep(ctx, session, q) {
   const home = Date.now();
   ctx.db.worldObjects.update(q.id, rowData({ ...q, home }));
   q.home = home;
-  say(`This ${name} is home now: with a roof over it you wake up here if you die${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
+  say(`This ${name} is home now: ${wakesHere(session.area)}${falconToo(inventoryOf(ctx, session))}. To sleep in it, log out beside it.`);
 }
 
 function swing(ctx, A, q, open) {
@@ -418,14 +468,15 @@ function show(ctx, session, A) {
     if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
     else if (p.y !== y) { k.pieces.delete(p); gone.unshift(p.id); }   // it came down: away with it, and again where it is now (first, so before its `add`)
   }
-  const known = new Map(), friend = (id) => { let f = known.get(id); if (f === undefined) known.set(id, f = id !== me && !!ctx.party?.same(id, me)); return f; };
+  const known = new Map(), friend = (id) => { let f = known.get(id); if (f === undefined) known.set(id, f = friends(ctx, id, me)); return f; };
   for (const p of A ? A.b.pieces : []) {
-    const pal = friend(p.owner);      // L137: whose it is counts too, so it goes out again when they join or leave your party
-    const is = percent(p) * 16 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0) + (pal ? 8 : 0), was = k.pieces.get(p)?.is;
+    const other = p.owner !== me, pal = other && friend(p.owner);      // L137: whose it is counts too, so it goes out again when they join or leave your party
+    const yours = other && A.houseOf(p) === me;                        // a friend's piece in a house of yours: you may build beside it (F163)
+    const is = percent(p) * 32 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0) + (pal ? 8 : 0) + (yours ? 16 : 0), was = k.pieces.get(p)?.is;
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
     k.pieces.set(p, { is, y: p.y });
-    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt, pal]); continue; }
-    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt, pal]);
+    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt, pal, yours]); continue; }
+    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt, pal, yours]);
   }
   for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
   for (let i = 0; i < decorAdd.length; i += 500) session.send({ t: 'decor', add: decorAdd.slice(i, i + 500) });   // gone ones are in `pieces`
@@ -482,7 +533,7 @@ export function start(ctx) {
     /** v0.7.518: the floor of the house a player built that this place is in (a roof or a floor overhead), or null */
     indoors(area, { x, y, z }) { const A = areaOf(ctx, area); return A && A.b.pieces.length && A.floorsNear(x, z, (b) => b.houseFloor(x, y + 0.05, z)) ? A.b.indoors(x, y + 0.05, z) : null; },
     /** may they walk into the house that this floor is part of? Its owner, their party, and whoever built part of it */
-    guest: (area, f, id) => f.owner === id || !!ctx.party?.same(f.owner, id) || areaOf(ctx, area).b.pieces.some((q) => q.owner === id && areaOf(ctx, area).b.isCell(q) && flat(q, f) < 9),
+    guest: (area, f, id) => f.owner === id || friends(ctx, f.owner, id) || areaOf(ctx, area).b.pieces.some((q) => q.owner === id && areaOf(ctx, area).b.isCell(q) && flat(q, f) < 9),
     /** is that inside the house of somebody who hasn't let them in? */
     shut(area, p, id) { const f = ctx.buildings.indoors(area, p); return !!f && !ctx.buildings.guest(area, f, id); },
     /** where this character wakes up in a house of their own on that island: { x, y, z, yaw, home }, or null */

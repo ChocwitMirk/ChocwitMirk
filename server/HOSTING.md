@@ -205,6 +205,9 @@ The dates in the names of these files are in UTC, some hours ahead of the clock 
 **Going back to the old version**, if the new one gives trouble: stop the server and put the old exe and the old `files` folder back. Start it
 again, and everyone goes on with what they have now. Only if the old one says the database is newer than itself, or if something in
 the world went wrong too, go back to the copy from step 1 as well: see "Going back to a backup". What was done since that copy is then gone.
+What only the newer version knows doesn't show in the meantime, but it stays in the database and is back with that version: quests and what they
+gave, new kinds of furniture, new items (a question mark in the backpack). So don't play long on the old version if the new one comes back soon,
+and don't clean the database up.
 
 ## Build it yourself
 

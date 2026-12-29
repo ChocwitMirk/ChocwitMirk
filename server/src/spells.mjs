@@ -478,7 +478,27 @@ export function rune(session, msg, ctx) {
   }, ['polymorph', 'drunk'].includes(r.kind) ? 0 : (session.rtt || 0) / 2);
 }
 
-export const messages = { cast, rune };
+/** L156: a mage turns a blank rune from the backpack into another one, for mana (the game's makeRune in main.js, RUNE_MAKE in app/data/runes.js) */
+export function makerune(session, msg, ctx) {
+  const c = session.character;
+  if (!c || session.dead || !(c.hp > 0)) return;
+  arrived(session);
+  const warn = (text) => session.send({ t: 'sys', kind: 'warn', text });
+  const R = ctx.game['app/data/runes.js'], S = ctx.game['app/data/spells.js'], r = R.RUNES.find((x) => x.id === msg.rune);
+  const inv = inventoryOf(ctx, session), kit = kitFor(ctx, c, inv), now = ctx.tick.now / 1000, M = session.magic ||= { cd: {}, group: {} };
+  const from = begun(session, now, M.group.support);
+  const why = R.runeMakeBlock(r, kit, kit.vocation, { mana: c.mana, blanks: inv.bagIndex(R.BLANK_RUNE) < 0 ? 0 : 1, tired: from > now });
+  if (why) return warn(why);
+  const { mana } = R.RUNE_MAKE[r.id];
+  let up = 0;
+  const inBag = change(ctx, [session], () => { c.mana -= mana; up = inv.addManaSpent(mana); const got = R.turnBlank(inv, r); inv.changed(); return got; });
+  M.group.support = from + S.GROUP_CD.support;
+  if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 });
+  session.send({ t: 'sys', kind: 'note', text: R.runeMade(r, inBag) });
+  sendStats(ctx, session);
+}
+
+export const messages = { cast, rune, makerune };
 
 /** a burn's tick (every 2 s, up to 10 a time): the game's creatures.onBurn. The sim only counts it down; the damage, the
  *  number over the creature and the kill (experience, loot, missions) are the caster's, as in the game. */
@@ -510,5 +530,7 @@ export function start(ctx) {
   const kept = new Map();   // character id -> what was on them, and when they left
   ctx.on('player:leave', (session) => { keep(ctx, kept, session); });
   ctx.on('player:enter', (session) => { giveBack(ctx, kept, session); });
+  // a class's spells end when you switch to another: no Sorcerer's magic shield on a Knight. (The page does the same: leaveClass)
+  ctx.on('player:class', (session) => { for (const k of Object.keys(session.buffs || {})) if (k !== 'paralyze') delete session.buffs[k]; });
   for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
 }

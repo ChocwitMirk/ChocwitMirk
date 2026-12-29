@@ -68,6 +68,11 @@ test('the golden falcon and /goto', async (t) => {
   await tryIt();
   assert.ok(sys(/while you are fighting/));
   session.foughtAt = 0;
+  // nor does it carry somebody home who may not walk into a house: they attacked or killed a player
+  const { barred } = ctx.pvp; ctx.pvp.barred = () => true;
+  await tryIt();
+  assert.ok(sys(/won't come while safe houses are shut to you/)); assert.equal(p.of('falcon').length, 1);
+  ctx.pvp.barred = barred;
 
   ctx.db.accounts.setAdmin(session.account.id, true);
   // an admin's /goto to another area, and refusals

@@ -42,6 +42,20 @@ test('picking up and looting ask once until the answer', () => {
   talk.no(); loot(); assert.equal(talk.sent.length, 3);
 });
 
+test('while you change your class, nothing is sent about the things of the one you were, and a second press does not ask again (L159)', () => {
+  const net = line(), told = [], items = Object.assign(Object.create(ServerItems.prototype), { net, asked: new Map(), waits: new Map(), inv: { data: { legends: {} }, count: () => 1 }, toast: (m) => told.push(m), _show() {}, _sweep() {} });
+  const potion = { id: 7618, kind: 'potion' }, sent = () => net.sent.map((m) => m.t + (m.op || '')).join();
+  let refused = 0;
+  const all = () => { items._ask('drop', 'bag:0', 2148); items.take({ gid: 4, name: 'sword' }); items.use(0, potion, () => refused++); };
+  items.playAs('none'); items.playAs('none'); all();
+  assert.equal(sent(), 'playas'); assert.equal(refused, 1, 'the potion may be drunk right after'); assert.match(told.at(-1), /changing your class/);
+  items.become('none', { bag: [] }); all(); assert.equal(sent(), 'playas,invdrop,pickup,invuse', 'the answer came');
+  net.sent.length = 0; items.waits.clear();
+  items.playAs('knight'); net.no(); all(); assert.equal(sent(), 'playas,invdrop,pickup,invuse', 'refused: at once again');
+  net.sent.length = 0; items.waits.clear();
+  items.playAs('knight'); items.leave(); all(); assert.equal(sent(), 'playas,invdrop,pickup,invuse', 'the line broke');
+});
+
 test('a door pressed twice opens, and shuts when you want it to', async () => {
   const net = line(), q = { id: 1, kind: 'door', x: 0, z: 0, open: false, owner: 'me', mesh: { userData: {} } }, attach = () => {};
   const build = { pieces: [q], nodes: [], attach, nearDoor: () => q, draw() {}, collide() {}, prompt: { dataset: {} } };
@@ -52,16 +66,14 @@ test('a door pressed twice opens, and shuts when you want it to', async () => {
   q.waits = 0; q.open = true; press(); assert.equal(ops(), 'open,open,close');
 });
 
-test("beside a stranger's building the ghost is red, beside a friend's it is green (M31, L137)", () => {
+test("beside a stranger's building the ghost is red, a friend's too, unless it is in your own house (M31, F163)", () => {
   const net = { ...line(), party: { parties: [] } }, theirs = { id: 1, kind: 'wall', x: 0, z: 0, owner: 'other' };
   const build = { pieces: [theirs], nodes: [], attach() {}, check: () => null };
   serverBuild({ build, trees: {}, net, toast() {} });
   const at = (x) => build.check({ kind: 'foundation', x, z: 0 }, {});
-  assert.match(at(11), /someone else's building: join their party/); assert.equal(at(12.5), null);
-  net.party.parties = [{ members: [7] }]; assert.match(at(3), /join their party/, 'alone in a party');
-  net.party.parties = [{ members: [7, 8] }]; assert.equal(at(3), null, 'an older server says nothing about it, and decides');
-  theirs.friend = false; assert.match(at(3), /join their party/, 'in a party, but not with them');
-  theirs.friend = true; assert.equal(at(3), null); delete theirs.friend;
+  assert.match(at(11), /someone else's building: only they build there/); assert.equal(at(12.5), null);
+  net.party.parties = [{ members: [7, 8] }]; theirs.friend = true; assert.match(at(3), /only they build there/, 'friends neither (F163)');
+  theirs.yours = true; assert.equal(at(3), null, 'their old piece in a house of yours'); delete theirs.yours; delete theirs.friend;
   net.party.parties = []; theirs.owner = 'me'; assert.equal(at(3), null);
 });
 
@@ -81,4 +93,26 @@ test('a click counts when news arrives while the button is down, but never for a
   await wait(5); el.dispatchEvent(ev('click')); assert.equal(clicks, 2, 'from the keyboard, without pressing first');
   drag = 'bag:1'; el.dispatchEvent(ev('pointerdown')); win.dispatchEvent(ev('pointercancel')); const n = drawn; news(); assert.equal(drawn, n, 'nor while you drag');
   drag = null; win.dispatchEvent(ev('dragend')); await wait(5); assert.equal(drawn, n + 1);
+});
+
+test('something dear is bought once until the answer, cheap things as often as you click (L161)', () => {
+  const net = line(), said = () => net.sent.filter((m) => m.buy).length, seahorse = { name: 'Captain Seahorse', def: {} };
+  const npcs = Object.assign(Object.create({ shopRows: () => [] }), { talking: seahorse, log: [], npcSay() {}, playerName: () => 'Ann', render() {} });
+  const items = Object.assign(Object.create(ServerItems.prototype), { net, npcs, invUI: {}, _news: (f) => f() });
+  items._npcs();
+  const helmet = { item: 5461, n: 1, price: 100000 }, potion = { item: 7618, n: 1, price: 45 };
+  npcs.buy(seahorse, potion); npcs.buy(seahorse, potion); assert.equal(said(), 2);
+  npcs.buy(seahorse, helmet); npcs.buy(seahorse, helmet); assert.equal(said(), 3, 'nobody pays 100,000 gold twice by clicking again');
+  items.npcsay({ npc: 'Captain Seahorse', text: 'Here you are.', choices: [] }); npcs.buy(seahorse, helmet); assert.equal(said(), 4, 'he answered: another one, if you like');
+  items._talkAgain(); npcs.buy(seahorse, helmet); assert.equal(net.sent.filter((m) => m.buy).length, 5, 'connected again: nothing is on its way any more');
+});
+
+test('a quest chest is opened once until the answer (L161)', () => {
+  const from = page.indexOf('    let opening = -1e9;'), code = page.slice(from, page.indexOf('\n    };\n', from) + 7);
+  assert.ok(from > 0);
+  const net = line(); let now = 5000;
+  const at = new Function('net', 'performance', `let hqContext, areaKey = 'newisland'; const context = () => ({ label: "Open the pirates' chest", act: 'helmet' });\n${code}; return () => hqContext({}).run();`)(net, { now: () => now });
+  at(); at(); assert.deepEqual(net.sent, [{ t: 'hq', act: 'helmet' }]);
+  net.no(); at(); assert.equal(net.sent.length, 2, 'refused: again at once');
+  now += 1600; at(); assert.equal(net.sent.length, 3, 'no answer: again after a while');
 });

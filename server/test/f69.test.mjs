@@ -8,14 +8,14 @@ const game = loadGameModules().modules;
 test('raids: a wave that is still arriving isn\'t beaten, and none arrive after the raid is over', async () => {
   const { Raids, RAID_TYPES } = game['app/game/raids.js'];
   const { createWorld } = await import('../src/world/index.mjs');
-  const W = await createWorld({ game, keys: [], startArea: 'island' }), w = W.get('island').world;
+  const W = await createWorld({ game, keys: [], startArea: 'homestead' }), w = W.get('homestead').world;
   const R = Object.create(Raids.prototype), list = [], come = [], reports = [];
   R.s = { reports: [], done: [], pending: null }; R.save = () => {};
-  R.ctx = { area: () => 'island', world: () => w, toast() {}, report: (r) => reports.push(r), level: () => 20,
+  R.ctx = { area: () => 'homestead', world: () => w, toast() {}, report: (r) => reports.push(r), level: () => 20,
     build: { pieces: [] }, farm: { animals: [] }, stash: () => null, inv: { data: { chest: [] } },
     creatures: { list, spawn: () => new Promise((ok) => come.push(() => { const r = { x: 0, y: 0, z: 0 }; list.push(r); ok(r); })) } };
   const start = () => { R.live = { id: 'r', type: 'goblin', T: RAID_TYPES.goblin, wave: 0, waves: 1, per: 2, list: [], t: 0, nextWave: 0, killed: 0, fled: 0,
-    lost: { animals: 0, pieces: 0, damaged: 0 }, centre: W.spawnPoint('island'), ang: 0 }; };
+    lost: { animals: 0, pieces: 0, damaged: 0 }, centre: W.spawnPoint('homestead'), ang: 0 }; };
   const arrive = async () => { come.shift()(); await new Promise((ok) => setImmediate(ok)); };
 
   start();
