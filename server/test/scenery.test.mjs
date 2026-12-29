@@ -145,3 +145,18 @@ test("street lamps light the traders of Kyra's pyramid bazaar and stand in nobod
     assert.deepEqual(near.map((b) => b.tag), [], `at ${x},${z}`);
   }
 });
+
+test('F216: a lamp stands by the people, ships and the bridge you need at night', async () => {
+  const loot = (await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] })).get('lootalulu');
+  const near = (area, x, z, most = 9) => {
+    const L = area.meta.itemProps.filter((o) => o.id === 1479).map((o) => o.position), d = Math.min(...L.map((p) => Math.hypot(p[0] - x, p[2] - z)));
+    assert.ok(d > 1 && d < most, `${x},${z}: the next lamp is ${d.toFixed(1)} m away`);
+  };
+  for (const [x, z] of [[-160, -15], [-141, -15], [41.5, 183], [31.5, 179], [26, 186], [19.6, 184], [36, 180], [71.4, 256.5], [5, -165], [87.4, -273.6]]) near(kyra, x, z);
+  for (const [x, z] of [[-280, -185.5], [-272, -184], [-291.4, -180], [-284, -184], [-306.6, 4], [405, 89.6], [-290, -123]]) near(loot, x, z);
+  for (const area of [kyra, loot]) for (const { name, position: [x, y, z] } of area.meta.itemProps.filter((o) => o.id === 1479)) {
+    if (!/^(Street|Pier) Lamp$/.test(name)) continue;
+    assert.ok(y > 0, `${x},${z} stands above the water`);
+    const floor = area.world.surfaceAt(x, z, y + 1).h; assert.ok(floor > y - 0.35, `${x},${z} stands on something`);
+  }
+});
