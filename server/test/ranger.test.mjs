@@ -95,7 +95,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   change(ctx, [session], () => { inv.L.bag = bag; inv.changed(); });
   await shots(BOW, ARROWS, at(first)); await shots(XBOW, BOLTS, { t: 'shoot', move: 'bowShot', x: P.x + 5, z: P.z });
   change(ctx, [session], () => { none(); inv.L.equip = { weapon: BOW }; inv.changed(); });
-  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Durgan/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
+  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Look where you shot them/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
   first.stuck = []; C.remove(first);
   change(ctx, [session], () => { inv.give(ARROWS, 100); inv.changed(); });
 
@@ -194,7 +194,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
 test('F184: in single player the first 100 arrows wait until your backpack has room', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), code = page.slice(page.indexOf('function loadedAmmo(w) {'), page.indexOf('// venom arrows: poison on a creature'));
   let room = false; const L = { bag: [] }, had = {};
-  const inv = { L, coins: (id) => had[id] || 0, bagIndex: (id) => L.bag.indexOf(id), give: (id, n) => { if (room) { L.bag.push(id); had[id] = n; } return room; }, changed() {} };
+  const inv = { L, coins: (id) => had[id] || 0, bagIndex: (id) => L.bag.indexOf(id), give: (id, n) => { if (room) { L.bag.push(id); had[id] = n; } return room; }, changed() {}, ammoGiftText: () => '' };
   const load = new Function('inv', 'ammoKindOf', 'AMMO_BY_ID', 'ONLINE', 'hud', `${code}\nreturn loadedAmmo({});`), AMMO = new Map([[2544, { id: 2544, ammo: 'arrow' }]]);
   const shot = () => load(inv, () => 'arrow', AMMO, false, { toast() {} });
   assert.equal(shot(), null, 'no room'); assert.ok(!L.ammoGift.arrow, 'they still come later');

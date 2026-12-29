@@ -7359,6 +7359,8 @@ class Inventory {
   }
   // does this class have a record yet (has it ever been played)?
   hasLegend(key) { return !!this.data.legends[key]; }
+  /** H13: the captain gives his bag once for all your classes: they share one backpack */
+  get hadCaptainBag() { return Object.values(this.data.legends).some((L) => !!(L && L.seahorseBag)); }
   setLegend(key) { this.current = key || 'none'; this.shareHome(); this.shareThings(); this.fixPockets(); this.fixAmmoSlots(); this.mergeStacks(); this.toldAway = (this.toldAway || 0) + this.trimBag(); this.changed(); }
   /** Freddy, 2026-12-28: one backpack, one purse and the same pets for all your classes; what you wear stays with each class. The one you play carries
    *  it all, so a switch hands it over, and an old save, where each class had its own, is joined the first time. What doesn't fit goes to the chest
@@ -7776,7 +7778,13 @@ class Inventory {
     this.changed(); return '';
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
-  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.hadCaptainBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** H13: no shop on the first two islands sells arrows or bolts, so before you sail it says what helps there ('' once you have sailed) */
+  noAmmo(kind) { return this.data.leftTutorial ? '' : `You have no ${kind}s. Look where you shot them: most can be picked up again. The shops that sell them are on the Mainland, from level 10.`; }
+  /** with the first 100 */
+  ammoGiftText(kind) {
+    return `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Most can be picked up again after the shot. ${this.data.leftTutorial ? 'Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell more.' : 'Shops on the Mainland sell more.'}`;
+  }
   /** M20: is it worth saying that a body's things don't fit? Once, and again after ten minutes, when a place has come free since,
    *  or when they try the same body once more. `now`: milliseconds */
   fullNews(body, now) {
@@ -62947,7 +62955,7 @@ const wayTo = (p) => { const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z; retur
 function firstSteps() {
   if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return '';
   const cap = npcs.list.find((n) => n.name === 'Captain Seahorse' && starterShore(n.z));
-  if (cap && !inv.L.equip.pack && !inv.L.seahorseBag) return `Next: get a bag from Captain Seahorse by his boat, ${wayTo(cap)}`;
+  if (cap && !inv.L.equip.pack && !inv.hadCaptainBag) return `Next: get a bag from Captain Seahorse by his boat, ${wayTo(cap)}`;
   const w = voyageQuest.rats < 3 && ctrl.pos.y > -4 && caveWays.find((q) => q.a.id === 430 && starterShore(q.a.z));
   return w ? `Next: kill ${3 - voyageQuest.rats} rat${voyageQuest.rats === 2 ? '' : 's'} in the sewer. The grate is ${wayTo(w.a)}` : '';
 }
@@ -63227,7 +63235,7 @@ npcs.greeting = (npc) => {
 const BAG_ID = 1987;
 const seahorseBag = () => {
   const L = inv.L;
-  if (L.seahorseBag) return '';
+  if (inv.hadCaptainBag) return '';
   L.seahorseBag = true; itemSound();
   let where;
   if (!L.equip.pack) { L.equip.pack = BAG_ID; where = 'I’ve put it on your back'; }
@@ -74725,7 +74733,7 @@ function fireShot(move) {
     const why = bowCheck(w, lvl);
     if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
     ammo = loadedAmmo(w);
-    if (!ammo) { const k = xb ? 'bolt' : 'arrow'; hud.toast(!(inv.L.ammoGift && inv.L.ammoGift[k]) ? `Make room in your backpack for your first ${k}s.` : xb ? 'You have no bolts. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.' : 'You have no arrows. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.', 3); return; }
+    if (!ammo) { const k = xb ? 'bolt' : 'arrow'; hud.toast(!(inv.L.ammoGift && inv.L.ammoGift[k]) ? `Make room in your backpack for your first ${k}s.` : inv.noAmmo(k) ? inv.noAmmo(k) : xb ? 'You have no bolts. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.' : 'You have no arrows. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.', 3); return; }
     const first = inv.bagIndex(ammo.id) < 0;                                     // online: the 100 to start with are on their way
     if (!first) inv.takeOne(inv.bagIndex(ammo.id));
     const left = first ? 100 : inv.coins(ammo.id);
@@ -75055,7 +75063,7 @@ function loadedAmmo(w) {
   if (!gift[kind]) {
     const id = kind === 'bolt' ? 2543 : 2544;
     if (ONLINE) return AMMO_BY_ID.get(id);   // the server gives them with this shot, and says so
-    if (inv.give(id, 100)) { gift[kind] = 1; hud.toast(`${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell more.`, 4); return AMMO_BY_ID.get(id); }   // F184: with a full backpack they used to be lost for good
+    if (inv.give(id, 100)) { gift[kind] = 1; hud.toast(inv.ammoGiftText(kind), 4); return AMMO_BY_ID.get(id); }   // F184: with a full backpack they used to be lost for good
   }
   return null;
 }
