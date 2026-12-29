@@ -1,6 +1,6 @@
 // The author's own models, packed small. Each one loads by itself in the background and is ready before it is needed.
 import { THREE, dreamMat, dynUniforms } from './world.js';
-export const NAMES = ['cleaner', 'daynurse', 'lady', 'guest', 'portrait', 'gown', 'chair', 'wanderer', 'dollnurse', 'doctor', 'crawler', 'blue', 'doll', 'granny', 'glutton', 'bloat'];
+export const NAMES = ['cleaner', 'daynurse', 'lady', 'guest', 'portrait', 'gown', 'chair', 'wanderer', 'dollnurse', 'doctor', 'crawler', 'blue', 'doll', 'granny', 'glutton', 'bloat', 'villa', 'broom', 'dustpan'];
 const cache = {}, done = {}; const bytes = s => { const a = atob(s), b = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) b[i] = a.charCodeAt(i); return b; };
 const picture = (s, srgb) => new Promise(ok => { const i = new Image(), t = new THREE.Texture(i); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; i.onload = () => { t.needsUpdate = true; ok(t); }; i.onerror = () => ok(null); i.src = 'data:image/jpeg;base64,' + s; });
 export const load = k => cache[k] ||= import(`../assets/${k}.js`).then(async m => {
