@@ -93,7 +93,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]`, `at` (the server's clock in ms, starting over at 100,000) | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
-| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
+| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?`, `level?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose, `level` the level they fell asleep with (L189) |
 | server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
 | server → client | `cpoly` | `nid`, `secs` | This creature looks like a chicken for `secs` more seconds (Polymorph). Sent to everyone near, again when the rune is used on it again, and to who comes near later. `secs` 0: it is itself again |
@@ -174,7 +174,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `body` | `corpse`, `x`, `y`, `z`, `items: [[slot, item, n], ...]` | What you may take from a dead creature (below) |
 | client → server | `loot` | `corpse`, `slot` or `all: true` | Take one thing from a body, or everything that fits |
 | client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first, with `open: true` when you open the talk: one you had closed starts over), or trade with the one you're talking to |
-| server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `asks?`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons. `asks`: a yes or no question is open |
+| server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `asks?`, `voice?`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons. `voice`: the recorded words the line is put together from (Grizzly Adams), clips in `assets/voice`. `asks`: a yes or no question is open |
 
 **`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
 `trade { tab: buy|sell, gold, buy: [{ item, n, price, upTo? }], sell: [{ item, price, have }] }`. Then `buy` names a row by its `item` and `n`
