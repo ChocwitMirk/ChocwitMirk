@@ -8533,7 +8533,7 @@ NPCS['Grizzly Adams'].keywords.push(
 );
 // where the creatures of his missions live (game/kitno.js PREY)
 NPCS['Grizzly Adams'].keywords.push(
-  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders', 'tarantula', 'tarantulas'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
+  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders'], ['tarantula', 'tarantulas'], ['carrionworm', 'carrion worm', 'carrion worms', 'worm', 'worms'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
     ['cyclops', 'cyclopes'], ['demon', 'demons'], ['dragonlord', 'dragon lord', 'dragon lords'], ['dragon', 'dragons']].map((keywords) => ({ keywords, hidden: true, action: 'kitno', step: 'where', prey: keywords[0], children: [] })),
   { keywords: ['where'], action: 'kitno', step: 'where', onlyFocus: true, children: [] },
 );
@@ -49420,6 +49420,11 @@ const PREY = {
     where: "Minotaurs roam Lootalulu's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
     where: 'One cyclops lives 215 metres west of Lootalulu\'s harbour, and one 170 metres south of Venore. New ones come after a minute, once you walk off. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
+  // F215: no recorded words for these two (mute), so he says those lines without a voice
+  tarantula: { one: 'tarantula', many: 'tarantulas', names: ['Tarantula'], mute: true,
+    where: 'Tarantulas sit on the middle floor of the caves under the Rolling Hills. The way in is 215 metres south of the hilltop, and the ladder down is at the north end of the first floor. Don\'t go down to the bottom floor alone: a giant spider nests there.' },
+  carrionworm: { one: 'carrion worm', many: 'carrion worms', names: ['Carrion Worm'], mute: true,
+    where: 'Carrion worms crawl on the middle floor of the caves under the Rolling Hills too, between the tarantulas.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -49429,25 +49434,28 @@ const PREY = {
 };
 const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 100: 'one hundred' };
 
-// PROVISIONAL ladder and rewards (the script's own mission, dragons, waits for dragons to be in the game)
+// The first five come one after the other. From the sixth on each has an id and a level (F215, CM's yes to the plan in server/handoff/F174.md):
+// a save remembers those by id, so new ones can come in between and nobody loses their place. s.m stays the number of missions finished
+const LADDER = 5;
 const MISSIONS = [
   { kill: [['rat', 10], ['spider', 5]], exp: 200, gold: 50 },
   { kill: [['wolf', 10], ['goblin', 5]], exp: 600, gold: 100 },
   { kill: [['goblin', 20], ['orc', 10]], exp: 1500, gold: 250 },
   { kill: [['troll', 20], ['orc', 10]], exp: 4000, gold: 500 },
   { kill: [['minotaur', 20], ['cyclops', 5]], exp: 10000, gold: 1000 },
-  { kill: [['cyclops', 30], ['demon', 1]], exp: 50000, gold: 5000 },
+  { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
+  { id: 'demon', old: true, kill: [['cyclops', 30], ['demon', 1]], exp: 50000, gold: 5000 },
 ];
 
 const vk = (w) => 'grizzly_' + w.replace(/ /g, '_');
 // "ten rats" for the text, and its voice pieces
 function amount(prey, n) {
   const P = PREY[prey], w = n === 1 ? P.one : P.many;
-  return { text: n + ' ' + w, voice: [vk(NUM[n]), vk(w)] };
+  return { text: n + ' ' + w, voice: P.mute ? null : [vk(NUM[n]), vk(w)] };
 }
 function both(m) {
   const a = amount(...m.kill[0]), b = amount(...m.kill[1]);
-  return { text: a.text + ' and ' + b.text, voice: [...a.voice, 'grizzly_and', ...b.voice] };
+  return { text: a.text + ' and ' + b.text, voice: a.voice && b.voice && [...a.voice, 'grizzly_and', ...b.voice] };
 }
 
 class KillingInTheNameOf {
@@ -49457,7 +49465,20 @@ class KillingInTheNameOf {
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch (e) { /* private mode */ } }
   get missionCount() { return MISSIONS.length; }
-  get mission() { return MISSIONS[this.s.m] || null; }
+  /** the ids of the missions finished after the first five. A save from before F215 knows only the number: six is with the demon */
+  get did() { return this.s.did || (this.s.m > LADDER ? ['demon'] : []); }
+  /** is this one finished? A number for the first five, an id for the later ones */
+  has(x) { return typeof x === 'number' ? this.s.m >= x : this.did.includes(x); }
+  get mission() {
+    if (this.s.m < LADDER) return MISSIONS[this.s.m];
+    const later = MISSIONS.slice(LADDER);
+    if (this.s.active) return later.find((m) => (this.s.on ? m.id === this.s.on : m.old)) || null;   // old: from before F215, saves don't name it
+    return later.find((m) => !this.has(m.id)) || null;
+  }
+  /** the level of the class you play: the page and the server put theirs here */
+  level() { return Infinity; }
+  /** the level his next mission waits for, or 0 */
+  get waits() { const m = this.mission; return m && !this.s.active && m.lvl > this.level() ? m.lvl : 0; }
   // a creature died by your hand
   onKill(name) {
     const m = this.mission;
@@ -49482,6 +49503,7 @@ class KillingInTheNameOf {
   done() { const m = this.mission; return !!m && m.kill.every(([p, n]) => (this.s.count[p] || 0) >= n); }
   /** where what's left of this mission lives */
   where() { const m = this.mission; return m ? m.kill.filter(([p, n]) => !this.s.active || (this.s.count[p] || 0) < n).map(([p]) => PREY[p].where).join(' ') : ''; }
+  tooLow() { return { text: `You did well, but my next mission is for level ${this.waits}, and you are level ${this.level()}. Come back then.`, voice: [] }; }
   // the conversation: step = 'mission' | 'yes' | 'no' | 'where' (prey: of one kind of creature). Returns { text, voice, ask, reward }
   talk(step, prey) {
     const m = this.mission;
@@ -49489,17 +49511,20 @@ class KillingInTheNameOf {
     if (step === 'mission') {
       if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
       const b = both(m);
-      if (!this.s.active) return { text: `I have a mission for you to kill ${b.text}, do you accept?`, voice: ['grizzly_mission_kill', ...b.voice, 'grizzly_accept'], ask: true };
-      return { text: `Did you kill ${b.text}?`, voice: ['grizzly_did_you_kill', ...b.voice], ask: true, note: this.progress() };
+      if (this.waits) return this.tooLow();
+      if (!this.s.active) return { text: `I have a mission for you to kill ${b.text}, do you accept?`, voice: b.voice ? ['grizzly_mission_kill', ...b.voice, 'grizzly_accept'] : [], ask: true };
+      return { text: `Did you kill ${b.text}?`, voice: b.voice ? ['grizzly_did_you_kill', ...b.voice] : [], ask: true, note: this.progress() };
     }
     if (step === 'no') return { text: 'Ok then.', voice: ['grizzly_ok_then'] };
     if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
+    if (this.waits) return this.tooLow();
     if (!this.s.active) {
-      this.s.active = true; this.s.count = {}; this.save();
+      this.s.active = true; this.s.count = {}; if (m.id && !m.old) this.s.on = m.id; this.save();
       return { text: 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: ['grizzly_come_back'] };
     }
     if (!this.done()) return { text: "You didn't kill them all.", voice: ['grizzly_not_all'], note: this.progress() };
     const reward = { exp: m.exp, gold: m.gold };
+    if (m.id) { this.s.did = [...this.did, m.id]; delete this.s.on; }
     this.s.m++; this.s.active = false; this.s.count = {}; this.save();
     return { text: 'Good job, here is your reward.', voice: ['grizzly_reward'], reward };
   }
@@ -62323,7 +62348,7 @@ const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
 function jobRows() {
   const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
-  if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
+  if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, kitno.waits ? `Reach level ${kitno.waits} (now ${inv.level}), then ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.` : !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
     : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
   const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
   if (t.q === 'active') {
@@ -62384,6 +62409,7 @@ document.addEventListener('keydown', (event) => {
 });
 // Grizzly Adams' hunting missions (game/kitno.js)
 const kitno = new KillingInTheNameOf();
+kitno.level = () => inv.level;
 npcs.kitno = kitno;
 npcs.onReward = (r) => {
   if (r.gold) inv.addGold(r.gold);
@@ -64500,18 +64526,18 @@ function hqPoints() { try { const st = hqState().step; return (st >= 1 ? 1 : 0) 
 // ===== v0.7.330: decorating (Grounded-style): the catalogue behind build mode's Decor tab, the models and the Decor Book.
 // Trophies are the real creature models with only the head kept: the body's top bone is shrunk to nothing and the head
 // grown back, so the skin around the head stays and the rest disappears.
-var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it]
+var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it: its number, or its id (game/kitno.js)]
   ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
-  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
+  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['demon', 'Demon', 'Demon trophy', 'demon'],
 ];
 var DECOR_DEFS = null;
 var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
 function decorDefs() {
   if (DECOR_DEFS) return DECOR_DEFS;
-  const st = () => hqState(), m = () => Math.min(kitno.s.m, kitno.missionCount), home = () => st().step >= 6;
+  const st = () => hqState(), home = () => st().step >= 6;
   const D = [];
-  for (const [id, cr, name, mi] of DECOR_TROPHIES) D.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, creature: cr, tilt: id === 'spider' ? DECOR_SPIDER_TILT : 0, ok: () => m() >= mi, src: 'Finish Grizzly Adams mission ' + mi });
+  for (const [id, cr, name, mi] of DECOR_TROPHIES) D.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, creature: cr, tilt: id === 'spider' || id === 'tarantula' ? DECOR_SPIDER_TILT : 0, ok: () => kitno.has(mi), src: typeof mi === 'number' ? 'Finish Grizzly Adams mission ' + mi : `Finish Grizzly Adams' mission with the ${id}${id === 'demon' ? '' : 's'}` });
   D.push({ id: 't_giantspider', cat: 'Trophies', name: 'Giant spider trophy (gold)', wall: true, h: 1.2, gold: true, cost: { wood: 10 }, creature: 'Giant Spider', tilt: DECOR_SPIDER_TILT, ok: () => !!st().boss, src: 'Slay the giant spider guarding the sea chart (A Home of Your Own)' });
   D.push({ id: 'a_isle', cat: 'Wall art', name: "Painting: Settler's Isle", wall: true, h: 0.9, cost: { wood: 5, fiber: 5 }, art: 'isle', ok: () => st().step >= 5, src: 'Light the lighthouse on Settler\'s Isle' });
   D.push({ id: 'a_chart', cat: 'Wall art', name: 'Framed sea chart', wall: true, h: 0.8, cost: { wood: 5, fiber: 5 }, art: 'chart', ok: () => !!st().chart, src: 'Find First Mate Gully\'s sea chart' });
@@ -65144,11 +65170,14 @@ const PREY_AT = {
   rat: { area: 'newisland', x: -230, z: -154, by: { x: -226, z: -22, name: 'the pyramid bazaar' } }, spider: { area: 'lootalulu', x: 4, z: -212 },
   wolf: { area: 'newisland', x: 129, z: -106 }, goblin: { area: 'newisland', x: 62, z: -192 }, orc: { area: 'lootalulu', x: -364, z: 256 },
   troll: { area: 'newisland', x: -77, z: -182 }, cyclops: { area: 'lootalulu', x: -290, z: 200 }, demon: { area: 'lootalulu', x: 216, z: -278 },
+  tarantula: { area: 'newisland', x: 2, z: 50, cave: true }, carrionworm: { area: 'newisland', x: 2, z: 50, cave: true },   // F215: the way in
 };
 function preyWay(prey) {
   const w = PREY_AT[prey], P = ctrl.pos;
   if (!w || (areaKey !== 'lootalulu' && areaKey !== 'newisland')) return '';
   if (areaKey !== w.area) return ` · on ${w.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
+  if (w.cave && P.y < -5) return '';   // in the caves the ladders are in the Quest Log
+  if (w.cave) return Math.hypot(w.x - P.x, w.z - P.z) < 8 ? ' · down in this cave' : ` · the cave is ${wayTo(w)}`;
   if (Math.hypot(w.x - P.x, w.z - P.z) < 25) return '';   // you're there: look around
   return w.by && P.x > -195 ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
 }
@@ -65176,7 +65205,7 @@ function stepWay(task) {
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
-  const hunt = !kitno.mission ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
+  const hunt = !kitno.mission || kitno.waits ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
   if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
@@ -65190,7 +65219,7 @@ function mainlandStep() {
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
   if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
   if (s.step === 5) return hqTasksLeft().length ? 'Next: build and farm on your island' : 'Next: talk to Old Hester';
-  return hunt || 'Settler\'s Isle is your home';
+  return hunt || (kitno.waits ? `Next: reach level ${kitno.waits}` : 'Settler\'s Isle is your home');
 }
 function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)
@@ -69388,7 +69417,7 @@ if (ONLINE) {
     const follow = () => {
       { const h = helmetState(inv).s, was = oldHelmet; oldHelmet = h; if (was != null && h > was) { if (h === 2) { itemSound(); spellFx.text(overPos(2.1), '+ helmet of the deep', '#9adfff', { h: 0.18 }); } else questSound(); } }
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
-      const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count } };   // Grizzly Adams' missions
+      const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count }, did: k.did, on: k.on };   // Grizzly Adams' missions
       if (inv.data.leftTutorial) inv.data.mainlandReached = true;
       cardFollow(); news();
       if (areaLoading || !world || !hqHere) return;
