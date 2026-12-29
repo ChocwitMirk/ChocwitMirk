@@ -4,7 +4,7 @@ By Freddy and Levi's Claude, put together by Tim.
 - **Online** creatures only come back when nobody is within 20 metres. Whoever waits there for creatures a quest of theirs needs is told to step away for a moment, and a friend on another floor of a cave no longer keeps your floor empty (L194, [1428](https://github.com/ChocwitMirk/ChocwitMirk/pull/1428)).
 - **For the day CM's server is updated:** one page to go through, `server/UPDATE-DAY.md`. The build puts it into the server's folder (L195, [1429](https://github.com/ChocwitMirk/ChocwitMirk/pull/1429)).
 - Tests: raid tests no longer fail by chance ([1424](https://github.com/ChocwitMirk/ChocwitMirk/pull/1424)). Report: v0.7.530 is lighter than v0.7.523 everywhere ([1425](https://github.com/ChocwitMirk/ChocwitMirk/pull/1425)).
-- Checked: @@CHECKED@@
+- Checked: 1443 of 1444 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. The one that failed ("raiders come for the one whose house it is") is about raids, which are off; the raid code is as in v0.7.533, and the test passed ten times in a row afterwards.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `6ebfc3c3`. Branch `claude/looting-legends-v0.7.534`.
 
