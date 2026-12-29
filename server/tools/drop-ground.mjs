@@ -4,7 +4,7 @@
 //
 //   node --max-old-space-size=6000 --disable-warning=ExperimentalWarning tools/drop-ground.mjs     walks every map, and writes them into the page
 //
-// test/drop-ground.test.mjs says when that is needed.
+// test/reach.test.mjs says when that is needed.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
@@ -15,12 +15,12 @@ import { walk } from '../test/reachable.mjs';
 /** metres between the spots of each map (Rookgaard's woods have little open ground, so it's looked at more closely) */
 export const STEPS = { rookgaard: 3, island: 8, lootalulu: 8, newisland: 8, homestead: 4 };
 
-/** walk(), but only on foot, and on the islands from where the captain sets you down on the Hunting Island */
-export function onFoot(W, game, key) {
+/** walk(), but only on foot, and on the islands from where the captain sets you down on the Hunting Island. steps: walk()'s */
+export function onFoot(W, game, key, steps) {
   const area = W.get(key), boats = area.meta.ferries || [], H = game['app/sim/island.js'].HUNT_PORT.arrive;
   const jumps = area.jumps.filter((j) => !j.boat && !boats.some((f) => f.x === j.a.x && f.z === j.a.z));
   const start = key === 'island' ? { x: H.x, y: area.world.surfaceAt(H.x, H.z, 3).h, z: H.z } : W.spawnPoint(key);
-  return walk({ ...W, get: () => ({ ...area, jumps }), spawnPoint: () => start }, game, key);
+  return walk({ ...W, get: () => ({ ...area, jumps }), spawnPoint: () => start }, game, key, steps);
 }
 
 /** may a crate come down here, apart from whether anybody can walk to it? The height, or null */

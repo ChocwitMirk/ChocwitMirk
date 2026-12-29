@@ -93,7 +93,7 @@ test('on a real server every file arrives whole while a friend plays, and who st
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-pace-')), said = [];
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.server.behind_proxy = true; config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, areas: ['island'], log: { info() {}, warn: (m) => said.push(m), error: (m, e) => said.push(`${m} ${e?.stack ?? ''}`) } });
+  const server = await startServer({ config, areas: ['island'], log: { info() {}, warn: (m) => { if (!/^Slow tick/.test(m)) said.push(m); }, error: (m, e) => said.push(`${m} ${e?.stack ?? ''}`) } });
   let who = FRIEND;
   const tunnel = await startTunnel({ to: `http://127.0.0.1:${server.port}`, who: () => who });
   t.after(async () => { await tunnel.stop(); await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.534 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.535 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -797,7 +797,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #party-hud .pm { justify-content: flex-start; gap: 6px; height: 21px; }
 #party-hud .pm b { flex: 0 1 auto; min-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.3; }
 #party-hud .pm small { position: relative; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.3 var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
-#party-hud .pm .noexp { flex: none; color: #ffe08a; }
+#party-hud .pm .noexp { flex: none; color: #ffe08a; background: rgba(20, 14, 30, .72); border-radius: 5px; padding: 0 4px; }   /* L197: the dark ground, for pale words on a green or yellow bar */
 #party-hud .pm .how { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 #party-hud .pm.off { opacity: .65; } #party-hud .pm.off > i { filter: grayscale(1); }
 body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
@@ -24447,7 +24447,7 @@ __M["app/game/old-helmet.js"] = (() => {
 // server (hq.mjs) both use this. State: inv.data.oldHelmet = { s, k: { creature: n } }, once for the whole character, whatever class they play.
 //   s 1  the hunt and then the chest    s 2  you have the helmet, Gully doesn't know yet    s 3  done
 const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
-const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure.';
+const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure. When it gets quiet there, look at the south end of the island, 170 metres from the camp: two more Marauders keep to the west side and two more Cutthroats to the east side.';
 const helmetState = (inv) => (inv.data && inv.data.oldHelmet) || { s: 0, k: {} };
 const slain = (inv, name, n) => Math.min(n, (helmetState(inv).k || {})[name] || 0);
 const helmetReady = (inv) => OLD_HELMET.hunt.every(([name, , n]) => slain(inv, name, n) >= n);
@@ -49896,7 +49896,7 @@ const PREY = {
   orc: { one: 'orc', many: 'orcs', names: ['Orc'],
     where: 'Orcs camp in the south-west of Lootalulu, 290 metres west of its harbour.' },
   troll: { one: 'troll', many: 'trolls', names: ['Troll'],
-    where: 'Trolls live 85 metres west of the Rolling Hills, and more of them 145 metres south-west.' },
+    where: 'Most trolls live on Lootalulu: some 125 metres west of its harbour, on the way to the orcs, some 130 metres north of the harbour, and a pack of five 110 metres south of Venore. Five more are on Kyra, 85 metres west of the Rolling Hills and 145 metres south-west.' },   // L198: sixteen there, five here
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
     where: "Minotaurs roam Lootalulu's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
@@ -49912,7 +49912,7 @@ const PREY = {
   wyrm: { one: 'wyrm', many: 'wyrms', names: ['Wyrm'], mute: true,   // F217: no recorded word
     where: 'Five wyrms nest on top of the high mountain in the east of Kyra. The path up starts at its south-west foot, 175 metres east and 235 metres south of the Rolling Hills. Follow it round the south side and then north, 350 metres to the top. New ones come after two minutes. More of them live inside the mountain, among elementals and nightstalkers: leave those alone.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
-    where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
+    where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared. When it is slain, a new one comes after a quarter of an hour, and not while you stand there. So go with friends, as a party: then it counts for all of you." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
     where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands, fire spells and fire swords at home. Two streams of lava run down that hill: a few steps in one will kill you. Bring food and potions, and a friend if you have one.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
@@ -53287,7 +53287,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.534';   // v0.7.534: the game says what to hunt from level 1 to 8, and why creatures stay away while you wait for them
+const VERSION = '0.7.535';   // v0.7.535: quests send you where there is more to hunt, and the party list can be read
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)

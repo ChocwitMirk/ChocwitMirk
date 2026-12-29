@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { createWorld } from '../src/world/index.mjs';
 
+const game = loadGameModules().modules, W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
 const page = fs.readFileSync(GAME_PAGE, 'utf8'), server = fs.readFileSync(new URL('../src/hq.mjs', import.meta.url), 'utf8');
 
 test('the caves with the sea chart lie as Gully and the Quest Log say', async () => {
   const words = page.match(/var HQ_CAVES = '(.*)';/)[1];
   assert.equal(server.match(/const HQ_CAVES = '(.*)';/)[1], words, 'the server says the same');
   assert.equal(words, 'The way in is 215 metres south of the hilltop. The first ladder down is at the north end, the second back at the south end, and the chest is far to the north.');
-  const game = loadGameModules().modules, W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' });
   const hill = game['app/data/npcs.js'].MAP_PLACES.find(([a, n]) => a === 'newisland' && n === 'Rolling Hills')[2];
   const way = (link) => Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === link).a, chest = page.match(/HQ_CHART = \{ x: (-?\d+), z: (-?\d+)/).slice(1).map(Number);
   const door = way('ni-rolling-caves'), first = way('ni-rolling-1-2'), second = way('ni-rolling-2-3');
@@ -65,7 +65,7 @@ test('the corner box says where the caves with the sea chart are, and it is righ
   const code = page.slice(page.indexOf('const CHART_WAY_IN = '), page.indexOf('function stepWay(task) {'));
   const at = (x, y, z, area = 'newisland') => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return chartWay();`)({ pos: { x, y, z } }, area, (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);
   assert.equal(at(62, 4, 232), ', the cave is 192 m'); assert.equal(at(4, 5, 52), ' down in this cave'); assert.equal(at(4, -24, 52), '', 'in the caves the ladders are in the Quest Log'); assert.equal(at(0, 5, 0, 'homestead'), '');
-  const W = await createWorld({ game: loadGameModules().modules, keys: ['newisland'], startArea: 'newisland' }), door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a;
+  const door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a;
   const [x, z] = /CHART_WAY_IN = \{ x: (-?\d+), z: (-?\d+)/.exec(code).slice(1).map(Number); assert.ok(Math.hypot(door[0] - x, door[1] - z) < 3);
 });
 
@@ -81,7 +81,7 @@ test('the corner box says where the mission\'s creatures are, and it is right', 
   const lair = (x, y, z) => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return preyWay('dragonlord');`)({ pos: { x, y, z } }, 'newisland', (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);   // the dragons
   assert.equal(at(5, -165, 'dragon'), ' · first to the pyramid bazaar, 272 m'); assert.equal(at(-244, -17, 'dragon'), ' · 203 m'); assert.equal(lair(5, 21, -165), ' · first to the pyramid bazaar, 272 m'); assert.equal(lair(-345, 8, 142), ' · the cave is 50 m'); assert.equal(lair(-357, 21, 187), ' · in this cave'); assert.equal(lair(-402, 0, 188), '', 'inside');
   // on the maps: such a creature, or the way in to it, is right there
-  const game = loadGameModules().modules, { PREY } = game['app/game/kitno.js'], { mapSpawnList } = game['app/game/map-spawns.js'], W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
+  const { PREY } = game['app/game/kitno.js'], { mapSpawnList } = game['app/game/map-spawns.js'];
   const AT = new Function(`${code}; return PREY_AT;`)();
   for (const [prey, w] of Object.entries(AT)) if (w.cave) assert.ok(Object.values(W.get(w.area).meta.caveWays).some((c) => Math.hypot(c.a[0] - w.x, c.a[1] - w.z) < 3), prey); else assert.ok(mapSpawnList({ areaKey: w.area, ...W.get(w.area) }).some((s) => PREY[prey].names.includes(s.type) && Math.hypot(s.pos[0] - w.x, s.pos[2] - w.z) < 15), prey);
 });

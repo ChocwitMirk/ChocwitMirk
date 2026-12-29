@@ -8,11 +8,12 @@ import { createWorld } from '../src/world/index.mjs';
 import { npcsIn } from '../src/npcs.mjs';
 
 const game = loadGameModules().modules;
+// one for all of them: they only look at it
+const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
 const { mapSpawnList } = game['app/game/map-spawns.js'];
 const { MISSIONS, PREY } = game['app/game/kitno.js'];
 
 test('every creature in his missions lives on the Mainland or Kyra', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
   const live = new Set(['lootalulu', 'newisland'].flatMap((areaKey) => mapSpawnList({ areaKey, ...W.get(areaKey) }).map((s) => s.type)));
   for (const { kill } of MISSIONS) for (const [prey] of kill) assert.ok(PREY[prey].names.some((n) => live.has(n)), `${PREY[prey].many} on the Mainland or Kyra`);
 });
@@ -22,7 +23,7 @@ test('all kinds of spiders count', () => {
 });
 
 test('a beginner survives the places he names for the first mission, or he warns (L72)', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), hard = /ghoul|dwarf|spider|bonelord|minotaur|scarab|mummy|nomad|lion/i;
+  const hard = /ghoul|dwarf|spider|bonelord|minotaur|scarab|mummy|nomad|lion/i;
   const by = (area, x, z, r) => mapSpawnList({ areaKey: area, ...W.get(area) }).filter((s) => s.type && Math.hypot(s.pos[0] - x, s.pos[2] - z) < r);
   const cave = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-desert-cave').a, there = by('newisland', cave[0], cave[1], 40);
   assert.ok(there.some((s) => s.type === 'Cave Rat' && s.count >= 3 && s.respawn <= 120));
@@ -39,7 +40,7 @@ test('a beginner survives the places he names for the first mission, or he warns
 });
 
 test('Registrar Quill, Gully and the map say where things really are (L27)', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), { NPCS, MAP_PLACES, TRAINERS } = game['app/data/npcs.js'];
+  const { NPCS, MAP_PLACES, TRAINERS } = game['app/data/npcs.js'];
   const says = (who, word) => NPCS[who].keywords.find((k) => k.keywords.includes(word)).text;
   const at = (area, name) => npcsIn({ world: W, game }, area).get(name), yard = (town) => { const [, , , , [x, z]] = TRAINERS.find((t) => t[1] === town); return { x, z }; };
   const way = (a, b) => { const e = b.x - a.x, s = b.z - a.z; return { metres: Math.hypot(e, s), dir: `${Math.abs(s) > Math.abs(e) * 0.5 ? (s > 0 ? 'south' : 'north') : ''}${Math.abs(e) > Math.abs(s) * 0.5 ? (e > 0 ? 'east' : 'west') : ''}` }; };
@@ -62,7 +63,7 @@ test('Registrar Quill, Gully and the map say where things really are (L27)', asy
 });
 
 test('he knows where each creature lives, and it is right', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), { NPCS, MAP_PLACES } = game['app/data/npcs.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
+  const { NPCS, MAP_PLACES } = game['app/data/npcs.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
   const spawns = (area) => mapSpawnList({ areaKey: area, ...W.get(area) }).filter((s) => s.type), M = 'lootalulu', K = 'newisland';
   const place = (area, name) => { const [x, z] = MAP_PLACES.find(([a, n]) => a === area && n === name)[2]; return { x, z }; };
   const ways = (area, link) => { const [x, z] = Object.values(W.get(area).meta.caveWays).find((w) => w.link === link).a; return { x, z }; };
@@ -73,6 +74,7 @@ test('he knows where each creature lives, and it is right', async () => {
     ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '140 metres north of the dwarven city', M, 'Dwarven city', 140, 'north'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
     ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
+    ['troll', '125 metres west of its harbour', M, 'Harbour', 125, 'west'], ['troll', '130 metres north of the harbour', M, 'Harbour', 130, 'north'], ['troll', '110 metres south of Venore', M, 'Venore', 110, 'south'],   // L198
     ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "215 metres west of Lootalulu's harbour", M, 'Harbour', 215, 'west'], ['cyclops', '170 metres south of Venore', M, 'Venore', 170, 'south'],
     ['tarantula', '215 metres south of the hilltop', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wyrm', 'on top of the high mountain', K, 'Rolling Hills', 245, 'east'],   // F217
@@ -82,6 +84,10 @@ test('he knows where each creature lives, and it is right', async () => {
     const a = place(area, from), spots = link ? [ways(area, link)] : spawns(area).filter((s) => PREY[prey].names.includes(s.type)).map((s) => ({ x: s.pos[0], z: s.pos[2] }));
     assert.ok(spots.some((b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [x, z] = toward[dir]; return Math.abs(d - metres) <= 15 && ((b.x - a.x) * x + (b.z - a.z) * z) / d > 0.85; }), `${prey}: ${words}`);
   }
+  // L198: twenty trolls are wanted, so he names the map with most of them first. The next demon takes its time, and he says how long
+  const many = (area, type) => spawns(area).filter((s) => s.type === type).reduce((n, s) => n + s.count, 0);
+  assert.ok(many(M, 'Troll') > 2 * many(K, 'Troll')); assert.ok(PREY.troll.where.indexOf('Lootalulu') < PREY.troll.where.indexOf('Kyra'));
+  assert.deepEqual([M, K].flatMap(spawns).filter((s) => s.type === 'Demon' && s.pos[1] > 0).map((s) => [s.count, s.respawn]), [[1, 900]]); assert.match(PREY.demon.where, /a new one comes after a quarter of an hour/);
   // three more stand on a hill by Darashia that nobody can climb (APART in reach.test.mjs): he used to send you there
   assert.doesNotMatch(PREY.cyclops.where, /Darashia/);
   // asking him: any creature, or what is left of the mission; his open question stays open
@@ -131,7 +137,7 @@ test('from level 25 on he has more, and an old save keeps its place (F215)', asy
   k = at({ m: 6 }, 60); assert.equal(k.mission.id, 'tarantula'); assert.ok(k.has('demon')); k.talk('yes'); k.s.count = { tarantula: 20, carrionworm: 10 }; k.talk('yes'); assert.deepEqual(k.s.did, ['demon', 'tarantula']);
   k.talk('yes'); assert.equal(k.s.on, 'cyclops'); k.s.count = { cyclopscave: 20 }; assert.equal(k.talk('yes').reward.exp, 20000); k.talk('yes'); assert.equal(k.s.on, 'wyrm'); k.s.count = { wyrm: 10 }; assert.equal(k.talk('yes').reward.exp, 50000); k.talk('yes'); assert.equal(k.s.on, 'dragon'); k.s.count = { dragon: 5, dragonlord: 3 }; assert.equal(k.talk('yes').reward.exp, 60000); assert.equal(k.mission, null); assert.equal(k.s.m, k.missionCount);
   // enough of them live on the middle floor, the one he names
-  const W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' }), there = (type) => mapSpawnList({ areaKey: 'newisland', ...W.get('newisland') }).filter((s) => s.type === type && s.pos[1] < -35 && s.pos[1] > -40).reduce((n, s) => n + s.count, 0);
+  const there = (type) => mapSpawnList({ areaKey: 'newisland', ...W.get('newisland') }).filter((s) => s.type === type && s.pos[1] < -35 && s.pos[1] > -40).reduce((n, s) => n + s.count, 0);
   assert.ok(there('Tarantula') >= 9 && there('Carrion Worm') >= 6);
   const ladder = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-1-2').a, door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a; assert.ok(ladder[1] < door[1] - 150, 'the ladder down is at the north end');
 });
@@ -150,7 +156,7 @@ test('the cyclopes at 35, and the demon alone as his last (F215)', async () => {
   assert.equal(k.talk('mission').text, 'I have a mission for you to kill 1 demon, do you accept?'); assert.match(k.talk('yes').text, /when it is dead/); assert.equal(k.talk('yes').text, 'The demon is still alive.');
   k.onKill('Demon'); assert.deepEqual(k.talk('yes').reward, { exp: 60000, gold: 7500 }); assert.equal(k.mission, null); assert.ok(k.has('demon'));
   // the cave he sends you to: eight of them, a walk from the foot of the ladder
-  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), w = W.get('lootalulu').world, { stepHeight: UP, maxSlopeDeg } = game['app/sim/config.js'].MOVE, G = 0.5;
+  const w = W.get('lootalulu').world, { stepHeight: UP, maxSlopeDeg } = game['app/sim/config.js'].MOVE, G = 0.5;
   assert.equal(mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') }).filter((s) => s.type === 'Cyclops' && s.pos[1] < -35 && Math.hypot(s.pos[0] - 32, s.pos[2] - 104) < 30).reduce((n, s) => n + s.count, 0), 8);
   const foot = Object.values(W.get('lootalulu').meta.caveWays).find((c) => c.link === 'lootalulu-city-ladder').b, key = (i, j, y) => `${i},${j},${Math.round(y / 2.5)}`;
   const Q = [[Math.round(foot[0] / G), Math.round(foot[1] / G), foot[2]]], seen = new Set([key(...Q[0])]); let there = -1;
@@ -167,7 +173,7 @@ test('the cyclopes at 35, and the demon alone as his last (F215)', async () => {
 });
 
 test('the path to the wyrms starts where he says (F217)', async () => {
-  const W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' }), w = W.get('newisland').world, { maxSlopeDeg } = game['app/sim/config.js'].MOVE, [hx, hz] = game['app/data/npcs.js'].MAP_PLACES.find((p) => p[1] === 'Rolling Hills')[2];
+  const w = W.get('newisland').world, { maxSlopeDeg } = game['app/sim/config.js'].MOVE, [hx, hz] = game['app/data/npcs.js'].MAP_PLACES.find((p) => p[1] === 'Rolling Hills')[2];
   assert.equal(mapSpawnList({ areaKey: 'newisland', ...W.get('newisland') }).filter((s) => s.type === 'Wyrm' && s.pos[1] > 60).reduce((n, s) => n + s.count, 0), 5);
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), [fx, fz] = /wyrm: \{ area: 'newisland'.*?by: \{ x: (\d+), z: (\d+)/.exec(page).slice(1).map(Number); assert.ok(Math.abs(fx - hx - 175) < 12 && Math.abs(fz - hz - 235) < 12, `${fx - hx} east, ${fz - hz} south`);
   // from the foot of the path to the summit, only over steps you can take, and how long that is
@@ -178,7 +184,7 @@ test('the path to the wyrms starts where he says (F217)', async () => {
 });
 
 test('the ways to the dragons and to the dragon lords\' cave (F217)', async () => {
-  const W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' }), A = W.get('newisland'), w = A.world, { maxSlopeDeg } = game['app/sim/config.js'].MOVE, [bx, bz] = game['app/data/npcs.js'].MAP_PLACES.find((p) => p[1] === 'Pyramid bazaar')[2];
+  const A = W.get('newisland'), w = A.world, { maxSlopeDeg } = game['app/sim/config.js'].MOVE, [bx, bz] = game['app/data/npcs.js'].MAP_PLACES.find((p) => p[1] === 'Pyramid bazaar')[2];
   const live = (type, cave) => mapSpawnList({ areaKey: 'newisland', ...A }).filter((s) => s.type === type && (s.pos[1] < 2) === cave).reduce((n, s) => n + s.count, 0);
   assert.deepEqual([live('Dragon', false), live('Dragon', true), live('Dragon Lord', true)], [6, 2, 2], 'as many as he says');
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = (prey) => new RegExp(`\\n  ${prey}: \\{ area: 'newisland', x: (-?[\\d.]+), z: (-?[\\d.]+), .*?by: \\{ x: (-?\\d+), z: (-?\\d+)`).exec(page).slice(1).map(Number);
