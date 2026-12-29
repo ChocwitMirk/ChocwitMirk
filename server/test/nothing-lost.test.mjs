@@ -37,6 +37,13 @@ test('L150: the captain\'s bag goes to the chest when you wear one and your back
   assert.match(captainBag(inv), /in your chest/); assert.equal(captainBag(inv), ''); assert.equal(inChest(inv, BAG), 1);
 });
 
+test('H13: the captain gives his bag once, not again to every class you become', () => {
+  const BAG = 1987, inv = new Inventory(); inv.data = { legends: {}, chest: [], constellation: [] }; inv.L.exp = expForLevel(8);
+  assert.match(inv.fullText(), /he has a bag for you/); assert.match(captainBag(inv), /First, a gift.* on your back/); assert.equal(inv.L.equip.pack, BAG);
+  inv.setLegend('paladin'); inv.L.equip.pack = null;
+  assert.equal(captainBag(inv), ''); assert.equal(inv.L.bag.includes(BAG), false); assert.doesNotMatch(inv.fullText(), /Captain Seahorse/);
+});
+
 test('every item, taken out again, is as many as went in', () => {
   for (const it of CATALOG) {
     const inv = full(); inv.giveOrStore(it.id, 3); inv.L.bag = []; inv.L.stack = {};

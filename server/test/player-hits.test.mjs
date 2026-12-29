@@ -37,3 +37,22 @@ test("a Knight's spells grow as his blows do", () => {
   const twice = roll(2) / roll(undefined); assert.ok(twice > 1.85 && twice < 2.15, String(twice));
   assert.ok(S.rollSpell(S.SPELLS.woundCleansing, { ...knight, blow: 100 }) < 300, 'healing stays as it is');
 });
+
+test("a Knight's own hits do less to players until weapon skill 80 (L188)", () => {
+  const { low, high, from, full } = R.PVP.knight, base = 1000 * R.PVP_SHARE, hit = (knight) => R.playerHit(1000, { knight });
+  assert.ok(low < 1 && high >= 1 && from < full && full === 80);
+  assert.equal(hit(0), base, 'anybody else');
+  assert.equal(hit(10), Math.round(base * low)); assert.equal(hit(from), Math.round(base * low));
+  assert.equal(hit(full), Math.round(base * high)); assert.equal(hit(120), Math.round(base * high));
+  for (let s = from; s < full; s++) assert.ok(hit(s + 1) > hit(s), 'every skill level between them counts');
+  assert.equal(R.playerHit(1000, { knight: 20, armor: 30 }), Math.round(base * low * (1 - 30 * R.PVP.armor)), 'and armor on top');
+});
+test("what counts as a Knight's own hit (L188)", () => {
+  const skills = { sword: 72, axe: 15, distance: 20, fist: 12 }, sword = { weaponType: 'sword' }, k = (w, o) => R.knightSkill('knight', w, skills, o);
+  assert.equal(k(sword), 72); assert.equal(k({ weaponType: 'axe' }), 15); assert.equal(k(null), 12); assert.equal(k({ weaponType: 'distance' }), 20);
+  assert.equal(k(sword, { element: 'physical', blockArmor: true }), 72, 'a blow or a spell with the weapon');
+  assert.equal(k(sword, { element: 'physical', blockArmor: false }), 0, 'not a rune'); assert.equal(k(sword, { element: 'fire', blockArmor: false }), 0);
+  assert.equal(k(sword, { bow: 1 }), 0, 'not an arrow');
+  for (const c of ['paladin', 'sorcerer', 'druid', 'monk', 'none', undefined]) assert.equal(R.knightSkill(c, sword, skills), 0);
+  for (const id of S.CLASS_WHEEL.knight) if (S.SPELLS[id].group === 'attack') assert.ok(k(sword, { element: S.SPELLS[id].element, blockArmor: !!S.SPELLS[id].blockArmor }) === 72, id);
+});

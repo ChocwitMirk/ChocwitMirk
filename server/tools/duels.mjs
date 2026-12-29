@@ -6,6 +6,7 @@
 // --shield: mages keep Magic Shield up. --from 15: a Knight starts so many metres away and runs in (else everybody stands in reach).
 // --teams: two against two, every pair of classes against every other (L183). They stand in one heap, or with --apart 10 so many metres from
 // the others and walk up as far as they need. Both go for the same enemy, the one who falls soonest, or with --split each for their own.
+// --miss 0.2: so many of a Knight's blows find nobody (F32 measured a fifth less in a browser). --skill 80: a Knight's weapon skill.
 // Each does what hurts most for the time it takes: blows in their combos, bows drawn all the way, wands, and any attack spell they have
 // the mana for. They heal below half health. Nobody dodges, raises a shield, drinks a potion or misses a blow.
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ import { asClass } from '../test/as-class.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const FIGHTS = +arg('fights', 20), LEVELS = arg('levels', '20,40,80').split(',').map(Number), RULES = arg('rules', 'old,new').split(','), SHIELD = process.argv.includes('--shield'), FROM = +arg('from', 0);
-const TEAMS = process.argv.includes('--teams'), SPLIT = process.argv.includes('--split'), APART = +arg('apart', 0);
+const TEAMS = process.argv.includes('--teams'), SPLIT = process.argv.includes('--split'), APART = +arg('apart', 0), MISS = +arg('miss', 0);
 const LONGEST = 240, RUN = 4.6;   // seconds a fight may last; metres a second
 const CLASSES = ['knight', 'paladin', 'sorcerer', 'druid'], NAME = { knight: 'Knight', paladin: 'Ranger', sorcerer: 'Sorcerer', druid: 'Druid' };
 export const GEAR = {
@@ -49,7 +50,13 @@ export const GEAR = {
     paladin: ['bow', 'royal helmet', 'paladin armor', 'crown legs', 'steel boots', 'obsidian arrow'],
     sorcerer: ['wand of defiance', 'hat of the mad', 'spellweaver\'s robe', 'blue legs', 'terra boots'],
     druid: ['glacial rod', 'hat of the mad', 'spellweaver\'s robe', 'blue legs', 'terra boots'] },
+  100: { skill: 80, shielding: 60, magic: { knight: 8, paladin: 20, sorcerer: 50, druid: 50 },   // F45's skills, dressed as at 80
+    knight: ['relic sword', 'dragon shield', 'royal helmet', 'crown armor', 'crown legs', 'steel boots'],
+    paladin: ['bow', 'royal helmet', 'paladin armor', 'crown legs', 'steel boots', 'quartz arrow'],
+    sorcerer: ['wand of defiance', 'hat of the mad', 'spellweaver\'s robe', 'blue legs', 'terra boots'],
+    druid: ['glacial rod', 'hat of the mad', 'spellweaver\'s robe', 'blue legs', 'terra boots'] },
 };
+if (arg('skill')) for (const g of Object.values(GEAR)) g.sword = +arg('skill');   // --skill 80: a Knight's weapon skill, whatever the level
 
 Limiter.prototype.take = () => true;   // sixteen accounts from one address, on this server of our own
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-duels-'));
@@ -84,7 +91,7 @@ function dress(s, vocation, level) {
   const g = GEAR[level], inv = inventoryOf(ctx, s), L = inv.L;
   L.exp = I.expForLevel(level); L.attackSkill = level - 8; L.points = 0; L.mlvl = g.magic[vocation];
   const main = { knight: 'sword', paladin: 'distance' }[vocation];
-  L.skills = { ...L.skills, sword: 10, distance: 10, shielding: vocation === 'knight' ? g.shielding : 10, ...(main && { [main]: g.skill }) };
+  L.skills = { ...L.skills, sword: 10, distance: 10, shielding: vocation === 'knight' ? g.shielding : 10, ...(main && { [main]: main === 'sword' && g.sword || g.skill }) };
   L.equip = { pack: L.equip.pack };
   for (const n of g[vocation]) { const it = I.findItem(n); if (!it) throw new Error('no ' + n); if (/arrow/.test(n)) { L.bag = []; L.stack = {}; inv.give(it.id, 100); (L.ammoPick ||= {}).arrow = it.id; } else L.equip[it.slot] = it.id; }
   inv.changed();
@@ -149,7 +156,7 @@ function fight(a, b, Da, Db, va, vb) {
     if (gap > near) { gap = Math.max(near, gap - RUN * 0.025); at(a, b, gap); }
     for (const q of side) {
       regenStep(ctx, q.s, 0.025);
-      while (q.queue.length && q.queue[0][0] <= t) { const [, act] = q.queue.shift(); act(q.s, q.o); if (q.o.character.hp <= 0) return { win: q.v, first: q.s === a, secs: t, left: q.s.character.hp / maxHp(q.s.character, ctx), done: q.done, heals: side.map((x) => x.heals || 0) }; }
+      while (q.queue.length && q.queue[0][0] <= t) { const [, act] = q.queue.shift(); if (!(MISS && q.queue.blow && Math.random() < MISS)) act(q.s, q.o); if (q.o.character.hp <= 0) return { win: q.v, first: q.s === a, secs: t, left: q.s.character.hp / maxHp(q.s.character, ctx), done: q.done, heals: side.map((x) => x.heals || 0) }; }
       if (t < q.free) continue;
       if (q.s === knight && gap > near) continue;   // still running
       const c = q.s.character, M = q.s.magic || { cd: {}, group: {} }, now = ctx.tick.now / 1000;
@@ -160,7 +167,7 @@ function fight(a, b, Da, Db, va, vb) {
       if (d) q.heals = (q.heals || 0) + 1;
       d ||= q.D.filter((x) => x.kind !== 'heal' && can(x) && reach(x) && !(x.kind === 'wand' && c.mana < 20)).sort((x, y) => y.rate - x.rate)[0];
       if (!d) continue;
-      q.done++; q.free = t + d.secs; q.queue = d.acts.map(([w, act]) => [t + w, act]);
+      q.done++; q.free = t + d.secs; q.queue = d.acts.map(([w, act]) => [t + w, act]); q.queue.blow = d.kind === 'blow';
     }
   }
   return { win: null, secs: LONGEST, left: 1, done: 0 };
@@ -212,7 +219,7 @@ function brawl(A, B, does) {
       while (q.queue.length && q.queue[0][0] <= t) {
         const [, act, was, kind, what] = q.queue.shift(), to = up(was) ? was : goal(q), before = all.map((e) => e.s.character.hp);
         if (!to) break;
-        act(q.s, to.s);
+        if (!(MISS && kind === 'blow' && Math.random() < MISS)) act(q.s, to.s);
         all.forEach((e, i) => { const n = Math.max(0, e.s.character.hp) - before[i]; if (e.side !== q.side) q.hurt -= Math.min(0, n); else if (n < 0) throw new Error(`${q.v} hurt a friend`); else if (kind === 'heal') q.healed += n; });
         const fell = all.filter((e, i) => before[i] > 0 && !up(e));
         if (fell.length && first === null) { first = t; firstOf = fell[0].v; firstBy = `${q.v} ${what}`; }
@@ -251,9 +258,12 @@ function teams(level, rule, does, out) {
     console.log(`${rule} ${row.a} and ${row.b}`.padEnd(52), `${row.secs} s`.padEnd(9), `first falls ${row.first} s (soonest ${row.soonest})`.padEnd(38), same ? '' : `${row.a} wins ${row.aWins} of ${FIGHTS}`, row.none ? `(${row.none} without an end)` : '');
   }
 }
-const NEW = { armor: R.PVP.armor, bow: R.PVP.bow, most: R.PVP.bowMost, gain: +S.WEAPON_SPELLS.on };
-/** 'old', 'new', or numbers as armor:bow:spells:most, such as 0.01:0.6:1:0.4 */
+const NEW = { armor: R.PVP.armor, bow: R.PVP.bow, most: R.PVP.bowMost, gain: +S.WEAPON_SPELLS.on, knight: R.PVP.knight };
+/** 'old' (before L155), 'L155', 'new', armor:bow:spells:most such as 0.01:0.6:1:0.4, or k:low:high:from:full for a Knight's share (L188) */
 export function rules(name) {
+  const [, low = 1, high = 1, from = 70, full = 80] = name.startsWith('k:') ? name.split(':').map(Number) : [];
+  R.PVP.knight = name === 'new' ? NEW.knight : { low, high, from, full };
+  if (name === 'L155' || name.startsWith('k:')) name = 'new';
   const [armor, bow, gain, bowMost = Infinity] = name === 'old' ? [0, 1, 0] : name === 'new' ? [NEW.armor, NEW.bow, NEW.gain, NEW.most] : name.split(':').map(Number);
   Object.assign(R.PVP, { armor, bow, bowMost }); S.WEAPON_SPELLS.on = !!gain;
 }
