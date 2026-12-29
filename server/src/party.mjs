@@ -163,7 +163,7 @@ function update(ctx) {
 }
 const row = (ctx, s) => {
   const c = s.character, lies = Date.now() < (down.get(s) ?? 0);   // they have their health back at once, but still lie there
-  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: lies ? 0 : Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
+  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: lies ? 0 : Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, y: s.pos.y, z: s.pos.z };
 };
 
 /** somebody died: the rest of the party reads who and by what, as the page says it to the one who died, and sees it in the list */

@@ -194,15 +194,15 @@ function pageList(me) {
   const element = () => ({ style: {}, children: [], append(...e) { this.children.push(...e); }, replaceChildren(...e) { this.children = e; }, setAttribute() {} });
   const net = { on: true, myId: me.id, area: me.area, remotes: new Map() }, { PartyNet, partyApart, PARTY_BONUS, PARTY_NEAR } = game['app/net/party.js'];
   net.party = new PartyNet(net);
-  const g = { net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, hud: { edge() {} }, playerName: () => me.name, setInterval() {}, document: { createElement: element, body: element() } };
+  const g = { net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, AREAS: { island: { name: 'Home Island' } }, ctrl: { pos: me.pos }, rig: { yaw: 0 }, world: {}, hud: { edge() {} }, playerName: () => me.name, setInterval() {}, document: { createElement: element, body: element() } };
   vm.createContext(g);
-  vm.runInContext(part('const partyHud = {', "// ---- the party in your inventory") + part('function partyHtml() {', '\n}\n') + '\n}\nObject.assign(this, { partyHud, partyList, partyHtml });', g);
+  vm.runInContext(part('const partyHud = {', "// ---- the party in your inventory") + part('function partyHtml() {', '\n}\n') + '\n}\nObject.assign(this, { partyHud, partyList, partyPoint, partyHtml });', g);
   const S = { party: net.party, ctx: { partyList: g.partyList } };
   let drawn = 0; S.party._changed = () => { drawn++; };
   const body = part('  _party(m) {', '\n  }\n').replace('  _party(m) {', '');
   const take = vm.runInContext(`(function (m) {${body}\n})`, g);
   return {
-    take(m) { net.area = g.areaKey = me.area; take.call(S, m); },
+    g, take(m) { net.area = g.areaKey = me.area; take.call(S, m); },
     words: () => g.partyHud.rows.map((q) => [q.cls.textContent, q.how.textContent]), window: () => g.partyHtml(), drawn: () => drawn,
     shares: () => g.partyHud.list.filter((q, i) => q.id !== me.id && !g.partyHud.rows[i].cls.textContent.startsWith('no exp')).map((q) => q.id),
   };
@@ -223,14 +223,32 @@ test('L99: "no exp" on the page\'s party list is what the server gives, for ever
   agree('together'); assert.deepEqual(A.words().map(([k]) => k), ['Knight', 'Knight', 'Knight']); assert.match(A.window(), /\+40% exp/);
   let n = A.drawn();
   b.pos.x = 30; agree('30 m'); assert.equal(A.drawn(), n, 'the window isn\'t drawn again for nothing');
-  b.pos.x = 30.01; agree('just over 30 m'); assert.equal(A.words()[1][0], 'no exp: far');
+  b.pos.x = 30.01; agree('just over 30 m'); assert.equal(A.words()[1][0], 'no exp: 30 m');
   assert.equal(A.drawn(), n + 1, 'an open party window hears of it'); assert.match(A.window(), /\+20% exp/);
   c.pos.x = -30; agree('a chain: Anna shares with Cecilia, who is 60 m from Bertil');
   b.pos.x = c.pos.x = 0; b.character.level = 12; agree('8 and 12'); b.character.level = 13; agree('8 and 13'); b.character.level = 14; agree('8 and 14'); assert.equal(A.words()[1][0], 'no exp: level');
-  b.character.level = 8; b.area = 'island'; agree('another map'); assert.deepEqual(A.words()[1], ['no exp', 'far off']); assert.match(A.window(), /Bertil <small>\(another map\)/);
+  b.character.level = 8; b.area = 'island'; agree('another map'); assert.deepEqual(A.words()[1], ['no exp', 'Home Island']); assert.match(A.window(), /Bertil <small>\(another map\)/);
   b.area = 'rookgaard'; agree('back'); assert.equal(A.words()[1][0], 'Knight');
   b.leave(); agree('gone'); assert.deepEqual(A.words()[1], ['no exp', 'away']); assert.match(A.window(), /Bertil <small>\(away\)/);
   b.got.length = 0; b.enter(); agree('here again'); b.party('leave'); agree('left');
+});
+
+test('L204: the list says how far off a friend is, which way, on which floor and on which island', (t) => {
+  const s = server(t), [a, b] = ['Anna', 'Bertil'].map(s.player); a.party('invite', { id: b.id }); b.party('accept');
+  const A = pageList(a), { g } = A, look = () => { s.step(); const m = a.got.filter((x) => x.t === 'party').at(-1); A.take(m); const { cls, dir } = g.partyHud.rows[1]; return [cls.textContent, dir.hidden ? '' : (Number(dir.style.transform.match(/-?\d+/)[0]) + 360) % 360]; };
+  Object.assign(a.pos, { x: 0, y: 0, z: 0 }); const at = (x, y, z) => { Object.assign(b.pos, { x, y, z }); return look(); };
+  // yaw 0 looks south (+z), so east (+x) is on the left hand
+  assert.deepEqual(at(0, 0, 20), ['Knight', '']); assert.deepEqual(at(0, 0, 62), ['no exp: 60 m', 0]); assert.deepEqual(at(83, 0, 0), ['no exp: 85 m', 270]); assert.deepEqual(at(-90, 0, 90), ['no exp: 130 m', 45]);
+  g.rig.yaw = Math.PI; g.partyPoint(); assert.match(g.partyHud.rows[1].dir.style.transform, /225/, 'I turn round, and so does the arrow'); g.rig.yaw = 0;
+  a.pos.z = 85; g.partyPoint(); assert.equal(g.partyHud.rows[1].cls.textContent, 'no exp: 90 m', 'I walk, and it follows before the server says anything'); a.pos.z = 0;
+  assert.deepEqual(at(0, 25, 20), ['Knight', ''], 'up a hill is not another floor');
+  g.world = { terrainHeight: () => 0, isUnder: (x, z, y) => y < -1 };
+  assert.deepEqual(at(5, 3, 0), ['above', '']); a.pos.y = 3; assert.deepEqual(at(5, 0, 0), ['below', '']); a.pos.y = 0;
+  assert.deepEqual(at(5, -8, 0), ['cave', '']); assert.deepEqual(at(0, -8, 200), ['200 m, cave', 0]);
+  a.pos.y = -8; assert.deepEqual(at(5, 0, 0), ['outside', '']); assert.deepEqual(at(5, -8, 0), ['Knight', '']); assert.deepEqual(at(5, -20, 0), ['below', '']); a.pos.y = 0;
+  g.document.body.classList = { contains: () => true }; assert.deepEqual(at(0, 0, 62), ['60 m', 0], 'shorter on a phone'); delete g.document.body.classList;
+  b.character.level = 40; assert.deepEqual(at(0, 0, 5), ['no exp: level', '']); b.character.level = 8;
+  b.area = 'island'; assert.deepEqual(look(), ['no exp', '']); assert.deepEqual(A.words()[1][1], 'Home Island');
 });
 
 test('L104: friend to friend, without a server, a party shares by the same rule, and its open window follows', () => {
