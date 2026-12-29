@@ -90,7 +90,10 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   const { hidden } = w.ctx.world, exp = b.inv.L.exp;
   b.inv.L.exp = 4200; b.me.character.level = 8; swing();
   await w.until('too low', () => b.said(/until level 10/));
-  b.inv.L.exp = exp; b.me.character.level = 11;
+  // P7: nor somebody more than 40 levels above the sleeper
+  b.inv.L.exp = 2e6; b.me.character.level = 51; r.asleep.level = 10; b.me.lastBlow = 0; w.ctx.tick.now += 4000; const whole = r.hp; swing();
+  await w.until('too far apart', () => b.said(/Anna is level 10\. At level 51 you can only fight players from level 11 to 91/)); assert.equal(r.hp, whole);
+  b.inv.L.exp = exp; b.me.character.level = 11; r.asleep.level = anna.saved().level;
   const { sim } = w.ctx.creatures.get('rookgaard');
   w.ctx.world.hidden = () => true;
   assert.equal(sim.hit(r, 500, 0, 0, { by: b.me }), 0);

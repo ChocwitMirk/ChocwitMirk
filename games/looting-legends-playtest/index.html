@@ -55403,6 +55403,8 @@ const PVP_CONFIG = {
   bountyMax: 50000,
   claimCooldownMs: 24 * 3600e3,// the same killer can't claim the same victim's bounty twice in a day
   protectedLevel: 10,          // below this level: no PvP and no losses on death (the user's rule, v0.7.4)
+  levelGap: 40,                // two players can only fight when the levels they play now are at most this far apart (CM, December 29: "a lvl 100 cant attack anyone lower than a lvl 60")
+  openLevel: 100,              // but from this level on anyone can fight anyone who has reached it too (CM: "a 103 can be attacked by a 197")
   expLossPct: 10,              // % of experience lost on death at level 10+ (Tibia 7.x: about 10%)
   blessExpCut: 8,              // % less per blessing
 };
@@ -55547,6 +55549,12 @@ class PvP {
   }
 }
 
+/** why somebody of level `mine` can't attack a player of level `other`, called `name`, or ''. It works both ways, so nobody is hit who may not hit back */
+function levelsApart(mine, other, name) {
+  const { levelGap: G, openLevel: O } = PVP_CONFIG;
+  if (Math.abs(mine - other) <= G || (mine >= O && other >= O)) return '';
+  return `${name} is level ${other}. At level ${mine} you can only fight players from level ${Math.max(PVP_CONFIG.protectedLevel, Math.min(O, mine - G))}${mine >= O ? ' up' : ` to ${mine + G}`}.`;
+}
 /**
  * What a death costs. Below level 10: nothing. Otherwise experience and the item-loss chances, cut by blessings.
  * least: the experience it can't take you below.
@@ -55568,7 +55576,7 @@ function deathCost(inv, wanted = false) {
   return deathPenalty({ level: inv.topLevel, exp: L.exp || 0, blessings: (L.bless || []).length, wanted, least: inv.current === 'none' ? 0 : expForLevel(CLASS_START_LEVEL) });
 }
 
-return { get PVP_CONFIG() { return PVP_CONFIG; }, get CONTAINER_LOSS() { return CONTAINER_LOSS; }, get EQUIP_LOSS() { return EQUIP_LOSS; }, get PvP() { return PvP; }, get deathPenalty() { return deathPenalty; }, get deathCost() { return deathCost; } };
+return { get PVP_CONFIG() { return PVP_CONFIG; }, get CONTAINER_LOSS() { return CONTAINER_LOSS; }, get EQUIP_LOSS() { return EQUIP_LOSS; }, get PvP() { return PvP; }, get deathPenalty() { return deathPenalty; }, get deathCost() { return deathCost; }, get levelsApart() { return levelsApart; } };
 })();
 
 // ===== app/view/eyes.js
@@ -58574,7 +58582,7 @@ const { Grass } = __M["app/view/grass.js"];
 const { Footprints, underRivers } = __M["app/view/grass-clear.js"];
 const { WaterFx } = __M["app/view/water-fx.js"];
 const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
-const { PvP, deathCost, PVP_CONFIG } = __M["app/game/pvp.js"];
+const { PvP, deathCost, levelsApart, PVP_CONFIG } = __M["app/game/pvp.js"];
 const { attachEyes } = __M["app/view/eyes.js"];
 const { Adventurers, VOCATIONS } = __M["app/game/adventurers.js"];
 const HOL = __M["app/game/holidays.js"];
@@ -59520,7 +59528,7 @@ function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
   if (c.netPlayer) return hitNetPlayer(c, dmg, opts, power);   // v0.7.158: another player
-  if (c.asleep && sleeperLocked(true)) return 0;   // v0.7.333: a sleeping player (no attacking from a protection zone, nor below level 10)
+  if (c.asleep && sleeperLocked(true, c.asleep)) return 0;   // v0.7.333: a sleeping player (no attacking from a protection zone, nor below level 10)
   if (!c.dead) stamT.fight = performance.now() / 1000;   // v0.7.418: any blow counts as a battle
   if (!c.asleep && c.def && c.def.experience > 0) staminaHunt();   // v0.7.333: you're hunting
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
@@ -63447,7 +63455,7 @@ function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNoti
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
-  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe.`],
+  ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe. But only with somebody at most ${PVP_CONFIG.levelGap} levels above or below you, by the class each of you plays right now. From level ${PVP_CONFIG.openLevel} on you can fight anyone else who has reached it.`],
   ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Every player you kill keeps you out for 15 minutes more. Hitting back is free, and so is killing somebody who attacked you first.'],
   ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. The 15 minutes outside only start when your eyes are normal again. There is a bounty on your head, and if you die you lose everything you carry.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
@@ -66716,20 +66724,25 @@ function netFoes() {
     const P = rp.view.root.position;
     let p = netProxies.get(rp.id);
     if (!p) { p = { netPlayer: rp.id, radius: 0.32, height: 1.7, hitH: 1.0, def: { race: 'blood', name: rp.name, experience: 0 }, dead: false }; netProxies.set(rp.id, p); }
-    p.x = P.x; p.y = P.y; p.z = P.z; p.name = rp.name; p.def.name = rp.name;
+    p.x = P.x; p.y = P.y; p.z = P.z; p.name = rp.name; p.def.name = rp.name; p.level = rp.level;
     out.push(p);
   }
   return out;
 }
 const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
 // may I hurt this player? In your party: only with friendly fire on (and not in a protection zone), and no PvP marks. Others:
-// the usual PvP rules (level 10, not on your island, not in a protection zone).
+// the usual PvP rules (level 10, not on your island, not in a protection zone). And always: at most 40 levels apart, or both 100 or more (spared() in server/src/pvp.mjs does the same).
+function tooFarApart(p, say) {
+  const why = p.level > 0 && levelsApart(inv.level, p.level, p.name || 'That player');
+  if (why && say && !(tooFarApart.t > performance.now())) { tooFarApart.t = performance.now() + 3000; hud.toast(why, 2.6); }
+  return !!why;
+}
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
     if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
-    return !((ONLINE && net.pvpOff) || safeFromPlayers(areaKey, ctrl.pos) || safeFromPlayers(areaKey, p));   // (or the server has fights switched off, L144)
+    return !((ONLINE && net.pvpOff) || safeFromPlayers(areaKey, ctrl.pos) || safeFromPlayers(areaKey, p) || tooFarApart(p, say));   // (or the server has fights switched off, L144)
   }
-  return !pvpLocked(say, p);
+  return !pvpLocked(say, p) && !tooFarApart(p, say);
 }
 function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
   if (!canHitPlayer(p, true)) return 0;
@@ -66763,6 +66776,7 @@ function onSocial(m) {
     const party = inParty(from);
     if (party && !net.party.friendlyFire(net.myId, from)) return;
     if (party ? safeFromPlayers(areaKey, ctrl.pos) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
+    if (tooFarApart({ level: +m.lv || net.remotes.get(from)?.level })) return;
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
@@ -73730,7 +73744,7 @@ async function spawnSleeper(s) {
     await (globalThis.__llHeroLibs || Promise.resolve());
     const r = await creatures.spawn('Sleeping ' + s.voc, s.x, s.z, s.facing, s.y);
     if (!sleepers.list.includes(s) || s.area !== areaKey) { creatures.despawn(r); return; }
-    r.asleep = { uid: s.uid, name: s.name, test: s.test }; r.hp = r.maxHp = sleeperHp(s.level);
+    r.asleep = { uid: s.uid, name: s.name, level: s.level, test: s.test }; r.hp = r.maxHp = sleeperHp(s.level);
     r.y = s.y; decorateSleeper(r, s.name);
     sleepers.live.set(s.uid, r);
   } catch (e) { console.warn('sleeper', e); } finally { s.spawning = false; }
@@ -73753,9 +73767,11 @@ function sleeperZs() {
     spellFx.text({ x: r.x + Math.sin(r.yaw) * 0.6, y: r.y + 0.55, z: r.z + Math.cos(r.yaw) * 0.6 }, r.zT % 4 ? 'z' : 'Z', '#b8c8ff', { h: r.zT % 4 ? 0.14 : 0.2, life: 2.2, rise: 0.6 });
   }
 }
-function sleeperLocked(say) {
+function sleeperLocked(say, body) {
   const P = ctrl.pos, warn = (t) => { if (say && !(sleeperLocked.t > performance.now())) { sleeperLocked.t = performance.now() + 3000; hud.toast(t, 2.4); } return true; };
   if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
+  const far = body && body.level > 0 && levelsApart(inv.level, body.level, body.name);   // (online the page doesn't know their level: the server says no)
+  if (far) return warn(far);
   if (safeFromPlayers(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');   // L145: the houses in the towns too
   return false;
 }
