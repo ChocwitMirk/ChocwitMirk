@@ -169,14 +169,15 @@ function killed(ctx, r, killer) {
   const carried = lost.length;
   for (const [slot, item] of Object.entries(L.equip)) if (item && !SAFE_POCKETS.has(slot)) { if (!isHundreds(item)) lost.push([item, 1]); delete L.equip[slot]; }   // stones held for throwing are in the backpack
   if (L.gold > 0) { lost.push([GOLD, L.gold]); L.gold = 0; }
-  const pen = ctx.game['app/game/pvp.js'].deathPenalty({ level: c.level, exp: L.exp || 0, blessings: (L.bless || []).length, wanted: false });
+  const pen = ctx.game['app/game/pvp.js'].deathCost(inv);
   const exp = Math.min(L.exp || 0, pen.exp || 0);
   L.exp = (L.exp || 0) - exp;
   if (L.bless?.length) L.bless = [];
   Object.assign(c, { xp: L.exp, level: levelFor(L.exp), }, wakeSpot(ctx, c, !!inv.data?.leftTutorial, row.area, r));   // in their own house, or in the nearest temple
   c.hp = maxHp(c, ctx);
   const by = killer?.character.name ?? 'Someone';
-  c.data.sleep = { ...c.data.sleep, fate: { by, things: lost.length, exp } };
+  const told = inv.joinTold();   // an old character's classes were put together just now (F206): they hear of it when they come back (L176)
+  c.data.sleep = { ...c.data.sleep, fate: { by, things: lost.length, exp, ...(told && { told }) } };
   if (!ctx.db.characters.save(c)) throw new Error(`${c.name} was changed elsewhere, so their body wasn't robbed`);
   ctx.db.sleepers.remove(id);
   const fell = lost.map(([item, n], i) => ({ id: item, n, ...(i >= carried && item !== GOLD && (item === pack ? { pack: true } : { worn: true })) }));
@@ -240,6 +241,7 @@ function wakeUp(ctx, session) {
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
+  if (f?.told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(f.told)) session.send({ t: 'sys', kind: 'note', text });
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);

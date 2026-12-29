@@ -111,9 +111,9 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
 
   r.hp = 1;
   await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) swing(); return b.said(/Bertil killed Anna in their sleep/); });
-  // Q101: as much a murder as any other, and no safe house for 15 minutes
-  assert.ok(b.said(/murdered Anna in their sleep.*RED/)); assert.ok(b.said(/shut to you for 1 hour, your own house too/));   // H15: red eyes keep them out for longer than the 15 minutes
-  const m = b.got.filter((q) => q.t === 'marks').at(-1); assert.equal(m.eyes, 'red'); assert.ok(m.lock > 890 && m.lock <= 900);
+  // Q101: as much a murder as any other, and no safe house until 15 minutes after the red eyes (P1)
+  assert.ok(b.said(/murdered Anna in their sleep.*RED/)); assert.ok(b.said(/shut to you for 1 hour and 15 minutes, your own house too/));
+  const m = b.got.filter((q) => q.t === 'marks').at(-1); assert.equal(m.eyes, 'red'); assert.ok(m.lock > 4490 && m.lock <= 4500);
   assert.equal(w.ctx.db.sleepers.get(anna.id), null);
   const ground = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').map((o) => o.data)
     .flatMap((g) => [g, ...(g.inside || []).map(([item, n]) => ({ item, n }))]);   // their backpack lies there with their things in it
@@ -129,6 +129,26 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   await w.until('Anna hears of it', () => a.said(/While you slept, Bertil found you/));
   assert.ok(w.ctx.world.inSafeZone('rookgaard', a.me.pos.x, a.me.pos.z), 'they wake up in town');
   assert.equal(anna.saved().data.sleep, undefined);
+});
+
+test('an old character robbed before they came back hears what became of the other classes\' things, once (L176)', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil');
+  let a = await anna.join(); a.to(...WILD); await a.bye();
+  const c = anna.saved(), legends = c.data.inv.legends;   // as v0.7.513 saved them: each class with its own things
+  const old = (bag, pets) => ({ exp: 20000, attackSkill: 0, points: 0, equip: {}, bag, gold: 0, bless: [], pets });
+  legends.knight.bag = Array(8).fill(MACE); legends.druid = old(Array(20).fill(MACE), ['cat', 'rat']); legends.paladin = old(Array(20).fill(MACE), ['cat', 'rat']);
+  assert.ok(w.ctx.db.characters.save(c));
+  const b = await bertil.join(); b.to(WILD[0] + 1, WILD[1]);
+  const r = await w.until('the body', () => w.body(anna.id)); r.hp = 1; let n = 0;
+  await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' }); return b.said(/Bertil killed Anna in their sleep/); });
+  const inv = anna.saved().data.inv, chest = inv.chest.filter((i) => i === MACE).length;
+  const fell = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').flatMap(({ data: g }) => [[g.item, g.n || 1], ...(g.inside || [])]).filter(([i]) => i === MACE).reduce((s, [, k]) => s + k, 0);
+  assert.equal(chest + fell, 48, 'nothing lost');
+  a = await anna.join();
+  await w.until('Anna hears of the chest', () => a.said(/went to your chest/));
+  assert.ok(a.said(/While you slept, Bertil found you/)); assert.ok(a.said(/All your classes/)); assert.ok(a.said(/Three pets can follow you/));
+  await a.bye(); a = await anna.join(); await w.until('in again', () => a.said(/Online now/));
+  assert.equal(a.said(/went to your chest|All your classes/), undefined, 'only once');
 });
 
 test('bodies survive a restart, vanish when you come back, and are never left in safe places', { timeout: 60000 }, async (t) => {

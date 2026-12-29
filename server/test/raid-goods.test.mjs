@@ -2,7 +2,8 @@
 // puts it back in the chest, and closing the game in the middle of a raid leaves a report of what they got away with.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import { readFileSync } from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 
 const { Raids } = loadGameModules().modules['app/game/raids.js'];
 
@@ -60,4 +61,15 @@ test('online the server keeps the goods, not the page', () => {
   const { R, thief, begin } = raid(); begin(); R.ctx.solo = false; R.updateLive = () => {};
   thief(7, true); R.update(0.01);
   assert.equal(R.s.goods, undefined);
+});
+
+test('F207: the report adds up what one friend won back from several raiders', () => {
+  const page = readFileSync(GAME_PAGE, 'utf8'), from = page.indexOf('function raidReport('), code = page.slice(from, page.indexOf('\n}\n', from) + 2);
+  let rows = null;
+  const show = new Function('escHtml', 'itemById', 'showReport', `${code}; return raidReport;`)(String, (id) => ({ name: { 1: 'sword', 2: 'axe' }[id] }), (title, list) => { rows = Object.fromEntries(list); });
+  const rep = { name: 'Goblins', killed: 5, outcome: 'won', stolen: [], animals: 0, destroyed: 0, damaged: 0,
+    saved: [{ id: 1, n: 1, by: 'Bosse' }, { id: 1, n: 1, by: 'Cilla' }, { id: 1, n: 1, by: 'Bosse' }, { id: 2, n: 1, owner: true }, { id: 2, n: 1 }] };
+  show(rep, true, 'Astrid');
+  assert.equal(rows['Got back from the raiders'], "2 sword (Bosse took them), 1 sword (Cilla took it), 1 axe (Astrid took it back), 1 axe (on the raider's body)");
+  assert.equal(rep.saved[0].n, 1, 'the report itself stays as it was');
 });

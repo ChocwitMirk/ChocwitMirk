@@ -74,6 +74,7 @@ test('he knows where each creature lives, and it is right', async () => {
     ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
     ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
     ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "215 metres west of Lootalulu's harbour", M, 'Harbour', 215, 'west'], ['cyclops', '170 metres south of Venore', M, 'Venore', 170, 'south'],
+    ['tarantula', '215 metres south of the hilltop', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['demon', '300 metres east of Carlin', M, 'Carlin', 300, 'east'], ['dragon', '200 metres and more south-west of the pyramid bazaar', K, 'Pyramid bazaar', 205, 'south-west'], ['dragonlord', '265 metres south-west', K, 'Pyramid bazaar', 265, 'south-west'],
   ]) {
     assert.ok(PREY[prey].where.includes(words), `${prey}: ${words}`);
@@ -85,7 +86,7 @@ test('he knows where each creature lives, and it is right', async () => {
   // asking him: any creature, or what is left of the mission; his open question stays open
   const kitno = new KillingInTheNameOf(); kitno.s = { m: 2, active: true, count: { goblin: 20 } };
   assert.equal(kitno.talk('where').text, PREY.orc.where); assert.equal(kitno.talk('where', 'demon').text, PREY.demon.where);
-  for (const { kill } of MISSIONS) for (const [prey] of kill) assert.ok(NPCS['Grizzly Adams'].keywords.some((k) => k.prey === prey && k.keywords.includes(PREY[prey].many)), PREY[prey].many);
+  for (const { kill } of MISSIONS) for (const [prey] of kill) assert.ok(NPCS['Grizzly Adams'].keywords.some((k) => k.prey && PREY[k.prey].many === PREY[prey].many && k.keywords.includes(PREY[prey].many)), PREY[prey].many);
 });
 
 test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)', () => {
@@ -93,18 +94,68 @@ test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)'
   const { TRAINERS, TRAIN_ROUND } = game['app/data/npcs.js'], { NET_JOB_RATS } = game['app/data/capture.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
   const TRAIN_KINDS = { melee: { name: 'straw dummy' }, archery: { name: 'archery target' } }, kitno = new KillingInTheNameOf(), train = { q: 'new', yards: {} }, inv = { L: {}, data: {}, level: 8 };
   kitno.s = { m: 0, active: false, count: {} };
-  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', 'helmetRow', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
-    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS, game['app/game/old-helmet.js'].helmetRow);
+  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', 'helmetRow', 'townHuntRows', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
+    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS, game['app/game/old-helmet.js'].helmetRow, game['app/game/town-hunts.js'].huntRows);
   assert.deepEqual(rows(), [], 'nothing before you say yes');
   inv.L.quests = { net: { s: 'active', n: 4 } }; assert.match(rows()[0].join(), /^The rat job,.*4\/10/);
   inv.data.leftTutorial = true; assert.deepEqual(rows(), [], 'there is no way back to the captain');
   inv.data.oldHelmet = { s: 1, k: { 'Pirate Marauder': 7 } }; assert.match(rows()[0].join(), /Marauders 7\/15/); inv.data.oldHelmet.s = 3; assert.deepEqual(rows(), []);   // F161
-  kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 6', `Kill them all: rats 3/10, spiders 0/5. ${PREY.rat.where} ${PREY.spider.where}`]);
+  kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 8', `Kill them all: rats 3/10, spiders 0/5. ${PREY.rat.where} ${PREY.spider.where}`]);
   kitno.s.count = { rat: 10 }; assert.ok(rows()[0][1].endsWith(`spiders 0/5. ${PREY.spider.where}`), 'only what is left');
   kitno.s.count = { rat: 10, spider: 5 }; assert.match(rows()[0][1], /^Done\. Go back to Grizzly/);
-  kitno.s = { m: 1, active: false, count: {} }; assert.match(rows()[0].join(), /mission 2 of 6,Ask Grizzly/);
-  kitno.s = { m: 6, active: false, count: {} }; assert.deepEqual(rows(), []);
+  kitno.s = { m: 1, active: false, count: {} }; assert.match(rows()[0].join(), /mission 2 of 8,Ask Grizzly/);
+  // F215: after the fifth one the log leads on, and says the level
+  kitno.level = () => inv.level; inv.level = 22; kitno.s = { m: 5, active: false, count: {} }; assert.match(rows()[0].join(), /mission 6 of 8,Reach level 25 \(now 22\), then ask Grizzly/);
+  inv.level = 25; assert.match(rows()[0].join(), /mission 6 of 8,Ask Grizzly/); kitno.s = { m: 6, active: false, count: {} }; assert.match(rows()[0].join(), /mission 7 of 8,Ask Grizzly/, 'an old save with all six');
+  inv.level = 34; kitno.s = { m: 7, active: false, count: {}, did: ['demon', 'tarantula'] }; assert.match(rows()[0].join(), /mission 8 of 8,Reach level 35 \(now 34\)/);
+  kitno.s = { m: 8, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops'] }; assert.deepEqual(rows(), []); inv.level = 25;
   train.q = 'active'; train.yards = { 'Brokk Ironfist': { melee: 5, archery: 5 }, 'Sergeant Brynja': { melee: 5, archery: 2 } };
   assert.equal(rows()[0][0], 'The trainers\' trial: 1 of 7 yards');
   assert.match(rows()[0][1], /Yards left: Carlin \(archery target 2\/5\), Svargrond on the ice island \(boat from the shore north-east of Venore\), Venore, Darashia, the coastal city on Kyra, the pyramid bazaar on Kyra\./);
+});
+
+test('from level 25 on he has more, and an old save keeps its place (F215)', async () => {
+  const { KillingInTheNameOf } = game['app/game/kitno.js'], at = (s, lv) => { const k = new KillingInTheNameOf(); k.s = { count: {}, active: false, ...s }; k.level = () => lv; return k; };
+  // five done: the tarantulas at 25, then the demon
+  let k = at({ m: 5 }, 24); assert.match(k.talk('mission').text, /level 25, and you are level 24/); assert.ok(!k.talk('mission').ask); assert.match(k.talk('yes').text, /level 25/); assert.equal(k.s.active, false);
+  k = at({ m: 5 }, 25); const ask = k.talk('mission'); assert.equal(ask.text, 'I have a mission for you to kill 20 tarantulas and 10 carrion worms, do you accept?'); assert.deepEqual(ask.voice, [], 'no voice with a hole in it');
+  k.talk('yes'); assert.deepEqual(k.s, { count: {}, active: true, m: 5, on: 'tarantula' }); assert.equal(k.onKill('Giant Spider'), null); assert.equal(k.onKill('Tarantula'), 'tarantulas: 1/20'); assert.equal(k.onKill('Carrion Worm'), 'carrion worms: 1/10');
+  k.level = () => 24; assert.match(k.talk('mission').text, /^Did you kill/, 'a mission you have taken stays yours when you lose a level');
+  k.s.count = { tarantula: 20, carrionworm: 10 }; assert.deepEqual(k.talk('yes').reward, { exp: 10000, gold: 1000 }); assert.deepEqual(k.s, { count: {}, active: false, m: 6, did: ['tarantula'] });
+  assert.equal(k.mission.id, 'cyclops'); assert.ok(k.has('tarantula') && !k.has('demon') && k.has(5));
+  // on the sixth in an old save: the count stays, and the tarantulas come afterwards
+  k = at({ m: 5, active: true, count: { cyclops: 12 } }, 30); assert.equal(k.progress(), 'cyclopes 12/30, demons 0/1'); assert.equal(k.onKill('Cyclops'), 'cyclopes: 13/30');
+  k.s.count = { cyclops: 30, demon: 1 }; assert.equal(k.talk('yes').reward.exp, 50000); assert.equal(k.mission.id, 'tarantula');
+  // all six in an old save: only the new one is left, and the demon's trophy stays
+  k = at({ m: 6 }, 60); assert.equal(k.mission.id, 'tarantula'); assert.ok(k.has('demon')); k.talk('yes'); k.s.count = { tarantula: 20, carrionworm: 10 }; k.talk('yes'); assert.deepEqual(k.s.did, ['demon', 'tarantula']);
+  k.talk('yes'); assert.equal(k.s.on, 'cyclops'); k.s.count = { cyclopscave: 20 }; assert.equal(k.talk('yes').reward.exp, 20000); assert.equal(k.mission, null); assert.equal(k.s.m, k.missionCount);
+  // enough of them live on the middle floor, the one he names
+  const W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' }), there = (type) => mapSpawnList({ areaKey: 'newisland', ...W.get('newisland') }).filter((s) => s.type === type && s.pos[1] < -35 && s.pos[1] > -40).reduce((n, s) => n + s.count, 0);
+  assert.ok(there('Tarantula') >= 9 && there('Carrion Worm') >= 6);
+  const ladder = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-1-2').a, door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a; assert.ok(ladder[1] < door[1] - 150, 'the ladder down is at the north end');
+});
+
+test('the cyclopes at 35, and the demon alone as his last (F215)', async () => {
+  const { KillingInTheNameOf } = game['app/game/kitno.js'], k = new KillingInTheNameOf(); k.s = { m: 6, active: false, count: {}, did: ['tarantula'] }; k.level = () => 35;
+  const ask = k.talk('mission'); assert.equal(ask.text, 'I have a mission for you to kill 20 cyclopes, do you accept?'); assert.deepEqual(ask.voice, ['grizzly_mission_kill', 'grizzly_twenty', 'grizzly_cyclopes', 'grizzly_accept']);
+  for (const v of ask.voice) assert.ok(fs.existsSync(new URL(`../../games/looting-legends-playtest/assets/voice/${v}.mp3`, import.meta.url)), v);
+  k.talk('yes'); assert.equal(k.onKill('Cyclops'), 'cyclopes: 1/20'); k.s.count = { cyclopscave: 20 }; assert.deepEqual(k.talk('yes').reward, { exp: 20000, gold: 2000 });
+  assert.match(k.talk('mission').text, /level 60, and you are level 35/); k.level = () => 60;
+  assert.equal(k.talk('mission').text, 'I have a mission for you to kill 1 demon, do you accept?'); assert.match(k.talk('yes').text, /when it is dead/); assert.equal(k.talk('yes').text, 'The demon is still alive.');
+  k.onKill('Demon'); assert.deepEqual(k.talk('yes').reward, { exp: 60000, gold: 7500 }); assert.equal(k.mission, null); assert.ok(k.has('demon'));
+  // the cave he sends you to: eight of them, a walk from the foot of the ladder
+  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), w = W.get('lootalulu').world, { stepHeight: UP, maxSlopeDeg } = game['app/sim/config.js'].MOVE, G = 0.5;
+  assert.equal(mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') }).filter((s) => s.type === 'Cyclops' && s.pos[1] < -35 && Math.hypot(s.pos[0] - 32, s.pos[2] - 104) < 30).reduce((n, s) => n + s.count, 0), 8);
+  const foot = Object.values(W.get('lootalulu').meta.caveWays).find((c) => c.link === 'lootalulu-city-ladder').b, key = (i, j, y) => `${i},${j},${Math.round(y / 2.5)}`;
+  const Q = [[Math.round(foot[0] / G), Math.round(foot[1] / G), foot[2]]], seen = new Set([key(...Q[0])]); let there = -1;
+  for (let q = 0; q < Q.length && q < 60000 && there < 0; q++) {
+    const [i, j, y] = Q[q]; if (y < -38 && Math.hypot(i * G - 32, j * G - 104) < 12) there = q;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = (i + a) * G, z = (j + b) * G, s = w.surfaceAt(x, z, y + UP), id = key(i + a, j + b, s.h);
+      if (seen.has(id) || !(s.h - y <= UP) || y - s.h > 1 || s.slope > maxSlopeDeg * Math.PI / 180 || W.blocked('lootalulu', x, s.h + 0.02, z, { r: 0.3, soft: false })) continue;
+      seen.add(id); Q.push([i + a, j + b, s.h, q]);
+    }
+  }
+  assert.ok(there >= 0, 'you can walk down to them');
+  let slope = 0; for (let q = there; q != null; q = Q[q][3]) if (Q[q][2] < -20) slope = Q[q][0] * G - foot[0]; assert.ok(Math.abs(slope - 60) < 15, `the slope starts ${slope} m east`);
 });

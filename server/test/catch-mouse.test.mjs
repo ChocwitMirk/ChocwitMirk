@@ -25,7 +25,8 @@ function browser({ raw = false, keys = false, never = false, silent = false } = 
   const input = new Input(canvas, { data: { bindings: {} } });
   input.onLockFailed = () => { B.told++; };
   const click = async () => { B.clicking = true; canvas.fire('mousedown', { button: 0, buttons: 1 }); const hit = input.keys.has('Mouse0'); await settle(); B.clicking = false; window.fire('mouseup', { button: 0, buttons: 0 }); return hit; };
-  return { B, input, click };
+  const key = (k, code) => window.fire(k, { code, target: null });
+  return { B, input, click, key };
 }
 
 for (const [name, how] of Object.entries({ Chrome: { raw: true, keys: true }, Firefox: {}, 'Safari\'s engine': { keys: true }, 'an old browser': { raw: true, silent: true } })) {
@@ -44,6 +45,25 @@ for (const [name, how] of Object.entries({ Chrome: { raw: true, keys: true }, Fi
     assert.equal(B.told, 0);
   });
 }
+
+test('F208: what Escape closes asks for the mouse once the key is up, or the browser takes it back and the settings open again', async () => {
+  const { B, input, click, key } = browser({ raw: true, keys: true });
+  key('keydown', 'Escape'); input.requestLock(); await settle();
+  assert.equal(B.asked, 0, 'not while Escape is down');
+  key('keyup', 'Escape'); await settle();
+  assert.equal(input.locked, true);
+  assert.equal(B.asked, 1);
+  // something else opened meanwhile: the mouse belongs to that
+  const b = browser({ raw: true, keys: true }); b.input.mouseBusy = () => true;
+  b.key('keydown', 'Escape'); b.input.requestLock(); b.key('keyup', 'Escape'); await settle();
+  assert.equal(b.B.asked, 0);
+  // any other key asks at once, and a click always does, also when the browser kept the key's end to itself
+  const c = browser({ raw: true, keys: true });
+  c.key('keydown', 'Escape'); c.key('keydown', 'KeyE'); c.input.requestLock(); await settle();
+  assert.equal(c.input.locked, true);
+  const d = browser({ raw: true }); d.key('keydown', 'Escape'); await d.click();
+  assert.equal(d.input.locked, true);
+});
 
 for (const silent of [false, true]) test(`where the mouse can't be caught at all, the buttons play after the first click${silent ? ' (old browser)' : ''}`, async () => {
   const { B, input, click } = browser({ never: true, silent });
