@@ -3,6 +3,8 @@
 // Goblins steal from your house chest, trolls take supplies and kick in weak walls, cyclops and frost giants smash,
 // Emberfang fire-raiders set wood and thatch alight, and zombies come for you.
 //
+// P6 (CM, 2026-12-29): switched off for now, by RAIDS_ON in the game page (app/data/switches.js): no raid starts, here or in single player.
+//
 // CM's rule (2026-12-22): raids only happen while the base's owner is signed in on the server.
 //   - At home (on Settler's Isle): the game's short warning, then the raid itself, wave after wave.
 //   - Away (signed in, somewhere else for a while): the game's 15-minute warning. Come home in time and you fight it;
@@ -369,6 +371,7 @@ function leave(ctx, session, S) {
 
 function start(ctx, session, type, { away = false } = {}) {
   const S = stateOf(ctx, session), R = S.raid;
+  if (!ctx.game['app/game/raids.js'].RAID_CONFIG.on) return 'Raids are switched off';
   if (R.live || (R.s.pending && !R.s.pending.resolved)) return 'A raid is already on its way';
   if (away) R.warnAway(type); else R.warnHome(type);
   session.send({ t: 'raid', warn: { type, secs: Math.round((R.s.pending.at - Date.now()) / 1000), away } });
@@ -390,6 +393,7 @@ function second(ctx, session, now) {
   // CM (Q3): only on Settler's Isle, once it is this class's home
   if (R.over()) {
     if (R.live || R.s.pending) leave(ctx, session, S);
+    if (!K.on && session.area === HOME && !session.motion?.first) R.showUnseen();   // what a raid did before they were switched off is still told
     return;
   }
   const home = session.area === HOME;

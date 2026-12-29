@@ -23,7 +23,7 @@ import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
 import { messages as doors, place, wakeSpot } from '../src/players.mjs';
-import { ISLE } from './settled.mjs';
+import { ISLE, raidsOn } from './settled.mjs';
 import { boatTrip } from '../src/quests.mjs';
 import { messages as magic } from '../src/spells.mjs';
 
@@ -41,6 +41,7 @@ async function serve(dir, log) {
   config.database.file = path.join(dir, 'world.db');
   config.world.start_area = ISLE;
   const server = await startServer({ config, areas: [ISLE], log });
+  raidsOn(server.ctx.game);
   // a shop and a buyer beside somebody who lives there: the real ones are in areas this test doesn't load
   const all = npcsIn(server.ctx, ISLE), at = [...all.values()][0];
   all.set('Xodet', { ...at }); all.set('Pickle', { ...at });
