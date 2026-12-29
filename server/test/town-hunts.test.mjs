@@ -11,6 +11,7 @@ import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { messages as talking, npcsIn, start as startNpcs } from '../src/npcs.mjs';
 import { messages as buttons, start as startHq } from '../src/hq.mjs';
+import { wantsKind } from '../src/quests.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
 const { MAP_PLACES } = game['app/data/npcs.js'], { expForLevel } = game['app/game/inventory.js'], H = game['app/game/town-hunts.js'];
@@ -195,4 +196,16 @@ test('F225: from level 20 the corner box offers the turtles instead of "reach le
   assert.match(page, /const reach = \(n\) => lv < n && \(hunt \|\| townHuntStep\(inv\) \|\|/);
   const inv = { level: 19, data: {}, L: {} }; assert.equal(H.huntStep(inv), null); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 20 \(now 19\), then ask First Mate Gully, in Kyra's harbour, about the turtles\.$/);
   inv.level = 20; assert.equal(H.huntStep(inv), 'Next: a hunt from First Mate Gully'); inv.data.townHunts = { turtles: { s: 1, k: {} } }; assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · tortoises 0/20'); assert.equal(H.huntStep(inv), 'Next: thin out the turtles off Kyra');
+});
+
+test('L194: the server knows which creatures a player still needs, and asking counts nothing', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 60), wants = (name) => wantsKind(ctx, a, name), set = (f) => { change(ctx, [a], () => { f(a.inv); a.inv.changed(); }); };
+  a.area = 'newisland';
+  for (const n of ['Scarab', 'Wolf', 'Orc', 'Pirate Marauder']) assert.equal(wants(n), false, n);
+  set((inv) => { inv.data.townHunts = { scarabs: { s: 1, k: { Scarab: 49 } }, turtles: { s: 1, k: {} } }; });
+  assert.ok(wants('Scarab') && wants('Ancient Scarab') && wants('Thornback Tortoise')); assert.equal(inventoryOf(ctx, a).data.townHunts.scarabs.k.Scarab, 49); a.kill('Scarab'); assert.equal(wants('Scarab'), false, 'has them all');
+  a.area = 'lootalulu'; assert.equal(wants('Ancient Scarab'), false, 'counts only on Kyra'); a.area = 'newisland';
+  set((inv) => { inv.data.kitno = { m: 1, active: true, count: { wolf: 9 } }; }); assert.ok(wants('Wolf')); assert.equal(a.inv.data.kitno.count.wolf, 9);
+  set((inv) => { inv.data.kitno.active = false; inv.data.oldHelmet = { s: 1, k: {} }; inv.L.quests = { addons: { done: [], on: ':helmet', n: 9 } }; }); assert.equal(wants('Wolf'), false);
+  assert.ok(wants('Pirate Marauder') && wants('Orc')); assert.equal(a.inv.L.quests.addons.n, 9); assert.deepEqual(a.inv.data.oldHelmet.k, {});
 });

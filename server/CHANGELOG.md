@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.225 (2026-12-29)
+
+- Who waits for creatures that stay away is told why, and another cave floor no longer counts ([1428](https://github.com/ChocwitMirk/ChocwitMirk/pull/1428)). `UPDATE-DAY.md` goes into the built folder ([1429](https://github.com/ChocwitMirk/ChocwitMirk/pull/1429)).
+- With game v0.7.534. The page and the server have to go out together.
+
 ## 0.0.224 (2026-12-29)
 
 - `npcsay` carries the recorded words (`voice`, [1416](https://github.com/ChocwitMirk/ChocwitMirk/pull/1416)), `cspawn` the level of somebody asleep (`level`, [1413](https://github.com/ChocwitMirk/ChocwitMirk/pull/1413)). Both in `PROTOCOL.md`.

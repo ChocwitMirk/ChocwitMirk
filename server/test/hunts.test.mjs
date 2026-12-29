@@ -69,3 +69,13 @@ test('the Quest Log says what a new class can hunt near the dwarven city, and wh
     assert.ok(live.some((s) => { const dx = s.pos[0] - cx, dz = s.pos[2] - cz, d = Math.hypot(dx, dz); return s.type === kind && Math.abs(d - metres) <= 8 && (dx * x + dz * z) / d > 0.85; }), words);
   }
 });
+
+test('F229: below level 10 the Hunting Island\'s advice points to camps that are there', async () => {
+  const { FIRST_PREY, firstPrey, firstPreyText } = game['app/data/addon-hunts.js'], { mapSpawnList } = game['app/game/map-spawns.js'];
+  const live = mapSpawnList({ areaKey: 'island', ...W.get('island') });
+  for (const p of FIRST_PREY) for (const [x, z] of p.at) assert.ok(live.some((s) => p.kinds.includes(s.type) && Math.hypot(s.pos[0] - x, s.pos[2] - z) < 6), `${p.many} at ${x}, ${z}`);
+  assert.equal(firstPrey(1, 61, -186).many, 'rats'); assert.equal(firstPrey(2, 61, -186).many, 'rats');
+  assert.equal(firstPrey(3, 61, -186).many, 'trolls'); assert.equal(firstPrey(10, 0, 0), null);
+  assert.deepEqual([firstPrey(5, 90, -30).x, firstPrey(5, 20, 0).x], [82, 29], 'the nearest camp');
+  assert.match(firstPreyText(2), /Leave the trolls until level 3/); assert.match(firstPreyText(3), /^Trolls.*Keep away from Minotaurs and orcs/); assert.doesNotMatch(firstPreyText(8), /orcs/, 'the Oracle asks a Knight for orcs from level 8');
+});
