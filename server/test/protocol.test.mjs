@@ -66,7 +66,7 @@ const GOOD_SERVER = {
   plots: { t: 'plots', gone: ['4_5'], add: [['-12_3', -11.5, 3.5, 2684, 1, 1200000, 21600000, 0.1, true]] },
   npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.', choices: ['bye'] },
   pin: { t: 'pin', from: 4, name: 'Bubble', x: 1, y: 2, z: 3, kind: 'enemy', label: 'Bear' },
-  party: { t: 'party', leader: 4, ff: false, members: [{ id: 4, name: 'Bubble', vocation: 'knight', level: 8, hpPct: 90, area: 'rookgaard', x: 1, z: 2, online: true }] }, pinv: { t: 'pinv', from: 4, name: 'Bubble' },
+  party: { t: 'party', leader: 4, ff: false, members: [{ id: 4, name: 'Bubble', vocation: 'knight', level: 8, hpPct: 90, area: 'rookgaard', x: 1, y: 0, z: 2, online: true }] }, pinv: { t: 'pinv', from: 4, name: 'Bubble' },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
   emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
   unspent: { t: 'unspent', spell: 'flameStrike' },
