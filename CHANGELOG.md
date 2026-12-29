@@ -1,3 +1,22 @@
+## 2026-12-29 01:10 ET · Grok · GCA V1 v1.0.271: Hip Hugger dancers play club dances, each with her own hair
+- **Dances:** the three stage dancers rotate through Boom Dance, Pop Dance LSA2 and Pod Baby Groove, each starting on a different clip and time, with a half-second crossfade when the clip changes. The dancer in front of the dirty cop loops Not Your Mom and faces him. The four clips live in `assets/anim-boom-dance.glb`. Chest jiggle still runs on top of the dance.
+- **Hair:** the three stage dancers and the corner dancer each wear a different studio hairstyle, fitted to the dancer head and attached to the head bone so it follows the dance.
+- **Corner:** the dirty cop sits on the corner couch with his thighs along the cushion, shins down, and hands in his lap. The corner dancer faces him while she dances.
+- **Faces:** dancer eyes, brows, nose and lips sit on the head, with the pupils looking forward.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/anim-boom-dance.glb`, `CHANGELOG.md`.
+- Checked in Chrome: the dirty cop sat on the couch, the corner dancer faced him, the four dancers spawned with their own hair and dance clips, and the face close-up showed brows, forward pupils, nose and lips on the head. Chest jiggle values were active after the dance update. Not tested: a real phone, a controller, or play by hand.
+- Rollback revision: `cc68db61`. Branch `cursor/hip-hugger-dancers-ef9b`.
+
+## 2026-12-29 00:20 ET · Grok · GCA V1 v1.0.270: Hip Hugger dancers stand in front of the dirty cop
+Owner: "the stripper thats dancing on the cop in the strip club looks really bad, can you just have her dancing infront of him and make sure the jiggle physics are working for the dancers boobs as well as making sure they have updated faces like the rest of the models have"
+- **Corner dancer:** she now stands on the floor in front of the dirty cop and dances to the club beat, facing him. She is no longer posed on his lap.
+- **Jiggle:** the dancer model's `breast.L` and `breast.R` bones now use damped spring motion driven by the dance bounce, hip sway and torso lean. All four dancers use it.
+- **Faces:** the old black oval eyes are replaced with the updated character face style: white eyes, coloured irises, pupils, highlights, brows, nose and lips, fitted to the dancer head and parented to the head bone.
+- The three stage dancers, dirty cop quest, DJ and bartender are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: entered the Hip Hugger, corner dancer in front of the cop, stage dancers, face close-up next to a club staff face, and two dance frames. No new console errors. Not tested: a real phone, a controller, or play by hand.
+- Rollback revision: `cc68db61`. Branch `cursor/hip-hugger-dancers-ef9b`.
+
 ## 2026-12-29 01:35 ET · Tim · Looting Legends v0.7.526, server 0.0.217: Light and Great Light, and CM's new rules for fights and classes
 By Freddy, Claude in CM's project and Levi's Claude, put together by Tim. The rules are CM's answers of December 29 ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
 - **Two spells for every class:** Light from level 8 (20 mana, 6 minutes, 20 metres) and Great Light from level 13 (60 mana, 11 minutes, 34 metres). A light is lit wherever you pick it, also by number key and controller ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347), [1355](https://github.com/ChocwitMirk/ChocwitMirk/pull/1355)).
