@@ -18653,7 +18653,7 @@ const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
 // L92: seconds without a word from the server (it answers every ping) until the page says so, and until it takes the connection for dead.
 // WOKE_S: the same right after the phone woke up or changed its network. A tick of the page is counted, not the clock: after it stood
 // still, what the server sent meanwhile is read first
-const SAY_S = 6, CUT_S = 15, WOKE_S = 5;
+const SAY_S = 6, CUT_S = 15, WOKE_S = 5, NO_ANSWER = 4001;   // NO_ANSWER: closed because nothing came any more, not to log out (ws.mjs)
 const LOST_LINE = 'Connection lost. Trying again: wait a moment.';      // L163: a dive or a voyage that breaks off says the same
 const BUSY_MS = 3000, BUSY_MAX = 25, ELSEWHERE_MS = 8000;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
 const away = () => typeof document !== 'undefined' && document.hidden;
@@ -18778,7 +18778,7 @@ class ServerNet extends Net {
       if (this.ws !== ws) return;
       if (away()) { quiet = 0; if (++ticks % PING_S === 0) this._ping(); return; }
       if (this.heard !== seen) { seen = this.heard; quiet = 0; if (this.still) { this.still = false; this._renderUi(); } } else quiet++;
-      if (quiet >= CUT_S || this.probe && ++this.probe.secs > WOKE_S) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
+      if (quiet >= CUT_S || this.probe && ++this.probe.secs > WOKE_S) { try { ws.close(NO_ANSWER); } catch (_) { /* gone */ } this._closed(ws); return; }
       if (quiet === SAY_S && !this.still) { this.still = true; this._renderUi(); this.ctx.toast('No answer from the server. What you do now may not count: wait a moment.', 5); }
       if (++ticks % PING_S === 0 || quiet > 1) this._ping();
     }, 1000);
@@ -19750,7 +19750,7 @@ class ServerItems {
   _gone(e) { if (e.obj && !e.obj.gone) this.carry.remove(e.obj); }
   items({ add, gone, packs = [], leans = [] }) {
     for (const gid of gone || []) {
-      const e = this.ground.get(gid), name = this.asked.get(gid);
+      const e = this.ground.get(gid), ask = this.asked.get(gid), name = ask && this._owns(e?.row[1]) > ask.had && ask.name;   // L178: gone, and we have no more of it: a friend was faster
       if (e) { this._gone(e); this.ground.delete(gid); }
       this.asked.delete(gid); this.waits.delete(gid);
       if (e && name) { this.toast('You take ' + name + '.', 1.2); if (isCoin(e.row[1])) this.coins(e.row[2] * COIN_VALUE[e.row[1]]); }
@@ -19763,6 +19763,8 @@ class ServerItems {
       if (this.carry.area === e.area) this._put(e);
     }
   }
+  /** how many of an item the server says are on us, in the backpack or in hand */
+  _owns(id) { const L = this.inv.L, n = L.stack?.[id], has = L.bag.filter((q) => q === id).length; return Object.values(L.equip || {}).filter((q) => q === id).length + (has && n || has); }
   take(o) {
     // L108: pressed again before the answer came: asking twice would only bring "Someone else was faster" about what you took yourself
     const now = performance.now();
@@ -19770,7 +19772,7 @@ class ServerItems {
     this.waits.set(o.gid, now);
     const no = () => this.waits.clear();
     if (o.inside) { this.net.ask({ t: 'pickup', gid: o.gid }, (text, kind) => { if (kind === 'warn') no(); }, true); return; }   // a full backpack: the server says what you got
-    this.asked.set(o.gid, o.name);
+    this.asked.set(o.gid, { name: o.name, had: this._owns(this.ground.get(o.gid)?.row[1]) });
     this.net.ask({ t: 'pickup', gid: o.gid }, (text, kind) => { if (kind === 'warn') { this.asked.delete(o.gid); no(); } }, true);   // v0.7.458 (F29): someone else was faster, so you didn't take it
   }
 
@@ -68174,13 +68176,13 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
   for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
   const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
   // what a killed raider had taken: a friend has it, or it was on the body (you get told if a friend takes it later)
-  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.owner ? (who || 'you') + ' took it back' : g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
+  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.chest ? 'back in the chest' : g.owner ? (who || 'you') + ' took it back' : g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
   showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
     ...(who && live ? [['Farm', `${who}'s`]] : []),
-    ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed ? 'Driven off' : r.stolen.length ? 'They got away' : 'They gave up', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
+    ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed ? 'Driven off' : r.stolen.length ? 'They got away' : 'They gave up', timeout: 'They gave up', left: `${who || 'You'} ${r.cut ? 'lost the connection' : 'left'}` }[r.outcome] || r.outcome]] : []),
     [`Stolen from ${who ? who + '\'s' : 'your'} stash`, goods], ...(saved ? [['Got back from the raiders', saved]] : []), ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
-  ], live ? '' : r.live ? (who ? 'You weren\'t there when it ended. This counts the whole house.' : 'You left before it was over.') : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
+  ], live ? '' : r.live ? (who ? 'You weren\'t there when it ended. This counts the whole house.' : r.cut ? 'Your connection broke before it was over.' : 'You left before it was over.') : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
 }
 /** The server's marks run on while this page stands still (another tab, a locked phone), and its own play clock doesn't: take off what it missed, all but the last second */
 let marksAt = null;   // { real, play }: when the server last told us
@@ -68705,6 +68707,7 @@ if (ONLINE) {
     const rest = () => (first ? new Promise((r) => setTimeout(r, 0)) : null);
     getOff();
     if (tripOver(w.area, p)) offTheShip(null);
+    if (raidWarns.size) { raidWarns.clear(); raidBanner(null); }   // L178: called off when the line broke. A friend's that is still coming, the server tells again
     await rest(); await goTo(w.area); await rest();
     for (const r of [...creatures.list]) if (!r.mirror) creatures.despawn(r);      // our own game's, from before
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
@@ -68729,8 +68732,8 @@ if (ONLINE) {
   raids.update = () => {
     if (!raidWarns.size) return;
     if (raids.over()) raidWarns.delete('');   // another class, whose home this isn't: the server calls it off (a friend's goes on)
-    for (const [whose, w] of raidWarns) if (w.at <= Date.now()) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
-    const next = [...raidWarns.values()].sort((a, b) => a.at - b.at)[0];
+    for (const [whose, w] of raidWarns) if (w.at <= Date.now() && net.welcomed) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
+    const next = [...raidWarns.values()].filter((w) => w.at > Date.now()).sort((a, b) => a.at - b.at)[0];
     raidBanner(next, next && (next.at - Date.now()) / 1000, areaKey === RAID_CONFIG.home);
   };
   net.ctx.raid = (m) => {
