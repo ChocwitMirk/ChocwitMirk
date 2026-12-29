@@ -22310,21 +22310,30 @@ function liteJoin(counts, lists) {
 }
 const SMALL = 1, SHADOW_REACH = 32;      // metres; the shadow box is 44 m wide (scene.js), its corners 31 m away
 const plain = THREE.Material.prototype.onBeforeCompile;
-const key = (m) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMaterial ? m.uuid : [m.type, m.side, m.vertexColors, m.flatShading, m.alphaTest, m.opacity, m.depthWrite, m.depthTest, m.fog, m.visible, m.toneMapped, m.colorWrite, m.polygonOffset, m.wireframe,
+const key = (m, dyed = false) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMaterial ? m.uuid : [m.type, m.side, dyed || m.vertexColors, m.flatShading, m.alphaTest, m.opacity, m.depthWrite, m.depthTest, m.fog, m.visible, m.toneMapped, m.colorWrite, m.polygonOffset, m.wireframe,
   m.roughness, m.metalness, m.envMapIntensity, m.emissiveIntensity, m.aoMapIntensity, m.lightMapIntensity, m.bumpScale, m.normalScale && m.normalScale.toArray(), m.clearcoat, m.transmission, m.sheen, m.ior,
-  ...['color', 'emissive', 'specular', 'sheenColor', 'attenuationColor', 'specularColor'].map((k) => m[k] && m[k].isColor && m[k].getHex()),
+  ...['color', 'emissive', 'specular', 'sheenColor', 'attenuationColor', 'specularColor'].map((k) => m[k] && m[k].isColor && (dyed && k === 'color' ? 0 : m[k].getHex())),
   ...Object.keys(m).filter((k) => m[k] && m[k].isTexture).map((k) => k + m[k].uuid)].join('|'));
+
+/** Plain paint: parts that differ in nothing but their color can be one shape, with the color in its points. (A flower had 7 parts, a rowing boat 14.) */
+const paint = (m, a) => m.type === 'MeshStandardMaterial' && m.onBeforeCompile === plain && !m.transparent && !/^CM_/.test(m.name) && !Object.keys(m.userData).length && !a.cmWall && !(m.vertexColors && a.color.itemSize !== 3) && !Object.keys(m).some((k) => m[k] && m[k].isTexture);
+const dyed = new Map();
+function dyedLike(m) {
+  const k = key(m, true); let d = dyed.get(k);
+  if (!d) { d = m.clone(); d.color.setRGB(1, 1, 1); d.vertexColors = true; dyed.set(k, d); }
+  return d;
+}
 
 /** The parts of one model ({ geo, mat, rel, cast, glow }) with those that look alike joined into one: a town house has up to 90 parts and 15 looks.
  *  Ice and glass too, when they share a material that hides nothing behind it: then it doesn't matter which is drawn first (the icicles on Svargrond's longhouse: 80). */
 function mergeParts(parts) {
-  const out = [], by = new Map();
+  const out = [], by = new Map(), walls = new Set(); for (const p of parts) if (p.geo && p.geo.attributes.cmWall && !Array.isArray(p.mat)) walls.add(key(p.mat));   // brick and stone: what has the wall's looks goes with it
   for (const p of parts) {
     const g = p.geo, m = p.mat, a = g && g.attributes;
-    if (!a || !a.position || !a.normal || Array.isArray(m) || (m.transparent && !(m.isMeshStandardMaterial && m.depthWrite === false)) || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
+    if (!a || !a.position || !a.normal || Array.isArray(m) || (m.transparent && !(m.isMeshStandardMaterial && m.depthWrite === false)) || p.glow || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
     const uv = Object.keys(m).some((k) => m[k] && m[k].isTexture);
     if ((uv && !a.uv) || (m.vertexColors && !a.color)) { out.push(p); continue; }
-    const k = key(m) + (p.cast !== false) + uv + (m.vertexColors ? a.color.itemSize : '');
+    const dye = paint(m, a) && !(walls.size && walls.has(key(m))), k = key(m, dye) + (p.cast !== false) + uv + (dye ? 'dye' : m.vertexColors ? a.color.itemSize : '');
     if (!by.has(k)) { const first = { ...p, list: [] }; by.set(k, first); out.push(first); }
     by.get(k).list.push(p);
   }
@@ -22332,16 +22341,17 @@ function mergeParts(parts) {
   return out.map((q) => {
     if (!q.list) return q;
     const { list, ...one } = q; if (list.length < 2) return one;
+    const dye = list.some((p) => key(p.mat) !== key(q.mat)); if (dye) one.mat = dyedLike(q.mat);
     let n = 0, ni = 0; for (const p of list) { const c = p.geo.attributes.position.count; n += c; ni += p.geo.index ? p.geo.index.count : c; }
-    const a0 = list[0].geo.attributes, uv = a0.uv && Object.keys(q.mat).some((k) => q.mat[k] && q.mat[k].isTexture), cs = q.mat.vertexColors ? a0.color.itemSize : 0;
+    const a0 = list[0].geo.attributes, uv = a0.uv && Object.keys(q.mat).some((k) => q.mat[k] && q.mat[k].isTexture), cs = dye ? 3 : q.mat.vertexColors ? a0.color.itemSize : 0;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = uv && new Float32Array(n * 2), C = cs && new Float32Array(n * cs), W = list.some((p) => p.geo.attributes.cmWall) && new Float32Array(n * 4), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let o = 0, oi = 0;
-    for (const { geo, rel } of list) {
-      const a = geo.attributes, c = a.position.count, x = geo.index; nm.getNormalMatrix(rel);
+    for (const { geo, rel, mat } of list) {
+      const a = geo.attributes, c = a.position.count, x = geo.index, own = dye && mat.color.toArray(); nm.getNormalMatrix(rel);
       for (let i = 0; i < c; i++) {
         v.fromBufferAttribute(a.position, i).applyMatrix4(rel).toArray(P, (o + i) * 3); v.fromBufferAttribute(a.normal, i).applyNormalMatrix(nm).toArray(N, (o + i) * 3);
         if (U) { U[(o + i) * 2] = a.uv.getX(i); U[(o + i) * 2 + 1] = a.uv.getY(i); }
-        for (let k = 0; k < cs; k++) C[(o + i) * cs + k] = a.color.getComponent(i, k);
+        for (let k = 0; k < cs; k++) C[(o + i) * cs + k] = dye ? own[k] * (mat.vertexColors ? a.color.getComponent(i, k) : 1) : a.color.getComponent(i, k);
         if (W) for (let k = 0; k < 4; k++) W[(o + i) * 4 + k] = a.cmWall ? a.cmWall.getComponent(i, k) : k === 3 ? 1 : 0;   // F153: the walls' brick and stone (view/tibia-walls); 0, 0, 0, 1 is plain
       }
       if (x) for (let i = 0; i < x.count; i++) I[oi++] = o + x.getX(i); else for (let i = 0; i < c; i++) I[oi++] = o + i;
@@ -22366,13 +22376,13 @@ function joinWorn(root, named = false) {
     if (!o.visible || (o !== root && ((o.name && !named) || Object.keys(o.userData).length))) return;
     if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1) {
       const rel = new THREE.Matrix4().multiplyMatrices(back, o.matrixWorld), k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
-      if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push({ geo: o.geometry, mat: o.material, rel, cast: o.castShadow, from: o, whole: true }); }   // a mirrored one would turn inside out
+      if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push({ geo: o.geometry, mat: o.material, rel, cast: o.castShadow, from: o }); }   // a mirrored one would turn inside out
     }
     for (const c of o.children) walk(c);
   })(root);
   for (const list of sets.values()) for (const p of mergeParts(list)) {
     if (!p.joined) continue;   // alone in its looks: it stays where it is
-    const m = new THREE.Mesh(p.geo, p.mat), f = p.from;
+    const m = new THREE.Mesh(p.geo, list.some((q) => q.mat === p.mat) ? p.mat : p.mat.clone()), f = p.from;   // painted ones get a paint of their own: somebody may change it
     m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
     for (const q of p.joined) q.from.removeFromParent();
     delete p.geo.userData.parts;
@@ -45029,6 +45039,7 @@ function* editorObjectSteps(world, group) {
   holder.name = part === down ? 'editor objects (caves)' : 'editor objects';
   if (part === down) holder.userData.keep = holder.userData.deep = true; else holder.userData.surface = true;
   group.add(holder);
+  const few = new Map();      // pieces of the building kit that stand there once or twice (a pier's planks, each of its own size): together, by look and place
   const byAsset = new Map();
   for (const o of part) { const skin = houseSkin(o, part), k = skin ? o.assetId + '#' + skin : o.assetId; if (!byAsset.has(k)) byAsset.set(k, []); byAsset.get(k).push(o); }
   for (const [key, objs] of byAsset) {
@@ -45095,6 +45106,10 @@ function* editorObjectSteps(world, group) {
           im.computeBoundingSphere();
           im.userData.sharedMapItem = true;   // the geometry belongs to the editor's cached template: don't dispose it with the area
           im.name = id;
+          if (objs.length < 3 && id.startsWith('kit.') && !rock && !part.glow && !GATHER[id] && !(def && def.metadata && def.metadata.bounce) && part.geo.attributes.position.count < 200) {
+            const p = objs[0].position, k = [part.mat.uuid, part.cast, Math.floor(p[0] / 48), Math.floor(p[2] / 48)].join();
+            if (!few.has(k)) few.set(k, []); few.get(k).push(im); continue;
+          }
           if (part.mat.userData.wallTex) simplify(lib, im);
           holder.add(im);
           if (caves && world.terrainHeight && typeof document !== 'undefined') { const out = sticksOut(world, im); if (out) group.add(out); }
@@ -45125,6 +45140,15 @@ function* editorObjectSteps(world, group) {
       const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, objs.length);
       objs.forEach((o, i) => im.setMatrixAt(i, objectMatrix(o)));
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.userData.sharedMapItem = true;
+      holder.add(im);
+    }
+  }
+  for (const list of few.values()) {
+    const all = list.flatMap((im) => Array.from({ length: im.count }, (_, i) => { const M = new THREE.Matrix4(); im.getMatrixAt(i, M); return { geo: im.geometry, mat: im.material, rel: M, cast: im.castShadow }; }));
+    for (const p of mergeParts(all)) {
+      const im = new THREE.InstancedMesh(p.geo, p.mat, 1); im.setMatrixAt(0, p.rel); im.computeBoundingSphere();
+      im.castShadow = p.cast; im.receiveShadow = true; im.userData.sharedMapItem = true; im.name = 'kit pieces';
+      if (p.mat.userData.wallTex) simplify(lib, im);
       holder.add(im);
     }
   }
@@ -45547,6 +45571,17 @@ function mouthFrame(o, world) {
   if (steep) { let d = 0; while (d < 5 && rise(d) > Y + 0.6) d += 0.25; if (d) d += 0.7; X += Math.sin(yaw) * d; Z += Math.cos(yaw) * d; }
   return { X, Y, Z, yaw, k, steep, lean, fwd, face: steep ? 0.24 : -1.3 };
 }
+/** the stones of all cave mouths, in one go for each shape: ViewCull draws those you can see */
+function sameStones(mouths) {
+  const by = new Map(), M = new THREE.Matrix4(), c = new THREE.Color(), out = [];
+  for (const g of mouths) for (const im of [...g.children]) if (im.isInstancedMesh) { if (!by.has(im.geometry)) by.set(im.geometry, []); by.get(im.geometry).push(im); im.removeFromParent(); }
+  for (const list of by.values()) {
+    const f = list[0], all = new THREE.InstancedMesh(f.geometry, f.material, list.reduce((n, im) => n + im.count, 0)); let n = 0;
+    for (const im of list) { for (let i = 0; i < im.count; i++, n++) { im.getMatrixAt(i, M); all.setMatrixAt(n, M); im.getColorAt(i, c); all.setColorAt(n, c); } im.dispose(); }
+    all.name = 'cave mouth stones'; all.castShadow = all.receiveShadow = true; all.userData.sharedMapItem = true; all.computeBoundingSphere(); out.push(all);
+  }
+  return out;
+}
 /** The cave mouth whose opening is right by x, z (stairs down stand there: main.js), or null. */
 function mouthAt(world, x, z) {
   const map = world && (world.rook || world.home);
@@ -45652,7 +45687,7 @@ function* placeLibrary(world, holder, lib, objs, info, result) {
       result.missing[id] = (result.missing[id] || 0) + os.length;
       const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
     }
-    if (CAVE_MOUTH.test(id)) { for (const o of os) holder.add(caveMouth(o, world)); result.drawn += os.length; continue; }
+    if (CAVE_MOUTH.test(id)) { const all = os.map((o) => caveMouth(o, world)); holder.add(...all, ...sameStones(all)); result.drawn += os.length; continue; }
     const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
     tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
     const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
@@ -55029,12 +55064,13 @@ function scatterMushrooms(world, group, seed, lib, mixAt) {
   for (const [id, spots] of byKind) {
     const tpl = lib.make(id); if (!tpl) continue;
     tpl.updateMatrixWorld(true);
-    const parts = []; tpl.traverse((o) => { if (o.isMesh) parts.push(o); });
-    const ims = parts.map((o) => { const im = new THREE.InstancedMesh(o.geometry, o.material, spots.length); im.castShadow = true; im.receiveShadow = true; im.name = 'wild ' + tpl.name.toLowerCase(); return im; });
+    const all = []; tpl.traverse((o) => { if (o.isMesh) all.push({ geo: o.geometry, mat: o.material, rel: o.matrixWorld.clone() }); });
+    const parts = __M["app/view/cull.js"].mergeParts(all);   // a stem, a cap and its spots, three times over: 9 pieces, and 9 more for their shadows
+    const ims = parts.map((o) => { const im = new THREE.InstancedMesh(o.geo, o.mat, spots.length); im.castShadow = true; im.receiveShadow = true; im.name = 'wild ' + tpl.name.toLowerCase(); return im; });
     spots.forEach((s, i) => {
       const k = 1.1 + s.sc * 0.6;                         // a little bigger than life, so you can spot them
       const base = new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.h - 0.005, s.z), q.setFromAxisAngle(up, s.rot * Math.PI * 2), new THREE.Vector3(k, k, k));
-      const mats = parts.map((o, j) => { const M = m.multiplyMatrices(base, o.matrixWorld).clone(); ims[j].setMatrixAt(i, M); return M; });
+      const mats = parts.map((o, j) => { const M = m.multiplyMatrices(base, o.rel).clone(); ims[j].setMatrixAt(i, M); return M; });
       world.gatherables.push({ id: 'mushroom', name: tpl.name.toLowerCase(), give: [[id, 1]], x: s.x, y: s.h, z: s.z, i, ims, mats, back: 0 });
     });
     for (const im of ims) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); group.add(im); }
@@ -64793,6 +64829,41 @@ function decorCanvas(kind) {
   const t = new THREE.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 var decorArtTex = {};
+// A trophy never moves, so it needs no bones: its shape as it hangs there, without the body that was shrunk to a point. Every trophy of a kind shares it.
+const STILL = {};
+function stillTrophy(holder, D, T) {
+  if (T.slither || T.worm || T.keep || T.bandage || T.coat) return;   // their look goes by where a point was before the bones moved it
+  holder.updateMatrixWorld(true);
+  const list = []; holder.traverse((o) => { if (o.isSkinnedMesh) list.push(o); });
+  if (!list.length || list.some((o) => Array.isArray(o.material) || !o.geometry.index || Object.keys(o.geometry.morphAttributes).length || o.children.length)) return;
+  const back = holder.matrixWorld.clone().invert();
+  const shapes = STILL[D.id] ||= list.map((o) => {
+    o.skeleton.update();
+    const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, n = P.count, M = new THREE.Matrix4().multiplyMatrices(back, o.matrixWorld), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    const v = new THREE.Vector3(), q = new THREE.Vector4(), w = new THREE.Vector4(), B = new THREE.Matrix4(), S = new THREE.Matrix4(), b = new THREE.Matrix4(), nm = new THREE.Matrix3();
+    for (let i = 0; i < n; i++) {
+      q.fromBufferAttribute(g.attributes.skinIndex, i); w.fromBufferAttribute(g.attributes.skinWeight, i); S.elements.fill(0);
+      for (let k = 0; k < 4; k++) { const f = w.getComponent(k); if (f) { B.fromArray(o.skeleton.boneMatrices, q.getComponent(k) * 16); for (let e = 0; e < 16; e++) S.elements[e] += B.elements[e] * f; } }
+      b.copy(o.bindMatrixInverse).multiply(S).multiply(o.bindMatrix).premultiply(M);
+      v.fromBufferAttribute(P, i).applyMatrix4(b).toArray(pos, i * 3);
+      nm.setFromMatrix4(b); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(nor, i * 3);
+    }
+    const I = g.index, J = [], a = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < I.count; i += 3) {
+      const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; v.fromArray(pos, x * 3); a.fromArray(pos, y * 3).sub(v); c.fromArray(pos, z * 3).sub(v);
+      if (Math.max(a.lengthSq(), c.lengthSq()) > 1e-8) J.push(x, y, z);   // a tenth of a millimetre: the shrunk body
+    }
+    const at = new Map(), keep = []; for (const i of J) if (!at.has(i)) { at.set(i, keep.length); keep.push(i); }
+    const out = new THREE.BufferGeometry(), put = (name, arr, size) => { const A = new Float32Array(keep.length * size); keep.forEach((i, k) => { for (let e = 0; e < size; e++) A[k * size + e] = arr(i, e); }); out.setAttribute(name, new THREE.BufferAttribute(A, size)); };
+    put('position', (i, e) => pos[i * 3 + e], 3); put('normal', (i, e) => nor[i * 3 + e], 3);
+    for (const name of ['uv', 'uv1', 'color']) if (g.attributes[name]) put(name, (i, e) => g.attributes[name].getComponent(i, e), g.attributes[name].itemSize);
+    out.setIndex(J.map((i) => at.get(i)));
+    return { g: out, m: o.material, cast: o.castShadow, receive: o.receiveShadow };
+  });
+  list[0].removeFromParent(); for (const o of list) { o.removeFromParent(); o.skeleton.dispose(); }
+  for (const c of [...holder.children]) { let mesh = false; c.traverse((o) => { mesh ||= o.isMesh; }); if (!mesh) c.removeFromParent(); }   // the bones
+  for (const h of shapes) { const m = new THREE.Mesh(h.g.clone(), h.m); m.castShadow = h.cast; m.receiveShadow = h.receive; holder.add(m); }
+}
 function decorTrophyHead(holder, D, p) {
   const CTs = __M["app/view/creature-models.js"].CREATURE_TYPES, T = CTs[D.creature]; if (!T) return;
   const size = D.gold ? 0.8 : 0.55;
@@ -64805,15 +64876,16 @@ function decorTrophyHead(holder, D, p) {
     const g = new THREE.Group(); g.scale.setScalar(s); g.position.z = 0.06 + extra; g.add(root); holder.add(g);
   };
   if (T.proc === 'rat') {   // a whole rat, sat up on the plaque: its back end against the wood (M28: it hung in the air by the tip of its tail)
-    try { const r = __M["app/view/creatures.js"].makeRat(); r.parts.tail.removeFromParent(); r.root.rotation.x = -0.5; fit(r.root); } catch (e) { console.warn('rat trophy', e); }
+    try { const r = __M["app/view/creatures.js"].makeRat(); r.parts.tail.removeFromParent(); r.root.rotation.x = -0.5; const off = []; r.root.traverse((o) => { if (!o.visible) off.push(o); }); for (const o of off) o.removeFromParent(); fit(r.root); holder.userData.alone = false; } catch (e) { console.warn('rat trophy', e); }
     return;
   }
+  const still = () => { stillTrophy(holder, D, T); holder.userData.alone = false; build.late(p, holder); };   // it's all there: now drawn with others that look like it
   __M["app/view/creature-models.js"].makeModelFromType(T).then((m) => {
     for (const mat of m.mats) __M["app/view/creatures.js"].patchCreatureMat(mat, T.hue || 0, T.face || null, T);   // M28: in its own colors, as when it's alive (the poison spider was red)
     const root = m.root; root.updateMatrixWorld(true);
     if (D.tilt) {   // M28: spiders: a whole one, clinging to the plaque with its face down. Its head alone came out as a brown strip
       const a = m.actions.idle || m.actions.walk; if (a) { a.play(); m.mixer.update(0); }
-      const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); build.late(p, holder); return;
+      const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); still(); return;
     }
     const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
     let hb = bones.find((b) => /^head$/i.test(b.name)) || bones.find((b) => /head/i.test(b.name) && !/head/i.test((b.parent && b.parent.name) || ''));
@@ -64824,7 +64896,7 @@ function decorTrophyHead(holder, D, p) {
     }
     if (hb) { let top = hb; while (top.parent && top.parent.isBone) top = top.parent; if (top !== hb) { top.scale.multiplyScalar(1e-3); hb.scale.multiplyScalar(1e3); } }
     fit(root);
-    build.late(p, holder);
+    still();
   }).catch(() => { /* the model didn't load: the plaque stays bare */ });
 }
 // the model of a decoration: origin at the back centre for wall ones (facing +z), at the bottom centre for floor ones
@@ -64872,6 +64944,7 @@ function decorMesh(p, ghostMat) {
       const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.7, 18), glass); lens.position.y = 0.98; g.add(lens);
       for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.025, 6, 24), M.gold); r.rotation.x = Math.PI / 2; r.position.y = 0.66 + k * 0.16; g.add(r); }
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.22, 18), M.gold); cap.position.y = 1.44; g.add(cap);
+      __M["app/view/cull.js"].joinWorn(g);   // glass is never drawn together with others, so at least in few pieces
       break;
     }
     case 'r_ship': {   // v0.7.332: a little ship in a glass bottle on a wooden cradle
@@ -64882,6 +64955,7 @@ function decorMesh(p, ghostMat) {
       decorBox(g, 0.3, 0.05, 0.08, 0, 0.13, 0, M.wood); decorBox(g, 0.012, 0.16, 0.012, -0.05, 0.23, 0, M.dark); decorBox(g, 0.012, 0.13, 0.012, 0.07, 0.21, 0, M.dark);
       const sail = new THREE.MeshStandardMaterial({ color: 0xf4ecd8, side: THREE.DoubleSide, roughness: 0.9 });
       for (const [x, h] of [[-0.05, 0.12], [0.07, 0.09]]) { const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.09, h), sail); sm.rotation.y = Math.PI / 2; sm.position.set(x, 0.24, 0.005); g.add(sm); }
+      __M["app/view/cull.js"].joinWorn(g);   // glass is never drawn together with others, so at least in few pieces
       break;
     }
     // ---- v0.7.363: from the crafting bench
@@ -66067,6 +66141,7 @@ function makeSupplyCrate(tier) {
   // a glowing tier light on top
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: T.color })); lamp.position.y = H + 0.16; g.add(lamp);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  __M["app/view/cull.js"].onePiece(g);   // 11 pieces, each drawn again for its shadow
   // the parachute: a striped dome on lines, hung over the crate
   const chute = new THREE.Group(); chute.position.y = H;
   const cloth = [new THREE.MeshStandardMaterial({ color: T.color, roughness: 0.9, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.9, side: THREE.DoubleSide })];
@@ -66081,6 +66156,7 @@ function makeSupplyCrate(tier) {
   for (let i = 0; i < panels; i++) { const a = (i / panels) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * rim, rimY, Math.sin(a) * rim), new THREE.Vector3(Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4)); }
   chute.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
   chute.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  __M["app/view/cull.js"].joinWorn(chute);
   g.add(chute); g.userData.chute = chute;
   const glow = glowSprite(T.color, 2.4); glow.position.y = H + 0.2; g.add(glow); g.userData.glow = glow;
   return g;
@@ -73001,6 +73077,10 @@ function trainStationMesh(kind) {
     cr.scale.set(0.8, 1.35, 0.8); g.userData.crystal = cr;
   }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // in few pieces: what moves by itself stays apart (onePiece leaves alone what has userData)
+  const { arm, face, crystal } = g.userData, moving = [arm, face, crystal, wobble].filter(Boolean);
+  for (const o of moving) { if (o !== crystal) __M["app/view/cull.js"].onePiece(o); o.userData.moves = true; }
+  __M["app/view/cull.js"].onePiece(g);
   return g;
 }
 // build one town's yard (spawnAreaNpcs) and stand its trainer behind the middle of the row, facing you

@@ -189,7 +189,7 @@ test('joined parts are the same shape, and the grass stays away from the same sp
   const box = new THREE.BoxGeometry(1, 2, 1), round = new THREE.CylinderGeometry(0.4, 0.4, 2, 7); box.clearGroups(); round.clearGroups();
   const parts = [part(box, wood(), -4, 1, 0), part(box, wood(), 4, 1, 0, 0.5), part(round, stone, 0, 1, 3), part(box.toNonIndexed(), wood(), 0, 1, -4), part(box, glass, 0, 5, 0), part(box, glass, 1, 5, 0)];
   const joined = mergeParts(parts);
-  assert.equal(joined.length, 4, 'the wood in one, the stone, and glass left alone');
+  assert.equal(joined.length, 3, 'the wood and the stone in one, and glass left alone');
   assert.deepEqual(triangles(joined), triangles(parts));
   const spots = (list) => {
     const root = new THREE.Group(), F = new Footprints(), out = [];
