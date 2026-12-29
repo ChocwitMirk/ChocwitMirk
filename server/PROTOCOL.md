@@ -93,7 +93,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]`, `at` (the server's clock in ms, starting over at 100,000) | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
-| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
+| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?`, `level?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose, `level` the level they fell asleep with (L189) |
 | server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
 | server → client | `cpoly` | `nid`, `secs` | This creature looks like a chicken for `secs` more seconds (Polymorph). Sent to everyone near, again when the rune is used on it again, and to who comes near later. `secs` 0: it is itself again |

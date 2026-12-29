@@ -81,7 +81,7 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   const b = await bertil.join();
   b.to(WILD[0] + 1, WILD[1]);
   const seen = await w.until('Bertil sees the body', () => b.got.find((m) => m.t === 'cspawn' && m.name));
-  assert.deepEqual([seen.kind, seen.name], ['Sleeping knight', 'Anna']);
+  assert.deepEqual([seen.kind, seen.name, seen.level], ['Sleeping knight', 'Anna', anna.saved().level]);   // (level: so no rune is wasted on somebody too far apart, L189)
   let r = w.body(anna.id);
   const swing = () => b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' });
   assert.equal(r.maxHp, 185 + 5 * anna.saved().level);
