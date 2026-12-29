@@ -123,6 +123,7 @@ export function change(ctx, sessions, fn, also = null) {
     const done = ctx.db.transaction(() => {
       const result = fn();
       const more = also ? also(result) : undefined;
+      for (const s of sessions) inventoryOf(ctx, s).equipped('weapon');   // L203: small stones held for throwing are in the backpack: when the last are gone (put down, or thrown as another class) this empties the hand, as on the page
       ctx.db.characters.saveMany(sessions.map((s) => syncSession(s, ctx)));
       return also ? more : result;
     });

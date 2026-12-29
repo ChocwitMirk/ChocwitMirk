@@ -11,9 +11,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
 import { openInventory } from '../src/characters.mjs';
-import { reward } from '../src/combat.mjs';
+import { die, reward } from '../src/combat.mjs';
 import { parseConfig } from '../src/config.mjs';
-import { change, giveOrChest, inventoryOf, messages as things } from '../src/inventory.mjs';
+import { becomeClass, change, classChanged, giveOrChest, inventoryOf, messages as things } from '../src/inventory.mjs';
 import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
@@ -65,9 +65,13 @@ function everything(ctx, ids, area, memory) {
   for (const id of ids) {
     const c = (memory && ctx.players.get(id)?.character) || ctx.db.characters.byId(id), inv = openInventory(ctx, structuredClone(c.data.inv), c.vocation), { L } = inv, { chest } = inv.data;
     L.bag.forEach((item, i) => add(item, inv.slotCount(i)));
-    for (const [slot, item] of Object.entries(L.equip)) if (item && /^safe/.test(slot)) add(item, inv.pocketCount(slot)); else if (item && !isHundreds(item)) add(item, 1);   // stones in hand are still in the backpack
+    for (const [slot, item] of Object.entries(L.equip)) if (item != null && /^safe/.test(slot)) add(item, inv.pocketCount(slot)); else if (item && !isHundreds(item)) add(item, 1);   // stones in hand are still in the backpack
     chest.forEach((item, i) => { if (itemById(item).stack && !isHundreds(item)) assert.equal(chest.indexOf(item), i, 'one stack of each in the chest'); add(item, inv.chestSlotCount(i)); });
     out.money += L.bank || 0;
+    for (const [k, O] of Object.entries(inv.data.legends)) if (O !== L) {   // the classes they don't play have only what each wears (L203)
+      assert.deepEqual([O.bag, O.bank || 0, O.gold || 0, O.equip.pack, O.equip.safe, O.equip.safe2], [[], 0, 0, undefined, undefined, undefined], k);
+      for (const item of Object.values(O.equip)) if (item && !isHundreds(item)) add(item, 1);
+    }
   }
   for (const { kind, data } of ctx.db.worldObjects.forArea(area)) if (kind === 'item') for (const [item, n] of [[data.item, data.n], ...(data.inside || [])]) add(item, n);
   return JSON.stringify(out, Object.keys(out).sort());
@@ -119,6 +123,82 @@ test('three players move, drop, take, wear and bank things at random, leave, and
   assert.equal(Object.keys(did).length, 10, `everything was done: ${JSON.stringify(did)}`);
   assert.ok(trap.sprung > 50);
   t.diagnostic(`${JSON.stringify(did)}, ${trap.sprung} not saved`);
+});
+
+test('one backpack for all classes: switch, wear, shop, bank, put down for a friend, die, leave, and saves fail: nothing is lost, doubled or in the wrong hands (L203)', { timeout: 600000 }, async (t) => {
+  const area = 'newisland', { ctx, enter, at, trap } = await world(t, area), names = ['Anna', 'Bertil', 'Cleo'], who = [], real = Date.now, CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
+  let later = 0, seed = Number(process.env.SEED) || 203;
+  Date.now = () => real() + later; t.after(() => { Date.now = real; });
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; }, pick = (list) => list[Math.floor(random() * list.length)];
+  const { SLOTS, itemById, expForLevel, COIN_VALUE } = ctx.game['app/game/inventory.js'], { NPCS } = ctx.game['app/data/npcs.js'], npc = npcsIn(ctx, area), beside = (n) => ({ x: npc.get(n).x + 0.6, y: npc.get(n).y, z: npc.get(n).z });
+  const spot = ctx.world.standSpot(area, 36, 180, { maxR: 2 }), temple = beside('The Oracle'), BANK = 'Horace Halfpenny', SHOPS = ['Coralie Tidecaller', 'Scarlet Anne'];
+  for (const [k, name] of names.entries()) {
+    const s = who[k] = await enter(name, 40), inv = inventoryOf(ctx, s);
+    at(s, spot);
+    for (const key of CLASSES) change(ctx, [s], () => { becomeClass(ctx, s, key); inv.L.exp = Math.max(inv.L.exp, expForLevel(k ? 40 : 12)); });
+    change(ctx, [s], () => { inv.L.equip.pack = PACK; for (const [id, n = 1] of [...HAVE, [2173], [2456], [2190], [2182], [2263, 3], [2509], [1781, 60]]) giveOrChest(ctx, inv, id, n); });
+  }
+  const ids = who.map((s) => s.character.id), did = {}, total = (memory) => JSON.parse(everything(ctx, ids, area, memory));
+  let all = total();
+  for (let n = 0; n < (Number(process.env.ROUNDS) || 2500); n++) {
+    later += 1500;
+    const k = Math.floor(random() * who.length), s = who[k] = ctx.players.get(ids[k]) ?? await enter(names[k]), inv = inventoryOf(ctx, s), { L } = inv, { chest } = inv.data;
+    s.dead = false; s.battleAt = s.foughtAt = 0; at(s, spot, random() * 6);
+    const i = Math.floor(random() * L.bag.length), item = L.bag[i], slot = pick(SLOTS).key, c = Math.floor(random() * chest.length), lies = pick(ctx.db.worldObjects.forArea(area).filter((r) => r.kind === 'item'));
+    const by = (o) => { at(s, { x: o.x, y: o.y, z: o.z }); };
+    let trade = null;   // what a shop may change
+    const [what, fn] = pick([
+      ...Array(4).fill(['switch', () => { at(s, temple); people.playas(s, { t: 'playas', vocation: pick(CLASSES) }, ctx); }]),
+      ['drop', () => things.inv(s, { t: 'inv', op: 'drop', from: `bag:${i}`, item, ...(random() < 0.6 && { count: 1 + Math.floor(random() * 120) }) }, ctx)],
+      ['put down the backpack', () => things.inv(s, { t: 'inv', op: 'drop', from: 'slot:pack', item: L.equip.pack }, ctx)],
+      ...Array(4).fill(['pick up', () => { if (lies) { by(lies.data); things.pickup(s, { t: 'pickup', gid: lies.id }, ctx); } }]),
+      ['wear', () => things.inv(s, { t: 'inv', op: 'move', from: `bag:${i}`, to: `slot:${itemById(item)?.slot ?? slot}`, item }, ctx)],
+      ['into a slot', () => things.inv(s, { t: 'inv', op: 'move', from: `bag:${i}`, to: `slot:${pick(['safe', 'safe2', slot])}`, item }, ctx)],
+      ['take off', () => things.inv(s, { t: 'inv', op: 'unequip', from: `slot:${slot}`, item: L.equip[slot] }, ctx)],
+      ['into the chest', () => things.inv(s, { t: 'inv', op: 'move', from: `bag:${i}`, to: 'chest:0', item }, ctx)],
+      ['out of the chest', () => things.inv(s, { t: 'inv', op: 'move', from: `chest:${c}`, to: 'bag:0', item: chest[c] }, ctx)],
+      ['bank', () => { at(s, beside(BANK)); for (const say of ['hi', `${pick(['deposit', 'withdraw'])} ${pick(['all', 77, 640])}`, 'yes', `change ${pick(['gold', 'platinum', 'crystal'])}`, pick(['1', 'gold', 'all'])]) people.npc(s, { t: 'npc', npc: BANK, say, ...(say === 'hi' && { open: true }) }, ctx); }],
+      ...Array(2).fill(['shop', () => {
+        const shop = pick(SHOPS), d = NPCS[shop]; at(s, beside(shop)); people.npc(s, { t: 'npc', npc: shop, say: 'hi', open: true }, ctx);
+        const sold = d.sellList.filter((r) => L.bag.includes(r.item)), sell = random() < 0.5 && sold.length, row = pick(sell ? sold : d.shopList);
+        trade = { item: row.item, sell, price: row.price, n: row.n || 1 };
+        people.npc(s, { t: 'npc', npc: shop, ...(sell ? { sell: { item: row.item, all: random() < 0.3 } } : { buy: { item: row.item, n: row.n || 1 } }) }, ctx);
+      }]),
+      ['die', () => { die(ctx, s, 'a Rat'); }],
+      ['leave', () => s.close()],
+    ]);
+    if (random() < 0.12 && what !== 'leave') trap.on = pick(['all', 'before saveMany', 'after saveMany', 'after create', 'after remove', 'after update']);
+    const before = JSON.stringify(s.character.data.inv), friends = () => JSON.stringify(ids.filter((id) => id !== ids[k]).map((id) => ctx.db.characters.byId(id).data.inv)), theirs = friends();
+    fn();
+    trap.on = null;
+    assert.equal(friends(), theirs, `${what}, number ${n}: nobody else's things`);
+    if (JSON.stringify(s.character.data.inv) !== before || what === 'leave') did[what] = (did[what] || 0) + 1;
+    const say = `${what}, number ${n}`, now = total();
+    if (trade) {   // paid for what they got, and the other way round
+      const got = (now[trade.item] || 0) - (all[trade.item] || 0), paid = now.money - all.money;
+      if (trade.sell) { assert.ok(got <= 0 && paid === -got * trade.price, `${say}: ${JSON.stringify(trade)} ${got} for ${paid}`); } else assert.ok(got === 0 ? paid === 0 : got === trade.n && paid < 0 && paid >= -trade.price, `${say}: ${JSON.stringify(trade)} ${got} for ${paid}`);
+      if (now[trade.item]) all[trade.item] = now[trade.item]; else delete all[trade.item]; all.money = now.money;
+    }
+    assert.deepEqual(now, all, say);
+    assert.deepEqual(total(true), all, `${say}, in memory`);
+    assert.equal(ctx.db.characters.byId(ids[k]).rev, s.character.rev, `${say}: the next save works`);
+  }
+  assert.equal(Object.keys(did).length, 13, `everything was done: ${JSON.stringify(did)}`);
+  assert.ok(trap.sprung > 50);
+  t.diagnostic(`${JSON.stringify(did)}, ${trap.sprung} not saved`);
+});
+
+test('small stones held for throwing by one class, put down by another: the hand is empty, on the page too (L203)', async (t) => {
+  const area = 'newisland', { ctx, enter, at } = await world(t, area), s = await enter('Anna', 20), inv = inventoryOf(ctx, s), STONE = 1294, o = [...npcsIn(ctx, area)].find(([n]) => n === 'The Oracle')[1];
+  const as = (key) => { change(ctx, [s], () => becomeClass(ctx, s, key)); classChanged(ctx, s); }, told = () => s.got.map((m) => (m.t === 'class' ? m.legend.equip : m.t === 'invset' && m.slots.mine?.equip)).filter(Boolean).at(-1);
+  at(s, { x: o.x + 0.6, y: o.y, z: o.z }); change(ctx, [s], () => { inv.L.equip.pack = PACK; giveOrChest(ctx, inv, STONE, 5); inv.changed(); });
+  as('knight'); delete inv.L.equip.weapon;
+  things.inv(s, { t: 'inv', op: 'equip', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, STONE);
+  as('druid'); things.inv(s, { t: 'inv', op: 'drop', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.ok(!inv.L.bag.includes(STONE));
+  as('knight'); assert.equal(inv.L.equip.weapon, undefined); assert.equal(told().weapon, undefined);
+  // and as one class
+  change(ctx, [s], () => giveOrChest(ctx, inv, STONE, 5)); things.inv(s, { t: 'inv', op: 'equip', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, STONE);
+  things.inv(s, { t: 'inv', op: 'drop', from: `bag:${inv.L.bag.indexOf(STONE)}`, item: STONE }, ctx); assert.equal(told().weapon, undefined);
 });
 
 test('two reach for the same thing at the same moment: one has it, the other hears so', async (t) => {
