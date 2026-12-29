@@ -6,7 +6,7 @@ By Freddy and Claude in CM's project, put together by Tim. The rules are CM's an
 - **After a murder** the 15 minutes outside come on top of the red eyes: 1 hour and 15 minutes for one, 3 hours for two (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
 - **Your highest class level counts**, whichever class you play: for raids at home, for the furnace, and for what you lose when you die. A class can't fall below level 8 by dying (P2, [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353)).
 - **The window for switching class:** the last button is no longer cut off (F211, [1354](https://github.com/ChocwitMirk/ChocwitMirk/pull/1354), with a report on an evening that changes class every half hour).
-- Checked: @@CHECKED@@
+- Checked: 1361 of 1361 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: the new rules on two real pages (L180 is on it), people instead of scripts, a real phone, a real graphics card.
 - Rollback revision: `05b9ac00`. Branch `claude/looting-legends-v0.7.526`.
 
