@@ -5,7 +5,7 @@ By Freddy and Claude in CM's project, put together by Tim.
 - **Online the graveyard** fills again while friends are in it, so the quest can be finished ([1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
 - **The building guide** no longer warns of raiders while raids are off (P8, [1406](https://github.com/ChocwitMirk/ChocwitMirk/pull/1406)).
 - Reports: two quests for level 16 and 18, a plan ([1402](https://github.com/ChocwitMirk/ChocwitMirk/pull/1402)); speed at the new quests ([1404](https://github.com/ChocwitMirk/ChocwitMirk/pull/1404)); all four classes at level 20 and 30 ([1409](https://github.com/ChocwitMirk/ChocwitMirk/pull/1409)).
-- Checked: @@CHECKED@@
+- Checked: 1425 of 1425 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `81c0f697`. Branch `claude/looting-legends-v0.7.531`.
 
