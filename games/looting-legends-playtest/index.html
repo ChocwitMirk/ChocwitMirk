@@ -1512,7 +1512,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') window.__llNo = true; }, true);   // a file it needs didn't come
   var t = setInterval(function () {
     if (window.__llUp) { clearInterval(t); times(0); if (el) el.remove(); return; }
-    if (window.__llNo) { say('A part of the game could not be loaded. Is your internet connection working?'); again(); return; }
+    if (window.__llNo) { say(window.__llNew ? 'A new version of the game just came out. Loading it…' : 'A part of the game could not be loaded. Is your internet connection working?'); again(); return; }
     if (document.readyState !== 'loading' && !window.__llEnd && !window.__llCode) { say('The connection broke while the game was loading.'); again(); return; }
     var s = document.scripts[document.scripts.length - 1], n = s && s.childNodes.length ? s.childNodes.length + ':' + s.lastChild.length : '', now = document.readyState + document.scripts.length + '/' + n + '/' + (window.__llCode ? window.__llCode.got : '');
     if (now !== last) { if (n && last && scripts === document.scripts.length) grows = true; scripts = document.scripts.length; last = now; still = 0; if (el) { el.remove(); el = null; } return; }
@@ -1670,7 +1670,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
       const some = async () => {
         while (k < urls.length) {
           const i = k++, from = await steady(urls[i], undefined, wait, 8000), parts = [];   // (nothing else is on the line yet, so silence means that it is dead)
-          if (!from.read) throw new Error(urls[i] + ': HTTP ' + from.r.status);   // the server has a newer game by now: the page is loaded again
+          if (!from.read) { if (from.r.status === 404) window.__llNew = true; throw new Error(urls[i] + ': HTTP ' + from.r.status); }   // 404: the server has a newer game by now, and the page is loaded again
           for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); st.got += value.length; if (el) el.textContent = `Loading the game… ${Math.min(100, Math.floor(st.got / all * 100))}%`; }
           blobs[i] = new Blob(parts);
         }
