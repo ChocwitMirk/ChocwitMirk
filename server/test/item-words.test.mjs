@@ -1,6 +1,7 @@
 // What the game says about items: "2 gold coins", "an antidote potion" (Freddy's reports, game v0.7.414).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { captainBag } from '../src/quests.mjs';
 import fs from 'node:fs';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 
@@ -41,6 +42,9 @@ test('a full backpack points a newcomer to the captain\'s bag, and the Oracle sa
   assert.match(inv.fullText(), /^Your backpack is full\. .*Captain Seahorse/);
   inv.L.seahorseBag = true;
   assert.equal(inv.fullText(), 'Your backpack is full. Drop something, or take it to your chest.');
+  // one gift for the whole character: each new class got another bag
+  const other = new G['app/game/inventory.js'].Inventory(); other.data = { ...other.data, legends: { none: { ...other.L, seahorseBag: true }, knight: { ...other.L, seahorseBag: undefined } } }; other.current = 'knight';
+  assert.equal(other.hadCaptainBag, true); assert.equal(captainBag(other), '', 'online too');
   // F88: when it's gold that fills it, a banker helps, but only once you've sailed to where the bankers are
   inv.L.equip.pack = 1988; inv.L.bag = [2671, 2666]; inv.L.stack = {}; for (let i = 0; i < 3; i++) assert.ok(inv.give(2148, 100));
   assert.equal(inv.coinHint(), '');
