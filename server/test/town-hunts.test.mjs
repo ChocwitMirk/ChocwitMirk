@@ -183,3 +183,11 @@ test('Anhur\'s second hunt: a hundred scarabs from level 50, after the first is 
   a.kill('Scarab'); const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /A hundred!/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [4000, 40000]);
   assert.match(ask(), /kings sleep/); assert.equal(a.inv.L.exp - exp, 40000, 'once');
 });
+
+test('who can\'t hurt what is hunted is told so: a Druid\'s ice and earth, a Sorcerer\'s fire (F219)', () => {
+  const { MONSTERS } = game['app/data/monsters.js'], { PREY } = game['app/game/kitno.js'], immune = (name, ...what) => what.every((e) => MONSTERS[name].immunities.includes(e));
+  const druid = Object.values(H.TOWN_HUNTS).filter((h) => h.hunt.some(([name]) => immune(name, 'ice', 'earth')));
+  assert.deepEqual(druid.map((h) => h.name), ['The Graveyard'], 'the Zombies');
+  for (const h of druid) assert.match(h.way, /do nothing to a zombie.*A Druid needs a friend, or about 90 charges of Great Fireball/);
+  assert.ok(immune('Dragon', 'fire') && immune('Dragon Lord', 'fire')); assert.match(PREY.dragon.where, /fire does nothing to them.*fire swords.*lava/);
+});
