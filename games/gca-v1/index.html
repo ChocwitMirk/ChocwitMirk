@@ -49840,12 +49840,15 @@ function onPlayerDeath(by) {
   deathTimer = setTimeout(async () => {
     // your body stays where you fell, with what you dropped in it; you get up somewhere safe
     await makePlayerCorpse(x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
-    let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {}   // v1.0.59: in town you wake up at the hospital
-    const at = hosp || SPAWN;
-    const S = hosp ? { x: hosp.x, y: hosp.y + .1, z: hosp.z, facing: hosp.facing } : safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
-    ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
+    let sent = false; try { sent = !!(window.gcaAfterlife && gcaAfterlife.arrive()); } catch (e) { console.warn('GCA afterlife:', e); }
+    if (!sent) {
+      let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {}   // v1.0.59: in town you wake up at the hospital
+      const at = hosp || SPAWN;
+      const S = hosp ? { x: hosp.x, y: hosp.y + .1, z: hosp.z, facing: hosp.facing } : safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
+      ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
+    }
     getUp();
-    if (hosp) try { gcaHospital.woke(); } catch (_) {}
+    if (!sent) { let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {} if (hosp) try { gcaHospital.woke(); } catch (_) {} }
   }, 3200);
 }
 function getUp() {
@@ -50262,6 +50265,7 @@ function interaction() {
   { const sn = window.gcaSnow && gcaSnow.interaction(); if (sn) return sn; }   // v1.0.94: Glitch Peak ski lift and snowboards
   { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
+  { const af = window.gcaAfterlife && gcaAfterlife.interaction(); if (af) return af; }
   { const bl = gcaBalls.pickInteraction(); if (bl) return bl; }   // v1.0.44: basketballs, footballs
   { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
   { const hm = gcaHomes.interaction(); if (hm) return hm; }   // v1.0.36: houses and garages
@@ -65810,6 +65814,118 @@ window.gcaHoodCam=gcaHoodCam;
 // (owner: a hospital on the map, "where you wake up after dying"): a hospital on a free lot in town, its doors facing the road,
 // with a red cross, an EMERGENCY entrance, a roof helipad and an ambulance out front. In town you now wake up at its doors
 // after dying, with a small medical bill (10% of your cash, $20 to $250).
+const gcaAfterlife=(()=>{
+  const CLEAN=30*60*1000, HEAVEN_UP=100, FALL=6.2;
+  const A={built:false,where:null,falling:false,chute:false,priest:null,chapel:null,lift:null,liftT:0,boxes:[],crime0:null};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));
+  const ground=(x,z)=>{try{const g=world.surfaceAt(x,z,1e4);return g&&Number.isFinite(g.h)?g.h:2;}catch(_){return 2;}};
+  function box(g,x0,y0,z0,x1,y1,z1,mat,solid){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;g.add(m);
+    if(solid!==false)A.boxes.push(world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'afterlife'}));
+    return m;
+  }
+  function markSin(){
+    settings.data.gcaLastSin=Date.now();settings.data.gcaBlessed=0;try{settings.save();}catch(_){}
+  }
+  function blessed(){return !!settings.data.gcaBlessed;}
+  function goesHeaven(){
+    if(blessed())return true;
+    const last=settings.data.gcaLastSin||0;
+    return !last||Date.now()-last>=CLEAN;
+  }
+  function wrapCrime(){
+    if(A.crime0||!window.gcaPolice||!gcaPolice.crime)return;
+    A.crime0=gcaPolice.crime.bind(gcaPolice);
+    gcaPolice.crime=(type,at,opts)=>{markSin();return A.crime0(type,at,opts);};
+  }
+  function build(){
+    if(A.built||!world||!scene)return;
+    const g=new THREE.Group();g.name='GCA afterlife';scene.add(g);A.g=g;
+    const gy=ground(1801,-108);
+    // filler chapel and priest, until the real church is placed
+    const cx=1818,cz=-92,cy=ground(cx,cz);
+    box(g,cx-3,cy,cz-3,cx+3,cy+3.2,cz+3,M(0xe8e0d2),true);
+    box(g,cx-3.2,cy+3.2,cz-3.2,cx+3.2,cy+3.5,cz+3.2,M(0x6b4a32),false);
+    const cross=new THREE.Mesh(new THREE.BoxGeometry(.18,1.1,.18),M(0xf4f1ea));cross.position.set(cx,cy+4.1,cz);g.add(cross);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.7,.16,.16),M(0xf4f1ea));arm.position.set(cx,cy+4.25,cz);g.add(arm);
+    A.chapel={x:cx+4.2,y:cy,z:cz};
+    try{if(window.gcaPolice&&gcaPolice.figure){const p=gcaPolice.figure(A.chapel.x,cy,A.chapel.z,-Math.PI/2,true);if(p){p.figure=true;A.priest=p;}}}catch(_){}
+    // heaven: a cloud deck high above the city, open on one side so you can jump
+    const hx=1801,hz=-108,hy=gy+HEAVEN_UP;
+    const cloud=M(0xf7fbff,{roughness:1});
+    box(g,hx-7,hy-.6,hz-7,hx+7,hy,hz+7,cloud,true);
+    for(const [dx,dz,r] of [[-6.2,-5.4,1.5],[6.1,-5.6,1.6],[6.2,5.4,1.4],[-6.1,5.5,1.5]]){const puff=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),cloud);puff.position.set(hx+dx,hy+.2,hz+dz);g.add(puff);}
+    A.heaven={x:hx,y:hy+.05,z:hz,floor:hy};
+    // hell: a fire cave under the city, a tunnel, and the hellavator at the end
+    const kx=1860,kz=-40,ky=ground(kx,kz)+.04;
+    const rock=M(0x3a221c),fire=M(0xff6a1a,{emissive:0xff3b00,emissiveIntensity:.8});
+    box(g,kx-8,ky-.5,kz-6,kx+8,ky,kz+12,rock,true);
+    box(g,kx-8,ky,kz-6,kx-7.5,ky+6,kz+12,rock,true);
+    box(g,kx+7.5,ky,kz-6,kx+8,ky+6,kz+12,rock,true);
+    box(g,kx-8,ky,kz-6,kx+8,ky+6,kz-5.5,rock,true);
+    box(g,kx-8,ky,kz+11.5,kx-1.4,ky+6,kz+12,rock,true);
+    box(g,kx+1.4,ky,kz+11.5,kx+8,ky+6,kz+12,rock,true);
+    box(g,kx-8,ky+6,kz-6,kx+8,ky+6.4,kz+12,rock,false);
+    for(let i=0;i<18;i++){const z0=kz+12+i*4;box(g,kx-1.6,ky-.5,z0,kx+1.6,ky,z0+4,rock,true);box(g,kx-2,ky,z0,kx-1.6,ky+3,z0+4,rock,true);box(g,kx+1.6,ky,z0,kx+2,ky+3,z0+4,rock,true);if(i%3===0){const f=new THREE.Mesh(new THREE.ConeGeometry(.35,1.1,6),fire);f.position.set(kx+(i%2?.9:-.9),ky+.55,z0+2);g.add(f);}}
+    const lz=kz+12+18*4;
+    box(g,kx-2.2,ky-.5,lz,kx+2.2,ky,lz+4.2,M(0x5a4030),true);
+    const car=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,2.4),M(0x8a8f96,{metalness:.4}));car.position.set(kx,ky+.1,lz+2);g.add(car);
+    A.hell={x:kx,y:ky+.05,z:kz,floor:ky};
+    A.lift={x:kx,z:lz+2,y0:ky,y1:gy+.1,mesh:car,top:lz+2};
+    A.built=true;world._grid=null;
+  }
+  function place(at,facing){
+    ctrl.reset({x:at.x,y:at.y,z:at.z},facing||0);prev=ctrl.snapshot();rig.yaw=facing||0;rig.pivotInit=false;
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
+  }
+  function arrive(){
+    if(window.gcaBR&&gcaBR.on)return false;
+    if(!world||!world.gcaRoads||!world.gcaRoads.length)return false;
+    build();wrapCrime();
+    const heaven=goesHeaven();
+    settings.data.gcaBlessed=0;try{settings.save();}catch(_){}
+    A.falling=false;A.chute=false;A.liftT=0;A.where=heaven?'heaven':'hell';
+    if(heaven){place(A.heaven,0);hud.toast('Heaven. Jump off the cloud and parachute back down.',4);}
+    else{place(A.hell,Math.PI);hud.toast('Hell. Run the tunnel to the hellavator.',4);}
+    return true;
+  }
+  function interaction(){
+    if(!A.built||health.dead||vehicles.driving)return null;
+    if(A.chapel&&Math.hypot(ctrl.pos.x-A.chapel.x,ctrl.pos.z-A.chapel.z)<2.4&&Math.abs(ctrl.pos.y-A.chapel.y)<3){
+      return {label:blessed()?'Already blessed':'Ask the priest for a blessing',run:()=>{
+        if(blessed()){hud.toast('The priest: "You are already blessed. Go carefully."',2.4);return;}
+        settings.data.gcaBlessed=1;try{settings.save();}catch(_){}
+        hud.toast('The priest blesses you. If you die before doing anything bad, you go to heaven.',3.6);
+      }};
+    }
+    if(A.where==='hell'&&A.lift&&!A.liftT&&Math.hypot(ctrl.pos.x-A.lift.x,ctrl.pos.z-A.lift.z)<2.2){
+      return {label:'Ride the hellavator',run:()=>{A.liftT=.01;hud.toast('The hellavator is going up.',2.2);}};
+    }
+    return null;
+  }
+  function tick(dt){
+    if(!hud.started||!world)return;
+    wrapCrime();
+    if(world.gcaRoads&&world.gcaRoads.length)build();
+    if(A.priest&&A.priest.root){A.priest.root.position.set(A.chapel.x,A.chapel.y,A.chapel.z);}
+    if(A.where==='heaven'&&!A.falling&&ctrl.pos.y<A.heaven.floor-1.2){A.falling=true;A.chute=false;hud.toast('Parachute opens on the way down.',2);}
+    if(A.falling){
+      const gy=ground(ctrl.pos.x,ctrl.pos.z),above=ctrl.pos.y-gy;
+      if(!A.chute&&above<HEAVEN_UP-8)A.chute=true;
+      const cap=A.chute?FALL:22;if(ctrl.vel.y<-cap)ctrl.vel.y+=(-cap-ctrl.vel.y)*Math.min(1,dt*4);
+      if(ctrl.grounded&&above<2.5){A.falling=false;A.chute=false;A.where=null;hud.toast('Back in Glitch City.',1.6);}
+    }
+    if(A.liftT>0&&A.lift){
+      A.liftT+=dt;
+      const u=Math.min(1,A.liftT/32),y=A.lift.y0+(A.lift.y1-A.lift.y0)*u;
+      A.lift.mesh.position.y=y+.1;
+      ctrl.pos.x=A.lift.x;ctrl.pos.z=A.lift.z;ctrl.pos.y=y+.15;ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
+      if(u>=1){A.liftT=0;A.where=null;A.lift.mesh.position.y=A.lift.y0+.1;hud.toast('The hellavator opens on the street.',2.2);}
+    }
+  }
+  return {arrive,interaction,tick,goesHeaven,markSin,get falling(){return A.falling;},get chute(){return A.chute;},A};
+})();
+window.gcaAfterlife=gcaAfterlife;
 const gcaHospital=(()=>{
   const H={builtFor:null,g:null,boxes:[],spot:null,tries:0,next:0};
   const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
@@ -65935,7 +66051,7 @@ const gcaDrop = (() => {
   function free(e) { if (e.dropS) { drop(e.dropS); e.dropS = null; } }
   // ---- you
   const me = state(0), S = { k: 0, snd: null, lag: V(0, 0, 0), dist: 6, fov: 0, was: false, fast: 0, chuteT: 9 }; let streaks = null, off = [];
-  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.S.post) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (gcaPara.on) return { chute: true }; return null; }
+  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.S.post) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (window.gcaAfterlife && gcaAfterlife.falling) return { chute: gcaAfterlife.chute }; if (gcaPara.on) return { chute: true }; return null; }
   const vol = () => cl(settings.data.sfxVolume ?? .8, 0, 1);
   function wind(level) {
     const c = sfx && sfx.ctx; if (!c || c.state !== 'running') return; if (!S.snd) { if (level < .01) return; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q += ((Math.random() * 2 - 1) - q) * .35; d[i] = q; } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.master || c.destination); s.start(); S.snd = { s, f, g }; }
@@ -68064,6 +68180,7 @@ function renderFrame(dt) {
   try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}   // v1.0.56
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
+  try{if(window.gcaAfterlife)gcaAfterlife.tick(dt);}catch(e){console.warn('GCA afterlife:',e);}
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
     try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
     try{gcaBattle.tick(dt);}catch(e){console.warn('GCA battle music:',e);}   // v1.0.264

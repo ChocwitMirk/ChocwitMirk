@@ -193,6 +193,14 @@ Owner: "we need to add a grapple gun that works like the suction cup grapple gun
 - Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
 - The Leash of Dust and the demo inside it are unchanged.
 - Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+## 2026-12-29 03:10 ET · Grok · GCA V1 v1.0.272: free roam deaths go to heaven or hell
+- **Heaven or hell:** dying in free roam no longer wakes you at the hospital. If you have done nothing wrong for 30 minutes, or a priest blessed you and you died before doing anything bad, you wake in heaven. Killing, robbing, and other crimes send you to hell.
+- **Heaven:** a small cloud platform high above the city. Jump off and parachute down. The drop takes about 15 seconds.
+- **Hell:** a small fire cave. Run the tunnel to the hellavator and ride it back to the surface. The trip takes about a minute. The filler cave sits on the city ground, because a room under the streets is hidden by the terrain and the water.
+- **Priest:** a filler chapel stands in town. Walk up and press the interact key to be blessed.
+- The heaven and hell places are fillers until the real maps are built in the world editor.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `aaa6ef09`. Branch `cursor/heaven-hell-respawn-ef9b`.
 
 ## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
 By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
