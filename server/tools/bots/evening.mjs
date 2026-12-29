@@ -16,7 +16,9 @@
 //   node tools/bots/evening.mjs --together --minutes 60 --out all     everything at once (L160): 20 players in five parties and two real pages that play
 //                                                                    too. Also runes, party missions, people who close the game in a fight, and a
 //                                                                    restart of the server halfway. Counts whether anything is lost or doubled, and
-//                                                                    compares what the pages show with the server the whole time
+//                                                                    compares what the pages show with the server the whole time. Since L177 they
+//                                                                    also switch between their classes in a temple, and cook at a campfire
+//   --scenes classes,cook      only these, to try them (L177)
 //
 // To compare two versions, copy the three files evening*.mjs and lag.mjs into the older one's server/tools and run both.
 //
@@ -39,10 +41,10 @@ import { checkServer } from '../../shared/protocol.mjs';
 import { createWorld } from '../../src/world/index.mjs';
 import { startLag } from '../lag.mjs';
 
-const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, day: { type: 'boolean', default: false }, brawl: { type: 'boolean', default: false }, together: { type: 'boolean', default: false }, snapshots: { type: 'string' } } });
+const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, day: { type: 'boolean', default: false }, brawl: { type: 'boolean', default: false }, together: { type: 'boolean', default: false }, snapshots: { type: 'string' }, scenes: { type: 'string' } } });
 if (!(+opt.scene > 5 && +opt.minutes > 0)) { console.error('--scene is the length of a scene in seconds (more than 5), --minutes how long it all takes'); process.exit(1); }
 const STEPS = (opt.players ?? (opt.together ? '20' : opt.brawl ? '30' : opt.day ? '6' : '8')).split(',').map(Number), CROWD = (!!opt.players || opt.brawl) && !opt.together, SIZE = opt.day && !CROWD ? 3 : 4, COUNT = Math.max(...STEPS), SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], MAPS = ['rookgaard', 'island', 'lootalulu', 'homestead', 'newisland'], JOBS = ['fight', 'build', 'fight', 'trade'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
-const SCENES = opt.together ? ['fight', 'runes', 'build', 'raid', 'quit', 'mission', 'trade', 'sail', 'sleep', 'drop'] : ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
+const SCENES = opt.scenes ? opt.scenes.split(',') : opt.together ? ['fight', 'runes', 'build', 'raid', 'quit', 'mission', 'trade', 'sail', 'classes', 'sleep', 'cook', 'drop'] : ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
 const FIGHT = {
   knight: { reach: 1.3, kind: 'melee', every: 0.6, spells: ['berserk', 'groundshaker', 'whirlwindThrow'] },
   paladin: { reach: 7, kind: 'ranged', move: 'bowShot', every: 1.4, spells: ['etherealSpear', 'divineCaldera'] },
@@ -389,6 +391,53 @@ Object.assign(DO, {
     const now = await ask('ledger', { ids, at });
     if (JSON.stringify(now) !== JSON.stringify(was)) { add(bad, 'things lost or doubled in a player fight'); log(`FIGHT ${JSON.stringify(was)} -> ${JSON.stringify(now)}`); } else add(did, 'fight counts right');
     await ask('wash', {});
+    await sleep(left(end));
+  },
+});
+// L177
+Object.assign(DO, {
+  /** in a temple, from class to class and to the human, twice at once too, while things go from hand to hand and lines are lost */
+  async classes(ps, end) {
+    const ids = ps.map((p) => p.id), { at, was, apart } = await ask('classes', { ids }), calm = Date.now() + left(end) - 6000, all = ['none', ...Object.keys(FIGHT)];
+    for (const p of ps) p.still = true;
+    await sleep(1200);
+    await Promise.all(ps.map(async (p) => {
+      while (Date.now() < calm) {
+        await sleep(500 + Math.random() * 700);
+        if (!p.on) continue;
+        const to = pick(all.filter((k) => k !== p.vocation)), L = p.L.bag ?? [], i = Math.floor(Math.random() * L.length), c = Math.random();
+        const drop = () => { if (L.length) p.send({ t: 'inv', op: 'drop', from: `bag:${i}`, item: L[i], count: 1 }); };
+        if (c < 0.15) { p.send({ t: 'playas', vocation: pick(all) }); add(did, 'switched twice at once'); } else if (c < 0.4) { drop(); add(did, 'dropped while switching'); } else if (c < 0.7) for (const g of [...p.ground.keys()].slice(-3)) p.send({ t: 'pickup', gid: g });
+        p.send({ t: 'playas', vocation: to });
+        if (c > 0.97) await p.cut(300 + Math.random() * 2500); else add(did, await p.until(() => p.vocation === to, 1500) ? 'switched class' : 'class not switched');
+      }
+    }));
+    await sleep(2000);
+    const now = await ask('ledger', { ids, at, blank: true }), own = await ask('apart', { ids });
+    if (JSON.stringify(now) !== JSON.stringify(was)) { add(bad, 'things lost or doubled while switching class'); log(`CLASSES ${JSON.stringify(was)} -> ${JSON.stringify(now)}`); } else add(did, 'class counts right');
+    if (JSON.stringify(own) !== JSON.stringify(apart)) { add(bad, "a class's own level, skills or worn gear changed"); log(`APART ${JSON.stringify(apart)} -> ${JSON.stringify(own)}`); } else add(did, "each class's own things right");
+    await sleep(left(end));
+  },
+  /** round a campfire: every raw thing becomes the roast it should, asked for twice at once too. Then they eat */
+  async cook(ps, end) {
+    const ids = ps.map((p) => p.id), { at, raw, food, was, hot } = await ask('cook', { ids }), calm = Date.now() + left(end) * 0.7;
+    for (const p of ps) p.still = true;
+    await sleep(1200);
+    await Promise.all(ps.map(async (p) => {
+      while (Date.now() < calm) {
+        await sleep(300 + Math.random() * 500);
+        if (!p.on) continue;
+        const has = (p.L.bag ?? []).filter((id) => raw.includes(id)), one = pick(has), c = Math.random(), cook = () => { p.send({ t: 'craft', id: one }); add(did, 'asked to cook'); };
+        if (!one) { await sleep(1000); continue; }
+        cook();
+        if (c < 0.2) cook(); else if (c < 0.3) { p.send({ t: 'inv', op: 'drop', from: `bag:${p.L.bag.indexOf(one)}`, item: one, count: 1 }); cook(); } else if (c < 0.45) for (const g of [...p.ground.keys()].slice(-3)) p.send({ t: 'pickup', gid: g }); else if (c > 0.985) await p.cut(300 + Math.random() * 2500);
+      }
+    }));
+    await sleep(2000);
+    const now = await ask('ledger', { ids, at, cook: true }), n = Object.entries(await ask('hot', { ids })).reduce((a, [k, v]) => a + v - hot[k], 0);
+    if (n > 0) add(did, 'roasts', n); else add(bad, 'nothing was cooked');
+    if (JSON.stringify(now) !== JSON.stringify(was)) { add(bad, 'food lost or doubled while cooking'); log(`COOK ${JSON.stringify(was)} -> ${JSON.stringify(now)}`); } else add(did, 'food counts right');
+    for (const p of ps) { const i = (p.L.bag ?? []).findIndex((id) => food.includes(id)); if (i >= 0) { p.send({ t: 'inv', op: 'use', from: `bag:${i}`, item: p.L.bag[i] }); add(did, 'ate a roast'); } }
     await sleep(left(end));
   },
 });

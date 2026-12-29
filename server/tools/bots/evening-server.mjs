@@ -279,15 +279,15 @@ const DO = {
     });
   },
   // ---------- L160, everything together
-  /** everything these players have, and what lies about there. `blank`: a rune counts as the part of a blank one it is */
-  ledger({ ids, at, blank }) {
-    const sum = {}, { RUNES, BLANK_RUNE } = ctx.game['app/data/runes.js'], runes = new Map(RUNES.filter((r) => r.kind !== 'blank').map((r) => [r.item, r.charges]));
+  /** everything these players have, and what lies about there. `blank`: a rune counts as the part of a blank one it is; `cook`: raw food as what comes off the fire */
+  ledger({ ids, at, blank, cook }) {
+    const sum = {}, { RUNES, BLANK_RUNE } = ctx.game['app/data/runes.js'], runes = new Map(RUNES.filter((r) => r.kind !== 'blank').map((r) => [r.item, r.charges])), raw = new Map(ctx.game['app/game/inventory.js'].COOK.map((q) => [q.from, q]));
     const COIN = { 2148: 1, 2152: 100, 2160: 10000 };
-    const add = (id, n) => { if (+id === ARROW) return; if (COIN[id]) { n *= COIN[id]; id = 'gold'; } else if (blank && runes.has(+id)) { n /= Math.max(1, runes.get(+id)); id = BLANK_RUNE; } sum[id] = (sum[id] || 0) + n; };
+    const add = (id, n) => { if (+id === ARROW) return; if (COIN[id]) { n *= COIN[id]; id = 'gold'; } else if (blank && runes.has(+id)) { n /= Math.max(1, runes.get(+id)); id = BLANK_RUNE; } else if (cook && raw.has(+id)) { const q = raw.get(+id); n *= q.n || 1; id = q.id; } sum[id] = (sum[id] || 0) + n; };
     const list = (l = [], st = {}) => { for (const id of new Set(l)) add(id, st[id] ?? l.filter((x) => x === id).length); };
     for (const id of ids) {
       const s = who(id), data = s ? inventoryOf(ctx, s).data : ctx.db.characters.byId(id).data.inv;
-      if (blank) list(data.chest, data.chestStack);   // (not in a player fight: raiders of the scene before may still carry things in and out of it)
+      if (blank || cook) list(data.chest, data.chestStack);   // (not in a player fight: raiders of the scene before may still carry things in and out of it)
       for (const L of Object.values(data.legends)) { list(L.bag, L.stack); for (const [slot, q] of Object.entries(L.equip)) if (q !== null) add(q, L.safeN?.[slot] ?? 1); if (L.gold) add('gold', L.gold); if (L.bank) add('gold', L.bank); }
     }
     for (const o of ctx.db.worldObjects.forArea(at.area)) if (o.kind === 'item' && Math.hypot(o.data.x - at.x, o.data.z - at.z) < 60) { add(o.data.item, o.data.n); for (const [id, n] of o.data.inside || []) add(id, n); }
@@ -322,6 +322,26 @@ const DO = {
     for (const id of ids) { const s = who(id); if (!s) continue; const has = kitnoOf(ctx, s).s.count; for (const [q, need] of [['troll', 20], ['orc', 10]]) if ((has[q] || 0) < Math.min(need, M.least[id][q] || 0) || (has[q] || 0) > (M.most[id][q] || 0)) wrong.push([id, q, has[q] || 0, M.least[id][q] || 0, M.most[id][q] || 0]); }
     return { kills: M.kills, wrong };
   },
+  /** L177: in Svargrond's temple, each with every class behind them. `apart`: what belongs to each class alone */
+  classes({ ids }) {
+    const [, x, y, z] = ctx.game['app/game/zones.js'].TEMPLES.lootalulu.find((t) => t[0] === 'Svargrond');
+    ids.forEach((id, i) => {
+      const s = who(id); if (!s) return;
+      for (let k = 1; k <= 4; k++) ready(s, CLASSES[(i + k) % 4], k === 4 ? [[2666, 5], [2400, 1], [2461, 2], [GOLD, 137]] : []);
+      healed.add(id); place(ctx, s, { area: 'lootalulu', ...ctx.world.standSpot('lootalulu', x + i - 1.5, z, { y, allowRoof: true, keepY: true }) });
+    });
+    const at = { area: 'lootalulu', x, z, from: Date.now() }; bare(ids);
+    return { at, was: DO.ledger({ ids, at, blank: true }), apart: DO.apart({ ids }) };
+  },
+  apart({ ids }) { return Object.fromEntries(ids.map((id) => { const s = who(id); return [id, s && Object.fromEntries(Object.entries(inventoryOf(ctx, s).data.legends).map(([k, L]) => { const { safe, safe2, pack, ...worn } = L.equip; return [k, [L.exp, L.mlvl ?? null, L.skills?.sword ?? null, worn]]; }))]; })); },
+  /** L177: round Lootalulu's southern campfire, with raw food */
+  cook({ ids }) {
+    const { COOK, COOK_FIRES } = ctx.game['app/game/inventory.js'], [x, z] = COOK_FIRES.lootalulu[0], raw = COOK.map((q) => q.from);
+    ids.forEach((id, i) => { const s = who(id); if (!s) return; ready(s, CLASSES[i % 4], raw.map((q) => [q, 12])); healed.add(id); put(s, 'lootalulu', { x: x + Math.cos(i * 1.6) * 1.3, z: z + Math.sin(i * 1.6) * 1.3 }, 0); });
+    const at = { area: 'lootalulu', x, z, from: Date.now() }; bare(ids);
+    return { at, raw, food: [...new Set(COOK.map((q) => q.id))], was: DO.ledger({ ids, at, cook: true }), hot: DO.hot({ ids }) };
+  },
+  hot({ ids }) { const { COOK } = ctx.game['app/game/inventory.js'], out = {}; for (const id of ids) for (const q of new Set(COOK.map((c) => c.id))) out[q] = (out[q] || 0) + (who(id) ? inventoryOf(ctx, who(id)).coins(q) : 0); return out; },
   /** in the streets of Carlin, where players may fight, each with things worth having */
   duel({ ids }) {
     DO.wash();
