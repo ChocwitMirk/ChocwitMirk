@@ -8620,7 +8620,7 @@ NPCS['Grizzly Adams'].keywords.push(
 );
 // where the creatures of his missions live (game/kitno.js PREY)
 NPCS['Grizzly Adams'].keywords.push(
-  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders'], ['tarantula', 'tarantulas'], ['carrionworm', 'carrion worm', 'carrion worms', 'worm', 'worms'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
+  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders'], ['tarantula', 'tarantulas'], ['wyrm', 'wyrms'], ['carrionworm', 'carrion worm', 'carrion worms', 'worm', 'worms'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
     ['cyclops', 'cyclopes'], ['demon', 'demons'], ['dragonlord', 'dragon lord', 'dragon lords'], ['dragon', 'dragons']].map((keywords) => ({ keywords, hidden: true, action: 'kitno', step: 'where', prey: keywords[0], children: [] })),
   { keywords: ['where'], action: 'kitno', step: 'where', onlyFocus: true, children: [] },
 );
@@ -8780,9 +8780,11 @@ const hqAsk = (topic, words, no) => ({ keywords: words, action: 'info', topic, t
   { keywords: ['yes'], action: 'info', topic: topic + '-yes', text: '', children: [] },
   { keywords: ['no'], action: 'say', reset: true, text: no, children: [] },
 ] });
-// F215: the hunt in the scarabs' tomb (game/town-hunts.js)
+// F215, F217: the townspeople's hunts (game/town-hunts.js)
 NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, or the scarabs.';
 NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'hunt', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'));
+NPCS['Kadir the Blade'].greet = 'Welcome to the training yard of Darashia, |PLAYERNAME|. Ask me about training, your training time, my trial, or the graveyard.';
+NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies', 'hunt'], 'I understand. Not everyone can strike at the dead.'));
 NPCS['Registrar Quill'] = {
   name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
   greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
@@ -8799,9 +8801,10 @@ NPCS['Registrar Quill'] = {
 };
 NPCS['First Mate Gully'] = {
   name: 'First Mate Gully', hat: 'sailor', muteSpeech: true,
-  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, or if you need to sail.',
+  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, the pirate ship, or if you need to sail.',
   farewell: 'Fair winds, |PLAYERNAME|.', walkaway: 'Landlubbers. Always in a hurry.',
   keywords: [
+    hqAsk('hq-hunt-ship', ['pirate ship', 'corsairs', 'corsair', 'buccaneers', 'buccaneer', 'hunt'], 'Can\'t blame you. I wouldn\'t either.'),   // F217
     // F161: before the chart, so "helmet quest" is about the helmet (game/old-helmet.js)
     hqAsk('hq-helmet', ['helmet', 'old helmet', 'diving', 'pirates', 'pirate island'], 'Then not a word to the captain.'),
     hqAsk('hq-gully', ['chart', 'sea chart', 'map', 'quest', 'island', 'settler', 'deed', 'mission'], 'Then I\'ll keep my rum and my secrets.'),
@@ -24452,11 +24455,13 @@ __M["app/game/town-hunts.js"] = (() => {
 // F215: hunts that townspeople give, once for the whole character (the plan: server/handoff/F174.md). The page and the server (hq.mjs) both use
 // this, so a new hunt is one more entry here and its keyword in app/data/npcs.js (topic 'hq-hunt-' and its id).
 // State: inv.data.townHunts = { [id]: { s: 1 taken, 2 paid, k: { creature: n } } }
-//   by: the straight way is shut, so the corner box leads there first, while you are inside its square [x0, x1, z0, z1]
+//   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
+//   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
+//   there: inside this square you have arrived, so the corner box says no more    near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
   scarabs: {
-    name: 'The Scarabs\' Tomb', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
-    area: 'newisland', x: -510.7, z: -190, by: { x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] },
+    name: 'The Scarabs\' Tomb', word: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
+    area: 'newisland', x: -510.7, z: -190, by: [{ x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] }],
     hunt: [['Scarab', 'scarabs', 50], ['Ancient Scarab', 'ancient scarabs', 3]],
     early: 'Hear that scratching at night? It comes from the scarabs\' tomb. Come back at level 40, and I\'ll send you there.',
     ask: 'The kings in the tomb west of here find no rest: scarabs crawl over them, more every night. Slay 50 scarabs and 3 of the ancient ones. Will you go?',
@@ -24464,9 +24469,51 @@ const TOWN_HUNTS = {
     paid: 'I can hear it: silence. The kings sleep again, and so will I. Take this.',
     over: 'The tomb is quiet, thanks to you. Go and hunt there as often as you like: they never stay away for long.',
   },
+  // F217. Seven Corsairs and two Buccaneers are on the ship at a time, and new ones come after two minutes
+  ship: {
+    name: 'The Pirate Ship', word: 'pirate ship', task: 'fight the pirates\' ship off Kyra', who: 'First Mate Gully', home: 'First Mate Gully in Kyra\'s harbour', lvl: 45, exp: 30000, gold: 3000,
+    area: 'newisland', x: 352, z: 131, near: 15, by: [
+      { x: 422, z: -188, name: 'the turtle ferry', from: [340, 520, -300, -150] }, { x: 479, z: 16, name: 'the boat to Pirate Island', from: [370, 520, -150, 48] },
+      { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }],
+    hunt: [['Pirate Corsair', 'Corsairs', 10], ['Pirate Buccaneer', 'Buccaneers', 5]],
+    early: 'See that black ship off Pirate Island? Every sailor here pays her toll. Come back at level 45, and we\'ll talk about sinking her luck.',
+    ask: 'The pirates have a ship, and she takes every boat that leaves this harbour. Board her and beat 10 Corsairs and 5 Buccaneers. Will you go?',
+    way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. She lies on the west side of the island, 90 metres from the pirates\' tents. The Buccaneers stand on the upper deck. When the decks are empty, wait two minutes for more. Bring potions, or a friend.',
+    paid: 'Not a sail in sight! The first quiet morning in years. Here, the harbour paid for this.',
+    over: 'They are patching her up again, the fools. Board her as often as you like.',
+  },
+  // Anhur's next hunt, once his first is paid (after): the same word leads to both. Only scarabs, so that a Druid can do it alone (CM), and
+  // before the graveyard, because it is the easier of the two at 50
+  kings: {
+    name: 'The Kings\' Second Night', word: 'scarabs', after: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 50, exp: 40000, gold: 4000,
+    area: 'newisland', x: -510.7, z: -190, by: [{ x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] }],
+    hunt: [['Scarab', 'scarabs', 100]],
+    early: 'The tomb is quiet, thanks to you. Go and hunt there as often as you like. But I know scarabs: they will be back in numbers. See me again at level 50.',
+    ask: 'They are back, and there are twice as many. Leave the ancient ones alone this time. Slay 100 scarabs, and the kings will sleep. Will you go?',
+    way: 'You know the way: leave the bazaar on its east side, go 180 metres north, past the east side of the rat cave, then 300 metres west. Stay near the mouth of the tomb. The ancient scarab sits right at the end, and you don\'t need it. If you fight with magic, bring strong mana potions, and come out for more before they run out: I keep your count.',
+    paid: 'A hundred! Now even I can sleep. Take this. You have earned it twice.',
+    over: 'The kings sleep, and so do I. Go and hunt in the tomb as often as you like.',
+  },
+  // the graveyard is an island: the only way there is the tunnel from the hole in the desert to its crypt, and the hole is a rope spot from below
+  graveyard: {
+    name: 'The Graveyard', word: 'graveyard', task: 'clear the graveyard on Lootalulu', who: 'Kadir the Blade', home: 'Kadir the Blade, the trainer in Darashia on Lootalulu', lvl: 50, exp: 40000, gold: 4000,
+    area: 'lootalulu', x: 300, z: 218, there: [400, 465, 265, 335], hunt: [['Skeleton', 'skeletons', 20], ['Zombie', 'zombies', 10]],
+    early: 'My grandfather lies in the graveyard south of here. Lies? He walks, they say. Come back at level 50, and I\'ll ask you a favour.',
+    ask: 'The dead of Darashia have left their graves, my grandfather among them. Lay them to rest: 20 skeletons and 10 zombies. Will you do it?',
+    way: 'The graveyard is an island of its own, and no boat lands there. The way in is a hole in the desert, 105 metres west and 125 metres south of Darashia\'s training yard. Follow the tunnel south-east for 170 metres, past the skeletons, to a crypt. Its stairs lead up among the graves. Only a few zombies walk there at a time, and new ones come after a minute. Beware of the necromancer, and bring a rope: without one you can\'t climb back out of the hole.',
+    paid: 'He rests? Then so can I, at last. Take this, from all of Darashia.',
+    over: 'My grandfather sleeps. If others wake, you know the way.',
+  },
 };
 const stateOf = (inv, id) => ((inv.data && inv.data.townHunts) || {})[id] || { s: 0, k: {} };
 const slainOf = (inv, id, name, n) => Math.min(n, (stateOf(inv, id).k || {})[name] || 0);
+/** the hunt this giver is at: the next one once the one before is paid */
+function huntNow(inv, id) {
+  const next = stateOf(inv, id).s === 2 && Object.keys(TOWN_HUNTS).find((k) => TOWN_HUNTS[k].after === id);
+  return next ? huntNow(inv, next) : id;
+}
+/** may you have it: old enough, and the one before is paid */
+const huntOpen = (inv, H) => inv.level >= H.lvl && (!H.after || stateOf(inv, H.after).s === 2);
 const huntReady = (inv, id) => TOWN_HUNTS[id].hunt.every(([name, , n]) => slainOf(inv, id, name, n) >= n);
 const huntTally = (inv, id) => TOWN_HUNTS[id].hunt.map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`).join(', ');
 /** the answer of whoever gives it. Returns { text, ask, started, exp, gold }: exp and gold are for the caller to pay */
@@ -24496,21 +24543,25 @@ function huntKill(inv, area, name) {
   return null;
 }
 /** the lines in the Quest Log */
-const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && inv.level >= H.lvl; }).map(([id, H]) => [H.name,
-  !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${id}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
+const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H); }).map(([id, H]) => [H.name,
+  !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
-  for (const [id, H] of Object.entries(TOWN_HUNTS)) {
-    const { s } = stateOf(inv, id);
-    if (area && s === 1 && H.area === area) return huntReady(inv, id) ? `Next: back to ${H.who}` : `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}`;
-    if (!area && (s === 1 || !s && inv.level >= H.lvl)) return s && !huntReady(inv, id) ? `Next: slay the ${id} on Kyra` : `Next: ${s ? 'back to' : 'a hunt from'} ${H.who}`;
+  const all = Object.entries(TOWN_HUNTS), taken = all.filter(([id, H]) => stateOf(inv, id).s === 1 && (!area || H.area === area));
+  // a hunt you are on, before one you could take; and one to finish before the reward of another
+  const on = taken.find(([id]) => !huntReady(inv, id)) || taken[0];
+  if (on) {
+    const [id, H] = on;
+    if (huntReady(inv, id)) return `Next: back to ${H.who}`;
+    return area ? `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}` : `Next: ${H.task}`;
   }
-  return null;
+  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && huntOpen(inv, H));
+  return next ? `Next: a hunt from ${next[1].who}` : null;
 }
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -49730,12 +49781,14 @@ const PREY = {
   // the mission from level 35 needs many, so it leads to the eight in one cave (server/test/missions.test.mjs walks there)
   cyclopscave: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
     where: 'Eight cyclopes live together deep under the mountain south of the dwarven city, on Lootalulu. Climb down the ladder 100 metres south of the city. From its foot go 60 metres east, past ghouls and dwarf soldiers: there a slope leads down to them. New ones come after three minutes.' },
+  wyrm: { one: 'wyrm', many: 'wyrms', names: ['Wyrm'], mute: true,   // F217: no recorded word
+    where: 'Five wyrms nest on top of the high mountain in the east of Kyra. The path up starts at its south-west foot, 175 metres east and 235 metres south of the Rolling Hills. Follow it round the south side and then north, 350 metres to the top. New ones come after two minutes. More of them live inside the mountain, among elementals and nightstalkers: leave those alone.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
-    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar.' },
+    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands and fire spells at home. Don\'t go alone.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
-    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar." },
+    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar. Its mouth is on the east side of the desert hill, up a gravel path from the north: 115 metres west and 205 metres south of the bazaar. Two live there at a time, with two dragons beside them, and new ones come after three minutes. Take friends." },
 };
 const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 100: 'one hundred' };
 
@@ -49750,6 +49803,8 @@ const MISSIONS = [
   { kill: [['minotaur', 20], ['cyclops', 5]], exp: 10000, gold: 1000 },
   { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
   { id: 'cyclops', lvl: 35, kill: [['cyclopscave', 20]], exp: 20000, gold: 2000 },
+  { id: 'wyrm', lvl: 55, kill: [['wyrm', 10]], exp: 50000, gold: 5000 },   // F217
+  { id: 'dragon', lvl: 60, kill: [['dragon', 5], ['dragonlord', 3]], exp: 60000, gold: 6000 },   // the original script's own mission
   { id: 'demon', lvl: 60, kill: [['demon', 1]], exp: 60000, gold: 7500 },   // always his last
 ];
 // the sixth mission until F215, in two halves now. Whoever is on it finishes it as it was; it counts as the demon's
@@ -58389,7 +58444,7 @@ const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } 
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
-const { TOWN_HUNTS, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
+const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntRows: townHuntRows, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -64912,7 +64967,7 @@ function hqPoints() { try { const st = hqState().step; return (st >= 1 ? 1 : 0) 
 var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it: its number, or its id (game/kitno.js)]
   ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
-  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['demon', 'Demon', 'Demon trophy', 'demon'],
+  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['dragon', 'Dragon', 'Dragon trophy', 'dragon'], ['demon', 'Demon', 'Demon trophy', 'demon'],
 ];
 var DECOR_DEFS = null;
 var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
@@ -65593,15 +65648,19 @@ const PREY_AT = {
   troll: { area: 'newisland', x: -77, z: -182 }, cyclops: { area: 'lootalulu', x: -290, z: 200 }, demon: { area: 'lootalulu', x: 216, z: -278 },
   tarantula: { area: 'newisland', x: 2, z: 50, cave: true }, carrionworm: { area: 'newisland', x: 2, z: 50, cave: true },   // F215: the way in
   cyclopscave: { area: 'lootalulu', x: 35.7, z: 29, cave: true },
+  wyrm: { area: 'newisland', x: 251, z: -179, by: { x: 184, z: 74, name: 'the path up the east mountain', past: (P) => P.x > 190 && P.z < 80 && P.y > 11 } },   // F217: the path starts there
+  // from the Rolling Hills deep water lies in between, so by the bazaar
+  dragon: { area: 'newisland', x: -357, z: 152, by: { x: -226, z: -22, name: 'the pyramid bazaar' } },
+  dragonlord: { area: 'newisland', x: -358.7, z: 190, cave: true, by: { x: -226, z: -22, name: 'the pyramid bazaar' }, inside: (P) => P.x < -365 && P.x > -440 && P.z > 160 && P.z < 215 && P.y < 4.5 },
 };
 function preyWay(prey) {
   const w = PREY_AT[prey], P = ctrl.pos;
   if (!w || (areaKey !== 'lootalulu' && areaKey !== 'newisland')) return '';
   if (areaKey !== w.area) return ` · on ${w.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
-  if (w.cave && P.y < -5) return '';   // in the caves the ladders are in the Quest Log
-  if (w.cave) return Math.hypot(w.x - P.x, w.z - P.z) < 8 ? ' · down in this cave' : ` · the cave is ${wayTo(w)}`;
+  if (w.cave && (P.y < -5 || w.inside && w.inside(P))) return '';   // in the caves the ladders are in the Quest Log
+  if (w.cave && !(w.by && P.x > -195)) return Math.hypot(w.x - P.x, w.z - P.z) < 8 ? w.inside ? ' · in this cave' : ' · down in this cave' : ` · the cave is ${wayTo(w)}`;
   if (Math.hypot(w.x - P.x, w.z - P.z) < 25) return '';   // you're there: look around
-  return w.by && P.x > -195 ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
+  return w.by && !(w.by.past ? w.by.past(P) : P.x <= -195) ? ` · first to ${w.by.name}, ${wayTo(w.by)}` : ` · ${wayTo(w)}`;
 }
 // F198: the sea chart lies in the caves under the Rolling Hills: the way in, until you are in them (server/test/chart-way.test.mjs measures it on the map)
 const CHART_WAY_IN = { x: 2, z: 50 };
@@ -65611,15 +65670,16 @@ function chartWay() {
   return Math.hypot(CHART_WAY_IN.x - ctrl.pos.x, CHART_WAY_IN.z - ctrl.pos.z) < 8 ? ' down in this cave' : `, the cave is ${wayTo(CHART_WAY_IN)}`;
 }
 function townHuntWay() {
-  const H = townHuntPlace(inv, areaKey), P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < 8) return '';
-  const f = H.by && H.by.from; return f && P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3] ? ` · first to ${H.by.name}, ${wayTo(H.by)}` : ` · ${wayTo(H)}`;
+  const H = townHuntPlace(inv, areaKey), P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < (H.near || 8)) return '';
+  const t = H.there; if (t && P.x > t[0] && P.x < t[1] && P.z > t[2] && P.z < t[3]) return '';
+  const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
 }
 function stepWay(task) {
   if (task.startsWith('Hunt · ')) return townHuntWay();
   if (task.startsWith('Mission · ')) return preyWay(kitno.prey());
   if (/Gully's sea chart/.test(task)) return chartWay();
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
-  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : null;
+  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : null;
   if (!who) return '';
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
@@ -65627,7 +65687,8 @@ function stepWay(task) {
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
-  return ship ? ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : '';
+  const back = areaKey === 'newisland' && /Kadir/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
+  return ship ? ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
 }
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
@@ -65658,7 +65719,7 @@ function hqTalk(npc, topic) {
     return r;
   }
   if (topic.startsWith('hq-hunt-')) {   // F215: the townspeople's hunts (game/town-hunts.js)
-    const id = topic.slice(8).replace(/-yes$/, ''), r = townHuntTalk(inv, id, topic.endsWith('-yes'));
+    const id = townHuntNow(inv, topic.slice(8).replace(/-yes$/, '')), r = townHuntTalk(inv, id, topic.endsWith('-yes'));
     if (r.gold) inv.addGold(r.gold);
     if (r.started || r.exp) { inv.save(); questSound(); }
     if (r.exp) { inv.addExp(r.exp); hud.toast(`${TOWN_HUNTS[id].name}: ${r.exp.toLocaleString()} exp, ${r.gold.toLocaleString()} gold`, 2.6); setTimeout(() => levelNotices(), 400); }
