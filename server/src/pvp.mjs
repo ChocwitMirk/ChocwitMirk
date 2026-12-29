@@ -114,7 +114,10 @@ function attacked(ctx, by, victim) {
     const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: victim.character.name });
     if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and safe houses and temples are shut to you, your own house too.", 'warn');
     show(ctx, by);
-  } else { st.P.blow(idOf(by), idOf(victim)); st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
+  } else {
+    const { P } = st, a = idOf(by), v = idOf(victim);
+    P.friendly(a, v); P.lock(a, by.character.name); show(ctx, by);   // as in Tibia, sparring friends stay out too, for a minute
+  }
 }
 
 /** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't,
