@@ -8995,6 +8995,10 @@ const SWIM = { float: 0.95, speed: 1.7, sprint: 2.6 };
 // rescue: where no bank can be climbed (a cove under a mountain that's steep all the way up), after this many seconds of
 // pushing against the land in the water you're helped out onto the nearest dry land you can stand on, up to far m away
 // (perFar: extra seconds per m of that climb).
+// L208: a pit or a gap between rocks nobody gets out of: after this many seconds of pushing without getting `near` m away, a body of the
+// game's own tries every direction. If it never gets `out` m away you climb out to the nearest open ground, up to `far` m off (in a cave
+// `cave` m). `again`: seconds until it's tried once more
+const PIT = { after: 4, near: 3.5, out: 3, far: 25, cave: 10, again: 6, ways: 24 }, NATURE = new Set(['editor', 'trunk', 'berry', 'rock', 'cliff', 'bush', 'prop', 'ground', 'edge']);
 const CLIMB_OUT = { shore: 1.25, rise: 15, reach: 6, push: 0.18, base: 0.35, perM: 0.17, rescue: 2.5, far: 40, perFar: 0.04 };
 // v0.7.363 (CM: "a glider that can glide you off a mountain"): with a glider in your bag (gliderOk, set by the game), press jump
 // in the air (at least minH m above what's under you) to open it. You sink at `sink` m/s and fly at `speed` m/s the way you
@@ -9118,12 +9122,13 @@ class Controller {
     // ---- timers
     this.jumpBufferT = input.jumpPressed ? 0 : this.jumpBufferT + dt;
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
+    this.unguarded = Math.max(0, (this.unguarded || 0) - dt);
     this.slideCd = Math.max(0, this.slideCd - dt);
     this.landSlowT = Math.max(0, this.landSlowT - dt);
     if (!input.jumpHeld) this.jumpReleased = true;
 
     // ---- v0.7.354: climbing out of the water onto a steep bank (see CLIMB_OUT): up first, then over the top
-    if (this.climbOut) { this.glide = null; this.stepClimbOut(dt); return; }
+    if (this.climbOut) { this.glide = null; if (this.climbOut.pit) this.pitClimb(); else this.stepClimbOut(dt); return; }
 
     // ---- v0.7.363: jump in the air opens the glider (with one in your bag), and folds it away again
     if (input.jumpPressed && !this.grounded) {
@@ -9408,6 +9413,8 @@ class Controller {
       }
     }
 
+    this.pitCheck(mag, dt);
+
     // v0.7.292 (Tim, from L: "when climbing on the little mountain on the island, you can glitch through the wall and end up in
     // the cave below. I want to have something to prevent players from glitching through the walls or ground like this"):
     // pressed into a steep hillside, the feet could end up a few cm under the land (the wall test lets you a hair higher than
@@ -9521,12 +9528,74 @@ class Controller {
     return null;
   }
 
+  // L208: on dry land, or in a cave: pushing for a while and still on the same spot (see PIT)
+  pitCheck(mag, dt) {
+    const P = this.pos, a = this.pitAt;
+    if (this.probing) return;
+    if (!a || Math.hypot(P.x - a.x, P.z - a.z) > PIT.near || Math.abs(P.y - a.y) > PIT.near + 0.5) { this.pitAt = { ...P }; this.pitT = 0; this.pitTry = null; return; }
+    if (mag > 0.5) this.pitT += dt;
+    if (this.pitT < PIT.after || !this.grounded || this.swimming || this.medium || this.dodge || this.climbOut) return;
+    if (!this.pitNear(P)) { this.pitT = -PIT.again; return; }
+    const T = this.pitTry ||= { from: { ...P }, way: 0 };   // one direction a step, so that nobody feels it
+    const free = this.pitWay(T.from, T.way++, true);
+    if (!free && T.way < PIT.ways) return;
+    this.pitTry = null; this.pitT = -PIT.again;
+    if (free) return;
+    // held. Once more, standing still, from the centimetre that the server knows: it does the same (players.mjs) and has to come to the same answer
+    this.climbOut = { pit: 1 };
+    if (this.slide) this.endSlide();
+    this.vel.x = this.vel.y = this.vel.z = 0;
+  }
+  pitClimb() {
+    const k = this.climbOut.pit++ - 1;
+    if (k < PIT.ways) { if (this.pitWay(this.toCm(this.pos), k)) { this.climbOut = null; this.unguarded = 1.5; } return; }   // only the guard along the cliffs held you: it lets you go
+    const P = this.pos, to = this.pitExit(this.toCm(P)); this.climbOut = null; if (!to) return;
+    this.climbOut = { from: { ...P }, to, t: 0, dur: CLIMB_OUT.base + Math.max(0, to.y - P.y) * CLIMB_OUT.perM + Math.hypot(to.x - P.x, to.z - P.z) * CLIMB_OUT.perFar };
+    this.facing = Math.atan2(to.x - P.x, to.z - P.z); this.pitAt = null;
+    this.events.push({ type: 'climbOut', rise: to.y - P.y });
+  }
+  toCm(p) { return { x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100 }; }   // the server knows no more than that
+  /** can this be such a pit? Not in the water (that has its own way out), and not where players, doors or ships are what holds you */
+  pitNear(P) {
+    const w = this.world; if (!w.terrain || !w.terrain.heights || !w.near) return false;
+    if (w.levels) return false;
+    const wl = w.waterAt(P.x, P.z, P.y); if (wl !== undefined && P.y <= wl + 0.2) return false;
+    return !w.near(P.x, P.z).some((b) => !NATURE.has(b.tag) && P.x > b.min[0] - 1.2 && P.x < b.max[0] + 1.2 && P.z > b.min[2] - 1.2 && P.z < b.max[2] + 1.2 && b.max[1] > P.y + 0.1 && b.min[1] < P.y + 2.5);
+  }
+  /** does somebody get away from here, running (or from the 13th on running and jumping) in this one of PIT.ways directions? */
+  pitWay(P, k, guard = false) {
+    const b = new Controller(this.world, this.t), half = PIT.ways / 2, a = (k % half) / half * TAU, jump = k >= half;
+    b.probing = true; b.perks = this.perks; b.reset(P, a); b.unguarded = guard ? 0 : 9;
+    for (let i = 0, x = P.x, z = P.z; i < 90; i++) {
+      b.step({ moveX: Math.sin(a), moveZ: Math.cos(a), gait: 'sprint', jumpPressed: jump && i % 20 === 4, jumpHeld: true }, 1 / 60);
+      if (Math.hypot(b.pos.x - P.x, b.pos.z - P.z) > PIT.out || b.pos.y > P.y + 2 || b.pos.y < P.y - 2) return true;
+      if (!jump && i % 15 === 14) { if (Math.hypot(b.pos.x - x, b.pos.z - z) < 0.02) return false; x = b.pos.x; z = b.pos.z; }
+    }
+    return false;
+  }
+  /** for the server: is this a pit nobody gets out of? */
+  inPit(P) { if (!this.pitNear(P)) return false; for (let k = 0; k < PIT.ways; k++) if (this.pitWay(P, k)) return false; return true; }
+  /** where you come out of a pit: open ground under the sky (or this cave's floor) from which one can walk on; null if there's none */
+  pitExit(P) {
+    const w = this.world, t = this.t, C = w.caves, on = (q) => { for (let k = 0; k < PIT.ways / 2; k++) if (this.pitWay({ ...q, y: q.y + 0.02 }, k)) return true; return false; };
+    if (!(C && C.inBox(P.x, P.z) && C.under(P.x, P.y + 0.9, P.z))) {
+      const roofed = (q) => w.near(q.x, q.z).some((b) => b.min[1] > q.y + 1 && b.min[1] < q.y + 15 && q.x > b.min[0] && q.x < b.max[0] && q.z > b.min[2] && q.z < b.max[2]);
+      return this.nearestDryLand(PIT.far, (q) => !roofed(q) && on(q), P);
+    }
+    for (let r = 1; r <= PIT.cave; r += 0.5) for (let i = 0, n = Math.ceil(r * 8); i < n; i++) {
+      const a = i / n * TAU, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r, y = C.inBox(x, z) ? C.floorBelow(x, z, P.y + 5, 9) : NaN;
+      const room = (px, pz) => { const h = C.floorBelow(px, pz, y + 0.5, 1); return Math.abs(h - y) < 0.35 && [0.2, 0.9, t.height].every((up) => C.under(px, y + up, pz) && !C.solid(px, y + up, pz)); };
+      if (Number.isFinite(y) && [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([ox, oz]) => room(x + ox, z + oz)) && !w.near(x, z).some((b) => x > b.min[0] - t.radius && x < b.max[0] + t.radius && z > b.min[2] - t.radius && z < b.max[2] + t.radius && b.max[1] > y + t.stepHeight && b.min[1] < y + t.height) && on({ x, y, z })) return { x, y, z };
+    }
+    return null;
+  }
+
   // v0.7.354: the nearest dry land you can stand on (flat enough, out of the water, nothing solid there), within
   // CLIMB_OUT.far m, searched in rings out from you; null if there's none
-  nearestDryLand() {
+  nearestDryLand(most = CLIMB_OUT.far, good = null, from = this.pos) {
     const w = this.world, t = this.t, maxS = Math.tan((t.maxSlopeDeg * Math.PI) / 180);
     // from the centimetre you're at: the server knows no more than that and has to come to the same place (L142)
-    const P = { x: Math.round(this.pos.x * 100) / 100, y: Math.round(this.pos.y * 100) / 100, z: Math.round(this.pos.z * 100) / 100 };
+    const P = this.toCm(from);
     const ok = (x, z) => {
       const h = w.terrainHeight(x, z);
       if (!Number.isFinite(h) || Math.tan(w._tSlope || 0) > maxS) return null;
@@ -9546,13 +9615,13 @@ class Controller {
     };
     // the closest, counting each m of height as 2 m of distance (so not straight up a mountain when a beach is nearby)
     let best = null, bestCost = Infinity;
-    for (let r = 1; r <= CLIMB_OUT.far && r < bestCost; r += 1) {
+    for (let r = 1; r <= most && r < bestCost; r += 1) {
       const n = Math.max(8, Math.ceil((2 * Math.PI * r) / 1.0));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2, got = ok(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r);
         if (!got) continue;
         const cost = r + 2 * Math.max(0, got.y - P.y);
-        if (cost < bestCost) { best = got; bestCost = cost; }
+        if (cost < bestCost && (!good || good(got))) { best = got; bestCost = cost; }
       }
     }
     return best;
@@ -9590,6 +9659,7 @@ class Controller {
   guardCliff(px, pz) {
     const w = this.world;
     if (!w.terrain || !w.terrain.heights || this.swimming || this.climbOut || this.below()) return;
+    if (this.unguarded > 0) return;   // L208
     if (this.glide || (this.gliderOk && !this.grounded)) return;   // v0.7.363: with a glider you may jump off and fly
     const wl = this.waterHere();
     if (wl === undefined || this.pos.y < wl + CLIMB_OUT.shore) return;
