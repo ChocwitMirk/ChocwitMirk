@@ -6,7 +6,7 @@ By Levi's Claude and Freddy, put together by Tim.
 - **Dragon lords:** Grizzly says to wait outside the cave for new ones, because they stay away while you stand in it (L186, [1389](https://github.com/ChocwitMirk/ChocwitMirk/pull/1389)).
 - **On CM's server** the page comes in smaller pieces and says when a new version came out ([1388](https://github.com/ChocwitMirk/ChocwitMirk/pull/1388)).
 - Reports: what a level 40 to 55 player earns ([1412](https://github.com/ChocwitMirk/ChocwitMirk/pull/1412)), gold for nine creatures, a question for CM ([1414](https://github.com/ChocwitMirk/ChocwitMirk/pull/1414)), v0.7.530 played by two ([1411](https://github.com/ChocwitMirk/ChocwitMirk/pull/1411)), the five newest quests online ([1389](https://github.com/ChocwitMirk/ChocwitMirk/pull/1389)).
-- Checked: @@CHECKED@@
+- Checked: 1433 of 1433 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `4d700540`. Branch `claude/looting-legends-v0.7.532`.
 
