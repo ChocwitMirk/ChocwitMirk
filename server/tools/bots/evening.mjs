@@ -18,6 +18,7 @@
 //                                                                    restart of the server halfway. Counts whether anything is lost or doubled, and
 //                                                                    compares what the pages show with the server the whole time. Since L177 they
 //                                                                    also switch between their classes in a temple, and cook at a campfire
+//                                                                    and do the quests from level 20 to 60 (L191)
 //   --scenes classes,cook      only these, to try them (L177)
 //
 // To compare two versions, copy the three files evening*.mjs and lag.mjs into the older one's server/tools and run both.
@@ -44,7 +45,7 @@ import { startLag } from '../lag.mjs';
 const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, players: { type: 'string' }, day: { type: 'boolean', default: false }, brawl: { type: 'boolean', default: false }, together: { type: 'boolean', default: false }, snapshots: { type: 'string' }, scenes: { type: 'string' } } });
 if (!(+opt.scene > 5 && +opt.minutes > 0)) { console.error('--scene is the length of a scene in seconds (more than 5), --minutes how long it all takes'); process.exit(1); }
 const STEPS = (opt.players ?? (opt.together ? '20' : opt.brawl ? '30' : opt.day ? '6' : '8')).split(',').map(Number), CROWD = (!!opt.players || opt.brawl) && !opt.together, SIZE = opt.day && !CROWD ? 3 : 4, COUNT = Math.max(...STEPS), SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], MAPS = ['rookgaard', 'island', 'lootalulu', 'homestead', 'newisland'], JOBS = ['fight', 'build', 'fight', 'trade'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
-const SCENES = opt.scenes ? opt.scenes.split(',') : opt.together ? ['fight', 'runes', 'build', 'raid', 'quit', 'mission', 'trade', 'sail', 'classes', 'sleep', 'cook', 'drop'] : ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
+const SCENES = opt.scenes ? opt.scenes.split(',') : opt.together ? ['fight', 'runes', 'build', 'raid', 'quests', 'quit', 'mission', 'trade', 'sail', 'classes', 'sleep', 'quests', 'cook', 'drop'] : ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
 const FIGHT = {
   knight: { reach: 1.3, kind: 'melee', every: 0.6, spells: ['berserk', 'groundshaker', 'whirlwindThrow'] },
   paladin: { reach: 7, kind: 'ranged', move: 'bowShot', every: 1.4, spells: ['etherealSpear', 'divineCaldera'] },
@@ -438,6 +439,47 @@ Object.assign(DO, {
     if (n > 0) add(did, 'roasts', n); else add(bad, 'nothing was cooked');
     if (JSON.stringify(now) !== JSON.stringify(was)) { add(bad, 'food lost or doubled while cooking'); log(`COOK ${JSON.stringify(was)} -> ${JSON.stringify(now)}`); } else add(did, 'food counts right');
     for (const p of ps) { const i = (p.L.bag ?? []).findIndex((id) => food.includes(id)); if (i >= 0) { p.send({ t: 'inv', op: 'use', from: `bag:${i}`, item: p.L.bag[i] }); add(did, 'ate a roast'); } }
+    await sleep(left(end));
+  },
+});
+// L191
+let quest = 0;
+Object.assign(DO, {
+  /** one of the quests from level 25 to 60, all of it: they ask for it, hunt for it together, and hand it in while lines are lost and things are said twice. Every kill counts, and it is paid once */
+  async quests(ps, end) {
+    const ids = ps.map((p) => p.id), on = () => ps.filter((p) => p.on);
+    await Promise.all(ps.map((p) => p.until(() => p.members > 1, 4000)));
+    const { npc, take, pay, id } = await ask('quest', { ids, n: quest++ });
+    for (const p of ps) p.still = true;
+    await sleep(1200);
+    const say = async (p, words) => { for (const [i, w] of ['hi', ...words].entries()) { p.talk = null; p.send({ t: 'npc', npc, say: w, ...(!i && { open: true }) }); if (!(await p.until(() => p.talk, 3000))) return false; } return true; };
+    await Promise.all(ps.map(async (p) => { for (let i = 0; i < 3 && !(p.on && await say(p, take)); i++) await sleep(800); }));
+    const has = await ask('questHunt', { ids });
+    if (has.length < ps.length) { add(bad, 'a quest was not taken', ps.length - has.length); log(`QUEST ${id}: ${has.length} of ${ps.length} took it`); } else add(did, 'quests taken', has.length);
+    for (const p of ps) Object.assign(p, { still: false, fights: true });
+    const far = left(end) - 17000; await sleep(far * 0.4);
+    if (Math.random() < 0.5) await pick(ps).cut(300 + Math.random() * 3000);
+    await sleep(Math.max(0, left(end) - 17000));
+    for (const p of ps) Object.assign(p, { fights: false, still: true });
+    await Promise.all(ps.map((p) => p.until(() => p.on, 4000)));
+    const r = await ask('questBack', { ids });
+    if (r.wrong.length) { add(bad, 'quest counts wrong', r.wrong.length); log(`QUEST COUNTS ${JSON.stringify(r)}`); } else add(did, `quest counts right, kills ${r.kills ? 'made' : 'none'}`);
+    add(did, `quest ${id}`); add(did, 'quest kills', r.kills); add(did, 'quests filled by the hunt alone', r.full);
+    await sleep(1200);
+    // the reward: said twice at once, the line gone right after it, or just before the answer
+    await Promise.all(on().map(async (p) => {
+      const c = Math.random(), last = pay.at(-1);
+      if (!(await say(p, pay.slice(0, -1)))) return;
+      p.talk = null; p.send({ t: 'npc', npc, say: last });
+      if (c < 0.35) { p.send({ t: 'npc', npc, say: last }); p.send({ t: 'npc', npc, say: last }); add(did, 'rewards asked for three times at once'); } else if (c < 0.55) { await p.cut(300 + Math.random() * 1500); add(did, 'rewards asked for as the line went'); } else if (c < 0.75) { await sleep(Math.random() * 60); await p.cut(300 + Math.random() * 1500); add(did, 'rewards asked for as the line went'); } else await p.until(() => p.talk, 2500);
+    }));
+    await sleep(500);
+    const once = await ask('questPaid', { ids });
+    if (once.wrong.length) { add(bad, 'a quest paid wrongly', once.wrong.length); log(`QUEST PAID ${JSON.stringify(once)}`); }
+    // everybody asks again on a good line. Whoever has been paid must not get anything for it (Grizzly may give them his next mission: that is fine)
+    await Promise.all(ps.map(async (p) => { for (let i = 0; i < 3 && !(p.on && await say(p, pay)); i++) await sleep(700); }));
+    const all = await ask('questPaid', { ids, sure: true });
+    if (all.wrong.length) { add(bad, 'a quest not paid exactly once', all.wrong.length); log(`QUEST PAID ${JSON.stringify(all)}`); } else add(did, 'quests paid exactly once', all.paid);
     await sleep(left(end));
   },
 });

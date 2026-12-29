@@ -25,6 +25,7 @@ const GEAR = {
   sorcerer: ['wand of starstorm', 'plate armor', 'leather boots', 'backpack'],
   druid: ['hailstorm rod', 'plate armor', 'leather boots', 'backpack'],
 };
+const WEAK = { sorcerer: 'wand of decay', druid: 'necrotic rod' };   // below level 40
 const CARLIN = { x: -84, z: -221 };   // the square with the fountain
 /** the runes each class throws in a brawl, with the magic level it has here; the first one is for itself */
 const BRAWL = {
@@ -69,15 +70,15 @@ const who = (id) => ctx.players.get(id);
 const put = (s, area, at, r = 4) => { place(ctx, s, { area, ...ctx.world.standSpot(area, at.x + (Math.random() - 0.5) * r, at.z + (Math.random() - 0.5) * r, at.y === undefined ? {} : { y: at.y }) }); };
 
 /** a class, a level, its gear, an almost empty backpack, and no marks or battle from before */
-function ready(s, cls, extra = []) {
+function ready(s, cls, extra = [], level = LEVEL) {
   frail.delete(s.character.id);
   const { expForLevel, findItem } = ctx.game['app/game/inventory.js'], inv = inventoryOf(ctx, s);
   change(ctx, [s], () => {
     if (s.character.vocation !== cls) becomeClass(ctx, s, cls);
-    inv.L.exp = expForLevel(LEVEL); inv.L.mlvl = cls === 'knight' ? 5 : cls === 'paladin' ? 12 : 40;
+    inv.L.exp = expForLevel(level); inv.L.mlvl = cls === 'knight' ? 5 : cls === 'paladin' ? 12 : 40;
     for (const k of ['sword', 'distance', 'shielding']) inv.L.skills[k] = SKILL;
     inv.L.equip = {}; inv.L.bag = []; inv.L.stack = {};
-    for (const name of GEAR[cls]) { const it = findItem(name); inv.L.equip[it.slot] = it.id; }
+    for (const name of level < 40 && WEAK[cls] ? [WEAK[cls], ...GEAR[cls].slice(1)] : GEAR[cls]) { const it = findItem(name); inv.L.equip[it.slot] = it.id; }
     if (cls === 'paladin') inv.give(ARROW, 100);
     for (const [id, n] of extra) inv.give(id, n);
     if (!inv.L.pets?.length) inv.L.pets = [{ id: `p${s.character.id}${cls}`, kind: 'Wolf', exp: 100, skill: 10, tries: 0 }];
@@ -158,6 +159,24 @@ function bring(area, kind, p) {
   while (brought[0]?.until < Date.now()) { const { r, area: a } = brought.shift(); if (!r.dead && !r.gone) ctx.creatures.get(a).remove(r); }
   brought.push({ r: ctx.creatures.get(area).add(kind, p.x, p.z, 0, p.y), area, until: Date.now() + 360_000 });
 }
+
+/** L191: the quests from level 25 on, Grizzly's missions and the townspeople's hunts, with what comes before each. prey: [where it is counted, the creatures, how many] */
+let QUESTS = null;
+function quests() {
+  if (QUESTS) return QUESTS;
+  const { MISSIONS, PREY } = ctx.game['app/game/kitno.js'], { TOWN_HUNTS } = ctx.game['app/game/town-hunts.js'], later = MISSIONS.filter((m) => m.id);
+  QUESTS = [...later.map((m, i) => ({ id: m.id, lvl: m.lvl, exp: m.exp, gold: m.gold, npc: 'Grizzly Adams', area: ['cyclops', 'demon'].includes(m.id) ? 'lootalulu' : 'newisland', did: later.slice(0, i).map((q) => q.id), take: ['mission', 'yes'], pay: ['mission', 'yes'], prey: m.kill.map(([k, n]) => [k, PREY[k].names, n]) })),
+    ...Object.entries(TOWN_HUNTS).map(([id, H]) => ({ id, town: true, lvl: H.lvl, exp: H.exp, gold: H.gold, npc: H.who, area: H.area, did: [], take: [H.word, 'yes'], pay: [H.word], prey: H.hunt.map(([name, , n]) => [name, [name], n]) }))];
+  return QUESTS;
+}
+/** how far somebody is with one of them */
+function questOf(s, Q) {
+  const { data } = inventoryOf(ctx, s);
+  if (Q.town) { const h = data.townHunts?.[Q.id]; return h ? { on: h.s === 1, paid: h.s === 2, count: h.k } : {}; }
+  const k = data.kitno ?? {}; return { on: k.active && k.on === Q.id, paid: !!k.did?.includes(Q.id), count: k.count };
+}
+const purse = (s) => { const inv = inventoryOf(ctx, s); return { exp: inv.L.exp, gold: inv.gold, m: inv.data.kitno?.m ?? 0 }; };
+const beside = (s, area, p, i) => place(ctx, s, { area, ...ctx.world.standSpot(area, p.x + (i % 2 ? 1 : -1), p.z + (i > 1 ? 1 : -1), { y: p.y, allowRoof: true, keepY: true }) });
 
 const DO = {
   stranger: ({ n }) => login(`stranger_${n}`),
@@ -327,6 +346,71 @@ const DO = {
     for (const id of ids) { const s = who(id); if (!s) continue; const has = kitnoOf(ctx, s).s.count; for (const [q, need] of [['troll', 20], ['orc', 10]]) if ((has[q] || 0) < Math.min(need, M.least[id][q] || 0) || (has[q] || 0) > (M.most[id][q] || 0)) wrong.push([id, q, has[q] || 0, M.least[id][q] || 0, M.most[id][q] || 0]); }
     return { kills: M.kills, wrong };
   },
+  /** L191: one of the quests from level 25 to 60, for a whole party beside whoever gives it. Nobody has it yet, and everything that comes before it is done */
+  quest({ ids, n }) {
+    const Q = quests()[n % quests().length], { TOWN_HUNTS } = ctx.game['app/game/town-hunts.js'];
+    const area = [...ctx.world.areas.keys()].find((a) => npcsIn(ctx, a)?.get(Q.npc)), p = npcsIn(ctx, area).get(Q.npc);
+    ids.forEach((id, i) => {
+      const s = who(id); if (!s) return;
+      ready(s, CLASSES[i % 4], [[GOLD, 30]], Q.lvl); healed.add(id);
+      change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.kitno = { m: 5 + Q.did.length, did: Q.did, active: false, count: {} }; inv.data.townHunts = TOWN_HUNTS[Q.id]?.after ? { [TOWN_HUNTS[Q.id].after]: { s: 2, k: {} } } : {}; inv.changed(); });
+      beside(s, area, p, i);
+    });
+    hunts.set(ids[0], { Q, area, p, seed: {}, least: {}, most: {}, kills: 0, seen() {} });
+    return { npc: Q.npc, take: Q.take, pay: Q.pay, id: Q.id };
+  },
+  /** who has it now; they go where its creatures live, a few short of what is asked. Those are weak here, or a scene would be over before the hunt */
+  questHunt({ ids }) {
+    const M = hunts.get(ids[0]); if (!M) return null;
+    const { Q } = M, C = ctx.creatures.get(Q.area), { PARTY_NEAR } = ctx.game['app/net/party.js'], names = Q.prey.map((q) => q[1][0]), lairs = C.slots.filter((s) => names.includes(s.kind)), at = lairs[(turn += 37) % lairs.length], has = [];
+    for (const [i, id] of ids.entries()) {
+      const s = who(id), taken = s && questOf(s, Q); if (!taken?.on) continue;
+      has.push(id); healed.add(id); M.seed[id] = {}; M.least[id] = {}; M.most[id] = {};
+      change(ctx, [s], () => { for (const [key, , need] of Q.prey) { const seed = M.seed[id][key] = Math.max(0, need - 2 - i); if (seed) taken.count[key] = seed; } inventoryOf(ctx, s).changed(); });
+      place(ctx, s, { area: Q.area, ...ctx.world.standSpot(Q.area, at.x + (i % 2) * 1.5, at.z + (i >> 1) * 1.5, { y: at.y }) });
+    }
+    for (const q of Q.prey) for (let i = 0; i < 6; i++) bring(Q.area, q[1][i % q[1].length], ctx.world.standSpot(Q.area, at.x + Math.cos(i) * 5, at.z + Math.sin(i) * 5, { y: at.y }));
+    for (const c of C.all) if (names.includes(c.kind) && Math.hypot(c.x - at.x, c.z - at.z) < 40) c.hp = Math.min(c.hp, 150);
+    M.seen = (creature, killer) => {
+      const k = killer?.character?.id, prey = Q.prey.find((q) => q[1].includes(creature.def?.name))?.[0];
+      if (!ids.includes(k) || !prey || creature.friend || killer.area !== Q.area) return;
+      M.kills++;
+      for (const id of has) { const s = who(id), d = id === k ? 0 : s && s.area === killer.area && ctx.party.same(k, id) ? Math.hypot(s.pos.x - killer.pos.x, s.pos.z - killer.pos.z) : Infinity; if (d <= PARTY_NEAR + 0.5) M.most[id][prey] = (M.most[id][prey] || 0) + 1; if (d <= PARTY_NEAR - 0.5) M.least[id][prey] = (M.least[id][prey] || 0) + 1; }
+    };
+    return has;
+  },
+  /** the hunt is over: does everybody have what they should? What is still missing is given, and they are back beside whoever pays */
+  questBack({ ids }) {
+    const M = hunts.get(ids[0]); if (!M) return null;
+    const { Q } = M, wrong = [], before = {}; let full = 0; M.seen = () => {};
+    for (const [i, id] of ids.entries()) {
+      const s = who(id), st = s && questOf(s, Q); if (!st?.on || !M.seed[id]) continue;
+      for (const [key, , need] of Q.prey) { const n = st.count[key] || 0, a = Math.min(need, M.seed[id][key] + (M.least[id][key] || 0)), b = Math.min(need, M.seed[id][key] + (M.most[id][key] || 0)); if (n < a || n > b) wrong.push([Q.id, id, key, n, a, b]); }
+      full += Q.prey.every(([key, , need]) => st.count[key] >= need);
+      ready(s, s.character.vocation, [[GOLD, 30]], Q.lvl); healed.add(id);
+      change(ctx, [s], () => { const now = questOf(s, Q); for (const [key, , need] of Q.prey) now.count[key] = need; inventoryOf(ctx, s).changed(); });
+      beside(s, M.area, M.p, i); before[id] = purse(s);
+    }
+    M.before = before;
+    return { wrong, kills: M.kills, full, there: Object.keys(before).map(Number) };
+  },
+  /** paid exactly once? `sure`: they have asked again on a good line, so everybody must have it */
+  questPaid({ ids, sure }) {
+    const M = hunts.get(ids[0]); if (!M?.before) return null;
+    const wrong = []; let paid = 0;
+    for (const [id, a] of Object.entries(M.before)) {
+      const s = who(+id); if (!s) { if (sure) wrong.push([M.Q.id, +id, 'away']); continue; }
+      const b = purse(s), got = [b.exp - a.exp, b.gold - a.gold, b.m - a.m], all = [M.Q.exp, M.Q.gold, M.Q.town ? 0 : 1], st = questOf(s, M.Q);
+      if (st.paid && got.join() === all.join()) paid++; else if (sure || st.paid || got.some(Boolean)) wrong.push([M.Q.id, +id, got, all, st.paid, s.character.vocation, s.character.level]);
+    }
+    if (sure) hunts.delete(ids[0]);
+    return { paid, wrong };
+  },
+  /** the two pages have the same quest, still to do, so what they count can be compared */
+  pageQuest({ names, id }) {
+    const M = [...hunts.entries()].find(([k]) => k === id)?.[1]; if (!M?.Q) return;
+    for (const s of ctx.players.values()) if (names.includes(s.character.name)) change(ctx, [s], () => { const { data } = inventoryOf(ctx, s), { Q } = M; if (Q.town) (data.townHunts ||= {})[Q.id] = { s: 1, k: {} }; else data.kitno = { m: 5 + Q.did.length, did: Q.did, on: Q.id, active: true, count: {} }; inventoryOf(ctx, s).changed(); });
+  },
   /** L177: in Svargrond's temple, each with every class behind them. `apart`: what belongs to each class alone */
   classes({ ids }) {
     const [, x, y, z] = ctx.game['app/game/zones.js'].TEMPLES.lootalulu.find((t) => t[0] === 'Svargrond');
@@ -364,7 +448,7 @@ const DO = {
     const s = [...ctx.players.values()].find((q) => q.character.name === name);
     if (!s) return null;
     const { L, data } = inventoryOf(ctx, s), P = s.pos, near = (q, r) => Math.hypot(q.x - P.x, q.z - P.z) < r;
-    return { seq: s.seq, refused: s.motion?.refused, area: s.area, dead: !!s.dead, pos: [P.x, P.y, P.z], hp: Math.min(s.character.hp, maxHp(s.character, ctx)), L, chest: data.chest, kitno: data.kitno,
+    return { seq: s.seq, refused: s.motion?.refused, area: s.area, dead: !!s.dead, pos: [P.x, P.y, P.z], hp: Math.min(s.character.hp, maxHp(s.character, ctx)), L, chest: data.chest, kitno: data.kitno, hunts: data.townHunts,
       pieces: ctx.buildings.pieces(s.area).filter((q) => near(q, 80)).map((q) => [q.id, q.kind, !!q.open]), asleep: [...ctx.creatures.get(s.area).all].filter((c) => c.asleep).map((c) => c.nid), allPieces: ctx.buildings.pieces(s.area).map((q) => q.id),
       wild: [...ctx.creatures.get(s.area).all].filter((c) => !c.dead && c.hp > 0 && !c.asleep && near(c, 100)).map((c) => [c.nid, c.kind, c.x, c.y, c.z, 100 * c.hp / c.maxHp]),
       items: ctx.db.worldObjects.forArea(s.area).filter((o) => o.kind === 'item' && !o.data.unseen && near(o.data, 25)).map((o) => [o.id, o.data.item, o.data.n]),
