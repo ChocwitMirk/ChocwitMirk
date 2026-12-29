@@ -13,3 +13,8 @@ export function rob(r, { x, y, z }) {
   if (!r.carrying) throw new Error('it took nothing');
   return r.carrying;
 }
+
+/** a raider put somewhere else that finds its way anew from there (L199). Otherwise it first walks all the way back to the next stretch of its old one */
+export function putAt(r, { x, y, z }) {
+  Object.assign(r, { x, y, z, bumped: null, breach: null, shut: false, way: null, wayTo: null, wayT: 0, again: false, detour: null, wayOut: null, giveUp: null, stuckN: 0, huntX: undefined, huntZ: undefined });
+}

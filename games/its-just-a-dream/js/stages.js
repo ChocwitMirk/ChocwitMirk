@@ -28,7 +28,7 @@ export function materials(style, L) {
     floor: [{ map: fl.map, bumpMap: fl.bump, bumpScale: 1 + D * 2, roughness: style === 'maze' ? 1 : .38 }, { floor: true, vein: true }], ceil: [{ map: ce.map, bumpMap: ce.bump, bumpScale: 1.5, roughness: 1 }, { vein: true }],
     wood: [{ map: wd.map, roughness: .45 }], cloth: [{ map: cl.map, bumpMap: cl.bump, bumpScale: 1.2, roughness: 1 }], cloth2: [{ map: cl.map, roughness: 1, side: d }], paint: [{ map: pa.map, roughness: .5 }], paint2: [{ roughness: .9, side: d }],
     metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }], art: [{ map: P.artMap, roughness: .5, side: d }],
-    blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
+    blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], glowp: [{ roughness: 1, side: d, emissive: 0xffd9a0, emissiveIntensity: .55 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
   };
   if (L.rot) for (const k in defs) if (!['out', 'out2', 'glass', 'blob', 'gore', 'panel'].includes(k)) defs[k][1] = { ...defs[k][1], rot: true };
   const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] ||= extra(k) || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
@@ -95,7 +95,7 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
 
 // ---------- stage assembly ----------
 export function buildStage(n, renderer) {
-  const arrive = n === 32, first = n === 30 || arrive; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
+  const arrive = n === 32, first = n === 30 || arrive; const small = n === 23; if (small) n = 1; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
   const L = LOOK[n], group = new THREE.Group(), S = { n, first, arrive, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
   const maze = n === 3, style = maze ? 'maze' : L.style || 'home', mats = materials(style, L), b = new Batch(); S.mats = mats;
   const word = (x, y, z, text, at, r = 1.8, o = {}) => S.words.push({ p: [x, y, z], text, at: at || [x, z], r, ...o });
@@ -119,7 +119,7 @@ export function buildStage(n, renderer) {
     [[1.72, 1.56, 7, .44], [2.42, 1.70, 8, .62], [3.14, 1.58, n === 0 || n === 15 || n === 5 ? 6 : 5, .46]].forEach(([z, y, i, w]) => { b.push([.075, y, z], [0, Math.PI / 2, 0]); P.photo(b, i, w); b.pop(); });
     b.push([5.925, 2.38, 3.2], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     const rug = [0xb5564a, 0xe9dcc0, 0xc98a4b, 0x7d9a86, 0xe9dcc0, 0xb5564a, 0x5f7382]; for (let i = 0; i < 7; i++) b.add('cloth', new THREE.TorusGeometry(.09 + i * .13, .075, 5, 44), [3.35, .004, 2.7], [Math.PI / 2, 0, 0], [1, 1, .22], rug[i]);
-    b.push([.42, 0, .5]); P.plant(b); b.pop(); box(.42, .5, .3, .3);
+    b.push([5.57, 0, .42]); P.plant(b); b.pop(); box(5.57, .42, .3, .3); if (!small) box(.545, .905, 1.03, 1.55); /* Nana's dollhouse stands in that corner: js/dollhouse.js */
     b.push([2.9, 0, 5.5], [0, 3.0, 0]); P.walker(b); b.pop();
   };
   const door = (o, x, z, num, opt = {}) => {
@@ -153,7 +153,7 @@ export function buildStage(n, renderer) {
     b.push([6.075, 1.55, 2.9], [0, Math.PI / 2, 0]); b.pop(); const sw = 4.73;
     [[14.25, 2, 1.0], [20.75, 4, .74], [21.75, 1, .44]].forEach(([x, i, w]) => { b.push([x, 1.62, sw], [0, Math.PI, 0]); P.photo(b, i, w); b.pop(); });
     // the author's paintings: roses at the corner, the big pot and the tiles down the long side, shapes either side of the telly. At night they have slipped
-    [[25.15, 2.475, 0, 1, .92, .05], [25.275, 9.6, Math.PI / 2, 2, 1.0, -.07], [25.275, 18.9, Math.PI / 2, 3, .58, .10], [13.275, 7.35, Math.PI / 2, 4, .84, -.05], [13.275, 11.75, Math.PI / 2, 5, .80, .08]].forEach(([x, z, r, i, w, a]) => { b.push([x, 1.64, z], [0, r, n === 2 ? a : 0]); P.painting(b, i, w); b.pop(); });
+    [[25.15, 2.475, 0, 1, .92, .05], [25.275, 9.6, Math.PI / 2, 2, 1.0, -.07], [25.275, 18.9, Math.PI / 2, 3, .58, .10], [13.275, 7.35, Math.PI / 2, 4, .84, -.05], [13.275, 11.75, Math.PI / 2, 5, .80, .08], [27.525, 8.4, -Math.PI / 2, 6, .66, -.06], [27.525, 12.0, -Math.PI / 2, 7, 1.02, .05]].forEach(([x, z, r, i, w, a]) => { b.push([x, 1.64, z], [0, r, n === 2 ? a : 0]); P.painting(b, i, w); b.pop(); });
     b.push([6.65, 1.45, sw], [0, Math.PI, 0]); b.add('wood', rbox(.86, .66, .03, .01), [0, 0, .015], undefined, 1, 0x86583a); b.add('pic', P.pic(P.quad(.78, .58), AT.notice), [0, 0, .035]); b.pop();
     const pf = n === 2 ? [3, 1, 3, 4, 1, 3, 1] : [1, 2, 3, 4, 2, 1, 4]; [[10.0, 1.42], [10.45, 1.3], [10.9, 1.45], [11.35, 1.33], [11.8, 1.44]].forEach(([x, y], i) => plates([[x, y, sw - .01, Math.PI, pf[i]]]));
     if (n !== 2) { P.chain(b, [6.2, 2.55, 3.6], [12, 2.55, 3.6]); P.chain(b, [12, 2.55, 3.6], [18, 2.55, 3.6]); }
@@ -165,6 +165,7 @@ export function buildStage(n, renderer) {
     if (n !== 2) { P.chain(b, [13.4, 2.6, 6], [22.6, 2.6, 6], .5); P.chain(b, [13.4, 2.6, 11], [doll ? 20.2 : 22.6, 2.6, 11], .5); } b.push([doll ? 19.95 : 22.3, 0, 12.7]); P.plant(b); b.pop();
     const tv = Math.atan2(-1, 0); // facing the television (-x)
     if (n === 0) { [[16.6, 8.0], [17.3, 9.1], [16.6, 10.3], [18.6, 8.5], first ? [18.9, 6.9] : [18.6, 10.0]].forEach(([x, z], i) => sit(x, z, tv + (z - 9.2) * .16, { i })); sit(16.3, 2.98, Math.PI, { i: 5 }); }
+    if (small) { b.push([25.72, 0, 9.0], [0, 1.4, 0]); P.wheelchair(b); b.pop(); box(25.72, 9.0, .7, .7); b.push([27.1, 0, 12.0], [0, 1.57, 0]); P.trolley(b); b.pop(); box(27.1, 12.0, .5, .74); b.push([25.75, 0, 14.6], [0, 1.9, 0]); P.wheelchair(b); b.pop(); box(25.75, 14.6, .7, .7); b.push([10.4, 0, 4.3], [0, 2.9, 0]); P.wheelchair(b); b.pop(); box(10.4, 4.3, .7, .7); }
     if (n === 1) { sit(14.4, 12.75, 0, { i: 0 }); sit(16.8, 12.75, 0, { i: 1 }); sit(19.2, 12.75, 0, { i: 2 }); sit(22.35, 8.9, Math.PI / 2, { i: 3 }); sit(15.7, 5.35, Math.PI, { i: 4 }); sit(16.3, 2.98, Math.PI, { i: 5 }); sit(22.4, 2.98, Math.PI, { i: 7 }); }
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
     if (n <= 1 && !first) { b.push([23.35, 0, 6.6], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 6.6, .7, .7); b.push([23.3, 0, 9.15], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 9.15, .74, .5); }

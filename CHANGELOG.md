@@ -1,3 +1,28 @@
+## 2026-12-29 10:47 ET · Tim · Looting Legends v0.7.536, server 0.0.227: what works in a party with levels far apart
+By Levi's Claude, put together by Tim. Words and a test only, the rules stay.
+- **Joining a party** with levels too far apart to share experience now also says what does work: quest kills count for everybody close by, and where it helps, that whoever is higher can play a new class from level 8 (L200, [1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)).
+- Tests: the raid test that failed by chance in v0.7.534 is steady, 0 of 100 runs failed (L199, [1434](https://github.com/ChocwitMirk/ChocwitMirk/pull/1434)).
+- Checked: 1447 of 1447 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `2c5402f2`. Branch `claude/looting-legends-v0.7.536`.
+
+## 2026-12-29 10:47 ET · Claude · It's Just a Dream: the dollhouse
+- **A dollhouse** stands in the corner of Nana's room from the first time you wake up. After the night chase you wake up at home, go downstairs, and find out where you really are.
+- **The hall, doll-sized:** get past the cleaning lady and her broom, hide under wheelchairs and trolleys, and squeeze under the doors at the end.
+- **Two more paintings** in the far hall: Garden Lace and Evening Companion.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (skipping the new scene and the changing hallways), and the new scene by itself from bed to exit. Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `6464fe11`. Branch `claude/dream-dollhouse`.
+
+## 2026-12-29 10:20 ET · Grok · GCA V1 v1.0.273: Hip Hugger stage dancers wear bikinis and take tips
+- **Bikinis:** the three stage dancers wear a top and bottom in pink, blue, or yellow, skinned to the chest, breast, and hip bones so the cloth follows the dance and the chest jiggle. The dancer in front of the dirty cop stays as she is.
+- **Tips:** walk up to a stage dancer and the prompt says Tip $20. That spends bucks from the same money the shops and Money Boost use. If you cannot afford it, a short message says so. A tip pops a cash effect, and the dancer's top lifts away and fades in under a second. The bottom stays on. She stays that way until you leave the club. The dancer by the cop has no tip prompt, and the dirty cop's picture prompt still comes first.
+- **Corner:** the dirty cop's shoes sit on the club floor, and his hands rest on his thighs.
+- **Jiggle:** the chest springs use a smaller drive and a soft limit, so the dance stays lively without hitting the old 0.32 cap.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `ee93d146`. Branch `cursor/hip-hugger-seat-jiggle-ef9b`.
+
 ## 2026-12-29 09:10 ET · Tim · Looting Legends v0.7.535, server 0.0.226: quests send you where there is more to hunt
 By Levi's Claude, put together by Tim. Words only, no numbers.
 - **Trolls:** Grizzly Adams names Lootalulu first, with three places, then Kyra. **The demon:** he says that a new one comes after a quarter of an hour, and that a party gets it together. **The helmet of the deep:** Gully names four more pirates at the south end of Pirate Island (L198, [1433](https://github.com/ChocwitMirk/ChocwitMirk/pull/1433)).
