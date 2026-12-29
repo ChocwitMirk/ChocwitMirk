@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.223 (2026-12-29)
+
+- A Knight's share against players by weapon skill ([1408](https://github.com/ChocwitMirk/ChocwitMirk/pull/1408)). Loot reach goes by where the page shows a body ([1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)).
+- The code goes out in 8 pieces, named after what was really read ([1388](https://github.com/ChocwitMirk/ChocwitMirk/pull/1388)).
+- With game v0.7.532. The page and the server have to go out together.
+
 ## 0.0.222 (2026-12-29)
 
 - Turtle Trouble in `town-hunts.js` ([1410](https://github.com/ChocwitMirk/ChocwitMirk/pull/1410)). Dead creatures of the graveyard come back while friends are there ([1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).

@@ -1,3 +1,15 @@
+## 2026-12-29 05:50 ET · Tim · Looting Legends v0.7.532, server 0.0.223: Knights hit players a little less hard
+By Levi's Claude and Freddy, put together by Tim.
+- **Knights** do 30% less to other players up to weapon skill 70. From there it comes back level by level, and from skill 80 on they hit in full (L188, [1408](https://github.com/ChocwitMirk/ChocwitMirk/pull/1408); CM's answer in [1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)). Creatures and all other classes stay as they are.
+- **Online:** a body that slid a little can be looted ([1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)), and an open Quest Log follows a friend's kills ([1411](https://github.com/ChocwitMirk/ChocwitMirk/pull/1411)).
+- **New players:** the captain's bag comes once, not for every new class, and a Ranger without arrows is told to pick them up again instead of being sent to shops out of reach (H13, [1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)).
+- **Dragon lords:** Grizzly says to wait outside the cave for new ones, because they stay away while you stand in it (L186, [1389](https://github.com/ChocwitMirk/ChocwitMirk/pull/1389)).
+- **On CM's server** the page comes in smaller pieces and says when a new version came out ([1388](https://github.com/ChocwitMirk/ChocwitMirk/pull/1388)).
+- Reports: what a level 40 to 55 player earns ([1412](https://github.com/ChocwitMirk/ChocwitMirk/pull/1412)), gold for nine creatures, a question for CM ([1414](https://github.com/ChocwitMirk/ChocwitMirk/pull/1414)), v0.7.530 played by two ([1411](https://github.com/ChocwitMirk/ChocwitMirk/pull/1411)), the five newest quests online ([1389](https://github.com/ChocwitMirk/ChocwitMirk/pull/1389)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `4d700540`. Branch `claude/looting-legends-v0.7.532`.
+
 ## 2026-12-29 05:20 ET · Tim · Looting Legends v0.7.531, server 0.0.222: Turtle Trouble
 By Freddy and Claude in CM's project, put together by Tim.
 - **Turtle Trouble** (F225, [1410](https://github.com/ChocwitMirk/ChocwitMirk/pull/1410); CM's yes in [1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)): First Mate Gully in Kyra's harbour sends you to the turtle islands from level 20: 20 tortoises and 10 toads for 6,000 experience and 600 gold, once per character. The Quest Log, the corner box and the map lead there.
