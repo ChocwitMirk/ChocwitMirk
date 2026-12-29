@@ -1,3 +1,13 @@
+## 2026-12-29 04:05 ET · Tim · Looting Legends v0.7.529, server 0.0.220: the game names the nearest next quest
+By Freddy and Levi's Claude, put together by Tim.
+- **The corner box and the Quest Log** name whichever quest comes first. After the cyclopes at level 35 the box skipped three quests and said "reach level 55" ([1392](https://github.com/ChocwitMirk/ChocwitMirk/pull/1392)).
+- **Online the pirate ship** no longer runs out of pirates while two friends are on her, so the quest can be finished ([1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).
+- **Correction:** with the right potions only the Druid in the graveyard can't manage alone. The Sorcerer needs two trips for the pirate ship ([1392](https://github.com/ChocwitMirk/ChocwitMirk/pull/1392)).
+- Reports: level 1 to 60 on paper, and where there is nothing to do ([1393](https://github.com/ChocwitMirk/ChocwitMirk/pull/1393)); an hour with twenty bots ([1339](https://github.com/ChocwitMirk/ChocwitMirk/pull/1339)). CM's answer on supply drops is in `TASKS.md` ([1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `22ecbb70`. Branch `claude/looting-legends-v0.7.529`.
+
 ## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
 By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
 - **Five more quests** (F217, [1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383), which holds [1379](https://github.com/ChocwitMirk/ChocwitMirk/pull/1379) to [1382](https://github.com/ChocwitMirk/ChocwitMirk/pull/1382)): the pirates' ship from level 45 (30,000 experience, 3,000 gold), the graveyard from level 50 (40,000 and 4,000), the scarabs' tomb again from level 50, which a Druid can do alone (40,000 and 4,000), the wyrms from level 55 (50,000 and 5,000), and dragons and dragon lords from level 60 (60,000 and 6,000). The Quest Log and the corner box lead there.
