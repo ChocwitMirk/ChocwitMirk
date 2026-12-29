@@ -53,3 +53,35 @@ test('online, a fight with a big creature has its music, from the last blow on e
   const fight = new Function('hud', 'health', 'creatures', 'ctrl', 'MONSTERS', 'performance', `${code}\nreturn inBigFight;`)({ started: true }, {}, { list: [foe] }, { pos: { x: 0, y: 0, z: 0 } }, { Dragon: { experience: 700 } }, { now: () => 100000 });
   assert.equal(fight(), false); foe.fightT = 95; assert.equal(fight(), true); foe.fightT = 80; assert.equal(fight(), false); foe.aggro = true; assert.equal(fight(), true);
 });
+
+// F227
+test('a quest: taking it has a small sound, the last kill too, and only its end has the tune', () => {
+  const fx = [], page1 = (from, to) => { const i = page.indexOf(from); assert.ok(i > 0, from); return page.slice(i, page.indexOf(to, i)); };
+  const code = page1('const questsReady = ', '/** shows what a kill') + page1('function killNote(', '\n');
+  const { TOWN_HUNTS, huntReady, huntKill } = modules['app/game/town-hunts.js'], inv = { level: 20, data: { townHunts: { turtles: { s: 1, k: { Tortoise: 19, Toad: 10 } } } } };
+  const kitno = { s: { active: false }, done: () => true };
+  const g = new Function('kitno', 'helmetState', 'helmetReady', 'inv', 'TOWN_HUNTS', 'townHuntReady', 'setTimeout', 'hud', 'itemSound', `${code}\nreturn { questsReady, killNote };`)(
+    kitno, () => ({ s: 0 }), () => false, inv, TOWN_HUNTS, huntReady, (f) => f(), { toast: (t) => fx.push(t) }, () => fx.push('sound'));
+  assert.equal(g.questsReady(), 0);
+  const said = huntKill(inv, 'newisland', 'Tortoise'); g.killNote(said, 2, 900, g.questsReady() > 0);
+  assert.deepEqual(fx, ['That was the last one. Tell First Mate Gully!', 'sound']);
+  kitno.s.active = true; assert.equal(g.questsReady(), 2, 'Grizzly\'s mission counts too');
+  inv.data.townHunts.turtles.s = 2; kitno.s.active = false; assert.equal(g.questsReady(), 0, 'paid');
+  const talk = page1("  if (topic.startsWith('hq-helmet')) {", "  const s = hqState(), lv"); 
+  assert.equal(talk.split('if (r.exp) questSound(); else itemSound();').length, 3, 'the helmet and the townspeople\'s hunts');
+});
+
+test('the tune of a new level waits until the quest\'s tune is over', () => {
+  const at = page.indexOf('function questTuneLeft()'), code = page.slice(at, page.indexOf('\n', at)), sfx = { last: {}, buf: { quest_complete: { duration: 2.1 } }, ctx: { currentTime: 10 } };
+  const left = new Function('sfx', `${code}\nreturn questTuneLeft;`)(sfx);
+  assert.equal(left(), 0); sfx.last.quest_complete = 9.9; assert.ok(Math.abs(left() - 1.7) < 1e-9); sfx.ctx.currentTime = 30; assert.equal(left(), 0);
+  sfx.buf = {}; assert.equal(left(), 0, 'not loaded');
+});
+
+test('online Grizzly Adams speaks: his line comes with the names of the clips, and only names', () => {
+  const { ServerItems } = modules['app/net/server-items.js'], heard = [], n = { name: 'Grizzly Adams', def: {}, node: null };
+  const items = Object.assign(Object.create(ServerItems.prototype), { _news: (f) => f(), npcs: { talking: n, playerName: () => 'Astrid', npcSay: (_, text, voice) => heard.push(voice) } });
+  const say = (voice) => { items.npcsay({ npc: n.name, text: 'x', choices: [], voice }); return heard.at(-1); };
+  assert.deepEqual(say(['grizzly_ten', 'grizzly_rats']), ['grizzly_ten', 'grizzly_rats']);
+  for (const bad of [undefined, 'grizzly_ten', ['../../x'], [{}]]) assert.ok(!say(bad), JSON.stringify(bad));
+});
