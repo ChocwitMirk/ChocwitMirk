@@ -54987,7 +54987,10 @@ class PvP {
   /** a blow from `a` at `b`: the fight goes on, or `a` begins one */
   blow(a, b) { const [x, y] = this.began(b, a) ? [b, a] : [a, b], r = this.rec(x); (r.first || (r.first = {}))[y] = clock.now() + PVP_CONFIG.whiteSecs; }
   /** one of them died, so that fight is over: whoever strikes next begins a new one */
-  fightOver(a, b) { for (const [x, y] of [[a, b], [b, a]]) { const r = this.recs.get(x); if (r && r.first) delete r.first[y]; } }
+  fightOver(a, b) { for (const [x, y] of [[a, b], [b, a]]) { const r = this.recs.get(x); if (r) { delete r.aggro[y]; if (r.first) delete r.first[y]; } } }
+  /** a blow within a party (friendly fire): no eyes glow. L180: whoever struck first and then leaves the party is still the one who attacked,
+   *  and hitting back is self-defence. It made a murderer of whoever was struck */
+  friendly(a, b) { this.blow(a, b); if (this.began(a, b)) this.rec(a).aggro[b] = clock.now() + PVP_CONFIG.whiteSecs; }
   // has `a` attacked `b` recently (so b hitting back is self-defence)?
   attacked(a, b) { const r = this.recs.get(a); return !!(r && r.aggro[b] && r.aggro[b] > clock.now()); }
 

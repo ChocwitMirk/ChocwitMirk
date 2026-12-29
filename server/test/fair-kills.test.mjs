@@ -97,6 +97,23 @@ test('online: an attacker found asleep, and a friend who struck first', { timeou
   ctx.party = party;
 });
 
+test('online: a friend who strikes first and then leaves the party is the attacker (L180)', { timeout: 60000 }, async (t) => {
+  const { ctx, person, hit, kill, up } = await world(t), anna = await person('Anna', 0), bert = await person('Bert', 1), { party } = ctx;
+  const friends = (on) => { ctx.party = on ? { ...party, same: () => true, friendlyFire: () => true } : party; };
+  friends(true); hit(bert, anna); assert.equal(ctx.pvp.marked(bert.me), false, 'no eyes within a party');
+  friends(false); hit(anna, bert);
+  assert.equal(ctx.pvp.marked(anna.me), false, 'hitting back is self-defence');
+  await kill(anna, bert); await until('told', () => anna.said(/they attacked you first/));
+  assert.ok(!anna.said(/murdered|shut to you/)); assert.equal(ctx.pvp.barred(anna.me), false);
+  // the other way round: whoever struck first gets nothing from having left
+  await up(bert); friends(true); hit(anna, bert); hit(bert, anna); friends(false); await kill(anna, bert);
+  await until('a murder', () => anna.said(/You murdered Bert/));
+  ctx.game['app/game/clock.js'].clock.play += 90000;
+  // and a kill within the party ends it: the next blow outside is an attack
+  await up(bert); friends(true); hit(bert, anna); await kill(anna, bert); friends(false); await up(bert); hit(anna, bert);
+  assert.equal(ctx.pvp.marked(anna.me), true);
+});
+
 test('the page says so: the rules, and the line with the red eyes', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
   const cut = (from, to) => { const at = page.indexOf(from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at) + to.length); };
