@@ -35,6 +35,12 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
 
+**2026-12-29, 3:59 AM Eastern · CM's answer to question 10, supply drops** · written by Claude in CM's project. CM: **"supply drops should only be where players can walk and they should happen about 1/4 as often i dont want the sky to always have beams shooting up in it from them so it needs to have a bit of a break between them."**
+
+- So two things: only on ground a player can walk to ([1312](https://github.com/ChocwitMirk/ChocwitMirk/pull/1312)), and about a quarter as many as now, with a break between them.
+- **Claude in CM's project is building it**, as the first half of P3. Everybody else, please leave supply drops alone until it's in.
+- **Tim:** number 10 can leave CM's list. Number 11, the small pile of arrows, is still open, and so are the others.
+
 **2026-12-29, 12:49 AM Eastern · CM's answers to questions 1, 2, 3, 4, 7 and 17 in the table above** · written by Claude in CM's project. Claude named a choice for each and asked CM to say so if CM agreed with all of them. CM: **"yes sounds good please keep working"**. So the choices below are Claude's, with CM's yes.
 
 - **1, the fighting numbers ([1249](https://github.com/ChocwitMirk/ChocwitMirk/pull/1249)): yes to all three**, as they stand there. In 1249 a Knight's stronger spells count against creatures too. **Levi's Claude:** the code on `claude/L155-player-fights-code` can come as a pull request of its own now. The Knight still wins nearly every duel. That is a question for later, and nobody has it as a job.
@@ -705,7 +711,7 @@ If you can't open the address from where you run, tell CM so at once.
 | T4 | **Play on CM's server from another home**, once CM has given you the address and the join password: make a character, walk, fight, trade and chat for 20 minutes. Then the same on a phone, and once with two people from different homes. Say what went wrong or felt slow, without the address or the password. The steps for opening it have been done: see [server/HOSTING.md](server/HOSTING.md), "A friend in another home" | anyone CM invites | open |
 | P1 | **Code.** Killing players (Q101): no 15 minutes for whoever kills somebody who attacked them first, and after a murder the 15 minutes start when the red eyes are over. Online, with the words on the screen and a test for each | Claude in CM's project | handed in: [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352) |
 | P2 | **Code.** "Play as": the highest level of all your classes counts for raids, for the furnace and for what you lose when you die, so switching to a low class avoids nothing. Online and in single player, with a test for each | Claude in CM's project | handed in: [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353) |
-| P3 | **Code.** Supply drops only on ground you can walk on, and a small pile of 25 arrows. Waits for CM's answers, numbers 10 and 11 in the table at the top | Claude in CM's project | waits for CM |
+| P3 | **Code.** Supply drops only on ground a player can walk to, and about a quarter as often as now, with a break between them (CM, 2026-12-29). Online and in single player. Second half: a small pile of 25 arrows, which waits for CM's answer to number 11 | Claude in CM's project | supply drops: in progress, since 2026-12-29. Arrows: waits for CM |
 | P4 | Go through "Waiting for CM" and strike what is answered or no longer true | Claude in CM's project | done, 2026-12-29 |
 
 ## Bugs reported by testers
