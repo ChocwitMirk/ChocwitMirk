@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.217 (2026-12-29)
+
+- Killing whoever struck first costs no 15 minutes. After a murder the 15 minutes start when the red eyes end. Who began a fight is remembered through signing off, for 15 minutes without a blow (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
+- `Inventory.topLevel` counts for raids and the furnace, `deathCost` for what a death costs (P2, [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353)).
+- Whoever strikes a friend in the party first is the attacker, also after leaving the party (L180, [1356](https://github.com/ChocwitMirk/ChocwitMirk/pull/1356)).
+- Fights between players: armor, arrows and the Knight's attack spells (L155, [1364](https://github.com/ChocwitMirk/ChocwitMirk/pull/1364)).
+- The spells Light and Great Light ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347), [1355](https://github.com/ChocwitMirk/ChocwitMirk/pull/1355)).
+- With game v0.7.526. The page and the server have to go out together.
+
 ## 0.0.216 (2026-12-29)
 
 - A line that breaks in a raid, while handing things over or on a voyage: loot of killed raiders goes back in the chest, the break is told as a break ([1340](https://github.com/ChocwitMirk/ChocwitMirk/pull/1340)).

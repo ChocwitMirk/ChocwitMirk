@@ -169,7 +169,7 @@ function killed(ctx, r, killer) {
   const carried = lost.length;
   for (const [slot, item] of Object.entries(L.equip)) if (item && !SAFE_POCKETS.has(slot)) { if (!isHundreds(item)) lost.push([item, 1]); delete L.equip[slot]; }   // stones held for throwing are in the backpack
   if (L.gold > 0) { lost.push([GOLD, L.gold]); L.gold = 0; }
-  const pen = ctx.game['app/game/pvp.js'].deathPenalty({ level: c.level, exp: L.exp || 0, blessings: (L.bless || []).length, wanted: false });
+  const pen = ctx.game['app/game/pvp.js'].deathCost(inv);
   const exp = Math.min(L.exp || 0, pen.exp || 0);
   L.exp = (L.exp || 0) - exp;
   if (L.bless?.length) L.bless = [];
