@@ -1,15 +1,16 @@
-// Home raids on the server (S66): app/game/raids.js, the game's own Raids class, run for each player who has a base on the
-// Home Island. Goblins steal from your stash, trolls take supplies and kick in weak walls, cyclops and frost giants smash,
+// Home raids on the server (S66): app/game/raids.js, the game's own Raids class, run for each player who has a home on
+// Settler's Isle (Q3, CM 2026-12-27: only once you're on the Mainland, from level 20, and its quest is done; never on the Home Island).
+// Goblins steal from your house chest, trolls take supplies and kick in weak walls, cyclops and frost giants smash,
 // Emberfang fire-raiders set wood and thatch alight, and zombies come for you.
 //
 // CM's rule (2026-12-22): raids only happen while the base's owner is signed in on the server.
-//   - At home (on the Home Island): the game's short warning, then the raid itself, wave after wave.
+//   - At home (on Settler's Isle): the game's short warning, then the raid itself, wave after wave.
 //   - Away (signed in, somewhere else for a while): the game's 15-minute warning. Come home in time and you fight it;
 //     stay away and it is worked out without you, as in the game. Sign off before it comes and it is called off.
 //   - A connection that went quiet during the warning: the raid waits. Back on it in time, it comes; else it is called off (M17).
 //   - Signing off during a raid ends it: the raiders leave, and nothing more is taken.
 //
-// "Your base" is the building pieces you own on the Home Island; the stash is the Home Island's stash chest, with your own
+// "Your base" is the building pieces you own on Settler's Isle; the stash is your house chest there (hq.mjs), with your own
 // chest's contents. Farm animals don't exist online (testing menu only), so wolf packs never come.
 //
 // The raid clock counts the seconds you are signed in (the game counts play time), kept with your inventory as
@@ -24,15 +25,18 @@
 // pieces and every piece that touches them. Raiders still come for the owner's pieces and chest, and as often as before.
 //
 //   ctx.raids.start(session, type, { away })   start one now (tests, admin): the warning first, as in the game
+//   ctx.raids.chest(session)                    where their house chest stands
 //   ctx.raids.of(session)                       that player's raid state ({ pending, reports, ... }) and the live raid
 
 import { change, inventoryOf, toChest, undoWith } from './inventory.mjs';
 import { bestLevel } from './quests.mjs';
+import { HQ_HOUSE_CHEST, HQ_HOUSE_FAR } from './hq.mjs';
+import { npcsIn } from './npcs.mjs';
 
-const HOME = 'island';
+const HOME = 'homestead';
 const states = new WeakMap();   // session -> { raid: the game's Raids, home: bool, awaySince, dirty }
 
-/** the building pieces this character owns on the Home Island, as the game's raid code wants to see them */
+/** the building pieces this character owns on Settler's Isle, as the game's raid code wants to see them */
 function buildFacade(ctx, session) {
   const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone);
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
@@ -89,9 +93,9 @@ function houseOf(ctx, session) {
 }
 /** the friends who are told about this player's raid */
 function friends(ctx, session, S) {
-  const id = session.character.id, st = stashOf(ctx), close = (P, o) => Math.hypot(P.x - o.x, P.z - o.z) < THERE;
+  const id = session.character.id, st = stashOf(ctx, S), close = (P, o) => Math.hypot(P.x - o.x, P.z - o.z) < THERE;
   return [...ctx.players.values()].filter((s) => {
-    if (s === session || !s.character || inventoryOf(ctx, s).data.leftTutorial) return false;   // who sailed can't come and help
+    if (s === session || !s.character || !inventoryOf(ctx, s).data.leftTutorial) return false;   // who hasn't sailed can't come and help
     if (S.house?.owners.has(s.character.id)) return true;
     return s.area === HOME && !!ctx.party?.same(id, s.character.id) && ((st && close(s.pos, st)) || !!S.house?.pieces.some(([p]) => close(s.pos, p)));
   });
@@ -117,7 +121,7 @@ function greetLate(ctx, session, S) {
     if (S.here.has(s) || s.motion?.first) continue;       // (not before their map has loaded)
     S.here.add(s); S.heard.add(s.character.id);
     s.send({ t: 'raid', start: true });
-    say(s, `RAID! ${L.T.name} attack ${session.character.name}'s farm!${alive ? ` Wave ${L.wave} of ${L.waves}, ${alive} raider${alive === 1 ? '' : 's'} left.` : ''}`);
+    say(s, `RAID! ${L.T.name} at ${session.character.name}'s farm!${alive ? ` Wave ${L.wave} of ${L.waves}, ${alive} raider${alive === 1 ? '' : 's'} left.` : ''}`);
   }
 }
 /** someone dies while raiders are at a house they defend: have they died in this raid before? Then they don't wake up in the bed the raiders stand round (F46) */
@@ -143,7 +147,7 @@ function callOff(ctx, session, S) {
   }
   S.told.clear();
 }
-/** the report for the friends; who isn't on the Home Island gets it when they're next there, as the owner does */
+/** the report for the friends; who isn't on Settler's Isle gets it when they're next there, as the owner does */
 function reportFriends(ctx, session, S, rep, live) {
   if (!rep) return;
   const whose = session.character.name, mine = { ...rep, unseen: undefined };
@@ -157,7 +161,7 @@ function reportFriends(ctx, session, S, rep, live) {
   // who heard of it, owns a piece and signed off before it was over: when they're next home (L57)
   for (const id of S.heard) if (S.house?.owners.has(id) && id !== session.character.id && !ctx.players.has(id)) {
     const c = ctx.db.characters.byId(id), data = c?.data.inv;
-    if (!data || data.leftTutorial) continue;
+    if (!data?.leftTutorial) continue;
     data.raids = { ...data.raids, reports: [...(data.raids?.reports || []), { ...rep, whose, unseen: true }].slice(-12) };
     if (!ctx.db.characters.save(c)) ctx.log.warn(`${c.name} won't see the report of the raid on ${whose}'s farm: they were changed elsewhere`);
   }
@@ -165,13 +169,21 @@ function reportFriends(ctx, session, S, rep, live) {
 
 function say(session, text, kind = 'warn') { session.send({ t: 'sys', kind, text }); }
 
-/** the Home Island's stash chest, by the campfire (inventory.mjs depotsOf, the game's placeHomeLandmarks). Every raider asks
- *  for it many times a second, so the spot is worked out once a world */
-const stashes = new WeakMap();
-function stashOf(ctx) {
-  const w = ctx.world.get(HOME).world;
-  if (!stashes.has(w)) stashes.set(w, w.plan ? ctx.world.standSpot(HOME, w.plan.coop.x + 3.6, w.plan.coop.z + 7.8) : null);
-  return stashes.get(w);
+/** the house chest, where the page puts it (hqHouseSpot in the game's main script): by Hester's campfire, clear of what's built. Every raider
+ *  asks for it many times a second, so it is looked up again only every half minute, and not while a raid is on */
+function stashOf(ctx, S) {
+  const now = Date.now();
+  if (S.chest && (S.raid.live || now - S.chestAt < 30000)) return S.chest;
+  S.chestAt = now;
+  const built = ctx.buildings?.pieces(HOME).filter((p) => !p.gone) || [], people = [...(npcsIn(ctx, HOME)?.values() || [])];
+  const near = (x, z, maxR) => ctx.world.standSpot(HOME, x, z, { maxR, allowRoof: false }), clear = (q) => !built.some((b) => Math.hypot(b.x - q.x, b.z - q.z) < 2.8);
+  const usual = near(HQ_HOUSE_CHEST.x, HQ_HOUSE_CHEST.z, 4);
+  if (clear(usual)) return S.chest = usual;
+  for (let r = 3; r <= HQ_HOUSE_FAR; r++) for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, q = near(HQ_HOUSE_CHEST.x + Math.cos(a) * r, HQ_HOUSE_CHEST.z + Math.sin(a) * r, 0.1);
+    if (!q.fallback && clear(q) && !people.some((n) => Math.hypot(n.x - q.x, n.z - q.z) < 1.8)) return S.chest = q;
+  }
+  return S.chest = usual;
 }
 
 function stateOf(ctx, session) {
@@ -182,6 +194,7 @@ function stateOf(ctx, session) {
   raid.live = null; raid._t = 0;
   raid.s = { lastRaidPlay: -1e9, play: 0, pending: null, reports: [], done: [], ...structuredClone(inv.data.raids || {}) };
   const left = raid.s.held; delete raid.s.held;
+  raid.newHome();
   raid.s.pending = null;                       // a warning from an earlier visit doesn't carry over a sign-off (CM's rule)
   S = { raid, awaySince: null, dirty: true, held: new Map(), house: null, told: new Set(), heard: new Set(), here: new Set(), fallen: new Set(), goods: [] };   // fallen: ids of who has died in this raid; told: sessions that were warned; heard: ids of friends who know of this raid; here: sessions that heard the horn; goods: what raiders of the last raid took: { r, id, n, by, said, owner: the owner took it back }
   raid.save = () => { S.dirty = true; };
@@ -200,7 +213,7 @@ function stateOf(ctx, session) {
       // with the ones that just got away: they leave the area at once, but the raid (once a second here) hasn't counted them yet
       get list() { return C ? [...C.sim.list, ...(raid.live ? raid.live.list.filter((r) => r.escaped && !r.counted) : [])] : []; },
       spawn: async (kind, x, z, yaw) => {
-        if (!C) throw new Error('no creatures on the Home Island');
+        if (!C) throw new Error('no creatures on Settler\'s Isle');
         const r = C.add(kind, x, z, yaw, ctx.world.heightAt(HOME, x, z));
         if (!r) throw new Error('no such creature: ' + kind);
         r.raidOwner = session.character.id; r.raidOf = session.character.name;
@@ -209,7 +222,7 @@ function stateOf(ctx, session) {
     },
     player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => bestLevel(ctx, inventoryOf(ctx, session)),
     world: () => ctx.world.get(HOME).world,
-    stash: () => stashOf(ctx),
+    stash: () => stashOf(ctx, S),
     toast: (m) => {
       say(session, m);
       if (raid.live) for (const s of there(ctx, session, S)) say(s, m.replace('your farm', `${session.character.name}'s farm`));   // "RAID!" and each wave
@@ -257,7 +270,7 @@ function stateOf(ctx, session) {
     try {
       change(ctx, [session], () => {
         steal.call(raid, r);
-        if (r.carrying?.id && raid.live) { S.held.set(r, { id: r.carrying.id, n: r.carrying.n }); keep(ctx, session, S); }   // worked out without you, it's gone at once
+        if (r.carrying?.n && raid.live) { S.held.set(r, { id: r.carrying.id, n: r.carrying.n }); keep(ctx, session, S); }   // worked out without you, it's gone at once
       });
     } catch (e) { S.held.delete(r); r.carrying = null; throw e; }
     delete r.loot;
@@ -322,7 +335,7 @@ function endLive(ctx, S, how) {
   return rep;
 }
 
-/** you signed off or sailed for good: a warning is called off, and a raid ends. Your friends hear it */
+/** you signed off, or play a class that has no home here: a warning is called off, and a raid ends. Your friends hear it */
 function leave(ctx, session, S) {
   const { live, s } = S.raid;
   if (live || (s.pending && !s.pending.resolved)) callOff(ctx, session, S);
@@ -350,7 +363,7 @@ function second(ctx, session, now) {
   if (session.dead) return;
   R.s.play = (R.s.play || 0) + 1;
   if (R.s.play % 60 === 0) S.dirty = true;
-  // CM: no raids once you sailed for the Mainland, since you can't go back to defend the island
+  // CM (Q3): only on Settler's Isle, once it is this class's home
   if (R.over()) {
     if (R.live || R.s.pending) leave(ctx, session, S);
     return;
@@ -411,10 +424,11 @@ const startPiece = (ctx) => {
     diedAgain: (session) => diedAgain(ctx, session),
     /** `by` hit the raider r with a blow from (x, z) */
     struck: (by, r, x, z) => { if (r.raidOwner === by.character?.id) states.get(by)?.raid.struck(x, z); },
+    chest: (session) => stashOf(ctx, stateOf(ctx, session)),
     of: (session) => { const S = stateOf(ctx, session); return { ...S.raid.s, live: S.raid.live }; },
   };
   // what a raider stole is on its body (the game's r.loot)
-  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying && creature.carrying.id) loot.push({ id: creature.carrying.id, n: creature.carrying.n, from: { id: creature.raidOwner, name: creature.raidOf }, taken: (by) => taken(ctx, creature, by), gone: () => !!creature.kept }); });
+  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying?.n) loot.push({ id: creature.carrying.id, n: creature.carrying.n, from: { id: creature.raidOwner, name: creature.raidOf }, taken: (by) => taken(ctx, creature, by), gone: () => !!creature.kept }); });
   // CM's rule: signing off ends a raid or calls off the warning
   ctx.on('player:leave', (session) => {
     const S = states.get(session);

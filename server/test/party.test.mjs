@@ -97,6 +97,24 @@ test('a lost connection keeps the place for two minutes', (t) => {
   c.got.length = 0; s.step(); assert.equal(c.got.length, 0, 'nothing new, nothing sent');
 });
 
+test('while an owner is away, whoever was in their last party is still their friend, until one of them leaves it (F163)', (t) => {
+  const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player), home = (o, p) => s.ctx.party.atHome(o.id, p.id);
+  a.party('invite', { id: b.id }); b.party('accept'); assert.equal(home(a, b), false, 'she is here');
+  a.leave(); assert.equal(home(a, b), true); assert.equal(home(a, c), false);
+  s.step(121000); s.step(); assert.equal(s.ctx.party.same(a.id, b.id), false); assert.equal(home(a, b), true, 'the party ended long ago');
+  assert.deepEqual(s.ctx.db.kv.get('party.home'), { [a.id]: [b.id] }, 'kept for after a restart');
+  a.enter(); s.ctx.emit('save'); a.leave(); assert.equal(home(a, b), true, 'and after an evening alone');
+  a.enter(); a.party('invite', { id: b.id }); b.party('accept'); s.ctx.emit('save'); b.party('leave'); a.leave();
+  assert.equal(home(a, b), false, 'he left it');
+  a.enter(); a.party('invite', { id: b.id }); b.party('accept'); a.party('invite', { id: c.id }); c.party('accept'); a.party('kick', { id: b.id }); a.leave();
+  assert.deepEqual([home(a, b), home(a, c)], [false, true], 'removed');
+  s.step(121000); s.step(); a.enter(); assert.equal(s.ctx.party.same(a.id, c.id), false);
+  a.says('/party'); assert.ok(a.got.some((m) => /can still use your doors.*"\/party leave"/.test(m.text)));
+  assert.match(a.party('leave'), /can't use your doors any more/, 'the owner ends it without a party too'); assert.equal(s.ctx.db.kv.get('party.home')[a.id], undefined);
+  s.ctx.emit('save'); a.leave(); assert.equal(home(a, c), false);
+  a.enter(); assert.match(a.party('leave'), /not in a party/, 'nothing left to end');
+});
+
 test('a kill: shared experience in the same area, saved for all, and the party may loot at once', (t) => {
   const s = server(t), [a, b, c, d] = ['Anna', 'Bertil', 'Cecilia', 'David'].map(s.player);
   for (const p of [b, c]) { a.party('invite', { id: p.id }); p.party('accept'); }

@@ -43,11 +43,12 @@ function message(ctx, me) {
     pluck: () => ({ yaw }),
     dis: () => ({ d: one([null, { k: 'l', n: 'Wolf' }, { k: 'i', id: item, n: 1 }]) }),
     train: () => ({ station: one(['melee', 'archery', 'spar', 'magic']), on: rnd() < 0.6 }),
-    hq: () => ({ act: one(['chart', 'light', 'cave']) }),
+    hq: () => ({ act: one(['chart', 'light', 'cave', 'helmet']) }),
     fish: () => ({ caught: rnd() < 0.5, ...(rnd() < 0.7 && { kind: one([2667, 2669, 2670, 1, item]) }), x: P.x + near(), z: P.z + near(), ...(rnd() < 0.5 && { bait: true }) }),
     card: () => ({ d: one(['hunter', 'driftwood', word()]) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     point: () => ({}),
+    playas: () => ({ vocation: one(['none', 'knight', 'druid', 'monk', word()]) }),
     falcon: () => ({}),
     noticed: () => ({ id: one(['classes8', 'pvpSoon10', 'raidsOn20', 'classes' + int(0, 999), word()]) }),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),
@@ -57,7 +58,7 @@ function message(ctx, me) {
     inv: () => { const op = one(['move', 'equip', 'unequip', 'use', 'drop']), from = at(), bag = inventoryOf(ctx, me).L.bag; return { op, from, item: rnd() < 0.7 && from.startsWith('bag:') ? bag[from.slice(4)] ?? item : item, ...(op === 'move' && { to: at() }), ...(rnd() < 0.3 && { count: int(1, 200) }) }; },
     pickup: () => ({ gid: one(objects) }),
     loot: () => ({ corpse: one(nids), ...(rnd() < 0.5 ? { all: true } : { slot: int(0, 5) }) }),
-    pet: () => { const op = one(['catch', 'feed', 'ride', 'off', 'shard', 'order', 'order']); return { op, ...(op === 'order' ? { order: one(PET_ORDERS), nids: [one(nids)], val: one([word().slice(0, 40), 2, true]), foe: one(nids), x: P.x + near(), y: P.y, z: P.z } : { nid: one(nids), item: one([13173, 40062, 1]) }) }; },
+    pet: () => { const op = one(['catch', 'feed', 'ride', 'off', 'shard', 'free', 'order', 'order']); return { op, ...(op === 'order' ? { order: one(PET_ORDERS), nids: [one(nids)], val: one([word().slice(0, 40), 2, true]), foe: one(nids), x: P.x + near(), y: P.y, z: P.z } : { nid: one(nids), item: one([13173, 40062, 1]) }) }; },
     npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: 'hi', open: true }, { say: one(['hi', 'trade', 'deposit all', 'upgrade', 'enchant', 'salvage', 'hoe', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
     piece: () => ({ op: one(['remove', 'repair', 'open', 'close', 'sleep']), id: one(objects) }),
@@ -83,6 +84,7 @@ test('random messages, garbage and floods', { timeout: 240000 }, async (t) => {
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
   const server = await startServer({ config, log: { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) } }), { ctx } = server;
+  ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // so that they get to build, on ground where no house may go any more (F163)
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const url = `http://localhost:${server.port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (what, fn) => { for (let i = 0; i < 300; i++) { const v = fn(); if (v) return v; await wait(20); } throw new Error('never happened: ' + what); };

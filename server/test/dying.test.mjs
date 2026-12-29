@@ -214,7 +214,7 @@ test('you wake up at home on another island, saved in the same moment as the dea
   const { ctx, player } = await world(t, ['newisland', 'homestead']), a = await player('Hilda'), { session } = a, id = session.character.id;
   const spot = ctx.world.standSpot('homestead', 20, 0); ctx.buildings.homeSpot = (area, who) => (area === 'homestead' && who === id ? { x: spot.x, y: spot.y, z: spot.z, yaw: 1, home: 1 } : null);
   place(ctx, session, { area: 'newisland', ...ctx.world.spawnPoint('newisland') }); rich(ctx, session); const fell = { ...session.pos }, saves = [], save = ctx.db.characters.save; ctx.db.characters.save = (c) => { const r = save.call(ctx.db.characters, c); if (c.id === id) { const k = ctx.db.characters.byId(id); saves.push([k.area, Math.round(k.x), k.data.inv.legends.knight.body?.area]); } return r; };
-  await until('on Kyra', () => a.of('area')[0]); a.got.length = 0; die(ctx, session, 'Zombie');
+  await until('on Kyra', () => a.of('area')[0]); a.got.length = 0; saves.length = 0; die(ctx, session, 'Zombie');
   assert.equal(session.area, 'homestead'); assert.ok(Math.hypot(session.pos.x - spot.x, session.pos.z - spot.z) < 0.1);
   assert.deepEqual(saves[0], ['homestead', Math.round(spot.x), 'newisland'], 'in one save: awake at home, the body where they fell');
   const list = await until('the new area', () => a.of('area')[0] && a.got.filter((m) => ['died', 'area'].includes(m.t)));

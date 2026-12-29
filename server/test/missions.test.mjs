@@ -29,6 +29,12 @@ test('a beginner survives the places he names for the first mission, or he warns
   assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
   assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('on Lootalulu'), 'the safe one first');
   assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
+  // H11: nothing comes back while a player stands within 20 metres. Waiting in the cave brought no rat in four and a half minutes
+  assert.match(PREY.rat.where, /go outside for a minute or two, and they are back/); assert.match(PREY.cyclops.where, /once you walk off/);
+  // F183: straight west of the hills is deep water; the way goes by the bazaar, and from there you see the back of the cave
+  assert.match(PREY.rat.where, /Deep water lies in between, so go round by the pyramid bazaar: the cave is 140 metres north of it, and its mouth is on the north side/);
+  const { MAP_PLACES } = game['app/data/npcs.js'], [bx, bz] = MAP_PLACES.find(([a, n]) => a === 'newisland' && n === 'Pyramid bazaar')[2], K = W.get('newisland').world;
+  assert.ok(Math.abs(Math.hypot(cave[0] - bx, cave[1] - bz) - 140) < 10 && cave[1] < bz - 130); assert.ok(K.isDeepWater(-160, -160, K.surfaceAt(-160, -160, 90).h));
   assert.match(PREY.spider.where, /^Poison spiders.*Tarantulas count too, but they are much stronger/);
 });
 
@@ -51,6 +57,7 @@ test('Registrar Quill, Gully and the map say where things really are (L27)', asy
   near(way(town('Venore'), boat), 55, 'northeast'); near(way(town('Venore'), town('Svargrond')), 190, 'north');
   // the harbourmaster is the first person a newcomer meets, and the Quest Log sends them to Quill
   assert.match(says('Harbourmaster Tobias', 'quill'), /350 metres north of here and a little to the east/); near(way(tobias, quill), 350, 'north');
+  assert.match(says('Harbourmaster Tobias', 'quill'), /a mountain stands between\. Go straight north for 200 metres/);   // F181
   for (const [area, town, , , [x, z]] of TRAINERS) assert.ok(MAP_PLACES.some(([a, name, p]) => a === area && town.toLowerCase().includes(name.toLowerCase()) && Math.hypot(p[0] - x, p[1] - z) < 60), `${town} is on the map`);
 });
 
@@ -63,10 +70,10 @@ test('he knows where each creature lives, and it is right', async () => {
   // [prey, words he uses, area, from, metres, direction, the creatures there or the way in]
   for (const [prey, words, area, from, metres, dir, link] of [
     ['rat', '235 metres west of the Rolling Hills', K, 'Rolling Hills', 235, 'west', 'ni-desert-cave'], ['rat', '100 metres south of the dwarven city', M, 'Dwarven city', 100, 'south', 'lootalulu-city-ladder'],
-    ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
+    ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '140 metres north of the dwarven city', M, 'Dwarven city', 140, 'north'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
     ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
-    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "140 metres west of Lootalulu's harbour", M, 'Harbour', 140, 'west'], ['cyclops', '120 metres south of Venore', M, 'Venore', 120, 'south'],
+    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "215 metres west of Lootalulu's harbour", M, 'Harbour', 215, 'west'], ['cyclops', '170 metres south of Venore', M, 'Venore', 170, 'south'],
     ['demon', '300 metres east of Carlin', M, 'Carlin', 300, 'east'], ['dragon', '200 metres and more south-west of the pyramid bazaar', K, 'Pyramid bazaar', 205, 'south-west'], ['dragonlord', '265 metres south-west', K, 'Pyramid bazaar', 265, 'south-west'],
   ]) {
     assert.ok(PREY[prey].where.includes(words), `${prey}: ${words}`);
@@ -84,13 +91,14 @@ test('he knows where each creature lives, and it is right', async () => {
 test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), from = page.indexOf('\nfunction jobRows() {'), code = page.slice(from, page.indexOf('\n}\n', from) + 2);
   const { TRAINERS, TRAIN_ROUND } = game['app/data/npcs.js'], { NET_JOB_RATS } = game['app/data/capture.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
-  const TRAIN_KINDS = { melee: { name: 'straw dummy' }, archery: { name: 'archery target' } }, kitno = new KillingInTheNameOf(), train = { q: 'new', yards: {} }, inv = { L: {}, data: {} };
+  const TRAIN_KINDS = { melee: { name: 'straw dummy' }, archery: { name: 'archery target' } }, kitno = new KillingInTheNameOf(), train = { q: 'new', yards: {} }, inv = { L: {}, data: {}, level: 8 };
   kitno.s = { m: 0, active: false, count: {} };
-  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
-    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS);
+  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', 'helmetRow', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
+    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS, game['app/game/old-helmet.js'].helmetRow);
   assert.deepEqual(rows(), [], 'nothing before you say yes');
   inv.L.quests = { net: { s: 'active', n: 4 } }; assert.match(rows()[0].join(), /^The rat job,.*4\/10/);
   inv.data.leftTutorial = true; assert.deepEqual(rows(), [], 'there is no way back to the captain');
+  inv.data.oldHelmet = { s: 1, k: { 'Pirate Marauder': 7 } }; assert.match(rows()[0].join(), /Marauders 7\/15/); inv.data.oldHelmet.s = 3; assert.deepEqual(rows(), []);   // F161
   kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 6', `Kill them all: rats 3/10, spiders 0/5. ${PREY.rat.where} ${PREY.spider.where}`]);
   kitno.s.count = { rat: 10 }; assert.ok(rows()[0][1].endsWith(`spiders 0/5. ${PREY.spider.where}`), 'only what is left');
   kitno.s.count = { rat: 10, spider: 5 }; assert.match(rows()[0][1], /^Done\. Go back to Grizzly/);

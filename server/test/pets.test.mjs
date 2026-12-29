@@ -218,6 +218,31 @@ test('pets and mounts on a server', async (t) => {
     await until('it stands there again', () => mine(id));
   });
 
+  await t.test('F193: told to stay on another map, then sealed: out of the shard it comes with you; and you can let a pet go for good', async () => {
+    const { id } = pets()[0], use = (item) => anna.send({ t: 'inv', op: 'use', from: `bag:${anna.inv().bagIndex(item)}`, item });
+    change(ctx, [anna.s], () => { Object.assign(pets()[0].cmd, { move: 'stay', stay: { x: 0, y: 0, z: 0, area: 'rookgaard' } }); anna.inv().give(SHARD); });
+    anna.got.length = 0; use(SHARD); await anna.said(/goes into the soul shard/);
+    Object.assign(anna.inv().L.shardPets[0].cmd.stay, { area: 'lootalulu' });
+    use(RAT_SHARD); await anna.said(/\(level \d+\) bursts out/);
+    assert.equal(pets()[0].cmd.move, 'follow'); assert.ok(mine(id));
+    // three that fit in no shard: it says what helps, and one can go
+    const kept = structuredClone(pets());
+    change(ctx, [anna.s], () => { pets().splice(0, 9, ...['Wolf', 'Bear', 'Sheep'].map((kind, i) => ({ id: `p${i}full`, kind, exp: 0, skill: 10, tries: 0 }))); anna.inv().give(RAT_SHARD); anna.inv().changed(); });
+    use(RAT_SHARD); await anna.said(/already have 3 pets\. Let one go first/);
+    await until('the bear', () => mine('p1full'));
+    const bear = mine('p1full'), theirs = bear.nid;
+    ben.pet({ op: 'free', nid: theirs }); await ben.said(/Go closer to your pet/);
+    assert.equal(pets().length, 3, "nobody lets go somebody else's");
+    for (const op of ['free', 'shard']) {
+      anna.got.length = 0; bear.ridden = true; anna.pet({ op, nid: theirs }); await anna.said(/Get off it first/); bear.ridden = null;
+    }
+    assert.equal(pets().length, 3, 'not while you ride it');
+    anna.pet({ op: 'free', nid: theirs }); await anna.said(/Bear goes back to the wild\./);
+    assert.deepEqual(pets().map((r) => r.kind), ['Wolf', 'Sheep']); assert.ok(!mine('p1full') && !C.byNid(theirs));
+    change(ctx, [anna.s], () => { pets().splice(0, 9, ...kept); anna.inv().takeOne(anna.inv().bagIndex(RAT_SHARD)); anna.inv().changed(); });
+    await until('the rat again', () => mine(id));
+  });
+
   await t.test('L150: with a full backpack its shard joins those in the chest, and all of them come out again', async () => {
     const { id } = pets()[0], inv = anna.inv(), had = structuredClone([inv.L.bag, inv.L.stack, inv.data.chest, inv.data.chestStack]);
     const use = (item) => anna.send({ t: 'inv', op: 'use', from: `bag:${inv.bagIndex(item)}`, item });
@@ -329,6 +354,27 @@ test('pets and mounts on a server', async (t) => {
     await anna.enter();
     await until('both back', () => C.sim.petsHere.length === 2);
     assert.deepEqual(pets().map((p) => p.id), before);
+  });
+
+  await t.test('an old character with several classes hears where things and pets went, once, and a waiting pet comes when there is room (F206)', async () => {
+    ben.s.battleAt = 0; ben.send({ t: 'bye' });
+    await until('ben gone', () => !ctx.players.has(ben.id)); await wait(100);
+    const c = ctx.db.characters.byId(ben.id), pet = (kind, name) => ({ id: 'f206' + name, kind, name, exp: 0, skill: 10, tries: 0 }), L = c.data.inv.legends;
+    L.knight = { ...L.knight, bag: Array(20).fill(2376), pets: [pet('Wolf', 'Ash'), pet('Wolf', 'Birch')] };
+    L.druid = { exp: 9e4, equip: {}, bag: Array(6).fill(2376), stack: {}, pets: [pet('Bear', 'Cedar'), pet('Bear', 'Dogwood')] };
+    assert.ok(ctx.db.characters.save(c));
+    await ben.enter();
+    await ben.said(/All your classes carry the same backpack/); await ben.said(/\d+ things didn't fit and went to your chest\. Any depot/); await ben.said(/Three pets can follow you\. Dogwood \(Bear\) waits until there is room/);
+    const inv = ben.inv(), swords = [...inv.L.bag, ...inv.data.chest].filter((i) => i === 2376).length;
+    assert.equal(swords, 26); assert.equal(inv.L.pets.length, 3);
+    await wait(1300); assert.equal(inv.L.petsRest.length, 1, 'no room yet');
+    change(ctx, [ben.s], () => { inv.L.pets.shift(); inv.changed(); });
+    await ben.said(/There is room: Dogwood \(Bear\) follows you again/);
+    assert.deepEqual([inv.L.pets.map((x) => x.name), inv.L.petsRest], [['Birch', 'Cedar', 'Dogwood'], []]);
+    await until('Dogwood in the world', () => [...C.sim.petsHere].some((r) => r.petRec.name === 'Dogwood'));
+    ben.s.battleAt = 0; ben.send({ t: 'bye' }); await until('gone again', () => !ctx.players.has(ben.id)); await wait(100);
+    await ben.enter(); await wait(500);
+    assert.ok(!ben.of('sys').some((m) => /same backpack|didn't fit|waits/.test(m.text)), 'told once');
   });
   assert.deepEqual(errors, []);
 });

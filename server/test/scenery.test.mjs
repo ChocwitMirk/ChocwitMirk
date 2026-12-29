@@ -38,6 +38,19 @@ test("Kyra's lava rocks lie in the volcano's side", () => {
   }
 });
 
+test("nothing stands in a wall, a roof or an obelisk in Kyra's towns", () => {   // F177
+  const L = [...kyra.meta.editorObjects, ...kyra.meta.libraryObjects], solid = kyra.world.boxes.filter((b) => b.tag !== 'trunk');
+  const at = (id, x, z) => L.filter((o) => (o.assetId || o.lib) === id && Math.hypot(o.position[0] - x, o.position[2] - z) < 1);
+  const inside = (o, r) => solid.filter((b) => Math.hypot((b.min[0] + b.max[0]) / 2 - o.position[0], (b.min[2] + b.max[2]) / 2 - o.position[2]) > 0.7 && o.position[0] > b.min[0] - r && o.position[0] < b.max[0] + r && o.position[2] > b.min[2] - r && o.position[2] < b.max[2] + r && b.max[1] > o.position[1] + 0.3).length;
+  for (const [id, x, z, X, Z] of [['newisland_well', 90.4, 164, 90.4, 160.6], ['nature.tree_round', 158.2, 227.9, 154.6, 227.9], ['nature.tree_pine', -39.4, 242.5, -45, 243],
+    ['biome.palm', -371.5, -79.8, -371.5, -76.8], ['biome.palm', -372, 92.3, -377, 94.6], ['biome.cactus', -196.3, -20.4, -199.5, -21.2]]) {
+    assert.equal(at(id, x, z).length, 0, `${id} has gone from ${x}, ${z}`);
+    const [o, ...more] = at(id, X, Z); assert.ok(o && !more.length, `${id} stands at ${X}, ${Z}`);
+    assert.ok(Math.abs(kyra.world.terrainHeight(X, Z) - o.position[1]) < 0.1, `${id} stands on the ground`);
+    assert.equal(inside(o, 0.3), 0, `${id} stands free`);   // (what lies right round its middle is its own)
+  }
+});
+
 /** a flat sea floor n x n, depth metres under the water, with a bit of grass on the edge */
 function floor(n, depth, grass = true) {
   const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3).fill(0.5), gwt = new Float32Array(n * n * 4);
@@ -116,4 +129,19 @@ test("a house's parts keep their brick and stone when they are joined into one",
   assert.equal(rest.length, 0); assert.equal(w.count, 48);
   assert.deepEqual([[...w.array.slice(0, 4)], [...w.array.slice(96, 100)]], [[0.5, 0.25, 2, 1], [0, 0, 0, 1]]);
   assert.equal(mergeParts([box(false), box(false)])[0].geo.attributes.cmWall, undefined, 'nothing extra where there is none');
+});
+
+test("street lamps light the traders of Kyra's pyramid bazaar and stand in nobody's way", () => {
+  const lamps = kyra.meta.itemProps.filter((o) => o.id === 1479 && Math.hypot(o.position[0] + 250, o.position[2] + 15) < 40).map((o) => o.position);
+  assert.equal(lamps.length, 6);
+  for (const [name, x, z] of [['the banker', -244.5, -18], ['the magic shop', -236, -16], ['the trainer', -252, -19.4], ['the depot', -240, -15]]) {
+    const d = Math.min(...lamps.map(([a, , b]) => Math.hypot(a - x, b - z)));
+    assert.ok(d > 2 && d < 9, `${name}: the next lamp is ${d.toFixed(1)} m away`);
+  }
+  for (const [x, y, z] of lamps) {
+    assert.ok(Math.abs(kyra.world.terrainHeight(x, z) - y) < 0.05, 'on the ground');
+    // a player still gets past on both sides: whatever else is there leaves 1 m
+    const near = kyra.world.boxes.filter((b) => b.max[1] > y + 0.2 && b.min[1] < y + 1.8 && b.min[0] < x + 1 && b.max[0] > x - 1 && b.min[2] < z + 1 && b.max[2] > z - 1 && !(b.min[0] <= x && b.max[0] >= x && b.min[2] <= z && b.max[2] >= z));
+    assert.deepEqual(near.map((b) => b.tag), [], `at ${x},${z}`);
+  }
 });

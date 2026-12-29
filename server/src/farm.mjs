@@ -146,8 +146,8 @@ function plant(ctx, session, inv, { id, item }) {
   const i = inv.bagIndex(item);
   if (i < 0) throw new Refuse('You have none of that in your backpack.');
   const { plot } = farm(ctx, session, (act) => { const r = simple(act({ type: 'plant', id, item })); inv.takeOne(i); return r; });
-  const { CROPS, MIXED_SEEDS } = ctx.game['app/game/crops-core.js'], C = CROPS[plot.crop];
-  note(session, `Planted ${item === MIXED_SEEDS ? `seeds (${C.name})` : C.name}: about ${C.grow < 1.5 ? Math.round(C.grow * 60) + ' minutes' : C.grow + ' hours'} while watered.`);
+  const { plantedText, MIXED_SEEDS } = ctx.game['app/game/crops-core.js'];
+  note(session, plantedText(plot.crop, item === MIXED_SEEDS));
 }
 function harvest(ctx, session, inv, { id }) {
   plotOf(ctx, session, id);

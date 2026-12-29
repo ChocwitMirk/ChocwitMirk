@@ -182,6 +182,24 @@ test('diving needs the helmet, and you come back up where you went down', () => 
   assert.ok(m.players.some((q) => q.id === other.character.id), 'told who is there');
 });
 
+test('glowing eyes keep you from diving in words that fit, and nobody stays below without the helmet (L163)', () => {
+  const D = W.get('lootalulu').meta.diveAreas[0], w = W.get('lootalulu').world, ring = Array.from({ length: 720 }, (_, i) => ({ x: D.x + Math.cos(i / 12 * Math.PI) * i / 24, y: w.waterLevel - 1, z: D.z + Math.sin(i / 12 * Math.PI) * i / 24 }));
+  const at = ring.find((p) => W.trip('lootalulu', 'underwater', p)), worn = { knight: { equip: { head: 5461 } } };
+  const p = player('lootalulu', at, { data: { inv: { leftTutorial: true, legends: worn } } }), before = { ...p.pos };
+  const air = { ...ctx, players: new Map([[p.character.id, p]]), tick: { n: 0, dt: 1, now: 0 } };      // (alone: the others in this file never moved)
+  const wait = (secs) => { for (let i = 0; i < secs * 4; i++) { clock += 250; players.tick(air); } };
+  p.eyes = 'white';
+  assert.match(p.travel('underwater').message, /^You can't dive while your eyes glow/);
+  p.eyes = null;
+  assert.equal(p.travel('underwater').area, 'underwater');
+  wait(60); assert.equal(p.area, 'underwater', 'with the helmet on for as long as you like');
+  worn.knight.equip.head = null;
+  wait(10); assert.equal(p.area, 'underwater', 'the page has its time to bring you up');
+  worn.knight.equip.head = 5461; wait(1); worn.knight.equip.head = null;
+  wait(10); assert.equal(p.area, 'underwater', 'and all of it again after the helmet was on');
+  wait(10); assert.deepEqual([p.area, p.pos.x, p.pos.z], ['lootalulu', before.x, before.z]);
+});
+
 test('a server that stops while you dive still knows where you come up (L62)', () => {
   const D = W.get('lootalulu').meta.diveAreas[0], w = W.get('lootalulu').world;
   let at = null;

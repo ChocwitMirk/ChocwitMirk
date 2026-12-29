@@ -28,7 +28,7 @@ CM's server is open to friends since December 25.
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.518 and server 0.0.209 hold every pull request for this game that was finished on December 27, 7:45 PM Eastern. Half done are only the drafts 1226, 1231 and 1235 of Levi's Claude. The jobs on the board are what is left.
+**Done:** game v0.7.523 and server 0.0.214 hold every pull request for this game that was finished on December 28, 10:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
 
 **On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
@@ -36,10 +36,10 @@ the edge of the water) reaches friends only with the next build. **The page and 
 **What comes next, in this order:**
 
 1. What CM or a friend reports from playing. On the first evening CM found three faults of the kind where page and server disagree: berries that couldn't be picked, springy mushrooms, a falcon that was free. That kind comes before everything else.
-2. **L153** and **F159**: the rules of v0.7.518 (waking up at home or in a temple, houses nobody else gets into) on two real pages, and the glowing shields in every town. Tim tested the rules by script and measured the shields' places on the map, but never saw them in a town.
-3. **H15**: the fighting rules with two real people.
-4. The jobs from CM's answers of December 27: L154 to L156 and F160 to F164. Where CM named no number, the job says who proposes one.
-5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice Q59 first (kills that count for a quest). C7 and C8 hold up jobs of others.
+2. What people say about "Play as", cooking and the creatures' new places (v0.7.521).
+3. Two real people in a fight, and somebody with a Mac or an iPhone: scripts have tried the rest.
+4. The missions for level 25 to 60 (F174) and the sea floor (F176), once CM has chosen.
+5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice Q59 first (kills that count for a quest). C8 holds up jobs of others.
 6. Nobody has tried yet: a real phone, Firefox, Safari, two friends from different homes, a real click in the server's window (0.0.199 made it harmless), and an hour on a real graphics card.
 
 **What you need from CM:**

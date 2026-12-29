@@ -70,6 +70,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
   const calm = () => { for (const C of ctx.creatures.values()) for (const r of [...C.all]) if (!r.pet && !r.hqCamp) C.remove(r); };
 
   // the owner has a house with a door, a bed, a field, a pet, a chest and something on the ground
+  ctx.game['app/game/build.js'].Build.prototype.anywhere = true;   // no house may go there any more (F163)
   owner.go('rookgaard', -120, -160);
   change(ctx, [owner.me], () => { const inv = owner.inv(); inv.L.exp = 200000; for (const [id, n] of [[5901, 900], [90010, 300], [90011, 300], [90012, 300], [2552, 1]]) inv.give(id, n); inv.L.pets = [{ id: 'p1abc', kind: 'Wolf', exp: 100, skill: 10, tries: 0 }]; inv.data.chest.push(2400); inv.changed(); });
   const P = owner.me.pos;
@@ -94,8 +95,8 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
     attack: [{ target: { nid: pet.nid }, kind: 'melee' }, { target: { player: cheat.id }, kind: 'melee' }, { target: { nid: 999999 }, kind: 'wand' }],
     shoot: [{ move: 'bowShot', x: 4000, z: 4000 }, { move: 'stoneThrow' }, { move: 'constructor' }], chop: [{ x: C0.x, z: C0.z }],
     cast: [{ spell: 'constructor' }, { spell: 'conjureArrow' }, { spell: 'beacon' }, { spell: 'shapeshift' }], makerune: [{ rune: 'sd' }, { rune: 'constructor' }], rune: [{ rune: 'suddenDeath' }, { rune: 'chameleon' }, { rune: 'magicWall', x: P.x, z: P.z }],
-    star: [{ id: 'stride' }, { id: 'constructor' }], point: [{}, {}], card: [{ d: 'constructor' }], falcon: [{}], noticed: [{ id: 'classes999' }, { id: 'constructor' }],
-    hq: [{ act: 'chart' }, { act: 'light' }, { act: 'cave' }], chest: [{}], bridge: [{ i: 0 }, { i: 999 }], airdrop: [{}], pluck: [{ yaw: 0 }],
+    star: [{ id: 'stride' }, { id: 'constructor' }], point: [{}, {}], playas: [{ vocation: 'druid' }, { vocation: 'monk' }, { vocation: 'constructor' }], card: [{ d: 'constructor' }], falcon: [{}], noticed: [{ id: 'classes999' }, { id: 'constructor' }],
+    hq: [{ act: 'chart' }, { act: 'light' }, { act: 'cave' }, { act: 'helmet' }], chest: [{}], bridge: [{ i: 0 }, { i: 999 }], airdrop: [{}], pluck: [{ yaw: 0 }],
     dis: [{ d: { k: 'l', n: 'Demon' } }, { d: { k: 'i', id: 2400, n: 1e9 } }],
     decor: [{ d: 'c_iron', x: C0.x, y: C0.y, z: C0.z + 1, yaw: 0 }, { d: 'stand', x: C0.x, y: C0.y, z: C0.z + 1, yaw: 0, it: 2400 }, { d: 'constructor', x: C0.x, y: C0.y, z: C0.z, yaw: 0 }],
     craft: [{ id: 40301 }, { slot: 'weapon' }, {}], sew: [{ part: 'shirt' }, { part: 'constructor' }], train: [{ station: 'melee', on: true }, { station: 'magic', on: true }],

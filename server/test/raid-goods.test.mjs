@@ -9,10 +9,10 @@ const { Raids } = loadGameModules().modules['app/game/raids.js'];
 function raid(s = { reports: [], done: [], pending: null }) {
   const R = Object.create(Raids.prototype), chest = [], shown = [], list = [];
   R.s = s; R._t = 0; R.saves = 0; R.save = () => { R.saves++; }; R.over = () => false; R.showUnseen = () => shown.push(R.s.reports.at(-1));
-  R.ctx = { solo: true, area: () => 'island', toast() {}, creatures: { list }, level: () => 20, player: () => ({ x: 0, z: 0 }), stash: () => null, banner() {},
+  R.ctx = { solo: true, area: () => 'homestead', toast() {}, creatures: { list }, level: () => 20, player: () => ({ x: 0, z: 0 }), stash: () => null, banner() {},
     build: { pieces: [], savedPieces: () => [], quench() {} }, farm: { animals: [], summary: () => ({ animals: [] }) },
     inv: { data: { chest: [] }, chestCount: () => 1, putAway: (id, n) => chest.push([id, n]) } };
-  const thief = (n, dead) => { const r = { dead, carrying: { id: 2152, n }, loot: [{ id: 2152, n }] }; R.live.list.push(r); list.push(r); return r; };
+  const thief = (n, dead, id = 2152) => { const r = { dead, carrying: { id, n }, loot: [{ id, n }] }; R.live.list.push(r); list.push(r); return r; };
   const begin = () => { R.s.pending = { id: 'r1', type: 'goblin', live: true, resolved: true }; R.startLive('goblin', 'r1'); R.live.list = []; };
   return { R, chest, shown, list, thief, begin };
 }
@@ -45,6 +45,15 @@ test('closing the game in the middle: goods on bodies are in the chest again, an
   assert.equal(next.R.s.pending, null);
   const again = reopened(next.R); again.R.update(0.01);
   assert.deepEqual(again.chest, [], 'only once');
+});
+
+test('a Destroy Magic Wall rune, item 0, is a thing like any other; raiders who gave up with nothing took nothing', () => {
+  const { R, thief, begin } = raid(); begin();
+  thief(1, true, 0); thief(1, false, 0); thief(0, false, 0); R.keepGoods();
+  assert.deepEqual(R.s.goods, [{ id: 0, n: 1 }]);
+  const next = reopened(R); next.R.update(0.01);
+  assert.deepEqual(next.chest, [[0, 1]]);
+  assert.deepEqual(next.shown[0].stolen, [{ id: 0, n: 1 }]);
 });
 
 test('online the server keeps the goods, not the page', () => {

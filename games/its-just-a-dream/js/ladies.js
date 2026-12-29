@@ -2,7 +2,8 @@
 import { THREE, CS } from './world.js';
 import * as M from './models.js';
 import { roach } from './roach.js';
-const CUT = 1.095, m = c => c * CS, PI = Math.PI, hyp = Math.hypot, V = (x, y, z) => new THREE.Vector3(x, y, z), CH = [[4.9, 6.5], [6.6, 6.2], [8.3, 6.5]], TX = 6.6, TZ = 3.3;
+import { neckFor } from './neck.js';
+const m = c => c * CS, PI = Math.PI, hyp = Math.hypot, V = (x, y, z) => new THREE.Vector3(x, y, z), CH = [[4.9, 6.5], [6.6, 6.2], [8.3, 6.5]], TX = 6.6, TZ = 3.3;
 export function ladiesRoom(c) {
   const { S, b, sit, box, setPlan, Plan, P, put } = c, p = new Plan(11, 10); setPlan(p); p.rect('N', 0, 1, 11, 8).rect('X', 9, 0, 1, 1); p.set('h', 9, 1, 5).set('h', 5, 9, 3, 6); for (const x of [2, 7]) p.set('h', x, 1, 2); for (const z of [3, 6]) p.set('v', 0, z, 2);
   p.lamp(5.5, 3.7, 0, 1.9, .8, false).lamp(9.5, 2.0, 1, 1.5).lamp(5.5, 7.0, 2, 1.7).lamp(9.5, .5, 1, 1.6); p.finish();
@@ -34,18 +35,14 @@ export function ladies(X, T) {
   // the head: by degrees, then all the way, then again because it can
   const PATH = [[0, .0], [.5, .55], [1.15, 1.1], [1.7, 1.75], [2.3, 2.45], [2.9, PI], [5.0, PI], [5.35, 3.9], [5.8, 4.7], [6.2, 5.5], [6.6, 2 * PI], [7.1, 2 * PI], [7.75, 5 * PI]];
   const yawAt = s => { for (let i = 1; i < PATH.length; i++) if (s < PATH[i][0]) { const [a, u] = PATH[i - 1], [b, v] = PATH[i], q = (s - a) / (b - a), e = v === u ? 0 : i === PATH.length - 1 ? q * q : 1 - Math.pow(1 - Math.min(1, q * 2.2), 3); return u + (v - u) * e; } return 5 * PI; };
-  // the nape of her neck is part of her body. When her face comes round to the back, it has to get out of the way
-  let cut = null; const twist = y => {
-    const back = Math.max(0, -Math.cos(y)), b = one.body?.children[0]; one.g.position.y = 1.12 + .018 * back; const o = .034 * back; one.g.position.x = one.x - Math.sin(one.base) * o; one.g.position.z = one.z - Math.cos(one.base) * o; if (!b) return;
-    if (!cut) { const g = b.geometry, q = g.attributes.position, I = g.index, L = []; for (let i = 0; i < I.count; i += 3) { const T = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (!T.some(v => q.getY(v) > CUT && Math.abs(q.getX(v)) < .14)) L.push(...T); } const c = new THREE.BufferGeometry(); for (const k in g.attributes) c.setAttribute(k, g.attributes[k]); c.setIndex(L); const n = S.thing(b2 => { b2.add('skin', new THREE.CylinderGeometry(.050, .060, .13, 28, 8), undefined, undefined, 1, 0xb98d78); }, [one.x, 1.085, one.z], [0, one.base, 0]); S.plan.sample(one.x, 1.1, one.z, n.userData.u); cut = { whole: g, c, n }; }
-    const f = Math.cos(y) < .1; b.geometry = f ? cut.c : cut.whole; cut.n.visible = f;
-  };
+  let neck = null; const twist = y => { // the head rises a little as the neck is wrung
+    const s1 = Math.min(1, y / PI); one.g.position.y = 1.12 + .016 * s1; if (!one.body?.children[0]) return; neck ||= neckFor(one, S.plan); neck.set(y); };
   const lamps = v => { S.lampK = v; };
   S.slip = dt => {
     if (X.mode !== 'play') return; t += dt; if (k < 2 && (br -= dt) < 0) { br = 4; A.play('together', L.map(q => [q.x, 1, q.z]), .5); }
     if (k === 0 && L[0] && (t > 9 || P.z < 9 && t > 3.2)) { k = 1; t = 0; S.zoomTo = 30; one = L[0]; const i = S.residents.indexOf(one); if (i >= 0) S.residents.splice(i, 1); A.mix({ static: .06, room: .04, drone: .05 }, .6); A.play('switch'); look(CH[0][0], 1.15, CH[0][1], 4.6); }
-    if (k === 1) { const y = yawAt(t); twist(y); one.g.rotation.y = one.base - y; one.g.rotation.z = .14 * Math.sin(y * 1.5) * (t < 7 ? 1 : 0); for (const [s] of PATH) if (s > 0 && s <= 6.6 && s - .02 > crack && t >= s - .38 && s !== 5) { crack = s; A.play('bone', at(0)); if (s > 5) A.play('creak', at(0), .1); }
-      if (first(X, 'face', t > 3)) { A.play('swell'); S.lampK = [1.2, .1, .9, 1]; } if (first(X, 'round', t > 5.05)) think(X, 'It kept going.', { far: 2.1, y: 1.65 }); if (first(X, 'whip', t > 7.1)) { A.play('bone', at(0)); A.play('riser'); Z.tear(.2, .5, .3); } if (t > 7.8) { twist(PI); one.g.rotation.y = one.base + PI; one.g.rotation.z = .22; k = 2; t = 0; S.zoomTo = 0; A.play('sting', .7); A.play('gasp', .7); X.scare(.5); } }
+    if (k === 1) { const y = yawAt(t); one.g.rotation.y = one.base - y; one.g.rotation.z = .10 * Math.sin(y * 1.5) * (t < 7 ? 1 : 0); twist(y); for (const [s] of PATH) if (s > 0 && s <= 6.6 && s - .02 > crack && t >= s - .38 && s !== 5) { crack = s; A.play('bone', at(0)); if (s > 5) A.play('creak', at(0), .1); }
+      if (first(X, 'face', t > 3)) { A.play('swell'); S.lampK = [1.2, .1, .9, 1]; } if (first(X, 'round', t > 5.05)) think(X, 'It kept going.', { far: 2.1, y: 1.65 }); if (first(X, 'whip', t > 7.1)) { A.play('bone', at(0)); A.play('riser'); Z.tear(.2, .5, .3); } if (t > 7.8) { one.g.rotation.y = one.base + PI; one.g.rotation.z = .14; twist(PI); k = 2; t = 0; S.zoomTo = 0; A.play('sting', .7); A.play('gasp', .7); X.scare(.5); } }
     // the middle one is not in her chair
     if (k === 2 && t > .9 && bug && first(X, 'fall', true)) { X.lampsOut(.42); X.after(.3, () => { hide(L[1]); const c = CH[1], N = (x, z, y = .0) => ({ p: V(x, y, z), n: V(0, 1, 0) }); bug.position.set(c[0], 0, c[1] + .75); r.st.up.set(0, 1, 0); r.st.fwd.set(0, 0, 1); r.st.surf = 'floor'; bug.visible = true; const px = Math.max(2, Math.min(11, P.x)), pz = Math.min(P.z, 10); r.st.route = [N(5.2, 6.9), N(3.1, 7.6), N(4.6, 9.2), N(6.2, 7.2), N(9.6, 8.6), N(8.2, 6.9), N(10.6, 7.4), N(px + (px > 6.6 ? -.2 : .2), pz - 1.05)]; A.play('screech', [c[0], .3, c[1]]); A.play('hiss', [c[0], .3, c[1]]); X.fx({ echo: .3 }, .2); k = 3; t = 0; }); }
     if (k === 3) { if (freeze > 0) { freeze -= dt; r.still(dt * 5); } else { if (Math.random() < dt * 1.9 && r.st.route.length > 1) { freeze = R(.08, .30); A.play('bone', bug.position.toArray()); } const d = r.run(dt, t < .6 ? 3.4 : 6.6); G.turnTo = t < 1.6 ? [bug.position.x, .5, bug.position.z] : null; if (d && !met) { met = 1; t = 0; k = 3.5; bug.rotation.y = 0; A.play('monster', bug.position.toArray()); r.st.fwd.set(P.x - bug.position.x, 0, P.z - bug.position.z); } } }

@@ -229,6 +229,26 @@ test('a player can enter, chat and leave', withServer({}, async (s) => {
   assert.equal(s.calls.filter((c) => c === 'closed').length, 1);
 }));
 
+test('what a player is told in one moment leaves in one go, in its order, and also right before a goodbye (L149)', async () => {
+  const writes = [];
+  const s = await start({ pieces: { talk: { messages: { many: (session, m) => {
+    const { _socket: socket } = session.ws, { _writev, _write } = socket;
+    socket._writev = function (chunks, done) { writes.push(chunks.length); return _writev.call(this, chunks, done); };
+    socket._write = function (chunk, how, done) { writes.push(1); return _write.call(this, chunk, how, done); };
+    for (let n = 0; n < 300; n++) session.send({ t: 'n', n });
+    if (m.bye) session.close(1000, 'enough');
+  } } } } });
+  try {
+    for (const bye of [false, true]) {
+      const ws = await connect(s); ws.say({ t: 'enter' }); assert.equal((await ws.next()).t, 'welcome');
+      writes.length = 0; ws.say({ t: 'many', bye });
+      for (let n = 0; n < 300; n++) assert.equal((await ws.next()).n, n);
+      assert.equal(writes.length, 1, `${writes.length} writes`);
+      if (bye) assert.deepEqual(await ws.closed, { code: 1000, why: 'enough' });
+      else { ws.say({ t: 'ping', n: 7 }); assert.equal((await ws.next()).n, 7); ws.close(); }
+    }
+  } finally { await s.stop(); }
+});
 test('20 bad messages close the connection, 19 do not', withServer({}, async (s) => {
   const ws = await connect(s);
   for (let i = 0; i < 19; i++) ws.send(i % 2 ? 'junk' : '{"t":"bad"}');

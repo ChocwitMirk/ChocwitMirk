@@ -11,7 +11,7 @@ function raid(pieces, saved = pieces) {
   const R = Object.create(Raids.prototype), toasts = [], reports = [];
   R.s = { reports: [], done: [], pending: null };
   R.save = () => {};
-  R.ctx = { area: () => 'island', toast: (m) => toasts.push(m), report: (r) => reports.push(r), level: () => 20, player: () => ({ x: 0, z: 0 }),
+  R.ctx = { area: () => 'homestead', toast: (m) => toasts.push(m), report: (r) => reports.push(r), level: () => 20, player: () => ({ x: 0, z: 0 }),
     build: { get pieces() { return pieces; }, savedPieces: () => saved, quench: () => { quenched++; } }, farm: { animals: [], summary: () => ({ animals: [] }) }, stash: () => null,
     inv: { data: { chest: [] }, chestCount: () => 1 } };
   return { R, toasts, reports };
@@ -58,8 +58,8 @@ test('raids: "wolves"', async () => {
   const { R, toasts } = raid([]);
   R.live = { id: 'w', type: 'wolf', T: RAID_TYPES.wolf, wave: 0, waves: 2, per: 3, list: [], t: 0, lost: { animals: 0, pieces: 0, damaged: 0 }, centre: { x: 0, z: 0 }, ang: 0 };
   const { createWorld } = await import('../src/world/index.mjs');
-  const W = await createWorld({ game, keys: [], startArea: 'island' }), w = W.get('island').world;
-  R.ctx.world = () => w; R.live.centre = W.spawnPoint('island');
+  const W = await createWorld({ game, keys: [], startArea: 'homestead' }), w = W.get('homestead').world;
+  R.ctx.world = () => w; R.live.centre = W.spawnPoint('homestead');
   R.ctx.creatures = { list: [], spawn: async () => ({}) };
   await R.spawnWave();
   assert.ok(toasts.some((m) => /3 wolves/.test(m)), toasts.join(' / '));
@@ -70,6 +70,7 @@ test('raids: wood that only wore down during the raid isn\'t damaged; blows and 
   const wood = (id, x) => ({ id, kind: 'wall', tier: 'wood', x, y: 0, z: 0, hp: 250, maxHp: 250, rep: now });
   // four walls too far apart for the fire to spread; `old` was hit before this raid
   const worn = wood(1, 0), old = wood(2, 20), hit = wood(3, 40), lit = wood(4, 60), pieces = [worn, old, hit, lit];
+  // (nothing wears down on Settler's Isle; this is about telling wear from blows, so it plays where wood does)
   Object.assign(b, { key: 'island', pieces, fx: null, inZone: () => true, restyle() {}, burnFx() {}, save() {} });
   b.damage(old, 40, { smasher: 3 });
   const { R, reports } = raid(pieces);
