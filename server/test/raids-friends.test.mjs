@@ -89,7 +89,7 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   await sleep(1200);
   assert.equal(cleo.raid('warn').length, 1, 'once');
   ctx.raids.of(anna.s).pending.at = 0;
-  const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && L; });
+  const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && !L.placing && L; });
   live.waves = 1;
   await until('the horn and the wave', () => cleo.raid('start').length && cleo.said(/^RAID! .* at Anna's farm!$/) && cleo.said(/goblins$/));
   assert.ok(!bertil.raid('start').length && !bertil.said(/goblins$/), 'not the waves, while he is somewhere else');
@@ -141,7 +141,7 @@ test('friends: a raid ends when its owner leaves, and they are told', { timeout:
   cleo.at(ISLE, spot.x, spot.z);
   assert.ok((await until('warned', () => cleo.raid('warn')[0])).warn.secs < 25);
   ctx.raids.of(anna.s).pending.at = 0;
-  const live = await until('trolls', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length && L; }), list = [...live.list];
+  const live = await until('trolls', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length && !L.placing && L; }), list = [...live.list];
   anna.ws.close();
   const { report } = await until('the report', () => cleo.raid('report')[0]);
   assert.equal(report.outcome, 'left');
@@ -179,7 +179,7 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   ctx.raids.start(anna.s, 'goblin');
   await until('Cleo is warned', () => cleo.raid('warn').length);
   ctx.raids.of(anna.s).pending.at = 0;
-  const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && L; });
+  const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && !L.placing && L; });
   live.waves = 1;
   hold(ctx, live.list);
   await until('the horn', () => cleo.raid('start').length);
