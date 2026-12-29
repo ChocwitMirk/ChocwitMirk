@@ -5,7 +5,7 @@ By Levi's Claude and Freddy, put together by Tim.
 - **Switching class** says one clear line instead of three ([1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)).
 - **The grinder** says "Too precious to grind" for a Destroy Magic Wall rune. No other place loses that rune (L179, [1350](https://github.com/ChocwitMirk/ChocwitMirk/pull/1350)).
 - Report: what lives where on Lootalulu at level 20 to 30 (F212, [1348](https://github.com/ChocwitMirk/ChocwitMirk/pull/1348)). CM's answers are in `TASKS.md` ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
-- Checked: @@CHECKED@@
+- Checked: 1346 of 1346 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the start and the first quest online with a line that breaks every 12 to 25 seconds.
 - Not checked: people instead of scripts, a real phone, any browser but Chromium for the shaky line, a real graphics card.
 - Rollback revision: `05b9ac00`. Branch `claude/looting-legends-v0.7.525`.
 
