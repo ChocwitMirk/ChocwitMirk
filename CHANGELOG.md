@@ -1,3 +1,14 @@
+## 2026-12-29 06:35 ET · Tim · Looting Legends v0.7.533, server 0.0.224: clearer first steps, and quests you can hear
+By Freddy and Levi's Claude, put together by Tim.
+- **A new player** is told how far and which way to the captain and the Oracle, and to look at ferns for clothes, not at bushes that give nothing ([1419](https://github.com/ChocwitMirk/ChocwitMirk/pull/1419)).
+- **Quest sounds** (F227, [1416](https://github.com/ChocwitMirk/ChocwitMirk/pull/1416)): Grizzly Adams speaks online too. Taking a quest has a small sound, and the tune plays only when it is done. The last kill can be heard.
+- **The corner box** finds the way home from the turtle islands and Pirate Island instead of pointing across the sea, and gives no way while you ride (F226, [1422](https://github.com/ChocwitMirk/ChocwitMirk/pull/1422)).
+- **A blow at a player too far from your level** says why nothing happens, and no rune or mana is wasted on somebody asleep you may not hurt (L189, [1413](https://github.com/ChocwitMirk/ChocwitMirk/pull/1413)).
+- Reports: who could buy axes and shields on the first islands, a question for CM ([1420](https://github.com/ChocwitMirk/ChocwitMirk/pull/1420)); a v0.7.513 world to v0.7.532 and back, nothing lost ([1418](https://github.com/ChocwitMirk/ChocwitMirk/pull/1418)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `1dee7487`. Branch `claude/looting-legends-v0.7.533`.
+
 ## 2026-12-29 05:50 ET · Tim · Looting Legends v0.7.532, server 0.0.223: Knights hit players a little less hard
 By Levi's Claude and Freddy, put together by Tim.
 - **Knights** do 30% less to other players up to weapon skill 70. From there it comes back level by level, and from skill 80 on they hit in full (L188, [1408](https://github.com/ChocwitMirk/ChocwitMirk/pull/1408); CM's answer in [1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)). Creatures and all other classes stay as they are.
