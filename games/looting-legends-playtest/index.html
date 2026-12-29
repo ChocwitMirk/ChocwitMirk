@@ -19251,7 +19251,7 @@ class ServerNet extends Net {
     const w = this.wild.get(m.nid);
     if (w && w.kind === m.kind) { Object.assign(w, { x: m.x, y: m.y, z: m.z }); return; }
     if (w) { w.gone = true; if (w.r) this.ctx.creatures.despawn(w.r); }
-    this.wild.set(m.nid, { nid: m.nid, kind: String(m.kind), x: m.x, y: m.y, z: m.z, yaw: 0, speed: 0, pct: 100, anim: '', at: 0, r: null, name: m.name ? String(m.name).slice(0, 24) : '' });
+    this.wild.set(m.nid, { nid: m.nid, kind: String(m.kind), x: m.x, y: m.y, z: m.z, yaw: 0, speed: 0, pct: 100, anim: '', at: 0, r: null, name: m.name ? String(m.name).slice(0, 24) : '', level: +m.level || 0 });
   }
   _cs(list, at) {
     if (!Array.isArray(list)) return;
@@ -19364,7 +19364,7 @@ class ServerNet extends Net {
     this.ctx.spawnWild(w.kind, w.x, w.z, w.yaw, w.y).then((r) => {
       if (w.gone) { C.despawn(r); return; }
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
-      if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
+      if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name, w.level);      // a player who logged out in the wild lies there asleep
       if (w.pet) this.ctx.petLook(w);
       for (const p of this.wild.values()) if (p.r && p.pet && p.pet.foe === w.nid) this.ctx.petLook(p);      // L63: a pet was fighting it already
       if (w.stun) this._stunned(w);
@@ -59035,6 +59035,7 @@ combat.onHit = (move) => {
     const dmg = Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k);
     if (hitNetPlayer(p, dmg, { special: move.power >= 0.7 }, move.power) > 0) any = true;
   }
+  if (!any && net && net.on) blowTooFarApart(move);
   // v0.7.45: fists and kicks that land make a hit sound: a light punch for jabs and crosses, a heavy one for hooks,
   // and the owner's "final blow" impact for the kick that ends the combo, the push kick, and any blow that kills
   if (any) { const up = inv.addSkillTry(skillKey, 1); if (up) skillAdvanced(`You advanced in ${SKILL_NAME[skillKey]} (${up}).`, 2); }
@@ -59637,6 +59638,7 @@ function castSpell(slot) {
     if (sp.needTarget && !target) { hud.toast(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.', 1.2); return; }
     if (sp.shape === 'melee' && target && Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) - (target.radius || 0.2) > 1.6) { hud.toast('Get next to a creature first.', 1.2); return; }
     if (target && target.netPlayer && !canHitPlayer(target, true)) return;   // protected: no mana spent (L144)
+    if (target && target.asleep && sleeperLocked(true, target.asleep)) return;   // nor on a sleeper you may not hurt (L189)
   }
   magic.mana -= sp.mana; magic.cd[id] = now + sp.cooldown; magic.group[sp.group] = now + (GROUP_CD[sp.group] || 1);
   { const up = inv.addManaSpent(sp.mana); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }   // v0.7.49
@@ -60539,6 +60541,7 @@ function useRune() {
     : point && ['area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !blastReaches({ x: point.x, y: groundY(point.x, point.z, point.y + 1), z: point.z })) { inTheWay(); return; }
   if (rune.kind === 'missile') {
     if (creature && creature.netPlayer && !canHitPlayer(creature, true)) return;   // protected: nothing flies, and the rune isn't spent (L144)
+    if (creature && creature.asleep && sleeperLocked(true, creature.asleep)) return;   // L189
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     runeFlash(rune);
     sfxOut(rune.element === 'fire' ? 'atk_bolt' : 'atk_missile');
@@ -66777,6 +66780,11 @@ function tooFarApart(p, say) {
   if (why && say && !(tooFarApart.t > performance.now())) { tooFarApart.t = performance.now() + 3000; hud.toast(why, 2.6); }
   return !!why;
 }
+/** L189: a blow that hit nobody, though somebody too far from your level stood in its way: say why, or it looks as if you can't fight */
+function blowTooFarApart(move) {
+  const p = slashTargets(netFoes().filter((x) => tooFarApart(x) && (inParty(x.netPlayer) ? net.party.friendlyFire(net.myId, x.netPlayer) && !safeFromPlayers(areaKey, ctrl.pos) : !pvpLocked(false, x))), ctrl.pos, combat.facing, move.reach, move.arc)[0];
+  if (p) tooFarApart(p, true);
+}
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
     if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
@@ -69547,7 +69555,7 @@ if (ONLINE) {
     for (const wl of wallsHit(move)) { net.chop(wl, move.id); spellFx.burst(new THREE.Vector3(wl.x, wl.y + 0.8, wl.z), 'earth', 10, 0.6); }   // v0.7.428: wild growth can be cut online
     const near = (c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2);
     const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead && !x.friend), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc).sort((a, b) => near(a) - near(b))[0];
-    if (!c) { if (move.heavy) rig.kick(0.05); return; }
+    if (!c) { blowTooFarApart(move); if (move.heavy) rig.kick(0.05); return; }
     net.attack(c, 'melee', move.id);
     if (move.trail === 'fist' || move.trail === 'swipe') {
       smokePuff(c, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), move.power);
@@ -73810,7 +73818,7 @@ function sleeperZs() {
 function sleeperLocked(say, body) {
   const P = ctrl.pos, warn = (t) => { if (say && !(sleeperLocked.t > performance.now())) { sleeperLocked.t = performance.now() + 3000; hud.toast(t, 2.4); } return true; };
   if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
-  const far = body && body.level > 0 && levelsApart(inv.level, body.level, body.name);   // (online the page doesn't know their level: the server says no)
+  const far = body && body.level > 0 && levelsApart(inv.level, body.level, body.name);   // (in a game without a server the page may not know their level: the host says no)
   if (far) return warn(far);
   if (safeFromPlayers(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');   // L145: the houses in the towns too
   return false;
@@ -73833,7 +73841,7 @@ function sleeperSlain(c) {
   hud.toast(`You killed ${c.asleep.name} in their sleep.${n ? ' Their body holds everything they carried: walk over and loot it.' : ''}`, 3);
 }
 // a client: someone else's sleeping body in the host's world
-function onSleeperMirror(r, name) { decorateSleeper(r, name); }
+function onSleeperMirror(r, name, level) { decorateSleeper(r, name); if (level > 0) r.asleep.level = level; }
 // ---- logging out
 /** v0.7.418 (CM: "you should not be able to log off or go to sleep in a bed if you have been in battle in the last 60 seconds", with
  *  creatures and players): seconds left. Online the server counts them (net.battleUntil). */
@@ -73991,7 +73999,7 @@ for (const gone of ['beforeunload', 'pagehide']) window.addEventListener(gone, (
 function netSleepHooks() {
   if (!net || net.ctx.onSleep) return;
   net.ctx.uid = () => myUid();
-  net.ctx.onSleeperMirror = (r, name) => onSleeperMirror(r, name);
+  net.ctx.onSleeperMirror = (r, name, level) => onSleeperMirror(r, name, level);
   // host: a player logged out (or their game closed): their body stays asleep unless they were somewhere safe
   net.ctx.onSleep = (from, m, rp, dropped) => {
     const s = addSleeper({ ...m, uid: (rp && rp.uid) || m.uid });

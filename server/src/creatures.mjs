@@ -438,7 +438,7 @@ export function createAreaCreatures(ctx, areaKey) {
       for (const [, r] of news.slice(0, NEWS)) {
         const o = rowOf(r);
         known.set(r, { tag: r.tag, poly: r.poly ? r.polyUntil : 0, stun: r.stunUntil || 0, at: turn, again: true });
-        session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
+        session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name, level: r.asleep.level }) });
         if (r.tag) session.send(r.tag);
         if (r.poly && r.polyUntil > sim.clock) session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) });
         if (r.stunUntil > sim.clock) session.send(stunOf(r));
