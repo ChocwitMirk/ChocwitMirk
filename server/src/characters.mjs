@@ -6,7 +6,7 @@
 // Inventory class can work on it. The experience in there is the real one: `xp` and `level` are copied from it on save.
 
 import { inUse, takeBack } from './players.mjs';
-import { accountForToken, confirmPassword, fail, requireAccount } from './accounts.mjs';
+import { accountForToken, confirmPassword, fail, madeBefore, rememberMade, requireAccount } from './accounts.mjs';
 
 export const MAX_CHARACTERS = 10;
 const badRequest = (message) => fail(400, 'bad_request', message);
@@ -138,7 +138,9 @@ function list(req, body, ctx) {
 function create(req, body, ctx) {
   const account = requireAccount(req, ctx);
   if (!isObject(body)) throw badRequest('Send a name and a look.');
-  const name = cleanName(body.name, ctx), vocation = 'none';
+  const name = cleanName(body.name, ctx), vocation = 'none', who = `${account.id} ${name.toLowerCase()}`;
+  const before = ctx.db.characters.byId(madeBefore(ctx, 'character', who, body.once) ?? 0);   // L172: the same wish again, because the answer got lost
+  if (before && before.accountId === account.id) return { status: 200, json: { character: summary(before) } };
   if (ctx.db.characters.countForAccount(account.id) >= MAX_CHARACTERS) throw fail(409, 'full', `An account can have ${MAX_CHARACTERS} characters. Delete one to make room.`);
   const c = { accountId: account.id, name, vocation, data: { inv: structuredClone(openInventory(ctx, {}, vocation).data) }, area: ctx.config.world.start_area };
   c.data.inv.sewn = {};   // nothing on: the first clothes are sewn from fiber
@@ -149,6 +151,7 @@ function create(req, body, ctx) {
   Object.assign(c, { x, y, z, yaw });
   let made;
   try { made = ctx.db.characters.create(c); } catch (e) { throw e.code === 'name_taken' ? fail(409, 'name_taken', 'That name is taken. Pick another one.') : e; }
+  rememberMade(ctx, 'character', who, body.once, made.id);
   ctx.db.audit.add('character_created', { accountId: account.id, characterId: made.id, detail: { name, vocation } });
   return { status: 200, json: { character: summary(made) } };
 }

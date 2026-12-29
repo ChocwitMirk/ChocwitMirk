@@ -107,10 +107,12 @@ test('the page loads what you cannot play without first, and no file under two n
   assert.match(page, /\}\)\.finally\(\(\) => heroCame\(\)\);/, 'also when the character did not load');
 });
 
+const soon = (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; };   // a test doesn't wait for what the page would still do
+
 test('the models leave a connection free for logging in, from a server and on the website (L39)', async () => {
   const from = page.indexOf("(function () {\n  if (location.protocol === 'file:') return;\n  const real = window.fetch.bind(window), line"), code = page.slice(from, page.indexOf('</script>', from));
   const open = [], asked = [], real = (u) => { asked.push(u); return new Promise((res, rej) => open.push({ u, res, rej })); };
-  const visit = (protocol) => { const window = { fetch: real }; vm.runInNewContext(code, { window, location: { protocol }, Promise, Response }); return window.fetch; };
+  const visit = (protocol) => { const window = { fetch: real }; vm.runInNewContext(code, { window, location: { protocol }, Promise, Response, AbortController, Blob, setTimeout: soon, clearTimeout }); return window.fetch; };
   const turn = () => new Promise((r) => setTimeout(r, 5)), end = async (i, r = new Response('model', { headers: { 'content-type': 'model/gltf-binary' } })) => { r instanceof Error ? open[i].rej(r) : open[i].res(r); await turn(); };
   assert.equal(visit('file:'), real, 'from a folder there is no line');
   const fetch = visit('https:'), got = Array.from({ length: 7 }, (_, i) => fetch(`assets/m${i}.glb`).catch((e) => e));
@@ -120,14 +122,14 @@ test('the models leave a connection free for logging in, from a server and on th
   await end(0); assert.equal(asked.length, 8);
   await end(1, new Response('', { status: 404 })); assert.equal(asked.length, 9);
   await end(2, new Error('gone')); assert.equal(asked.length, 10, 'one that failed makes room too');
-  assert.equal(await (await got[0]).text(), 'model'); assert.equal((await got[1]).status, 404); assert.equal((await got[2]).message, 'gone');
+  assert.equal(await (await got[0]).text(), 'model'); assert.equal((await got[1]).status, 404);   // (what becomes of the one that failed: shaky-start.test.mjs)
 });
 
 test('what you see first comes first, and the page knows how far the character and the maps are (L107)', async () => {
   const from = page.indexOf("(function () {\n  if (location.protocol === 'file:') return;\n  const real = window.fetch.bind(window), line"), code = page.slice(from, page.indexOf('</script>', from));
   const visit = () => {
     const open = [], asked = [], window = { fetch: (u, init) => { asked.push(u); return new Promise((res, rej) => { open.push({ u, res }); init?.signal?.addEventListener('abort', () => rej(new Error('aborted'))); }); } };
-    vm.runInNewContext(code, { window, location: { protocol: 'https:' }, Promise, Response, ReadableStream, AbortController });
+    vm.runInNewContext(code, { window, location: { protocol: 'https:' }, Promise, Response, ReadableStream, AbortController, Blob, setTimeout: soon, clearTimeout });
     return { window, asked, answer: async (u, r = new Response('model')) => { open.splice(open.findIndex((o) => o.u === u), 1)[0].res(r); await turn(); } };
   };
   const turn = () => new Promise((r) => setTimeout(r, 5)), HERO = 'assets/characters/leafling/leafling.glb', MAP = 'assets/areas/a.cmworld';
