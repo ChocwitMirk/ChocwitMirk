@@ -50022,6 +50022,16 @@ function standAt(world, x, z, opts = {}, out = {}) {
 }
 
 /** The nearest good place to stand, searching outward from (x, z). Always returns somewhere. */
+/** H19: the ground at (x, z), or the floor somebody built on it, but never a roof or a ceiling they built overhead */
+function groundUnderRoof(world, x, z) {
+  const g = world.terrainHeight(x, z);
+  for (let top = 50, i = 0; i < 40; i++) {
+    const s = world.surfaceAt(x, z, top), b = s.src;
+    if (!b || b.tag !== 'build' || !b.min || b.min[1] < g + 1.5) return s.h > -1e3 ? s.h : g;
+    top = b.min[1] - 0.001;
+  }
+  return g;
+}
 function findStandSpot(world, x, z, opts = {}) {
   const maxR = opts.maxR || 60;
   // the preferred spot uses the given height; the search around it uses the ground there
@@ -50058,7 +50068,7 @@ function outsideZone(world, area, x, z, opts = {}) {
   return findStandSpot(world, s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, { ...opts, area, notSafe: true, maxR: 40 });
 }
 
-return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get HOUSES() { return HOUSES; }, get PEACEFUL() { return PEACEFUL; }, get TEMPLES() { return TEMPLES; }, get TEMPLE_R() { return TEMPLE_R; }, get nearestTemple() { return nearestTemple; }, get houseAt() { return houseAt; }, get protectedAt() { return protectedAt; }, get noFightAt() { return noFightAt; }, get resumeSpot() { return resumeSpot; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
+return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get HOUSES() { return HOUSES; }, get PEACEFUL() { return PEACEFUL; }, get TEMPLES() { return TEMPLES; }, get TEMPLE_R() { return TEMPLE_R; }, get nearestTemple() { return nearestTemple; }, get houseAt() { return houseAt; }, get protectedAt() { return protectedAt; }, get noFightAt() { return noFightAt; }, get resumeSpot() { return resumeSpot; }, get groundUnderRoof() { return groundUnderRoof; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
 // ===== app/game/lava-edge.js
@@ -50681,15 +50691,17 @@ class Build {
   }
 
   // ---------------------------------------------------------------- area
-  attach(world, group, key) {
+  /** early (H19): the page is still starting and stands on the stand-in island, before the map's land is there. Nothing is judged by that
+   *  ground: stairs, pillars, fences and beds that stand on the ground fell at every start, and were gone for good. The real land attaches again */
+  attach(world, group, key, early = false) {
     this.setActive(false);
     this.world = world; this.group = group; this.key = key; this.pieces = [];
     this.root = new THREE.Group(); this.root.name = 'buildings'; group.add(this.root);
     this.together = new Together(this.root);
     this.seedNodes();
     for (const s of this.data[key] || []) this.addPiece({ ...s }, false);
-    { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
-    this.fell = this.settle(); this.decayAt = performance.now() / 1000 + 5;
+    if (!early) { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
+    this.fell = early ? 0 : this.settle(); this.decayAt = early ? Infinity : performance.now() / 1000 + 5;
     this.plotMarks();
   }
   // green flags around each build plot in the main world
@@ -58432,7 +58444,7 @@ const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge, shore } = __M["app/game/lava-edge.js"];
-const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, protectedAt, noFightAt, nearestTemple, TEMPLES, TEMPLE_R, houseAt, PEACEFUL, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
+const { findStandSpot, resumeSpot, groundUnderRoof, inSafeZone, inNoPvpZone, protectedAt, noFightAt, nearestTemple, TEMPLES, TEMPLE_R, houseAt, PEACEFUL, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
 const { deadlyAhead, floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, overboard, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
@@ -61905,7 +61917,7 @@ async function switchArea(key, at = null, again = false) {
   library.then((r) => { if (Object.keys(r.missing).length) console.warn('World Editor pack/imported models that could not be drawn (magenta stand-ins):', r.missing); }).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
   sky.capture({ sun, group: areaGroup });
   spawnAreaNpcs(key);
-  build.attach(world, areaGroup, key);
+  build.attach(world, areaGroup, key, onStandIn());
   attachWorldSystems(key);
   debugGroup.visible = state.collision;
   ctrl.world = world; rig.world = world;
@@ -63054,7 +63066,7 @@ build.homeBuildAllowed = (z) => starterShore(z);
 }; }
 build.onGone = thingsFall;
 build.ready = () => hud.started && !menu.open && !invUI.open && !npcs.talking && !health.dead;
-build.attach(world, areaGroup, areaKey);
+build.attach(world, areaGroup, areaKey, onStandIn());   // H19
 menu.ctx.build = build;
 menu.ctx.sky = sky;   // v0.7.26: the Lab tab's Day & night section only shows with the sky (it was never passed in)
 menu.ctx.daySeconds = daySeconds; menu.ctx.playClock = () => clock.now();   // v0.7.25: the developer window's time-of-day slider
@@ -67461,7 +67473,7 @@ let oracle = null, oracleChoosing=false;
 function placeHomeLandmarks() {
   const C = (world.plan || ISLAND_PLAN).coop, fire = farm.heaters.find((h) => h.kind === 'campfire');
   const put = (id, x, z, face, half) => {
-    const m = makeLandmark(id), y = world.surfaceAt(x, z, 50).h;
+    const m = makeLandmark(id), y = groundUnderRoof(world, x, z);   // H19: not on the roof of a house built round it, out of reach
     m.position.set(x, y, z); m.rotation.y = face; areaGroup.add(m);
     world.addBox(x - half, y, z - half, x + half, y + LANDMARKS[id].h, z + half, { color: 'none', tag: 'landmark' }); world._grid = null;
     return { x, z, y, m };
@@ -69089,7 +69101,7 @@ net = new (ONLINE ? ServerNet : Net)({
     if (build.root && build.root.parent) build.root.parent.remove(build.root);
     if (shared) { if (!build._ownData) build._ownData = build.data; build.data = JSON.parse(JSON.stringify(shared)); }
     else if (build._ownData) { build.data = build._ownData; build._ownData = null; }
-    build.attach(world, areaGroup, areaKey);
+    build.attach(world, areaGroup, areaKey, onStandIn());
   },
   readPad: () => input.readPad(), onPad: () => input.device === 'gamepad',
   relock: () => { if (!TOUCH && hud.started && !mouseBusy()) input.requestLock(); },   // L170: not over a note or the backpack: they were left there with nothing to click them with
