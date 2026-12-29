@@ -101,18 +101,18 @@ test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)'
   inv.L.quests = { net: { s: 'active', n: 4 } }; assert.match(rows()[0].join(), /^The rat job,.*4\/10/);
   inv.data.leftTutorial = true; assert.deepEqual(rows(), [], 'there is no way back to the captain');
   inv.data.oldHelmet = { s: 1, k: { 'Pirate Marauder': 7 } }; assert.match(rows()[0].join(), /Marauders 7\/15/); inv.data.oldHelmet.s = 3; assert.deepEqual(rows(), []);   // F161
-  kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 10', `Kill them all: rats 3/10, spiders 0/5. ${PREY.rat.where} ${PREY.spider.where}`]);
-  kitno.s.count = { rat: 10 }; assert.ok(rows()[0][1].endsWith(`spiders 0/5. ${PREY.spider.where}`), 'only what is left');
+  kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 10', `Kill them all: rats 3/10, spiders 0/5.`, `${PREY.rat.where} ${PREY.spider.where}`]);
+  kitno.s.count = { rat: 10 }; assert.ok(rows()[0][1].endsWith('spiders 0/5.') && rows()[0][2] === PREY.spider.where, 'only what is left');
   kitno.s.count = { rat: 10, spider: 5 }; assert.match(rows()[0][1], /^Done\. Go back to Grizzly/);
   kitno.s = { m: 1, active: false, count: {} }; assert.match(rows()[0].join(), /mission 2 of 10,Ask Grizzly/);
   // F215: after the fifth one the log leads on, and says the level
   kitno.level = () => inv.level; inv.level = 22; kitno.s = { m: 5, active: false, count: {} }; assert.match(rows()[0].join(), /mission 6 of 10,Reach level 25 \(now 22\), then ask Grizzly/);
   inv.level = 25; assert.match(rows()[0].join(), /mission 6 of 10,Ask Grizzly/); kitno.s = { m: 6, active: false, count: {} }; assert.match(rows()[0].join(), /mission 7 of 10,Ask Grizzly/, 'an old save with all six');
   inv.level = 34; kitno.s = { m: 7, active: false, count: {}, did: ['demon', 'tarantula'] }; assert.match(rows()[0].join(), /mission 8 of 10,Reach level 35 \(now 34\)/);
-  kitno.s = { m: 8, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops'] }; assert.match(rows()[0].join(), /mission 9 of 10,Reach level 55 \(now 34\)/); kitno.s = { m: 9, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops', 'wyrm'] }; assert.match(rows()[0].join(), /mission 10 of 10,Reach level 60/); kitno.s = { m: 10, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops', 'wyrm', 'dragon'] }; assert.deepEqual(rows(), []); inv.level = 25;
+  kitno.s = { m: 8, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops'] }; assert.match(rows()[0].join(), /mission 9 of 10,Reach level 55 \(now 34\)/); kitno.s = { m: 9, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops', 'wyrm'] }; assert.match(rows()[0].join(), /mission 10 of 10,Reach level 60/); kitno.s = { m: 10, active: false, count: {}, did: ['demon', 'tarantula', 'cyclops', 'wyrm', 'dragon'] }; assert.deepEqual(rows().map((r) => r[0]), ["The Scarabs' Tomb"], 'the next hunt of a townsman, from his fifth mission on'); inv.data.townHunts = Object.fromEntries(Object.keys(game['app/game/town-hunts.js'].TOWN_HUNTS).map((id) => [id, { s: 2 }])); inv.level = 25;
   train.q = 'active'; train.yards = { 'Brokk Ironfist': { melee: 5, archery: 5 }, 'Sergeant Brynja': { melee: 5, archery: 2 } };
   assert.equal(rows()[0][0], 'The trainers\' trial: 1 of 7 yards');
-  assert.match(rows()[0][1], /Yards left: Carlin \(archery target 2\/5\), Svargrond on the ice island \(boat from the shore north-east of Venore\), Venore, Darashia, the coastal city on Kyra, the pyramid bazaar on Kyra\./);
+  assert.equal(rows()[0][3], 'Yards left'); assert.match(rows()[0][2], /^Carlin \(archery target 2\/5\), Svargrond on the ice island \(boat from the shore north-east of Venore\), Venore, Darashia, the coastal city on Kyra, the pyramid bazaar on Kyra\./);
 });
 
 test('from level 25 on he has more, and an old save keeps its place (F215)', async () => {

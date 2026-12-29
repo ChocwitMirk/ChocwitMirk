@@ -94,7 +94,7 @@ test('the page forgets a raid it was warned of when the line breaks, and blows n
   const cut = (from, to) => { const i = page.indexOf(from); assert.ok(i > 0, from); return page.slice(i, page.indexOf(to, i) + to.length); };
   const update = cut('  raids.update = () => {\n    if (!raidWarns.size)', '\n  };\n'), forget = cut('    if (raidWarns.size) { raidWarns.clear();', '}');
   let horns = 0, shown;
-  const net = { welcomed: false }, raids = { over: () => false, ctx: { sfx: () => { horns++; } } }, raidWarns = new Map([['', { at: Date.now() - 50 }], ['Bob', { at: Date.now() + 9000 }]]);
+  const net = { welcomed: false }, raids = { noHome: () => false, ctx: { sfx: () => { horns++; } } }, raidWarns = new Map([['', { at: Date.now() - 50 }], ['Bob', { at: Date.now() + 9000 }]]);
   const run = new Function('raids', 'raidWarns', 'raidBanner', 'net', 'areaKey', 'RAID_CONFIG', `${update} return { update: raids.update, forget: () => { ${forget} } };`)(raids, raidWarns, (p) => { shown = p || null; }, net, ISLE, { home: ISLE });
   run.update();
   assert.deepEqual([horns, raidWarns.size, shown === raidWarns.get('Bob')], [0, 2, true]);

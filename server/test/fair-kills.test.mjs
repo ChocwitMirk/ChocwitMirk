@@ -117,7 +117,7 @@ test('online: a friend who strikes first and then leaves the party is the attack
 test('the page says so: the rules, and the line with the red eyes', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
   const cut = (from, to) => { const at = page.indexOf(from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at) + to.length); };
-  const rules = new Function('PROTECT_LEVEL', 'SAFE_BEDS', `${cut('\nconst FIGHT_RULES = [', '\n];')}\nreturn FIGHT_RULES;`)(10, '');
+  const rules = new Function('PVP_CONFIG', 'PROTECT_LEVEL', 'SAFE_BEDS', `${cut('\nconst FIGHT_RULES = [', '\n];')}\nreturn FIGHT_RULES;`)({ levelGap: 40, openLevel: 100 }, 10, '');
   assert.match(rules.find(([k]) => k === 'If you attack')[1], /15 minutes more\. Hitting back is free, and so is killing somebody who attacked you first\./);
   assert.match(rules.find(([k]) => k === 'If you murder')[1], /only start when your eyes are normal again/);
   assert.ok(!page.includes('whoever started it.'));
