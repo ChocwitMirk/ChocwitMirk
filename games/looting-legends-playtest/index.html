@@ -1572,11 +1572,14 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   const QUIET = 18000, TRIES = 8;   // ms without a single byte before a connection counts as dead, and how often in a row nothing may come of it
   let early = null;
   const must = new Map();   // the character and the maps on their way: file -> { got, all } in bytes (all: 0 when the server doesn't say)
+  const mapFirst = () => [...must].some(([u, x]) => !x.ahead && !u.startsWith(HERO));   // the map you're waiting for, not one fetched ahead while you play (F143)
   const next = () => {
     if ([...must.values()].some((x) => x.again)) return;   // L172: what you can't play without broke off once. On such a line it gets everything, or it may never come in whole
     while (on.size < 4 && line.length) {
-      let i = 0; for (let k = 1; k < line.length; k++) if (line[k].later < line[i].later) i = k;
-      if (line[i].later && (must.size || [...on].filter((x) => x.later).length >= 2)) return;
+      // an outfit (3.5 MB for a Knight's) comes after the map: together they kept you 5 seconds longer on the stand-in island at 5 Mbit/s
+      const wait = mapFirst(), rank = (x) => (wait && /^assets\/outfits\//.test(x.url) ? 1 : x.later);
+      let i = 0; for (let k = 1; k < line.length; k++) if (rank(line[k]) < rank(line[i])) i = k;
+      if (rank(line[i]) && (must.size || [...on].filter((x) => x.later).length >= 2)) return;
       const [one] = line.splice(i, 1);
       on.add(one); one.go();
     }
@@ -1622,7 +1625,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   const wait = (n) => new Promise((go) => setTimeout(go, Math.min(15000, 1000 * 2 ** n)));
   /** one you can't play without: counts what has come in */
   async function first(url, init) {
-    const st = { got: 0, all: 0 }, over = () => { if (must.get(url) === st) must.delete(url); next(); };
+    const st = { got: 0, all: 0, ahead: !!init && init.priority === 'low' }, over = () => { if (must.get(url) === st) must.delete(url); next(); };
     must.set(url, st);
     try {
       const from = await steady(url, init, (n) => { st.again = true; return wait(n); }), r = from.r;
