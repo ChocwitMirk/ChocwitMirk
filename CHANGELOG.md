@@ -1,3 +1,10 @@
+## 2026-12-29 12:54 ET · Tim · Looting Legends v0.7.538, server 0.0.229: the party list says where a friend is
+By Levi's Claude, put together by Tim. Only online.
+- **The party list:** an arrow and the distance for a friend more than 30 metres away. Turn until the arrow points up, then walk. On another floor it says "cave", "outside", "above" or "below", on another island its name (L204, [1441](https://github.com/ChocwitMirk/ChocwitMirk/pull/1441)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `b6f311e9`. Branch `claude/looting-legends-v0.7.538`.
+
 ## 2026-12-29 11:28 ET · Tim · Looting Legends v0.7.537, server 0.0.228: friends ride the turtles together
 By Levi's Claude, put together by Tim. Both only matter online, the rules stay.
 - **The giant turtles off Kyra** carry friends at the same time, each on a turtle of their own. Before, the others waited at the pier until the turtle had swum there and back (L201, [1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
