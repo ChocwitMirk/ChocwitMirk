@@ -7210,10 +7210,12 @@ const FULL_MAX = 1200;   // seconds of fullness at most (Tibia)
 // F206: the note after the classes' things were put together. The page shows it as a window, the server says it as a line
 const petLabel = (r) => (typeof r === 'string' ? r : r.name ? `${r.name} (${r.kind})` : r.kind);
 const listOf = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
+/** F210: "let one go first" isn't enough while others wait: they come first (Inventory.petsBack) */
+const restLine = (rest) => (rest && rest.length ? ` But ${listOf(rest.map(petLabel))} ${rest.length > 1 ? 'wait' : 'waits'} for room already, and ${rest.length > 1 ? 'come' : 'comes'} first.` : '');
 function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
   const one = away === 1;
   return [
-    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level and your skills stay with each class.']] : []),
+    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level, your skills and your blessings stay with each class.']] : []),
     ...(away ? [['In your chest', `${one ? 'One thing' : away + ' things'} didn't fit and went to your chest. Any depot in a town opens it, and so does the chest in your house. ${one ? 'It is the last one' : 'They are the last ones'} in there.`]] : []),
     ...(shards.length ? [['In soul shards', `Three pets can follow you. ${listOf(shards)} ${shards.length > 1 ? 'are each' : 'is'} in a soul shard, in your backpack or your chest.`]] : []),
     ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
@@ -7747,7 +7749,7 @@ class Inventory {
   }
 }
 
-return { petLabel, listOf, joinRows, COOK, COOK_MAT, COOK_NAME, COOK_REACH, COOK_FIRES, cookFires, get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { petLabel, listOf, restLine, joinRows, COOK, COOK_MAT, COOK_NAME, COOK_REACH, COOK_FIRES, cookFires, get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -8299,7 +8301,7 @@ NPCS['Farmer John'] = {
   keywords: [
     { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
-    { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets are all you can keep. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
+    { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets can follow you. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
     { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
     ...FARM_SHOP(),
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
@@ -8439,7 +8441,7 @@ NPCS["Farmer's Catalog"] = {
 NPCS['The Oracle'] = {
   name: 'The Oracle', still: true, muteSpeech: true, answerOnlyWhenAsked: true,
   greet: '|PLAYERNAME|, I have watched you grow. Who will you be? Choose a vocation below, or ask me about vocations or add-ons.',
-  farewell: 'Go well, |PLAYERNAME|. Come back to me whenever you wish to change.', walkaway: 'Come back when you are ready to choose.',
+  farewell: 'Go well, |PLAYERNAME|. Come back to me whenever you seek another road.', walkaway: 'Come back when you are ready to choose.',
   keywords: [
     { keywords: ['vocation', 'vocations', 'class', 'classes', 'help'], action: 'info', topic: 'oracle-help', text: '', children: [] },
     { keywords: ['add-ons', 'add-on', 'addons', 'addon', 'outfit', 'hunt'], action: 'info', topic: 'oracle-addons', text: '', children: [
@@ -48472,7 +48474,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills and attack points.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -48521,7 +48523,7 @@ class InventoryUI {
       <div class="tree-branches">${labels.map((label) => `<span>${label}</span>`).join('')}</div>
       <div class="tree-sky"><svg class="tree-art" viewBox="${TREE_VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${constellationTree()}</svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${roots}${edges}<circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="3" fill="#c5d8ff" opacity=".3"/><circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="1.6" fill="#edf5ff"/></svg>${stars}</div>
       ${detail}
-      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : touchUi() ? 'Tap a star to see what it does and to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
+      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : touchUi() ? 'Tap a star to see what it does and to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests. All your classes share this tree, and each of them earns points for it.</small>
     </section>`;
   }
 
@@ -48644,7 +48646,7 @@ class InventoryUI {
         <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : touchUi() ? "Tap to use or wear · Hold your finger on an item for its options (safe pocket, loot list, drop) · Hold it on the backpack slot to drop the whole backpack" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
         ${this.partyHtml ? this.partyHtml() : ''}
-        ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
+        ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your classes"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
         <button class="inv-quest inv-build" data-a="build" title="Build walls, floors, doors and more. Getting attacked turns it off."><span aria-hidden="true">🔨</span> ${this.buildOn && this.buildOn() ? 'Leave build mode' : 'Build mode'}</button>
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
@@ -52610,7 +52612,7 @@ function huntKill(L, key, kind) {
 /** what the Oracle says, step 'ask' (also hands the finished one over) or 'yes', to someone in this area: { text, ask?, changed?, earned?: the hunt } */
 function huntTalk(L, key, step, area) {
   const H = addonHunts(key);
-  if (!H.length) return { text: 'Choose a vocation first. Then we can speak of add-ons.' };
+  if (!H.length) return { text: 'A human earns no add-ons. Choose a vocation, or play as one you have been, and we can speak of them.' };
   const b = huntBook(L), on = H.find((h) => h.tag === b.on), next = H.find((h) => !b.done.includes(h.tag));
   if (step === 'yes') {
     if (on || !next) return { text: 'Ask me about add-ons.' };
@@ -52659,7 +52661,8 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you wear, and your level, skills and attack points, stay with the human you are now. Your backpack, your gold and your pets come along. You can be that human again whenever you are in a temple, in your house or in another safe place. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    const now = s.current === 'none' || !s.current ? 'human' : (ORACLE_CLASSES.find((l) => l.key === s.current) || { name: 'human' }).name;   // F210: from one class to another she said nothing about it
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. What you wear, and your level, skills and attack points, stay with the ${now} you are now. Your backpack, your gold and your pets come along. You can be that ${now} again whenever you are in a temple, in your house or in another safe place. Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -53182,8 +53185,7 @@ class Menu {
       parts = [{ html: `<div class="group"><h4>Outfit</h4>
           <p class="note">Your basic human outfit. Sew each piece from fiber (pull it from bushes) on your <b>Home Island</b>, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' — go home to sew'}. A class outfit is worn instead of these.</p>
           ${rows}
-          ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}
-          <p class="note">Coming later, as in Tibia: more outfits for each class (Knight, Ranger, Sorcerer, Druid…) and their add-ons, earned through quests.</p></div>`,
+          ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}</div>`,
         bind: () => {
           this.root.querySelectorAll('[data-sew]').forEach((b) => { b.onclick = () => { C.sew(b.dataset.sew); this.render(); }; });
           this.root.querySelectorAll('[data-cl]').forEach((b) => { b.onclick = () => { C.color(b.dataset.cl, b.dataset.c); this.render(); }; });
@@ -58008,7 +58010,7 @@ const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { petLabel, listOf, joinRows, Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { petLabel, listOf, restLine, joinRows, Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_REACH, reachOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -62920,7 +62922,7 @@ function levelNotices() {
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
-      ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
+      ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later. Between those you have been you change in any temple, in your house or in another safe place (inventory, Skills tab).'],   // v0.7.124: the class is chosen at the Oracle
       ...(inv.data.leftTutorial ? [] : [['The way up to her', oracleWay()]]),
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
@@ -62930,7 +62932,7 @@ function levelNotices() {
     mark('pvpSoon' + PROTECT_LEVEL); if (ONLINE) mark(NEW_RULES);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
       ...FIGHT_RULES,
-      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
+      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
       ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
@@ -63652,7 +63654,7 @@ function followerFull() { return Math.max(creatures.pets.length, petList().lengt
 // F193: it said to put one in a soul shard, and no wolf, bear or sheep fits in one. The server says the same (src/pets.mjs)
 function petsFull() {
   const L = petList(), away = L.filter((r) => !petHere(r)).length;
-  return `You already have ${MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((r) => filledShardOf(r.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).`;
+  return `You already have ${MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((r) => filledShardOf(r.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).${restLine(inv.L.petsRest)}`;
 }
 /** out of a shard or back from the dead it comes with you, whatever it was told before: told to stay, it stood on another island (F193) */
 function petAlong(rec) { Object.assign(petCmd(rec), { move: 'follow', go: null, stay: null }); return rec; }
@@ -65412,7 +65414,7 @@ function necroTalk(step) {
   if (step === 'ask') return { text: `Your ${name}, level ${petLevel(rec)}. Its soul still clings to the shard. ${price.toLocaleString()} gold, and I pour it back into flesh. Shall I?`, ask: true };
   if (inv.gold < price) return { text: `${price.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}. The dead are patient; I am not.` };
   const full0 = filledShardOf(rec.kind), room = Math.max(creatures.pets.length, petList().length) < MAX_FOLLOWERS;
-  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and your ${name} is too big for a shard. Come back when there is room.` };
+  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and your ${name} is too big for a shard. Come back when there is room.${restLine(inv.L.petsRest)}` };
   inv.spendGold(price);
   inv.takeOne(at); D.shift();
   rec.hp = null;
@@ -68303,7 +68305,7 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
     // gives your the first outfit when you ask about classes"): your class outfit's style, hat and add-ons, here whenever you like
     // v0.7.191: the class outfit's style, hat and add-ons are in the outfit window (the inventory's Outfit button)
     const k = state.outfit;
-    const cls = !k || k === 'none' ? `<p class="inv-hint">${classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
+    const cls = !k || k === 'none' ? `<p class="inv-hint">${!noClassYet() ? 'Your class outfits belong to your classes. The human wears what you sew.' : classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
     return cls + `<p class="inv-hint">Sew each piece from fiber (pull it from bushes) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
       ${rows}
       ${any ? `<button class="btn of-wear" data-a="of:wear" title="Wear or take off your sewn clothes">${W.wear !== false ? '✔ Wearing my clothes' : '✘ Not wearing my clothes'}</button>` : ''}
@@ -69497,7 +69499,7 @@ menu.ctx.worldTools = () => [
     ['w-hq', 'Home island quest: skip to the next chapter', () => { hqSkip(); return true; }],   // v0.7.328
     ['w-train', 'Fill training time (1 hour)', () => { trainState().bank = TRAIN_CAP; inv.save(); hud.toast('Training time: ' + trainWords(trainLeft()) + '.', 1.4); return true; }],   // v0.7.326
     ['w-sk', 'Gain 5 in every fighting skill', () => { const L = inv.L; for (const k of Object.keys(L.skills)) L.skills[k] += 5; inv.changed(); hud.toast('Skills +5.', 1.4); return true; }],
-  ], note: (() => { const L = inv.L, sk = L.skills || {}; return `${syncKit().cls}: level ${inv.level} · magic level ${L.mlvl || 0} · fist ${sk.fist} · club ${sk.club} · sword ${sk.sword} · axe ${sk.axe} · distance ${sk.distance} · shielding ${sk.shielding}. Every class keeps its own; change class on your Home Island.`; })() },
+  ], note: (() => { const L = inv.L, sk = L.skills || {}; return `${syncKit().cls}: level ${inv.level} · magic level ${L.mlvl || 0} · fist ${sk.fist} · club ${sk.club} · sword ${sk.sword} · axe ${sk.axe} · distance ${sk.distance} · shielding ${sk.shielding}. Every class keeps its own; change class in the inventory's Skills tab, in a safe place.`; })() },
   { title: 'Save', items: [
     ['w-newgame', 'Start a new game (deletes this browser\'s Looting Legends save)', () => {
       if (!confirmNewGame()) return true;
