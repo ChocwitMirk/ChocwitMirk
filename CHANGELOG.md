@@ -1,3 +1,12 @@
+## 2026-12-29 11:28 ET · Tim · Looting Legends v0.7.537, server 0.0.228: friends ride the turtles together
+By Levi's Claude, put together by Tim. Both only matter online, the rules stay.
+- **The giant turtles off Kyra** carry friends at the same time, each on a turtle of their own. Before, the others waited at the pier until the turtle had swum there and back (L201, [1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
+- **Whoever was away since before the shared backpack** first gets a window "One shared backpack" (what is shared, what went to the chest, where the pets are), and 20 quiet seconds after it "New rules for fights". The first news used to be gone behind the second (L202, [1438](https://github.com/ChocwitMirk/ChocwitMirk/pull/1438)).
+- Report: an evening of quests as a party of three, level 20 to 25, with two questions for CM, numbers 31 and 32 in `TASKS.md` ([1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `3e172ae9`. Branch `claude/looting-legends-v0.7.537`.
+
 ## 2026-12-29 10:47 ET · Tim · Looting Legends v0.7.536, server 0.0.227: what works in a party with levels far apart
 By Levi's Claude, put together by Tim. Words and a test only, the rules stay.
 - **Joining a party** with levels too far apart to share experience now also says what does work: quest kills count for everybody close by, and where it helps, that whoever is higher can play a new class from level 8 (L200, [1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)).
