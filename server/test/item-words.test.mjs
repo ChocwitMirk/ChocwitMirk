@@ -1,7 +1,8 @@
 // What the game says about items: "2 gold coins", "an antidote potion" (Freddy's reports, game v0.7.414).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import fs from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 
 const G = loadGameModules().modules, { aThing, countName, countNames, CATALOG } = G['app/game/inventory.js'];
 
@@ -52,4 +53,16 @@ test('a full backpack points a newcomer to the captain\'s bag, and the Oracle sa
   for (const left of [false, true]) assert.match(ask('none', left).text, /What you wear.* stay with the human .* Your backpack, your gold and your pets come along\. .*Do you wish to become a Knight\?$/);
   assert.doesNotMatch(ask('none').text, /chest/);
   assert.doesNotMatch(ask('druid').text, /stay with the human/);
+  assert.match(ask('druid').text, /stay with the Druid you are now\. Your backpack, your gold and your pets come along\. You can be that Druid again/);   // F210
+});
+
+test('F210: with three pets and more waiting, it says who comes first', () => {
+  const { restLine } = loadGameModules().modules['app/game/inventory.js'];
+  assert.equal(restLine([]), ''); assert.equal(restLine(undefined), '');
+  assert.equal(restLine([{ kind: 'Bear', name: 'Bruno' }]), ' But Bruno (Bear) waits for room already, and comes first.');
+  assert.equal(restLine([{ kind: 'Bear', name: 'Bruno' }, { kind: 'Wolf' }]), ' But Bruno (Bear) and Wolf wait for room already, and come first.');
+});
+
+test('F210: no words are left from when every class was a character of its own', () => {
+  for (const old of [/shared by all your legends/, /Three pets are all you can keep/, /come back to her later to change/, /change class on your Home Island/, /Coming later, as in Tibia: more outfits/]) assert.doesNotMatch(fs.readFileSync(GAME_PAGE, 'utf8'), old);
 });

@@ -135,7 +135,7 @@ const room = (ctx, inv) => petsOf(inv).length < ctx.game['app/data/capture.js'].
 /** no room for another (petsFull in the main script says the same) */
 function fullText(ctx, session, inv) {
   const G = ctx.game['app/data/capture.js'], L = petsOf(inv), away = L.filter((rec) => !isHere(rec, session.area)).length;
-  return `You already have ${G.MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((rec) => G.filledShardOf(rec.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).`;
+  return `You already have ${G.MAX_FOLLOWERS} pets${away ? ` (${away} waiting somewhere else)` : ''}. ${L.some((rec) => G.filledShardOf(rec.kind)) ? 'Put a small one in a soul shard, or let one go' : 'Let one go first'} (look at it and open its commands).${ctx.game['app/game/inventory.js'].restLine(inv.L.petsRest)}`;
 }
 const needRoom = (ctx, session, inv) => { if (!room(ctx, inv)) throw new Refuse(fullText(ctx, session, inv)); };
 function keep(ctx, session, r, rec, C) {
@@ -423,7 +423,7 @@ function npcInfo(ctx, session, name, topic) {
   const kind = low(rec.kind), price = NECRO.base + NECRO.perLevel * petLevel(ctx, rec), full = G.filledShardOf(rec.kind);
   if (topic === 'necro-revive') return { text: `Your ${kind}, level ${petLevel(ctx, rec)}. Its soul still clings to the shard. ${coins(price)} gold, and I pour it back into flesh. Shall I?`, ask: true };
   if (inv.gold < price) return { text: `${coins(price)} gold. You have ${coins(inv.gold)}. The dead are patient; I am not.` };
-  if (!room(ctx, inv) && !full) return { text: `You already have ${G.MAX_FOLLOWERS} following you, and your ${kind} is too big for a shard. Come back when there is room.` };
+  if (!room(ctx, inv) && !full) return { text: `You already have ${G.MAX_FOLLOWERS} following you, and your ${kind} is too big for a shard. Come back when there is room.${ctx.game['app/game/inventory.js'].restLine(inv.L.petsRest)}` };
   if (!inv.spendGold(price)) return { text: 'Your coins would not come out of that full backpack. Make some room in it first.' };
   inv.takeOne(inv.bagIndex(G.DEAD_SHARD));
   D.shift();
