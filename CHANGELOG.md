@@ -4,7 +4,7 @@ By Levi's Claude, put together by Tim.
 - **A Druid with Mass Healing** sees a small green cross in the party list on every friend the spell reaches right now (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
 - **"Leave the party" and "Remove"** ask once before they act (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
 - **For whoever keeps the original map:** the same rock has to be moved in `Map\Tutorial_Island.cmworld`, or the next copy brings the gap back. Which one, see `server/handoff/L211.md`.
-- Checked: @@CHECKED@@
+- Checked: 1464 of 1465 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. The one that failed ("the caves of Lootalulu are full") is chance and not new: about 1 of 200 fresh starts puts one bear into a small cave instead of two or three, in v0.7.541 (3 of 830) as in this version (5 of 801).
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `c39bb596`. Branch `claude/looting-legends-v0.7.542`.
 
