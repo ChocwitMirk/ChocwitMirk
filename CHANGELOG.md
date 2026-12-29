@@ -5,7 +5,7 @@ By Freddy and Levi's Claude, put together by Tim.
 - **The corner box** finds the way home from the turtle islands and Pirate Island instead of pointing across the sea, and gives no way while you ride (F226, [1422](https://github.com/ChocwitMirk/ChocwitMirk/pull/1422)).
 - **A blow at a player too far from your level** says why nothing happens, and no rune or mana is wasted on somebody asleep you may not hurt (L189, [1413](https://github.com/ChocwitMirk/ChocwitMirk/pull/1413)).
 - Reports: who could buy axes and shields on the first islands, a question for CM ([1420](https://github.com/ChocwitMirk/ChocwitMirk/pull/1420)); a v0.7.513 world to v0.7.532 and back, nothing lost ([1418](https://github.com/ChocwitMirk/ChocwitMirk/pull/1418)).
-- Checked: @@CHECKED@@
+- Checked: 1439 of 1439 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `1dee7487`. Branch `claude/looting-legends-v0.7.533`.
 
