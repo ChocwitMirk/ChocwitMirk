@@ -28,7 +28,7 @@ v0.7.533 or newer, and the steps fit any later update too. More about each step:
 - [ ] The last line says it "is running". No line says `error`. ("No game creature yet for: Cat, Bat" is normal.)
 - [ ] It does **not** say "There is no join password".
 - [ ] The page shows the new version number, above the login. Open it at the address your friends use, from a phone without your Wi-Fi if you can.
-- [ ] Log in with your own character. It tells you that all your classes share one backpack now, and what went to the chest. Look at your backpack,
+- [ ] Log in with your own character. A window tells you that all your classes share one backpack now, and what went to the chest. A little later a second one has the new rules for fights. Look at your backpack,
       chest, gold, pets and what you wear, then at your house.
 - [ ] Switch class in a temple and back. Kill something, pick something up, log out and in again. Is it all still there?
 - [ ] Ask **one** friend to do the same. Stand next to each other: do you both see it when one walks, hits and drops something?

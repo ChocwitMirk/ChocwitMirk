@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.536 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.537 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -21,7 +21,7 @@
   window.__LL_ONLINE = { server: server };
   var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
   var PRE = 'll-online:', SETTINGS = 'll-rebuild-settings-v1', mem = new Map();
-  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1, 'll-wheel-v1': 1, 'll-support-v1': 1 }; KEEP[SETTINGS] = 1;
+  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1, 'll-wheel-v1': 1, 'll-support-v1': 1, 'll-joined-v1': 1 }; KEEP[SETTINGS] = 1;
   // the map you uncovered online is kept in this browser too, one per server, apart from the single-player one
   var MAP = 'll-automap-v1:', mapKey = function (k) { return PRE + server + ':' + k; };
   // the settings also hold how the single-player character looks: the online one has its own from the server
@@ -19181,6 +19181,11 @@ class ServerNet extends Net {
       case 'sys': {
         const text = String(m.text || '').slice(0, 300), asked = this._answered(m.re);
         if (m.kind === 'quiet') { if (asked) asked.done(text, m.kind); break; }   // M24: what you were told a moment ago, only for the page
+        if (m.joined) {   // L202: a window tells it, one after the other with the other notes. The lines stay in the chat, for whoever opens it
+          this.chatLog.push({ name: null, text: String(m.text || '').slice(0, 1500), t: -1e9 });
+          if (typeof m.joined === 'object') this.ctx.joined(m.joined);
+          break;
+        }
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
         else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
@@ -53287,7 +53292,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.536';   // v0.7.536: joining a party says what does work with levels far apart
+const VERSION = '0.7.537';   // v0.7.537: everybody rides a giant turtle of their own; online, old friends first read what became of their things
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -63582,6 +63587,22 @@ function quietMoment() {
 // how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
 let noteQuiet = 0;
 function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
+// L202: an old friend's first minute after the update: first what became of their things, then some time to look round, then the rules
+const NOTE_REST = 20;   // seconds
+let noteAfter = 3;
+/** online the server says it, once: kept in this browser until it was shown, for whoever closes the game first */
+const JOIN_KEEP = 'll-joined-v1';   // { server and character: what was said }; one of the few things an online page keeps (KEEP at the top)
+function joinKeep(told) {   // told: undefined asks, null forgets
+  let all = {}; try { all = JSON.parse(localStorage.getItem(JOIN_KEEP)) || {}; } catch (_) { /* storage off */ }
+  const who = `${window.__LL_ONLINE && window.__LL_ONLINE.server} ${net && net.who && net.who.characterId}`; if (told === undefined) return all[who] || null;
+  if (told) all[who] = told; else if (all[who]) delete all[who]; else return null;
+  try { localStorage.setItem(JOIN_KEEP, JSON.stringify(all)); } catch (_) { /* storage off */ }
+  return told;
+}
+function joinedOnline({ first, away, shards, rest }) {
+  const list = (a) => (Array.isArray(a) ? a.slice(0, 200).map((x) => String(x).slice(0, 80)) : []);
+  joinKeep(notices[JOIN_WAITS] = { first: !!first, away: +away || 0, shards: list(shards), rest: list(rest) });
+}
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
 const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
@@ -63594,11 +63615,12 @@ if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no 
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
 const RAIDS_NOTE = 'raidsOn520';   // not raidsOn20: who had that one was told about the Home Island (Q3)
 function levelNotices() {
-  if (noteQuiet < 3) return;   // noticeStep asks again every second
+  if (noteQuiet < noteAfter) return;   // noticeStep asks again every second
   const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } saveNotices(); };
   // F206: also for who was joined before this note existed and wonders where a pet is
-  const wait = ONLINE ? null : notices[JOIN_WAITS] || (!seen(JOINED) && (inv.L.petsRest || []).length ? { rest: inv.L.petsRest.map(petLabel) } : null);
-  if (wait) { delete notices[JOIN_WAITS]; mark(JOINED); showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
+  const wait = notices[JOIN_WAITS] || (!ONLINE && !seen(JOINED) && (inv.L.petsRest || []).length ? { rest: inv.L.petsRest.map(petLabel) } : null);
+  noteAfter = 3;
+  if (wait) { delete notices[JOIN_WAITS]; if (ONLINE) { joinKeep(null); noteAfter = NOTE_REST; } else mark(JOINED); showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
   if (lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
@@ -65744,11 +65766,11 @@ function showAct(rp, act, st, dt, hand = 0) {
   if (tr && !(cartRide && cartRide.tr === tr)) { A.cart = tr; tr.rider = rp; cartPlace(tr, act[2] || 0); }
   // the turtle under their feet
   const rec = kind === 't' ? ridesHere()[act[1]] : null;
-  if (A.turtle && A.turtle.rec !== rec) { const was = A.turtle.rec; A.turtle = null; if (rides.list.includes(was) && !(tride && tride.rec === was)) turtleGoesHome(was); }
-  if (rec && rec.root && !(tride && tride.rec === rec)) {
-    if (!A.turtle) { rec.busy = rec.swimming = true; rec.back = null; rec.root.updateMatrixWorld(true); A.turtle = { rec, top: shellTop(rec) }; }
+  if (A.turtle && (A.turtle.rec !== rec || !rides.list.includes(A.turtle.twin))) { const was = A.turtle.twin; A.turtle = null; if (rides.list.includes(was)) turtleGoesHome(was); }
+  if (rec && rec.root && !rec.twin) {
+    if (!A.turtle) { const twin = rideTwin(rec); twin.root.updateMatrixWorld(true); A.turtle = { rec, twin, top: shellTop(twin) }; }
     const yaw = st[3] + Math.PI / 2, c = Math.cos(yaw), s = Math.sin(yaw), T = A.turtle.top;      // (standOnShell the other way round)
-    rec.root.position.set(st[0] - T.lx * c - T.lz * s, st[1] - T.ly, st[2] + T.lx * s - T.lz * c); rec.root.rotation.y = yaw;
+    A.turtle.twin.root.position.set(st[0] - T.lx * c - T.lz * s, st[1] - T.ly, st[2] + T.lx * s - T.lz * c); A.turtle.twin.root.rotation.y = yaw;
   }
   showFishing(rp, A, kind === 'f' ? act : rodUp && !rp.dead ? ['f', 0, 0] : null, st, dt);
 }
@@ -69419,6 +69441,7 @@ net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearH
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
   notices = {};   // what this browser has seen says nothing about this character (L97)
+  net.ctx.joined = joinedOnline;
   net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
   net.ctx.dress = () => {
     const key = state.outfit; if (!outfits.piecesOf(key)) return undefined;   // no class outfit on (yet): the server keeps what it has
@@ -69465,7 +69488,7 @@ if (ONLINE) {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
     if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
     if (first) {
-      notices = { ...d.notices };
+      notices = { ...d.notices }; const before = joinKeep(); if (before) notices[JOIN_WAITS] = before;   // L202
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
       if (c.name) localStorage.setItem('ll.playerName', String(c.name));
       if (d.inv && d.inv.legends) { inv.data = d.inv; inv.data.constellation = Array.isArray(inv.data.constellation) ? inv.data.constellation : []; inv.perks = __M["app/data/constellation.js"].constellationBonuses(inv.data.constellation); }
@@ -76440,19 +76463,28 @@ function ridesHere() {
     const R_ = f.ride; if (!R_ || !R_.model) continue;
     const rec = { f, root: null, mixer: null, t: Math.random() * 6 }; rides.list.push(rec);
     const w = world;
-    CM.loadCreatureModel(R_.model).then((tpl) => {
-      if (rides.world !== w) return;
-      const m = CM.cloneSkinned(tpl.scene), root = new THREE.Group(); root.add(m); m.scale.setScalar(R_.scale || 1);
-      const d = R_.dist ?? 5; root.position.set(f.x - Math.sin(f.facing) * d, R_.y ?? -0.6, f.z - Math.cos(f.facing) * d); root.rotation.y = f.facing + Math.PI / 2;
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      const clip = tpl.clips[R_.clip] || Object.values(tpl.clips)[0];
-      if (clip) { rec.mixer = new THREE.AnimationMixer(m); rec.mixer.clipAction(clip).play(); }
-      rec.root = root; rec.y0 = root.position.y; rec.yaw0 = root.rotation.y; scene.add(root);
-    }).catch((e) => console.warn('ferry ride', R_.model, e));
+    CM.loadCreatureModel(R_.model).then((tpl) => { if (rides.world === w) { rec.tpl = tpl; rideAnimal(rec); } }).catch((e) => console.warn('ferry ride', R_.model, e));
   }
   return rides.list;
 }
+/** the animal of a ride, at its pier */
+function rideAnimal(rec) {
+  const { f, tpl } = rec, R_ = f.ride, m = __M["app/view/creature-models.js"].cloneSkinned(tpl.scene), root = new THREE.Group(); root.add(m); m.scale.setScalar(R_.scale || 1);
+  const d = R_.dist ?? 5; root.position.set(f.x - Math.sin(f.facing) * d, R_.y ?? -0.6, f.z - Math.cos(f.facing) * d); root.rotation.y = f.facing + Math.PI / 2;
+  m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const clip = tpl.clips[R_.clip] || Object.values(tpl.clips)[0];
+  if (clip) { rec.mixer = new THREE.AnimationMixer(m); rec.mixer.clipAction(clip).play(); }
+  rec.root = root; rec.y0 = root.position.y; rec.yaw0 = root.rotation.y; scene.add(root);
+}
+/** L201: another player rides a turtle of their own, so yours still waits at the pier and a party can set off together. (The one at the pier went with
+ *  the first of them, and each friend had to wait until it had swum there and back.) It swims home when they get off, and is gone when it is there */
+function rideTwin(rec) { const twin = { f: rec.f, tpl: rec.tpl, t: rec.t, mixer: null, root: null, twin: true, busy: true, swimming: true }; rideAnimal(twin); rides.list.push(twin); return twin; }
+function dropTwins() {
+  for (const r of rides.list) if (r.twin && !r.busy) { r.root.removeFromParent(); r.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+  rides.list = rides.list.filter((r) => !r.twin || r.busy);
+}
 function updateRides(dt) {
+  if (rides.list.some((r) => r.twin && !r.busy)) dropTwins();
   for (const r of ridesHere()) {
     if (!r.root) continue; r.t += dt; if (r.mixer) r.mixer.update(dt * (r.swimming ? 1.6 : 1));
     if (r.back) { turtleHome(r, dt); continue; }

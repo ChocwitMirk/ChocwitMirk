@@ -16,16 +16,18 @@ const code = page.slice(page.indexOf('const NOTE_QUIET = '), page.indexOf('setIn
 
 /** levelNotices() of the page itself, with a pretend game around it */
 function game({ online = true, level = 1, cls = 'none' } = {}) {
-  const W = { shown: [], told: [], stored: 0, left: 0, W: null };
+  const W = { shown: [], told: [], stored: 0, left: 0, kept: {}, W: null };
   const env = {
+    window: {},
     ONLINE: online, net: { on: true, chatInput: { hidden: true }, request: (m) => W.told.push(m.id) }, hud: { started: true, toast() {} }, health: { dead: false }, areaLoading: false,
     battleLeft: () => W.left, STAM: { fight: 60 }, reportEl: { hidden: true }, menu: {}, invUI: {}, craftUI: {}, wheel: {}, build: {}, npcs: {}, voyage: null, askEl: null, petUi: {}, sleepState: {}, cartRide: null,
-    ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level, data: {}, L: {} }, JOIN_WAITS: 'joinWaits', JOINED: 'joined522', saveNotices: () => { W.stored++; }, petLabel: (r) => r.kind, escHtml: (x) => x, joinRows: (w) => [['', JSON.stringify(w)]], oracleWay: () => 'stairs', notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: () => { W.stored++; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10, PVP_CONFIG: { levelGap: 40, openLevel: 100 },
+    ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level, data: {}, L: {} }, JOIN_WAITS: 'joinWaits', JOINED: 'joined522', saveNotices: () => { W.stored++; }, petLabel: (r) => r.kind, escHtml: (x) => x, joinRows: (w) => [['', JSON.stringify(w)]], oracleWay: () => 'stairs', notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: (k, v) => { W.stored++; W.kept[k] = v; }, getItem: (k) => W.kept[k] ?? null, removeItem: (k) => { delete W.kept[k]; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10, PVP_CONFIG: { levelGap: 40, openLevel: 100 },
     RAID_CONFIG: { minLevel: 20, on: true }, classKey: () => cls, raids: { over: () => false }, setTimeout: () => {},
     showReport: (title) => { W.shown.push(title); env.reportEl.hidden = false; },
   };
   W.env = env;
-  const F = new Function('env', `with (env) { ${code}\nreturn { step: noticeStep, late: () => { noteQuiet = 0; } }; }`)(env);
+  const F = new Function('env', `with (env) { ${code}\nreturn { step: noticeStep, late: () => { noteQuiet = 0; }, joinedOnline, joinKeep }; }`)(env);
+  W.joined = F.joinedOnline; W.before = () => F.joinKeep();
   W.step = F.step; W.levelUp = F.late; W.look = () => { for (let i = 0; i < 3; i++) W.step(); };
   W.ok = () => { env.reportEl.hidden = true; };
   return W;
@@ -133,4 +135,15 @@ test('F206: the note about the shared backpack waits for a quiet moment and come
   g.ok(); g.env.inv.L.petsRest = [{ kind: 'Bear' }]; g.look(); assert.equal(g.shown.length, others + 1, 'told already');
   const old = game({ online: false, level: 5 }); old.env.inv.L.petsRest = [{ kind: 'Bear' }]; old.look(); old.ok(); old.look(); assert.deepEqual(old.shown, ['ONE SHARED BACKPACK']);
   const on = game({ online: true, level: 5 }); on.env.inv.L.petsRest = [{ kind: 'Bear' }]; on.look(); assert.deepEqual(on.shown, [], 'online the server says it');
+});
+
+test('L202: an old friend after the update reads online what became of their things first, and the new rules a little later', () => {
+  const g = game({ level: 60, cls: 'knight' }), told = { first: true, away: 71, shards: ['Ash (Wolf)'], rest: [] };
+  g.env.net.who = { characterId: 'c1' }; g.env.notices = { classes8: 1, pvpSoon10: 1, pvpOn10: 1, raidsOn520: 1 };
+  g.joined(told); assert.deepEqual(g.before(), told, 'kept, if they close the game before they read it');
+  g.look(); assert.deepEqual(g.shown, ['ONE SHARED BACKPACK']); assert.equal(g.before(), null, 'once');
+  g.look(); g.ok(); for (let i = 0; i < 15; i++) g.step();
+  assert.equal(g.shown.length, 1, 'time to look round');
+  for (let i = 0; i < 8; i++) g.step(); g.ok(); assert.deepEqual(g.shown.slice(1), ['NEW RULES FOR FIGHTS']);
+  for (let i = 0; i < 40; i++) g.step(); assert.equal(g.shown.length, 2);
 });
