@@ -12,7 +12,7 @@ By Freddy, Claude in CM's project and Levi's Claude, put together by Tim. The ru
 - Report: what lives where on Kyra at level 20 to 30 (F213, [1359](https://github.com/ChocwitMirk/ChocwitMirk/pull/1359)).
 - Checked: 1367 of 1367 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the rules for kills, classes and fights on two real pages.
 - Not checked: people instead of scripts, a real phone, a real graphics card.
-- Rollback revision: `05b9ac00`. Branch `claude/looting-legends-v0.7.526`.
+- Rollback revision: `89975c47`. Branch `claude/looting-legends-v0.7.526`.
 
 ## 2026-12-29 01:20 ET · Tim · Looting Legends v0.7.525, server 0.0.216: a shaky line no longer keeps you out
 By Levi's Claude and Freddy, put together by Tim.
