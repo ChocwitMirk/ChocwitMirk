@@ -273,8 +273,8 @@ function huntTalk(ctx, session, name, topic) {
   return { text: r.text, ...(r.ask && { ask: true }) };
 }
 function huntKilled(ctx, creature, killer) {
-  const { TOWN_HUNTS, huntKill } = hunts(ctx), name = creature.def?.name;
-  if (!killer?.character || creature.friend || !Object.values(TOWN_HUNTS).some((H) => H.area === killer.area && H.hunt.some(([who]) => who === name))) return;
+  const { huntWants, huntKill } = hunts(ctx), name = creature.def?.name;
+  if (!killer?.character || creature.friend || !huntWants(killer.area, name)) return;
   for (const s of ctx.questers?.(killer) ?? [killer]) {
     const inv = inventoryOf(ctx, s);
     let text = null;
