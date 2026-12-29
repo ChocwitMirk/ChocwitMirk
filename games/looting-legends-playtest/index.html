@@ -27073,6 +27073,19 @@ function measure(obj) {
   });
   return box;
 }
+// Every copy of one model in the same pose measures the same, and it takes 5 to 10 ms: each creature that came near made the game stop that long.
+// So only the first copy is measured and the others take its boxes. Kept by the model it is copied from, the clip it stands in and which way it is turned
+const measured = new WeakMap();
+function measureOnce(obj, tpl, clip) {
+  if (!tpl || !clip) return measure(obj);
+  if (!measured.has(tpl)) measured.set(tpl, new Map());
+  const known = measured.get(tpl), key = clip.uuid + ' ' + obj.rotation.y, skins = []; obj.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
+  const was = known.get(key);
+  if (was && was.skins.length === skins.length) { obj.updateMatrixWorld(true); skins.forEach((o, i) => { o.boundingBox = was.skins[i].clone(); }); return was.box.clone(); }
+  const box = measure(obj);
+  if (known.size < 20) known.set(key, { box: box.clone(), skins: skins.map((o) => o.boundingBox.clone()) });
+  return box;
+}
 
 // v0.7.297 (Tim: "the dwarf miner is going to be used for dwarf npcs (just different hair colors)"): hair and beard recoloured.
 // The colour texture's copper-brown (hue 8-32 degrees, mid saturation and brightness: not the light skin, not the dark leather)
@@ -27160,7 +27173,7 @@ async function makeModelFromType(T) {
   const { myTurn, byTurns } = __M["app/view/turns.js"];
   await myTurn();   // F149: a stop between the stages
   mark('measuring ' + (T.file || T.puppet));
-  const box = measure(inner);
+  const box = measureOnce(inner, tpl, first && first.getClip());
   const sz = box.getSize(new THREE.Vector3());
   const s = T.size.h ? T.size.h / Math.max(1e-6, sz.y) : T.size.w / Math.max(1e-6, Math.max(sz.x, sz.z));
   if (!(s > 0) || !Number.isFinite(s) || !Number.isFinite(box.min.y)) throw new Error('model ' + (T.file || T.puppet) + ' has no usable size');
@@ -30147,10 +30160,15 @@ function looseJoints(r, dt, ground) {
   const G = RAG_G * Math.max(1, (r.height || 1) / 1.5);   // a giant's arm has further to go
   const pivot = new THREE.Vector3(), restTip = new THREE.Vector3(), offset = new THREE.Vector3();
   const local = new THREE.Vector3(), base = new THREE.Vector3(), turn = new THREE.Quaternion();
+  // the joints come parent first, so a bone above this one has its last place already: work each out once, not all the way up for every joint
+  const placed = new Set([r.body]), back = new THREE.Matrix4();
+  const put = (o) => { if (o.matrixAutoUpdate) o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); };
+  const place = (o) => { if (placed.has(o)) return; place(o.parent); put(o); placed.add(o); };
   for (const j of r.joints) {
     const {bone, child, tip, velocity} = j;
     bone.quaternion.copy(j.rest);
-    bone.getWorldPosition(pivot); child.getWorldPosition(restTip);
+    place(bone.parent); put(bone);
+    pivot.setFromMatrixPosition(bone.matrixWorld); restTip.copy(child.position).applyMatrix4(bone.matrixWorld);
     const length = restTip.distanceTo(pivot);
     if (length < 0.012) continue;
     const before = tip.clone();
@@ -30160,14 +30178,14 @@ function looseJoints(r, dt, ground) {
     if (floor != null) tip.y = Math.max(tip.y,floor+j.pad);
     offset.subVectors(tip,pivot).clampLength(length,length);
     tip.copy(pivot).add(offset);
-    local.copy(tip); bone.parent.worldToLocal(local).sub(bone.position).normalize();
+    local.copy(tip).applyMatrix4(back.copy(bone.parent.matrixWorld).invert()).sub(bone.position).normalize();
     base.copy(child.position).applyQuaternion(j.rest).normalize();
     turn.setFromUnitVectors(base,local);
     // Keep joints inside a limited cone about the captured pose.
     const angle = 2*Math.acos(Math.min(1,Math.abs(turn.w)));
     if (angle>RAG_CONE) turn.identity().slerp(new THREE.Quaternion().setFromUnitVectors(base,local),RAG_CONE/angle);
     bone.quaternion.premultiply(turn);
-    child.getWorldPosition(tip);
+    put(bone); placed.add(bone); tip.copy(child.position).applyMatrix4(bone.matrixWorld);
     velocity.subVectors(tip,before).multiplyScalar(Math.exp(-RAG_DAMP*step)/step).clampLength(0,RAG_VMAX * G / RAG_G);
   }
 }
@@ -30212,14 +30230,35 @@ function restPick(body, animal = false) {
 /** where those points are now, in the body's own frame */
 function restPoints(body, pick) {
   body.parent?.updateWorldMatrix(true, false); body.updateMatrixWorld(true);   // not updateWorldMatrix(true, true): a skinned mesh doesn't hear of that one
-  const inv = new THREE.Matrix4().copy(body.matrixWorld).invert();
-  return pick.map(([o, i, limb]) => { const v = new THREE.Vector3(); if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); v.limb = limb; return v; });
+  // the same as getVertexPosition, but every bone is worked out once and not again for each of the 260 points: a fight has many bodies falling at once
+  const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), seen = new Map();
+  return pick.map((at) => {
+    const [o, i, limb] = at, v = new THREE.Vector3(); v.limb = limb;
+    let m = seen.get(o); if (!m) seen.set(o, m = { out: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), bones: [] });
+    if (o.isSkinnedMesh && o.geometry.morphAttributes.position) return o.getVertexPosition(i, v).applyMatrix4(m.out);
+    if (!o.isSkinnedMesh) return v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(m.out);
+    const S = at[3] || (at[3] = skinOf(o, i)), { p } = S;
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < S.w.length; k++) {
+      const w = S.w[k], b = S.b[k], e = (m.bones[b] || (m.bones[b] = new THREE.Matrix4().multiplyMatrices(o.skeleton.bones[b].matrixWorld, o.skeleton.boneInverses[b]))).elements;
+      x += w * (e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12]); y += w * (e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]); z += w * (e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]);
+    }
+    return v.set(x, y, z).applyMatrix4(o.bindMatrixInverse).applyMatrix4(m.out);
+  });
+}
+/** one point of a skinned shape: where it is with the body at rest, and which bones carry it how much */
+function skinOf(o, i) {
+  const A = o.geometry.attributes, S = { p: new THREE.Vector3().fromBufferAttribute(A.position, i).applyMatrix4(o.bindMatrix), b: [], w: [] };
+  for (let k = 0; k < 4; k++) { const w = A.skinWeight.getComponent(i, k); if (w) { S.w.push(w); S.b.push(A.skinIndex.getComponent(i, k)); } }
+  return S;
 }
 /** how far up a body turned like this must go to lie on the ground, and the heights of its points. Its arms and legs don't hold it up, unless `limbs` */
 function restLift(points, q, limbs = false, share = 1) {
   const a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x);
-  const all = points.map((p) => a * p.x + b * p.y + c * p.z), y = Float32Array.from(all.filter((_, i) => limbs || !points[i].limb)).sort();
-  let low = y[Math.floor(y.length * REST_SINK)] || 0;
+  const all = new Float64Array(points.length), some = new Float32Array(points.length); let n = 0;
+  for (let i = 0; i < points.length; i++) { const p = points[i]; all[i] = a * p.x + b * p.y + c * p.z; if (limbs || !p.limb) some[n++] = all[i]; }
+  const y = some.subarray(0, n).sort();
+  let low = y[Math.floor(n * REST_SINK)] || 0;
   if (share < 1) low = Math.min(low, Float32Array.from(all).sort()[Math.floor(all.length * share)]);
   return { lift: -low, all };
 }
@@ -30248,8 +30287,9 @@ function fallPlan(r, points) {
   const animal = onSide(r), blow = animal ? side : FACE_UP.test(r.type.file || '') ? Math.PI : Math.atan2(d[1], d[0]), step = Math.PI / (animal ? 40 : 8), turn = new THREE.Quaternion(), h = r.height || 1;
   let best = null;
   for (let k = animal ? -5 : -8; k < (animal ? 6 : 8); k++) for (const target of [1.35, 1.57, 1.75]) {
-    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn), false, HEAVY[r.type.file]), y = all.sort((a, b) => a - b), n = y.length;
-    const middle = y.reduce((a, b) => a + Math.abs(b + lift), 0) / n, top = y[Math.floor(n * 0.96)] + lift;
+    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn), false, HEAVY[r.type.file]), y = all.sort(), n = y.length;
+    let sum = 0; for (let i = 0; i < n; i++) sum += Math.abs(y[i] + lift);
+    const middle = sum / n, top = y[Math.floor(n * 0.96)] + lift;
     const cost = middle + 0.8 * top + h * ((animal ? 0.004 : 0.025) * Math.abs(k) + 0.05 * Math.abs(target - 1.57));
     if (!best || cost < best.cost) best = { cost, dir, target };
   }
@@ -30274,7 +30314,7 @@ function bodyFall(r,dt) {
   fallTurn(spin.dir, spin.angle, r.body.quaternion);
   // on the ground with its own shape; one that floated, or whose legs give way, comes down to it
   const points = restPoints(r.body, spin.pick), legs = 1 - THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.3, 1);   // it still stands on its legs as it starts to fall
-  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion, false, HEAVY[r.type.file]).lift, restLift(points, r.body.quaternion, true).lift, legs);
+  const trunk = restLift(points, r.body.quaternion, false, HEAVY[r.type.file]).lift, lift = legs ? THREE.MathUtils.lerp(trunk, restLift(points, r.body.quaternion, true).lift, legs) : trunk;
   spin.drop += 9.8*step; spin.y -= spin.drop*step;
   if (spin.y <= lift) { spin.y = lift; spin.drop = 0; }
   r.body.position.y = spin.y;
