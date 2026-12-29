@@ -7,7 +7,7 @@ By Freddy and Levi's Claude, put together by Tim. With these, all nine quests th
 - **A friend's light orb** shrinks as its time runs out. It disappeared at half time before (L185, [1377](https://github.com/ChocwitMirk/ChocwitMirk/pull/1377)).
 - **A campfire under a roof** stays on the ground after a reload ([1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
 - Reports: the first three quests online, every kill counted and each paid once ([1367](https://github.com/ChocwitMirk/ChocwitMirk/pull/1367)); Druid and Ranger at level 20 to 30 ([1385](https://github.com/ChocwitMirk/ChocwitMirk/pull/1385)).
-- Checked: @@CHECKED@@
+- Checked: 1396 of 1396 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each quest was played by a script.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `169f6c09`. Branch `claude/looting-legends-v0.7.528`.
 
