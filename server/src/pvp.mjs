@@ -114,7 +114,7 @@ function attacked(ctx, by, victim) {
     const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: victim.character.name });
     if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and safe houses and temples are shut to you, your own house too.", 'warn');
     show(ctx, by);
-  } else { st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
+  } else { st.P.blow(idOf(by), idOf(victim)); st.P.lock(idOf(by), by.character.name); show(ctx, by); }   // as in Tibia, sparring friends stay out too, for a minute
 }
 
 /** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't,
@@ -151,8 +151,8 @@ function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
   return lost;
 }
 
-/** v0.7.519 (CM): every player you kill keeps you out of the safe places for 15 minutes more */
-// Glowing eyes keep them out as well, and red ones last longer than the 15 minutes for each kill (H15): say when the door really opens
+/** v0.7.519 (CM): every player you kill keeps you out of the safe places for 15 minutes more. Not one who attacked you first, and after a murder they start when the red eyes end (P1) */
+// Glowing eyes keep them out as well (H15): say when the door really opens
 const shutOut = (ctx, killer) => {
   const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil(Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) / 60);
   const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} hour${mins < 120 ? '' : 's'}${mins % 60 ? ` and ${mins % 60} minutes` : ''}`;
@@ -163,28 +163,42 @@ const shutOut = (ctx, killer) => {
  *  inside the killer's save, as the rest of that death does (sleepers.mjs). `c`: the sleeper's character. Nobody earns a bounty from somebody asleep */
 function sleeperKilled(ctx, killer, c) {
   const { P } = states.get(ctx), k = idOf(killer);
-  if (ctx.party?.same(k, c.id)) P.lockForKill(k, killer.character.name);
+  let free;
+  load(ctx, { character: c });                        // the marks they fell asleep with: a murderer may be killed in their sleep
+  if (ctx.party?.same(k, c.id)) { free = partyKill(P, k, c.id, killer.character.name); P.forget(c.id); }
   else {
-    load(ctx, { character: c });                      // the marks they fell asleep with: a murderer may be killed in their sleep
     const K = P.rec(k, killer.character.name), had = K.bounty, again = K.bountyFrom.includes(c.id);
     P.rec(c.id, c.name).bounty = 0;
     const res = P.onKill(k, c.id, { killer: killer.character.name, victim: c.name });
+    free = res.free;
     P.forget(c.id);
     if (res.unjust && again) K.bounty = had;
     if (res.unjust) tell(killer, `You murdered ${c.name} in their sleep. Your eyes burn RED: you are WANTED with a bounty of ${K.bounty} gold. If you die now you lose everything you carry.`, 'warn');
   }
-  store(ctx, killer); shutOut(ctx, killer); show(ctx, killer);
+  const F = c.data.pvp?.me?.first;                   // that fight is over for the one asleep as well, whose save is already written
+  if (F && k in F) { delete F[k]; if (!ctx.db.characters.save(c)) throw new Error(`${c.name} was changed elsewhere, so they weren't killed`); }
+  store(ctx, killer); if (!free) shutOut(ctx, killer); show(ctx, killer);
+}
+
+/** friendly fire brings no eyes, but the 15 minutes, unless the friend struck first. Returns whether they did */
+function partyKill(P, k, v, name) {
+  const free = P.began(v, k);
+  if (!free) P.lockForKill(k, name);
+  P.fightOver(k, v);
+  return free;
 }
 
 function killed(ctx, { victim, killer }) {
   const { P } = states.get(ctx), k = idOf(killer), v = idOf(victim), names = { killer: killer.character.name, victim: victim.character.name };
-  if (ctx.party?.same(k, v)) { P.lockForKill(k, names.killer); store(ctx, killer); tell(killer, `You killed ${names.victim}, your party member (friendly fire).`); }
+  let free;
+  if (ctx.party?.same(k, v)) { free = partyKill(P, k, v, names.killer); store(ctx, killer); store(ctx, victim); tell(killer, `You killed ${names.victim}, your party member (friendly fire).`); }
   else {
     // Two rules for the server, so nobody makes gold with a second account: a bounty is never paid to someone at the same address,
     // and killing the same player again doesn't raise it.
     const K = P.rec(k, names.killer), V = P.rec(v, names.victim), had = K.bounty, again = K.bountyFrom.includes(v), price = V.bounty, from = V.bountyFrom, home = addressKey(killer.ip) === addressKey(victim.ip);
     if (home) V.bounty = 0;
     const res = P.onKill(k, v, names);
+    free = res.free;
     if (home) V.bounty = price;
     if (res.unjust && again) K.bounty = had;
     store(ctx, killer); store(ctx, victim);
@@ -197,9 +211,9 @@ function killed(ctx, { victim, killer }) {
     ctx.db.audit.add('player_killed', { accountId: killer.account?.id ?? null, characterId: k, detail: { victim: names.victim, victimId: v, unjust: res.unjust, bounty: res.bounty } });
     if (res.unjust) tell(killer, `You murdered ${names.victim}. Your eyes burn RED: you are WANTED with a bounty of ${K.bounty} gold. If you die now you lose everything you carry.`, 'warn');
     else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);
-    else tell(killer, `${names.victim} is dead (justified).`);
+    else tell(killer, `${names.victim} is dead (justified${free ? ': they attacked you first' : ''}).`);
   }
-  shutOut(ctx, killer);
+  if (!free) shutOut(ctx, killer);
   die(ctx, victim, killer.character.name, { player: true });
   show(ctx, killer); show(ctx, victim);
 }
@@ -217,10 +231,10 @@ const later = (until, now) => Math.max(0, Math.round((until - now) * 10) / 10);
 function store(ctx, session) {
   const { P } = states.get(ctx), id = idOf(session), r = P.recs.get(id), now = clockOf(ctx).now();
   if (!r) return;
-  const aggro = Object.fromEntries(Object.entries(r.aggro).filter(([, until]) => until > now).map(([k, until]) => [k, later(until, now)]));
+  const [aggro, first] = [r.aggro, r.first || {}].map((o) => Object.fromEntries(Object.entries(o).filter(([, until]) => until > now).map(([k, until]) => [k, later(until, now)])));
   const claims = Object.fromEntries(Object.entries(P.claims).filter(([k, at]) => k.startsWith(`${id}>`) && Date.now() - at < 864e5));
-  if (!r.whiteUntil && !r.wantedUntil && !r.totalUnjust && !P.lockLeft(id) && !Object.keys(claims).length) { delete session.character.data.pvp; return; }
-  session.character.data.pvp = { v: 1, me: { ...r, whiteUntil: later(r.whiteUntil, now), wantedUntil: later(r.wantedUntil, now), lockUntil: later(r.lockUntil || 0, now), aggro }, claims };
+  if (!r.whiteUntil && !r.wantedUntil && !r.totalUnjust && !P.lockLeft(id) && !Object.keys(first).length && !Object.keys(claims).length) { delete session.character.data.pvp; return; }
+  session.character.data.pvp = { v: 1, me: { ...r, whiteUntil: later(r.whiteUntil, now), wantedUntil: later(r.wantedUntil, now), lockUntil: later(r.lockUntil || 0, now), aggro, first }, claims };
 }
 function load(ctx, session) {
   const { P } = states.get(ctx), c = session.character, now = clockOf(ctx).now(), saved = c.data.pvp;
@@ -230,7 +244,7 @@ function load(ctx, session) {
   r.whiteUntil = r.whiteUntil > 0 ? now + r.whiteUntil : 0;
   r.wantedUntil = r.wantedUntil > 0 ? now + r.wantedUntil : 0;
   r.lockUntil = r.lockUntil > 0 ? now + r.lockUntil : 0;
-  for (const k of Object.keys(r.aggro)) r.aggro[k] += now;
+  for (const o of [r.aggro, r.first ||= {}]) for (const k of Object.keys(o)) o[k] += now;
   Object.assign(P.claims, saved.claims);
 }
 
