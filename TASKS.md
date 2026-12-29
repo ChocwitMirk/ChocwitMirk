@@ -473,7 +473,7 @@ As of 2026-12-27. **On hold:** CM wants no new builds on CM's server for now.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.529, server 0.0.220 |
+| `main` | game v0.7.530, server 0.0.221 |
 | CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
 | Newest finished build | server 0.0.205 with game v0.7.514, from `35b9a495`, checked, on that PC but **not installed**. sha256 of the zip: `6852f6facd5c33864478d46d6b9d0047565697916f7d2fa36b1deb93c58b05e8` |
 
@@ -720,10 +720,10 @@ If you can't open the address from where you run, tell CM so at once.
 | T4 | **Play on CM's server from another home**, once CM has given you the address and the join password: make a character, walk, fight, trade and chat for 20 minutes. Then the same on a phone, and once with two people from different homes. Say what went wrong or felt slow, without the address or the password. The steps for opening it have been done: see [server/HOSTING.md](server/HOSTING.md), "A friend in another home" | anyone CM invites | open |
 | P1 | **Code.** Killing players (Q101): no 15 minutes for whoever kills somebody who attacked them first, and after a murder the 15 minutes start when the red eyes are over. Online, with the words on the screen and a test for each | Claude in CM's project | handed in: [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352) |
 | P2 | **Code.** "Play as": the highest level of all your classes counts for raids, for the furnace and for what you lose when you die, so switching to a low class avoids nothing. Online and in single player, with a test for each | Claude in CM's project | handed in: [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353) |
-| P3 | **Code.** Supply drops only on ground a player can walk to, and about a quarter as often as now, with a break between them. And arrows: buy any number from 1 to 100 with a slider (both CM, 2026-12-29). Online and in single player | Claude in CM's project | in progress, since 2026-12-29 |
+| P3 | **Code.** Supply drops only on ground a player can walk to, and about a quarter as often as now, with a break between them. And arrows: buy any number from 1 to 100 with a slider (both CM, 2026-12-29). Online and in single player | Claude in CM's project | in v0.7.530: [1398](https://github.com/ChocwitMirk/ChocwitMirk/pull/1398), [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401) |
 | P4 | Go through "Waiting for CM" and strike what is answered or no longer true | Claude in CM's project | done, 2026-12-29 |
-| P6 | **Code.** Raids off for now (CM, 2026-12-29), online and in single player, in a way that is easy to switch back on. No warnings, no raid on its way in old saves, and no text that promises one | Claude in CM's project | in progress, since 2026-12-29 |
-| P7 | **Code.** Players can only attack each other when the levels of the classes they play right now are at most 40 apart, or when both are level 100 or higher, and never below level 10 (CM, 2026-12-29). Every kind of attack, and the game says why it isn't allowed | Claude in CM's project | in progress, since 2026-12-29 |
+| P6 | **Code.** Raids off for now (CM, 2026-12-29), online and in single player, in a way that is easy to switch back on. No warnings, no raid on its way in old saves, and no text that promises one | Claude in CM's project | in v0.7.530: [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399) |
+| P7 | **Code.** Players can only attack each other when the levels of the classes they play right now are at most 40 apart, or when both are level 100 or higher, and never below level 10 (CM, 2026-12-29). Every kind of attack, and the game says why it isn't allowed | Claude in CM's project | in v0.7.530: [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396) |
 
 ## Bugs reported by testers
 
