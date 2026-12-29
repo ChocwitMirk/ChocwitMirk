@@ -7207,6 +7207,18 @@ function blankSkills() {
 
 const FULL_MAX = 1200;   // seconds of fullness at most (Tibia)
 
+// F206: the note after the classes' things were put together. The page shows it as a window, the server says it as a line
+const petLabel = (r) => (typeof r === 'string' ? r : r.name ? `${r.name} (${r.kind})` : r.kind);
+const listOf = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
+function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
+  const one = away === 1;
+  return [
+    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level and your skills stay with each class.']] : []),
+    ...(away ? [['In your chest', `${one ? 'One thing' : away + ' things'} didn't fit and went to your chest. Any depot in a town opens it, and so does the chest in your house. ${one ? 'It is the last one' : 'They are the last ones'} in there.`]] : []),
+    ...(shards.length ? [['In soul shards', `Three pets can follow you. ${listOf(shards)} ${shards.length > 1 ? 'are each' : 'is'} in a soul shard, in your backpack or your chest.`]] : []),
+    ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
+  ];
+}
 const FULL_AGAIN = 600000;   // M20: milliseconds between two times of hearing that the backpack is full (fullNews)
 class Inventory {
   constructor() {
@@ -7243,7 +7255,8 @@ class Inventory {
    *  (toldAway: how many things, for a message). Online only the server does this (`apart` in the page) */
   shareThings() {
     if (this.apart) return;
-    const L = this.L, had = Math.max(0, ...Object.values(this.data.legends).map((O) => ((O && O.pets) || []).length));
+    const L = this.L, all = Object.values(this.data.legends), had = Math.max(0, ...all.map((O) => ((O && O.pets) || []).length));
+    if (all.filter((O) => O && ((O.bag || []).length || (O.pets || []).length || O.bank > 0)).length > 1) this.toldJoin = true;   // F206: the first time, for joinTold
     for (const O of Object.values(this.data.legends)) if (O && O !== L) this.joinThings(L, O);
     this.fitPets(L, had);
   }
@@ -7291,6 +7304,19 @@ class Inventory {
     for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest']) if (O[k]) O[k] = [];
     for (const k of ['safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
   }
+  /** F206: what somebody should hear after their classes' things were put together, once: { first: they had things apart until now, away: how many went to the chest, shards, rest: the pets' names }, or null */
+  joinTold() {
+    const { toldAway: away = 0, toldJoin, toldShards: shards = [], toldRest: rest = [] } = this;
+    this.toldAway = 0; this.toldJoin = false; this.toldShards = []; this.toldRest = [];
+    return away || toldJoin || shards.length || rest.length ? { first: !!toldJoin, away, shards, rest } : null;
+  }
+  /** F206: a pet that waited comes to you as soon as there is room (one died, was let go or put in a shard). Returns who came */
+  petsBack() {
+    const { MAX_FOLLOWERS } = __M["app/data/capture.js"], L = this.L, rest = L.petsRest || [], back = [];
+    while (rest.length && (L.pets || (L.pets = [])).length < MAX_FOLLOWERS) { back.push(petLabel(rest[0])); L.pets.push(rest.shift()); }
+    if (back.length) this.changed();
+    return back;
+  }
   /** more pets than can follow you (an old save): the small ones wait in soul shards, the others until there is room */
   fitPets(L, had) {
     const { MAX_FOLLOWERS, filledShardOf } = __M["app/data/capture.js"], pets = L.pets, rest = L.petsRest || [], kind = (r) => (typeof r === 'string' ? r : r.kind);
@@ -7298,7 +7324,8 @@ class Inventory {
     while (pets && pets.length > Math.max(had, MAX_FOLLOWERS)) {
       let i = pets.length - 1; while (i >= MAX_FOLLOWERS && !filledShardOf(kind(pets[i]))) i--;
       const small = i >= MAX_FOLLOWERS, [rec] = pets.splice(small ? i : pets.length - 1, 1);
-      if (!small) { (L.petsRest || (L.petsRest = [])).push(rec); continue; }
+      if (!small) { (L.petsRest || (L.petsRest = [])).push(rec); (this.toldRest || (this.toldRest = [])).push(petLabel(rec)); continue; }
+      (this.toldShards || (this.toldShards = [])).push(petLabel(rec));
       if (typeof rec !== 'string') (L.shardPets || (L.shardPets = [])).push(rec);
       this.giveOrStore(filledShardOf(kind(rec)));
     }
@@ -7720,7 +7747,7 @@ class Inventory {
   }
 }
 
-return { COOK, COOK_MAT, COOK_NAME, COOK_REACH, COOK_FIRES, cookFires, get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { petLabel, listOf, joinRows, COOK, COOK_MAT, COOK_NAME, COOK_REACH, COOK_FIRES, cookFires, get knowStrange() { return knowStrange; }, get aThing() { return aThing; }, get foodText() { return foodText; }, get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -48148,7 +48175,7 @@ __M["app/ui/inventory-ui.js"] = (() => {
 const { LOOT_TOKEN } = __M["app/data/tokens.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
 const { CONSTELLATION, CONSTELLATION_ORIGIN, STAR_BY_ID, questPointBalance, starBlock, starRank, MAX_RANK } = __M["app/data/constellation.js"];
-const { SLOTS, LEGENDS, itemById, describe, expForLevel, FULL_MAX, isCoin, isHundreds } = __M["app/game/inventory.js"];   // v0.7.320: isCoin, isHundreds
+const { SLOTS, LEGENDS, itemById, describe, expForLevel, FULL_MAX, isCoin, isHundreds, petLabel, listOf } = __M["app/game/inventory.js"];   // v0.7.320: isCoin, isHundreds
 const { constellationTree, TREE_VIEWBOX } = __M["app/ui/constellation-tree.js"];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -48607,7 +48634,7 @@ class InventoryUI {
         <nav class="inv-tabs" aria-label="Inventory views">${tabs}</nav>
         ${extra || `${this.mapHtml(false)}
         <div class="inv-xp"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>XP ${L.exp - lo}/${hi - lo}</span></div>
-        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>
+        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>${(L.petsRest || []).length ? `<div class="inv-friends" title="Three pets can follow you. These come by themselves as soon as there is room."><span>Pets waiting for room</span><strong>${esc(listOf(L.petsRest.map(petLabel)))}</strong></div>` : ''}
         <div class="slots">${slots}</div>
         <div class="container">
           <div class="inv-bar cont-head" title="${packNote}"><b>${esc(packName)}</b><em>${L.bag.length}/${size}</em></div>
@@ -57981,7 +58008,7 @@ const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { petLabel, listOf, joinRows, Inventory, findItem, itemById, aThing, foodText, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_REACH, reachOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -61564,7 +61591,7 @@ function giveBeaconHotkey(say) {
 inv.apart = ONLINE;   // online the server hands your things over
 if (!ONLINE && inv.hasLegend(settings.data.outfit)) inv.setLegend(settings.data.outfit);   // the class you play next comes first, so its own things stay in the backpack
 inv.setLegend(state.outfit);
-setTimeout(() => thingsAway(), 5000);
+setTimeout(noteJoined, 0);
 // v0.7.140: gold used to be a plain number; now it's coins in the backpack. An old count goes to the bank (it may not fit)
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
@@ -62857,7 +62884,8 @@ function pvpLocked(say, other) {
   return true;
 }
 function maxLevel() { return Math.max(inv.level, ...Object.entries(inv.data.legends || {}).filter(([key]) => allowedClass(key)).map(([, L]) => levelFor(L?.exp || 0))); }
-const NOTICE_KEY = 'll-notices-v1';
+const NOTICE_KEY = 'll-notices-v1', JOIN_WAITS = 'joinWaits', JOINED = 'joined522';   // F206
+function saveNotices() { try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } }
 let notices = {}; try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) || '{}') || {}; } catch (_) { notices = {}; }
 // L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment,
 // alone as well: the level 8 note used to open in the middle of a fight and take the mouse away.
@@ -62884,7 +62912,10 @@ const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: notice
 const RAIDS_NOTE = 'raidsOn520';   // not raidsOn20: who had that one was told about the Home Island (Q3)
 function levelNotices() {
   if (noteQuiet < 3) return;   // noticeStep asks again every second
-  const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
+  const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } saveNotices(); };
+  // F206: also for who was joined before this note existed and wonders where a pet is
+  const wait = ONLINE ? null : notices[JOIN_WAITS] || (!seen(JOINED) && (inv.L.petsRest || []).length ? { rest: inv.L.petsRest.map(petLabel) } : null);
+  if (wait) { delete notices[JOIN_WAITS]; mark(JOINED); showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
   if (lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
@@ -63385,6 +63416,7 @@ function checkPets(dt) {
   if (petsSpawning || !hud.started || health.dead || areaLoading || !creatures.world) return;
   if (!spearsAsked) { spearsAsked = true; spearsBack(); }   // the game was closed with spears still out (your class is on by now)
   petBodies().catch((e) => console.warn('pet body', e));
+  if (!ONLINE) { const back = inv.petsBack(); if (back.length) hud.toast(`There is room: ${listOf(back)} ${back.length > 1 ? 'follow' : 'follows'} you again.`, 4); }   // F206
   const want = petList().filter(petHere).length;   // v0.7.334: pets told to wait in another area stay there
   if (creatures.pets.length < Math.min(MAX_FOLLOWERS, want) && !creatures.list.some((c) => c.pet && !c.dead && !c.petRec)) spawnPets();
 }
@@ -69530,11 +69562,12 @@ function leaveClass() {
   for (const k of Object.keys(magic.buffs)) if (k !== 'paralyze' && k !== 'poison') delete magic.buffs[k];
   if (!ONLINE) for (const c of [...creatures.list]) if (c.friend && !c.pet && !c.ghost) creatures.despawn(c);
 }
-/** your classes share one backpack: what didn't fit in it when they were joined */
-function thingsAway() {
-  if (inv.toldAway && !hud.started) { setTimeout(() => thingsAway(), 2000); return; }   // (still on the start screen)
-  const n = inv.toldAway; inv.toldAway = 0;
-  if (n && !ONLINE) hud.toast(`Your classes share one backpack now. ${n === 1 ? 'One thing' : n + ' things'} didn't fit and went to your chest.`, 5);
+/** your classes' things were put together: kept with the notes, so it is still told if you close the game first (F206: it was one line, for five seconds, and no word about pets) */
+function noteJoined() {
+  const t = inv.joinTold(); if (!t || ONLINE) return;
+  if (!t.first && !t.rest.length && !t.shards.length) { setTimeout(() => hud.toast(`Your backpack was too full: ${t.away === 1 ? 'one thing' : t.away + ' things'} went to your chest.`, 5), 4200); return; }   // only an odd old save
+  const o = notices[JOIN_WAITS] || {};
+  notices[JOIN_WAITS] = { first: !!o.first || t.first, away: (o.away || 0) + t.away, shards: [...(o.shards || []), ...t.shards], rest: [...(o.rest || []), ...t.rest] }; saveNotices();
 }
 function setOutfit(key, quiet) {
   // the class outfits are the classes: locked until level 8 (the developer window can still try them on)
@@ -69555,7 +69588,7 @@ function setOutfit(key, quiet) {
     // and magic level 0; one you've played carries on from its own level, skills and magic level.
     const fresh = k !== 'none' && !inv.hasLegend(k);
     if (!ONLINE && k !== inv.current) leaveClass();
-    inv.setLegend(k); inv.migrateGold(); if (hud.started) setTimeout(() => thingsAway(), 4200);
+    inv.setLegend(k); inv.migrateGold(); noteJoined();
     if (fresh && !ONLINE && __M["app/data/oracle.js"].giveFirstWeapon(inv)) inv.changed();   // v0.7.416: and a first weapon (online the server gives it)
     refreshPets();   // they come along
     if (k !== 'none' && (inv.L.exp || 0) < expForLevel(CLASS_START_LEVEL)) { inv.L.exp = expForLevel(CLASS_START_LEVEL); inv.changed(); }
