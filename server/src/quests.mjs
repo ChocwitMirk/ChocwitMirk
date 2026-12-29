@@ -32,6 +32,7 @@ export function kitnoOf(ctx, session) {
   const k = Object.create(KillingInTheNameOf.prototype);
   k.s = s;
   k.save = () => inv.changed();
+  k.level = () => inv.level;
   return k;
 }
 
