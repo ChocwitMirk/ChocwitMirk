@@ -1,3 +1,12 @@
+## 2026-12-29 16:38 ET · Tim · Looting Legends v0.7.541, server 0.0.232: nobody stays stuck between rocks
+By Levi's Claude, put together by Tim.
+- **Caught between rocks or in a narrow pit:** after a few seconds of trying you climb out to the nearest open ground, in single player and online. Only where there is really no other way out, and never through doors, houses or what players build (L208, [1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
+- About 500,000 scripted walkers tried walls, roofs, cliffs, shores, caves and ladders of the islands in play: nobody fell out of the world or walked through a wall. The script is `server/tools/edges.mjs`.
+- Known: one wider gap on the Home Island can still take longer than half a minute.
+- Checked: 1461 of 1461 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `97fa4e2e`. Branch `claude/looting-legends-v0.7.541`.
+
 ## 2026-12-29 15:29 ET · Tim · Looting Legends v0.7.540, server 0.0.231: thumbs no longer buy by mistake
 By Levi's Claude, put together by Tim. For phones and tablets, the mouse works as before.
 - **A tap on a button that has just appeared under your thumb no longer counts:** a double tap on "Shop" or on a potion's name bought something, and "Invite" could turn into "Leave the party" just before the tap (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).

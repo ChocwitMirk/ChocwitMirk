@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.232 (2026-12-29)
+
+- `players.mjs` allows the climb out of a pit, after working out with the page's own functions that it is one and where the way out ends ([1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
+- With game v0.7.541. The page and the server have to go out together.
+
 ## 0.0.231 (2026-12-29)
 
 - No change to the server's own code. The page: taps on shops, party and bank ([1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
