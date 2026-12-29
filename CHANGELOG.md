@@ -1,3 +1,12 @@
+## 2026-12-29 15:29 ET · Tim · Looting Legends v0.7.540, server 0.0.231: thumbs no longer buy by mistake
+By Levi's Claude, put together by Tim. For phones and tablets, the mouse works as before.
+- **A tap on a button that has just appeared under your thumb no longer counts:** a double tap on "Shop" or on a potion's name bought something, and "Invite" could turn into "Leave the party" just before the tap (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- **Small screens:** long names no longer run under "Sell 1", and the line you type in stays in the window above the keyboard (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- Reports: a party evening with a Druid who only heals, with a question for CM, number 33 in `TASKS.md` (L206, [1443](https://github.com/ChocwitMirk/ChocwitMirk/pull/1443)); a correction about the Hornwings ([1304](https://github.com/ChocwitMirk/ChocwitMirk/pull/1304)).
+- Checked: 1455 of 1455 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `062c139a`. Branch `claude/looting-legends-v0.7.540`.
+
 ## 2026-12-29 14:45 ET · Tim · Looting Legends v0.7.539, server 0.0.230: no more falling for ever
 By Levi's Claude, put together by Tim.
 - **Falling out of the world** on Lootalulu or Settler's Isle put you back inside the hill, and you fell again and again, in single player too. Now you come back where the island begins (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
