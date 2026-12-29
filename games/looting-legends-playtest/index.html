@@ -11776,6 +11776,7 @@ function buildRookgaard(data) {
   w.name = 'rookgaard';
   w.setTerrain({ heights, n: M.n, x0: -M.half, z0: -M.half, cs: M.cs, waterLevel: M.water, seaLimit: -1.6 });
   w.rook = data;
+  if (M.spawn) w.spawnPoint = rookSpawn(data);   // L205: whoever fell out of the world came back at 0, 0: on Lootalulu and Settler's Isle that is inside the hill, so they fell for ever
   if (M.caves) attachCaves(w,M.caves);
   if (M.tibia) __M["app/sim/tibia-map.js"].addTibiaMap(w, M);   // v0.7.265: the mainland from Tibia
 
