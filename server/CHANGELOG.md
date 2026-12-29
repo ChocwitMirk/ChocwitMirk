@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.215 (2026-12-29)
+
+- Item 0 (Destroy Magic Wall) in a safe pocket counts as a thing ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of old saves are stacked before backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).
+- Whoever is killed asleep before their first visit with the shared backpack is told where their other things went ([1345](https://github.com/ChocwitMirk/ChocwitMirk/pull/1345)).
+- The raid report adds up the same things ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)). Words about pets ([1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)).
+- **A server of v0.7.513 can be updated to this one in one step:** tried with a full world, there and back ([1338](https://github.com/ChocwitMirk/ChocwitMirk/pull/1338), `handoff/L176.md`).
+- With game v0.7.524. The page and the server have to go out together.
+
 ## 0.0.214 (2026-12-28)
 
 - An old character whose backpacks are joined is told what went to the chest and which pets wait. A waiting pet comes as soon as there is room ([1333](https://github.com/ChocwitMirk/ChocwitMirk/pull/1333)).
