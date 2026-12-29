@@ -53,3 +53,17 @@ test('on a phone a message stands clear of open windows and, on its side, of the
   assert.match(page, /@media \(max-height: 480px\) and \(orientation: landscape\) \{[^\n]*\n  body\.touch:not\([^\n]*#toast \{[^\n]*left: max\(14px/);
   assert.match(page, /body\.touch #inv \.inv-x \{ position: sticky;/);
 });
+
+test('online on a phone nothing covers a button: chat, party and putting things down (F204)', () => {
+  assert.match(page, /body\.touch #netchat:not\(\.open\) > div:first-child \{[^\n]*var\(--under\)[^\n]*var\(--over\)/, 'chat lines stay below the menu, also without a party');
+  const small = page.match(/@media \(max-height: 345px\) and \(orientation: landscape\) \{ body\.touch #quest-hud \{[^}]*\}/)[0];
+  assert.doesNotMatch(small, /left:/, 'the chat stands at the left');
+  assert.match(page, /body\.touch \.inv-ask \.inv-opts\{grid-template-columns:repeat\(3,/, 'all amounts are in sight on its side');
+  assert.match(page, /addEventListener\('resize', this\._askTurn = \(\) => this\.placeAsk\(\)\)/, 'you turn the phone with the box open');
+  assert.match(page, /name === '--party-end'\) this\.d\.body\.style\.setProperty\(name, '0px'\)/, 'nothing keeps clear of a party you left');
+});
+
+test('what a friend puts down beside a campfire comes before cooking, if it fits in your backpack (F204)', () => {
+  const l = page.split('\n').find((x) => x.includes("label: 'Cook at the campfire'"));
+  assert.ok(l.indexOf('takeContext(o)') > 0 && l.indexOf('takeContext(o)') < l.indexOf('Cook at the campfire')); assert.match(l, /inv\.roomFor\(\[\[o\.item, o\.n \|\| 1\]\]\)/);
+});
