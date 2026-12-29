@@ -1,5 +1,5 @@
 // Home raids on the server (S66): app/game/raids.js, the game's own Raids class, run for each player who has a home on
-// Settler's Isle (Q3, CM 2026-12-27: only once you're on the Mainland, from level 20, and its quest is done; never on the Home Island).
+// Settler's Isle (Q3, CM 2026-12-27: only once you're on the Mainland, from level 20 (the highest of all your classes, P2), and its quest is done; never on the Home Island).
 // Goblins steal from your house chest, trolls take supplies and kick in weak walls, cyclops and frost giants smash,
 // Emberfang fire-raiders set wood and thatch alight, and zombies come for you.
 //
@@ -29,7 +29,6 @@
 //   ctx.raids.of(session)                       that player's raid state ({ pending, reports, ... }) and the live raid
 
 import { change, inventoryOf, toChest, undoWith } from './inventory.mjs';
-import { bestLevel } from './quests.mjs';
 import { HQ_HOUSE_CHEST, HQ_HOUSE_FAR } from './hq.mjs';
 import { npcsIn } from './npcs.mjs';
 
@@ -220,7 +219,7 @@ function stateOf(ctx, session) {
         return r;
       },
     },
-    player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => bestLevel(ctx, inventoryOf(ctx, session)),
+    player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).topLevel,
     world: () => ctx.world.get(HOME).world,
     stash: () => stashOf(ctx, S),
     toast: (m) => {

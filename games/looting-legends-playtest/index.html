@@ -6187,16 +6187,16 @@ const SMELT = [
   { smelt: true, id: 2225, cost: { iron: 3, wood: 1 } },
   { smelt: true, id: 9971, icon: '🪙', cost: { gold: 6, wood: 2 } },
 ];
-const FURNACE_LEVEL = 20, furnaceKnown = (L) => __M["app/game/inventory.js"].levelFor(L.exp || 0) >= FURNACE_LEVEL;
+const FURNACE_LEVEL = 20, furnaceKnown = (inv) => inv.topLevel >= FURNACE_LEVEL;   // P2: the highest level of all your classes
 /** has Farmer John made one of this character's tools better yet? (the pan starts as copper) */
 const upgradedOnce = (L) => Object.entries(L.tools || {}).some(([k, s]) => FARM_TOOLS[k] && s.t > FARM_TOOLS[k].tiers[0]);
 /** what Farmer John adds when you're short of something a furnace makes */
-function furnaceHint(L, item) {
+function furnaceHint(inv, item) {
   if (!SMELT.some((q) => q.id === item)) return '';
-  return furnaceKnown(L) ? ' You can smelt them from ore in a furnace: build one in build mode, under Decor.' : ' They are smelted from ore in a furnace. You can build one from level ' + FURNACE_LEVEL + '.';
+  return furnaceKnown(inv) ? ' You can smelt them from ore in a furnace: build one in build mode, under Decor.' : ' They are smelted from ore in a furnace. You can build one from level ' + FURNACE_LEVEL + '.';
 }
 /** what he says with your first upgrade: how the next steps go */
-const furnaceNews = (L) => (furnaceKnown(L) ? ' For the next steps, build a furnace (build mode, under Decor) and smelt ore in it.' : ` For the next steps you need a furnace to smelt ore in. You can build one from level ${FURNACE_LEVEL}.`);
+const furnaceNews = (inv) => (furnaceKnown(inv) ? ' For the next steps, build a furnace (build mode, under Decor) and smelt ore in it.' : ` For the next steps you need a furnace to smelt ore in. You can build one from level ${FURNACE_LEVEL}.`);
 
 // ---- blessings (NoxiousOT magic items): rarities and bonuses
 const RARITY = ['Common', 'Uncommon', 'Rare', 'Elite', 'Legendary'];
@@ -7382,6 +7382,12 @@ class Inventory {
   fixAmmoSlots() { const L = this.L, st = L.stack || (L.stack = {}); for (const id of new Set(L.bag)) if (AMMO_BY_ID.has(id)) { if (!st[id]) st[id] = 1; syncCoinSlots(L.bag, st, id); } }   // v0.7.116: a smaller pack than before: the rest waits in the chest
 
   get level() { return levelFor(this.L.exp); }
+  /** P2 (CM, 2026-12-29): the highest level of all your classes, whichever you play now. It counts for home raids, for the furnace and for what a death
+   *  costs, so switching to a low class avoids none of them. (The developer window's classes don't count unless you play one) */
+  get topLevel() {
+    const { canUseClass } = __M["app/data/class-access.js"];
+    return Math.max(this.level, ...Object.entries(this.data.legends).filter(([key]) => canUseClass(key, false)).map(([, L]) => levelFor((L && L.exp) || 0)));
+  }
   // v0.7.116 (owner): "backpack should get 1 slot each level until level 8 (8 slots) after that you have to get a backpack
   // to make the storage any larger. You always have a "backpack" on but when wearing an item backpack it gives you more
   // storage (up to 20 slots)". The built-in pack: 1 slot a level up to 8; a worn bag or backpack adds its slots (a bag 8,
@@ -48493,7 +48499,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for home raids, for the furnace and for what you lose when you die.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -54905,7 +54911,7 @@ __M["app/game/pvp.js"] = (() => {
 //   - Eyes glow instead of skulls: white eyes = aggressor, red eyes = murderer.
 //   - Red eyes come with the FIRST unjustified kill (Tibia needed 3 a day / 5 a week / 10 a month).
 //   - Red eyes make you WANTED with a bounty. More kills raise the severity, the wanted time and the bounty.
-//   - No losses at all below level 10. The Home Island, where everybody starts, never allows PvP at any level.
+//   - No losses at all until one of your classes is level 10. The Home Island, where everybody starts, never allows PvP at any level.
 // Timers count PLAY time (game/clock.js), so logging out, restarting or switching legends never clears
 // them: the record belongs to the account, not to one legend.
 //
@@ -55053,18 +55059,27 @@ class PvP {
 }
 
 /**
- * What a death costs. level < 8: nothing. Otherwise experience and the item-loss chances, cut by blessings.
+ * What a death costs. Below level 10: nothing. Otherwise experience and the item-loss chances, cut by blessings.
+ * least: the experience it can't take you below.
  * A wanted (red-eyed) player loses everything worn and carried; blessings can't stop it.
  */
-function deathPenalty({ level, exp, blessings = 0, wanted = false }) {
+function deathPenalty({ level, exp, blessings = 0, wanted = false, least = 0 }) {
   const b = Math.max(0, Math.min(5, blessings));
   if (level < PVP_CONFIG.protectedLevel && !wanted) return { exp: 0, containerPct: 0, equipPct: 0, all: false, protectedLevel: true };
-  const expLoss = level < PVP_CONFIG.protectedLevel ? 0 : Math.floor(exp * PVP_CONFIG.expLossPct / 100 * Math.max(0, 1 - b * PVP_CONFIG.blessExpCut / 100));
+  const expLoss = level < PVP_CONFIG.protectedLevel ? 0 : Math.min(Math.max(0, exp - least), Math.floor(exp * PVP_CONFIG.expLossPct / 100 * Math.max(0, 1 - b * PVP_CONFIG.blessExpCut / 100)));
   if (wanted) return { exp: expLoss, containerPct: 100, equipPct: 100, all: true };
   return { exp: expLoss, containerPct: CONTAINER_LOSS[b], equipPct: EQUIP_LOSS[b], all: false };
 }
+/**
+ * What it costs whoever this inventory belongs to, for the page and the server. P2 (CM, 2026-12-29): the highest level of all their classes counts, so a
+ * low class doesn't carry everybody's gold for free. The experience comes from the class they play, and no class falls below the level it starts at.
+ */
+function deathCost(inv, wanted = false) {
+  const { CLASS_START_LEVEL } = __M["app/data/vocations.js"], { expForLevel } = __M["app/game/inventory.js"], { L } = inv;
+  return deathPenalty({ level: inv.topLevel, exp: L.exp || 0, blessings: (L.bless || []).length, wanted, least: inv.current === 'none' ? 0 : expForLevel(CLASS_START_LEVEL) });
+}
 
-return { get PVP_CONFIG() { return PVP_CONFIG; }, get CONTAINER_LOSS() { return CONTAINER_LOSS; }, get EQUIP_LOSS() { return EQUIP_LOSS; }, get PvP() { return PvP; }, get deathPenalty() { return deathPenalty; } };
+return { get PVP_CONFIG() { return PVP_CONFIG; }, get CONTAINER_LOSS() { return CONTAINER_LOSS; }, get EQUIP_LOSS() { return EQUIP_LOSS; }, get PvP() { return PvP; }, get deathPenalty() { return deathPenalty; }, get deathCost() { return deathCost; } };
 })();
 
 // ===== app/view/eyes.js
@@ -56879,7 +56894,7 @@ class Raids {
     // away from home: remember since when (play time)
     if (home) this.s.awaySince = null; else if (this.s.awaySince == null) this.s.awaySince = clock.now();
     if (this.s.pending && !this.s.pending.resolved) return;
-    // no raids below the starting level (20), whatever your other classes have reached; the server does the same
+    // no raids until one of your classes has reached the starting level (20), whichever you play now (P2); the server does the same
     if (c.level() < RAID_CONFIG.minLevel) return;
     // raid chance per second of play, so the average gap is meanActiveDays active days
     const gapOk = clock.now() - this.s.lastRaidPlay > RAID_CONFIG.minGapDays * RAID_CONFIG.activeDaySecs;
@@ -58061,7 +58076,7 @@ const { Grass } = __M["app/view/grass.js"];
 const { Footprints, underRivers } = __M["app/view/grass-clear.js"];
 const { WaterFx } = __M["app/view/water-fx.js"];
 const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
-const { PvP, deathPenalty, PVP_CONFIG } = __M["app/game/pvp.js"];
+const { PvP, deathCost, PVP_CONFIG } = __M["app/game/pvp.js"];
 const { attachEyes } = __M["app/view/eyes.js"];
 const { Adventurers, VOCATIONS } = __M["app/game/adventurers.js"];
 const HOL = __M["app/game/holidays.js"];
@@ -62952,21 +62967,21 @@ function levelNotices() {
     mark('pvpSoon' + PROTECT_LEVEL); if (ONLINE) mark(NEW_RULES);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
       ...FIGHT_RULES,
-      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
+      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
       ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
       ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
   if (ONLINE && lv >= PROTECT_LEVEL && !seen(NEW_RULES) && !net.pvpOff) { mark(NEW_RULES); showReport('NEW RULES FOR FIGHTS', FIGHT_RULES, 'You find them again in the menu, under Controls.'); return; }
-  if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen(RAIDS_NOTE)) { mark(RAIDS_NOTE); hud.toast(`Creatures may now raid your home on Settler's Isle, for your chest${ONLINE ? '' : ', your animals'} or your house. Build strong walls.`, 6); }
+  if (!raids.over() && inv.topLevel >= RAID_CONFIG.minLevel && !seen(RAIDS_NOTE)) { mark(RAIDS_NOTE); hud.toast(`Creatures may now raid your home on Settler's Isle, for your chest${ONLINE ? '' : ', your animals'} or your house. Build strong walls.`, 6); }
 }
 setInterval(noticeStep, 1000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
-  player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.level, maxLevel, world: () => world, stash: () => (hqHere && hqHere.house) || null,   // the house chest (hqHouseChest)
+  player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.topLevel, world: () => world, stash: () => (hqHere && hqHere.house) || null,   // the house chest (hqHouseChest)
  
   banner: (p, secs, home) => raidBanner(p, secs, home),
   report: (r, live) => raidReport(r, live),
@@ -64426,13 +64441,13 @@ function toolTalk(k) {
   if (q.no) return { text: q.no };
   const C = q.cost, have = bagCount(C.item);
   if (!yes) return { text: `Upgrade your ${name} to ${q.to} for ${C.gold.toLocaleString()} gold and ${C.n} ${C.what}?`, ask: true };
-  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.${FT.furnaceHint(L, C.item)}` };
+  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.${FT.furnaceHint(inv, C.item)}` };
   if (inv.gold < C.gold) return { text: `That's ${C.gold.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
   inv.spendGold(C.gold);
   takeN(C.item, C.n);
   const first = !FT.upgradedOnce(L);
   s.t = q.next; inv.changed(); syncTools();
-  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!${first ? FT.furnaceNews(L) : ''}` };
+  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!${first ? FT.furnaceNews(inv) : ''}` };
 }
 { const info0 = npcs.info; npcs.info = (npc, k) => toolTalk(k) || info0(npc, k); }
 // v0.7.152: Professor Nullius and the MIRN ring (game/mirn.js)
@@ -64535,7 +64550,7 @@ function decorDefs() {
   K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
   K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
   D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and use it to craft furniture, loot chests, gear upgrades and a glider' });
-  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv.L), src: 'Reach level ' + FT.FURNACE_LEVEL + '; it smelts iron ore and gold nuggets for Farmer John\'s tool upgrades' });   // F162
+  D.push({ id: FT.FURNACE.id, cat: 'Workshop', name: FT.FURNACE.name, box: FT.FURNACE.box, cost: FT.FURNACE.cost, ok: () => FT.furnaceKnown(inv), src: 'Reach level ' + FT.FURNACE_LEVEL + '; it smelts iron ore and gold nuggets for Farmer John\'s tool upgrades' });   // F162
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });
@@ -66831,7 +66846,7 @@ function onPlayerDeath(by, what) {
   }
   const wanted = pvp.wanted('me');
   const bless = (inv.L.bless || []).length;
-  const pen = deathPenalty({ level: inv.level, exp: inv.L.exp, blessings: bless, wanted });
+  const pen = deathCost(inv, wanted);
   const lost = [], lostEquip = [];   // v0.7.293 (Tim): kept apart for the wake-up message
   let lostPack = null;
   const L = inv.L;
@@ -66861,7 +66876,7 @@ function onPlayerDeath(by, what) {
   const lines = [`You were killed by ${killer.name}.${pvpLine}`];
   if (pen.protectedLevel) lines.push(`Below level ${PROTECT_LEVEL} you lose nothing.`);
   else {
-    lines.push(`Lost ${pen.exp} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
+    lines.push(`Lost ${pen.exp || 'no'} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
     // (counted as when you wake up: the backpack, and the things in it)
     const n = lost.length - (lostPack && lostPack.pack ? 1 : 0), what = [lost.length > n && 'your backpack', n && `${n} thing${n > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
     lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${what}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away (anyone can loot it).` : 'You kept your belongings.');
@@ -73351,7 +73366,7 @@ function wokeUp(m) {
     const i = L.bag.indexOf(it.id); if (i < 0) continue;
     if (st[it.id] != null) { st[it.id] -= it.n; if (st[it.id] <= 0) { delete st[it.id]; L.bag.splice(i, 1); } } else L.bag.splice(i, 1);
   }
-  const bless = (L.bless || []).length, pen = deathPenalty({ level: inv.level, exp: L.exp, blessings: bless, wanted: false });
+  const bless = (L.bless || []).length, pen = deathCost(inv);
   if (!pen.protectedLevel && pen.exp) L.exp = Math.max(0, L.exp - pen.exp);
   if (bless) L.bless = [];
   inv.changed(); updateGear();
