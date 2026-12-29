@@ -125,14 +125,14 @@ the folder, the commands, backups and the network.
    too many failed logins, run it again. "No game creature for Cat/Bat" is a known warning.
 5. Write it in "What runs where" as the newest finished build.
 
-**Install it**, on that PC, once CM has said yes to this version:
+**Install it**, on that PC, once CM has said yes to this version. The list to tick off, with messages for friends and the way back, is [server/UPDATE-DAY.md](server/UPDATE-DAY.md):
 
 1. Compare the zip's sha256, and unpack it into a new folder.
 2. Try it on a **copy** of the `data` folder first, on another port (`port` in that copy's own `server.ini`). Sign in, fight, save, and look at a house.
 3. Type `players` in the real server's window. If somebody is playing, wait.
 4. Type `shutdown`. When it has stopped, copy the whole `data` folder somewhere safe, and keep the old `.exe` and `files` too.
 5. Replace the `.exe` and the `files` folder. **Keep `server.ini` and `data`.** Start it.
-6. Look: the version it prints, the characters, a house, and the address from another computer at home. Everybody has to reload the page and sign in again.
+6. Look: the version above the login on the page (the window doesn't print it), the characters, a house, and the address from another computer at home. Everybody has to reload the page; they stay signed in.
 7. If anything is wrong: stop it, put the old `.exe`, `files` and `data` copy back, and start that.
 8. Write the version and the time in "What runs where".
 
