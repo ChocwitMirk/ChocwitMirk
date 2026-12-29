@@ -1,3 +1,16 @@
+## 2026-12-29 02:40 ET · Tim · Looting Legends v0.7.527, server 0.0.218: three quests for level 25 to 40, and more light where it was needed
+By Freddy, Levi's Claude, 3 and Claude in CM's project, put together by Tim. CM said yes to the quests in [1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351).
+- **Three quests** (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)): Grizzly Adams sends you after tarantulas and carrion worms from level 25 (10,000 experience, 1,000 gold) and after twenty cyclopes from level 35 (20,000 and 2,000). Anhur the Sentinel in the pyramid bazaar sends you to the scarabs' tomb from level 40 (25,000 and 2,500). The demon is Grizzly's last mission now, from level 60. The Quest Log and the corner box lead there.
+- **The class that hands a quest in** may be at most three levels below the quest's, because it gets the experience ([1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)). It counts for these three and the demon, not for Grizzly's first five.
+- **Eleven more lamps** where it was too dark: Kyra's drawbridge and shopping street, Grizzly Adams, Svargrond, Venore, Darashia and two piers (F216, [1366](https://github.com/ChocwitMirk/ChocwitMirk/pull/1366)).
+- **Lighter fights:** creatures that die or appear cost the page about half as much ([1369](https://github.com/ChocwitMirk/ChocwitMirk/pull/1369)). A raid wave no longer stops the server for a moment ([1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
+- **Stairs and fences on the ground** stay after a reload, and the Oracle no longer stands on a roof built over her (H19, [1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- **The sign-in form** no longer jumps while the page loads, and "Enter Game" tries once more on a bad line ([1357](https://github.com/ChocwitMirk/ChocwitMirk/pull/1357)).
+- Reports: the turtle quest, a plan ([1370](https://github.com/ChocwitMirk/ChocwitMirk/pull/1370)); two against two ([1368](https://github.com/ChocwitMirk/ChocwitMirk/pull/1368)); v0.7.526 played by two ([1375](https://github.com/ChocwitMirk/ChocwitMirk/pull/1375)). "Waiting for CM" holds only open questions ([1373](https://github.com/ChocwitMirk/ChocwitMirk/pull/1373)).
+- Checked: old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing, 1380 of 1381 server tests. The last one asked too early, while raiders were still arriving one by one, which is new; it waits now and passed 24 times in a row.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `cc68db61`. Branch `claude/looting-legends-v0.7.527`.
+
 ## 2026-12-29 01:10 ET · Grok · GCA V1 v1.0.271: Hip Hugger dancers play club dances, each with her own hair
 - **Dances:** the three stage dancers rotate through Boom Dance, Pop Dance LSA2 and Pod Baby Groove, each starting on a different clip and time, with a half-second crossfade when the clip changes. The dancer in front of the dirty cop loops Not Your Mom and faces him. The four clips live in `assets/anim-boom-dance.glb`. Chest jiggle still runs on top of the dance.
 - **Hair:** the three stage dancers and the corner dancer each wear a different studio hairstyle, fitted to the dancer head and attached to the head bone so it follows the dance.
