@@ -6,7 +6,6 @@ export const PLACES = [
     ['The hall, by Mrs. Adler', h => h.put(12, 3.6, 16, 3.6)], ['The jigsaw lady waves', h => h.put(17.4, 3.9, 16.4, 9)], ['The jigsaw', h => h.put(15.2, 10.9, 14.55, 12.6)],
     ['The hungry man offers a cookie', h => { h.S.puzzle.over = true; h.S.puzzle.said = 1; h.put(19.5, 7.2, 21.98, 5.62); }], ['The cleaning lady tells you off', h => { h.S.puzzle.over = true; h.S.skip(1); h.put(16.4, 3.7, 19, 3.6); }],
     ['The doll lady opens her door', h => { h.S.puzzle.over = true; h.S.skip(2); h.put(26.4, 7.6, 26, 12); }], ['The painter calls you in', h => { h.S.puzzle.over = true; h.S.skip(3); h.put(26.4, 12.2, 27.6, 13.8); }], ['Painting with him', h => { h.S.puzzle.over = true; h.S.skip(4); h.put(29.7, 13.75, 31.1, 13.72); }], ['After the painting, the door slams', h => { h.S.puzzle.over = true; h.S.skip(4); h.S.art.k = 3; h.put(30, 13.75, 27.6, 13.8); }], ['The double doors are open a crack', h => { h.S.puzzle.over = true; h.S.skip(5); h.put(26.4, 18.4, 26.4, 21.6); }]]],
-  [31, 'Hallway E, the first time. Not in the story for now', [['Near the end of it', h => h.put(2.4, 22, 2.4, 32)]]],
   [32, 'Out of the wardrobe, her door is locked', []],
   [0, 'Second walk, the uncanny afternoon', [['The phone is ringing', h => h.put(24.4, 4.4, 27.3, 5.34)], ['The sweater vest man\'s room', h => { h.S.vestDoor.want = 1; h.put(26.2, 13.8, 30, 13.2); }], ['The TV room and the glasses', h => h.put(17.2, 5.6, 14, 10.5)]]],
   [10, 'Hallway B, the loop', []],
@@ -14,11 +13,13 @@ export const PLACES = [
   [21, 'The soft floor', []], [11, 'Christmas memory', []], [22, 'The three ladies', []],
   [12, 'Hallway C, supper', [['The hungry man eats too fast', h => h.put(8.2, 6.4, 5, 5.4)], ['The blue screen', h => { h.put(12, 9.6, 16, 9.6); h.later(1.2, () => h.crash()); }]]],
   [2, 'Night', [['The hungry man, the third time', h => { h.torch(); h.put(18.4, 6.7, 21.7, 5.9); }], ['The doll room, Ring Around the Rosie', h => { h.torch(); h.put(26.4, 11.6, 25.2, 11.4); }], ['The room where it drips', h => { h.torch(); h.put(26.4, 7.8, 25.2, 7.8); }], ['The vest man\'s clock runs backwards', h => { h.torch(); h.S.vestDoor.want = 1; h.put(26.2, 13.8, 30, 13.2); }], ['The TV warning', h => { h.torch(); h.put(17, 8.4, 13.9, 9.2); }], ['Nana\'s hair, then the church bell and the chase', h => { h.torch(); if (h.S.hairDoor) { h.S.hairDoor.locked = false; h.S.hairDoor.onTry = null; h.S.hairDoor.want = 1; } h.put(10.2, 8.2, 10.9, 9.6); }]]],
-  [23, 'Home, and out of the dollhouse', [['Downstairs, before the missing wall', h => h.S.jump('down')], ['On the floor of Nana\'s room', h => h.S.jump('room')], ['In the hall with the cleaning lady', h => h.S.jump('hall')], ['The last stretch, she always sees you', h => h.S.jump('end')]]],
-  [15, 'False waking: out from under her bed', []], [17, 'False waking: upside down', []], [19, 'False waking: the maggots', []], [18, 'False waking: at night', []],
+  [15, 'False waking: Nana\'s room again', []], [17, 'False waking: upside down', []], [19, 'False waking: the maggots', []], [18, 'False waking: at night', []],
   [20, 'The hallways that change', [['The clock is here', h => { h.S.dbg.halls = 12; }]]],
   [13, 'Hallway D, medical', [['The operation', h => { if (h.S.theatre) h.S.theatre.want = 1; h.put(16, 9.4, 16.4, 5.5); }]]],
-  [16, 'The blanket memory', []], [3, 'The maze', []], [14, 'Hallway E, for real', []], [4, 'The long room', []], [5, 'The ending', []]];
+  [16, 'The blanket memory', []], [3, 'The maze', []],
+  [31, 'Hallway E, the first time', [['Halfway, just before it gets you', h => h.put(2.4, 20.5, 2.4, 32)]]],
+  [23, 'Home, and out of the dollhouse', [['Downstairs, before the missing wall', h => h.S.jump('down')], ['On the floor of Nana\'s room', h => h.S.jump('room')], ['In the hall with the cleaning lady', h => h.S.jump('hall')], ['The last stretch, she always sees you', h => h.S.jump('end')]]],
+  [33, 'Out from under her bed, and back to Hallway E', [['By the doors of Hallway E', h => { h.S.move = null; h.S.eye = 0; h.P && (h.P.lock = 0); h.put(23.5, 3.6, 27.6, 3.6); }]]], [14, 'Hallway E again, all the way', []], [4, 'The long room', []], [5, 'The ending', []]];
 export const nameOf = n => (PLACES.find(p => p[0] === n) || [0, '?'])[1];
 // ---------- every recording, and what it is for ----------
 const V = (n, l, w) => ({ n, l, w });
