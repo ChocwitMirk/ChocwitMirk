@@ -176,6 +176,18 @@ test('levels: 1 and 2 share, 1 and 60 don\'t, and both read so when one joins', 
   assert.ok(a.got.some((m) => /You and Bertil don't share experience/.test(m.text)));
 });
 
+test('L200: with levels too far apart the line on joining says what does work', (t) => {
+  const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player), apart = (p) => p.got.filter((m) => /share experience/.test(m.text)).map((m) => m.text);
+  const join = (x, y, z) => { [a, b, c].forEach((p, i) => { p.party('leave'); p.character.level = [x, y, z][i] ?? 1; }); a.got.length = b.got.length = c.got.length = 0; for (const p of z ? [b, c] : [b]) { a.party('invite', { id: p.id }); p.party('accept'); } };
+  const no = (n) => `You and ${n} don't share experience: your levels are too far apart.`, quests = ' Quest kills still count for everybody close by.', fresh = ' A new class starts at level 8: whoever is higher can play one, and you share.';
+  join(40, 10); assert.deepEqual([a, b].map(apart), [[no('Bertil') + quests + fresh], [no('Anna') + quests + fresh]]);
+  join(12, 60); assert.deepEqual(apart(b), [no('Anna') + quests + fresh], '8 shares with 12');
+  join(40, 20); assert.deepEqual([a, b].map(apart), [[no('Bertil') + quests], [no('Anna') + quests]], 'a new class would not share with level 20 either');
+  join(60, 2); assert.deepEqual(apart(b), [no('Anna') + quests], 'nor with level 2');
+  join(40, 30, 10); assert.deepEqual([a, b, c].map(apart), [[no('Cecilia') + quests + fresh], [no('Cecilia') + quests + fresh], [no('Anna'), no('Bertil') + quests + fresh]], 'who joins two reads the rest once');
+  join(12, 10); assert.deepEqual([a, b].map(apart), [[], []]);
+});
+
 /** the party list and window of the game page, for player `me`: feed them the server's `party` message */
 function pageList(me) {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf(from), end = page.indexOf(to, at); assert.ok(at > 0 && end > at, from); return page.slice(at, end); };
