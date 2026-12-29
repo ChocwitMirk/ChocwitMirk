@@ -7276,9 +7276,9 @@ class Inventory {
       if (isHundreds(id)) { if (first) put(id, os[id] || 1); } else if (!it || !it.stack) put(id, 1);
       else if (first) put(id, Math.max(os[id] || 1, bag.filter((b) => b === id).length));   // (before v0.7.292 spears had a slot each)
     }
-    for (const k of ['safe', 'safe2']) if (F[k]) {   // the safe pockets are the backpack's
+    for (const k of ['safe', 'safe2']) if (F[k] != null) {   // the safe pockets are the backpack's (L176: 0 is an item too, the Destroy Magic Wall rune)
       const n = (O.safeN && O.safeN[k]) || 1;
-      if (E[k]) put(F[k], n); else { E[k] = F[k]; if (O.safeN && O.safeN[k]) (L.safeN || (L.safeN = {}))[k] = n; }
+      if (E[k] != null) put(F[k], n); else { E[k] = F[k]; if (O.safeN && O.safeN[k]) (L.safeN || (L.safeN = {}))[k] = n; }
     }
     if (F.pack) {   // the bigger one on your back
       const cap = (id) => (itemById(id) || {}).cap || 0;
@@ -7519,7 +7519,7 @@ class Inventory {
   }
   unequip(slot) {
     const L = this.L;
-    if (!L.equip[slot]) return null;
+    if (L.equip[slot] == null) return null;   // L176: not `!`, the Destroy Magic Wall rune is item 0
     if (slot === 'safe' || slot === 'safe2') {   // v0.7.392: the whole stack comes back
       if (!this._backToBag(L.equip[slot], this.pocketCount(slot))) return 'Your backpack is full.';
       delete L.equip[slot]; if (L.safeN) delete L.safeN[slot]; this.changed(); return null;
@@ -7538,11 +7538,11 @@ class Inventory {
     if (id == null) return;
     if (isHundreds(id)) return;   // v0.7.140: coins don't go in the safe pocket (v0.7.145: nor small stones)
     // v0.7.284: with the second pocket (Pack Lashing rank 3) a right-click fills the empty one first
-    const k = key || (L.equip.safe && this.perks.safe2 && !L.equip.safe2 ? 'safe2' : 'safe');
+    const k = key || (L.equip.safe != null && this.perks.safe2 && L.equip.safe2 == null ? 'safe2' : 'safe');
     // v0.7.392: a stack goes in whole, with its number, and what was in the pocket comes back whole
     const it = itemById(id), n = it && it.stack ? this.count(id) : 0, st = L.stack || (L.stack = {}), was = L.equip[k], wi = itemById(was), wn = this.pocketCount(k);
     L.bag.splice(i, 1); if (n) delete st[id];
-    if (was) { if (wi && wi.stack && L.bag.includes(was)) st[was] = (st[was] || 1) + wn; else { L.bag.splice(i, 0, was); if (wi && wi.stack) st[was] = wn; } }
+    if (was != null) { if (wi && wi.stack && L.bag.includes(was)) st[was] = (st[was] || 1) + wn; else { L.bag.splice(i, 0, was); if (wi && wi.stack) st[was] = wn; } }
     L.equip[k] = id;
     if (n) (L.safeN || (L.safeN = {}))[k] = n; else if (L.safeN) delete L.safeN[k];
     this.changed();
@@ -19650,7 +19650,7 @@ class ServerItems {
     const { inv, invUI } = this, bag = (op, more) => (i) => (inv.L.bag[i] == null ? null : this._ask(op, 'bag:' + i, inv.L.bag[i], more));
     inv.equipFromBag = bag('equip');
     inv.equipToSlot = (i, slot) => bag('move', { to: 'slot:' + slot })(i);
-    inv.toSafe = (i, key) => bag('move', { to: 'slot:' + (key || (inv.L.equip.safe && inv.perks.safe2 && !inv.L.equip.safe2 ? 'safe2' : 'safe')) })(i);
+    inv.toSafe = (i, key) => bag('move', { to: 'slot:' + (key || (inv.L.equip.safe != null && inv.perks.safe2 && inv.L.equip.safe2 == null ? 'safe2' : 'safe')) })(i);
     inv.toChest = bag('move', { to: 'chest:0' });
     inv.fromChest = (i) => (inv.data.chest[i] == null ? null : this._ask('move', 'chest:' + i, inv.data.chest[i], { to: 'bag:0' }));
     inv.unequip = (slot) => (inv.L.equip[slot] == null ? null : this._ask('unequip', 'slot:' + slot, inv.L.equip[slot]));
@@ -48593,10 +48593,10 @@ class InventoryUI {
     // Grey bevelled squares with a faint outline of what goes there; the item's name shows when you point at it.
     const slotDef = (k) => SLOTS.find((x) => x.key === k);
     const slot = (k) => {
-      const s = slotDef(k), id = L.equip[k];
-      const label = k === 'weapon' && !id && leg ? leg.weapon : s.label;
-      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${id ? esc((itemById(id) || { name: '?' }).name) : label}">
-        ${id ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
+      const s = slotDef(k), id = L.equip[k], full = id != null;   // L176: item 0 is the Destroy Magic Wall rune
+      const label = k === 'weapon' && !full && leg ? leg.weapon : s.label;
+      return `<button class="islot t-${k}${full ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${full ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${full ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${full ? esc((itemById(id) || { name: '?' }).name) : label}">
+        ${full ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
     const stat = (label, value, title) => `<div class="pd-stat" title="${title}"><small>${label}</small><b>${value}</b></div>`;

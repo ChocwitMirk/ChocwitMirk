@@ -39,6 +39,20 @@ test('an old save: the classes put everything together, and what does not fit go
   assert.equal(inv.toldAway, 0); assert.equal(inv.L.equip.weapon, sword); assert.equal(inv.L.equip.body, undefined);
 });
 
+test('Destroy Magic Wall runes in a safe pocket: item 0 is an item too (L176)', () => {
+  const [dmw, ham] = ['destroy magic wall rune', 'ham'].map(id); assert.equal(dmw, 0);
+  const pocket = (item, n) => ({ equip: { safe: item }, safeN: { safe: n } });
+  for (const on of ['knight', 'druid']) {   // joined, whoever had them there
+    const inv = make({ knight: blank(pocket(dmw, 30)), druid: blank(pocket(ham, 4)) }, on);
+    assert.deepEqual([all(inv.data)[dmw], all(inv.data)[ham]], [30, 4], on);
+  }
+  const inv = make({ knight: blank({ ...pocket(dmw, 30), bag: [ham], stack: { [ham]: 4 } }) }, 'knight');
+  inv.toSafe(0); assert.deepEqual([inv.L.equip.safe, inv.L.bag, inv.L.stack[dmw]], [ham, [dmw], 30], 'another thing in the pocket: the runes come back');
+  inv.toSafe(0); inv.perks = { ...inv.perks, safe2: 1 }; inv.toSafe(0);
+  assert.deepEqual([inv.L.equip.safe, inv.L.equip.safe2, inv.L.bag], [dmw, ham, []], 'the second pocket is the free one');
+  assert.equal(inv.unequip('safe'), null); assert.deepEqual([inv.L.equip.safe, inv.L.bag, inv.L.stack[dmw]], [undefined, [dmw], 30], 'and they can be taken out');
+});
+
 test('pets come along; more than can follow you wait in soul shards, big ones until there is room', () => {
   const { MAX_FOLLOWERS, filledShardOf } = game['app/data/capture.js'], pet = (kind, n) => ({ id: kind + n, kind, exp: n, skill: 10, tries: 0 });
   const small = 'Rat', big = 'Bear'; assert.ok(filledShardOf(small) && !filledShardOf(big));
