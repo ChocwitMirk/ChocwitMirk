@@ -373,6 +373,9 @@ export function createAreaCreatures(ctx, areaKey) {
   }
   for (const s of slots) for (let i = 0; i < s.count; i++) if (!spawnOne(s)) s.due.push(ctx.tick.now / 1000 + s.respawn);
 
+  /** F219: friends in the crypt kept the graveyard above them empty. Only who is under ground with it, or up in the open with it, is near */
+  const sameSide = (s, p) => !world.caves || !!s.inCave === !!world.caves.under(p.x, p.y + 0.6, p.z);
+
   // Finding a free spot takes about a millisecond, so only one creature an area comes back in a tick: after a start or a big
   // fight hundreds can be due in the same instant.
   function respawn(now, sessions) {
@@ -384,7 +387,7 @@ export function createAreaCreatures(ctx, areaKey) {
       }
       for (let i = s.due.length - 1; i >= 0; i--) {
         if (tried || s.due[i] > now) continue;
-        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < (s.deck ? DECK_CLEAR : RESPAWN_CLEAR))) continue;
+        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < (s.deck ? DECK_CLEAR : RESPAWN_CLEAR) && sameSide(s, p.pos))) continue;
         tried = true;
         if (spawnOne(s, sessions.map((p) => p.pos))) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }

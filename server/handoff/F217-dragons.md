@@ -14,6 +14,8 @@ The last of the nine quests of [the plan](F174.md): 5 Dragons and 3 Dragon Lords
 
 ## Tried
 
+**Corrected on December 29 (F219): the table below was mostly the script's fault.** It carried no food, gave the Knight mana potions that a Knight can't drink, once a fire sword, and walked into the lava on the hill. Played again without those mistakes, all four classes finish alone at level 60 ([F219](F219.md)).
+
 Played alone by a script at level 60, with gear for the level, 15 strong health potions and 60 strong mana potions, and no runes. The script jumps between the places where they live, so a person needs longer.
 
 | Class | Result | Lowest health | Minutes |
@@ -24,7 +26,7 @@ Played alone by a script at level 60, with gear for the level, 15 strong health 
 | Sorcerer, fire wand | died, 2 of 2, without a kill | | 5, 8 |
 | Knight | died once at 38 minutes. The other time 4 dragons and 3 lords in 45 minutes | 25% | not finished |
 
-The plan says it may need a friend, and that fits. The Druid does better here than the plan expected. **For CM:** alone the Knight has the hardest time, because he has to stand in the fire.
+The plan says it may need a friend, and that fits. The Druid does better here than the plan expected.
 
 **Online:** two test players in a party stood by the dragons and shared every kill. One handed the mission in and was paid once, with the trophy. The kills there were set off by a script, not fought.
 
