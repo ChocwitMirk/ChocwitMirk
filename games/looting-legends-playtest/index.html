@@ -7257,6 +7257,7 @@ class Inventory {
     if (this.apart) return;
     const L = this.L, all = Object.values(this.data.legends), had = Math.max(0, ...all.map((O) => ((O && O.pets) || []).length));
     if (all.filter((O) => O && ((O.bag || []).length || (O.pets || []).length || O.bank > 0)).length > 1) this.toldJoin = true;   // F206: the first time, for joinTold
+    this.mergeStacks();   // L176: spears that still have a slot each become one stack first, or the join counts them as one
     for (const O of Object.values(this.data.legends)) if (O && O !== L) this.joinThings(L, O);
     this.fitPets(L, had);
   }

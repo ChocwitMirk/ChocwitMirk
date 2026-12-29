@@ -102,3 +102,13 @@ test('a pet that waited comes as soon as there is room (F206)', () => {
   const [gone] = inv.L.pets.splice(0, 1), back = inv.petsBack(); assert.equal(back.length, 1); assert.match(back[0], /^B\d \(Bear\)$/); assert.equal(inv.L.pets.length, 3); assert.equal(inv.L.petsRest.length, 0);
   assert.deepEqual(petsIn(inv.data), ids.filter((i) => i !== gone.id));
 });
+
+test('spears from before they stacked, a slot each: every one is counted, whichever class you play (L176)', () => {
+  const spear = id('spear');
+  for (const on of ['knight', 'paladin', 'none']) {
+    const legends = { none: blank(), knight: blank({ bag: [spear, spear, spear] }), paladin: blank({ bag: [spear, spear] }) };
+    const inv = make(legends, on);
+    assert.deepEqual([inv.L.bag, inv.L.stack[spear]], [[spear], 5], on);
+    inv.setLegend('none'); assert.equal(inv.L.stack[spear], 5);
+  }
+});
