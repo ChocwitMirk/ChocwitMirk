@@ -94,8 +94,8 @@ test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)'
   const { TRAINERS, TRAIN_ROUND } = game['app/data/npcs.js'], { NET_JOB_RATS } = game['app/data/capture.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
   const TRAIN_KINDS = { melee: { name: 'straw dummy' }, archery: { name: 'archery target' } }, kitno = new KillingInTheNameOf(), train = { q: 'new', yards: {} }, inv = { L: {}, data: {}, level: 8 };
   kitno.s = { m: 0, active: false, count: {} };
-  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', 'helmetRow', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
-    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS, game['app/game/old-helmet.js'].helmetRow);
+  const rows = new Function('inv', 'kitno', 'trainState', 'trialYards', 'trialRoundDone', 'TRAIN_KINDS', 'TRAIN_ROUND', 'NET_JOB_RATS', 'helmetRow', 'townHuntRows', `${code}\nreturn jobRows;`)(inv, kitno, () => train,
+    () => TRAINERS.map(([area, town, name]) => ({ area, town, name })), (t, name) => Object.keys(TRAIN_KINDS).every((k) => ((t.yards[name] || {})[k] || 0) >= TRAIN_ROUND), TRAIN_KINDS, TRAIN_ROUND, NET_JOB_RATS, game['app/game/old-helmet.js'].helmetRow, game['app/game/town-hunts.js'].huntRows);
   assert.deepEqual(rows(), [], 'nothing before you say yes');
   inv.L.quests = { net: { s: 'active', n: 4 } }; assert.match(rows()[0].join(), /^The rat job,.*4\/10/);
   inv.data.leftTutorial = true; assert.deepEqual(rows(), [], 'there is no way back to the captain');

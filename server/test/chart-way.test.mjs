@@ -21,9 +21,9 @@ test('the caves with the sea chart lie as Gully and the Quest Log say', async ()
 
 test('the corner box names the next step of the home quest', () => {
   const code = page.slice(page.indexOf('function mainlandStep() {'), page.indexOf('function hqTalk(npc, topic) {'));
-  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight', waits = 0 } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', `${code}\nreturn mainlandStep();`)(
+  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight', waits = 0, hunt = null } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', 'townHuntStep', `${code}\nreturn mainlandStep();`)(
     () => ({ chart: false, ...q }), { level: lv, gold, bank }, { s: { m, active }, mission: m < 6 ? {} : null, done: () => done, waits, left: () => 'goblins 3/20' }, () => ({ q: trial }), { lvl: [10, 15, 20, 25], missions: 2, deed: 5000 }, () => m,
-    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null);
+    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null, (_, a) => (a ? null : hunt));
   assert.equal(at({ step: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 0 }, { cls: 'none' }), 'Next: choose a class'); assert.equal(at({ step: 0 }, { lv: 8 }), 'Next: reach level 10');
   // F184: a mission you have taken shows before you ever spoke with Quill too
@@ -41,7 +41,7 @@ test('the corner box names the next step of the home quest', () => {
   assert.equal(at({ step: 4 }, { left: 3 }), 'Next: sail with First Mate Gully'); assert.equal(at({ step: 4 }, { left: 2, area: 'homestead' }), 'Clear the island · 1/3 camps'); assert.equal(at({ step: 4 }, { area: 'homestead' }), 'Next: light the old lighthouse');
   assert.equal(at({ step: 5 }, { left: 1 }), 'Next: build and farm on your island'); assert.equal(at({ step: 5 }), 'Next: talk to Old Hester');
   assert.equal(at({ step: 6 }), "Settler's Isle is your home"); assert.equal(at({ step: 6 }, { m: 4 }), 'Next: a mission from Grizzly Adams');
-  assert.equal(at({ step: 6 }, { m: 5, waits: 25 }), 'Next: reach level 25'); assert.equal(at({ step: 3 }, { m: 5, waits: 25 }), "Next: find Gully's sea chart");   // F215
+  assert.equal(at({ step: 6 }, { m: 5, waits: 25 }), 'Next: reach level 25'); assert.equal(at({ step: 6 }, { hunt: 'Next: a hunt from Anhur the Sentinel' }), 'Next: a hunt from Anhur the Sentinel'); assert.equal(at({ step: 3 }, { m: 5, waits: 25 }), "Next: find Gully's sea chart");   // F215
 });
 
 test('the corner box says how far and which way the next person is, round the mountain by Lootalulu\'s harbour', async () => {   // F181
