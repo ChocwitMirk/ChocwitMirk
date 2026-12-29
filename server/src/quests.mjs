@@ -36,6 +36,15 @@ export function kitnoOf(ctx, session) {
   return k;
 }
 
+/** would a kill of this creature, here, count for one of this player's quests? (L194) The games' own counters answer it, on a copy */
+export function wantsKind(ctx, session, name) {
+  const inv = inventoryOf(ctx, session), g = ctx.game, { townHunts, oldHelmet } = inv.data, copy = structuredClone({ data: { townHunts, oldHelmet }, L: { quests: inv.L.quests } });
+  const k = kitnoOf(ctx, session); k.s = structuredClone(k.s); k.save = () => {};
+  return !!(k.onKill(name) || g['app/game/town-hunts.js'].huntKill(copy, session.area, name)
+    || (session.area === g['app/game/old-helmet.js'].OLD_HELMET.area && g['app/game/old-helmet.js'].helmetKill(copy, name))
+    || (copy.L.quests?.addons?.on && g['app/data/addon-hunts.js'].huntKill(copy.L, session.character.vocation, name)));
+}
+
 /** finished missions, as the game's inventory window counts them for the skill tree */
 export const missionsDone = (ctx, session) => { const k = kitnoOf(ctx, session); return Math.min(k.s.m, k.missionCount); };
 
@@ -241,6 +250,7 @@ export function start(ctx) {
     ?? (name === 'Captain Seahorse' && topic === 'supplies' ? supplies(ctx, session) : null)
     ?? (/^mage-guild(-yes)?$/.test(topic) ? guildInfo(ctx, session, name, topic) : null)
     ?? before?.(session, name, topic) ?? null;
+  ctx.wantsKind = (session, name) => wantsKind(ctx, session, name);
   ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
   // sailing to the Mainland ends the starter islands (switchArea in the main script): `leftTutorial` starts the home island quest
   ctx.on('player:sailed', (session) => {
