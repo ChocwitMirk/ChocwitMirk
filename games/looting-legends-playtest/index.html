@@ -8780,7 +8780,7 @@ const hqAsk = (topic, words, no) => ({ keywords: words, action: 'info', topic, t
   { keywords: ['yes'], action: 'info', topic: topic + '-yes', text: '', children: [] },
   { keywords: ['no'], action: 'say', reset: true, text: no, children: [] },
 ] });
-// F215: the hunt in the scarabs' tomb (game/town-hunts.js)
+// F215, F217: the townspeople's hunts (game/town-hunts.js)
 NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, or the scarabs.';
 NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'hunt', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'));
 NPCS['Registrar Quill'] = {
@@ -8799,9 +8799,10 @@ NPCS['Registrar Quill'] = {
 };
 NPCS['First Mate Gully'] = {
   name: 'First Mate Gully', hat: 'sailor', muteSpeech: true,
-  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, or if you need to sail.',
+  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, the pirate ship, or if you need to sail.',
   farewell: 'Fair winds, |PLAYERNAME|.', walkaway: 'Landlubbers. Always in a hurry.',
   keywords: [
+    hqAsk('hq-hunt-ship', ['pirate ship', 'corsairs', 'corsair', 'buccaneers', 'buccaneer', 'hunt'], 'Can\'t blame you. I wouldn\'t either.'),   // F217
     // F161: before the chart, so "helmet quest" is about the helmet (game/old-helmet.js)
     hqAsk('hq-helmet', ['helmet', 'old helmet', 'diving', 'pirates', 'pirate island'], 'Then not a word to the captain.'),
     hqAsk('hq-gully', ['chart', 'sea chart', 'map', 'quest', 'island', 'settler', 'deed', 'mission'], 'Then I\'ll keep my rum and my secrets.'),
@@ -24452,17 +24453,32 @@ __M["app/game/town-hunts.js"] = (() => {
 // F215: hunts that townspeople give, once for the whole character (the plan: server/handoff/F174.md). The page and the server (hq.mjs) both use
 // this, so a new hunt is one more entry here and its keyword in app/data/npcs.js (topic 'hq-hunt-' and its id).
 // State: inv.data.townHunts = { [id]: { s: 1 taken, 2 paid, k: { creature: n } } }
-//   by: the straight way is shut, so the corner box leads there first, while you are inside its square [x0, x1, z0, z1]
+//   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
+//   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
+//   near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
   scarabs: {
-    name: 'The Scarabs\' Tomb', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
-    area: 'newisland', x: -510.7, z: -190, by: { x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] },
+    name: 'The Scarabs\' Tomb', word: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
+    area: 'newisland', x: -510.7, z: -190, by: [{ x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] }],
     hunt: [['Scarab', 'scarabs', 50], ['Ancient Scarab', 'ancient scarabs', 3]],
     early: 'Hear that scratching at night? It comes from the scarabs\' tomb. Come back at level 40, and I\'ll send you there.',
     ask: 'The kings in the tomb west of here find no rest: scarabs crawl over them, more every night. Slay 50 scarabs and 3 of the ancient ones. Will you go?',
     way: 'Leave the bazaar on its east side and go 180 metres north, past the east side of the rat cave, then 300 metres west. The tomb\'s mouth is there. Only one ancient scarab at a time lives in the tomb, right at the end. Bring potions, or a friend.',
     paid: 'I can hear it: silence. The kings sleep again, and so will I. Take this.',
     over: 'The tomb is quiet, thanks to you. Go and hunt there as often as you like: they never stay away for long.',
+  },
+  // F217. Seven Corsairs and two Buccaneers are on the ship at a time, and new ones come after two minutes
+  ship: {
+    name: 'The Pirate Ship', word: 'pirate ship', task: 'fight the pirates\' ship off Kyra', who: 'First Mate Gully', home: 'First Mate Gully in Kyra\'s harbour', lvl: 45, exp: 30000, gold: 3000,
+    area: 'newisland', x: 352, z: 131, near: 15, by: [
+      { x: 422, z: -188, name: 'the turtle ferry', from: [340, 520, -300, -150] }, { x: 479, z: 16, name: 'the boat to Pirate Island', from: [370, 520, -150, 48] },
+      { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }],
+    hunt: [['Pirate Corsair', 'Corsairs', 10], ['Pirate Buccaneer', 'Buccaneers', 5]],
+    early: 'See that black ship off Pirate Island? Every sailor here pays her toll. Come back at level 45, and we\'ll talk about sinking her luck.',
+    ask: 'The pirates have a ship, and she takes every boat that leaves this harbour. Board her and beat 10 Corsairs and 5 Buccaneers. Will you go?',
+    way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. She lies on the west side of the island, 90 metres from the pirates\' tents. The Buccaneers stand on the upper deck. When the decks are empty, wait two minutes for more. Bring potions, or a friend.',
+    paid: 'Not a sail in sight! The first quiet morning in years. Here, the harbour paid for this.',
+    over: 'They are patching her up again, the fools. Board her as often as you like.',
   },
 };
 const stateOf = (inv, id) => ((inv.data && inv.data.townHunts) || {})[id] || { s: 0, k: {} };
@@ -24495,15 +24511,19 @@ function huntKill(inv, area, name) {
 }
 /** the lines in the Quest Log */
 const huntRows = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && inv.level >= H.lvl; }).map(([id, H]) => [H.name,
-  !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${id}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
+  !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
-  for (const [id, H] of Object.entries(TOWN_HUNTS)) {
-    const { s } = stateOf(inv, id);
-    if (area && s === 1 && H.area === area) return huntReady(inv, id) ? `Next: back to ${H.who}` : `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}`;
-    if (!area && (s === 1 || !s && inv.level >= H.lvl)) return s && !huntReady(inv, id) ? `Next: slay the ${id} on Kyra` : `Next: ${s ? 'back to' : 'a hunt from'} ${H.who}`;
+  const all = Object.entries(TOWN_HUNTS), taken = all.filter(([id, H]) => stateOf(inv, id).s === 1 && (!area || H.area === area));
+  // a hunt you are on, before one you could take; and one to finish before the reward of another
+  const on = taken.find(([id]) => !huntReady(inv, id)) || taken[0];
+  if (on) {
+    const [id, H] = on;
+    if (huntReady(inv, id)) return `Next: back to ${H.who}`;
+    return area ? `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}` : `Next: ${H.task}`;
   }
-  return null;
+  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && inv.level >= H.lvl);
+  return next ? `Next: a hunt from ${next[1].who}` : null;
 }
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
@@ -65538,8 +65558,8 @@ function chartWay() {
   return Math.hypot(CHART_WAY_IN.x - ctrl.pos.x, CHART_WAY_IN.z - ctrl.pos.z) < 8 ? ' down in this cave' : `, the cave is ${wayTo(CHART_WAY_IN)}`;
 }
 function townHuntWay() {
-  const H = townHuntPlace(inv, areaKey), P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < 8) return '';
-  const f = H.by && H.by.from; return f && P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3] ? ` · first to ${H.by.name}, ${wayTo(H.by)}` : ` · ${wayTo(H)}`;
+  const H = townHuntPlace(inv, areaKey), P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < (H.near || 8)) return '';
+  const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
 }
 function stepWay(task) {
   if (task.startsWith('Hunt · ')) return townHuntWay();
