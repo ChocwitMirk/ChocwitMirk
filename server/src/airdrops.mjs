@@ -136,7 +136,8 @@ function supplySpot(ctx, area, s, k) {
 
 // ---------- the drops of an area now
 const OPENED = 'airdrops-opened', KEEP = 400;   // server_kv: the ids of the last drops that were opened, so a restart doesn't bring them back
-const state = new WeakMap();   // ctx -> { spots: Map(id -> drop or null), opened: Set(id) }
+const BEATEN = 3000;   // ms after somebody opened a drop in which the next to try hears that they were beaten to it
+const state = new WeakMap();   // ctx -> { spots: Map(id -> drop or null), opened: Set(id), last: the drop opened last }
 const stateOf = (ctx) => { let S = state.get(ctx); if (!S) state.set(ctx, S = { spots: new Map(), opened: new Set(ctx.db.kv.get(OPENED, [])) }); return S; };
 function remember(S, id, make) {
   if (!S.spots.has(id)) {
@@ -190,8 +191,13 @@ function airdrop(session, msg, ctx) {
   const d = dropsIn(ctx, session.area, now, 0).filter((d) => now >= d.t + fall(d))
     .map((d) => ({ d, far: Math.hypot(d.x - Q.x, d.z - Q.z) })).filter(({ d, far }) => far < reach(d) && Math.abs(d.y - Q.y) < 2)
     .sort((a, b) => a.far - b.far)[0]?.d;
-  if (!d) return say('There is nothing here to open.', 'warn');
-  const S = stateOf(ctx), inv = inventoryOf(ctx, session), { itemById } = ctx.game['app/game/inventory.js'];
+  const S = stateOf(ctx);
+  if (!d) {
+    const L = S.last;   // two at the same crate: the slower one hears why it's gone
+    const beaten = L && L.by !== session.character.id && now - L.at < BEATEN && L.area === session.area && Math.hypot(L.d.x - Q.x, L.d.z - Q.z) < reach(L.d) && Math.abs(L.d.y - Q.y) < 2;
+    return say(beaten ? 'Someone else opened it first.' : 'There is nothing here to open.', 'warn');
+  }
+  const inv = inventoryOf(ctx, session), { itemById, countName } = ctx.game['app/game/inventory.js'];
   let loot, T = null;
   if (d.kind === 'phoenix') loot = P(ctx).phoenixLoot(d.k, session.area);
   else {
@@ -204,12 +210,13 @@ function airdrop(session, msg, ctx) {
   change(ctx, [session], () => {
     for (const e of loot) {
       const it = itemById(e.id); if (!it) continue;
-      got.push(e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name);
+      got.push(countName(e.n, it.name));
       if (!giveOrChest(ctx, inv, e.id, e.n)) chested++;
     }
     inv.changed();
   }, () => ctx.db.kv.set(OPENED, [...S.opened, d.id].slice(-KEEP)));
   S.opened.add(d.id);   // only once it's saved
+  S.last = { d, area: session.area, by: session.character.id, at: now };
   if (S.opened.size > KEEP) S.opened.delete(S.opened.values().next().value);
   const full = chested ? ` Your backpack is full: ${chested === 1 ? 'one thing went' : chested + ' things went'} to your depot chest.` : '';
   say((T ? `${T.name} supply drop: ` : 'The phoenix chest bursts into flame as you open it: ') + got.join(', ') + '.' + full);

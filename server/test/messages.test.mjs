@@ -1,0 +1,49 @@
+// F192: the messages at the top of the screen no longer wipe each other away before anybody can read them (Hud.toast in the page)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+
+/** the page's own toast() with a clock of its own: say(text, secs), wait(secs), shown() -> the lines on the screen */
+function screen(innerWidth = 1280) {
+  const at = page.indexOf('  toast(msg, secs = 2) {'), code = page.slice(at, page.indexOf('\n  }\n', at) + 4); assert.ok(at > 0);
+  let now = 0, timer = null, lines = [];
+  const el = { hidden: true, classList: { add() {}, remove() {} }, set textContent(v) { lines = [v]; }, replaceChildren(...d) { lines = d.map((x) => x.textContent); } };
+  const Hud = vm.runInNewContext(`(class { ${code} })`, { window: { innerWidth, innerHeight: 800 }, document: { hidden: false, createElement: () => ({}) }, performance: { now: () => now },
+    setTimeout: (f, ms) => { timer = { f, at: now + ms }; return 1; }, clearTimeout: () => { timer = null; } });
+  const hud = Object.assign(new Hud(), { el: { toast: el } });
+  return { say: (m, s) => hud.toast(m, s), shown: () => (el.hidden ? [] : [...lines]),
+    wait: (s) => { const end = now + s * 1000; while (timer && timer.at <= end) { const t = timer; timer = null; now = Math.max(now, t.at); t.f(); } now = end; } };
+}
+const SLAIN = 'Wolf slain (+36 exp) — walk over and loot it', LOOT = 'You loot 3 gold coins.', DROP = 'A green supply drop is falling 120 m to the south. Follow the green beam of light!', LEVEL = 'You advanced to level 11: +10 health, +15 mana.';
+
+test('kills and loot no longer wipe away a supply drop', () => {
+  const S = screen(); S.say(DROP, 4.5); S.wait(0.5); S.say(SLAIN, 1.4); assert.deepEqual(S.shown(), [DROP, SLAIN]);
+  S.wait(0.6); S.say(LOOT, 2.4); assert.deepEqual(S.shown(), [DROP, LOOT], 'small talk takes the place of small talk');
+  S.wait(2.6); assert.deepEqual(S.shown(), [DROP]); S.wait(1); assert.deepEqual(S.shown(), []);
+});
+
+test('an important message goes above the small talk, and two of them are both shown', () => {
+  const S = screen(); S.say(LOOT, 2.4); S.say(LEVEL, 3); assert.deepEqual(S.shown(), [LEVEL, LOOT]);
+  S.say(DROP, 4.5); assert.deepEqual(S.shown(), [LEVEL, DROP, LOOT]);
+  S.wait(10); assert.deepEqual(S.shown(), []);
+});
+
+test('a full backpack is not small talk', () => {
+  const S = screen(), full = LOOT + ' Your backpack is full — the rest is left.'; S.say(LOOT, 2.4); S.say(full, 5); assert.deepEqual(S.shown(), [full], 'online the same line grows'); S.say(SLAIN, 1.4); assert.deepEqual(S.shown(), [full, SLAIN]);
+});
+
+test('the same message with another number, and the end of a wait, still take its place', () => {
+  const S = screen(); S.say('10 arrows left.', 1.4); S.say('9 arrows left.', 1.4); assert.deepEqual(S.shown(), ['9 arrows left.']);
+  S.wait(5); S.say('Putting on Sorcerer…', 6); S.say('Outfit: Sorcerer', 2); assert.deepEqual(S.shown(), ['Outfit: Sorcerer']);
+});
+
+test('what you had time to read makes room, and there are never more than three and a line of small talk, two on a phone', () => {
+  const S = screen(); S.say('Too far away.', 6); S.wait(2); S.say(LEVEL, 3); assert.deepEqual(S.shown(), [LEVEL]);
+  for (const [w, n] of [[1280, 4], [390, 3]]) {
+    const P = screen(w); P.say('Saved.', 1); P.say(LEVEL, 3); P.say(LOOT, 2); P.say(DROP, 4.5); P.say('Night falls.', 7);
+    P.say('No arrows.', 2); const s = P.shown(); assert.equal(s.length, n); assert.equal(s.at(-1), LOOT); assert.ok(s.includes('No arrows.'), 'the newest is always there');
+  }
+});

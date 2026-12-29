@@ -103,7 +103,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
+| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `free`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
 | server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `foe?`, `summon?` | This creature is that player's pet, and whether they're riding it. `foe` (L63): the `nid` of the creature it's fighting, sent by itself or on your order. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
 | server → client | `soul` | `nid`, `id?`, `kind?`, `x?`, `y?`, `z?`, `secs`, `taken?` | The body of your dead pet lies there for `secs` more seconds: sent when you come back to the area. `secs: 0`, to everyone in the area: it is gone (`taken`: a soul shard took its soul) |
 
@@ -118,6 +118,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
   `ignore` (bool) and `name` (up to 16 letters, empty clears it). `recall` (L63) needs no `nids`: my pets that wait in another area follow me again and come to me; `val`: only those of this
   `group`. Orders are the game's own, kept in the pet's record.
 - `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
+- `free` (`nid`): that pet leaves me for good.
 - Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
   other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
 
@@ -141,6 +142,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `train` | `station`: `melee`, `archery`, `spar` or `magic`; `on` (bool) | Start or stop training at a training yard's station (straw dummy, archery target, sparring dummy, mana crystal). You must stand at it and have training time. The server then trains you on its own clock until you step away, run out of time or change weapons, and answers in `sys` and `skill`. Training time and the trainers' trial are `train` in `invset` |
 | client → server | `star` | `id` (a star in `app/data/constellation.js`) | Learn this star of the skill tree (one ability point a rank). The change comes back in `invset`; a refusal as a `sys` warning |
 | client → server | `point` | – | Spend a level point (`points` in `invset`) on the attack skill, as the inventory's "Spend a level point". Answered in `sys` |
+| client → server | `playas` | `vocation` (a class this character has been, or `none` for the human) | Play as this one. Only in a protection zone or a house I may be in, not within 60 seconds of a battle, and never a new class: that is the Oracle's. Answered with `class`, or a `sys` warning |
 | client → server | `card` | `d` (a design in `CARD_DESIGNS`) | Put this design on my calling card. The server counts its kills (`inv.data.card`: `k` creatures, `p` players, `d`); which designs you own follows from the counts |
 | client → server | `noticed` | `id` (`classes`, `pvpSoon`, `pvpOn` or `raidsOn`, and its level) | The game has shown me this note about a level. It's kept with my character (`data.notices`, sent back in `welcome`), so it opens once (L97) |
 | client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` It parries again only 0.6 s after the last time, a blow of mine lowers it, and I walk at half speed behind it (L11). |

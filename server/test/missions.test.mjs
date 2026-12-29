@@ -73,7 +73,7 @@ test('he knows where each creature lives, and it is right', async () => {
     ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '140 metres north of the dwarven city', M, 'Dwarven city', 140, 'north'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
     ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
-    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "140 metres west of Lootalulu's harbour", M, 'Harbour', 140, 'west'], ['cyclops', '120 metres south of Venore', M, 'Venore', 120, 'south'],
+    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "215 metres west of Lootalulu's harbour", M, 'Harbour', 215, 'west'], ['cyclops', '170 metres south of Venore', M, 'Venore', 170, 'south'],
     ['demon', '300 metres east of Carlin', M, 'Carlin', 300, 'east'], ['dragon', '200 metres and more south-west of the pyramid bazaar', K, 'Pyramid bazaar', 205, 'south-west'], ['dragonlord', '265 metres south-west', K, 'Pyramid bazaar', 265, 'south-west'],
   ]) {
     assert.ok(PREY[prey].where.includes(words), `${prey}: ${words}`);

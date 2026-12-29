@@ -84,7 +84,7 @@ function pluck(session, msg, ctx) {
   if (!g) return say('There is nothing here to gather.', 'warn');
   const got = take(ctx, session, g);
   if (got === null) return say(inv.fullText(), 'warn');
-  say(g.id === 'snowpile' ? 'You pack ' + got.replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : 'You gather the ' + g.name + ': ' + got + '.');
+  say(g.id === 'snowpile' ? 'You pack ' + got.replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : /^some /.test(g.name) ? 'You gather ' + g.name + '.' : 'You gather the ' + g.name + ': ' + got + '.');
 }
 export const messages = { pluck };
 

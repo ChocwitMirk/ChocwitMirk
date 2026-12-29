@@ -157,6 +157,7 @@ const CLIENT = {
   chop: { x: coord, z: coord, move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   star: { id: word },
   point: {},
+  playas: { vocation: word },   // another of the classes they have been, or the human ('none'), in a safe place
   card: { d: str(1, 20, /^[a-z]+$/) },
   falcon: {},
   noticed: { id: str(1, 20, /^(classes|pvpSoon|pvpOn|raidsOn)\d{1,3}$/) },
@@ -183,7 +184,7 @@ const CLIENT = {
   douse: {},
   farm: { op: oneOf('till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear', 'milk', 'grave'), yaw: opt(yaw), id: opt(plotId), item: opt(id), swing: opt(bool) },
   loot: { corpse: id, slot: opt(int(0, 999)), all: opt(bool) },
-  pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
+  pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'free', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
   npc: { npc: word, say: opt(speech(255)), open: opt(bool), buy: opt(shape({ item: itemId, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: itemId, all: opt(bool) })) },
   party: { op: oneOf('invite', 'accept', 'decline', 'leave', 'kick', 'ff'), id: opt(id), on: opt(bool) },
   pin: { x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },

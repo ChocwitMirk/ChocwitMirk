@@ -57,7 +57,7 @@ test('a tap on Spell, Heal or Rune casts, and held it opens the wheel without ca
 
 test('the game\'s messages wait until you are in the game, the settings\' own don\'t', () => {
   const from = page.indexOf('  toast(msg, secs = 2) {'), code = page.slice(from, page.indexOf('\n  }\n', from) + 4), menu = { hidden: true }, window = { __homeOpen: true };
-  const H = vm.runInNewContext(`(class { ${code} })`, { window, document: { getElementById: () => menu }, setTimeout() {}, clearTimeout() {} });
+  const H = vm.runInNewContext(`(class { ${code} })`, { window, document: { getElementById: () => menu }, performance, setTimeout() {}, clearTimeout() {} });
   const say = (m) => { const h = new H(), t = { hidden: true, classList: { add() {}, remove() {} } }; h.el = { toast: t }; h.toast(m); return !t.hidden; };
   assert.equal(say('No clothes yet!'), false);
   menu.hidden = false; assert.equal(say('Saved.'), true);
