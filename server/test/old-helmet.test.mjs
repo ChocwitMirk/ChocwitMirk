@@ -178,6 +178,6 @@ test('online every quest button asks for its own thing', () => {
 
 test('the way Gully describes is the way there: 500 metres north to the giant turtle (F169)', (t) => {
   const { ctx } = server(t), { meta } = world.get('newisland'), at = npcsIn(ctx, 'newisland').get(GULLY), pier = meta.ferries.find((f) => /giant turtle to/.test(f.label));
-  assert.match(H.helmetRow({ level: 30, L: {}, data: { oldHelmet: { s: 1, k: {} } } })[1], /Walk 500 metres north from Gully to the long pier/);
+  assert.match(H.helmetRow({ level: 30, L: {}, data: { oldHelmet: { s: 1, k: {} } } })[2], /Walk 500 metres north from Gully to the long pier/);
   assert.ok(Math.abs((at.z - pier.z) - 500) <= 30 && Math.abs(at.x - pier.x) <= 50, `${at.x - pier.x}, ${at.z - pier.z}`);
 });

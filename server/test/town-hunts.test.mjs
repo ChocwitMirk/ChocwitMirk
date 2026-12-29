@@ -161,6 +161,15 @@ test('the corner box leads to the hole, and to Kadir from Kyra', () => {
   assert.equal(at('lootalulu', 405, 100, 'Next: back to Kadir the Blade'), ', Kadir the Blade'); assert.equal(at('newisland', 0, 0, 'Next: a hunt from Kadir the Blade'), ' on Lootalulu, by ship from the harbour, First Mate Gully');
 });
 
+test('the Quest Log names the next hunt before you may take it, one at a time', () => {
+  const inv = { level: 36, data: {}, L: {} }, names = () => H.huntRows(inv, true).map((r) => r[0]);
+  assert.deepEqual(H.huntRows(inv), [], 'not for somebody who is still at the first missions'); assert.deepEqual(names(), ["The Scarabs' Tomb"]); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 40 \(now 36\), then ask Anhur the Sentinel, .*about the scarabs\.$/);
+  inv.level = 40; assert.deepEqual(names(), ["The Scarabs' Tomb", 'The Pirate Ship']); assert.match(H.huntRows(inv, true)[0][1], /has a hunt for you/); assert.equal(H.huntAhead(inv).lvl, 45);
+  // Anhur's second one only once his first is paid
+  inv.level = 46; inv.data.townHunts = { ship: { s: 2 }, graveyard: { s: 2 } }; assert.equal(H.huntAhead(inv), null); inv.data.townHunts.scarabs = { s: 2 }; assert.equal(H.huntAhead(inv), H.TOWN_HUNTS.kings);
+  inv.level = 60; assert.equal(H.huntAhead(inv), null);
+});
+
 test('Anhur\'s second hunt: a hundred scarabs from level 50, after the first is paid', (t) => {
   const { ctx, player } = server(t), a = player('Anna', 50), at = npcsIn(ctx, 'newisland').get(ANHUR);
   const ask = () => { a.goTo('newisland', at); a.to(ANHUR, { say: 'hi', open: true }); return a.to(ANHUR, 'scarabs'); }, level = (n) => change(ctx, [a], () => { a.inv.L.exp = expForLevel(n); a.inv.changed(); });

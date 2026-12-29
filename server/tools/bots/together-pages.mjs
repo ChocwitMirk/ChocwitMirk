@@ -184,7 +184,7 @@ export async function play({ log, ask, urls, bad, did, shots }) {
       const beside = () => ask('watch', { name: NAMES[0], id: party[n % party.length].id, cls: CLASSES[0] }).then(() => ask('watch', { name: NAMES[1], id: party[(n + 1) % party.length].id, cls: CLASSES[1] }));
       while (Date.now() < until) {
         await beside().catch((e) => log(`beside: ${e.message.split('\n')[0]}`));
-        await all((quiet) => { if (window.bot) { bot.on = !!__lab.net.on; bot.takes = !quiet; } }, ['runes', 'quit'].includes(scene));
+        await all((quiet) => { if (window.bot) { bot.on = !!__lab.net.on; bot.takes = !quiet; } }, ['runes', 'quit', 'classes', 'cook'].includes(scene));
         await wait(3000);
         if (Math.random() < 0.7) await pages[1].evaluate((name) => window.__rune && __lab.net.on && __rune(name), ['Sudden Death', 'Light Magic Missile', 'Heavy Magic Missile', 'Great Fireball', 'Fire Bomb'][Math.floor(Math.random() * 5)]).catch((e) => wrong('Bob', e.message));
         if (shots && n % 6 === 1 && !this.shot) { this.shot = true; await this.photo(`${shots}-${String(n).padStart(3, '0')}.jpg`); }
