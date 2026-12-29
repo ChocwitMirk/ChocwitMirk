@@ -3,7 +3,7 @@ By Levi's Claude, put together by Tim. Both only matter online, the rules stay.
 - **The giant turtles off Kyra** carry friends at the same time, each on a turtle of their own. Before, the others waited at the pier until the turtle had swum there and back (L201, [1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
 - **Whoever was away since before the shared backpack** first gets a window "One shared backpack" (what is shared, what went to the chest, where the pets are), and 20 quiet seconds after it "New rules for fights". The first news used to be gone behind the second (L202, [1438](https://github.com/ChocwitMirk/ChocwitMirk/pull/1438)).
 - Report: an evening of quests as a party of three, level 20 to 25, with two questions for CM, numbers 31 and 32 in `TASKS.md` ([1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
-- Checked: @@CHECKED@@
+- Checked: 1449 of 1449 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `3e172ae9`. Branch `claude/looting-legends-v0.7.537`.
 
