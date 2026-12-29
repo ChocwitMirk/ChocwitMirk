@@ -5,7 +5,7 @@ Freddy's work after v0.7.521, put together by Tim.
 - **At a campfire** a thing on the ground can be picked up while you carry raw meat ([1330](https://github.com/ChocwitMirk/ChocwitMirk/pull/1330)). This one counts on a computer too.
 - **The Legend calling card** goes by your highest level and no longer comes and goes when you switch class ([1329](https://github.com/ChocwitMirk/ChocwitMirk/pull/1329)).
 - Reports: new players around the dwarven city hardly die any more and cooking saves potions ([1324](https://github.com/ChocwitMirk/ChocwitMirk/pull/1324)); what is still too dark at night ([1325](https://github.com/ChocwitMirk/ChocwitMirk/pull/1325)); cooking and "Play as" online with two pages, nothing lost or doubled ([1328](https://github.com/ChocwitMirk/ChocwitMirk/pull/1328)).
-- Checked: @@CHECKED@@
+- Checked: 1302 of 1302 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Freddy tried the touch screen fixes with three players on a test server.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `2a61f37e`. Branch `claude/looting-legends-v0.7.522`.
 
