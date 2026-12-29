@@ -111,9 +111,9 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
 
   r.hp = 1;
   await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) swing(); return b.said(/Bertil killed Anna in their sleep/); });
-  // Q101: as much a murder as any other, and no safe house for 15 minutes
-  assert.ok(b.said(/murdered Anna in their sleep.*RED/)); assert.ok(b.said(/shut to you for 1 hour, your own house too/));   // H15: red eyes keep them out for longer than the 15 minutes
-  const m = b.got.filter((q) => q.t === 'marks').at(-1); assert.equal(m.eyes, 'red'); assert.ok(m.lock > 890 && m.lock <= 900);
+  // Q101: as much a murder as any other, and no safe house until 15 minutes after the red eyes (P1)
+  assert.ok(b.said(/murdered Anna in their sleep.*RED/)); assert.ok(b.said(/shut to you for 1 hour and 15 minutes, your own house too/));
+  const m = b.got.filter((q) => q.t === 'marks').at(-1); assert.equal(m.eyes, 'red'); assert.ok(m.lock > 4490 && m.lock <= 4500);
   assert.equal(w.ctx.db.sleepers.get(anna.id), null);
   const ground = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').map((o) => o.data)
     .flatMap((g) => [g, ...(g.inside || []).map(([item, n]) => ({ item, n }))]);   // their backpack lies there with their things in it

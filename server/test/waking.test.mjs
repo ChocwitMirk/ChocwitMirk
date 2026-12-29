@@ -155,12 +155,34 @@ test('the shields hang beside the doors that open', () => {
   assert.equal(new Set(findSigns(world, 'lootalulu', Z.HOUSES.lootalulu).map((s) => s.house)).size, 59);
 });
 
-test('every player you kill shuts you out of the safe places for 15 minutes more, whoever started it (Q101)', () => {
+test('a kill shuts you out of the safe places for 15 minutes more, after a murder from when the red eyes end (Q101, P1)', () => {
   const { PvP } = game['app/game/pvp.js'], { clock } = game['app/game/clock.js'], P = new PvP(), t0 = clock.play; P.save = () => {};
-  P.onHit(1, 2); assert.equal(P.lockLeft(1), 60); assert.ok(P.onKill(1, 2).unjust); assert.equal(P.lockLeft(1), 900, 'the first');
-  P.onHit(1, 3); assert.equal(P.lockLeft(1), 900, 'the next blow takes nothing off'); P.onKill(1, 3); assert.equal(P.lockLeft(1), 1800, 'and the second on top');
-  P.onHit(4, 5); P.onHit(5, 4); assert.equal(P.lockLeft(5), 0, 'hitting back is free'); assert.equal(P.onKill(5, 4).unjust, false); assert.equal(P.lockLeft(5), 900, 'killing is not');
-  assert.equal(P.eyes(5), 'none'); assert.ok(P.locked(5)); clock.play += 901; assert.equal(P.locked(5), false); clock.play = t0;
+  const HOUR = 3600, after = (id) => Math.round(P.lockLeft(id) - P.wantedLeft(id));
+  P.onHit(1, 2); assert.equal(P.lockLeft(1), 60); assert.ok(P.onKill(1, 2).unjust);
+  assert.equal(P.wantedLeft(1), HOUR); assert.equal(P.lockLeft(1), HOUR + 900, 'the red hour, then 15 minutes');
+  clock.play += 600; P.onHit(1, 3); assert.equal(after(1), 900, 'the next blow takes nothing off'); P.onKill(1, 3); assert.equal(after(1), 1800, 'and the second on top');
+  clock.play += P.wantedLeft(1) + 1; assert.equal(P.eyes(1), 'none'); assert.ok(P.locked(1), 'the eyes are normal, the doors still shut');
+  clock.play += 1797; assert.ok(P.locked(1)); clock.play += 3; assert.equal(P.locked(1), false);
+  // 10 minutes of a justified kill are still to go when they murder somebody: they wait behind the red eyes too
+  P.onHit(20, 21); P.onHit(22, 20); P.onKill(22, 20); assert.equal(P.lockLeft(22), 900, 'nobody attacked 22: the 15 minutes, as before'); clock.play += 300;
+  P.onHit(22, 23); P.onKill(22, 23); assert.equal(after(22), 600 + 900);
+  clock.play = t0;
+});
+
+test('killing somebody who attacked you first costs you no time outside (P1)', () => {
+  const { PvP } = game['app/game/pvp.js'], { clock } = game['app/game/clock.js'], P = new PvP(), t0 = clock.play; P.save = () => {};
+  P.onHit(4, 5); P.onHit(5, 4); const r = P.onKill(5, 4);
+  assert.deepEqual([r.unjust, r.free, P.lockLeft(5), P.locked(5)], [false, true, 0, false]);
+  // that fight is over: going for them again, still with white eyes, is a new one
+  assert.equal(P.eyes(4), 'white'); P.onHit(5, 4); assert.equal(P.onKill(5, 4).free, false); assert.equal(P.lockLeft(5), 900);
+  // whoever attacks somebody with white eyes isn't the victim because they get hit back
+  P.onHit(6, 7); P.onHit(8, 6); P.onHit(6, 8); assert.equal(P.onKill(8, 6).free, false); assert.equal(P.lockLeft(8), 900);
+  // both with white eyes: it counts who struck first
+  for (const [a, b] of [[10, 11], [12, 13]]) P.onHit(a, b);
+  P.onHit(10, 12); P.onHit(12, 10); assert.equal(P.onKill(12, 10).free, true); assert.ok(P.lockLeft(12) <= 60);
+  // a quarter of an hour without a blow, and the fight is forgotten
+  P.onHit(14, 15); assert.ok(P.began(14, 15)); clock.play += 901; assert.equal(P.began(14, 15), false);
+  clock.play = t0;
 });
 
 test('whoever is shut out of safe houses gets no roof over their head, by their own hand or a friend\'s', async (t) => {
