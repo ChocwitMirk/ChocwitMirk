@@ -11,7 +11,7 @@ Four wishes of Freddy's from December 28, and what the helpers finished after v0
 - Reports, nothing built from them: [1311](https://github.com/ChocwitMirk/ChocwitMirk/pull/1311), [1313](https://github.com/ChocwitMirk/ChocwitMirk/pull/1313).
 - Checked: 1295 of 1295 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. In the real page, single player: cooked at both new campfires, and a minute after eating raw meat gave 10 health, cooked meat 20.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card. The new campfires were not looked at with a real graphics card, and only a script has fought at the creatures' new places.
-- Rollback revision: the merge of v0.7.520 ([1307](https://github.com/ChocwitMirk/ChocwitMirk/pull/1307)). Branch `claude/looting-legends-v0.7.521`.
+- Rollback revision: `c8e45d2d`. Branch `claude/looting-legends-v0.7.521`.
 
 ## 2026-12-28 17:43 ET · Claude · It's Just a Dream: the doll lady, Hallway E, Nana's recordings
 - **New opening:** calm until Hallway E. A lady invites you into her all-white room full of porcelain dolls. Then Hallway E turns dark and red, a woman cries, somebody screams, and you run back through the door and out of Nana's wardrobe.
