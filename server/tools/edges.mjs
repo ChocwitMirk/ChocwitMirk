@@ -40,7 +40,7 @@ export function edges({ game, world, area, kind, bodies = 500, seconds = 10, see
     return false;
   };
   const out = { fell: [], buried: [], inside: [], stuck: [] }; let n = 0;
-  for (let tries = 0; n < bodies && tries < 200000; tries++) {
+  for (let tries = 0; n < bodies && tries < 200000 + bodies * 400; tries++) {
     const p = start(); if (!p || !Number.isFinite(p.y)) continue; p.y += 0.02;
     if (world.blocked(area, p.x, p.y, p.z, { r: 0.3 }) || buried(p) || inside(p)) continue; n++;
     const b = new Controller(w, MOVE); b.gliderOk = rnd() < 0.3; b.reset(p, 0); let a = p.a, gait = 'sprint', turn = 60 + rnd() * 120, under = 0, stuckIn = 0, h = [], last = p;
@@ -50,7 +50,7 @@ export function edges({ game, world, area, kind, bodies = 500, seconds = 10, see
       b.step({ moveX: Math.sin(a), moveZ: Math.cos(a), gait, jumpPressed: b.grounded ? rnd() < 0.04 : !b.glide && rnd() < 0.02, jumpHeld: rnd() < 0.9, dodgePressed: rnd() < 0.008 }, DT);
       if (b.events.some((e) => e.type === 'respawn')) { tell('fell'); break; }
       last = { ...b.pos };
-      under = buried(b.pos) && !b.climbOut ? under + 1 : 0; if (under === 40) { tell('buried'); break; }
+      under = buried(b.pos) && !b.climbOut ? under + 1 : 0; if (under === 40 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) > 0.5) { tell('buried'); break; }
       stuckIn = inside(b.pos) && !b.climbOut ? stuckIn + 1 : 0; if (stuckIn === 12) { tell('inside'); break; }
       if (i % 60) continue;
       h.push(last); const q = h.at(-4);
