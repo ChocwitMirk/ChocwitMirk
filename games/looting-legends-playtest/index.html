@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.530 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.531 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8789,7 +8789,7 @@ const TRAIN_ROUND = 5;
 const MAP_PLACES = [
   ['lootalulu', 'Dwarven city', [27, -68]], ['lootalulu', 'Carlin', [-84, -221]], ['lootalulu', 'Svargrond', [-278, -184]], ['lootalulu', 'Venore', [-334, 2]], ['lootalulu', 'Darashia', [425, 97]],
   ['lootalulu', 'Harbour', [-88, 276]],
-  ['newisland', 'Coastal city', [32, 178]], ['newisland', 'Pyramid bazaar', [-244, -17]], ['newisland', 'Rolling Hills', [5, -165]], ['newisland', 'Harbour', [71, 250]],
+  ['newisland', 'Coastal city', [32, 178]], ['newisland', 'Pyramid bazaar', [-244, -17]], ['newisland', 'Rolling Hills', [5, -165]], ['newisland', 'Harbour', [71, 250]], ['newisland', 'Turtle pier', [87, -274]],   // F225
   ['lootalulu', 'Dive spot', [176, 288]], ['newisland', 'Dive spot', [-186, 266]], ['underwater', 'The way up', [0, 0]],   // F170
 ];
 function trainerDef(name, town, colors) {
@@ -8839,9 +8839,10 @@ NPCS['Registrar Quill'] = {
 };
 NPCS['First Mate Gully'] = {
   name: 'First Mate Gully', hat: 'sailor', muteSpeech: true,
-  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, the pirate ship, or if you need to sail.',
+  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, the turtles, the pirate ship, or if you need to sail.',
   farewell: 'Fair winds, |PLAYERNAME|.', walkaway: 'Landlubbers. Always in a hurry.',
   keywords: [
+    hqAsk('hq-hunt-turtles', ['turtles', 'turtle', 'tortoises', 'tortoise', 'toads', 'toad', 'thornbacks'], 'Then mind your toes on that pier.'),   // F225
     hqAsk('hq-hunt-ship', ['pirate ship', 'corsairs', 'corsair', 'buccaneers', 'buccaneer', 'hunt'], 'Can\'t blame you. I wouldn\'t either.'),   // F217
     // F161: before the chart, so "helmet quest" is about the helmet (game/old-helmet.js)
     hqAsk('hq-helmet', ['helmet', 'old helmet', 'diving', 'pirates', 'pirate island'], 'Then not a word to the captain.'),
@@ -24495,8 +24496,21 @@ __M["app/game/town-hunts.js"] = (() => {
 // State: inv.data.townHunts = { [id]: { s: 1 taken, 2 paid, k: { creature: n } } }
 //   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
 //   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
+//   as: a creature that counts for another
 //   there: inside this square you have arrived, so the corner box says no more    near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
+  // F225: on both turtle islands and on Kyra. A Thornback Tortoise counts as a Tortoise (as)
+  turtles: {
+    name: 'Turtle Trouble', word: 'turtles', task: 'thin out the turtles off Kyra', who: 'First Mate Gully', home: 'First Mate Gully, in Kyra\'s harbour', lvl: 20, exp: 6000, gold: 600,
+    area: 'newisland', x: 430, z: -214, there: [340, 520, -300, 48], by: [
+      { x: 427, z: 50, name: 'the boat off Pirate Island', from: [309, 560, 48, 260] }, { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }],
+    hunt: [['Tortoise', 'tortoises', 20], ['Toad', 'toads', 10]], as: { 'Thornback Tortoise': 'Tortoise' },
+    early: 'The turtles off the north shore? They bite. Come back at level 20, and I\'ll have work for you there.',
+    ask: 'The big turtle at the north pier carries folk for free, bless her. But her wild cousins snap at everyone who steps off, and the toads are worse. Thin them out: 20 tortoises and 10 toads. Will you go?',
+    way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle. Hunt where she lands. When it gets quiet, the turtle ferry goes on to a second island with more of them. The thornbacks there count as tortoises too, but they bite harder.',
+    paid: 'Nobody has been bitten all day! The old girl at the pier says thanks too, in her way. Here, for your trouble.',
+    over: 'They always come back, the little snappers. Hunt there as often as you like.',
+  },
   scarabs: {
     name: 'The Scarabs\' Tomb', word: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
     area: 'newisland', x: -510.7, z: -190, by: [{ x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] }],
@@ -24509,14 +24523,14 @@ const TOWN_HUNTS = {
   },
   // F217. Seven Corsairs and two Buccaneers are on the ship at a time, and new ones come after two minutes
   ship: {
-    name: 'The Pirate Ship', word: 'pirate ship', task: 'fight the pirates\' ship off Kyra', who: 'First Mate Gully', home: 'First Mate Gully in Kyra\'s harbour', lvl: 45, exp: 30000, gold: 3000,
+    name: 'The Pirate Ship', word: 'pirate ship', task: 'fight the pirates\' ship off Kyra', who: 'First Mate Gully', home: 'First Mate Gully, in Kyra\'s harbour', lvl: 45, exp: 30000, gold: 3000,
     area: 'newisland', x: 352, z: 131, near: 15, by: [
       { x: 422, z: -188, name: 'the turtle ferry', from: [340, 520, -300, -150] }, { x: 479, z: 16, name: 'the boat to Pirate Island', from: [370, 520, -150, 48] },
       { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }],
     hunt: [['Pirate Corsair', 'Corsairs', 10], ['Pirate Buccaneer', 'Buccaneers', 5]],
     early: 'See that black ship off Pirate Island? Every sailor here pays her toll. Come back at level 45, and we\'ll talk about sinking her luck.',
     ask: 'The pirates have a ship, and she takes every boat that leaves this harbour. Board her and beat 10 Corsairs and 5 Buccaneers. Will you go?',
-    way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. She lies on the west side of the island, 90 metres from the pirates\' tents. The Buccaneers stand on the upper deck. When the decks are empty, wait two minutes for more. Bring potions, or a friend.',
+    way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. She lies on the west side of the island, 90 metres from the pirates\' tents. The Buccaneers stand on the upper deck. Nine of them wait for you at once, so bring a friend, most of all if you fight with magic: three around you are too many for a Sorcerer. When the decks are empty, step away from where they stood, and more come after two minutes.',
     paid: 'Not a sail in sight! The first quiet morning in years. Here, the harbour paid for this.',
     over: 'They are patching her up again, the fools. Board her as often as you like.',
   },
@@ -24538,7 +24552,7 @@ const TOWN_HUNTS = {
     area: 'lootalulu', x: 300, z: 218, there: [400, 465, 265, 335], hunt: [['Skeleton', 'skeletons', 20], ['Zombie', 'zombies', 10]],
     early: 'My grandfather lies in the graveyard south of here. Lies? He walks, they say. Come back at level 50, and I\'ll ask you a favour.',
     ask: 'The dead of Darashia have left their graves, my grandfather among them. Lay them to rest: 20 skeletons and 10 zombies. Will you do it?',
-    way: 'The graveyard is an island of its own, and no boat lands there. The way in is a hole in the desert, 105 metres west and 125 metres south of Darashia\'s training yard. Follow the tunnel south-east for 170 metres, past the skeletons, to a crypt. Its stairs lead up among the graves. Only a few zombies walk there at a time, and new ones come after a minute. Beware of the necromancer, and bring a rope: without one you can\'t climb back out of the hole.',
+    way: 'The graveyard is an island of its own, and no boat lands there. The way in is a hole in the desert, 105 metres west and 125 metres south of Darashia\'s training yard. Follow the tunnel south-east for 170 metres, past the skeletons, to a crypt. Its stairs lead up among the graves. Ice, earth and energy do nothing to a zombie: bring steel, arrows or fire. A Druid needs a friend, or about 90 charges of Great Fireball from a magic shop. Only a few zombies walk there at a time. Step back from the graves, and new ones come after a minute. Beware of the necromancer, and bring a rope: without one you can\'t climb back out of the hole.',
     paid: 'He rests? Then so can I, at last. Take this, from all of Darashia.',
     over: 'My grandfather sleeps. If others wake, you know the way.',
   },
@@ -24570,10 +24584,13 @@ function huntTalk(inv, id, yes) {
   (inv.data.townHunts ||= {})[id] = { s: 1, k: {} };
   return { started: true, text: H.way };
 }
+const countsAs = (H, name) => (H.as && H.as[name]) || name;
+/** does any hunt on this map ask for this creature */
+const huntWants = (area, name) => Object.values(TOWN_HUNTS).some((H) => H.area === area && H.hunt.some(([who]) => who === countsAs(H, name)));
 /** a kill on this map: what to tell the player, or null */
-function huntKill(inv, area, name) {
+function huntKill(inv, area, killed) {
   for (const [id, H] of Object.entries(TOWN_HUNTS)) {
-    const st = stateOf(inv, id), h = H.area === area && st.s === 1 && H.hunt.find(([who]) => who === name);
+    const name = countsAs(H, killed), st = stateOf(inv, id), h = H.area === area && st.s === 1 && H.hunt.find(([who]) => who === name);
     if (!h || slainOf(inv, id, name, h[2]) >= h[2]) continue;
     (st.k ||= {})[name] = (st.k[name] || 0) + 1;
     return huntReady(inv, id) ? `That was the last one. Tell ${H.who}!` : `${H.name}: ${huntTally(inv, id)}`;
@@ -24602,7 +24619,7 @@ function huntStep(inv, area) {
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntWants() { return huntWants; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -49879,7 +49896,7 @@ const PREY = {
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
-    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands and fire spells at home. Don\'t go alone.' },
+    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands, fire spells and fire swords at home. Two streams of lava run down that hill: a few steps in one will kill you. Bring food and potions, and a friend if you have one.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
     where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar. Its mouth is on the east side of the desert hill, up a gravel path from the north: 115 metres west and 205 metres south of the bazaar. Two live there at a time, with two dragons beside them, and new ones come after three minutes. Take friends." },
 };
@@ -50571,6 +50588,7 @@ return { deadlyAhead, get caveSpawnBlocked() { return caveSpawnBlocked; }, get m
 
 // ===== app/game/build.js
 __M["app/game/build.js"] = (() => {
+const { RAIDS_ON } = __M["app/data/switches.js"];
 const keyOf = (...a) => __M["app/ui/hud.js"].keyOf(...a);
 
 const { BUILD_PLOTS, plotAt } = __M["app/game/zones.js"];
@@ -52230,7 +52248,7 @@ const buildGuide = (k) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down, but raiders can smash what you built there. Houses that already stood on the other islands stay. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down${RAIDS_ON ? ', but raiders can smash what you built there' : ''}. Houses that already stood on the other islands stay. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
@@ -53236,7 +53254,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.530';   // v0.7.530: home raids off for now, supply drops a quarter as often, 1 to 100 arrows with a slider, fights between players only within 40 levels, a Quest Log you can read
+const VERSION = '0.7.531';   // v0.7.531: Turtle Trouble, a quest from level 20 on Kyra's turtle islands, and quest givers who say what to bring
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -65805,7 +65823,7 @@ function mainlandStep() {
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   { const h = townHuntStep(inv, areaKey); if (h) return h; }   // F215
   const hunt = !kitno.mission || kitno.waits ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
-  const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
+  const reach = (n) => lv < n && (hunt || townHuntStep(inv) || `Next: reach level ${n}`);   // a mission helps you there, and so does a townsperson's hunt (F225)
   if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
     if (hqMissions() < HQ.missions) return hunt;

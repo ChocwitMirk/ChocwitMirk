@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.222 (2026-12-29)
+
+- Turtle Trouble in `town-hunts.js` ([1410](https://github.com/ChocwitMirk/ChocwitMirk/pull/1410)). Dead creatures of the graveyard come back while friends are there ([1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
+- With game v0.7.531. The page and the server have to go out together.
+
 ## 0.0.221 (2026-12-29)
 
 - Home raids are off: `RAIDS_ON` in the page's `app/data/switches.js` (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). A raid that was due in a saved world never comes.

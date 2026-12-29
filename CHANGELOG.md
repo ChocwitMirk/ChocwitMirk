@@ -1,3 +1,14 @@
+## 2026-12-29 05:20 ET · Tim · Looting Legends v0.7.531, server 0.0.222: Turtle Trouble
+By Freddy and Claude in CM's project, put together by Tim.
+- **Turtle Trouble** (F225, [1410](https://github.com/ChocwitMirk/ChocwitMirk/pull/1410); CM's yes in [1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)): First Mate Gully in Kyra's harbour sends you to the turtle islands from level 20: 20 tortoises and 10 toads for 6,000 experience and 600 gold, once per character. The Quest Log, the corner box and the map lead there.
+- **Whoever gives a hard quest says what to bring:** a friend for the pirate ship, fire runes or a friend for a Druid in the graveyard, no fire at the dragons (F219, F222, [1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
+- **Online the graveyard** fills again while friends are in it, so the quest can be finished ([1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
+- **The building guide** no longer warns of raiders while raids are off (P8, [1406](https://github.com/ChocwitMirk/ChocwitMirk/pull/1406)).
+- Reports: two quests for level 16 and 18, a plan ([1402](https://github.com/ChocwitMirk/ChocwitMirk/pull/1402)); speed at the new quests ([1404](https://github.com/ChocwitMirk/ChocwitMirk/pull/1404)); all four classes at level 20 and 30 ([1409](https://github.com/ChocwitMirk/ChocwitMirk/pull/1409)).
+- Checked: 1425 of 1425 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `81c0f697`. Branch `claude/looting-legends-v0.7.531`.
+
 ## 2026-12-29 04:35 ET · Tim · Looting Legends v0.7.530, server 0.0.221: no raids for now, fewer supply drops, arrows by the piece
 CM's answers of December 29 ([1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)), built by Claude in CM's project, and Freddy's Quest Log. Put together by Tim.
 - **Home raids are switched off for now** (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). CM: "lets disable raids for now". No raid code is gone: one switch, `RAIDS_ON`, brings them back.
