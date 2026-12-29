@@ -61022,6 +61022,9 @@ function quickOutfit(key, style, which) {
 }
 const wearingDivingHelmet = () => { const h = inv.equipped('head'); return !!(h && h.id === DIVING_HELMET); };
 clothes.onMesh = (m) => look.attachOutfit(m);
+/** F210 (found by F211): one line for a switch of class. There were three, and two of them spoke of an outfit */
+const youAreNow = (k, fresh) => { const at = `level ${inv.level}, magic level ${inv.L.mlvl || 0}`;
+  return k === 'none' ? `You are the human again: ${at}.` : fresh ? `You are a ${(OUTFITS.find((x) => x.key === k) || OUTFITS[0]).name} now: ${at}, all skills 10.` : `You are a ${(OUTFITS.find((x) => x.key === k) || OUTFITS[0]).name} again: ${at}.`; };
 function wardrobe() {
   const W = settings.data.wardrobe || (settings.data.wardrobe = { owned: {}, colors: {}, wear: true });
   W.owned = W.owned || {}; W.colors = W.colors || {};
@@ -69249,11 +69252,10 @@ if (ONLINE) {
       if (off.length) D.addons = { ...D.addons, [voc]: Object.fromEntries(off.map((id) => [id, false])) };
       settings.save();
     }
-    hud.toast(voc === 'none' ? 'Human again…' : 'Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
+    hud.toast(voc === 'none' ? 'Human again…' : 'Changing to ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
     return setOutfit(voc, true).then(() => {
       if (state.outfit !== voc) return;
-      hud.toast(voc === 'none' ? 'You are the human again.' : 'Outfit: ' + state.outfitName, 1.6);
-      setTimeout(() => hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4), 1700);
+      hud.toast(youAreNow(voc, m.fresh), 2.6);
     });
   };
   const arrive = net.ctx.arrive;
@@ -69603,7 +69605,7 @@ function setOutfit(key, quiet) {
     hud.toast('You change class in your inventory\'s Skills tab, in a temple, your house or another protection zone. The Oracle gives you new ones.', 2.6); return Promise.resolve(); }
   const o = OUTFITS.find((x) => x.key === key) || OUTFITS[0];
   state.outfitLoading = o.key;
-  if (!quiet) hud.toast(o.key === 'none' ? 'Human again…' : 'Putting on ' + o.name + '…', 1.2);
+  if (!quiet) hud.toast(o.key === 'none' ? 'Human again…' : 'Changing to ' + o.name + '…', 1.2);
   menu.refreshOutfits();
   return outfits.wear(o.key).then((k) => {
     applyArmMargin();
@@ -69621,15 +69623,11 @@ function setOutfit(key, quiet) {
     if (healthDue) { const L = healthDue; healthDue = null; if (!fresh) healthBack(L); }   // F69
     Promise.resolve(bodyBack()).catch((e) => console.warn('corpse', e));
     if (!ONLINE && hqFor !== inv.L && !areaLoading) hqOnArea(areaKey);
-    if (!quiet && k !== 'none') {
-      const L = inv.L;
-      setTimeout(() => hud.toast(fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${L.mlvl || 0}.`, 2.4), 1700);
-    }
     updateGear();
     state.outfitLoading = false;
     settings.data.outfit = k; settings.save();
     refreshClothes();
-    if (!quiet) hud.toast(k === 'none' ? 'You are the human again.' : 'Outfit: ' + state.outfitName, 1.6);
+    if (!quiet) hud.toast(youAreNow(k, fresh), 2.6);
     menu.refreshOutfits();
   }).catch((err) => {
     console.error(err);
