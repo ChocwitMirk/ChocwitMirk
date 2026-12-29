@@ -52203,6 +52203,17 @@ const THICK = { wall_stone: 0.55, wall_wood: 0.4, wall_frame: 0.45, rail_stone: 
 // opts.hasAsset(assetId): true when the game has the editor's own model for that asset (view/editor-objects.js).
 // Those objects go to meta.editorObjects and are drawn with the editor's model; anything else gets a simple stand-in.
 const BAZAAR_LAMPS = [[-229.5, -20.8], [-237.2, -10.8], [-245.3, -21], [-253.2, -10.8], [-261.2, -20.2], [-269.2, -10.8]];
+// F216: more street lamps where F201 found nobody can be found at midnight: [x, z, and how high the pier's deck is, where it stands on one].
+// Only by people, ships and the bridge between two towns: the wilds stay dark (Freddy: "i like the dark because it helps make the light spell more usefull")
+const MORE_LAMPS = {
+  kyra: [[-165, -18.7], [-138, -18.6],              // both ends of the drawbridge
+    [23.5, 181.5], [38.5, 182.3],                   // the shopping street: Marlo, Scarlet Anne, Coralie, Horace and the depot
+    [72.6, 254.5, 1.64],                             // the ship to Lootalulu
+    [8, -162.5]],                                   // Grizzly Adams
+  lootalulu: [[-276, -187], [-287.5, -181.5],       // Svargrond: Ylva and the bank, Hjalmar and the depot
+    [-304, 7], [401.5, 87],                           // Master Corvin in Venore, Kadir in Darashia
+    [-291, -126, 2]],                           // the ferry at the redwoods
+};
 /**
  * Rows set out a little too wide on the maps: the wall round Kyra's desert city had a gap of 80 cm after every piece on two of
  * its sides, a landing stage there had gaps in its floor, and Carlin's wall stopped 2 m short of its gate, on both sides.
@@ -52518,7 +52529,9 @@ function* cmworldSteps(d, opts = {}) {
   closeGaps(out); moveApart(out);
   yield;
   // F179: at night nobody found the traders at Kyra's pyramid bazaar: street lamps between the tents, left and right in turn
-  if (out.libraryObjects.some((o) => o.lib === 'newisland_bazaar_tent')) for (const [x, z] of BAZAAR_LAMPS) out.itemProps.push({ id: 1479, name: 'Street Lamp', position: [x, height(x, z), z], rotation: [0, 0, 0], scale: [1, 1, 1], collision: 'box' });
+  const kyra = out.libraryObjects.some((o) => o.lib === 'newisland_bazaar_tent'), lamps = kyra ? [...BAZAAR_LAMPS, ...MORE_LAMPS.kyra] : d.meta && d.meta.name === 'Lootalulu' ? MORE_LAMPS.lootalulu : [];
+  for (const [x, z, y = height(x, z)] of lamps) out.itemProps.push({ id: 1479, name: 'Street Lamp', position: [x, y, z], rotation: [0, 0, 0], scale: [1, 1, 1], collision: 'box' });
+  for (const o of out.itemProps) if (o.name === 'Pier Lamp' && o.position[1] < -1) o.position = [85.7, 1.44, -271];   // F216: the turtle ferry's lamp stood on the sea floor beside its pier
   const sp = (d.objects || []).find((o) => o.assetId === 'gameplay.spawn');
   const spx = sp ? sp.position[0] : 0, spz = sp ? sp.position[2] : 0;
   const creatures = new Map((d.creatures || []).map(c=>[c.id,c.name]));
