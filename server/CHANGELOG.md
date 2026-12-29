@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.224 (2026-12-29)
+
+- `npcsay` carries the recorded words (`voice`, [1416](https://github.com/ChocwitMirk/ChocwitMirk/pull/1416)), `cspawn` the level of somebody asleep (`level`, [1413](https://github.com/ChocwitMirk/ChocwitMirk/pull/1413)). Both in `PROTOCOL.md`.
+- A server of v0.7.513 can be updated to v0.7.532 in one step and taken back ([1418](https://github.com/ChocwitMirk/ChocwitMirk/pull/1418)). If it is taken back: a cooked fish in a safe pocket keeps that player's inventory shut until the next update.
+- With game v0.7.533. The page and the server have to go out together.
+
 ## 0.0.223 (2026-12-29)
 
 - A Knight's share against players by weapon skill ([1408](https://github.com/ChocwitMirk/ChocwitMirk/pull/1408)). Loot reach goes by where the page shows a body ([1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)).
