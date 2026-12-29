@@ -148,3 +148,12 @@ test('missions and the skill tree', async (t) => {
   assert.equal(sail(), null, 'and sails any time after');
   ws.close();
 });
+
+test('the calling card goes by your highest level, whatever class you play', () => {   // F205: back as a level 8 human, the Legend card was gone, and every switch to the Knight "unlocked" it again
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  const line = (start) => { const i = page.indexOf(start); assert.ok(i > 0, start); return page.slice(i, page.indexOf('\n', i)); };
+  const inv = { level: 8, data: { legends: { none: { exp: 8 }, knight: { exp: 40 } } } };
+  const stats = new Function('inv', 'levelFor', 'allowedClass', 'cardData', 'questsDone', line('function maxLevel()') + line('function cardStats()') + 'return cardStats();');
+  const lv = () => stats(inv, (exp) => exp, () => true, () => ({}), () => 0).lv;
+  assert.equal(lv(), 40); inv.level = 41; assert.equal(lv(), 41);
+});

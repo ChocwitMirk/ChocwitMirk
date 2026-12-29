@@ -66692,7 +66692,8 @@ function questsDone() {
   const L = inv.L, mirn = mirnState(L), net = L.quests && L.quests.net;
   return (voyageQuest.completed ? 1 : 0) + Math.min(kitno.s.m, kitno.missionCount) + (mirn.quest === 'done' ? 1 : 0) + (net && net.s === 'done' ? 1 : 0) + hqPoints();   // v0.7.328: hqPoints
 }
-function cardStats() { const c = cardData(); return { q: questsDone(), k: c.k || 0, p: c.p || 0, lv: inv.level }; }
+// F205: the card is yours, not your class's: your highest level counts. Coming back as a level 8 human hid the Legend card and "unlocked" it again
+function cardStats() { const c = cardData(); return { q: questsDone(), k: c.k || 0, p: c.p || 0, lv: maxLevel() }; }
 // anything newly unlocked: remembered for good, with a toast
 function cardCheck(quiet) {
   const c = cardData(), S = cardStats(), got = [];
