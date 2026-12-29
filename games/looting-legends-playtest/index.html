@@ -65810,10 +65810,13 @@ function stepWay(task) {
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
+  // F226: from the turtle islands and Pirate Island the box pointed 550 m across the sea. First to the boat or turtle that brings you a step nearer
+  const P = ctrl.pos, by = to && areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
+  if (by) return `, first to ${by.name}, ${wayTo(by)}`;
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
-  return ship ? ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
+  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
 }
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
@@ -76735,7 +76738,7 @@ function renderFrame(dt) {
     const safety = areaKey === 'island' ? 'No PvP' : safeFromPlayers(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
-    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); homeTask += stepWay(homeTask); }
+    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); if (!tride) homeTask += stepWay(homeTask); /* F226: on the turtle's back it sent you back to the pier */ }
     const task = inv.data.leftTutorial ? homeTask : nextStep();
     hud.questSummary(place, safety, task, input.device);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;

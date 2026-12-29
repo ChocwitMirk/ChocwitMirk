@@ -218,6 +218,20 @@ test('F225: the way to the turtles is the way there, and enough of them live the
   assert.equal(at(71, 226), ' · first to the giant turtle, on the north shore, 87,-274'); assert.equal(at(giant.b.x, giant.b.z), ''); assert.equal(at(ferry.b.x, ferry.b.z), ''); assert.equal(at(352, 131), ' · first to the boat off Pirate Island, 427,50');
 });
 
+test('F226: with the hunt done the corner box leads home by turtle and boat, not across the sea, and it says no way during a ride', () => {
+  const A = world.get('newisland'), code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function mainlandStep() {'));
+  const at = (p, task = 'Next: back to First Mate Gully') => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'wayThere', 'townHuntPlace', 'npcs', 'TRAINERS', `${code}; return stepWay(${JSON.stringify(task)});`)({ data: {} }, 'newisland', { pos: p }, (q) => `${q.x},${q.z}`, (q) => q.name, H.huntPlace, { list: [{ name: 'First Mate Gully', x: 61, z: 236 }] }, []);
+  const jump = (x, z) => A.jumps.flatMap((j) => [j, { a: j.b, b: j.a }]).find((j) => Math.hypot(j.a.x - x, j.a.z - z) < 2);
+  // from Pirate Island: each step's place is where a ride starts, and it ends where the next step begins
+  let p = { x: 400, y: 3, z: 120 }; const names = [];
+  for (let i = 0; i < 3; i++) { const [, name, x, z] = at(p).match(/^, first to (.*), (\d+),(-?\d+)$/), j = jump(+x, +z); assert.ok(j, name); names.push(name); p = j.b; }
+  assert.deepEqual(names, ['the boat to the turtle islands', 'the turtle ferry', 'the giant turtle']); assert.equal(at(p), ', First Mate Gully');
+  // beside the ship at Lootalulu's harbour it doesn't send you back to the harbourmaster
+  const L = world.get('lootalulu'), sail = L.world.rook.meta.sails.find((q) => q.area === 'newisland'), there = (p) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'wayThere', 'townHuntPlace', 'npcs', 'TRAINERS', `${code}; return stepWay('Next: find First Mate Gully');`)({ data: {} }, 'lootalulu', { pos: p }, () => '', (q) => q.name, H.huntPlace, { list: [{ name: 'Harbourmaster Tobias', x: -84, z: 265 }] }, []);
+  assert.equal(there({ x: sail.x, y: 1, z: sail.z }), ' on Kyra, by this ship'); assert.equal(there({ x: -88, y: 4, z: 202 }), ' on Kyra, by ship from the harbour, Harbourmaster Tobias');
+  assert.match(page, /if \(!tride\) homeTask \+= stepWay\(homeTask\)/);
+});
+
 test('F225: from level 20 the corner box offers the turtles instead of "reach level 25"', () => {
   assert.match(page, /const reach = \(n\) => lv < n && \(hunt \|\| townHuntStep\(inv\) \|\|/);
   const inv = { level: 19, data: {}, L: {} }; assert.equal(H.huntStep(inv), null); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 20 \(now 19\), then ask First Mate Gully, in Kyra's harbour, about the turtles\.$/);
