@@ -478,6 +478,13 @@ function watch(ctx, key, C) {
     try { reward(ctx, r.owner.session, tgt, { kills: [tgt] }); } catch (e) { ctx.log.error(`Paying for a kill by ${title(rec)} failed`, e); }
   };
 }
+/** F206: a pet that waited because three followed you already comes as soon as there is room */
+function waiting(ctx, session) {
+  const inv = inventoryOf(ctx, session);
+  if (!inv.L.petsRest?.length || !room(ctx, inv)) return;
+  const back = inv.petsBack();
+  if (back.length) say(session, `There is room: ${ctx.game['app/game/inventory.js'].listOf(back)} ${back.length > 1 ? 'follow' : 'follows'} you again.`, 'note');
+}
 /** a pet dies: gone for good, unless its soul is taken in time */
 function died(ctx, key, r) {
   const o = r.owner, { session } = o, rec = r.petRec, inv = inventoryOf(ctx, session), L = petsOf(inv), i = L.findIndex((p) => p.id === rec.id);
@@ -605,6 +612,7 @@ export function tick(ctx) {
     for (const r of o.here.values()) if (!r.dead && r.foe !== (r.petTarget && !r.petTarget.dead && !r.petTarget.gone ? r.petTarget.nid : 0)) retag(r);   // whom it fights
     if (now < o.checkAt) continue;
     o.checkAt = now + 1000;
+    waiting(ctx, session);
     gather(ctx, o);
     mourn(ctx, session);
   }

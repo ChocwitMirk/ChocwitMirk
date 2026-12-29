@@ -77,3 +77,28 @@ test('any old save: nothing lost, nothing doubled, whichever class you play', ()
     }
   }
 });
+
+test('an old player hears where everything went, pets by name, and only once (F206)', () => {
+  const { joinRows, petLabel } = game['app/game/inventory.js'], pet = (kind, name) => ({ id: kind + name, kind, name, exp: 0, skill: 10, tries: 0 }), sword = id('sword');
+  const legends = { none: blank({ pets: [pet('Rat', 'Squeak')] }), knight: blank({ equip: { pack: id('backpack') }, bag: Array(20).fill(sword), pets: [pet('Wolf', 'Fang'), pet('Bear', 'Bruno')] }), druid: blank({ bag: [sword, sword], pets: [pet('Bear'), pet('Wolf', 'Grey')] }) };
+  const inv = make(legends, 'knight'), told = inv.joinTold(), text = joinRows(told).map((r) => r.join(': ')).join('\n');
+  assert.equal(told.away, inv.data.chest.length); assert.deepEqual([...told.rest].sort(), inv.L.petsRest.map(petLabel).sort()); assert.equal(told.shards.length + told.rest.length, 2);
+  assert.match(text, /share|same backpack/); assert.match(text, /things didn't fit and went to your chest\. Any depot/); for (const n of [...told.rest, ...told.shards]) assert.ok(text.includes(n), n);
+  assert.equal(inv.joinTold(), null); inv.setLegend('druid'); assert.equal(inv.joinTold(), null, 'a switch is no news');
+  // two classes whose things all fit are told too, somebody who only ever had one is not
+  assert.deepEqual(make({ none: blank({ bag: [sword] }), druid: blank({ bag: [sword] }) }, 'druid').joinTold(), { first: true, away: 0, shards: [], rest: [] });
+  assert.equal(make({ none: blank({ bag: [sword] }), druid: blank({}) }, 'druid').joinTold(), null);
+});
+
+test('a backpack that was too full tells of the chest, without the news about sharing (F206)', () => {
+  const { joinRows } = game['app/game/inventory.js'], inv = make({ none: blank(), knight: blank({ bag: Array(30).fill(id('sword')) }) }, 'knight'), told = inv.joinTold();
+  assert.equal(told.first, false); assert.equal(told.away, inv.data.chest.length); assert.ok(told.away > 0); assert.equal(joinRows(told).length, 1);
+});
+
+test('a pet that waited comes as soon as there is room (F206)', () => {
+  const pet = (n) => ({ id: 'b' + n, kind: 'Bear', name: 'B' + n, exp: 0, skill: 10, tries: 0 });
+  const inv = make({ none: blank({ pets: [pet(1), pet(2)] }), knight: blank({ pets: [pet(3), pet(4)] }) }, 'knight'), ids = petsIn(inv.data);
+  assert.deepEqual(inv.petsBack(), []); assert.equal(inv.L.petsRest.length, 1);
+  const [gone] = inv.L.pets.splice(0, 1), back = inv.petsBack(); assert.equal(back.length, 1); assert.match(back[0], /^B\d \(Bear\)$/); assert.equal(inv.L.pets.length, 3); assert.equal(inv.L.petsRest.length, 0);
+  assert.deepEqual(petsIn(inv.data), ids.filter((i) => i !== gone.id));
+});

@@ -73,10 +73,8 @@ function sendChanges(ctx, session) {
   tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
-  if (b.inv.toldAway) {   // your classes share one backpack: what didn't fit when they were joined
-    session.send({ t: 'sys', kind: 'note', text: `Your classes share one backpack now. ${b.inv.toldAway === 1 ? 'One thing' : `${b.inv.toldAway} things`} didn't fit and went to your chest.` });
-    b.inv.toldAway = 0;
-  }
+  const told = b.inv.joinTold();   // your classes share one backpack: what became of their things when they were joined (F206: pets too)
+  if (told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(told)) session.send({ t: 'sys', kind: 'note', text });
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
   b.sent = now;
   if (mine || shared) session.send({ t: 'invset', slots: { ...(mine && { mine }), ...(shared && { shared }) } });
@@ -106,7 +104,7 @@ export function change(ctx, sessions, fn, also = null) {
       o.c.data.inv = o.inv;
       o.b.inv.data = o.inv;
       o.b.inv.current = o.vocation;
-      o.b.inv.toldAway = 0;
+      o.b.inv.joinTold();
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
