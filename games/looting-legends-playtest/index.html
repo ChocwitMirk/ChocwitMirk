@@ -55926,7 +55926,7 @@ class Grinder {
     if (obj.animal) made = obj.animal.grindYield();
     else if (obj.corpse) return obj.corpse.r.loot && obj.corpse.r.loot.length ? { refuse: 'Empty the body first: the grinder doesn\'t eat loot' } : { out: { bone: 1 }, corpse: true };
     else if (obj.egg) made = { meat: 0 };
-    else if (obj.item) { made = itemMaterials(itemById(obj.item), obj.n || 1); if (!made) return { refuse: 'Nothing to recover from that' }; if (made.refuse) return made; }
+    else if (obj.item != null) { made = itemMaterials(itemById(obj.item), obj.n || 1); if (!made) return { refuse: 'Nothing to recover from that' }; if (made.refuse) return made; }
     else made = obj.made;
     if (!made) return { refuse: 'Nothing to recover from that' };
     if (obj.animal) return { out: made, animal: true };          // meat and feathers aren't "recovered materials"
