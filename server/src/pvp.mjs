@@ -155,7 +155,7 @@ function hurt(ctx, by, r, dmg, x, z, { element, special, blockArmor, bow } = {})
 /** v0.7.519 (CM): every player you kill keeps you out of the safe places for 15 minutes more. Not one who attacked you first, and after a murder they start when the red eyes end (P1) */
 // Glowing eyes keep them out as well (H15): say when the door really opens
 const shutOut = (ctx, killer) => {
-  const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil(Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) / 60);
+  const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil((Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) - 0.01) / 60);   // a hair less: now + 4500 - now can come out just above 4500, and 75 minutes read 76
   const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} hour${mins < 120 ? '' : 's'}${mins % 60 ? ` and ${mins % 60} minutes` : ''}`;
   tell(killer, `Safe houses and temples are shut to you for ${time}, your own house too.`, 'warn');
 };
@@ -252,7 +252,7 @@ function load(ctx, session) {
 /** when someone's eyes change, they and everyone who sees them hear of it */
 function show(ctx, session) {
   const { P } = states.get(ctx), id = idOf(session), eyes = P.eyes(id), bounty = P.recs.get(id)?.bounty || 0;
-  const now = eyes === 'none' ? undefined : eyes, lock = Math.ceil(P.lockLeft(id));
+  const now = eyes === 'none' ? undefined : eyes, lock = Math.max(0, Math.ceil(P.lockLeft(id) - 0.01));
   // when their page thinks each mark ends. Every blow starts it again, and they have to hear that, or the door opens for them before it does here (L144)
   const ends = Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)), until = ends && clockOf(ctx).now() + ends, over = !until && session.toldUntil > 0;
   session.pzLock = P.locked(id);                                             // players.mjs keeps them out of protection zones
