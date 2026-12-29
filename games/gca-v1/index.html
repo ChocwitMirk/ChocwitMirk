@@ -59538,12 +59538,12 @@ const gcaTown=(()=>{
     for(const m of p.bikini.top){m.visible=on;m.material.opacity=1;m.position.y=0;}
     p.bikini.bottom.visible=on;p.bikini.bottom.material.opacity=1;p.bikini.bottom.position.y=0;
   }
-  function tickBikini(p,dt){
+  function tickBikini(p){
     const b=p&&p.bikini;if(!b||b.on||b.t>=1)return;
-    b.t=Math.min(1,b.t+Math.min(.05,Math.max(0,dt||0))/.8);
+    if(!b.t0)b.t0=performance.now();
+    b.t=Math.min(1,(performance.now()-b.t0)/800);
     const k=b.t*b.t*(3-2*b.t);
     for(const m of b.top){m.position.y=k*.32;m.material.opacity=1-k;if(k>=1)m.visible=false;}
-    b.bottom.position.y=-k*.06;b.bottom.material.opacity=1-k;if(k>=1)b.bottom.visible=false;
   }
   function makeClubDancer(x,y,z,yaw,role,ph){
     if(!dancerTpl)return null;
@@ -59743,7 +59743,7 @@ const gcaTown=(()=>{
   function tipStageDancer(d){
     if(!d||d.role!=='dancer'||d.tipped)return;
     if(!inv.spendGold(20)){hud.toast('You need $20 to tip.',1.6);return;}
-    d.tipped=true;if(d.bikini){d.bikini.on=false;d.bikini.t=0;d.bikini.t0=0;}
+    d.tipped=true;if(d.bikini){d.bikini.on=false;d.bikini.t=0;d.bikini.t0=performance.now();}
     say(d,pick(['Thank you!','You\'re sweet!','Love this song!','Woo!']),'#ff9ff3');d.spin=1.2;
     for(let i=0;i<4;i++)setTimeout(()=>{try{spellFx.text({x:d.x+rnd(-.4,.4),y:d.y+1.7+rnd(0,.5),z:d.z+.3},'$','#7dff8a',{h:.25,life:1.3});}catch(_){}},i*120);
   }
@@ -59763,7 +59763,7 @@ const gcaTown=(()=>{
     clubStaff();
     for(const p of CB.people){
       if(p.role==='lap'&&CB.dc&&CB.dc.p&&CB.dc.st!=='spaz'){p.x=CB.dc.p.x;p.z=CB.dc.p.z+1.20;p.baseY=CB.B.o.y;}
-      if(p.clubDancer){danceClubDancer(p,dt,bp,CB.panic);tickBikini(p,dt);continue;}
+      if(p.clubDancer){danceClubDancer(p,dt,bp,CB.panic);tickBikini(p);continue;}
       gcaPolice.guardAnim(p,dt,false,0);
       if(p.role==='dirtycop'&&p.sit&&CB.dc&&CB.dc.st!=='spaz')sitDirtyCop(p,bp);
       if(CB.panic&&p.role!=='dirtycop'){if(p.spine)p.spine.rotation.x+=.5;if(p.armL)p.armL.rotation.x+=-2.4;if(p.armR)p.armR.rotation.x+=-2.4;p.root.position.y=(p.baseY??p.y);continue;}   // v1.0.74: ducking
@@ -59831,7 +59831,7 @@ const gcaTown=(()=>{
     const lap=(thigh,shin)=>{
       if(!thigh||!shin)return null;
       const a=thigh.getWorldPosition(new THREE.Vector3()),k=shin.getWorldPosition(new THREE.Vector3());
-      const y=Math.max(a.y,k.y)+.07;return a.lerp(k,.38).setY(y);
+      const y=Math.max(a.y,k.y)+.02;return a.lerp(k,.22).setY(y);
     };
     const lapL=lap(thighL,shinL),lapR=lap(thighR,shinR);
     const reach=(b,child,pt)=>{if(!b||!child||!pt)return;aim(b,child,pt.clone().sub(b.getWorldPosition(new THREE.Vector3())));};
