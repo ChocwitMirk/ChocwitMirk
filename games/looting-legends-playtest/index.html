@@ -623,7 +623,7 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #npc-chat .npc-shop .row.poor .pr { color: #e88a7a; }
 #npc-chat .npc-shop .row button { padding: 7px 16px; border-radius: 10px; border: 2px solid #ffe27a; background: linear-gradient(180deg, #5fd15a, #2f9a35); color: #fff; font: 800 14px var(--f-body); cursor: pointer; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
 #npc-chat .npc-shop .row button:disabled { background: #6b5a48; border-color: #8a7660; color: #cbb9a2; cursor: not-allowed; }
-#npc-chat .npc-type input { flex: 1; padding: 7px 10px; border-radius: 10px; border: 1px solid #c58a3a; background: rgba(0,0,0,.3); color: #fff6e0; font: 600 14px var(--f-body); }
+#npc-chat .npc-type input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 10px; border: 1px solid #c58a3a; background: rgba(0,0,0,.3); color: #fff6e0; font: 600 14px var(--f-body); }
 #npc-chat .npc-type button { padding: 7px 14px; border-radius: 10px; border: 2px solid #e9b44c; background: #2a3f8a; color: #ffe9a8; font: 700 13px var(--f-body); cursor: pointer; }
 #inv .pfocus { outline: 3px solid #fff6a0; outline-offset: 2px; box-shadow: 0 0 16px #ffd84a !important; }
 #inv .inv-bar em.gold { background: rgba(120,80,10,.55); color: #ffe27a; }
@@ -788,7 +788,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
   #menu.dock .tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; } #menu.dock .tabs button { flex: none; }
 }
 #quest-hud { position: fixed; top: max(64px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8; max-width: min(320px, 52vw); padding: .55rem .75rem; border: 1px solid #a88154; border-radius: 8px; background: #171d22ee; color: #f7e9d2; font: 600 .78rem/1.45 system-ui, sans-serif; text-align: right; white-space: pre-line; cursor: pointer; }
-@media (max-width: 900px) and (min-width: 621px), (max-width: 900px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); } }   /* H10: a tablet held upright, a small phone on its side: below the Training bar */
+@media (max-width: 900px) and (min-width: 621px), (max-height: 500px) and (orientation: landscape), (max-width: 900px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); } }   /* H10: a tablet held upright, a small phone on its side: below the Training bar */
 #quest-hud:hover, #quest-hud:focus-visible { background: #2b3438; outline: 1px solid #ead7a5; }
 /* L52: your party: a bar for each, under the quest box (--quest-end: its lower edge). On a phone at the left, below the buttons */
 #party-hud { position: fixed; top: calc(var(--quest-end, 136px) + 8px); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 6; width: 220px; display: grid; gap: 4px; pointer-events: none; }
@@ -881,7 +881,10 @@ body.touch:has(:is(#inv, #craft-bench):not([hidden])) #toast { top: auto; bottom
   body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { --at: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); top: var(--at); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; animation-name: toastline; max-width: min(360px, calc(62vw - 34px)); border-radius: 14px; padding: 5px 12px; font-size: 12px; line-height: 1.3; }
 }
 /* a small phone on its side: the quest box lay over Block and the pet's button. It stands above them now, small, beside the bars (F204: at the left the chat lay over it) */
+@media (max-height: 400px) and (orientation: landscape) { body.touch #quest-hud { max-width: 44vw; } }   /* long directions stay above Block */
 @media (max-height: 345px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 54px); box-sizing: border-box; max-width: 27vw; max-height: 62px; overflow: hidden; padding: 3px 8px; font-size: 10px; line-height: 1.25; } }
+/* the way to a hunt is five lines long: the bars make room for a wider box beside them */
+@media (max-height: 345px) and (min-width: 540px) and (orientation: landscape) { body.touch #vitals { left: calc(50% - 21px); width: calc(100vw - 394px); } body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 52px); max-width: 204px; max-height: 67px; padding: 2px 8px; line-height: 1.2; } }
 /* F204: upright, below a long quest box and below your party with "Tap to chat" */
 @media (max-width: 620px) and (orientation: portrait) {
   body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { top: max(calc(env(safe-area-inset-top, 0px) + 231px), calc(var(--quest-end, 0px) + 8px)); }
@@ -1124,6 +1127,7 @@ body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; 
 #ll-report td { border-bottom: 1px solid rgba(110, 70, 30, .25); padding: 6px 0; }
 #ll-report tr:last-child td { border-bottom: 0; }
 #ll-report td:last-child { color: #8a4a0c; }
+#ll-report summary { cursor: pointer; padding: 3px 0; color: #6b4a1e; font-style: italic; } #ll-report details { font-weight: 400; } body.touch #ll-report summary { padding: 9px 0; }   /* F220: a long way, folded up */
 #ll-report td.para b { font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; }
 #ll-report p { color: #d8b26a; font: italic 13px var(--ll-serif); opacity: 1; text-align: center; }
 #ll-report button { display: block; width: auto; margin: 14px auto 2px; padding: 7px 40px; }
@@ -24464,7 +24468,7 @@ function helmetRow(inv) {
   const { s } = helmetState(inv), name = 'The Captain\'s Old Helmet';
   if (s === 3 || !s && (inv.level < OLD_HELMET.lvl || onChart(inv))) return null;
   return [name, !s ? 'First Mate Gully in Kyra\'s harbour has a secret. Ask him about the helmet.' : s === 2 ? 'You have the helmet of the deep. Tell First Mate Gully in Kyra\'s harbour.'
-    : helmetReady(inv) ? 'The pirates are beaten. Open the chest between the four tents of their camp on Pirate Island.' : `Drive the pirates off Pirate Island: ${tally(inv)}. ${WAY}`];
+    : helmetReady(inv) ? 'The pirates are beaten. Open the chest between the four tents of their camp on Pirate Island.' : `Drive the pirates off Pirate Island: ${tally(inv)}.`, ...(s === 1 && !helmetReady(inv) ? [WAY] : [])];
 }
 /** the corner box while you are on Kyra's map, or null */
 const helmetStep = (inv) => { const { s } = helmetState(inv); return s === 1 ? (helmetReady(inv) ? 'Next: open the pirates\' chest' : `Pirates · ${tally(inv)}`) : s === 2 ? 'Next: tell First Mate Gully' : null; };
@@ -24568,7 +24572,8 @@ function huntKill(inv, area, name) {
 const huntAhead = (inv) => Object.entries(TOWN_HUNTS).filter(([id, H]) => !stateOf(inv, id).s && inv.level < H.lvl && (!H.after || stateOf(inv, H.after).s === 2)).map(([, H]) => H).sort((a, b) => a.lvl - b.lvl)[0] || null;
 /** the lines in the Quest Log. `ahead`: also the next one you are still too low for */
 const huntRows = (inv, ahead) => Object.entries(TOWN_HUNTS).filter(([id, H]) => { const { s } = stateOf(inv, id); return s === 1 || !s && huntOpen(inv, H) || ahead && H === huntAhead(inv); }).map(([id, H]) => [H.name,
-  !stateOf(inv, id).s && inv.level < H.lvl ? `Reach level ${H.lvl} (now ${inv.level}), then ask ${H.home}, about the ${H.word}.` : !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}. ${H.way}`]);
+  !stateOf(inv, id).s && inv.level < H.lvl ? `Reach level ${H.lvl} (now ${inv.level}), then ask ${H.home}, about the ${H.word}.` : !stateOf(inv, id).s ? `${H.home}, has a hunt for you. Ask about the ${H.word}.` : huntReady(inv, id) ? `Done. Go back to ${H.home}, for your reward.` : `Slay them all: ${huntTally(inv, id)}.`,
+  ...(stateOf(inv, id).s && !huntReady(inv, id) ? [H.way] : [])]);   // F220: the way is a part of its own, the log can fold it up
 /** the corner box: a hunt you have taken, on its map (area), or the next one to ask for (no area). Or null */
 function huntStep(inv, area) {
   const all = Object.entries(TOWN_HUNTS), taken = all.filter(([id, H]) => stateOf(inv, id).s === 1 && (!area || H.area === area));
@@ -32885,6 +32890,7 @@ const CSS = `
 #swheel.tap .page { top: -58px; left: 20px; right: 20px; padding: 14px 0; font-size: 23px; line-height: 30px; border-radius: 16px; background: rgba(30,18,6,.72); }
 #swheel.tap .hint { font-size: 18px; bottom: -40px; }
 @media (max-height: 420px) { #swheel.tap .ring { transform: scale(.55); } }
+@media (max-width: 345px) { #swheel.tap .hint { font-size: 16px; } }   /* the whole line on a small phone */
 `;
 
 const R = 172;            // slot ring radius, px
@@ -62810,13 +62816,13 @@ function jobRows() {
   const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, kitno.waits ? `Reach level ${kitno.waits} (now ${inv.level}), then ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.` : !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
-    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}. ${kitno.where()}`]);
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `${kitno.mission.kill.length > 1 ? 'Kill them all' : 'Kill'}: ${kitno.progress()}.`, ...(G.active && !kitno.done() && !kitno.waits ? [kitno.where()] : [])]);
   const helmet = inv.data.leftTutorial && helmetRow(inv); if (helmet) rows.push(helmet);   // F161
   if (inv.data.leftTutorial) rows.push(...townHuntRows(inv, kitno.s.m >= 5));   // F215; after his fifth mission the log also says which comes next
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (y.area === 'newisland' ? ' on Kyra' : y.town === 'Svargrond' ? ' on the ice island (boat from the shore north-east of Venore)' : '') + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
-    rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Each station ${TRAIN_ROUND} times. Yards left: ${left.map(yard).join(', ')}.` : 'All yards done. Go to any trainer for your two hours of training.']);
+    rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Do each station ${TRAIN_ROUND} times in every yard.` : 'All yards done. Go to any trainer for your two hours of training.', ...(left.length ? [`${left.map(yard).join(', ')}.`, 'Yards left'] : [])]);
   }
   return rows;
 }
@@ -62835,7 +62841,7 @@ function questRows() {
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`]
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}.`, `In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`, 'Change your class']
       : !noClassYet() ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
@@ -62862,8 +62868,10 @@ function nextStep() {
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
-  showReport('Quest Log', questRows());
+  showReport('Quest Log', inOrder(questRows()));
 }
+// F220: with every quest open the log was four screens of text. What you can collect stands first, what is only there to look up last
+const inOrder = (rows) => { const rank = ([name, text]) => (/^(Done\. Go back|Hunt done|All yards done)/.test(text) ? 0 : name === 'Your class' || /^Done\. Settler/.test(text) ? 2 : 1); return [0, 1, 2].flatMap((n) => rows.filter((r) => rank(r) === n)); };
 hud.createQuestLog(openQuestLog);
 document.addEventListener('keydown', (event) => {
   if (event.code !== 'KeyM' || event.repeat || event.ctrlKey || event.altKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || '')) return;
@@ -68746,7 +68754,7 @@ function showReport(title, rows, note) {
   reportEl.dataset.kind = title === 'Quest Log' ? 'quest' : '';
   reportEl.hidden = false;
   // short values sit on the right; longer explanations get a line of their own under their heading
-  reportEl.innerHTML = `<div class="card"><h3>${title}</h3><div class="rep-all"><table>${rows.map(([a, b]) => String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}</div><button id="rep-ok">OK</button></div>`;
+  reportEl.innerHTML = `<div class="card"><h3>${title}</h3><div class="rep-all"><table>${rows.map(([a, b, more, label = 'How to get there']) => more ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}<details${input.device === 'gamepad' || label === 'How to get there' && rows.filter((r) => r[2] && !r[3]).length === 1 ? ' open' : ''}><summary>${label}</summary>${more}</details></td></tr>` : String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}</div><button id="rep-ok">OK</button></div>`;
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
   reportEl.querySelector('#rep-ok').onclick = closeReport;
 }
