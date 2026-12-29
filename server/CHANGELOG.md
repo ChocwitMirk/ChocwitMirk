@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.228 (2026-12-29)
+
+- The `sys` lines about the shared backpack carry `joined`, and the page makes a window of them; an older page shows the lines ([1438](https://github.com/ChocwitMirk/ChocwitMirk/pull/1438), in `PROTOCOL.md`).
+- With game v0.7.537. The page and the server have to go out together.
+
 ## 0.0.227 (2026-12-29)
 
 - The line on joining a party says what works with levels far apart ([1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)). A steadier raid test ([1434](https://github.com/ChocwitMirk/ChocwitMirk/pull/1434)).

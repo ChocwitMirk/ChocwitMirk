@@ -95,7 +95,7 @@ export async function hunt([, level, parts], players, together) {
         if (p.end) continue;
         if (p.busy > 0) { p.busy -= DT; if (p.busy > 0) continue; if (p.on) {
           const r = p.on; p.on = null; r.hp = 0; r.dead = true;
-          for (const q of together ? P : [p]) { const k = want.findIndex(([names]) => names.includes(r.kind)); if (q === p || flat(q.pos, p.pos) < 45) q.got[k]++; }
+          for (const q of together ? P : [p]) { const k = want.findIndex(([names]) => names.includes(r.kind)); if (q === p || flat(q.pos, p.pos) <= 30) q.got[k]++; }
           p.rest += p.fight * REST(level); p.busy = LOOT;
         } continue; }
         if (done(p)) { p.end = t; ctx.players.delete(p.id); continue; }
