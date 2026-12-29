@@ -8789,7 +8789,7 @@ const TRAIN_ROUND = 5;
 const MAP_PLACES = [
   ['lootalulu', 'Dwarven city', [27, -68]], ['lootalulu', 'Carlin', [-84, -221]], ['lootalulu', 'Svargrond', [-278, -184]], ['lootalulu', 'Venore', [-334, 2]], ['lootalulu', 'Darashia', [425, 97]],
   ['lootalulu', 'Harbour', [-88, 276]],
-  ['newisland', 'Coastal city', [32, 178]], ['newisland', 'Pyramid bazaar', [-244, -17]], ['newisland', 'Rolling Hills', [5, -165]], ['newisland', 'Harbour', [71, 250]],
+  ['newisland', 'Coastal city', [32, 178]], ['newisland', 'Pyramid bazaar', [-244, -17]], ['newisland', 'Rolling Hills', [5, -165]], ['newisland', 'Harbour', [71, 250]], ['newisland', 'Turtle pier', [87, -274]],   // F225
   ['lootalulu', 'Dive spot', [176, 288]], ['newisland', 'Dive spot', [-186, 266]], ['underwater', 'The way up', [0, 0]],   // F170
 ];
 function trainerDef(name, town, colors) {
@@ -8839,9 +8839,10 @@ NPCS['Registrar Quill'] = {
 };
 NPCS['First Mate Gully'] = {
   name: 'First Mate Gully', hat: 'sailor', muteSpeech: true,
-  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, the pirate ship, or if you need to sail.',
+  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, the turtles, the pirate ship, or if you need to sail.',
   farewell: 'Fair winds, |PLAYERNAME|.', walkaway: 'Landlubbers. Always in a hurry.',
   keywords: [
+    hqAsk('hq-hunt-turtles', ['turtles', 'turtle', 'tortoises', 'tortoise', 'toads', 'toad', 'thornbacks'], 'Then mind your toes on that pier.'),   // F225
     hqAsk('hq-hunt-ship', ['pirate ship', 'corsairs', 'corsair', 'buccaneers', 'buccaneer', 'hunt'], 'Can\'t blame you. I wouldn\'t either.'),   // F217
     // F161: before the chart, so "helmet quest" is about the helmet (game/old-helmet.js)
     hqAsk('hq-helmet', ['helmet', 'old helmet', 'diving', 'pirates', 'pirate island'], 'Then not a word to the captain.'),
@@ -24495,8 +24496,21 @@ __M["app/game/town-hunts.js"] = (() => {
 // State: inv.data.townHunts = { [id]: { s: 1 taken, 2 paid, k: { creature: n } } }
 //   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
 //   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
+//   as: a creature that counts for another
 //   there: inside this square you have arrived, so the corner box says no more    near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
+  // F225: on both turtle islands and on Kyra. A Thornback Tortoise counts as a Tortoise (as)
+  turtles: {
+    name: 'Turtle Trouble', word: 'turtles', task: 'thin out the turtles off Kyra', who: 'First Mate Gully', home: 'First Mate Gully, in Kyra\'s harbour', lvl: 20, exp: 6000, gold: 600,
+    area: 'newisland', x: 430, z: -214, there: [340, 520, -300, 48], by: [
+      { x: 427, z: 50, name: 'the boat off Pirate Island', from: [309, 560, 48, 260] }, { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }],
+    hunt: [['Tortoise', 'tortoises', 20], ['Toad', 'toads', 10]], as: { 'Thornback Tortoise': 'Tortoise' },
+    early: 'The turtles off the north shore? They bite. Come back at level 20, and I\'ll have work for you there.',
+    ask: 'The big turtle at the north pier carries folk for free, bless her. But her wild cousins snap at everyone who steps off, and the toads are worse. Thin them out: 20 tortoises and 10 toads. Will you go?',
+    way: 'Walk 500 metres north from Kyra\'s harbour to the long pier on the north shore and ride the giant turtle. Hunt where she lands. When it gets quiet, the turtle ferry goes on to a second island with more of them. The thornbacks there count as tortoises too, but they bite harder.',
+    paid: 'Nobody has been bitten all day! The old girl at the pier says thanks too, in her way. Here, for your trouble.',
+    over: 'They always come back, the little snappers. Hunt there as often as you like.',
+  },
   scarabs: {
     name: 'The Scarabs\' Tomb', word: 'scarabs', task: 'slay the scarabs on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 40, exp: 25000, gold: 2500,
     area: 'newisland', x: -510.7, z: -190, by: [{ x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-300, -160, -170, 60] }],
@@ -24509,7 +24523,7 @@ const TOWN_HUNTS = {
   },
   // F217. Seven Corsairs and two Buccaneers are on the ship at a time, and new ones come after two minutes
   ship: {
-    name: 'The Pirate Ship', word: 'pirate ship', task: 'fight the pirates\' ship off Kyra', who: 'First Mate Gully', home: 'First Mate Gully in Kyra\'s harbour', lvl: 45, exp: 30000, gold: 3000,
+    name: 'The Pirate Ship', word: 'pirate ship', task: 'fight the pirates\' ship off Kyra', who: 'First Mate Gully', home: 'First Mate Gully, in Kyra\'s harbour', lvl: 45, exp: 30000, gold: 3000,
     area: 'newisland', x: 352, z: 131, near: 15, by: [
       { x: 422, z: -188, name: 'the turtle ferry', from: [340, 520, -300, -150] }, { x: 479, z: 16, name: 'the boat to Pirate Island', from: [370, 520, -150, 48] },
       { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }],
@@ -24570,10 +24584,13 @@ function huntTalk(inv, id, yes) {
   (inv.data.townHunts ||= {})[id] = { s: 1, k: {} };
   return { started: true, text: H.way };
 }
+const countsAs = (H, name) => (H.as && H.as[name]) || name;
+/** does any hunt on this map ask for this creature */
+const huntWants = (area, name) => Object.values(TOWN_HUNTS).some((H) => H.area === area && H.hunt.some(([who]) => who === countsAs(H, name)));
 /** a kill on this map: what to tell the player, or null */
-function huntKill(inv, area, name) {
+function huntKill(inv, area, killed) {
   for (const [id, H] of Object.entries(TOWN_HUNTS)) {
-    const st = stateOf(inv, id), h = H.area === area && st.s === 1 && H.hunt.find(([who]) => who === name);
+    const name = countsAs(H, killed), st = stateOf(inv, id), h = H.area === area && st.s === 1 && H.hunt.find(([who]) => who === name);
     if (!h || slainOf(inv, id, name, h[2]) >= h[2]) continue;
     (st.k ||= {})[name] = (st.k[name] || 0) + 1;
     return huntReady(inv, id) ? `That was the last one. Tell ${H.who}!` : `${H.name}: ${huntTally(inv, id)}`;
@@ -24602,7 +24619,7 @@ function huntStep(inv, area) {
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntWants() { return huntWants; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -65803,7 +65820,7 @@ function mainlandStep() {
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   { const h = townHuntStep(inv, areaKey); if (h) return h; }   // F215
   const hunt = !kitno.mission || kitno.waits ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
-  const reach = (n) => lv < n && (hunt || `Next: reach level ${n}`);   // a mission helps you there
+  const reach = (n) => lv < n && (hunt || townHuntStep(inv) || `Next: reach level ${n}`);   // a mission helps you there, and so does a townsperson's hunt (F225)
   if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
     if (hqMissions() < HQ.missions) return hunt;
