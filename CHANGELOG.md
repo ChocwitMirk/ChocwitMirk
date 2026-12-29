@@ -3,7 +3,7 @@ By Levi's Claude, put together by Tim. Words only, no numbers.
 - **Trolls:** Grizzly Adams names Lootalulu first, with three places, then Kyra. **The demon:** he says that a new one comes after a quarter of an hour, and that a party gets it together. **The helmet of the deep:** Gully names four more pirates at the south end of Pirate Island (L198, [1433](https://github.com/ChocwitMirk/ChocwitMirk/pull/1433)).
 - **The party list:** "no exp: level" has a dark ground and can be read on every health bar (L197, [1431](https://github.com/ChocwitMirk/ChocwitMirk/pull/1431)).
 - Reports: which quest makes you wait longest online ([1430](https://github.com/ChocwitMirk/ChocwitMirk/pull/1430)); friends at level 10 and 40 ([1431](https://github.com/ChocwitMirk/ChocwitMirk/pull/1431)); twenty bots with quests, 240 of 240 paid exactly once ([1417](https://github.com/ChocwitMirk/ChocwitMirk/pull/1417)). The tests are done about two minutes sooner ([1423](https://github.com/ChocwitMirk/ChocwitMirk/pull/1423)).
-- Checked: @@CHECKED@@
+- Checked: 1446 of 1446 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `090bd667`. Branch `claude/looting-legends-v0.7.535`.
 
