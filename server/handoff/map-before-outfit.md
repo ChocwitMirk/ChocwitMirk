@@ -27,5 +27,15 @@ The caves are the longest single piece of work after the map is in (1.8 s on Loo
 ## Tests
 All pass (339 and 988); one new in page.test.mjs for the order.
 
+## Online, two test players
+Tried with v0.7.527 merged in: a Druid stands in Carlin while a Knight comes in with an empty browser, on a slow line.
+
+- **The Knight always has the outfit on** when the game lets them in: online you wait at the title until both the map and the outfit are there.
+- **You get in after about the same time:** 41.7 s before and 41.7 s now at 5 Mbit/s, 25.0 and 23.4 s at 10 (one run each; the test page itself came unpacked, so a real one is quicker).
+- **The friend** sees the Knight standing there from the moment they sign in. Creatures leave them alone until they are in, as before.
+- **The Knight** sees the friend at once, but without an outfit until its files are in, about 7 to 9 s after getting in at 10 Mbit/s. That was so before too.
+
+Tried and left out: building the island while the outfit is still loading. It saved 2 to 3 s at 5 Mbit/s and nothing at 10.
+
 ## Not checked
-Online (the page there uses the same line), a real graphics card, a phone, the real website.
+A real graphics card, a phone, the real website.
