@@ -159,5 +159,13 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   const { attack } = await import('../src/combat.mjs'), foe = C.add('Rat', P.x + 1, P.z, 0, P.y);
   attack(session, { t: 'attack', target: { nid: foe.nid }, kind: 'melee' }, ctx);
   assert.equal(session.stealth, 0, 'attacking breaks it');
+  // Freddy, 2026-12-29: Light and then Great Light: the mana goes, and the buff comes with its own name, which says how far it lights
+  for (const [spell, name, secs, mana] of [['light', 'Light', 360, 20], ['greatLight', 'Great Light', 660, 60]]) {
+    await new Promise((r) => setTimeout(r, 2100));
+    const m = c.mana = 300;
+    p.send({ t: 'cast', spell });
+    const b = await until(name, () => p.of('buff').find((q) => q.kind === 'light' && q.name === name));
+    assert.equal(b.secs, secs); near(c.mana, m - mana, `${name} costs ${mana} mana`);
+  }
   ws.close();
 });
