@@ -18,6 +18,7 @@
 
 import { addressKey } from './accounts.mjs';
 import { die, raised } from './combat.mjs';
+import { maxHp } from './characters.mjs';
 import { clearShot } from './arrows.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
@@ -120,16 +121,16 @@ function attacked(ctx, by, victim) {
   }
 }
 
-/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't,
- *  and a raised shield or two-hander stops physical blows from the front (L9). `x`, `z`: where the blow comes from */
-function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
+/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it, armour takes its share
+ *  of anything physical (L155), and a raised shield or two-hander stops physical blows from the front (L9). `x`, `z`: where the blow comes from */
+function hurt(ctx, by, r, dmg, x, z, { element, special, blockArmor, bow } = {}) {
   const victim = r.player, c = victim.character, st = states.get(ctx);
   if (!by?.character || !alive(victim)) { r.dead = !alive(victim); return 0; }
   by.foughtAt = victim.foughtAt = Date.now();   // the golden falcon stays away from a fight
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
   const R = ctx.game['app/sim/combat-rules.js'];
-  dmg = R.classTakes(c.vocation, Math.max(1, Math.round(dmg * R.PVP_SHARE)));
+  dmg = R.classTakes(c.vocation, R.playerHit(dmg, { armor: inv.stats().armor, physical: (element || 'physical') === 'physical', pierce: blockArmor === false, health: maxHp(c, ctx), bow }));
   // Protector and the magic shield work against players too (hurt() in the game)
   const guard = buffOf(ctx, victim, 'guard');
   if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));
@@ -157,7 +158,7 @@ function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
 /** v0.7.519 (CM): every player you kill keeps you out of the safe places for 15 minutes more. Not one who attacked you first, and after a murder they start when the red eyes end (P1) */
 // Glowing eyes keep them out as well (H15): say when the door really opens
 const shutOut = (ctx, killer) => {
-  const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil(Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) / 60);
+  const { P } = states.get(ctx), k = idOf(killer), mins = Math.ceil((Math.max(P.lockLeft(k), P.wantedLeft(k), P.whiteLeft(k)) - 0.01) / 60);   // a hair less: now + 4500 - now can come out just above 4500, and 75 minutes read 76
   const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} hour${mins < 120 ? '' : 's'}${mins % 60 ? ` and ${mins % 60} minutes` : ''}`;
   tell(killer, `Safe houses and temples are shut to you for ${time}, your own house too.`, 'warn');
 };
@@ -254,7 +255,7 @@ function load(ctx, session) {
 /** when someone's eyes change, they and everyone who sees them hear of it */
 function show(ctx, session) {
   const { P } = states.get(ctx), id = idOf(session), eyes = P.eyes(id), bounty = P.recs.get(id)?.bounty || 0;
-  const now = eyes === 'none' ? undefined : eyes, lock = Math.ceil(P.lockLeft(id));
+  const now = eyes === 'none' ? undefined : eyes, lock = Math.max(0, Math.ceil(P.lockLeft(id) - 0.01));
   // when their page thinks each mark ends. Every blow starts it again, and they have to hear that, or the door opens for them before it does here (L144)
   const ends = Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)), until = ends && clockOf(ctx).now() + ends, over = !until && session.toldUntil > 0;
   session.pzLock = P.locked(id);                                             // players.mjs keeps them out of protection zones
