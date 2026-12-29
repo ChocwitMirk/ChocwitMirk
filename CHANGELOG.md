@@ -6,7 +6,7 @@ By Levi's Claude, Freddy and 3, put together by Tim.
 - **Controller:** the highlight stays in the chest, names stay in sight, and a talk no longer starts on "Yes" (F209, [1342](https://github.com/ChocwitMirk/ChocwitMirk/pull/1342)).
 - **Words:** fourteen texts about classes, backpacks, gold and pets fit "Play as" (F210, [1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)). The rune card no longer says "undefined" ([1346](https://github.com/ChocwitMirk/ChocwitMirk/pull/1346)). The raid report adds up ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)).
 - **Reports:** a world of v0.7.513 can be updated in one step and taken back ([1338](https://github.com/ChocwitMirk/ChocwitMirk/pull/1338)); a party of four ([1335](https://github.com/ChocwitMirk/ChocwitMirk/pull/1335)); cooking makes neither endless gold nor health, and two kills with one spell add up ([1337](https://github.com/ChocwitMirk/ChocwitMirk/pull/1337)).
-- Checked: @@CHECKED@@
+- Checked: 1318 of 1318 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude tried the pocket on a real page before and after, and joined 3,000 random old characters.
 - Not checked: people instead of scripts, a real phone, a real controller, Safari on a Mac, a real graphics card.
 - Rollback revision: `63a56738`. Branch `claude/looting-legends-v0.7.524`.
 
