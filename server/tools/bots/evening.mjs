@@ -26,7 +26,7 @@
 // Then everybody stands still, the server clears out its memory, and it is measured. --out gives evening.txt (to read) and evening.json.
 //
 //   tick p50, p99, max   milliseconds the server works for one of its 20 ticks a second. It has 50
-//   stall                the longest time in which the server could do nothing else
+//   stall                the longest time in which the server could do nothing else. Above 100: how much of it was its own work, or the computer's
 //   cpu                  percent of one processor core
 //   heap, buffers, rss   megabytes: what the server keeps, its raw data, and what the computer gives it
 import { fork } from 'node:child_process';
@@ -559,7 +559,7 @@ async function scene(name, round, play) {
   await play(end).catch((e) => { add(bad, `scene ${name}: ${e.message.split('\n')[0]}`); log(`scene ${name}: ${e.stack}`); });
   const r = { round, name, ...(await m), kb: +((count.bytes - before.bytes) / 1024 / SCENE / COUNT).toFixed(1), msgs: Math.round((count.got - before.got) / SCENE / COUNT), fixes: count.fixes - before.fixes, ping: +(pings.slice(at).sort((a, b) => a - b)[Math.floor((pings.length - at) / 2)] ?? 0).toFixed(0), page: await page };
   scenes.push(r);
-  log(`${String(round).padStart(2)} ${name.padEnd(14)} tick ${r.p50} / ${r.p99} / ${r.max} ms, stall ${r.stall}, cpu ${r.cpu}%, ${r.kb} KB/s, ${r.msgs} msg/s, ${r.fixes} fixes, ${r.kills} kills, ${r.deaths} deaths${r.page ? `, page ${JSON.stringify(r.page)}` : ''}`);
+  log(`${String(round).padStart(2)} ${name.padEnd(14)} tick ${r.p50} / ${r.p99} / ${r.max} ms, stall ${r.stall}${r.stall > 100 && r.gap ? ` (worked ${r.gap.cpu} of ${r.gap.ms} ms)` : ''}, cpu ${r.cpu}%, ${r.kb} KB/s, ${r.msgs} msg/s, ${r.fixes} fixes, ${r.kills} kills, ${r.deaths} deaths${r.page ? `, page ${JSON.stringify(r.page)}` : ''}`);
 }
 for (let round = 0; (Date.now() - start) / 60000 < +opt.minutes; round++) {
   if (opt.day) stranger().catch((e) => add(bad, `a stranger: ${e.message}`));

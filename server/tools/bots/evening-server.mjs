@@ -18,7 +18,7 @@ import { place } from '../../src/players.mjs';
 import { LIMITS } from '../../src/ws.mjs';
 
 const LEVEL = 45, SKILL = 70, ARROW = 2544, GOLD = 2148, CLASSES = ['knight', 'paladin', 'sorcerer', 'druid'];
-let HOME = 'island';   // with everything together Settler's Isle: houses and raids belong there now (Q3, F163)
+const HOME = 'homestead';   // Settler's Isle: houses and raids belong there now (Q3, F163). For a version older than 0.7.519: 'island'
 const GEAR = {
   knight: ['two handed sword', 'plate armor', 'plate legs', 'steel helmet', 'leather boots', 'backpack'],
   paladin: ['bow', 'plate armor', 'plate legs', 'steel helmet', 'leather boots', 'backpack'],
@@ -112,8 +112,9 @@ function shore(i) {
 
 /** what crumbled because more than 200 things lay on a map (dropAt in inventory.mjs): the row goes in the same breath as a new one comes. Scenes that count things add it */
 let crumbled = [];
+Error.stackTraceLimit = 25;   // who put a thing there is read from the stack
 /** and what somebody else took from the ground or put there (`n` below zero): the pages and the traders are near too */
-const others = [], asking = () => [...ctx.players.values()].find((s) => s.asking)?.character.id;
+const others = [], dropped = [], asking = () => [...ctx.players.values()].find((s) => s.asking)?.character.id;
 function watchCrumbling() {
   const W = ctx.db.worldObjects, { remove, create, update } = W, near = new Map(); let row = [];
   W.remove = (id) => { const r = near.get(id); near.delete(id); if (r) { if (/\bdropAt\b/.test(new Error().stack)) { if (!row.length) queueMicrotask(() => { row = []; }); row.push(r); } const by = asking(); if (by) others.push({ ...r, by, t: Date.now(), sign: 1 }); else if (r.data.until < Date.now()) crumbled.push({ ...r, t: Date.now() }); } return remove(id); };
@@ -129,7 +130,7 @@ function watchCrumbling() {
   W.create = (o) => {
     const id = create(o); if (o.kind !== 'item') return id;
     if (row.length && row[0].area === o.area && [...near.values()].filter((q) => q.area === o.area).length > 150) { if (asking()) others.length = Math.max(0, others.length - row.length); crumbled.push(...row.map((q) => ({ ...q, t: Date.now() }))); if (crumbled.length > 2000) crumbled = crumbled.slice(-1000); }
-    { const by = asking(); if (by) others.push({ area: o.area, data: o.data, by, t: Date.now(), sign: -1 }); }
+    { const by = asking(); const fell = /\bat (die|killed)\b/.test(new Error().stack); if (by || fell) { const q = { area: o.area, data: o.data, by, t: Date.now(), sign: -1 }; others.push(q); if (fell) dropped.push(q); } }
     row = []; near.set(id, { area: o.area, data: o.data }); return id;
   };
   for (const area of ctx.world.areas.keys()) for (const o of W.forArea(area)) if (o.kind === 'item') near.set(o.id, o);
@@ -162,7 +163,6 @@ const DO = {
   stranger: ({ n }) => login(`stranger_${n}`),
   /** logins straight into the database: over the network they are limited to 10 new accounts an hour */
   async start({ count, crowd, together, dir: given, port = 0, healed: before = [], crumbled: fallen = [] }) {
-    if (together) HOME = 'homestead';
     room = crowd || together ? Math.ceil(count / 4) : 2; for (const id of before) healed.add(id); crumbled = fallen;
     dir = given ?? fs.mkdtempSync(path.join(os.tmpdir(), 'll-evening-'));
     if (!given) process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
@@ -173,6 +173,9 @@ const DO = {
     ctx = server.ctx; watchCrumbling();
     ctx.on('player:leave', (s) => { if (s.character) spared.set(s.character.id, !!ctx.game['app/game/zones.js'].noFightAt(s.area, s.pos)); });
     const logins = before.length ? [] : Array.from({ length: count }, (_, i) => login(`evening_${i + 1}`));
+    // L177: what somebody drops when they die, awake or asleep, was their own, whoever killed them
+    const theirs = (id) => { for (const q of dropped.splice(0)) q.by = id; };
+    ctx.on('creature:death', (r) => { if (r.asleep) theirs(r.asleep.id); }); ctx.on('player:died', (s) => theirs(s.character.id));
     ctx.on('creature:death', (creature, killer) => { kills++; for (const M of hunts.values()) M.seen(creature, killer); });
     ctx.on('player:died', (s) => { deaths++; fell.set(s.character.id, Date.now()); frail.delete(s.character.id); });
     setInterval(() => {
@@ -184,6 +187,7 @@ const DO = {
       for (const s of ctx.players.values()) if (!s.dead && frail.has(s.character.id) && s.character.hp > 60) { s.character.hp = 60; sendStats(ctx, s); }
       if (watcher) { const w = [...ctx.players.values()].find((s) => s.character.name === watcher); if (w) { healed.add(w.character.id); } }
     }, 1000).unref();
+    shore(0);   // two seconds of looking for places, before anybody plays
     return { url: `http://localhost:${server.port}`, logins };
   },
   /** ids: who; mortal: who isn't healed */
@@ -390,11 +394,14 @@ const DO = {
   async measure({ seconds }) {
     ticks = []; cost = {}; kills = deaths = 0; loads = []; between = 0; asked = {};
     const loop = monitorEventLoopDelay({ resolution: 5 }); loop.enable();
+    // the longest pause, and how much of it this program worked: little means that the computer was busy with something else (L177)
+    let last = performance.now(), had = process.cpuUsage(), gap = { ms: 0, cpu: 0 };
+    const watch = setInterval(() => { const n = performance.now(), c = process.cpuUsage(had); if (n - last > gap.ms) gap = { ms: Math.round(n - last), cpu: Math.round((c.user + c.system) / 1000) }; last = n; had = process.cpuUsage(); }, 5);
     const cpu = process.cpuUsage(), t = performance.now();
     await new Promise((r) => setTimeout(r, seconds * 1000));
-    loop.disable();
+    loop.disable(); clearInterval(watch);
     const took = performance.now() - t, used = process.cpuUsage(cpu), all = [...ticks].sort((a, b) => a - b), at = (p, L = all) => +(L[Math.min(L.length - 1, Math.floor(L.length * p))] ?? 0).toFixed(2), full = [...loads].sort((a, b) => a - b);
-    return { n: all.length, mean: +(all.reduce((a, b) => a + b, 0) / (all.length || 1)).toFixed(2), p50: at(0.5), p99: at(0.99), max: at(1), slow: all.filter((v) => v > 50).length, stall: +(loop.max / 1e6).toFixed(0), cpu: +((used.user + used.system) / 10 / took).toFixed(1), kills, deaths,
+    return { n: all.length, mean: +(all.reduce((a, b) => a + b, 0) / (all.length || 1)).toFixed(2), p50: at(0.5), p99: at(0.99), max: at(1), slow: all.filter((v) => v > 50).length, stall: +(loop.max / 1e6).toFixed(0), gap, cpu: +((used.user + used.system) / 10 / took).toFixed(1), kills, deaths,
       load: { mean: +(full.reduce((a, b) => a + b, 0) / (full.length || 1)).toFixed(2), p99: at(0.99, full), max: at(1, full), slow: full.filter((v) => v > 50).length },
       asked: Object.fromEntries(Object.entries(asked).sort((a, b) => b[1].ms - a[1].ms).slice(0, 12).map(([k, q]) => [k, { n: q.n, ms: +(q.ms / q.n).toFixed(2), max: +q.max.toFixed(1), tick: +(q.ms / (all.length || 1)).toFixed(3) }])),
       lies: { fields: [...(ctx.fields?.values() ?? [])].reduce((a, L) => a + L.length, 0), walls: [...(ctx.walls?.values() ?? [])].reduce((a, L) => a + L.length, 0) },
