@@ -126,3 +126,29 @@ test('F175: the body of somebody without a class is not a Knight, and nothing is
   assert.match(page, /CT\['Adventurer Human'\] = \{ \.\.\.CT\['Adventurer Knight'\], puppet: 'none' \}/);
   assert.match(page, /const src = !hud\.started \? '' : pad \?/);
 });
+
+// ---------- L207: thumbs only
+test('by touch, a button that has just come under your thumb does not take the tap', () => {
+  const from = page.indexOf('function steadyThumb('), code = page.slice(from, page.indexOf('\n}\n', from) + 3), steadyThumb = vm.runInNewContext(`${code}\nsteadyThumb`, { performance });
+  let t = 1000, rows = [], done = [];
+  const button = (y, name) => ({ dataset: { a: name }, title: '', getBoundingClientRect: () => ({ left: 0, right: 300, top: y, bottom: y + 44 }), closest(q) { return q === 'button' ? this : null; } });
+  const ui = { el: Object.assign(el(), { querySelectorAll: () => rows }), show(...names) { this.next = names; this.render(); }, render() { rows = this.next.map((n, i) => button(i * 52, n)); } };
+  steadyThumb(ui, () => t);
+  const tap = (y, pointerType = 'touch') => {
+    const target = rows.find((b) => { const r = b.getBoundingClientRect(); return y >= r.top && y < r.bottom; }); let stopped = false;
+    ui.el.fire('pointerdown', { target, pointerType, clientX: 20, clientY: y });
+    ui.el.fire('click', { target, stopImmediatePropagation: () => { stopped = true; } });
+    if (!stopped) done.push(target.dataset.a);
+    return done.splice(0)[0];
+  };
+  ui.show('invite Cid', 'leave'); t += 1000;
+  assert.equal(tap(60), 'leave');
+  ui.show('leave'); t += 100;                                   // Cid has gone, "Leave" slid up to where "Invite" was
+  assert.equal(tap(10), undefined, 'the thumb was on its way to Invite');
+  assert.equal(tap(10, 'mouse'), 'leave', 'a mouse is as it was');
+  t += 400; assert.equal(tap(10), 'leave', 'and a moment later it works');
+  ui.show('leave'); t += 60; assert.equal(tap(10), 'leave', 'drawn again in the same place: tap as fast as you like');
+  ui.show('shop'); t += 60; ui.show('buy'); t += 60; ui.show('buy'); t += 60;
+  assert.equal(tap(10), undefined, 'drawn several times: what counts is what you saw a moment ago');
+  assert.match(page, /\nsteadyThumb\(npcs\); steadyThumb\(invUI\);\n/);
+});

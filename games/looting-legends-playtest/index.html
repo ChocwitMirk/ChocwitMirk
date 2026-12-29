@@ -857,8 +857,11 @@ body.touch #npc-chat .npc-shop ~ .npc-log { flex-shrink: 0; max-height: 84px; }
   body.touch #npc-chat .npc-shop .row { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 0; }
   body.touch #npc-chat .npc-shop .row > :is(.pic, button, .sellbtns) { grid-row: 1 / 3; } body.touch #npc-chat .npc-shop .row > :is(button, .sellbtns) { grid-column: 3; }
   body.touch #npc-chat .npc-shop .pic { width: 48px; height: 48px; } body.touch #npc-chat .npc-shop .pic img { width: 44px; height: 44px; }
+  body.touch #npc-chat .npc-shop .row .sellbtns button { padding-inline: 10px; }   /* L207: "Wand of Dragonbreath" ran under "Sell 1" */
   body.touch #npc-chat .npc-shop .nm { align-self: end; } body.touch #npc-chat .npc-shop .pr { grid-area: 2 / 2; } body.touch #npc-chat .npc-shop .row:has(.nm input) .pr { text-align: left; }
 }
+@media (max-width: 340px) { body.touch #npc-chat .npc-shop .row .sellbtns { flex-direction: column; gap: 8px; } }
+@media (max-height: 330px) { body.touch #npc-chat .npc-log { min-height: 18px; padding-block: 4px; } }   /* the keyboard is up: the line you type in stays inside */
 @media (max-height: 480px) and (orientation: landscape) {
   body.touch #npc-chat { width: min(640px, calc(100vw - 16px)); padding: 6px 12px 8px; } body.touch #npc-chat header { margin-bottom: 4px; }
   body.touch #npc-chat .npc-choices { margin: 6px 0; max-height: 84px; overflow-y: auto; } body.touch #npc-chat .npc-shop { margin-bottom: 6px; }
@@ -62851,6 +62854,26 @@ const npcs = new Npcs(scene, {
   onOpen: () => { haltForTalk(); if (!TOUCH && document.pointerLockElement) document.exitPointerLock(); },
   onClose: () => { if (!TOUCH && hud.started && !menu.open && !invUI.open) input.requestLock(); },
 });
+/** L207: by touch, a button that has just come under your thumb doesn't take the tap: the second tap of a double tap on "Shop" bought what lay there,
+ *  and "Invite" became "Leave the party" when somebody left that moment. What you tap must have been there STEADY milliseconds ago */
+function steadyThumb(ui, now = () => performance.now()) {
+  const STEADY = 400, draw = ui.render, key = (b) => JSON.stringify([{ ...b.dataset }, b.closest('.row')?.querySelector('b')?.textContent.replace(/^[\d,.]+ × /, '') ?? b.title.replace(/\d+/g, '')]);
+  let seen = [], stop = false;   // seen: how the window looked before each of its last drawings
+  const old = () => { const t = now() - STEADY; seen = seen.filter((s) => s.t > t); };
+  ui.render = function (...a) {
+    old();
+    if (!seen.length || now() - seen.at(-1).t > 50) seen.push({ t: now(), all: [...ui.el.querySelectorAll('button')].map((b) => ({ r: b.getBoundingClientRect(), k: key(b) })) });
+    return draw.apply(this, a);
+  };
+  ui.el.addEventListener('pointerdown', (e) => {
+    old(); stop = false; const b = e.pointerType === 'touch' && seen.length ? e.target.closest('button') : null; if (!b) return;
+    const was = seen[0].all.find(({ r }) => e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom);
+    stop = !was || was.k !== key(b);
+  }, true);
+  ui.el.addEventListener('click', (e) => { if (stop) { stop = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+steadyThumb(npcs); steadyThumb(invUI);
+
 // stop dead when a conversation starts: no sliding, no run cycle, no dodge carrying on
 function haltForTalk() {
   ctrl.vel.x = 0; ctrl.vel.z = 0; if (ctrl.vel.y > 0) ctrl.vel.y = 0;
