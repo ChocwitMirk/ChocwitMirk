@@ -1,3 +1,14 @@
+## 2026-12-28 17:43 ET · Claude · It's Just a Dream: the doll lady, Hallway E, Nana's recordings
+- **New opening:** calm until Hallway E. A lady invites you into her all-white room full of porcelain dolls. Then Hallway E turns dark and red, a woman cries, somebody screams, and you run back through the door and out of Nana's wardrobe.
+- **Nana's voice:** new recordings for "Punky?", "Punky, is that you?", "Go back to sleep, Punky", "Hold still, Punkin", "Did you have a bad dream, Punkin?", "Goodnight, Punkin" and "Eat up".
+- **Nana says "Punky" and "Punkin" now**, never "poppet".
+- **The hallways that change:** "Do you want to know my secret?", and then she counts to a hundred behind you.
+- **Fixed:** the neck of the lady whose head turns; the robe that stuck to the hands of the woman in the nightgown; missing spaces in some spoken lines.
+- Files: `games/its-just-a-dream/` (new: `js/neck.js`, `js/white.js`, `js/wing.js`, `assets/sounds3.js`), `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending with sound on (the changing hallways were skipped over in that run and the counting tested by itself). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `dc833022`. Branch `claude/dream-hallway-e`.
+
 ## 2026-12-28 10:39 ET · Claude · It's Just a Dream: new first walk, dolls, wall eyes
 - **New first walk:** the game now opens with an almost normal afternoon. The front door leads back out of Nana's wardrobe, a heartbeat fills the room, and you wake up in Nana's bed.
 - **Dolls:** the wallpaper flowers turn into doll heads once in Hallway C, and three dolls rock in the blood room's pool.
