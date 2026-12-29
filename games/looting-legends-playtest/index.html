@@ -24447,7 +24447,7 @@ __M["app/game/old-helmet.js"] = (() => {
 // server (hq.mjs) both use this. State: inv.data.oldHelmet = { s, k: { creature: n } }, once for the whole character, whatever class they play.
 //   s 1  the hunt and then the chest    s 2  you have the helmet, Gully doesn't know yet    s 3  done
 const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
-const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure.';
+const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure. When it gets quiet there, look at the south end of the island, 170 metres from the camp: two more Marauders keep to the west side and two more Cutthroats to the east side.';
 const helmetState = (inv) => (inv.data && inv.data.oldHelmet) || { s: 0, k: {} };
 const slain = (inv, name, n) => Math.min(n, (helmetState(inv).k || {})[name] || 0);
 const helmetReady = (inv) => OLD_HELMET.hunt.every(([name, , n]) => slain(inv, name, n) >= n);
@@ -49896,7 +49896,7 @@ const PREY = {
   orc: { one: 'orc', many: 'orcs', names: ['Orc'],
     where: 'Orcs camp in the south-west of Lootalulu, 290 metres west of its harbour.' },
   troll: { one: 'troll', many: 'trolls', names: ['Troll'],
-    where: 'Trolls live 85 metres west of the Rolling Hills, and more of them 145 metres south-west.' },
+    where: 'Most trolls live on Lootalulu: some 125 metres west of its harbour, on the way to the orcs, some 130 metres north of the harbour, and a pack of five 110 metres south of Venore. Five more are on Kyra, 85 metres west of the Rolling Hills and 145 metres south-west.' },   // L198: sixteen there, five here
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
     where: "Minotaurs roam Lootalulu's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
@@ -49912,7 +49912,7 @@ const PREY = {
   wyrm: { one: 'wyrm', many: 'wyrms', names: ['Wyrm'], mute: true,   // F217: no recorded word
     where: 'Five wyrms nest on top of the high mountain in the east of Kyra. The path up starts at its south-west foot, 175 metres east and 235 metres south of the Rolling Hills. Follow it round the south side and then north, 350 metres to the top. New ones come after two minutes. More of them live inside the mountain, among elementals and nightstalkers: leave those alone.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
-    where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared." },
+    where: "One demon lives in the north-east of Lootalulu, 300 metres east of Carlin. Don't go there unprepared. When it is slain, a new one comes after a quarter of an hour, and not while you stand there. So go with friends, as a party: then it counts for all of you." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
     where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands, fire spells and fire swords at home. Two streams of lava run down that hill: a few steps in one will kill you. Bring food and potions, and a friend if you have one.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],

@@ -159,6 +159,14 @@ drops('newisland');
 test('you can walk to the captain and to the pirates\' chest', () => {
   const { near } = walked('newisland'), { x, z } = game['app/game/old-helmet.js'].OLD_HELMET, c = W.standSpot('newisland', x, z, { maxR: 6 });
   assert.ok(near(c.x, c.z, c.y, 1.8));
+  // L198: six stand in the camp and 25 are wanted, so Gully names the four at the south end too
+  const row = game['app/game/old-helmet.js'].helmetRow({ level: 30, L: {}, data: { oldHelmet: { s: 1, k: {} } } })[2];
+  assert.match(row, /south end of the island, 170 metres from the camp: two more Marauders keep to the west side and two more Cutthroats to the east side/);
+  for (const [type, side] of [['Pirate Marauder', -1], ['Pirate Cutthroat', 1]]) {
+    const far = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...W.get('newisland') }).filter((s) => s.type === type && Math.hypot(s.pos[0] - x, s.pos[2] - z) > 60);
+    assert.deepEqual(far.map((s) => s.count), [2], type); const [[fx, fy, fz]] = far.map((s) => s.pos);
+    assert.ok(Math.abs(Math.hypot(fx - x, fz - z) - 170) <= 10 && fz - z > 140 && (fx - x) * side > 50, type); assert.ok(near(fx, fz, fy, 3), `you can walk to the ${type}`);
+  }
 });
 
 test('the way to the pirates\' ship is the way there', () => {

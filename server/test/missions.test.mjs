@@ -74,6 +74,7 @@ test('he knows where each creature lives, and it is right', async () => {
     ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '140 metres north of the dwarven city', M, 'Dwarven city', 140, 'north'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
     ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
+    ['troll', '125 metres west of its harbour', M, 'Harbour', 125, 'west'], ['troll', '130 metres north of the harbour', M, 'Harbour', 130, 'north'], ['troll', '110 metres south of Venore', M, 'Venore', 110, 'south'],   // L198
     ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', "215 metres west of Lootalulu's harbour", M, 'Harbour', 215, 'west'], ['cyclops', '170 metres south of Venore', M, 'Venore', 170, 'south'],
     ['tarantula', '215 metres south of the hilltop', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
     ['wyrm', 'on top of the high mountain', K, 'Rolling Hills', 245, 'east'],   // F217
@@ -83,6 +84,10 @@ test('he knows where each creature lives, and it is right', async () => {
     const a = place(area, from), spots = link ? [ways(area, link)] : spawns(area).filter((s) => PREY[prey].names.includes(s.type)).map((s) => ({ x: s.pos[0], z: s.pos[2] }));
     assert.ok(spots.some((b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [x, z] = toward[dir]; return Math.abs(d - metres) <= 15 && ((b.x - a.x) * x + (b.z - a.z) * z) / d > 0.85; }), `${prey}: ${words}`);
   }
+  // L198: twenty trolls are wanted, so he names the map with most of them first. The next demon takes its time, and he says how long
+  const many = (area, type) => spawns(area).filter((s) => s.type === type).reduce((n, s) => n + s.count, 0);
+  assert.ok(many(M, 'Troll') > 2 * many(K, 'Troll')); assert.ok(PREY.troll.where.indexOf('Lootalulu') < PREY.troll.where.indexOf('Kyra'));
+  assert.deepEqual([M, K].flatMap(spawns).filter((s) => s.type === 'Demon' && s.pos[1] > 0).map((s) => [s.count, s.respawn]), [[1, 900]]); assert.match(PREY.demon.where, /a new one comes after a quarter of an hour/);
   // three more stand on a hill by Darashia that nobody can climb (APART in reach.test.mjs): he used to send you there
   assert.doesNotMatch(PREY.cyclops.where, /Darashia/);
   // asking him: any creature, or what is left of the mission; his open question stays open
