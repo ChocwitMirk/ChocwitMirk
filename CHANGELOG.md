@@ -1,3 +1,13 @@
+## 2026-12-29 17:22 ET · Tim · Looting Legends v0.7.542, server 0.0.233: whom your healing reaches, and no trap on the Home Island
+By Levi's Claude, put together by Tim.
+- **The gap between the big rocks on the Home Island** is a trap no more: one rock lies 2 metres farther off. Whoever saved in there can walk out (L211, [1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)).
+- **A Druid with Mass Healing** sees a small green cross in the party list on every friend the spell reaches right now (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- **"Leave the party" and "Remove"** ask once before they act (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- **For whoever keeps the original map:** the same rock has to be moved in `Map\Tutorial_Island.cmworld`, or the next copy brings the gap back. Which one, see `server/handoff/L211.md`.
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `c39bb596`. Branch `claude/looting-legends-v0.7.542`.
+
 ## 2026-12-29 16:38 ET · Tim · Looting Legends v0.7.541, server 0.0.232: nobody stays stuck between rocks
 By Levi's Claude, put together by Tim.
 - **Caught between rocks or in a narrow pit:** after a few seconds of trying you climb out to the nearest open ground, in single player and online. Only where there is really no other way out, and never through doors, houses or what players build (L208, [1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
