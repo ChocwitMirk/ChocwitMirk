@@ -72,10 +72,10 @@ test('a friend\'s kill counts, and another trainer knows nothing of it', (t) => 
 });
 
 test('the Quest Log and the corner box lead there', () => {
-  const inv = { level: 39, data: {}, L: {} }, row = () => H.huntRows(inv)[0]?.[1];
+  const PAID = { turtles: { s: 2, k: {} } }, inv = { level: 39, data: { townHunts: PAID }, L: {} }, row = () => H.huntRows(inv)[0]?.[1];
   assert.equal(row(), undefined); assert.equal(H.huntStep(inv), null);
   inv.level = 40; assert.match(row(), /^Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra, has a hunt for you. Ask about the scarabs/); assert.equal(H.huntStep(inv), 'Next: a hunt from Anhur the Sentinel'); assert.equal(H.huntStep(inv, 'newisland'), null, 'not before you took it');
-  inv.level = 39; inv.data.townHunts = { scarabs: { s: 1, k: { Scarab: 12 } } }; assert.match(row(), /scarabs 12\/50, ancient scarabs 0\/3/); assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · scarabs 12/50'); assert.equal(H.huntStep(inv), 'Next: slay the scarabs on Kyra');
+  inv.level = 39; inv.data.townHunts = { ...PAID, scarabs: { s: 1, k: { Scarab: 12 } } }; assert.match(row(), /scarabs 12\/50, ancient scarabs 0\/3/); assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · scarabs 12/50'); assert.equal(H.huntStep(inv), 'Next: slay the scarabs on Kyra');
   inv.data.townHunts.scarabs.k.Scarab = 50; assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · ancient scarabs 0/3');
   inv.data.townHunts.scarabs.k['Ancient Scarab'] = 3; assert.match(row(), /^Done\. Go back to Anhur/); assert.equal(H.huntStep(inv, 'newisland'), 'Next: back to Anhur the Sentinel'); assert.equal(H.huntStep(inv), 'Next: back to Anhur the Sentinel');
   inv.data.townHunts.scarabs.s = 2; assert.equal(row(), undefined); assert.equal(H.huntStep(inv), null);
@@ -162,11 +162,11 @@ test('the corner box leads to the hole, and to Kadir from Kyra', () => {
 });
 
 test('the Quest Log names the next hunt before you may take it, one at a time', () => {
-  const inv = { level: 36, data: {}, L: {} }, names = () => H.huntRows(inv, true).map((r) => r[0]);
+  const inv = { level: 36, data: { townHunts: { turtles: { s: 2, k: {} } } }, L: {} }, names = () => H.huntRows(inv, true).map((r) => r[0]);
   assert.deepEqual(H.huntRows(inv), [], 'not for somebody who is still at the first missions'); assert.deepEqual(names(), ["The Scarabs' Tomb"]); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 40 \(now 36\), then ask Anhur the Sentinel, .*about the scarabs\.$/);
   inv.level = 40; assert.deepEqual(names(), ["The Scarabs' Tomb", 'The Pirate Ship']); assert.match(H.huntRows(inv, true)[0][1], /has a hunt for you/); assert.equal(H.huntAhead(inv).lvl, 45);
   // Anhur's second one only once his first is paid
-  inv.level = 46; inv.data.townHunts = { ship: { s: 2 }, graveyard: { s: 2 } }; assert.equal(H.huntAhead(inv), null); inv.data.townHunts.scarabs = { s: 2 }; assert.equal(H.huntAhead(inv), H.TOWN_HUNTS.kings);
+  inv.level = 46; inv.data.townHunts = { turtles: { s: 2 }, ship: { s: 2 }, graveyard: { s: 2 } }; assert.equal(H.huntAhead(inv), null); inv.data.townHunts.scarabs = { s: 2 }; assert.equal(H.huntAhead(inv), H.TOWN_HUNTS.kings);
   inv.level = 60; assert.equal(H.huntAhead(inv), null);
 });
 
@@ -175,11 +175,51 @@ test('Anhur\'s second hunt: a hundred scarabs from level 50, after the first is 
   const ask = () => { a.goTo('newisland', at); a.to(ANHUR, { say: 'hi', open: true }); return a.to(ANHUR, 'scarabs'); }, level = (n) => change(ctx, [a], () => { a.inv.L.exp = expForLevel(n); a.inv.changed(); });
   const row = () => H.huntRows(a.inv).find(([name]) => name === H.TOWN_HUNTS.kings.name)?.[1];
   assert.match(ask(), /50 scarabs and 3 of the ancient/, 'the first one comes first'); assert.equal(row(), undefined);
-  change(ctx, [a], () => { a.inv.data.townHunts = { scarabs: { s: 2, k: {} }, ship: { s: 2, k: {} } }; a.inv.changed(); }); level(49);
+  change(ctx, [a], () => { a.inv.data.townHunts = { turtles: { s: 2, k: {} }, scarabs: { s: 2, k: {} }, ship: { s: 2, k: {} } }; a.inv.changed(); }); level(49);
   assert.match(ask(), /again at level 50/); a.to(ANHUR, 'yes'); assert.equal(a.inv.data.townHunts.kings, undefined); assert.equal(H.huntStep(a.inv), null); level(50);
   assert.match(row(), /has a hunt for you. Ask about the scarabs/); assert.equal(H.huntStep(a.inv), 'Next: a hunt from Anhur the Sentinel');
   assert.match(ask(), /Slay 100 scarabs/); assert.match(a.to(ANHUR, 'yes'), /near the mouth/); assert.deepEqual(a.saved().townHunts.kings, { s: 1, k: {} });
   a.kill('Ancient Scarab', 2); a.kill('Scarab', 99); assert.deepEqual([a.inv.data.townHunts.scarabs, a.inv.data.townHunts.kings], [{ s: 2, k: {} }, { s: 1, k: { Scarab: 99 } }]); assert.equal(H.huntStep(a.inv, 'newisland'), 'Hunt · scarabs 99/100');
   a.kill('Scarab'); const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /A hundred!/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [4000, 40000]);
   assert.match(ask(), /kings sleep/); assert.equal(a.inv.L.exp - exp, 40000, 'once');
+});
+
+test('who can\'t hurt what is hunted is told so: a Druid\'s ice and earth, a Sorcerer\'s fire (F219)', () => {
+  const { MONSTERS } = game['app/data/monsters.js'], { PREY } = game['app/game/kitno.js'], immune = (name, ...what) => what.every((e) => MONSTERS[name].immunities.includes(e));
+  const druid = Object.values(H.TOWN_HUNTS).filter((h) => h.hunt.some(([name]) => immune(name, 'ice', 'earth')));
+  assert.deepEqual(druid.map((h) => h.name), ['The Graveyard'], 'the Zombies');
+  for (const h of druid) assert.match(h.way, /do nothing to a zombie.*A Druid needs a friend, or about 90 charges of Great Fireball/);
+  assert.ok(immune('Dragon', 'fire') && immune('Dragon Lord', 'fire')); assert.match(PREY.dragon.where, /fire does nothing to them.*fire swords.*lava/);
+});
+
+test('F225: Gully sends you after the turtles from level 20, a thornback counts as a tortoise, and it pays once', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 19), GULLY = 'First Mate Gully', at = npcsIn(ctx, 'newisland').get(GULLY), notes = () => a.got.filter((m) => m.t === 'sys').map((m) => m.text);
+  const ask = (w = 'turtles') => { a.goTo('newisland', at); a.to(GULLY, { say: 'hi', open: true }); return a.to(GULLY, w); };
+  assert.match(ask(), /Come back at level 20/); a.to(GULLY, 'yes'); assert.equal(a.inv.data.townHunts, undefined); change(ctx, [a], () => { a.inv.L.exp = expForLevel(20); a.inv.changed(); });
+  assert.match(ask(), /20 tortoises and 10 toads\. Will you go/); assert.match(a.to(GULLY, 'yes'), /ride the giant turtle/);
+  a.kill('Tortoise', 15); a.kill('Thornback Tortoise', 4); assert.match(notes().at(-1), /Turtle Trouble: tortoises 19\/20, toads 0\/10/); assert.match(ask(), /Not yet\. So far: tortoises 19\/20/);
+  a.area = 'lootalulu'; a.kill('Tortoise'); assert.deepEqual(a.saved().townHunts.turtles.k, { Tortoise: 19 }, 'only on Kyra'); a.area = 'newisland';
+  a.kill('Thornback Tortoise', 2); a.kill('Toad', 12); assert.deepEqual(a.saved().townHunts.turtles.k, { Tortoise: 20, Toad: 10 }); assert.equal(notes().at(-1), 'That was the last one. Tell First Mate Gully!');
+  const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /Nobody has been bitten/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [600, 6000]); assert.match(ask(), /as often as you like/); assert.equal(a.inv.L.exp - exp, 6000, 'once');
+  // his other business keeps its words
+  assert.match(ask('pirate ship'), /level 45/); assert.match(ask('quest'), /deed/); assert.match(ask('mission'), /deed/); assert.match(ask('island'), /deed/); assert.match(ask('pirates'), /captain's old helmet/);
+});
+
+test('F225: the way to the turtles is the way there, and enough of them live there', () => {
+  const A = world.get('newisland'), Q = H.TOWN_HUNTS.turtles, pier = MAP_PLACES.find(([, n]) => n === 'Turtle pier'), giant = A.jumps.find((j) => Math.hypot(j.a.x - Q.by[1].x, j.a.z - Q.by[1].z) < 2), ferry = A.jumps.find((j) => Math.hypot(j.a.x - 422, j.a.z + 188) < 2), boat = A.jumps.find((j) => Math.hypot(j.b.x - Q.by[0].x, j.b.z - Q.by[0].z) < 2);
+  assert.ok(giant && ferry && boat); assert.equal(pier[0], 'newisland'); assert.ok(Math.hypot(pier[2][0] - giant.a.x, pier[2][1] - giant.a.z) < 2);
+  const { near } = walk(world, game, 'newisland'), [x0, x1, z0, z1] = Q.there, on = (p) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1;
+  assert.ok(near(giant.a.x, giant.a.z, giant.a.y, 4), 'you can walk to the pier'); assert.ok(on(giant.b) && on(ferry.a) && on(ferry.b) && on(boat.a), 'both islands'); assert.ok(!on(boat.b) && !on(giant.a));
+  const L = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...A }), first = (s) => s.pos[2] < -150, live = (type, f) => L.filter((s) => s.type === type && on({ x: s.pos[0], z: s.pos[2] }) && f(s)).reduce((n, s) => { assert.ok(near(s.pos[0], s.pos[2], s.pos[1], 3), `you can walk to ${s.pos}`); return n + s.count; }, 0);
+  assert.equal(live('Tortoise', first), 5); assert.equal(live('Toad', first), 5); assert.equal(live('Tortoise', (s) => !first(s)), 5); assert.equal(live('Toad', (s) => !first(s)), 3); assert.equal(live('Thornback Tortoise', () => true), 3);
+  // the corner box: first the pier, nothing more on the islands, and back from Pirate Island by its boat
+  const code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function stepWay(task) {'));
+  const at = (x, z) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'townHuntPlace', `${code}; return townHuntWay();`)({ data: { townHunts: { turtles: { s: 1, k: {} } } } }, 'newisland', { pos: { x, y: 3, z } }, (p) => `${p.x},${p.z}`, H.huntPlace);
+  assert.equal(at(71, 226), ' · first to the giant turtle, on the north shore, 87,-274'); assert.equal(at(giant.b.x, giant.b.z), ''); assert.equal(at(ferry.b.x, ferry.b.z), ''); assert.equal(at(352, 131), ' · first to the boat off Pirate Island, 427,50');
+});
+
+test('F225: from level 20 the corner box offers the turtles instead of "reach level 25"', () => {
+  assert.match(page, /const reach = \(n\) => lv < n && \(hunt \|\| townHuntStep\(inv\) \|\|/);
+  const inv = { level: 19, data: {}, L: {} }; assert.equal(H.huntStep(inv), null); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 20 \(now 19\), then ask First Mate Gully, in Kyra's harbour, about the turtles\.$/);
+  inv.level = 20; assert.equal(H.huntStep(inv), 'Next: a hunt from First Mate Gully'); inv.data.townHunts = { turtles: { s: 1, k: {} } }; assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · tortoises 0/20'); assert.equal(H.huntStep(inv), 'Next: thin out the turtles off Kyra');
 });
