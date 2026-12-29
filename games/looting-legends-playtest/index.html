@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.526 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.527 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -18844,7 +18844,7 @@ class ServerNet extends Net {
           if (e.lost) broke = Date.now();
           if (e.code === 'in_use' && broke && ++busy <= BUSY_MAX && !(e.playing && Date.now() - broke > ELSEWHERE_MS)) {   // our own old connection still stands there (see _again)
             this.waits = 'Your connection broke, and the server hasn\'t noticed yet. It lets you in within half a minute.'; await new Promise((r) => setTimeout(r, BUSY_MS));
-          } else if ((e.code === 'network' || e.opened) && (broke ? k < 6 : k < 2 && Date.now() - from < 20000)) {
+          } else if ((e.code === 'network' || e.opened) && (broke ? k < 6 : k < 3 && Date.now() - from < 20000)) {
             k++; if (!e.lost && !e.opened) { this.waits = 'The connection broke. Trying again…'; await new Promise((r) => setTimeout(r, 1500 * k)); }
           } else throw e;
         }
@@ -24491,6 +24491,8 @@ function huntTalk(inv, id, yes) {
   if (s === 2) return { text: H.over };
   if (s === 1) {
     if (!huntReady(inv, id)) return { text: `Not yet. So far: ${huntTally(inv, id)}. ${H.way}` };
+    const low = H.lvl - __M["app/game/kitno.js"].HAND_IN_SLACK;
+    if (inv.level < low) return { text: `Well done! But this reward is for somebody of level ${low} or more. Come back as a class that has it.` };   // H18
     inv.data.townHunts[id].s = 2;
     return { text: H.paid, exp: H.exp, gold: H.gold };
   }
@@ -27093,6 +27095,19 @@ function measure(obj) {
   });
   return box;
 }
+// Every copy of one model in the same pose measures the same, and it takes 5 to 10 ms: each creature that came near made the game stop that long.
+// So only the first copy is measured and the others take its boxes. Kept by the model it is copied from, the clip it stands in and which way it is turned
+const measured = new WeakMap();
+function measureOnce(obj, tpl, clip) {
+  if (!tpl || !clip) return measure(obj);
+  if (!measured.has(tpl)) measured.set(tpl, new Map());
+  const known = measured.get(tpl), key = clip.uuid + ' ' + obj.rotation.y, skins = []; obj.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
+  const was = known.get(key);
+  if (was && was.skins.length === skins.length) { obj.updateMatrixWorld(true); skins.forEach((o, i) => { o.boundingBox = was.skins[i].clone(); }); return was.box.clone(); }
+  const box = measure(obj);
+  if (known.size < 20) known.set(key, { box: box.clone(), skins: skins.map((o) => o.boundingBox.clone()) });
+  return box;
+}
 
 // v0.7.297 (Tim: "the dwarf miner is going to be used for dwarf npcs (just different hair colors)"): hair and beard recoloured.
 // The colour texture's copper-brown (hue 8-32 degrees, mid saturation and brightness: not the light skin, not the dark leather)
@@ -27180,7 +27195,7 @@ async function makeModelFromType(T) {
   const { myTurn, byTurns } = __M["app/view/turns.js"];
   await myTurn();   // F149: a stop between the stages
   mark('measuring ' + (T.file || T.puppet));
-  const box = measure(inner);
+  const box = measureOnce(inner, tpl, first && first.getClip());
   const sz = box.getSize(new THREE.Vector3());
   const s = T.size.h ? T.size.h / Math.max(1e-6, sz.y) : T.size.w / Math.max(1e-6, Math.max(sz.x, sz.z));
   if (!(s > 0) || !Number.isFinite(s) || !Number.isFinite(box.min.y)) throw new Error('model ' + (T.file || T.puppet) + ' has no usable size');
@@ -30167,10 +30182,15 @@ function looseJoints(r, dt, ground) {
   const G = RAG_G * Math.max(1, (r.height || 1) / 1.5);   // a giant's arm has further to go
   const pivot = new THREE.Vector3(), restTip = new THREE.Vector3(), offset = new THREE.Vector3();
   const local = new THREE.Vector3(), base = new THREE.Vector3(), turn = new THREE.Quaternion();
+  // the joints come parent first, so a bone above this one has its last place already: work each out once, not all the way up for every joint
+  const placed = new Set([r.body]), back = new THREE.Matrix4();
+  const put = (o) => { if (o.matrixAutoUpdate) o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); };
+  const place = (o) => { if (placed.has(o)) return; place(o.parent); put(o); placed.add(o); };
   for (const j of r.joints) {
     const {bone, child, tip, velocity} = j;
     bone.quaternion.copy(j.rest);
-    bone.getWorldPosition(pivot); child.getWorldPosition(restTip);
+    place(bone.parent); put(bone);
+    pivot.setFromMatrixPosition(bone.matrixWorld); restTip.copy(child.position).applyMatrix4(bone.matrixWorld);
     const length = restTip.distanceTo(pivot);
     if (length < 0.012) continue;
     const before = tip.clone();
@@ -30180,14 +30200,14 @@ function looseJoints(r, dt, ground) {
     if (floor != null) tip.y = Math.max(tip.y,floor+j.pad);
     offset.subVectors(tip,pivot).clampLength(length,length);
     tip.copy(pivot).add(offset);
-    local.copy(tip); bone.parent.worldToLocal(local).sub(bone.position).normalize();
+    local.copy(tip).applyMatrix4(back.copy(bone.parent.matrixWorld).invert()).sub(bone.position).normalize();
     base.copy(child.position).applyQuaternion(j.rest).normalize();
     turn.setFromUnitVectors(base,local);
     // Keep joints inside a limited cone about the captured pose.
     const angle = 2*Math.acos(Math.min(1,Math.abs(turn.w)));
     if (angle>RAG_CONE) turn.identity().slerp(new THREE.Quaternion().setFromUnitVectors(base,local),RAG_CONE/angle);
     bone.quaternion.premultiply(turn);
-    child.getWorldPosition(tip);
+    put(bone); placed.add(bone); tip.copy(child.position).applyMatrix4(bone.matrixWorld);
     velocity.subVectors(tip,before).multiplyScalar(Math.exp(-RAG_DAMP*step)/step).clampLength(0,RAG_VMAX * G / RAG_G);
   }
 }
@@ -30232,14 +30252,35 @@ function restPick(body, animal = false) {
 /** where those points are now, in the body's own frame */
 function restPoints(body, pick) {
   body.parent?.updateWorldMatrix(true, false); body.updateMatrixWorld(true);   // not updateWorldMatrix(true, true): a skinned mesh doesn't hear of that one
-  const inv = new THREE.Matrix4().copy(body.matrixWorld).invert();
-  return pick.map(([o, i, limb]) => { const v = new THREE.Vector3(); if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); v.limb = limb; return v; });
+  // the same as getVertexPosition, but every bone is worked out once and not again for each of the 260 points: a fight has many bodies falling at once
+  const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(), seen = new Map();
+  return pick.map((at) => {
+    const [o, i, limb] = at, v = new THREE.Vector3(); v.limb = limb;
+    let m = seen.get(o); if (!m) seen.set(o, m = { out: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), bones: [] });
+    if (o.isSkinnedMesh && o.geometry.morphAttributes.position) return o.getVertexPosition(i, v).applyMatrix4(m.out);
+    if (!o.isSkinnedMesh) return v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(m.out);
+    const S = at[3] || (at[3] = skinOf(o, i)), { p } = S;
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < S.w.length; k++) {
+      const w = S.w[k], b = S.b[k], e = (m.bones[b] || (m.bones[b] = new THREE.Matrix4().multiplyMatrices(o.skeleton.bones[b].matrixWorld, o.skeleton.boneInverses[b]))).elements;
+      x += w * (e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12]); y += w * (e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]); z += w * (e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]);
+    }
+    return v.set(x, y, z).applyMatrix4(o.bindMatrixInverse).applyMatrix4(m.out);
+  });
+}
+/** one point of a skinned shape: where it is with the body at rest, and which bones carry it how much */
+function skinOf(o, i) {
+  const A = o.geometry.attributes, S = { p: new THREE.Vector3().fromBufferAttribute(A.position, i).applyMatrix4(o.bindMatrix), b: [], w: [] };
+  for (let k = 0; k < 4; k++) { const w = A.skinWeight.getComponent(i, k); if (w) { S.w.push(w); S.b.push(A.skinIndex.getComponent(i, k)); } }
+  return S;
 }
 /** how far up a body turned like this must go to lie on the ground, and the heights of its points. Its arms and legs don't hold it up, unless `limbs` */
 function restLift(points, q, limbs = false, share = 1) {
   const a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x);
-  const all = points.map((p) => a * p.x + b * p.y + c * p.z), y = Float32Array.from(all.filter((_, i) => limbs || !points[i].limb)).sort();
-  let low = y[Math.floor(y.length * REST_SINK)] || 0;
+  const all = new Float64Array(points.length), some = new Float32Array(points.length); let n = 0;
+  for (let i = 0; i < points.length; i++) { const p = points[i]; all[i] = a * p.x + b * p.y + c * p.z; if (limbs || !p.limb) some[n++] = all[i]; }
+  const y = some.subarray(0, n).sort();
+  let low = y[Math.floor(n * REST_SINK)] || 0;
   if (share < 1) low = Math.min(low, Float32Array.from(all).sort()[Math.floor(all.length * share)]);
   return { lift: -low, all };
 }
@@ -30268,8 +30309,9 @@ function fallPlan(r, points) {
   const animal = onSide(r), blow = animal ? side : FACE_UP.test(r.type.file || '') ? Math.PI : Math.atan2(d[1], d[0]), step = Math.PI / (animal ? 40 : 8), turn = new THREE.Quaternion(), h = r.height || 1;
   let best = null;
   for (let k = animal ? -5 : -8; k < (animal ? 6 : 8); k++) for (const target of [1.35, 1.57, 1.75]) {
-    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn), false, HEAVY[r.type.file]), y = all.sort((a, b) => a - b), n = y.length;
-    const middle = y.reduce((a, b) => a + Math.abs(b + lift), 0) / n, top = y[Math.floor(n * 0.96)] + lift;
+    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn), false, HEAVY[r.type.file]), y = all.sort(), n = y.length;
+    let sum = 0; for (let i = 0; i < n; i++) sum += Math.abs(y[i] + lift);
+    const middle = sum / n, top = y[Math.floor(n * 0.96)] + lift;
     const cost = middle + 0.8 * top + h * ((animal ? 0.004 : 0.025) * Math.abs(k) + 0.05 * Math.abs(target - 1.57));
     if (!best || cost < best.cost) best = { cost, dir, target };
   }
@@ -30294,7 +30336,7 @@ function bodyFall(r,dt) {
   fallTurn(spin.dir, spin.angle, r.body.quaternion);
   // on the ground with its own shape; one that floated, or whose legs give way, comes down to it
   const points = restPoints(r.body, spin.pick), legs = 1 - THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.3, 1);   // it still stands on its legs as it starts to fall
-  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion, false, HEAVY[r.type.file]).lift, restLift(points, r.body.quaternion, true).lift, legs);
+  const trunk = restLift(points, r.body.quaternion, false, HEAVY[r.type.file]).lift, lift = legs ? THREE.MathUtils.lerp(trunk, restLift(points, r.body.quaternion, true).lift, legs) : trunk;
   spin.drop += 9.8*step; spin.y -= spin.drop*step;
   if (spin.y <= lift) { spin.y = lift; spin.drop = 0; }
   r.body.position.y = spin.y;
@@ -49719,7 +49761,7 @@ const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7:
 
 // The first five come one after the other. From the sixth on each has an id and a level (F215, CM's yes to the plan in server/handoff/F174.md):
 // a save remembers those by id, so new ones can come in between and nobody loses their place. s.m stays the number of missions finished
-const LADDER = 5;
+const LADDER = 5, HAND_IN_SLACK = 3;   // levels
 const MISSIONS = [
   { kill: [['rat', 10], ['spider', 5]], exp: 200, gold: 50 },
   { kill: [['wolf', 10], ['goblin', 5]], exp: 600, gold: 100 },
@@ -49812,6 +49854,9 @@ class KillingInTheNameOf {
       return { text: lone(m) ? 'Good, come back when it is dead. If you don\'t know where it lives, ask me "where".' : 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: lone(m) ? [] : ['grizzly_come_back'] };
     }
     if (!this.done()) return { text: lone(m) ? `The ${PREY[m.kill[0][0]].one} is still alive.` : "You didn't kill them all.", voice: lone(m) ? [] : ['grizzly_not_all'], note: this.progress() };
+    // H18: the class that hands it in gets the experience, so it needs the mission's level too: no reward of a level 50 Knight's kills for a level 8 Druid.
+    // Whoever lost a level or two by dying since they took it still gets it
+    if (m.lvl - HAND_IN_SLACK > this.level()) return { text: `Well done! But this reward is for somebody of level ${m.lvl - HAND_IN_SLACK} or more. Come back as a class that has it.`, voice: [] };
     const reward = { exp: m.exp, gold: m.gold };
     if (m.id) { this.s.did = [...this.did, m.id]; delete this.s.on; }
     this.s.m++; this.s.active = false; this.s.count = {}; this.save();
@@ -49819,7 +49864,7 @@ class KillingInTheNameOf {
   }
 }
 
-return { get PREY() { return PREY; }, get MISSIONS() { return MISSIONS; }, get KillingInTheNameOf() { return KillingInTheNameOf; } };
+return { HAND_IN_SLACK, get PREY() { return PREY; }, get MISSIONS() { return MISSIONS; }, get KillingInTheNameOf() { return KillingInTheNameOf; } };
 })();
 
 // ===== app/game/zones.js
@@ -50002,6 +50047,16 @@ function standAt(world, x, z, opts = {}, out = {}) {
 }
 
 /** The nearest good place to stand, searching outward from (x, z). Always returns somewhere. */
+/** H19: the ground at (x, z), or the floor somebody built on it, but never a roof or a ceiling they built overhead */
+function groundUnderRoof(world, x, z) {
+  const g = world.terrainHeight(x, z);
+  for (let top = 50, i = 0; i < 40; i++) {
+    const s = world.surfaceAt(x, z, top), b = s.src;
+    if (!b || b.tag !== 'build' || !b.min || b.min[1] < g + 1.5) return s.h > -1e3 ? s.h : g;
+    top = b.min[1] - 0.001;
+  }
+  return g;
+}
 function findStandSpot(world, x, z, opts = {}) {
   const maxR = opts.maxR || 60;
   // the preferred spot uses the given height; the search around it uses the ground there
@@ -50038,7 +50093,7 @@ function outsideZone(world, area, x, z, opts = {}) {
   return findStandSpot(world, s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, { ...opts, area, notSafe: true, maxR: 40 });
 }
 
-return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get HOUSES() { return HOUSES; }, get PEACEFUL() { return PEACEFUL; }, get TEMPLES() { return TEMPLES; }, get TEMPLE_R() { return TEMPLE_R; }, get nearestTemple() { return nearestTemple; }, get houseAt() { return houseAt; }, get protectedAt() { return protectedAt; }, get noFightAt() { return noFightAt; }, get resumeSpot() { return resumeSpot; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
+return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get HOUSES() { return HOUSES; }, get PEACEFUL() { return PEACEFUL; }, get TEMPLES() { return TEMPLES; }, get TEMPLE_R() { return TEMPLE_R; }, get nearestTemple() { return nearestTemple; }, get houseAt() { return houseAt; }, get protectedAt() { return protectedAt; }, get noFightAt() { return noFightAt; }, get resumeSpot() { return resumeSpot; }, get groundUnderRoof() { return groundUnderRoof; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
 // ===== app/game/lava-edge.js
@@ -50661,15 +50716,17 @@ class Build {
   }
 
   // ---------------------------------------------------------------- area
-  attach(world, group, key) {
+  /** early (H19): the page is still starting and stands on the stand-in island, before the map's land is there. Nothing is judged by that
+   *  ground: stairs, pillars, fences and beds that stand on the ground fell at every start, and were gone for good. The real land attaches again */
+  attach(world, group, key, early = false) {
     this.setActive(false);
     this.world = world; this.group = group; this.key = key; this.pieces = [];
     this.root = new THREE.Group(); this.root.name = 'buildings'; group.add(this.root);
     this.together = new Together(this.root);
     this.seedNodes();
     for (const s of this.data[key] || []) this.addPiece({ ...s }, false);
-    { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
-    this.fell = this.settle(); this.decayAt = performance.now() / 1000 + 5;
+    if (!early) { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
+    this.fell = early ? 0 : this.settle(); this.decayAt = early ? Infinity : performance.now() / 1000 + 5;
     this.plotMarks();
   }
   // green flags around each build plot in the main world
@@ -52523,6 +52580,17 @@ const THICK = { wall_stone: 0.55, wall_wood: 0.4, wall_frame: 0.45, rail_stone: 
 // opts.hasAsset(assetId): true when the game has the editor's own model for that asset (view/editor-objects.js).
 // Those objects go to meta.editorObjects and are drawn with the editor's model; anything else gets a simple stand-in.
 const BAZAAR_LAMPS = [[-229.5, -20.8], [-237.2, -10.8], [-245.3, -21], [-253.2, -10.8], [-261.2, -20.2], [-269.2, -10.8]];
+// F216: more street lamps where F201 found nobody can be found at midnight: [x, z, and how high the pier's deck is, where it stands on one].
+// Only by people, ships and the bridge between two towns: the wilds stay dark (Freddy: "i like the dark because it helps make the light spell more usefull")
+const MORE_LAMPS = {
+  kyra: [[-165, -18.7], [-138, -18.6],              // both ends of the drawbridge
+    [23.5, 181.5], [38.5, 182.3],                   // the shopping street: Marlo, Scarlet Anne, Coralie, Horace and the depot
+    [72.6, 254.5, 1.64],                             // the ship to Lootalulu
+    [8, -162.5]],                                   // Grizzly Adams
+  lootalulu: [[-276, -187], [-287.5, -181.5],       // Svargrond: Ylva and the bank, Hjalmar and the depot
+    [-304, 7], [401.5, 87],                           // Master Corvin in Venore, Kadir in Darashia
+    [-291, -126, 2]],                           // the ferry at the redwoods
+};
 /**
  * Rows set out a little too wide on the maps: the wall round Kyra's desert city had a gap of 80 cm after every piece on two of
  * its sides, a landing stage there had gaps in its floor, and Carlin's wall stopped 2 m short of its gate, on both sides.
@@ -52838,7 +52906,9 @@ function* cmworldSteps(d, opts = {}) {
   closeGaps(out); moveApart(out);
   yield;
   // F179: at night nobody found the traders at Kyra's pyramid bazaar: street lamps between the tents, left and right in turn
-  if (out.libraryObjects.some((o) => o.lib === 'newisland_bazaar_tent')) for (const [x, z] of BAZAAR_LAMPS) out.itemProps.push({ id: 1479, name: 'Street Lamp', position: [x, height(x, z), z], rotation: [0, 0, 0], scale: [1, 1, 1], collision: 'box' });
+  const kyra = out.libraryObjects.some((o) => o.lib === 'newisland_bazaar_tent'), lamps = kyra ? [...BAZAAR_LAMPS, ...MORE_LAMPS.kyra] : d.meta && d.meta.name === 'Lootalulu' ? MORE_LAMPS.lootalulu : [];
+  for (const [x, z, y = height(x, z)] of lamps) out.itemProps.push({ id: 1479, name: 'Street Lamp', position: [x, y, z], rotation: [0, 0, 0], scale: [1, 1, 1], collision: 'box' });
+  for (const o of out.itemProps) if (o.name === 'Pier Lamp' && o.position[1] < -1) o.position = [85.7, 1.44, -271];   // F216: the turtle ferry's lamp stood on the sea floor beside its pier
   const sp = (d.objects || []).find((o) => o.assetId === 'gameplay.spawn');
   const spx = sp ? sp.position[0] : 0, spz = sp ? sp.position[2] : 0;
   const creatures = new Map((d.creatures || []).map(c=>[c.id,c.name]));
@@ -53038,7 +53108,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.526';   // v0.7.526: the spells Light and Great Light, brighter lamps and fires, your highest class level counts, killing an attacker shuts no doors
+const VERSION = '0.7.527';   // v0.7.527: three quests for level 25 to 40, eleven more lamps, lighter fights, stairs that stay after a reload
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -58088,14 +58158,14 @@ class OnlineLogin {
     try {
       const i = this.info = await this.net.api('GET', '/api/info');
       if (i.protocol !== 1) { this._say('This server and this game are different versions. Reload the page to get the newest game.'); }
-      if (el()) el().innerHTML = `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`;
+      if (el()) el().innerHTML = this._about(i);
       this._moved(i.movedTo);
-      if (again && !this.busy) this._say('');
+      if (again && !this.busy && (this.box.querySelector('.err') || {}).textContent === again) this._say('');   // L181: only its own words, not what came of the last button
       const j = this.box.querySelector('[data-join]'); if (j) { j.hidden = !i.passwordRequired; j.querySelector('input').required = !!i.passwordRequired; }
     } catch (e) {   // L172: asks again as long as this form is open. The field for the join password comes with the answer
       if (!form || el() !== form) return;
       if (!this.busy) this._say(e.message);
-      setTimeout(() => { if (el() === form) this._info(true); }, 3000);
+      setTimeout(() => { if (el() === form) this._info(e.message); }, 3000);
     }
   }
   /** L121: this server has a new address (moved_to in server.ini). Not said on the server's own computer or at home, where nothing moved */
@@ -58108,9 +58178,12 @@ class OnlineLogin {
     p.querySelector('button').onclick = () => { location.href = u.origin + '/' + window.__LL_ONLINE.carry(); };
     w.after(p);
   }
-  _where() { return `<p class="who where"><b>${esc(this.net.addr.name || 'Server')}</b></p>`; }
+  _about(i) { return `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`; }
+  /** L181: what the server told already stands there at once, and before that its place is kept: the answer came a moment later and pushed the buttons
+   *  away from under the mouse, so a click on "Log In" or "Enter Game" went beside it */
+  _where() { return `<p class="who where">${this.info ? this._about(this.info) : `<b>${esc(this.net.addr.name || 'Server')}</b><span style="flex-basis:100%">&nbsp;</span>`}</p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
-  _join() { return '<label data-join hidden>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"></label>'; }
+  _join() { const on = this.info && this.info.passwordRequired; return `<label data-join${on ? '' : ' hidden'}>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"${on ? ' required' : ''}></label>`; }
 
   // ---------- log in
   login() {
@@ -58399,7 +58472,7 @@ const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge, shore } = __M["app/game/lava-edge.js"];
-const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, protectedAt, noFightAt, nearestTemple, TEMPLES, TEMPLE_R, houseAt, PEACEFUL, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
+const { findStandSpot, resumeSpot, groundUnderRoof, inSafeZone, inNoPvpZone, protectedAt, noFightAt, nearestTemple, TEMPLES, TEMPLE_R, houseAt, PEACEFUL, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
 const { deadlyAhead, floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, overboard, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
@@ -61872,7 +61945,7 @@ async function switchArea(key, at = null, again = false) {
   library.then((r) => { if (Object.keys(r.missing).length) console.warn('World Editor pack/imported models that could not be drawn (magenta stand-ins):', r.missing); }).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
   sky.capture({ sun, group: areaGroup });
   spawnAreaNpcs(key);
-  build.attach(world, areaGroup, key);
+  build.attach(world, areaGroup, key, onStandIn());
   attachWorldSystems(key);
   debugGroup.visible = state.collision;
   ctrl.world = world; rig.world = world;
@@ -63021,7 +63094,7 @@ build.homeBuildAllowed = (z) => starterShore(z);
 }; }
 build.onGone = thingsFall;
 build.ready = () => hud.started && !menu.open && !invUI.open && !npcs.talking && !health.dead;
-build.attach(world, areaGroup, areaKey);
+build.attach(world, areaGroup, areaKey, onStandIn());   // H19
 menu.ctx.build = build;
 menu.ctx.sky = sky;   // v0.7.26: the Lab tab's Day & night section only shows with the sky (it was never passed in)
 menu.ctx.daySeconds = daySeconds; menu.ctx.playClock = () => clock.now();   // v0.7.25: the developer window's time-of-day slider
@@ -67428,7 +67501,7 @@ let oracle = null, oracleChoosing=false;
 function placeHomeLandmarks() {
   const C = (world.plan || ISLAND_PLAN).coop, fire = farm.heaters.find((h) => h.kind === 'campfire');
   const put = (id, x, z, face, half) => {
-    const m = makeLandmark(id), y = world.surfaceAt(x, z, 50).h;
+    const m = makeLandmark(id), y = groundUnderRoof(world, x, z);   // H19: not on the roof of a house built round it, out of reach
     m.position.set(x, y, z); m.rotation.y = face; areaGroup.add(m);
     world.addBox(x - half, y, z - half, x + half, y + LANDMARKS[id].h, z + half, { color: 'none', tag: 'landmark' }); world._grid = null;
     return { x, z, y, m };
@@ -69056,7 +69129,7 @@ net = new (ONLINE ? ServerNet : Net)({
     if (build.root && build.root.parent) build.root.parent.remove(build.root);
     if (shared) { if (!build._ownData) build._ownData = build.data; build.data = JSON.parse(JSON.stringify(shared)); }
     else if (build._ownData) { build.data = build._ownData; build._ownData = null; }
-    build.attach(world, areaGroup, areaKey);
+    build.attach(world, areaGroup, areaKey, onStandIn());
   },
   readPad: () => input.readPad(), onPad: () => input.device === 'gamepad',
   relock: () => { if (!TOUCH && hud.started && !mouseBusy()) input.requestLock(); },   // L170: not over a note or the backpack: they were left there with nothing to click them with
