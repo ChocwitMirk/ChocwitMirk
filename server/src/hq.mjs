@@ -262,7 +262,7 @@ function helmetKilled(ctx, creature, killer) {
 const hunts = (ctx) => ctx.game['app/game/town-hunts.js'];
 /** the answer of whoever gives it, inside a change() */
 function huntTalk(ctx, session, name, topic) {
-  const inv = inventoryOf(ctx, session), id = topic.slice(8).replace(/-yes$/, ''), H = hunts(ctx).TOWN_HUNTS[id];
+  const inv = inventoryOf(ctx, session), id = hunts(ctx).huntNow(inv, topic.slice(8).replace(/-yes$/, '')), H = hunts(ctx).TOWN_HUNTS[id];
   if (H?.who !== name) return null;
   const r = hunts(ctx).huntTalk(inv, id, topic.endsWith('-yes'));
   if (r.exp) {

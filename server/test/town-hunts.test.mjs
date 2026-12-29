@@ -1,4 +1,4 @@
-// The hunts that townspeople give (F215, app/game/town-hunts.js): Anhur the Sentinel's, in the scarabs' tomb on Kyra.
+// The hunts that townspeople give (F215 and F217, app/game/town-hunts.js): Anhur the Sentinel's in the scarabs' tomb and First Mate Gully's on the pirates' ship.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,6 +11,7 @@ import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { messages as talking, npcsIn, start as startNpcs } from '../src/npcs.mjs';
 import { messages as buttons, start as startHq } from '../src/hq.mjs';
+import { walk } from './reachable.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
 const { MAP_PLACES } = game['app/data/npcs.js'], { expForLevel } = game['app/game/inventory.js'], H = game['app/game/town-hunts.js'];
@@ -81,7 +82,7 @@ test('the Quest Log and the corner box lead there', () => {
 });
 
 test('the way he describes is the way there, and enough scarabs live in the tomb', (t) => {
-  const { ctx } = server(t), at = npcsIn(ctx, 'newisland').get(ANHUR), A = world.get('newisland'), door = Object.values(A.meta.caveWays).find((w) => w.link === 'ni-scarab-tombs').a, rats = Object.values(A.meta.caveWays).find((w) => w.link === 'ni-desert-cave').a, by = S.by;
+  const { ctx } = server(t), at = npcsIn(ctx, 'newisland').get(ANHUR), A = world.get('newisland'), door = Object.values(A.meta.caveWays).find((w) => w.link === 'ni-scarab-tombs').a, rats = Object.values(A.meta.caveWays).find((w) => w.link === 'ni-desert-cave').a, by = S.by[0];
   assert.ok(Math.hypot(door[0] - S.x, door[1] - S.z) < 2); assert.ok(Math.abs(at.z - by.z - 180) < 15 && by.x > at.x && Math.abs(by.x - S.x - 300) < 10 && by.z < rats[1] && Math.hypot(by.x - rats[0], by.z - rats[1]) < 50, 'past the rat cave');
   // the two straight legs can be walked, and the straight line from him can't
   const w = A.world, { stepHeight: UP, maxSlopeDeg } = game['app/sim/config.js'].MOVE;
@@ -97,4 +98,79 @@ test('the corner box shows the way round the bazaar\'s hill', () => {
   const code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function stepWay(task) {'));
   const at = (x, z, y = 5) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'townHuntPlace', `${code}; return townHuntWay();`)({ data: { townHunts: { scarabs: { s: 1, k: {} } } } }, 'newisland', { pos: { x, y, z } }, (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`, H.huntPlace);
   assert.equal(at(-252, -15), ' · first to the rat cave, north of the bazaar, 185 m'); assert.equal(at(-214, -190), ' · 297 m'); assert.equal(at(-505, -188), ''); assert.equal(at(-505, -163, -7), '', 'in the tomb');
+});
+
+test('Gully sends you to the pirates\' ship from level 45', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 44), GULLY = 'First Mate Gully', at = npcsIn(ctx, 'newisland').get(GULLY), notes = () => a.got.filter((m) => m.t === 'sys').map((m) => m.text);
+  const ask = (w = 'pirate ship') => { a.goTo('newisland', at); a.to(GULLY, { say: 'hi', open: true }); return a.to(GULLY, w); };
+  assert.match(ask(), /Come back at level 45/); change(ctx, [a], () => { a.inv.L.exp = expForLevel(45); a.inv.changed(); });
+  assert.match(ask(), /10 Corsairs and 5 Buccaneers\. Will you go/); assert.match(a.to(GULLY, 'yes'), /giant turtle, then the turtle ferry, then the boat/);
+  a.kill('Pirate Corsair', 9); a.kill('Pirate Marauder'); assert.match(notes().at(-1), /The Pirate Ship: Corsairs 9\/10, Buccaneers 0\/5/); a.kill('Pirate Corsair'); a.got.length = 0; a.kill('Pirate Buccaneer', 5); assert.equal(notes().at(-1), 'That was the last one. Tell First Mate Gully!');
+  const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /Not a sail in sight/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [3000, 30000]); assert.match(ask(), /as often as you like/); assert.equal(a.inv.L.exp - exp, 30000, 'once');
+  // his other business keeps its words
+  assert.match(ask('helmet'), /secret/); assert.match(ask('chart'), /deed/); assert.match(ask('sail'), /Sail where/); assert.match(ask('pirates'), /secret/);
+});
+
+test('the way to the pirates\' ship is the way there', (t) => {
+  const { ctx } = server(t), at = npcsIn(ctx, 'newisland').get('First Mate Gully'), A = world.get('newisland'), P = H.TOWN_HUNTS.ship, camp = game['app/game/old-helmet.js'].OLD_HELMET, piers = A.jumps.map((j) => j.a);
+  for (const by of P.by) assert.ok(piers.some((p) => Math.hypot(p.x - by.x, p.z - by.z) < 2), by.name);
+  assert.ok(Math.abs(at.z - P.by[2].z - 500) < 20); assert.ok(Math.abs(Math.hypot(camp.x - P.x, camp.z - P.z) - 90) < 5 && P.x < camp.x);
+  const L = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...A }), live = (type) => L.filter((s) => s.type === type && Math.hypot(s.pos[0] - P.x, s.pos[2] - P.z) < 25), { near } = walk(world, game, 'newisland');
+  assert.equal(live('Pirate Corsair').reduce((n, s) => n + s.count, 0), 7); assert.equal(live('Pirate Buccaneer').reduce((n, s) => n + s.count, 0), 2);
+  for (const s of [...live('Pirate Corsair'), ...live('Pirate Buccaneer')]) assert.ok(near(s.pos[0], s.pos[2], s.pos[1], 2), `you can walk to ${s.pos}`);
+  // where each boat puts you ashore the corner box names the next one
+  const names = (x, z) => P.by.find(({ from: f }) => x > f[0] && x < f[1] && z > f[2] && z < f[3])?.name || 'the ship';
+  const to = (from) => A.jumps.find((j) => Math.hypot(j.a.x - from.x, j.a.z - from.z) < 2).b;
+  assert.equal(names(at.x, at.z), 'the giant turtle, on the north shore'); const b1 = to(P.by[2]); assert.equal(names(b1.x, b1.z), 'the turtle ferry'); const b2 = to(P.by[0]); assert.equal(names(b2.x, b2.z), 'the boat to Pirate Island'); const b3 = to(P.by[1]); assert.equal(names(b3.x, b3.z), 'the ship');
+});
+
+test('with two hunts at once the corner box shows the one to finish first', () => {
+  const inv = { level: 45, data: { townHunts: { scarabs: { s: 1, k: { Scarab: 50, 'Ancient Scarab': 3 } }, ship: { s: 1, k: {} } } }, L: {} };
+  assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · Corsairs 0/10'); assert.equal(H.huntStep(inv), 'Next: fight the pirates\' ship off Kyra'); assert.equal(H.huntPlace(inv, 'newisland'), H.TOWN_HUNTS.ship);
+  inv.data.townHunts.ship.s = 2; assert.equal(H.huntStep(inv, 'newisland'), 'Next: back to Anhur the Sentinel'); inv.data.townHunts = { ship: { s: 1, k: {} } }; assert.equal(H.huntStep(inv), 'Next: fight the pirates\' ship off Kyra', 'the one you took, not the one you could take');
+});
+
+test('Kadir sends you to the graveyard from level 50', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 49), KADIR = 'Kadir the Blade', at = npcsIn(ctx, 'lootalulu').get(KADIR), notes = () => a.got.filter((m) => m.t === 'sys').map((m) => m.text);
+  const ask = (w = 'graveyard') => { a.goTo('lootalulu', at); a.to(KADIR, { say: 'hi', open: true }); return a.to(KADIR, w); };
+  assert.match(ask(), /Come back at level 50/); change(ctx, [a], () => { a.inv.L.exp = expForLevel(50); a.inv.changed(); });
+  assert.match(ask(), /20 skeletons and 10 zombies\. Will you do it/); assert.match(a.to(KADIR, 'yes'), /a hole in the desert/);
+  a.kill('Skeleton', 25); a.kill('Zombie', 9); assert.match(notes().at(-1), /The Graveyard: skeletons 20\/20, zombies 9\/10/); a.kill('Zombie'); assert.equal(notes().at(-1), 'That was the last one. Tell Kadir the Blade!');
+  const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /He rests/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [4000, 40000]); assert.match(ask(), /you know the way/); assert.equal(a.inv.L.exp - exp, 40000, 'once');
+  assert.match(ask('training'), /Stand at a station/, 'and he is still a trainer');
+});
+
+test('the graveyard is an island: the tunnel from the desert is the way there', (t) => {
+  const { ctx } = server(t), at = npcsIn(ctx, 'lootalulu').get('Kadir the Blade'), A = world.get('lootalulu'), G = H.TOWN_HUNTS.graveyard, hole = A.jumps.find((j) => Math.hypot(j.a.x - G.x, j.a.z - G.z) < 2), crypt = A.jumps.find((j) => j.a.x > G.there[0] && j.a.x < G.there[1] && j.a.z > G.there[2] && j.a.z < G.there[3]);
+  assert.ok(hole && crypt); assert.ok(Math.abs(at.x - G.x - 105) < 8 && Math.abs(G.z - at.z - 125) < 8, `${at.x - G.x} west, ${G.z - at.z} south`);
+  assert.ok(Math.abs(Math.hypot(crypt.b.x - hole.b.x, crypt.b.z - hole.b.z) - 160) < 12 && crypt.b.x > hole.b.x && crypt.b.z > hole.b.z, 'south-east');
+  const live = (type) => game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'lootalulu', ...A }).filter((s) => s.type === type && s.pos[0] > G.there[0] && s.pos[2] > G.there[2] && s.pos[2] < G.there[3]).reduce((n, s) => n + s.count, 0);
+  assert.equal(live('Skeleton'), 5); assert.equal(live('Zombie'), 4); assert.equal(live('Necromancer'), 1);
+  // on foot from the hole to the stairs in the crypt and to the graves; and without the hole there is no way
+  const grave = [(G.there[0] + G.there[1]) / 2 - 8, 302], y = A.world.surfaceAt(...grave, 50).h, all = A.jumps.slice();
+  try {
+    A.jumps.length = 0; A.jumps.push(...all.filter((j) => j !== crypt)); const down = walk(world, game, 'lootalulu'); assert.ok(down.near(crypt.b.x, crypt.b.z, crypt.b.y, 2)); assert.ok(!down.near(...grave, y, 1.5));
+    A.jumps.length = 0; A.jumps.push(...all.filter((j) => j !== hole)); assert.ok(!walk(world, game, 'lootalulu').near(...grave, y, 1.5));
+  } finally { A.jumps.length = 0; A.jumps.push(...all); }
+});
+
+test('the corner box leads to the hole, and to Kadir from Kyra', () => {
+  const code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function mainlandStep() {'));
+  const at = (areaKey, x, z, task, y = 5) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'wayThere', 'townHuntPlace', 'npcs', 'TRAINERS', `${code}; return stepWay(${JSON.stringify(task)});`)({ data: { townHunts: { graveyard: { s: 1, k: {} } } } }, areaKey, { pos: { x, y, z } }, (p) => `${p.x},${p.z}`, (p) => p.name, H.huntPlace, { list: areaKey === 'newisland' ? [{ name: 'First Mate Gully', x: 61, z: 236 }] : [{ name: 'Kadir the Blade', x: 405, z: 92 }] }, []);
+  assert.equal(at('lootalulu', 405, 100, 'Hunt · skeletons 0/20'), ' · 300,218'); assert.equal(at('lootalulu', 430, 300, 'Hunt · skeletons 0/20', 11), '', 'among the graves'); assert.equal(at('lootalulu', 340, 250, 'Hunt · skeletons 0/20', -11), '', 'in the tunnel');
+  assert.equal(at('lootalulu', 405, 100, 'Next: back to Kadir the Blade'), ', Kadir the Blade'); assert.equal(at('newisland', 0, 0, 'Next: a hunt from Kadir the Blade'), ' on Lootalulu, by ship from the harbour, First Mate Gully');
+});
+
+test('Anhur\'s second hunt: a hundred scarabs from level 50, after the first is paid', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 50), at = npcsIn(ctx, 'newisland').get(ANHUR);
+  const ask = () => { a.goTo('newisland', at); a.to(ANHUR, { say: 'hi', open: true }); return a.to(ANHUR, 'scarabs'); }, level = (n) => change(ctx, [a], () => { a.inv.L.exp = expForLevel(n); a.inv.changed(); });
+  const row = () => H.huntRows(a.inv).find(([name]) => name === H.TOWN_HUNTS.kings.name)?.[1];
+  assert.match(ask(), /50 scarabs and 3 of the ancient/, 'the first one comes first'); assert.equal(row(), undefined);
+  change(ctx, [a], () => { a.inv.data.townHunts = { scarabs: { s: 2, k: {} }, ship: { s: 2, k: {} } }; a.inv.changed(); }); level(49);
+  assert.match(ask(), /again at level 50/); a.to(ANHUR, 'yes'); assert.equal(a.inv.data.townHunts.kings, undefined); assert.equal(H.huntStep(a.inv), null); level(50);
+  assert.match(row(), /has a hunt for you. Ask about the scarabs/); assert.equal(H.huntStep(a.inv), 'Next: a hunt from Anhur the Sentinel');
+  assert.match(ask(), /Slay 100 scarabs/); assert.match(a.to(ANHUR, 'yes'), /near the mouth/); assert.deepEqual(a.saved().townHunts.kings, { s: 1, k: {} });
+  a.kill('Ancient Scarab', 2); a.kill('Scarab', 99); assert.deepEqual([a.inv.data.townHunts.scarabs, a.inv.data.townHunts.kings], [{ s: 2, k: {} }, { s: 1, k: { Scarab: 99 } }]); assert.equal(H.huntStep(a.inv, 'newisland'), 'Hunt · scarabs 99/100');
+  a.kill('Scarab'); const gold = a.inv.gold, exp = a.inv.L.exp; assert.match(ask(), /A hundred!/); assert.deepEqual([a.inv.gold - gold, a.inv.L.exp - exp], [4000, 40000]);
+  assert.match(ask(), /kings sleep/); assert.equal(a.inv.L.exp - exp, 40000, 'once');
 });

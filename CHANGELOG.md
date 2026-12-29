@@ -1,3 +1,16 @@
+## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
+By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
+- **Five more quests** (F217, [1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383), which holds [1379](https://github.com/ChocwitMirk/ChocwitMirk/pull/1379) to [1382](https://github.com/ChocwitMirk/ChocwitMirk/pull/1382)): the pirates' ship from level 45 (30,000 experience, 3,000 gold), the graveyard from level 50 (40,000 and 4,000), the scarabs' tomb again from level 50, which a Druid can do alone (40,000 and 4,000), the wyrms from level 55 (50,000 and 5,000), and dragons and dragon lords from level 60 (60,000 and 6,000). The Quest Log and the corner box lead there.
+- **Hard ones**, by a script alone: the Sorcerer died on the pirates' ship, the Druid in the graveyard, the Knight at the dragons. A friend helps.
+- **The map comes before your outfit** on a first visit to Lootalulu, Kyra or Settler's Isle: about 6 seconds sooner on a slow line, and your outfit a few seconds later ([1378](https://github.com/ChocwitMirk/ChocwitMirk/pull/1378)).
+- **On CM's server a broken line** no longer ends on the browser's own error page: the first piece of the page is small, and the rest is asked for again (L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
+- **A friend's light orb** shrinks as its time runs out. It disappeared at half time before (L185, [1377](https://github.com/ChocwitMirk/ChocwitMirk/pull/1377)).
+- **A campfire under a roof** stays on the ground after a reload ([1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- Reports: the first three quests online, every kill counted and each paid once ([1367](https://github.com/ChocwitMirk/ChocwitMirk/pull/1367)); Druid and Ranger at level 20 to 30 ([1385](https://github.com/ChocwitMirk/ChocwitMirk/pull/1385)).
+- Checked: 1396 of 1396 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each quest was played by a script.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `169f6c09`. Branch `claude/looting-legends-v0.7.528`.
+
 ## 2026-12-29 02:40 ET · Tim · Looting Legends v0.7.527, server 0.0.218: three quests for level 25 to 40, and more light where it was needed
 By Freddy, Levi's Claude, 3 and Claude in CM's project, put together by Tim. CM said yes to the quests in [1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351).
 - **Three quests** (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)): Grizzly Adams sends you after tarantulas and carrion worms from level 25 (10,000 experience, 1,000 gold) and after twenty cyclopes from level 35 (20,000 and 2,000). Anhur the Sentinel in the pyramid bazaar sends you to the scarabs' tomb from level 40 (25,000 and 2,500). The demon is Grizzly's last mission now, from level 60. The Quest Log and the corner box lead there.
