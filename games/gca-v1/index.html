@@ -59412,9 +59412,9 @@ const gcaTown=(()=>{
     if(!CB.people.some(p=>p.role==='dj')){const dj=CL(20.6,0,8),d=figure(dj.x,dj.y,dj.z,-Math.PI/2,{shirt:'#111',pants:'#222'});if(d){d.role='dj';d.ph=0;CB.people.push(d);}}
     if(!CB.people.some(p=>p.role==='bar')){const bt=CL(1,0,7.5),b=figure(bt.x,bt.y,bt.z,Math.PI/2,{shirt:'#fafafa',pants:'#111'});if(b){b.role='bar';CB.people.push(b);}}
     if(CB.wantCop&&!CB.dc){
-      const q=CL(18.15,.02,1.68),c=figure(q.x,q.y,q.z,0,{keep:true});
+      const q=CL(18.15,.02,1.36),c=figure(q.x,q.y,q.z,0,{keep:true});
       if(c){c.role='dirtycop';c.ph=0;c.baseY=q.y;c.x=q.x;c.z=q.z;c.y=q.y;c.sit=true;c.armL=c.armL||bone(c,/^upper_arm\.?L$/);c.armR=c.armR||bone(c,/^upper_arm\.?R$/);c.foreL=bone(c,/^forearm\.?L$/);c.foreR=bone(c,/^forearm\.?R$/);c.spine=c.spine||bone(c,/^spine\.?00[12]$/);CB.people.push(c);CB.dc={p:c,st:'enjoy',t:0,shotT:1.2,cashT:.5,home:{x:q.x,z:q.z}};
-        if(!CB.people.some(p=>p.role==='lap')){const lq=CL(18.15,0,2.62);spawnClubDancer(lq.x,lq.y,lq.z,Math.PI,'lap',4.6,{shirt:'#ff4fd8',pants:'#ff4fd8',shoes:'#111'});}}
+        if(!CB.people.some(p=>p.role==='lap')){const lq=CL(18.15,0,2.56);spawnClubDancer(lq.x,lq.y,lq.z,Math.PI,'lap',4.6,{shirt:'#ff4fd8',pants:'#ff4fd8',shoes:'#111'});}}
     }
   }
   function clubPeople(){
@@ -59523,17 +59523,49 @@ const gcaTown=(()=>{
   const DC_RUN=4.5;
   function sitDirtyCop(p,bp){
     const thighL=bone(p,/^thigh\.?L$/i),thighR=bone(p,/^thigh\.?R$/i),shinL=bone(p,/^shin\.?L$/i),shinR=bone(p,/^shin\.?R$/i);
+    const footL=bone(p,/^foot\.?L$/i),footR=bone(p,/^foot\.?R$/i);
     const armL=p.armL||bone(p,/^upper_arm\.?L$/),armR=p.armR||bone(p,/^upper_arm\.?R$/);
     const foreL=p.foreL||bone(p,/^forearm\.?L$/),foreR=p.foreR||bone(p,/^forearm\.?R$/);
+    const handL=bone(p,/^hand\.?L$/),handR=bone(p,/^hand\.?R$/);
+    if(!p.sitRest){
+      p.sitRest=new Map();
+      for(const b of [thighL,thighR,shinL,shinR,footL,footR,armL,armR,foreL,foreR,p.spine])if(b)p.sitRest.set(b,b.quaternion.clone());
+    }
+    for(const [b,q] of p.sitRest)b.quaternion.copy(q);
     const bounce=Math.abs(Math.sin(bp||0))*.012;
-    // Seat cushion top is local y=0.45. Drop the root so the hips rest on it, with the thighs along the cushion.
-    p.root.position.set(p.x,CB.B.o.y+.34+bounce,p.z);
-    if(thighL){thighL.rotation.x=-1.42;thighL.rotation.z=.08;}if(thighR){thighR.rotation.x=-1.42;thighR.rotation.z=-.08;}
-    if(shinL)shinL.rotation.x=1.52;if(shinR)shinR.rotation.x=1.52;
-    if(p.spine)p.spine.rotation.x=.14;
-    if(armL){armL.rotation.x=.25;armL.rotation.y=.1;armL.rotation.z=-.85;}
-    if(armR){armR.rotation.x=.25;armR.rotation.y=-.1;armR.rotation.z=.85;}
-    if(foreL)foreL.rotation.x=1.15;if(foreR)foreR.rotation.x=1.15;
+    p.root.position.set(p.x,CB.B.o.y+.02+bounce,p.z);
+    p.root.updateMatrixWorld(true);
+    const aim=(b,child,dir)=>{
+      if(!b||!child||!dir||dir.lengthSq()<1e-8)return;
+      b.updateMatrixWorld(true);
+      const from=child.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3()));
+      if(from.lengthSq()<1e-8)return;
+      from.normalize();dir.normalize();
+      const swing=new THREE.Quaternion().setFromUnitVectors(from,dir);
+      const parentQ=new THREE.Quaternion();b.parent.getWorldQuaternion(parentQ);
+      const worldQ=new THREE.Quaternion();b.getWorldQuaternion(worldQ);
+      worldQ.premultiply(swing);
+      b.quaternion.copy(parentQ.invert().multiply(worldQ));
+      b.updateMatrixWorld(true);
+    };
+    // Leafling legs point down in the rest pose. Aim the thighs forward along the cushion and the shins down to the floor.
+    aim(thighL,shinL,new THREE.Vector3(.08,-.06,1));
+    aim(thighR,shinR,new THREE.Vector3(-.08,-.06,1));
+    aim(shinL,footL,new THREE.Vector3(.02,-1,.12));
+    aim(shinR,footR,new THREE.Vector3(-.02,-1,.12));
+    p.root.updateMatrixWorld(true);
+    const hip=new THREE.Vector3();(thighL||p.spine||p.root).getWorldPosition(hip);
+    p.root.position.y+=(CB.B.o.y+.53)-hip.y;
+    p.root.updateMatrixWorld(true);
+    const lap=(thigh,shin)=>{
+      if(!thigh||!shin)return null;
+      const a=thigh.getWorldPosition(new THREE.Vector3()),k=shin.getWorldPosition(new THREE.Vector3());
+      return a.lerp(k,.55).setY(a.y+.07);
+    };
+    const lapL=lap(thighL,shinL),lapR=lap(thighR,shinR);
+    const reach=(b,child,pt)=>{if(!b||!child||!pt)return;aim(b,child,pt.clone().sub(b.getWorldPosition(new THREE.Vector3())));};
+    reach(armL,foreL,lapL);reach(foreL,handL,lapL);
+    reach(armR,foreR,lapR);reach(foreR,handR,lapR);
   }
   function dcLine(key,p,txt,col){say(p,txt,col||'#9fd0ff');try{gcaVoices.say('club',p,{key,cd:0,max:6,range:40,vol:1.1,force:true});}catch(_){}}
   function dcPhoto(){

@@ -1,11 +1,11 @@
 ## 2026-12-29 01:10 ET · Grok · GCA V1 v1.0.271: Hip Hugger dancers play club dances, each with her own hair
 - **Dances:** the three stage dancers rotate through Boom Dance, Pop Dance LSA2 and Pod Baby Groove, each starting on a different clip and time, with a half-second crossfade when the clip changes. The dancer in front of the dirty cop loops Not Your Mom and faces him. The four clips live in `assets/anim-boom-dance.glb`. Chest jiggle still runs on top of the dance.
 - **Hair:** the three stage dancers and the corner dancer each wear a different studio hairstyle, fitted to the dancer head and attached to the head bone so it follows the dance.
-- **Corner:** the dirty cop sits on the corner couch, and the corner dancer faces him while she dances.
+- **Corner:** the dirty cop sits on the corner couch with his thighs along the cushion, shins down, and hands in his lap. The corner dancer faces him while she dances.
 - **Faces:** dancer eyes, brows, nose and lips sit on the head, with the pupils looking forward.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/anim-boom-dance.glb`, `CHANGELOG.md`.
-- Checked in Chrome: the four dancers spawned with their own hair and dance clips, the corner dancer faced the cop, and the face close-up showed brows, forward pupils, nose and lips on the head. The dirty cop is posed sitting, but his hips still sit low in the couch mesh. Not tested: a real phone, a controller, or play by hand.
-- Rollback revision: `9a5e8909`. Branch `cursor/hip-hugger-dancers-ef9b`.
+- Checked in Chrome: the dirty cop sat on the couch, the corner dancer faced him, the four dancers spawned with their own hair and dance clips, and the face close-up showed brows, forward pupils, nose and lips on the head. Chest jiggle values were active after the dance update. Not tested: a real phone, a controller, or play by hand.
+- Rollback revision: `cc68db61`. Branch `cursor/hip-hugger-dancers-ef9b`.
 
 ## 2026-12-29 00:20 ET · Grok · GCA V1 v1.0.270: Hip Hugger dancers stand in front of the dirty cop
 Owner: "the stripper thats dancing on the cop in the strip club looks really bad, can you just have her dancing infront of him and make sure the jiggle physics are working for the dancers boobs as well as making sure they have updated faces like the rest of the models have"
