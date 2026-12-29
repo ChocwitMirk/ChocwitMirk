@@ -74,6 +74,6 @@ const assets = path.join(GAME, 'assets'), maps = path.join(assets, 'areas'); // 
 fs.cpSync(GAME, path.join(out, 'files/games/looting-legends-playtest'), {
   recursive: true, filter: (f) => !args.includes('--no-models') || path.dirname(f) !== assets || f === maps,
 });
-// Windows Notepad reads the guide best as .txt
-fs.copyFileSync(path.join(ROOT, 'HOSTING.md'), path.join(out, 'HOSTING.txt'));
+// Windows Notepad reads the guides best as .txt
+for (const f of ['HOSTING', 'UPDATE-DAY']) fs.copyFileSync(path.join(ROOT, `${f}.md`), path.join(out, `${f}.txt`));
 console.log(`Built ${path.relative(process.cwd(), exe)}`);

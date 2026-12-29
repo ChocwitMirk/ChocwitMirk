@@ -12,6 +12,7 @@ import { startServer } from '../src/main.mjs';
 import { becomeClass, classChanged, inventoryOf, change } from '../src/inventory.mjs';
 import { asClass } from './as-class.mjs';
 import { ISLE, plot, settle } from './settled.mjs';
+import { hold, rob } from './thieves.mjs';
 
 async function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-raids-'));
@@ -260,13 +261,12 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   const { ctx, until, join } = await setup(t);
   const a = await join('Edgar'), s = a.session, id = s.character.id;
   await base(ctx, a, until);
-  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
   assert.equal(ctx.raids.start(s, 'goblin'), null);
   ctx.raids.of(s).pending.at = 0;
   const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && !L.placing && L; });
-  const at = ctx.raids.chest(s), [one] = live.list;
-  Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
-  await until('one took something', () => live.list.some((r) => r.carrying));   // (on a busy computer the others can empty the chest before the one beside it)
+  hold(live.list);   // (L192: and only now is there something to take)
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
+  const { id: took, n } = rob(live.list[0], ctx.raids.chest(s));
   a.ws.close();
   await until('signed off', () => !ctx.players.size);
   const b = await join('Edgar', id), s2 = b.session;
@@ -275,8 +275,8 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   s2.motion.first = false;
   const m = await until('the report', () => b.of('raid').find((q) => q.report));
   assert.equal(m.report.outcome, 'left');
-  // on a slow computer another one may have got at the chest too before Edgar was gone
-  const byId = (p, q) => p.id - q.id; assert.ok(m.report.stolen.length); assert.deepEqual([...m.report.stolen].sort(byId), live.list.filter((r) => r.carrying?.id).map((r) => ({ id: r.carrying.id, n: 1 })).sort(byId));
+  assert.deepEqual(m.report.stolen, [{ id: took, n }]);
+  assert.deepEqual(inventoryOf(ctx, s2).data.chest, [2400, 2376].filter((q) => q !== took));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
 });
