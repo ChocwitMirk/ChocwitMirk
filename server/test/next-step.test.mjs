@@ -7,17 +7,17 @@ import { GAME_PAGE } from '../shared/game-modules.mjs';
 const page = fs.readFileSync(GAME_PAGE, 'utf8');
 const code = page.slice(page.indexOf('function nextStep() {'), page.indexOf('function openQuestLog() {'));
 
-const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none', been = false, z = -340, list = [] }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'whereIs', 'voyageQuest', 'voyageMeat', 'readyToLeave', 'noClassYet', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', `${code}\nreturn nextStep();`)(
-  'island', (v) => v < -235, { pos: { x: 0, z } }, { list }, (who) => (list.includes(who) ? ', 40 m to the south' : ''), { rats, completed }, () => meat, () => level >= 10, () => cls === 'none' && !been, () => level >= 8, 10, 8, () => '');
+const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none', been = false, z = -340, list = [] }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'whereIs', 'voyageQuest', 'voyageMeat', 'readyToLeave', 'noClassYet', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', 'preyStep', `${code}\nreturn nextStep();`)(
+  'island', (v) => v < -235, { pos: { x: 0, z } }, { list }, (who) => (list.includes(who) ? ', 40 m to the south' : ''), { rats, completed }, () => meat, () => level >= 10, () => cls === 'none' && !been, () => level >= 8, 10, 8, () => '', () => '. Hunt trolls, 40 m to the south');
 
 test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ completed: false, rats: 1, meat: 9 }), 'Voyage Supplies · Rats 1/3 · Meat 5/5');
   assert.equal(step({ completed: false }), 'Next: sail with Captain Seahorse');
-  assert.equal(step({ level: 5 }), 'Next: reach level 8');
+  assert.equal(step({ level: 5 }), 'Next: reach level 8. Hunt trolls, 40 m to the south');
   assert.equal(step({ level: 8 }), 'Next: choose a class');
-  assert.equal(step({ level: 8, cls: 'knight' }), 'Next: reach level 10');
+  assert.equal(step({ level: 8, cls: 'knight' }), 'Next: reach level 10. Hunt trolls, 40 m to the south');
   assert.equal(step({ level: 10, cls: 'knight' }), 'The ship to the Mainland is open');
-  assert.equal(step({ level: 9, been: true }), 'Next: reach level 10', 'the human again, with a class to go back to');
+  assert.equal(step({ level: 9, been: true }), 'Next: reach level 10. Hunt trolls, 40 m to the south', 'the human again, with a class to go back to');
   assert.equal(step({ level: 10 }), 'The ship to the Mainland is open');
   // how far and which way, and from the Hunting Island first home
   const list = ['Captain Seahorse', 'The Oracle'];
@@ -25,6 +25,14 @@ test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ level: 8, list }), 'Next: choose a class with the Oracle, on the hill, 40 m to the south');
   assert.equal(step({ level: 10, list }), 'The ship to the Mainland is open, 40 m to the south');
   assert.equal(step({ level: 8, z: -50, list }), 'Next: choose a class. Sail home first'); assert.equal(step({ level: 10, z: -50, list }), 'The ship to the Mainland is open. Sail home first');
+});
+
+test('F229: the corner box says what to hunt, and sends you to the Hunting Island first', () => {
+  const src = page.slice(page.indexOf('function preyStep() {'), page.indexOf('/** the corner box while you are on the first islands'));
+  const say = (level, z, prey, area = 'island') => new Function('areaKey', 'starterShore', 'ctrl', 'whereIs', 'inv', 'firstPrey', 'wayTo', `${src}\nreturn preyStep();`)(area, (v) => v < -235, { pos: { x: 0, z } }, () => ', 40 m to the south', { level }, () => prey, () => '90 m to the east');
+  assert.equal(say(1, -340), ' on the Hunting Island. Sail with Captain Seahorse, 40 m to the south');
+  assert.equal(say(1, -100, { many: 'rats', away: 90 }), '. Hunt rats, 90 m to the east'); assert.equal(say(4, -100, { many: 'trolls', away: 10 }), '. Hunt the trolls here');
+  assert.equal(say(10, -100, null), ''); assert.equal(say(4, 0, null, 'lootalulu'), '');
 });
 
 test('the note at level 8 and the Quest Log tell you to build stairs up to the Oracle', () => {
