@@ -355,5 +355,26 @@ test('pets and mounts on a server', async (t) => {
     await until('both back', () => C.sim.petsHere.length === 2);
     assert.deepEqual(pets().map((p) => p.id), before);
   });
+
+  await t.test('an old character with several classes hears where things and pets went, once, and a waiting pet comes when there is room (F206)', async () => {
+    ben.s.battleAt = 0; ben.send({ t: 'bye' });
+    await until('ben gone', () => !ctx.players.has(ben.id)); await wait(100);
+    const c = ctx.db.characters.byId(ben.id), pet = (kind, name) => ({ id: 'f206' + name, kind, name, exp: 0, skill: 10, tries: 0 }), L = c.data.inv.legends;
+    L.knight = { ...L.knight, bag: Array(20).fill(2376), pets: [pet('Wolf', 'Ash'), pet('Wolf', 'Birch')] };
+    L.druid = { exp: 9e4, equip: {}, bag: Array(6).fill(2376), stack: {}, pets: [pet('Bear', 'Cedar'), pet('Bear', 'Dogwood')] };
+    assert.ok(ctx.db.characters.save(c));
+    await ben.enter();
+    await ben.said(/All your classes carry the same backpack/); await ben.said(/\d+ things didn't fit and went to your chest\. Any depot/); await ben.said(/Three pets can follow you\. Dogwood \(Bear\) waits until there is room/);
+    const inv = ben.inv(), swords = [...inv.L.bag, ...inv.data.chest].filter((i) => i === 2376).length;
+    assert.equal(swords, 26); assert.equal(inv.L.pets.length, 3);
+    await wait(1300); assert.equal(inv.L.petsRest.length, 1, 'no room yet');
+    change(ctx, [ben.s], () => { inv.L.pets.shift(); inv.changed(); });
+    await ben.said(/There is room: Dogwood \(Bear\) follows you again/);
+    assert.deepEqual([inv.L.pets.map((x) => x.name), inv.L.petsRest], [['Birch', 'Cedar', 'Dogwood'], []]);
+    await until('Dogwood in the world', () => [...C.sim.petsHere].some((r) => r.petRec.name === 'Dogwood'));
+    ben.s.battleAt = 0; ben.send({ t: 'bye' }); await until('gone again', () => !ctx.players.has(ben.id)); await wait(100);
+    await ben.enter(); await wait(500);
+    assert.ok(!ben.of('sys').some((m) => /same backpack|didn't fit|waits/.test(m.text)), 'told once');
+  });
   assert.deepEqual(errors, []);
 });

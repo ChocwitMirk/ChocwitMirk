@@ -20,7 +20,7 @@ function game({ online = true, level = 1, cls = 'none' } = {}) {
   const env = {
     ONLINE: online, net: { on: true, chatInput: { hidden: true }, request: (m) => W.told.push(m.id) }, hud: { started: true, toast() {} }, health: { dead: false }, areaLoading: false,
     battleLeft: () => W.left, STAM: { fight: 60 }, reportEl: { hidden: true }, menu: {}, invUI: {}, craftUI: {}, wheel: {}, build: {}, npcs: {}, voyage: null, askEl: null, petUi: {}, sleepState: {}, cartRide: null,
-    ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level, data: {} }, oracleWay: () => 'stairs', notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: () => { W.stored++; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10,
+    ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level, data: {}, L: {} }, JOIN_WAITS: 'joinWaits', JOINED: 'joined522', saveNotices: () => { W.stored++; }, petLabel: (r) => r.kind, escHtml: (x) => x, joinRows: (w) => [['', JSON.stringify(w)]], oracleWay: () => 'stairs', notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: () => { W.stored++; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10,
     RAID_CONFIG: { minLevel: 20 }, classKey: () => cls, raids: { over: () => false }, setTimeout: () => {},
     showReport: (title) => { W.shown.push(title); env.reportEl.hidden = false; },
   };
@@ -123,4 +123,14 @@ test('the server keeps them with the character, also when it starts again', asyn
   await server.stop(); server = await run();
   ({ token } = await post('/api/login', { account: 'reader', password: 'a long password' }));
   p = await enter(token, one); assert.deepEqual(Object.keys(p.notices), ['classes8']); await p.bye();
+});
+
+test('F206: the note about the shared backpack waits for a quiet moment and comes once, also for who was joined before it existed', () => {
+  const g = game({ online: false, level: 20, cls: 'knight' }); Object.assign(g.env.notices, { classes8: 1, pvpSoon10: 1, pvpOn10: 1, raids20: 1, raidsHere20: 1 });
+  g.look(); g.ok(); const others = g.shown.length;
+  g.env.notices.joinWaits = { first: true, away: 3 }; g.left = 60; g.look(); assert.equal(g.shown.length, others, 'not in a fight');
+  g.left = 0; g.levelUp(); g.look(); assert.deepEqual(g.shown.slice(others), ['ONE SHARED BACKPACK']); assert.ok(!g.env.notices.joinWaits);
+  g.ok(); g.env.inv.L.petsRest = [{ kind: 'Bear' }]; g.look(); assert.equal(g.shown.length, others + 1, 'told already');
+  const old = game({ online: false, level: 5 }); old.env.inv.L.petsRest = [{ kind: 'Bear' }]; old.look(); old.ok(); old.look(); assert.deepEqual(old.shown, ['ONE SHARED BACKPACK']);
+  const on = game({ online: true, level: 5 }); on.env.inv.L.petsRest = [{ kind: 'Bear' }]; on.look(); assert.deepEqual(on.shown, [], 'online the server says it');
 });
