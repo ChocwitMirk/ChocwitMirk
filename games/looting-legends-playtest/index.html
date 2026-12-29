@@ -65766,11 +65766,11 @@ function showAct(rp, act, st, dt, hand = 0) {
   if (tr && !(cartRide && cartRide.tr === tr)) { A.cart = tr; tr.rider = rp; cartPlace(tr, act[2] || 0); }
   // the turtle under their feet
   const rec = kind === 't' ? ridesHere()[act[1]] : null;
-  if (A.turtle && A.turtle.rec !== rec) { const was = A.turtle.rec; A.turtle = null; if (rides.list.includes(was) && !(tride && tride.rec === was)) turtleGoesHome(was); }
-  if (rec && rec.root && !(tride && tride.rec === rec)) {
-    if (!A.turtle) { rec.busy = rec.swimming = true; rec.back = null; rec.root.updateMatrixWorld(true); A.turtle = { rec, top: shellTop(rec) }; }
+  if (A.turtle && (A.turtle.rec !== rec || !rides.list.includes(A.turtle.twin))) { const was = A.turtle.twin; A.turtle = null; if (rides.list.includes(was)) turtleGoesHome(was); }
+  if (rec && rec.root && !rec.twin) {
+    if (!A.turtle) { const twin = rideTwin(rec); twin.root.updateMatrixWorld(true); A.turtle = { rec, twin, top: shellTop(twin) }; }
     const yaw = st[3] + Math.PI / 2, c = Math.cos(yaw), s = Math.sin(yaw), T = A.turtle.top;      // (standOnShell the other way round)
-    rec.root.position.set(st[0] - T.lx * c - T.lz * s, st[1] - T.ly, st[2] + T.lx * s - T.lz * c); rec.root.rotation.y = yaw;
+    A.turtle.twin.root.position.set(st[0] - T.lx * c - T.lz * s, st[1] - T.ly, st[2] + T.lx * s - T.lz * c); A.turtle.twin.root.rotation.y = yaw;
   }
   showFishing(rp, A, kind === 'f' ? act : rodUp && !rp.dead ? ['f', 0, 0] : null, st, dt);
 }
@@ -76463,19 +76463,28 @@ function ridesHere() {
     const R_ = f.ride; if (!R_ || !R_.model) continue;
     const rec = { f, root: null, mixer: null, t: Math.random() * 6 }; rides.list.push(rec);
     const w = world;
-    CM.loadCreatureModel(R_.model).then((tpl) => {
-      if (rides.world !== w) return;
-      const m = CM.cloneSkinned(tpl.scene), root = new THREE.Group(); root.add(m); m.scale.setScalar(R_.scale || 1);
-      const d = R_.dist ?? 5; root.position.set(f.x - Math.sin(f.facing) * d, R_.y ?? -0.6, f.z - Math.cos(f.facing) * d); root.rotation.y = f.facing + Math.PI / 2;
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      const clip = tpl.clips[R_.clip] || Object.values(tpl.clips)[0];
-      if (clip) { rec.mixer = new THREE.AnimationMixer(m); rec.mixer.clipAction(clip).play(); }
-      rec.root = root; rec.y0 = root.position.y; rec.yaw0 = root.rotation.y; scene.add(root);
-    }).catch((e) => console.warn('ferry ride', R_.model, e));
+    CM.loadCreatureModel(R_.model).then((tpl) => { if (rides.world === w) { rec.tpl = tpl; rideAnimal(rec); } }).catch((e) => console.warn('ferry ride', R_.model, e));
   }
   return rides.list;
 }
+/** the animal of a ride, at its pier */
+function rideAnimal(rec) {
+  const { f, tpl } = rec, R_ = f.ride, m = __M["app/view/creature-models.js"].cloneSkinned(tpl.scene), root = new THREE.Group(); root.add(m); m.scale.setScalar(R_.scale || 1);
+  const d = R_.dist ?? 5; root.position.set(f.x - Math.sin(f.facing) * d, R_.y ?? -0.6, f.z - Math.cos(f.facing) * d); root.rotation.y = f.facing + Math.PI / 2;
+  m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const clip = tpl.clips[R_.clip] || Object.values(tpl.clips)[0];
+  if (clip) { rec.mixer = new THREE.AnimationMixer(m); rec.mixer.clipAction(clip).play(); }
+  rec.root = root; rec.y0 = root.position.y; rec.yaw0 = root.rotation.y; scene.add(root);
+}
+/** L201: another player rides a turtle of their own, so yours still waits at the pier and a party can set off together. (The one at the pier went with
+ *  the first of them, and each friend had to wait until it had swum there and back.) It swims home when they get off, and is gone when it is there */
+function rideTwin(rec) { const twin = { f: rec.f, tpl: rec.tpl, t: rec.t, mixer: null, root: null, twin: true, busy: true, swimming: true }; rideAnimal(twin); rides.list.push(twin); return twin; }
+function dropTwins() {
+  for (const r of rides.list) if (r.twin && !r.busy) { r.root.removeFromParent(); r.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+  rides.list = rides.list.filter((r) => !r.twin || r.busy);
+}
 function updateRides(dt) {
+  if (rides.list.some((r) => r.twin && !r.busy)) dropTwins();
   for (const r of ridesHere()) {
     if (!r.root) continue; r.t += dt; if (r.mixer) r.mixer.update(dt * (r.swimming ? 1.6 : 1));
     if (r.back) { turtleHome(r, dt); continue; }
