@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.531 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.532 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1512,7 +1512,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') window.__llNo = true; }, true);   // a file it needs didn't come
   var t = setInterval(function () {
     if (window.__llUp) { clearInterval(t); times(0); if (el) el.remove(); return; }
-    if (window.__llNo) { say('A part of the game could not be loaded. Is your internet connection working?'); again(); return; }
+    if (window.__llNo) { say(window.__llNew ? 'A new version of the game just came out. Loading it…' : 'A part of the game could not be loaded. Is your internet connection working?'); again(); return; }
     if (document.readyState !== 'loading' && !window.__llEnd && !window.__llCode) { say('The connection broke while the game was loading.'); again(); return; }
     var s = document.scripts[document.scripts.length - 1], n = s && s.childNodes.length ? s.childNodes.length + ':' + s.lastChild.length : '', now = document.readyState + document.scripts.length + '/' + n + '/' + (window.__llCode ? window.__llCode.got : '');
     if (now !== last) { if (n && last && scripts === document.scripts.length) grows = true; scripts = document.scripts.length; last = now; still = 0; if (el) { el.remove(); el = null; } return; }
@@ -1670,7 +1670,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
       const some = async () => {
         while (k < urls.length) {
           const i = k++, from = await steady(urls[i], undefined, wait, 8000), parts = [];   // (nothing else is on the line yet, so silence means that it is dead)
-          if (!from.read) throw new Error(urls[i] + ': HTTP ' + from.r.status);   // the server has a newer game by now: the page is loaded again
+          if (!from.read) { if (from.r.status === 404) window.__llNew = true; throw new Error(urls[i] + ': HTTP ' + from.r.status); }   // 404: the server has a newer game by now, and the page is loaded again
           for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); st.got += value.length; if (el) el.textContent = `Loading the game… ${Math.min(100, Math.floor(st.got / all * 100))}%`; }
           blobs[i] = new Blob(parts);
         }
@@ -7359,6 +7359,8 @@ class Inventory {
   }
   // does this class have a record yet (has it ever been played)?
   hasLegend(key) { return !!this.data.legends[key]; }
+  /** H13: the captain gives his bag once for all your classes: they share one backpack */
+  get hadCaptainBag() { return Object.values(this.data.legends).some((L) => !!(L && L.seahorseBag)); }
   setLegend(key) { this.current = key || 'none'; this.shareHome(); this.shareThings(); this.fixPockets(); this.fixAmmoSlots(); this.mergeStacks(); this.toldAway = (this.toldAway || 0) + this.trimBag(); this.changed(); }
   /** Freddy, 2026-12-28: one backpack, one purse and the same pets for all your classes; what you wear stays with each class. The one you play carries
    *  it all, so a switch hands it over, and an old save, where each class had its own, is joined the first time. What doesn't fit goes to the chest
@@ -7776,9 +7778,13 @@ class Inventory {
     this.changed(); return '';
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
-  /** the captain's bag is one gift for the whole character: the classes share the backpack, and every new class got another one */
-  get hadCaptainsBag() { return Object.values(this.data.legends || {}).some((L) => L && L.seahorseBag); }
-  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.hadCaptainsBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.hadCaptainBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** H13: no shop on the first two islands sells arrows or bolts, so before you sail it says what helps there ('' once you have sailed) */
+  noAmmo(kind) { return this.data.leftTutorial ? '' : `You have no ${kind}s. Look where you shot them: most can be picked up again. The shops that sell them are on the Mainland, from level 10.`; }
+  /** with the first 100 */
+  ammoGiftText(kind) {
+    return `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Most can be picked up again after the shot. ${this.data.leftTutorial ? 'Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell more.' : 'Shops on the Mainland sell more.'}`;
+  }
   /** M20: is it worth saying that a body's things don't fit? Once, and again after ten minutes, when a place has come free since,
    *  or when they try the same body once more. `now`: milliseconds */
   fullNews(body, now) {
@@ -27412,12 +27418,21 @@ const PVP_SHARE = 0.5;   // v0.7.444 (CM): blows between players do half, so a d
  * through, as a creature's does, and so do bodkin bolts.
  * bow: what is left of any arrow or bolt, bowMost: and one shot drawn all the way never takes more than this share of full health.
  * Both count for shots that weren't drawn too (by how far they were), or two quick ones would beat one full draw.
+ * knight (L188, CM: "make their attacks slightly weaker but still make skill fall into play so if they have 80+ skills they should hit
+ * really hard"): what is left of a Knight's blows and attack spells, up to weapon skill `from` and from skill `full` on, growing in between.
  */
-const PVP = { armor: 0.01, armorMost: 0.4, bow: 0.6, bowMost: 0.5 };
+const PVP = { armor: 0.01, armorMost: 0.4, bow: 0.6, bowMost: 0.5, knight: { low: 0.7, high: 1, from: 70, full: 80 } };
+/** the weapon skill behind a Knight's own hit (a blow, a spell with the weapon, a spear), for playerHit; 0: not a Knight's, or a rune, an arrow or fire */
+function knightSkill(cls, weapon, skills, { element = 'physical', blockArmor = true, bow = 0 } = {}) {
+  return cls === 'knight' && element === 'physical' && blockArmor && !bow ? (skills && skills[meleeSkill(weapon, false)]) || 10 : 0;
+}
+const knightShare = (skill) => { const { low, high, from, full } = PVP.knight; return low + (high - low) * Math.max(0, Math.min(1, (skill - from) / (full - from))); };
 /** a hit from one player on another, before class, shield and block. armor: Inventory.stats().armor of whoever is hit, health: their full
- *  health; physical, pierce: about the hit; bow: 0 for anything else, or how strong the shot was (1: drawn all the way) */
-function playerHit(dmg, { armor = 0, health = Infinity, physical = true, pierce = false, bow = 0 } = {}) {
+ *  health; physical, pierce: about the hit; bow: 0 for anything else, or how strong the shot was (1: drawn all the way);
+ *  knight: knightSkill() of whoever hits */
+function playerHit(dmg, { armor = 0, health = Infinity, physical = true, pierce = false, bow = 0, knight = 0 } = {}) {
   let left = dmg * PVP_SHARE;
+  if (knight) left *= knightShare(knight);
   if (physical && !pierce) left *= 1 - Math.min(PVP.armorMost, PVP.armor * Math.max(0, armor));
   if (bow) left = Math.min(left * PVP.bow, health * PVP.bowMost * Math.min(1, bow));
   return Math.max(1, Math.round(left));
@@ -27524,7 +27539,7 @@ function aimAlong(w, P, o, d, max, meets, magic = false) {
   return end({ creature: null, point: p, miss: true });
 }
 
-return { groundBelow, aimAlong, meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, PVP, playerHit, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
+return { groundBelow, aimAlong, meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, PVP, playerHit, knightSkill, knightShare, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -49900,7 +49915,7 @@ const PREY = {
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
     where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar. They keep in pairs in three places round the desert hill there, and new ones come after a minute. Their fire burns, but fire does nothing to them, so leave fire wands, fire spells and fire swords at home. Two streams of lava run down that hill: a few steps in one will kill you. Bring food and potions, and a friend if you have one.' },
   dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
-    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar. Its mouth is on the east side of the desert hill, up a gravel path from the north: 115 metres west and 205 metres south of the bazaar. Two live there at a time, with two dragons beside them, and new ones come after three minutes. Take friends." },
+    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar. Its mouth is on the east side of the desert hill, up a gravel path from the north: 115 metres west and 205 metres south of the bazaar. Two live there at a time, with two dragons beside them, and new ones come after three minutes. They stay away while you stand in the cave, so wait outside. Take friends." },
 };
 const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 100: 'one hundred' };
 
@@ -53256,7 +53271,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.531';   // v0.7.531: Turtle Trouble, a quest from level 20 on Kyra's turtle islands, and quest givers who say what to bring
+const VERSION = '0.7.532';   // v0.7.532: Knights hit players a little less hard, a slid body can be looted online, an open Quest Log follows your friends' kills
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -62949,7 +62964,7 @@ const wayTo = (p) => { const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z; retur
 function firstSteps() {
   if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return '';
   const cap = npcs.list.find((n) => n.name === 'Captain Seahorse' && starterShore(n.z));
-  if (cap && !inv.L.equip.pack && !inv.L.seahorseBag) return `Next: get a bag from Captain Seahorse by his boat, ${wayTo(cap)}`;
+  if (cap && !inv.L.equip.pack && !inv.hadCaptainBag) return `Next: get a bag from Captain Seahorse by his boat, ${wayTo(cap)}`;
   const w = voyageQuest.rats < 3 && ctrl.pos.y > -4 && caveWays.find((q) => q.a.id === 430 && starterShore(q.a.z));
   return w ? `Next: kill ${3 - voyageQuest.rats} rat${voyageQuest.rats === 2 ? '' : 's'} in the sewer. The grate is ${wayTo(w.a)}` : '';
 }
@@ -62966,7 +62981,25 @@ function nextStep() {
 }
 function openQuestLog() {
   if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
-  showReport('Quest Log', inOrder(questRows()));
+  const rows = inOrder(questRows());
+  logShown = JSON.stringify(rows); logLooked = performance.now();
+  showReport('Quest Log', rows);
+}
+// Online the world goes on behind the open Quest Log, and a friend's kills count for you too: it follows them, and what you unfolded stays open
+let logShown = '', logLooked = 0;
+function keepQuestLog() {
+  if (performance.now() - logLooked < 1000) return;
+  logLooked = performance.now();
+  const rows = inOrder(questRows()), now = JSON.stringify(rows);
+  if (now === logShown) return;
+  logShown = now;
+  const nameOf = (d) => d.closest('td').querySelector('b').textContent, all = () => [...reportEl.querySelectorAll('details')];
+  const was = new Map(all().map((d) => [nameOf(d), d.open])), top = reportEl.querySelector('.rep-all').scrollTop;
+  const at = document.activeElement, on = at?.id === 'rep-ok' ? '' : at?.tagName === 'SUMMARY' && reportEl.contains(at) ? nameOf(at) : null;
+  showReport('Quest Log', rows);
+  for (const d of all()) if (was.has(nameOf(d))) d.open = was.get(nameOf(d));
+  reportEl.querySelector('.rep-all').scrollTop = top;
+  if (on !== null) (all().find((d) => nameOf(d) === on)?.querySelector('summary') || reportEl.querySelector('#rep-ok')).focus();
 }
 // F220: with every quest open the log was four screens of text. What you can collect stands first, what is only there to look up last
 const inOrder = (rows) => { const rank = ([name, text]) => (/^(Done\. Go back|Hunt done|All yards done)/.test(text) ? 0 : name === 'Your class' || /^Done\. Settler/.test(text) ? 2 : 1); return [0, 1, 2].flatMap((n) => rows.filter((r) => rank(r) === n)); };
@@ -63232,7 +63265,7 @@ npcs.greeting = (npc) => {
 const BAG_ID = 1987;
 const seahorseBag = () => {
   const L = inv.L;
-  if (inv.hadCaptainsBag) return '';
+  if (inv.hadCaptainBag) return '';
   L.seahorseBag = true; itemSound();
   let where;
   if (!L.equip.pack) { L.equip.pack = BAG_ID; where = 'I’ve put it on your back'; }
@@ -66811,7 +66844,8 @@ function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
   if (!canHitPlayer(p, true)) return 0;
   dmg = Math.max(1, Math.round(dmg));
   stamT.fight = performance.now() / 1000;   // v0.7.418
-  net.sendTo(p.netPlayer, { t: 'phit', dmg, element: opts.element || 'physical', special: !!opts.special, ...(opts.blockArmor === false && { pierce: true }), ...(opts.bow && { bow: +opts.bow.toFixed(2) }), x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
+  const knight = COMBAT_RULES.knightSkill(classKey(), inv.equipped('weapon'), inv.L.skills, opts);   // L188: their page takes a Knight's share
+  net.sendTo(p.netPlayer, { t: 'phit', dmg, ...(knight && { knight }), element: opts.element || 'physical', special: !!opts.special, ...(opts.blockArmor === false && { pierce: true }), ...(opts.bow && { bow: +opts.bow.toFixed(2) }), x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
   blood.spray({ x: p.x, y: p.y + 1, z: p.z }, dmg, power, Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z));
   spellFx.text({ x: p.x, y: p.y + 2, z: p.z }, String(dmg), '#ff6060', { h: 0.2 });
   markPvpHit(p);
@@ -66843,7 +66877,7 @@ function onSocial(m) {
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
-    hurt(COMBAT_RULES.playerHit(+m.dmg || 1, { armor: inv.stats().armor, physical: (m.element || 'physical') === 'physical', pierce: !!m.pierce, health: health.max, bow: Math.max(0, +m.bow || 0) }), ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
+    hurt(COMBAT_RULES.playerHit(+m.dmg || 1, { armor: inv.stats().armor, physical: (m.element || 'physical') === 'physical', pierce: !!m.pierce, health: health.max, bow: Math.max(0, +m.bow || 0), knight: Math.max(0, +m.knight || 0) }), ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
   } else if (m.t === 'pheal') {   // a party member's Mass Healing
     if (health.dead || !inParty(from)) return;
     const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
@@ -74730,7 +74764,7 @@ function fireShot(move) {
     const why = bowCheck(w, lvl);
     if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
     ammo = loadedAmmo(w);
-    if (!ammo) { const k = xb ? 'bolt' : 'arrow'; hud.toast(!(inv.L.ammoGift && inv.L.ammoGift[k]) ? `Make room in your backpack for your first ${k}s.` : xb ? 'You have no bolts. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.' : 'You have no arrows. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.', 3); return; }
+    if (!ammo) { const k = xb ? 'bolt' : 'arrow'; hud.toast(!(inv.L.ammoGift && inv.L.ammoGift[k]) ? `Make room in your backpack for your first ${k}s.` : inv.noAmmo(k) ? inv.noAmmo(k) : xb ? 'You have no bolts. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.' : 'You have no arrows. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.', 3); return; }
     const first = inv.bagIndex(ammo.id) < 0;                                     // online: the 100 to start with are on their way
     if (!first) inv.takeOne(inv.bagIndex(ammo.id));
     const left = first ? 100 : inv.coins(ammo.id);
@@ -75060,7 +75094,7 @@ function loadedAmmo(w) {
   if (!gift[kind]) {
     const id = kind === 'bolt' ? 2543 : 2544;
     if (ONLINE) return AMMO_BY_ID.get(id);   // the server gives them with this shot, and says so
-    if (inv.give(id, 100)) { gift[kind] = 1; hud.toast(`${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell more.`, 4); return AMMO_BY_ID.get(id); }   // F184: with a full backpack they used to be lost for good
+    if (inv.give(id, 100)) { gift[kind] = 1; hud.toast(inv.ammoGiftText(kind), 4); return AMMO_BY_ID.get(id); }   // F184: with a full backpack they used to be lost for good
   }
   return null;
 }
@@ -75622,7 +75656,7 @@ function frameBody(now) {
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
     input.takeEdges();
-    if (paused) acc = 0;
+    if (paused) { acc = 0; if (!reportEl.hidden) keepQuestLog(); }
     renderFrame(paused);
     return;
   }

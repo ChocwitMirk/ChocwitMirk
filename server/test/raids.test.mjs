@@ -266,7 +266,7 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && !L.placing && L; });
   const at = ctx.raids.chest(s), [one] = live.list;
   Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
-  await until('it took something', () => one.carrying);
+  await until('one took something', () => live.list.some((r) => r.carrying));   // (on a busy computer the others can empty the chest before the one beside it)
   a.ws.close();
   await until('signed off', () => !ctx.players.size);
   const b = await join('Edgar', id), s2 = b.session;
@@ -276,7 +276,7 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   const m = await until('the report', () => b.of('raid').find((q) => q.report));
   assert.equal(m.report.outcome, 'left');
   // on a slow computer another one may have got at the chest too before Edgar was gone
-  assert.deepEqual(m.report.stolen, live.list.filter((r) => r.carrying?.id).map((r) => ({ id: r.carrying.id, n: 1 })).sort((p, q) => (p.id === one.carrying.id ? -1 : q.id === one.carrying.id)));
+  const byId = (p, q) => p.id - q.id; assert.ok(m.report.stolen.length); assert.deepEqual([...m.report.stolen].sort(byId), live.list.filter((r) => r.carrying?.id).map((r) => ({ id: r.carrying.id, n: 1 })).sort(byId));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
 });

@@ -38,7 +38,7 @@ test('the note at level 8 and the Quest Log tell you to build stairs up to the O
 const from = page.indexOf('const wayTo = (p) =>'), first = page.slice(from, page.indexOf('/** the corner box while', from)), dir = page.slice(page.indexOf('function compass(dx, dz)'), page.indexOf('function supplyNow()'));
 const steps = ({ pack = null, bag = false, rats = 0, y = 0, z = -340, area = 'island' }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'inv', 'voyageQuest', 'caveWays', `${dir}${first}\nreturn firstSteps();`)(
   area, (v) => v < -235, { pos: { x: 0, y, z } }, { list: [{ name: 'Captain Seahorse', x: 64, z: -199 }, { name: 'Captain Seahorse', x: 0, z: -300 }] },
-  { L: { equip: { pack }, seahorseBag: bag } }, { rats }, [{ a: { id: 384, x: 0, z: -341 } }, { a: { id: 430, x: 30, z: -340 } }]);
+  { L: { equip: { pack } }, hadCaptainBag: bag }, { rats }, [{ a: { id: 384, x: 0, z: -341 } }, { a: { id: 430, x: 30, z: -340 } }]);
 
 test('F178: first the bag, then the way down to the rats, with how far and which way', () => {
   assert.equal(steps({}), 'Next: get a bag from Captain Seahorse by his boat, 40 m to the south', 'the captain on this shore, not the one on the Hunting Island');

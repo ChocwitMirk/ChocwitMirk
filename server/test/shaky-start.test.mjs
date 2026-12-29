@@ -137,12 +137,12 @@ test('three.js that doesn\'t come is said too, and a page that comes slowly is n
 // ---------- L184: the page without the game's code, and the code in pieces
 test('L184: the page in two is the whole page, its first piece is small, and an error still names the line in index.html', () => {
   const plain = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url)), { shell, pieces } = splitPage(plain, 'page/x/'), text = shell.toString(), code = Buffer.concat(pieces).toString();
-  assert.equal(pieces.length, 4); assert.ok(shell.length < 250_000, `${shell.length} bytes: a page that breaks off is lost in Firefox and Safari`);
+  assert.equal(pieces.length, 8); assert.ok(shell.length < 250_000, `${shell.length} bytes: a page that breaks off is lost in Firefox and Safari`);
   const call = /<script>(window\.__loading\.code\(.*?\);)<\/script>/.exec(text); assert.ok(text.indexOf('window.__loading = {') < call.index);
-  let got; vm.runInNewContext(call[1], { window: { __loading: { code: (...a) => { got = a; } } } }); assert.deepEqual(JSON.parse(JSON.stringify(got)), [['page/x/0.js', 'page/x/1.js', 'page/x/2.js', 'page/x/3.js'], Buffer.byteLength(code)]);
+  let got; vm.runInNewContext(call[1], { window: { __loading: { code: (...a) => { got = a; } } } }); assert.deepEqual(JSON.parse(JSON.stringify(got)), [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `page/x/${i}.js`), Buffer.byteLength(code)]);
   assert.equal(text.replace(call[0], () => `<script type="module">${code.trimStart()}</script>`).replace(/\s+/g, ''), plain.toString().replace(/\s+/g, ''), 'nothing is lost');
   const line = (t) => t.slice(0, t.indexOf('window.__llUp = true;')).split('\n').length; assert.equal(line(code), line(plain.toString()));
-  for (const p of pieces.slice(0, 3)) assert.equal(p.at(-1), 10, 'cut between two lines');
+  for (const p of pieces.slice(0, -1)) assert.equal(p.at(-1), 10, 'cut between two lines');
   assert.equal(splitPage(Buffer.from('<script type="module">1</script>'), ''), null, 'a page that can\'t fetch the rest goes out whole');
 });
 
@@ -161,10 +161,10 @@ test('L184: the code comes in although its line breaks and dies, then the game s
 
 test('L184: a piece the server doesn\'t have any more (a new version came meanwhile) is said, and the page is loaded again', async () => {
   const added = [], f = files({ console: { error() {} }, document: { getElementById: () => null, body: { appendChild: (s) => added.push(s) } } }), over = f.loading.code(['page/x/0.js'], 9); await turn();
-  await f.asked[0].answer(404); await over; assert.equal(f.window.__llNo, true); assert.equal(added.length, 0); assert.equal(f.window.__llEnd, undefined);
+  await f.asked[0].answer(404); await over; assert.equal(f.window.__llNo, true); assert.equal(f.window.__llNew, true); assert.equal(added.length, 0); assert.equal(f.window.__llEnd, undefined);
   const g = start(); g.document.readyState = 'complete'; g.window.__llCode = { got: 5, all: 9 }; await g.C.pass(5000); assert.equal(g.says(), undefined, 'the code is on its way, nothing broke');
   for (let i = 0; i < 30; i++) { g.window.__llCode.got++; await g.C.pass(1000); } assert.equal(g.says(), undefined); assert.equal(g.S.reloads, 0);
-  await g.C.pass(25000); assert.match(g.says(), /longer than usual/); assert.equal(g.S.reloads, 0); g.window.__llNo = true; await g.C.pass(4000); assert.ok(g.S.reloads > 0);
+  await g.C.pass(25000); assert.match(g.says(), /longer than usual/); assert.equal(g.S.reloads, 0); g.window.__llNo = g.window.__llNew = true; await g.C.pass(4000); assert.match(g.says(), /new version/); assert.ok(g.S.reloads > 0);
 });
 
 test('the page has the marks the piece above looks for', () => {
