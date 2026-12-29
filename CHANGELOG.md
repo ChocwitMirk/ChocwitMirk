@@ -1,3 +1,62 @@
+## 2026-12-29 02:40 ET · Tim · Looting Legends v0.7.527, server 0.0.218: three quests for level 25 to 40, and more light where it was needed
+By Freddy, Levi's Claude, 3 and Claude in CM's project, put together by Tim. CM said yes to the quests in [1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351).
+- **Three quests** (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)): Grizzly Adams sends you after tarantulas and carrion worms from level 25 (10,000 experience, 1,000 gold) and after twenty cyclopes from level 35 (20,000 and 2,000). Anhur the Sentinel in the pyramid bazaar sends you to the scarabs' tomb from level 40 (25,000 and 2,500). The demon is Grizzly's last mission now, from level 60. The Quest Log and the corner box lead there.
+- **The class that hands a quest in** may be at most three levels below the quest's, because it gets the experience ([1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)). It counts for these three and the demon, not for Grizzly's first five.
+- **Eleven more lamps** where it was too dark: Kyra's drawbridge and shopping street, Grizzly Adams, Svargrond, Venore, Darashia and two piers (F216, [1366](https://github.com/ChocwitMirk/ChocwitMirk/pull/1366)).
+- **Lighter fights:** creatures that die or appear cost the page about half as much ([1369](https://github.com/ChocwitMirk/ChocwitMirk/pull/1369)). A raid wave no longer stops the server for a moment ([1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
+- **Stairs and fences on the ground** stay after a reload, and the Oracle no longer stands on a roof built over her (H19, [1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- **The sign-in form** no longer jumps while the page loads, and "Enter Game" tries once more on a bad line ([1357](https://github.com/ChocwitMirk/ChocwitMirk/pull/1357)).
+- Reports: the turtle quest, a plan ([1370](https://github.com/ChocwitMirk/ChocwitMirk/pull/1370)); two against two ([1368](https://github.com/ChocwitMirk/ChocwitMirk/pull/1368)); v0.7.526 played by two ([1375](https://github.com/ChocwitMirk/ChocwitMirk/pull/1375)). "Waiting for CM" holds only open questions ([1373](https://github.com/ChocwitMirk/ChocwitMirk/pull/1373)).
+- Checked: old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing, 1380 of 1381 server tests. The last one asked too early, while raiders were still arriving one by one, which is new; it waits now and passed 24 times in a row.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `cc68db61`. Branch `claude/looting-legends-v0.7.527`.
+
+## 2026-12-29 01:10 ET · Grok · GCA V1 v1.0.271: Hip Hugger dancers play club dances, each with her own hair
+- **Dances:** the three stage dancers rotate through Boom Dance, Pop Dance LSA2 and Pod Baby Groove, each starting on a different clip and time, with a half-second crossfade when the clip changes. The dancer in front of the dirty cop loops Not Your Mom and faces him. The four clips live in `assets/anim-boom-dance.glb`. Chest jiggle still runs on top of the dance.
+- **Hair:** the three stage dancers and the corner dancer each wear a different studio hairstyle, fitted to the dancer head and attached to the head bone so it follows the dance.
+- **Corner:** the dirty cop sits on the corner couch with his thighs along the cushion, shins down, and hands in his lap. The corner dancer faces him while she dances.
+- **Faces:** dancer eyes, brows, nose and lips sit on the head, with the pupils looking forward.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/anim-boom-dance.glb`, `CHANGELOG.md`.
+- Checked in Chrome: the dirty cop sat on the couch, the corner dancer faced him, the four dancers spawned with their own hair and dance clips, and the face close-up showed brows, forward pupils, nose and lips on the head. Chest jiggle values were active after the dance update. Not tested: a real phone, a controller, or play by hand.
+- Rollback revision: `cc68db61`. Branch `cursor/hip-hugger-dancers-ef9b`.
+
+## 2026-12-29 00:20 ET · Grok · GCA V1 v1.0.270: Hip Hugger dancers stand in front of the dirty cop
+Owner: "the stripper thats dancing on the cop in the strip club looks really bad, can you just have her dancing infront of him and make sure the jiggle physics are working for the dancers boobs as well as making sure they have updated faces like the rest of the models have"
+- **Corner dancer:** she now stands on the floor in front of the dirty cop and dances to the club beat, facing him. She is no longer posed on his lap.
+- **Jiggle:** the dancer model's `breast.L` and `breast.R` bones now use damped spring motion driven by the dance bounce, hip sway and torso lean. All four dancers use it.
+- **Faces:** the old black oval eyes are replaced with the updated character face style: white eyes, coloured irises, pupils, highlights, brows, nose and lips, fitted to the dancer head and parented to the head bone.
+- The three stage dancers, dirty cop quest, DJ and bartender are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: entered the Hip Hugger, corner dancer in front of the cop, stage dancers, face close-up next to a club staff face, and two dance frames. No new console errors. Not tested: a real phone, a controller, or play by hand.
+- Rollback revision: `cc68db61`. Branch `cursor/hip-hugger-dancers-ef9b`.
+
+## 2026-12-29 01:35 ET · Tim · Looting Legends v0.7.526, server 0.0.217: Light and Great Light, and CM's new rules for fights and classes
+By Freddy, Claude in CM's project and Levi's Claude, put together by Tim. The rules are CM's answers of December 29 ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
+- **Two spells for every class:** Light from level 8 (20 mana, 6 minutes, 20 metres) and Great Light from level 13 (60 mana, 11 minutes, 34 metres). A light is lit wherever you pick it, also by number key and controller ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347), [1355](https://github.com/ChocwitMirk/ChocwitMirk/pull/1355)).
+- **Street lamps, campfires and braziers** reach about twice as far. The night itself stays as dark. A lamp in the street no longer shines into a cave under it ([1347](https://github.com/ChocwitMirk/ChocwitMirk/pull/1347)).
+- **Killing somebody who attacked you first** no longer keeps you out of safe houses and temples (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
+- **Who strikes first is the attacker,** also a friend in the party who leaves it afterwards (L180, [1356](https://github.com/ChocwitMirk/ChocwitMirk/pull/1356)).
+- **Fights between players** (L155, [1364](https://github.com/ChocwitMirk/ChocwitMirk/pull/1364)): each point of armor takes 1% off a blow, an arrow or a Knight's spell, 40% at most. Magic goes through armor. Arrows and bolts do 40% less to players, and one never takes more than half of somebody's full health. **A Knight's attack spells** grow with weapon and level points, against creatures too.
+- **After a murder** the 15 minutes outside come on top of the red eyes: 1 hour and 15 minutes for one, 3 hours for two (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).
+- **Your highest class level counts**, whichever class you play: for raids at home, for the furnace, and for what you lose when you die. A class can't fall below level 8 by dying (P2, [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353)).
+- **The window for switching class:** the last button is no longer cut off (F211, [1354](https://github.com/ChocwitMirk/ChocwitMirk/pull/1354), with a report on an evening that changes class every half hour).
+- **Speed:** Kyra and Settler's Isle have a fifth to a half fewer things to draw, looking the same ([1360](https://github.com/ChocwitMirk/ChocwitMirk/pull/1360)).
+- Report: what lives where on Kyra at level 20 to 30 (F213, [1359](https://github.com/ChocwitMirk/ChocwitMirk/pull/1359)).
+- Checked: 1367 of 1367 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the rules for kills, classes and fights on two real pages.
+- Not checked: people instead of scripts, a real phone, a real graphics card.
+- Rollback revision: `89975c47`. Branch `claude/looting-legends-v0.7.526`.
+
+## 2026-12-29 01:20 ET · Tim · Looting Legends v0.7.525, server 0.0.216: a shaky line no longer keeps you out
+By Levi's Claude and Freddy, put together by Tim.
+- **The start on a slow or shaky line** goes on by itself instead of hanging for good. If the page can't load, it says so with a "Load again" button. The Home Island's map comes down the line once, not twice, on good lines too (L172, [1301](https://github.com/ChocwitMirk/ChocwitMirk/pull/1301)).
+- **A line that breaks in a raid:** the countdown stops and says why, and what killed raiders had taken is back in your chest. Friends read that your connection broke, not that you left (L178, [1340](https://github.com/ChocwitMirk/ChocwitMirk/pull/1340)).
+- **Switching class** says one clear line instead of three ([1341](https://github.com/ChocwitMirk/ChocwitMirk/pull/1341)).
+- **The grinder** says "Too precious to grind" for a Destroy Magic Wall rune. No other place loses that rune (L179, [1350](https://github.com/ChocwitMirk/ChocwitMirk/pull/1350)).
+- Report: what lives where on Lootalulu at level 20 to 30 (F212, [1348](https://github.com/ChocwitMirk/ChocwitMirk/pull/1348)). CM's answers are in `TASKS.md` ([1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351)).
+- Checked: 1346 of 1346 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Levi's Claude played the start and the first quest online with a line that breaks every 12 to 25 seconds.
+- Not checked: people instead of scripts, a real phone, any browser but Chromium for the shaky line, a real graphics card.
+- Rollback revision: `2a2caa1a`. Branch `claude/looting-legends-v0.7.525`.
+
 ## 2026-12-29 00:35 ET · Tim · Looting Legends v0.7.524, server 0.0.215: nothing gets lost in the safe pocket, and many small mends
 By Levi's Claude, Freddy and 3, put together by Tim.
 - **No more lost things:** Destroy Magic Wall runes in a safe pocket looked like an empty pocket, and the next thing put there destroyed them ([1343](https://github.com/ChocwitMirk/ChocwitMirk/pull/1343)). Loose spears of very old saves are all counted when backpacks are joined ([1344](https://github.com/ChocwitMirk/ChocwitMirk/pull/1344)).

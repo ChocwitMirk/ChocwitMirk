@@ -75,15 +75,15 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew
 }
 
 /**
- * The game's death penalty (app/game/pvp.js deathPenalty, the same steps as onPlayerDeath in the game): from level 8 you
+ * The game's death penalty (app/game/pvp.js deathCost, the same steps as onPlayerDeath in the game): once one of your classes is level 10 you
  * lose some experience, maybe your backpack with everything in it (and your gold), and maybe each worn item; blessings
  * soften it and are used up. What you lose is left on the ground where you fell. Returns what was lost.
  */
 export function deathLosses(ctx, inv, { wanted = false, random = Math.random } = {}) {
-  const { deathPenalty } = ctx.game['app/game/pvp.js'];
+  const { deathCost } = ctx.game['app/game/pvp.js'];
   const { isHundreds } = ctx.game['app/game/inventory.js'];
   const L = inv.L, bless = (L.bless || []).length;
-  const pen = deathPenalty({ level: inv.level, exp: L.exp || 0, blessings: bless, wanted });
+  const pen = deathCost(inv, wanted);
   const out = { exp: 0, items: [], blessings: 0, protectedLevel: !!pen.protectedLevel };
   if (pen.protectedLevel) return out;
   if (pen.exp) { out.exp = Math.min(L.exp || 0, pen.exp); L.exp = Math.max(0, (L.exp || 0) - pen.exp); }
@@ -477,7 +477,8 @@ function shoot(ctx, session, msg, r, C) {
   if (power === null) return;
   const under = lvl < (ammo.level || 0);
   let mul = k * (under ? 0.5 : 1);
-  mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
+  const strong = move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power;   // 1: drawn all the way
+  mul *= SHOTS.bow.mul * strong * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
   const elAtk = ammo.el ? ammo.elAtk + (weapon.attack || 0) : 0;
   const elem = elAtk ? Math.max(1, Math.round(A.rollDamage(lvl, sk, elAtk) * mul)) : 0;
@@ -485,8 +486,8 @@ function shoot(ctx, session, msg, r, C) {
   const hits = aimed || Math.random() * 100 < chance;
   let lost = 0, elLost = 0;
   if (hits) {
-    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
-    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
+    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', bow: strong * phys / (phys + elem), by: session });
+    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, bow: strong * elem / (phys + elem), by: session });
   }   // L79: a miss comes down beside it, as in single player, and it doesn't notice
   const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
   const { stuck, lands } = arrowReached(ctx, session, ammo, r, hits);

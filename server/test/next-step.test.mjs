@@ -45,12 +45,26 @@ test('F178: first the bag, then the way down to the rats, with how far and which
 });
 
 test('F178: the dark sewer names the button that makes light, until you have a class', () => {
-  const at = page.indexOf('function darkTip()'), code = page.slice(at, page.indexOf('\n}', at) + 2);
-  const tip = ({ level = 1, light = 0, device = 'touch', cls = 'none', slot = 4 }) => new Function('inv', 'classKey', 'lightLeft', 'carriedLight', 'input', 'padLayout', 'myKey', 'wheelSlots', `${code}\nreturn darkTip();`)(
-    { level }, () => cls, () => light, () => 0, { device }, () => ({ spell: 'RB' }), (k) => (k === 'spell' ? 'R' : k.slice(3)), () => Array.from({ length: 8 }, (_, i) => (i === slot ? { k: 'spell', id: 'practiseLight' } : null)));
+  const at = page.indexOf('/** how to cast a light spell'), code = page.slice(at, page.indexOf('\n}', page.indexOf('function darkTip', at)) + 2);
+  const tip = ({ level = 1, light = 0, device = 'touch', cls = 'none', slot = 4, id = 'practiseLight' }) => new Function('SPELLS', 'inv', 'classKey', 'lightLeft', 'carriedLight', 'input', 'padLayout', 'myKey', 'wheelSlots', `${code}\nreturn darkTip();`)(
+    { practiseLight: { name: 'Practice Light' }, light: { name: 'Light', lvl: 8 }, greatLight: { name: 'Great Light', lvl: 13 } }, { level }, () => cls, () => light, () => 0, { device }, () => ({ spell: 'RB' }), (k) => (k === 'spell' ? 'R' : k.slice(3)), () => Array.from({ length: 8 }, (_, i) => (i === slot ? { k: 'spell', id } : null)));
   assert.match(tip({}), /tap Spell for Practice Light/); assert.match(tip({ device: 'gamepad' }), /press RB/); assert.match(tip({ device: 'keyboard' }), /press R /);
   assert.equal(tip({ light: 0.5 }), ''); assert.equal(tip({ level: 20 }), '');
   // F183: a new class has other spells on the button. The first cave on Kyra was black, and nothing said how to make light
-  assert.match(tip({ level: 10, cls: 'knight' }), /hold Spell, turn to Support spells and pick Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'gamepad' }), /hold RB, turn/);
-  assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard' }), /press 5 for Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard', slot: -1 }), /hold R, turn/);
+  assert.match(tip({ level: 10, cls: 'knight' }), /hold Spell, turn to Support spells and pick Light\./); assert.match(tip({ level: 10, cls: 'knight', device: 'gamepad' }), /hold RB, turn/);
+  assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard' }), /press 5 for Practice Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard', id: 'light' }), /press 5 for Light/); assert.match(tip({ level: 13, cls: 'knight', device: 'keyboard', id: 'greatLight' }), /press 5 for Great Light/); assert.match(tip({ level: 10, cls: 'knight', device: 'keyboard', slot: -1 }), /hold R, turn/);
+});
+
+test('nights with light: a class hears about its new light spell, and on its first night about that and not about Practice Light', () => {
+  const at = page.indexOf('/** a light spell you have just learned'), code = page.slice(at, page.indexOf('\n}', page.indexOf('function torchTip', at)) + 2);
+  const run = ({ level = 8, cls = 'knight', light = 0, bag = [], slots = [{ k: 'spell', id: 'light' }], device = 'keyboard' }, act) => { const said = [], seen = {};
+    new Function('SPELLS', 'inv', 'classKey', 'lightLeft', 'carriedLight', 'input', 'padLayout', 'myKey', 'wheelSlots', 'hud', 'areaKey', 'tipsSeen', 'seenTip', 'LIT_LIGHTS', 'LIGHT_ON', 'LANTERN_PACK', 'setTimeout', `${code}\n${act}`)(
+      { practiseLight: { name: 'Practice Light' }, light: { name: 'Light', lvl: 8, tell: 'Lights up' }, greatLight: { name: 'Great Light', lvl: 13, tell: 'Lights up all' } }, { level, L: { bag, equip: {} } }, () => cls, () => light, () => 0, { device }, () => ({ spell: 'RB' }),
+      (k) => (k === 'spell' ? 'R' : k.slice(3)), () => slots, { toast: (m) => said.push(m) }, 'lootalulu', seen, (k) => { if (seen[k]) return true; seen[k] = 1; return false; }, { 2051: 22 }, { 2050: 2051 }, 11241, (f) => f()); return said; };
+  assert.deepEqual(run({}, "newLight('light', 1);newLight(undefined, 1)"), ['New spell: Light. Lights up: press 1.']);
+  assert.match(run({ level: 13, device: 'touch' }, "newLight('greatLight', 1)")[0], /hold Spell, turn to Support spells and pick Great Light\.$/);
+  assert.deepEqual(run({ cls: 'none' }, "newLight('light', 1)"), []);
+  const night = run({}, 'torchTip(true);torchTip(true)'); assert.equal(night.length, 1); assert.match(night[0], /^Night falls\. It's dark: press 1 for Light\. A torch works too/);
+  assert.match(run({ cls: 'none' }, 'torchTip(true)')[0], /A torch shows you more than Practice Light/);
+  assert.deepEqual(run({ light: 0.5 }, 'torchTip(true)'), []); assert.deepEqual(run({ bag: [2050] }, 'torchTip(true)'), []);
 });

@@ -55,6 +55,22 @@ function limitsFor(ctx) {
   if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000), told: new Limiter(1, 60_000) });
   return l;
 }
+// L172: a line that breaks can lose the answer to "make this", and the page (or the browser by itself) asks again. `once` is a word the page
+// makes up for each wish: with the same one it is the same wish, and gets the same answer instead of "that name is taken".
+const ONCE = /^[A-Za-z0-9_-]{16,64}$/, ONCE_MS = 15 * 60_000, ONCE_MAX = 2000;
+const wishes = new WeakMap();   // ctx -> Map: kind, who and the word -> { at, made }
+const wishKey = (kind, who, once) => (typeof once === 'string' && ONCE.test(once) ? `${kind} ${who} ${once}` : null);
+export function madeBefore(ctx, kind, who, once) {
+  const key = wishKey(kind, who, once), w = key && wishes.get(ctx)?.get(key);
+  return w && Date.now() - w.at < ONCE_MS ? w.made : null;
+}
+export function rememberMade(ctx, kind, who, once, made) {
+  const key = wishKey(kind, who, once); if (!key) return;
+  let all = wishes.get(ctx); if (!all) wishes.set(ctx, all = new Map());
+  for (const [k, w] of all) { if (all.size < ONCE_MAX && Date.now() - w.at < ONCE_MS) break; all.delete(k); }   // the oldest are first
+  all.set(key, { at: Date.now(), made });
+}
+
 const tooMany = (message) => fail(429, 'too_many_tries', message);
 
 /** The account's own password again, for something that can't be undone. Wrong tries count per account. */
@@ -111,6 +127,8 @@ async function register(req, body, ctx) {
   const { register: limit } = limitsFor(ctx), key = addressKey(req.ip);
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
   checkServerPassword(body, ctx, req.ip);
+  const ok = { status: 200, json: { ok: true } }, before = () => madeBefore(ctx, 'account', account.toLowerCase(), body.once) && (limit.giveBack(key), true);
+  if (before()) return ok;
   // a taken name doesn't use up a try, but asking for name after name to find out who plays here does run out
   const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken. Pick another one.'); };
   // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
@@ -118,9 +136,10 @@ async function register(req, body, ctx) {
   if (forAdmin || ctx.db.accounts.byName(account)) throw taken();
   const passHash = await hashPassword(password);
   let made;
-  try { made = ctx.db.accounts.create({ name: account, passHash, email }); } catch (e) { throw e.code === 'name_taken' ? taken() : e; }
+  try { made = ctx.db.accounts.create({ name: account, passHash, email }); } catch (e) { if (e.code === 'name_taken' && before()) return ok; throw e.code === 'name_taken' ? taken() : e; }
+  rememberMade(ctx, 'account', account.toLowerCase(), body.once, true);
   ctx.db.audit.add('register', { accountId: made.id, detail: { ip: req.ip } });
-  return { status: 200, json: { ok: true } };
+  return ok;
 }
 
 function newToken(accountId, ip, ctx) {

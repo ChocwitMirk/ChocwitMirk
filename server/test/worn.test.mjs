@@ -6,6 +6,7 @@ import { loadGameModules } from '../shared/game-modules.mjs';
 
 const { modules } = loadGameModules(), { joinWorn } = modules['app/view/cull.js'], { GEAR } = modules['app/view/rig.js'], { Carry } = modules['app/game/carry.js'];
 
+const paint = new THREE.Color(), tint = (o, i) => { paint.copy(o.material.color); if (o.material.vertexColors) paint.multiply(new THREE.Color().fromBufferAttribute(o.geometry.attributes.color, i)); return paint.getHexString(); };   // the color may be in its points
 /** every triangle that is drawn: its three corners, its color and whether it throws a shadow */
 function triangles(root) {
   const out = [], v = new THREE.Vector3();
@@ -15,7 +16,7 @@ function triangles(root) {
     const { position } = o.geometry.attributes, x = o.geometry.index, n = x ? x.count : position.count;
     for (let i = 0; i < n; i += 3) {
       const at = [0, 1, 2].map((k) => v.fromBufferAttribute(position, x ? x.getX(i + k) : i + k).applyMatrix4(o.matrixWorld).toArray().map((c) => (Math.round(c * 1e4) / 1e4 || 0)).join());
-      out.push(`${at.join(' ')} ${o.material.color.getHexString()} ${o.material.roughness} ${o.castShadow}`);
+      out.push(`${at.join(' ')} ${tint(o, x ? x.getX(i) : i)} ${o.material.roughness} ${o.castShadow}`);
     }
   });
   return out.sort();
@@ -71,10 +72,10 @@ test('arrows lying about are drawn together, each where it lies, until one is ta
   const all = [...Array(50).keys()].map(drop), before = drawn();
   assert.equal(shown(), 100);
   for (const [o, m] of all) carry.lay(o, m);
-  assert.equal(shown(), 2, 'one for the wood and one for the points');
+  assert.equal(shown(), 1, 'the wood and the points in one');
   assert.deepEqual(drawn(), before);
   carry.pick = Carry.prototype.pick; carry.pick(all[7][0]);
-  assert.equal(shown(), 4, 'the one you hold is drawn by itself again');
+  assert.equal(shown(), 3, 'the one you hold is drawn by itself again');
   assert.deepEqual(drawn(), before);
   for (const [o] of all) carry.remove(o);
   assert.equal(shown(), 0);

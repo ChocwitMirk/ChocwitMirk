@@ -36,3 +36,23 @@ test('the campfires of a map are the same as before, asked once or a thousand ti
   assert.equal(cookFires('newisland', meta).length, 2, 'one more was put down');
   assert.equal(cookFires('lootalulu', null).length, COOK_FIRES.lootalulu.length);
 });
+
+test('parts that differ only in their color are one shape, each still in its own color', () => {
+  const m = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...more }), red = m(0xff0000), green = m(0x00ff00);
+  const one = mergeParts([part(red, 0), part(green, 3)]);
+  assert.equal(one.length, 1); assert.equal(one[0].mat.vertexColors, true); assert.equal(one[0].mat.color.getHex(), 0xffffff);
+  const { position: P, color: C } = one[0].geo.attributes;
+  for (let i = 0; i < P.count; i++) assert.deepEqual([C.getX(i), C.getY(i), C.getZ(i)], P.getX(i) < 1.5 ? [1, 0, 0] : [0, 1, 0]);
+  assert.equal(red.color.getHex(), 0xff0000); assert.equal(red.vertexColors, false, 'the paint itself is left as it was');
+  assert.equal(mergeParts([part(red, 0), part(green, 3)])[0].mat, one[0].mat, 'every model painted like this shares it');
+  const boxes = [new THREE.BoxGeometry(), new THREE.BoxGeometry()].map((geo, i) => ({ geo, mat: [red, green][i], rel: new THREE.Matrix4() }));
+  assert.equal(mergeParts(boxes).length, 1, 'a box with a group for each side');
+});
+
+test('what looks different in more than its color, or may change by itself, stays apart', () => {
+  const m = (more) => new THREE.MeshStandardMaterial({ color: 0x336699, roughness: 0.8, ...more }), other = m({ color: 0xff0000 });
+  const two = (a) => assert.equal(mergeParts([part(a, 0), part(other, 3)]).length, 2);
+  two(m({ roughness: 0.2 })); two(m({ emissive: 0xffaa00 })); two(m({ map: new THREE.Texture() })); two(m({ transparent: true, opacity: 0.4 })); two(m({ name: 'CM_leaf' })); two(m({ side: THREE.DoubleSide }));
+  const known = m({}); known.userData.glow = 1; two(known);
+  const wall = part(m({}), 0); wall.geo.setAttribute('cmWall', new THREE.BufferAttribute(new Float32Array(24 * 4), 4)); assert.equal(mergeParts([wall, part(other, 3)]).length, 2, 'brick and stone');
+});
