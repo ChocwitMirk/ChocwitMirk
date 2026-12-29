@@ -40,16 +40,18 @@ test('a spear is as strong as before at skill 10, grows with training, and stays
 test('the spell wheel: practice spells until the class has its own', () => {
   const spells = (cls, level, slots = DEFAULT_HOTKEYS[cls]) => lendSlots(slots, cls, level).filter((h) => h?.k === 'spell').map((h) => h.id);
   const knight = spells('knight', 8);
-  assert.ok(knight.includes('practiseHealing') && knight.includes('practiseLight'), knight.join());
+  assert.ok(knight.includes('practiseHealing') && knight.includes('light'), knight.join());   // Light since there is one: Practice Light reaches 6 m
   assert.ok(knight.includes('brutalStrike'), 'what opens first stays to look forward to');
   assert.ok(!spells('knight', 9).includes('practiseHealing'), 'Wound Cleansing opens at 9');
   assert.ok(spells('necromancer', 13).includes('practiseHealing') && !spells('necromancer', 14).includes('practiseHealing'));
   for (const cls of ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer']) {
-    assert.ok(spells(cls, 8).includes('practiseLight'), cls);
+    assert.ok(spells(cls, 8).includes('light') && !spells(cls, 8).includes('practiseLight'), cls);
     assert.deepEqual(lendSlots(DEFAULT_HOTKEYS[cls], cls, 100), DEFAULT_HOTKEYS[cls], `${cls}: all its own in the end`);
   }
   assert.deepEqual(lendSlots(DEFAULT_HOTKEYS.none, 'none', 1), DEFAULT_HOTKEYS.none);
   // what the player chose stays: only a slot with the starting spell is lent
   const mine = DEFAULT_HOTKEYS.knight.map(() => ({ k: 'spell', id: 'haste' }));
   assert.deepEqual(lendSlots(mine, 'knight', 8), mine);
+  const own = DEFAULT_HOTKEYS.knight.map((h, i) => (i === 3 ? { k: 'spell', id: 'practiseLight' } : h));
+  assert.ok(!spells('knight', 8, own).includes('light'), 'your own Practice Light is light enough: no second slot goes');
 });

@@ -27,7 +27,7 @@ test('one potion or bite at a time, also when the answer takes a while', () => {
 });
 
 test('picking up and looting ask once until the answer', () => {
-  const net = line(), items = Object.assign(Object.create(ServerItems.prototype), { net, asked: new Map(), waits: new Map(), ground: new Map([[4, { row: [4, 2376, 1, 0, 0, 0] }]]), carry: { remove() {} }, toast() {}, coins() {} });
+  const net = line(), items = Object.assign(Object.create(ServerItems.prototype), { net, inv: { L: { bag: [] } }, asked: new Map(), waits: new Map(), ground: new Map([[4, { row: [4, 2376, 1, 0, 0, 0] }]]), carry: { remove() {} }, toast() {}, coins() {} });
   const sword = { gid: 4, name: 'sword' }, pack = { gid: 5, name: 'backpack', inside: [] };
   items.take(sword); items.take(sword); items.take(pack); items.take(pack); assert.deepEqual(net.sent.map((m) => m.gid), [4, 5]);
   net.no(); items.take(sword); assert.equal(net.sent.length, 3, 'after a refusal you may try again at once');
@@ -43,7 +43,7 @@ test('picking up and looting ask once until the answer', () => {
 });
 
 test('while you change your class, nothing is sent about the things of the one you were, and a second press does not ask again (L159)', () => {
-  const net = line(), told = [], items = Object.assign(Object.create(ServerItems.prototype), { net, asked: new Map(), waits: new Map(), inv: { data: { legends: {} }, count: () => 1 }, toast: (m) => told.push(m), _show() {}, _sweep() {} });
+  const net = line(), told = [], items = Object.assign(Object.create(ServerItems.prototype), { net, asked: new Map(), waits: new Map(), ground: new Map(), inv: { L: { bag: [] }, data: { legends: {} }, count: () => 1 }, toast: (m) => told.push(m), _show() {}, _sweep() {} });
   const potion = { id: 7618, kind: 'potion' }, sent = () => net.sent.map((m) => m.t + (m.op || '')).join();
   let refused = 0;
   const all = () => { items._ask('drop', 'bag:0', 2148); items.take({ gid: 4, name: 'sword' }); items.use(0, potion, () => refused++); };

@@ -24,7 +24,7 @@ const TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks 
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
 ];
-// ok(u): u = { missions, hq (L.homeQuest), bag, furnace (Farmer John has upgraded a tool) }
+// ok(u): u = { missions, hq (L.homeQuest), bag, furnace (one of their classes is level 20) }
 const hq = (u) => u.hq || {}, home = (u) => (hq(u).step || 0) >= 6, cave = (u) => !!hq(u).cave;
 export const DECOR = [];
 for (const [id, , name, mi] of TROPHIES) DECOR.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, ok: (u) => u.missions >= mi });
@@ -55,7 +55,7 @@ const BY_ID = new Map(DECOR.map((D) => [D.id, D]));
 export const decorDef = (id) => BY_ID.get(id) ?? null;
 
 /** what decides this character's unlocks */
-const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag, furnace: ctx.game['app/game/farm-tools.js'].furnaceKnown(inv.L) });
+const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag, furnace: ctx.game['app/game/farm-tools.js'].furnaceKnown(inv) });
 
 /** the entry for a decoration this player wants to place, as the game's decorList offers it, or why not.
  *  it: the item for a display stand. A kit in the bag is used first (free); else the materials, once unlocked. */
