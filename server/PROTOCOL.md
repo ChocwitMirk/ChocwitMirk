@@ -269,7 +269,7 @@ number of backpack slots).
 | client → server | `pin` | `x`, `y`, `z`, `kind` (`enemy`, `loot`, `place`, `player`, `danger`), `label?` | A mark for my party on something I aim at, at most 250 m away |
 | server → client | `pin` | `from`, `name`, `x`, `y`, `z`, `kind`, `label?` | A party member in your area marked that |
 | server → client | `pinv` | `from`, `name` | That player invites you. The invitation lasts a minute |
-| server → client | `party` | `leader`, `ff`, `members: [{ id, name, vocation, level, hpPct, area, x, z, online }]` | Your party now. `leader` 0 and no members: you're in none |
+| server → client | `party` | `leader`, `ff`, `members: [{ id, name, vocation, level, hpPct, area, x, y, z, online }]` | Your party now. `leader` 0 and no members: you're in none |
 
 - `invite` and `kick` need the player's `id`. `accept` and `decline` may name who invited you. `ff` (friendly fire) needs `on`.
 - The rules are the game's (`app/net/party.js`): 6 members at most, and only the leader invites, removes and sets friendly fire.
