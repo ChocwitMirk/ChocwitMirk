@@ -7,7 +7,7 @@ Freddy's work after v0.7.521, put together by Tim.
 - Reports: new players around the dwarven city hardly die any more and cooking saves potions ([1324](https://github.com/ChocwitMirk/ChocwitMirk/pull/1324)); what is still too dark at night ([1325](https://github.com/ChocwitMirk/ChocwitMirk/pull/1325)); cooking and "Play as" online with two pages, nothing lost or doubled ([1328](https://github.com/ChocwitMirk/ChocwitMirk/pull/1328)).
 - Checked: 1302 of 1302 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Freddy tried the touch screen fixes with three players on a test server.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
-- Rollback revision: `2a61f37e`. Branch `claude/looting-legends-v0.7.522`.
+- Rollback revision: `6c2910aa`. Branch `claude/looting-legends-v0.7.522`.
 
 ## 2026-12-28 18:10 ET · Tim · Looting Legends v0.7.521, server 0.0.212: "Play as" with one backpack, cooking at campfires, strong creatures away from the beginners' ways
 Four wishes of Freddy's from December 28, and what the helpers finished after v0.7.520, put together by Tim.
