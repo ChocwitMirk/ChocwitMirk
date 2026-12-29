@@ -77,6 +77,22 @@ test('while one file waits to be asked for again, the next one takes its place',
   asked[1].fail(); await turn(); assert.equal(asked.at(-1).url, 'assets/m0.glb');
 });
 
+test('a map that broke off once gets the line to itself until it is in', async () => {
+  const { C, asked, fetch } = files(), got = fetch(MAP).then((r) => r.text()); for (let i = 0; i < 6; i++) fetch(`assets/m${i}.glb`).catch(() => {});
+  await turn(); assert.equal(asked.length, 5, 'four beside it, as before');
+  await asked[0].answer(200, { etag: '"1"', 'content-encoding': 'br' }); await asked[0].send('the who'); asked[0].feed.error(new Error('line broke')); await turn();
+  asked[1].fail(); asked[2].fail(); await turn(); await C.pass(1000);
+  assert.equal(asked.length, 6); assert.equal(asked[5].url, MAP); assert.equal(asked[5].range, undefined, 'packed: a part would come unpacked, 14 MB instead of 1');
+  await asked[5].answer(200, { etag: '"1"', 'content-encoding': 'br' }); await asked[5].send(whole); await asked[5].done(); assert.equal(await got, whole); await turn();
+  assert.equal(asked.length, 8, 'and then the others go on');
+});
+
+test('the Home Island\'s map comes down the line once, however many ask for it', () => {
+  assert.match(page, /loadHomeIsland\(parseDetail, \(map\) => [^\n]+, mapBytes\)/);
+  const { loadHomeIsland } = loadGameModules().modules['app/sim/island.js']; let n = 0;
+  loadHomeIsland(null, async () => { throw new Error('enough'); }, async () => { n++; return new Promise(() => {}); }); assert.equal(n, 1);
+});
+
 test('a file that was changed between the two halves is not put together', async () => {
   const { C, asked, fetch } = files(); let why = null; fetch('assets/m.glb').catch((e) => { why = e.message; }); await turn();
   await asked[0].answer(); await asked[0].send('old'); asked[0].feed.error(new Error('line broke')); await turn(); await C.pass(1000);
@@ -151,4 +167,27 @@ test('the page asks again with the same word when no answer comes, and not when 
   assert.deepEqual(await got, { ok: true }); assert.equal(said.length, 3); assert.match(said[0], /^[0-9a-f]{32}$/); assert.equal(new Set(said).size, 1);
   let n = 0; net.api = async () => { n++; throw Object.assign(new Error('taken'), { code: 'name_taken', status: 409 }); };
   await assert.rejects(net.sure('POST', '/api/register', bob), { code: 'name_taken' }); assert.equal(n, 1);
+});
+
+// ---------- going in
+test('a line that breaks while you go in: it goes in again by itself, also while the old connection still stands there', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e12 });
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'];
+  const err = (code, o = {}) => Object.assign(new Error(code), { code, ...o }), lost = () => err('network', { lost: true });
+  const go = async (...plan) => {   // what each attempt comes to: null is in
+    const net = Object.assign(Object.create(ServerNet.prototype), { addr: {}, n: 0, said: new Set(), _open: async () => ({}), async _arrive(w, first) { assert.equal(first, true); const e = plan[Math.min(this.n++, plan.length - 1)]; if (e) throw e(); } });
+    let out = null; const from = Date.now(); net.enter('t', 1, 'v').then(() => { out = 'in'; }, (e) => { out = e.message; });
+    while (!out) { await new Promise((r) => setImmediate(r)); if (net.waits) net.said.add(net.waits); if (!out) t.mock.timers.tick(500); }
+    assert.equal(net.waits, ''); return [out, net.n, Math.round((Date.now() - from) / 1000), [...net.said].join('/')];
+  };
+  assert.deepEqual((await go(lost, null)).slice(0, 2), ['in', 2]);
+  assert.deepEqual((await go(lost, () => err('in_use'), () => err('in_use'), null)).slice(0, 2), ['in', 4]);
+  assert.match((await go(lost, () => err('in_use'), null))[3], /hasn't noticed yet/);
+  assert.deepEqual((await go(() => err('network'), () => err('network'), null)).slice(0, 2), ['in', 3]);
+  assert.deepEqual((await go(() => err('in_use', { playing: true }))).slice(0, 2), ['in_use', 1], 'somebody plays there: said at once');
+  const there = await go(lost, () => err('in_use', { playing: true })); assert.equal(there[0], 'in_use'); assert.ok(there[2] <= 12, 'somebody else took it meanwhile');
+  assert.deepEqual((await go(() => err('bad_token'))).slice(0, 2), ['bad_token', 1]);
+  const off = await go(() => err('network')); assert.equal(off[0], 'network'); assert.ok(off[2] <= 6, `a server that is off is said soon (${off[2]} s)`);
+  assert.deepEqual((await go(lost)).slice(0, 2), ['network', 7], 'not for ever');
+  assert.deepEqual((await go(() => new Error('no map'))).slice(0, 2), ['no map', 1]);
 });

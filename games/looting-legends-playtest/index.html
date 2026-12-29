@@ -1485,7 +1485,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
 /* L172: this page is 6 MB, and what brings it to life is at its end. When the line broke on the way, or three.js didn't come, the start screen
    stood there with buttons that did nothing, for good. This piece comes early and looks after the rest: it says so, and loads the page again. */
 (function () {
-  var KEY = 'll-loads-again', el = null, last = '', grew = 0, still = 0, asking = false, wait = 0;
+  var KEY = 'll-loads-again', el = null, last = '', scripts = 0, grows = false, still = 0, asking = false, wait = 0;
   function times(n) { try { if (n === undefined) return +sessionStorage.getItem(KEY) || 0; if (n) sessionStorage.setItem(KEY, n); else sessionStorage.removeItem(KEY); } catch (e) { /* no tab storage */ } return 9; }
   function say(text) {
     if (!el) {
@@ -1499,9 +1499,9 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   /** only once the server answers again: otherwise the browser would put its own error page here. Three times, then it's up to the player */
   function again() {
     if (asking || --wait > 0 || !window.fetch || times() >= 3) return;
-    asking = true; wait = 3;
+    asking = true; wait = 3; var stood = last;   // (a page that comes on after all is left alone)
     var stop = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (stop) stop.abort(); }, 8000);
-    fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store', signal: stop ? stop.signal : undefined }).then(function (r) { if (r.ok && !window.__llUp) { times(times() + 1); location.reload(); } }).catch(function () { /* not yet */ }).then(function () { clearTimeout(to); asking = false; });
+    fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store', signal: stop ? stop.signal : undefined }).then(function (r) { if (r.ok && !window.__llUp && stood === last) { times(times() + 1); location.reload(); } }).catch(function () { /* not yet */ }).then(function () { clearTimeout(to); asking = false; });
   }
   window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') window.__llNo = true; }, true);   // a file it needs didn't come
   var t = setInterval(function () {
@@ -1509,10 +1509,10 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     if (window.__llNo) { say('A part of the game could not be loaded. Is your internet connection working?'); again(); return; }
     if (document.readyState !== 'loading' && !window.__llEnd) { say('The connection broke while the game was loading.'); again(); return; }
     var s = document.scripts[document.scripts.length - 1], n = s && s.childNodes.length ? s.childNodes.length + ':' + s.lastChild.length : '', now = document.readyState + document.scripts.length + '/' + n;
-    if (now !== last) { if (last) grew++; last = now; still = 0; if (el) { el.remove(); el = null; } return; }
-    if (++still < 20) return;
+    if (now !== last) { if (n && last && scripts === document.scripts.length) grows = true; scripts = document.scripts.length; last = now; still = 0; if (el) { el.remove(); el = null; } return; }
+    if (++still < (grows ? 10 : 20)) return;
     say('This takes longer than usual.');
-    if (document.readyState === 'loading' && grew > 3) again();   // it was coming in piece by piece, and stopped
+    if (document.readyState === 'loading' && grows) again();   // it was coming in piece by piece and stopped: a browser doesn't always say that the line broke
   }, 1000);
 })();
 </script>
@@ -1572,6 +1572,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   let early = null;
   const must = new Map();   // the character and the maps on their way: file -> { got, all } in bytes (all: 0 when the server doesn't say)
   const next = () => {
+    if ([...must.values()].some((x) => x.again)) return;   // L172: what you can't play without broke off once. On such a line it gets everything, or it may never come in whole
     while (on.size < 4 && line.length) {
       let i = 0; for (let k = 1; k < line.length; k++) if (line[k].later < line[i].later) i = k;
       if (line[i].later && (must.size || [...on].filter((x) => x.later).length >= 2)) return;
@@ -1607,11 +1608,11 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     const again = async (e) => { if (ended || sig && sig.aborted || bad >= TRIES) throw e; await rest(bad++); if (ended || sig && sig.aborted) throw e; };
     let c; for (;;) { try { c = await once(); break; } catch (e) { await again(e); } }
     if (!c.read) return { r: c.r };
-    tag = c.r.headers.get('etag'); const r = c.r;
+    const r = c.r; if (!r.headers.get('content-encoding')) tag = r.headers.get('etag');   // a browser that asks for a part wants it unpacked: the map would be 14 MB instead of 1
     return { r, stop: () => { ended = true; c && c.stop && c.stop(); }, read: async () => {
       for (;;) {
         try {
-          if (!c) { const d = await once(); if (!d.read) throw new Error(url + ': HTTP ' + d.r.status); if (got && d.r.headers.get('etag') !== tag && d.r.status !== 206 && d.r.headers.get('content-encoding') === r.headers.get('content-encoding')) { d.stop(); ended = true; throw new Error(url + ' was changed meanwhile'); } c = d; }
+          if (!c) { const d = await once(); if (!d.read) throw new Error(url + ': HTTP ' + d.r.status); if (got && d.r.headers.get('etag') !== r.headers.get('etag') && d.r.status !== 206 && d.r.headers.get('content-encoding') === r.headers.get('content-encoding')) { d.stop(); ended = true; throw new Error(url + ' was changed meanwhile'); } c = d; }
           return await c.read();
         } catch (e) { c = null; await again(e); }
       }
@@ -1623,7 +1624,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     const st = { got: 0, all: 0 }, over = () => { if (must.get(url) === st) must.delete(url); next(); };
     must.set(url, st);
     try {
-      const from = await steady(url, init, wait), r = from.r;
+      const from = await steady(url, init, (n) => { st.again = true; return wait(n); }), r = from.r;
       if (!from.read) { over(); return r; }
       st.all = +r.headers.get('x-full-size') || (r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length')) || 0;
       return new Response(new ReadableStream({
@@ -10904,9 +10905,11 @@ function swimAreasOf(objs) {
   return (objs || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /swim/i.test(String(o.metadata?.gm?.zone || '') + ' ' + String(o.metadata?.gm?.tag || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 10), name: String(o.metadata.gm.tag || '') }));
 }
-function loadHomeIsland(parseDetail, convert) {
+function loadHomeIsland(parseDetail, convert, bytes) {
   if (!homeCache && convert) {
-    homeCache = fetchBin(HOME_MAP_FILE).then(async (buf) => {
+    // L172: `bytes` (main.js mapBytes) shares the file with whoever asked for it at the same moment: it used to come down the line twice
+    const file = bytes ? bytes(HOME_MAP_FILE).catch(() => null).then((b) => (b ? gunzipMaybe(b) : fetchBin(HOME_MAP_FILE))) : fetchBin(HOME_MAP_FILE);
+    homeCache = file.then(async (buf) => {
       const map = JSON.parse(new TextDecoder().decode(new Uint8Array(buf))), data = await convert(map);   // (convert may take its time)
       return homeFromCmworld(map, () => data);
     })
@@ -18808,10 +18811,22 @@ class ServerNet extends Net {
   async enter(token, characterId, version) {
     if (this.addr.error) throw new Error(this.addr.error);
     this.who = { token, characterId, version }; this.closing = false;
-    let w;
-    try { w = await this._open(); }
-    catch (e) { if (!e.opened) throw e; w = await this._open(); }      // it answered, but this page was too busy starting up to say who we are in time: once more
-    await this._arrive(w, true);
+    // L172: loading the map can take a minute, and a line that broke meanwhile put you back on the list. The map is there by then, so it just goes in again
+    const from = Date.now(); let k = 0, busy = 0, broke = 0;
+    try {
+      for (;;) {
+        try { await this._arrive(await this._open(), true); return; }
+        catch (e) {
+          if (this.closing) throw e;
+          if (e.lost) broke = Date.now();
+          if (e.code === 'in_use' && broke && ++busy <= BUSY_MAX && !(e.playing && Date.now() - broke > ELSEWHERE_MS)) {   // our own old connection still stands there (see _again)
+            this.waits = 'Your connection broke, and the server hasn\'t noticed yet. It lets you in within half a minute.'; await new Promise((r) => setTimeout(r, BUSY_MS));
+          } else if ((e.code === 'network' || e.opened) && (broke ? k < 6 : k < 2 && Date.now() - from < 20000)) {
+            k++; if (!e.lost && !e.opened) { this.waits = 'The connection broke. Trying again…'; await new Promise((r) => setTimeout(r, 1500 * k)); }
+          } else throw e;
+        }
+      }
+    } finally { this.waits = ''; }
   }
   _open() {
     return new Promise((res, rej) => {
@@ -18847,7 +18862,7 @@ class ServerNet extends Net {
     const ws = this.ws;
     this._watch(ws);
     await this.ctx.arrive(w, first);
-    if (this.ws !== ws) { if (first) throw new Error('The connection to the server was lost.'); return; }
+    if (this.ws !== ws) { if (first) throw Object.assign(new Error('The connection to the server was lost.'), { code: 'network', lost: true }); return; }
     this.pvpOff = !!w.pvpOff;   // server.ini: pvp = false
     this.welcomed = true; this.arrived = true; this._unseen(); this.tries = 0; this.busy = 0;
     for (const p of w.players || []) this._join(p);
@@ -31752,7 +31767,8 @@ class Hud {
     msg = String(msg);
     const t = this.el.toast, now = performance.now(), same = (m) => m.replace(/\d[\d,.]*/g, '#');
     const small = /^[^.!]+ slain \(|^You loot (?!.* full)|^\+\d|^Sold |^The .+ is worn out|…$/.test(msg), line = { msg, small, at: now, secs, until: now + secs * 1000 };
-    const L = (this.lines || []).filter((l) => l.until > now && same(l.msg) !== same(msg) && !msg.startsWith(l.msg) && (small ? !l.small : !l.msg.endsWith('…') && (l.small || now < l.at + 800 + l.msg.length * 55)));
+    const over = msg === 'Connected again.' ? /^(Connection lost|No answer from the server|The server hasn't noticed)/ : null;   // L172: they stayed there after you were back
+    const L = (this.lines || []).filter((l) => l.until > now && !(over && over.test(l.msg)) && same(l.msg) !== same(msg) && !msg.startsWith(l.msg) && (small ? !l.small : !l.msg.endsWith('…') && (l.small || now < l.at + 800 + l.msg.length * 55)));
     if (small) L.push(line); else L.splice(L.findIndex((l) => l.small) + 1 ? L.length - 1 : L.length, 0, line);   // small talk last
     const big = L.filter((l) => !l.small && l !== line), most = Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3;
     if (big.length + !line.small > most) L.splice(L.indexOf(big.reduce((a, b) => (b.secs < a.secs ? b : a))), 1);   // too many: the briefest goes
@@ -57899,7 +57915,7 @@ class OnlineLogin {
   do_characters() {
     const c = this.chars.find((x) => x.id === this.pick); if (!c || this.busy) return;
     // L107: on a slow line this takes a while: say what it is waiting for, and how far that is
-    const far = setInterval(() => { const p = this.box.querySelector('.err'), t = this.busy && this.o.howFar && this.o.howFar(); if (t && p) p.textContent = `Taking ${c.name} into the world… ${t}`; }, 250);
+    const far = setInterval(() => { const p = this.box.querySelector('.err'), t = this.busy && (this.net.waits || this.o.howFar && this.o.howFar()); if (t && p) p.textContent = `Taking ${c.name} into the world… ${t}`; }, 250);
     return this._do(`Taking ${c.name} into the world…`, async () => {
       this.going = true;
       try { await this.net.enter(this.s.token, c.id, this.o.version); } catch (e) { this.going = false; throw e; } finally { clearInterval(far); }
@@ -61385,7 +61401,7 @@ function prepareArea(key) {
   const A = AREAS[key];
   if (A && A.map && !A.mapReady) {
     // the Home Island from the map (sim/island.js): until it loads, the old island stands in
-    if (!areaLoads[key]) areaLoads[key] = loadHomeIsland(parseDetail, (map) => inPieces(cmworldSteps(map, { hasAsset: hasEditorAsset }), pieceMs)).then((data) => {
+    if (!areaLoads[key]) areaLoads[key] = loadHomeIsland(parseDetail, (map) => inPieces(cmworldSteps(map, { hasAsset: hasEditorAsset }), pieceMs), mapBytes).then((data) => {
       A.land = data; A.build = () => buildHomeIsland(data); A.spawn = homeSpawn(data); A.mapReady = true; return true;
     }).catch((e) => { delete areaLoads[key]; throw e; });
     return areaLoads[key];
