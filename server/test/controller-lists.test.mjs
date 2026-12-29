@@ -64,3 +64,37 @@ test('by touch a tap beside the box is Cancel, and Cancel does not scroll away w
   ui._click({ target: { closest: () => null, classList: { contains: (c) => c === 'inv-ask' } } }); assert.equal(ui.ask, null);
   assert.match(InventoryUI.prototype.render.toString(), /filter\(\(\[k\]\) => k !== 'no'\)[^\n]*<\/div><button class="inv-no" data-a="ask:no">Cancel/);
 });
+
+test('F209: storing and taking one thing after the other, the highlight stays in its own list', () => {
+  let bagN = 3, chestN = 3;
+  const ui = bag([], []), rows = (k, n, y) => Array.from({ length: n }, (_, i) => [`${k}:${i}`, y, i * 50]);
+  ui._btns = () => [['close', 0], ['slot:pack', 50], ...rows('bag', bagN, 100), ...(ui.shut ? [] : [['chestToggle', 150]]), ...rows('chest', chestN, 200), ['build', 300]].map(([a]) => ({ dataset: { a } }));
+  const seen = () => { ui._shownPi = ui.pi; ui._on = ui.at(); }, on = (a) => { ui.pi = ui._btns().findIndex((b) => b.dataset.a === a); seen(); };
+  const after = (f) => { f(); ui.stayAt(); seen(); return ui.at(); };       // what render() does once the lists have changed
+  const store = () => { bagN--; chestN++; }, take = () => { bagN++; chestN--; };
+  on('bag:2');
+  assert.equal(after(store), 'bag:1', 'the last thing: the one before it, not the bar that closes the chest');
+  assert.equal(after(store), 'bag:0');
+  assert.equal(after(store), 'slot:pack', 'an empty backpack: not build mode');
+  on('chest:1');
+  assert.equal(after(take), 'chest:1', 'the next thing has moved up');
+  on('chest:0'); for (let n = chestN; n > 1; n--) assert.equal(after(take), 'chest:0');
+  assert.equal(after(take), 'chestToggle', 'an empty chest');
+  on('bag:1'); ui.pi = 0;
+  assert.equal(after(() => {}), 'close', 'whoever moves the highlight on purpose is left alone');
+  on('bag:1'); ui.padMode = false; bagN = 1; ui.stayAt();
+  assert.equal(ui.pi, ui._shownPi, 'nothing happens with a mouse');
+});
+
+test('F209: a second talk starts on the first topic too, not on Yes', () => {
+  const npcs = Object.assign(Object.create(Npcs.prototype), { el: {}, playerSay() {}, _selNode: null, _selFocus: true });
+  npcs.open({ name: 'Ann' });
+  const n = { name: 'Ann', focused: true, node: null };
+  assert.ok(n.node !== npcs._selNode && n.focused !== npcs._selFocus, 'so render() chooses the topic again');
+  assert.match(Npcs.prototype.render.toString(), /n\.node !== this\._selNode \|\| n\.focused !== this\._selFocus/);
+});
+
+test('F209: with a controller the inventory says what A does, also beside an open chest', () => {
+  const src = InventoryUI.prototype.render.toString();
+  for (const t of ['(A: to the chest)', '(A: to the backpack)', 'press A on']) assert.ok(src.includes(t), t);
+});

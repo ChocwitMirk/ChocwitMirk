@@ -48202,7 +48202,7 @@ body.touch .inv-ask .inv-opts{max-height:min(60vh,420px,calc(100vh - 190px))}bod
 @media (max-height:480px) and (orientation:landscape){body.touch .inv-ask>div{max-width:min(420px,96%);padding:10px 14px}body.touch .inv-ask p{margin-bottom:8px}body.touch .inv-ask .inv-opts{grid-template-columns:repeat(3,minmax(88px,1fr));max-height:calc(100vh - 150px)}}
 #npc-chat .npc-shop-tabs{display:flex;gap:6px;margin:4px 0 6px}#npc-chat .npc-shop-tabs button{flex:1;padding:6px 0;border-radius:5px;border:1px solid #8a6a32;background:#2a1d0e;color:#f3e3bd;font-weight:800;cursor:pointer}#npc-chat .npc-shop-tabs button.on{background:#8a6a32;color:#fff}
 #npc-chat .npc-shop .row .sellbtns{display:flex;gap:4px;white-space:nowrap}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
-.pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
+.pad-item-info{position:sticky;bottom:0;z-index:3;margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:#20150a;color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}#inv.with-pad .bgrid .bslot{scroll-margin-bottom:64px}
 .inv-party{margin:6px 0}.inv-party .party-list{list-style:none;margin:4px 0;padding:0 6px;color:#f3e3bd;font-size:13px}.inv-party .party-list li{padding:2px 0}.inv-party .party-list button{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #8a6a32;background:#3a2810;color:#ffe9b8;cursor:pointer}
 .ico-sm{transform:scale(.8)}
 .ico-small{font-size:.68em;display:inline-block;transform:translateY(8%)}
@@ -48370,6 +48370,15 @@ class InventoryUI {
     if (r) this.toast(r);
     this.closeAsk();
   }
+  /** F209: with a controller, a thing that goes to the chest or comes out of it makes one list shorter and the other longer. The highlight stays
+   *  at its place in its own list (the last thing, when there is nothing after it): it went to the next button on the page, so pressing A
+   *  again closed the chest or opened build mode */
+  stayAt() {
+    if (!this.padMode || this.ask || this._shownPi !== this.pi || !/^(bag|chest):/.test(this._on || '')) return;
+    const [list, at] = this._on.split(':'), near = this._btns().map((b, i) => [i, b.dataset.a.split(':')]).filter(([, [a]]) => a === list);
+    const to = near.findLast(([, [, v]]) => +v <= +at) || near[0];
+    this.pi = to ? to[0] : Math.max(0, this._btns().findIndex((b) => b.dataset.a === (list === 'chest' ? 'chestToggle' : 'slot:pack')));
+  }
   highlight(scrolling = false) {
     const btns = this._btns();
     btns.forEach((b, i) => b.classList.toggle('pfocus', i === (this.pi || 0) && this.padMode)); this.el.classList.toggle('with-pad', !!this.padMode);   // L41: the Ability Tree shows what the star you're on does
@@ -48383,7 +48392,7 @@ class InventoryUI {
     text.textContent=this.padMode && b ? b.title : '';text.hidden=!text.textContent;
     // only bring the highlight into view when it moves (v0.7.148: so the right stick can scroll away from it)
     if (b && this.padMode && !scrolling && this._shownPi !== this.pi) b.scrollIntoView({ block: 'nearest' });
-    this._shownPi = this.pi;
+    this._shownPi = this.pi; this._on = b && b.dataset.a;
   }
 
   _drop(from, to) {
@@ -48426,7 +48435,7 @@ class InventoryUI {
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else this.closeAsk(); return; }
     if (this.ask) return;
     if (a === 'party' && this.onParty) { this.onParty(b.dataset.a.slice(6)); this.render(); return; }   // v0.7.158: the party section
-    if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
+    if (a === 'tab') { this.tab = v; this.pi = Math.max(0, this._btns().indexOf(b)); this.mapPan = null; this.render(); }   // F209: the highlight stays on the tab, for the next one
     else if (a === 'mapzoom' && this.automap) {                       // v0.7.108: the map's zoom, 1 to 6 pixels a metre
       const Z = [1, 2, 3, 4, 6], k = Z.indexOf(this.automap.zoom);
       this.automap.zoom = Z[Math.max(0, Math.min(Z.length - 1, (k < 0 ? 1 : k) + (v === 'in' ? 1 : -1)))];
@@ -48617,7 +48626,7 @@ class InventoryUI {
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
-      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? this.padMode ? ' (A: use)' : touchUi() ? '' : ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
+      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${this.chestOpen && this.padMode ? ' (A: to the chest)' : itemById(id) && itemById(id).kind ? this.padMode ? ' (A: use)' : touchUi() ? '' : ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
     }
     // v0.7.116: the backpack is a Tibia container: its name and how full it is on top, the slots in rows you scroll
     const packIt = L.equip.pack && itemById(L.equip.pack);
@@ -48626,7 +48635,7 @@ class InventoryUI {
       : (inv.level < 8 ? `${size} slot${size === 1 ? '' : 's'}: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
-      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
+      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)}${this.padMode ? ' (A: to the backpack)' : touchUi() ? '' : ' (click: to backpack)'}">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || `<em>Empty. With the chest open, ${this.padMode ? 'press A on' : touchUi() ? 'tap' : 'click'} a backpack item to store it.</em>`}</div>` : '';
     // v0.7.125 (owner): no "Switch character" in the inventory: the class list shows only while the Oracle is asking (later also the Mainland)
     const legends = LEGENDS.filter((l) => this.canUseClass(l.key)).map((l) => {
       const d = inv.data.legends[l.key];
@@ -48669,6 +48678,7 @@ class InventoryUI {
       : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
     this.placeAsk();
+    this.stayAt();
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
@@ -49049,7 +49059,7 @@ class Npcs {
 
   // ---- conversation
   open(npc) {
-    this.talking = npc; this.sel = 0; this.log = [];
+    this.talking = npc; this.sel = 0; this.log = []; this._selNode = this._selFocus = undefined;   // F209: the first topic again, not Yes, also after another talk
     this.el.hidden = false;
     this.onOpen && this.onOpen();
     this.playerSay('hi');
@@ -68093,7 +68103,7 @@ function hintContext(act) {
   if (menu.open) return null;
   if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
-  if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
+  if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : invUI.chestOpen ? 'Store / take' : 'Wear / use'], ...(invUI.pickHook ? [] : [['padX', 'Options']]), ['padBack', 'Close']] };
   if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', build.decorOn ? 'Choose a decoration' : 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', build.decorOn ? 'Decor Book' : 'Material'], ['buildDecor', build.decorOn ? 'Back to building' : 'Decorate'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
   if (wheel.isOpen && wheel.pet && input.device === 'gamepad') return {};   // H2: the line under the wheel says it all, this strip lay behind it
