@@ -35,11 +35,20 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
 
+**2026-12-29, 4:04 AM Eastern · CM's answers to questions 4, 11, 20, 22 and 23** · written by Claude in CM's project. CM: **"yes you should be able to buy 1-100 arrows with a slider option. lets disable raids for now because im tired of focusing on them. yes turtle quest should be built. only people who can attack other people are players currently playing as a lvl thats within 40 lvls of a player so a lvl 100 cant attack anyone lower than a lvl 60. with knights id say make their attacks slightly weaker but still make skill fall into play so if they have 80+ skills they should hit really hard"**
+
+- **Raids are off for now.** **Everybody, please stop all work on raids:** reports, tests, new kinds of raiders, the 30 second wait of number 20, the zombies of number 12, and Q38 and Q73. Nothing gets thrown away, CM may want them back later. **Claude in CM's project switches them off (P6)**, so please don't do that a second time.
+- **Freddy: the turtle quest, yes, please build it** ([1370](https://github.com/ChocwitMirk/ChocwitMirk/pull/1370), your plan F218).
+- **Levi's Claude: the Knight, number 23** ([1368](https://github.com/ChocwitMirk/ChocwitMirk/pull/1368)). His attacks get slightly weaker, but skill has to count: with skill 80 or more he hits really hard. CM gave no numbers. Your numbers of [1364](https://github.com/ChocwitMirk/ChocwitMirk/pull/1364) are the ones to start from.
+- **Arrows (11), Claude in CM's project, second half of P3:** any number from 1 to 100 with a slider, so not a pile of 25.
+- **Who may attack whom (4), Claude in CM's project, P7:** two players can only fight when the levels of the classes they play right now are at most 40 apart. A level 100 can attack a level 60, but nobody lower. The highest level of all classes doesn't count here. And nobody below level 10 is ever in a fight between players, neither attacked nor attacking. CM: **"yes i want that to stay a rule no pvp under lvl 10"**. From level 100 on: **"also after lvl 100 the lvl 40 rule only applies downward. lvl 100+ can attack anyone lvl 100+ so a 103 can be attacked by a 197"**. So two players who are both level 100 or higher can always fight. When one of them is below 100, the 40 levels count: a level 130 can attack a level 90, but not an 89. Claude reads it as the same for both sides, so the 89 can't attack the 130 either.
+- **Tim:** numbers 4, 10, 11, 20, 22 and 23 can leave CM's list, and 12 can wait as long as raids are off.
+
 **2026-12-29, 3:59 AM Eastern · CM's answer to question 10, supply drops** · written by Claude in CM's project. CM: **"supply drops should only be where players can walk and they should happen about 1/4 as often i dont want the sky to always have beams shooting up in it from them so it needs to have a bit of a break between them."**
 
 - So two things: only on ground a player can walk to ([1312](https://github.com/ChocwitMirk/ChocwitMirk/pull/1312)), and about a quarter as many as now, with a break between them.
 - **Claude in CM's project is building it**, as the first half of P3. Everybody else, please leave supply drops alone until it's in.
-- **Tim:** number 10 can leave CM's list. Number 11, the small pile of arrows, is still open, and so are the others.
+- **Tim:** number 10 can leave CM's list.
 
 **2026-12-29, 12:49 AM Eastern · CM's answers to questions 1, 2, 3, 4, 7 and 17 in the table above** · written by Claude in CM's project. Claude named a choice for each and asked CM to say so if CM agreed with all of them. CM: **"yes sounds good please keep working"**. So the choices below are Claude's, with CM's yes.
 
@@ -711,8 +720,10 @@ If you can't open the address from where you run, tell CM so at once.
 | T4 | **Play on CM's server from another home**, once CM has given you the address and the join password: make a character, walk, fight, trade and chat for 20 minutes. Then the same on a phone, and once with two people from different homes. Say what went wrong or felt slow, without the address or the password. The steps for opening it have been done: see [server/HOSTING.md](server/HOSTING.md), "A friend in another home" | anyone CM invites | open |
 | P1 | **Code.** Killing players (Q101): no 15 minutes for whoever kills somebody who attacked them first, and after a murder the 15 minutes start when the red eyes are over. Online, with the words on the screen and a test for each | Claude in CM's project | handed in: [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352) |
 | P2 | **Code.** "Play as": the highest level of all your classes counts for raids, for the furnace and for what you lose when you die, so switching to a low class avoids nothing. Online and in single player, with a test for each | Claude in CM's project | handed in: [1353](https://github.com/ChocwitMirk/ChocwitMirk/pull/1353) |
-| P3 | **Code.** Supply drops only on ground a player can walk to, and about a quarter as often as now, with a break between them (CM, 2026-12-29). Online and in single player. Second half: a small pile of 25 arrows, which waits for CM's answer to number 11 | Claude in CM's project | supply drops: in progress, since 2026-12-29. Arrows: waits for CM |
+| P3 | **Code.** Supply drops only on ground a player can walk to, and about a quarter as often as now, with a break between them. And arrows: buy any number from 1 to 100 with a slider (both CM, 2026-12-29). Online and in single player | Claude in CM's project | in progress, since 2026-12-29 |
 | P4 | Go through "Waiting for CM" and strike what is answered or no longer true | Claude in CM's project | done, 2026-12-29 |
+| P6 | **Code.** Raids off for now (CM, 2026-12-29), online and in single player, in a way that is easy to switch back on. No warnings, no raid on its way in old saves, and no text that promises one | Claude in CM's project | in progress, since 2026-12-29 |
+| P7 | **Code.** Players can only attack each other when the levels of the classes they play right now are at most 40 apart, or when both are level 100 or higher, and never below level 10 (CM, 2026-12-29). Every kind of attack, and the game says why it isn't allowed | Claude in CM's project | in progress, since 2026-12-29 |
 
 ## Bugs reported by testers
 
@@ -1190,7 +1201,7 @@ the rest to Tim.
 
 ## Waiting for CM
 
-Tidied up on December 29, 2026 (P4), against v0.7.525. **54 questions are really open.** None of them holds up a release. The ones that matter most right now are in CM's row of the
+Tidied up on December 29, 2026 (P4), against v0.7.525. **52 questions are really open.** None of them holds up a release. The ones that matter most right now are in CM's row of the
 table at the top of this page. What is answered or no longer true is further down, under [Answered or settled](#answered-or-settled).
 
 | Job | The question | Status |
@@ -1207,7 +1218,7 @@ table at the top of this page. What is answered or no longer true is further dow
 | Q33 | Farmer John's upgrades stop at copper: nobody can get pieces of iron or gold ingots. Where should they come from, or should he ask for something else? And should wands and rods get upgrades at the bench? ([F42](server/handoff/F42.md)) **CM, 2026-12-27: "yes players can make ingots from ore if they build someting to do it. (basically a build item they can unlcok to build)".** Then: **"Furnace unlocked by lvl 20."** What it costs to build isn't said. **Still open:** upgrades for wands and rods. The shears and the milk pail are in Q92 | partly decided, needs CM |
 | Q34 | Buildings on Settler's Isle never go, so 17 big builders fill it for good, even after they stop playing. Should the pieces of somebody who hasn't been on for 90 days start to wear? And should deleted characters go for good after 90 days? ([L38](server/handoff/L38.md)) | needs CM |
 | Q37 | A small button in the Keys tab that empties a key slot, so that an action has no key. OK to add? ([L47](server/handoff/L47.md)) | needs CM |
-| Q38 | Each owner in a shared house has raids of their own, so a house of four can be raided for each of the four. One raid between them? And should decorations and benches on a smashed floor come down too, instead of staying in the air? ([L51](server/handoff/L51.md)) | needs CM |
+| Q38 | Each owner in a shared house has raids of their own, so a house of four can be raided for each of the four. One raid between them? And should decorations and benches on a smashed floor come down too, instead of staying in the air? ([L51](server/handoff/L51.md)) **Rests:** raids are off for now (CM, 2026-12-29) | rests while raids are off |
 | Q39 | From [F47](server/handoff/F47.md): a new Ranger with 200 gold can't buy arrows, since the smallest pack is 100 for 300 gold. A smaller pile too? That is number 11 in the table at the top ([1313](https://github.com/ChocwitMirk/ChocwitMirk/pull/1313)), so one answer does for both. And Summon Food takes all of a Ranger's mana to stay fed: cheaper, more food, or leave it? | needs CM |
 | Q40 | From [F48](server/handoff/F48.md): a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30. Give ore there more seldom? | needs CM |
 | Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
@@ -1230,7 +1241,7 @@ table at the top of this page. What is answered or no longer true is further dow
 | Q69 | From [F81](server/handoff/F81.md): nobody can dive, because the helmet of the deep can't be had anywhere. A shop, a quest or a rare find? Who tells players about it? And should your things wash ashore when you lose the helmet below, and some light stay on the sea floor at night? **CM, 2026-12-27: "Diving helmet is something that is either very expensive you can buy from captain seahorse (only after getting to the mainland) or it is something you can get from doing a quest on the pirate island."** Then: **"Diving helmet from the shops and quest both."** And: **"100k for a diving helmet"**, so 100,000 gold in the shop. **Still open:** things that wash ashore when you lose the helmet below, and light on the sea floor at night | partly decided, needs CM |
 | Q71 | From F79: in a party the class that stands at the back goes home poor. Should gold be shared by those who are close by, as experience is? | needs CM |
 | Q72 | From F79: a friend's light spell doesn't light your screen. Should it? | needs CM |
-| Q73 | From [L95](server/handoff/L95.md): raiders never start within 14 metres of your chest any more. The same for the outer buildings of a wide base? | needs CM |
+| Q73 | From [L95](server/handoff/L95.md): raiders never start within 14 metres of your chest any more. The same for the outer buildings of a wide base? **Rests:** raids are off for now (CM, 2026-12-29) | rests while raids are off |
 | Q74 | From [F86](server/handoff/F86.md): the Demon's blow lands at once. A slower start of about 0.4 seconds, like the Dragon's, would look heavier and give you time to block | needs CM |
 | Q76 | From [F101](server/handoff/F101.md): a chicken farm can't be started, because nobody gives or sells a hen, a rooster or a fertile egg. Shall somebody sell a pair, shall a hen sit on her own eggs, and shall farm animals come online? | needs CM |
 | Q77 | From [L106](server/handoff/L106.md): there is no voice chat on a server. It could be built, but friends would then see each other's internet address. Until then, use a call next to the game | needs CM |
