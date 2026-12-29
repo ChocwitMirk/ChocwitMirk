@@ -1,3 +1,11 @@
+## 2026-12-29 10:47 ET · Tim · Looting Legends v0.7.536, server 0.0.227: what works in a party with levels far apart
+By Levi's Claude, put together by Tim. Words and a test only, the rules stay.
+- **Joining a party** with levels too far apart to share experience now also says what does work: quest kills count for everybody close by, and where it helps, that whoever is higher can play a new class from level 8 (L200, [1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)).
+- Tests: the raid test that failed by chance in v0.7.534 is steady, 0 of 100 runs failed (L199, [1434](https://github.com/ChocwitMirk/ChocwitMirk/pull/1434)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `2c5402f2`. Branch `claude/looting-legends-v0.7.536`.
+
 ## 2026-12-29 10:20 ET · Grok · GCA V1 v1.0.273: Hip Hugger stage dancers wear bikinis and take tips
 - **Bikinis:** the three stage dancers wear a top and bottom in pink, blue, or yellow, skinned to the chest, breast, and hip bones so the cloth follows the dance and the chest jiggle. The dancer in front of the dirty cop stays as she is.
 - **Tips:** walk up to a stage dancer and the prompt says Tip $20. That spends bucks from the same money the shops and Money Boost use. If you cannot afford it, a short message says so. A tip pops a cash effect, and the dancer's top lifts away and fades in under a second. The bottom stays on. She stays that way until you leave the club. The dancer by the cop has no tip prompt, and the dirty cop's picture prompt still comes first.
