@@ -50106,10 +50106,10 @@ function standAt(world, x, z, opts = {}, out = {}) {
 /** The nearest good place to stand, searching outward from (x, z). Always returns somewhere. */
 /** H19: the ground at (x, z), or the floor somebody built on it, but never a roof or a ceiling they built overhead */
 function groundUnderRoof(world, x, z) {
-  const g = world.terrainHeight(x, z);
-  for (let top = 50, i = 0; i < 40; i++) {
+  const g = world.terrain ? world.terrainHeight(x, z) || 0 : 0;
+  for (let top = Math.max(50, g) + 0.05, i = 0; i < 40; i++) {      // from 50 m up, or the ground's own height on a higher mountain
     const s = world.surfaceAt(x, z, top), b = s.src;
-    if (!b || b.tag !== 'build' || !b.min || b.min[1] < g + 1.5) return s.h > -1e3 ? s.h : g;
+    if (!b || b.tag !== 'build' || !b.min || b.min[1] < g + 1.5) return s.h;
     top = b.min[1] - 0.001;
   }
   return g;
@@ -56076,8 +56076,8 @@ class Carry {
     if (s.item != null) { const o = this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, a: s.a, save: false, inside: s.inside, until: s.until, by: s.by }); if (o && s.wear) o.wear = s.wear; return o; }
     return this.addProp(s.kind, s.x, s.z, { id: s.id, y: s.y, a: s.a, save: false });
   }
-  // from 50 m up, or the ground's own height on a higher mountain
-  groundAt(x, z, y = Math.max(50, this.world.terrain ? this.world.terrainHeight(x, z) || 0 : 0) + 0.05) { const h = this.world.surfaceAt(x, z, y).h; return h > -1e3 ? h : 0; }
+  // from y down. Without y: the ground, or a floor on it, but never a roof somebody built over it (H19: a campfire stood on the roof after a reload)
+  groundAt(x, z, y) { const h = y == null ? __M["app/game/zones.js"].groundUnderRoof(this.world, x, z) : this.world.surfaceAt(x, z, y).h; return h > -1e3 ? h : 0; }
   addProp(kind, x, z, o = {}) {
     const P = PROPS[kind]; if (!P) return null;
     const mesh = P.make(); mesh.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
@@ -56367,7 +56367,7 @@ class Grinder {
     if (d && !d.removed) this.place(d);
   }
   place(d) {
-    const m = buildModel(), y = this.world.surfaceAt(d.x, d.z, 50).h;
+    const m = buildModel(), y = __M["app/game/zones.js"].groundUnderRoof(this.world, d.x, d.z);   // H19: not on the roof over it
     m.g.position.set(d.x, y, d.z); m.g.rotation.y = d.a || 0;
     this.group.add(m.g);
     // solid: you can't walk through it

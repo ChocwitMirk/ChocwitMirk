@@ -460,13 +460,16 @@ test('single player: what stands on the ground is still there after a reload (H1
 test('single player: the Oracle and the chest stay on the ground under a roof somebody built (H19)', () => {
   const { groundUnderRoof } = game['app/game/zones.js'];
   const box = (lo, hi, tag) => ({ min: [0, lo, 0], max: [3, hi, 3], tag });
-  const at = (...boxes) => groundUnderRoof({ terrainHeight: () => 10, surfaceAt: (x, z, max) => [{ h: 10, src: { kind: 'terrain' } }, ...boxes.map((b) => ({ h: b.max[1], src: b }))]
+  const at = (...boxes) => groundUnderRoof({ terrain: {}, terrainHeight: () => 10, surfaceAt: (x, z, max) => [{ h: 10, src: { kind: 'terrain' } }, ...boxes.map((b) => ({ h: b.max[1], src: b }))]
     .filter((s) => s.h <= max).reduce((a, s) => (s.h > a.h ? s : a), { h: -Infinity, src: null }) }, 1, 1);
   assert.equal(at(), 10);
   assert.equal(at(box(14, 14.25, 'build')), 10, 'a ceiling');
   assert.equal(at(box(14, 14.25, 'build'), box(17, 17.25, 'build')), 10, 'two of them');
   assert.equal(at(box(8, 10.3, 'build'), box(14, 14.25, 'build')), 10.3, 'the floor of the house, not its roof');
   assert.equal(at(box(10, 11, 'rock')), 11, 'a rock, as before');
+  // the campfire, the incubator and the grinder ask the same
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  assert.equal(page.match(/(?:= |\.)groundUnderRoof\((?:world|this\.world), /g).length, 3); assert.doesNotMatch(page, /surfaceAt\([^)]*, 50\)/);
 });
 
 test('the bed you slept in last is home, until you build a newer one (L26)', async (t) => {
