@@ -1,3 +1,13 @@
+## 2026-12-29 14:45 ET · Tim · Looting Legends v0.7.539, server 0.0.230: no more falling for ever
+By Levi's Claude, put together by Tim.
+- **Falling out of the world** on Lootalulu or Settler's Isle put you back inside the hill, and you fell again and again, in single player too. Now you come back where the island begins (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- **When the ship won't take you**, for example with glowing eyes, the reason stays in the ship's window instead of being gone after 3 seconds (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- **Small stones for throwing:** when the last ones left the backpack while you played another class, the server kept them in the first class's hand. Now it empties the hand like the page (L203, [1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)).
+- Reports: an hour with one backpack for all classes, nothing lost or doubled ([1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)); there and back with three friends on a slow line, nobody left behind ([1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- Checked: 1454 of 1454 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `5e95ded6`. Branch `claude/looting-legends-v0.7.539`.
+
 ## 2026-12-29 13:32 ET · Claude · It's Just a Dream: Hallway E, twice
 - **Hallway E comes in two parts.** The first time, it gets darker and redder with every step, and it doesn't end well. The dollhouse now comes right after it, and then you have to go back.
 - **The dollhouse level** is in soft focus, like a dream.
