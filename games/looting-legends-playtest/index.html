@@ -7351,7 +7351,7 @@ const restLine = (rest) => (rest && rest.length ? ` But ${listOf(rest.map(petLab
 function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
   const one = away === 1;
   return [
-    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level, your skills and your blessings stay with each class.']] : []),
+    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now, and a blessing covers all of them. What you wear, your level and your skills stay with each class.']] : []),
     ...(away ? [['In your chest', `${one ? 'One thing' : away + ' things'} didn't fit and went to your chest. Any depot in a town opens it, and so does the chest in your house. ${one ? 'It is the last one' : 'They are the last ones'} in there.`]] : []),
     ...(shards.length ? [['In soul shards', `Three pets can follow you. ${listOf(shards)} ${shards.length > 1 ? 'are each' : 'is'} in a soul shard, in your backpack or your chest.`]] : []),
     ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
@@ -7435,6 +7435,7 @@ class Inventory {
     if (O.spearWear) { const W = L.spearWear || (L.spearWear = {}); for (const [id, l] of Object.entries(O.spearWear)) W[id] = [...(W[id] || []), ...l].slice(-40); }
     for (const k of ['netUses', 'falconAt']) if (O[k]) L[k] = Math.max(L[k] || 0, O[k]);
     if (O.body && !(L.body && L.body.time >= O.body.time)) L.body = O.body;   // where you fell last (online): the backpack lies there, so the beacon finds it whoever you play
+    for (const b of [...(O.bless || []), ...(O.blessMore || [])]) if (this.hasBless(b)) (L.blessMore || (L.blessMore = [])).push(b); else (L.bless || (L.bless = [])).push(b);
     this.handedOver(O);
   }
   /** a class you don't play has none of the shared things (the page does this too when the server gives you another class: net-items.js) */
@@ -7442,8 +7443,8 @@ class Inventory {
     O.bag = []; O.stack = {};
     for (const k of ['safe', 'safe2', 'pack']) if (O.equip) delete O.equip[k];
     for (const k of ['bank', 'gold']) if (O[k]) O[k] = 0;
-    for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest']) if (O[k]) O[k] = [];
-    for (const k of ['safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
+    for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest', 'bless']) if (O[k]) O[k] = [];
+    for (const k of ['blessMore', 'safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
   }
   /** F206: what somebody should hear after their classes' things were put together, once: { first: they had things apart until now, away: how many went to the chest, shards, rest: the pets' names }, or null */
   joinTold() {
@@ -7828,6 +7829,15 @@ class Inventory {
   }
   hasBless(i) { return (this.L.bless || []).includes(i); }
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
+  /** P14 (CM, 2026-12-30: "one blessing covers all your classes"): a death uses up the blessings you have. One that several classes had bought before that
+   *  (an old save) counts once at a time, and the others wait in L.blessMore for the deaths after it. Returns how many were used up */
+  useBless() {
+    const L = this.L, n = (L.bless || []).length, more = L.blessMore || [];
+    if (n) L.bless = [];
+    delete L.blessMore;
+    for (const b of more) (this.hasBless(b) ? L.blessMore || (L.blessMore = []) : L.bless || (L.bless = [])).push(b);
+    return n;
+  }
 
   // ---- experience and skills
   addExp(n) {
@@ -19880,7 +19890,7 @@ const { itemById, isCoin, COIN_VALUE, knowStrange } = __M["app/game/inventory.js
 const { constellationBonuses } = __M["app/data/constellation.js"];
 const addonHunts = (...a) => __M["app/data/addon-hunts.js"].addonHunts(...a), huntBook = (L) => (L.quests && L.quests.addons) || { done: [] };   // (that file comes later in the page)
 
-const MINE = ['bag', 'equip', 'stack', 'safeN', 'gold', 'bank', 'bless', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
+const MINE = ['bag', 'equip', 'stack', 'safeN', 'gold', 'bank', 'bless', 'blessMore', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const NOT_YET = 'You can\'t collect things this way on this server yet.';
 const DEAR = 1000;                      // L161: from this many gold on, a second press on Buy waits for the answer to the first
@@ -49167,7 +49177,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, attack points and worn gear. They share the backpack, gold, pets and blessings. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -63899,7 +63909,7 @@ function levelNotices() {
     const alone = !ONLINE && !(net && net.on);   // L221: in a game of your own nobody fights or robs you: four of the seven parts were about that
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
       ...(alone ? [] : FIGHT_RULES),
-      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own.${alone ? '' : ' A wanted player loses everything.'}`],
+      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and one blessing covers all your classes.${alone ? '' : ' A wanted player loses everything.'}`],
       ...(inv.data.leftTutorial ? [] : [['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`]]),
       ...(RAID_CONFIG.on ? [['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`]] : []),
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
@@ -67990,7 +68000,7 @@ function onPlayerDeath(by, what) {
       if (pen.all || Math.random() * 100 < pen.equipPct) { lost.push({ id: L.equip[slot], n: inv.pocketCount(slot), ...(/^safe/.test(slot) ? {} : { worn: slot }) }); if (L.safeN) delete L.safeN[slot]; lostEquip.push(L.equip[slot]); delete L.equip[slot]; }
     }
     // blessings are used up by a death (as in Tibia)
-    if (bless) L.bless = [];
+    inv.useBless();
     inv.changed(); updateGear();
   }
   // L48: out of lava your body ends up at the edge, where you can reach it. L55: and out of deep water on the nearest shore
@@ -67999,7 +68009,7 @@ function onPlayerDeath(by, what) {
   const lines = [`You were killed by ${killer.name}.${pvpLine}`];
   if (pen.protectedLevel) lines.push(`Below level ${PROTECT_LEVEL} you lose nothing.`);
   else {
-    lines.push(`Lost ${pen.exp || 'no'} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
+    lines.push(`Lost ${pen.exp || 'no'} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.${(L.bless || []).length ? ` ${L.bless.length} more, from your other classes, will help the next time.` : ''}`);
     // (counted as when you wake up: the backpack, and the things in it)
     const n = lost.length - (lostPack && lostPack.pack ? 1 : 0), what = [lost.length > n && 'your backpack', n && `${n} thing${n > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
     lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${what}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away${ONLINE || net.on ? ' (anyone can loot it)' : ''}.` : 'You kept your belongings.');
@@ -70713,7 +70723,7 @@ menu.ctx.worldTools = () => [
     ['w-crim', 'Spawn a WANTED criminal near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 7, ctrl.pos.z + Math.cos(ctrl.facing) * 7); adventurers.spawn(s.x, s.z, { criminal: true }); }],
     ['w-lv7', 'Show the level ' + PROTECT_LEVEL + ' notice again', () => { delete notices['pvpSoon' + PROTECT_LEVEL]; delete notices['pvpOn' + PROTECT_LEVEL]; levelNotices(); if (inv.level < PROTECT_LEVEL - 1) hud.toast('It appears at level ' + (PROTECT_LEVEL - 1) + '.'); }],
     ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, first: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
-  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids ${RAID_CONFIG.on ? 'at level ' + RAID_CONFIG.minLevel : 'are switched off'}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
+  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids ${RAID_CONFIG.on ? 'at level ' + RAID_CONFIG.minLevel : 'are switched off'}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up)${(inv.L.blessMore || []).length ? `, and ${inv.L.blessMore.length} more for the deaths after that` : ''}. They cover all your classes. Wanted players lose everything whatever their blessings.` },
   { title: 'Farm, grinder and raids', items: [
     ['w-chick', 'Add a hen and a rooster here', () => { farm.addAnimal('chicken', ctrl.pos.x + 1, ctrl.pos.z, { sex: 'f', adult: true }); farm.addAnimal('chicken', ctrl.pos.x - 1, ctrl.pos.z, { sex: 'm', adult: true }); }],
     ['w-egg', 'A fertile egg in front of you', () => { const e = { id: 'egg-' + Date.now().toString(36), species: 'chicken', fertile: true, progress: 0, viability: 1, laid: clock.now(), parents: [], x: ctrl.pos.x + Math.sin(ctrl.facing), z: ctrl.pos.z + Math.cos(ctrl.facing) }; e.y = carry.groundAt(e.x, e.z, ctrl.pos.y + 1); farm._addEgg(e); }],
@@ -74526,9 +74536,9 @@ function wokeUp(m) {
     const i = L.bag.indexOf(it.id); if (i < 0) continue;
     if (st[it.id] != null) { st[it.id] -= it.n; if (st[it.id] <= 0) { delete st[it.id]; L.bag.splice(i, 1); } } else L.bag.splice(i, 1);
   }
-  const bless = (L.bless || []).length, pen = deathCost(inv);
+  const pen = deathCost(inv);
   if (!pen.protectedLevel && pen.exp) L.exp = Math.max(0, L.exp - pen.exp);
-  if (bless) L.bless = [];
+  inv.useBless();
   inv.changed(); updateGear();
   const S = safeSpawn(SPAWN); ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
   const by = String(m.by || 'someone').slice(0, 24);
