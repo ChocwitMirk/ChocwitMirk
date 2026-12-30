@@ -30,9 +30,19 @@ test('the corner box names the next step of the home quest', () => {
   assert.equal(at({ step: 0 }, { m: 0, active: true }), 'Mission · goblins 3/20'); assert.equal(at({ step: 0 }, { m: 0, active: true, done: true }), 'Next: back to Grizzly Adams'); assert.equal(at({ step: 0 }, { m: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 1 }, { gold: 700, bank: 500 }), 'Gold for the deed · 1,200/5,000'); assert.equal(at({ step: 1 }, { gold: 700, bank: 4300 }), 'Next: get your gold from a banker');
   // L236: while the gold is short a mission or a townsperson's hunt comes first, they pay some of it
-  const poor = { lv: 16, gold: 700 }; assert.equal(at({ step: 1 }, { ...poor, m: 4 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { ...poor, m: 4, active: true }), 'Mission · goblins 3/20');
+  const poor = { lv: 16, gold: 700 }; assert.equal(at({ step: 1 }, { ...poor, m: 3 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { ...poor, m: 3, active: true }), 'Mission · goblins 3/20');
   assert.equal(at({ step: 1 }, { ...poor, m: 4, active: true, done: true }), 'Next: back to Grizzly Adams'); assert.equal(at({ step: 1 }, { ...poor, hunt: 'Next: a hunt from Anhur the Sentinel' }), 'Next: a hunt from Anhur the Sentinel');
-  assert.equal(at({ step: 1 }, { ...poor, m: 4, waits: 25 }), 'Gold for the deed · 700/5,000'); assert.equal(at({ step: 1 }, { lv: 16, m: 4 }), 'Next: buy the deed from Quill');
+  assert.equal(at({ step: 1 }, { ...poor, m: 5, waits: 25 }), 'Gold for the deed · 700/5,000');
+  // and Grizzly's fifth mission waits until 20: it stood before the hunts for 16 and 18
+  const fifth = { lv: 16, m: 4 }, anhur = 'Next: a hunt from Anhur the Sentinel';
+  for (const q of [[{ step: 2 }, {}], [{ step: 1 }, { gold: 700 }]]) {
+    assert.equal(at(q[0], { ...fifth, ...q[1], hunt: anhur }), anhur); assert.equal(at(q[0], { ...fifth, ...q[1], hunt: anhur, active: true }), anhur);
+    assert.equal(at(q[0], { ...fifth, ...q[1] }), q[1].gold ? 'Gold for the deed · 700/5,000' : 'Next: reach level 20');
+    assert.equal(at(q[0], { ...fifth, ...q[1], active: true }), 'Mission · goblins 3/20'); assert.equal(at(q[0], { ...fifth, ...q[1], active: true, done: true }), 'Next: back to Grizzly Adams');
+    assert.equal(at(q[0], { ...fifth, ...q[1], lv: 20, hunt: anhur, active: true }), 'Mission · goblins 3/20');
+  }
+  assert.equal(at({ step: 1 }, { lv: 14, m: 4 }), 'Next: reach level 15');
+  assert.equal(at({ step: 1 }, { lv: 16, m: 4 }), 'Next: buy the deed from Quill');
   assert.equal(at({ step: 1 }, { m: 0 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { m: 1, active: true }), 'Mission · goblins 3/20');
   assert.equal(at({ step: 1 }, { m: 1, active: true, done: true }), 'Next: back to Grizzly Adams');
   assert.equal(at({ step: 1 }, { trial: 'new' }), 'Next: ask a trainer about the trial'); assert.equal(at({ step: 1 }, { trial: 'active' }), "Trainers' trial · 1/2 yards");

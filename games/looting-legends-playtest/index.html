@@ -66354,7 +66354,9 @@ function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   { const h = townHuntStep(inv, areaKey); if (h) return h; }   // F215
-  const hunt = !kitno.mission || kitno.waits ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
+  // L236: his fifth (20 minotaurs, 5 cyclopes) has no level of its own and is for about 20 (F214, F221). Below that the box named it first, and so the
+  // townspeople's hunts at 16 and 18 never came up. He still gives it to anybody who asks, and one you have taken shows when nothing else is open
+  const hard = G.m === 4 && lv < 20 && kitno.mission && !kitno.done(), hunt = !kitno.mission || kitno.waits ? '' : hard && (townHuntStep(inv) || !G.active) ? townHuntStep(inv) || '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || townHuntStep(inv) || `Next: reach level ${n}`);   // a mission helps you there, and so does a townsperson's hunt (F225)
   if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
