@@ -487,7 +487,7 @@ As of 2026-12-27. **On hold:** CM wants no new builds on CM's server for now.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.560, server 0.0.251 |
+| `main` | game v0.7.561, server 0.0.252 |
 | CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
 | Newest finished build | server 0.0.205 with game v0.7.514, from `35b9a495`, checked, on that PC but **not installed**. sha256 of the zip: `6852f6facd5c33864478d46d6b9d0047565697916f7d2fa36b1deb93c58b05e8` |
 
@@ -545,6 +545,8 @@ Status is one of: `next` (start here), `assigned` (not started), `in progress`, 
 decides). Tim updates it, so an open pull request says more than this column.
 
 ## Jobs
+
+**Frozen since December 30, 2026, 10:13 AM Eastern.** Tim gives out nothing new, and nobody starts a job from the lists below until the next lead says so. "Right now" on top of this page counts, not a row here that still says "next" or "assigned".
 
 ### Levi's Claude: combat online
 
@@ -738,9 +740,9 @@ If you can't open the address from where you run, tell CM so at once.
 | P4 | Go through "Waiting for CM" and strike what is answered or no longer true | Claude in CM's project | done, 2026-12-29 |
 | P6 | **Code.** Raids off for now (CM, 2026-12-29), online and in single player, in a way that is easy to switch back on. No warnings, no raid on its way in old saves, and no text that promises one | Claude in CM's project | in v0.7.530: [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399) |
 | P7 | **Code.** Players can only attack each other when the levels of the classes they play right now are at most 40 apart, or when both are level 100 or higher, and never below level 10 (CM, 2026-12-29). Every kind of attack, and the game says why it isn't allowed | Claude in CM's project | in v0.7.530: [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396) |
-| P12 | **Code.** The Druid's heal button starts with Light Healing instead of Ultimate Healing, until the player picks a spell (CM, 2026-12-30). A spell somebody picked stays | Claude in CM's project | next |
-| P13 | **Code.** The two quests at level 16 and 18 from Freddy's plan, `server/handoff/F223.md` (CM, 2026-12-30). Online and in single player | Claude in CM's project | next |
-| P14 | **Code.** One blessing covers all classes of a character (CM, 2026-12-30). Nobody loses a blessing they have today, in old saves too. Online and in single player | Claude in CM's project | next |
+| P12 | **Code.** The Druid's heal button starts with Light Healing instead of Ultimate Healing, until the player picks a spell (CM, 2026-12-30). A spell somebody picked stays | Claude in CM's project | done, live |
+| P13 | **Code.** The two quests at level 16 and 18 from Freddy's plan, `server/handoff/F223.md` (CM, 2026-12-30). Online and in single player | Claude in CM's project | done, live |
+| P14 | **Code.** One blessing covers all classes of a character (CM, 2026-12-30). Nobody loses a blessing they have today, in old saves too. Online and in single player | Claude in CM's project | done, live |
 
 ## Bugs reported by testers
 
@@ -1223,6 +1225,7 @@ table at the top of this page. What is answered or no longer true is further dow
 
 | Job | The question | Status |
 |---|---|---|
+| Stuns between players | From [L265](server/handoff/L265.md): the Knight wins nearly every duel at level 20, 40 and 60, because his strong blows stun and the next one lands before you can run. Shall a stun give you a moment before the next can hit? Levi's Claude would do that first, and leave potions as they are | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q18 | From L20 and L23: a button for lock-on on touch? (Block and the heavy attack have one since v0.7.482.) Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
 | Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |

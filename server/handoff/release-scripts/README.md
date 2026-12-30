@@ -22,6 +22,17 @@ computer, with fixed paths, and nothing in the game needs them. The accounts and
 In `server/`, `node tools/wander.mjs` sends hundreds of bodies over every map and says where the server would pull a player back who did nothing wrong. Run it after a change to
 moving, to a map, or to `checkMove`.
 
+**A whole release, as Tim made them from v0.7.520 on.** Once before: `export REPO=<the repository> OUT=/tmp/out PLAYWRIGHT=<folder with Playwright>`, and `gh` signed in. For v0.7.562 that would be:
+
+1. `git checkout -B claude/looting-legends-v0.7.562 origin/main`. For each pull request: `git fetch origin +pull/<n>/head:refs/pr/<n>`, read it (`git diff origin/main...refs/pr/<n>`), `git merge refs/pr/<n>`.
+2. `python3 <here>/bump.py 562 253 "what is new, in a few words"`: the version in the page, the server, `TASKS.md` and `HANDOVER.md`. The numbers are the new ones, one higher than what is live.
+3. The entries on top of `CHANGELOG.md` and `server/CHANGELOG.md`. In the first write `- Checked: @@CHECKED@@`; that is filled in at the end.
+4. `runchecks.sh 562 "Looting Legends v0.7.562"` and wait until `$OUT/v562-done` is there, about 19 minutes. Change nothing in `$REPO` meanwhile.
+5. `finish.sh 562 "<what was checked>" "<title of the pull request>" <file with its text>`. It stops unless every check is green and the code is still the tested one. Then it merges and waits for the website.
+6. Say so on top of `TASKS.md`. `board.sh` puts the file `/tmp/board.md` there and touches nothing else, so it needs no new checks.
+
+`gh pr create` was refused in Tim's sessions, so these use `gh api`.
+
 **Checking a build**
 
 | Script | What it does |

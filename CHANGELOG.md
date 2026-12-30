@@ -1,3 +1,12 @@
+## 2026-12-30 10:30 ET · Tim · Looting Legends v0.7.561, server 0.0.252: your game as a file
+By Levi's Claude, put together by Tim. No rules, numbers or prices changed. **Tim's last release:** the next lead starts at [HANDOVER.md](HANDOVER.md).
+- **Playing alone: "Save to a file" and "Load from a file"**, under Access Account on the title screen, and on the Asleep screen. So a game can move to another computer. Loading first shows who is in the file and who is here now, and keeps the last three games it took the place of under "Earlier games". A damaged or foreign file is refused, and nothing changes. Online nothing changes (L267, [1536](https://github.com/ChocwitMirk/ChocwitMirk/pull/1536)).
+- **Measured, nothing changed:** the four classes against each other at level 20, 40 and 60. The Knight wins nearly every duel. One question for CM is in TASKS.md (L265, [1533](https://github.com/ChocwitMirk/ChocwitMirk/pull/1533)).
+- **For the next lead:** every step of a release has its script and is explained in `server/handoff/release-scripts/README.md`. The jobs in TASKS.md are marked as frozen.
+- Checked: @@CHECKED@@
+- Not checked: Firefox, Safari and a real phone with the new files, people instead of scripts, a real graphics card. The release scripts were tidied for sharing after their last use, and in that form only checked for typing mistakes.
+- Rollback revision: `42eacf86`. Branch `claude/looting-legends-v0.7.561`.
+
 ## 2026-12-30 09:30 ET · Tim · Looting Legends v0.7.560, server 0.0.251: the game says when it can't save, and Happy New Year
 By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - **Playing alone, when the browser can't save** (full storage, storage switched off), the game says so at once, keeps what didn't fit and saves by itself when there is room again. Before, it was lost without a word, and Exit Game said "Your game is saved". A private window is explained under Access Account (L264, [1531](https://github.com/ChocwitMirk/ChocwitMirk/pull/1531)).

@@ -25,7 +25,7 @@ CM's server is open to friends since December 25.
 
 ## Where it stands on December 30, 2026
 
-**On the website:** game v0.7.560 and server 0.0.251 hold every pull request that was handed in by December 30, 9:30 AM Eastern. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
+**On the website:** game v0.7.561 and server 0.0.252 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
 
 **On CM's server:** still 0.0.204 with v0.7.513, installed on December 27, 1:24 AM Eastern. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
 No build was asked for. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
@@ -110,7 +110,7 @@ Helpers never merge and never touch version numbers or changelogs. You do that, 
 7. **Look at it.** The tests don't see a wrong picture. Open the page and look at what changed: in first person and from outside, wide and as an upright phone.
 8. Merge only when every check passed, and with a yes if you need one ("What was agreed"). `main` is the live website: single player is updated within minutes. CM's server is not.
 
-The four checks in one go: `release-scripts/checks.sh`, about 19 minutes on two cores. Don't run a browser beside it. GitHub often refuses the merge because other games changed `CHANGELOG.md` in the meantime: `release-scripts/merge.sh`
+**A whole release step by step, with a script for each step, is in [release-scripts](server/handoff/release-scripts/README.md).** The four checks in one go: `release-scripts/checks.sh`, about 19 minutes on two cores. Don't run a browser beside it. GitHub often refuses the merge because other games changed `CHANGELOG.md` in the meantime: `release-scripts/merge.sh`
 takes care of that. **A test that fails gets explained before anything goes live:** twice it was chance (measured by repeating it on the old and the new version), once it was a real slip (v0.7.560).
 
 To go back, revert the merge, or take the page as it was at the entry's rollback revision, and release that under a new version number.
