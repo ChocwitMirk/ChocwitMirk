@@ -25458,6 +25458,20 @@ function setPuppetSource(hero, outfits) {
 const puppetReady = () => !!src.pristine;
 
 const cache = {};
+/** L213: a body for one outfit. Only which triangles show and how far the skin is pulled in are its own; the rest, 5 MB, is the same for everybody
+ *  and is kept once. Not the player's own, though: what they wear and how they are built changes theirs, and then the next body is taken anew. */
+const OWN = ['tuck', 'under', 'under2'], everybody = {};
+function ownBody(g) {
+  const own = new THREE.BufferGeometry();
+  for (const k in g.attributes) {
+    const a = g.attributes[k], q = everybody[k];
+    own.setAttribute(k, OWN.includes(k) ? a.clone() : q && q.of === a && q.version === a.version ? q.copy : (everybody[k] = { of: a, version: a.version, copy: a.clone() }).copy);
+  }
+  own.setIndex(g.index); own.morphAttributes = g.morphAttributes; own.userData = g.userData;
+  own.boundingBox = g.boundingBox && g.boundingBox.clone(); own.boundingSphere = g.boundingSphere && g.boundingSphere.clone();
+  for (const { start, count, materialIndex } of g.groups) own.addGroup(start, count, materialIndex);
+  return own;
+}
 /** v0.7.198: OR several base64 body-triangle bitmasks into one */
 function orBits(list) {
   const L = list.map((h) => Uint8Array.from(atob(h), (c) => c.charCodeAt(0))), out = new Uint8Array(Math.max(...L.map((x) => x.length)));
@@ -25475,7 +25489,7 @@ function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': withou
       const scene = cloneSkinned(src.pristine);
       let body = null;
       scene.traverse((o) => { if (!body && o.isSkinnedMesh) body = o; });
-      body.geometry = body.geometry.clone();
+      body.geometry = ownBody(body.geometry);
       const full = src.body.userData.fullIndex || src.body.geometry.index;
       if (full) body.geometry.setIndex(full.clone());
       for (const a of ['tuck', 'under', 'under2']) { const at = body.geometry.attributes[a]; if (at) { at.array = at.array.slice(); at.array.fill(0); at.needsUpdate = true; } }
