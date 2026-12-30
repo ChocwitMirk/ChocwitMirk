@@ -24712,8 +24712,20 @@ function huntStep(inv, area) {
 }
 /** the place of the hunt you are on, on this map */
 const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => H.area === area && stateOf(inv, id).s === 1 && !huntReady(inv, id)).map(([, H]) => H)[0] || null;
+// L227: what to hunt on the Mainland while no quest is open, by level: places where scripts of every class named here lived (the numbers are in
+// server/handoff/L227.md). only: for these classes, the others go on to the next line. Places as in TOWN_HUNTS, measured in town-hunts.test.mjs
+const TURTLE_WAY = TOWN_HUNTS.turtles.way.split(' The thornbacks')[0] + ' The thornbacks there bite harder.', TOMB_WAY = TOWN_HUNTS.scarabs.way.split(' Only one')[0] + ' An ancient scarab lives right at the end. Bring potions, or a friend.';
+const FREE_HUNTS = [
+  { below: 10, many: 'Swamp Trolls', area: 'lootalulu', x: -35, z: -67, near: 25 },   // the Quest Log says it with Registrar Quill's row
+  { below: 20, many: 'orcs', area: 'lootalulu', x: -364, z: 256, near: 25, text: () => __M["app/game/kitno.js"].PREY.orc.where },
+  { below: 30, many: 'turtles', ...TOWN_HUNTS.turtles, text: () => 'Tortoises and toads, on the turtle islands off Kyra. ' + TURTLE_WAY },
+  { below: 45, only: ['sorcerer', 'druid', 'none'], many: 'turtles', ...TOWN_HUNTS.turtles, text: () => 'Tortoises and toads, on the turtle islands off Kyra. The scarabs\' tomb gives more, but until level 45 it is too dangerous for you alone. ' + TURTLE_WAY },
+  { below: Infinity, many: 'scarabs', ...TOWN_HUNTS.scarabs, by: [...TOWN_HUNTS.scarabs.by, { x: -226, z: -22, name: 'the pyramid bazaar', from: [-160, 309, -400, 400] }],
+    text: () => 'Scarabs, in their tomb on Kyra. Nothing safer gives as much experience, but they leave no gold. When yours runs out, the turtle islands off Kyra pay for your potions. ' + TOMB_WAY },
+];
+const freeHunt = (level, cls) => FREE_HUNTS.find((H) => level < H.below && (!H.only || H.only.includes(cls)));
 
-return { get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntWants() { return huntWants; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
+return { get FREE_HUNTS() { return FREE_HUNTS; }, get freeHunt() { return freeHunt; }, get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntWants() { return huntWants; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
 
 // ===== app/game/diving.js
@@ -49138,7 +49150,7 @@ class InventoryUI {
     const tools = `<div class="map-tools"><span>${lvl}</span><button data-a="mapzoom:out" aria-label="Zoom the map out">−</button><button data-a="mapzoom:in" aria-label="Zoom the map in">+</button>${big ? '<button data-a="mapcenter">Centre</button>' : '<button data-a="tab:map" aria-label="Open the big map">↗</button>'}</div>`;
     return `<section class="inv-map${big ? ' big' : ''}" aria-label="Map">
       <canvas class="${big ? 'map-big' : 'map-mini'}" width="${big ? 372 : 372}" height="${big ? 420 : 150}" ${big ? '' : 'data-a="tab:map"'} title="${big ? 'Drag to look around' : 'Open the big map'}"></canvas>
-      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you.</p>` : ''}
+      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.</p>` : ''}
     </section>`;
   }
   drawMaps() {
@@ -54846,7 +54858,10 @@ class Automap {
       let qx = (pin.x - cx) * scale + W / 2, qz = (pin.z - cz) * scale + Hh / 2;
       const edge = qx < 9 || qz < 9 || qx > W - 9 || qz > Hh - 9;
       qx = Math.max(9, Math.min(W - 9, qx)); qz = Math.max(9, Math.min(Hh - 9, qz));
+      if (edge && pin.kind === 'step') { qx = Math.max(15, Math.min(W - 15, qx)); qz = Math.max(15, Math.min(Hh - 15, qz)); }
+      if (edge && qx > W - 190) qz = Math.max(Hh < 200 ? 64 : 46, qz);   // L227: not under the map's buttons (the small map is drawn flatter)
       if (pin.kind === 'supply') { drawDrop(ctx, Math.round(qx), Math.round(qz), pin.color, edge ? 0.8 : 1); continue; }   // v0.7.352: a supply drop
+      if (pin.kind === 'step') { drawStep(ctx, Math.round(qx), Math.round(qz), edge ? 0.8 : 1, edge ? Math.atan2((pin.z - cz) * scale + Hh / 2 - qz, (pin.x - cx) * scale + W / 2 - qx) : null); continue; }   // L227: your next step
       drawSkull(ctx, Math.round(qx), Math.round(qz), edge ? 0.8 : 1);
     }
     // you: Tibia's white cross
@@ -54867,6 +54882,18 @@ function drawDrop(ctx, x, y, color, k = 1) {
   ctx.restore();
 }
 // a small skull and crossbones, about 16 px, centred on (x, y)
+// L227: where the corner box sends you: a gold disc with a dark exclamation mark, about 16 px. Off the map's edge a tip points on to it
+function drawStep(ctx, x, y, k = 1, to = null) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (to !== null) {
+    ctx.save(); ctx.rotate(to); ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(8, -6); ctx.lineTo(16, 0); ctx.lineTo(8, 6); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  }
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(0, 0, 7.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1a0f05'; ctx.fillRect(-1.3, -5, 2.6, 6); ctx.fillRect(-1.3, 2.4, 2.6, 2.6);
+  ctx.restore();
+}
 function drawSkull(ctx, x, y, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -58724,7 +58751,7 @@ const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } 
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetReady, helmetChest, helmetRow, helmetStep, helmetNext, helmetWaits } = __M["app/game/old-helmet.js"];   // F161
-const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntReady: townHuntReady, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
+const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntReady: townHuntReady, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace, freeHunt } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
@@ -63113,6 +63140,7 @@ function questRows() {
       ...(voyageQuest.completed && inv.level < LEAVE_LEVEL ? [['What to hunt', firstPreyText(inv.level)]] : []),   // F229
     ]),
     ...hqRows(),
+    ...(() => { const H = inv.data.leftTutorial && nothingOpen(mainlandStep()) && freeHunt(inv.level, classKey()); return H && H.text ? [['What to hunt', H.text()]] : []; })(),   // L227
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
@@ -63123,8 +63151,10 @@ function questRows() {
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
 }
+// L227: the last place somebody was told the way to. The corner box keeps its own as stepPin, for the mark on the map
+let wayPin = null, stepPin = null;
 // F178: how far and which way, for somebody who has never been here. In steps of 5 m, so that the box doesn't flicker
-const wayTo = (p) => { const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z; return `${Math.max(5, Math.round(Math.hypot(dx, dz) / 5) * 5)} m to the ${compass(dx, dz)}`; };
+const wayTo = (p) => { wayPin = { x: p.x, z: p.z }; const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z; return `${Math.max(5, Math.round(Math.hypot(dx, dz) / 5) * 5)} m to the ${compass(dx, dz)}`; };
 /** the very first steps: the captain's bag (without it one thing fills your backpack, and no meat fits), then the way down to the rats */
 function firstSteps() {
   if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return '';
@@ -66055,10 +66085,26 @@ function chartWay() {
   if (areaKey !== 'newisland' || ctrl.pos.y < -5) return '';
   return Math.hypot(CHART_WAY_IN.x - ctrl.pos.x, CHART_WAY_IN.z - ctrl.pos.z) < 8 ? ' down in this cave' : `, the cave is ${wayTo(CHART_WAY_IN)}`;
 }
-function townHuntWay() {
-  const H = townHuntPlace(inv, areaKey), P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < (H.near || 8)) return '';
+function townHuntWay() { return huntWayTo(townHuntPlace(inv, areaKey)); }
+function huntWayTo(H) {
+  const P = ctrl.pos; if (!H || P.y < -5 || Math.hypot(H.x - P.x, H.z - P.z) < (H.near || 8)) return '';
   const t = H.there; if (t && P.x > t[0] && P.x < t[1] && P.z > t[2] && P.z < t[3]) return '';
-  const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
+  const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]) || seaWay(H); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
+}
+/** F226: from the turtle islands and Pirate Island the box pointed 550 m across the sea. First to the boat or turtle that brings you a step nearer */
+function seaWay(to) {
+  const P = ctrl.pos;
+  return areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
+}
+/** L227: no quest is open, only a level to reach or not even that: what to hunt meanwhile, and the way there */
+const nothingOpen = (task) => /^Next: reach level|^Settler's Isle is your home$/.test(task);
+function freeHuntWay(task) {
+  if (areaKey === 'homestead' && !/^Next/.test(task)) return '';   // at home, and nothing left to do: enjoy it
+  const H = freeHunt(inv.level, classKey());
+  if (H.area !== areaKey) return `. Hunt ${H.many} on ${H.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
+  const here = huntWayTo({ ...H, by: [] }) === '' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) < 200;   // (in any other cave no way is shown)
+  const way = areaKey === 'lootalulu' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) >= H.near ? ` · ${wayThere(H)}` : huntWayTo(H);
+  return way ? `. Hunt ${H.many}, ${way.slice(3)}` : here ? `. Hunt the ${H.many} here` : `. Hunt ${H.many}`;
 }
 /** L219: who comes back after a week knows neither which training yard nor which den is still to do. The nearest one left, and the way there */
 function trialWay() {
@@ -66081,6 +66127,7 @@ function isleWay(task) {
   return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
 }
 function stepWay(task) {
+  if (nothingOpen(task)) return freeHuntWay(task);
   if (task.startsWith("Trainers' trial")) return trialWay();
   if (/^Clear the island|old lighthouse|build and farm on your island|talk to Old Hester/.test(task)) return isleWay(task);
   if (task.startsWith('Hunt · ')) return townHuntWay();
@@ -66093,13 +66140,17 @@ function stepWay(task) {
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
-  // F226: from the turtle islands and Pirate Island the box pointed 550 m across the sea. First to the boat or turtle that brings you a step nearer
-  const P = ctrl.pos, by = to && areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
+  const by = to && seaWay(to);
   if (by) return `, first to ${by.name}, ${wayTo(by)}`;
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
   return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
+}
+/** L227: the box only says "on Kyra" while you are on Lootalulu, or the other way round: then the mark stands by the ship */
+function shipPin(task) {
+  const who = areaKey === 'lootalulu' && /Kyra/.test(task) ? 'Harbourmaster Tobias' : areaKey === 'newisland' && /Lootalulu/.test(task) ? 'First Mate Gully' : '';
+  const n = who && !tride && npcs.list.find((q) => q.name === who), to = n && (seaWay(n) || n); return to ? { x: to.x, z: to.z } : null;
 }
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
@@ -66913,6 +66964,7 @@ function openSupply(L) {
 const graveSkullPins = automap.pins;
 automap.pins = () => {
   const out = graveSkullPins ? graveSkullPins() : [];
+  if (stepPin && hud.started) out.unshift({ ...stepPin, kind: 'step', under: true });   // L227: where the corner box sends you
   if (supplyHere()) for (const L of sup.live.values()) out.push({ x: L.d.x, z: L.d.z, kind: 'supply', color: '#' + SUPPLY.tiers[L.d.tier].color.toString(16).padStart(6, '0') });
   return out;
 };
@@ -77084,8 +77136,10 @@ function renderFrame(dt) {
     const safety = areaKey === 'island' ? 'No PvP' : safeFromPlayers(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
-    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); if (!tride) homeTask += stepWay(homeTask); /* F226: on the turtle's back it sent you back to the pier */ }
+    if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; wayPin = null; homeTask = mainlandStep(); if (!tride) homeTask += stepWay(homeTask); stepPin = wayPin || shipPin(homeTask); /* F226: on the turtle's back it sent you back to the pier */ }
+    if (!inv.data.leftTutorial) wayPin = null;
     const task = inv.data.leftTutorial ? homeTask : nextStep();
+    if (!inv.data.leftTutorial) stepPin = wayPin;
     hud.questSummary(place, safety, task, input.device);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
