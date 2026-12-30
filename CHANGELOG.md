@@ -1,3 +1,12 @@
+## 2026-12-30 08:42 ET · Tim · Looting Legends v0.7.559, server 0.0.250: a fallen pet is not lost
+By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
+- **Pets:** a button by the body of a fallen pet keeps its soul, or says what that needs. A server restart no longer takes the body away. The game no longer sends you to a shop you can't reach for soul shards, and messages use the pet's own name (L260, [1526](https://github.com/ChocwitMirk/ChocwitMirk/pull/1526)).
+- **Online with a wrong date on your computer:** food time, the skull where you died and empty dwarf chests go by the server's clock (L262, [1529](https://github.com/ChocwitMirk/ChocwitMirk/pull/1529)). Around New Year nothing in the game starts or stays by mistake.
+- **For update day:** the way from v0.7.513 to v0.7.557, back, and there again was practised on a copy, nothing lost. Blessings that wait count at once after a while on the old version, and `UPDATE-DAY.md` is up to date (L259, [1525](https://github.com/ChocwitMirk/ChocwitMirk/pull/1525)).
+- Checked: 1593 of 1593 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card, Windows for the update.
+- Rollback revision: `42498766`. Branch `claude/looting-legends-v0.7.559`.
+
 ## 2026-12-30 07:58 ET · Tim · Looting Legends v0.7.558, server 0.0.249: signs on the map, and an easier way in
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **The big map** shows small signs for the temple, the bank and the shops of the island you are on, with a key under it. Grizzly says before the dragons that deaths can take the level away again (L254, [1519](https://github.com/ChocwitMirk/ChocwitMirk/pull/1519)).
