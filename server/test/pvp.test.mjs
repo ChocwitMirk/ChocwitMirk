@@ -77,7 +77,8 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   await until('whoever sees him hears his new level', () => c.got.some((m) => m.t === 'join' && m.id === b.id && m.level === 52));
   refused(a, b, /^Bertil is level 52\. At level 11 you can only fight players from level 10 to 51\.$/); refused(b, a, /^Anna is level 11\. At level 52 you can only fight players from level 12 to 92\.$/);
   spar(true); refused(a, b, /level 52/); spar(false);
-  ctx.tick.now += 4000; b.got.length = 0; const annas = hp(a); b.hit(a); await until('Bertil is told why', () => b.said(/Anna is level 11/)); assert.equal(hp(a), annas); assert.equal(b.me.eyes, undefined);
+  b.got.length = 0; const annas = hp(a); let tries = 0;   // (the clock put forward holds until the next tick: a blow that comes later goes unanswered, so he tries again, L220)
+  await until('Bertil is told why', () => { if (tries++ % 25 === 0) { ctx.tick.now += 4000; b.hit(a); } return b.said(/Anna is level 11/); }); assert.equal(hp(a), annas); assert.equal(b.me.eyes, undefined);
   addFields(ctx, 'rookgaard', [{ x: a.me.pos.x, z: a.me.pos.z }], 'fire', a.me.pos.y, b.me); a.me.fieldCd = 0;
   await new Promise((r) => setTimeout(r, 300)); assert.ok(hp(a) >= annas, 'his fire does not burn her'); ctx.fields.clear();
   level(b, 51); assert.equal(spared(ctx, a.me, b.me), null);
