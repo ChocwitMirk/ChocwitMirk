@@ -1,4 +1,4 @@
-## 2026-12-30 18:24 ET · Claude · GCA V1 v1.0.284: day, night or both in matches
+## 2026-12-30 18:42 ET · Claude · GCA V1 v1.0.284: day, night or both in matches
 - **New match option, Time of day:** Day, Night, or Day and night. It is in Battle Royale and every other mode except Zombies, which is always night. Day is the default, and online matches with strangers use it.
 - **Day and night** turns as you play: 2 minutes of day, 30 seconds of dusk, 2 minutes of night, 30 seconds of dawn, and round again. It follows the match clock, which the host shares, so everybody should see the same sky.
 - **Night in a match has bright moonlight**, because the city's own night was too black to see anyone, above all on maps without street lights. Free roam's day and night are as they were.
@@ -6,7 +6,25 @@
 - The night-time Easter eggs (the ghost, the saucer, Dead End Alley) stay out of matches.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: the option in the mode menu, night in Battle Royale, Slayer, Team Deathmatch, Griffball, Racing and Giant Bosses, the whole day-to-night cycle, a guest joining at night from the host's data, the darkness at night, and the city's own clock after a match. Not tested: two real computers online, a phone, by hand.
-- Rollback revision: `3a207c32`. Branch `claude/gca-v1.0.284-day-night`.
+- Rollback revision: `ef508066`. Branch `claude/gca-v1.0.284-day-night`.
+
+## 2026-12-30 18:30 ET · Claude · GCA V1 v1.0.283: shield rechargers
+- **Shields on the map are now shield rechargers you carry and use**, like Fortnite's potions and Arc Raiders' rechargers. Walking over one pockets it (five at most). Using one takes 2 seconds, then 50 shield comes back over 5 seconds, also while you run, shoot or get hit.
+- **F** on a keyboard, a **tap on D-pad right** on a controller, or the new phone button. The same button, attacking, throwing a grenade or switching guns stops it and you keep the recharger. In matches with shields, putting your gun away is now a hold on D-pad right.
+- The count and the button are beside the shield bar. The bar shows how much is still on its way. You see the recharger in your hand, and in other players' and bots' hands.
+- **Bots** carry two at most and use them when nobody is in sight. In Battle Royale, what somebody leaves behind holds the rechargers they had. Dying loses yours.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: picking up, using, stopping, being hit while charging, going down, dying, a simulated controller, a phone-sized screen, bots in Team Deathmatch and Battle Royale, free roam. Not tested: a real online match, a real phone or controller, the sounds by ear.
+- Rollback revision: `56b5a5df`. Branch `claude/gca-v1.0.283-shield-rechargers`.
+
+## 2026-12-30 18:23 ET · Claude · GCA V1 v1.0.282: a flashlight on D-pad left
+- **Tap D-pad left** to switch a flashlight on or off. L does it on a keyboard. It shines from your gun at the crosshair, from your chest with your hands empty, and works in first and third person and in matches.
+- **Next grenade is now a hold on D-pad left** (0.3 s; a tap did it before). Holding RB for the grenade wheel is unchanged.
+- In a car the headlights take over; the flashlight comes back when you get out. It goes dark while you're dead.
+- It borrows the headlights' light slot, so switching it doesn't rebuild shaders.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless with a simulated controller: tap, hold, weapon wheel open, L, dying, driving, first person, a Team Deathmatch. Not tested: a real controller, a phone (it has no button there), online (others don't see your light).
+- Rollback revision: `3a207c32`. Branch `claude/gca-v1.0.282-flashlight`.
 
 ## 2026-12-30 17:08 ET · Claude · GCA V1 v1.0.281: the Blue Thunder jet ski
 - **Every jet ski is now the owner's Blue Thunder model** (22 MB upload cut to 1 MB, about 36,000 triangles). The handlebars turn when you steer. It loads when you come near one; until then, or if it can't load, the old one stands in.

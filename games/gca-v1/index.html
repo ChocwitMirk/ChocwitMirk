@@ -1029,6 +1029,17 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 
 <style id="gca-neutral-ui-theme">:root{color-scheme:dark;--plum:#202226;--plum-2:#30343a;--panel:rgba(38,41,45,.96);--cream:#eef0f2;--cream-dim:#bfc4c9;--gold:#d7dce1;--gold-deep:#858c94;--leaf:#c9ced3;--rose:#d5d8dc;--sky:#cbd1d6;--line:rgba(220,224,228,.28);--ll-paper:#d2d5d9;--ll-wood:linear-gradient(145deg,#3a3d42,#222529 55%,#41454a);--ll-gold-text:linear-gradient(180deg,#fff,#dfe2e5 48%,#8d949b 78%,#e2e5e8);--ll-gold-btn:linear-gradient(180deg,#f1f3f5,#c9cdd1 50%,#8e949b);--ll-frame-shadow:0 14px 40px #0009,inset 0 0 0 2px #858b91,inset 0 0 0 7px #272a2e}body{background:#1e2023;color:#edf0f2}#menu .menu-card,#inv .inv-frame,#npc-chat,#ll-report .card,#voyage>*{background:linear-gradient(145deg,#383b40,#232529 60%,#3a3d42)!important;border:2px solid #747a81!important;color:#eef0f2!important;box-shadow:0 14px 40px #0009,inset 0 0 0 1px #aab0b6!important}#menu .menu-card header,#npc-chat header,#inv .inv-bar{background:linear-gradient(180deg,#45494e,#2d3035)!important;border-color:#737980!important;color:#f1f3f5!important}#menu button,#inv button,#npc-chat button,#ll-report button,#voyage button{background:linear-gradient(180deg,#5b6066,#383c41)!important;border:1px solid #9aa0a6!important;color:#f2f4f6!important;box-shadow:inset 0 1px #ffffff28,0 2px #16181b!important}#menu input,#menu select,#menu textarea,#inv input,#inv select,#npc-chat input,#npc-chat textarea{background:#d4d7db!important;border:1px solid #747b82!important;color:#25282b!important}#ll-report{background:rgba(10,12,14,.72)!important}#ll-report .card h3,#npc-chat header b,#inv .inv-bar b{color:#eef0f2!important;background-image:none!important;text-shadow:none!important;filter:none!important}#ll-report .card table,#npc-chat .npc-log,#npc-chat .npc-shop,#inv .skill-progress,#inv .inv-tip,#inv .map-note,#inv .ribbon{background:#d2d5d9!important;border:1px solid #737a81!important;color:#25282b!important;box-shadow:inset 0 0 0 1px #f2f3f4!important}#ll-report .card button{width:auto;min-width:120px;padding:8px 16px}#inv .inv-bar em,#npc-chat .npc-gold,#inv .inv-xp span,#inv .inv-skill .bar{background:#303338!important;border-color:#858b92!important;color:#edf0f2!important}#inv .ribbon{color:#edf0f2!important}#npc-chat .npc-log p,#npc-chat .npc-shop .nm b,#npc-chat .npc-shop .nm small,#npc-chat .npc-shop .pr,#inv .inv-tip p,#inv .skill-progress strong,#inv .skill-progress span,#inv .skill-progress small{color:#25282b!important}
 </style>
+<style id="gca-recharge-css">
+#gca-cell { position: fixed; left: calc(50% + min(260px, 20vw) + 12px); bottom: 27px; z-index: 30; display: flex; align-items: center; gap: 6px; pointer-events: none; color: #fff6e4; } #gca-cell[hidden] { display: none; }
+#gca-cell .k { position: relative; width: 44px; height: 44px; border-radius: 10px; background: rgba(12,10,20,.72); box-shadow: 0 0 0 1px rgba(255,228,180,.3); } #gca-cell.none .k { opacity: .4; }
+#gca-cell svg { position: absolute; left: 7px; top: 6px; width: 30px; height: 30px; } #gca-cell b { position: absolute; right: 4px; bottom: 1px; font: 800 16px/1 system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+#gca-cell .hk { padding: 3px 6px; border-radius: 6px; background: rgba(12,10,20,.72); box-shadow: 0 0 0 1px rgba(255,228,180,.3); font: 800 14px/1.1 system-ui, sans-serif; white-space: nowrap; } #gca-cell .hk:empty { display: none; }
+#gca-cell .k.want { box-shadow: 0 0 0 2.5px #4dc3ff; } #gca-cell .k.use, body.touch #t-cell.use { background: linear-gradient(rgba(12,10,20,.9), rgba(12,10,20,.9)) padding-box, conic-gradient(#4dc3ff var(--p, 0deg), rgba(255,255,255,.25) 0) border-box; border: 3px solid transparent; box-sizing: border-box; box-shadow: none; } #gca-cell .k.use svg { left: 4px; top: 3px; } #gca-cell .k.use b { right: 1px; bottom: -2px; }
+body.touch #gca-cell, #t-cell { display: none; }
+body.touch.has-cells #t-cell { display: block; width: 50px; height: 50px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 124px); bottom: calc(env(safe-area-inset-bottom, 0px) + 156px); } body.touch #t-cell.want { box-shadow: 0 0 0 2.5px #4dc3ff; } body.building #t-cell { display: none !important; }
+#t-cell svg { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -54%); pointer-events: none; } #t-cell b { position: absolute; right: 7px; bottom: 4px; font: 800 15px/1 system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
+.gm-shield i.f { position: absolute; left: 0; top: 0; height: 100%; background: #4dc3ff66; } .gm-shield b { position: relative; }
+</style>
 <style id="gca-nades-css">
 #gca-nades { position: fixed; right: 24px; bottom: 138px; z-index: 30; display: flex; align-items: center; gap: 6px; pointer-events: none; color: #fff6e4; }
 #gca-nades[hidden] { display: none; }
@@ -1339,6 +1350,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
   <button class="tb" id="t-runenext" aria-label="Next rune">▸</button>
   <button class="tb" id="t-gun" aria-label="Next gun">Gun</button>
   <button class="tb" id="t-nade" aria-label="Throw a grenade"></button>
+  <button class="tb" id="t-cell" aria-label="Use a shield recharger"></button>
   <button class="tb" id="t-nadenext" aria-label="Next kind of grenade">▸</button>
   <button class="tb" id="t-jump" aria-label="Jump">Jump</button>
 </div>
@@ -3577,7 +3589,8 @@ const DEFAULT_BINDINGS = {
   spell: ['KeyR'],
   heal: ['KeyF'],
   rune: [],
-  nade: ['KeyG'], nadeNext: ['KeyX'],   // v1.0.197: throw a grenade, the next kind (G and X were spells)
+  light: ['KeyL'],   // v1.0.282: flashlight
+  nade: ['KeyG'], nadeNext: ['KeyX'], recharge: ['KeyF'],   // v1.0.197: throw a grenade, the next kind (G and X were spells)
   runePrev: ['KeyZ'],
   runeNext: [],
   // v1.0.19: horn in a car, burp / fart on foot (tap). Controller: RB (the old attack-spell button).
@@ -3610,7 +3623,7 @@ const ACTION_LABELS = {
   god: 'God mode',
   talk: 'Interact (talk, loot, pick up / drop, use, doors)',
   heavy: 'Heavy attack',
-  nade: 'Throw a grenade · set off C4 · hold: grenade wheel', nadeNext: 'Next kind of grenade',
+  nade: 'Throw a grenade · set off C4 · hold: grenade wheel', nadeNext: 'Next kind of grenade', recharge: 'Use a shield recharger (in matches)', light: 'Flashlight on / off',
   wheel: 'Weapon wheel (hold)',
   lookLeft: 'Turn camera left', lookRight: 'Turn camera right', lookUp: 'Tilt camera up', lookDown: 'Tilt camera down',
   hot1: 'Put your gun away', hot2: 'Your 1st gun', hot3: 'Your 2nd gun', hot4: 'Your 3rd gun',
@@ -3633,12 +3646,12 @@ const PAD_LAYOUTS = {
   standard: {
     // GCA V1 1.0.19 (owner): no spells. RB (was the attack spell) = horn in a car, burp / fart on foot; X (was heal) is free on foot
     // (in a car X is boost); LB is only the weapon wheel (hold), no rune tap. L3 = sprint (click).
-    attack: 'RT', vocal: 'RB', nade: 'RB', nadeNext: 'LEFT', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
+    attack: 'RT', vocal: 'RB', nade: 'RB', recharge: 'RIGHT', nadeNext: 'LEFT', light: 'LEFT', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
     hotUp: 'UP', hotRight: 'RIGHT', hotDown: 'DOWN', hotLeft: 'LEFT', camera: 'R3', sprint: 'L3', inventory: 'VIEW', menu: 'MENU',
     holdHeavy: true, lbTapRune: false,
   },
   classic: {
-    jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', vocal: 'RB', nade: 'RB', nadeNext: 'LEFT', wheel: 'LB', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
+    jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', vocal: 'RB', nade: 'RB', recharge: 'RIGHT', nadeNext: 'LEFT', light: 'LEFT', wheel: 'LB', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
   },
 };
 // Buttons that only mean something in one situation (building, carrying...). The on-screen hints read
@@ -3648,12 +3661,12 @@ const CONTEXT_PAD = {
   throwIt: 'RT',
   door: 'X',   // v1.0.277: doors, in both layouts (away from doors X still reloads)
 };
-const CONTEXT_HOLD = { build: true, buildDemolish: true };   // shown as "(hold)"
+const CONTEXT_HOLD = { build: true, buildDemolish: true, nadeNext: true };   // shown as "(hold)"
 let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
 
-const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'nade', 'nadeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'crouch', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
+const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'nade', 'nadeNext', 'light', 'recharge', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'crouch', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
 
 class Input {
   constructor(target, settings) {
@@ -3854,6 +3867,7 @@ class Input {
       for (const [action, btn] of Object.entries(L)) {
         if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'vocal') continue;
         if (btn === vb) continue;   // handled above (tap / hold)
+        if (action === 'light' || action === 'nadeNext') continue;   // v1.0.282: one button, tap or hold: gcaTorch.input tells them apart
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
         else if (action === 'zoomOut') { f.zoom += 1; this.latched.zoomOut = true; }
@@ -4377,6 +4391,7 @@ class Settings {
           const b = this.data.bindings, sb = saved.bindings || {}; for (const a of ['rune', 'runeNext']) if (!sb.nade) b[a] = [];
           for (const a of ['nade', 'nadeNext']) if (!sb[a]) b[a] = b[a].filter(c => !Object.entries(b).some(([k, v]) => k !== a && !/^build/.test(k) && (v || []).includes(c)));
         }
+        { const b = this.data.bindings; if (!(saved.bindings || {}).recharge) b.recharge = b.recharge.filter(c => !Object.entries(b).some(([k, v]) => k !== 'recharge' && k !== 'heal' && !/^build/.test(k) && (v || []).includes(c))); }   // v1.0.283
         // layout v2: the standard pad layout with D-pad hotkeys becomes the default, and
         // the number keys move from spell / heal / rune to hotkeys 1–8
         if (!(saved.layoutV >= 2)) {
@@ -18876,7 +18891,7 @@ function glyphFor(action, device, bindings) {
   return bindings[action] && bindings[action].length ? k(action) : '';
 }
 function defaultRows(mode, device) {
-  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
+  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['recharge', 'Shield recharger (matches)'], ['light', 'Flashlight'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
     ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ...(device === 'gamepad' ? [['door', 'Door · reload']] : []), ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
@@ -36080,7 +36095,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.284';   // v1.0.284: pick day, night or both for a match. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.284';   // v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -36964,6 +36979,7 @@ class TouchControls {
     btn('#t-heal', () => { this.input.latched.heal = true; });
     btn('#t-rune', () => { this.input.latched.rune = true; });
     btn('#t-nade', () => { this.input.latched.nade = true; });   // v1.0.197
+    btn('#t-cell', () => { this.input.latched.recharge = true; });   // v1.0.283
     btn('#t-nadenext', () => { this.input.latched.nadeNext = true; });
     btn('#t-inv', () => { this.input.latched.inventory = true; });
     btn('#t-runenext', () => { this.input.latched.runeNext = true; });
@@ -44019,11 +44035,11 @@ const gcaGun = (() => {
   function nadeArm(o, dt) {
     for (const k in nadeVM) nadeVM[k].visible = false; const was = nadeOn; nadeOn = !!o; if (!o) { if (was && vmScene && !active()) { handL.visible = armL.visible = false; foldArms(false); } return; }
     vmEnsure(); vmLook(); foldArms(true); const cq = camera.getWorldQuaternion(Q()), E = camera.getWorldPosition(V()), cam = (x, y, z) => V().set(x, y, -z).applyQuaternion(cq);
-    let i = 1; while (i < NADE.length - 1 && NADE[i][0] < o.t) i++; const a = NADE[i - 1], b = NADE[i], k = Math.max(0, Math.min(1, (o.t - a[0]) / (b[0] - a[0]))), p = V().fromArray(a[1]).lerp(V().fromArray(b[1]), i === 2 ? k : smooth(k)), go = smooth(Math.max(0, Math.min(1, (o.t - .1) / .14)));
+    const W = o.path || NADE; let i = 1; while (i < W.length - 1 && W[i][0] < o.t) i++; const a = W[i - 1], b = W[i], k = Math.max(0, Math.min(1, (o.t - a[0]) / (b[0] - a[0]))), p = V().fromArray(a[1]).lerp(V().fromArray(b[1]), i === 2 ? k : smooth(k)), go = o.path ? 0 : smooth(Math.max(0, Math.min(1, (o.t - .1) / .14)));
     if (!active() && !M.on) handR.visible = armR.visible = false; pose(handL, 'hold'); handL.visible = armL.visible = true;
     const Y = V().set(-.15, 1 - .55 * go, -(-.35 + 1.1 * go)).normalize(), X = V().crossVectors(Y, V().set(.2, .1, -1)).normalize(); handL.quaternion.copy(cq).multiply(Q().setFromRotationMatrix(mtx.makeBasis(X, Y, V().crossVectors(X, Y)))); handL.position.copy(cam(p.x, p.y, p.z)).add(E);
     armTo(armL, V().set(.013, -.004, -.07).applyQuaternion(handL.quaternion).add(handL.position), cam(-.3, -.4, .16).add(E));
-    if (!o.gone) { let m = nadeVM[o.k]; if (!m) { m = nadeVM[o.k] = gcaNades.model(o.k, true); m.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); vmScene.add(m); } m.visible = true; m.scale.setScalar(o.k === 'molotov' ? .86 : .78); m.quaternion.copy(handL.quaternion); m.position.copy(handL.position); }
+    if (!o.gone) { let m = nadeVM[o.k]; if (!m) { m = nadeVM[o.k] = o.make ? o.make() : gcaNades.model(o.k, true); m.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); vmScene.add(m); } m.visible = true; m.scale.setScalar(o.k === 'molotov' ? .86 : .78); m.quaternion.copy(handL.quaternion); m.position.copy(handL.position); }
   }
   function vmTrail(cq, dt) {
     if (lastCamQ) { const dq = Q().copy(lastCamQ).invert().multiply(cq), eu = new THREE.Euler().setFromQuaternion(dq, 'YXZ'), k = 1 - Math.exp(-12 * dt);
@@ -44283,7 +44299,7 @@ const gcaGun = (() => {
   // reload: R on the keyboard, X on a controller, or by itself when the magazine runs dry
   function reload() {
     const d = GCA_GUN[cityEquipped];
-    if (!active() || reloadT >= 0 || !d || ammo[cityEquipped] >= d.mag || drawT < .7) return false;
+    if (!active() || reloadT >= 0 || !d || gcaRecharge.busy || ammo[cityEquipped] >= d.mag || drawT < .7) return false;
     if (health.dead || menu.open || vehicles.driving) return false;
     if (window.gcaArms && gcaArms.reserve(cityEquipped) <= 0) { if (!reload.told || performance.now() - reload.told > 2500) { reload.told = performance.now(); gcaArms.outOfAmmo(cityEquipped); } return false; }   // v1.0.50
     reloadT = 0; reloadDur = d.reload * (window.gcaBR ? gcaBR.reloadMul() : 1); reloadSnd = 0; return true;
@@ -44318,7 +44334,7 @@ const gcaGun = (() => {
       reloadT += dt; reloadSounds(d);
       if (reloadT >= reloadDur) { reloadT = -1; const need = d.mag - Math.max(0, ammo[id] || 0); ammo[id] = Math.max(0, ammo[id] || 0) + (window.gcaArms ? gcaArms.takeAmmo(id, need) : need); }   // v1.0.50: from your spare rounds
     }
-    const nade = gcaNades.throwing, nadeK = nade ? smooth(Math.min(1, nade.t / .1)) * (1 - smooth(Math.max(0, Math.min(1, (nade.t - .4) / .22)))) : 0;   // v1.0.197
+    const cell = gcaRecharge.arm, nade = gcaNades.throwing || cell, nadeK = cell ? smooth(Math.min(1, cell.t / .22)) * (1 - smooth(Math.max(0, Math.min(1, (cell.t - gcaRecharge.USE + .25) / .25)))) : nade ? smooth(Math.min(1, nade.t / .1)) * (1 - smooth(Math.max(0, Math.min(1, (nade.t - .4) / .22)))) : 0;   // v1.0.197
     const aimHeld = !nade && (!!(lastInput && lastInput.aim) || !!window.__gcaForceAim) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0 && !holsterP;
     // v1.0.116: to the sights in a fixed time (pistols .18 s, rifles .2, snipers .3), eased at both ends
     const adsTime = rig.mode === 'first' ? Math.max(.12, (d.adsT || .14) * ADS_TIME) : Math.max(.22, (d.adsT || .14) * 1.75);   // v1.0.213: third person: heavier guns come up slower
@@ -46248,7 +46264,7 @@ const gcaLob = (() => {
 // ===================== v1.0.197: frag grenades, sticky grenades, molotov cocktails =====================
 // (owner: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove
 // cocktails should all be a thing"): a grenade is no longer a weapon you take out. One button throws one with your left hand while you keep
-// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.248). X, D-pad left or the small arrow picks which kind goes next.
+// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.248). X, D-pad left held (v1.0.282: a tap is the flashlight) or the small arrow picks which kind goes next.
 //   frag      bounces and rolls; blows up 1.15 s after it first touches something
 //   sticky    sticks to whatever it hits, people and cars too, and blows up 1.5 s later. Stuck on somebody, it kills
 //   molotov   breaks where it lands and sets the ground on fire for 7 s; it goes out in water
@@ -46588,7 +46604,7 @@ const gcaNades = (() => {
     if (!o.gone) { if (!o.m) { o.m = model(o.k, true); o.m.scale.setScalar(1.3); } if (o.m.parent !== scene) scene.add(o.m); const q = C.getWorldQuaternion(new THREE.Quaternion()), k = V().setFromMatrixScale(C.matrixWorld).x; o.m.position.copy(C.getWorldPosition(V())).add(V(.01, .115, 0).multiplyScalar(k).applyQuaternion(q)); o.m.quaternion.copy(q); o.m.visible = true; } else if (o.m) { o.m.removeFromParent(); o.m = null; }
   }
   function pose(dt) {   // after the bodies have moved and the gun is in your hand
-    const o = T; if (o && rig.blend <= .5) arm(hero, ctrl.facing, o); else if (o && o.m) { o.m.removeFromParent(); o.m = null; } gcaGun.nadeArm(o && rig.blend > .5 ? o : null, dt);
+    const o = T; if (o && rig.blend <= .5) arm(hero, ctrl.facing, o); else if (o && o.m) { o.m.removeFromParent(); o.m = null; } gcaGun.nadeArm(rig.blend > .5 ? o || gcaRecharge.arm : null, dt);
     if (inBR()) for (const e of gcaBR.S.ents.values()) if (e.bot && e.toss) { if (!gcaBR.hosting()) { e.toss.t += dt; if (e.toss.t > DUR) { e.toss = null; continue; } } if (e.fig && !e.dead && e.fig.view.root.visible) arm(e.fig.view, e.yaw, e.toss); else if (e.toss.m) { e.toss.m.removeFromParent(); e.toss.m = null; } if (e.dead) { if (e.toss.m) e.toss.m.removeFromParent(); e.toss = null; } }
     if (net && net.on) for (const rp of net.remotes.values()) if (rp.toss) { rp.toss.t += dt; if (rp.toss.t > DUR) rp.toss = null; else if (rp.view && rp.view.loaded) arm(rp.view, rp.view.root.rotation.y, rp.toss); }
     gcaRunes.pose(dt);   // v1.0.265
@@ -46645,10 +46661,109 @@ const gcaNades = (() => {
     get throwing() { return T; }, get live() { return live; }, get fires() { return fires; }, DUR, LET, _spawn: spawn, _arc: arc, _k: { harm, people, pal, hidden, floor, heard, burn, meBody, safe: (x, z, y) => cityPedestrians.safe(x, z, y) } };
 })();
 window.gcaNades = gcaNades;
+// ===== GCA V1 1.0.283 (owner: "the shield should be something you have to pick up and then use like fortnite potions but theyre shield
+// rechargers like arc raiders"): shield rechargers
+//  · Walking over one puts it in your pocket (five at most). Using one takes two seconds: you walk, gun down, and hold it to your chest. Then
+//    50 shield comes back over five seconds, also while you run, shoot or get hit. Your shield never comes back by itself.
+//  · F, a tap on D-pad right, or the phone's button. The same button again, or attacking, stops it, and you keep the recharger.
+//  · Matches only: S.cells = how many you carry, S.fill = shield still on its way. Bots: b.cells, b.fill, b.cell (in its hand). They use one
+//    when nobody is in sight. The pickup is still called 'armor' in S.loot. Online: gx.rc and bit 2048 of a bot's flags = using one.
+const gcaRecharge = (() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), USE = 2, GIVE = 50, RATE = 10, CAP = 5, HOLD = .4, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
+  const PATH = [[0, [-.26, -.5, .3]], [.3, [-.1, -.13, .4]], [1.72, [-.1, -.12, .4]], [2, [-.16, -.52, .34]]];   // the hand in first person: right, up, ahead
+  let T = null, hold = -1, el = null, tb = null, key = '', told = false;
+  const S = () => gcaBR.S, here = () => gcaBR.on && gcaBR.maxShield() > 0, count = () => gcaBR.on ? S().cells | 0 : 0, room = () => count() < CAP;
+  const keyT = () => input.device === 'gamepad' ? 'D-pad →' : input.device === 'touch' ? '' : keyName((settings.data.bindings.recharge || ['KeyF'])[0]);
+  const how = () => input.device === 'gamepad' ? 'Tap D-pad right to use it' : input.device === 'touch' ? 'Tap the blue button to use it' : 'Press ' + keyT() + ' to use it';
+
+  // ---------- what it looks like: a glass cell of blue light between two steel caps, a shield on the front. About life size ----------
+  let P = null;
+  function model() {
+    if (!P) {
+      const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .4, metalness: .65 }, o)), s = new THREE.Shape(), r = .024;
+      s.moveTo(0, r); s.quadraticCurveTo(r * .5, r * .72, r * .84, r * .7); s.quadraticCurveTo(r * .95, -r * .45, 0, -r); s.quadraticCurveTo(-r * .95, -r * .45, -r * .84, r * .7); s.quadraticCurveTo(-r * .5, r * .72, 0, r);
+      P = { core: new THREE.CylinderGeometry(.03, .03, .1, 20), cap: new THREE.CylinderGeometry(.036, .039, .024, 20), lid: new THREE.CylinderGeometry(.018, .024, .014, 16), rod: new THREE.BoxGeometry(.008, .11, .008), badge: new THREE.ExtrudeGeometry(s, { depth: .006, bevelEnabled: false, curveSegments: 8 }),
+        blue: M(0x2fa8ff, { emissive: 0x1c8cff, emissiveIntensity: 1.5, roughness: .25, metalness: .1 }), steel: M(0x39434f), pale: M(0xf1f5f9, { roughness: .45, metalness: .1 }), sun: M(0xffc629, { roughness: .5, metalness: .1 }) };
+    }
+    const g = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    add(P.core, P.blue, 0, 0, 0); add(P.cap, P.steel, 0, -.058, 0); add(P.cap, P.steel, 0, .058, 0).rotation.x = Math.PI; add(P.lid, P.sun, 0, .077, 0);
+    for (let i = 0; i < 3; i++) { const a = Math.PI / 3 + i * Math.PI * 2 / 3; add(P.rod, P.steel, Math.sin(a) * .032, 0, Math.cos(a) * .032).rotation.y = a; }
+    add(P.badge, P.pale, 0, 0, .03); return g;
+  }
+  const ground = () => gcaGround.item('recharger', model, { up: .1, roll: .2, size: 3.3 });
+
+  // ---------- yours ----------
+  function take() { const s = S(); s.cells = Math.min(CAP, count() + 1); hud.toast('Shield recharger ' + s.cells + ' / ' + CAP + (told ? '' : '. ' + how()), told ? 1.2 : 3); told = true; }
+  function reset() { const s = S(); s.cells = 0; s.fill = 0; stop(); }
+  function stop() { if (T && T.m) T.m.removeFromParent(); T = null; }
+  function press() {
+    if (!here()) return; if (T) { stop(); return; } if (!gcaNades.able || gcaNades.busy) return; const s = S();
+    if (!count()) { hud.toast('No shield rechargers. Find one on the map', 1.5); return; }
+    if (s.armor + (s.fill || 0) >= gcaBR.maxShield() - .5) { hud.toast(s.fill > 0 ? 'Your shield is recharging' : 'Your shield is full', 1.2); return; }
+    T = { t: 0, path: PATH, k: 'recharger', make: model, gun: gcaSwap.now(), fire: null }; gcaGun.cancelReload(); try { gcaFeel.play('cellOn', { gap: 200 }); } catch (_) {}
+  }
+  // once a frame, before the attack button. D-pad right held is still 'put the gun away' (gcaSwap)
+  function input_(f, dt) {
+    if (input.takeUiEdge('recharge')) { press(); if (f.dpadHeld === 'right') hold = 0; }
+    if (hold >= 0) { if (f.dpadHeld !== 'right' || !here()) hold = -1; else if ((hold += dt) > HOLD) { hold = -1; stop(); gcaSwap.away(); } }
+    if (!T) return; if (T.fire === null) T.fire = !!f.attackHeld; else if (!f.attackHeld) T.fire = false;   // the trigger you were already holding doesn't count
+    if (!T.fire && f.attackHeld || !f.attackHeld && input.peekEdge('attack') || input.peekEdge('heavy') || gcaNades.busy || gcaSwap.now() !== T.gun) { stop(); return; }
+    f.attackHeld = f.aim = f.sprint = false; input.takeUiEdge('attack');
+  }
+  function tick(dt) {
+    if (T) { if (!here() || !gcaNades.able) stop(); else if ((T.t += dt) >= USE) { const s = S(); stop(); s.cells = Math.max(0, count() - 1); s.fill = (s.fill || 0) + GIVE; try { gcaFeel.play('cellGo', { gap: 200 }); gcaFeel.rumble(.15, .35, 120); } catch (_) {} } }
+    if (gcaBR.on) { const s = S(); if (health.dead) s.fill = 0; else if (s.fill > 0 && !s.down) { const n = Math.min(s.fill, RATE * dt); s.fill -= n; s.armor = Math.max(s.armor, Math.min(gcaBR.maxShield(), s.armor + n)); } }
+    hudTick();
+  }
+
+  // ---------- bots (the host) ----------
+  function botTick(b, dt) {
+    const s = S(), mx = gcaBR.maxShield(); if (b.fill > 0) { const n = Math.min(b.fill, RATE * dt); b.fill -= n; if (!b.down) b.sh = Math.max(b.sh, Math.min(mx, b.sh + n)); }
+    if (b.cell) {
+      if (b.down || b.toss || b.zapT > s.t) { drop(b); return; } const q = b.prey, d = b.sees && q ? Math.hypot(q.x - b.x, q.z - b.z) : 99; if (d < 18 && b.cell.t < USE * .6) { drop(b); b.cellT = 2; return; }   // no time for that now
+      b.cd = Math.max(b.cd, .3); b.want = 'walk'; b.dash = null; if ((b.cell.t += dt) >= USE) { drop(b); b.cells--; b.fill = (b.fill || 0) + GIVE; b.cellT = .8; } return;
+    }
+    if (!(b.cells > 0) || (b.cellT = (b.cellT || 0) - dt) > 0) return; b.cellT = .35 + Math.random() * .4;
+    if (b.sees || b.down || b.toss || b.up > 0 || b.hurtT < 1 || b.sh + (b.fill || 0) > mx * .6) return; b.cell = { t: 0 };
+  }
+  const drop = o => { if (o.cell && o.cell.m) o.cell.m.removeFromParent(); o.cell = null; };
+  const botReset = b => { drop(b); b.cells = 0; b.fill = 0; b.cellT = 1; };
+
+  // ---------- the arm, seen from outside: the left hand holds it in front of the chest ----------
+  function arm(view, yaw, o) {
+    const R = view && view.rig; if (!R || !R.bone) return; const A = R.bone('upper_arm.L'), B = R.bone('forearm.L'), C = R.bone('hand.L'); if (!A || !B || !C) return;
+    A.updateWorldMatrix(true, true); const s = A.getWorldPosition(V()), was = C.getWorldPosition(V()), F = V(Math.sin(yaw), 0, Math.cos(yaw)), L = V(Math.cos(yaw), 0, -Math.sin(yaw)), at = (f, u, l) => s.clone().addScaledVector(F, f).addScaledVector(UP, u).addScaledVector(L, l), k = ease(o.t / .28) * (1 - ease((o.t - USE + .28) / .28));
+    gcaGun._ik(A, B, C, was.lerp(at(.3, -.02 + Math.sin(o.t * 7) * .006, -.02), k), at(.05, -.7, .45), null);
+    if (!o.m) { o.m = model(); o.m.scale.setScalar(1.6); } if (o.m.parent !== scene) scene.add(o.m); const q = C.getWorldQuaternion(new THREE.Quaternion()), z = V().setFromMatrixScale(C.matrixWorld).x;
+    o.m.position.copy(C.getWorldPosition(V())).add(V(.01, .11, 0).multiplyScalar(z).applyQuaternion(q)).addScaledVector(UP, .03); o.m.rotation.set(0, yaw, 0); o.m.visible = k > .3;
+  }
+  function pose(dt) {
+    if (T && rig.blend <= .5) arm(hero, ctrl.facing, T); else if (T && T.m) { T.m.removeFromParent(); T.m = null; }
+    if (!gcaBR.on) return;
+    for (const e of S().ents.values()) if (e.bot) {
+      if (!gcaBR.hosting()) { if (e.rcOn && !e.dead) { e.cell = e.cell || { t: 0 }; e.cell.t = Math.min(USE - .3, e.cell.t + dt); } else if (e.cell) drop(e); }
+      if (e.cell) { if (e.dead) drop(e); else if (e.fig && e.fig.view.root.visible) arm(e.fig.view, e.yaw, e.cell); else if (e.cell.m) { e.cell.m.removeFromParent(); e.cell.m = null; } }
+    }
+    if (net && net.on) for (const rp of net.remotes.values()) { if (rp.gx && rp.gx.rc && !rp.dead && rp.view && rp.view.loaded) { rp.cell = rp.cell || { t: 0 }; rp.cell.t = Math.min(USE - .3, rp.cell.t + dt); arm(rp.view, rp.view.root.rotation.y, rp.cell); } else if (rp.cell) drop(rp); }
+  }
+  function clear() { reset(); for (const e of S().ents.values()) drop(e); if (net && net.remotes) for (const rp of net.remotes.values()) drop(rp); }
+
+  // ---------- on the screen ----------
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 .8h5v2.400h-5z" fill="#ffc629"/><rect x="5.500" y="2.800" width="13" height="4" rx="1.400" fill="#aab6c2"/><rect x="7" y="6.500" width="10" height="11.500" fill="#2fa8ff"/><rect x="5.500" y="17.800" width="13" height="4" rx="1.400" fill="#aab6c2"/><path d="M12 7.800c1.300.9 2.400 1.200 3.500 1.200 0 3.800-1 6.300-3.500 7.800-2.500-1.500-3.500-4-3.500-7.800 1.100 0 2.200-.3 3.500-1.200z" fill="#fff"/></svg>';
+  function hudTick() {
+    if (!el) { el = document.createElement('div'); el.id = 'gca-cell'; el.className = 'hud'; el.innerHTML = '<div class="k">' + ICON + '<b></b></div><span class="hk"></span>'; document.body.append(el); tb = document.getElementById('t-cell'); if (tb) tb.innerHTML = ICON + '<b></b>'; }
+    const s = S(), n = count(), show = here() && hud.started && !health.dead && !s.dropping && !s.ended && !s.ghost && !s.post && !gcaBR.blind && !vehicles.driving && !(window.gcaHome && gcaHome.on), want = show && n > 0 && !T && s.armor + (s.fill || 0) < gcaBR.maxShield() * .6, p = T ? Math.round(T.t / USE * 50) / 50 : 0;
+    const k = show ? [n, keyT(), want, p].join() : ''; if (k === key) return; key = k; el.hidden = !show; document.body.classList.toggle('has-cells', show && n > 0); if (!show) return;
+    el.classList.toggle('none', !n); for (const e of [el.firstChild, tb]) if (e) { e.classList.toggle('want', want); e.classList.toggle('use', !!T); e.style.setProperty('--p', p * 360 + 'deg'); e.lastChild.textContent = n; } el.lastChild.textContent = n ? keyT() : '';
+  }
+  const word = short => T ? 'Using a shield recharger' : count() > 0 ? short ? 'No shield. Recharge' : 'No shield. ' + (input.device === 'touch' ? 'Tap the blue button' : input.device === 'gamepad' ? 'Tap D-pad right' : 'Press ' + keyT()) + ' to recharge' : short ? 'No shield' : 'No shield. Find a shield recharger on the map';
+  return { USE, GIVE, CAP, input: input_, press, take, room, reset, clear, tick, pose, botTick, botReset, model, ground, word, here, count, get arm() { return T; }, get busy() { return !!T; }, get hold() { return hold; } };
+})();
+window.gcaRecharge = gcaRecharge;
 // ===== GCA V1 1.0.265 (owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads.
 // They do not require magic level in this game")
 //  · 39 rune stones, found only in crates: in town, on the match maps, and in what somebody leaves behind in Battle Royale. No level, no mana.
-//  · They share the grenade button: G, RB or the phone's button throws, X, D-pad left or the phone's arrow goes on to the next kind. A stone goes off
+//  · They share the grenade button: G, RB or the phone's button throws, X, D-pad left held or the phone's arrow goes on to the next kind. A stone goes off
 //    on the first thing it touches. The ones that work on yourself (healing, stealth...) go off in your hand.
 //  · Bolts fly fast and bend a little towards whoever you aim at; blasts, fields and walls keep the rune's own shape on one-metre tiles.
 //  · Damage, whose side somebody is on and who gets the kill are gcaNades'. Online: 't' thrown and 'x' gone off as for a grenade, 's' what it did to somebody.
@@ -46683,7 +46798,7 @@ const gcaRunes = (() => {
   function back(k) { const b = bag(); b[k] = Math.min(CAP, (b[k] | 0) + 1); save(); }
   function draw() { let s = 0; for (const k in ODDS) s += ODDS[k]; s *= Math.random(); for (const k in ODDS) if ((s -= ODDS[k]) <= 0) return 'rune-' + k; return 'rune-gfb'; }
   const label = (k, n) => name(of(k)) + (n > 1 ? ' ×' + n : '');
-  const how = () => input.device === 'gamepad' ? 'RB uses it, D-pad left picks another.' : input.device === 'touch' ? 'The grenade button uses it.' : keyName((settings.data.bindings.nade || ['KeyG'])[0]) + ' uses it, ' + keyName((settings.data.bindings.nadeNext || ['KeyX'])[0]) + ' picks another.';
+  const how = () => input.device === 'gamepad' ? 'RB uses it, hold D-pad left to pick another.' : input.device === 'touch' ? 'The grenade button uses it.' : keyName((settings.data.bindings.nade || ['KeyG'])[0]) + ' uses it, ' + keyName((settings.data.bindings.nadeNext || ['KeyX'])[0]) + ' picks another.';
   function hint() { if (settings.data.gcaRuneHint) return; settings.data.gcaRuneHint = 1; setTimeout(() => { try { hud.toast('Runes work like grenades. ' + how(), 3.5); } catch (_) {} }, 3000); }
   function picked(k) { if (is(k)) hud.toast(name(of(k)) + ': ' + tell(of(k)), 2.6); }
 
@@ -47018,6 +47133,57 @@ const gcaNightLights = (() => {
   };
   return api;
 })();
+// v1.0.282 (owner: "tapping left on the d pad should toggle a flashlight"): tap D-pad left, or L on a keyboard. Holding D-pad left goes on to the
+// next grenade, which a tap used to do. The light starts at your gun (at your chest with your hands empty, at your eyes in first person)
+// and points at the middle of the screen. It borrows the one spotlight slot in gcaLights that your car's headlights use, so switching it
+// never rebuilds a shader; in a car the headlights have the slot and the flashlight waits until you get out.
+const gcaTorch = (() => {
+  const HOLD = .3, POWER = 130, RANGE = 42, V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let on = false, t = -1, seenAt = 0, cone = null, far = 10;   // t: seconds D-pad left has been down, -1 = up, -2 = used up, wait until it's let go
+  const spot = new THREE.SpotLight(0xf4f8ff, 0, RANGE, .47, .9, 1.2), aim = new THREE.Object3D(); spot.name = 'gca flashlight'; spot.target = aim;
+  const riding = () => vehicles.driving || vehicles.takeover || gcaUfo.on || gcaPlanes.flying || (window.gcaChopper && gcaChopper.flying);
+  const able = () => hud.started && hero.loaded && !health.dead && !riding() && !build.active && !wheel.isOpen && !menu.open && !invUI.open && !gcaFit.choosing && !(window.gcaBR && gcaBR.S.post);
+  function toggle() { on = !on; try { gcaFeel.play('tink', { vol: .35 }); } catch (_) {} hud.toast(on ? 'Flashlight on' : 'Flashlight off', .9); }
+  function input_(pad, f, dt) {   // once a frame of play
+    if (input.takeUiEdge('light') && able()) toggle();
+    const isDown = !!(pad && f.padDown && f.padDown.has(padLayout().light)), now = performance.now(), back = now - seenAt > 400; seenAt = now;
+    if (!isDown) { if (t >= 0 && able()) toggle(); t = -1; return; }
+    if (t === -2) return;
+    if (!able() || back) { t = -2; return; }   // the press belonged to a menu, a wheel or the car
+    t = t < 0 ? 0 : t + dt; if (t >= HOLD) { t = -2; input.latched.nadeNext = true; }
+  }
+  // how far the light gets: walls (world.raycast) and the ground, which that ray doesn't see
+  function reach(o, d) {
+    const w = Math.min(RANGE, world.raycast(o.toArray(), d.toArray(), RANGE)); if (d.y > -.01) return w;
+    for (let l = .5, was = 0; was < w; was = l, l = l * 1.3 + .1) { const y = o.y + d.y * l, g = world.surfaceAt(o.x + d.x * l, o.z + d.z * l, y + 1); if (g && Number.isFinite(g.h) && g.h > y) return Math.min(w, (was + l) / 2); }
+    return w;
+  }
+  function frame() {
+    const lit = on && hud.started && hero.loaded && !health.dead && !riding() && !(window.gcaHome && gcaHome.on);
+    if (!lit) { spot.intensity = 0; if (cone) cone.visible = false; return; }
+    if (spot.parent !== scene) scene.add(spot, aim);
+    const eye = camera.getWorldPosition(V()), d = camera.getWorldDirection(V()), first = rig.blend > .5, from = V();
+    if (first) from.copy(eye).add(V().set(.16, -.16, 0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())));
+    else { const m = gcaGun.hold && gcaGun.muzzle(); if (m) from.copy(m); else from.set(ctrl.pos.x + Math.sin(ctrl.facing) * .3, ctrl.pos.y + 1.25, ctrl.pos.z + Math.cos(ctrl.facing) * .3); }
+    // with a gun or in first person it lights what the crosshair is on. With your hands empty in third person the middle of the screen is the
+    // ground at your feet, so there it points further ahead
+    const gun = !first && !!gcaGun.hold, o = V();
+    if (first || gun) o.copy(eye).addScaledVector(d, first ? 0 : Math.max(0, from.clone().sub(eye).dot(d)));   // level with you, so a wall behind your back doesn't count
+    else { o.copy(from); if (d.y < 0) { d.y *= .15; d.normalize(); } }
+    const w = reach(o, d), p = o.addScaledVector(d, Math.max(1.5, w));
+    far += (Math.max(.6, w) - far) * .3;   // it dims for something close, or that would be a white blot
+    spot.position.copy(from); aim.position.copy(p); spot.intensity = Math.min(POWER, 7 * Math.pow(far, 1.2));
+    const k = first ? 0 : gcaNightLights.nightK();
+    if (!cone && k > 0) {   // the beam you see in the dark, third person only
+      const g = new THREE.CylinderGeometry(.03, 1, 1, 24, 1, true).translate(0, -.5, 0), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.fill(g.attributes.position.getY(i) > -.5 ? 1 : 0, i * 3, i * 3 + 3);
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); cone = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe8f1ff, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); cone.name = 'gca flashlight beam'; cone.frustumCulled = false; cone.renderOrder = 3; scene.add(cone);
+    }
+    if (!cone) return; cone.visible = k > .01; if (!cone.visible) return; if (cone.parent !== scene) scene.add(cone);
+    const dir = p.sub(from), L = Math.min(8, dir.length()); dir.normalize(); cone.position.copy(from); cone.quaternion.setFromUnitVectors(UP, dir.negate()); cone.scale.set(L * .27, L, L * .27); cone.material.opacity = .07 * k;
+  }
+  return { input: input_, frame, toggle, spot, get on() { return on; }, get cone() { return cone; } };
+})();
+window.gcaTorch = gcaTorch;
 // v1.0.30 (owner: "zombie survival should spawn the ghouls from looting legends on the map at nighttime"): at night in Glitch City
 // Looting Legends' ghouls (its model, assets/creatures/ghoul.glb, and its Ghoul stats) come out: up to 4 at a time (6 after
 // midnight), rising 22-40 m away, usually behind you. They hunt you like any monster. At dawn the ones out of sight crumble away.
@@ -47580,7 +47746,7 @@ function equipWheel(i, fromWheel) {
 // ===== GCA V1 1.0.183: switching guns (owner: "The guns need to be easier to cycle through"). The D-pad used to be tied to places 1, 4, 8 and
 // 11 on the weapon wheel, so with a few guns most presses did nothing, and fast presses were lost while a gun was still coming up. Now:
 //   controller: Y with nothing to use = next gun · D-pad down / up = next / previous · D-pad right = put away / take out · tap LB = the gun before
-//   mouse wheel = next / previous · phone: the Gun button, or tap a gun in the row. D-pad left is kept free for grenades.
+//   mouse wheel = next / previous · phone: the Gun button, or tap a gun in the row. D-pad left: tap = flashlight (gcaTorch), hold = next grenade.
 // Every press counts, however fast: it steps on from the gun that is on its way (cityWant), not the one still in your hand.
 const gcaSwap = (() => {
   const nade = id => typeof cityNade === 'function' && cityNade(id);
@@ -47637,7 +47803,7 @@ const gcaSwap = (() => {
     const y = input.takeUiEdge('pad:Y'), std = pad && !!padLayout().hotUp;
     if (std && y && (!curAct || curAct.xDoor) && ready() && handsFree()) yT = 0;
     if (yT >= 0) { yT += dt; if (yT > .35 || curAct && !curAct.xDoor || !pad) yT = -1; else if (!f.padDown.has('Y')) { yT = -1; if (handsFree()) step(1); } }
-    if (f.dpadHeld !== dir) { dir = f.dpadHeld; if (std && !wheel.isOpen && wheelHold < 0) { if (dir === 'down') step(1); else if (dir === 'up') step(-1); else if (dir === 'right') away(); } }
+    if (f.dpadHeld !== dir) { dir = f.dpadHeld; if (std && !wheel.isOpen && wheelHold < 0) { if (dir === 'down') step(1); else if (dir === 'up') step(-1); else if (dir === 'right' && !gcaRecharge.here()) away(); } }
     // draw the pictures one at a time while nothing is happening, so the first switch has them ready
     if ((warm -= dt) < 0 && hud.started) { warm = .4; const L = list(), g = L.find(q => pics[q + gcaFit.key(gcaFit.of(q))] === undefined); if (g) icon(g, gcaFit.of(g)); if (document.body.classList.contains('has-guns') !== !!L.length) document.body.classList.toggle('has-guns', !!L.length); }
   }
@@ -52120,6 +52286,8 @@ function frameBody(now) {
   }
   if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying) || gcaUfo.on) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
   if (gcaRunes.mine('poly')) { f.attackHeld = f.aim = false; for (const k of ['attack', 'heavy', 'nade']) input.takeUiEdge(k); }   // v1.0.265
+  try { gcaTorch.input(input.device === 'gamepad', f, real); } catch (e) { console.warn('GCA flashlight:', e); }   // v1.0.282: before the grenades, which take a held D-pad left
+  try { gcaRecharge.input(f, real); } catch (e) { console.warn('GCA rechargers:', e); }   // v1.0.283
   try { gcaNades.input(input.device === 'gamepad', f, real); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
   // standard pad layout: tap RT for a light attack (on release), hold it for a heavy one (fires as soon as it's charged)
   // hands full: the attack button throws what you hold (or does nothing while dragging a body)
@@ -68368,6 +68536,7 @@ function renderFrame(dt) {
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaBow.tick(dt); gcaFlame.tick(dt); } catch (e) { console.warn('GCA bow or flame:', e); }   // v1.0.267
   try { gcaArsenal.tick(dt); } catch (e) { console.warn('GCA arsenal:', e); }   // v1.0.221
+  try { gcaRecharge.tick(dt); } catch (e) { console.warn('GCA rechargers:', e); }   // v1.0.283
   try { gcaNades.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
   try { gcaNightLights.tick(dt); } catch (e) { if (!gcaNightLights.failed) console.warn('GCA night lights:', e); gcaNightLights.failed = true; }   // v1.0.27
@@ -68407,7 +68576,7 @@ function renderFrame(dt) {
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), gunOut: gcaGun.gunOut(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height * gcaPower.size * gcaShrink.size, chestH: 1.36 * look.values.height * gcaPower.size * gcaShrink.size });
   try { gcaIsland.camFix(camera, vis, rig.blend); } catch (e) { console.warn('GCA ride camera:', e); }   // v1.0.123
   try { gcaGore.hold(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: before the hands go on the gun
-  M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); gcaBR.carryPose(); gcaNades.pose(dt); gcaBody.tick(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
+  M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); gcaBR.carryPose(); gcaNades.pose(dt); gcaRecharge.pose(dt); gcaBody.tick(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaFeel.tick(dt); } catch (e) { console.warn('GCA feel:', e); }   // v1.0.148
   try { gcaGore.tick(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: wounds, jerks, pools
   try { gcaGrapple.tick(dt); gcaShrink.tick(dt); } catch (e) { console.warn('GCA grapple or shrink:', e); }   // v1.0.272
@@ -68446,6 +68615,7 @@ function renderFrame(dt) {
   // number of lights never changes and nothing on screen has to be rebuilt mid-game. The ground tiles and big buildings past the
   // fog are skipped (gcaFarCull).
   try { gcaWarm(scene, camera); } catch (_) { /* the frame still draws */ }
+  try { gcaTorch.frame(dt); } catch (e) { console.warn('GCA flashlight:', e); }   // v1.0.282
   gcaLights.begin(scene, camera);
   try { gcaFarCull.frame(scene, camera); } catch (e) { console.warn('GCA far cull', e); }
   try { gcaCull.begin(); } catch (e) { console.warn('GCA cull', e); }   // v1.0.216
@@ -70011,6 +70181,8 @@ const gcaFeel = (() => {
     ballfall: [1.3, (t, n) => (Math.sin(TAU * (1500 * t - 370 * t * t)) + .3 * Math.sin(TAU * (3010 * t - 742 * t * t)) + n(.5) * .25) * Math.min(1, t / .5) * Math.min(1, (1.3 - t) / .05)],   // v1.0.262: a cannonball coming down
     mine: [.24, (t, n) => drop(t, 230, 72, .028) * Math.exp(-t / .055) * 1.2 + n(.16) * Math.exp(-t / .028) * 1.6 + n(.7) * Math.exp(-t / .006) * .5],
     mineShield: [.26, (t, n) => drop(t, 640, 170, .03) * Math.exp(-t / .05) * .9 + ping(t, 1730, .04, .34) + ping(t, 2890, .03, .26) + n(1) * Math.exp(-t / .006) * .5 + Math.sin(TAU * 118 * t + 3 * Math.sin(TAU * 61 * t)) * Math.exp(-t / .08) * .35],
+    cellOn: [.75, (t, n) => n(1) * Math.exp(-t / .005) * .8 + ping(t, 1250, .03, .5) + drop(t, 190, 620, .3) * Math.min(1, t / .1) * Math.min(1, (.75 - t) / .2) * .5 + n(.3) * Math.min(1, t / .2) * Math.min(1, (.75 - t) / .2) * .3],   // v1.0.283: a recharger clicks open and hums
+    cellGo: [1.1, (t, n) => n(.7) * Math.exp(-t / .03) * .7 + drop(t, 260, 940, .16) * Math.exp(-t / .3) * .7 + ping(t - .08, 1318, .22, .3) + ping(t - .17, 1976, .3, .28) + n(.9) * Math.exp(-t / .25) * .12],   // it lets go: the shield starts to come back
     mineCrack: [.8, (t, n) => n(.85) * (Math.exp(-t / .03) + Math.exp(-t / .16) * .2) + shards(G2, t) * .34 + drop(t, 300, 52, .05) * Math.exp(-t / .13) * 1.2],
     // v1.0.197: grenades: a clink on the ground, one that sticks, its beep, the blue blast, glass and petrol, fire, fire in water, a splash
     tink: [.16, (t, n) => n(.7) * Math.exp(-t / .004) * .7 + ping(t, 1240, .03, .6) + ping(t, 2870, .022, .42) + ping(t, 4650, .012, .25) + drop(t, 420, 160, .012) * Math.exp(-t / .02) * .7],
@@ -70056,7 +70228,7 @@ const gcaFeel = (() => {
   let struckAt = -1e9; function struck(p, look, car) { const now = performance.now(); if (now - struckAt < 55 || !/^(bullet|heavy|pellet)$/.test(look)) return; struckAt = now; const ric = Math.random() < (car ? .4 : .2); gcaHear.at(ric ? take('ric', RICO) : take('wall', WALL), p, { vol: .5, ref: 9, range: 70, rate: .93 + Math.random() * .14 }); }
   const RATE = 24000, done = {}, get = n => done[n] || (done[n] = wave(n, RATE));
   Object.keys(MAKE).forEach((n, i) => setTimeout(() => get(n), 400 + i * 60));   // worked out while the game loads, so the first hit doesn't stutter
-  MAKE.headShield = MAKE.head; const LEVEL = { headShield: .46, hit: .34, shield: .34, head: .46, crack: .5, kill: .55, burst: .6, canopy: .55, cannon: .7, ballfall: .3, mine: .6, mineShield: .5, mineCrack: .62, whiz: .3, heart: .4, tink: .34, stick: .5, beep: .26, plasma: .75, smash: .6, burn: .4, hiss: .35, plop: .4, zgroan: .5, zgrowl: .55, zhit: .6, zboard: .6, zhammer: .5, zdoor: .7, zcash: .4, zpower: .4, zround: .7, zdone: .4 }, last = {};
+  MAKE.headShield = MAKE.head; const LEVEL = { headShield: .46, hit: .34, shield: .34, head: .46, crack: .5, kill: .55, burst: .6, canopy: .55, cannon: .7, ballfall: .3, mine: .6, mineShield: .5, mineCrack: .62, cellOn: .4, cellGo: .45, whiz: .3, heart: .4, tink: .34, stick: .5, beep: .26, plasma: .75, smash: .6, burn: .4, hiss: .35, plop: .4, zgroan: .5, zgrowl: .55, zhit: .6, zboard: .6, zhammer: .5, zdoor: .7, zcash: .4, zpower: .4, zround: .7, zdone: .4 }, last = {};
   function play(name, { pan = 0, vol = 1, rate = 1, gap = 45 } = {}) {
     const c = sfx.ctx, now = performance.now(); if (!c || c.state !== 'running' || document.hidden || now - (last[name] ?? -1e9) < gap) return false; last[name] = now;
     const C = CLIPS[name], clip = C && gcaHear.load(take(name, C[1])).b;   // the owner's recording
@@ -70424,18 +70596,13 @@ const gcaBR = (() => {
   }
   const POW = ['web', 'fly', 'rage'];   // v1.0.168: gcaPower's pickups
   const emit = (col, k, more) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: k, roughness: .3, ...more });
-  // a shield is a steel-rimmed blue shield; health is a white first-aid case with a red cross
-  function shieldModel() {
-    const sh = r => { const s = new THREE.Shape(); shieldPath({ beginPath() {}, closePath() {}, moveTo: (x, y) => s.moveTo(x, -y), quadraticCurveTo: (a, b, x, y) => s.quadraticCurveTo(a, -b, x, -y) }, 0, 0, r); return s; };
-    const M = (c, metalness, roughness) => new THREE.MeshStandardMaterial({ color: c, metalness, roughness }), g = new THREE.Group(), plate = (r, d, m) => { const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh(r), { depth: d, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 10 }), m); o.position.z = -d / 2; g.add(o); };
-    plate(.4, .1, M(0xc3ccd6, .7, .3)); plate(.34, .14, M(0x1f6fe0, .2, .35)); plate(.17, .17, M(0xf1f5f9, .1, .4)); return g;
-  }
+  // health is a white first-aid case with a red cross (v1.0.283: a shield recharger is gcaRecharge's)
   function medModel() {
     const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .05 }), add = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); }, white = M(0xf4f6f8), red = M(0xe03131), grey = M(0x6b7480);
     add(.64, .44, .24, 0, 0, 0, white); add(.65, .02, .25, 0, .1, 0, grey); for (const x of [-1, 1]) { add(.05, .45, .25, x * .3, 0, 0, M(0xd5dbe1)); add(.05, .1, .06, x * .12, .25, 0, grey); add(.07, .06, .02, x * .19, .1, .125, grey); } add(.29, .05, .07, 0, .3, 0, grey); add(.27, .09, .27, 0, -.04, 0, red); add(.09, .27, .27, 0, -.04, 0, red); return g;
   }
   function lootMesh(kind, id) {   // v1.0.216: gcaGround puts them on the ground. No rings, beams or signs
-    const g = kind === 'rune' ? gcaRunes.ground(id) : kind === 'nade' ? gcaGround.nade(cityNade(id) ? id : 'grenade') : kind === 'pow' ? gcaPower.mesh(POW.includes(id) ? id : 'web') : kind === 'part' ? gcaGround.item('part ' + id, () => gcaFit.loose(id), { up: .1, roll: .1, size: 2.4 }) : kind === 'armor' ? gcaGround.item('shield', shieldModel, { up: .15, size: .88 }) : kind === 'med' ? gcaGround.item('health', medModel, { up: .1, roll: .06 })
+    const g = kind === 'rune' ? gcaRunes.ground(id) : kind === 'nade' ? gcaGround.nade(cityNade(id) ? id : 'grenade') : kind === 'pow' ? gcaPower.mesh(POW.includes(id) ? id : 'web') : kind === 'part' ? gcaGround.item('part ' + id, () => gcaFit.loose(id), { up: .1, roll: .1, size: 2.4 }) : kind === 'armor' ? gcaRecharge.ground() : kind === 'med' ? gcaGround.item('health', medModel, { up: .1, roll: .06 })
       : kind === 'ammo' ? gcaGround.item('ammo', gcaCrate.ammoModel, { size: 1.05 }) : gcaGround.gun(id); scene.add(g); return g;
   }
   function makeBall() {
@@ -70478,9 +70645,9 @@ const gcaBR = (() => {
   function buildUi() {
     if (ui) return;
     const el = document.createElement('div'); el.id = 'gm-hud'; el.hidden = true;
-    el.innerHTML = '<div class="gm-top"><div class="a"><small></small><b></b></div><div class="mid"><b></b><small></small></div><div class="z"><small></small><b></b></div><div class="boss" hidden><span></span><i></i></div></div><div class="gm-note"></div><div class="gm-feed"></div><div class="gm-board"></div><div class="gm-big"><b></b><small></small></div><canvas class="gm-radar" width="150" height="150"></canvas><div class="gm-shield"><b></b><span></span></div><div class="gm-dead"></div><div class="gm-balls" hidden></div><div class="gm-rev" hidden><span></span><i><b></b></i></div><div class="gm-mark"><i></i><span></span></div>';
+    el.innerHTML = '<div class="gm-top"><div class="a"><small></small><b></b></div><div class="mid"><b></b><small></small></div><div class="z"><small></small><b></b></div><div class="boss" hidden><span></span><i></i></div></div><div class="gm-note"></div><div class="gm-feed"></div><div class="gm-board"></div><div class="gm-big"><b></b><small></small></div><canvas class="gm-radar" width="150" height="150"></canvas><div class="gm-shield"><i class="f"></i><b></b><span></span></div><div class="gm-dead"></div><div class="gm-balls" hidden></div><div class="gm-rev" hidden><span></span><i><b></b></i></div><div class="gm-mark"><i></i><span></span></div>';
     document.body.append(el); const q = s => el.querySelector(s);
-    ui = { el, at: q('.a small'), av: q('.a b'), a: q('.a'), z: q('.z'), zt: q('.z small'), zv: q('.z b'), clock: q('.mid b'), goal: q('.mid small'), note: q('.gm-note'), feed: q('.gm-feed'), board: q('.gm-board'), big: q('.gm-big'), bigB: q('.gm-big b'), bigS: q('.gm-big small'), radar: q('.gm-radar'), shield: q('.gm-shield'), shB: q('.gm-shield b'), shN: q('.gm-shield span'), dead: q('.gm-dead'), balls: q('.gm-balls'), rev: q('.gm-rev'), revT: q('.gm-rev span'), revB: q('.gm-rev b'), boss: q('.gm-top .boss'), bossN: q('.gm-top .boss span'), bossB: q('.gm-top .boss i'), mark: q('.gm-mark'), markT: q('.gm-mark span'), end: null, memo: {} };
+    ui = { el, at: q('.a small'), av: q('.a b'), a: q('.a'), z: q('.z'), zt: q('.z small'), zv: q('.z b'), clock: q('.mid b'), goal: q('.mid small'), note: q('.gm-note'), feed: q('.gm-feed'), board: q('.gm-board'), big: q('.gm-big'), bigB: q('.gm-big b'), bigS: q('.gm-big small'), radar: q('.gm-radar'), shield: q('.gm-shield'), shB: q('.gm-shield b'), shF: q('.gm-shield .f'), shN: q('.gm-shield span'), dead: q('.gm-dead'), balls: q('.gm-balls'), rev: q('.gm-rev'), revT: q('.gm-rev span'), revB: q('.gm-rev b'), boss: q('.gm-top .boss'), bossN: q('.gm-top .boss span'), bossB: q('.gm-top .boss i'), mark: q('.gm-mark'), markT: q('.gm-mark span'), end: null, memo: {} };
   }
   const put = (k, el, v, html) => { if (ui.memo[k] !== v) { ui.memo[k] = v; if (html) el.innerHTML = v; else el.textContent = v; } };
   let bigT = 0;
@@ -70508,8 +70675,8 @@ const gcaBR = (() => {
     put('fd', ui.feed, S.feed.filter(f => S.t - f.t < 8).map(f => '<div>' + (f.a ? '<b style="color:' + colour(f.a) + '">' + esc(f.a.name) + '</b> ' : '') + esc(f.how) + (f.b ? ' <b style="color:' + colour(f.b) + '">' + esc(f.b.name) + '</b>' : '') + '</div>').join(''), 1);
     if (!isBr()) put('bd', ui.board, R.slice(0, isRace() ? 8 : 5).map((e, i) => '<div class="' + (e === M ? 'me' : '') + '"><span style="color:' + colour(e) + '">' + (isRace() ? i + 1 + '. ' : '') + esc(e.name) + '</span><b>' + points(e) + '</b></div>').join(''), 1); else put('bd', ui.board, '', 1);
     if (bigT > 0) { bigT -= dt; if (bigT <= 0) ui.big.classList.remove('on'); }
-    const mx = maxShield(); ui.shield.hidden = !mx || !!S.post; ballHud(); ui.shB.style.width = mx ? Math.max(0, Math.min(100, S.armor / mx * 100)) + '%' : '0';
-    { const n = Math.ceil(S.armor), none = n <= 0; ui.shield.classList.toggle('empty', none); put('shn', ui.shN, none ? (innerWidth < 500 || isGrif() ? 'No shield' : 'No shield. Find a blue shield on the map') : '<i style="font-style:normal">Shield</i><i style="font-style:normal">' + n + ' / ' + mx + '</i>', 1); }   // v1.0.157
+    const mx = maxShield(); ui.shield.hidden = !mx || !!S.post; ballHud(); ui.shB.style.width = mx ? Math.max(0, Math.min(100, S.armor / mx * 100)) + '%' : '0'; ui.shF.style.width = mx && S.fill > 0 ? Math.min(100, (S.armor + S.fill) / mx * 100) + '%' : '0';
+    { const n = Math.ceil(S.armor - .01), none = n <= 0; ui.shield.classList.toggle('empty', none); put('shn', ui.shN, none ? isGrif() ? 'No shield' : gcaRecharge.word(innerWidth < 500) : '<i style="font-style:normal">' + (gcaRecharge.busy ? 'Using a shield recharger' : S.fill > 0 ? 'Shield recharging' : 'Shield') + '</i><i style="font-style:normal">' + n + ' / ' + mx + '</i>', 1); }   // v1.0.157
     // the line under the score: where you must be, what to do
     let note = '', warn = false;
     if (S.ended) note = ''; else if (isRace()) { const q = raceNote(M); note = q[0]; warn = !!q[1]; } else if (isZed()) note = znote;
@@ -70517,7 +70684,7 @@ const gcaBR = (() => {
     else if (S.post) note = gunNote();   // v1.0.262
     else if (S.dropping) note = S.shot ? 'Here you go!' : S.chute ? 'Steer to where you want to land' : (TOUCH ? 'Steer as you fall. Jump opens the parachute' : 'Steer as you fall. ' + (input.device === 'gamepad' ? 'A' : 'Space') + ' opens the parachute');
     else if (!M.dead && S.out > 0) { warn = true; note = isBr() ? 'You\'re in the darkness. Find your way out' : S.out < 6 ? 'Get back to the fight: ' + Math.ceil(6 - S.out) : 'Get back to the fight'; }
-    else if (isBoss() && !M.dead && !S.down) { const B = S.boss, A = B && B.act; note = !B ? 'Get ready. Find a gun and a shield' : B.dead ? '' : A && mine() && A.zones.some(z => !z.done && z.g && inZone(z, ctrl.pos.x, ctrl.pos.y, ctrl.pos.z, .5)) ? 'Get out of the red' : A && A.wave && A.wave.g ? 'Jump over the shockwave' : B.shield ? 'Shielded. Shoot the blue cores: ' + B.cores.filter(c => !c.dead).length + ' left' : B.stun > 0 ? 'Stunned! It takes extra damage' : ''; warn = note === 'Get out of the red'; }   // v1.0.159
+    else if (isBoss() && !M.dead && !S.down) { const B = S.boss, A = B && B.act; note = !B ? 'Get ready. Find a gun and shield rechargers' : B.dead ? '' : A && mine() && A.zones.some(z => !z.done && z.g && inZone(z, ctrl.pos.x, ctrl.pos.y, ctrl.pos.z, .5)) ? 'Get out of the red' : A && A.wave && A.wave.g ? 'Jump over the shockwave' : B.shield ? 'Shielded. Shoot the blue cores: ' + B.cores.filter(c => !c.dead).length + ' left' : B.stun > 0 ? 'Stunned! It takes extra damage' : ''; warn = note === 'Get out of the red'; }   // v1.0.159
     else if (isBall() && S.ball) { const h = S.ents.get(S.ball.by); note = !h ? 'The ball is loose. Grab it' : h === M ? 'You have the ball. Hit people with it, or switch to a gun to drop it' : teams() && h.team === M.team ? h.name + ' has the ball. Protect them' : h.name + ' has the ball. Take it from them'; }
     else if (isGf()) note = S.g ? gfNote(M) : ''; else if (isGg() || isStx()) note = M.dead ? '' : partyNote(M);   // v1.0.190
     else if (isObj()) note = M.dead ? '' : objNote(M);   // v1.0.189
@@ -70559,7 +70726,7 @@ const gcaBR = (() => {
     const M = me();
     if (!isBr()) { let near = null, nd = 1e9; const mark = (p, r) => { shieldPath(c, p[0], p[1], r); c.fillStyle = '#22b8ff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.stroke(); };   // v1.0.157: shields to pick up. When yours is low the nearest one stays on the rim
       for (const L of S.loot) { if (L.kind !== 'armor' || L.off > 0) continue; const d = Math.hypot(L.x - ctrl.pos.x, L.z - ctrl.pos.z); if (d < nd) { nd = d; near = L; } if (d * sc < R - 6) mark(at(L.x, L.z), 6); }
-      if (near && S.armor < maxShield() * .75 && nd * sc >= R - 6) { const p = at(near.x, near.z), k = (R - 8) / Math.hypot(p[0] - C, p[1] - C); mark([C + (p[0] - C) * k, C + (p[1] - C) * k], 7); } }
+      if (near && !S.cells && S.armor < maxShield() * .75 && nd * sc >= R - 6) { const p = at(near.x, near.z), k = (R - 8) / Math.hypot(p[0] - C, p[1] - C); mark([C + (p[0] - C) * k, C + (p[1] - C) * k], 7); } }
     for (const L of S.loot) if (L.kind === 'pow' && !(L.off > 0)) { const p = at(L.x, L.z); if (Math.hypot(p[0] - C, p[1] - C) < R - 8) gcaPower.ICON[L.id](c, p[0], p[1], 8); }   // v1.0.168
     for (const e of S.ents.values()) { if (e === M || e.dead || e.x == null) continue; const mate = !foe(e, M); if (e.down && mate) { let p = at(e.x, e.z), d = Math.hypot(p[0] - C, p[1] - C); if (d > R - 8) p = [C + (p[0] - C) / d * (R - 8), C + (p[1] - C) / d * (R - 8)]; ICONS.med(c, p[0], p[1], 7); continue; } if (!mate && (isBr() && !S.post || !(e.noise > 0)) ) continue; const p = at(e.x, e.z); if (Math.hypot(p[0] - C, p[1] - C) > R) continue; c.fillStyle = mate ? '#4dabf7' : '#ff6b6b'; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); }
     if (S.boss && !S.boss.dead) { let p = at(S.boss.x, S.boss.z), d = Math.hypot(p[0] - C, p[1] - C); if (d > R - 9) p = [C + (p[0] - C) / d * (R - 9), C + (p[1] - C) / d * (R - 9)]; c.fillStyle = '#e03131'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 8, 0, 7); c.fill(); c.stroke();
@@ -70645,14 +70812,14 @@ const gcaBR = (() => {
     if (B.was & 1) { B.open = true; B.t = 40; B.things.forEach((L, k) => { if (!(B.was & 2 << k)) L.off = 0; }); }
   }
   // ---------- what somebody leaves behind in Battle Royale (v1.0.216) ----------
-  // A small case where they fell, with their guns and the parts on them, grenades, a shield if they had found one, and ammo. It is a crate like the others (the same
+  // A small case where they fell, with their guns and the parts on them, grenades, their shield rechargers, and ammo. It is a crate like the others (the same
   // button, messages and bots) with .cs = whose it is. The host says where it stands and what is in it in the 'kill' message (cs), and
   // everybody adds it to the end of S.loot in the same order; packStart() keeps them apart from the crates so that this stays true for
   // somebody who comes in later.
-  const myThings = () => [...S.inv, ...gcaNades.KINDS.filter(k => S.belt[k] > 0), ...gcaRunes.held().slice(0, 4), ...(S.vest ? ['armor'] : []), ...new Set([...S.inv].flatMap(id => { const f = gcaFit.of(id) || {}; return ['o', 'b', 'g', 'm'].map(k => k + ':' + f[k]).filter(q => gcaFit.LOOSE.includes(q)); }))].join();   // and the parts on their guns
+  const myThings = () => [...S.inv, ...gcaNades.KINDS.filter(k => S.belt[k] > 0), ...gcaRunes.held().slice(0, 4), ...Array(S.cells | 0).fill('armor'), ...new Set([...S.inv].flatMap(id => { const f = gcaFit.of(id) || {}; return ['o', 'b', 'g', 'm'].map(k => k + ':' + f[k]).filter(q => gcaFit.LOOSE.includes(q)); }))].join();   // and the parts on their guns
   function caseRow(v, p, it) {
     if (!isBr()) return null; const P = Array.isArray(p) && p.length > 2 ? p : [v.x, v.y, v.z]; if (!P.every(Number.isFinite)) return null;
-    const own = v.bot ? [v.gun, ...(v.nd || []), v.vest ? 'armor' : ''] : String(it || '').split(','), ids = [...new Set(own)].filter(id => id === 'armor' || id === 'bat' || cityNade(id) || GCA_GUN[id] || gcaRunes.is(id) || gcaFit.LOOSE.includes(id)).slice(0, 15);
+    const own = v.bot ? [v.gun, ...(v.nd || []), ...Array(v.cells | 0).fill('armor')] : String(it || '').split(','), ids = [...new Set(own)].filter(id => id === 'armor' || id === 'bat' || cityNade(id) || GCA_GUN[id] || gcaRunes.is(id) || gcaFit.LOOSE.includes(id)).slice(0, 15); for (let i = Math.min(gcaRecharge.CAP, own.filter(id => id === 'armor').length); i > 1 && ids.length < 15; i--) ids.push('armor');   // v1.0.283: every recharger they had
     let [x, y, z] = P, h = null; const a0 = Math.random() * TAU; y = ground(x, z, y);
     for (let i = 0; i < 8 && h === null; i++) { const a = a0 + i * TAU / 8, X = x + Math.sin(a) * .75, Z = z + Math.cos(a) * .75, H = safe(X, Z, y + .1); if (H !== null && Math.abs(H - y) < .5) { h = H; x = X; z = Z; } }   // beside the body, not in it
     if (h === null) { h = y; try { const w = world.waterAt && world.waterAt(x, z); if (Number.isFinite(w) && w > h) h = w - .12; } catch (_) {} }   // it floats
@@ -70717,7 +70884,7 @@ const gcaBR = (() => {
     for (const L of P.loot || []) if (L[0] === 'crate') { const g = gcaCrate.model(); g.position.set(fin(L[2]), fin(L[3]), fin(L[4])); g.rotation.y = fin(L[6]); scene.add(g); S.loot.push({ kind: 'crate', id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), yaw: fin(L[6]), g, off: 1e9, open: false, was: fin(L[5]), things: [] }); }
     else S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
     for (const L of S.loot) if (L.kind !== 'crate') L.g.rotation.y = gcaGround.face(L.x, L.z);
-    for (const B of S.loot.filter(L => L.kind === 'crate')) unpack(B); for (const q of P.cases || []) addCase(q); S.vest = false;
+    for (const B of S.loot.filter(L => L.kind === 'crate')) unpack(B); for (const q of P.cases || []) addCase(q);
     if (S.cfg.veh) gcaRides.set(P.cars);
     gcaDoors.reset(P.doors);   // v1.0.178
     gcaWindows.reset(P.wins);   // v1.0.192
@@ -70754,7 +70921,7 @@ const gcaBR = (() => {
   }
   function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaUfo.on) gcaUfo.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
   function dropEnt(e) { gcaSword.unarc(e.pid); if (e.rcar) racerOut(e); if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
-  function stop(free) { gcaNades.clear();   // back to free roam, where you were before the match
+  function stop(free) { gcaNades.clear(); gcaRecharge.clear();   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
     window.gcaWantMode = 'freeroam'; if (!was) return;
     clearTimeout(deathTimer); revive();
@@ -70779,7 +70946,7 @@ const gcaBR = (() => {
   function spawnMe(first) {
     const M = me(); clearTimeout(deathTimer); revive(); M.dead = M.down = false; S.down = S.help = null; S.spec = null; S.respT = 0; S.hurtT = 9; S.out = 0;
     if (isRace()) { raceSpawn(M); return; }   // v1.0.222
-    S.armor = newShield(); arm();
+    S.armor = newShield(); gcaRecharge.reset(); arm();
     const p = spawnSpot(M); S.quick = !isBr() && !first;
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
     rig.yaw = ctrl.facing; rig.pitch = -.55; rig.pivotInit = false; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z;
@@ -71342,7 +71509,7 @@ const gcaBR = (() => {
   // ---------- things to pick up ----------
   function takeLoot(i, mine) { const L = S.loot[i]; if (!L || L.off > 0) return; L.off = isBr() || L.box || L.kind === 'pow' ? 1e9 : 25; L.g.visible = false; if (!mine) return;
     if (L.kind === 'gun') { const swap = !cityEquipped || L.id !== 'bat' && (cityEquipped === 'bat' || !isBr()); S.inv.add(L.id); gcaGun.fillMags(); if (swap && !held(myId())) selectCityWeapon(L.id); hud.toast(cityItems[L.id][0], 1.2); }
-    else if (L.kind === 'armor') { const n = Math.min(50, maxShield() - S.armor); S.armor += n; S.vest = true; hud.toast('Shield +' + Math.ceil(n), 1.1); }
+    else if (L.kind === 'armor') gcaRecharge.take();   // v1.0.283
     else if (L.kind === 'med') { health.hp = Math.min(health.max, Math.round(health.hp + health.max * .4)); hud.toast('Health +40', 1.1); }
     else if (L.kind === 'pow') gcaPower.give(L.id);
     else if (L.kind === 'rune') { hud.toast(gcaRunes.label(L.id, gcaRunes.give(L.id)), 1.6); gcaRunes.hint(); }   // v1.0.265
@@ -71357,7 +71524,7 @@ const gcaBR = (() => {
       const d = Math.hypot(L.x - P.x, L.z - P.z); L.g.visible = d < 110; if (!L.g.visible) return;
       L.g.position.set(L.x, L.y, L.z); gcaGround.hover(L.g, S.t, L.x);
       if (L.box && S.t - L.born < .5) { const u = (S.t - L.born) / .5, B = L.box; L.g.userData.shadow.visible = false; L.g.position.set(B.x + (L.x - B.x) * u, L.y + .35 * (1 - u) + Math.sin(u * Math.PI) * .9, B.z + (L.z - B.z) * u); return; }   // out of a crate, in an arc
-      if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'part' && !gcaFit.room(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'rune' && gcaRunes.count(L.id) >= gcaRunes.CAP) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && S.armor >= maxShield()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
+      if (d < 1.4 && !vehicles.driving && Math.abs(L.y - P.y) < 2 && !M.dead && !S.down && !S.dropping && !S.ended && !(L.kind === 'gun' && S.inv.has(L.id)) && !(L.kind === 'part' && !gcaFit.room(L.id)) && !(L.kind === 'nade' && S.belt[L.id] >= gcaNades.MAX) && !(L.kind === 'rune' && gcaRunes.count(L.id) >= gcaRunes.CAP) && !(L.kind === 'pow' && (gcaPower.id || held(myId()))) && !(L.kind === 'armor' && !gcaRecharge.room()) && !(L.kind === 'med' && health.hp >= health.max)) { if (isHost()) takeLoot(i, true); else if (!(L.ask > S.t)) { L.ask = S.t + .7; sendTo('h', { o: 'loot', i }); } }
     });
   }
 
@@ -71410,7 +71577,7 @@ const gcaBR = (() => {
     if (onFeet()) { b.drop = false; b.y = p.y; if (isGf()) b.yaw = Math.atan2(S.at[2][0] - p.x, S.at[2][1] - p.z); }   // v1.0.134: no sky to drop from
     b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.167
     b.gun = botGun(b) || (kits() && !isGrif() && !isZed() ? pick(BOT_KIT) : isBr() ? 'glock' : isGrif() ? Math.random() < .6 ? 'hammer' : 'sword' : S.cfg.gun === 'random' ? pick(BR_GUNS) : (START[S.cfg.gun] || START.pistol)[0]); b.mag = magOf(b.gun);
-    gcaNades.deal(b);   // v1.0.197
+    gcaNades.deal(b); gcaRecharge.botReset(b);   // v1.0.197
     b.who = b.who || { nerve: rnd(.15, .95), hop: rnd(0, 1), side: Math.random() < .5 ? 1 : -1, range: rnd(.75, 1.3) };   // everyone plays a little differently
   }
   // what a bot notices: people in front of it, very near ones, and the noise of shots and running feet
@@ -71486,7 +71653,7 @@ const gcaBR = (() => {
     const L0 = squads() ? leader(b) : null;   // v1.0.177: a squad's bots stay with its player
     if (L0 && Math.hypot(L0.x - b.x, L0.z - b.z) > (b.gun === 'glock' ? 45 : 25)) { if (!b.flw || Math.hypot(b.flw.x - L0.x, b.flw.z - L0.z) > 14) b.flw = landSpot(L0.x, L0.z, 9, 8); b.want = 'sprint'; to(b.flw); return; }
     // nobody about: pick up what helps, or move on to somewhere people are
-    if (!carry && S.loot.length && !(b.goal && b.goal.room && b.gun !== 'glock') && (b.gun === 'glock' || b.sh < maxShield() * .5 || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
+    if (!carry && S.loot.length && !(b.goal && b.goal.room && b.gun !== 'glock') && (b.gun === 'glock' || b.sh < maxShield() * .5 && !b.cells || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
     if (b.idle > 0) { b.idle -= el; b.goal = null; return; }
     if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 && !wrongFloor(b.goal, b.fy) || b.stuck > 1.5) {
       b.stuck = 0; let g = carry || L0 || Math.random() > .22 ? null : gcaStairs.room(foot);   // v1.0.278: now and then through a house, up or down its stairs
@@ -71494,7 +71661,7 @@ const gcaBR = (() => {
       if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z, ...gcaStairs.floorOf(g) }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
     b.want = b.calm ? 'jog' : 'sprint';
   }
-  const wants = (b, L) => L.kind === 'crate' ? L.cs ? L.things.some(q => q.kind !== 'ammo' && wants(b, q)) : (RANK[b.gun] || 0) < 4 : L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : L.kind === 'nade' ? !isGrif() && (b.nd || []).length < 3 : L.kind === 'armor' ? b.sh < maxShield() * .75 : isBr() && L.kind === 'med' && b.h < 75;
+  const wants = (b, L) => L.kind === 'crate' ? L.cs ? L.things.some(q => q.kind !== 'ammo' && wants(b, q)) : (RANK[b.gun] || 0) < 4 : L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : L.kind === 'nade' ? !isGrif() && (b.nd || []).length < 3 : L.kind === 'armor' ? (b.cells | 0) < 2 && maxShield() > 0 : isBr() && L.kind === 'med' && b.h < 75;
   // the way round buildings: A* over the ground in steps of 1.25 m. What is walkable is looked up once per match (NAV), at most one
   // search a frame, and a far goal gets the best way so far (the bot looks again when it gets there).
   const CELL = 1.25, NAV = new Map(), DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42]]; let navT = -1;
@@ -71734,11 +71901,11 @@ const gcaBR = (() => {
     b.hurtT += dt; if (!isBr() && !isGf() && b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12);
     if (b.zapT > S.t && !b.fl) { b.cd = Math.max(b.cd, .3); if (b.up > 0 || b.vy > 0) { b.vx = b.vz = 0; b.path = b.line = b.goal = null; botMove(b, dt); } b.vx = b.vz = b.sp = 0; b.mv = b.run = b.aim = false; b.raise = Math.max(0, (b.raise || 0) - dt * 5); return; }   // v1.0.243: tased
     b.think -= dt; if (b.think <= 0) { const el = b.thinkN || .3; b.think = b.thinkN = rnd(.22, .38); botThink(b, el); }
-    if (b.fl) { b.lg = null; flyStep(b, dt); } else if (b.lg) botLunge(b, dt); else { if (b.save) saveTick(b, dt); botMove(b, dt); botShoot(b, dt); gcaNades.botTick(b, dt); }
+    if (b.fl) { b.lg = null; flyStep(b, dt); } else if (b.lg) botLunge(b, dt); else { if (b.save) saveTick(b, dt); botMove(b, dt); botShoot(b, dt); gcaNades.botTick(b, dt); gcaRecharge.botTick(b, dt); }
     if (isBr() && inDark(b)) { b.h -= darkHurt() / (S.cfg.life || 1) * dt; if (b.h <= 0) { onHostMsg({ o: 'die', v: b.pid, kr: '', dk: 1, p: [b.x, b.y, b.z] }, b.pid); return; } }
     if (held(b.pid)) return;
     S.loot.forEach((L, i) => { if (L.kind === 'crate') { if (!L.open && Math.hypot(L.x - b.x, L.z - b.z) < 1.8 && Math.abs(L.y - b.y) < 1.5 && wants(b, L)) hostOpen(i); return; }
-      if (L.off > 0 || Math.abs(L.x - b.x) > 1.6 || Math.hypot(L.x - b.x, L.z - b.z) > 1.6 || Math.abs(L.y - b.y) > 2 || !wants(b, L)) return; if (L.kind === 'gun') { b.gun = L.id; b.mag = magOf(L.id); b.rl = 0; b.cd = Math.max(b.cd, .5); } else if (L.kind === 'nade') { b.nd = b.nd || []; b.nd.push(L.id || 'grenade'); if (!(b.ndT > 2)) b.ndT = rnd(2, 5); } else if (L.kind === 'armor') { b.sh = Math.min(maxShield(), b.sh + 50); b.vest = true; } else if (L.kind === 'med') b.h = Math.min(100, b.h + 40); takeLoot(i, false); send({ o: 'loot', i }); });
+      if (L.off > 0 || Math.abs(L.x - b.x) > 1.6 || Math.hypot(L.x - b.x, L.z - b.z) > 1.6 || Math.abs(L.y - b.y) > 2 || !wants(b, L)) return; if (L.kind === 'gun') { b.gun = L.id; b.mag = magOf(L.id); b.rl = 0; b.cd = Math.max(b.cd, .5); } else if (L.kind === 'nade') { b.nd = b.nd || []; b.nd.push(L.id || 'grenade'); if (!(b.ndT > 2)) b.ndT = rnd(2, 5); } else if (L.kind === 'armor') b.cells = (b.cells | 0) + 1; else if (L.kind === 'med') b.h = Math.min(100, b.h + 40); takeLoot(i, false); send({ o: 'loot', i }); });
   }
   const FALLS = [['Fall_Back', { from: 1, speed: 1.35 }], ['Fall_Back_2', { from: .4, speed: 1.1 }], ['Fall_Front', { from: .3, speed: 1.25 }]]; let dressAt = -9;
   function drawBot(b, dt) {
@@ -71804,7 +71971,7 @@ const gcaBR = (() => {
   }
   function manPost(late) {   // you take your place at the cannon
     const M = me(), c = M && gcaCannon.S.list[M.po], Z = S.zone; S.manT = 0; if (!c || !guns() || S.ended) return; clearTimeout(deathTimer); revive(); leaveCar(); gcaFit.deal(null);
-    S.inv = new Set(); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; S.armor = 0; S.vest = false; S.rk = null; selectCityWeapon(''); S.down = S.help = S.spec = S.can = S.shot = null; S.out = 0; S.ghost = false; S.dropping = true; S.chute = false;
+    S.inv = new Set(); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; S.armor = 0; gcaRecharge.reset(); S.rk = null; selectCityWeapon(''); S.down = S.help = S.spec = S.can = S.shot = null; S.out = 0; S.ghost = false; S.dropping = true; S.chute = false;
     const a = Math.atan2(Z.x - c.x, Z.z - c.z); c.yaw = rig.yaw = a; rig.pitch = LOOK; const p = gcaCannon.stand(c); ctrl.reset(p, a); prev = ctrl.snapshot(); rig.pivotInit = false;
     S.post = { c, x: Z.x, z: Z.z, yaw: a, zoom: false, k: 0, wait: .7, look: 0, shot: null, shotAt: -9 }; postStep(0, 0, 0);
     big(late ? 'You\'re on a cannon' : 'To the cannons', 'Knock somebody out to take their place', 3.4);
@@ -72484,7 +72651,7 @@ const gcaBR = (() => {
   function sendState() { if (!online() || !isHost()) return; const Z = S.zone, B = S.ball; send({ o: 'st', c: +S.clock.toFixed(1), ot: S.ot ? 1 : 0, tm: S.team.map(v => +v.toFixed(1)), p: [...S.ents.values()].map(e => [e.pid, e.k, e.d, +e.s.toFixed(1), e.dead ? 1 : 0, e.team, e.down ? 1 : 0, e.rv || 0]), ...(isRace() && S.race ? { rc: racers().map(e => [e.pid, e.rn, +(e.fin || 0).toFixed(2), +(e.bl || 0).toFixed(2)]), re: +S.race.end.toFixed(1) } : null), z: isBr() ? [Z.x, Z.z, Z.r, Z.nx, Z.nz, Z.nr, Z.wait, Z.phase].map(v => +v.toFixed(1)) : 0, b: B ? [B.by, +B.x.toFixed(2), +B.y.toFixed(2), +B.z.toFixed(2)] : 0, fl: S.flags ? S.flags.map(F => [F.by, +F.x.toFixed(2), +F.y.toFixed(2), +F.z.toFixed(2), F.home ? 1 : 0]) : 0 }); }
   // v1.0.235: 1 = thrown and in the air, 2 = on the ground, getting up
   const flBits = e => e.fl ? e.fl.down > 0 ? 2 : 1 : 0, flSeen = (e, f) => { if (!f) e.fl = null; else { if (!e.fl || f === 1 && e.fl.down > 0) e.fl = { t: 0, T: 1.1, down: 0 }; if (f === 2 && !(e.fl.down > 0)) e.fl.down = .001; } };
-  function sendBots() { if (isRace()) return; const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0) | flBits(e) * 512, Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
+  function sendBots() { if (isRace()) return; const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0) | (e.down ? 128 : 0) | (e.can ? 256 : 0) | flBits(e) * 512 | (e.cell ? 2048 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
   function onNet(m) {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'tug') { const v = S.ents.get(m.v) || S.zeds && S.zeds.get(m.v), a = S.ents.get(from); if (S.on && v && (v === me() || v.bot && isHost()) && (fromHost || a)) tug(v, Math.max(-7, Math.min(7, fin(m.x))), Math.max(-7, Math.min(7, fin(m.z)))); return true; }   // v1.0.266
@@ -72524,7 +72691,7 @@ const gcaBR = (() => {
       S.ot = !!m.ot; S.team = [fin(m.tm[0]), fin(m.tm[1])]; for (const [id, k, d, s, dead, tm, dn, rv] of m.p) { const e = S.ents.get(id); if (!e) continue; e.k = k; e.d = d; e.s = s; e.team = teamNo(tm); e.rv = fin(rv); if (e !== me() && !e.bot) { e.dead = !!dead; e.down = !!dn && !dead; } }
       if (m.z) { const Z = S.zone; const q = m.z.map(v => fin(v)); Z.to = q.slice(0, 3); [Z.nx, Z.nz, Z.nr, Z.wait, Z.phase] = q.slice(3); if (Math.abs(Z.r - q[2]) + Math.hypot(Z.x - q[0], Z.z - q[1]) > 25) [Z.x, Z.z, Z.r] = Z.to; }
       if (m.b && S.ball) thingIn(S.ball, m.b); if (S.flags && Array.isArray(m.fl)) m.fl.slice(0, 2).forEach((q, i) => { if (Array.isArray(q)) thingIn(S.flags[i], q); }); }
-    else if (m.o === 'bs') for (const q of m.b || []) { const e = S.ents.get(q[0]); if (!e || !e.bot) continue; const f = q[5]; e.tx = fin(q[1]); e.ty = fin(q[2]); e.tz = fin(q[3]); e.tyaw = fin(q[4]); if (e.x == null || Math.hypot(e.x - e.tx, e.z - e.tz) > (e.drop ? 40 : 8) || Math.abs(e.y - e.ty) > 20) { e.x = e.tx; e.y = e.ty; e.z = e.tz; e.yaw = e.tyaw; } e.dead = !!(f & 1); e.down = !!(f & 128) && !e.dead; e.drop = !!(f & 2); e.chute = !!(f & 4); e.can = f & 256 && gcaCannon.on ? e.can || { c: gcaCannon.near(e.tx, e.tz) } : null; flSeen(e, f >> 9 & 3); e.mv = !!(f & 8); e.aim = !!(f & 32); e.airB = !!(f & 64); if (f & 16) e.noise = 1; e.h = fin(q[6]); e.sh = fin(q[7]); e.gun = GUN_IDS[q[8]] || 'glock'; e.pt = fin(q[9]); }
+    else if (m.o === 'bs') for (const q of m.b || []) { const e = S.ents.get(q[0]); if (!e || !e.bot) continue; const f = q[5]; e.tx = fin(q[1]); e.ty = fin(q[2]); e.tz = fin(q[3]); e.tyaw = fin(q[4]); if (e.x == null || Math.hypot(e.x - e.tx, e.z - e.tz) > (e.drop ? 40 : 8) || Math.abs(e.y - e.ty) > 20) { e.x = e.tx; e.y = e.ty; e.z = e.tz; e.yaw = e.tyaw; } e.dead = !!(f & 1); e.down = !!(f & 128) && !e.dead; e.drop = !!(f & 2); e.chute = !!(f & 4); e.can = f & 256 && gcaCannon.on ? e.can || { c: gcaCannon.near(e.tx, e.tz) } : null; flSeen(e, f >> 9 & 3); e.rcOn = !!(f & 2048); e.mv = !!(f & 8); e.aim = !!(f & 32); e.airB = !!(f & 64); if (f & 16) e.noise = 1; e.h = fin(q[6]); e.sh = fin(q[7]); e.gun = GUN_IDS[q[8]] || 'glock'; e.pt = fin(q[9]); }
     return true;
   }
   function onPlayer(id) {   // host: somebody came in: into the match, in a bot's place if it is full
@@ -72585,11 +72752,11 @@ const gcaBR = (() => {
   return { raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
-    crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, get hour() { return matchHour(); }, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
+    maxShield, crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, get hour() { return matchHour(); }, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
     throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, shrink, squish, walkers, canStep, get host() { return isHost(); }, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => id in S.belt ? S.belt[id] > 0 : S.inv.has(id), nades: id => S.belt[id] || 0, botNades, get calm() { return calm(); }, foe, myId, hosting: isHost, hurtBy, useNade(k) { if (!(S.belt[k] > 0)) return false; S.belt[k]--; return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
-    net: () => S.on ? { dr: S.dropping && !S.post ? 1 : 0, ...(S.post ? { po: [S.post.c.i, +S.post.c.yaw.toFixed(2), +S.post.c.el.toFixed(2)] } : null), cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0 } : null,
+    net: () => S.on ? { dr: S.dropping && !S.post ? 1 : 0, ...(S.post ? { po: [S.post.c.i, +S.post.c.yaw.toFixed(2), +S.post.c.el.toFixed(2)] } : null), cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0, ...(gcaRecharge.busy ? { rc: 1 } : null) } : null,
     _guns: { lobs, fire: (c, to, by) => send(ballOut(c, to, by)) },
     _ai: { foot: (...a) => foot(...a), clearWay: (...a) => clearWay(...a), findPath: (...a) => findPath(...a), carAt: (...a) => carAt(...a), think: (...a) => botThink(...a), hurtBot: (...a) => hurtBot(...a), hurtBoss: (...a) => hurtBoss(...a), startAct: (...a) => go(S.boss, ...a), crushed: (...a) => crushed(...a), area: () => walkable ? walkable.count * GC * GC : 0 },   // tests
     get on() { return S.on; }, get ghost() { return !!(S.on && S.ghost); }, get dropping() { return S.dropping; }, get carrying() { return !!(S.on && held(myId())); }, get quiet() { return !!(S.on && S.cfg && !S.cfg.city); }, get S() { return S; }, _hud: () => ui };
