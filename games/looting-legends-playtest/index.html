@@ -8855,10 +8855,12 @@ const hqAsk = (topic, words, no) => ({ keywords: words, action: 'info', topic, t
   { keywords: ['no'], action: 'say', reset: true, text: no, children: [] },
 ] });
 // F215, F217: the townspeople's hunts (game/town-hunts.js)
-NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, or the scarabs.';
-NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'hunt', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'));
-NPCS['Kadir the Blade'].greet = 'Welcome to the training yard of Darashia, |PLAYERNAME|. Ask me about training, your training time, my trial, or the graveyard.';
-NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies', 'hunt'], 'I understand. Not everyone can strike at the dead.'));
+NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, the rotworms, or the scarabs.';
+NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-rotworms', ['rotworms', 'rotworm', 'worms', 'worm'], 'Then I\'ll keep an eye on my towers. From a distance.'),   // P13
+  hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'), Object.assign(hqAsk('hq-hunt-anhur', ['hunt'], 'As you like. The desert isn\'t going anywhere.'), { hidden: true }));
+NPCS['Kadir the Blade'].greet = 'Welcome to the training yard of Darashia, |PLAYERNAME|. Ask me about training, your training time, my trial, the desert, or the graveyard.';
+NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-desert', ['desert', 'scorpions', 'scorpion', 'hyaenas', 'hyaena', 'hyenas', 'hyena', 'caravan'], 'Then stay near the yard, and watch your ankles.'),   // P13
+  hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies'], 'I understand. Not everyone can strike at the dead.'), Object.assign(hqAsk('hq-hunt-kadir', ['hunt'], 'Another day, then.'), { hidden: true }));
 NPCS['Registrar Quill'] = {
   name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
   greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
@@ -24616,6 +24618,7 @@ __M["app/game/town-hunts.js"] = (() => {
 //   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
 //   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
 //   as: a creature that counts for another
+//   until: from this level on the corner box no longer offers it, so that it doesn't hide what comes later. The Quest Log and the giver still do
 //   there: inside this square you have arrived, so the corner box says no more    near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
   // F225: on both turtle islands and on Kyra. A Thornback Tortoise counts as a Tortoise (as)
@@ -24675,11 +24678,40 @@ const TOWN_HUNTS = {
     paid: 'He rests? Then so can I, at last. Take this, from all of Darashia.',
     over: 'My grandfather sleeps. If others wake, you know the way.',
   },
+  // P13 (the plan: server/handoff/F223.md; CM: "Yes, all six"): two for the long stretch from 14 to 20. Last in this list, so that the corner box
+  // names the later ones first. The short way to the cave, round the south, leads past dragons: a walker of level 16 had one after him in 8 of 10 tries
+  rotworms: {
+    name: 'The Rotworm Cave', word: 'rotworms', until: 25, task: 'slay the rotworms on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 16, exp: 3500, gold: 350,
+    area: 'newisland', x: -545.7, z: 140.6, by: [
+      { x: -226, z: -22, name: 'the pyramid bazaar', from: [-160, 309, -400, 400] }, { x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-480, -160, -170, 400] },
+      { x: -510, z: -232, name: 'the north-west shore', from: [-502, -160, -400, -170] }],
+    hunt: [['Rotworm', 'rotworms', 30]],
+    early: 'Feel the ground tremble? Rotworms, digging in the south-west. Come back at level 16, and I\'ll send you down to them.',
+    ask: 'Rotworms are eating their way under the southern sands. Kill 30 of them before my towers sink. Will you go?',
+    way: 'Don\'t take the short way round the south: dragons live there. Leave the bazaar on its east side and go 180 metres north, past the east side of the rat cave, then 300 metres west along the north shore. Keep close to the water, away from the scarabs. From the corner of the island go 370 metres south along the west coast to the mouth of the cave. Eighteen of them live inside. When it gets quiet, go outside for a minute or two, and more come. Go home the same way.',
+    paid: 'The ground lies still, and my towers stand. Well done. Here, you have earned it.',
+    over: 'My towers stand straight again. Hunt in that cave as often as you like: worms always come back.',
+  },
+  desert: {
+    name: 'The Desert Road', word: 'desert', until: 25, task: 'clear the desert road on Lootalulu', who: 'Kadir the Blade', home: 'Kadir the Blade, the trainer in Darashia on Lootalulu', lvl: 18, exp: 4500, gold: 450,
+    area: 'lootalulu', x: 262, z: 135, near: 45, hunt: [['Scorpion', 'scorpions', 15], ['Hyaena', 'hyaenas', 15]],
+    early: 'The desert road? Too many stings and teeth for you yet. Come back at level 18, and you can help me clear it.',
+    ask: 'No caravan has come through from the west in a week. First the scorpions sting the camels, then the hyaenas come for them. Kill 15 of each. Will you go?',
+    way: 'Go 140 metres west and a little south. The scorpions sit in the north of that place, the hyaenas 50 metres south of them. Stay south of the minotaurs\' camp on the way, 105 metres west of here. Three more hyaenas live close by, 55 metres south of my yard. When it gets quiet, walk from one place to the other, and new ones come. Bring potions.',
+    paid: 'I can hear bells! The first caravan is on its way in. Take this, with the thanks of every trader in Darashia.',
+    over: 'The road is open, thanks to you. Hunt out there as often as you like.',
+  },
 };
+/** "hunt" doesn't say which one: the first of theirs you have taken, or else the lowest you could take, or else the next one you are too low for */
+const GIVERS = { anhur: 'Anhur the Sentinel', kadir: 'Kadir the Blade' };
 const stateOf = (inv, id) => ((inv.data && inv.data.townHunts) || {})[id] || { s: 0, k: {} };
 const slainOf = (inv, id, name, n) => Math.min(n, (stateOf(inv, id).k || {})[name] || 0);
 /** the hunt this giver is at: the next one once the one before is paid */
 function huntNow(inv, id) {
+  if (Object.hasOwn(GIVERS, id)) {
+    const theirs = Object.entries(TOWN_HUNTS).filter(([, H]) => H.who === GIVERS[id]).sort(([, a], [, b]) => a.lvl - b.lvl), left = theirs.filter(([k]) => stateOf(inv, k).s !== 2), on = left.filter(([k]) => stateOf(inv, k).s === 1);
+    return (on.find(([k]) => huntReady(inv, k)) || on[0] || left[0] || theirs.at(-1))[0];
+  }
   const next = stateOf(inv, id).s === 2 && Object.keys(TOWN_HUNTS).find((k) => TOWN_HUNTS[k].after === id);
   return next ? huntNow(inv, next) : id;
 }
@@ -24732,7 +24764,7 @@ function huntStep(inv, area) {
     if (huntReady(inv, id)) return `Next: back to ${H.who}`;
     return area ? `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}` : `Next: ${H.task}`;
   }
-  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && huntOpen(inv, H));
+  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && huntOpen(inv, H) && !(inv.level >= H.until));
   return next ? `Next: a hunt from ${next[1].who}` : null;
 }
 /** the place of the hunt you are on, on this map */
@@ -66190,6 +66222,11 @@ function huntWayTo(H) {
 /** F226: from the turtle islands and Pirate Island the box pointed 550 m across the sea. First to the boat or turtle that brings you a step nearer */
 function seaWay(to) {
   const P = ctrl.pos;
+  // P13: from Kyra's south-west the straight way east leads past the dragons, so back round the north
+  if (areaKey === 'newisland' && to.x > -300 && to.x < 309 && P.x < -240 && to.z > -170) {
+    if (P.z > -225 && (P.x < -515 || P.x < -480 && P.z > -150 && P.y > -3)) return { x: -510, z: -232, name: 'the north-west shore' };
+    if (P.z < -170) return { x: -214, z: -196, name: 'the rat cave, north of the bazaar' };
+  }
   return areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
 }
 /** L227: no quest is open, only a level to reach or not even that: what to hunt meanwhile, and the way there */

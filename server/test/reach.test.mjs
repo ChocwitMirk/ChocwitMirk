@@ -151,6 +151,15 @@ test('the graveyard is an island: the tunnel from the desert is the way there', 
   } finally { A.jumps.length = 0; A.jumps.push(...all); }
 });
 
+test('P13: scorpions and hyaenas live where Kadir says', () => {
+  const at = npcsIn({ world: W, game }, 'lootalulu').get('Kadir the Blade'), Q = H.TOWN_HUNTS.desert, { near } = walked('lootalulu'), L = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') });
+  assert.ok(Math.abs(at.x - Q.x - 140) < 8 && Q.z > at.z); assert.ok(near(Q.x, Q.z, W.get('lootalulu').world.surfaceAt(Q.x, Q.z, 1e4).h, 3));
+  const of = (type, x, z, r) => L.filter((s) => s.type === type && s.pos[1] > 0 && Math.hypot(s.pos[0] - x, s.pos[2] - z) < r).map((s) => { assert.ok(near(s.pos[0], s.pos[2], s.pos[1], 3), `you can walk to ${s.pos}`); return [s.count, s.pos[0], s.pos[2]]; });
+  const [sc] = of('Scorpion', Q.x, Q.z, Q.near), [hy] = of('Hyaena', Q.x, Q.z, Q.near); assert.deepEqual([sc[0], hy[0]], [5, 5]); assert.ok(Math.abs(hy[2] - sc[2] - 50) < 5);
+  const [h2] = of('Hyaena', at.x, at.z, 70); assert.equal(h2[0], 3); assert.ok(h2[2] - at.z > 45 && Math.abs(Math.hypot(h2[1] - at.x, h2[2] - at.z) - 55) < 4);
+  const camp = L.filter((s) => /^Minotaur/.test(s.type) && Math.hypot(s.pos[0] - 300, s.pos[2] - 95) < 5); assert.ok(camp.length && Math.abs(at.x - camp[0].pos[0] - 105) < 6);
+});
+
 // ---- Kyra
 reach('newisland', 200);
 diving('newisland');
@@ -193,6 +202,19 @@ test('F225: the way to the turtles is the way there, and enough of them live the
   const code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function stepWay(task) {'));
   const at = (x, z) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'townHuntPlace', `${code}; return townHuntWay();`)({ data: { townHunts: { turtles: { s: 1, k: {} } } } }, 'newisland', { pos: { x, y: 3, z } }, (p) => `${p.x},${p.z}`, H.huntPlace);
   assert.equal(at(71, 226), ' · first to the giant turtle, on the north shore, 87,-274'); assert.equal(at(giant.b.x, giant.b.z), ''); assert.equal(at(ferry.b.x, ferry.b.z), ''); assert.equal(at(352, 131), ' · first to the boat off Pirate Island, 427,50');
+});
+
+test('P13: the way to the rotworm cave can be walked as Anhur tells it, and 18 rotworms live there', () => {
+  const at = npcsIn({ world: W, game }, 'newisland').get('Anhur the Sentinel'), A = W.get('newisland'), Q = H.TOWN_HUNTS.rotworms, w = A.world, [, rat, shore] = Q.by, mouth = Object.values(A.meta.caveWays).find((c) => c.link === 'ni-rotworm-cave').a;
+  assert.ok(Math.hypot(mouth[0] - Q.x, mouth[1] - Q.z) < 2); assert.ok(Math.abs(at.z - rat.z - 180) < 15 && Math.abs(rat.x - shore.x - 300) < 10 && Math.abs(Q.z - shore.z - 370) < 10);
+  const { stepHeight: UP, maxSlopeDeg } = game['app/sim/config.js'].MOVE;
+  // on foot, no further than `wide` from the straight line
+  const leg = (from, to, wide) => { const Q0 = [[Math.round(from.x), Math.round(from.z), w.surfaceAt(from.x, from.z, 50).h]], seen = new Set(), L = Math.hypot(to.x - from.x, to.z - from.z); for (let q = 0; q < Q0.length; q++) { const [x, z, y] = Q0[q]; if (Math.hypot(x - to.x, z - to.z) < 6) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const X = x + a, Z = z + b, k = `${X},${Z}`; if (seen.has(k) || Math.abs((X - from.x) * (to.z - from.z) - (Z - from.z) * (to.x - from.x)) / L > wide) continue;
+    const s = w.surfaceAt(X, Z, y + UP); if (Math.abs(s.h - y) > 1 || s.slope > maxSlopeDeg * Math.PI / 180 || w.isDeepWater(X, Z, s.h) || W.blocked('newisland', X, s.h + 0.02, Z, { r: 0.3, soft: false })) continue; seen.add(k); Q0.push([X, Z, s.h]); } } return false; };
+  assert.ok(leg({ x: -215, z: -40 }, rat, 25), 'north'); assert.ok(leg(rat, shore, 30), 'west along the shore'); assert.ok(leg(shore, { x: Q.x, z: Q.z + 3 }, 45), 'south along the coast'); assert.ok(leg({ x: Q.x, z: Q.z + 3 }, shore, 45), 'and back');
+  const { near } = walked('newisland'), worms = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...A }).filter((s) => s.type === 'Rotworm' && Math.hypot(s.pos[0] - Q.x, s.pos[2] - Q.z) < 60);
+  assert.equal(worms.reduce((n, s) => n + s.count, 0), 18); for (const s of worms) assert.ok(near(s.pos[0], s.pos[2], s.pos[1], 3), `you can walk to ${s.pos}`);
 });
 
 // ---- the starter islands, Settler's Isle, under the sea
