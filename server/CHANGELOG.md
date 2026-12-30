@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.252 (2026-12-30)
+
+- `tools/duels.mjs` can do more: potions, shields, runes and running away ([1533](https://github.com/ChocwitMirk/ChocwitMirk/pull/1533)). Nothing in the server's rules changed.
+- With game v0.7.561 ([1536](https://github.com/ChocwitMirk/ChocwitMirk/pull/1536)). The page and the server should go out together.
+
 ## 0.0.251 (2026-12-30)
 
 - Farmer John's words ([1527](https://github.com/ChocwitMirk/ChocwitMirk/pull/1527)), the hint about taming ([1530](https://github.com/ChocwitMirk/ChocwitMirk/pull/1530)).
