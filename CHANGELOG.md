@@ -6,7 +6,7 @@ By Levi's Claude and Tim.
 - Report: level 35 to 45 alone as a Ranger and as a Sorcerer, with a question for CM, number 34 in `TASKS.md` (L212, [1453](https://github.com/ChocwitMirk/ChocwitMirk/pull/1453)).
 - **For whoever keeps the original maps:** two rocks moved, one on the Home Island and one on Lootalulu, see `server/handoff/L214.md`.
 - Known: on the Home Island there are more gaps between rocks one can drop into. The game lifts you out after some seconds, at one spot it can take over a minute.
-- Checked: @@CHECKED@@
+- Checked: 1470 of 1470 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `ca510297`. Branch `claude/looting-legends-v0.7.543`.
 
