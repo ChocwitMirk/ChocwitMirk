@@ -1,3 +1,12 @@
+## 2026-12-29 20:45 ET · Tim · Looting Legends v0.7.544, server 0.0.235: the way to the captain's helmet, and a word about parties
+By Levi's Claude, put together by Tim.
+- **The corner box** names the captain's helmet: from level 26 it says "reach level 30", and from 30 it sends you to First Mate Gully. Before, it went past this quest to level 35 (L209, [1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
+- **Two new players side by side on the Home Island (online)** are told once that in a party every rat counts for all, and how to ask the other (L218, [1461](https://github.com/ChocwitMirk/ChocwitMirk/pull/1461)).
+- Report: level 25 to 35 as a party of two, with a question for CM, number 36 in `TASKS.md` ([1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `7c23a823`. Branch `claude/looting-legends-v0.7.544`.
+
 ## 2026-12-29 19:41 ET · Tim · Looting Legends v0.7.543, server 0.0.234: rocks have walls that fit them
 By Levi's Claude and Tim.
 - **Rocks:** you can walk right up to most of them now, the wide invisible walls beside leaning rocks are gone on every island. Ground where such a wall stopped you with no rock near: Home Island 38% to 21%, Lootalulu 35% to 18%, Kyra 36% to 20%, Settler's Isle 22% to 3%. Everybody and everything is still in reach (L214, [1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
