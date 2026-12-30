@@ -48,7 +48,7 @@ function rot(decay, paper) {
     return [r, g, b, h - grime * 30];
   };
 }
-function marigold(x, px, py, s, col = ['#d98a3d', '#c5702c', '#7f9468']) {
+export function marigold(x, px, py, s, col = ['#d98a3d', '#c5702c', '#7f9468']) {
   x.save(); x.translate(px, py); x.rotate((rnd() - .5) * .5); x.scale(s, s); x.lineCap = 'round';
   x.strokeStyle = col[2]; x.lineWidth = 2.4; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(5, 24, -3, 46); x.stroke();
   x.fillStyle = col[2]; for (const [a, b, r] of [[8, 24, .8], [-9, 32, -.9]]) { x.save(); x.translate(a, b); x.rotate(r); x.beginPath(); x.ellipse(0, 0, 4, 10, 0, 0, 7); x.fill(); x.restore(); }
@@ -74,6 +74,7 @@ export function gore() { // 2 x 2: a pool, a drag mark, a hand, a spatter
 export function sign(lines, o = {}) { const c = canvas(512, o.h || 320), x = c.getContext('2d'); x.fillStyle = o.bg || '#1f2a24'; x.fillRect(0, 0, 512, c.height); x.textAlign = 'center'; x.fillStyle = o.fg || '#ece6d2'; lines.forEach((l, i) => { x.font = (o.px || 40) + 'px ' + (o.font || 'Reenie, cursive'); x.fillStyle = Array.isArray(l) ? l[1] : o.fg || '#ece6d2'; x.fillText(Array.isArray(l) ? l[0] : l, 256, (o.top || 56) + i * (o.gap || 52)); }); return tex(c, true, false); }
 let drawn = null; export const setDrawn = d => { drawn = d && d.length ? d : null; };
 export function wallpaper(style, decay) {
+  if (style === 'bath') { const c = tiles(1024, [250, 248, 240], '#d8d2c2', 16, 0), x = c.getContext('2d'); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? 'rgba(150,190,176,.75)' : 'rgba(231,183,164,.70)'; x.fillRect(i * 64 + 3, 8 * 64 + 3, 58, 58); } return weather(c, rot(0, false)); }
   if (style === 'med') return weather(tiles(1024, [208, 218, 206], '#7d8a80', 12, decay), rot(decay * .8, false)); if (style === 'dark') return weather(scratched(1024, '#6d6a5c'), rot(decay, true));
   const S = 1024, c = canvas(S), x = c.getContext('2d');
   const P = PAPER[style] || (style === 'maze' ? { g: '#cdb45c', s: '#c0a54b', f: ['#a98932', '#97772a', '#8d7f35'] } : { g: '#ecdfc2', s: '#e4d3b0', f: ['#d98a3d', '#c5702c', '#7f9468'] });
@@ -92,6 +93,7 @@ export function panelling(decay, col = '#8fa896') {
   return weather(c, rot(decay, false));
 }
 export function lino(style, decay) {
+  if (style === 'bath') { const c = tiles(1024, [252, 249, 240], '#cfc8b6', 8, 0), x = c.getContext('2d'); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if ((i + j) % 2) { x.fillStyle = 'rgba(158,192,178,.85)'; x.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); } return weather(c, rot(0, false)); }
   if (style === 'med') return weather(tiles(1024, [186, 190, 176], '#6b7068', 8, decay), rot(decay * .8, false));
   const S = 1024, c = canvas(S), x = c.getContext('2d');
   if (style === 'maze') {
@@ -117,7 +119,7 @@ export function wood() {
 }
 export function cloth() {
   const S = 256, c = canvas(S), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); const B = fbm('b', 8);
-  return weather(c, (r, g, b, u, v, i) => { const k = .5 + .25 * Math.sin(u * 400) + .25 * Math.sin(v * 400), q = .8 + .15 * k + (B[i] - .5) * .25; return [255 * q, 255 * q, 255 * q, 255 * k]; });
+  return weather(c, (r, g, b, u, v, i) => { const k = .5 + .07 * Math.sin(u * 201.062) + .07 * Math.sin(v * 201.062) + (B[i] - .5) * .5, q = .8 + .15 * k + (B[i] - .5) * .25; return [255 * q, 255 * q, 255 * q, 255 * k]; });
 }
 export function paint(decay) {
   const S = 512, c = canvas(S), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); return weather(c, rot(decay * .8, false));

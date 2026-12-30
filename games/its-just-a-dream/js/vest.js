@@ -4,6 +4,7 @@ import * as P3 from './props.js';
 import { longcase } from './clock.js';
 import { foldChair } from './granny.js';
 import { easel } from './paint.js';
+import { gallery, waltz } from './lust.js';
 const PI = Math.PI, cyl = (a, b, h, s = 24) => new THREE.CylinderGeometry(a, b, h, s);
 export const X0 = 23 * CS, X1 = 27 * CS, Z0 = 10 * CS, Z1 = 14 * CS, CLOCK = [30.0, Z0 + .085]; // 27.6..32.4, 12..16.8. The door is in the west wall
 // built into the floor plan with the rest of the house
@@ -20,11 +21,11 @@ export function vestFurniture(b, box, n) {
   for (let i = 0; i < 6; i++) b.add('cloth', new THREE.TorusGeometry(.10 + i * .14, .08, 5, 44), [29.9, .004, 13.75], [PI / 2, 0, 0], [1.25, 1, .2], [0x4a5d6b, 0xcdbf9c, 0x7a3a34][i % 3]);
 }
 export function vestRoom(X, T) {
-  const { S, A, P, G } = X, { first, think, bring, put3, lookAt } = T, n = X.n, D = S.vestDoor, g = longcase(X), U = g.userData; A.pack?.(6); g.position.set(CLOCK[0], 0, CLOCK[1]); for (const u of U.us) S.plan.sample(CLOCK[0], 1.4, CLOCK[1] + .4, u); S.plan.boxes.push([CLOCK[0] - .36, Z0, CLOCK[0] + .36, CLOCK[1] + .45]); U.run = 1; U.a = n === 30 ? 2.31 : [2.62, 5.75, 0][n] ?? 0; if (n < 2) easel(X, n + 2); /* the same picture, later on */ S.vclock = g; if (D) D.speed = .7;
+  const { S, A, P, G } = X, { first, think, bring, put3, lookAt } = T, n = X.n, D = S.vestDoor, g = longcase(X), U = g.userData; A.pack?.(6); g.position.set(CLOCK[0], 0, CLOCK[1]); for (const u of U.us) S.plan.sample(CLOCK[0], 1.4, CLOCK[1] + .4, u); S.plan.boxes.push([CLOCK[0] - .36, Z0, CLOCK[0] + .36, CLOCK[1] + .45]); U.run = 1; U.a = n === 30 ? 2.31 : [2.62, 5.75, 0][n] ?? 0; if (n < 2) easel(X, n + 2); /* the same picture, later on */ S.vclock = g; if (D) D.speed = .7; if (n < 3) gallery(X, n); if (n === 2) waltz(X, T);
   let tick = null, him = null, out = 0; const at = [CLOCK[0], 1.35, CLOCK[1] + .3], quiet = () => { tick?.stop?.(.1); tick = null; }, old = S.dispose; S.dispose = () => { quiet(); old(); };
   if (n === 1) bring(X, 'guest', { scale: .95, headBone: 7, stand: T.armsIn }, q => { him = q; put3(X, q, CLOCK[0] - .15, 13.35, PI); S.plan.boxes.push([CLOCK[0] - .36, 13.14, CLOCK[0] + .06, 13.56]); q.userData.step = dt => { const d = Math.hypot(P.x - q.position.x, P.z - q.position.z); q.userData.pose(0, dt, d < 1.9 && P.x > X0 ? lookAt(X, q, 1.0) : 0); }; });
   return dt => { const d = Math.hypot(P.x - CLOCK[0], P.z - CLOCK[1]), room = P.x > X0 && P.z > Z0; g.visible = P.x > 24.8; U.step(dt, .7); if (n === 2) { U.a -= dt * .0045; } // at night it runs the other way
     // you hear it a little through the door, and properly once you are close
-    const v = d > 8.5 ? 0 : Math.min(3.2, (room ? 3.4 : D && D.open > .4 ? 1.8 : .55) * Math.min(1, 2.0 / Math.max(.8, d)) ** 1.15 * (d < 1.6 ? 1.25 : 1)); if (v > .02 && X.mode === 'play') { if (!tick) tick = A.clip('ticks', null, .001, { loop: true, wet: .18 }) || null; tick?.vol?.(v); } else quiet();
-    if (n !== 30 && room && first(X, 'two', P.x > X0 + .8)) X.floatText(n === 2 ? 'He stopped|waiting.' : 'He\'s set it|for two.', 28.95, 1.42, 15.2, n === 2 ? { col: '#e9d6c0' } : {}); };
+    const v = d > 8.5 ? 0 : Math.min(3.2, (room ? 3.4 : D && D.open > .4 ? 1.8 : .55) * Math.min(1, 2.0 / Math.max(.8, d)) ** 1.15 * (d < 1.6 ? 1.25 : 1)); if (v > .02 && X.mode === 'play') { if (!tick) tick = A.clip('ticks', null, .001, { loop: A.CLOCK, from: A.CLOCK[0], wet: .18 }) || null; tick?.vol?.(v * .25); } else quiet();
+    if (n === 1 && room && first(X, 'her', P.x > X0 + 1.2 && X.st > 0 && S.once?.two !== undefined && (S.herT = (S.herT || 0) + dt) > 5)) X.floatText('He can\'t remember|her face.', 29.5, 1.5, 15.9); if (n !== 30 && room && first(X, 'two', P.x > X0 + .8)) X.floatText(n === 2 ? 'He stopped|waiting.' : 'He\'s set it|for two.', 28.95, 1.42, 15.2, n === 2 ? { col: '#e9d6c0' } : {}); };
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # merge.sh <pr> <branch> <tested commit> <version>: merges when only the shared changelog moved
 cd "${REPO:-/home/user/chocwitmirk}" || exit 1; R=repos/ChocwitMirk/ChocwitMirk; N=$1; B=$2; T=$3; V=$4; ok=0
-G="games/looting-legends-playtest server TASKS.md HANDOVER.md"
+G="games/looting-legends-playtest server"
 for try in 1 2 3; do
  git fetch -q origin main
  if ! git merge-base --is-ancestor origin/main HEAD; then

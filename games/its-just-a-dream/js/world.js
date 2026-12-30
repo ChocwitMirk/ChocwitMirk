@@ -108,7 +108,7 @@ const ROT = `
         if(e<=0.) return; if(!flatY) p.y+=uT*.035; float top=-1.,s=0.; vec3 m=vec3(.045,.022,.012);
         mLay(p*13.+7.3,0.,top,m,s); mLay(p*10.5+3.1,.30,top,m,s); mLay(p*9.,.60,top,m,s); float lump=mN(p*3.3+11.); m*=.40+1.0*smoothstep(.12,.75,lump); s*=lump; float k=smoothstep(0.,.05,e+(top-.4)*.16); c=mix(c,m,k); sp=mix(sp,s,k); }`;
 
-export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, lit = false, view = 0, mist = null, rot = false, eyes = false, vein = false } = {}) {
+export function dreamMat(params, { floor = false, dyn = null, wall = false, glow = 0, lit = false, view = 0, mist = null, rot = false, eyes = false, vein = false, hair = false, ghost = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true, shadowSide: THREE.DoubleSide, ...params });
   m.defines = { ...m.defines, DREAM: 1 };
   if (floor) m.defines.D_FLOOR = 1;
@@ -119,22 +119,37 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
   if (view) m.defines.D_VIEW = view.toFixed(3); // the picture stands well back from the glass, so it slides as you walk; view = its width / height
   if (view && mist) m.defines.D_MIST = `vec3(${mist.map(v => v.toFixed(3))})`; // low cloud drifting between the trees, in this colour
   if (glow) m.defines.D_GLOW = glow.toFixed(2);
+  if (hair) m.defines.D_HAIR = 1; // a tight old-lady perm, drawn curl by curl
+  if (ghost) { m.defines.D_GHOST = 1; m.transparent = true; m.depthFunc = THREE.LessEqualDepth; } // you can just see the hall through her
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     if (dyn) Object.assign(s.uniforms, dyn);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      #ifdef D_HAIR
+      attribute float aHair; varying float vHr; varying vec3 vO;
+      #endif
       uniform float uT,uWarp; uniform vec4 uBend; varying vec4 vL; varying vec2 vD; varying vec3 vW;
       #ifndef D_DYN
       attribute vec4 bl; attribute vec2 bd;
       #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       vW=(modelMatrix*vec4(transformed,1.)).xyz;
+      #ifdef D_HAIR
+      vHr=aHair; vO=position;
+      #endif
       #ifndef D_DYN
       vL=bl; vD=bd;
       #else
       vL=vec4(0.); vD=vec2(0.);
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      #ifdef D_HAIR
+      varying float vHr; varying vec3 vO;
+      vec3 hrH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+      // x: how high the curl stands here, y: how deep between curls
+      vec2 curl(vec3 p){ vec3 c=floor(p), f=fract(p); float a=9., b=9.; vec3 w=vec3(0.); for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec3 g=vec3(float(i),float(j),float(k)), o=g+hrH(c+g)*.8+.1-f; float d=dot(o,o); if(d<a){ b=a; a=d; w=o; } else if(d<b) b=d; } a=sqrt(a); b=sqrt(b); float edge=smoothstep(.0,.30,b-a); float sp=.5+.5*sin(a*21.+atan(w.y,w.x+w.z)*2.); return vec2((1.-a)*1.0*edge+.20*sp*edge,edge); }
+      vec2 cuV=vec2(0.,1.);
+      #endif
       uniform float uT,uTrip,uWet; uniform vec4 uLampOn; uniform vec3 uLampCol,uDayCol,uAmb; uniform sampler2D uGrid; uniform vec2 uGridSize;
       varying vec4 vL; varying vec2 vD; varying vec3 vW;
       #ifdef D_DYN
@@ -172,6 +187,10 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
             vec3 mc=D_MIST*(.82+.36*f); diffuseColor.rgb=mix(mix(diffuseColor.rgb,mc,far),mc*1.08,nr); }
         #endif
       #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      #ifdef D_HAIR
+        if(vHr>.05){ vec3 hp=vO*88.+.35*sin(vO.yzx*70.); float fw=length(fwidth(hp)), hk=vHr*(1.-smoothstep(.45,1.1,fw)); if(hk>.01){ cuV=curl(hp); float hh=cuV.x*.0042; vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float dt2=dot(sx,r1); vec3 gd=sign(dt2)*(dFdx(hh)*r1+dFdy(hh)*r2); normal=normalize(mix(normal,normalize(max(abs(dt2),1e-9)*normal-gd),hk*.85)); cuV.y=mix(1.,.62+.38*cuV.y,hk); diffuseColor.rgb*=cuV.y*(.86+.26*cuV.x); } }
+      #endif`)
       .replace('#include <opaque_fragment>', `
       { vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
         float bmp=clamp(1.+1.3*dot(normal-nonPerturbedNormal,up),.3,1.7);
@@ -195,6 +214,13 @@ export function dreamMat(params, { floor = false, dyn = null, wall = false, glow
           vec4 g=vec4(0.); for(int i=-2;i<=2;i++) g+=texture2D(uGrid,(hp+dir*float(i))/uGridSize)*.2;
           float fr=.035+.5*pow(1.-max(-V.y,0.),4.);
           outgoingLight+=dot(g,uLampOn)*uLampCol*fr*uWet*(.35+gr)*3.2*smoothstep(16.,4.,length(hp-vW.xz));
+        #endif
+        #if defined(D_DYN)&&!defined(D_VIEW)
+          { float rm=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=(diffuseColor.rgb*.75+.06)*bk*rm*(.35+.65*clamp(.5+.5*dot(normal,up),0.,1.))*.75; } // the light that catches the edge of cloth and skin
+        #endif
+        #ifdef D_GHOST
+          { float gf=1.-abs(dot(normalize(normal),normalize(vViewPosition))), ht=vW.y; float dr=.5+.5*sin(vW.y*5.+uT*.8+vW.x*3.)*sin(vW.y*2.3-uT*.5);
+            diffuseColor.a*=clamp(mix(.86,.97,gf*gf)*mix(.60,1.,smoothstep(.05,.85,ht))*(.95+.07*dr),0.,1.); outgoingLight+=vec3(.55,.72,.70)*(bk.g+.012)*pow(gf,2.2)*.55; } // very slightly there, less of her towards the floor, and a cold edge
         #endif
         #ifdef D_ROT
           outgoingLight+=mSpec*(bk+.12);
