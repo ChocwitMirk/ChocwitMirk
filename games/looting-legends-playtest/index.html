@@ -24575,8 +24575,12 @@ function helmetRow(inv) {
 }
 /** the corner box while you are on Kyra's map, or null */
 const helmetStep = (inv) => { const { s } = helmetState(inv); return s === 1 ? (helmetReady(inv) ? 'Next: open the pirates\' chest' : `Pirates · ${tally(inv)}`) : s === 2 ? 'Next: tell First Mate Gully' : null; };
+/** the same with nothing nearer to do, on every map: who to ask for it, and what is left of it while you are elsewhere. Or null (L209) */
+const helmetNext = (inv) => { const { s } = helmetState(inv); return !s ? (inv.level >= OLD_HELMET.lvl && !onChart(inv) ? 'Next: ask First Mate Gully about the helmet' : null) : s === 1 && !helmetReady(inv) ? 'Next: beat the pirates off Kyra' : helmetStep(inv); };
+/** the level it opens at while you are too low for it, or 0 */
+const helmetWaits = (inv) => (!helmetState(inv).s && inv.level < OLD_HELMET.lvl ? OLD_HELMET.lvl : 0);
 
-return { get OLD_HELMET() { return OLD_HELMET; }, get helmetState() { return helmetState; }, get helmetReady() { return helmetReady; }, get helmetTalk() { return helmetTalk; }, get helmetKill() { return helmetKill; }, get helmetChest() { return helmetChest; }, get helmetRow() { return helmetRow; }, get helmetStep() { return helmetStep; } };
+return { get OLD_HELMET() { return OLD_HELMET; }, get helmetState() { return helmetState; }, get helmetReady() { return helmetReady; }, get helmetTalk() { return helmetTalk; }, get helmetKill() { return helmetKill; }, get helmetChest() { return helmetChest; }, get helmetRow() { return helmetRow; }, get helmetStep() { return helmetStep; }, get helmetNext() { return helmetNext; }, get helmetWaits() { return helmetWaits; } };
 })();
 
 // ===== app/game/town-hunts.js
@@ -58694,7 +58698,7 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
-const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetReady, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
+const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetReady, helmetChest, helmetRow, helmetStep, helmetNext, helmetWaits } = __M["app/game/old-helmet.js"];   // F161
 const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntReady: townHuntReady, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
@@ -66061,8 +66065,8 @@ function mainlandStep() {
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
   if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
   if (s.step === 5) return hqTasksLeft().length ? 'Next: build and farm on your island' : 'Next: talk to Old Hester';
-  const ahead = [kitno.waits, townHuntAhead(inv)?.lvl].filter(Boolean);   // whichever comes first: at 36 it said "reach level 55", past three hunts
-  return hunt || townHuntStep(inv) || (ahead.length ? `Next: reach level ${Math.min(...ahead)}` : 'Settler\'s Isle is your home');
+  const ahead = [kitno.waits, townHuntAhead(inv)?.lvl, helmetWaits(inv)].filter(Boolean);   // whichever comes first: at 36 it said "reach level 55", past three hunts, and at 26 "reach level 35", past the captain's helmet (L209)
+  return hunt || townHuntStep(inv) || helmetNext(inv) || (ahead.length ? `Next: reach level ${Math.min(...ahead)}` : 'Settler\'s Isle is your home');
 }
 function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)
