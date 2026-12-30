@@ -1,0 +1,149 @@
+/* GCA V1 story campaign UI. Free roam only. */
+#gca-camp-hud {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  pointer-events: none;
+  min-width: min(420px, 86vw);
+  max-width: 86vw;
+  background: rgba(18, 28, 36, 0.86);
+  color: #e8f4ff;
+  border: 1px solid rgba(120, 190, 230, 0.45);
+  border-radius: 10px;
+  padding: 7px 14px 8px;
+  font: 700 13.5px/1.35 Nunito, system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+#gca-camp-hud small {
+  display: block;
+  color: #9fd4ff;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+#gca-camp-journal-btn {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  z-index: 27;
+  pointer-events: auto;
+  border: 1px solid rgba(120, 190, 230, 0.5);
+  background: rgba(18, 28, 36, 0.88);
+  color: #e8f4ff;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font: 800 12px Nunito, system-ui, sans-serif;
+  cursor: pointer;
+}
+#gca-camp-journal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 10, 16, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+#gca-camp-journal[hidden],
+#gca-camp-hud[hidden],
+#gca-camp-journal-btn[hidden],
+#gca-camp-dlg[hidden],
+#gca-camp-cine[hidden],
+#gca-camp-survive[hidden] { display: none !important; }
+#gca-camp-journal .card {
+  width: min(720px, 94vw);
+  max-height: min(78vh, 720px);
+  overflow: auto;
+  background: #1a2430;
+  color: #eef6ff;
+  border: 1px solid rgba(160, 200, 230, 0.35);
+  border-radius: 14px;
+  padding: 16px 18px 18px;
+  font: 600 14px/1.45 Nunito, system-ui, sans-serif;
+}
+#gca-camp-journal h2 { margin: 0 0 8px; font: 700 26px/1 Lilita One, sans-serif; color: #9fd4ff; }
+#gca-camp-journal h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #9fd4ff; }
+#gca-camp-journal .row { display: block; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+#gca-camp-journal .row b { color: #fff; }
+#gca-camp-journal .row .muted { display: block; margin-top: 2px; }
+#gca-camp-journal .muted { color: #9aa8b5; }
+#gca-camp-journal .tabs { display: flex; gap: 8px; margin: 8px 0 4px; }
+#gca-camp-journal .tabs button, #gca-camp-journal .close {
+  border: 1px solid rgba(160, 200, 230, 0.35);
+  background: #243140;
+  color: #eef6ff;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: 800 12px Nunito, sans-serif;
+  cursor: pointer;
+}
+#gca-camp-journal .tabs button.on { background: #2f6f96; }
+#gca-camp-dlg {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  transform: translateX(-50%);
+  z-index: 42;
+  width: min(680px, 92vw);
+  background: rgba(12, 18, 26, 0.94);
+  color: #f4f8fc;
+  border: 1px solid rgba(160, 200, 230, 0.4);
+  border-radius: 12px;
+  padding: 14px 16px 12px;
+  pointer-events: auto;
+  font: 600 16px/1.45 Nunito, system-ui, sans-serif;
+}
+#gca-camp-dlg .who { color: #9fd4ff; font-weight: 800; margin-bottom: 4px; }
+#gca-camp-dlg .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#gca-camp-dlg button {
+  border: 1px solid rgba(160, 200, 230, 0.45);
+  background: #2a3d50;
+  color: #fff;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: 800 13px Nunito, sans-serif;
+  cursor: pointer;
+}
+#gca-camp-cine {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+}
+#gca-camp-cine i {
+  position: absolute;
+  left: 0; right: 0;
+  height: 9vh;
+  background: #000;
+}
+#gca-camp-cine i.top { top: 0; }
+#gca-camp-cine i.bot { bottom: 0; }
+#gca-camp-survive {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: 168px;
+  z-index: 28;
+  pointer-events: none;
+  background: rgba(28, 20, 12, 0.86);
+  color: #ffe8c8;
+  border: 1px solid rgba(220, 160, 80, 0.45);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: 700 12.5px Nunito, sans-serif;
+  min-width: 140px;
+}
+#gca-camp-survive b { display: block; margin-bottom: 4px; }
+#gca-camp-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s linear;
+}
