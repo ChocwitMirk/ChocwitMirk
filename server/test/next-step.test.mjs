@@ -37,8 +37,9 @@ test('F229: the corner box says what to hunt, and sends you to the Hunting Islan
 
 test('the note at level 8 and the Quest Log tell you to build stairs up to the Oracle', () => {
   const way = page.match(/const oracleWay = .*/)[0];
-  assert.match(new Function('TOUCH', `${way}\nreturn oracleWay();`)(false), /Build stairs up to her \(B\)/);
-  assert.doesNotMatch(new Function('TOUCH', `${way}\nreturn oracleWay();`)(true), /\(B\)/);
+  const says = (touch, device = 'keyboard') => new Function('TOUCH', 'input', 'myKey', `${way}\nreturn oracleWay();`)(touch, { device }, (a) => (a === 'build' ? 'B' : '?'));
+  assert.match(says(false), /Build stairs up to her \(B\)/); assert.doesNotMatch(says(true), /\(B\)/);
+  assert.match(says(false, 'gamepad'), /stairs up to her \(hold View\)/, 'L232: B dodges on a controller');
   assert.equal(page.split('oracleWay()').length - 1, 2, 'said in both places');
 });
 
