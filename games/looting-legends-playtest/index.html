@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.551 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.552 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -893,6 +893,8 @@ body.touch #craft-bench > div:first-child { position: sticky; top: 0; z-index: 2
 body.touch #craft-bench .tabs-row { position: sticky; top: 54px; z-index: 2; display: flex; gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; background: #1e160e; }
 body.touch #craft-bench button { min-height: 40px; flex: none; } body.touch #craft-bench .tabs-row button { flex: 1 0 auto; margin: 0 !important; padding: 5px 8px !important; }
 body.touch:has(:is(#npc-chat, #ll-report):not([hidden])) #toast { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+/* L239: on its side a talk fills the screen too: a message lay over the name, Close and the first line. It stands between the name and Close */
+@media (max-height: 480px) and (orientation: landscape) { body.touch:has(#npc-chat:not([hidden])):not(:has(#npc-chat .npc-shop)) #toast { left: calc(50% + 52px); max-width: calc(min(640px, 100vw - 16px) - 262px); padding: 4px 14px; font-size: 12px; line-height: 1.25; border-radius: 14px; } }
 /* F204: on its side the shop fills the screen: a message lay over your gold and the way back. It stands over the shopkeeper's line */
 @media (max-height: 480px) and (orientation: landscape) { body.touch:has(#npc-chat:not([hidden]) .npc-shop) #toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); padding: 5px 12px; font-size: 12px; line-height: 1.3; } }
 /* F203: Close stays in sight while your things scroll */
@@ -20513,7 +20515,7 @@ const treeMaterials = () => ({ bark: BARK_MAT, leaf: LEAF_MAT });
 /** One tree as a Group (for a few trees: the Home Island). It keeps its Tibia id; view/trees.js shakes and fells it. */
 function makeTibiaTree(id, seed) {
   const variant = Math.abs(Math.floor(seed)) % TREE_VARIANTS, G = treeGeometry(id, variant), g = new THREE.Group();
-  for (const [geo, mat] of [[G.bark, BARK_MAT], [G.leaf, LEAF_MAT]]) if (geo) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }
+  for (const [geo, mat] of [[G.bark, BARK_MAT], [G.leaf, LEAF_MAT]]) if (geo) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.userData.crown = mat === LEAF_MAT; g.add(m); }
   g.name = TREE_SPECIES[treeLook(id) || 2701].name;
   g.userData.tibiaServerId = id;
   g.userData.disguise = 'Tree';
@@ -20538,7 +20540,7 @@ function addTreeInstances(group, list) {
       const m = new THREE.InstancedMesh(geo, mat, L.length);
       L.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.a || 0, 0); o.scale.setScalar(t.s || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
       m.instanceMatrix.needsUpdate = true;
-      m.name = 'tree:' + look + ':' + part;
+      m.name = 'tree:' + look + ':' + part; m.userData.crown = part === 'leaves';
       m.userData.tibiaServerIds = L.map((t) => t.id);
       m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       group.add(m); out.push(m);
@@ -20571,7 +20573,7 @@ function addBushInstances(group, list) {
       const m = new THREE.InstancedMesh(geo, mat, L.length);
       L.forEach((b, i) => { o.position.set(b.x, b.y, b.z); o.rotation.set(0, b.a || 0, 0); o.scale.setScalar(b.s || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
       m.instanceMatrix.needsUpdate = true;
-      m.name = 'bush:' + id + ':' + part;
+      m.name = 'bush:' + id + ':' + part; m.userData.crown = part === 'leaves';
       m.castShadow = part === 'leaves'; m.receiveShadow = true; m.frustumCulled = false;
       group.add(m); out.push(m);
     }
@@ -22777,11 +22779,25 @@ class Together {
   }
 }
 
+// L239: leaves right in front of the camera filled the picture with near black, and hid you and what you fight. A crown the camera is in, or that you
+// are behind, isn't drawn; its shadow and its trunk stay. The crown is an egg in the shape's box. `now`: it isn't drawn at the moment, and comes back a little later than it went.
+const egg = new THREE.Vector3(), eggTo = new THREE.Vector3(), eggIn = new THREE.Matrix4(), eggMid = new THREE.Vector3(), eggHalf = new THREE.Vector3();
+/** g: the crown's shape, M: where it stands in the world */
+function crownInTheWay(g, M, eye, you, now) {
+  if (!g.boundingBox) g.computeBoundingBox();
+  g.boundingBox.getCenter(eggMid); g.boundingBox.getSize(eggHalf).multiplyScalar(0.5); eggHalf.set(Math.max(0.01, eggHalf.x), Math.max(0.01, eggHalf.y), Math.max(0.01, eggHalf.z));
+  eggIn.copy(M).invert();
+  const at = (v, p) => v.copy(p).applyMatrix4(eggIn).sub(eggMid).divide(eggHalf);      // now the egg is a ball of size 1 round the middle
+  at(egg, eye); if (egg.length() < (now ? 1.15 : 1.05)) return true;
+  if (!you) return false;
+  at(eggTo, you).sub(egg); const L = eggTo.lengthSq(), k = L > 1e-9 ? Math.max(0, Math.min(1, -egg.dot(eggTo) / L)) : 0;
+  return k < 0.999 && egg.addScaledVector(eggTo, k).length() < (now ? 0.8 : 0.65);
+}
 class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
     this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
-    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.veils = new Map(); this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.crowns = []; this.veils = new Map(); this.heavy = new Map(); this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0; this.todo = []; this.job = null; this.last = this.calm = this.asked = -Infinity; this.bodies = new WeakMap(); this.steps = new WeakMap(); this.out = []; this.world = null; this.side = 0; this.apart = new Map();
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
   }
   /** Which side of the ground is this height on? 1: above it, -1: deep enough to be under it, 0: in between, or a place where you can look from one into the
@@ -22827,7 +22843,7 @@ class ViewCull {
   }
   _scan() {
     this.tidy();
-    const small = [], apart = new Map(), veils = new Map(); this.nextSmall = 0; this.heavy.clear();
+    const small = [], crowns = [], apart = new Map(), veils = new Map(); this.nextSmall = 0; this.heavy.clear();
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
     const walk = (o, fn) => { if (o.userData.together) return;
       if (o.userData.veil) veils.set(o, this.veils.get(o) || { ball: null, since: undefined });
@@ -22835,7 +22851,7 @@ class ViewCull {
       fn(o); for (const c of o.children) walk(c, fn); };      // L46: their copies are drawn, not they
     walk(this.scene, (o) => {
       if (!o.isMesh || o.parent === this.group || Array.isArray(o.material) || !o.geometry || !o.geometry.attributes.position) return;
-      const g = o.geometry;
+      const g = o.geometry; if (o.userData.crown && !o.isInstancedMesh) { this._single(o); crowns.push(o); }
       if (o.isSkinnedMesh || o.userData.flame) { if (!this.skins.has(o)) { if (!g.boundingSphere) g.computeBoundingSphere(); this.skins.set(o, g.boundingSphere.radius); } return; }
       if (o.isInstancedMesh) {
         if (this.sets.has(o) || this.skip.has(o)) return;
@@ -22847,7 +22863,7 @@ class ViewCull {
       if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
       if (!o.isInstancedMesh && o.material.isMeshStandardMaterial && !o.material.transparent && g.index && g.index.count >= BODY_LEAST * 3 && !o.userData.land) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 6) this.heavy.set(o, g.boundingSphere.radius); }      // a statue
     });
-    this.small = small; for (const o of this.veils.keys()) if (!veils.has(o)) o.visible = true; this.veils = veils; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
+    this.small = small; this.crowns = crowns; for (const o of this.veils.keys()) if (!veils.has(o)) o.visible = true; this.veils = veils; for (const [o, a] of this.apart) if (a.hid && !apart.has(o)) this._part(o, a, false);      // it left the scene, and may come back
     this.apart = apart;
     // (L160: a body waits here for its lighter shapes, and the slower the computer the longer. Whoever had left by then stayed in memory, about 5 MB each. `lite` goes back to null, so that they wait again if they return.)
     this.todo = this.todo.filter(([o, s, , body]) => !s.gone && (!body || this._shown(o) !== null || (s.lite = null))).sort((a, b) => b[2] - a[2]);
@@ -22886,7 +22902,25 @@ class ViewCull {
     const t = g.index ? g.index.count / 3 : 0, most = t * o.count, near = this._bit(o) * 540 / 0.67 / Math.sqrt(t * LITE_SHARES[0]);
     if (t * LITE_SHARES[0] >= LITE_LEAST && most > LITE_WORTH * 2 && near < LITE_REACH && !o.material.transparent && !Object.hasOwn(o, 'onBeforeRender')) this.todo.push([o, s, most]);
   }
-  _drop(o, s) { o.layers.mask = s.mask; s.gone = true; for (const m of [s, ...s.more]) if (m) { this.group.remove(m.v); m.v.dispose(); } this.sets.delete(o); }
+  _drop(o, s) { o.layers.mask = s.mask; s.gone = true; for (const m of [s, ...s.more, s.aside]) if (m) { this.group.remove(m.v); m.v.dispose(); } this.sets.delete(o); }
+  _at(o, i) { const M = this.M2 = this.M2 || new THREE.Matrix4(); o.getMatrixAt(i, M); return M.premultiply(o.matrixWorld); }
+  /** a tree that stands by itself: its crown is there for the shadow and gone for the picture */
+  _single(o) {
+    if (o.userData.aside !== undefined) return; o.userData.aside = false;
+    o.onBeforeRender = (R, S, c, g) => { if (o.userData.aside) g.drawRange.count = 0; }; o.onAfterRender = (R, S, c, g) => { g.drawRange.count = Infinity; };
+  }
+  /** the crowns that are only drawn into the shadows */
+  _aside(o, s, list) {
+    if (!list.length && !s.aside) return;
+    if (!s.aside) {
+      const v = new THREE.InstancedMesh(o.geometry, o.material, 8); v.name = 'crowns aside'; v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); s.aside = { v, near: 0 };
+      v.frustumCulled = false; v.matrixAutoUpdate = false; v.userData.sharedMapItem = true; v.raycast = () => {}; v.boundingSphere = o.boundingSphere;
+      v.onBeforeShadow = () => { v.count = s.aside.near; }; v.onAfterShadow = () => { v.count = 0; }; this.group.add(v);
+    }
+    const { v } = s.aside, A = o.instanceMatrix.array, D = v.instanceMatrix.array, n = Math.min(8, list.length); v.count = 0; s.aside.near = n; v.visible = n > 0; v.castShadow = o.castShadow;
+    for (let k = 0; k < n; k++) for (let q = 0; q < 16; q++) D[k * 16 + q] = A[list[k] * 16 + q];
+    v.instanceMatrix.needsUpdate = true; v.matrix.copy(o.matrixWorld); v.matrixWorldNeedsUpdate = true;
+  }
   /** the copies of a set that are drawn with step k */
   _step(s, k) {
     if (!k) return s; if (s.more[k - 1]) return s.more[k - 1];
@@ -22901,7 +22935,7 @@ class ViewCull {
     if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
   _free(o) { this._hide(o, false); this.skins.delete(o); }
   /** everything as it was, for a picture from somewhere else (and to compare) */
-  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); for (const o of this.veils.keys()) o.visible = true; this.key = []; this.nextScan = 0; }
+  off() { for (const o of this.crowns) o.userData.aside = false; for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.side = 0; this._apart(0); for (const o of this.veils.keys()) o.visible = true; this.key = []; this.nextScan = 0; }
   _balls(o, s) {
     const B = s.ball, A = o.instanceMatrix.array, c = o.geometry.boundingSphere.center, r = o.geometry.boundingSphere.radius, e = o.matrixWorld.elements, W = o.matrixWorld.getMaxScaleOnAxis();
     for (let i = 0; i < s.n; i++) {
@@ -22932,8 +22966,8 @@ class ViewCull {
   }
   /** call right after drawing */
   back() { for (const [o, g] of this.out) o.geometry = g; this.out.length = 0; }
-  /** call just before drawing. sun: the light with the shadows (it shines at sun.target) */
-  frame(camera, sun, now, tall = 1080) {
+  /** call just before drawing. sun: the light with the shadows (it shines at sun.target). you: where your chest is */
+  frame(camera, sun, now, tall = 1080, you = null) {
     if (!this.on) return;
     if (now > this.nextScan) { this.nextScan = now + 1500; this._scan(); this.key = []; }
     camera.updateMatrixWorld();
@@ -22957,7 +22991,9 @@ class ViewCull {
       return 1;
     };
     this.need = need; this._next(now);
+    const eye = this.V2 = (this.V2 || new THREE.Vector3()).set(cx, cy, cz), reach = you ? eye.distanceTo(you) : 0;
     const px = Math.max(600, tall) / 2 * camera.projectionMatrix.elements[5];      // how many pixels a metre is, a metre away
+    if (moved) for (const o of this.crowns) o.userData.aside = crownInTheWay(o.geometry, o.matrixWorld, eye, you, o.userData.aside);
     for (const [o, s] of this.sets) {
       const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; for (const m of s.more) if (m) m.v.visible = false; continue; }
       const changed = o.instanceMatrix.version !== s.version || (o.instanceColor && o.instanceColor.version !== s.colors) || o.matrixWorld.elements.some((q, i) => q !== s.at[i]);
@@ -22967,13 +23003,15 @@ class ViewCull {
       const news = !s.counts && s.lite && s.lite.ready; if (news) s.counts = liteGood(s.lite).map((g) => g.index.count / 3);
       if (!changed && !moved && !news) { for (const m of all) { m.v.visible = m.all > 0; if (!m.near) m.v.castShadow = false; } continue; }
       if (changed) this._balls(o, s);
-      const B = s.ball, N = s.counts ? s.counts.length : 1, near = new Uint8Array(s.n); let lists = Array.from({ length: N }, () => []);
+      const B = s.ball, N = s.counts ? s.counts.length : 1, near = new Uint8Array(s.n), aside = []; let lists = Array.from({ length: N }, () => []);
       for (let i = 0; i < s.n; i++) {
         const x = B[i * 4], y = B[i * 4 + 1], z = B[i * 4 + 2], r = B[i * 4 + 3], q = need(x, y, z, r); if (!q) continue;
         if (o.userData.fine) { const far = Math.hypot(x - cx, y - cy, z - cz); if (!r || (far > 40 && r * camera.projectionMatrix.elements[5] * 700 < far)) continue; }      // the berries on the bushes: less than a pixel each
+        if (o.userData.crown && Math.hypot(x - cx, y - cy, z - cz) < r + reach) { if (crownInTheWay(o.geometry, this._at(o, i), eye, you, s.off && s.off.has(i))) { aside.push(i); continue; } }
         near[i] = q; if (N > 1) s.step[i] = liteStep(s.counts, r * px / Math.max(0.2, Math.hypot(x - cx, y - cy, z - cz) - r), s.step[i]);
         lists[s.step[i]].push(i);
       }
+      if (o.userData.crown) { s.off = new Set(aside); this._aside(o, s, aside); }
       if (N > 1) lists = liteJoin(s.counts, lists);
       const A = o.instanceMatrix.array;
       for (let k = 0; k < N; k++) {
@@ -23000,7 +23038,7 @@ class ViewCull {
   }
 }
 
-return { get splitSteps() { return splitSteps; }, get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
+return { crownInTheWay, get splitSteps() { return splitSteps; }, get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
 })();
 
 // ===== app/view/scene.js
@@ -24718,7 +24756,8 @@ const TOWN_HUNTS = {
     name: 'The Rotworm Cave', word: 'rotworms', until: 25, task: 'slay the rotworms on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 16, exp: 3500, gold: 350,
     area: 'newisland', x: -545.7, z: 140.6, by: [
       { x: -226, z: -22, name: 'the pyramid bazaar', from: [-160, 309, -400, 400] }, { x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-480, -160, -170, 400] },
-      { x: -510, z: -232, name: 'the north-west shore', from: [-502, -160, -400, -170] }],
+      { x: -510, z: -232, name: 'the north-west shore', from: [-502, -160, -400, -170] },
+      { x: -536, z: -192, name: 'the west coast', from: [-560, -502, -400, -195] }],   // L238: straight south from the corner is past the mouth of the scarabs' tomb
     hunt: [['Rotworm', 'rotworms', 30]],
     early: 'Feel the ground tremble? Rotworms, digging in the south-west. Come back at level 16, and I\'ll send you down to them.',
     ask: 'Rotworms are eating their way under the southern sands. Kill 30 of them before my towers sink. Will you go?',
@@ -52475,6 +52514,10 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
 #t-build { width: 40px; height: 40px; border-radius: 12px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); background: rgba(90, 140, 50, .8); font-size: 18px; font-family: var(--f-body, sans-serif); }
 #build-cross { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #c9f0a8; z-index: 21; pointer-events: none; }
 #build-prompt { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 20; padding: 8px 16px; border-radius: 999px; background: rgba(30,22,50,.75); border: 2px solid #f2c45a; color: #fff6e0; font: 700 15px var(--f-body, sans-serif); pointer-events: none; }
+/* L239: in a low window the list of pieces lay over your own figure and what you were placing. There it stands at the right edge, and only what is wrong stays in the middle */
+@media (max-height: 800px) and (min-width: 900px) { body:not(.touch) #build-bar { left: auto; right: 14px; transform: none; width: 232px; max-height: calc(100vh - 200px); overflow-y: auto; box-sizing: border-box; }
+  body:not(.touch) #build-bar .pcs { gap: 4px; } body:not(.touch) #build-bar .pc { padding: 2px 6px; } body:not(.touch) #build-bar .mid { gap: 6px 10px; margin: 6px 0 0; } body:not(.touch) #build-bar .cost { text-align: center; }
+  body:not(.touch) #build-bar .st { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); min-height: 0; padding: 4px 14px; border-radius: 999px; background: rgba(24,20,38,.86); max-width: calc(100vw - 540px); } body:not(.touch) #build-bar .st:empty { display: none; } }
 #build-prompt.second { bottom: 118px; padding: 3px 12px; border-width: 1px; font-size: 12.5px; }
 #build-prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: #f2c45a; color: #3a2410; font: 800 13px var(--f-body, sans-serif); text-align: center; }`;
     document.head.appendChild(css);
@@ -53605,7 +53648,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.551';   // v0.7.551: big fights no longer crackle, and a cleared Settler's Isle is clear
+const VERSION = '0.7.552';   // v0.7.552: no leaves in front of your eyes, no hollow that holds you, and a safer way to the rotworm cave
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -66296,6 +66339,7 @@ function seaWay(to) {
   const P = ctrl.pos;
   // P13: from Kyra's south-west the straight way east leads past the dragons, so back round the north
   if (areaKey === 'newisland' && to.x > -300 && to.x < 309 && P.x < -240 && to.z > -170) {
+    if (P.z > -183 && P.x < -515) return { x: -536, z: -192, name: 'the west coast' };   // L238: not past the scarabs' tomb
     if (P.z > -225 && (P.x < -515 || P.x < -480 && P.z > -150 && P.y > -3)) return { x: -510, z: -232, name: 'the north-west shore' };
     if (P.z < -170) return { x: -214, z: -196, name: 'the rat cave, north of the bazaar' };
   }
@@ -66368,7 +66412,7 @@ function stepWay(task) {
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   const by = to && seaWay(to);
-  if (by) return `, first to ${by.name}, ${way(by, wayTo)}`;
+  if (by) { const text = way(by, wayTo); return ctrl.pos.y < -5 ? `, ${text}` : `, first to ${by.name}, ${text}`; }   // L238: in the rotworm cave it said "first to the north-west shore, up out of this cave first"
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${way(to)}` : `, ${way(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
@@ -77374,10 +77418,11 @@ function placeBuildPanel() {
   const bar = build.el, hints = document.getElementById('hints'), on = build.active && !TOUCH;
   if (!on) { if (buildPlaced) { buildPlaced = false; bar.style.bottom = ''; if (hints) hints.style.bottom = ''; } return; }
   buildPlaced = true;
+  const aside = innerHeight <= 800 && innerWidth >= 900;   // L239: at the right edge, see #build-bar
   const pad = input.device === 'gamepad', help = bar.querySelector('.help'); if (help.hidden !== pad) help.hidden = pad;
   const v = document.getElementById('vitals'), top = v && !v.hidden ? v.getBoundingClientRect().top : 0;
-  const b = Math.round(top > 0 ? innerHeight - top + 8 : 14) + 'px'; if (bar.style.bottom !== b) bar.style.bottom = b;
-  if (hints && !hints.hidden) { const h = Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px'; if (hints.style.bottom !== h) hints.style.bottom = h; }
+  const b = Math.round(top > 0 ? innerHeight - top + 8 : 14) + 'px', low = aside ? '14px' : b; if (bar.style.bottom !== low) bar.style.bottom = low;
+  if (hints && !hints.hidden) { const h = aside ? `calc(${b} + 38px)` : Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px'; if (hints.style.bottom !== h) hints.style.bottom = h; }
 }
 let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {
@@ -77514,7 +77559,7 @@ function renderFrame(dt) {
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
   creatures.fitBars(camera.position);
-  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.world = world; viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.world = world; viewCull.frame(camera, sun, performance.now(), renderer.domElement.height, rig.pivot); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
   if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
