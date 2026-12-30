@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.553 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.554 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7365,6 +7365,7 @@ function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
     ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
   ];
 }
+const trimLine = (n) => `Your backpack holds less now: ${n === 1 ? 'one thing' : n + ' things'} went to your chest.`;
 const FULL_AGAIN = 600000;   // M20: milliseconds between two times of hearing that the backpack is full (fullNews)
 class Inventory {
   constructor() {
@@ -7646,7 +7647,8 @@ class Inventory {
     const was = L.equip[it.slot];
     if (was) { const wi = itemById(was); if (wi && wi.stack && L.bag.includes(was)) L.stack[was] = (L.stack[was] || 1) + 1; else { L.bag.splice(i, 0, was); if (wi && wi.stack) (L.stack || (L.stack = {}))[was] = 1; } }
     L.equip[it.slot] = id;
-    this.trimBag();
+    const away = this.trimBag();
+    if (away && this.onTrim) this.onTrim(trimLine(away));   // L242: a smaller pack with a full backpack: say where the rest went
     if (this.onEquip) this.onEquip(it.slot);   // v0.7.129: a torch lights when you take it in hand
     this.changed(); return null;
   }
@@ -7729,8 +7731,10 @@ class Inventory {
     const id = this.data.chest[i], it = itemById(id);
     if (id == null) return null;
     if (isHundreds(id)) {
-      const n = this.chestSlotCount(i), cs = this.data.chestStack;
-      if (!this.give(id, n)) return 'Your backpack is full.';
+      // L242: as many as fit (a started stack has room in a full backpack); the rest stays in the chest
+      const had = this.L.bag.includes(id) ? this.count(id) : 0, room = (Math.ceil(had / 100) + this.bagSize() - this.L.bag.length) * 100 - had;
+      const n = Math.min(this.chestSlotCount(i), room), cs = this.data.chestStack;
+      if (!(n > 0) || !this.give(id, n)) return 'Your backpack is full.';
       cs[id] -= n; syncCoinSlots(this.data.chest, cs, id); this.changed(); return null;
     }
     const n = it && it.stack ? this.chestCount(id) : 1;
@@ -7934,11 +7938,15 @@ const { GOLD_COIN, PLATINUM_COIN, CRYSTAL_COIN } = __M["app/game/inventory.js"];
 
 const BANKERS = ['Naji', 'Paulie'];
 const fmt = (n) => n.toLocaleString('en-US');
-// "2500", "2,500", "3k", "1kk" (Tibia slang: a million)
+// "2500", "2,500", "3k", "1kk" (Tibia slang: a million). L242: also "1.5k", "100 000" and "1.000.000" (they were read as 1, 100 and 1)
 function amountIn(m) {
-  const x = /(\d[\d,]*)\s*(k{0,2})\b/.exec(m);
+  const x = /(\d[\d.,]*(?: \d{3}(?!\d))*)\s*(k{0,2})\b/.exec(m);
   if (!x) return null;
-  return parseInt(x[1].replace(/,/g, ''), 10) * (x[2] === 'kk' ? 1e6 : x[2] === 'k' ? 1e3 : 1);
+  const s = x[1].replace(/[.,]+$/, ''), k = x[2] === 'kk' ? 1e6 : x[2] === 'k' ? 1e3 : 1;
+  const part = /^(\d+)[.,](\d+)$/.exec(s), thousands = /^\d{1,3}(?:([ .,])\d{3})(?:\1\d{3})*$/.test(s);
+  if (part && (!thousands || (k > 1 && s.includes('.')))) return Math.floor(+(`${part[1]}.${part[2]}` * k).toFixed(3));
+  if (!thousands && /[ .]/.test(s)) return null;   // "1.2.3": ask again
+  return parseInt(s.replace(/[ .,]/g, ''), 10) * k;
 }
 const kw = (...w) => w.map((x) => ({ keywords: [x], children: [] }));
 const YES_NO = { children: kw('yes', 'no') };
@@ -12371,7 +12379,7 @@ const PAD_LAYOUTS = {
 // Buttons that only mean something in one situation (building, carrying...). The on-screen hints read
 // these and PAD_LAYOUT, and the game reads the same tables, so the two can never disagree.
 const CONTEXT_PAD = {
-  build: 'VIEW', buildPlace: 'RT', buildRotL: 'LB', buildRotR: 'RB', buildNext: 'RIGHT', buildPrev: 'LEFT', buildTier: 'UP', buildDecor: 'DOWN', buildDemolish: 'X', buildExit: 'B',
+  build: 'VIEW', buildPlace: 'RT', buildRotL: 'LB', buildRotR: 'RB', buildNext: 'RIGHT', buildPrev: 'LEFT', buildTier: 'UP', buildDecor: 'DOWN', buildDemolish: 'X', buildRepair: 'Y', buildExit: 'B',
   throwIt: 'RT', questLog: 'MENU',
 };
 const CONTEXT_HOLD = { build: true, questLog: true, buildDemolish: true };   // shown as "(hold)"
@@ -32287,7 +32295,7 @@ function glyphFor(action, device, bindings) {
 }
 function defaultRows(mode, device) {
   return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['spell', 'Attack spell'], ['heal', device === 'gamepad' && padLayout().healWheel ? 'Heal / support (hold: choose)' : 'Heal / support spell'],
-    ['rune', 'Use rune'], ['wheel', device === 'gamepad' && padLayout().spellWheel ? 'Choose what the button does' : 'Spell & hotkey wheel'], ['hotkeys', device === 'gamepad' && padLayout().dpadSocial ? 'Ping and callouts (hold: choose)' : 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Dodge (tap)' : 'Dodge'], ['block', 'Block with a shield or two-hander (hold)'], ['sprint', 'Run'],
+    ['rune', 'Use rune'], ['wheel', device === 'gamepad' && padLayout().spellWheel ? 'Choose what the button does' : 'Spell, rune and item wheel (hold)'], ['hotkeys', device === 'gamepad' && padLayout().dpadSocial ? 'Ping and callouts (hold: choose)' : 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Dodge (tap)' : 'Dodge'], ['block', 'Block with a shield or two-hander (hold)'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu'], ...(device === 'gamepad' ? [['questLog', 'Quest log']] : [])];
 }
 
@@ -52598,21 +52606,21 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
 
 const touchUi = () => document.body.classList.contains('touch');
 /** how building works, with the keys you chose: k(action) gives one (L47) */
-// k(action): the key for it, or null when you play by touch (L59)
-const buildGuide = (k) => `
+// k(action): the key for it, or null when you play by touch (L59). pad: k gives a controller's buttons (L243: it named the keys to them too)
+const buildGuide = (k, pad) => `
 <div class="group build-guide"><h4>How building works</h4>
-<p class="note">Build little bases the way ARK: Survival Evolved does it, on your own island: the Home Island, and later Settler's Isle. Only a sleeping bag and a crafting bench may stand anywhere outside the towns. Everything you build is saved.</p>
+<p class="note">Build little bases the way ARK: Survival Evolved does it, on your own island: the Home Island, and later Settler's Isle. Only a sleeping bag and a crafting bench may stand anywhere outside the towns. Everything you build is saved. When you sail to the Mainland, your house on the Home Island stays behind.</p>
 <ol style="margin:6px 0 10px 18px;padding:0;line-height:1.55">
-<li><b>Gather materials.</b> Hit trees for wood and thatch, rocks for stone and bushes for fiber (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 axe hits chop a tree down, leaving a stump that grows back after about an hour of play. A pick in your backpack gets far more stone.</li>
-<li><b>Open build mode</b> with ${k ? k('build') + ', or the 🔨 button on a touch screen' : 'the 🔨 button'}.</li>
-<li><b>Pick a piece</b> ${k ? `with <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd> (or tap it), and a tier with ${k('buildTier')} (or tap the tier)` : 'by tapping it (swipe the row for more), and tap the tier to change it'}: thatch is cheap, wood is sturdier, stone is best.</li>
-<li><b>Aim</b> where you want it. The ghost is green where it fits, red where it can't go, with the reason under the bar. Turn it with ${k ? `${k('buildRotL')} / ${k('buildRotR')} (⟲ ⟳ on touch)` : '⟲ and ⟳'}.</li>
-<li><b>Place</b> it with ${k ? k('attack') + ' (Place on touch)' : 'the Place button'}. The materials come out of your backpack.</li>
-<li><b>Decorate</b> with ${k ? '<kbd>L</kbd> (or tap 🖼️ Decor)' : '🖼️ Decor at the start of the row'}: trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with ${k ? k('buildRotL') + ' / ' + k('buildRotR') : '⟲ and ⟳'}. A display stand shows off a weapon, shield or armor from your backpack. The 📖 Decor Book lists every decoration and how to unlock it.</li>
+<li><b>Gather materials.</b> Hit trees for wood and thatch (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 hits with a plain axe chop a tree down, leaving a stump that grows back after about an hour of play. Loose stones, ferns, reeds, tall grass and bushes you gather by hand, for stone, fiber and thatch: walk up to them and ${k ? 'press ' + k('talk') : 'tap the button that shows'}. The big rocks on the Hunting Island give stone when you hit them, far more with a pick in your backpack. On other islands a pick used on a cliff gives some. Blueberry bushes give fiber when you hit them, but not on the Home Island.</li>
+<li><b>Open build mode</b>${pad ? ': hold ' + k('build') + '. ' + k('buildExit') + ' leaves it' : ' with ' + (k ? k('build') + ', or the 🔨 button on a touch screen' : 'the 🔨 button')}.</li>
+<li><b>Pick a piece</b> ${pad ? `with ${k('buildPrev')} and ${k('buildNext')}, and a tier with ${k('buildTier')}` : k ? `with <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd> (or tap it), and a tier with ${k('buildTier')} (or tap the tier)` : 'by tapping it (swipe the row for more), and tap the tier to change it'}: thatch is cheap, wood is sturdier, stone is best.</li>
+<li><b>Aim</b> where you want it. The ghost is green where it fits, red where it can't go, with the reason under the bar. Turn it with ${k ? `${k('buildRotL')} / ${k('buildRotR')}${pad ? '' : ' (⟲ ⟳ on touch)'}` : '⟲ and ⟳'}.</li>
+<li><b>Place</b> it with ${k ? k('attack') + (pad ? '' : ' (Place on touch)') : 'the Place button'}. The materials come out of your backpack.</li>
+<li><b>Decorate</b> with ${pad ? k('buildDecor') : k ? '<kbd>L</kbd> (or tap 🖼️ Decor)' : '🖼️ Decor at the start of the row'}: trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with ${k ? k('buildRotL') + ' / ' + k('buildRotR') : '⟲ and ⟳'}. A display stand shows off a weapon, shield or armor from your backpack. The 📖 Decor Book${pad ? ' (' + k('buildTier') + ' while you decorate)' : ''} lists every decoration and how to unlock it.</li>
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down${RAIDS_ON ? ', but raiders can smash what you built there' : ''}. Houses that already stood on the other islands stay. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + (pad ? '' : ' (Remove on touch)') : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. Decorations always come back whole. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${pad ? 'press ' + k('buildRepair') : k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down${RAIDS_ON ? ', but raiders can smash what you built there' : ''}. Houses that already stood on the other islands stay. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
@@ -53650,7 +53658,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.553';   // v0.7.553: a shop's buttons still work after a note, and Safari's settings can be read
+const VERSION = '0.7.554';   // v0.7.554: bankers understand 1.5k and 100 000, and the help says what the game does now
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54168,7 +54176,7 @@ class Menu {
             <div class="row"><span>Username</span><input id="mp-turn-user" style="width:220px" value="${esc((N.relay() || {}).user || '')}"></div>
             <div class="row"><span>Password</span><input id="mp-turn-pass" type="password" style="width:220px" value="${esc((N.relay() || {}).pass || '')}"></div>
             <button class="btn" id="mp-turn-save">Save relay</button></details>
-          <p class="note">Testing only. The Steam version will use proper servers.</p></div>`,
+          <p class="note">Testing only. On an online server you sign in with an account instead, and the world goes on when nobody hosts.</p></div>`,
         bind: () => {
           const h = this.root.querySelector('#mp-host'), j = this.root.querySelector('#mp-join'), c = this.root.querySelector('#mp-code'), l = this.root.querySelector('#mp-leave');
           if (h) h.onclick = () => N.host();
@@ -54202,13 +54210,13 @@ class Menu {
           <p class="note">Change keys under Keys, the controller under Controller. What you can do right now (talk, loot, climb a ladder…) shows above the health bar when it's possible.</p></div>` },
         // v0.7.334: pet commands
         { html: `<div class="group"><h4>Pets</h4><p class="note"><b>Look at your pet</b> (within 6 m) to see its name, level, health and orders.<br>
-          <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? 'Point with the right stick' : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group.<br>
-          <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, which group hears you).<br>
+          <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? 'Point with the right stick' : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group, Let go (it leaves you for good), and Ride on an animal that can carry you.<br>
+          <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, also from other areas, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
         { html: fightHelp(this.ctx) },
         // H7: how building works, which only the developer window showed
-        { html: buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
+        { html: dev === 'gamepad' ? buildGuide((a) => glyphFor(a, dev, S.bindings).replace('<small>hold</small>', ''), true) : buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
       ];
     }
 
@@ -62047,7 +62055,7 @@ function sewClothes(part) {
   const P = CLOTH_PARTS[part], W = wardrobe();
   if (!P) return 'Nothing to sew.';
   if (W.owned[part]) return `You already have ${part === 'pants' ? 'trousers' : part === 'shoes' ? 'shoes' : 'a shirt'}.`;
-  if (areaKey !== 'island') return 'You can sew clothes on your Home Island.';
+  if (areaKey !== 'island') return inv.data.leftTutorial ? 'Clothes are only sewn on the Home Island, before you sail to the Mainland.' : 'You can sew clothes on your Home Island.';
   if (fiberCount() < P.fiber) return `You need ${P.fiber} fiber (you have ${fiberCount()}). Gather ferns for it, or pull it from bushes on the Hunting Island.`;
   for (let k = 0; k < P.fiber; k++) { const i = inv.bagIndex(90011); if (i < 0) break; inv.takeOne(i); }
   W.owned[part] = true; W.colors[part] = W.colors[part] || P.color; W.wear = true;
@@ -63477,6 +63485,7 @@ const questsReady = () => (kitno.s.active && kitno.done() ? 1 : 0) + (helmetStat
 function killNote(text, secs, wait, last) { setTimeout(() => { hud.toast(text, secs); if (last) itemSound(); }, wait); }
 npcs.onGift = itemSound;
 // v0.7.140: coins that don't fit in the backpack (change, rewards) go to the chest
+inv.onTrim = (line) => hud.toast(line, 3.5);   // L242
 inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} gold in coins went to your chest.`, 3);
 // L47: what people say about keys, with the key you chose or the button in your hands. (On a server the line comes from there.)
 npcs.keyWords = (t) => t.replace('Press B to build', input.device === 'touch' ? 'Tap 🔨 to build' : input.device === 'gamepad' ? 'Hold View to build' : `Press ${myKey('build')} to build`)
@@ -64018,11 +64027,11 @@ function joinedOnline({ first, away, shards, rest }) {
   joinKeep(notices[JOIN_WAITS] = { first: !!first, away: +away || 0, shards: list(shards), rest: list(rest) });
 }
 // F147: the rules for fights between players (Q16, zones.js), in one place: for the note at level 9 or 10, the note for who had it before v0.7.516, and the menu (Controls)
-const SAFE_BEDS = `${ONLINE ? 'in a bed, ' : ''}in a temple, in a house in a town or on your own island`;
+const SAFE_BEDS = `${ONLINE ? 'in a bed or a sleeping bag, ' : ''}in a temple, in a house in a town or on your own island`;
 const FIGHT_RULES = [
   ['Player vs player', `From level ${PROTECT_LEVEL} players can fight each other everywhere but on the Home Island and inside temples and houses. The streets are not safe. But only with somebody at most ${PVP_CONFIG.levelGap} levels above or below you, by the class each of you plays right now. From level ${PVP_CONFIG.openLevel} on you can fight anyone else who has reached it.`],
   ['If you attack', 'Attack somebody who did nothing and your eyes glow white: then anyone may attack you. No house in a town, no temple and not even your own house lets you in for 60 seconds after an attack, nor while your eyes glow. Every player you kill keeps you out for 15 minutes more. Hitting back is free, and so is killing somebody who attacked you first.'],
-  ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. The 15 minutes outside only start when your eyes are normal again. There is a bounty on your head, and if you die you lose everything you carry.'],
+  ['If you murder', 'Kill somebody who did nothing and your eyes glow red for an hour, longer each time. The 15 minutes outside only start when your eyes are normal again. There is a bounty on your head, and if you die you lose everything you wear and carry, even what is in your safe pockets.'],
   ['Logging out', `From level ${PROTECT_LEVEL} your body stays asleep where you log out, and a player who finds it can kill it and take what you carry. You are safe ${SAFE_BEDS}.`],
 ];
 if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
@@ -69691,7 +69700,7 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
     // v0.7.191: the class outfit's style, hat and add-ons are in the outfit window (the inventory's Outfit button)
     const k = state.outfit;
     const cls = !k || k === 'none' ? `<p class="inv-hint">${!noClassYet() ? 'Your class outfits belong to your classes. The human wears what you sew.' : classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
-    return cls + `<p class="inv-hint">Sew each piece from fiber (from ferns here, from bushes on the Hunting Island) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
+    return cls + `<p class="inv-hint">${!home && inv.data.leftTutorial ? 'New clothes are only sewn on the Home Island, before you sail to the Mainland. You can pick the colour of what you have.' : `Sew each piece from fiber (from ferns here, from bushes on the Hunting Island) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}.`} A class outfit is worn instead of these.</p>
       ${rows}
       ${any ? `<button class="btn of-wear" data-a="of:wear" title="Wear or take off your sewn clothes">${W.wear !== false ? '✔ Wearing my clothes' : '✘ Not wearing my clothes'}</button>` : ''}
       <h5>Skin colour</h5>${skinRows}<div class="of-skinpal"></div>`;
@@ -75832,6 +75841,7 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
 // controller. D-pad or left stick moves between its buttons (Play, Start over, the name box, and on the very first visit the body
 // and skin choices), A presses, Start plays. A gold ring shows which one is picked. L41: A on the name box opens the letter board.
 {
+  if (TOUCH) document.getElementById('start-note').textContent = '☰ opens the settings.';   // L243: a phone has no Esc
   const intro = document.getElementById('intro'), presses = new PadPresses(), focus = new PadFocus(() => input.readPad());
   const play = () => { if (!nameReady()) { focus.mark(document.getElementById('pname')); return; } hud.start(); input.device = 'gamepad'; };
   const tick = () => {
@@ -76072,7 +76082,7 @@ const homeUi = (() => {
         class at level 8: Knight, Ranger, Sorcerer or Druid.</p>
         <p><b>First steps:</b> talk to Captain Seahorse by his boat, he has a bag for you. Hunt the rats in the sewer on the island. At level 8, visit
         the Oracle on her hill. From level 10 a ship sails to the Mainland, but it never brings you back.</p>
-        <p>In the game, open the menu (Esc) and pick <b>Controls</b>: every key, pets and how building works.</p>
+        <p>In the game, open the menu (${TOUCH ? '☰' : 'Esc'}) and pick <b>Controls</b>: ${TOUCH ? 'what each button does' : 'the main keys, pets'} and how building works.${TOUCH ? '' : ' Every key is under <b>Keys</b>.'}</p>
         <p class="who">Version <b>v${esc(VERSION)}</b> · ${esc(BUILD_DATE)}</p>`,
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
