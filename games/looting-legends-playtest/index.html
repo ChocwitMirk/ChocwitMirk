@@ -7363,6 +7363,7 @@ function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
     ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
   ];
 }
+const trimLine = (n) => `Your backpack holds less now: ${n === 1 ? 'one thing' : n + ' things'} went to your chest.`;
 const FULL_AGAIN = 600000;   // M20: milliseconds between two times of hearing that the backpack is full (fullNews)
 class Inventory {
   constructor() {
@@ -7644,7 +7645,8 @@ class Inventory {
     const was = L.equip[it.slot];
     if (was) { const wi = itemById(was); if (wi && wi.stack && L.bag.includes(was)) L.stack[was] = (L.stack[was] || 1) + 1; else { L.bag.splice(i, 0, was); if (wi && wi.stack) (L.stack || (L.stack = {}))[was] = 1; } }
     L.equip[it.slot] = id;
-    this.trimBag();
+    const away = this.trimBag();
+    if (away && this.onTrim) this.onTrim(trimLine(away));   // L242: a smaller pack with a full backpack: say where the rest went
     if (this.onEquip) this.onEquip(it.slot);   // v0.7.129: a torch lights when you take it in hand
     this.changed(); return null;
   }
@@ -7727,8 +7729,10 @@ class Inventory {
     const id = this.data.chest[i], it = itemById(id);
     if (id == null) return null;
     if (isHundreds(id)) {
-      const n = this.chestSlotCount(i), cs = this.data.chestStack;
-      if (!this.give(id, n)) return 'Your backpack is full.';
+      // L242: as many as fit (a started stack has room in a full backpack); the rest stays in the chest
+      const had = this.L.bag.includes(id) ? this.count(id) : 0, room = (Math.ceil(had / 100) + this.bagSize() - this.L.bag.length) * 100 - had;
+      const n = Math.min(this.chestSlotCount(i), room), cs = this.data.chestStack;
+      if (!(n > 0) || !this.give(id, n)) return 'Your backpack is full.';
       cs[id] -= n; syncCoinSlots(this.data.chest, cs, id); this.changed(); return null;
     }
     const n = it && it.stack ? this.chestCount(id) : 1;
@@ -7932,11 +7936,15 @@ const { GOLD_COIN, PLATINUM_COIN, CRYSTAL_COIN } = __M["app/game/inventory.js"];
 
 const BANKERS = ['Naji', 'Paulie'];
 const fmt = (n) => n.toLocaleString('en-US');
-// "2500", "2,500", "3k", "1kk" (Tibia slang: a million)
+// "2500", "2,500", "3k", "1kk" (Tibia slang: a million). L242: also "1.5k", "100 000" and "1.000.000" (they were read as 1, 100 and 1)
 function amountIn(m) {
-  const x = /(\d[\d,]*)\s*(k{0,2})\b/.exec(m);
+  const x = /(\d[\d.,]*(?: \d{3}(?!\d))*)\s*(k{0,2})\b/.exec(m);
   if (!x) return null;
-  return parseInt(x[1].replace(/,/g, ''), 10) * (x[2] === 'kk' ? 1e6 : x[2] === 'k' ? 1e3 : 1);
+  const s = x[1].replace(/[.,]+$/, ''), k = x[2] === 'kk' ? 1e6 : x[2] === 'k' ? 1e3 : 1;
+  const part = /^(\d+)[.,](\d+)$/.exec(s), thousands = /^\d{1,3}(?:([ .,])\d{3})(?:\1\d{3})*$/.test(s);
+  if (part && (!thousands || (k > 1 && s.includes('.')))) return Math.floor(+(`${part[1]}.${part[2]}` * k).toFixed(3));
+  if (!thousands && /[ .]/.test(s)) return null;   // "1.2.3": ask again
+  return parseInt(s.replace(/[ .,]/g, ''), 10) * k;
 }
 const kw = (...w) => w.map((x) => ({ keywords: [x], children: [] }));
 const YES_NO = { children: kw('yes', 'no') };
@@ -63472,6 +63480,7 @@ const questsReady = () => (kitno.s.active && kitno.done() ? 1 : 0) + (helmetStat
 function killNote(text, secs, wait, last) { setTimeout(() => { hud.toast(text, secs); if (last) itemSound(); }, wait); }
 npcs.onGift = itemSound;
 // v0.7.140: coins that don't fit in the backpack (change, rewards) go to the chest
+inv.onTrim = (line) => hud.toast(line, 3.5);   // L242
 inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} gold in coins went to your chest.`, 3);
 // L47: what people say about keys, with the key you chose or the button in your hands. (On a server the line comes from there.)
 npcs.keyWords = (t) => t.replace('Press B to build', input.device === 'touch' ? 'Tap 🔨 to build' : input.device === 'gamepad' ? 'Hold View to build' : `Press ${myKey('build')} to build`)
