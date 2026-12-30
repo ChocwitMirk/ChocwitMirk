@@ -62,7 +62,7 @@ test('the corner box says how far and which way the next person is, round the mo
   assert.equal(at(27, -60, 'Next: talk to Registrar Quill'), ', 4 m'); assert.equal(at(39, -70, 'Next: ask a trainer about the trial'), ', 7 m');
   assert.equal(at(27, -60, 'Next: a mission from Grizzly Adams'), ' on Kyra, by ship from the harbour, first 175 m, round the mountain');
   assert.equal(at(0, 0, 'Next: a mission from Grizzly Adams', 'newisland', [{ name: 'Grizzly Adams', x: 0, z: 9 }]), ', 9 m');
-  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ' in the caves on Kyra'); assert.equal(at(0, 0, 'Next: reach level 10'), ''); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
+  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ' in the caves on Kyra'); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
 });
 
 test('the corner box says where the caves with the sea chart are, and it is right', async () => {   // F198

@@ -1,3 +1,14 @@
+## 2026-12-29 22:39 ET · Tim · Looting Legends v0.7.547, server 0.0.238: the next step stands on the map
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **A gold mark on the map**, small and big, where the corner box sends you; at the edge with a tip if the place is off the map (L227, [1472](https://github.com/ChocwitMirk/ChocwitMirk/pull/1472)).
+- **What to hunt** when no quest is open: the corner box names a creature for your level and class and the way to it, and the Quest Log has a row with more (L227, [1472](https://github.com/ChocwitMirk/ChocwitMirk/pull/1472)).
+- **On a phone** long answers start at their first word, the corner box no longer covers whoever you want to talk to, and tabs and stars are easier to tap (L224, [1468](https://github.com/ChocwitMirk/ChocwitMirk/pull/1468)).
+- **Alone** the game no longer speaks of PvP. A supply drop is only told to whoever can open it, "Hold to demolish" no longer stands in your own house all the time, and three skin colors whose quests don't exist yet are hidden; whoever has one keeps it (L226, [1471](https://github.com/ChocwitMirk/ChocwitMirk/pull/1471)).
+- Reports: a friend who loses the connection, nothing lost or doubled ([1460](https://github.com/ChocwitMirk/ChocwitMirk/pull/1460)); the update of CM's server from v0.7.513 to v0.7.544, nothing lost, and `UPDATE-DAY.md` has one more message for friends ([1469](https://github.com/ChocwitMirk/ChocwitMirk/pull/1469)).
+- Checked: 1500 of 1500 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `fe08b374`. Branch `claude/looting-legends-v0.7.547`.
+
 ## 2026-12-29 21:53 ET · Tim · Looting Legends v0.7.546, server 0.0.237: you come in where you live, and are told what happened
 By Levi's Claude, put together by Tim. Three of these were Freddy's jobs. No rules or numbers changed.
 - **Alone, on your own island at once:** with a save on Lootalulu, Kyra or Settler's Isle, whoever pressed Enter Game quickly stood on an empty Home Island first, for 11 to 20 seconds on a slow line. Now the game says "Getting Lootalulu ready…", and you are there in about half the time (L221, [1464](https://github.com/ChocwitMirk/ChocwitMirk/pull/1464)).

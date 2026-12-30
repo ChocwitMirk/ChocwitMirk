@@ -188,10 +188,10 @@ export function captainTalk(ctx, session) {
       return { text: hello + (outbound() ? 'Want to sail to the Hunting Island?' : 'Want to sail back to the Home Island?'), children: trip.children };
     },
     topicVisible(npc, k) {
-      if (k.route === 'hunt') return outbound();
+      if (k.route === 'hunt') return outbound() && !missing(inventoryOf(ctx, session));
       if (k.route === 'home') return !outbound();
       if (k.route === 'mainland') return outbound() && mayLeave(ctx.game, session.character);
-      return k.topic !== 'supplies' || (outbound() && !voyageOf(inventoryOf(ctx, session)).completed);
+      return k.topic !== 'supplies' || (outbound() && missing(inventoryOf(ctx, session)));
     },
     travelBlock({ route }) {
       const inv = inventoryOf(ctx, session);
