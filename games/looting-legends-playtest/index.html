@@ -18771,7 +18771,7 @@ class Net {
       e.stopPropagation();
       const by = { ArrowUp: -48, ArrowDown: 48, PageUp: -200, PageDown: 200 }[e.key];
       if (by) { e.preventDefault(); this.chatBox.scrollTop += by; }
-      if (e.key === 'Enter') { this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); }
+      if (e.key === 'Enter') this._sayTyped();
       else if (e.key === 'Escape') this.closeChat();
     });
     this.chatInput.addEventListener('keyup', (e) => e.stopPropagation());
@@ -18791,7 +18791,14 @@ class Net {
   padChat() {
     if (!this.on || !this.chatInput.hidden) return;
     this.openChat();
-    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, what: 'the chat', scroll: (px) => this._scrollChat(px), moved: (board) => this._fitPad(board), done: (ok) => { if (ok) this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); } });
+    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, what: 'the chat', scroll: (px) => this._scrollChat(px), moved: (board) => this._fitPad(board), done: (ok) => { if (ok) this._sayTyped(true); else { this.chatInput.value = ''; this.closeChat(); } } });
+  }
+  /** L246: what you wrote vanished without a word when the line had just broken, or while you lay dead: now it stays in the box, to send again.
+   *  board: a controller's letter board, which closes by itself, so the words wait for the next time it opens */
+  _sayTyped(board = false) {
+    const text = this.chatInput.value.trim();
+    if (text && !this.on) { this.ctx.toast('Nobody can hear you right now. What you wrote is still there: send it again in a moment.', 4); if (board) this.closeChat(); return; }
+    this.say(text); this.chatInput.value = ''; this.closeChat();
   }
   /** F141: with a controller the open chat stands on top of the letter board, which covered it, and the right stick scrolls it */
   _fitPad(b) {

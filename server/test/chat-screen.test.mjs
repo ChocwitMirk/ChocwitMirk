@@ -26,3 +26,18 @@ test('a line of a friend stays half a minute, any other twelve seconds', () => {
 test('a talk between friends fills the screen as before', () => {
   assert.deepEqual(shown(Array.from({ length: 12 }, (_, i) => at(12 - i, `${i + 1}`, 'Bosse'))), ['5', '6', '7', '8', '9', '10', '11', '12']);
 });
+
+test('what you wrote stays in the box while nobody can hear it', () => {   // L246: a line that broke just before Enter threw it away without a word
+  const { Net } = loadGameModules().modules['app/net/p2p.js'], said = [], told = [];
+  let closed = 0;
+  const net = { on: false, chatInput: { value: 'is anybody there ' }, ctx: { toast: (t) => told.push(t) }, say: (t) => said.push(t), closeChat: () => { closed++; } };
+  const send = (board) => Net.prototype._sayTyped.call(net, board);
+  send();
+  assert.deepEqual([said, told.length, closed, net.chatInput.value], [[], 1, 0, 'is anybody there '], 'the box stays open with the words in it');
+  send(true);
+  assert.deepEqual([said, closed, net.chatInput.value], [[], 1, 'is anybody there '], 'the letter board is gone, the words wait');
+  net.on = true; send();
+  assert.deepEqual([said, told.length, closed, net.chatInput.value], [['is anybody there'], 2, 2, '']);
+  net.on = false; send();
+  assert.equal(closed, 3, 'an empty box closes as ever'); assert.equal(told.length, 2);
+});
