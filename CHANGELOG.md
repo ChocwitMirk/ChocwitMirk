@@ -1,3 +1,13 @@
+## 2026-12-30 06:27 ET · Tim · Looting Legends v0.7.556, server 0.0.247: plain words
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **Plain words** for whoever never played Tibia: Health, Mana, Attack, Defense and XP everywhere, "Safe zone" instead of "Protection zone", "Safe from players" and "Players can fight here" instead of "No PvP" and "PvP", stamina in hours and minutes, and "50 more hits until the next level". The menu explains ten words under Controls, "What the words mean" (L249, [1512](https://github.com/ChocwitMirk/ChocwitMirk/pull/1512)).
+- **What you write in the chat** stays in the box when the line breaks or you are killed, and a line says to send it again (L246, [1507](https://github.com/ChocwitMirk/ChocwitMirk/pull/1507)).
+- **From level 16 to 19**, once Anhur's hunt is done, the corner box names the rotworms, with a word that they are stronger than orcs. Grizzly says that his fifth mission is for about level 20 (L247, [1510](https://github.com/ChocwitMirk/ChocwitMirk/pull/1510)).
+- Report: a busy evening with four real pages, one on a slow line, lines cut in the middle: nothing lost, nothing doubled ([1507](https://github.com/ChocwitMirk/ChocwitMirk/pull/1507)). A steadier raid test (L248, [1511](https://github.com/ChocwitMirk/ChocwitMirk/pull/1511)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `3b018bda`. Branch `claude/looting-legends-v0.7.556`.
+
 ## 2026-12-30 05:41 ET · Tim · Looting Legends v0.7.555, server 0.0.246: quicker trips on a slow computer
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **The trip to another island** on a slow computer: the first one to Kyra by ship took about 83 seconds at a quarter of the speed and takes 22 now, at an eighth 300 and now 57. The island being prepared gets a fair share of the time instead of 9 ms for each picture of the old one. The price is a few less pictures a second while it loads (L244, [1506](https://github.com/ChocwitMirk/ChocwitMirk/pull/1506)).

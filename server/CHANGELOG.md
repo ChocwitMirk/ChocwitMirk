@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.247 (2026-12-30)
+
+- Plain words in the server's messages ([1512](https://github.com/ChocwitMirk/ChocwitMirk/pull/1512)). A steadier raid test ([1511](https://github.com/ChocwitMirk/ChocwitMirk/pull/1511)).
+- With game v0.7.556. The page and the server should go out together.
+
 ## 0.0.246 (2026-12-30)
 
 - The banker offers what fits, and asks again when that changes before the yes ([1508](https://github.com/ChocwitMirk/ChocwitMirk/pull/1508)).
