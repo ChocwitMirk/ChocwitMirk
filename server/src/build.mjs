@@ -579,7 +579,7 @@ export function start(ctx) {
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
     /** pick the blueberry bush in front of you, or the one the game showed you (plants.mjs, inside its change()): how many berries, 0 for none, -1 for no room */
     pickBerries(area, inv, P, yaw, at) {
-      const A = areaOf(ctx, area), n = A && (berriesAt(A, P, at) || A.b.berryAhead(P.x, P.z, yaw));
+      const A = areaOf(ctx, area), n = A && (berriesAt(A, P, at) || A.b.berryAhead(P.x, P.z, yaw, P.y));
       if (!n || n.regrow > performance.now() / 1000 || Math.abs(n.y - P.y) > 2) return 0;
       if (!inv.roomFor([[BLUEBERRY, 3]])) return -1;
       A.b.inv = inv;

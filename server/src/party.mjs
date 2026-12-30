@@ -43,7 +43,7 @@ function network(ctx, seen) {
       if (m.t === 'pmsg') tell(s, m.text);
       else if (m.t === 'pinv') {
         s.send({ t: 'pinv', from: m.from, name: m.name });
-        tell(s, `${m.name} invited you to their party. Say "/party join" to join.`);
+        tell(s, `${m.name} invited you to their party.`);
       }
     },
     _broadcast(m) { if (m.text) for (const id of new Set(m.who)) { const s = ctx.players.get(id); if (s) tell(s, m.text); } },
