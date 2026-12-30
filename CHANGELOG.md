@@ -4,7 +4,8 @@ By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - **"Happy New Year!"** on arriving on December 31 and January 1, alone and online. All holiday greetings now wait until you are in the game (L263, [1530](https://github.com/ChocwitMirk/ChocwitMirk/pull/1530)).
 - **A hint about taming**, once: "Put your weapon away to tame it" when a small animal dies in one blow (L263, [1530](https://github.com/ChocwitMirk/ChocwitMirk/pull/1530)).
 - **Farmer John** says what each crop really gives, that rain waters them, and which grow back (L261, [1527](https://github.com/ChocwitMirk/ChocwitMirk/pull/1527)).
-- Checked: @@CHECKED@@
+- **For the next lead:** [HANDOVER.md](HANDOVER.md) is new: where everything stands, what was agreed, and what comes next. Tim gives out no new jobs since December 30.
+- Checked: 1601 of 1601 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a disk that is really full, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `80b29f18`. Branch `claude/looting-legends-v0.7.560`.
 
