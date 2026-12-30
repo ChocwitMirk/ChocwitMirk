@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.543 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.544 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -24575,8 +24575,12 @@ function helmetRow(inv) {
 }
 /** the corner box while you are on Kyra's map, or null */
 const helmetStep = (inv) => { const { s } = helmetState(inv); return s === 1 ? (helmetReady(inv) ? 'Next: open the pirates\' chest' : `Pirates · ${tally(inv)}`) : s === 2 ? 'Next: tell First Mate Gully' : null; };
+/** the same with nothing nearer to do, on every map: who to ask for it, and what is left of it while you are elsewhere. Or null (L209) */
+const helmetNext = (inv) => { const { s } = helmetState(inv); return !s ? (inv.level >= OLD_HELMET.lvl && !onChart(inv) ? 'Next: ask First Mate Gully about the helmet' : null) : s === 1 && !helmetReady(inv) ? 'Next: beat the pirates off Kyra' : helmetStep(inv); };
+/** the level it opens at while you are too low for it, or 0 */
+const helmetWaits = (inv) => (!helmetState(inv).s && inv.level < OLD_HELMET.lvl ? OLD_HELMET.lvl : 0);
 
-return { get OLD_HELMET() { return OLD_HELMET; }, get helmetState() { return helmetState; }, get helmetReady() { return helmetReady; }, get helmetTalk() { return helmetTalk; }, get helmetKill() { return helmetKill; }, get helmetChest() { return helmetChest; }, get helmetRow() { return helmetRow; }, get helmetStep() { return helmetStep; } };
+return { get OLD_HELMET() { return OLD_HELMET; }, get helmetState() { return helmetState; }, get helmetReady() { return helmetReady; }, get helmetTalk() { return helmetTalk; }, get helmetKill() { return helmetKill; }, get helmetChest() { return helmetChest; }, get helmetRow() { return helmetRow; }, get helmetStep() { return helmetStep; }, get helmetNext() { return helmetNext; }, get helmetWaits() { return helmetWaits; } };
 })();
 
 // ===== app/game/town-hunts.js
@@ -53382,7 +53386,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.543';   // v0.7.543: rocks have walls that fit them; friends who start together have ferns of their own
+const VERSION = '0.7.544';   // v0.7.544: the corner box names the captain's helmet; new players are told about parties
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -58694,7 +58698,7 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { FreezeMarks } = __M["app/game/freeze-marks.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
-const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetReady, helmetChest, helmetRow, helmetStep } = __M["app/game/old-helmet.js"];   // F161
+const { OLD_HELMET, helmetState, helmetTalk, helmetKill, helmetReady, helmetChest, helmetRow, helmetStep, helmetNext, helmetWaits } = __M["app/game/old-helmet.js"];   // F161
 const { TOWN_HUNTS, huntNow: townHuntNow, huntTalk: townHuntTalk, huntKill: townHuntKill, huntReady: townHuntReady, huntRows: townHuntRows, huntAhead: townHuntAhead, huntStep: townHuntStep, huntPlace: townHuntPlace } = __M["app/game/town-hunts.js"];   // F215
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
@@ -63755,6 +63759,27 @@ function levelNotices() {
   if (!raids.over() && inv.topLevel >= RAID_CONFIG.minLevel && !seen(RAIDS_NOTE)) { mark(RAIDS_NOTE); hud.toast(`Creatures may now raid your home on Settler's Isle, for your chest${ONLINE ? '' : ', your animals'} or your house. Build strong walls.`, 6); }
 }
 setInterval(noticeStep, 1000);
+// L218 (Tim's yes): friends who start together ran after the same rats, and nothing said that a party helps. Once for each character
+const PARTY_TIP = 'party1', TIP_NEAR = 12, TIP_AFTER = 5;   // metres, and quiet seconds side by side: somebody running past is no friend yet
+let sideBySide = 0;
+/** somebody else who is new too, next to me on the Home Island, or null */
+function newcomerNear() {
+  const P = ctrl.pos; let best = null, bd = TIP_NEAR;
+  for (const rp of net.remotes.values()) {
+    const at = rp.area === areaKey && !rp.dead && !(rp.level >= CLASS_LEVEL) && rp.name && rp.buf.length && rp.buf[rp.buf.length - 1].s;
+    if (!at || !starterShore(at[2]) || Math.abs(at[1] - P.y) > 4) continue;
+    const d = Math.hypot(at[0] - P.x, at[2] - P.z); if (d < bd) { bd = d; best = rp; }
+  }
+  return best;
+}
+function partyTip() {
+  if (notices[PARTY_TIP] || !net || !net.on || voyageQuest.completed || inv.level >= CLASS_LEVEL || !starterShore(ctrl.pos.z) || net.party.mine() || (net.party.invited && net.party.invited.until > Date.now()) || window.__homeOpen || document.hidden || !quietMoment()) { sideBySide = 0; return; }
+  const rp = newcomerNear(); sideBySide = rp ? sideBySide + 1 : 0;
+  if (sideBySide < TIP_AFTER) return;
+  notices[PARTY_TIP] = Date.now(); if (ONLINE) net.request({ t: 'noticed', id: PARTY_TIP }); else saveNotices();
+  hud.toast(`In a party every rat counts for all of you. Ask ${rp.name}: your inventory › Party › Invite ${rp.name}.`, 8);
+}
+setInterval(partyTip, 1000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
@@ -66040,8 +66065,8 @@ function mainlandStep() {
   if (s.step === 3) return s.chart ? 'Next: take Gully his sea chart' : 'Next: find Gully\'s sea chart';
   if (s.step === 4) return reach(HQ.lvl[3]) || (areaKey !== 'homestead' ? 'Next: sail with First Mate Gully' : hqCampsLeft().length ? `Clear the island · ${HQ_CAMPS.length - hqCampsLeft().length}/${HQ_CAMPS.length} camps` : 'Next: light the old lighthouse');
   if (s.step === 5) return hqTasksLeft().length ? 'Next: build and farm on your island' : 'Next: talk to Old Hester';
-  const ahead = [kitno.waits, townHuntAhead(inv)?.lvl].filter(Boolean);   // whichever comes first: at 36 it said "reach level 55", past three hunts
-  return hunt || townHuntStep(inv) || (ahead.length ? `Next: reach level ${Math.min(...ahead)}` : 'Settler\'s Isle is your home');
+  const ahead = [kitno.waits, townHuntAhead(inv)?.lvl, helmetWaits(inv)].filter(Boolean);   // whichever comes first: at 36 it said "reach level 55", past three hunts, and at 26 "reach level 35", past the captain's helmet (L209)
+  return hunt || townHuntStep(inv) || helmetNext(inv) || (ahead.length ? `Next: reach level ${Math.min(...ahead)}` : 'Settler\'s Isle is your home');
 }
 function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)

@@ -162,6 +162,17 @@ test('the Quest Log and the corner box say the next thing to do', () => {
   inv.data.oldHelmet.s = 3; assert.equal(row(), undefined); assert.equal(step(), null);
 });
 
+test('the corner box sends you to Gully for it from level 30, and says elsewhere what is left (L209)', () => {
+  const inv = { level: 26, data: {}, L: {} }, next = () => H.helmetNext(inv), waits = () => H.helmetWaits(inv);
+  assert.equal(next(), null); assert.equal(waits(), 30);
+  inv.level = 30; assert.equal(next(), 'Next: ask First Mate Gully about the helmet'); assert.equal(waits(), 0);
+  inv.L.homeQuest = { step: 3 }; assert.equal(next(), null, 'his chart comes first');
+  inv.data.oldHelmet = { s: 1, k: {} }; assert.equal(next(), 'Next: beat the pirates off Kyra');
+  inv.data.oldHelmet.k = { 'Pirate Marauder': 15, 'Pirate Cutthroat': 10 }; assert.equal(next(), "Next: open the pirates' chest");
+  inv.data.oldHelmet.s = 2; assert.equal(next(), 'Next: tell First Mate Gully');
+  inv.data.oldHelmet.s = 3; assert.equal(next(), null); inv.level = 20; assert.equal(waits(), 0);
+});
+
 test('online every quest button asks for its own thing', () => {
   const act = /t: 'hq', act: (c\.act .*) \}, \(text, kind\)/.exec(fs.readFileSync(GAME_PAGE, 'utf8'))[1], ask = new Function('c', 'areaKey', `return ${act};`);
   assert.equal(ask({ act: 'helmet', label: "Open the pirates' chest" }, 'newisland'), 'helmet');

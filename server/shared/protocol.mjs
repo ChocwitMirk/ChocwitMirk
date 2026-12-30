@@ -160,7 +160,7 @@ const CLIENT = {
   playas: { vocation: word },   // another of the classes they have been, or the human ('none'), in a safe place
   card: { d: str(1, 20, /^[a-z]+$/) },
   falcon: {},
-  noticed: { id: str(1, 20, /^(classes|pvpSoon|pvpOn|raidsOn)\d{1,3}$/) },
+  noticed: { id: str(1, 20, /^(classes|pvpSoon|pvpOn|raidsOn|party)\d{1,3}$/) },
   hq: { act: oneOf('chart', 'light', 'cave', 'helmet') },
   chest: {},
   bridge: { i: int(0, 1000) },
