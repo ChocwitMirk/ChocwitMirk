@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.276</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.280</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36078,7 +36078,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.276';   // v1.0.276: Paintball Park: no police, zombies or strays there, a bus stop and a menu button to leave, and you always get back to town. v1.0.275: a match starts from jail too (it used to stay on its title screen), and you are back in your cell after it. v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.280';   // v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.276: Paintball Park: no police, zombies or strays there, a bus stop and a menu button to leave, and you always get back to town. v1.0.275: a match starts from jail too (it used to stay on its title screen), and you are back in your cell after it. v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -52166,7 +52166,7 @@ function frameBody(now) {
     * (wearingDivingHelmet() ? 0.5 : 1)     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
     * gcaArsenal.pace * gcaPower.pace * gcaShrink.size   // v1.0.168
     * (window.gcaBR ? gcaBR.speedMul() : 1)   // v1.0.121: a little slower with the ball
-    * gcaPolice.playerSpeedMul();            // v1.0.24: badly hurt (under 35% HP), you limp
+    ;   // v1.0.280 (owner: "I dont want the player to walk any slower at low hp"): the limp under 35% HP is gone
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   if (f.zoom && cityEquipped && !vehicles.driving && !wheel.isOpen) {   // v1.0.109: scroll wheel cycles guns
     gcaSwap.step(f.zoom > 0 ? 1 : -1); f.zoom = 0;
@@ -52192,7 +52192,7 @@ function frameBody(now) {
   // walk by default; run only while sprint is pressed (or 'always run' is toggled on)
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
-  const gait = lowHp ? 'walk' : gcaGun.gait(f) || (f.sprint && !f.crouch ? 'sprint' : f.crouch ? 'walk' : f.alwaysRun ? 'run' : 'walk');   // v1.0.112: crouch walks; sprint+C still slides because slide reads horizSpeed
+  const gait = gcaGun.gait(f) || (f.sprint && !f.crouch ? 'sprint' : f.crouch ? 'walk' : f.alwaysRun ? 'run' : 'walk');   // v1.0.112: crouch walks; sprint+C still slides because slide reads horizSpeed
   ctrl.levelMul = gait === 'walk' ? 1 : gcaLevel.pace; ctrl.speedMul *= ctrl.levelMul;   // v1.0.238: the higher your level, the faster you run
   ctrl.speedMul *= gcaGun.paceMul(gait);   // v1.0.116: Apex pace in first person, a slow walk while aiming in third
   const stunned = performance.now() / 1000 < health.stunUntil;
@@ -52281,12 +52281,12 @@ function frameBody(now) {
     if (window.gcaBR && gcaBR.dropping) { try { gcaBR.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA BR drop:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     if (window.gcaCheats && gcaCheats.skyfalling) { try { gcaCheats.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA skyfall:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     if (gcaWindows.step(e, stunned, SIM_DT)) { acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.192: climbing through a broken window
-    if (gcaClimb.step(f, e, wx, wz, stunned, lowHp, SIM_DT)) { acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.263: up a wall
+    if (gcaClimb.step(f, e, wx, wz, stunned, SIM_DT)) { acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.263: up a wall
     if (gcaPara.pre(e, stunned)) { try { gcaPara.step(wx, wz, SIM_DT); } catch (er) { console.warn('GCA parachute:', er); gcaPara.end(); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }   // v1.0.175
     try { gcaPower.pre(e, wx, wz, f, SIM_DT); } catch (er) { console.warn('GCA power:', er); }   // v1.0.168
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : gcaGun.face(rig.yaw, SIM_DT),
-      jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge && !f.crouch,   // v1.0.78: A pushes the board
+      jumpPressed: !stunned && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !!e.dodge && !f.crouch,   // v1.0.78: A pushes the board
       crouchPressed: !!e.crouch || (!!f.crouch && !ctrl._crouchHeld), crouchHeld: !!f.crouch,
     }, SIM_DT);
     ctrl._crouchHeld = !!f.crouch;
@@ -55312,7 +55312,7 @@ const gcaPolice=(()=>{
     cruiserTop:[0,1,1,1.08,1.18,1.25,1.3], despawnFar:130, patrolFar:70, patrolKeep:90,   // v1.0.84: patrolKeep: a patrol cop on foot is removed past this (was patrolFar), as patrols now come in at 50-68 m
     // v1.0.24
     ticketRange:2.3, ticketLeave:7, ticketTime:18, fineCap:250,
-    beatDmg:[6,10], beatCd:[1.0,1.5], beatFloor:.15, limpAt:.35, limpMul:.58, batonDmg:[9,14], batonFloor:.12,
+    beatDmg:[6,10], beatCd:[1.0,1.5], beatFloor:.15, limpAt:.35, batonDmg:[9,14], batonFloor:.12,
     taserRange:[2.4,9.5], taserCd:[5,8], taserStun:2.5, taserSpeed:26,
     runMul:[1,1,1,1,1.12,1.18,1.22], lethalDmg:4, soldierDmg:[10,16], soldierHp:220, soldierCd:.55,
     heli:{alt:22,radius:16,speed:24,fireCd:[1.3,1.0],dmg:[6,11],far:160,spawnR:90}, heliCount:[0,0,0,0,0,1,2],
@@ -55959,8 +55959,6 @@ const gcaPolice=(()=>{
     if(have>=k.fine)return {label:`Pay the ${k.fine} buck ticket`,run:payTicket};
     return {label:`Can't pay (${have}/${k.fine} bucks): go with the officer`,run:goWith};
   }
-  // the limp: badly hurt, you walk slower (the 2-star beating ends there)
-  function playerSpeedMul(){try{return !(window.gcaBR&&gcaBR.downed)&&!health.dead&&health.hp/health.max<T.limpAt?T.limpMul:1;}catch(_){return 1;}}
   function levelToast(n){
     const m={2:'2 stars: the cops are coming to rough you up.',3:'3 stars: batons and tasers out!',4:'4 stars: shots fired, the police called for backup!',5:'5 stars: they\'re shooting to kill. Police helicopter inbound!',6:'6 stars: the military has been called in!'}[n];
     if(m)try{hud.toast(m,2.6);}catch(_){}
@@ -56506,7 +56504,7 @@ const gcaPolice=(()=>{
     if(!c||c.wrecked||c.copOut||!(c.policeDeco||c.police))return false;const k=c.police;if(k&&(k.empty||k.deployed))return false;if(!copTpl){prepareCop();return false;}return true;}
   function copForCar(c,seat){const p=makeCop(seat.x,c.y+.3,seat.z,c.heading,{soldier:!!(c.police&&c.police.army)});if(p){p.state='chase';p.fromCar=c.police||null;}return p;}
   const api={copInside,copForCar,pistolMesh:()=>pistol(),pointArm,tracer,   // v1.0.63: gangs borrow the cops' pistol, aiming arm and tracers
-    tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,zap,shockMake,spawnHeli,heliMesh,startTicket,payTicket,   // v1.0.24
+    tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,shootHelis,helis,darts,tasePlayer,zap,shockMake,spawnHeli,heliMesh,startTicket,payTicket,   // v1.0.24
     jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},
     figure(x,y,z,yaw,plain){if(!copTpl)prepareCop();const p=makeCop(x,y,z,yaw,{civ:plain});if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},prepareFigure:prepareCop,   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them. v1.0.106: club staff can start the Leafling template even before the police tick.
 guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},figAnim:animate,   // v1.0.33
@@ -65218,11 +65216,17 @@ window.gcaSpray=gcaSpray;
 
 // ===================== v1.0.85: fall damage =====================
 // (owner: "There should be fall damage, if you jump from over 5 stories high you splat into a bloody explosion when you land"):
-// a fall of more than about 6 m hurts (more the further you fell), and landing from 15 m or more (five storeys) is fatal: you
-// burst into blood and chunks. Water breaks a fall, and so does the glider on your first jump into the city.
+// v1.0.280 (owner: "You should only splat and die if you jump from over 20 stories, if you jump 10 stories you have a chance of dying,
+// if you jump 8 it takes most of your hp. if you just from 3-4 it only takes 1/3 your hp, if you jump from 2 storeis or lower it
+// doesnt take any of your hp"): a storey is STOREY metres, HURT is the share of your health a fall takes. A fall under 10 storeys
+// never kills. From 10 up you may die, 15% at 10 up to certain at 20, and over 20 you burst into blood and chunks. Water breaks a fall, and so does the glider on your first jump into the city.
 const gcaFall=(()=>{
   const F={gibs:[],splatted:false,geo:null};
   const rnd=(a,b)=>a+Math.random()*(b-a);
+  // the jump off the edge adds about a metre to the fall, so each step starts a little late (SAFE, and 4.4 for 4)
+  const STOREY=3.5,SAFE=2.6,HURT=[[SAFE,0],[3,1/3],[4.4,1/3],[8,.75],[10,.9]];
+  const share=n=>{if(n<=SAFE)return 0;for(let i=1;i<HURT.length;i++){const [b,y]=HURT[i],[a,x]=HURT[i-1];if(n<=b)return x+(y-x)*(n-a)/(b-a);}return .9;};
+  const risk=n=>n<10?0:Math.min(1,.15+.85*(n-10)/10);
   function land(ev){
     if(!ev||health.dead||vehicles.driving||state.flying||state.god||gcaPower.soft||gcaGrapple.soft||(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling)))return;
     try{if(gcaSwim.on||ctrl.medium)return;const wl=ctrl.waterHere();if(wl!==undefined&&wl>ctrl.pos.y+.5)return;}catch(_){}
@@ -65232,9 +65236,11 @@ const gcaFall=(()=>{
     try{if(gcaSnow.on&&(ev.height||0)<60)return;}catch(_){}   // v1.0.94: snowboard landings on the slope (only huge drops still hurt)
     const h=ev.height||0,v=ev.speed||0;
     if(h<15&&(gcaSkate.on||performance.now()-gcaSkate.S.lastBail<100))return;   // v1.0.153: on a board only a bail hurts (gcaSkate.land)
-    if(h>=15&&v>=17){splat();return;}
-    if(h>=6&&v>=12){const k=Math.min(1,(h-6)/9);try{hurt(health.max*(.1+.7*k),null,{noShield:true});}catch(_){}
-      try{rig.kick(.3+k*.5);}catch(_){}hud.toast(k>.6?'That hurt. A lot.':'Ouch! Hard landing.',1.2);}}
+    const n=h/STOREY;if(n<=SAFE||v<12)return;   // v: something slowed the fall
+    if(n>20.4){splat();return;}
+    if(Math.random()<risk(n)){try{rig.kick(1.2);}catch(_){}try{streetSound.play('394903',.5);}catch(_){}hud.toast('You didn\'t survive the fall.',1.6);try{hurt(health.max*5,null,{noShield:true});}catch(_){}return;}
+    const k=share(n),d=Math.min(health.max*k,health.hp-1);if(d>=1)try{hurt(d,null,{noShield:true});}catch(_){}   // it leaves you at least a sliver
+    try{rig.kick(.3+k*.5);}catch(_){}hud.toast(k>.6?'That hurt. A lot.':'Ouch! Hard landing.',1.2);}
   function splat(){
     const P=ctrl.pos,at=new THREE.Vector3(P.x,P.y+.5,P.z);
     try{for(let i=0;i<8;i++)blood.spray(at,26,1.5,i*Math.PI/4,'blood',true);for(let i=0;i<9;i++)blood.splat(P.x+rnd(-2,2),P.y+.02,P.z+rnd(-2,2),rnd(.6,1.6));blood.splat(P.x,P.y+.02,P.z,2.8);}catch(_){}
@@ -65245,14 +65251,14 @@ const gcaFall=(()=>{
     try{streetSound.play('394903',.5);}catch(_){}try{rig.kick(1.2);}catch(_){}
     F.splatted=true;try{if(hero.root)hero.root.visible=false;}catch(_){}
     hud.toast('SPLAT!',1.5);
-    try{hurt(health.max*5,null,{noShield:true});}catch(_){}}
+    try{hurt(health.max*5,null,{noShield:true,splat:true});}catch(_){}}
   function tick(dt){
     if(F.splatted){if(health.dead){try{if(hero.root)hero.root.visible=false;}catch(_){}}else{F.splatted=false;try{if(hero.root)hero.root.visible=true;}catch(_){}}}
     for(let i=F.gibs.length-1;i>=0;i--){const g=F.gibs[i];g.t+=dt;
       if(!g.rest){g.vy-=12*dt;g.m.position.x+=g.vx*dt;g.m.position.y+=g.vy*dt;g.m.position.z+=g.vz*dt;g.m.rotation.x+=g.sx*dt;g.m.rotation.z+=g.sz*dt;
         const gy=world.surfaceAt(g.m.position.x,g.m.position.z,g.m.position.y+.3).h;if(Number.isFinite(gy)&&g.m.position.y<=gy+.04){g.m.position.y=gy+.04;if(Math.abs(g.vy)<1.5){g.rest=true;try{blood.splat(g.m.position.x,gy+.02,g.m.position.z,.35);}catch(_){}}g.vy*=-.25;g.vx*=.5;g.vz*=.5;}}
       if(g.t>40){g.m.material.transparent=true;g.m.material.opacity=Math.max(0,1-(g.t-40)/4);if(g.t>44){g.m.removeFromParent();g.m.material.dispose();F.gibs.splice(i,1);}}}}
-  return {land,tick,splat,F};
+  return {land,tick,splat,share,risk,F,HURTS:STOREY*SAFE};
 })();
 window.gcaFall=gcaFall;
 // ===================== v1.0.86: no cars stuck inside buildings =====================
@@ -66202,10 +66208,10 @@ window.gcaDrop = gcaDrop;
 // ===================== v1.0.175: a parachute for every jump =====================
 // (owner: "you should be able to pull your parachute off anything you jump off of thats high enough to damage you just like fortnite"):
 // falling from a roof, a cliff, a bridge or a vehicle in the air, press Jump again and the parachute opens. It is there whenever the
-// fall would hurt (gcaFall: 6 m; on a skateboard 9 m, where you would bail), however late you pull it, and the landing is then safe.
+// fall would hurt (gcaFall.HURTS; on a skateboard 9 m, where you would bail), however late you pull it, and the landing is then safe.
 // gcaDrop draws it. Unlike the drop into a match this goes through ctrl.step, so walls, roofs and ledges stop you, and you can be shot.
 const gcaPara = (() => {
-  const P = { on: false, t: 0, ask: 9, told: false }, HURTS = 6, HURTS_BOARD = 9, SPEED = 10, FALL = 6, KEEP = .4;   // KEEP: a press while still over the edge counts this long
+  const P = { on: false, t: 0, ask: 9, told: false }, HURTS = gcaFall.HURTS, HURTS_BOARD = 9, SPEED = 10, FALL = 6, KEEP = .4;   // KEEP: a press while still over the edge counts this long
   const AIR = { gravity: 0, jump: 1, maxFall: 99, accel: 0, airAccel: 0 };   // ctrl.step moves you and finds the walls and the ground; the speed is ours
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   function end() { P.on = false; }
@@ -66311,9 +66317,9 @@ const gcaClimb = (() => {
     hud.toast('Hold ' + (TOUCH ? 'Jump' : input.device === 'gamepad' ? 'A' : 'Space') + ' to climb', 1.6);
   }
   // before each step on foot. True: you are on a wall and this has moved you
-  function step(f, e, wx, wz, stunned, lowHp, dt) {
+  function step(f, e, wx, wz, stunned, dt) {
     const held = !!f.jumpHeld; C.held = held ? C.held + dt : 0;
-    if (stunned || lowHp || busy()) { if (C.on) end(); C.base = ctrl.pos.y; C.air = C.spent = false; return false; }
+    if (stunned || busy()) { if (C.on) end(); C.base = ctrl.pos.y; C.air = C.spent = false; return false; }
     const mag = Math.hypot(wx, wz);
     if (C.on) { if (C.over) { over(dt, mag); return true; } return climb(held, f, wx, wz, mag, dt); }
     if (ctrl.grounded) { C.base = ctrl.pos.y; C.air = false; if (!held) C.spent = false; }   // base: where you last stood, or the lowest you held on since. spent: let go of Jump before you try again
@@ -68226,7 +68232,7 @@ function renderFrame(dt) {
     grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy && !gcaBR.S.post,
-    lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
+    lowHp: 0,   // v1.0.280 (owner: "I dont want the player to walk any slower at low hp"): no stumbling walk either
     swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
     climbU: gcaClimb.u,   // v1.0.241
     crouch: gcaClimb.pose ? gcaClimb.pose : rig.blend > 0.55 && gcaMoves.low() !== 3 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
@@ -71695,7 +71701,7 @@ const gcaBR = (() => {
   const mateUp = e => { for (const o of S.ents.values()) if (o !== e && !out(o) && !foe(e, o)) return true; return false; };
   const giantName = pid => pid === 'boss' && S.boss ? S.boss.name : pid === 'zed' ? 'The zombies' : '';
   function goDown(by, opts = {}) {   // from hurt(): true = you are down and not dead
-    const M = me(), self = isZed() && S.ents.size < 2 && zmine().perks.has('wind'); if (!self && !canRevive() || S.down || S.dropping || opts.storm || by && (by.w === 'cball' || by.w === 'stomp') || !M || M.dead || !self && !mateUp(M)) return false;   // v1.0.180: alone, Second Wind gets you up once
+    const M = me(), self = isZed() && S.ents.size < 2 && zmine().perks.has('wind'); if (!self && !canRevive() || S.down || S.dropping || opts.storm || opts.splat || by && (by.w === 'cball' || by.w === 'stomp') || !M || M.dead || !self && !mateUp(M)) return false;   // v1.0.180: alone, Second Wind gets you up once
     leaveCar(); ctrl.slideMove = null; S.help = null; S.down = { t: bleedFor(), by: by && by.pid || '', gun: cityEquipped || '', alone: 0, self }; M.down = true; health.hp = health.max; try { gcaGun.cancelReload && gcaGun.cancelReload(); } catch (_) {} selectCityWeapon('');
     big('You\'re down', self ? 'Second Wind is getting you up' : 'A teammate can get you back up', 2.4); report({ o: 'down', v: M.pid, kr: S.down.by }); return true;
   }
