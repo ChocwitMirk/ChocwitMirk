@@ -94,3 +94,36 @@ test('F141: with the letter board up the right stick scrolls the chat, and types
   for (let i = 0; i < 10; i++) net._scrollChat(-0.25);
   assert.equal(net.chatBox.scrollTop, 98, 'less than a pixel in each picture still adds up');
 });
+
+test('L232: a tap on View stays a tap when one picture takes half a second', () => {
+  let now = pad(); const i = Object.create(Input.prototype), done = [];
+  Object.assign(i, { settings: { data: { mouseSens: 1, bindings: {}, padDeadInner: 0.15, padDeadOuter: 0.95, padLookCurve: 1.5, padLookSens: 180, padTurnBoost: 0 } }, keys: new Set(), latched: {}, prevPad: [], holdBtn: {}, mouseDX: 0, mouseDY: 0, wheel: 0, lookHold: 0, padAvailable: true });
+  i.readPad = () => now;
+  const step = (x, secs) => { now = x; i.poll(secs); for (const k of ['inventory', 'buildToggle']) if (i.takeUiEdge(k)) done.push(k); };
+  step(pad(), 0.016); step(pad(['VIEW']), 0.016); step(pad(['VIEW']), 0.6); step(pad(), 0.016);
+  assert.deepEqual(done, ['inventory']);
+  done.length = 0; step(pad(['VIEW']), 0.1); for (let k = 0; k < 5; k++) step(pad(['VIEW']), 0.1); step(pad(), 0.1);
+  assert.deepEqual(done, ['buildToggle'], 'held on a slow computer');
+});
+
+test('L232: on the Map tab the right stick looks around, elsewhere it scrolls', () => {
+  const { InventoryUI } = modules['app/ui/inventory-ui.js'], btn = { dataset: { a: 'tab:map' }, parentElement: null, getBoundingClientRect: () => ({ left: 0, right: 10, top: 0, bottom: 10 }) }; let drawn = 0;
+  const ui = Object.assign(Object.create(InventoryUI.prototype), { open: true, padMode: true, ask: null, pi: 0, tab: 'map', automap: { zoom: 2 }, el: { scrollTop: 0 }, _btns: () => [btn], highlight: () => {}, drawMaps: () => drawn++ });
+  ui.pad({ scroll: 30, look: [10, -6] }); ui.pad({ scroll: 0, look: [10, 0] });
+  assert.deepEqual(ui.mapPan, { dx: 10, dz: -3 }); assert.equal(drawn, 2); assert.equal(ui.el.scrollTop, 0);
+  ui.pad({ scroll: 0, look: [0, 0] }); assert.equal(drawn, 2, 'a stick at rest draws nothing');
+  ui.tab = 'skills'; ui.pad({ scroll: 30, look: [10, -6] }); assert.equal(ui.el.scrollTop, 30); assert.equal(ui.mapPan.dx, 10);
+});
+
+test('L232: in a talk the right stick scrolls a long answer, and X writes: any amount for the bank', () => {
+  const { Npcs } = modules['app/game/npc.js'], log = { scrollTop: 50 }, box = {}, said = [];
+  const t = Object.assign(Object.create(Npcs.prototype), { talking: { def: {} }, sel: 0, choices: () => ['balance', 'bye'], render() {}, playerSay: (x) => said.push(x), padWrite: (b) => said.push(b === box && 'board'), el: { querySelector: (q) => (q === '.npc-log' ? log : box) } });
+  t.pad({ scroll: -20 }); assert.equal(log.scrollTop, 30); assert.deepEqual(said, []);
+  t.pad({ alt: true }); t.pad({ accept: true }); assert.deepEqual(said, ['board', 'balance']);
+});
+
+test('L232: the clothes window starts on something you can see: the outfit, or the hair of somebody without a class', () => {
+  const W = {}, start = new Function('W', `${page.match(/const padCur = \(E\) => .*/)[0]}\nreturn padCur;`)(W), e = (k, off) => ({ k, off });
+  assert.equal(start([e('cancel#1'), e('step:-1#1', true), e('step:1#1', true), e('hair:-1#1'), e('hair:1#1'), e('of:skin:#f6dcc4#1')]).k, 'hair:1#1');
+  assert.equal(start([e('cancel#1'), e('step:-1#1'), e('step:1#1'), e('hair:1#1')]).k, 'step:1#1');
+});

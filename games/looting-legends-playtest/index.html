@@ -865,7 +865,7 @@ body.touch #npc-chat header { gap: 8px; }
 body.touch #npc-chat header b { font-size: 21px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.touch #npc-chat .npc-gold { white-space: nowrap; }
 body.touch #npc-chat header button { width: 40px; height: 40px; flex: none; }
-body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; } body.touch #npc-chat .npc-log.more { box-shadow: inset 0 -16px 12px -8px #5a3412b0; }   /* L224: it goes on below */
+body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; } #npc-chat .npc-log.more { box-shadow: inset 0 -16px 12px -8px #5a3412b0; }   /* L224: it goes on below */
 body.touch #npc-chat .npc-choices { gap: 7px; } body.touch #npc-chat :is(.npc-choices, .npc-shop-tabs, .npc-type) button { min-height: 38px; }
 body.touch #npc-chat .npc-shop { flex: 0 1 auto; min-height: 84px; } body.touch #npc-chat .npc-shop > * { flex: none; }
 body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .nm input { height: 38px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
@@ -1461,7 +1461,7 @@ body #intro .skp-sw{width:30px;height:30px}
       <p class="note">Click or drag on the palette. You can change your skin in the settings any time. Your body is set now.</p>
     </div>
     </div>
-    <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note">Esc opens the settings.</p></div>
+    <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note" id="start-note">Esc opens the settings.</p></div>
     <p class="touch-note">This build needs a keyboard and mouse or a controller.</p>
   </div>
 </div>
@@ -12589,9 +12589,9 @@ class Input {
       for (const [hb, held] of Object.entries(holds)) {
         const H = this.holdBtn[hb] || (this.holdBtn[hb] = { at: 0, fired: false });
         if (now[PAD[hb]]) {
-          const t = performance.now() / 1000;
-          if (!H.at) { if (!edge(hb)) continue; H.at = t; }   // pressed in a menu that has just closed: not a press here
-          if (t - H.at >= BTN_HOLD && !H.fired) { H.fired = true; this.latched[held] = true; }
+          // L232: counted picture by picture, at most a tenth of a second each: when one picture took half a second, a tap on View built instead of opening the backpack
+          if (!H.at) { if (!edge(hb)) continue; H.at = 1; H.held = 0; } else H.held += Math.min(0.1, dt);   // pressed in a menu that has just closed: not a press here
+          if (H.held >= BTN_HOLD && !H.fired) { H.fired = true; this.latched[held] = true; }
         } else {
           if (H.at && !H.fired) for (const [a, k] of Object.entries(L)) if (k === hb) this.latched[a] = true;
           H.at = 0; H.fired = false;
@@ -48989,6 +48989,8 @@ class InventoryUI {
     }
     if (p.accept) fire(false);
     if (p.alt) fire(true);
+    // L232: on the Map tab the right stick looks around, like dragging it with the mouse
+    if (this.tab === 'map' && this.automap && !this.ask) { if (p.look && (p.look[0] || p.look[1])) { this.panMap(p.look[0], p.look[1]); this.drawMaps(); } p.scroll = 0; }
     // v0.7.148: the right stick scrolls the section the highlight is in (the backpack grid, the chest...), else the whole panel
     if (p.scroll) {
       let box = btns[this.pi] && btns[this.pi].parentElement;
@@ -49230,9 +49232,11 @@ class InventoryUI {
     const tools = `<div class="map-tools"><span>${lvl}</span><button data-a="mapzoom:out" aria-label="Zoom the map out">−</button><button data-a="mapzoom:in" aria-label="Zoom the map in">+</button>${big ? '<button data-a="mapcenter">Centre</button>' : '<button data-a="tab:map" aria-label="Open the big map">↗</button>'}</div>`;
     return `<section class="inv-map${big ? ' big' : ''}" aria-label="Map">
       <canvas class="${big ? 'map-big' : 'map-mini'}" width="${big ? 372 : 372}" height="${big ? 420 : 150}" ${big ? '' : 'data-a="tab:map"'} title="${big ? 'Drag to look around' : 'Open the big map'}"></canvas>
-      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.</p>` : ''}
+      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.${this.padMode ? ' The right stick looks around.' : ''}</p>` : ''}
     </section>`;
   }
+  /** looks further to the right and down on the big map, in the map's own pixels */
+  panMap(right, down) { const p = this.mapPan || (this.mapPan = { dx: 0, dz: 0 }), k = 1 / this.automap.zoom; p.dx += right * k; p.dz += down * k; }
   drawMaps() {
     const M = this.automap; if (!M || !this.open) return;
     const facing = this.mapFacing ? this.mapFacing() : null;
@@ -49246,9 +49250,8 @@ class InventoryUI {
         c.addEventListener('pointerdown', (e) => { last = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
         c.addEventListener('pointermove', (e) => {
           if (!last) return;
-          const r = c.getBoundingClientRect(), k = c.width / r.width / M.zoom;
-          const p = this.mapPan || (this.mapPan = { dx: 0, dz: 0 });
-          p.dx -= (e.clientX - last[0]) * k; p.dz -= (e.clientY - last[1]) * k; last = [e.clientX, e.clientY];
+          const k = c.width / c.getBoundingClientRect().width;
+          this.panMap((last[0] - e.clientX) * k, (last[1] - e.clientY) * k); last = [e.clientX, e.clientY];
           this.drawMaps();
         });
         const up = () => { last = null; };
@@ -50029,7 +50032,7 @@ class Npcs {
       <div class="npc-log">${this.log.slice(-7).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>
       ${ch.includes('yes') ? `<div class="npc-yn${n.node && n.node.children.some((k) => k.keywords[0] === 'yes') ? ' ask' : ''}">${['yes', 'no'].map((c) => `<button data-c="${c}" class="${c}${ch[this.sel] === c ? ' sel' : ''}">${c === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>` : ''}
       <div class="npc-choices">${ch.map((c, i) => (n.focused && (c === 'yes' || c === 'no')) ? '' : `<button data-c="${esc(c)}" class="${i === this.sel ? 'sel' : ''}${c === 'shop' ? ' shop' : ''}">${c === 'shop' ? '🛒 Shop' : esc(c)}</button>`).join('')}</div>
-      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="Type to talk (Enter)…"><button type="submit">Say</button></form>`;
+      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="${this.onPad?.() ? 'X: write something' : 'Type to talk (Enter)…'}"><button type="submit">Say</button></form>`;
     this.el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { const c = b.dataset.c; if (c === '__close') { this.playerSay('bye'); } else this.playerSay(c); }; });
     const f = this.el.querySelector('form'), inp = this.el.querySelector('#npc-in');
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
@@ -50043,7 +50046,7 @@ class Npcs {
   toNewWords() {
     const log = this.el.querySelector('.npc-log'); if (!log) return;
     log.scrollTop = log.scrollHeight;
-    if (!this.el.ownerDocument.body.classList.contains('touch')) return;
+    if (!this.el.ownerDocument.body.classList.contains('touch') && !this.onPad?.()) return;   // L232: with a controller as well, and the right stick scrolls
     const said = [...log.children], me = said.map((p) => p.classList.contains('me')).lastIndexOf(true), p = said[me + 1];   // nobody asked yet: the first words
     if (p) { const up = p.getBoundingClientRect().top - log.getBoundingClientRect().top - 9; if (up < 0) log.scrollTop += up; }
     const more = () => log.classList.toggle('more', log.scrollTop + log.clientHeight < log.scrollHeight - 6);
@@ -50068,6 +50071,8 @@ class Npcs {
       if (e.back) this.closeShop();
       return;
     }
+    if (e.scroll) { const log = this.el.querySelector('.npc-log'); if (log) log.scrollTop += e.scroll; }
+    if (e.alt && this.padWrite) { this.padWrite(this.el.querySelector('#npc-in')); return; }   // L232: any amount for the bank, any word
     const ch = this.choices();
     if (e.left || e.up) { this.sel = (this.sel - 1 + ch.length) % ch.length; this.render(); }
     if (e.right || e.down) { this.sel = (this.sel + 1) % ch.length; this.render(); }
@@ -63221,7 +63226,7 @@ function jobRows() {
   return rows;
 }
 // The Oracle's hill can't be walked up. Tried in the game: three staircases straight up its side reach the top, the first one close to the foot
-const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : ' (B)'}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Ferns give a little fiber, the bushes on the Hunting Island much more.`;
+const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : input.device === 'gamepad' ? ' (hold View)' : ` (${myKey('build')})`}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Ferns give a little fiber, the bushes on the Hunting Island much more.`;
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : voyageMeat() < 5 ? '. Rats drop meat.' : '. That is everything: talk to Captain Seahorse and sail.'}`;
   return [
@@ -63332,6 +63337,8 @@ inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} 
 // L47: what people say about keys, with the key you chose or the button in your hands. (On a server the line comes from there.)
 npcs.keyWords = (t) => t.replace('Press B to build', input.device === 'touch' ? 'Tap 🔨 to build' : input.device === 'gamepad' ? 'Hold View to build' : `Press ${myKey('build')} to build`)
   .replace('press L to decorate', input.device === 'touch' ? 'tap 🖼️ Decor' : input.device === 'gamepad' ? 'press D-pad ▼ to decorate' : 'press L to decorate');
+npcs.onPad = () => input.device === 'gamepad';
+npcs.padWrite = (box) => { if (box) padKeys.open(box, { title: 'Say something', read: () => input.readPad(), done: (ok) => { if (ok && box.value.trim()) box.form.requestSubmit(); else box.value = ''; } }); };
 npcs.talkKey = () => (input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
 function spawnMapNpcs(meta, reservedName) {
   const defs = NPCS;
@@ -67912,7 +67919,7 @@ invUI.cardHtml = () => {
   const hint = next ? `<span style="opacity:.75;font-size:11px">🔒 ${next.label}: ${Math.min(S[next.key], next.need)}/${next.need} to unlock</span>` : '';
   const owned = CARD_DESIGNS.filter((d) => c.seen.includes(d.id)).length;
   const locked = CARD_DESIGNS.filter((d) => !c.seen.includes(d.id)).map((d) => d.name + ': ' + d.why).join(' · ');
-  return `<button class="inv-card" data-a="card" title="Calling card: ${esc(D.name)} (${owned}/${CARD_DESIGNS.length} owned). Click for the next card you own.${locked ? ' Still to unlock: ' + esc(locked) : ''}"
+  return `<button class="inv-card" data-a="card" title="Calling card: ${esc(D.name)} (${owned}/${CARD_DESIGNS.length} owned). ${invUI.padMode ? 'A shows' : 'Click for'} the next card you own.${locked ? ' Still to unlock: ' + esc(locked) : ''}"
     style="display:block;width:100%;margin-top:10px;padding:10px 60px 14px 12px;border:2px solid rgba(255,220,150,.55);border-radius:10px;background:${D.bg};color:${D.ink};text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.4);font:600 14px system-ui,sans-serif;position:relative;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.55)">
     <span aria-hidden="true" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:40px;opacity:.85">${D.mark}</span>
     <span style="display:block;font-size:17px;font-weight:800">${esc(playerName())} · Lv ${S.lv}</span>
@@ -69628,7 +69635,7 @@ const outfitWin = (() => {
   // everything in the window (hold to keep going), A picks, X = Ok, B = Cancel, LB / RB step through the outfits, the right stick
   // turns you round and scrolls. "Any colour" has its own sliders for the controller: the computer's colour wheel needs a mouse.
   const padEls = () => { const n = {}; return [...el.querySelectorAll('[data-w]:not(.ow-turn), .ow-wheel')].map((b) => { const w = b.dataset.w || 'wheel', k = w + '#' + (n[w] = (n[w] || 0) + 1); return { k, b, box: b.tagName === 'INPUT' ? b.closest('label') : b, off: !!b.disabled }; }); };
-  const padCur = (E) => E.find((e) => e.k === W.key) || E.find((e) => e.k === 'step:1#1' && !e.off) || E.find((e) => /^of:/.test(e.k) && !e.off) || E.find((e) => e.k === 'clothes#1') || E[0];
+  const padCur = (E) => E.find((e) => e.k === W.key) || E.find((e) => /^(step|hair):1#1$/.test(e.k) && !e.off) || E.find((e) => /^of:/.test(e.k) && !e.off) || E.find((e) => e.k === 'clothes#1') || E[0];
   const padMark = (move) => {
     const c = padCur(padEls()); if (!c) return;
     W.key = c.k;
@@ -75640,6 +75647,7 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
     const pad = input.readPad && input.readPad(); if (!pad) return;
     const p = presses.read(pad);
     if (intro.hidden || window.__homeOpen || menu.open || padKeys.busy) return;   // v0.7.345: the home screen is up over this one
+    if (input.device === 'gamepad') document.getElementById('start-note').textContent = '☰ plays. In the game ☰ opens the settings.';   // L232
     const go = document.getElementById('play-btn');
     if (p.start || (p.a && focus.cur === go)) play(); else focus.step(intro, p, go);
     input.padUsed(presses.prev);   // so the A or Start that started the game doesn't also act in it
@@ -76132,7 +76140,7 @@ function frameBody(now) {
     else { npcStick.t = 0; npcStick.first = true; }
     const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), pX = input.takeUiEdge('pad:X'), e = input.takeEdges();
     // controller: A says it, B (or View) leaves (menu buttons, whichever button interacts). Keyboard: Space says it, Q / T / E leave.
-    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX, fewer: lb, more: rb });
+    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX, fewer: lb, more: rb, scroll: stickScroll(-f.rStickY, real) });
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }
@@ -76155,7 +76163,7 @@ function frameBody(now) {
     // the right stick's up/down, past a small dead zone, scrolls that section (up to about 900 px a second)
     let scroll = 0;
     try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; scroll = stickScroll(ry, real); } catch (e) { /* no pad */ }
-    M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll });
+    M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll, look: [f.rStickX * 300 * real, -f.rStickY * 300 * real] });
     acc = 0; renderFrame(dt); return;
   }
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...
