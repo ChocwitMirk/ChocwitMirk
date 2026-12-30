@@ -818,6 +818,12 @@
       if (next) beginMission(next);
     }
     S.survive.on = S.save.mission === 'dry-ground';
+    if (S.survive.on && S.sites.wild && !S.wildResumed) {
+      S.wildResumed = true;
+      const P = playerPos();
+      if (Math.hypot(P.x - S.sites.wild.x, P.z - S.sites.wild.z) > 40) teleport(S.sites.wild.x, S.sites.wild.z, 0.2);
+    }
+    if (!S.survive.on) S.wildResumed = false;
     try { refreshNpcs(); } catch (e) { console.warn('GCA campaign npc:', e); }
     trackFlags(dt);
     tickObjectives();
