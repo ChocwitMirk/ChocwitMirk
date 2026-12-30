@@ -64,6 +64,18 @@ test('F147: who had the note before the rules changed is told the new ones, once
   alone.look(); assert.deepEqual(alone.shown, []);
 });
 
+test('L221: alone the note tells what a death costs, not how players rob and murder each other', () => {
+  const rows = (online, on, data = {}) => {
+    const g = game({ online, level: 9, cls: 'knight' }), told = []; g.env.net = on === null ? null : { on, request() {}, chatInput: { hidden: true } }; g.env.inv.data = data;
+    const show = g.env.showReport; g.env.showReport = (t, r) => { told.push(...r); show(t); };
+    g.look(); return told;
+  };
+  const heads = (...a) => rows(...a).map(([h]) => h), alone = rows(false, null);
+  assert.deepEqual(alone.map(([h]) => h).slice(0, 2), ['Dying', 'Boats']); assert.ok(!/wanted|murder|asleep/i.test(JSON.stringify(alone)));
+  assert.ok(!heads(false, false, { leftTutorial: true }).includes('Boats'), 'on the Mainland the captain is behind you');
+  for (const a of [[true, true], [false, true]]) assert.ok(heads(...a).includes('Player vs player') && heads(...a).includes('Logging out'));
+});
+
 test('F147: nothing says any more that you are safe in a town', () => {
   const src = ['players', 'pvp', 'sleepers'].map((f) => fs.readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), 'utf8'));
   for (const text of [page, ...src]) for (const old of ['in a town and on your own', 'in a bed, in a town', 'log out somewhere safe', 'You are in the wilderness']) assert.ok(!text.includes(old), old);

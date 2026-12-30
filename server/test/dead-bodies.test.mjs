@@ -54,3 +54,24 @@ for (const [name, dir] of Object.entries(BLOWS)) test(`hit from ${name}: a Quara
   assert.ok(way('quara_mantassin', forward) > 0.9, 'its face is up');
   assert.ok(Math.abs(way('demon', forward)) < 0.45 && Math.abs(way('demon', up)) < 0.35, 'on its side');
 });
+
+// ---- L223: a dragon lies along the ground it covers, falls where there is room, and its head lies on the ground
+const { Creatures } = loadGameModules().modules['app/view/creatures.js'];
+const world = (ground, solid = () => false) => ({ ground, solidAt: (x, z, y) => (solid(x, z, y) ? {} : null), world: {} });
+const own = Creatures.prototype;
+
+test('L223: a big body lies along a hill, and as high as the hill is there', () => {
+  const r = { x: 0, y: 0, z: 0, yaw: 0 }, G = own._bigRest.call(world((x) => x * 0.8), r, { x: 1.5, z: 0.3, rx: 1.4, rz: 2 });
+  assert.ok(Math.abs(G.roll - Math.atan(0.8)) < 0.02 && Math.abs(G.pitch) < 0.02, `roll ${G.roll}, pitch ${G.pitch}`); assert.ok(Math.abs(G.ty) < 0.05, `height ${G.ty}`);
+  const F = own._bigRest.call(world((x, z) => z * 0.5), r, { x: 0, z: 0, rx: 1, rz: 2 });
+  assert.ok(Math.abs(F.pitch + Math.atan(0.5)) < 0.02, 'its nose goes up where the hill goes up before it');
+});
+test('L223: a wall or an edge beside it does not tip it', () => {
+  const r = { x: 0, y: 0, z: 0, yaw: 0 };
+  for (const [name, W] of [['wall', world((x) => (x > 1 ? 3 : 0), (x) => x > 1)], ['edge', world((x) => (x > 1 ? -5 : 0))]]) { const G = own._bigRest.call(W, r, { x: 1.5, z: 0, rx: 1.4, rz: 2 }); assert.ok(Math.abs(G.roll) < 0.01 && Math.abs(G.ty) < 0.01, name); }
+});
+test('L223: it falls away from a wall and down a steep hill, and otherwise as it was hit', () => {
+  const side = (W, d) => { const r = { x: 0, y: 0, z: 0, yaw: 0, height: 3.5, rag: { dir: [0.1, d] } }; own._roomToFall.call(W, r); return Math.sign(r.rag.dir[1]); };
+  const flat = world(() => 0), wall = world((x) => (x > 1 ? null : 0)), hill = world((x) => x * 0.8);
+  assert.deepEqual([side(flat, 1), side(flat, -1)], [1, -1]); assert.deepEqual([side(wall, 1), side(wall, -1)], [-1, -1]); assert.deepEqual([side(hill, 1), side(hill, -1)], [-1, -1]);
+});
