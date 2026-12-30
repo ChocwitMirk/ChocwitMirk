@@ -6,7 +6,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **Small windows:** the building list stands at the side in a low window, and on a phone on its side messages leave a talk's name and Close free (L239, [1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
 - Report: both new quests done by two friends online, on foot and with real fights: every kill counted for both, paid once, nobody died ([1496](https://github.com/ChocwitMirk/ChocwitMirk/pull/1496)).
 - **For whoever keeps the original maps:** 40 heights of the Home Island changed, see `server/handoff/L239.md`.
-- Checked: @@CHECKED@@
+- Checked: 1550 of 1550 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `968807a7`. Branch `claude/looting-legends-v0.7.552`.
 
