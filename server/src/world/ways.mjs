@@ -25,6 +25,18 @@ export const mayLeave = (game, character) => {
 const CART_SPEED = 21, CART_SEAT = 0.45;
 const PIER = 14;                  // metres round a pier where you climb on or off the turtle
 
+/** L241: where a cave goes on past its stairs to right under its mouth, as the dragons' does, you come out there too (updateCaveWays in the page):
+ *  the highest floor within 5 m of the mouth and 1.8 to 4.2 m below it. Most mouths have only rock there: null */
+function underMouth(w, [x, z, y]) {
+  let best = null;
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+    if (Math.hypot(i, j) > 4.5) continue;
+    const f = w.caves.floorBelow(x + i, z + j, y - 0.7, 4.2);
+    if (Number.isFinite(f) && y - f > 1.8 && y - f < 4.2 && w.caves.under(x + i, f + 0.65, z + j) && !(best && best.y >= f)) best = { x: x + i, y: f, z: z + j };
+  }
+  return best;
+}
+
 export function ways(game, key, area) {
   const { world: w, meta: M } = area, jumps = [], rides = [];
 
@@ -44,6 +56,8 @@ export function ways(game, key, area) {
     if (!b || (exit && CAVE_WAYS[b[3]]?.role !== 'out')) continue;
     // (the page takes you down from 2.8 m into a cave's mouth, and the server hears where you were a moment before: more on a mount under a haste spell, L146. The same at the top of the stairs up)
     jumps.push({ a: spot(a[0], a[2], a[1], 4.6, 3), b: spot(b[0], b[2], b[1], 4, 3) });
+    const end = CAVE_WAYS[a[3]].way === 'walk' && w.caves?.box && Math.hypot(a[0] - b[0], a[1] - b[1]) > 8 && underMouth(w, a);
+    if (end) jumps.push({ oneWay: true, a: spot(end.x, end.y, end.z, 5, 2.6), b: spot(a[0], a[2], a[1], 4.6, 3) });
   }
 
   // doorways: pairs with the same link; you come out 1.5 m in front of the other door

@@ -68642,6 +68642,9 @@ function updateCaveWays() {
       const [hw, z0, z1] = w.def.walkIn, c = Math.cos(w.a.yaw), s = Math.sin(w.a.yaw), lx = (P.x - w.a.x) * c - (P.z - w.a.z) * s, lz = (P.x - w.a.x) * s + (P.z - w.a.z) * c;
       if (Math.abs(lx) < hw && lz > z0 && lz < z1 && Math.abs(dyA) < 1) { travelWay(w, true); return; }
     }
+    // L241: past the stairs the dragons' cave goes on up to right under its mouth, where it ended 3 m below daylight. There you come out too.
+    // Only where the stairs are far from the mouth, or you would be out again when you had just come down
+    if (w.def.way === 'walk' && dA < 5 && dyA < -1.8 && dyA > -4.2 && Math.hypot(w.a.x - w.b.x, w.a.z - w.b.z) > 8 && world.isUnder?.(P.x, P.z, P.y + 0.5)) { travelWay(w, false, 'You climb out of the cave.'); return; }
     if (w.b.id === 1385) {                                        // the top of the stairs up
       const c = Math.cos(w.b.yaw), s = Math.sin(w.b.yaw), lx = (P.x - w.b.x) * c - (P.z - w.b.z) * s, lz = (P.x - w.b.x) * s + (P.z - w.b.z) * c;
       if (Math.abs(lx) < 0.65 && lz < -0.3 && lz > -1.2 && Math.abs(P.y - w.b.y) < 1.2) { travelWay(w, false); return; }
