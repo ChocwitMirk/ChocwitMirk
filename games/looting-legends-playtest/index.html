@@ -66139,10 +66139,10 @@ function hqRows() {
   if (s.step === 4) {
     const left = hqCampsLeft();
     if (lv < HQ.lvl[3]) return [['A Home of Your Own: Clearing the Island', `Reach level ${HQ.lvl[3]} (now ${lv}), then ask First Mate Gully to sail you to the island.`]];
-    return [['A Home of Your Own: Clearing the Island', left.length ? `Ask First Mate Gully to sail you to Settler's Isle. Clear ${left.map((c) => `${c[1]} (${Math.min(hqCampTotal(c), s.camps[c[0]] || 0)}/${hqCampTotal(c)})`).join(', ')}.` : 'The island is clear. Light the old lighthouse on the hill.']];
+    return [['A Home of Your Own: Clearing the Island', left.length ? `${areaKey === 'homestead' ? '' : 'Ask First Mate Gully to sail you to Settler\'s Isle. '}Clear ${left.map((c) => `${c[1]} (${Math.min(hqCampTotal(c), s.camps[c[0]] || 0)}/${hqCampTotal(c)})`).join(', ')}.` : 'The island is clear. Light the old lighthouse on the hill.']];
   }
-  if (s.step === 5) return [['A Home of Your Own: Putting Down Roots', `Talk to Old Hester on Settler's Isle. Build and farm on the island: ${hqTaskList()}.${hqTasksLeft().length ? '' : ' All done: tell Hester!'}`]];
-  return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.']];
+  if (s.step === 5) return [['A Home of Your Own: Putting Down Roots', `Talk to Old Hester on Settler's Isle. Build and farm on the island: ${hqTaskList()}.${hqFieldNeeds() ? ` For the field you need ${hqFieldNeeds()} from Farmer John in Lootalulu's dwarven city.` : ''}${hqTasksLeft().length ? '' : ' All done: tell Hester!'}`]];
+  return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.' + (s.cave ? '' : ' The old keeper\'s chest still waits in the cave under the lighthouse.')]];
 }
 /** the corner box from the Mainland on: the one thing to do next (the Quest Log says how and where) */
 // F181: "choose a class", "talk to Registrar Quill": a newcomer off the ship doesn't know where. The box says how far and which way, once a second
@@ -66210,16 +66210,27 @@ function trialWay() {
   if (!T) return areaKey === 'lootalulu' ? ' · the rest on Kyra' : areaKey === 'newisland' ? ' · the rest on Lootalulu' : '';
   return far(T) < 25 ? ` · ${T[1]}, here` : T[1] === 'Svargrond' ? ' · Svargrond, by the boat north-east of Venore' : ` · ${T[1]}, ${wayThere({ x: T[4][0], z: T[4][1] })}`;
 }
+/** L234: what the field on Settler's Isle still needs from Farmer John, who is an island away: it was said nowhere but in one of Hester's answers */
+function hqFieldNeeds() {
+  if (hqState().step !== 5 || (hqTaskCounts().crops || 0) >= 4) return '';
+  const hoe = inv.bagIndex(2552) >= 0 || crops.world.list('homestead', Date.now()).some((q) => !q.crop && (!ONLINE || q.owner)), seeds = !!seedToPlant();
+  return [hoe ? '' : 'a hoe', seeds ? '' : 'seeds'].filter(Boolean).join(' and ');
+}
+var HQ_FIELD = { x: 28, z: 14 };   // the scarecrow in the old field
 /** Settler's Isle: its camps, the lighthouse, what is still to build, and who sails you there */
 function isleWay(task) {
   const P = ctrl.pos, far = (x, z) => Math.hypot(x - P.x, z - P.z);
   if (areaKey === 'homestead') {
     if (/^Clear the island/.test(task)) { const c = hqCampsLeft().sort((a, b) => far(a[3], a[4]) - far(b[3], b[4]))[0]; return !c ? '' : far(c[3], c[4]) < 12 ? ` · ${c[1]}, here` : ` · ${c[1]}, ${wayTo({ x: c[3], z: c[4] })}`; }
     if (/lighthouse/.test(task)) return far(HQ_LIGHT.x, HQ_LIGHT.z) < 8 ? '' : `, ${wayTo(HQ_LIGHT)}`;
-    if (/build and farm/.test(task)) { const [id, what, n] = hqTasksLeft()[0] || []; return id ? ` · ${what} ${hqTaskCounts()[id] || 0}/${n}` : ''; }
+    if (/build and farm/.test(task)) { const [id, what, n] = hqTasksLeft()[0] || []; if (!id) return ''; const got = ` · ${what} ${hqTaskCounts()[id] || 0}/${n}`, need = id === 'crops' && hqFieldNeeds();
+      return got + (id !== 'crops' ? '' : need ? `. Farmer John on Lootalulu sells ${need}` : far(HQ_FIELD.x, HQ_FIELD.z) < 13 ? '' : `, in the field ${wayTo(HQ_FIELD)}`); }
     const h = npcs.list.find((n) => n.name === 'Old Hester'); return h ? `, ${wayTo(h)}` : '';
   }
+  const need = /build and farm/.test(task) && hqFieldNeeds(), john = need && areaKey === 'lootalulu' && npcs.list.find((n) => n.name === 'Farmer John');
+  if (john) return `, first ${need} from Farmer John, ${wayThere(john)}`;   // L234: it sent you to the ship, and on the island you had to come back
   const by = npcs.list.find((n) => n.name === (areaKey === 'lootalulu' ? 'Harbourmaster Tobias' : 'First Mate Gully'));
+  if (by && need && areaKey === 'newisland') return `, first ${need} from Farmer John on Lootalulu, by ship from the harbour, ${wayThere(by)}`;
   return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
 }
 function stepWay(task) {
@@ -66287,9 +66298,9 @@ function hqTalk(npc, topic) {
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
   if (topic === 'hq-care') {   // v0.7.329: chapter 5
     if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
-    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot. Decorate it in build mode with 🖼️ Decor (L, or D-pad ▼ on a controller): every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
+    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot.' + (s.cave ? '' : ' And the old keeper left a chest in the cave under the lighthouse. Mind the spiders and rats.') + ' Decorate it in build mode with 🖼️ Decor (L, or D-pad ▼ on a controller): every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
     const left = hqTasksLeft();
-    if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${hqTaskList()}.` };
+    if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the field with the scarecrow, east of the path. Farmer John in Lootalulu's dwarven city sells hoes and seeds. So far: ${hqTaskList()}.` };
     s.step = 6; done(); hqHouseChest();
     spellFx.text(overPos(2.1), '+2 quest points', '#ffe27a', { h: 0.18 });
     return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. And make it yours: in build mode press L to decorate with furniture, paintings, your trophies and your best loot. (2 quest points earned.)' };
@@ -66298,7 +66309,7 @@ function hqTalk(npc, topic) {
     const gully = npc.name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
     if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'The big ship at the end of the pier sails to Kyra. Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
-    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
+    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. And settlers farm: Farmer John in Lootalulu sells hoes and seeds. Sail now?' };
     setTimeout(() => { npcs.end(); startSail({ area: 'homestead' }); }, 1400);
     return { text: 'Hoist the sails!' };
   }

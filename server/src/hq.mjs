@@ -85,9 +85,9 @@ export function hqTalk(ctx, session, name, topic) {
   const trial = () => (inv.data.train && inv.data.train.q) === 'done';
   if (topic === 'hq-care') {
     if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
-    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot. Decorate it in build mode with L: every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
+    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot.' + (s.cave ? '' : ' And the old keeper left a chest in the cave under the lighthouse. Mind the spiders and rats.') + ' Decorate it in build mode with L: every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
     const c = taskCounts(ctx, session, s);
-    if (tasksLeft(c).length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${taskList(c)}.` };
+    if (tasksLeft(c).length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the field with the scarecrow, east of the path. Farmer John in Lootalulu's dwarven city sells hoes and seeds. So far: ${taskList(c)}.` };
     s.step = 6;
     return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. And make it yours: in build mode press L to decorate with furniture, paintings, your trophies and your best loot. (2 quest points earned.)' };
   }
@@ -95,7 +95,7 @@ export function hqTalk(ctx, session, name, topic) {
     const gully = name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
     if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'The big ship at the end of the pier sails to Kyra. Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
-    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
+    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. And settlers farm: Farmer John in Lootalulu sells hoes and seeds. Sail now?' };
     if (ctx.pvp?.marked?.(session)) return { text: 'First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.' };
     sail(ctx, session);
     return { text: 'Hoist the sails!' };
@@ -333,6 +333,12 @@ export function tick(ctx) {   // once a second: wake chapter creatures, and take
   for (const s of ctx.players.values()) if (s.character && !s.dead) wake(ctx, s);
   const all = raised.get(ctx);
   if (!all) return;
+  // L234: two friends clear the camps together, and each had creatures of their own: half of them stayed on an island that was called clear
+  for (const s of ctx.players.values()) {
+    const R = s.character && all.get(s.character.id); if (!R?.camps.length || s.area !== 'homestead') continue;
+    const h = hqState(inventoryOf(ctx, s)), C = ctx.creatures?.get('homestead');
+    R.camps = R.camps.filter((r) => { const c = HQ_CAMPS.find((q) => q[0] === r.hqCamp); if (h.step === 4 && (h.camps[c[0]] || 0) < campTotal(c)) return true; if (alive(C, r)) C.remove(r); return false; });
+  }
   for (const [id, R] of all) {
     const s = [...ctx.players.values()].find((q) => q.character?.id === id);
     for (const [area, list] of [['newisland', [R.boss]], ['homestead', [...R.camps, ...R.cave]]]) {

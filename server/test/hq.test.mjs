@@ -114,9 +114,14 @@ test('a home of your own, chapter by chapter', async (t) => {
   p.send({ t: 'hq', act: 'light' });
   await until('clear it first', () => sys(/Clear the island first/));
   place(ctx, friend, { area: 'homestead', ...ctx.world.standSpot('homestead', HQ_LIGHT.x, HQ_LIGHT.z, { maxR: 5 }) });
-  camp.forEach((r, i) => { r.dead = true; ctx.emit('creature:death', r, i % 2 ? friend : session); });
+  // L234: her friend's own creatures count for her too: what is left of hers goes with the last one, on an island that is called clear
+  const extra = camp[0], as = { dead: false, hqFor: session.character.id, hqCamp: extra.hqCamp, def: extra.def };
+  camp.slice(1).forEach((r, i) => { r.dead = true; ctx.emit('creature:death', r, i % 2 ? friend : session); });
   assert.deepEqual(hqState(inventoryOf(ctx, friend)).camps, {}, 'and not for her friend, who is at another chapter');
+  assert.ok(H.all.includes(extra) && !extra.dead);
+  ctx.emit('creature:death', { ...as, dead: true }, friend);
   await until('clear', () => sys(/The island is clear/));
+  await until('nobody is left', () => !H.all.includes(extra));
   p.send({ t: 'hq', act: 'light' });
   await until('lit', () => s().step === 5);
   assert.ok(s().lit);
