@@ -153,7 +153,7 @@ test('a can fills only at water', async (t) => {
 
 test('where you can\'t farm', async (t) => {
   const s = await server(t), a = s.player('Anna'), town = s.player('Tom', { x: 3, z: 3 });
-  assert.equal(town.farm('till', { yaw: 0 }), "You can't farm in a protection zone. Go further from the town.");
+  assert.equal(town.farm('till', { yaw: 0 }), "You can't farm in a safe zone. Go further from the town.");
   a.farm('till', { yaw: 0 }); const [[id]] = a.plots();
   a.pos.x += 6;
   assert.equal(a.farm('clear', { id }), 'Go closer first.');

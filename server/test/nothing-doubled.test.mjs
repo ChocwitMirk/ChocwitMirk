@@ -18,7 +18,7 @@ import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
 import { messages as doors, place } from '../src/players.mjs';
-import { ISLE, settle } from './settled.mjs';
+import { ISLE, keepAtChest, settle } from './settled.mjs';
 
 const FULL = 'the disk is full (only a try)', PACK = 1988, SWORD = 2376, MACE = 2398, ARROW = 2544, GOLD = 2148;
 const HAVE = [[MACE], [MACE], [ARROW, 250], [2389, 3], [2389], [SWORD], [2671, 5], [PACK], [PACK], [2461], [2512], [GOLD, 430], [2152, 30], [2160, 2], [1294, 120], [1294, 40], [2120], [13173], [3976, 4], [2407], [40310, 2], [7618, 6]];
@@ -248,7 +248,8 @@ test('what raiders carried off, with a save that fails: one of each, and everybo
     assert.equal(ctx.raids.start(anna, 'goblin'), null);
     ctx.raids.of(anna).pending.at = 0;
     const thief = await until('raiders', () => ctx.raids.of(anna).live?.list[0]);
-    await until('it stole', () => { if (!thief.carrying) Object.assign(thief, { x: chest.x + 0.6, y: chest.y, z: chest.z, bumped: null, breach: null, way: null }); return thief.carrying; });
+    const atChest = keepAtChest(chest, () => [thief]);
+    await until('it stole', () => { atChest(); return thief.carrying; });
     const held = () => ctx.db.characters.byId(ids[0]).data.inv.raids.held?.length || 0;
     assert.deepEqual([swords(), held()], [0, 1]);
     C.sim.hit(thief, 1e6, thief.x, thief.z, { by: cleo, blockArmor: false });

@@ -14,7 +14,7 @@ test('Light from level 8 and Great Light from 13, for every class and not for a 
   const st = { mana: 500, now: 0, cd: {}, group: {} };
   for (const vocation of Object.keys(CLASS_KIT)) for (const [id, lvl] of [['light', 8], ['greatLight', 13]]) {
     const can = (level) => spellBlock(id, { vocation, level }, st);
-    if (vocation === 'none') { assert.match(can(50), /vocation/); continue; }
+    if (vocation === 'none') { assert.match(can(50), /another class/); continue; }
     assert.match(can(lvl - 1), /Needs level/); assert.ok(!can(lvl), `${vocation} ${id}: ${can(lvl)}`);
   }
 });

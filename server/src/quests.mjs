@@ -53,7 +53,7 @@ export function missionReward(ctx, session, r) {
   const inv = inventoryOf(ctx, session);
   if (r.gold) inv.addGold(r.gold);
   const lv = inv.addExp(r.exp || 0);
-  session.send({ t: 'sys', kind: 'note', text: `Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point${lv ? `. You advanced to level ${lv}!` : ''}` });
+  session.send({ t: 'sys', kind: 'note', text: `Mission reward: ${r.exp} XP, ${r.gold} gold, and 1 ability point${lv ? `. You advanced to level ${lv}!` : ''}` });
 }
 
 function star(session, msg, ctx) {

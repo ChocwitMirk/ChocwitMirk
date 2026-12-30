@@ -197,3 +197,11 @@ test('the ways to the dragons and to the dragon lords\' cave (F217)', async () =
     assert.ok(ok, prey);
   }
 });
+
+test('Grizzly says that his fifth mission is for about level 20, and still gives it to anybody', () => {   // L247
+  const { KillingInTheNameOf } = game['app/game/kitno.js'], k = new KillingInTheNameOf(); Object.assign(k.s, { m: 4, active: false, count: {} }); k.level = () => 14;
+  const ask = k.talk('mission'); assert.equal(ask.text, 'I have a mission for you to kill 20 minotaurs and 5 cyclopes, do you accept? It is for about level 20, and you are level 14.'); assert.ok(ask.ask && ask.voice.length);
+  k.level = () => 20; assert.equal(k.talk('mission').text, 'I have a mission for you to kill 20 minotaurs and 5 cyclopes, do you accept?');
+  k.level = () => 14; k.talk('yes'); assert.equal(k.s.active, true);
+  k.s = { m: 3, active: false, count: {} }; assert.doesNotMatch(k.talk('mission').text, /level/);
+});

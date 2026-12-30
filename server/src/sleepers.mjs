@@ -136,7 +136,7 @@ function spared(ctx, session, r) {
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
   const far = ctx.game['app/game/pvp.js'].levelsApart(session.character.level, r.asleep.level, r.asleep.name);
   if (far) return far;
-  if (ctx.game['app/game/zones.js'].protectedAt(session.area, P) || ctx.buildings?.indoors?.(session.area, P)) return "You can't attack from inside a protection zone. Step out of it first.";
+  if (ctx.game['app/game/zones.js'].protectedAt(session.area, P) || ctx.buildings?.indoors?.(session.area, P)) return "You can't attack from inside a safe zone. Step out of it first.";
   if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;
 }

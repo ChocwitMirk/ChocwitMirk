@@ -45,7 +45,7 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   change(ctx, [session], () => { inv.L.exp = expForLevel(20); inv.changed(); });
   c.mana = 200;
   p.send({ t: 'cast', spell: 'flameStrike' });
-  await until('refused', () => sys(/needs another vocation/i));
+  await until('refused', () => sys(/needs another class/i));
 
   // a sorcerer's Flame Strike kills a rat next to them: mana spent, experience gained
   c.vocation = 'sorcerer';
@@ -60,7 +60,7 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
 
   // at once again: exhausted
   p.send({ t: 'cast', spell: 'flameStrike' });
-  await until('exhausted', () => sys(/exhausted/i));
+  await until('exhausted', () => sys(/too soon/i));
   near(c.mana, mana0 - 20, 'no mana for a refused cast');
 
   // Light Healing heals
@@ -90,7 +90,7 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   assert.equal(inv.count(2287), lmm - 1, 'one rune used up');
   await until('the hit was told', () => p.of('hit').some((m) => m.to.nid === rat2.nid && m.kind === 'rune'));
   p.send({ t: 'rune', rune: 'lmm' });
-  await until('exhausted', () => p.of('sys').filter((m) => /exhausted/i.test(m.text)).length >= 2);
+  await until('exhausted', () => p.of('sys').filter((m) => /too soon/i.test(m.text)).length >= 2);
   assert.equal(inv.count(2287), lmm - 1, 'no rune used for a refused try');
   // a fire field rune: the field lasts, a rat walking into it burns, and the player is told where it lies
   change(ctx, [session], () => { inv.give(2301, 1); inv.changed(); });

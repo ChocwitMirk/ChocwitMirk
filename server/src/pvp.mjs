@@ -14,7 +14,7 @@
 //   attacked(by, victim) an attack that takes no health (Paralyze): the marks, and neither can sign off for a while
 //   wanted(session)      true with red eyes: a death costs everything
 //   marked(session)      true with white or red eyes
-//   barred(session)      true while they can't walk into a protection zone
+//   barred(session)      true while they can't walk into a safe zone
 
 import { addressKey } from './accounts.mjs';
 import { die, raised } from './combat.mjs';
@@ -52,10 +52,10 @@ export function spared(ctx, a, b) {
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
     if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return FRIENDLY;
-    return safe(a) || safe(b) ? "You can't fight in a protection zone." : apart(ctx, a, b);
+    return safe(a) || safe(b) ? "You can't fight in a safe zone." : apart(ctx, a, b);
   }
-  if (Z.PEACEFUL.has(a.area)) return 'This is a no-PvP area: nobody can attack another player here.';
-  if ([a, b].some((s) => Z.noFightAt(s.area, s.pos) || home(s))) return "You can't fight in a protection zone, such as a temple or a house.";
+  if (Z.PEACEFUL.has(a.area)) return 'Nobody can attack another player on this island.';
+  if ([a, b].some((s) => Z.noFightAt(s.area, s.pos) || home(s))) return "You can't fight in a safe zone, such as a temple or a house.";
   const level = ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
   if (a.character.level < level) return `You can't attack other players until level ${level}.`;
   if (b.character.level < level) return `${b.character.name} is below level ${level}, so you can't attack them.`;
@@ -261,7 +261,7 @@ function show(ctx, session) {
   const now = eyes === 'none' ? undefined : eyes, lock = Math.max(0, Math.ceil(P.lockLeft(id) - 0.01));
   // when their page thinks each mark ends. Every blow starts it again, and they have to hear that, or the door opens for them before it does here (L144)
   const ends = Math.max(P.wantedLeft(id), P.whiteLeft(id), P.lockLeft(id)), until = ends && clockOf(ctx).now() + ends, over = !until && session.toldUntil > 0;
-  session.pzLock = P.locked(id);                                             // players.mjs keeps them out of protection zones
+  session.pzLock = P.locked(id);                                             // players.mjs keeps them out of safe zones
   const again = until > (session.toldUntil ?? 0) + 0.5 || over;
   if (session.eyes === now && (session.bounty || 0) === bounty && !again) return;
   const looks = session.eyes !== now;
@@ -279,7 +279,7 @@ function putOut(ctx, session) {
   const at = Z.outsideZone(ctx.world.get(area).world, area, pos.x, pos.z);
   if (!at) return;
   place(ctx, session, { x: at.x, y: at.y, z: at.z });
-  tell(session, session.eyes === 'red' ? 'This is a protection zone: WANTED murderers may not enter.' : "This is a protection zone: you can't enter while your eyes glow from attacking a player. Wait until they stop.", 'warn');
+  tell(session, session.eyes === 'red' ? 'This is a safe zone: WANTED murderers may not enter.' : "This is a safe zone: you can't enter while your eyes glow from attacking a player. Wait until they stop.", 'warn');
 }
 
 // ---------- the piece
