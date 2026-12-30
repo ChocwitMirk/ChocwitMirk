@@ -63755,6 +63755,27 @@ function levelNotices() {
   if (!raids.over() && inv.topLevel >= RAID_CONFIG.minLevel && !seen(RAIDS_NOTE)) { mark(RAIDS_NOTE); hud.toast(`Creatures may now raid your home on Settler's Isle, for your chest${ONLINE ? '' : ', your animals'} or your house. Build strong walls.`, 6); }
 }
 setInterval(noticeStep, 1000);
+// L218 (Tim's yes): friends who start together ran after the same rats, and nothing said that a party helps. Once for each character
+const PARTY_TIP = 'party1', TIP_NEAR = 12, TIP_AFTER = 5;   // metres, and quiet seconds side by side: somebody running past is no friend yet
+let sideBySide = 0;
+/** somebody else who is new too, next to me on the Home Island, or null */
+function newcomerNear() {
+  const P = ctrl.pos; let best = null, bd = TIP_NEAR;
+  for (const rp of net.remotes.values()) {
+    const at = rp.area === areaKey && !rp.dead && !(rp.level >= CLASS_LEVEL) && rp.name && rp.buf.length && rp.buf[rp.buf.length - 1].s;
+    if (!at || !starterShore(at[2]) || Math.abs(at[1] - P.y) > 4) continue;
+    const d = Math.hypot(at[0] - P.x, at[2] - P.z); if (d < bd) { bd = d; best = rp; }
+  }
+  return best;
+}
+function partyTip() {
+  if (notices[PARTY_TIP] || !net || !net.on || voyageQuest.completed || inv.level >= CLASS_LEVEL || !starterShore(ctrl.pos.z) || net.party.mine() || (net.party.invited && net.party.invited.until > Date.now()) || window.__homeOpen || document.hidden || !quietMoment()) { sideBySide = 0; return; }
+  const rp = newcomerNear(); sideBySide = rp ? sideBySide + 1 : 0;
+  if (sideBySide < TIP_AFTER) return;
+  notices[PARTY_TIP] = Date.now(); if (ONLINE) net.request({ t: 'noticed', id: PARTY_TIP }); else saveNotices();
+  hud.toast(`In a party every rat counts for all of you. Ask ${rp.name}: your inventory › Party › Invite ${rp.name}.`, 8);
+}
+setInterval(partyTip, 1000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
