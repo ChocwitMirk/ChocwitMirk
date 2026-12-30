@@ -1,3 +1,13 @@
+## 2026-12-30 16:17 ET · Claude · GCA V1 v1.0.276: paintball without cops or strangers, and a way home
+- **No police at Paintball Park.** Your stars are cleared when the bus leaves and the police stay off until you are back in town. Before, a cop in the street right under the course could arrest you there, and the match then pulled you out of your cell and kept you on the course.
+- **Only the two teams on the course.** Ghouls and stray dogs could come up on it. They and the people in the street now stay away while you are there.
+- **You can leave.** A bus stop by your own base, and "Leave paintball" in the menu. Going to the home screen or starting another match also puts you back in town, with the gun you had before.
+- You keep the paintball marker in your hands during a match (switching guns used to lose it).
+- The post of the paintball sign no longer runs through its writing.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: arriving with 3 stars, winning, losing, both ways of leaving, the home screen, dying, starting Team Deathmatch from the course; also together with v1.0.275. Not tested: a phone, a controller, online.
+- Rollback revision: `6f2235cf`. Branch `claude/gca-v1.0.276`.
+
 ## 2026-12-30 10:41 ET · Claude · It's Just a Dream: a nurse you can almost see through
 - **The night nurse** is very slightly see-through.
 - **Ring Around the Rosie** is now said by Nana's voice, from the author's own recording, and the dolls follow her.
