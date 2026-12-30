@@ -5,7 +5,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **On a phone** the rune buttons come with your first rune (L256, [1522](https://github.com/ChocwitMirk/ChocwitMirk/pull/1522)).
 - **For whoever runs the server:** `account` with a character's name says which account it belongs to, instead of making a new one ([1521](https://github.com/ChocwitMirk/ChocwitMirk/pull/1521)).
 - Report: at 17 of 35 places a party of three waits more than a third of the time for creatures, with a question for CM, number 48 in `TASKS.md` (L255, [1520](https://github.com/ChocwitMirk/ChocwitMirk/pull/1520)).
-- Checked: @@CHECKED@@
+- Checked: 1586 of 1586 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `c4db8689`. Branch `claude/looting-legends-v0.7.558`.
 
