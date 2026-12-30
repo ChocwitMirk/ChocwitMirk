@@ -3,6 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.243 (2026-12-30)
+
+- Whoever fell out of the world on Settler's Isle may come back to its start with glowing eyes too ([1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
+- With game v0.7.552. The page and the server have to go out together, because a map changed.
+
+## 0.0.242 (2026-12-30)
+
+- What is left of a camp on Settler's Isle goes when the camp is done ([1489](https://github.com/ChocwitMirk/ChocwitMirk/pull/1489)). Sounds in the page ([1488](https://github.com/ChocwitMirk/ChocwitMirk/pull/1488)).
+- With game v0.7.551.
+
 ## 0.0.241 (2026-12-30)
 
 - A blow reaches creatures up to 2.5 metres above the feet ([1479](https://github.com/ChocwitMirk/ChocwitMirk/pull/1479)). Light spells of friends ([1486](https://github.com/ChocwitMirk/ChocwitMirk/pull/1486)). Two quests in the page's modules ([1490](https://github.com/ChocwitMirk/ChocwitMirk/pull/1490)).
