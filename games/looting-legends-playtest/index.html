@@ -8907,7 +8907,7 @@ NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-desert', ['desert', 'sco
   hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies'], 'I understand. Not everyone can strike at the dead.'), Object.assign(hqAsk('hq-hunt-kadir', ['hunt'], 'Another day, then.'), { hidden: true }));
 NPCS['Registrar Quill'] = {
   name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
-  greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
+  greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island. New in town? Ask me about the shops.',
   farewell: 'Mind the paperwork, |PLAYERNAME|.', walkaway: 'Nobody ever reads the forms.',
   keywords: [
     // L27: where the things are that he sends you to (from his desk: +x is east, +z is south)
@@ -8915,6 +8915,8 @@ NPCS['Registrar Quill'] = {
     { keywords: ['grizzly', 'grizzly adams', 'adams', 'missions', 'mission', 'rolling hills'], action: 'say', text: 'Grizzly Adams, the hunter? He lives on top of the Rolling Hills on Kyra, about 400 metres north of its harbour. Ask him for a mission.', children: [] },
     { keywords: ['trial', 'trainers', 'trainer', 'training', 'yards', 'yard'], action: 'say', text: 'Any trainer can set you the trial. Seven towns have a training yard. Brokk Ironfist\'s is here in the dwarven city. Carlin lies 200 metres north-west, Venore 350 due west, and Darashia 400 east and a bit south, in the desert. Svargrond is on the ice island north of Venore: take the boat from the shore 55 metres north-east of Venore. The other two are on Kyra: the coastal city by the harbour, and the pyramid bazaar, 400 metres north-west of it. Your map has their names.', children: [] },
     { keywords: ['gully', 'first mate'], action: 'say', text: 'Gully was first mate to Captain Seahorse. These days he drinks by the pier in Kyra\'s harbour.', children: [] },
+    // L250: the box sends every newcomer to this desk first, and from here straight on to Kyra. Everything a town has stands round it (npcs.test.mjs measures)
+    { keywords: ['shops', 'shop', 'bank', 'temple', 'potions', 'potion', 'food', 'weapons', 'armor', 'sell', 'buy', 'gold', 'heal', 'health', 'help'], action: 'say', text: 'You\'ll find them all within 20 metres of my desk. Durgan Ironbeard sells weapons and armor, and buys what you don\'t need. Farmer John sells food: eat, or your health won\'t come back by itself. Emberly Cinderwick sells potions and runes, and beside her Barnaby Brassbuckle runs the bank: what you leave there is safe when you die. The Oracle stands in our temple. When you fall, you wake up in the nearest one.', children: [] },
     hqAsk('hq-reg', ['island', 'land', 'deed', 'settler', 'home', 'quest', 'house'], 'As you wish. The island will wait. Land is patient.'),
     { keywords: ['job', 'name'], action: 'say', text: 'I keep the land rolls of the crown: who owns what, and who may build where. Dull work, until someone wants an island.', children: [] },
   ],
@@ -8949,11 +8951,12 @@ NPCS['Old Hester'] = {
 };
 NPCS['Harbourmaster Tobias'] = {
   name: 'Harbourmaster Tobias', hat: 'sailor', muteSpeech: true,
-  greet: 'Welcome to the harbour, |PLAYERNAME|. Need a boat? Ask me to sail.',
+  greet: 'Welcome to the harbour, |PLAYERNAME|. New here? Ask me about the dwarven city. Need a boat? Ask me to sail.',
   farewell: 'Mind the gangplank.', walkaway: 'Next!',
   keywords: [
     { keywords: ['kyra'], action: 'say', text: 'Kyra? The big ship at the end of the pier sails there. Stand beside it and climb aboard, no need to ask me.', children: [] },   // F53: before 'sail', so "sail to Kyra" is about Kyra
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
+    { keywords: ['shops', 'shop', 'bank', 'temple', 'potions', 'potion', 'food', 'weapons', 'armor', 'sell', 'buy', 'oracle', 'heal', 'help'], action: 'say', text: 'Shops, a bank, a temple? Not down here, just boats and gulls. The nearest are in the dwarven city. Ask me about the city for the way.', children: [] },   // L250
     // the first person a newcomer meets: the way to the town the Quest Log sends you to
     { keywords: ['dwarven city', 'dwarven', 'city', 'town', 'quill', 'registrar', 'land', 'depot'], action: 'say', text: 'The dwarven city? Some 350 metres north of here and a little to the east, but a mountain stands between. Go straight north for 200 metres, along the foot of it, and then north-east. The Oracle stands there, Registrar Quill has a desk by the depot, and the shops stand round it. Your map has the name.', children: [] },
     { keywords: ['ship'], hidden: true, action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard, no need to ask me.', children: [] },
@@ -49954,7 +49957,8 @@ class Npcs {
     const hit = pool.find((k) => k.keywords.some(has)) || n.def.keywords.find((k) => k.keywords.some(has));
     // the Yes / No buttons are always there: with no question pending they get a shrug
     if (!hit && (has('yes') || has('no'))) { this.npcSay(n, has('yes') ? 'Yes to what? Ask me about something first.' : 'Alright then.'); return; }
-    if (!hit) { this.render(); return; }
+    if (!hit && n.def.catalog) { this.render(); return; }
+    if (!hit) { this.npcSay(n, 'I can\'t help you with that. The words below are what I know about.'); return; }   // L250: silence, and nobody knew whether they had been heard
     this.run(n, hit);
   }
   run(n, k) {
@@ -68322,8 +68326,8 @@ function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
   const list = things.length === 1 ? things[0] : things.slice(0, -1).join(', ') + ' and ' + things[things.length - 1];
   const many = things.length > 1 || !!(pack && (pack.things || pack.gold));
   if (ONLINE && washed) return `${where} You lost ${list}. ${many ? 'They' : 'It'} washed up on the shore nearest to where you fell, and anyone can take ${many ? 'them' : 'it'}.`;   // L55
-  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell${fell === areaKey ? '' : ` (${AREAS[fell].name})`}: ${many ? 'they lie' : 'it lies'} on the ground, and anyone can take ${many ? 'them' : 'it'}.`;
-  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${many ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
+  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell${fell === areaKey ? '' : ` (${AREAS[fell].name})`}: ${many ? 'they lie' : 'it lies'} on the ground, and anyone can take ${many ? 'them' : 'it'}. A skull on your map marks the place.`;   // L250: the skull was there, and nobody said so
+  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${many ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes. A skull on your map marks the place.`;
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
