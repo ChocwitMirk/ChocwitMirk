@@ -1,3 +1,13 @@
+## 2026-12-30 18:42 ET · Claude · GCA V1 v1.0.284: day, night or both in matches
+- **New match option, Time of day:** Day, Night, or Day and night. It is in Battle Royale and every other mode except Zombies, which is always night. Day is the default, and online matches with strangers use it.
+- **Day and night** turns as you play: 2 minutes of day, 30 seconds of dusk, 2 minutes of night, 30 seconds of dawn, and round again. It follows the match clock, which the host shares, so everybody should see the same sky.
+- **Night in a match has bright moonlight**, because the city's own night was too black to see anyone, above all on maps without street lights. Free roam's day and night are as they were.
+- **The darkness in Battle Royale** has a dim violet haze along its foot at night, so you can see it coming. By day it is solid black as before.
+- The night-time Easter eggs (the ghost, the saucer, Dead End Alley) stay out of matches.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: the option in the mode menu, night in Battle Royale, Slayer, Team Deathmatch, Griffball, Racing and Giant Bosses, the whole day-to-night cycle, a guest joining at night from the host's data, the darkness at night, and the city's own clock after a match. Not tested: two real computers online, a phone, by hand.
+- Rollback revision: `ef508066`. Branch `claude/gca-v1.0.284-day-night`.
+
 ## 2026-12-30 18:30 ET · Claude · GCA V1 v1.0.283: shield rechargers
 - **Shields on the map are now shield rechargers you carry and use**, like Fortnite's potions and Arc Raiders' rechargers. Walking over one pockets it (five at most). Using one takes 2 seconds, then 50 shield comes back over 5 seconds, also while you run, shoot or get hit.
 - **F** on a keyboard, a **tap on D-pad right** on a controller, or the new phone button. The same button, attacking, throwing a grenade or switching guns stops it and you keep the recharger. In matches with shields, putting your gun away is now a hold on D-pad right.

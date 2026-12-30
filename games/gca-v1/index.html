@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.283</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.284</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36095,7 +36095,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.283';   // v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.284';   // v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -62346,7 +62346,7 @@ const gcaEggs=(()=>{
   const NAMES={abduct:'The Abduction',alley:'Dead End Alley',moonie:'Moonie on the Roof',ghost:'The Lady by the Lamp',squatch:'Glitchsquatch',glitch:'The Glitch'};
   const E={builtFor:null,tries:0,next:0,g:null,boxes:[],figs:[],s:{}};
   const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));
-  const hour=()=>{if(E.testHour!=null)return E.testHour;try{return sky.hour??12;}catch(_){return 12;}},nightK=()=>{const h=hour();if(E.testHour!=null)return h<5||h>20?1:0;try{return gcaNightLights.nightK();}catch(_){return h<5||h>20?1:0;}};
+  const hour=()=>{if(E.testHour!=null)return E.testHour;if(gcaBR.on)return 12;try{return sky.hour??12;}catch(_){return 12;}},nightK=()=>{const h=hour();if(E.testHour!=null||gcaBR.on)return h<5||h>20?1:0;try{return gcaNightLights.nightK();}catch(_){return h<5||h>20?1:0;}};
   const dist=(x,z)=>Math.hypot(ctrl.pos.x-x,ctrl.pos.z-z);
   function found(id){const S=settings.data,f=S.gcaEggs||(S.gcaEggs={});if(f[id])return;f[id]=Date.now();try{settings.save();}catch(_){}inv.addGold(50);
     const n=Object.keys(f).filter(k=>NAMES[k]).length;hud.toast('🥚 Easter egg found: '+NAMES[id]+' ('+n+'/6)  +$50',3.5);}
@@ -68562,7 +68562,7 @@ function renderFrame(dt) {
     for (const c of vehicles.list) if (c.flooded && c._inW && (c._bubT ?? 9) > 0 && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 60) {   // v1.0.154: air comes up from a drowned car for a while
       const t = c._bubT ?? 9; c._bubT = t - dt; if (Math.floor(t * 3) !== Math.floor(c._bubT * 3)) { const a = Math.random() * 6.28, q = Math.random() * 1.2, x = c.x + Math.sin(a) * q, z = c.z + Math.cos(a) * q, wl2 = c._inW.wl; waterFx.ring(x, wl2, z, { r0: .1, r1: .9, life: 1.2, a: .45 }); waterFx.splash(x, wl2, z, 4, .25); } }
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
-  M('sky.update'); sky.update(dt, settings.data, camera.position, gcaBR.zed ? 23.5 : net && net.isClient && net.hostHour != null ? net.hostHour : null); gcaBR.mood();   // v1.0.180: always night among the dead
+  M('sky.update'); sky.update(dt, settings.data, camera.position, gcaBR.hour ?? (net && net.isClient && net.hostHour != null ? net.hostHour : null)); gcaBR.mood();   // v1.0.180: always night among the dead
   diving.frame(scene, areaGroup, sky); gcaLook.sky(sky, scene);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) { const n = performance.now(); net.update(net.on ? Math.min(.25, Math.max(dt, (n - (net.lastT || n)) / 1000)) : dt); net.lastT = n; }   // v1.0.121: a paused menu doesn't freeze you for the others
   M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0) });
@@ -70116,33 +70116,35 @@ const GCA_RULES = {
   storm: ['Darkness speed', [.6, 1, 1.6], v => ({ .6: 'Slow', 1: 'Normal', 1.6: 'Fast' })[v]],
   veh: ['Vehicles', [1, 0], v => v ? 'On' : 'Off'],   // v1.0.141
   pow: ['Power-ups', [1, 0], v => v ? 'Just one' : 'Off'],   // v1.0.168, one in a match since v1.0.195
+  // v1.0.284 (owner: "during multiplayer / battle royal day/night or both should be an option for gameplay"): both = it turns from one to the other as you play (matchHour)
+  tod: ['Time of day', ['day', 'night', 'both'], v => ({ day: 'Day', night: 'Night', both: 'Day and night' })[v]],
   city: ['People and traffic', [0, 1], v => v ? 'On' : 'Off'],
 };
 const GCA_MODES = {
   br: { n: 'Battle Royale', s: 'Drop in with your squad, find guns, stay ahead of the darkness and get each other back up. Knocked out? Fire cannonballs from the edge, and take the place of anyone you hit. The last squad standing wins.',
-    d: { bmap: 'island', size: 16, sq: 4, load: 1, rev: 1, bots: 1, diff: 1, storm: 1, life: 1, veh: 1, city: 0, pow: 1 } },
+    d: { bmap: 'island', tod: 'day', size: 16, sq: 4, load: 1, rev: 1, bots: 1, diff: 1, storm: 1, life: 1, veh: 1, city: 0, pow: 1 } },
   tdm: { n: 'Team Deathmatch', s: 'Blue against Red. The first team to the kill limit wins.',
-    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'kit', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, hs: 0, ff: 0, veh: 1, city: 0, pow: 1 } },
+    d: { score: 50, time: 12, tod: 'day', size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'kit', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, hs: 0, ff: 0, veh: 1, city: 0, pow: 1 } },
   slayer: { n: 'Slayer', s: 'Free for all. Every kill counts, and you drop back in from the sky.',
-    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'kit', pick: 1, life: 1, shield: 50, wait: 3, hs: 0, veh: 1, city: 0, pow: 1 } },
+    d: { score: 25, tod: 'day', time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'kit', pick: 1, life: 1, shield: 50, wait: 3, hs: 0, veh: 1, city: 0, pow: 1 } },
   oddball: { n: 'Oddball', s: 'Grab the ball and hold it. You can\'t shoot while you carry it, and everyone wants it.',
-    d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, ff: 0, veh: 1, city: 0, pow: 1 } },
+    d: { hold: 100, tod: 'day', time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 3, rev: 1, ff: 0, veh: 1, city: 0, pow: 1 } },
   ctf: { n: 'Capture the Flag', s: 'Blue against Red. Take their flag, run it back to your base, and keep your own flag at home.',   // v1.0.189
-    d: { flags: 3, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, fhome: 1, fret: 20, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 5, rev: 1, ff: 0, veh: 1, city: 0, pow: 1 } },
+    d: { flags: 3, tod: 'day', time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, fhome: 1, fret: 20, gun: 'rifle', pick: 1, life: 1, shield: 50, wait: 5, rev: 1, ff: 0, veh: 1, city: 0, pow: 1 } },
   griffball: { n: 'Griffball', s: 'Hammers and swords, and one hit is all it takes. Pick up the bomb in the middle and run it into the other team\'s goal.',
-    d: { gbmap: 'court', goals: 10, time: 10, size: 8, bots: 1, diff: 1, wait: 3, ff: 0 } },
+    d: { gbmap: 'court', goals: 10, tod: 'day', time: 10, size: 8, bots: 1, diff: 1, wait: 3, ff: 0 } },
   gungame: { n: 'Gun Game', s: 'Every kill gives you the next weapon. Get through all 17 first to win. Hit somebody with your bat and they go back one.',   // v1.0.190
-    d: { ggk: 1, time: 12, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, life: 1, wait: 3 } },
+    d: { ggk: 1, tod: 'day', time: 12, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, life: 1, wait: 3 } },
   gunfight: { n: 'Gunfight', s: 'Small teams, short rounds, one life each. Both sides get the same guns, and they change every two rounds. If time runs out, take the flag in the middle.',
-    d: { rounds: 6, rtime: 40, side: 2, bots: 1, diff: 1, map: 'nuketown', life: 1, ff: 0 } },
+    d: { rounds: 6, rtime: 40, tod: 'day', side: 2, bots: 1, diff: 1, map: 'nuketown', life: 1, ff: 0 } },
   sticks: { n: 'Sticks and Stones', s: 'A crossbow, a baseball bat and a stone. Every hit kills. Get hit by a stone and you lose all your points.',
-    d: { score: 15, time: 10, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, wait: 3 } },
+    d: { score: 15, tod: 'day', time: 10, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, wait: 3 } },
   fiesta: { n: 'Fiesta', s: 'Two random weapons every time you come back. It could be a pistol, it could be a rocket launcher and a sword.',
-    d: { score: 50, time: 12, teams: 1, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 75, life: 1, shield: 50, wait: 3, ff: 0, pow: 1 } },
+    d: { score: 50, time: 12, tod: 'day', teams: 1, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 75, life: 1, shield: 50, wait: 3, ff: 0, pow: 1 } },
   race: { n: 'Racing', s: 'Laps round the city streets, with nothing in your way but the other cars. Go through every gate, save your boost for the straights and cross the line first.',   // v1.0.222
-    d: { rmap: 'dash', laps: 3, rcar: 'sport', racers: 8, bots: 1, diff: 1, nitro: 1 } },
+    d: { rmap: 'dash', laps: 3, tod: 'day', rcar: 'sport', racers: 8, bots: 1, diff: 1, nitro: 1 } },
   boss: { n: 'Giant Bosses', s: 'Plushies and a baby the size of skyscrapers. Team up, stay out of the red, break their shields, get your friends back on their feet and bring them all down.',   // v1.0.159
-    d: { bset: 'all', bsize: 38, gmap: 'downtown', size: 4, bots: 1, diff: 1, time: 30, area: 110, gun: 'rifle', pick: 1, life: 1, shield: 100, rev: 1, wait: 10, veh: 1, city: 0, pow: 1 } },
+    d: { bset: 'all', bsize: 38, gmap: 'downtown', tod: 'day', size: 4, bots: 1, diff: 1, time: 30, area: 110, gun: 'rifle', pick: 1, life: 1, shield: 100, rev: 1, wait: 10, veh: 1, city: 0, pow: 1 } },
   zombies: { n: 'Zombies', s: 'Board up the windows and hold out. Every round more of the dead climb in. Points buy guns, doors and power. How long can you last?',   // v1.0.180
     d: { zmap: 'rosewood', zdiff: 1, zr: 1, size: 4, bots: 0, rev: 1, ff: 0 } },
 };
@@ -70569,9 +70571,11 @@ const gcaBR = (() => {
   // slowly caves in on the map"): solid black, seen from inside the circle. Its far side can be past the camera's far plane, so its depth is held there.
   function makeDark() {
     const mat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, fog: false, toneMapped: false });
-    mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position.z = min( gl_Position.z, gl_Position.w * .9999995 );'); };
+    const uN = { value: 0 };   // v1.0.284: at night (0-1) a dim violet haze stands along its foot, because black on black can't be seen coming
+    mat.onBeforeCompile = sh => { sh.uniforms.uN = uN; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvUp = position.y + 60.;\n\tgl_Position.z = min( gl_Position.z, gl_Position.w * .9999995 );');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;\nuniform float uN;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n\tgl_FragColor.rgb += vec3( .014, .003, .034 ) * uN * exp( - max( vUp, 0. ) / 11. );'); };
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1,1,180,128,1,true), mat);
-    m.name = 'GCA the darkness'; m.frustumCulled = false; scene.add(m); return m;
+    m.name = 'GCA the darkness'; m.userData.n = uN; m.frustumCulled = false; scene.add(m); return m;
   }
   // lootSign(text, colour, icon): a picture and a word that always face you; icon(ctx, x, y, size) draws the picture. Used for REVIVE over a
   // teammate who is down. Pickups had one from v1.0.157 to v1.0.168.
@@ -72626,7 +72630,21 @@ const gcaBR = (() => {
     for (const d of Z.M.doors) { const p = at(X + d.x, Y + d.z); c.fillStyle = d.open ? '#69db7c' : '#868e96'; c.fillRect(p[0] - 3, p[1] - 3, 6, 6); } Z.M.wins.forEach((w, i) => { if (!Z.rooms.has(w.room)) return; const n = Z.win[i], p = at(w.X, w.Z); c.fillStyle = n > 4 ? '#74c0fc' : n ? '#ffa94d' : '#ff4d4d'; c.beginPath(); c.arc(p[0], p[1], n > 4 ? 3 : 4.5, 0, 7); c.fill(); });
     for (const z of S.zeds.values()) if (!z.dead && z.st !== 'rise') { const p = at(z.x, z.z); c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(p[0], p[1], z.big ? 5.5 : 3.2, 0, 7); c.fill(); }
   }
-  const zfog = new THREE.Color(0x0c1716); function mood() { if (!S.on || !isZed() || !scene.fog) return; scene.fog.color.copy(zfog); scene.fog.near = 9; scene.fog.far = 46; const B = sky.base; if (B && B.hemi) { B.hemi.intensity = 2.4; B.hemi.color.setHex(0xbfc8d8); if (B.hemi.groundColor) B.hemi.groundColor.setHex(0x5a4638); } if (scene.background && scene.background.isColor) scene.background.copy(zfog); }   // after the sky: a thick, dark night
+  // v1.0.284: what time it is in a match (null: no match, so the city's own clock). It hangs on the match clock, which the host shares, so everybody
+  // has the same sky. Both: 2 minutes of day, 30 s of dusk, 2 minutes of night, 30 s of dawn, and round again
+  const TOD = [[120, 8.5, 16], [30, 16, 18], [120, 18, 30], [30, 30, 32.5]];
+  function matchHour() { if (!S.on || !S.cfg) return null; if (isZed()) return 23.5; if (S.cfg.tod !== 'both') return S.cfg.tod === 'night' ? 23 : 11;
+    let t = Math.max(0, S.clock) % 300; for (const [n, a, b] of TOD) { if (t < n) return (a + (b - a) * t / n) % 24; t -= n; } return 8.5; }
+  const zfog = new THREE.Color(0x0c1716); function mood() { moonlight(); if (!S.on || !isZed() || !scene.fog) return; scene.fog.color.copy(zfog); scene.fog.near = 9; scene.fog.far = 46; const B = sky.base; if (B && B.hemi) { B.hemi.intensity = 2.4; B.hemi.color.setHex(0xbfc8d8); if (B.hemi.groundColor) B.hemi.groundColor.setHex(0x5a4638); } if (scene.background && scene.background.isColor) scene.background.copy(zfog); }   // after the sky: a thick, dark night
+  // v1.0.284: a match at night has a bright moon, or you couldn't see anybody. The city's own night stays as dark as it is
+  const MOON = new THREE.Color(0xa9c0ff), MOONSKY = new THREE.Color(0x8fa6e0), MOONLAND = new THREE.Color(0x39435f);
+  function moonlight() {
+    const n = S.on && !isZed() && sky.night || 0, B = sky.base; if (S.darkWall && S.darkWall.userData.n) S.darkWall.userData.n.value = n; if (n < .01 || !B) return; const up = (v, to) => v + (Math.max(v, to) - v) * n;
+    B.sun.color.lerp(MOON, n); B.sun.intensity = up(B.sun.intensity, B.sunI * .42);
+    if (B.hemi) { B.hemi.intensity = up(B.hemi.intensity, B.hemiI * .62); B.hemi.color.lerp(MOONSKY, n); B.hemi.groundColor.lerp(MOONLAND, n); }
+    if (sky.renderer) sky.renderer.toneMappingExposure = up(sky.renderer.toneMappingExposure, sky.baseExposure * .85);
+    if (scene.fog && B.fog) { scene.fog.near = up(scene.fog.near, B.fogNear * .6); scene.fog.far = up(scene.fog.far, B.fogFar * .8); }
+  }
 
   // ---------- online ----------
   const GUN_IDS = Object.keys(BOT_GUN);
@@ -72734,7 +72752,7 @@ const gcaBR = (() => {
   return { raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
-    maxShield, crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
+    maxShield, crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, get hour() { return matchHour(); }, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
     throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, shrink, squish, walkers, canStep, get host() { return isHost(); }, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => id in S.belt ? S.belt[id] > 0 : S.inv.has(id), nades: id => S.belt[id] || 0, botNades, get calm() { return calm(); }, foe, myId, hosting: isHost, hurtBy, useNade(k) { if (!(S.belt[k] > 0)) return false; S.belt[k]--; return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
@@ -73166,7 +73184,8 @@ const gcaHome = (() => {
 
   // ---------- the panels ----------
   const mapKey = m => m === 'race' ? 'rmap' : m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : 'map';
-  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
+  const short = (m, C) => rulesLine(m, C) + (C && C.tod === 'night' ? ', at night' : C && C.tod === 'both' ? ', day and night' : '');
+  function rulesLine(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
