@@ -1,3 +1,12 @@
+## 2026-12-30 18:23 ET · Claude · GCA V1 v1.0.282: a flashlight on D-pad left
+- **Tap D-pad left** to switch a flashlight on or off. L does it on a keyboard. It shines from your gun at the crosshair, from your chest with your hands empty, and works in first and third person and in matches.
+- **Next grenade is now a hold on D-pad left** (0.3 s; a tap did it before). Holding RB for the grenade wheel is unchanged.
+- In a car the headlights take over; the flashlight comes back when you get out. It goes dark while you're dead.
+- It borrows the headlights' light slot, so switching it doesn't rebuild shaders.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless with a simulated controller: tap, hold, weapon wheel open, L, dying, driving, first person, a Team Deathmatch. Not tested: a real controller, a phone (it has no button there), online (others don't see your light).
+- Rollback revision: `3a207c32`. Branch `claude/gca-v1.0.282-flashlight`.
+
 ## 2026-12-30 17:08 ET · Claude · GCA V1 v1.0.281: the Blue Thunder jet ski
 - **Every jet ski is now the owner's Blue Thunder model** (22 MB upload cut to 1 MB, about 36,000 triangles). The handlebars turn when you steer. It loads when you come near one; until then, or if it can't load, the old one stands in.
 - **Jet skis on the new island.** The rebuilt city had none. There are two, with a small sign, at Pebble Beach, North Beach, South Beach and on the shore east of downtown, and each spot is on the map (M). $25 a ride as before. Boats, surfboards and the dock are still only in the old city.
