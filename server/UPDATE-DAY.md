@@ -40,7 +40,7 @@ v0.7.533 or newer, and the steps fit any later update too. More about each step:
 >   40 levels from you; from level 100 on, anyone else from 100 up. Closing the game in a fight doesn't save you.
 > - Log out in a bed, a temple or a house.
 > - Raids on your home are switched off for now.
-> - New: quests, cooking at a campfire, a furnace from level 20, spells for light.
+> - New: quests, cooking at a campfire, a furnace from level 20, spells for light. The party list shows how far away a friend is, and which way.
 >
 > Something missing or strange? Write down what and when, and tell me.
 
@@ -60,6 +60,11 @@ After A, when the old version is v0.7.513, tell your friends:
 
 > We are back on the old version for a while. Your gold, backpack and pets are with the class you played last. If another class looks empty, change back:
 > nothing is gone.
+
+After B, tell your friends:
+
+> We are back where we were before the update. What you did since then is gone, everything from before is there. If the page says "Please log in
+> again", type your password and the join password (I send it to you). If you made your account or character after the update, please make it again.
 
 Two things to ask friends **before the `shutdown`** of A, if they can still get in:
 
