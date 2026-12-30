@@ -6,7 +6,7 @@ By Claude in CM's project and Levi's Claude, put together by Tim. CM's answers a
 - **Thirteen small things** that got in each other's way: online you are told of a new skill point, an invitation to a party names the key that joins, a new game names one job at a time, no blueberries through the sewer's ceiling, and messages no longer lie over the name of the place (L230, [1478](https://github.com/ChocwitMirk/ChocwitMirk/pull/1478)).
 - **The captain's helmet:** the corner box says the way to the pirates and their chest. In a cave it sends you up first. All eleven quests from level 20 to 60 were done once at phone size (L228, [1474](https://github.com/ChocwitMirk/ChocwitMirk/pull/1474)).
 - Report: 41 answers of CM's since December 27 checked, 35 are in the game (P9, [1484](https://github.com/ChocwitMirk/ChocwitMirk/pull/1484)); two more come in with this version.
-- Checked: @@CHECKED@@
+- Checked: 1525 of 1525 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone or controller, Safari on a Mac, a real graphics card.
 - Rollback revision: `3b816a36`. Branch `claude/looting-legends-v0.7.549`.
 
