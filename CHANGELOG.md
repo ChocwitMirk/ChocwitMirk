@@ -1,3 +1,14 @@
+## 2026-12-30 07:58 ET · Tim · Looting Legends v0.7.558, server 0.0.249: signs on the map, and an easier way in
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **The big map** shows small signs for the temple, the bank and the shops of the island you are on, with a key under it. Grizzly says before the dragons that deaths can take the level away again (L254, [1519](https://github.com/ChocwitMirk/ChocwitMirk/pull/1519)).
+- **Signing in online:** a space behind a name no longer stops you. After a wrong password the form says what to do if you are new or forgot something, and the name comes along to Create Account. Every password has a "Show" button (L257, L258, [1521](https://github.com/ChocwitMirk/ChocwitMirk/pull/1521), [1524](https://github.com/ChocwitMirk/ChocwitMirk/pull/1524)).
+- **On a phone** the rune buttons come with your first rune (L256, [1522](https://github.com/ChocwitMirk/ChocwitMirk/pull/1522)).
+- **For whoever runs the server:** `account` with a character's name says which account it belongs to, instead of making a new one ([1521](https://github.com/ChocwitMirk/ChocwitMirk/pull/1521)).
+- Report: at 17 of 35 places a party of three waits more than a third of the time for creatures, with a question for CM, number 48 in `TASKS.md` (L255, [1520](https://github.com/ChocwitMirk/ChocwitMirk/pull/1520)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `c4db8689`. Branch `claude/looting-legends-v0.7.558`.
+
 ## 2026-12-30 07:13 ET · Tim · Looting Legends v0.7.557, server 0.0.248: a clearer first evening on Lootalulu
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **The first evening on Lootalulu:** people answer a word they don't know and point to what they can talk about. Registrar Quill and Harbourmaster Tobias know the shops and the bank. After a death the game says that a skull on the map marks the place (L250, [1514](https://github.com/ChocwitMirk/ChocwitMirk/pull/1514)).
