@@ -25,3 +25,9 @@ test('the server remembers the first rune, and the page asks it to', () => {
   const say = (x) => check({ t: 'noticed', id: x });
   assert.equal(say(id).ok, true); assert.notEqual(say('somethingElse').ok, true);
 });
+
+test('L256: on a phone Rune and its arrow wait for the first rune too, and Spell, Heal and the rest are there at once', () => {
+  const hidden = (id) => / hidden>/.test(new RegExp(`<button class="tb"[^>]*id="${id}"[^>]*>`).exec(page)[0]);
+  assert.deepEqual(['t-rune', 't-runenext', 't-spell', 't-heal', 't-jump'].map(hidden), [true, true, false, false, false]);
+  assert.match(page, /for \(const b of runeBtns\) b\.hidden = !hadRune\(\);/);
+});
