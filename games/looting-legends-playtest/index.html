@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.544 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.545 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -25462,6 +25462,20 @@ function setPuppetSource(hero, outfits) {
 const puppetReady = () => !!src.pristine;
 
 const cache = {};
+/** L213: a body for one outfit. Only which triangles show and how far the skin is pulled in are its own; the rest, 5 MB, is the same for everybody
+ *  and is kept once. Not the player's own, though: what they wear and how they are built changes theirs, and then the next body is taken anew. */
+const OWN = ['tuck', 'under', 'under2'], everybody = {};
+function ownBody(g) {
+  const own = new THREE.BufferGeometry();
+  for (const k in g.attributes) {
+    const a = g.attributes[k], q = everybody[k];
+    own.setAttribute(k, OWN.includes(k) ? a.clone() : q && q.of === a && q.version === a.version ? q.copy : (everybody[k] = { of: a, version: a.version, copy: a.clone() }).copy);
+  }
+  own.setIndex(g.index); own.morphAttributes = g.morphAttributes; own.userData = g.userData;
+  own.boundingBox = g.boundingBox && g.boundingBox.clone(); own.boundingSphere = g.boundingSphere && g.boundingSphere.clone();
+  for (const { start, count, materialIndex } of g.groups) own.addGroup(start, count, materialIndex);
+  return own;
+}
 /** v0.7.198: OR several base64 body-triangle bitmasks into one */
 function orBits(list) {
   const L = list.map((h) => Uint8Array.from(atob(h), (c) => c.charCodeAt(0))), out = new Uint8Array(Math.max(...L.map((x) => x.length)));
@@ -25479,7 +25493,7 @@ function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': withou
       const scene = cloneSkinned(src.pristine);
       let body = null;
       scene.traverse((o) => { if (!body && o.isSkinnedMesh) body = o; });
-      body.geometry = body.geometry.clone();
+      body.geometry = ownBody(body.geometry);
       const full = src.body.userData.fullIndex || src.body.geometry.index;
       if (full) body.geometry.setIndex(full.clone());
       for (const a of ['tuck', 'under', 'under2']) { const at = body.geometry.attributes[a]; if (at) { at.array = at.array.slice(); at.array.fill(0); at.needsUpdate = true; } }
@@ -53386,7 +53400,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.544';   // v0.7.544: the corner box names the captain's helmet; new players are told about parties
+const VERSION = '0.7.545';   // v0.7.545: whole heads on the wall, and 75 MB less memory
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -65324,6 +65338,13 @@ var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlo
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['dragon', 'Dragon', 'Dragon trophy', 'dragon'], ['demon', 'Demon', 'Demon trophy', 'demon'],
 ];
 var DECOR_DEFS = null;
+// L222: how a head hangs, where the way its model stands isn't right for a wall. size: metres across (0.55), up: tilted up, in radians, bone: what counts as its head, where no bone is called that
+var DECOR_HANG = {
+  Goblin: { size: 0.7 }, Orc: { size: 0.7 }, Minotaur: { size: 0.7 },   // wide ears and horns made their faces small
+  Wyrm: { size: 0.74, up: 0.35, bone: 'Bone_031', light: true }, Dragon: { size: 0.74, up: 0.35, bone: 'Bone_031' },   // from the neck on: only the snout hung there, without eyes, ears and horns
+  Tarantula: { light: true },   // light: on lighter wood, brown on brown was hardly to be seen in lamplight
+  Demon: { size: 0.68, up: 0.6 },   // it hung its head: from the front you saw the top of it
+};
 var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
 function decorDefs() {
   if (DECOR_DEFS) return DECOR_DEFS;
@@ -65387,7 +65408,7 @@ var DECOR_MATS = null;
 function decorMats() {
   if (DECOR_MATS) return DECOR_MATS;
   const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
-  DECOR_MATS = { wood: S(0x7a4e2a), dark: S(0x4a2e18), light: S(0xb5865a), gold: S(0xd8a83a, { metalness: 0.75, roughness: 0.3 }), stone: S(0x9a958c), cloth: S(0x8a2a2a), leaf: S(0x3f8a3a), pot: S(0xb0603a), lamp: S(0xffd27a, { emissive: 0xffb84a, emissiveIntensity: 1.2 }), iron: S(0x3a3a3e, { metalness: 0.6, roughness: 0.45 }) };
+  DECOR_MATS = { wood: S(0x7a4e2a), dark: S(0x4a2e18), light: S(0xb5865a), gold: S(0xd8a83a, { metalness: 0.75, roughness: 0.3 }), brass: S(0xd8a83a, { metalness: 0.2, roughness: 0.5 }), stone: S(0x9a958c), cloth: S(0x8a2a2a), leaf: S(0x3f8a3a), pot: S(0xb0603a), lamp: S(0xffd27a, { emissive: 0xffb84a, emissiveIntensity: 1.2 }), iron: S(0x3a3a3e, { metalness: 0.6, roughness: 0.45 }) };
   return DECOR_MATS;
 }
 function decorBox(g, w, h, d, x, y, z, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; }
@@ -65452,7 +65473,7 @@ function stillTrophy(holder, D, T) {
 }
 function decorTrophyHead(holder, D, p) {
   const CTs = __M["app/view/creature-models.js"].CREATURE_TYPES, T = CTs[D.creature]; if (!T) return;
-  const size = D.gold ? 0.8 : 0.55;
+  const hang = DECOR_HANG[D.creature] || {}, size = D.gold ? 0.8 : hang.size || 0.55;
   const fit = (root, extra = 0) => {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3(); root.traverseVisible((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } } });
@@ -65474,14 +65495,14 @@ function decorTrophyHead(holder, D, p) {
       const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); still(); return;
     }
     const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
-    let hb = bones.find((b) => /^head$/i.test(b.name)) || bones.find((b) => /head/i.test(b.name) && !/head/i.test((b.parent && b.parent.name) || ''));
+    let hb = bones.find((b) => b.name === hang.bone) || bones.find((b) => /^head$/i.test(b.name)) || bones.find((b) => /head/i.test(b.name) && !/head/i.test((b.parent && b.parent.name) || ''));
     if (hb && /front|end/i.test(hb.name) && hb.parent && hb.parent.isBone) hb = hb.parent;
     if (!hb) {   // no bone called head: the highest bone near the middle that still has bones under it
       const bb = new THREE.Box3().setFromObject(root), cx = (bb.min.x + bb.max.x) / 2, w = bb.max.x - bb.min.x; let best = -1e9;
       for (const b of bones) { const v = b.getWorldPosition(new THREE.Vector3()); if (Math.abs(v.x - cx) < w * 0.12 && v.y > best && b.children.some((c) => c.isBone)) { best = v.y; hb = b; } }
     }
     if (hb) { let top = hb; while (top.parent && top.parent.isBone) top = top.parent; if (top !== hb) { top.scale.multiplyScalar(1e-3); hb.scale.multiplyScalar(1e3); } }
-    fit(root);
+    if (hang.up) { const pv = new THREE.Group(); pv.rotation.x = -hang.up; pv.add(root); fit(pv); } else fit(root);
     still();
   }).catch(() => { /* the model didn't load: the plaque stays bare */ });
 }
@@ -65497,9 +65518,9 @@ function decorMesh(p, ghostMat) {
   }
   if (D.creature || (D.id === 'stand' && p.it)) g.userData.alone = true;   // L46: a model is put on it later, so it's drawn by itself
   if (D.creature) {
-    const pl = new THREE.Mesh(new THREE.CylinderGeometry(D.h * 0.42, D.h * 0.45, 0.06, 24), D.gold ? M.gold : M.wood); pl.rotation.x = Math.PI / 2; pl.position.z = 0.03; g.add(pl);
+    const pl = new THREE.Mesh(new THREE.CylinderGeometry(D.h * 0.42, D.h * 0.45, 0.06, 24), D.gold ? M.brass : DECOR_HANG[D.creature]?.light ? M.light : M.wood); pl.rotation.x = Math.PI / 2; pl.position.z = 0.03; g.add(pl);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(D.h * 0.43, 0.025, 6, 28), D.gold ? M.dark : M.gold); rim.position.z = 0.06; g.add(rim);
-    if (D.gold) { const pq = decorBox(g, 0.4, 0.1, 0.02, 0, -D.h * 0.36, 0.07, M.dark); pq.material = M.gold; }
+    if (D.gold) decorBox(g, 0.4, 0.1, 0.02, 0, -D.h * 0.36, 0.07, M.dark);   // L222: the name plate was gold on gold, and a big flat piece of polished gold looks nearly black
     decorTrophyHead(g, D, p);
     return g;
   }
