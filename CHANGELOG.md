@@ -4,7 +4,7 @@ By Levi's Claude, put together by Tim. No rules or prices changed.
 - **With a full backpack** coins can still be taken out of the chest as long as a started stack has room. Whoever puts on a smaller pack is told what went to the chest (L242, [1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).
 - **The help and the building guide** say what the game does now: where stone and fiber come from, a controller's buttons, what a murderer loses, where clothes are sewn, and how pets are let go and ridden (L243, [1503](https://github.com/ChocwitMirk/ChocwitMirk/pull/1503)).
 - Report: about 66,000 random moves with bank, chest, safe pockets and purse, alone and online, with reloads and restarts: nothing lost, nothing doubled ([1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).
-- Checked: @@CHECKED@@
+- Checked: 1563 of 1563 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone or controller, Safari on a Mac, a real graphics card.
 - Rollback revision: `d1d1623b`. Branch `claude/looting-legends-v0.7.554`.
 
