@@ -81,6 +81,13 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
     }
   }
 
+  // L263: a wolf that dies in one blow of a weapon: a hint, once; not for fists, not for a second blow, not for a rat
+  const kill = (kind, first = 0) => { const r = add(kind); if (first) C.sim.hit(r, first, P.x, P.z, { blockArmor: false, by: session }); C.sim.hit(r, 9999, P.x, P.z, { blockArmor: false, by: session }); assert.ok(r.dead); };
+  const hints = () => p.of('sys').filter((m) => /^Put your weapon away to tame a wolf: your fists hit softer\.$/.test(m.text)).length;
+  const { equip } = invOf(ctx, session).L, held = equip.weapon;
+  p.got.length = 0; equip.weapon = null; kill('Wolf'); equip.weapon = 2376; kill('Rat'); kill('Wolf', 3); assert.equal(session.character.data.notices?.tameTip, undefined);
+  kill('Wolf'); kill('Wolf'); await until('the hint', hints); equip.weapon = held;
+  await new Promise((r) => setTimeout(r, 200)); assert.equal(hints(), 1);
   // three follow you, and no more; a new class has its own, and yours are there when you change back
   empty(); await until('none', () => !mine().length);
   change(ctx, [session], () => { const v = invOf(ctx, session); v.L.pets = ['Rat', 'Wolf', 'Sheep'].map((kind, i) => ({ id: `pet${i}`, kind, exp: kind === 'Wolf' ? expForLevel(5) : 0, skill: 12, tries: 3, name: kind === 'Wolf' ? 'Fang' : undefined, hp: 9 })); v.changed(); });
