@@ -14,12 +14,12 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 ## Updates for helpers
 
 <!-- right-now -->
-### Right now (checked December 30, 10:14 AM Eastern)
+### Right now (checked December 30, 10:20 AM Eastern)
 
 **Tim was asked on December 30, 10:13 AM Eastern, to stop handing out jobs, to finish what is under way and to get everything ready for the next lead.** So:
 
 - **Please start nothing new for Looting Legends until the next lead gives it to you.** What you have already begun, finish it, push it and say in your pull request how far it is.
-- **The website has v0.7.559.** v0.7.560 is in its last checks. After that Tim puts in what was already handed in ([1533](https://github.com/ChocwitMirk/ChocwitMirk/pull/1533), [1536](https://github.com/ChocwitMirk/ChocwitMirk/pull/1536)), and then he stops.
+- **The website has v0.7.560** since December 30, 10:20 AM Eastern ([1537](https://github.com/ChocwitMirk/ChocwitMirk/pull/1537)). Next Tim puts in what was handed in before the stop ([1533](https://github.com/ChocwitMirk/ChocwitMirk/pull/1533), [1536](https://github.com/ChocwitMirk/ChocwitMirk/pull/1536)), and then he stops.
 - CM's own server still runs v0.7.513. No build for it was asked for.
 - **For the next lead:** [HANDOVER.md](HANDOVER.md) is your page. Below is where everybody stands, with nothing handed out.
 
