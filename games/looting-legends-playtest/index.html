@@ -18862,7 +18862,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard', 'held'];   // (new ones at the end)
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard', 'held', 'bright', 'great'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
@@ -19223,7 +19223,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, held: s[25] & 4, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, held: s[25] & 4, bright: s[25] & 8, great: s[25] & 16, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -19699,7 +19699,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0) | (a.held ? 4 : 0)] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0) | (a.held ? 4 : 0) | (a.bright ? 8 : 0) | (a.great ? 16 : 0)] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -68992,7 +68992,7 @@ function updateLevels() {
 }
 // v0.7.262 (Freddy): glowing cave plants light the cave round you. A few real lights stand in for all of them: each takes the
 // strongest plant near you that has none yet, fades in there, and fades out before it moves on. Made only on maps with plants.
-const GLOW_N = TOUCH ? 3 : 6;
+const GLOW_N = TOUCH ? 3 : 6, FRIEND_LIGHTS = TOUCH ? 1 : 2, FRIENDS_MOST = TOUCH ? 1 : 3;
 const { streetLamps, fireLight, lampLevel, lampGlows } = __M["app/view/street-lamps.js"], { safeSigns } = __M["app/view/safe-signs.js"];
 let signView = null, signWorld = null;
 let glowPool = [], glowWorld = null, glowAt = 0, glowLamps = [], lampView = null, lampsLit = 0, glowFires = 0;
@@ -69049,12 +69049,14 @@ function updateGlowLights(dt) {
   signView?.update(lampsLit);
   lampView?.update(lampsLit * (1 - (sky.cave || 0)), scene.fog ? scene.fog.far : 60);
   const lg = libGlow(), list = [...(world.glowLights || []), ...lg, ...glowLamps];
+  const few = ONLINE ? FRIEND_LIGHTS : 0;   // L185: online every map has a light or two for the orbs of others, made with the map: one made later would stop the game for a moment
   if (glowWorld !== world) {
     glowWorld = world; glowAt = 0;
     for (const l of glowPool) scene.remove(l.light);
-    glowPool = list.length || areaKey === 'island' ? Array.from({ length: Math.min(GLOW_N, list.length + (areaKey === 'island' && !fires ? 1 : 0)) }, () => { const light = new THREE.PointLight(0xffffff, 0, 10, 1.7); scene.add(light); return { light, at: null, want: null }; }) : [];
+    glowPool = list.length || few || areaKey === 'island' ? Array.from({ length: Math.min(GLOW_N, Math.max(few, list.length + (areaKey === 'island' && !fires ? 1 : 0))) }, () => { const light = new THREE.PointLight(0xffffff, 0, 10, 1.7); scene.add(light); return { light, at: null, want: null }; }) : [];
   }
   if (!glowPool.length) return;
+  for (const g of friendLights()) list.push(g);
   glowAt -= dt;
   if (glowAt <= 0) {
     glowAt = 0.2;
@@ -69063,17 +69065,18 @@ function updateGlowLights(dt) {
     for (const g of list) {
       if (g.lamp && lampsLit < 0.01) continue;
       // they reach far now, and light goes through the ground: nothing from a street into the cave under it, or up from there
-      if (g.k && Math.abs(g.y - P.y) > 6 && (g.deep ??= deep(g.x, g.y, g.z)) !== below) continue;
+      if (g.k && Math.abs(g.y - P.y) > 6 && (g.who ? deep(g.x, g.y, g.z) : (g.deep ??= deep(g.x, g.y, g.z))) !== below) continue;
       const d = Math.hypot(g.x - P.x, (g.y - P.y - 1) * 1.4, g.z - P.z); if (d < 34) near.push([g, g.p / (2 + d * d * 0.12) * (glowPool.some((l) => l.want === g) ? 1.35 : 1)]);
     }
     near.sort((a, b) => b[1] - a[1]);
     const take = [];
-    for (const [g] of near) { if (take.length >= glowPool.length) break; if (!take.some((q) => Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z) < Math.min(2.6, (q.d + g.d) * 0.15))) take.push(g); }
+    for (const [g] of near) { if (take.length >= glowPool.length) break; if (g.who && take.filter((q) => q.who).length >= FRIENDS_MOST) continue; if (!take.some((q) => Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z) < Math.min(2.6, (q.d + g.d) * 0.15))) take.push(g); }
     for (const l of glowPool) if (l.want && !take.includes(l.want)) l.want = null;
     for (const g of take) if (!glowPool.some((l) => l.want === g)) { const l = glowPool.find((q) => !q.want); if (l) l.want = g; }
   }
   for (const l of glowPool) {
     const L = l.light;
+    if (l.at && l.at.who) { L.position.set(l.at.x, l.at.y, l.at.z); if (l.at === l.want) { L.distance = l.at.d; L.decay = l.at.k; } }   // L185: it goes where they go
     if (l.at !== l.want) { L.intensity -= L.intensity * Math.min(1, dt * 5) + dt * 0.6; if (L.intensity <= 0.05) { L.intensity = 0; l.at = l.want; if (l.at) { L.position.set(l.at.x, l.at.y + (l.at.up || 0), l.at.z); L.color.setHex(l.at.c); L.distance = l.at.d; L.decay = l.at.k || 1.7; } } }
     else if (l.at) L.intensity += (l.at.p * (l.at.lamp ? lampsLit : 1) - L.intensity) * Math.min(1, dt * 3);
   }
@@ -69097,6 +69100,21 @@ function updateMagicLight(dt) {
 // v0.7.223 (Freddy): "magic light spells should show a small glowing orb above their head that gets smaller depending the
 // amount of light time you have left". Any spell with a light buff; other players' orbs too. Not real lights (no PointLight).
 function lightLeft() { const b = buff('light'); return b && !health.dead ? Math.max(0, Math.min(1, (b.until - performance.now() / 1000) / (b.dur || 180))) : 0; }
+// L185 (Q72): which light spell of ours is on, for the others: 0 Practice Light, 1 Light, 2 Great Light
+const LIGHT_SPELLS = ['practiseLight', 'light', 'greatLight'];
+function lightKind() { const b = buff('light'); return b && !health.dead ? Math.max(0, LIGHT_SPELLS.findIndex((id) => SPELLS[id].name === b.name)) : 0; }
+/** The orbs of others light our screen too, with the few lights that street lamps and glowing plants share (updateGlowLights): the nearest and
+ *  strongest get one, at most FRIENDS_MOST, so a crowd doesn't put the street lamps out. It costs no light more. An older page doesn't say which spell it was, and counts as Practice Light */
+function friendLights() {
+  const out = [];
+  for (const rp of net.remotes.values()) {
+    if (!rp.lightOrb || !rp.lightOrb.visible) continue;
+    const last = rp.buf[rp.buf.length - 1], left = (last && !rp.dead && +last.s[15]) || 0; if (!(left > 0)) continue;
+    const kind = last.s[25] & 16 ? 2 : last.s[25] & 8 ? 1 : 0, b = SPELLS[LIGHT_SPELLS[kind]].buff, at = rp.view.root.position;
+    out.push(Object.assign(rp.orbGlow ||= { who: rp, c: 0xfff0c8 }, { x: at.x, y: at.y + 3, z: at.z, d: b.radius, k: b.fade || 1.4, p: (b.power || 40) * Math.min(1, left * b.duration / 10) }));
+  }
+  return out;
+}
 function makeLightOrb() {
   const g = new THREE.Group(); g.name = 'light-orb';
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfffbe6, toneMapped: false }));
@@ -69790,7 +69808,7 @@ net = new (ONLINE ? ServerNet : Net)({
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
   level: () => inv.level,
-  shields: () => shieldsUp() | (buff('paralyze') ? 4 : 0),   // F84: and our magic shield. F107: 4 is held by Paralyze
+  shields: () => shieldsUp() | (buff('paralyze') ? 4 : 0) | lightKind() * 8,   // F84: and our magic shield. F107: 4 is held by Paralyze. L185: 8 Light, 16 Great Light
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   personOnSlope: (v, s, dt, on) => creatures.personOnSlope(v, s, dt, on),
