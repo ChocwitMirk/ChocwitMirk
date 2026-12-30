@@ -13,7 +13,7 @@ import { change, inventoryOf } from '../src/inventory.mjs';
 import { reward } from '../src/combat.mjs';
 import { place } from '../src/players.mjs';
 import { asClass } from './as-class.mjs';
-import { ISLE, plot, settle } from './settled.mjs';
+import { ISLE, keepAtChest, plot, settle } from './settled.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, fn, n = 1000) { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await sleep(20); } throw new Error('never happened: ' + what); }
@@ -56,18 +56,11 @@ async function party(lead, ...others) {
 const hold = (ctx, raiders) => { for (const r of raiders) ctx.creatures.get(ISLE).sim.stun(r, 600); };
 const letGo = (r) => { r.stunUntil = r.atkT = 0; r.stunStars = null; };
 
-/** thieves are put beside the chest until each has stolen something. They were on their way already, so they forget where they were
- *  going; and they are put back there now and then, less and less often: on a busy computer a blow can take longer than the time between */
+/** thieves are put beside the chest until each has stolen something */
 async function atChest(what, at, ...thieves) {
-  let placed = 0, every = 2000;
   for (const r of thieves) letGo(r);
-  await until(what, () => {
-    if (Date.now() - placed > every) {
-      placed = Date.now(); every *= 1.5;
-      for (const r of thieves) if (!r.carrying) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0, aggro: false });
-    }
-    return thieves.every((r) => r.carrying);
-  });
+  const step = keepAtChest(at, () => thieves);
+  await until(what, () => { step(); return thieves.every((r) => r.carrying); });
 }
 
 test('friends in one house: the party there and whoever owns a piece of it get the raid too; others don\'t', { timeout: 90000 }, async (t) => {

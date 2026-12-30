@@ -23,7 +23,7 @@ import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
 import { messages as people, npcsIn } from '../src/npcs.mjs';
 import { messages as doors, place, wakeSpot } from '../src/players.mjs';
-import { ISLE, raidsOn } from './settled.mjs';
+import { ISLE, besideChest, keepAtChest, raidsOn } from './settled.mjs';
 import { boatTrip } from '../src/quests.mjs';
 import { messages as magic } from '../src/spells.mjs';
 
@@ -128,7 +128,7 @@ function act(ctx, s, what, W) {
     if (!live) { if (!pending) ctx.raids.start(s, 'goblin'); else pending.at = 0; return; }
     for (const r of live.list) {
       if (r.dead) continue;
-      if (!r.carrying) Object.assign(r, { x: W.chest.x + 0.6, y: W.chest.y, z: W.chest.z, bumped: null, breach: null });
+      if (!r.carrying) besideChest(r, W.chest);
       else { C.sim.hit(r, 1e6, r.x, r.z, { by: s, blockArmor: false }); reward(ctx, s, r, {}); W.bodies.push([s, r, r.loot.findIndex((l) => l.taken)]); }
     }
   }
@@ -276,7 +276,8 @@ else {
     place(ctx, s, { area: ISLE, ...ctx.world.standSpot(ISLE, chest.x + 8, chest.z) });
     const thief = await until('raiders', () => ctx.raids.of(s).live?.list[0]);
     const thieves = () => ctx.raids.of(s).live?.list.filter((r) => r.carrying) || [];
-    await until('they stole', () => { if (thieves().length < 2) for (const r of ctx.raids.of(s).live?.list || []) if (!r.carrying) Object.assign(r, { x: chest.x + 0.6, y: chest.y, z: chest.z, bumped: null, breach: null }); return thieves().length >= 2; });
+    const atChest = keepAtChest(chest, () => ctx.raids.of(s).live?.list || []);
+    await until('they stole', () => { if (thieves().length < 2) atChest(); return thieves().length >= 2; });
     assert.ok(thief);
     after = await crash(); her = await enter(after.ctx, 'anna');
     await until('it is back', () => her.got.some((m) => /back in your chest/.test(m.text)));
@@ -288,7 +289,8 @@ else {
     after.ctx.raids.start(her, 'goblin'); after.ctx.raids.of(her).pending.at = 0;
     place(after.ctx, her, { area: ISLE, ...after.ctx.world.standSpot(ISLE, chest.x + 8, chest.z) });
     const robber = await until('another raid', () => after.ctx.raids.of(her).live?.list[0]);
-    await until('it stole', () => { if (!robber.carrying) Object.assign(robber, { x: chest.x + 0.6, y: chest.y, z: chest.z, bumped: null, breach: null }); return robber.carrying; });
+    const itAtChest = keepAtChest(chest, () => [robber]);
+    await until('it stole', () => { itAtChest(); return robber.carrying; });
     assert.deepEqual(her.character.data.inv.chest, []);
     after.ctx.stopping = true; her.close(); await after.stop();
     after = await after.again(); her = await enter(after.ctx, 'anna');
