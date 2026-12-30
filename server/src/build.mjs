@@ -158,7 +158,7 @@ class Area {
     for (const q of gone) this.b.removePiece(q);
     this.lower([...gone]);
     const more = gone.size - 1;
-    othersLost(this.ctx, gone, p.owner);
+    othersLost(this.ctx, gone, p.owner); fellAway(this.ctx, this.key, gone, /never repaired/.test(why));
     players.get(p.owner)?.send({ t: 'sys', kind: 'warn', text: `Your ${nameOf(p)} ${why === 'smashed' ? 'was smashed' : why}${more ? `, and ${more} more piece${more > 1 ? 's' : ''} fell with it` : ''}.` });
   }
 
@@ -230,6 +230,23 @@ function othersLost(ctx, gone, owner) {
   const lost = new Map();
   for (const q of gone) if (q.owner !== owner) lost.set(q.owner, (lost.get(q.owner) || 0) + 1);
   for (const [who, n] of lost) ctx.players.get(who)?.send({ t: 'sys', kind: 'warn', text: `${n} of your building pieces fell: what held ${n > 1 ? 'them' : 'it'} up is gone.` });
+}
+
+/** L233: whose pieces came down while they were away hears it when they are back. A house on the Home Island is gone after two days without repairs, and nobody said a word */
+const AWAY = 'build.fell';         // server_kv: { character id: { area: [pieces, of them worn out] } }
+function fellAway(ctx, area, gone, worn) {
+  const all = [...gone].filter((q) => q.owner && !ctx.players.has(q.owner)); if (!all.length) return;
+  const list = ctx.db.kv.get(AWAY, {});
+  for (const q of all) { const n = ((list[q.owner] ??= {})[area] ??= [0, 0]); n[0]++; if (worn) n[1]++; }
+  ctx.db.kv.set(AWAY, list);
+}
+function tellFell(ctx, session) {
+  const list = ctx.db.kv.get(AWAY, {}), mine = list[session.character.id]; if (!mine) return;
+  delete list[session.character.id]; ctx.db.kv.set(AWAY, list);
+  for (const [area, [n, worn]] of Object.entries(mine)) {
+    const why = worn * 2 >= n ? 'wore out and fell down. Without repairs that takes a day and a half' + (area === 'island' ? ", but nothing wears out on Settler's Isle, your later home" : '') : n > 1 ? 'were destroyed' : 'was destroyed';
+    session.send({ t: 'sys', kind: 'warn', text: `While you were away, ${n} of your building pieces on ${ctx.world.get(area)?.name ?? 'an island'} ${why}.` });
+  }
 }
 
 const NAMES = { tri: 'triangle foundation', window: 'window wall', triceil: 'triangle ceiling', stairs: 'staircase', roof: 'sloped roof', gate: 'fence gate', sleepbag: 'sleeping bag' };
@@ -351,7 +368,9 @@ function piece(session, msg, ctx) {
   if (!q) throw new Refuse('That is not there any more.');
   const door = msg.op === 'open' || msg.op === 'close', me = session.character.id;
   if (msg.op === 'sleep') return sleep(ctx, session, q);
-  if (q.owner !== me && !(door && A.opens(q, me))) throw new Refuse(door ? 'That door belongs to someone else. Only they and their party can use it.' : 'That belongs to someone else.');
+  // L233: from inside anybody gets out: a friend who slept here was shut in when the owner came back and the party was long over
+  const out = msg.op === 'open' && q.owner !== me && !!ctx.buildings.indoors(session.area, P);
+  if (q.owner !== me && !(door && (out || A.opens(q, me)))) throw new Refuse(door ? 'That door belongs to someone else. Only they and their party can use it.' : 'That belongs to someone else.');
   if (flat(q, P) > (door ? DOOR_REACH : REACH) || Math.abs(q.y - P.y) > (door ? 2 : 12)) throw new Refuse('Go closer first.');
   if (door) return swing(ctx, A, q, msg.op === 'open');
   A.b.inv = inv;
@@ -521,7 +540,13 @@ export function start(ctx) {
     damage(area, id, dmg, how = {}) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return p ? A.b.damage(p, dmg, how) : 0; },
     near: (area, pos, metres = 3) => areaOf(ctx, area)?.b.nearestPiece(pos.x, pos.z, metres, null, pos.y) ?? null,
     bed: (area, characterId) => areaOf(ctx, area)?.b.pieces.filter((p) => p.owner === characterId && isBed(p)).reduce((a, p) => (a && (a.home || 0) > (p.home || 0) ? a : p), null) ?? null,
-    bedNear: (area, { x, y, z }) => areaOf(ctx, area)?.b.pieces.find((p) => isBed(p) && !p.dead && Math.hypot(p.x - x, p.z - z) < 3 && Math.abs((p.y || 0) - y) < 2.5) ?? null,   // anyone's, to sleep in
+    /** the bed to sleep in, anyone's: the nearest one that is free, or else the nearest, with `taken` (L233: two friends lay across each other in one, with another free) */
+    bedNear(area, { x, y, z }) {
+      const far = (p) => Math.hypot(p.x - x, p.z - z), beds = (areaOf(ctx, area)?.b.pieces ?? []).filter((p) => isBed(p) && !p.dead && far(p) < 3 && Math.abs((p.y || 0) - y) < 2.5).sort((p, q) => far(p) - far(q));
+      if (!beds.length) return null;
+      const lie = ctx.db.sleepers.forArea(area), free = beds.find((p) => !lie.some((r) => flat(r, p) < 0.5 && Math.abs(r.y - (p.y || 0)) < 1));
+      return free ?? { kind: beds[0].kind, x: beds[0].x, y: beds[0].y, z: beds[0].z, taken: true };
+    },
     noFarm(area, x, z, who) {   // why this character can't dig there, or null
       const b = areaOf(ctx, area)?.b;
       if (!b) return "You can't farm in this area.";
@@ -564,6 +589,7 @@ export function start(ctx) {
     },   // everything standing in an area (hq.mjs: Old Hester's tasks)
   };
   ctx.on('save', () => ctx.db.transaction(() => { ctx.db.kv.set('build.clock', clock()); for (const A of areas.values()) A.saveHits(); }));
+  ctx.on('player:enter', (session) => tellFell(ctx, session));
   if (n) ctx.log.info(`buildings: ${n} pieces standing`);
 }
 
