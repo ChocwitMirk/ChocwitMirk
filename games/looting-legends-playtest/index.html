@@ -24704,7 +24704,8 @@ const TOWN_HUNTS = {
     name: 'The Rotworm Cave', word: 'rotworms', until: 25, task: 'slay the rotworms on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 16, exp: 3500, gold: 350,
     area: 'newisland', x: -545.7, z: 140.6, by: [
       { x: -226, z: -22, name: 'the pyramid bazaar', from: [-160, 309, -400, 400] }, { x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-480, -160, -170, 400] },
-      { x: -510, z: -232, name: 'the north-west shore', from: [-502, -160, -400, -170] }],
+      { x: -510, z: -232, name: 'the north-west shore', from: [-502, -160, -400, -170] },
+      { x: -536, z: -192, name: 'the west coast', from: [-560, -502, -400, -195] }],   // L238: straight south from the corner is past the mouth of the scarabs' tomb
     hunt: [['Rotworm', 'rotworms', 30]],
     early: 'Feel the ground tremble? Rotworms, digging in the south-west. Come back at level 16, and I\'ll send you down to them.',
     ask: 'Rotworms are eating their way under the southern sands. Kill 30 of them before my towers sink. Will you go?',
@@ -66276,6 +66277,7 @@ function seaWay(to) {
   const P = ctrl.pos;
   // P13: from Kyra's south-west the straight way east leads past the dragons, so back round the north
   if (areaKey === 'newisland' && to.x > -300 && to.x < 309 && P.x < -240 && to.z > -170) {
+    if (P.z > -183 && P.x < -515) return { x: -536, z: -192, name: 'the west coast' };   // L238: not past the scarabs' tomb
     if (P.z > -225 && (P.x < -515 || P.x < -480 && P.z > -150 && P.y > -3)) return { x: -510, z: -232, name: 'the north-west shore' };
     if (P.z < -170) return { x: -214, z: -196, name: 'the rat cave, north of the bazaar' };
   }
@@ -66337,7 +66339,7 @@ function stepWay(task) {
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   const by = to && seaWay(to);
-  if (by) return `, first to ${by.name}, ${way(by, wayTo)}`;
+  if (by) { const text = way(by, wayTo); return ctrl.pos.y < -5 ? `, ${text}` : `, first to ${by.name}, ${text}`; }   // L238: in the rotworm cave it said "first to the north-west shore, up out of this cave first"
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${way(to)}` : `, ${way(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu

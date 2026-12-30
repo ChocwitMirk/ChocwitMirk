@@ -257,7 +257,10 @@ test('P13: the box leads round the north to the rotworm cave and back, wide of e
   const go = (from, task, to) => { const names = []; let p = from; for (let i = 0; i < 6; i++) { const m = box('newisland', 'rotworms', task, p.x, p.z).match(/(-?[\d.]+),(-?[\d.]+)$/); assert.ok(m, `${p.x}, ${p.z}`); const q = { x: +m[1], z: +m[2] }; names.push(`${q.x},${q.z}`);
     const L = Math.hypot(q.x - p.x, q.z - p.z); for (let d = 0; d <= L; d += 2) for (const s of dragons) assert.ok(Math.hypot(p.x + (q.x - p.x) * d / L - s.pos[0], p.z + (q.z - p.z) * d / L - s.pos[2]) > 60, `a dragon ${s.pos}`);
     p = q; if (Math.hypot(p.x - to.x, p.z - to.z) < 1) return names; } assert.fail(names.join(' ')); };
-  assert.deepEqual(go(who, 'Hunt · rotworms 0/30', Q), ['-214,-196', '-510,-232', '-545.7,140.6']); assert.deepEqual(go({ x: -546, z: 142 }, `Next: back to ${ANHUR}`, who), ['-510,-232', '-214,-196', '-252,-17']);
+  assert.deepEqual(go(who, 'Hunt · rotworms 0/30', Q), ['-214,-196', '-510,-232', '-536,-192', '-545.7,140.6']); assert.deepEqual(go({ x: -546, z: 142 }, `Next: back to ${ANHUR}`, who), ['-536,-192', '-510,-232', '-214,-196', '-252,-17']);
+  // L238: straight south from the corner was right past the mouth of the scarabs' tomb, and one hits a level 16 for 30
+  const T = H.TOWN_HUNTS.scarabs, legs = [[-510, -232], [-536, -192], [Q.x, Q.z]]; for (let i = 0; i < 2; i++) for (let k = 0; k <= 1; k += 0.01) assert.ok(Math.hypot(legs[i][0] + (legs[i + 1][0] - legs[i][0]) * k - T.x, legs[i][1] + (legs[i + 1][1] - legs[i][1]) * k - T.z) > 20, 'wide of the tomb');
+  assert.ok(A.world.terrainHeight(-536, -192) > 0.5, 'dry land');
   assert.equal(go({ x: 62, z: 237 }, 'Hunt · rotworms 0/30', Q)[0], '-226,-22', 'from the harbour by the bazaar'); assert.equal(box('newisland', 'rotworms', 'Hunt · rotworms 0/30', -540, 120, -7), '', 'in the cave');
   assert.equal(box('lootalulu', 'desert', 'Hunt · scorpions 0/15', 405, 95), ' · 262,135'); assert.equal(box('lootalulu', 'desert', 'Hunt · scorpions 0/15', 270, 112), '', 'there');
 });
