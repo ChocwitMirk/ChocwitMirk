@@ -3,7 +3,7 @@ By Levi's Claude, put together by Tim. Looks and buttons only (L229, [1475](http
 - **On an iPad** "Tap to chat" and the last lines of the chat no longer lie under the thumb that walks. The row of building pieces is wider, and its hint no longer lies over "Talk to" and "Open".
 - **The clothes window** stands beside the backpack instead of over it, on computers too, and its colors and buttons are bigger, on phones too.
 - **After dying**, who killed you stands below "You died", not across it.
-- Checked: @@CHECKED@@
+- Checked: 1504 of 1504 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real iPad or phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `fa724ee4`. Branch `claude/looting-legends-v0.7.548`.
 
