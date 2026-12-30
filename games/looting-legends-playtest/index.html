@@ -7677,15 +7677,17 @@ class Inventory {
     return this.equipFromBag(i);
   }
   // fullness from food (Tibia: each food adds regeneration time; you can't go past 20 minutes: "You are full.")
-  fullSeconds() { return Math.max(0, ((this.L.fullUntil || 0) - Date.now()) / 1000); }
+  /** the clock that times in here go by. Online the server's (L262): a computer whose own clock is wrong showed no food, no skull and full chests that were empty */
+  now() { return Date.now(); }
+  fullSeconds() { return Math.max(0, ((this.L.fullUntil || 0) - this.now()) / 1000); }
   /** F196: how much longer cooked food lasts, and the health food gives every 6 seconds */
-  cookedSeconds() { return Math.max(0, Math.min(this.fullSeconds(), ((this.L.cookedUntil || 0) - Date.now()) / 1000)); }
+  cookedSeconds() { return Math.max(0, Math.min(this.fullSeconds(), ((this.L.cookedUntil || 0) - this.now()) / 1000)); }
   fedHeal() { return this.cookedSeconds() > 0 ? 2 : 1; }
   eatFood(it) {
     const add = foodSeconds(it), left = this.fullSeconds();
     if (left + add > FULL_MAX) return false;
-    if (COOKED.has(it.id)) this.L.cookedUntil = Date.now() + (this.cookedSeconds() + add) * 1000;   // F196: the cooked part goes first
-    this.L.fullUntil = Date.now() + (left + add) * 1000;
+    if (COOKED.has(it.id)) this.L.cookedUntil = this.now() + (this.cookedSeconds() + add) * 1000;   // F196: the cooked part goes first
+    this.L.fullUntil = this.now() + (left + add) * 1000;
     this.changed(); return true;
   }
   unequip(slot) {
@@ -68901,7 +68903,7 @@ function placeKazChests() {
   for (const c of kazChests) { if (c.model.parent) c.model.parent.remove(c.model); const i = world.boxes.indexOf(c.box); if (i >= 0) world.boxes.splice(i, 1); }
   kazChests = [];
   if (areaKey !== 'lootalulu' || !world.caves || !inv.L) return;
-  const now = Date.now(), S = kazState();
+  const now = inv.now(), S = kazState();
   for (const [key, level, tier, n, , spots] of KAZ_CHESTS) {
     const due = (S[key] = (S[key] || []).slice(0, n)); while (due.length < n) due.push(0);
     const free = spots.slice().sort(() => Math.random() - 0.5);
@@ -68945,7 +68947,7 @@ function openKazChest(c) {
   hud.toast(`The chest holds ${L.gold} gold${got.length ? ', ' + got.join(', ') : ''}!`, 3);
   // it's taken: another one turns up somewhere else on this level later
   const def = KAZ_CHESTS.find((k) => k[0] === c.key), S = kazState();
-  S[c.key] = S[c.key] || []; S[c.key][c.slot] = Date.now() + def[4] * 60000; inv.changed();
+  S[c.key] = S[c.key] || []; S[c.key][c.slot] = inv.now() + def[4] * 60000; inv.changed();
   if (c.model.parent) c.model.parent.remove(c.model);
   const i = world.boxes.indexOf(c.box); if (i >= 0) world.boxes.splice(i, 1); world._grid = null;
   kazChests.splice(kazChests.indexOf(c), 1);
@@ -68956,7 +68958,7 @@ let kazChestT = 0;
 function updateKazChests(dt) {
   if (areaKey !== 'lootalulu' || !inv.L || (kazChestT -= dt) > 0) return;
   kazChestT = 5;
-  const now = Date.now(), S = kazState(), P = ctrl.pos;
+  const now = inv.now(), S = kazState(), P = ctrl.pos;
   for (const [key, level, tier, n, , spots] of KAZ_CHESTS) {
     for (let slot = 0; slot < n; slot++) {
       if (((S[key] || [])[slot] || 0) > now || kazChests.some((c) => c.key === key && c.slot === slot)) continue;
@@ -70263,7 +70265,7 @@ if (ONLINE) {
   };
   net.ctx.arrive = async (w, first) => {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
-    if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
+    if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; inv.now = () => Date.now() + ahead * 1000; }      // everyone sees the same sun and rain
     if (first) {
       notices = { ...d.notices }; const before = joinKeep(); if (before) notices[JOIN_WAITS] = before;   // L202
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
@@ -70762,7 +70764,7 @@ if (ONLINE) {
   // the beacon: your body is where the server says you last fell
   { const mine = myGraves; myGraves = (area = areaKey) => {
     const B = inv.L.body, out = mine(area);
-    if (B && B.area === area && Date.now() < B.time + CORPSE_CONFIG.decayMs && !out.some((g) => Math.hypot(g.x - B.x, g.z - B.z) < 3)) out.push({ x: B.x, y: B.y, z: B.z, time: B.time, area });
+    if (B && B.area === area && inv.now() < B.time + CORPSE_CONFIG.decayMs && !out.some((g) => Math.hypot(g.x - B.x, g.z - B.z) < 3)) out.push({ x: B.x, y: B.y, z: B.z, time: B.time, area });
     return out.sort((a, b) => b.time - a.time);
   };
   myNewestGrave = () => (inv.L.body && myGraves(inv.L.body.area)[0]) || null; }
