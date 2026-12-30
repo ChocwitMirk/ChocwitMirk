@@ -1500,11 +1500,11 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   <button class="tb" id="t-attack" aria-label="Attack">Slash</button>
   <button class="tb" id="t-spell" aria-label="Attack spell">Spell</button>
   <button class="tb" id="t-heal" aria-label="Healing spell">Heal</button>
-  <button class="tb" id="t-rune" aria-label="Use rune">Rune</button>
+  <button class="tb" id="t-rune" aria-label="Use rune" hidden>Rune</button>
   <button class="tb" id="t-block" aria-label="Block" hidden>Block</button>
   <button class="tb" id="t-pet" aria-label="Pet orders" hidden>🐾</button>
   <button class="tb" id="t-inv" aria-label="Inventory">🎒</button>
-  <button class="tb" id="t-runenext" aria-label="Next rune">▸</button>
+  <button class="tb" id="t-runenext" aria-label="Next rune" hidden>▸</button>
   <button class="tb" id="t-jump" aria-label="Jump">Jump</button>
 </div>
 <div id="menu" hidden></div>
@@ -53735,7 +53735,7 @@ const TOUCH_HELP = [
   ['Left side', 'put your thumb down and slide it to walk'], ['Right side', 'slide to look round; two fingers bring the camera closer or farther'],
   ['Run', 'tap to run, until you let go of the stick'], ['Jump', 'tap; hold it to jump higher'], ['Roll', 'dodge'], ['Slash', 'attack; hold it for a heavy attack, or to draw a bow'],
   ['Block', 'hold it to block; it shows when you carry a shield or a two-handed weapon'],
-  ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
+  ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one. They show from your first rune on'],
   ['Hold Spell, Heal or Rune', 'choose another spell or rune, a potion or a callout'],
   ['🐾', 'orders for your pets, or for the one you look at; it shows while you have a pet that can hear you, or one that waits in another area'],
   ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
@@ -59419,13 +59419,14 @@ function blockKind() {
   if (sh && sh.weaponType === 'shield') return 'shield';
   return /2$/.test(fighter.meleeKind()) ? 'weapon' : '';
 }
-const blockBtn = document.getElementById('t-block'), petBtn = document.getElementById('t-pet');
+const blockBtn = document.getElementById('t-block'), petBtn = document.getElementById('t-pet'), runeBtns = ['t-rune', 't-runenext'].map((id) => document.getElementById(id));
 function updateBlock(f) {
   const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
   if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while you have pets to call
     if (blockBtn.hidden !== !kind) blockBtn.hidden = !kind;
     const none = !petsToCall(); if (petBtn.hidden !== none) petBtn.hidden = none;
+    if (runeBtns[0].hidden !== !hadRune()) for (const b of runeBtns) b.hidden = !hadRune();   // L256 (Tim's yes): from your first rune on
   }
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
