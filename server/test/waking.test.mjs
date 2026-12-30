@@ -36,7 +36,7 @@ test('in a temple nobody can be attacked, nor attack from it, and whoever just a
     const T = Z.nearestTemple(area, x, z), s = world.standSpot(area, T.x, T.z, { y: T.y, maxR: 5, allowRoof: true });
     assert.equal(T.town, town); assert.ok(Math.abs(s.y - y) < 1.5 && Math.hypot(s.x - x, s.z - z) < 5, `${town}: you wake up before the statue`);
     assert.match(Z.protectedAt(area, s).name, /temple/); assert.ok(!world.blocked(area, s.x, s.y + 0.05, s.z, { r: 0.3 }), town);
-    const far = { x: x + 12, y, z }; for (const [a, b] of [[s, far], [far, s], [s, s]]) if (!Z.PEACEFUL.has(area)) assert.match(spared(ctx, who(1, area, a), who(2, area, b)), /protection zone/, town);
+    const far = { x: x + 12, y, z }; for (const [a, b] of [[s, far], [far, s], [s, s]]) if (!Z.PEACEFUL.has(area)) assert.match(spared(ctx, who(1, area, a), who(2, area, b)), /safe zone/, town);
     assert.equal(Z.protectedAt(area, { ...s, y: y + 9 }), null, 'not on the floor above');
   }
   const t = Z.TEMPLES.newisland[0], at = (dz) => ({ x: t[1], y: world.get('newisland').world.surfaceAt(t[1], t[3] - dz, t[2] + 1).h, z: t[3] - dz });
@@ -101,8 +101,8 @@ test('nobody but you and your party gets into it, and nobody is hurt in it', asy
   assert.equal(go(a, out, into), null, 'the owner'); assert.equal(go(b, out, into), 'zone', 'a stranger, though the doorway is open');
   assert.equal(go(b, into, out), null, 'out of it anybody may go');
   ctx.party.friends = [a.character.id, b.character.id]; assert.equal(go(b, out, into), null, 'their party'); 
-  a.pos = { yaw: 0, ...P(0, 0) }; b.pos = { yaw: 0, ...P(0, -2.5) }; assert.match(spared(ctx, b, a), /protection zone/, 'with friendly fire on too');
-  ctx.party.friends = []; assert.match(spared(ctx, b, a), /protection zone/); assert.match(spared(ctx, a, b), /protection zone/, 'nor out of it');
+  a.pos = { yaw: 0, ...P(0, 0) }; b.pos = { yaw: 0, ...P(0, -2.5) }; assert.match(spared(ctx, b, a), /safe zone/, 'with friendly fire on too');
+  ctx.party.friends = []; assert.match(spared(ctx, b, a), /safe zone/); assert.match(spared(ctx, a, b), /safe zone/, 'nor out of it');
   a.pos = { yaw: 0, ...P(4, -2.5) }; assert.equal(spared(ctx, b, a), null, 'outside the rules are as always');
   assert.equal(safeToSleep(ctx, area, P(0, 0), 20), true); assert.equal(safeToSleep(ctx, area, P(0, -2.5), 20), false);
   a.pzLock = true; assert.equal(go(a, out, into), 'zone', 'not even its owner for a minute after attacking somebody'); a.pzLock = false;

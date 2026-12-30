@@ -53,7 +53,7 @@ test('utility spells: levitate lifts you, the rope and Hunter\'s Eye are taken',
     W.boxes.splice(W.boxes.indexOf(wall), 1); W._grid = null;
     assert.equal(go(1.2), null, 'without the wall you float there'); }
   p.send({ t: 'cast', spell: 'levitate' });
-  await until('once at a time', () => sys(/already levitating|exhausted/i));
+  await until('once at a time', () => sys(/already levitating|too soon/i));
   // Hunter's Eye needs rank 3 in the tree
   const eye = Object.entries(ctx.game['app/data/spells.js'].SPELLS).find(([, s]) => s.utility === 'huntEye')[0];
   session.magic = { cd: {}, group: {} };

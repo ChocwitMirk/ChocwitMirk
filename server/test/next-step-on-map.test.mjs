@@ -12,11 +12,11 @@ const cut = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); asser
 const MATES = [{ name: 'Harbourmaster Tobias', x: -84, z: 266 }, { name: 'First Mate Gully', x: 62, z: 237 }];
 
 /** what the box says and where the mark stands, worked out as the game does it once a second */
-function box(task, { area = 'newisland', x = 0, z = 0, y = 5, level = 23, cls = 'knight', tride = null, list = [MATES[area === 'newisland' ? 1 : 0]] } = {}) {
+function box(task, { area = 'newisland', x = 0, z = 0, y = 5, level = 23, cls = 'knight', done = [], tride = null, list = [MATES[area === 'newisland' ? 1 : 0]] } = {}) {
   const way = cut('let wayPin = null', '/** the very first steps'), steps = cut('const ROUND_MOUNTAIN = ', 'function mainlandStep() {');
   const frame = cut('wayPin = null; homeTask = mainlandStep();', '/* F226: on the t').replace(/;?\s*$/, ';');
   return new Function('ctrl', 'npcs', 'areaKey', 'TRAINERS', 'compass', 'inv', 'classKey', 'freeHunt', 'townHuntPlace', 'kitno', 'tride', 'mainlandStep', `${way}\n${steps}\nlet homeTask = ''; ${frame} return { says: homeTask, pin: stepPin };`)(
-    { pos: { x, y, z } }, { list }, area, [], () => 'north', { level }, () => cls, freeHunt, () => null, { prey: () => 'rat' }, tride, () => task);
+    { pos: { x, y, z } }, { list }, area, [], () => 'north', { level, data: { townHunts: Object.fromEntries(done.map((id) => [id, { s: 2, k: {} }])) } }, () => cls, freeHunt, () => null, { prey: () => 'rat' }, tride, () => task);
 }
 
 test('the mark stands where the box sends you: at the person, at the next boat, at the ship to the other island', () => {
@@ -46,10 +46,19 @@ test('with no quest open the box says what to hunt at your level, and the mark g
   assert.match(box("Settler's Isle is your home", { level: 70 }).says, /home\. Hunt scarabs/); assert.equal(box("Settler's Isle is your home", { level: 70, area: 'homestead' }).says, "Settler's Isle is your home");
 });
 
+test('from level 16 the box names the rotworms, with a warning, once their hunt for Anhur is done', () => {   // L247
+  const at = (level, o) => box('Next: reach level 20', { level, done: ['rotworms'], x: 71, z: 226, ...o }), says = (level, o) => at(level, o).says;
+  assert.match(says(16), /^Next: reach level 20\. Hunt rotworms, first to the pyramid bazaar, .*\. Stronger than orcs: bring potions or a friend$/); assert.deepEqual(at(16).pin, { x: -226, z: -22 });
+  assert.equal(says(19, { area: 'lootalulu' }), 'Next: reach level 20. Hunt rotworms on Kyra. Stronger than orcs: bring potions or a friend');
+  assert.equal(says(17, { x: -545, z: 135, y: -7 }), 'Next: reach level 20. Hunt the rotworms here');
+  assert.match(says(15), /Hunt orcs on Lootalulu$/); assert.match(says(16, { done: [] }), /Hunt orcs on Lootalulu$/, 'not before he sent you there'); assert.match(says(20), /Hunt turtles/);
+  assert.match(box('Gold for the deed · 800/5,000', { level: 17, done: ['rotworms'] }).says, /Hunt rotworms/);
+});
+
 test('there is something for every level and class, it lives there, and the Quest Log says how to get there', () => {
   for (const cls of ['none', 'knight', 'paladin', 'sorcerer', 'druid']) for (let l = 8; l < 120; l++) assert.ok(freeHunt(l, cls), `${cls} ${l}`);
   assert.deepEqual([12, 25, 35, 45].map((l) => freeHunt(l, 'sorcerer').many), ['orcs', 'turtles', 'turtles', 'scarabs']); assert.equal(freeHunt(30, 'paladin').many, 'scarabs');
-  const kinds = { 'Swamp Trolls': ['Swamp Troll'], orcs: ['Orc'], turtles: ['Tortoise', 'Toad'], scarabs: ['Scarab'] };
+  const kinds = { 'Swamp Trolls': ['Swamp Troll'], orcs: ['Orc'], rotworms: ['Rotworm'], turtles: ['Tortoise', 'Toad'], scarabs: ['Scarab'] };
   for (const H of FREE_HUNTS) {
     const t = H.there, live = mapSpawnList({ areaKey: H.area, ...W.get(H.area) }).filter((s) => kinds[H.many].includes(s.type) && (t ? s.pos[0] > t[0] && s.pos[0] < t[1] && s.pos[2] > t[2] && s.pos[2] < t[3] : Math.hypot(s.pos[0] - H.x, s.pos[2] - H.z) < 80));
     assert.ok(live.reduce((n, s) => n + s.count, 0) >= 8, `${H.many}: ${live.length}`);

@@ -242,7 +242,7 @@ function helmetTalk(ctx, session, topic) {
   const inv = inventoryOf(ctx, session), r = helmet(ctx).helmetTalk(inv, topic.endsWith('-yes'));
   if (r.exp) {
     const lv = inv.addExp(r.exp);
-    say(session, `The Captain's Old Helmet: ${r.exp.toLocaleString('en-US')} exp${lv ? `. You advanced to level ${lv}!` : ''}`, 'note');
+    say(session, `The Captain's Old Helmet: ${r.exp.toLocaleString('en-US')} XP${lv ? `. You advanced to level ${lv}!` : ''}`, 'note');
   }
   return { text: r.text, ...(r.ask && { ask: true }) };
 }
@@ -268,7 +268,7 @@ function huntTalk(ctx, session, name, topic) {
   if (r.exp) {
     inv.addGold(r.gold);
     const lv = inv.addExp(r.exp);
-    say(session, `${H.name}: ${r.exp.toLocaleString('en-US')} exp, ${r.gold.toLocaleString('en-US')} gold${lv ? `. You advanced to level ${lv}!` : ''}`, 'note');
+    say(session, `${H.name}: ${r.exp.toLocaleString('en-US')} XP, ${r.gold.toLocaleString('en-US')} gold${lv ? `. You advanced to level ${lv}!` : ''}`, 'note');
   }
   return { text: r.text, ...(r.ask && { ask: true }) };
 }

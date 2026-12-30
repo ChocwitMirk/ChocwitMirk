@@ -38,8 +38,8 @@ test('who may fight whom', () => {
   const street = { x: 66, y: 4, z: 175 }, near = { x: 67, y: 4, z: 175 };
   assert.equal(spared(ctx, who(1, 'newisland', street), who(2, 'newisland', near)), null);
   assert.equal(spared(ctx, who(1, 'lootalulu', { x: -84, y: 2.6, z: -218 }), who(2, 'lootalulu', { x: -85, y: 2.6, z: -218 })), null, 'in the middle of Carlin');
-  for (const [a, b] of [[street, inside], [inside, street], [inside, inside]]) assert.match(spared(ctx, who(1, 'newisland', a), who(2, 'newisland', b)), /protection zone/);
-  assert.match(spared(ctx, who(1, 'island', { x: 0, y: 0, z: 0 }), who(2, 'island', { x: 1, y: 0, z: 0 })), /no-PvP area/);
+  for (const [a, b] of [[street, inside], [inside, street], [inside, inside]]) assert.match(spared(ctx, who(1, 'newisland', a), who(2, 'newisland', b)), /safe zone/);
+  assert.match(spared(ctx, who(1, 'island', { x: 0, y: 0, z: 0 }), who(2, 'island', { x: 1, y: 0, z: 0 })), /on this island/);
   assert.match(spared(ctx, who(1, 'newisland', street), who(2, 'newisland', near, 9)), /below level 10/);
   assert.match(spared(ctx, who(1, 'newisland', street, 9), who(2, 'newisland', near)), /until level 10/);
 });

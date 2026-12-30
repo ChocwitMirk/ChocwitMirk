@@ -22,7 +22,7 @@ test('who may fight where is still the game\'s pvpLocked()', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction pvpLocked(say, other) {');
   assert.ok(at > 0);
   const body = page.slice(at, page.indexOf('\n}\n', at)).replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
-  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), 'b4f3ecdeeaac6f7b', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
+  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), 'a51a1764f37bbf51', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
 });
 
 test('fights between players, over real connections', { timeout: 60000 }, async (t) => {
@@ -61,11 +61,11 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
 
   // not at home, not in town, not below level 10, not through a wall
   a.to(...[a.me.pos.x, a.me.pos.z], 'island'); b.to(a.me.pos.x + 1, a.me.pos.z, 'island');
-  refused(a, b, /no-PvP area/);
-  a.hit(b); await until('Anna is told why', () => a.said(/no-PvP area/));
+  refused(a, b, /on this island/);
+  a.hit(b); await until('Anna is told why', () => a.said(/on this island/));
   assert.equal(hp(b), full);
   a.to(20, 0); b.to(21, 0);
-  refused(a, b, /protection zone/);
+  refused(a, b, /safe zone/);
   a.to(...WILD); b.to(WILD[0] + 1, WILD[1]); c.to(WILD[0], WILD[1] + 2);
   const { exp } = b.inv.L; b.inv.L.exp = 4200; b.me.character.level = 8;
   refused(a, b, /below level 10/);
@@ -147,7 +147,7 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
 
   // marked eyes stay out of town and off the ship
   place(ctx, a.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', 10, 5) });
-  await until('put outside', () => !ctx.world.inSafeZone('rookgaard', a.me.pos.x, a.me.pos.z) && a.said(/protection zone/));
+  await until('put outside', () => !ctx.world.inSafeZone('rookgaard', a.me.pos.x, a.me.pos.z) && a.said(/safe zone/));
   const edge = { x: 0, z: 48.5 }; a.me.pos = { ...a.me.pos, ...edge }; a.me.motion.first = false;
   assert.equal(checkMove(ctx, a.me, { ...a.me.pos, area: 'rookgaard', z: 47.5 }, Date.now()), 'zone');
   a.to(...WILD);
@@ -214,7 +214,7 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   ctx.walls.get('rookgaard').length = 0; ctx.creatures.get('rookgaard').sim.blockers.length = 0;
   c.to(0, 52); c.me.magic.group = {};
   c.send({ t: 'rune', rune: 'magicprison', x: 0, z: 46 });
-  await until('not in a town', () => c.said(/can't do that in a protection zone/));
+  await until('not in a town', () => c.said(/can't do that in a safe zone/));
   // L144: laid just outside, they stop at its edge, as across the doorway of a house
   const { protectedAt } = ctx.game['app/game/zones.js'], { RUNES: R } = ctx.game['app/data/runes.js'], bomb = R.find((r) => r.id === 'firebomb');
   const line = [...Array(80).keys()].map((i) => ({ x: 0, y: 0, z: 44 + i * 0.1 })).find((q) => !protectedAt('rookgaard', q)).z;

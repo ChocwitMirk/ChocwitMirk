@@ -78,7 +78,7 @@ export function cast(session, msg, ctx) {
   const now = ctx.tick.now / 1000, M = session.magic ||= { cd: {}, group: {} };
   const w = inv.equipped('weapon');
   const why = S.spellBlock(id, kit, { mana: c.mana, now, cd: M.cd, group: M.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) });
-  if (why) return warn({ 'Cooling down': 'You are exhausted.', Exhausted: 'You are exhausted.', 'Not enough mana': 'You do not have enough mana.' }[why] || `${sp.name}: ${why.toLowerCase()}.`);
+  if (why) return warn({ 'Cooling down': 'Too soon. Wait a moment.', 'Wait a moment': 'Too soon. Wait a moment.', 'Not enough mana': 'You do not have enough mana.' }[why] || `${sp.name}: ${why.toLowerCase()}.`);
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
   const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
   if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
@@ -246,7 +246,7 @@ function cureParalyze(session) {
   delete session.buffs.paralyze;
   session.send({ t: 'buff', kind: 'paralyze', secs: 0 });
 }
-/** no walls or fields from runes there: in a protection zone, or in the house of a player who hasn't let you in */
+/** no walls or fields from runes there: in a safe zone, or in the house of a player who hasn't let you in */
 const noRunes = (ctx, session, p) => !!ctx.game['app/game/zones.js'].protectedAt(session.area, p) || !!ctx.buildings?.shut?.(session.area, p, session.character.id);
 const runeCdKey = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'H' : r.kind === 'chameleon' || r.kind === 'stealth' ? 'S' : 'A');
 
@@ -264,7 +264,7 @@ export function rune(session, msg, ctx) {
   if (!RUNE_KINDS.has(r.kind)) return warn(`${r.name} doesn't work on the server yet.`);
   const now = ctx.tick.now / 1000, M = session.magic ||= { cd: {}, group: {} }, key = 'rune' + runeCdKey(r);
   const from = begun(session, now, M.group[key]);
-  if (from > now) return warn('You are exhausted.');
+  if (from > now) return warn('Too soon. Wait a moment.');
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos, range = RN.RUNE_RANGE + EYES;
   const no = (text) => refuse(ctx, session, { rune: r.id }, text), single = ['missile', 'paralyze', 'convince'].includes(r.kind);   // (the others can be aimed at a spot)
@@ -376,7 +376,7 @@ export function rune(session, msg, ctx) {
     });
     return;
   }
-  if (['wall', 'prison', 'field'].includes(r.kind) && noRunes(ctx, session, { x: cx, y: cy, z: cz })) return warn("You can't do that in a protection zone.");
+  if (['wall', 'prison', 'field'].includes(r.kind) && noRunes(ctx, session, { x: cx, y: cy, z: cz })) return warn("You can't do that in a safe zone.");
   if (r.kind === 'wall' || r.kind === 'prison') {   // the game's addWall: walls, or a prison of eight round the spot
     const near = Math.hypot(cx - P.x, cz - P.z);
     if (r.kind === 'wall' && near < 0.9) return warn('Too close: step back first.');

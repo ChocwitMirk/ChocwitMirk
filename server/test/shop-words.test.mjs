@@ -22,7 +22,7 @@ test('the words are the item\'s own numbers', () => {
   const tell = (id) => shopTell(itemById(id));
   assert.equal(tell(7618), 'heals 125–175 health');
   assert.equal(tell(2190), '8–18 energy damage, 2 mana a shot');
-  assert.match(tell(2544), /^Bow ammo\. Atk \d+/);
+  assert.match(tell(2544), /^Bow ammo\. Attack \d+/);
   // L82: how far it really shoots, not Tibia's squares: the server lets a shot go exactly as far
   for (const [id, m] of [[2456, 21], [2455, null], [2389, 8]]) { const it = itemById(id), far = m ?? it.range + 1; assert.ok(tell(id).includes(`reaches ${far} m`), `${it.name}: ${tell(id)}`); }
   for (const id of [2456, 2455]) assert.equal(reachOf(itemById(id)), shotRange(G, { shot: 'bow' }, itemById(id)));
