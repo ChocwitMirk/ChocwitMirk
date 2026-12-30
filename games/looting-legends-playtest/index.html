@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.549 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.550 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -866,7 +866,7 @@ body.touch #npc-chat header { gap: 8px; }
 body.touch #npc-chat header b { font-size: 21px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.touch #npc-chat .npc-gold { white-space: nowrap; }
 body.touch #npc-chat header button { width: 40px; height: 40px; flex: none; }
-body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; } body.touch #npc-chat .npc-log.more { box-shadow: inset 0 -16px 12px -8px #5a3412b0; }   /* L224: it goes on below */
+body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; } #npc-chat .npc-log.more { box-shadow: inset 0 -16px 12px -8px #5a3412b0; }   /* L224: it goes on below */
 body.touch #npc-chat .npc-choices { gap: 7px; } body.touch #npc-chat :is(.npc-choices, .npc-shop-tabs, .npc-type) button { min-height: 38px; }
 body.touch #npc-chat .npc-shop { flex: 0 1 auto; min-height: 84px; } body.touch #npc-chat .npc-shop > * { flex: none; }
 body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .nm input { height: 38px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
@@ -1463,7 +1463,7 @@ body #intro .skp-sw{width:30px;height:30px}
       <p class="note">Click or drag on the palette. You can change your skin in the settings any time. Your body is set now.</p>
     </div>
     </div>
-    <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note">Esc opens the settings.</p></div>
+    <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note" id="start-note">Esc opens the settings.</p></div>
     <p class="touch-note">This build needs a keyboard and mouse or a controller.</p>
   </div>
 </div>
@@ -8867,10 +8867,12 @@ const hqAsk = (topic, words, no) => ({ keywords: words, action: 'info', topic, t
   { keywords: ['no'], action: 'say', reset: true, text: no, children: [] },
 ] });
 // F215, F217: the townspeople's hunts (game/town-hunts.js)
-NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, or the scarabs.';
-NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'hunt', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'));
-NPCS['Kadir the Blade'].greet = 'Welcome to the training yard of Darashia, |PLAYERNAME|. Ask me about training, your training time, my trial, or the graveyard.';
-NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies', 'hunt'], 'I understand. Not everyone can strike at the dead.'));
+NPCS['Anhur the Sentinel'].greet = 'Welcome to the training yard of the pyramid bazaar, |PLAYERNAME|. Ask me about training, your training time, my trial, the rotworms, or the scarabs.';
+NPCS['Anhur the Sentinel'].keywords.unshift(hqAsk('hq-hunt-rotworms', ['rotworms', 'rotworm', 'worms', 'worm'], 'Then I\'ll keep an eye on my towers. From a distance.'),   // P13
+  hqAsk('hq-hunt-scarabs', ['scarabs', 'scarab', 'tomb', 'kings'], 'The dead can wait. I can\'t, not with that scratching.'), Object.assign(hqAsk('hq-hunt-anhur', ['hunt'], 'As you like. The desert isn\'t going anywhere.'), { hidden: true }));
+NPCS['Kadir the Blade'].greet = 'Welcome to the training yard of Darashia, |PLAYERNAME|. Ask me about training, your training time, my trial, the desert, or the graveyard.';
+NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-desert', ['desert', 'scorpions', 'scorpion', 'hyaenas', 'hyaena', 'hyenas', 'hyena', 'caravan'], 'Then stay near the yard, and watch your ankles.'),   // P13
+  hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies'], 'I understand. Not everyone can strike at the dead.'), Object.assign(hqAsk('hq-hunt-kadir', ['hunt'], 'Another day, then.'), { hidden: true }));
 NPCS['Registrar Quill'] = {
   name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
   greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
@@ -12601,9 +12603,9 @@ class Input {
       for (const [hb, held] of Object.entries(holds)) {
         const H = this.holdBtn[hb] || (this.holdBtn[hb] = { at: 0, fired: false });
         if (now[PAD[hb]]) {
-          const t = performance.now() / 1000;
-          if (!H.at) { if (!edge(hb)) continue; H.at = t; }   // pressed in a menu that has just closed: not a press here
-          if (t - H.at >= BTN_HOLD && !H.fired) { H.fired = true; this.latched[held] = true; }
+          // L232: counted picture by picture, at most a tenth of a second each: when one picture took half a second, a tap on View built instead of opening the backpack
+          if (!H.at) { if (!edge(hb)) continue; H.at = 1; H.held = 0; } else H.held += Math.min(0.1, dt);   // pressed in a menu that has just closed: not a press here
+          if (H.held >= BTN_HOLD && !H.fired) { H.fired = true; this.latched[held] = true; }
         } else {
           if (H.at && !H.fired) for (const [a, k] of Object.entries(L)) if (k === hb) this.latched[a] = true;
           H.at = 0; H.fired = false;
@@ -17766,14 +17768,18 @@ class Combat {
   }
 }
 
-// which creatures a slash reaches: in front of the player within reach
-function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG) {
+// L231: how far up a blow reaches, from your feet. A rat on a rock beside you bit you to death, and you couldn't hit it: its feet were 2 m up.
+// The server takes a blow up to there too (combat.mjs)
+const STRIKE_UP = 2.5;
+// which creatures a slash reaches: in front of the player within reach. open(c): is nothing between you and this one, who stands up there?
+function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG, open = null) {
   const half = arcDeg * DEG;
   const out = [];
   for (const c of list) {
     if (c.dead) continue;
     const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz);
-    if (d - (c.radius || 0.2) > reach || Math.abs(c.y - pos.y) > 1.2 + (c.height || 0)) continue;
+    if (d - (c.radius || 0.2) > reach) continue;
+    const up = c.y - pos.y; if (Math.abs(up) > 1.2 + (c.height || 0) && !(open && up > 0 && up <= STRIKE_UP && open(c))) continue;
     let a = Math.atan2(dx, dz) - facing; a = Math.atan2(Math.sin(a), Math.cos(a));
     if (d < 0.5 + (c.radius || 0) || Math.abs(a) <= half) out.push(c);
   }
@@ -17781,7 +17787,7 @@ function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG)
 }
 
 
-return { SLASHES: SLASHES, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
+return { SLASHES: SLASHES, get STRIKE_UP() { return STRIKE_UP; }, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
 })();
 
 // ===== app/net/effects.js
@@ -18862,7 +18868,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard', 'held'];   // (new ones at the end)
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard', 'held', 'bright', 'great'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
@@ -19223,7 +19229,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, held: s[25] & 4, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, held: s[25] & 4, bright: s[25] & 8, great: s[25] & 16, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -19699,7 +19705,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0) | (a.held ? 4 : 0)] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0) | (a.held ? 4 : 0) | (a.bright ? 8 : 0) | (a.great ? 16 : 0)] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -24632,6 +24638,7 @@ __M["app/game/town-hunts.js"] = (() => {
 //   word: what you ask about    task: what the corner box says on the other maps    home: who and where, for the Quest Log
 //   by: the straight way is shut, so the corner box leads there first, while you are inside its square `from` [x0, x1, z0, z1]; the first that fits
 //   as: a creature that counts for another
+//   until: from this level on the corner box no longer offers it, so that it doesn't hide what comes later. The Quest Log and the giver still do
 //   there: inside this square you have arrived, so the corner box says no more    near: this close to it the corner box says no more. The ways are measured on the maps in server/test/town-hunts.test.mjs
 const TOWN_HUNTS = {
   // F225: on both turtle islands and on Kyra. A Thornback Tortoise counts as a Tortoise (as)
@@ -24691,11 +24698,40 @@ const TOWN_HUNTS = {
     paid: 'He rests? Then so can I, at last. Take this, from all of Darashia.',
     over: 'My grandfather sleeps. If others wake, you know the way.',
   },
+  // P13 (the plan: server/handoff/F223.md; CM: "Yes, all six"): two for the long stretch from 14 to 20. Last in this list, so that the corner box
+  // names the later ones first. The short way to the cave, round the south, leads past dragons: a walker of level 16 had one after him in 8 of 10 tries
+  rotworms: {
+    name: 'The Rotworm Cave', word: 'rotworms', until: 25, task: 'slay the rotworms on Kyra', who: 'Anhur the Sentinel', home: 'Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra', lvl: 16, exp: 3500, gold: 350,
+    area: 'newisland', x: -545.7, z: 140.6, by: [
+      { x: -226, z: -22, name: 'the pyramid bazaar', from: [-160, 309, -400, 400] }, { x: -214, z: -196, name: 'the rat cave, north of the bazaar', from: [-480, -160, -170, 400] },
+      { x: -510, z: -232, name: 'the north-west shore', from: [-502, -160, -400, -170] }],
+    hunt: [['Rotworm', 'rotworms', 30]],
+    early: 'Feel the ground tremble? Rotworms, digging in the south-west. Come back at level 16, and I\'ll send you down to them.',
+    ask: 'Rotworms are eating their way under the southern sands. Kill 30 of them before my towers sink. Will you go?',
+    way: 'Don\'t take the short way round the south: dragons live there. Leave the bazaar on its east side and go 180 metres north, past the east side of the rat cave, then 300 metres west along the north shore. Keep close to the water, away from the scarabs. From the corner of the island go 370 metres south along the west coast to the mouth of the cave. Eighteen of them live inside. When it gets quiet, go outside for a minute or two, and more come. Go home the same way.',
+    paid: 'The ground lies still, and my towers stand. Well done. Here, you have earned it.',
+    over: 'My towers stand straight again. Hunt in that cave as often as you like: worms always come back.',
+  },
+  desert: {
+    name: 'The Desert Road', word: 'desert', until: 25, task: 'clear the desert road on Lootalulu', who: 'Kadir the Blade', home: 'Kadir the Blade, the trainer in Darashia on Lootalulu', lvl: 18, exp: 4500, gold: 450,
+    area: 'lootalulu', x: 262, z: 135, near: 45, hunt: [['Scorpion', 'scorpions', 15], ['Hyaena', 'hyaenas', 15]],
+    early: 'The desert road? Too many stings and teeth for you yet. Come back at level 18, and you can help me clear it.',
+    ask: 'No caravan has come through from the west in a week. First the scorpions sting the camels, then the hyaenas come for them. Kill 15 of each. Will you go?',
+    way: 'Go 140 metres west and a little south. The scorpions sit in the north of that place, the hyaenas 50 metres south of them. Stay south of the minotaurs\' camp on the way, 105 metres west of here. Three more hyaenas live close by, 55 metres south of my yard. When it gets quiet, walk from one place to the other, and new ones come. Bring potions.',
+    paid: 'I can hear bells! The first caravan is on its way in. Take this, with the thanks of every trader in Darashia.',
+    over: 'The road is open, thanks to you. Hunt out there as often as you like.',
+  },
 };
+/** "hunt" doesn't say which one: the first of theirs you have taken, or else the lowest you could take, or else the next one you are too low for */
+const GIVERS = { anhur: 'Anhur the Sentinel', kadir: 'Kadir the Blade' };
 const stateOf = (inv, id) => ((inv.data && inv.data.townHunts) || {})[id] || { s: 0, k: {} };
 const slainOf = (inv, id, name, n) => Math.min(n, (stateOf(inv, id).k || {})[name] || 0);
 /** the hunt this giver is at: the next one once the one before is paid */
 function huntNow(inv, id) {
+  if (Object.hasOwn(GIVERS, id)) {
+    const theirs = Object.entries(TOWN_HUNTS).filter(([, H]) => H.who === GIVERS[id]).sort(([, a], [, b]) => a.lvl - b.lvl), left = theirs.filter(([k]) => stateOf(inv, k).s !== 2), on = left.filter(([k]) => stateOf(inv, k).s === 1);
+    return (on.find(([k]) => huntReady(inv, k)) || on[0] || left[0] || theirs.at(-1))[0];
+  }
   const next = stateOf(inv, id).s === 2 && Object.keys(TOWN_HUNTS).find((k) => TOWN_HUNTS[k].after === id);
   return next ? huntNow(inv, next) : id;
 }
@@ -24748,7 +24784,7 @@ function huntStep(inv, area) {
     if (huntReady(inv, id)) return `Next: back to ${H.who}`;
     return area ? `Hunt · ${H.hunt.filter(([name, , n]) => slainOf(inv, id, name, n) < n).map(([name, many, n]) => `${many} ${slainOf(inv, id, name, n)}/${n}`)[0]}` : `Next: ${H.task}`;
   }
-  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && huntOpen(inv, H));
+  const next = !area && all.find(([id, H]) => !stateOf(inv, id).s && huntOpen(inv, H) && !(inv.level >= H.until));
   return next ? `Next: a hunt from ${next[1].who}` : null;
 }
 /** the place of the hunt you are on, on this map */
@@ -27719,6 +27755,7 @@ const HOUSE_STEP = 0.45;                          // pets, summons and raiders s
 const MAX_GRADE = 0.84;                           // ~40°: steeper ground is a cliff to animals (v0.7.37)
 const FLIERS = new Set(['wasp', 'hornwing']);         // model files of creatures that fly over water and slopes
 const TILE = 1.0;            // one Tibia square ~ one metre here
+const BITE_DOWN = 2.5;       // L231: from higher up than your blows reach (STRIKE_UP) nothing bites you: it looks for a way down
 const SIGHT = 8 * TILE;      // how far a hostile creature notices you
 // v0.7.224 (Freddy: "if youre crouched down and behind a creature you should be able to get a lot closer to them ... similar to
 // skyrims sneaking"): crouched, creatures notice you at under half the distance from the front, and only right up against them
@@ -28634,7 +28671,7 @@ class CreatureSim {
       r.pending.t -= dt;
       if (r.pending.t <= 0) {
         const p = r.pending; r.pending = null;
-        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6 && !this._walled(r, player)) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
+        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6 && !(r.y - (player.y ?? r.y) > BITE_DOWN && !player.hover) && !this._walled(r, player)) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
       }
     }
     if (scared) {
@@ -28644,7 +28681,7 @@ class CreatureSim {
       r.goal = { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }; r.run = true;
     } else if (hunting) {
       r.home = { x: r.x, z: r.z }; r.huntX = player.x; r.huntZ = player.z;
-      const reach = 0.55 * (F.targetdistance || 1), walled = pd <= reach + 0.15 && this._walled(r, player);
+      const reach = 0.55 * (F.targetdistance || 1), walled = pd <= reach + 0.15 && (r.y - (player.y ?? r.y) > BITE_DOWN && !player.hover || this._walled(r, player));
       // v0.7.116: it has tried to get round something a few times and you haven't moved: it waits where it is, facing you,
       // instead of pacing back and forth along the wall or the water's edge
       if (r.search && (Math.hypot(player.x - r.search.x, player.z - r.search.z) > 2.5 || !this._thinking(r))) r.search = null;
@@ -49005,6 +49042,8 @@ class InventoryUI {
     }
     if (p.accept) fire(false);
     if (p.alt) fire(true);
+    // L232: on the Map tab the right stick looks around, like dragging it with the mouse
+    if (this.tab === 'map' && this.automap && !this.ask) { if (p.look && (p.look[0] || p.look[1])) { this.panMap(p.look[0], p.look[1]); this.drawMaps(); } p.scroll = 0; }
     // v0.7.148: the right stick scrolls the section the highlight is in (the backpack grid, the chest...), else the whole panel
     if (p.scroll) {
       let box = btns[this.pi] && btns[this.pi].parentElement;
@@ -49246,9 +49285,11 @@ class InventoryUI {
     const tools = `<div class="map-tools"><span>${lvl}</span><button data-a="mapzoom:out" aria-label="Zoom the map out">−</button><button data-a="mapzoom:in" aria-label="Zoom the map in">+</button>${big ? '<button data-a="mapcenter">Centre</button>' : '<button data-a="tab:map" aria-label="Open the big map">↗</button>'}</div>`;
     return `<section class="inv-map${big ? ' big' : ''}" aria-label="Map">
       <canvas class="${big ? 'map-big' : 'map-mini'}" width="${big ? 372 : 372}" height="${big ? 420 : 150}" ${big ? '' : 'data-a="tab:map"'} title="${big ? 'Drag to look around' : 'Open the big map'}"></canvas>
-      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.</p>` : ''}
+      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.${this.padMode ? ' The right stick looks around.' : ''}</p>` : ''}
     </section>`;
   }
+  /** looks further to the right and down on the big map, in the map's own pixels */
+  panMap(right, down) { const p = this.mapPan || (this.mapPan = { dx: 0, dz: 0 }), k = 1 / this.automap.zoom; p.dx += right * k; p.dz += down * k; }
   drawMaps() {
     const M = this.automap; if (!M || !this.open) return;
     const facing = this.mapFacing ? this.mapFacing() : null;
@@ -49262,9 +49303,8 @@ class InventoryUI {
         c.addEventListener('pointerdown', (e) => { last = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
         c.addEventListener('pointermove', (e) => {
           if (!last) return;
-          const r = c.getBoundingClientRect(), k = c.width / r.width / M.zoom;
-          const p = this.mapPan || (this.mapPan = { dx: 0, dz: 0 });
-          p.dx -= (e.clientX - last[0]) * k; p.dz -= (e.clientY - last[1]) * k; last = [e.clientX, e.clientY];
+          const k = c.width / c.getBoundingClientRect().width;
+          this.panMap((last[0] - e.clientX) * k, (last[1] - e.clientY) * k); last = [e.clientX, e.clientY];
           this.drawMaps();
         });
         const up = () => { last = null; };
@@ -50045,7 +50085,7 @@ class Npcs {
       <div class="npc-log">${this.log.slice(-7).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>
       ${ch.includes('yes') ? `<div class="npc-yn${n.node && n.node.children.some((k) => k.keywords[0] === 'yes') ? ' ask' : ''}">${['yes', 'no'].map((c) => `<button data-c="${c}" class="${c}${ch[this.sel] === c ? ' sel' : ''}">${c === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>` : ''}
       <div class="npc-choices">${ch.map((c, i) => (n.focused && (c === 'yes' || c === 'no')) ? '' : `<button data-c="${esc(c)}" class="${i === this.sel ? 'sel' : ''}${c === 'shop' ? ' shop' : ''}">${c === 'shop' ? '🛒 Shop' : esc(c)}</button>`).join('')}</div>
-      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="Type to talk (Enter)…"><button type="submit">Say</button></form>`;
+      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="${this.onPad?.() ? 'X: write something' : 'Type to talk (Enter)…'}"><button type="submit">Say</button></form>`;
     this.el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { const c = b.dataset.c; if (c === '__close') { this.playerSay('bye'); } else this.playerSay(c); }; });
     const f = this.el.querySelector('form'), inp = this.el.querySelector('#npc-in');
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
@@ -50059,7 +50099,7 @@ class Npcs {
   toNewWords() {
     const log = this.el.querySelector('.npc-log'); if (!log) return;
     log.scrollTop = log.scrollHeight;
-    if (!this.el.ownerDocument.body.classList.contains('touch')) return;
+    if (!this.el.ownerDocument.body.classList.contains('touch') && !this.onPad?.()) return;   // L232: with a controller as well, and the right stick scrolls
     const said = [...log.children], me = said.map((p) => p.classList.contains('me')).lastIndexOf(true), p = said[me + 1];   // nobody asked yet: the first words
     if (p) { const up = p.getBoundingClientRect().top - log.getBoundingClientRect().top - 9; if (up < 0) log.scrollTop += up; }
     const more = () => log.classList.toggle('more', log.scrollTop + log.clientHeight < log.scrollHeight - 6);
@@ -50084,6 +50124,8 @@ class Npcs {
       if (e.back) this.closeShop();
       return;
     }
+    if (e.scroll) { const log = this.el.querySelector('.npc-log'); if (log) log.scrollTop += e.scroll; }
+    if (e.alt && this.padWrite) { this.padWrite(this.el.querySelector('#npc-in')); return; }   // L232: any amount for the bank, any word
     const ch = this.choices();
     if (e.left || e.up) { this.sel = (this.sel - 1 + ch.length) % ch.length; this.render(); }
     if (e.right || e.down) { this.sel = (this.sel + 1) % ch.length; this.render(); }
@@ -53410,11 +53452,28 @@ const FIRST_PREY = [
   { below: 3, many: 'rats', kinds: ['Rat', 'Cave Rat'], at: [[63, -171], [102, -164], [139, -130], [134, -65]] },
   { below: 10, many: 'trolls', kinds: ['Troll'], at: [[50, -51], [82, -37], [29, -6]] },
 ];
-/** what suits this level, and the camp nearest to (x, z): { many, x, z, away } */
-function firstPrey(level, x, z) {
+/** what suits this level, and the nearest of its camps: { many, x, z, away }. L231: it sent you to a camp of two rats and said "here" long after
+ *  they were dead, and no new ones come while you stand there. So of a camp near enough to see, the nearest one alive in it counts (list: the
+ *  creatures around you), and an empty one is left out for a while (gone: Map of camp -> { since, until }, now in ms) */
+const PREY_NEAR = 45, PREY_CAMP = 30, PREY_BACK = 120000, PREY_LOOK = 4000, PREY_CLIMB = 6;   // some live 20 m up the mountainside above a camp: these don't count
+function firstPrey(level, x, z, list = null, gone = new Map(), now = 0, y = null) {
   const p = FIRST_PREY.find((q) => level < q.below); if (!p) return null;
-  const [px, pz] = [...p.at].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0];
-  return { many: p.many, x: px, z: pz, away: Math.hypot(px - x, pz - z) };
+  const off = (a, b) => Math.hypot(a - x, b - z), alive = (list || []).filter((c) => !c.dead && !c.friend && c.y > -3 && (y === null || Math.abs(c.y - y) < PREY_CLIMB) && p.kinds.includes(c.kind)), all = [];
+  for (const at of p.at) {
+    const [cx, cz] = at; let to = { x: cx, z: cz };
+    if (list && off(cx, cz) < PREY_NEAR) {
+      const near = alive.filter((c) => Math.hypot(c.x - cx, c.z - cz) < PREY_CAMP).sort((a, b) => off(a.x, a.z) - off(b.x, b.z))[0];
+      if (near) { to = { x: near.x, z: near.z }; gone.delete(at); } else {
+        const g = gone.get(at); if (!g || g.until && g.until <= now) gone.set(at, { since: now, until: 0 }); else if (!g.until && now - g.since > PREY_LOOK) g.until = now + PREY_BACK;   // (off the boat they take a moment to be there)
+      }
+    }
+    all.push({ ...to, away: off(to.x, to.z), until: gone.get(at)?.until > now ? gone.get(at).until : 0 });
+  }
+  // an empty camp counts as a metre farther for every second until it fills up, and nothing comes back while you stand in it. (Always
+  // sending them to a camp not seen yet led a beginner 150 m past the trolls.)
+  const far = (c) => c.away + (c.until ? (c.until - now) / 1000 + (c.away < PREY_CAMP ? PREY_NEAR : 0) : 0);
+  const { until, ...best } = all.sort((a, b) => far(a) - far(b))[0];
+  return { many: p.many, ...best };
 }
 /** the same for the Quest Log */
 const firstPreyText = (level) => level < 3 ? 'Rats and cave rats, near the boat on the Hunting Island. Leave the trolls until level 3: several come at once.'
@@ -53532,7 +53591,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.549';   // v0.7.549: one blessing covers all your classes; the Druid's heal button starts small; a bed for each friend
+const VERSION = '0.7.550';   // v0.7.550: two quests for level 16 and 18, a friend's light on your screen, and rats on rocks can be hit
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -59320,7 +59379,7 @@ combat.onHit = (move) => {
     mage: MAGE_CLASSES.includes(state.outfit), mul: zmatch.on ? zmatch.m.dmgMul : 1 });
   if (move.tool) return;                      // swinging a shovel or pick: the tool does the work
   hitWalls(move);
-  for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
+  for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc, (c) => !creatures._walled(c, ctrl.pos))) {
     const dmg = COMBAT_RULES.blowDamage(move, k);
     const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, { special: move.power >= 0.7, blast: !!move.launch });
     // v0.7.177 (melee): clubs knock back harder, and their big blows stun (no bite for a moment)
@@ -63240,7 +63299,7 @@ function jobRows() {
   return rows;
 }
 // The Oracle's hill can't be walked up. Tried in the game: three staircases straight up its side reach the top, the first one close to the foot
-const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : ' (B)'}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Ferns give a little fiber, the bushes on the Hunting Island much more.`;
+const oracleWay = () => `Her hill is too steep to walk up. Build stairs up to her${TOUCH ? '' : input.device === 'gamepad' ? ' (hold View)' : ` (${myKey('build')})`}: three staircases, one above the other, the first right at the foot of the hill. Trees give wood and thatch. Ferns give a little fiber, the bushes on the Hunting Island much more.`;
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : voyageMeat() < 5 ? '. Rats drop meat.' : '. That is everything: talk to Captain Seahorse and sail.'}`;
   return [
@@ -63278,12 +63337,14 @@ function firstSteps() {
 }
 /** where somebody on your own shore stands: ', 40 m to the south'. '' when they aren't there */
 const whereIs = (name) => { const n = areaKey === 'island' && npcs.list.find((q) => q.name === name && starterShore(q.z) === starterShore(ctrl.pos.z)); return n ? ', ' + wayTo(n) : ''; };
+const preyGone = new Map(); let preyNow = null, preyT = 0;   // L231
 /** F229: "reach level 8" didn't say how: what to hunt at your level, and where its nearest camp is */
 function preyStep() {
   if (areaKey !== 'island') return '';
   if (starterShore(ctrl.pos.z)) return ' on the Hunting Island. Sail with Captain Seahorse' + whereIs('Captain Seahorse');
-  const p = firstPrey(inv.level, ctrl.pos.x, ctrl.pos.z);
-  return !p ? '' : p.away < 25 ? `. Hunt the ${p.many} here` : `. Hunt ${p.many}, ${wayTo(p)}`;
+  if (!(performance.now() < preyT)) { preyT = performance.now() + 700; preyNow = firstPrey(inv.level, ctrl.pos.x, ctrl.pos.z, creatures ? creatures.list : null, preyGone, performance.now(), ctrl.pos.y); }
+  const p = preyNow;
+  return !p ? '' : p.away < 15 ? `. Hunt the ${p.many} here` : `. Hunt ${p.many}, ${wayTo(p)}`;
 }
 /** the corner box while you are on the first islands: the one thing to do next (the Quest Log says how) */
 function nextStep() {
@@ -63352,6 +63413,8 @@ inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} 
 // L47: what people say about keys, with the key you chose or the button in your hands. (On a server the line comes from there.)
 npcs.keyWords = (t) => t.replace('Press B to build', input.device === 'touch' ? 'Tap 🔨 to build' : input.device === 'gamepad' ? 'Hold View to build' : `Press ${myKey('build')} to build`)
   .replace('press L to decorate', input.device === 'touch' ? 'tap 🖼️ Decor' : input.device === 'gamepad' ? 'press D-pad ▼ to decorate' : 'press L to decorate');
+npcs.onPad = () => input.device === 'gamepad';
+npcs.padWrite = (box) => { if (box) padKeys.open(box, { title: 'Say something', read: () => input.readPad(), done: (ok) => { if (ok && box.value.trim()) box.form.requestSubmit(); else box.value = ''; } }); };
 npcs.talkKey = () => (input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
 function spawnMapNpcs(meta, reservedName) {
   const defs = NPCS;
@@ -66211,6 +66274,11 @@ function huntWayTo(H) {
 /** F226: from the turtle islands and Pirate Island the box pointed 550 m across the sea. First to the boat or turtle that brings you a step nearer */
 function seaWay(to) {
   const P = ctrl.pos;
+  // P13: from Kyra's south-west the straight way east leads past the dragons, so back round the north
+  if (areaKey === 'newisland' && to.x > -300 && to.x < 309 && P.x < -240 && to.z > -170) {
+    if (P.z > -225 && (P.x < -515 || P.x < -480 && P.z > -150 && P.y > -3)) return { x: -510, z: -232, name: 'the north-west shore' };
+    if (P.z < -170) return { x: -214, z: -196, name: 'the rat cave, north of the bazaar' };
+  }
   return areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
 }
 /** L227: no quest is open, only a level to reach or not even that: what to hunt meanwhile, and the way there */
@@ -67945,7 +68013,7 @@ invUI.cardHtml = () => {
   const hint = next ? `<span style="opacity:.75;font-size:11px">🔒 ${next.label}: ${Math.min(S[next.key], next.need)}/${next.need} to unlock</span>` : '';
   const owned = CARD_DESIGNS.filter((d) => c.seen.includes(d.id)).length;
   const locked = CARD_DESIGNS.filter((d) => !c.seen.includes(d.id)).map((d) => d.name + ': ' + d.why).join(' · ');
-  return `<button class="inv-card" data-a="card" title="Calling card: ${esc(D.name)} (${owned}/${CARD_DESIGNS.length} owned). Click for the next card you own.${locked ? ' Still to unlock: ' + esc(locked) : ''}"
+  return `<button class="inv-card" data-a="card" title="Calling card: ${esc(D.name)} (${owned}/${CARD_DESIGNS.length} owned). ${invUI.padMode ? 'A shows' : 'Click for'} the next card you own.${locked ? ' Still to unlock: ' + esc(locked) : ''}"
     style="display:block;width:100%;margin-top:10px;padding:10px 60px 14px 12px;border:2px solid rgba(255,220,150,.55);border-radius:10px;background:${D.bg};color:${D.ink};text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.4);font:600 14px system-ui,sans-serif;position:relative;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.55)">
     <span aria-hidden="true" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:40px;opacity:.85">${D.mark}</span>
     <span style="display:block;font-size:17px;font-weight:800">${esc(playerName())} · Lv ${S.lv}</span>
@@ -68992,7 +69060,7 @@ function updateLevels() {
 }
 // v0.7.262 (Freddy): glowing cave plants light the cave round you. A few real lights stand in for all of them: each takes the
 // strongest plant near you that has none yet, fades in there, and fades out before it moves on. Made only on maps with plants.
-const GLOW_N = TOUCH ? 3 : 6;
+const GLOW_N = TOUCH ? 3 : 6, FRIEND_LIGHTS = TOUCH ? 1 : 2, FRIENDS_MOST = TOUCH ? 1 : 3;
 const { streetLamps, fireLight, lampLevel, lampGlows } = __M["app/view/street-lamps.js"], { safeSigns } = __M["app/view/safe-signs.js"];
 let signView = null, signWorld = null;
 let glowPool = [], glowWorld = null, glowAt = 0, glowLamps = [], lampView = null, lampsLit = 0, glowFires = 0;
@@ -69049,12 +69117,14 @@ function updateGlowLights(dt) {
   signView?.update(lampsLit);
   lampView?.update(lampsLit * (1 - (sky.cave || 0)), scene.fog ? scene.fog.far : 60);
   const lg = libGlow(), list = [...(world.glowLights || []), ...lg, ...glowLamps];
+  const few = ONLINE ? FRIEND_LIGHTS : 0;   // L185: online every map has a light or two for the orbs of others, made with the map: one made later would stop the game for a moment
   if (glowWorld !== world) {
     glowWorld = world; glowAt = 0;
     for (const l of glowPool) scene.remove(l.light);
-    glowPool = list.length || areaKey === 'island' ? Array.from({ length: Math.min(GLOW_N, list.length + (areaKey === 'island' && !fires ? 1 : 0)) }, () => { const light = new THREE.PointLight(0xffffff, 0, 10, 1.7); scene.add(light); return { light, at: null, want: null }; }) : [];
+    glowPool = list.length || few || areaKey === 'island' ? Array.from({ length: Math.min(GLOW_N, Math.max(few, list.length + (areaKey === 'island' && !fires ? 1 : 0))) }, () => { const light = new THREE.PointLight(0xffffff, 0, 10, 1.7); scene.add(light); return { light, at: null, want: null }; }) : [];
   }
   if (!glowPool.length) return;
+  for (const g of friendLights()) list.push(g);
   glowAt -= dt;
   if (glowAt <= 0) {
     glowAt = 0.2;
@@ -69063,17 +69133,18 @@ function updateGlowLights(dt) {
     for (const g of list) {
       if (g.lamp && lampsLit < 0.01) continue;
       // they reach far now, and light goes through the ground: nothing from a street into the cave under it, or up from there
-      if (g.k && Math.abs(g.y - P.y) > 6 && (g.deep ??= deep(g.x, g.y, g.z)) !== below) continue;
+      if (g.k && Math.abs(g.y - P.y) > 6 && (g.who ? deep(g.x, g.y, g.z) : (g.deep ??= deep(g.x, g.y, g.z))) !== below) continue;
       const d = Math.hypot(g.x - P.x, (g.y - P.y - 1) * 1.4, g.z - P.z); if (d < 34) near.push([g, g.p / (2 + d * d * 0.12) * (glowPool.some((l) => l.want === g) ? 1.35 : 1)]);
     }
     near.sort((a, b) => b[1] - a[1]);
     const take = [];
-    for (const [g] of near) { if (take.length >= glowPool.length) break; if (!take.some((q) => Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z) < Math.min(2.6, (q.d + g.d) * 0.15))) take.push(g); }
+    for (const [g] of near) { if (take.length >= glowPool.length) break; if (g.who && take.filter((q) => q.who).length >= FRIENDS_MOST) continue; if (!take.some((q) => Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z) < Math.min(2.6, (q.d + g.d) * 0.15))) take.push(g); }
     for (const l of glowPool) if (l.want && !take.includes(l.want)) l.want = null;
     for (const g of take) if (!glowPool.some((l) => l.want === g)) { const l = glowPool.find((q) => !q.want); if (l) l.want = g; }
   }
   for (const l of glowPool) {
     const L = l.light;
+    if (l.at && l.at.who) { L.position.set(l.at.x, l.at.y, l.at.z); if (l.at === l.want) { L.distance = l.at.d; L.decay = l.at.k; } }   // L185: it goes where they go
     if (l.at !== l.want) { L.intensity -= L.intensity * Math.min(1, dt * 5) + dt * 0.6; if (L.intensity <= 0.05) { L.intensity = 0; l.at = l.want; if (l.at) { L.position.set(l.at.x, l.at.y + (l.at.up || 0), l.at.z); L.color.setHex(l.at.c); L.distance = l.at.d; L.decay = l.at.k || 1.7; } } }
     else if (l.at) L.intensity += (l.at.p * (l.at.lamp ? lampsLit : 1) - L.intensity) * Math.min(1, dt * 3);
   }
@@ -69097,6 +69168,21 @@ function updateMagicLight(dt) {
 // v0.7.223 (Freddy): "magic light spells should show a small glowing orb above their head that gets smaller depending the
 // amount of light time you have left". Any spell with a light buff; other players' orbs too. Not real lights (no PointLight).
 function lightLeft() { const b = buff('light'); return b && !health.dead ? Math.max(0, Math.min(1, (b.until - performance.now() / 1000) / (b.dur || 180))) : 0; }
+// L185 (Q72): which light spell of ours is on, for the others: 0 Practice Light, 1 Light, 2 Great Light
+const LIGHT_SPELLS = ['practiseLight', 'light', 'greatLight'];
+function lightKind() { const b = buff('light'); return b && !health.dead ? Math.max(0, LIGHT_SPELLS.findIndex((id) => SPELLS[id].name === b.name)) : 0; }
+/** The orbs of others light our screen too, with the few lights that street lamps and glowing plants share (updateGlowLights): the nearest and
+ *  strongest get one, at most FRIENDS_MOST, so a crowd doesn't put the street lamps out. It costs no light more. An older page doesn't say which spell it was, and counts as Practice Light */
+function friendLights() {
+  const out = [];
+  for (const rp of net.remotes.values()) {
+    if (!rp.lightOrb || !rp.lightOrb.visible) continue;
+    const last = rp.buf[rp.buf.length - 1], left = (last && !rp.dead && +last.s[15]) || 0; if (!(left > 0)) continue;
+    const kind = last.s[25] & 16 ? 2 : last.s[25] & 8 ? 1 : 0, b = SPELLS[LIGHT_SPELLS[kind]].buff, at = rp.view.root.position;
+    out.push(Object.assign(rp.orbGlow ||= { who: rp, c: 0xfff0c8 }, { x: at.x, y: at.y + 3, z: at.z, d: b.radius, k: b.fade || 1.4, p: (b.power || 40) * Math.min(1, left * b.duration / 10) }));
+  }
+  return out;
+}
 function makeLightOrb() {
   const g = new THREE.Group(); g.name = 'light-orb';
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfffbe6, toneMapped: false }));
@@ -69661,7 +69747,7 @@ const outfitWin = (() => {
   // everything in the window (hold to keep going), A picks, X = Ok, B = Cancel, LB / RB step through the outfits, the right stick
   // turns you round and scrolls. "Any colour" has its own sliders for the controller: the computer's colour wheel needs a mouse.
   const padEls = () => { const n = {}; return [...el.querySelectorAll('[data-w]:not(.ow-turn), .ow-wheel')].map((b) => { const w = b.dataset.w || 'wheel', k = w + '#' + (n[w] = (n[w] || 0) + 1); return { k, b, box: b.tagName === 'INPUT' ? b.closest('label') : b, off: !!b.disabled }; }); };
-  const padCur = (E) => E.find((e) => e.k === W.key) || E.find((e) => e.k === 'step:1#1' && !e.off) || E.find((e) => /^of:/.test(e.k) && !e.off) || E.find((e) => e.k === 'clothes#1') || E[0];
+  const padCur = (E) => E.find((e) => e.k === W.key) || E.find((e) => /^(step|hair):1#1$/.test(e.k) && !e.off) || E.find((e) => /^of:/.test(e.k) && !e.off) || E.find((e) => e.k === 'clothes#1') || E[0];
   const padMark = (move) => {
     const c = padCur(padEls()); if (!c) return;
     W.key = c.k;
@@ -69790,7 +69876,7 @@ net = new (ONLINE ? ServerNet : Net)({
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
   level: () => inv.level,
-  shields: () => shieldsUp() | (buff('paralyze') ? 4 : 0),   // F84: and our magic shield. F107: 4 is held by Paralyze
+  shields: () => shieldsUp() | (buff('paralyze') ? 4 : 0) | lightKind() * 8,   // F84: and our magic shield. F107: 4 is held by Paralyze. L185: 8 Light, 16 Great Light
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   personOnSlope: (v, s, dt, on) => creatures.personOnSlope(v, s, dt, on),
@@ -70082,7 +70168,7 @@ if (ONLINE) {
     if (move.spell || move.shot || move.tool) return onHit(move);
     for (const wl of wallsHit(move)) { net.chop(wl, move.id); spellFx.burst(new THREE.Vector3(wl.x, wl.y + 0.8, wl.z), 'earth', 10, 0.6); }   // v0.7.428: wild growth can be cut online
     const near = (c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2);
-    const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead && !x.friend), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc).sort((a, b) => near(a) - near(b))[0];
+    const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead && !x.friend), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc, (c) => c.mirror && !creatures._walled(c, ctrl.pos)).sort((a, b) => near(a) - near(b))[0];
     if (!c) { blowTooFarApart(move); if (move.heavy) rig.kick(0.05); return; }
     net.attack(c, 'melee', move.id);
     if (move.trail === 'fist' || move.trail === 'swipe') {
@@ -75674,6 +75760,7 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
     const pad = input.readPad && input.readPad(); if (!pad) return;
     const p = presses.read(pad);
     if (intro.hidden || window.__homeOpen || menu.open || padKeys.busy) return;   // v0.7.345: the home screen is up over this one
+    if (input.device === 'gamepad') document.getElementById('start-note').textContent = '☰ plays. In the game ☰ opens the settings.';   // L232
     const go = document.getElementById('play-btn');
     if (p.start || (p.a && focus.cur === go)) play(); else focus.step(intro, p, go);
     input.padUsed(presses.prev);   // so the A or Start that started the game doesn't also act in it
@@ -76166,7 +76253,7 @@ function frameBody(now) {
     else { npcStick.t = 0; npcStick.first = true; }
     const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), pX = input.takeUiEdge('pad:X'), e = input.takeEdges();
     // controller: A says it, B (or View) leaves (menu buttons, whichever button interacts). Keyboard: Space says it, Q / T / E leave.
-    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX, fewer: lb, more: rb });
+    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX, fewer: lb, more: rb, scroll: stickScroll(-f.rStickY, real) });
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }
@@ -76189,7 +76276,7 @@ function frameBody(now) {
     // the right stick's up/down, past a small dead zone, scrolls that section (up to about 900 px a second)
     let scroll = 0;
     try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; scroll = stickScroll(ry, real); } catch (e) { /* no pad */ }
-    M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll });
+    M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll, look: [f.rStickX * 300 * real, -f.rStickY * 300 * real] });
     acc = 0; renderFrame(dt); return;
   }
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...

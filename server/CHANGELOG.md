@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.241 (2026-12-30)
+
+- A blow reaches creatures up to 2.5 metres above the feet ([1479](https://github.com/ChocwitMirk/ChocwitMirk/pull/1479)). Light spells of friends ([1486](https://github.com/ChocwitMirk/ChocwitMirk/pull/1486)). Two quests in the page's modules ([1490](https://github.com/ChocwitMirk/ChocwitMirk/pull/1490)).
+- With game v0.7.550. The page and the server have to go out together.
+
 ## 0.0.240 (2026-12-30)
 
 - Blessings move with the backpack; `useBless()` is the one place where a death uses them up, and waiting ones are in `blessMore` ([1485](https://github.com/ChocwitMirk/ChocwitMirk/pull/1485)).
