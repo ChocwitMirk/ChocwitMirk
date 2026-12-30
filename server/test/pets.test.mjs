@@ -203,10 +203,10 @@ test('pets and mounts on a server', async (t) => {
     const rat = mine(id);
     assert.ok(rat, 'it is there at once');
     C.sim.hit(rat, 9999, rat.x, rat.z, { blockArmor: false });   // armour blocks a blow now and then
-    await anna.said(/Your rat died/);
+    await anna.said(/Nibbles died/);
     assert.equal(pets().length, 0);
     use(SHARD);
-    await anna.said(/seal your rat's soul/);
+    await anna.said(/seal bNibbles's soul/);
     assert.ok(anna.inv().bagIndex(DEAD) >= 0);
     const talk = (topic) => change(ctx, [anna.s], () => ctx.npcInfo(anna.s, 'Necromancer Mortis', topic));
     assert.match(talk('necro-revive').text, /1,\d00 gold/);

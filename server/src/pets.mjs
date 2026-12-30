@@ -71,6 +71,8 @@ function orders(rec) {
 const petLevel = (ctx, rec) => Math.min(PET.maxLevel, ctx.game['app/game/inventory.js'].levelFor(rec.exp || 0));
 export const triesFor = (skill) => Math.round(PET.triesBase * Math.pow(PET.triesMul, skill - PET.skill0));
 const title = (rec) => rec.name || rec.kind[0].toUpperCase() + rec.kind.slice(1).toLowerCase();
+/** what a line calls it: the name its owner gave it, or "your wolf" (the page's rule) */
+const word = (ctx, rec, first = false) => ctx.game['app/data/capture.js'].petWord(rec, first);
 const waitsAt = (rec) => { const C = orders(rec); return C.move === 'stay' || C.move === 'wander' ? C.stay : C.move === 'goto' ? C.go : null; };
 const isHere = (rec, key) => { const at = waitsAt(rec); return !at?.area || at.area === key; };
 
@@ -361,7 +363,7 @@ function command(ctx, session, msg) {
 /** put a pet into an empty shard from the bag, inside change(); returns what to do once that's saved */
 function intoShard(ctx, session, r) {
   const G = ctx.game['app/data/capture.js'], inv = inventoryOf(ctx, session), kind = r.petRec.kind, full = G.filledShardOf(kind), at = inv.bagIndex(G.SOUL_SHARD);
-  if (at < 0) throw new Refuse(`You need an empty soul shard.${soldBy('soul shard')}`);
+  if (at < 0) throw new Refuse(`You need an empty soul shard. ${G.SHARD_FROM}`);
   if (!full) throw new Refuse(`Only small creatures fit in a soul shard, not ${an(low(kind))}.`);
   const L = petsOf(inv), i = L.findIndex((p) => p.id === r.petRec.id);
   if (i < 0) throw new Refuse('That is not your pet.');
@@ -377,7 +379,7 @@ function useShard(ctx, session, i, it) {
   const G = ctx.game['app/data/capture.js'], inv = inventoryOf(ctx, session), o = ownerOf(session), P = session.pos;
   if (it.id === G.DEAD_SHARD) {
     const d = list(inv, 'deadShards')[0];
-    throw new Refuse(`This shard holds the soul of your fallen ${d ? `${low(d.kind)} (level ${petLevel(ctx, d)})` : 'pet'}. Only a necromancer can bring it back to life.`);
+    throw new Refuse(`This shard holds the soul of ${d?.name ? '' : 'your fallen '}${d ? `${d.name || low(d.kind)} (level ${petLevel(ctx, d)})` : 'pet'}. Only a necromancer can bring it back to life.`);
   }
   const kind = G.kindInShard(it.id);
   if (kind) {                            // let it out; the empty shard comes back
@@ -398,9 +400,10 @@ function useShard(ctx, session, i, it) {
   if (body) {
     inv.takeOne(i);
     list(inv, 'deadShards').push(body.rec);
+    noBody(inv, body.rec);
     inv.giveOrStore(G.DEAD_SHARD);
     inv.changed();
-    return () => { bodies.splice(bodies.indexOf(body), 1); buried(ctx, body, true); say(session, `You seal your ${low(body.rec.kind)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
+    return () => { bodies.splice(bodies.indexOf(body), 1); buried(ctx, body, true); say(session, `You seal ${word(ctx, body.rec)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
   }
   const near = [...o.here.values()].filter((r) => !r.dead && !r.ridden && away(session, r) <= 8)
     .sort((a, b) => !G.filledShardOf(a.petRec.kind) - !G.filledShardOf(b.petRec.kind) || away(session, a) - away(session, b))[0];   // the nearest that fits
@@ -420,10 +423,10 @@ function npcInfo(ctx, session, name, topic) {
   if (name !== 'Necromancer Mortis' || !/^necro-revive(-yes)?$/.test(topic)) return null;
   const D = list(inv, 'deadShards'), at = inv.bagIndex(G.DEAD_SHARD), rec = D[0], coins = (n) => n.toLocaleString('en-US');
   if (at < 0 || !rec) return { text: "You carry no fallen soul. Seal a dead pet's body in an empty soul shard first, before it crumbles. Then come back." };
-  const kind = low(rec.kind), price = NECRO.base + NECRO.perLevel * petLevel(ctx, rec), full = G.filledShardOf(rec.kind);
-  if (topic === 'necro-revive') return { text: `Your ${kind}, level ${petLevel(ctx, rec)}. Its soul still clings to the shard. ${coins(price)} gold, and I pour it back into flesh. Shall I?`, ask: true };
+  const kind = word(ctx, rec), price = NECRO.base + NECRO.perLevel * petLevel(ctx, rec), full = G.filledShardOf(rec.kind);
+  if (topic === 'necro-revive') return { text: `${word(ctx, rec, true)}, level ${petLevel(ctx, rec)}. Its soul still clings to the shard. ${coins(price)} gold, and I pour it back into flesh. Shall I?`, ask: true };
   if (inv.gold < price) return { text: `${coins(price)} gold. You have ${coins(inv.gold)}. The dead are patient; I am not.` };
-  if (!room(ctx, inv) && !full) return { text: `You already have ${G.MAX_FOLLOWERS} following you, and your ${kind} is too big for a shard. Come back when there is room.${ctx.game['app/game/inventory.js'].restLine(inv.L.petsRest)}` };
+  if (!room(ctx, inv) && !full) return { text: `You already have ${G.MAX_FOLLOWERS} following you, and ${kind} is too big for a shard. Come back when there is room.${ctx.game['app/game/inventory.js'].restLine(inv.L.petsRest)}` };
   if (!inv.spendGold(price)) return { text: 'Your coins would not come out of that full backpack. Make some room in it first.' };
   inv.takeOne(inv.bagIndex(G.DEAD_SHARD));
   D.shift();
@@ -433,10 +436,10 @@ function npcInfo(ctx, session, name, topic) {
   if (!room(ctx, inv)) {
     list(inv, 'shardPets').push(rec);
     inv.giveOrStore(full);
-    return { text: `It is done. You already have ${G.MAX_FOLLOWERS} following you, so your ${kind} wakes inside a soul shard. Let it out when there is room.` };
+    return { text: `It is done. You already have ${G.MAX_FOLLOWERS} following you, so ${kind} wakes inside a soul shard. Let it out when there is room.` };
   }
   petsOf(inv).push(rec);                 // it stands beside you on the next check
-  return { text: `It is done. Your ${kind} breathes again, level ${petLevel(ctx, rec)} as it was. Keep it alive this time.` };
+  return { text: `It is done. ${word(ctx, rec, true)} breathes again, level ${petLevel(ctx, rec)} as it was. Keep it alive this time.` };
 }
 
 // ---------- fighting: what happens to pets in the simulation
@@ -457,7 +460,7 @@ function watch(ctx, key, C) {
     if (r.nid) seen(r, p, lost);
     if (!(lost > 0) || p.dead || !p.petRec || p.hp / (p.maxHp || 1) >= 0.3 || sim.clock < (p.lowWarnT || 0)) return;
     p.lowWarnT = sim.clock + 8;
-    say(p.owner.session, `Your ${low(p.petRec.kind)} is badly hurt!`, 'warn');
+    say(p.owner.session, `${word(ctx, p.petRec, true)} is badly hurt!`, 'warn');
   };
   sim.onPetArrived = (r) => { if (r.owner) r.owner.news = true; };   // it was sent somewhere, and waits there now: its owner's game shows that
   sim.onFriendGone = (r) => { if (r.owner && !r.pet) say(r.owner.session, `Your ${low(r.def.name)} is gone.`); };   // a summon whose time is up
@@ -471,7 +474,7 @@ function watch(ctx, key, C) {
     if (rec.tries >= triesFor(rec.skill || PET.skill0)) {
       rec.tries = 0; rec.skill = (rec.skill || PET.skill0) + 1; rec.hp = r.hp;
       applyStats(ctx, r, rec);
-      say(r.owner.session, `Your ${low(rec.kind)} advanced to melee fighting ${rec.skill}.`);
+      say(r.owner.session, `${word(ctx, rec, true)} advanced to melee fighting ${rec.skill}.`);
     }
     if (!tgt.dead) return;
     tgt.byPet = true;   // your calling card counts only what you kill yourself
@@ -491,13 +494,30 @@ function died(ctx, key, r) {
   if (o.ride?.r === r) getOff(ctx, session);
   rec.hp = 0;
   if (i >= 0) L.splice(i, 1);
+  const lies = { rec, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 };
+  list(inv, 'petBodies').push(lies);     // saved with its owner, as in single player: the server may stop before the ten minutes are over (L260)
   o.here.delete(rec.id);
   const { sim } = ctx.creatures.get(key);
   sim.petsHere = sim.petsHere.filter((c) => c !== r);
   inv.changed();
-  souls.get(ctx).push({ nid: r.nid, rec, owner: session.character.id, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 });
+  souls.get(ctx).push({ ...lies, nid: r.nid, owner: session.character.id });
   const shard = inv.bagIndex(ctx.game['app/data/capture.js'].SOUL_SHARD) >= 0;
-  say(session, `Your ${low(rec.kind)} died. ${shard ? 'Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : 'Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.'}`, 'warn');
+  say(session, `${word(ctx, rec, true)} died. ${shard ? 'Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : `Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back. ${ctx.game['app/data/capture.js'].SHARD_FROM}`}`, 'warn');
+}
+/** its owner's save forgets a body whose soul was taken or that crumbled away */
+function noBody(inv, rec) { const B = inv.L.petBodies, i = B ? B.findIndex((b) => b.rec?.id === rec.id) : -1; if (i >= 0) B.splice(i, 1); }
+/** L260: bodies from before the server was started again lie there as before; those that crumbled meanwhile are gone */
+function dugUp(ctx, session) {
+  const inv = inventoryOf(ctx, session), S = souls.get(ctx), now = Date.now();
+  for (const b of [...inv.L.petBodies || []]) {
+    if (b.until > now) {
+      const C = ctx.creatures.get(b.area);
+      if (C && !S.some((q) => q.rec.id === b.rec.id)) S.push({ ...b, nid: C.newNid(), owner: session.character.id });
+    } else if (!S.some((q) => q.rec.id === b.rec.id)) {   // (one that is still there crumbles in rest())
+      noBody(inv, b.rec); inv.changed();
+      say(session, `${word(ctx, b.rec, true)}'s body has crumbled away. Its soul is gone.`);
+    }
+  }
 }
 /** the body of a dead pet is gone: everyone there clears it away */
 function buried(ctx, body, taken) {
@@ -508,9 +528,10 @@ function mourn(ctx, session) {
   const o = ownerOf(session);
   if (o.mourned === session.area || session.motion?.first) return;
   o.mourned = session.area;
+  dugUp(ctx, session);
   for (const b of souls.get(ctx)) {
     if (b.owner !== session.character.id || b.area !== session.area) continue;
-    session.send({ t: 'soul', nid: b.nid, id: b.rec.id, kind: b.rec.kind, x: b.x, y: b.y, z: b.z, secs: Math.max(1, Math.ceil((b.until - Date.now()) / 1000)) });
+    session.send({ t: 'soul', nid: b.nid, id: b.rec.id, kind: b.rec.kind, ...(b.rec.name && { name: b.rec.name }), x: b.x, y: b.y, z: b.z, secs: Math.max(1, Math.ceil((b.until - Date.now()) / 1000)) });
   }
 }
 /** pets that hurt a creature get its experience when it dies: all of it for the one that killed it, half for others */
@@ -529,7 +550,7 @@ function learn(ctx, r, killer) {
     rec.hp = p.hp;
     applyStats(ctx, p, rec);
     p.hp = rec.hp = Math.max(p.hp, Math.round(p.maxHp * part));
-    say(p.owner.session, `Your ${low(rec.kind)} advanced to level ${after}${after >= PET.maxLevel ? ' (the highest)' : ''}. Health ${p.maxHp}.`);
+    say(p.owner.session, `${word(ctx, rec, true)} advanced to level ${after}${after >= PET.maxLevel ? ' (the highest)' : ''}. Health ${p.maxHp}.`);
   }
 }
 
@@ -633,7 +654,7 @@ function rest(ctx) {
   for (let i = S.length - 1; i >= 0; i--) {
     if (S[i].until > now) continue;
     const s = ctx.players.get(S[i].owner);
-    if (s) say(s, `Your ${low(S[i].rec.kind)}'s body crumbles away. Its soul is gone.`);
+    if (s) { const inv = inventoryOf(ctx, s); noBody(inv, S[i].rec); inv.changed(); say(s, `${word(ctx, S[i].rec, true)}'s body crumbles away. Its soul is gone.`); }
     buried(ctx, S[i], false);
     S.splice(i, 1);
   }
