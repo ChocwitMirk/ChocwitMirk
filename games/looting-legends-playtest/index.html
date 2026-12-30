@@ -8391,8 +8391,8 @@ const FARM_SHOP = () => [
   shopItem(['potatoes', 'potato'], 'Five potatoes for 10 gold?', 8838, 5, 10, 'five potatoes'),
   shopItem(['tomatoes', 'tomato'], 'Three tomatoes for 15 gold? The plant keeps giving.', 2685, 3, 15, 'three tomatoes'),
   shopItem(['grapes'], 'Grapes for 40 gold? Six hours to grow, then more every three.', 2681, 1, 40, 'grapes'),
-  shopItem(['melon'], 'A melon for 60 gold? Eight hours to grow.', 2682, 1, 60, 'a melon'),
-  shopItem(['pumpkin'], 'A pumpkin for 90 gold? Twelve hours to grow, and worth it.', 2683, 1, 90, 'a pumpkin'),
+  shopItem(['melon'], 'A melon for 60 gold? Eight hours to grow, and one plant gives one melon. I pay 30 for it.', 2682, 1, 60, 'a melon'),
+  shopItem(['pumpkin'], 'A pumpkin for 90 gold? Twelve hours to grow, and one plant gives one pumpkin. I pay 45 for it.', 2683, 1, 90, 'a pumpkin'),
 ];
 captain.keywords = [
   passage(['hunting island', 'hunt'], 'hunt', 'Sail to the Hunting Island now?'),
@@ -8504,7 +8504,7 @@ NPCS['Farmer John'] = {
   farewell: 'Happy planting!', walkaway: 'Happy planting!',
   shopHello: 'Fresh seeds and good tools. Take your pick!',
   keywords: [
-    { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
+    { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away, and rain waters them for you. Grapes and tomatoes grow back after every harvest. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
     { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets can follow you. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
     { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
