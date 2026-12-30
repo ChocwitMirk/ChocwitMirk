@@ -17754,14 +17754,18 @@ class Combat {
   }
 }
 
-// which creatures a slash reaches: in front of the player within reach
-function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG) {
+// L231: how far up a blow reaches, from your feet. A rat on a rock beside you bit you to death, and you couldn't hit it: its feet were 2 m up.
+// The server takes a blow up to there too (combat.mjs)
+const STRIKE_UP = 2.5;
+// which creatures a slash reaches: in front of the player within reach. open(c): is nothing between you and this one, who stands up there?
+function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG, open = null) {
   const half = arcDeg * DEG;
   const out = [];
   for (const c of list) {
     if (c.dead) continue;
     const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz);
-    if (d - (c.radius || 0.2) > reach || Math.abs(c.y - pos.y) > 1.2 + (c.height || 0)) continue;
+    if (d - (c.radius || 0.2) > reach) continue;
+    const up = c.y - pos.y; if (Math.abs(up) > 1.2 + (c.height || 0) && !(open && up > 0 && up <= STRIKE_UP && open(c))) continue;
     let a = Math.atan2(dx, dz) - facing; a = Math.atan2(Math.sin(a), Math.cos(a));
     if (d < 0.5 + (c.radius || 0) || Math.abs(a) <= half) out.push(c);
   }
@@ -17769,7 +17773,7 @@ function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG)
 }
 
 
-return { SLASHES: SLASHES, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
+return { SLASHES: SLASHES, get STRIKE_UP() { return STRIKE_UP; }, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
 })();
 
 // ===== app/net/effects.js
@@ -27703,6 +27707,7 @@ const HOUSE_STEP = 0.45;                          // pets, summons and raiders s
 const MAX_GRADE = 0.84;                           // ~40°: steeper ground is a cliff to animals (v0.7.37)
 const FLIERS = new Set(['wasp', 'hornwing']);         // model files of creatures that fly over water and slopes
 const TILE = 1.0;            // one Tibia square ~ one metre here
+const BITE_DOWN = 2.5;       // L231: from higher up than your blows reach (STRIKE_UP) nothing bites you: it looks for a way down
 const SIGHT = 8 * TILE;      // how far a hostile creature notices you
 // v0.7.224 (Freddy: "if youre crouched down and behind a creature you should be able to get a lot closer to them ... similar to
 // skyrims sneaking"): crouched, creatures notice you at under half the distance from the front, and only right up against them
@@ -28618,7 +28623,7 @@ class CreatureSim {
       r.pending.t -= dt;
       if (r.pending.t <= 0) {
         const p = r.pending; r.pending = null;
-        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6 && !this._walled(r, player)) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
+        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6 && !(r.y - (player.y ?? r.y) > BITE_DOWN && !player.hover) && !this._walled(r, player)) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
       }
     }
     if (scared) {
@@ -28628,7 +28633,7 @@ class CreatureSim {
       r.goal = { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }; r.run = true;
     } else if (hunting) {
       r.home = { x: r.x, z: r.z }; r.huntX = player.x; r.huntZ = player.z;
-      const reach = 0.55 * (F.targetdistance || 1), walled = pd <= reach + 0.15 && this._walled(r, player);
+      const reach = 0.55 * (F.targetdistance || 1), walled = pd <= reach + 0.15 && (r.y - (player.y ?? r.y) > BITE_DOWN && !player.hover || this._walled(r, player));
       // v0.7.116: it has tried to get round something a few times and you haven't moved: it waits where it is, facing you,
       // instead of pacing back and forth along the wall or the water's edge
       if (r.search && (Math.hypot(player.x - r.search.x, player.z - r.search.z) > 2.5 || !this._thinking(r))) r.search = null;
@@ -53394,11 +53399,28 @@ const FIRST_PREY = [
   { below: 3, many: 'rats', kinds: ['Rat', 'Cave Rat'], at: [[63, -171], [102, -164], [139, -130], [134, -65]] },
   { below: 10, many: 'trolls', kinds: ['Troll'], at: [[50, -51], [82, -37], [29, -6]] },
 ];
-/** what suits this level, and the camp nearest to (x, z): { many, x, z, away } */
-function firstPrey(level, x, z) {
+/** what suits this level, and the nearest of its camps: { many, x, z, away }. L231: it sent you to a camp of two rats and said "here" long after
+ *  they were dead, and no new ones come while you stand there. So of a camp near enough to see, the nearest one alive in it counts (list: the
+ *  creatures around you), and an empty one is left out for a while (gone: Map of camp -> { since, until }, now in ms) */
+const PREY_NEAR = 45, PREY_CAMP = 30, PREY_BACK = 120000, PREY_LOOK = 4000, PREY_CLIMB = 6;   // some live 20 m up the mountainside above a camp: these don't count
+function firstPrey(level, x, z, list = null, gone = new Map(), now = 0, y = null) {
   const p = FIRST_PREY.find((q) => level < q.below); if (!p) return null;
-  const [px, pz] = [...p.at].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0];
-  return { many: p.many, x: px, z: pz, away: Math.hypot(px - x, pz - z) };
+  const off = (a, b) => Math.hypot(a - x, b - z), alive = (list || []).filter((c) => !c.dead && !c.friend && c.y > -3 && (y === null || Math.abs(c.y - y) < PREY_CLIMB) && p.kinds.includes(c.kind)), all = [];
+  for (const at of p.at) {
+    const [cx, cz] = at; let to = { x: cx, z: cz };
+    if (list && off(cx, cz) < PREY_NEAR) {
+      const near = alive.filter((c) => Math.hypot(c.x - cx, c.z - cz) < PREY_CAMP).sort((a, b) => off(a.x, a.z) - off(b.x, b.z))[0];
+      if (near) { to = { x: near.x, z: near.z }; gone.delete(at); } else {
+        const g = gone.get(at); if (!g || g.until && g.until <= now) gone.set(at, { since: now, until: 0 }); else if (!g.until && now - g.since > PREY_LOOK) g.until = now + PREY_BACK;   // (off the boat they take a moment to be there)
+      }
+    }
+    all.push({ ...to, away: off(to.x, to.z), until: gone.get(at)?.until > now ? gone.get(at).until : 0 });
+  }
+  // an empty camp counts as a metre farther for every second until it fills up, and nothing comes back while you stand in it. (Always
+  // sending them to a camp not seen yet led a beginner 150 m past the trolls.)
+  const far = (c) => c.away + (c.until ? (c.until - now) / 1000 + (c.away < PREY_CAMP ? PREY_NEAR : 0) : 0);
+  const { until, ...best } = all.sort((a, b) => far(a) - far(b))[0];
+  return { many: p.many, ...best };
 }
 /** the same for the Quest Log */
 const firstPreyText = (level) => level < 3 ? 'Rats and cave rats, near the boat on the Hunting Island. Leave the trolls until level 3: several come at once.'
@@ -59304,7 +59326,7 @@ combat.onHit = (move) => {
     mage: MAGE_CLASSES.includes(state.outfit), mul: zmatch.on ? zmatch.m.dmgMul : 1 });
   if (move.tool) return;                      // swinging a shovel or pick: the tool does the work
   hitWalls(move);
-  for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
+  for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc, (c) => !creatures._walled(c, ctrl.pos))) {
     const dmg = COMBAT_RULES.blowDamage(move, k);
     const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, { special: move.power >= 0.7, blast: !!move.launch });
     // v0.7.177 (melee): clubs knock back harder, and their big blows stun (no bite for a moment)
@@ -63258,12 +63280,14 @@ function firstSteps() {
 }
 /** where somebody on your own shore stands: ', 40 m to the south'. '' when they aren't there */
 const whereIs = (name) => { const n = areaKey === 'island' && npcs.list.find((q) => q.name === name && starterShore(q.z) === starterShore(ctrl.pos.z)); return n ? ', ' + wayTo(n) : ''; };
+const preyGone = new Map(); let preyNow = null, preyT = 0;   // L231
 /** F229: "reach level 8" didn't say how: what to hunt at your level, and where its nearest camp is */
 function preyStep() {
   if (areaKey !== 'island') return '';
   if (starterShore(ctrl.pos.z)) return ' on the Hunting Island. Sail with Captain Seahorse' + whereIs('Captain Seahorse');
-  const p = firstPrey(inv.level, ctrl.pos.x, ctrl.pos.z);
-  return !p ? '' : p.away < 25 ? `. Hunt the ${p.many} here` : `. Hunt ${p.many}, ${wayTo(p)}`;
+  if (!(performance.now() < preyT)) { preyT = performance.now() + 700; preyNow = firstPrey(inv.level, ctrl.pos.x, ctrl.pos.z, creatures ? creatures.list : null, preyGone, performance.now(), ctrl.pos.y); }
+  const p = preyNow;
+  return !p ? '' : p.away < 15 ? `. Hunt the ${p.many} here` : `. Hunt ${p.many}, ${wayTo(p)}`;
 }
 /** the corner box while you are on the first islands: the one thing to do next (the Quest Log says how) */
 function nextStep() {
@@ -70048,7 +70072,7 @@ if (ONLINE) {
     if (move.spell || move.shot || move.tool) return onHit(move);
     for (const wl of wallsHit(move)) { net.chop(wl, move.id); spellFx.burst(new THREE.Vector3(wl.x, wl.y + 0.8, wl.z), 'earth', 10, 0.6); }   // v0.7.428: wild growth can be cut online
     const near = (c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2);
-    const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead && !x.friend), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc).sort((a, b) => near(a) - near(b))[0];
+    const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead && !x.friend), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc, (c) => c.mirror && !creatures._walled(c, ctrl.pos)).sort((a, b) => near(a) - near(b))[0];
     if (!c) { blowTooFarApart(move); if (move.heavy) rig.kick(0.05); return; }
     net.attack(c, 'melee', move.id);
     if (move.trail === 'fist' || move.trail === 'swipe') {

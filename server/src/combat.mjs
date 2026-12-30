@@ -251,12 +251,13 @@ function blow(ctx, session, C, { r, others, move, weapon, P }) {
 /** the others a blow catches besides `r`: everything within its reach and arc (view/combat.js slashTargets), players too where
  *  you may fight them; never pets, summons or sleeping players */
 function swept(ctx, session, C, r, move) {
+  const up = ctx.game['app/view/combat.js'].STRIKE_UP;   // L231: what stands on a rock beside you
   const now = ctx.tick.now / 1000, P = session.pos, half = (move.arc || 75) * Math.PI / 180, turn = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   const toward = Math.atan2(r.x - P.x, r.z - P.z), f = turn(toward - (P.yaw || 0)) <= half ? P.yaw || 0 : toward;
   return [...C.sim.list, ...(ctx.pvp ? ctx.pvp.foes(session) : [])].filter((o) => {
     if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || o.asleep) return false;
     const at = seen(session, o, now), dx = at.x - P.x, dz = at.z - P.z, d = Math.hypot(dx, dz);
-    if (d - (o.radius || 0.2) > (move.reach || 1.7) + SWEEP_LAG || Math.abs(o.y - P.y) > 1.2 + (o.height || 0)) return false;
+    if (d - (o.radius || 0.2) > (move.reach || 1.7) + SWEEP_LAG || Math.abs(o.y - P.y) > 1.2 + (o.height || 0) && (o.player || o.y < P.y || o.y - P.y > up || C.sim._walled(o, P))) return false;
     return d < 0.5 + (o.radius || 0) || turn(Math.atan2(dx, dz) - f) <= half;
   });
 }

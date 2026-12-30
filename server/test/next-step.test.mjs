@@ -29,7 +29,7 @@ test('from the first rat to the ship to the Mainland', () => {
 
 test('F229: the corner box says what to hunt, and sends you to the Hunting Island first', () => {
   const src = page.slice(page.indexOf('function preyStep() {'), page.indexOf('/** the corner box while you are on the first islands'));
-  const say = (level, z, prey, area = 'island') => new Function('areaKey', 'starterShore', 'ctrl', 'whereIs', 'inv', 'firstPrey', 'wayTo', `${src}\nreturn preyStep();`)(area, (v) => v < -235, { pos: { x: 0, z } }, () => ', 40 m to the south', { level }, () => prey, () => '90 m to the east');
+  const say = (level, z, prey, area = 'island') => new Function('areaKey', 'starterShore', 'ctrl', 'whereIs', 'inv', 'firstPrey', 'wayTo', 'creatures', `let preyNow, preyT = 0; const preyGone = new Map();\n${src}\nreturn preyStep();`)(area, (v) => v < -235, { pos: { x: 0, z } }, () => ', 40 m to the south', { level }, () => prey, () => '90 m to the east');
   assert.equal(say(1, -340), ' on the Hunting Island. Sail with Captain Seahorse, 40 m to the south');
   assert.equal(say(1, -100, { many: 'rats', away: 90 }), '. Hunt rats, 90 m to the east'); assert.equal(say(4, -100, { many: 'trolls', away: 10 }), '. Hunt the trolls here');
   assert.equal(say(10, -100, null), ''); assert.equal(say(4, 0, null, 'lootalulu'), '');
