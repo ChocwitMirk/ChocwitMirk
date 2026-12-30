@@ -54340,7 +54340,7 @@ class Menu {
           this.select('l-area', 'Go to', this.ctx.areas, () => state.area, (v) => { this.ctx.onArea(v); this.render(); }),
           this.toggle('l-rookdetail', 'Detailed Rookgaard scenery (map editor models)', () => { try { return localStorage.getItem('ll.rookDetail') !== '0'; } catch (_) { return true; } }, (v) => { try { localStorage.setItem('ll.rookDetail', v ? '1' : '0'); } catch (_) { /* storage off */ } this.ctx.toast && this.ctx.toast('Applies the next time the game loads'); }),
           this.button('l-import', 'Import area (.cmworld or .bin)…', () => this.ctx.onImportMap()),
-        ], 'The Home Island is where you play. Rookgaard is the first mainland. The test course has stairs, ramps, ledges and a timed speed lane for tuning movement. Import area loads a map from the map editor: a saved map (.cmworld) or a Looting Legends area export (.bin, which keeps the smooth mountains from the editor). You can also drop either file onto the game. Imported areas join the Go to list and last until you reload.'),
+        ], 'The Home Island is where you play. Rookgaard and Mainland are the two old Mainlands: no ship goes there. The test course has stairs, ramps, ledges and a timed speed lane for tuning movement. Import area loads a map from the map editor: a saved map (.cmworld) or a Looting Legends area export (.bin, which keeps the smooth mountains from the editor). You can also drop either file onto the game. Imported areas join the Go to list and last until you reload.'),
         ...(this.ctx.worldTools ? this.ctx.worldTools().filter((G) => !G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)) : []),
         this.group('Building', [
           this.toggle('l-freebuild', 'Free building (no materials needed)', () => !!(this.ctx.build && this.ctx.build.free), (v) => this.ctx.build && this.ctx.build.setFree(v)),
@@ -54479,7 +54479,7 @@ class Menu {
         this.button('wx-off', 'No rain', () => { F.rain('off'); this.render(); }),
         { html: `<p class="note">Weather: ${F.weatherNote()}</p>` },
         { html: `<p class="note">${F.summary()} · Loot Tokens: ${F.tokenCount()}</p>` },
-      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (Rookgaard); this skips the cost.'));
+      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (on Lootalulu); this skips the cost.'));
     }
     if (this.tab === 'lab' && this.ctx.itemDb) {
       const db = this.ctx.itemDb, info = db.info;
@@ -59685,9 +59685,12 @@ function bedStands(b) {
   const list = b.area === areaKey ? build.pieces : (build.data && build.data[b.area]) || [];
   return list.some((q) => (q.kind === 'bed' || q.kind === 'sleepbag') && !q.dead && Math.hypot(q.x - b.x, q.z - b.z) < 0.3 && Math.abs((q.y || 0) - (b.y || 0)) < 0.5);
 }
+/** L251: a bed you can't go back to: on the old Mainland (no ship sails there since v0.7.305), or on the Home Island once you have left it. The falcon
+ *  and waking up after a death took you there, and nobody sails you away from the old Mainland */
+const bedLeft = (b) => !!b && (b.area === 'rookgaard' || b.area === 'mainland' || (b.area === 'island' && !!inv.data.leftTutorial));
 function falconHome() {
   const b = inv.L.bed;
-  if (bedStands(b)) return { area: b.area, at: { x: b.x + 1.1, y: b.y + 0.1, z: b.z, facing: 0 }, bed: true, name: b.kind === 'sleepbag' ? 'your sleeping bag' : 'your bed' };
+  if (bedStands(b) && !bedLeft(b)) return { area: b.area, at: { x: b.x + 1.1, y: b.y + 0.1, z: b.z, facing: 0 }, bed: true, name: b.kind === 'sleepbag' ? 'your sleeping bag' : 'your bed' };
   if (hqState().step >= 5) return { area: 'homestead', name: "Settler's Isle" };
   if (!inv.data.leftTutorial) return { area: 'island', name: 'the Home Island' };
   const k = homeArea(); return { area: k, name: AREAS[k].name };
@@ -59777,14 +59780,16 @@ function updateWeather(dt) {
   weather.wasRaining = k > 0.3;
 }
 // F88: does anything of yours grow where the rain waters it? (online the page knows only the area you are in)
+/** L251: rain waters your crops wherever they are, as online. This list still named the old Mainland, so the farm on Settler's Isle stayed dry while you were away */
+const rainAreas = () => [...new Set([...(inv.data.leftTutorial ? ['homestead', 'lootalulu', 'newisland'] : ['island']), crops.area].filter(Boolean))];
 function cropsOfMine() {
-  try { return [...new Set(['island', 'rookgaard', crops.area].filter(Boolean))].some((area) => crops.world.list(area, crops.now()).some((q) => q.crop && (!ONLINE || q.owner))); } catch (_) { return false; }
+  try { return rainAreas().some((area) => crops.world.list(area, crops.now()).some((q) => q.crop && (!ONLINE || q.owner))); } catch (_) { return false; }
 }
 function rainOnCrops() {
   try {
     const now = crops.now(), ground = crops.ground();
     let any = false;
-    for (const area of new Set(['island', 'rookgaard', crops.area].filter(Boolean))) {
+    for (const area of rainAreas()) {
       const ids = crops.world.list(area, now).map((q) => q.id);
       if (!ids.length) continue;
       const r = crops.world.act({ area, type: 'water', x: 0, z: 0, cells: ids }, now, ground);
@@ -62568,7 +62573,7 @@ async function switchArea(key, at = null, again = false) {
   if (key === RAID_CONFIG.home) setTimeout(() => raids.showUnseen(), 1500);
   void was;
   state.area = key; state.areaName = AREAS[key].name; state.lane = null; state.laneResult = null;
-  try { history.replaceState(null, '', key === 'course' ? '#test-course' : key === 'rookgaard' ? '#rookgaard' : '#'); } catch (_) { /* hash is optional */ }
+  try { history.replaceState(null, '', key === 'course' ? '#test-course' : '#'); } catch (_) { /* hash is optional */ }
   hud.toast(AREAS[key].name, 1.6);
   setTimeout(() => spawnPets(), 700);   // v0.7.104: the creatures you caught follow you here
   try { underwaterGear(); } catch (e) { console.warn('underwater gear', e); }   // v0.7.129
@@ -63377,7 +63382,6 @@ const OLD_HUNT_LANDING = { x: -194, z: -132 };                 // where the boat
 const MEAT = 2666;
 const voyageQuest = inv.data.voyageQuest ||= { rats: 0, completed: false };
 const starterShore = (z) => areaKey === 'island' && (!world.home || z < CROSSING_Z);
-const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE_LEVEL;
 // v0.7.306 (Tim): you may leave once any of Human, Knight, Ranger (paladin), Sorcerer or Druid has reached level 10
 const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
 /** the human who has never been anything else: they still have a class to choose (who has one can play as it again: inventory, Skills tab) */
@@ -64116,7 +64120,7 @@ function partyTip() {
   hud.toast(`In a party every rat counts for all of you. Ask ${rp.name}: your inventory › Party › Invite ${rp.name}.`, 8);
 }
 setInterval(partyTip, 1000);
-if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
+if (HOL.HOLIDAY) setTimeout(() => hud.toast(ONLINE && HOL.HOLIDAY === 'thanksgiving' ? 'Happy Thanksgiving!' : HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
@@ -68040,7 +68044,7 @@ function attachWorldSystems(key) {
     adventurers.populate(pts, { criminals: 1 }).catch((e) => console.warn('adventurers', e));
   }
   // Thanksgiving week: wild turkeys on the Home Island and the Mainland (game/holidays.js)
-  if (HOL.HOLIDAY === 'thanksgiving' && (key === 'island' || key === 'rookgaard')) spawnTurkeys(key);
+  if (HOL.HOLIDAY === 'thanksgiving') spawnTurkeys(key);
   creatures.extraBlock = key === 'arena' ? (x, z) => zmatch.boardBlocks(x, z) : null;
   boardMeshes = []; if (key === 'arena') makeBoards();
   try { hqOnArea(key); } catch (e) { console.warn('home island quest', e); }   // v0.7.328
@@ -68265,7 +68269,7 @@ async function wakePlace(area, x, z, wanted, temple = false) {
   const houseOn = (k) => { const B = Object.create(build); B.pieces = (build.data && build.data[k]) || []; return !!B.homeSpot(() => true, () => true); };   // before going there to look
   const here = () => build.homeSpot(() => true, (X, Y, Z) => { const s = findStandSpot(world, X, Z, { area: areaKey, y: Y + 0.3, allowRoof: true, maxR: 0.4 }); return Math.hypot(s.x - X, s.z - Z) < 0.45 && Math.abs(s.y - Y) < 0.5; });
   const as = (h) => ({ x: h.x, y: h.y, z: h.z, facing: h.yaw });
-  const b = inv.L.bed, away = bedStands(b) && b.area !== areaKey && !(b.area === 'island' && inv.data.leftTutorial) && houseOn(b.area) ? b.area : null;
+  const b = inv.L.bed, away = bedStands(b) && b.area !== areaKey && !bedLeft(b) && houseOn(b.area) ? b.area : null;
   let h = temple ? null : here();
   if (!temple && (!h || away)) {
     // the house on another island: the one with the bed you slept in last comes first
@@ -69681,11 +69685,12 @@ function updatePredators() {
 }
 
 // ---- Lab tools for these systems
+// L251: on the Mainland they still ran round the town of the old one, where nobody comes. Now outside Carlin, on Lootalulu, and the coastal city, on Kyra. x, z, from, to: metres
 function spawnTurkeys(key) {
-  const home = key === 'island', n = home ? 4 : 8;
+  const at = { island: [8, 4, 6, 20], lootalulu: [-79, -218, 45, 85], newisland: [32, 178, 45, 85] }[key]; if (!at) return;
+  const home = key === 'island', n = home ? 4 : 8, [cx, cz, from, to] = at;
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, d = home ? 6 + Math.random() * 14 : 50 + Math.random() * 35;
-    const cx = home ? 8 : 0, cz = home ? 4 : 0;
+    const a = Math.random() * Math.PI * 2, d = from + Math.random() * (to - from);
     const s = findStandSpot(world, cx + Math.cos(a) * d, cz + Math.sin(a) * d, { area: key, notSafe: !home, maxR: 12 });
     if (s.fallback) continue;
     creatures.spawn('Turkey', s.x, s.z, Math.random() * Math.PI * 2).then((r) => { r.holidayWild = true; }).catch((e) => console.warn('turkey', e));
@@ -77715,10 +77720,9 @@ document.addEventListener('visibilitychange', () => {
   if (TOUCH && ac && ac.state !== 'running') ac.resume().catch(() => {});   // (a browser that wants a touch first gets it: sfx.unlock)
   hud.back();
 });
-// a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
+// (L251: a link to #rookgaard opened the old Mainland, where no ship goes and none leaves for whoever has left the Home Island. The developer window still goes there)
 if (ONLINE) { /* v0.7.373: the server says where you are */ }
-else if (inv.data.leftTutorial && !location.hash) resumeWhereYouWere();
-else if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard').finally(() => { resumed = true; });
+else if (inv.data.leftTutorial && areaKey === 'island') resumeWhereYouWere();
 // the Home Island from the map replaces the stand-in as soon as it has loaded
 else if (areaKey === 'island') resumeWhereYouWere().catch((e) => console.warn('Home Island map', e));
 

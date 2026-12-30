@@ -87,7 +87,7 @@ export function wakeSpot(ctx, c, sailed, area, at, away = false) {
   const id = c.id, up = area === 'underwater' && c.data?.dived;
   if (up && ctx.world.has(up.area)) { area = up.area; at = up; }   // back up where they dived
   const W = ctx.world, B = ctx.buildings; let best = null;
-  if (!away && B?.homeSpot) for (const a of W.areas.keys()) { if (a === 'island' && sailed) continue; const h = B.homeSpot(a, id); if (h && (!best || h.home > best.home || (h.home === best.home && a === area))) best = { area: a, ...h }; }
+  if (!away && B?.homeSpot) for (const a of W.areas.keys()) { if (a === 'rookgaard' || (a === 'island' && sailed)) continue; const h = B.homeSpot(a, id); if (h && (!best || h.home > best.home || (h.home === best.home && a === area))) best = { area: a, ...h }; }
   if (best) return { area: best.area, x: best.x, y: best.y, z: best.z, yaw: best.yaw };
   const bed = area === 'island' && !away && B?.bed?.(area, id); if (bed) return { area, x: bed.x, y: bed.y, z: bed.z };
   const T = ctx.game['app/game/zones.js'].nearestTemple(area, at.x, at.z);

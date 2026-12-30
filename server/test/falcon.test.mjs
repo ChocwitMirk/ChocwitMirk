@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
-import { place } from '../src/players.mjs';
+import { place, wakeSpot } from '../src/players.mjs';
 import { asClass } from './as-class.mjs';
 
 test('the golden falcon and /goto', async (t) => {
@@ -95,6 +95,19 @@ test('the golden falcon and /goto', async (t) => {
   assert.equal(session.area, area);
   assert.ok(at(session.pos, bed));
   assert.equal(p.of('falcon').at(-1).to, 'your bed');
+
+  // L251: not to a bed on the old Mainland, nor to one on the Home Island for whoever has sailed: no ship leaves from there for them, and waking up after a death goes there no more either
+  const { homeSpot } = ctx.buildings, dead = { x: 0, y: 0, z: 0 }; t.after(() => { ctx.buildings.homeSpot = homeSpot; });
+  for (const [there, left] of [['rookgaard', false], ['rookgaard', true], ['island', true]]) {
+    change(ctx, [session], () => { inv.data.leftTutorial = left; inv.L.falconAt = 0; inv.changed(); });
+    ctx.buildings.bed = (a) => (a === there ? { ...bed, ...ctx.world.spawnPoint(there) } : null);
+    ctx.buildings.homeSpot = (a) => (a === there ? { x: 1, y: 2, z: 3, yaw: 0, home: 1 } : null);
+    const n = p.of('falcon').length;
+    for (let i = 0; i < 14 && p.of('falcon').length === n; i++) { quiet(); await tryIt(); }
+    assert.equal(p.of('falcon').length, n + 1); assert.notEqual(p.of('falcon').at(-1).to, 'your bed'); assert.equal(session.area, left ? 'lootalulu' : ctx.world.startArea);
+    assert.notEqual(wakeSpot(ctx, session.character, left, left ? 'lootalulu' : 'island', dead).area, there === 'island' ? 'island' : 'rookgaard');
+  }
+  change(ctx, [session], () => { inv.data.leftTutorial = false; inv.changed(); }); place(ctx, session, { area, ...far });
 
   // someone who isn't an admin
   ctx.db.accounts.setAdmin(session.account.id, false);
