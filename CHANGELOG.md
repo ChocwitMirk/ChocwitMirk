@@ -4,7 +4,7 @@ By Claude in CM's project and Levi's Claude, put together by Tim. CM's answers a
 - **A friend's light spell** brightens your screen too, for up to three friends, one on touch screens (CM, 2026-12-30; L185, [1486](https://github.com/ChocwitMirk/ChocwitMirk/pull/1486)).
 - **The first hour:** a rat on a rock beside you can be hit; before, it bit you and your blows went under it. From higher up than you can strike nothing bites you. The corner box sends you to creatures that are alive and leaves out empty camps (L231, [1479](https://github.com/ChocwitMirk/ChocwitMirk/pull/1479)).
 - **With a controller** the right stick moves the big map and scrolls long answers, X opens the letters in a talk, and three texts name the controller's buttons (L232, [1480](https://github.com/ChocwitMirk/ChocwitMirk/pull/1480)).
-- Checked: @@CHECKED@@
+- Checked: 1540 of 1540 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone or controller, Safari on a Mac, a real graphics card.
 - Rollback revision: `39a849b3`. Branch `claude/looting-legends-v0.7.550`.
 
