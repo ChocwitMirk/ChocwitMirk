@@ -2,7 +2,7 @@
 import { THREE, CS } from './world.js';
 const m = c => c * CS;
 export function back(X, T) {
-  const { S, A, P, G } = X, { first, letter } = T, at = [m(23), 1.1, 3.6]; let t = 0, weep = null, wait = 3, gone = 0; A.pack?.(7); X.after(.6, () => X.prepare(14));
+  const { S, A, P, G } = X, { first, letter } = T, at = [m(23), 1.1, 3.6]; let t = 0, weep = null, wait = 3, gone = 0; A.pack?.(7); /* Hallway E is loaded in the dark between the two, not while you are crawling out */
   A.mix({ room: .14, buzz: .08, drone: .20, high: .03, breath: 0, static: 0 }, 2); G.flick = 1; G.torchOn = true; if (S.nurse) S.nurse.visible = false; for (const r of S.residents) r.stare = true;
   for (const d of S.doors) if (d !== S.roomDoor && d !== S.eL && d !== S.eR) { d.locked = true; d.msg = 'It\'s locked.'; d.onTry = null; } S.roomDoor.locked = false;
   // Hallway E is open a crack, and it is red in there

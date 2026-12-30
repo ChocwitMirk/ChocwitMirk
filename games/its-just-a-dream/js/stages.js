@@ -19,7 +19,7 @@ export const LOOK = [
 LOOK[32] = LOOK[30] = { ...LOOK[0], sky: [1.6, 1.7, 1.5] }; for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
 
 export function materials(style, L) {
-  T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = T.cloth(), pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
+  T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', bath: '#fbf7ec', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = T.cloth(), pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
   // the author's woods; Christmas keeps its snow
   const woods = (k, o) => [{ map: P.views[k]?.userData.k ? P.views[k] : T.outside(o), roughness: 1, side: THREE.DoubleSide }, { view: P.views[k]?.userData.k || 0, mist: { day: [.30, .36, .27], dusk: [.42, .20, .09], night: [.016, .034, .052] }[o], glow: { day: 2.0, snow: 2.0, dusk: 1.7 }[o] || (P.views[k] ? 2.4 : .9) }];
   const D = L.decay, d = THREE.DoubleSide, bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#999'); gr.addColorStop(1, '#000'); bx.fillStyle = gr; bx.fillRect(0, 0, 64, 64);
@@ -68,7 +68,7 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
       const s = plan.edge(o, ex, ez); if (!s) continue; const h = CS / 2, key = o + ex + ',' + ez, lab = plan.labels.get(key);
       b.push([px, 0, pz], [0, ry, 0]);
       if (!plan.at(o === 'v' ? (ex === x ? x - 1 : x + 1) : x, o === 'h' ? (ez === z ? z - 1 : z + 1) : z)) { const sh = (w, y0, y1, cxx = 0) => b.add('wood', style === 'dark' ? new THREE.BoxGeometry(w, y1 - y0, .05, 5, 9, 1) : new THREE.BoxGeometry(w, y1 - y0, .05), [cxx, (y0 + y1) / 2, -.1], undefined, 1, 0x080605); if (s === 2) { sh(CS + .12, -.1, WY0 - .02); sh(CS + .12, WY1 + .02, H + .15); for (const q of [-1, 1]) sh(.1, 0, H, q * (WW + .085)); } else sh(CS + .12, -.1, H + .15); }
-      if (s === 1) { wallStrip(b, -h, h, 0, H, ou); if (plan.rails.has(id)) { b.add('wood', limb([-h, .8, .085], [h, .8, .085], .028, .028, 10), undefined, undefined, 1, { care: 0x3f6b4c, med: 0x55211c, dark: 0x55211c }[style] || 0x9a653c); b.add('metal', limb([0, .77, 0], [0, .79, .08], .012, .012, 6), undefined, undefined, 1, 0xb59b63); } }
+      if (s === 1) { wallStrip(b, -h, h, 0, H, ou); if (plan.rails.has(id)) { /* the rail stops short of a door round the corner, so that the door has room to swing */ const end = q => { const dx = Math.round(Math.cos(ry)) * q, dz = Math.round(-Math.sin(ry)) * q, [k, a, c] = dx ? ['v', dx > 0 ? x + 1 : x, z] : ['h', x, dz > 0 ? z + 1 : z], e = plan.edge(k, a, c); return e === 5 && !plan.wide?.has(k + a + ',' + c) ? .42 : e === 3 || e === 5 ? .17 : 0; }; b.add('wood', limb([-h + end(-1), .8, .085], [h - end(1), .8, .085], .028, .028, 10), undefined, undefined, 1, { care: 0x3f6b4c, med: 0x55211c, dark: 0x55211c }[style] || 0x9a653c); b.add('metal', limb([0, .77, 0], [0, .79, .08], .012, .012, 6), undefined, undefined, 1, 0xb59b63); } }
       else if (s === 2) {
         wallStrip(b, -h, -WW, 0, H, ou); wallStrip(b, WW, h, 0, H, ou); wallStrip(b, -WW, WW, 0, WY0, ou); wallStrip(b, -WW, WW, WY1, H, ou);
         for (const sx of [-1, 1]) { b.add('paint', rbox(.07, WY1 - WY0 + .1, .2, .01), [sx * WW, (WY0 + WY1) / 2, -.07], undefined, 1, white); } for (const y of [WY0, WY1]) b.add('paint', rbox(WW * 2 + .14, .06, y < 1 ? .28 : .2, .01), [0, y, y < 1 ? -.03 : -.07], undefined, 1, white);
@@ -119,7 +119,7 @@ export function buildStage(n, renderer) {
     [[1.72, 1.56, 7, .44], [2.42, 1.70, 8, .62], [3.14, 1.58, n === 0 || n === 15 || n === 5 ? 6 : 5, .46]].forEach(([z, y, i, w]) => { b.push([.075, y, z], [0, Math.PI / 2, 0]); P.photo(b, i, w); b.pop(); });
     b.push([5.925, 2.38, 3.2], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     const rug = [0xb5564a, 0xe9dcc0, 0xc98a4b, 0x7d9a86, 0xe9dcc0, 0xb5564a, 0x5f7382]; for (let i = 0; i < 7; i++) b.add('cloth', new THREE.TorusGeometry(.09 + i * .13, .075, 5, 44), [3.35, .004, 2.7], [Math.PI / 2, 0, 0], [1, 1, .22], rug[i]);
-    b.push([5.57, 0, .42]); P.plant(b); b.pop(); box(5.57, .42, .3, .3); if (!small) box(.545, .905, 1.03, 1.55); /* Nana's dollhouse stands in that corner: js/dollhouse.js */
+    b.push([5.57, 0, .42]); P.plant(b); b.pop(); box(5.57, .42, .3, .3); if (again || n === 5) box(.545, .905, 1.03, 1.55); else if (!small) box(.335, .43, .46, .58); /* Nana's dollhouse stands in that corner: js/dollhouse.js */
     b.push([2.9, 0, 5.5], [0, 3.0, 0]); P.walker(b); b.pop();
   };
   const door = (o, x, z, num, opt = {}) => {
@@ -157,7 +157,7 @@ export function buildStage(n, renderer) {
     b.push([6.65, 1.45, sw], [0, Math.PI, 0]); b.add('wood', rbox(.86, .66, .03, .01), [0, 0, .015], undefined, 1, 0x86583a); b.add('pic', P.pic(P.quad(.78, .58), AT.notice), [0, 0, .035]); b.pop();
     const pf = n === 2 ? [3, 1, 3, 4, 1, 3, 1] : [1, 2, 3, 4, 2, 1, 4]; [[10.0, 1.42], [10.45, 1.3], [10.9, 1.45], [11.35, 1.33], [11.8, 1.44]].forEach(([x, y], i) => plates([[x, y, sw - .01, Math.PI, pf[i]]]));
     if (n !== 2) { P.chain(b, [6.2, 2.55, 3.6], [12, 2.55, 3.6]); P.chain(b, [12, 2.55, 3.6], [18, 2.55, 3.6]); }
-    b.push([23.2, 0, 2.75]); P.plant(b); b.pop(); box(23.2, 2.75, .3, .3); if (n !== 2) { b.push([19.6, 0, 4.35], [0, 1.5, 0]); P.trolley(b); b.pop(); box(19.6, 4.35, .74, .5); } else { b.push([17.3, 0, 3.0], [0, .6, 0]); P.trolley(b); b.pop(); box(17.3, 3.0, .7, .6); b.push([26.9, .29, 12.6], [0, .4, 1.5]); P.wheelchair(b); b.pop(); box(26.9, 12.6, .7, .6); }
+    b.push([23.2, 0, 2.75]); P.plant(b); b.pop(); box(23.2, 2.75, .3, .3); if (n !== 2) { b.push([19.6, 0, 4.35], [0, 1.5, 0]); P.trolley(b); b.pop(); box(19.6, 4.35, .74, .5); } else { b.push([26.9, .29, 12.6], [0, .4, 1.5]); P.wheelchair(b); b.pop(); box(26.9, 12.6, .7, .6); }
     b.push([27.52, 2.3, 8.3], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     // day room: 13.2..22.8, 4.8..13.2
     b.push([13.62, 0, 9.2], [0, Math.PI / 2, 0]); P.telly(b); b.pop(); box(13.6, 9.2, .5, .8); b.push([13.55, 0, 10.55]); P.table(b, .5, .5, .58); b.pop(); box(13.55, 10.55, .5, .5);
@@ -165,8 +165,8 @@ export function buildStage(n, renderer) {
     if (n !== 2) { P.chain(b, [13.4, 2.6, 6], [22.6, 2.6, 6], .5); P.chain(b, [13.4, 2.6, 11], [doll ? 20.2 : 22.6, 2.6, 11], .5); } b.push([doll ? 19.95 : 22.3, 0, 12.7]); P.plant(b); b.pop();
     const tv = Math.atan2(-1, 0); // facing the television (-x)
     if (n === 0) { [[16.6, 8.0], [17.3, 9.1], [16.6, 10.3], [18.6, 8.5], first ? [18.9, 6.9] : [18.6, 10.0]].forEach(([x, z], i) => sit(x, z, tv + (z - 9.2) * .16, { i })); sit(16.3, 2.98, Math.PI, { i: 5 }); }
-    if (small) { b.push([25.72, 0, 9.0], [0, 1.4, 0]); P.wheelchair(b); b.pop(); box(25.72, 9.0, .7, .7); b.push([27.1, 0, 12.0], [0, 1.57, 0]); P.trolley(b); b.pop(); box(27.1, 12.0, .5, .74); b.push([25.75, 0, 14.6], [0, 1.9, 0]); P.wheelchair(b); b.pop(); box(25.75, 14.6, .7, .7); b.push([10.4, 0, 4.3], [0, 2.9, 0]); P.wheelchair(b); b.pop(); box(10.4, 4.3, .7, .7); }
-    if (n === 1) { sit(14.4, 12.75, 0, { i: 0 }); sit(16.8, 12.75, 0, { i: 1 }); sit(19.2, 12.75, 0, { i: 2 }); sit(22.35, 8.9, Math.PI / 2, { i: 3 }); sit(15.7, 5.35, Math.PI, { i: 4 }); sit(16.3, 2.98, Math.PI, { i: 5 }); sit(22.4, 2.98, Math.PI, { i: 7 }); }
+    if (small) { b.push([25.72, 0, 9.0], [0, 1.4, 0]); P.wheelchair(b); b.pop(); box(25.72, 9.0, .7, .7); b.push([26.98, 0, 12.0], [0, 1.57, 0]); P.trolley(b); b.pop(); box(26.98, 12.0, .74, .5); b.push([25.75, 0, 14.6], [0, 1.9, 0]); P.wheelchair(b); b.pop(); box(25.75, 14.6, .7, .7); b.push([10.4, 0, 4.3], [0, 2.9, 0]); P.wheelchair(b); b.pop(); box(10.4, 4.3, .7, .7); }
+    if (n === 1) { if (small) sit(14.4, 12.75, 0, { i: 0 }); sit(16.8, 12.75, 0, { i: 1 }); sit(19.2, 12.75, 0, { i: 2 }); sit(22.35, 8.9, Math.PI / 2, { i: 3 }); sit(15.7, 5.35, Math.PI, { i: 4 }); if (!small) sit(16.3, 2.98, Math.PI, { i: 5 }); sit(22.4, 2.98, Math.PI, { i: 7 }); }
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
     if (n <= 1 && !first) { b.push([23.35, 0, 6.6], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 6.6, .7, .7); b.push([23.3, 0, 9.15], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 9.15, .74, .5); }
     // washroom: 19.2..25.2, 14.4..19.2
