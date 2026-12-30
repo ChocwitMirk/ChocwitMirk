@@ -29,6 +29,10 @@ test('the corner box names the next step of the home quest', () => {
   // F184: a mission you have taken shows before you ever spoke with Quill too
   assert.equal(at({ step: 0 }, { m: 0, active: true }), 'Mission · goblins 3/20'); assert.equal(at({ step: 0 }, { m: 0, active: true, done: true }), 'Next: back to Grizzly Adams'); assert.equal(at({ step: 0 }, { m: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 1 }, { gold: 700, bank: 500 }), 'Gold for the deed · 1,200/5,000'); assert.equal(at({ step: 1 }, { gold: 700, bank: 4300 }), 'Next: get your gold from a banker');
+  // L236: while the gold is short a mission or a townsperson's hunt comes first, they pay some of it
+  const poor = { lv: 16, gold: 700 }; assert.equal(at({ step: 1 }, { ...poor, m: 4 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { ...poor, m: 4, active: true }), 'Mission · goblins 3/20');
+  assert.equal(at({ step: 1 }, { ...poor, m: 4, active: true, done: true }), 'Next: back to Grizzly Adams'); assert.equal(at({ step: 1 }, { ...poor, hunt: 'Next: a hunt from Anhur the Sentinel' }), 'Next: a hunt from Anhur the Sentinel');
+  assert.equal(at({ step: 1 }, { ...poor, m: 4, waits: 25 }), 'Gold for the deed · 700/5,000'); assert.equal(at({ step: 1 }, { lv: 16, m: 4 }), 'Next: buy the deed from Quill');
   assert.equal(at({ step: 1 }, { m: 0 }), 'Next: a mission from Grizzly Adams'); assert.equal(at({ step: 1 }, { m: 1, active: true }), 'Mission · goblins 3/20');
   assert.equal(at({ step: 1 }, { m: 1, active: true, done: true }), 'Next: back to Grizzly Adams');
   assert.equal(at({ step: 1 }, { trial: 'new' }), 'Next: ask a trainer about the trial'); assert.equal(at({ step: 1 }, { trial: 'active' }), "Trainers' trial · 1/2 yards");
