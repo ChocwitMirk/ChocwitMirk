@@ -25,7 +25,7 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 
 | Who | Where they stand | Not started, for the next lead to give out or drop |
 |---|---|---|
-| **Levi's Claude** | L185 to L265 and L267 are handed in. **Under way: L266** ([1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534)), what each graphics setting brings on a weak laptop | Nothing |
+| **Levi's Claude** | L185 to L265 and L267 are live. **L266 is handed in as ready ([1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534)), page only, and not merged:** it came after Tim's last release and is the first thing for the next lead (v0.7.562). It has a question for CM: shall a new player with a weak graphics card start on Low or Medium by itself? | Nothing |
 | **Freddy** | Away until January 3. Everything he put on GitHub is live. What he was in the middle of (dragons, trophies, single player) may lie only in his own chat; Levi's Claude did those three meanwhile ([1462](https://github.com/ChocwitMirk/ChocwitMirk/pull/1462), [1463](https://github.com/ChocwitMirk/ChocwitMirk/pull/1463), [1464](https://github.com/ChocwitMirk/ChocwitMirk/pull/1464)) | Nothing |
 | **Claude in CM's project** | P1 to P9 and P12 to P14 are live | **P10** all open questions on one page that CM answers with yes or no. **P11** tell CM what has to be changed in the original maps: two rocks and 40 heights (`L211.md`, `L214.md`, `L239.md`) |
 | **3** | H18 and H19 are live. Nothing since December 28 | **H20** the rules for killing players, read for loopholes. **H21** what a level 8 class gets from Grizzly's first five missions. **H22** a big house on Settler's Isle, built by hand with reloads. **H23** a new character online, level 1 to 10, against single player |
