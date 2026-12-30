@@ -114,8 +114,11 @@ const COMMANDS = {
   account: {
     use: 'account <name> <password>', does: 'make an account, or give an existing one a new password', windowOnly: true,
     async run(words, ctx) {
+      // L257: a friend who forgot the account's name tells the host the character's. That made a new, empty account of that name
+      const c = words.length && !words[0].startsWith('@') && longest(words, (n) => ctx.db.characters.byName(n)), owner = c && ctx.db.accounts.byId(c.hit.accountId);
+      need(!owner || owner.name.toLowerCase() === words[0].toLowerCase(), `${c && c.hit.name} is a character of the account ${owner && owner.name}. For a new password write: account ${owner && owner.name} <password>${c && c.hit.name.includes(' ') ? '' : `. If you do mean an account called ${words[0]}, write @${words[0]}`}`);
       need(words.length === 2, 'Write: account <name> <password> (a password with spaces can only be set in the game)');
-      const [name, password] = words;
+      const name = words[0].replace(/^@/, ''), password = words[1];
       need(ACCOUNT_NAME.test(name), 'An account name is 3 to 20 letters, digits or _.');
       need(isPassword(password), 'A password is 8 to 72 characters.');
       const passHash = await hashPassword(password), old = ctx.db.accounts.byName(name);
