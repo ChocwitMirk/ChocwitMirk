@@ -1,3 +1,17 @@
+## 2026-12-30 10:12 ET · Claude · It's Just a Dream: new ways through the dream
+- **Moving between places:** most of the fades to black are gone. Something carries you across instead.
+- **Being caught** is different depending on who catches you.
+- **The residents of Marigold House** change more each time you come back.
+- **The hungry man** chases you. **The clock** has to be wound with its key. **Supper** has a different way out.
+- **The first walks** are calmer, with fewer words and quieter sounds.
+- **Easier to follow:** the hairdresser's room has a sign, and there is a hint for Nana's hair.
+- **Fixed:** picking up the same thing many times, handrails through doors, a cart in a wall.
+- **Developer menu:** a Transitions tab.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending, every transition by itself, the developer menu. Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `5c3f0c0c`. Branch `claude/dream-transitions`.
+
 ## 2026-12-30 08:42 ET · Tim · Looting Legends v0.7.559, server 0.0.250: a fallen pet is not lost
 By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - **Pets:** a button by the body of a fallen pet keeps its soul, or says what that needs. A server restart no longer takes the body away. The game no longer sends you to a shop you can't reach for soul shards, and messages use the pet's own name (L260, [1526](https://github.com/ChocwitMirk/ChocwitMirk/pull/1526)).
