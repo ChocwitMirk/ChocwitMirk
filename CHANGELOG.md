@@ -4,7 +4,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **What you write in the chat** stays in the box when the line breaks or you are killed, and a line says to send it again (L246, [1507](https://github.com/ChocwitMirk/ChocwitMirk/pull/1507)).
 - **From level 16 to 19**, once Anhur's hunt is done, the corner box names the rotworms, with a word that they are stronger than orcs. Grizzly says that his fifth mission is for about level 20 (L247, [1510](https://github.com/ChocwitMirk/ChocwitMirk/pull/1510)).
 - Report: a busy evening with four real pages, one on a slow line, lines cut in the middle: nothing lost, nothing doubled ([1507](https://github.com/ChocwitMirk/ChocwitMirk/pull/1507)). A steadier raid test (L248, [1511](https://github.com/ChocwitMirk/ChocwitMirk/pull/1511)).
-- Checked: @@CHECKED@@
+- Checked: 1575 of 1575 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `3b018bda`. Branch `claude/looting-legends-v0.7.556`.
 
