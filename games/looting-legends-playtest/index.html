@@ -6206,6 +6206,8 @@ for (const [name, chance] of Object.entries(SHARD_LOOT)) {
 
 // L260: the only shop with soul shards is Xodet's, on the old mainland where no ship goes. This is where players do find them
 const SHARD_FROM = 'Necromancers, beholders, bonelords and demons sometimes leave one behind.';
+/** L263 (Tim): said once to whoever kills an animal in one blow that they could have tamed */
+const TAME_TIP = 'tameTip', tameTip = (kind) => `Put your weapon away to tame a ${String(kind).toLowerCase()}: your fists hit softer.`;
 /** L260: what a line calls a pet: the name you gave it, or "your wolf" */
 const petWord = (rec, first) => rec.name || `${first ? 'Your' : 'your'} ${String(rec.kind || 'pet').toLowerCase()}`;
 /** L260: what the button by your fallen pet's body says; left: seconds until it crumbles away */
@@ -6237,7 +6239,7 @@ function openShardChest(L) {
 }
 function questKill(L, kind) { const j = questState(L).net; if (j && j.s === 'active' && (kind === 'Rat' || kind === 'Cave Rat')) { j.n++; return j.n === NET_JOB_RATS ? 'Rat job: 10 rats! Go back to Captain Seahorse.' : null; } return null; }
 
-return { get SHARD_FROM() { return SHARD_FROM; }, get petWord() { return petWord; }, get petBodyLabel() { return petBodyLabel; }, get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get DEAD_SHARD() { return DEAD_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
+return { get TAME_TIP() { return TAME_TIP; }, get tameTip() { return tameTip; }, get SHARD_FROM() { return SHARD_FROM; }, get petWord() { return petWord; }, get petBodyLabel() { return petBodyLabel; }, get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get DEAD_SHARD() { return DEAD_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
 })();
 
 // ===== app/game/farm-tools.js
@@ -25466,6 +25468,13 @@ function holidayOn(date = new Date()) {
   for (const [k, day] of days) { const [s, e] = weekOf(day); if (date >= s && date < e) return k; }
   return null;
 }
+/** L263 (Tim): on New Year's Eve and New Year's Day only a greeting. It comes before Christmas, whose week can reach December 31 */
+const newYear = (d) => (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1);
+/** what to say to whoever arrives, or '' */
+function greetingOn(online, date = new Date()) {
+  if (OV === 'auto' && newYear(date)) return 'Happy New Year!';
+  return !HOLIDAY ? '' : online && HOLIDAY === 'thanksgiving' ? 'Happy Thanksgiving!' : GREETING[HOLIDAY];
+}
 function getOverride() { try { return localStorage.getItem(OVERRIDE_KEY) || 'auto'; } catch (_) { return 'auto'; } }
 function setOverride(v) { try { if (!v || v === 'auto') localStorage.removeItem(OVERRIDE_KEY); else localStorage.setItem(OVERRIDE_KEY, v); } catch (_) { /* storage off */ } }
 const OV = getOverride();
@@ -25625,7 +25634,7 @@ function turkeyLook(r) {
 }
 
 
-return { SANTA_HATS: SANTA_HATS, HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
+return { greetingOn: greetingOn, SANTA_HATS: SANTA_HATS, HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
 })();
 
 // ===== app/view/rat-data.js
@@ -28271,7 +28280,7 @@ class CreatureSim {
     }
     dmg = Math.max(0, dmg);
     if (dmg > 0 || r.blocked) this._showBar(r);
-    const lost = Math.min(r.hp, dmg);
+    const lost = Math.min(r.hp, dmg), whole = r.hp >= r.maxHp;
     r.hp -= lost;
     // knockback, less for heavy creatures
     // ordinary blows barely push; special moves (overhead chop, big spells, blasts) knock back and stagger
@@ -28287,6 +28296,7 @@ class CreatureSim {
       else { r.air = { t: 0, dur: 1.1, h: 0.45 + Math.min(0.9, dmg * 0.01), spin: (Math.random() < 0.5 ? -0.5 : 0.5) }; r.atkT = Math.max(r.atkT, 1.35); }   // v0.7.135: slower, half a turn
     } else if (r.model && opts.special && !r.pending && lost > 0 && r.actions.hit && r.hp > 0) this._play(r, 'hit', 0.12, true, 0.5);
     if (r.hp <= 0) {
+      r.oneBlow = whole;   // L263: for the hint about taming
       r.dead = true; r.deadT = 0; r.rollDir = Math.random() < 0.5 ? 1 : -1; r.pending = null;
       // the body carries the killing blow's push and slides to a stop (_settleBody)
       // v0.7.135: a softer shove (about two thirds) and a smaller hop, so bodies don't fly about
@@ -59228,7 +59238,7 @@ const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/g
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
 const { underground, wayOut } = __M["app/sim/levels.js"];
-const { SHARD_FROM, petWord, petBodyLabel, NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
+const { TAME_TIP, tameTip, SHARD_FROM, petWord, petBodyLabel, NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
 const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
 const { BankTalk, BANKERS } = __M["app/game/bank.js"];
@@ -64254,7 +64264,12 @@ function partyTip() {
   hud.toast(`In a party every rat counts for all of you. Ask ${rp.name}: your inventory › Party › Invite ${rp.name}.`, 8);
 }
 setInterval(partyTip, 1000);
-if (HOL.HOLIDAY) setTimeout(() => hud.toast(ONLINE && HOL.HOLIDAY === 'thanksgiving' ? 'Happy Thanksgiving!' : HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
+// the greeting, a few seconds after you arrive. L263: it came 7 s after the page was opened, when most people still stand before the title screen, where nothing is shown
+{ const greet = setInterval(() => {
+  if (!hud.started || window.__homeOpen || document.hidden || health.dead) return;
+  clearInterval(greet);
+  setTimeout(() => { const g = HOL.greetingOn(ONLINE); if (g) hud.toast(g, 4.5); }, 5000);
+}, 500); }
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
@@ -68235,6 +68250,8 @@ creatures.onDeath = ((orig) => (r, opts) => {
     hud.toast(`${petWord(rec || { kind: r.def.name }, true)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : ` Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back. ${SHARD_FROM}` : ''}`, 4);
   } else {
     try { petExp(r, opts && opts.by && opts.by.pet ? opts.by : null); } catch (e) { console.warn('pet XP', e); }
+    // L263: a good weapon goes past red health, so a wolf can't be tamed with it. Online the server says so
+    if (!ONLINE && r.oneBlow && r.youHit && !(opts && opts.by) && !notices[TAME_TIP] && inv.L.equip.weapon && MOUNTS[r.def?.name]?.wild) { notices[TAME_TIP] = Date.now(); saveNotices(); hud.toast(tameTip(r.def.name), 6); }
   }
   if (orig) orig(r, opts);
 })(creatures.onDeath);
