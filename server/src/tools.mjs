@@ -18,7 +18,7 @@ function foundNothing(ctx, session, what, text, kind = 'note') {
 
 const bagCount = (inv, id) => (inv.bagIndex(id) >= 0 ? inv.count(id) : 0);
 /** who sells what a player is told they need (test/refusals.test.mjs checks it against the shops) */
-export const SELLERS = { hoe: 'Farmer John', 'watering can': 'Farmer John', pickaxe: 'Farmer John', scythe: 'Farmer John', pan: 'Farmer John', 'milk pail': 'Farmer John', shovel: 'Fickle', bucket: 'Fickle', net: 'Captain Seahorse', 'soul shard': 'Xodet' };
+export const SELLERS = { hoe: 'Farmer John', 'watering can': 'Farmer John', pickaxe: 'Farmer John', scythe: 'Farmer John', pan: 'Farmer John', 'milk pail': 'Farmer John', shovel: 'Fickle', bucket: 'Fickle', net: 'Captain Seahorse' };
 export const soldBy = (name) => (SELLERS[name] ? ` ${SELLERS[name]} sells them.` : '');
 const take = (inv, id, n) => { for (let i = 0; i < n; i++) { const at = inv.bagIndex(id); if (at < 0) throw new Refuse('That is not in your backpack any more.'); inv.takeOne(at); } };
 const give = (inv, id, n) => { if (!inv.give(id, n)) throw new Refuse('Make room in your backpack first.'); };

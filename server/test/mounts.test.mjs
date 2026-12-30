@@ -88,7 +88,7 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   const wolf = mine().find((r) => r.def.name === 'Wolf'); assert.equal(wolf.petLevel, 5); assert.ok(wolf.hp >= 9 && wolf.hp <= 10, `kept its health: ${wolf.hp}`);   // 9, and it may have healed 1 by now
   give(NET); const rat = add('Rat'); rat.hp = 1; await ready(); pet({ op: 'catch', nid: rat.nid, item: NET }); await told(/already have 3 pets/);
   // badly hurt: you're told
-  C.sim.onPetHurt(wolf, rat, 1); await told(/Your wolf is badly hurt!/);
+  C.sim.onPetHurt(wolf, rat, 1); await told(/Fang is badly hurt!/);
   const kinds = () => mine().map((r) => r.def.name).sort().join();
   changeClass('knight'); await until('they come along with the knight', () => kinds() === 'Rat,Sheep,Wolf'); assert.equal(pets().length, 3);
   changeClass('druid'); await until('they are back', () => kinds() === 'Rat,Sheep,Wolf');
@@ -108,12 +108,12 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   Object.assign(mine().find((r) => r.def.name === 'Rat'), { x: P.x + 2, z: P.z }); await ready(); using(); await told(/goes into the soul shard/); assert.equal(kinds(), 'Sheep,Wolf'); delete C.sim._petThink;
   // a pet dies: whoever comes back sees its body, and a shard takes it away for everyone
   const fallen = wolf2(), was = { area: session.area, ...P }; Object.assign(fallen, { x: P.x + 1, z: P.z });
-  C.sim.hit(fallen, 9999, P.x, P.z, { blockArmor: false }); await told(/Your wolf died/);
+  C.sim.hit(fallen, 9999, P.x, P.z, { blockArmor: false }); await told(/Fang died/);
   const other = session.area === 'rookgaard' ? 'island' : 'rookgaard';
   place(ctx, session, { area: other, ...ctx.world.spawnPoint(other) }); session.motion.first = false; await ready();
   p.got.length = 0; place(ctx, session, was); session.motion.first = false;
   const body = await until('its body', () => p.of('soul')[0]); assert.equal(body.nid, fallen.nid); assert.equal(body.kind, 'Wolf'); assert.ok(body.secs > 500 && body.secs <= 600);
-  give(SOUL_SHARD); await ready(); using(); await told(/You seal your wolf's soul/); assert.deepEqual(p.of('soul').at(-1), { t: 'soul', nid: fallen.nid, secs: 0, taken: true });
+  give(SOUL_SHARD); await ready(); using(); await told(/You seal Fang's soul/); assert.deepEqual(p.of('soul').at(-1), { t: 'soul', nid: fallen.nid, secs: 0, taken: true });
 
   // raised or convinced: marked as yours, gone when their time is up or when you go to another area
   const { rune } = await import('../src/spells.mjs');

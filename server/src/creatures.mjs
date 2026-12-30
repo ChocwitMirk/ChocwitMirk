@@ -500,6 +500,7 @@ export function createAreaCreatures(ctx, areaKey) {
     /** a player as the creatures see them, once they are in this area */
     targetOf: (session) => targets.get(session),
     /** add a creature (a test, an admin command, a raid): it lives and respawns nowhere */
+    newNid: () => nid++,                 // for a body that lies there from before the server started (pets.mjs)
     add(kind, x, z, facing = 0, y = null) { const r = sim.spawnData(kind, x, z, facing, y); r.nid = nid++; all.add(r); return r; },
     /** a wild creature becomes `owner`'s pet: its spawn point makes a new one after a while */
     tame(r, owner, now) {

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.558 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.559 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6231,6 +6231,16 @@ for (const [name, chance] of Object.entries(SHARD_LOOT)) {
   if (m && !m.loot.some((l) => l.id === SOUL_SHARD)) m.loot.push({ id: SOUL_SHARD, chance });
 }
 
+// L260: the only shop with soul shards is Xodet's, on the old mainland where no ship goes. This is where players do find them
+const SHARD_FROM = 'Necromancers, beholders, bonelords and demons sometimes leave one behind.';
+/** L260: what a line calls a pet: the name you gave it, or "your wolf" */
+const petWord = (rec, first) => rec.name || `${first ? 'Your' : 'your'} ${String(rec.kind || 'pet').toLowerCase()}`;
+/** L260: what the button by your fallen pet's body says; left: seconds until it crumbles away */
+function petBodyLabel(rec, shard, left) {
+  const of = `${petWord(rec, true)}'s`, time = left > 90 ? `${Math.ceil(left / 60)} minutes left` : left > 0 ? 'about a minute left' : '';
+  return shard ? `Keep ${of.replace(/^Your/, 'your')} soul in a soul shard` : `${of} body (needs a soul shard${time ? ', ' + time : ''})`;
+}
+
 // v0.7.105: the captain's rat job. Pure state changes on a character's record (inv.L.quests), so they can be tested.
 //   kill 10 rats (rats or cave rats), then he gives you a training net (v0.7.106; it was a net).
 const NET_JOB_RATS = 10;
@@ -6254,7 +6264,7 @@ function openShardChest(L) {
 }
 function questKill(L, kind) { const j = questState(L).net; if (j && j.s === 'active' && (kind === 'Rat' || kind === 'Cave Rat')) { j.n++; return j.n === NET_JOB_RATS ? 'Rat job: 10 rats! Go back to Captain Seahorse.' : null; } return null; }
 
-return { get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get DEAD_SHARD() { return DEAD_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
+return { get SHARD_FROM() { return SHARD_FROM; }, get petWord() { return petWord; }, get petBodyLabel() { return petBodyLabel; }, get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get DEAD_SHARD() { return DEAD_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
 })();
 
 // ===== app/game/farm-tools.js
@@ -7438,6 +7448,7 @@ class Inventory {
     if (all.filter((O) => O && ((O.bag || []).length || (O.pets || []).length || O.bank > 0)).length > 1) this.toldJoin = true;   // F206: the first time, for joinTold
     this.mergeStacks();   // L176: spears that still have a slot each become one stack first, or the join counts them as one
     for (const O of Object.values(this.data.legends)) if (O && O !== L) this.joinThings(L, O);
+    this.nextBless();   // L259: a server that went back to v0.7.513 for a while used up the blessings there and left the waiting ones waiting
     this.fitPets(L, had);
   }
   joinThings(L, O) {
@@ -7694,15 +7705,17 @@ class Inventory {
     return this.equipFromBag(i);
   }
   // fullness from food (Tibia: each food adds regeneration time; you can't go past 20 minutes: "You are full.")
-  fullSeconds() { return Math.max(0, ((this.L.fullUntil || 0) - Date.now()) / 1000); }
+  /** the clock that times in here go by. Online the server's (L262): a computer whose own clock is wrong showed no food, no skull and full chests that were empty */
+  now() { return Date.now(); }
+  fullSeconds() { return Math.max(0, ((this.L.fullUntil || 0) - this.now()) / 1000); }
   /** F196: how much longer cooked food lasts, and the health food gives every 6 seconds */
-  cookedSeconds() { return Math.max(0, Math.min(this.fullSeconds(), ((this.L.cookedUntil || 0) - Date.now()) / 1000)); }
+  cookedSeconds() { return Math.max(0, Math.min(this.fullSeconds(), ((this.L.cookedUntil || 0) - this.now()) / 1000)); }
   fedHeal() { return this.cookedSeconds() > 0 ? 2 : 1; }
   eatFood(it) {
     const add = foodSeconds(it), left = this.fullSeconds();
     if (left + add > FULL_MAX) return false;
-    if (COOKED.has(it.id)) this.L.cookedUntil = Date.now() + (this.cookedSeconds() + add) * 1000;   // F196: the cooked part goes first
-    this.L.fullUntil = Date.now() + (left + add) * 1000;
+    if (COOKED.has(it.id)) this.L.cookedUntil = this.now() + (this.cookedSeconds() + add) * 1000;   // F196: the cooked part goes first
+    this.L.fullUntil = this.now() + (left + add) * 1000;
     this.changed(); return true;
   }
   unequip(slot) {
@@ -7885,11 +7898,16 @@ class Inventory {
   /** P14 (CM, 2026-12-30: "one blessing covers all your classes"): a death uses up the blessings you have. One that several classes had bought before that
    *  (an old save) counts once at a time, and the others wait in L.blessMore for the deaths after it. Returns how many were used up */
   useBless() {
-    const L = this.L, n = (L.bless || []).length, more = L.blessMore || [];
+    const L = this.L, n = (L.bless || []).length;
     if (n) L.bless = [];
+    this.nextBless();
+    return n;
+  }
+  /** of the blessings that wait, those whose place is free count now */
+  nextBless() {
+    const L = this.L, more = L.blessMore; if (!more) return;
     delete L.blessMore;
     for (const b of more) (this.hasBless(b) ? L.blessMore || (L.blessMore = []) : L.bless || (L.bless = [])).push(b);
-    return n;
   }
 
   // ---- experience and skills
@@ -19525,7 +19543,7 @@ class ServerNet extends Net {
   }
   /** the body of a dead pet (L63): of our own, as long as a soul shard can take its soul (`secs`), also when we come back to it; 0: it's gone */
   _soul(m) {
-    const C = this.ctx.creatures, r = this.bodies.get(m.nid), keep = (b) => { b.persistent = true; b.loot = []; b.petCorpse = { rec: { id: m.id, kind: m.kind }, at: performance.now() }; };
+    const C = this.ctx.creatures, r = this.bodies.get(m.nid), keep = (b) => { b.persistent = true; b.loot = []; b.petCorpse = { rec: { id: m.id, kind: m.kind, ...(m.name && { name: String(m.name) }) }, at: performance.now() - (600 - Math.min(600, m.secs)) * 1000 }; };
     if (!(m.secs > 0)) { if (r) { if (m.taken) this.ctx.soulTaken(r); r.persistent = r.removeMe = true; this.bodies.delete(m.nid); } return; }
     if (r) { keep(r); return; }
     const here = this.ctx.areaKey();
@@ -53729,7 +53747,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.558';   // v0.7.558: temple, bank and shops stand on the big map; signing in forgives a slip
+const VERSION = '0.7.559';   // v0.7.559: a dead pet's soul can be kept with a button, also after the server was restarted
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -59243,7 +59261,7 @@ const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/g
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
 const { underground, wayOut } = __M["app/sim/levels.js"];
-const { NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
+const { SHARD_FROM, petWord, petBodyLabel, NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
 const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
 const { BankTalk, BANKERS } = __M["app/game/bank.js"];
@@ -59432,7 +59450,7 @@ creatures.onPetHurt = (p, cr, lost) => {
   if (lost > 0) {
     blood.spray({ x: p.x, y: p.y + (p.hitH || 0.14), z: p.z }, lost, 0.4, Math.atan2(p.x - cr.x, p.z - cr.z), p.def.race);
     spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.2, z: p.z }, String(lost), '#ff9a3c', { h: 0.18 });
-    if (!p.dead && p.hp / (p.maxHp || 1) < 0.3 && !(p.lowWarnT > performance.now())) { p.lowWarnT = performance.now() + 8000; hud.toast(`Your ${petName(p)} is badly hurt!`, 1.6); }
+    if (!p.dead && p.hp / (p.maxHp || 1) < 0.3 && !(p.lowWarnT > performance.now())) { p.lowWarnT = performance.now() + 8000; hud.toast(`${petWord(p.petRec || { kind: p.def.name }, true)} is badly hurt!`, 1.6); }
   } else spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.2, z: p.z }, 'missed', '#cfd6e6', { h: 0.14 });
 };
 creatures.onFriendGone = (r) => hud.toast(`Your ${r.def.name.toLowerCase()} is gone.`, 1.4);
@@ -64689,7 +64707,7 @@ function petExp(c, killer) {
       const keep = p.hp / (p.maxHp || 1); applyPetStats(p, rec); p.hp = Math.max(p.hp, Math.round(p.maxHp * keep)); creatures._drawBar(p);
       spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.8, z: p.z }, 'Level ' + after + '!', ['#ffffff', '#ffcf4a'], { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
       sfx.play('skill_up', { vol: 0.6, exact: true });
-      hud.toast(`Your ${petName(p)} advanced to level ${after}${after >= PET.maxLevel ? ' (the highest)' : ''}. Health ${p.maxHp}.`, 2.4);
+      hud.toast(`${petWord(rec, true)} advanced to level ${after}${after >= PET.maxLevel ? ' (the highest)' : ''}. Health ${p.maxHp}.`, 2.4);
     }
     inv.changed();
   }
@@ -64700,7 +64718,7 @@ function petTry(p) {
   rec.tries = (rec.tries || 0) + 1;
   if (rec.tries >= petTriesFor(rec.skill || PET.skill0)) {
     rec.tries = 0; rec.skill = (rec.skill || PET.skill0) + 1; applyPetStats(p, rec, false); p.hp = Math.min(p.maxHp, p.hp);
-    hud.toast(`Your ${petName(p)} advanced to melee fighting ${rec.skill}.`, 2);
+    hud.toast(`${petWord(rec, true)} advanced to melee fighting ${rec.skill}.`, 2);
   }
 }
 // health comes back slowly when it hasn't been hurt for 8 s; the record keeps its health; a dead pet's body waits for a shard
@@ -64714,7 +64732,7 @@ function petTick(dt) {
     if (p.petRec.hp !== p.hp) { p.petRec.hp = p.hp; changed = true; }
     { const C = p.petRec.cmd; if (C && C.stay && !C.stay.area) { C.stay.area = areaKey; changed = true; } }   // v0.7.334
   }
-  for (const c of creatures.list) if (c.dead && c.petCorpse && !c.removeMe && performance.now() - c.petCorpse.at > PET.bodySecs * 1000) { c.removeMe = true; petBodyGone(c.petCorpse.rec); hud.toast(`Your ${c.petCorpse.rec.kind.toLowerCase()}'s body crumbles away. Its soul is gone.`, 2.4); }
+  for (const c of creatures.list) if (c.dead && c.petCorpse && !c.removeMe && performance.now() - c.petCorpse.at > PET.bodySecs * 1000) { c.removeMe = true; petBodyGone(c.petCorpse.rec); hud.toast(`${petWord(c.petCorpse.rec, true)}'s body crumbles away. Its soul is gone.`, 2.4); }
   if (changed && (petSaveT -= 2) <= 0) { petSaveT = 10; inv.changed(); }
 }
 // your fallen pets' bodies are saved with your character (inv.L.petBodies), as your own body is: closing the game or a trip to another place
@@ -64727,7 +64745,7 @@ async function petBodies() {
   petBodiesComing = true;
   try {
     for (const b of [...B]) {
-      if (Date.now() > b.until) { petBodyGone(b.rec); hud.toast(`Your ${b.rec.kind.toLowerCase()}'s body has crumbled away. Its soul is gone.`, 2.4); continue; }
+      if (Date.now() > b.until) { petBodyGone(b.rec); hud.toast(`${petWord(b.rec, true)}'s body has crumbled away. Its soul is gone.`, 2.4); continue; }
       if (b.area !== areaKey || creatures.list.some((c) => c.petCorpse && c.petCorpse.rec.id === b.rec.id)) continue;
       const w = world, r = await corpses.spawnBody(b.rec.kind, b.x, b.y, b.z, b.yaw);
       if (world !== w || inv.L.petBodies !== B) { creatures.despawn(r); return; }
@@ -64928,7 +64946,7 @@ function petsForGroup() {
   return myPets().filter((c) => { const C = petCmd(c.petRec); return !C.ignore && (!petUi.filter || C.group === petUi.filter) && Math.hypot(c.x - P.x, c.z - P.z) < PETCMD.groupRange; });
 }
 function petIntoShard(c) {
-  const i = inv.bagIndex(SOUL_SHARD); if (i < 0) { hud.toast('You need an empty soul shard.', 1.6); return; }
+  const i = inv.bagIndex(SOUL_SHARD); if (i < 0) { hud.toast(`You need an empty soul shard. ${SHARD_FROM}`, 2.6); return; }
   const k = c.def.name;
   spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0x6ad8ff }); creatures.poof(c.x, c.y + 0.2, c.z, 0.7);
   creatures.despawn(c);
@@ -64944,6 +64962,18 @@ function petFree(c) {
   creatures.poof(c.x, c.y + 0.2, c.z, 0.7); creatures.despawn(c);
   if (c.petRec) dropPet(c.petRec);
   hud.toast(`${petTitle(c)} goes back to the wild.`, 2);
+}
+/** L260: by your fallen pet's body the button takes its soul, or says what that needs (you had to know to use the shard from your backpack) */
+function petBodyContext(P) {
+  if (mount || tride || seat || cartRide) return null;
+  const body = creatures.list.filter((c) => c.dead && c.petCorpse && !c.removeMe && Math.hypot(c.x - P.x, c.z - P.z) < 2.6 && Math.abs(c.y - P.y) < 2.4)
+    .sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+  if (!body) return null;
+  const at = inv.bagIndex(SOUL_SHARD), { rec } = body.petCorpse, left = PET.bodySecs - (performance.now() - body.petCorpse.at) / 1000;
+  return { shard: at >= 0, label: petBodyLabel(rec, at >= 0, left), run: () => {
+    const i = inv.bagIndex(SOUL_SHARD), why = i >= 0 ? useShard(i, itemById(SOUL_SHARD)) : `Only an empty soul shard keeps ${petWord(rec)}'s soul. ${SHARD_FROM}`;
+    if (typeof why === 'string' && why) hud.toast(why, 3.5);
+  } };
 }
 // ================================================================ v0.7.344: MOUNTS
 // CM: "a 'Mounts' system where you can tame certain creatures to ride them to get places faster. Im thinking wolfs, bears,
@@ -65204,7 +65234,7 @@ const petCard = (() => {
         + `<p><span class="k">Fights:</span> ${PET_COMBAT[C.combat][1]} ${PET_COMBAT[C.combat][0]}${c.petTarget && !c.petTarget.dead ? ' · fighting a ' + esc(c.petTarget.def.name.toLowerCase()) : ''}</p>`;
       if (mode === 'info') {
         const lv = petLevel(rec), next = lv < PET.maxLevel ? expForLevel(lv + 1) - (rec.exp || 0) : 0;
-        h += `<p><span class="k">Health:</span> ${Math.round(c.hp)} / ${c.maxHp}</p><p><span class="k">Experience:</span> ${rec.exp || 0}${next > 0 ? ` (${next} to level ${lv + 1})` : ' (highest level)'}</p>`
+        h += `<p><span class="k">Health:</span> ${Math.round(c.hp)} / ${c.maxHp}${c.hp < c.maxHp ? ' (heals by itself out of a fight)' : ''}</p><p><span class="k">XP:</span> ${rec.exp || 0}${next > 0 ? ` (${next} to level ${lv + 1})` : ' (highest level)'}</p>`
           + `<p><span class="k">Melee fighting:</span> ${rec.skill || PET.skill0}</p><p><span class="k">Follow distance:</span> ${PET_DISTS[C.dist]}</p>`
           + `<p><span class="k">Group:</span> ${PET_GROUPS[C.group]}${C.ignore ? ' · ignores group commands' : ''}</p>`
           + (sp ? `<p><span class="k">Waits at:</span> ${Math.round(sp.x)}, ${Math.round(sp.z)}${sp.area && sp.area !== areaKey ? ' (another area)' : ''}</p>` : '');
@@ -65510,7 +65540,7 @@ function petRenameFrame() {
 
 // ---- soul shards
 function useShard(i, it) {
-  if (it.id === DEAD_SHARD) { const d = (inv.L.deadShards || [])[0]; return `This shard holds the soul of your fallen ${d ? d.kind.toLowerCase() + ' (level ' + petLevel(d) + ')' : 'pet'}. Only a necromancer can bring it back to life.`; }
+  if (it.id === DEAD_SHARD) { const d = (inv.L.deadShards || [])[0]; return `This shard holds the soul of ${d && d.name ? '' : 'your fallen '}${d ? (d.name || d.kind.toLowerCase()) + ' (level ' + petLevel(d) + ')' : 'pet'}. Only a necromancer can bring it back to life.`; }
   const kind = it.holds || kindInShard(it.id);
   if (kind) {
     // let it out: it follows you, the empty shard comes back
@@ -65538,7 +65568,7 @@ function useShard(i, it) {
     (inv.L.deadShards || (inv.L.deadShards = [])).push(rec); petBodyGone(rec);
     inv.giveOrStore(DEAD_SHARD, 1);
     inv.changed();
-    hud.toast(`You seal your ${rec.kind.toLowerCase()}'s soul in the soul shard. Only a necromancer can bring it back now.`, 3);
+    hud.toast(`You seal ${petWord(rec)}'s soul in the soul shard. Only a necromancer can bring it back now.`, 3);
     return null;
   }
   // an empty shard: store the nearest creature following you
@@ -65554,7 +65584,7 @@ function useShard(i, it) {
   if (best.petRec) { best.petRec.hp = best.hp; dropPet(best.petRec); (inv.L.shardPets || (inv.L.shardPets = [])).push(best.petRec); }   // v0.7.300: it keeps its level
   inv.takeOne(i);
   inv.giveOrStore(filledShardOf(k), 1);
-  hud.toast(`Your ${k.toLowerCase()} goes into the soul shard.`, 1.8);
+  hud.toast(`${petWord(best.petRec || { kind: k }, true)} goes into the soul shard.`, 1.8);
   return null;
 }
 function attackKeyName() { return input.device === 'touch' ? 'Slash' : input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
@@ -66887,11 +66917,11 @@ function necroTalk(step) {
   const D = inv.L.deadShards || (inv.L.deadShards = []);
   const at = inv.bagIndex(DEAD_SHARD), rec = D[0];
   if (at < 0 || !rec) return { text: 'You carry no fallen soul. Seal a dead pet\'s body in an empty soul shard first, before it crumbles. Then come back.' };
-  const name = rec.kind.toLowerCase(), price = necroPrice(rec);
-  if (step === 'ask') return { text: `Your ${name}, level ${petLevel(rec)}. Its soul still clings to the shard. ${price.toLocaleString()} gold, and I pour it back into flesh. Shall I?`, ask: true };
+  const name = petWord(rec), price = necroPrice(rec);
+  if (step === 'ask') return { text: `${petWord(rec, true)}, level ${petLevel(rec)}. Its soul still clings to the shard. ${price.toLocaleString()} gold, and I pour it back into flesh. Shall I?`, ask: true };
   if (inv.gold < price) return { text: `${price.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}. The dead are patient; I am not.` };
   const full0 = filledShardOf(rec.kind), room = Math.max(creatures.pets.length, petList().length) < MAX_FOLLOWERS;
-  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and your ${name} is too big for a shard. Come back when there is room.${restLine(inv.L.petsRest)}` };
+  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and ${name} is too big for a shard. Come back when there is room.${restLine(inv.L.petsRest)}` };
   inv.spendGold(price);
   inv.takeOne(at); D.shift();
   rec.hp = null;
@@ -66901,10 +66931,10 @@ function necroTalk(step) {
     const full = filledShardOf(rec.kind);
     inv.giveOrStore(full, 1);
     inv.changed();
-    return { text: `It is done. You already have ${MAX_FOLLOWERS} following you, so your ${name} wakes inside a soul shard. Let it out when there is room.` };
+    return { text: `It is done. You already have ${MAX_FOLLOWERS} following you, so ${name} wakes inside a soul shard. Let it out when there is room.` };
   }
   addPet(petAlong(rec)); inv.changed(); setTimeout(() => spawnPets(), 200);
-  return { text: `It is done. Your ${name} breathes again, level ${petLevel(rec)} as it was. Keep it alive this time.` };
+  return { text: `It is done. ${petWord(rec, true)} breathes again, level ${petLevel(rec)} as it was. Keep it alive this time.` };
 }
 { const info3 = npcs.info; npcs.info = (npc, k) => {
   if (npc.name !== 'Necromancer Mortis') return info3(npc, k);
@@ -68235,7 +68265,7 @@ creatures.onDeath = ((orig) => (r, opts) => {
     if (rec) { r.persistent = true; r.petCorpse = { rec, at: performance.now() }; if (!ONLINE) leavePetBody(r, rec); }
     if (ONLINE) { if (orig) orig(r, opts); return; }   // the server tells you
     const shard = inv.bagIndex(SOUL_SHARD) >= 0;
-    hud.toast(`Your ${petName(r)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : ' Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.' : ''}`, 4);
+    hud.toast(`${petWord(rec || { kind: r.def.name }, true)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : ` Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back. ${SHARD_FROM}` : ''}`, 4);
   } else {
     try { petExp(r, opts && opts.by && opts.by.pet ? opts.by : null); } catch (e) { console.warn('pet XP', e); }
   }
@@ -68906,7 +68936,7 @@ function placeKazChests() {
   for (const c of kazChests) { if (c.model.parent) c.model.parent.remove(c.model); const i = world.boxes.indexOf(c.box); if (i >= 0) world.boxes.splice(i, 1); }
   kazChests = [];
   if (areaKey !== 'lootalulu' || !world.caves || !inv.L) return;
-  const now = Date.now(), S = kazState();
+  const now = inv.now(), S = kazState();
   for (const [key, level, tier, n, , spots] of KAZ_CHESTS) {
     const due = (S[key] = (S[key] || []).slice(0, n)); while (due.length < n) due.push(0);
     const free = spots.slice().sort(() => Math.random() - 0.5);
@@ -68950,7 +68980,7 @@ function openKazChest(c) {
   hud.toast(`The chest holds ${L.gold} gold${got.length ? ', ' + got.join(', ') : ''}!`, 3);
   // it's taken: another one turns up somewhere else on this level later
   const def = KAZ_CHESTS.find((k) => k[0] === c.key), S = kazState();
-  S[c.key] = S[c.key] || []; S[c.key][c.slot] = Date.now() + def[4] * 60000; inv.changed();
+  S[c.key] = S[c.key] || []; S[c.key][c.slot] = inv.now() + def[4] * 60000; inv.changed();
   if (c.model.parent) c.model.parent.remove(c.model);
   const i = world.boxes.indexOf(c.box); if (i >= 0) world.boxes.splice(i, 1); world._grid = null;
   kazChests.splice(kazChests.indexOf(c), 1);
@@ -68961,7 +68991,7 @@ let kazChestT = 0;
 function updateKazChests(dt) {
   if (areaKey !== 'lootalulu' || !inv.L || (kazChestT -= dt) > 0) return;
   kazChestT = 5;
-  const now = Date.now(), S = kazState(), P = ctrl.pos;
+  const now = inv.now(), S = kazState(), P = ctrl.pos;
   for (const [key, level, tier, n, , spots] of KAZ_CHESTS) {
     for (let slot = 0; slot < n; slot++) {
       if (((S[key] || [])[slot] || 0) > now || kazChests.some((c) => c.key === key && c.slot === slot)) continue;
@@ -69167,8 +69197,11 @@ function interaction() {
     return { label: 'Let go of the body', run: () => corpses.release() };
   }
   { const mc = mountContext(P); if (mc) return mc; }   // v0.7.344: ride your mount, get off it, or feed a creature to tame it
+  const fallen = petBodyContext(P);   // L260: your dead pet's body; with a soul shard it goes before loot, it won't wait
+  if (fallen && fallen.shard) return fallen;
   const bodies = lootable();
   if (bodies.length) return { loot:true, label: 'Loot ' + (bodies.length > 1 ? bodies.length + ' bodies' : (corpses.ofCreature(bodies[0]) ? corpses.ofCreature(bodies[0]).rec.victim + '\'s body' : bodies[0].def.name.toLowerCase())), run: () => lootAll() };
+  if (fallen) return fallen;
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
@@ -70265,7 +70298,7 @@ if (ONLINE) {
   };
   net.ctx.arrive = async (w, first) => {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
-    if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
+    if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; inv.now = () => Date.now() + ahead * 1000; }      // everyone sees the same sun and rain
     if (first) {
       notices = { ...d.notices }; const before = joinKeep(); if (before) notices[JOIN_WAITS] = before;   // L202
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
@@ -70764,7 +70797,7 @@ if (ONLINE) {
   // the beacon: your body is where the server says you last fell
   { const mine = myGraves; myGraves = (area = areaKey) => {
     const B = inv.L.body, out = mine(area);
-    if (B && B.area === area && Date.now() < B.time + CORPSE_CONFIG.decayMs && !out.some((g) => Math.hypot(g.x - B.x, g.z - B.z) < 3)) out.push({ x: B.x, y: B.y, z: B.z, time: B.time, area });
+    if (B && B.area === area && inv.now() < B.time + CORPSE_CONFIG.decayMs && !out.some((g) => Math.hypot(g.x - B.x, g.z - B.z) < 3)) out.push({ x: B.x, y: B.y, z: B.z, time: B.time, area });
     return out.sort((a, b) => b.time - a.time);
   };
   myNewestGrave = () => (inv.L.body && myGraves(inv.L.body.area)[0]) || null; }

@@ -160,3 +160,11 @@ test('online the page shows the blessings the server gave the class you play, an
   const inv = make({ knight: blank({ bless: [1], blessMore: [1] }), druid: blank() }, 'knight');
   inv.handedOver(inv.data.legends.knight); assert.deepEqual([inv.data.legends.knight.bless, inv.data.legends.knight.blessMore], [[], undefined]);
 });
+
+test('back from a while on v0.7.513: blessings that waited count at once when the others were used up there (L259)', () => {
+  // v0.7.513 knows nothing of blessMore: a death there empties `bless`, and what waits stays waiting
+  const inv = make({ knight: blank({ bless: [], blessMore: [1, 3, 1] }), druid: blank({ bless: [2] }) }, 'knight');   // and the druid bought one there
+  assert.deepEqual([inv.L.bless.slice().sort(), inv.L.blessMore], [[1, 2, 3], [1]]);
+  inv.setLegend('knight'); assert.deepEqual([inv.L.bless.slice().sort(), inv.L.blessMore], [[1, 2, 3], [1]], 'only once');
+  assert.equal(inv.useBless(), 3); assert.deepEqual([inv.L.bless, inv.L.blessMore], [[1], undefined]);
+});
