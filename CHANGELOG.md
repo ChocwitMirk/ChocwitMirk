@@ -1,3 +1,11 @@
+## 2026-12-30 16:35 ET · Claude · GCA V1 v1.0.278: stairs inside Nuketown's houses
+- **Stairs:** both houses in Nuketown have a staircase inside, along the side wall, from the ground floor to the upstairs. Before, the only way up was the stairs outside at the back. The opening upstairs has a railing you can shoot through.
+- **Bots** go up and down them too: they follow you upstairs, and now and then run into a house to shoot from the other floor.
+- The map file is unchanged: `GCA_STAIRS` in the game says where the stairs go, and they are built when the map loads (`gcaStairs`).
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: jogging and sprinting up and down in both houses, railings and walls, every window, bots on both staircases, a 200-second bot match, Slayer, Team Deathmatch, Gunfight, Oddball and Capture the Flag loading. Not tested: a real online match, a phone, a real controller, or play by hand.
+- Rollback revision: `d7428220`. Branch `claude/gca-v1.0.278-nuketown-stairs`.
+
 ## 2026-12-30 16:36 ET · Claude · GCA V1 v1.0.277: X opens doors, and running knocks them open
 - **Controller:** X opens and shuts doors, and the sign at the door shows X. Y no longer does, so it still switches guns at a door. That X press doesn't also reload. At an open door, X reloads first if your gun isn't full. Away from doors X reloads as before.
 - **Running or sliding into a shut door** knocks it open before you reach it: it flies past its stop, bangs, and shakes the picture and the controller a little. Garage doors fly up. Works on keyboard and touch too, and others in the match see it.
