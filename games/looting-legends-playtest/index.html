@@ -222,7 +222,9 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .group[data-g="Reset"] { text-align: center; border-bottom: 0; }
 #menu .group[data-g="Reset"] h4 { display: none; }
 #menu .group[data-g="Reset"] .btn { font-size: 15px; padding: 9px 22px; color: #ffe7b8; background: linear-gradient(180deg, #8e3220, #5a1a0f); border: 2px solid #e0a640; box-shadow: 0 0 0 2px #2a1206, 0 3px 0 #1a0805; }
-#menu .row select { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; font: 700 13px Georgia, serif; }
+#menu .row select { -webkit-appearance: none; appearance: none; background: #f7ecd2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233a2614' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center; padding-right: 26px; color: #3a2614; border: 1.5px solid #8a6532; font: 700 13px Georgia, serif; }   /* L240: Safari's engine drew its own dark box under the dark words */
+#menu .row output { white-space: nowrap; }
+#pname::placeholder { color: #8a6a48; opacity: 1; }   /* L240: nearly white on the paper in Safari's engine */
 #menu .key { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }
 #menu .key em { color: #8a6a48; }
 #menu .group kbd { background: #f7ecd2; color: #3a2614; border: 1px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }   /* H7: they were dark on dark */
@@ -52006,7 +52008,7 @@ class Build {
     else if (is('buildRotR')) { this.rot = (this.rot + 1) % 4; }
     else if (is('buildDemolish')) { if (!e.repeat) this.gDown(); }
     else if (e.code === 'KeyR') this.repair();   // v0.7.125
-    else if (e.code === 'Escape') { this.setActive(false); used = false; }
+    else if (e.code === 'Escape') { if (!document.pointerLockElement) this.setActive(false); used = false; }   // L240: Safari's engine hands the page the Escape that lets go of the mouse as well: one press ended building and opened the settings
     else used = false;
     if (used) { e.stopImmediatePropagation(); e.preventDefault(); }
   }
@@ -53695,6 +53697,8 @@ class Menu {
     try { const saved = JSON.parse(localStorage.getItem(TUNE_KEY) || '{}'); if (saved && saved.maxSlopeDeg === 33) delete saved.maxSlopeDeg; Object.assign(MOVE, saved); } catch (_) {}   // v0.7.291: the old default 33 doesn't stick
     this.build();
     this.root.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !ctx.input.rebinding) { e.preventDefault(); e.stopPropagation(); this.show(false); } });
+    // L240: a click beside the buttons takes the keys away from the menu, and Escape didn't close it any more
+    doc.addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.open && !e.defaultPrevented && !ctx.input.rebinding && !this.root.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); this.show(false); } });
     doc.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !this.open && !ctx.input.locked && ctx.state && this.d.getElementById('intro').hidden) this.show(true); });
     doc.addEventListener('keydown', (e) => {
       if (!this.open || ctx.input.rebinding || !e.key || e.key.length !== 1 || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
@@ -58591,6 +58595,7 @@ const CSS = `
 #home .ol form{display:grid;gap:9px;margin:0}
 #home .ol label{display:grid;gap:3px;font:700 13px Cinzel,Georgia,serif;letter-spacing:.04em;color:#e8d6a8}
 #home .ol input,#home .ol select{width:100%;box-sizing:border-box;font:600 16px Nunito,system-ui,sans-serif;color:#fff;padding:8px 10px;border-radius:4px;border:1px solid #0d0e12;background:#14161c;box-shadow:inset 0 0 0 1px #8d929c55}
+#home .ol select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#14161c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center}
 #home .ol input:focus,#home .ol select:focus{outline:2px solid #e6a83c}
 #home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
 #home .ol .err.ok{color:#a8e08a}
@@ -69485,7 +69490,7 @@ function showReport(title, rows, note) {
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
   reportEl.querySelector('#rep-ok').onclick = closeReport;
 }
-function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showReport(...reportQueue.shift()); return; } if (!TOUCH && hud.started) input.requestLock(); }
+function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showReport(...reportQueue.shift()); return; } if (!TOUCH && hud.started && !mouseBusy()) input.requestLock(); }   // L240: not over a talk or the backpack under the note: their buttons couldn't be clicked any more
 // v0.7.415: a yes / no question in the middle of the screen; Esc or the second button leaves everything as it was
 let askEl = null;
 /** L170: something is open that needs the mouse itself, so the game doesn't take it back for turning the camera */
@@ -69497,7 +69502,7 @@ function askFirst(title, text, yes, no, run) {
   if (askEl) askEl.close(true);
   const el = document.createElement('div'); el.className = 'll-card-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
   el.innerHTML = `<div class="card"><h3>${title}</h3><p>${text}</p><button data-a="no">${no}</button><button data-a="yes">${yes}</button></div>`;
-  el.close = (quiet) => { el.remove(); askEl = null; if (!quiet && !TOUCH && hud.started) input.requestLock(); };
+  el.close = (quiet) => { el.remove(); askEl = null; if (!quiet && !TOUCH && hud.started && !mouseBusy()) input.requestLock(); };
   el.querySelector('[data-a="no"]').onclick = () => el.close();
   el.querySelector('[data-a="yes"]').onclick = () => { el.close(true); run(); };
   document.body.appendChild(el); askEl = el;
