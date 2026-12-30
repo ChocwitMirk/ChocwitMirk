@@ -58702,6 +58702,9 @@ const CSS = `
 #home .ol input,#home .ol select{width:100%;box-sizing:border-box;font:600 16px Nunito,system-ui,sans-serif;color:#fff;padding:8px 10px;border-radius:4px;border:1px solid #0d0e12;background:#14161c;box-shadow:inset 0 0 0 1px #8d929c55}
 #home .ol select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#14161c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center}
 #home .ol input:focus,#home .ol select:focus{outline:2px solid #e6a83c}
+#home .ol .pw{position:relative;display:block}
+#home .ol .pw input{padding-right:64px}
+#home .ol .pw button{position:absolute;right:3px;top:3px;bottom:3px;min-width:54px;padding:0 8px;border:0;border-radius:3px;background:#2c3039;color:#ffe08a;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
 #home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
 #home .ol .err.ok{color:#a8e08a}
 #home .ol .small{font-size:14.5px;margin:0;opacity:.85}
@@ -58741,6 +58744,15 @@ body.touch #home .ol .row{position:sticky;bottom:-16px;z-index:1;margin:6px -22p
 
 /** what somebody meant to type: no space before or after it, and in a character's name only one between words */
 const tidy = (v, field) => (field === 'name' ? v.trim().replace(/\s+/g, ' ') : v.trim());
+/** L258 (Tim): "Show" at the end of a password's field, for this one field. Tab goes past it, so that nobody types the next word into a button */
+function eye(i) {
+  const D = i.ownerDocument, w = D.createElement('span'), b = D.createElement('button'); w.className = 'pw'; b.type = 'button'; b.tabIndex = -1;
+  const say = (on) => { i.type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Hide the password' : 'Show the password'); };
+  b.onpointerdown = b.onmousedown = (e) => e.preventDefault();   // the field keeps the cursor, and a phone its keyboard
+  b.onclick = () => say(i.type === 'password');
+  i.setAttribute('autocapitalize', 'none'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false;   // shown, it is a field like any other
+  say(false); i.replaceWith(w); w.append(i, b);
+}
 /** the field to type in again, by what the server said */
 const AGAIN = { bad_login: 'password', bad_server_password: 'join', name_taken: 'account' };
 
@@ -58773,8 +58785,9 @@ class OnlineLogin {
     this.o.setButtons([...this.box.querySelectorAll('.row button')]);
     this.box.querySelectorAll('[data-go]').forEach((b) => { b.type = 'button'; b.onclick = () => this[b.dataset.go](); });
     const f = this.box.querySelector('form'); if (f) f.onsubmit = (e) => { e.preventDefault(); if (!this.busy) this['do_' + view](f); };
+    for (const i of this.box.querySelectorAll('input[type=password]')) eye(i);
     // L257: phones put a space after a word, and the browser's own check then stopped you without saying why. Taken away before it looks
-    const go = f && f.querySelector('[type=submit]'); if (go) go.addEventListener('click', () => { for (const n of ['account', 'name', 'join']) { const i = f.elements[n]; if (i) { const v = tidy(i.value, n); if (v !== i.value) i.value = v; } } });
+    const go = f && f.querySelector('[type=submit]'); if (go) go.addEventListener('click', () => { for (const n of ['account', 'name', 'join']) { const i = f.elements[n]; if (i) { const v = tidy(i.value, n); if (v !== i.value) i.value = v; } } this.box.querySelectorAll('.pw button[aria-pressed=true]').forEach((b) => b.onclick()); });   // L258: dots again before it goes out
     const a = this.box.querySelector('[data-first]'); if (a) setTimeout(() => { if (a.isConnected) a.focus(); }, 30);
   }
   _key(e) {

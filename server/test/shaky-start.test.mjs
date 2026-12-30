@@ -269,3 +269,18 @@ test('a wrong password leads back to its field and says what to do for somebody 
   await F.o._do('', no(undefined)); assert.deepEqual(F.was, [], 'a broken line is nobody\'s typing');
   await T.o._do('', no('bad_login')); assert.deepEqual(T.was, [], 'no keyboard over the words on a phone'); assert.equal(T.parts['[data-lost]'].hidden, false); assert.equal(T.parts['.where'].hidden, false);
 });
+
+test('"Show" shows one password, keeps the cursor in its field, and it is dots again when the form goes out (L258)', () => {
+  const F = form('login', { account: 'bob', password: 'x', join: 'y' }), made = [], ownerDocument = { createElement: (tag) => { const el = { tag, attrs: {}, setAttribute(k, v) { el.attrs[k] = String(v); }, append(...all) { el.in = all; } }; made.push(el); return el; } };
+  const fields = ['password', 'join'].map((n) => Object.assign(F.elements[n], { type: 'password', ownerDocument, setAttribute() {}, replaceWith(w) { this.wrap = w; } }));
+  const buttons = () => made.filter((m) => m.tag === 'button');
+  F.o.box.querySelectorAll = (q) => (q === 'input[type=password]' ? fields : /aria-pressed=true/.test(q) ? buttons().filter((b) => b.attrs['aria-pressed'] === 'true') : []);
+  F.o._show('login', '');
+  const [one, two] = buttons(), types = () => fields.map((i) => i.type).join();
+  assert.deepEqual([one.textContent, two.textContent, one.type, one.tabIndex, types()], ['Show', 'Show', 'button', -1, 'password,password']);
+  assert.deepEqual(fields[0].wrap.in, [fields[0], one]);
+  let kept = 0; one.onpointerdown({ preventDefault: () => { kept++; } }); assert.equal(kept, 1, 'the field keeps the cursor');
+  two.onclick(); assert.deepEqual([types(), two.textContent, two.attrs['aria-label']], ['password,text', 'Hide', 'Hide the password']);
+  two.onclick(); assert.equal(types(), 'password,password');
+  one.onclick(); F.press.go(); assert.equal(types(), 'password,password', 'on its way out');
+});
