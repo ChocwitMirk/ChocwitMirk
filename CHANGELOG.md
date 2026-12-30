@@ -4,7 +4,7 @@ By Levi's Claude, put together by Tim. Looks and memory only.
 - **Memory:** all dressed figures share one body: 75 MB less on a computer after 45 minutes, 37 MB less at phone size. A page left open for about three hours didn't get slower (L213, [1455](https://github.com/ChocwitMirk/ChocwitMirk/pull/1455)).
 - Tests: three no longer fail by chance (L220, [1467](https://github.com/ChocwitMirk/ChocwitMirk/pull/1467)).
 - For the friends, a draft: `server/handoff/whats-new-since-christmas.md` (F232, Tim).
-- Checked: @@CHECKED@@
+- Checked: 1478 of 1478 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `97a4220e`. Branch `claude/looting-legends-v0.7.545`.
 
