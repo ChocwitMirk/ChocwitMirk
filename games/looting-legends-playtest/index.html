@@ -24857,13 +24857,16 @@ const huntPlace = (inv, area) => Object.entries(TOWN_HUNTS).filter(([id, H]) => 
 const TURTLE_WAY = TOWN_HUNTS.turtles.way.split(' The thornbacks')[0] + ' The thornbacks there bite harder.', TOMB_WAY = TOWN_HUNTS.scarabs.way.split(' Only one')[0] + ' An ancient scarab lives right at the end. Bring potions, or a friend.';
 const FREE_HUNTS = [
   { below: 10, many: 'Swamp Trolls', area: 'lootalulu', x: -35, z: -67, near: 25 },   // the Quest Log says it with Registrar Quill's row
+  // L247 (Tim): they give more than the orcs and bite harder, so only for whoever did Anhur's hunt there and knows the way
+  { from: 16, below: 20, after: 'rotworms', many: 'rotworms', ...TOWN_HUNTS.rotworms, mind: 'Stronger than orcs: bring potions or a friend',
+    text: () => 'Rotworms, in their cave on Kyra. They give more experience than the orcs on Lootalulu, but they are more dangerous. Bring potions, or a friend. ' + TOWN_HUNTS.rotworms.way },
   { below: 20, many: 'orcs', area: 'lootalulu', x: -364, z: 256, near: 25, text: () => __M["app/game/kitno.js"].PREY.orc.where },
   { below: 30, many: 'turtles', ...TOWN_HUNTS.turtles, text: () => 'Tortoises and toads, on the turtle islands off Kyra. ' + TURTLE_WAY },
   { below: 45, only: ['sorcerer', 'druid', 'none'], many: 'turtles', ...TOWN_HUNTS.turtles, text: () => 'Tortoises and toads, on the turtle islands off Kyra. The scarabs\' tomb gives more, but until level 45 it is too dangerous for you alone. ' + TURTLE_WAY },
   { below: Infinity, many: 'scarabs', ...TOWN_HUNTS.scarabs, by: [...TOWN_HUNTS.scarabs.by, { x: -226, z: -22, name: 'the pyramid bazaar', from: [-160, 309, -400, 400] }],
     text: () => 'Scarabs, in their tomb on Kyra. Nothing safer gives as much experience, but they leave no gold. When yours runs out, the turtle islands off Kyra pay for your potions. ' + TOMB_WAY },
 ];
-const freeHunt = (level, cls) => FREE_HUNTS.find((H) => level < H.below && (!H.only || H.only.includes(cls)));
+const freeHunt = (level, cls, inv) => FREE_HUNTS.find((H) => level < H.below && !(level < H.from) && (!H.only || H.only.includes(cls)) && (!H.after || !!inv && stateOf(inv, H.after).s === 2));
 
 return { get FREE_HUNTS() { return FREE_HUNTS; }, get freeHunt() { return freeHunt; }, get TOWN_HUNTS() { return TOWN_HUNTS; }, get huntReady() { return huntReady; }, get huntNow() { return huntNow; }, get huntTalk() { return huntTalk; }, get huntKill() { return huntKill; }, get huntWants() { return huntWants; }, get huntAhead() { return huntAhead; }, get huntRows() { return huntRows; }, get huntStep() { return huntStep; }, get huntPlace() { return huntPlace; } };
 })();
@@ -50276,7 +50279,7 @@ const MISSIONS = [
   { kill: [['wolf', 10], ['goblin', 5]], exp: 600, gold: 100 },
   { kill: [['goblin', 20], ['orc', 10]], exp: 1500, gold: 250 },
   { kill: [['troll', 20], ['orc', 10]], exp: 4000, gold: 500 },
-  { kill: [['minotaur', 20], ['cyclops', 5]], exp: 10000, gold: 1000 },
+  { about: 20, kill: [['minotaur', 20], ['cyclops', 5]], exp: 10000, gold: 1000 },   // about (L247, Tim): said, not asked for
   { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
   { id: 'cyclops', lvl: 35, kill: [['cyclopscave', 20]], exp: 20000, gold: 2000 },
   { id: 'wyrm', lvl: 55, kill: [['wyrm', 10]], exp: 50000, gold: 5000 },   // F217
@@ -50354,7 +50357,7 @@ class KillingInTheNameOf {
       if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
       const b = both(m);
       if (this.waits) return this.tooLow();
-      if (!this.s.active) return { text: `I have a mission for you to kill ${b.text}, do you accept?`, voice: b.voice ? ['grizzly_mission_kill', ...b.voice, 'grizzly_accept'] : [], ask: true };
+      if (!this.s.active) return { text: `I have a mission for you to kill ${b.text}, do you accept?${m.about > this.level() ? ` It is for about level ${m.about}, and you are level ${this.level()}.` : ''}`, voice: b.voice ? ['grizzly_mission_kill', ...b.voice, 'grizzly_accept'] : [], ask: true };
       return { text: `Did you kill ${b.text}?`, voice: b.voice ? ['grizzly_did_you_kill', ...b.voice] : [], ask: true, note: this.progress() };
     }
     if (step === 'no') return { text: 'Ok then.', voice: ['grizzly_ok_then'] };
@@ -66362,14 +66365,15 @@ function seaWay(to) {
 /** L227: no quest is open, only a level to reach or not even that: what to hunt meanwhile, and the way there */
 const nothingOpen = (task) => /^Next: reach level|^Settler's Isle is your home$|^Gold for the deed/.test(task);   // L236: the deed's gold comes from hunting, and the box didn't say where
 /** scarabs leave no gold, turtles do: L236 */
-const huntFor = (task) => freeHunt(/^Gold/.test(task) ? Math.min(29, inv.level) : inv.level, classKey());
+const huntFor = (task) => freeHunt(/^Gold/.test(task) ? Math.min(29, inv.level) : inv.level, classKey(), inv);
 function freeHuntWay(task) {
   if (areaKey === 'homestead' && !/^Next/.test(task)) return '';   // at home, and nothing left to do: enjoy it
   const H = huntFor(task);
-  if (H.area !== areaKey) return `. Hunt ${H.many} on ${H.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
+  const mind = H.mind ? '. ' + H.mind : '';
+  if (H.area !== areaKey) return `. Hunt ${H.many} on ${H.area === 'newisland' ? 'Kyra' : 'Lootalulu'}${mind}`;
   const here = huntWayTo({ ...H, by: [] }) === '' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) < 200;   // (in any other cave no way is shown)
   const way = areaKey === 'lootalulu' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) >= H.near ? ` · ${wayThere(H)}` : huntWayTo(H);
-  return way ? `. Hunt ${H.many}, ${way.slice(3)}` : here ? `. Hunt the ${H.many} here` : `. Hunt ${H.many}`;
+  return way ? `. Hunt ${H.many}, ${way.slice(3)}${mind}` : here ? `. Hunt the ${H.many} here` : `. Hunt ${H.many}`;
 }
 /** L219: who comes back after a week knows neither which training yard nor which den is still to do. The nearest one left, and the way there */
 function trialWay() {
