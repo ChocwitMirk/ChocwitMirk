@@ -1,4 +1,4 @@
-## 2026-12-30 16:47 ET · Claude · GCA V1 v1.0.279: your own sounds for hits, bullets, reloads, explosions and losing
+## 2026-12-30 17:00 ET · Claude · GCA V1 v1.0.279: your own sounds for hits, bullets, reloads, explosions and losing
 - **Hits:** the wood hit, about half as loud as the old hit sound. Headshots are the same sound a little louder. Both get a flanger while the other one has a shield.
 - **Shields:** "shield guard" when yours breaks. When you break an enemy's, a quieter version with a flanger.
 - **Low health:** the new heartbeat.
@@ -9,7 +9,15 @@
 - **Losing a match** plays the horn, in every mode. A draw or a win doesn't. It stops when you leave the end card.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/`, `tools/gca-hit-sounds/` (the recordings and `bake.py`, which cuts them), `CHANGELOG.md`.
 - Checked headless: every sound loads and plays at the right moment, reloads of ten guns, a minute of Team Deathmatch, a lost and a won match, rocket, grenade and car. Not tested: by ear, online, a phone or a controller.
-- Rollback revision: `d7428220`. Branch `claude/gca-v1.0.279-sounds`.
+- Rollback revision: `4216ee3e`. Branch `claude/gca-v1.0.279-sounds`.
+
+## 2026-12-30 16:35 ET · Claude · GCA V1 v1.0.278: stairs inside Nuketown's houses
+- **Stairs:** both houses in Nuketown have a staircase inside, along the side wall, from the ground floor to the upstairs. Before, the only way up was the stairs outside at the back. The opening upstairs has a railing you can shoot through.
+- **Bots** go up and down them too: they follow you upstairs, and now and then run into a house to shoot from the other floor.
+- The map file is unchanged: `GCA_STAIRS` in the game says where the stairs go, and they are built when the map loads (`gcaStairs`).
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: jogging and sprinting up and down in both houses, railings and walls, every window, bots on both staircases, a 200-second bot match, Slayer, Team Deathmatch, Gunfight, Oddball and Capture the Flag loading. Not tested: a real online match, a phone, a real controller, or play by hand.
+- Rollback revision: `d7428220`. Branch `claude/gca-v1.0.278-nuketown-stairs`.
 
 ## 2026-12-30 16:36 ET · Claude · GCA V1 v1.0.277: X opens doors, and running knocks them open
 - **Controller:** X opens and shuts doors, and the sign at the door shows X. Y no longer does, so it still switches guns at a door. That X press doesn't also reload. At an open door, X reloads first if your gun isn't full. Away from doors X reloads as before.

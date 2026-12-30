@@ -68607,7 +68607,7 @@ const gcaDoors = (() => {
         const c = new V3(d.x - p[0].c[0], d.y - p[0].c[1], d.z - p[0].c[2]).applyMatrix4(M); all.push([c.x, c.y, c.z, Math.atan2(u.z, u.x) * 180 / Math.PI, d.r[4] * len(Math.cos(k), 0, Math.sin(k)), d.r[5] * len(0, 1, 0), Math.max(.32, d.r[6] * len(-Math.sin(k), 0, Math.cos(k))), ...d.r.slice(7)]); } }
     return all;
   }
-  function build(id, g, rows = GCA_DOORS[id] || [], wins = GCA_WINDOWS[id] || []) {   // rows: the doors, when the map was changed by hand (wins: the windows)
+  function build(id, g, rows = GCA_DOORS[id] || [], wins = GCA_WINDOWS[id] || [], steps = GCA_STAIRS[id] || []) {   // rows: the doors, when the map was changed by hand (wins: the windows, steps: the stairs)
     drop(); const O = g.position, tris = [], big = id === 'town2' ? 2 : .4, out = id === 'town2' ? .45 : .22;   // Town 2 is a toy town: its knobs and window frames are huge
     rows.forEach((r, i) => {
       const a = r[3] * Math.PI / 180, d = { i, x: O.x + r[0], y: O.y + r[1], z: O.z + r[2], c: Math.cos(a), s: Math.sin(a), w: r[4], h: r[5], t: r[6], kind: r[7], open: false, k: 0, dir: 1, auto: false, idle: 0, sill: 0, parts: [] };
@@ -68616,7 +68616,7 @@ const gcaDoors = (() => {
       if (d.kind === 1) { leaf(-d.w / 2, 1); leaf(d.w / 2, -1); d.mid = [[-d.c, 0, -d.s, -o]]; } else if (d.kind === 2) leaf(0, 1); else if (d.kind === 3) leaf(d.w / 2, -1); else leaf(-d.w / 2, 1);
       L.push(d); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) cells.add((Math.floor(d.x / NEAR) + u) * 1e5 + Math.floor(d.z / NEAR) + v);
     });
-    const cutters = [...L, ...gcaWindows.plan(wins, O, planes)];   // v1.0.192: a window is a hole too, what is cut out is thrown away
+    const cutters = [...L, ...gcaWindows.plan(wins, O, planes), ...gcaStairs.plan(steps, O, planes)];   // v1.0.192: a window is a hole too, what is cut out is thrown away
     if (!cutters.length) return { n: 0, tris };
     const meshes = [], v = new V3(); g.traverse(o => { if (o.isMesh) meshes.push(o); });
     for (const o of meshes) {
@@ -68662,6 +68662,7 @@ const gcaDoors = (() => {
     for (const d of L) { const p = (u, y, v = 0) => [d.x + d.c * u * d.w / 2 - d.s * v, d.y + y, d.z + d.s * u * d.w / 2 + d.c * v], quad = (i, a, b, c, e) => tris.push([i, [...a, ...b, ...c]], [i, [...a, ...c, ...e]]), y = d.sill + .004, v = d.t / 2 + .035;
       quad(d.i, p(-1, .05), p(1, .05), p(1, .95), p(-1, .95)); if (d.h - y > 1.82) quad(-1, p(-1, y, -v), p(1, y, -v), p(1, y, v), p(-1, y, v)); }
     for (const [i, t] of gcaWindows.build(g)) tris.push([L.length + i, t]);
+    for (const [i, t] of gcaStairs.build(g)) tris.push([i < 0 ? -1 : L.length + wins.length, t]);   // v1.0.278: a railing is like glass that never breaks
     g.updateMatrixWorld(true); return { n: tris.length * 3, tris };
   }
   const ready = s => { solid = s; links = null; };
@@ -68886,6 +68887,105 @@ const gcaWindows = (() => {
   return { plan, build, ready, drop, set, asked, smash, through, blast, punch, reset, pack, tick, act, step, ways, carry, get climbing() { return !!cl; }, get list() { return L; } };
 })();
 window.gcaWindows = gcaWindows;
+// ===================== v1.0.278: stairs inside Nuketown's houses =====================
+// (owner: "there also needs to be stairways that leads to the upstairs inisde the nuketown buildings"): each house was one empty room on
+// top of another, and the only way up was outside, behind the house. GCA_STAIRS says where the inside stairs go; when the map loads,
+// gcaDoors.build cuts the opening in the floor upstairs and this builds the stairs and the railings. The map file is unchanged.
+//  · One row a staircase, in the map file's own metres. First the opening, like a door: [x, y, z, direction of its width in degrees, width,
+//    height, length] (y + height / 2 = the floor upstairs), then: how high the stairs go, how far before the opening they start,
+//    and the side (1 or -1 along the width) that is open to the room.
+//  · Feet walk on a smooth ramp through the middle of the steps. Railings stop feet and let bullets, sight and the camera through.
+const GCA_STAIRS = {
+  nuketown: [[-3.085, 3.51, 21.48, 0, 2.09, .6, 3.7, 3.8, 2.1, 1], [-5.038, 3.51, -26.9, 143.57, 2.09, .6, 3.7, 3.8, 2.1, 1]],   // green house, yellow house
+};
+const gcaStairs = (() => {
+  const V3 = THREE.Vector3, L = [], STEPS = 20, RAIL = .95; let solid = null;
+  const at = (s, p) => { const x = p.x - s.x, z = p.z - s.z; return { u: x * s.c + z * s.s, v: -x * s.s + z * s.c }; };   // across the stairs, up along them
+  const pt = (s, u, y, v) => new V3(s.x + s.c * u - s.s * v, y, s.z + s.s * u + s.c * v);
+  // the openings to cut, for gcaDoors.build. O: where the map stands
+  function plan(rows, O, planes) {
+    drop(); for (const r of rows) { const a = r[3] * Math.PI / 180, s = { x: O.x + r[0], y: O.y + r[1], z: O.z + r[2], c: Math.cos(a), s: Math.sin(a), w: r[4], h: r[5], t: r[6], hole: true, parts: [], sill: 0, rise: r[7], open: r[9] };
+      s.R = Math.hypot(s.w, s.t) / 2 + .1; s.P = planes(s.x, s.y, s.z, s.c, s.s, s.w, s.h, s.t); s.top = s.y + s.h / 2; s.low = s.top - s.rise; s.v1 = s.t / 2; s.hole0 = -s.t / 2; s.v0 = s.hole0 - r[8]; L.push(s); } return L;
+  }
+  const high = (s, v) => s.low + s.rise * Math.max(0, Math.min(1, (v - s.v0) / (s.v1 - s.v0)));
+  // the look of them. Returns what is solid: [-1: a wall like any other, 0: a railing, nine numbers]
+  function build(g) {
+    const out = [], P = [], K = [], C = c => new THREE.Color(c).toArray(), wood = C(0xb8743f), dark = C(0x8f5630), white = C(0xf1eee4), panel = C(0xe3dccb);
+    const tri = (a, b, c, k) => { for (const p of [a, b, c]) { P.push(p.x - g.position.x, p.y - g.position.y, p.z - g.position.z); K.push(...k); } };
+    const box = (s, u0, u1, y0, y1, v0, v1, k, dy = 0) => {   // dy: how much higher the far end (v1) is
+      const q = (u, y, v) => pt(s, u, y + (v === v1 ? dy : 0), v), c = [q(u0, y0, v0), q(u1, y0, v0), q(u1, y1, v0), q(u0, y1, v0), q(u0, y0, v1), q(u1, y0, v1), q(u1, y1, v1), q(u0, y1, v1)];
+      for (const [a, b, d, e] of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]) { tri(c[a], c[b], c[d], k); tri(c[a], c[d], c[e], k); } };
+    const hard = (i, a, b, c, d) => { for (const t of [[a, b, c], [a, c, d]]) out.push([i, t.flatMap(p => p.toArray())]); };
+    for (const s of L) {
+      const o = s.open, W = s.w / 2, uo = o * W, ui = -o * W, n = STEPS, going = (s.v1 - s.v0) / n, r = s.rise / n, lo = (a, b) => [Math.min(a, b), Math.max(a, b)], [a, b] = lo(ui, uo), up = s.top, sl = s.rise / (s.v1 - s.v0);
+      const span = (u, w) => lo(u, u + o * w);   // from u outwards
+      for (let k = 1; k <= n; k++) { const v0 = s.v0 + (k - .5) * going, v1 = k === n ? s.v1 : v0 + going, y = s.low + r * k; box(s, a, b, s.low, y - .035, v0, v1, white); box(s, a, b + 0, y - .035, y + (k === n ? .004 : 0), v0 - .025, v1, wood); }
+      // the closed side: a board that follows the steps, a skirting and flat panels
+      { const [p, q] = span(uo - o * .03, .05), Q = (u, y, v) => pt(s, u, y, v), side = u => { for (let k = 0; k < 2; k++) { const f = [Q(u, s.low, s.v0 + going * .5), Q(u, s.low, s.v1), Q(u, up, s.v1)]; k ? tri(f[0], f[2], f[1], panel) : tri(f[0], f[1], f[2], panel); } };
+        side(p); side(q); box(s, p, q, s.low, up, s.v1 - .04, s.v1, panel); const [e, f] = span(uo - o * .02, .07); box(s, e, f, s.low - .12, s.low + .1, s.v0, s.v1 - .02, white, s.rise); box(s, e, f, s.low, s.low + .16, s.v0 + .45, s.v1, white);
+        for (let v = s.v0 + 1.9; v < s.v1 - .2; v += .95) box(s, e, f, s.low + .16, high(s, v) - .1, v, v + .07, white); box(s, e, f, s.low, up, s.v1 - .07, s.v1, white); box(s, a, b, s.low, s.low + .16, s.v1, s.v1 + .025, white); box(s, a, b, s.low + .16, up - .22, s.v1 - .01, s.v1 + .004, panel); }
+      // round the opening: boards for the thickness of the floor, and a low kerb
+      { const [e, f] = span(uo, .07); box(s, e, f, up - .24, up + .03, s.hole0 - .07, s.v1 + .02, white); box(s, a, b, up - .24, up + .03, s.hole0 - .07, s.hole0, white); box(s, a, b, up - .24, up + .004, s.v1, s.v1 + .03, white); }
+      // railings: one up the stairs, one round the opening
+      const post = (u, y, v, h = 1.08) => { box(s, u - .055, u + .055, y, y + h, v - .055, v + .055, dark); box(s, u - .075, u + .075, y + h, y + h + .05, v - .075, v + .075, wood); };
+      const ur = uo - o * .04, um = uo + o * .035, vEnd = s.v1 - (up - s.low - .25 - RAIL > 0 ? (RAIL + .25) / sl : 0);   // the stair rail runs up to the ceiling's edge
+      post(ur, s.low, s.v0 + .06); box(s, ur - .035, ur + .035, s.low + RAIL - .03, s.low + RAIL + .03, s.v0 + .06, vEnd, wood, sl * (vEnd - s.v0 - .06));
+      for (let v = s.v0 + going; v < vEnd - .05; v += going) { const y = high(s, v); box(s, ur - .016, ur + .016, y - .1, y + RAIL - .02, v - .016, v + .016, white); }
+      { const uw = ui + o * .06, vh = s.hole0 - .035; for (const [u, v] of [[um, vh], [um, s.v1 - .03], [uw, vh], [um, (s.hole0 + s.v1) / 2]]) post(u, up, v, 1);
+        box(s, um - .035, um + .035, up + RAIL - .05, up + RAIL + .01, vh, s.v1 - .03, wood); { const [e, f] = lo(uw, um); box(s, e, f, up + RAIL - .05, up + RAIL + .01, vh - .035, vh + .035, wood); for (let u = e + .15; u < f - .08; u += .15) box(s, u - .016, u + .016, up, up + RAIL - .04, vh - .016, vh + .016, white); }
+        for (let v = vh + .15; v < s.v1 - .1; v += .15) box(s, um - .016, um + .016, up, up + RAIL - .04, v - .016, v + .016, white); }
+      { const w = ui + o * .07; box(s, w - .025, w + .025, s.low + .87, s.low + .93, s.v0 + .15, s.v1 - .1, wood, sl * (s.v1 - s.v0 - .25)); }   // and a rail on the wall
+      // what is solid
+      const q = (u, y, v) => pt(s, u, y, v), e = s.v0; hard(-1, q(a, s.low, e), q(b, s.low, e), q(b, up, s.v1), q(a, up, s.v1)); hard(-1, q(a, up, s.v1), q(b, up, s.v1), q(b, up, s.v1 + .05), q(a, up, s.v1 + .05));
+      out.push([-1, [q(uo, s.low, e), q(uo, s.low, s.v1), q(uo, up, s.v1)].flatMap(p => p.toArray())]); hard(-1, q(a, s.low, s.v1), q(b, s.low, s.v1), q(b, up - .01, s.v1), q(a, up - .01, s.v1));
+      hard(0, q(uo, s.low, e), q(uo, up, s.v1), q(uo, up + RAIL, s.v1), q(uo, s.low + RAIL, e)); hard(0, q(uo, up, s.hole0), q(uo, up, s.v1), q(uo, up + RAIL, s.v1), q(uo, up + RAIL, s.hole0)); hard(0, q(a, up, s.hole0 - .035), q(b, up, s.hole0 - .035), q(b, up + RAIL, s.hole0 - .035), q(a, up + RAIL, s.hole0 - .035));
+    }
+    if (!P.length) return out; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); G.computeVertexNormals();
+    const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, envMapIntensity: .5, side: THREE.DoubleSide })); m.name = 'gstairs'; m.castShadow = m.receiveShadow = true; g.add(m); return out;
+  }
+  const ready = s => { solid = s; };
+  function drop() { L.length = 0; solid = null; }
+  // nobody starts a match inside the stairs or over the opening
+  const free = (x, y, z) => !L.some(s => { const q = at(s, { x, z }); return Math.abs(q.u) < s.w / 2 + .5 && q.v < s.v1 + .5 && (y > s.top - 1 ? q.v > s.hole0 - .5 : q.v > s.v0 - .5); });
+
+  // ---------- the bots ----------
+  const near = (x, z, r = 7) => L.some(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r);
+  // is somebody at height y on another floor of the house than (x, Y, z)?
+  const apart = (x, Y, z, y) => Math.abs(Y - y) > 1.2 && near(x, z, 14);
+  // where a bot can't be: under the steps (boarded up), or up against the railing upstairs, which it doesn't jump over
+  const shut = (x, y, z) => L.some(s => { const q = at(s, { x, z });
+    if (y > s.top - .1) return y < s.top + .3 && q.v < s.v1 && (Math.abs(q.u - s.open * s.w / 2) < .28 && q.v > s.hole0 - .28 || Math.abs(q.v - s.hole0) < .28 && Math.abs(q.u) < s.w / 2 + .28);
+    return Math.abs(q.u) < s.w / 2 && q.v > s.v0 && q.v < s.v1 && y > s.low - .5 && y < high(s, q.v) - .3; });
+  // which floor a bot is after, only where there are two that stairs join
+  const floorOf = p => p.y != null && near(p.x, p.z, 14) ? { y: p.y, room: !!p.room } : null;
+  // somewhere to walk to in one of the houses, on either floor
+  function room(foot, s = L[Math.floor(Math.random() * L.length)], y = s && (Math.random() < .65 ? s.top : s.low)) {
+    if (!s) return null;
+    for (let k = 0; k < 6; k++) { const p = pt(s, s.open * (s.w / 2 + 1 + Math.random() * 5), y, s.v0 + Math.random() * 11 - 2), h = foot(p.x, p.z, y); if (h !== null && Math.abs(h - y) < .1) return { x: p.x, y: h, z: p.z, room: true }; } return null;
+  }
+  // in a fight close to a house a bot now and then runs in to shoot from the other floor, sooner when somebody it is after is in there. foes: people
+  function errand(b, el, foes, foot) {
+    const s = L.find(s => Math.hypot(s.x - b.x, s.z - b.z) < 17); if (!s) return null; const y = Math.abs(b.fy - s.top) < 1 ? s.low : s.top;
+    const there = foes.some(f => { const q = at(s, f); return Math.abs((f.y ?? 0) - y) < 1 && q.u * s.open > -s.w / 2 && q.u * s.open < 12 && q.v > s.v0 - 5 && q.v < s.v1 + 6; });
+    return Math.random() < el * (there ? .2 : y === s.top ? .06 : .02) ? room(foot, s, y) : null;
+  }
+  // from square q: the way up or down, like gcaDoors.ways
+  function ways(q, key, CELL, foot, can) {
+    const res = []; if (!L.length) return res; const x = q.i * CELL, z = q.j * CELL;
+    for (const s of L) { if (Math.abs(s.x - x) > 9 || Math.abs(s.z - z) > 9) continue;
+      if (!s.ends) s.ends = [[s.v0 - .55, s.low], [s.v1 + .55, s.top]].map(([v, y0]) => { const p = pt(s, 0, y0, v), py = foot(p.x, p.z, y0); if (py === null) return null; let b = null, bd = 9;
+        for (let i = Math.round(p.x / CELL) - 2; i <= Math.round(p.x / CELL) + 2; i++) for (let j = Math.round(p.z / CELL) - 2; j <= Math.round(p.z / CELL) + 2; j++) { const X = i * CELL, Z = j * CELL, k = Math.hypot(X - p.x, Z - p.z), e = at(s, { x: X, z: Z }); if (k > 2.4 || k >= bd || (y0 === s.low ? e.v > s.v0 : e.v < s.v1)) continue;
+          let y = py, ok = true; for (let t = 1, n = Math.ceil(k / .3); t <= n && ok; t++) { const h = foot(p.x + (X - p.x) * t / n, p.z + (Z - p.z) * t / n, y); if (h === null || !can(h, y, X, Z)) ok = false; else y = h; } if (ok) { bd = k; b = { i, j, y, k }; } }
+        return b && { ...b, p: { x: p.x, y: py, z: p.z } }; });
+      const [a, b] = s.ends; if (!a || !b) continue; const foot0 = pt(s, 0, high(s, s.v0 + .3), s.v0 + .3), mid = pt(s, 0, high(s, (s.v0 + s.v1) / 2), (s.v0 + s.v1) / 2);
+      { const e = at(s, { x, z }); if (q.y > s.low + .15 && q.y < s.top - .15 && Math.abs(e.u) < s.w / 2 + .95 && e.v > s.v0 - 1 && e.v < s.v1 + 1) {   // already on them, wherever the squares are
+        const v = s.v0 + (q.y - s.low) / s.rise * (s.v1 - s.v0), c = pt(s, 0, q.y, v); for (const t of [a, b]) res.push({ i: t.i, j: t.j, y: t.y, g: (Math.abs((t === a ? s.v0 : s.v1) - v) + t.k + 1) / CELL, via: [{ x: c.x, y: c.y, z: c.z }, t.p] }); continue; } }
+      for (const [f, t] of [[a, b], [b, a]]) if (f.i === q.i && f.j === q.j && Math.abs(f.y - q.y) < 1) res.push({ i: t.i, j: t.j, y: t.y, g: (f.k + t.k + s.v1 - s.v0 + 1.1) / CELL, via: [f.p, ...(f === a ? [foot0, mid] : [mid, foot0]).map(p => ({ x: p.x, y: p.y, z: p.z })), t.p] }); }
+    return res;
+  }
+  return { plan, build, ready, drop, free, near, apart, shut, floorOf, room, errand, ways, get list() { return L; } };
+})();
+window.gcaStairs = gcaStairs;
 // ===================== v1.0.180: Zombies: the map =====================
 // (owner: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas")
 // Rosewood Theater, built here in code instead of coming from a file, because its walls change while you play: windows you board up,
@@ -69134,7 +69234,7 @@ const gcaArena = (() => {
   const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
-    if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); g.removeFromParent();
+    if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
     const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   // ---------- v1.0.176: changes made by hand in the World Editor ----------
@@ -69185,13 +69285,13 @@ const gcaArena = (() => {
     const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
     drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
-    const mine = await E; let rows, wins; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); wins = gcaDoors.moved(id, gltf.scene, mine, GCA_WINDOWS[id] || []); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
+    const mine = await E; let rows, wins, steps; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); wins = gcaDoors.moved(id, gltf.scene, mine, GCA_WINDOWS[id] || []); steps = gcaDoors.moved(id, gltf.scene, mine, GCA_STAIRS[id] || []); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
     S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
     let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial && !o.userData.added) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
-    const cut = gcaDoors.build(id, g, rows, wins); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
+    const cut = gcaDoors.build(id, g, rows, wins, steps); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
     const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
     const D = cut.n ? new Uint16Array(n / 3) : null; for (const [i, v3] of cut.tris) { D[w / 9] = i + 1; T.set(v3, w); w += 9; }
-    S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); gcaWindows.ready(S.solid, gcaDoors.list.length + 1); S.spots = ex.spots;
+    S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); gcaWindows.ready(S.solid, gcaDoors.list.length + 1); gcaStairs.ready(S.solid); S.spots = ex.spots.filter(s => { const p = spot(s); return gcaStairs.free(p.x, p.y, p.z); });
     if (mine) { const free = ex.spots.filter(s => { const p = spot(s), f = S.solid.floor(p.x, p.z, p.y + .6); return f && f.h > p.y - .6 && S.solid.clear(p.x, p.z, .4, f.h + .35, f.h + 1.7); }); if (free.length >= 8) S.spots = free; }   // nobody starts inside something you put there
     S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
     return true;
@@ -71317,6 +71417,10 @@ const gcaBR = (() => {
     b.hideT -= el;
     if (b.hide) { const done = (hp > .7 || b.hurtT > 6) && b.rl <= 0 || S.t - b.hide.t > 5 || seen && Math.hypot(b.hide.x - b.x, b.hide.z - b.z) < 1.5; if (!done) { to(b.hide); return; } b.hide = null; b.hideT = rnd(3, 6); }
     if (!carry && seen && !club && b.hideT <= 0 && (hp < .5 - b.who.nerve * .3 && b.hurtT < 3 || b.rl > .8 && d > 7 && Math.random() < .5)) { b.hideT = rnd(2, 4); const c = findCover(b, seen); if (c) { b.hide = { ...c, t: S.t }; to(b.hide); return; } }
+    // v1.0.278: into a house and up its stairs, whatever goes on outside
+    if (b.room && (carry || S.t > b.room.t || Math.hypot(b.room.x - b.x, b.room.z - b.z) < 1.3 && !wrongFloor(b.room, b.fy) || b.stuck > 1.5)) b.room = null;
+    if (!b.room && !carry && gcaStairs.list.length) { b.room = gcaStairs.errand(b, el, [...S.ents.values()].filter(o => foe(b, o) && !o.dead && !o.drop && o.x != null), foot); if (b.room) b.room.t = S.t + 9; }
+    if (b.room) { b.dash = null; b.still = false; b.want = 'sprint'; to(b.room); return; }
     if (!carry && q && seen && gcaShrink.any && gcaShrink.small(q) && !gcaShrink.small(b) && d < 16 && Math.abs(q.y - b.y) < 1.6) { const l = Math.hypot(q.x - b.x, q.z - b.z) || 1; b.dash = null; b.still = false; b.want = 'sprint'; to({ x: q.x + (q.x - b.x) / l * 1.1, z: q.z + (q.z - b.z) / l * 1.1, y: q.y }); return; }   // v1.0.272: squish them
     if (!carry && q && seen) {   // the fight: keep your distance for this gun, never stand still for long
       if ((b.sideT -= el) <= 0) { b.sideT = rnd(.55, 1.7); b.side = Math.random() < .62 ? -(b.side || b.who.side) : b.side || b.who.side; const u = Math.random(); b.still = !b.still && d > 8 && u < (W[2] > 60 ? .5 : .24); b.dash = null;
@@ -71333,18 +71437,18 @@ const gcaBR = (() => {
       if (d > 4) { b.want = 'jog'; to(q); } else b.goal = null; return;
     }
     if (!carry && q && b.last) {   // lost sight of them: go and look where they were heading
-      const home = inHouse(b.last.x, b.last.z), g = home ? b.last : { x: b.last.x + (b.last.vx || 0) * 3, z: b.last.z + (b.last.vz || 0) * 3 }; b.want = 'jog';
+      const home = inHouse(b.last.x, b.last.z), g = home ? b.last : { x: b.last.x + (b.last.vx || 0) * 3, z: b.last.z + (b.last.vz || 0) * 3, ...gcaStairs.floorOf(b.last) }; b.want = 'jog';
       if (Math.hypot(g.x - b.x, g.z - b.z) < 2.2 && !wrongFloor(g, b.fy) || S.t - b.last.t > (home ? 14 : 5)) { b.prey = null; b.last = null; b.goal = null; b.idle = rnd(.3, .9); } else { to(g); return; } }
     if (!carry && b.heard) { b.want = S.t - b.heard.t > 1 && Math.hypot(b.heard.x - b.x, b.heard.z - b.z) < 14 ? 'jog' : 'sprint'; to(b.heard); return; }
     const L0 = squads() ? leader(b) : null;   // v1.0.177: a squad's bots stay with its player
     if (L0 && Math.hypot(L0.x - b.x, L0.z - b.z) > (b.gun === 'glock' ? 45 : 25)) { if (!b.flw || Math.hypot(b.flw.x - L0.x, b.flw.z - L0.z) > 14) b.flw = landSpot(L0.x, L0.z, 9, 8); b.want = 'sprint'; to(b.flw); return; }
     // nobody about: pick up what helps, or move on to somewhere people are
-    if (!carry && S.loot.length && (b.gun === 'glock' || b.sh < maxShield() * .5 || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
+    if (!carry && S.loot.length && !(b.goal && b.goal.room && b.gun !== 'glock') && (b.gun === 'glock' || b.sh < maxShield() * .5 || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
     if (b.idle > 0) { b.idle -= el; b.goal = null; return; }
-    if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 || b.stuck > 1.5) {
-      b.stuck = 0; let g = null;
-      if (L0) g = landSpot(L0.x, L0.z, 14, 8); else if (!carry && Math.random() < .55) { let n = null, nd = 1e9; for (const o of S.ents.values()) if (foe(b, o) && !o.dead && !o.drop && o.x != null) { const k = Math.hypot(o.x - b.x, o.z - b.z) * rnd(.6, 1.5); if (k < nd) { nd = k; n = o; } } if (n) g = landSpot(n.x, n.z, 20, 8); }
-      if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
+    if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 && !wrongFloor(b.goal, b.fy) || b.stuck > 1.5) {
+      b.stuck = 0; let g = carry || L0 || Math.random() > .22 ? null : gcaStairs.room(foot);   // v1.0.278: now and then through a house, up or down its stairs
+      if (g); else if (L0) g = landSpot(L0.x, L0.z, 14, 8); else if (!carry && Math.random() < .55) { let n = null, nd = 1e9; for (const o of S.ents.values()) if (foe(b, o) && !o.dead && !o.drop && o.x != null) { const k = Math.hypot(o.x - b.x, o.z - b.z) * rnd(.6, 1.5); if (k < nd) { nd = k; n = o; } } if (n) g = landSpot(n.x, n.z, 20, 8); }
+      if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z, ...gcaStairs.floorOf(g) }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
     b.want = b.calm ? 'jog' : 'sprint';
   }
   const wants = (b, L) => L.kind === 'crate' ? L.cs ? L.things.some(q => q.kind !== 'ammo' && wants(b, q)) : (RANK[b.gun] || 0) < 4 : L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : L.kind === 'nade' ? !isGrif() && (b.nd || []).length < 3 : L.kind === 'armor' ? b.sh < maxShield() * .75 : isBr() && L.kind === 'med' && b.h < 75;
@@ -71355,10 +71459,10 @@ const gcaBR = (() => {
   // where a bot can go from height y: on a match map it hops up what a player can jump up, and jumps down
   const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, indoors) : tread(x, z, y), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
   // v1.0.142: the city's walk-in houses have thin walls, stairs and an upstairs
-  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
+  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => gcaArena.on ? G.y != null && gcaStairs.apart(G.x, G.y, G.z, y) : G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
   // v1.0.178: a door is no wall to a bot, it opens it on the way (gcaDoors)
   const hop = (x, z, y) => { const A = world.arena; A.ghost = true; try { return hop0(x, z, y); } finally { A.ghost = false; } };
-  const hop0 = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
+  const hop0 = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || gcaStairs.shut(x, f.h, z) || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
   // v1.0.144: in the city, like cityPedestrians.safe, but a kerb is a step and not a wall: they used to get caught on every one of them
   const indoors = (x, z, y) => tread(x, z, y - .1, .12);   // only the doorstep
   const tread = (x, z, y, step = .5) => {
@@ -71374,7 +71478,9 @@ const gcaBR = (() => {
   // v1.0.178: squares are 1.25 m apart, so near a house a thin wall can stand between two free ones
   const EDGE = new Map(); function walled(i, j, y, di, dj, y2) {
     if (!gcaArena.on || !gcaDoors.near(i * CELL, j * CELL)) return false; const k = nodeKey(i, j, y) * 9 + (di + 1) * 3 + dj + 1; let w = EDGE.get(k);
-    if (w === undefined) { const x = (i + di * .5) * CELL, z = (j + dj * .5) * CELL; w = foot(x, z, Math.max(y, y2)) === null && foot(x, z, Math.min(y, y2)) === null; EDGE.set(k, w); } return w; }
+    if (w === undefined) { const x = (i + di * .5) * CELL, z = (j + dj * .5) * CELL; w = foot(x, z, Math.max(y, y2)) === null && foot(x, z, Math.min(y, y2)) === null;
+      if (!w && gcaStairs.near(x, z)) w = [.25, .75].some(t => { const X = (i + di * t) * CELL, Z = (j + dj * t) * CELL; return foot(X, Z, Math.max(y, y2)) === null && foot(X, Z, Math.min(y, y2)) === null; });   // v1.0.278: a railing is thinner still
+      EDGE.set(k, w); } return w; }
   function findPath(b, G) {
     const gx = G.x, gz = G.z, floor = y => wrongFloor(G, y) ? 6 : 0;
     const si = Math.round(b.x / CELL), sj = Math.round(b.z / CELL), gi = Math.round(gx / CELL), gj = Math.round(gz / CELL), h = (i, j) => { const a = Math.abs(i - gi), c = Math.abs(j - gj); return Math.max(a, c) + .42 * Math.min(a, c); };
@@ -71383,14 +71489,14 @@ const gcaBR = (() => {
     while (heap.length && n++ < 1600) {
       const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
       for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z) || walled(q.i, q.j, q.y, di, dj, y)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; if (carList.length && carAt(i * CELL, j * CELL, y)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
-      if (gcaArena.on) for (const w of [...gcaDoors.ways(q, cellKey, CELL, foot, can), ...gcaWindows.ways(q, cellKey, CELL, foot, can)]) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.178: through a door
+      if (gcaArena.on) for (const w of [...gcaDoors.ways(q, cellKey, CELL, foot, can), ...gcaWindows.ways(q, cellKey, CELL, foot, can), ...gcaStairs.ways(q, cellKey, CELL, foot, can)]) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.178: through a door
     }
     const out = []; for (let q = best; q && q.from; q = q.from) { out.push({ x: q.i * CELL, z: q.j * CELL, y: q.y }); if (q.via) for (let k = q.via.length - 1; k >= 0; k--) out.push(q.via[k]); } return out.reverse();
   }
   // can it walk straight there? (looks every 45 cm, the way its feet would go)
   function clearWay(b, x, z, ty) {
-    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home ? .2 : b.redo ? .1 : .45)); let y = b.fy;   // v1.0.190: one that got stuck looks closer.   // stairs: on at the foot, not over the side
-    for (let i = 1; i <= n; i++) { const px = b.x + (x - b.x) * i / n, pz = b.z + (z - b.z) * i / n, h = foot(px, pz, y); if (h === null || !can(h, y, px, pz) || home && Math.abs(h - y) > .3 || carList.length && carAt(px, pz, h)) return false; y = h; } return ty == null || gcaArena.on || !inHouse(x, z) || Math.abs(ty - y) < 1;
+    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home || gcaArena.on && !b.redo && gcaStairs.near(b.x, b.z) ? .2 : b.redo ? .1 : .45)); let y = b.fy;   // v1.0.190: one that got stuck looks closer.   // stairs: on at the foot, not over the side
+    for (let i = 1; i <= n; i++) { const px = b.x + (x - b.x) * i / n, pz = b.z + (z - b.z) * i / n, h = foot(px, pz, y); if (h === null || !can(h, y, px, pz) || home && Math.abs(h - y) > .3 || carList.length && carAt(px, pz, h)) return false; y = h; } return ty == null || (gcaArena.on ? !gcaStairs.apart(x, ty, z, y) : !inHouse(x, z) || Math.abs(ty - y) < 1);
   }
   function hopUp(b, v) { if (b.up > 0 || b.vy > 0) return; b.vy = v; b.up = .001; b.airT = 0; }
   // where to head this moment: the goal itself, or the farthest corner of the way there that can be walked to in a straight line
@@ -71401,7 +71507,7 @@ const gcaBR = (() => {
       b.lineT = rnd(.12, .2); const P = b.path; b.line = null;
       if (d < 14 && !off && clearWay(b, G.x, G.z, G.y)) { b.line = G; b.path = null; }
       else if (P && P.length) {
-        while (P.length > 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .6) P.shift();
+        while (P.length > 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .6 && !gcaStairs.apart(P[0].x, P[0].y, P[0].z, b.fy)) P.shift();
         for (const k of [7, 4, 2, 1]) if (P.length > k && Math.hypot(P[k].x - b.x, P[k].z - b.z) < 12 && clearWay(b, P[k].x, P[k].z, P[k].y)) { P.splice(0, k); break; } b.line = P[0]; if (P.length === 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .8) { b.path = null; b.line = null; } }
     }
     if (b.line === G || b.line && b.path && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) < 3) return b.line;
