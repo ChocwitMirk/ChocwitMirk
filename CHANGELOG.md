@@ -3,7 +3,7 @@ By Levi's Claude, put together by Tim (L240, [1500](https://github.com/ChocwitMi
 - **In every browser:** when a note came up over a talk and you closed it, Shop, Buy and the rest could no longer be clicked until you pressed Escape. Now they work. Escape also closes the settings wherever you clicked before.
 - **In Safari** the choice lists in the settings can be read, "Type a name" is no longer very pale, and Escape while building does one thing instead of two.
 - Report: v0.7.550 needs 7 to 10% less time for a picture than v0.7.523, and v0.7.530 was as fast (L237, [1493](https://github.com/ChocwitMirk/ChocwitMirk/pull/1493)).
-- Checked: @@CHECKED@@
+- Checked: 1554 of 1554 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `f9d334c9`. Branch `claude/looting-legends-v0.7.553`.
 
