@@ -74,7 +74,7 @@ test('a party holds six, and actions are limited', (t) => {
 test('everything in chat, and party chat', (t) => {
   const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player);
   assert.match(a.says('/party'), /Say "\/party invite/); assert.match(a.says('hi', 'party'), /not in a party/); assert.match(a.says('/party invite Nobody'), /Nobody is not online/);
-  assert.match(a.says('/party invite bertil'), /You invited Bertil/); assert.match(b.got.at(-1).text, /party join/);
+  assert.match(a.says('/party invite bertil'), /You invited Bertil/); assert.match(b.got.at(-1).text, /Anna invited you to their party/);
   b.says('/party join'); assert.match(a.says('/party'), /Anna \(leader\), Bertil/);
   b.got.length = c.got.length = 0; assert.equal(a.says('psst', 'party'), '');
   assert.equal(b.got.find((m) => m.t === 'chat').text, 'psst'); assert.equal(a.got.find((m) => m.t === 'chat').ch, 'party'); assert.equal(c.got.length, 0);

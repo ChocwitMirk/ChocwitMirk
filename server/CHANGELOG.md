@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.240 (2026-12-30)
+
+- Blessings move with the backpack; `useBless()` is the one place where a death uses them up, and waiting ones are in `blessMore` ([1485](https://github.com/ChocwitMirk/ChocwitMirk/pull/1485)).
+- `build.mjs`: the nearest free bed, doors open from inside, and `build.fell` in `server_kv` remembers what fell while the owner was away ([1481](https://github.com/ChocwitMirk/ChocwitMirk/pull/1481)).
+- With game v0.7.549. The page and the server have to go out together.
+
 ## 0.0.239 (2026-12-29)
 
 - No change to the server's own code. The page on an iPad ([1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).

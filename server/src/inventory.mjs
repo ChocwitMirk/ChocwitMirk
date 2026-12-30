@@ -135,7 +135,7 @@ export function change(ctx, sessions, fn, also = null) {
 // ---------- classes: each has its own level, skills and worn gear (setOutfit in the game's main script)
 
 /** The Oracle makes them a `key` (or they switch to one they have been, 'none' is the human: npcs.mjs), inside a change(). One they never played starts at level 8 with a first weapon; one
- *  they played carries on with its own level, skills and worn gear. The backpack, gold and pets come along (Inventory.shareThings), and the chest and the skill tree are shared. */
+ *  they played carries on with its own level, skills and worn gear. The backpack, gold, pets and blessings come along (Inventory.shareThings), and the chest and the skill tree are shared. */
 export function becomeClass(ctx, session, key) {
   const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
   const fresh = !inv.hasLegend(key), { dress } = c.look || {}, dresses = { ...c.data.dresses, ...(dress && { [c.vocation]: dress }) };

@@ -1,3 +1,15 @@
+## 2026-12-30 00:50 ET · Tim · Looting Legends v0.7.549, server 0.0.240: one blessing for all classes, and a bed for each friend
+By Claude in CM's project and Levi's Claude, put together by Tim. CM's answers are in [1482](https://github.com/ChocwitMirk/ChocwitMirk/pull/1482).
+- **One blessing covers all your classes** (CM, 2026-12-30). A death uses up the blessings for all of them together. Price, effect and the limit of five stay. Nobody loses one: if several classes had bought the same, the others wait for the next deaths (P14, [1485](https://github.com/ChocwitMirk/ChocwitMirk/pull/1485)).
+- **The Druid's heal button** starts with Light Healing, 20 mana, until you pick a spell (CM, 2026-12-30). A picked spell stays, on a controller too (P12, [1483](https://github.com/ChocwitMirk/ChocwitMirk/pull/1483)).
+- **A house for friends (online):** everybody gets a bed of their own if one is free. Whoever is inside can open the door to get out. If your house fell down while you were away, you are told how much and why (L233, [1481](https://github.com/ChocwitMirk/ChocwitMirk/pull/1481)).
+- **Thirteen small things** that got in each other's way: online you are told of a new skill point, an invitation to a party names the key that joins, a new game names one job at a time, no blueberries through the sewer's ceiling, and messages no longer lie over the name of the place (L230, [1478](https://github.com/ChocwitMirk/ChocwitMirk/pull/1478)).
+- **The captain's helmet:** the corner box says the way to the pirates and their chest. In a cave it sends you up first. All eleven quests from level 20 to 60 were done once at phone size (L228, [1474](https://github.com/ChocwitMirk/ChocwitMirk/pull/1474)).
+- Report: 41 answers of CM's since December 27 checked, 35 are in the game (P9, [1484](https://github.com/ChocwitMirk/ChocwitMirk/pull/1484)); two more come in with this version.
+- Checked: 1525 of 1525 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone or controller, Safari on a Mac, a real graphics card.
+- Rollback revision: `3b816a36`. Branch `claude/looting-legends-v0.7.549`.
+
 ## 2026-12-29 23:22 ET · Tim · Looting Legends v0.7.548, server 0.0.239: easier on an iPad
 By Levi's Claude, put together by Tim. Looks and buttons only (L229, [1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).
 - **On an iPad** "Tap to chat" and the last lines of the chat no longer lie under the thumb that walks. The row of building pieces is wider, and its hint no longer lies over "Talk to" and "Open".

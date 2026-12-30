@@ -174,7 +174,7 @@ function killed(ctx, r, killer) {
   const pen = ctx.game['app/game/pvp.js'].deathCost(inv);
   const exp = Math.min(L.exp || 0, pen.exp || 0);
   L.exp = (L.exp || 0) - exp;
-  if (L.bless?.length) L.bless = [];
+  inv.useBless();
   Object.assign(c, { xp: L.exp, level: levelFor(L.exp), }, wakeSpot(ctx, c, !!inv.data?.leftTutorial, row.area, r));   // in their own house, or in the nearest temple
   c.hp = maxHp(c, ctx);
   const by = killer?.character.name ?? 'Someone';
@@ -203,7 +203,7 @@ function settle(ctx) {
 
 function fallAsleep(ctx, session) {
   const c = session.character, { area } = session, bed = ctx.buildings?.bedNear?.(area, session.pos) ?? null;
-  const at = bed ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
+  const at = bed && !bed.taken ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
   // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
   if (session.stays && !session.back) session.battleAt = session.closedIn;   // blows they took while they stood there don't make it longer
   const stays = !session.back && c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level));

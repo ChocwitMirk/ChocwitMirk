@@ -48,6 +48,6 @@ test('no "Healing Rune runes"', () => {
 
 test('the line about clicking the view is not under a window or on top of its keys', () => {
   const line = cut('    { const h = this.locked !== false', ' if (this.el.lockHint.hidden !== h)').replace('    { ', '');
-  const h = (o) => new Function('input', `${line}\nreturn h;`).call({ locked: false, started: true, el: { hints: { hidden: !o.keys } }, covered: () => !!o.window }, { device: 'mouse' });
-  assert.equal(h({}), false); assert.equal(h({ keys: 1 }), true); assert.equal(h({ window: 1 }), true);
+  const h = (o) => new Function('input', `${line}\nreturn h;`).call({ locked: false, started: true, el: { hints: { hidden: !o.keys } }, covered: () => !!o.window, d: { activeElement: o.typing ? { tagName: 'INPUT' } : null } }, { device: 'mouse' });
+  assert.equal(h({}), false); assert.equal(h({ keys: 1 }), true); assert.equal(h({ window: 1 }), true); assert.equal(h({ typing: 1 }), true);
 });
