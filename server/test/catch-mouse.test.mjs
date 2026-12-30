@@ -95,3 +95,37 @@ test('the chat and a late answer of the browser leave the mouse to a note, a que
     shut();
   }
 });
+
+// ---- L240: played side by side in Chrome, Firefox and Safari's engine
+const line = (start) => { const i = page.indexOf(start); assert.ok(i > 0, start); return page.slice(i, page.indexOf('\n', i)); };
+
+test('L240: a note or a question closed over a talk leaves the mouse to the talk', () => {
+  const run = (talking) => { let asked = 0; const reportEl = { hidden: false }, input = { requestLock: () => asked++ }, npcs = { talking };
+    new Function('reportEl', 'reportQueue', 'showReport', 'TOUCH', 'hud', 'input', 'menu', 'invUI', 'craftUI', 'npcs', 'askEl', line('function closeReport() {') + '\n' + line('const mouseBusy = ') + '\ncloseReport();')(reportEl, [], null, false, { started: true }, input, {}, {}, {}, npcs, null);
+    assert.equal(reportEl.hidden, true); return asked; };
+  assert.equal(run(null), 1, 'nothing open: the game takes the mouse');
+  assert.equal(run({}), 0, 'or its buttons could not be clicked');
+  assert.match(line('  el.close = (quiet) => {'), /hud\.started && !mouseBusy\(\)\) input\.requestLock\(\)/);
+});
+
+test('L240: Escape closes the settings after a click beside their buttons too', () => {
+  const all = [...page.matchAll(/^ {4}doc\.addEventListener\('keydown', \(e\) => \{ if \(e\.code === 'Escape' && .*$/gm)].map((m) => m[0]);
+  const press = (open, inside) => { const on = [], shown = []; let stopped = false;
+    const menu = { open, root: { contains: () => inside }, d: { getElementById: () => ({ hidden: true }) }, show(v) { this.open = v; shown.push(v); } };
+    new Function('doc', 'ctx', all.join('\n')).call(menu, { addEventListener: (k, f) => on.push(f) }, { input: {}, state: {} });
+    for (const f of on) if (!stopped) f({ code: 'Escape', target: {}, preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+    return shown; };
+  assert.deepEqual(press(true, false), [false], 'closed, and not opened again by the same press');
+  assert.deepEqual(press(true, true), [], 'a key pressed inside the menu is the menu\'s own');
+  assert.deepEqual(press(false, false), [true]);
+});
+
+test("L240: Safari's engine gives the page the Escape that lets go of the mouse: building goes on under the settings, as in Chrome", () => {
+  const code = /if \(e\.code === 'Escape'\) \{ (if \(!document\.pointerLockElement\) this\.setActive\(false\);) used = false; \}/.exec(page); assert.ok(code);
+  const ended = (locked) => { let n = 0; new Function('document', code[1]).call({ setActive: () => n++ }, { pointerLockElement: locked }); return n; };
+  assert.equal(ended({}), 0); assert.equal(ended(null), 1);
+});
+
+test("L240: the choice lists bring their own box and arrow, Safari's engine drew a dark one under dark words", () => {
+  for (const re of [/#menu \.row select \{[^\n]*\bappearance: none; background: #f7ecd2 url\(/, /#home \.ol select\{[^\n]*;appearance:none;[^\n]*background:#14161c url\(/, /#pname::placeholder \{ color: #8a6a48; opacity: 1; \}/]) assert.match(page, re);
+});
