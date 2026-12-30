@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.239 (2026-12-29)
+
+- No change to the server's own code. The page on an iPad ([1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).
+- With game v0.7.548.
+
 ## 0.0.238 (2026-12-29)
 
 - The captain offers "supplies" or "hunting island", whichever is next, not both ([1471](https://github.com/ChocwitMirk/ChocwitMirk/pull/1471)). `UPDATE-DAY.md`: what to tell friends after going back ([1469](https://github.com/ChocwitMirk/ChocwitMirk/pull/1469)).
