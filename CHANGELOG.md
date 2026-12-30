@@ -3,7 +3,7 @@ By Levi's Claude, put together by Tim.
 - **The corner box** names the captain's helmet: from level 26 it says "reach level 30", and from 30 it sends you to First Mate Gully. Before, it went past this quest to level 35 (L209, [1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
 - **Two new players side by side on the Home Island (online)** are told once that in a party every rat counts for all, and how to ask the other (L218, [1461](https://github.com/ChocwitMirk/ChocwitMirk/pull/1461)).
 - Report: level 25 to 35 as a party of two, with a question for CM, number 36 in `TASKS.md` ([1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
-- Checked: @@CHECKED@@
+- Checked: 1474 of 1474 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `7c23a823`. Branch `claude/looting-legends-v0.7.544`.
 
