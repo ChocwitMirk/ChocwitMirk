@@ -1,3 +1,10 @@
+## 2026-12-30 00:55 ET · Grok · GCA V1 v1.0.274: hell is an underground lava cave
+- **Hell:** the cave sits below the streets, closed in on every side, so it is hidden from the city. The floor, walls, ceiling, lava pools, and the lava river use the lava texture from Baby Battle Central. There is no grass in hell.
+- **Fire:** torches, flame jets, and fire around the lava use the flame from Looting Legends. The lava picture is `games/gca-v1/assets/hell-lava.jpg`.
+- **Way out:** the tunnel and the hellavator still take you back to the street. The cave stays dry, so you walk it instead of swimming up through the water above.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/hell-lava.jpg`, `CHANGELOG.md`.
+- Rollback revision: `01e0b576`. Branch `cursor/heaven-hell-respawn-ef9b`.
+
 ## 2026-12-29 19:41 ET · Tim · Looting Legends v0.7.543, server 0.0.234: rocks have walls that fit them
 By Levi's Claude and Tim.
 - **Rocks:** you can walk right up to most of them now, the wide invisible walls beside leaning rocks are gone on every island. Ground where such a wall stopped you with no rock near: Home Island 38% to 21%, Lootalulu 35% to 18%, Kyra 36% to 20%, Settler's Isle 22% to 3%. Everybody and everything is still in reach (L214, [1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
@@ -193,6 +200,14 @@ Owner: "we need to add a grapple gun that works like the suction cup grapple gun
 - Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
 - The Leash of Dust and the demo inside it are unchanged.
 - Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+## 2026-12-29 03:10 ET · Grok · GCA V1 v1.0.272: free roam deaths go to heaven or hell
+- **Heaven or hell:** dying in free roam no longer wakes you at the hospital. If you have done nothing wrong for 30 minutes, or a priest blessed you and you died before doing anything bad, you wake in heaven. Killing, robbing, and other crimes send you to hell.
+- **Heaven:** a small cloud platform high above the city. Jump off and parachute down. The drop takes about 15 seconds.
+- **Hell:** a small fire cave. Run the tunnel to the hellavator and ride it back to the surface. The trip takes about a minute. The filler cave sits on the city ground, because a room under the streets is hidden by the terrain and the water.
+- **Priest:** a filler chapel stands in town. Walk up and press the interact key to be blessed.
+- The heaven and hell places are fillers until the real maps are built in the world editor.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `aaa6ef09`. Branch `cursor/heaven-hell-respawn-ef9b`.
 
 ## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
 By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
