@@ -8,6 +8,7 @@ import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openInventory } from '../src/characters.mjs';
 import { becomeClass, change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
+import { deathLosses } from '../src/combat.mjs';
 import { messages, HALLS, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
 import { start as startQuests } from '../src/quests.mjs';
 import { hqState, hqTalk } from '../src/hq.mjs';
@@ -432,6 +433,24 @@ test('the Oracle: no class before level 8, then every class has its own level, s
   assert.equal(inv.L.equip.weapon, undefined);
   const saved = ctx.db.characters.byId(c.id);
   assert.deepEqual([saved.vocation, saved.level, Object.keys(saved.data.inv.legends).sort()], ['knight', 20, ['druid', 'knight', 'none', 'paladin', 'sorcerer']]);
+});
+
+test('a blessing from Cipfried covers every class, is saved, and one death uses it up for all of them (P14)', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 40000), inv = a.inv, as = (key) => change(ctx, [a], () => becomeClass(ctx, a, key));
+  const at = npcsIn(ctx, 'lootalulu').get('Cipfried'); a.area = 'lootalulu'; a.pos = { ...at, x: at.x + 1 };
+  const ask = () => { a.to('Cipfried', 'hi'); a.to('Cipfried', 'first bless'); return a.to('Cipfried', 'yes'); };
+  assert.match(ask(), /You have been blessed/); assert.deepEqual([a.saved().legends.knight.bless, inv.gold], [[1], 30000]);
+  as('druid'); assert.deepEqual([a.saved().legends.druid.bless, a.saved().legends.knight.bless], [[1], []]);
+  assert.match(ask(), /already blessed/); assert.equal(inv.gold, 30000, 'nobody pays twice');
+  // an old character: the classes had bought the same one
+  a.character.data.inv.legends.knight.bless = [1, 2];
+  as('knight'); assert.deepEqual([a.saved().legends.knight.bless, a.saved().legends.knight.blessMore], [[1, 2], [1]]);
+  change(ctx, [a], () => { inv.L.exp = game['app/game/inventory.js'].expForLevel(20); });
+  let lost; change(ctx, [a], () => { lost = deathLosses(ctx, inv, { random: () => 0.99 }); });
+  assert.equal(lost.blessings, 2); assert.deepEqual([a.saved().legends.knight.bless, a.saved().legends.knight.blessMore], [[1], undefined], 'the second one waited');
+  a.got.length = 0; ctx.tick.n = 5; sendItems(ctx); assert.deepEqual(a.got.find((m) => m.t === 'invset').slots.mine.bless, [1], 'their game hears about it');
+  change(ctx, [a], () => { deathLosses(ctx, inv, { random: () => 0.99 }); });
+  as('druid'); assert.deepEqual([inv.L.bless, inv.L.blessMore], [[], undefined]); assert.match(ask(), /You have been blessed/);
 });
 
 test('the Oracle\'s outfit hunts: every class has its own, and changing class keeps the count', (t) => {

@@ -174,7 +174,7 @@ function killed(ctx, r, killer) {
   const pen = ctx.game['app/game/pvp.js'].deathCost(inv);
   const exp = Math.min(L.exp || 0, pen.exp || 0);
   L.exp = (L.exp || 0) - exp;
-  if (L.bless?.length) L.bless = [];
+  inv.useBless();
   Object.assign(c, { xp: L.exp, level: levelFor(L.exp), }, wakeSpot(ctx, c, !!inv.data?.leftTutorial, row.area, r));   // in their own house, or in the nearest temple
   c.hp = maxHp(c, ctx);
   const by = killer?.character.name ?? 'Someone';
