@@ -35,6 +35,7 @@ test('nobody else hears it', () => {
   none('in a party', {}, undefined, { party: {} });
   none('in a fight or a window', {}, undefined, { quiet: false });
   none('just invited', { net: { ...game().env.net, party: { mine: () => null, invited: { until: Date.now() + 9e4 } } } });
+  none('has asked already', { net: { ...game().env.net, party: { mine: () => null, invited: null, askedUntil: Date.now() + 9e4 } } });   // L230
   for (const [why, f] of [['far away', friend('Bob', 20, -340)], ['in the sewer below', friend('Bob', 0, -340, { buf: [{ s: [0, -9, -340] }] })], ['an old hand', friend('Bob', 1, -340, { level: 30 })], ['dead', friend('Bob', 1, -340, { dead: true })], ['on another map', friend('Bob', 1, -340, { area: 'lootalulu' })], ['not heard from yet', friend('Bob', 1, -340, { buf: [] })]]) none(why, {}, [f]);
 });
 

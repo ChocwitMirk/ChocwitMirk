@@ -126,3 +126,37 @@ test('spears from before they stacked, a slot each: every one is counted, whiche
     inv.setLegend('none'); assert.equal(inv.L.stack[spear], 5);
   }
 });
+
+test('one blessing covers all your classes (P14, CM 2026-12-30)', () => {
+  const { deathCost } = game['app/game/pvp.js'], inv = make({ none: blank(), knight: blank({ bless: [2] }) }, 'knight');
+  inv.addBless(5);
+  for (const k of ['druid', 'none', 'knight', 'druid']) {   // the druid is new
+    inv.setLegend(k); assert.deepEqual([inv.L.bless, inv.hasBless(2), inv.hasBless(5), inv.hasBless(1)], [[2, 5], true, true, false], k);
+    assert.equal(deathCost(inv).containerPct, 45, `${k}: two blessings`);
+    assert.deepEqual(Object.values(inv.data.legends).flatMap((L) => L.bless), [2, 5], 'never doubled');
+  }
+  // one death uses them up for everybody
+  assert.equal(inv.useBless(), 2); for (const k of ['knight', 'none', 'druid']) { inv.setLegend(k); assert.deepEqual([inv.L.bless, inv.L.blessMore, inv.useBless()], [[], undefined, 0], k); }
+});
+
+test('an old save where several classes had blessings: none is lost, whichever class you play (P14)', () => {
+  let seed = 11; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n, keys = ['none', 'knight', 'paladin', 'sorcerer', 'druid'], some = () => [1, 2, 3, 4, 5].filter(() => rnd(2));
+  const every = (inv) => Object.values(inv.data.legends).flatMap((L) => [...(L.bless || []), ...(L.blessMore || [])]).sort();
+  for (let k = 0; k < 300; k++) {
+    const legends = Object.fromEntries(keys.filter(() => rnd(4)).map((key) => [key, blank({ bless: some() })])), names = Object.keys(legends); if (!names.length) continue;
+    if (rnd(5) === 0) delete legends[names[0]].bless;   // a record without the list
+    const was = copy(legends), bought = names.flatMap((n) => legends[n].bless || []).sort(), inv = make(legends, names[rnd(names.length)]), used = [];
+    for (let i = 0; i < 5; i++) {
+      assert.deepEqual(every(inv), bought, `save ${k}`); assert.equal(new Set(inv.L.bless || []).size, (inv.L.bless || []).length, 'each counts once');
+      for (const n of names) for (const b of was[n].bless || []) assert.ok(inv.hasBless(b));
+      inv.data = copy(inv.data); inv.setLegend(names[rnd(names.length)]);
+    }
+    for (let n; (n = (inv.L.bless || []).length);) { used.push(...inv.L.bless); assert.equal(inv.useBless(), n); inv.data = copy(inv.data); inv.setLegend(names[rnd(names.length)]); }
+    assert.deepEqual(used.sort(), bought, `save ${k}: all were good for a death`); assert.deepEqual(every(inv), []);
+  }
+});
+
+test('online the page shows the blessings the server gave the class you play, and the other records have none (P14)', () => {
+  const inv = make({ knight: blank({ bless: [1], blessMore: [1] }), druid: blank() }, 'knight');
+  inv.handedOver(inv.data.legends.knight); assert.deepEqual([inv.data.legends.knight.bless, inv.data.legends.knight.blessMore], [[], undefined]);
+});

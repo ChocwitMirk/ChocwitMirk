@@ -42,7 +42,7 @@ test('a low class of somebody with a high one loses things when it dies, and non
   // the human starts at level 1, and loses the usual tenth
   const human = who({ none: 7, knight: 31 }, 'none'), had = human.L.exp;
   assert.equal(deathLosses(ctx, human, best).exp, Math.floor(had / 10));
-  // blessings of the class you play soften it and are used up, as ever
+  // blessings soften it and are used up, as ever
   const blessed = who({ knight: 31, druid: 9 }, 'druid'); blessed.L.bless = ['a', 'b', 'c', 'd', 'e'];
   assert.equal(deathLosses(ctx, blessed, { random: () => 0.02 }).backpack, undefined); assert.deepEqual(blessed.L.bless, []); assert.equal(blessed.gold, 500);
 });

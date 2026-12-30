@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.548 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.549 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -283,6 +283,7 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #toast.pop { animation: pop .22s ease-out; }
 #toast { z-index: 70; width: max-content; box-sizing: border-box; white-space: pre-line; }   /* L40: over every window, and beside the open inventory where there's room */
 @media (min-width: 861px) { body:has(#inv:not([hidden])) #toast { left: calc((100vw - 412px) / 2); max-width: calc(100vw - 444px); } }
+@media (min-width: 960px) { body:not(.touch):not(:has(#inv:not([hidden]))) #toast { max-width: calc(100vw - 680px); border-radius: 18px; } }   /* L230: between the place's name and the corner box, not over them */
 #toast:has(> div) { border-radius: 18px; }   /* F192: more than one message at a time */
 #toast > div + div { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); }
 @media (max-height: 500px) { #toast:has(> div) { padding: 4px 14px; font-size: 12px; } #toast > div + div { margin-top: 2px; padding-top: 2px; } }   /* a phone on its side */
@@ -1137,6 +1138,7 @@ body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; 
 #npc-chat .npc-shop .row button { font-size: 14px; padding: 5px 16px; box-shadow: 0 0 0 2px #6b3d12, inset 0 -2px 0 rgba(120, 60, 0, .35); }
 #npc-chat .npc-shop .row button:disabled { background: linear-gradient(180deg, #8a7a66, #5e5244); border-color: #a8987e; color: #e0d4c0; box-shadow: 0 0 0 2px #3a2e22; text-shadow: none; }
 :is(#npc-prompt,#interaction-prompt), #lock-hint { background: linear-gradient(180deg, #3e2b1d, #22160e); border: 2px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 4px 14px rgba(0, 0, 0, .45); color: #f3e3c0; font: 600 15px var(--ll-serif); }
+#lock-hint { padding: 5px 14px; border-radius: 12px; text-align: center; }
 /* F102: a second line under the button's words: how warm an egg lies */
 #interaction-prompt small { display: block; margin-top: 3px; font-size: 12px; text-align: center; color: #cbbca0; }
 /* L53: a line that only says why there is no button here */
@@ -7353,7 +7355,7 @@ const restLine = (rest) => (rest && rest.length ? ` But ${listOf(rest.map(petLab
 function joinRows({ first = false, away = 0, shards = [], rest = [] }) {
   const one = away === 1;
   return [
-    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now. What you wear, your level, your skills and your blessings stay with each class.']] : []),
+    ...(first ? [['One backpack', 'All your classes carry the same backpack, gold and pets now, and a blessing covers all of them. What you wear, your level and your skills stay with each class.']] : []),
     ...(away ? [['In your chest', `${one ? 'One thing' : away + ' things'} didn't fit and went to your chest. Any depot in a town opens it, and so does the chest in your house. ${one ? 'It is the last one' : 'They are the last ones'} in there.`]] : []),
     ...(shards.length ? [['In soul shards', `Three pets can follow you. ${listOf(shards)} ${shards.length > 1 ? 'are each' : 'is'} in a soul shard, in your backpack or your chest.`]] : []),
     ...(rest.length ? [['Waiting for you', `${shards.length ? '' : 'Three pets can follow you. '}${listOf(rest)} ${rest.length > 1 ? 'wait' : 'waits'} until there is room, and then ${rest.length > 1 ? 'come' : 'comes'} by ${rest.length > 1 ? 'themselves' : 'itself'}.`]] : []),
@@ -7437,6 +7439,7 @@ class Inventory {
     if (O.spearWear) { const W = L.spearWear || (L.spearWear = {}); for (const [id, l] of Object.entries(O.spearWear)) W[id] = [...(W[id] || []), ...l].slice(-40); }
     for (const k of ['netUses', 'falconAt']) if (O[k]) L[k] = Math.max(L[k] || 0, O[k]);
     if (O.body && !(L.body && L.body.time >= O.body.time)) L.body = O.body;   // where you fell last (online): the backpack lies there, so the beacon finds it whoever you play
+    for (const b of [...(O.bless || []), ...(O.blessMore || [])]) if (this.hasBless(b)) (L.blessMore || (L.blessMore = [])).push(b); else (L.bless || (L.bless = [])).push(b);
     this.handedOver(O);
   }
   /** a class you don't play has none of the shared things (the page does this too when the server gives you another class: net-items.js) */
@@ -7444,8 +7447,8 @@ class Inventory {
     O.bag = []; O.stack = {};
     for (const k of ['safe', 'safe2', 'pack']) if (O.equip) delete O.equip[k];
     for (const k of ['bank', 'gold']) if (O[k]) O[k] = 0;
-    for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest']) if (O[k]) O[k] = [];
-    for (const k of ['safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
+    for (const k of ['pets', 'petBodies', 'shardPets', 'deadShards', 'petsRest', 'bless']) if (O[k]) O[k] = [];
+    for (const k of ['blessMore', 'safeN', 'upg', 'tools', 'spearWear', 'netUses', 'falconAt', 'body']) delete O[k];
   }
   /** F206: what somebody should hear after their classes' things were put together, once: { first: they had things apart until now, away: how many went to the chest, shards, rest: the pets' names }, or null */
   joinTold() {
@@ -7830,6 +7833,15 @@ class Inventory {
   }
   hasBless(i) { return (this.L.bless || []).includes(i); }
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
+  /** P14 (CM, 2026-12-30: "one blessing covers all your classes"): a death uses up the blessings you have. One that several classes had bought before that
+   *  (an old save) counts once at a time, and the others wait in L.blessMore for the deaths after it. Returns how many were used up */
+  useBless() {
+    const L = this.L, n = (L.bless || []).length, more = L.blessMore || [];
+    if (n) L.bless = [];
+    delete L.blessMore;
+    for (const b of more) (this.hasBless(b) ? L.blessMore || (L.blessMore = []) : L.bless || (L.bless = [])).push(b);
+    return n;
+  }
 
   // ---- experience and skills
   addExp(n) {
@@ -18945,6 +18957,7 @@ class ServerNet extends Net {
     // the party window's wishes go to the server (ids come out of the page as text). It answers with `party`, and says in the chat what happened
     this.party.op = ({ op, to, id, inviter, on }) => {
       const who = Number(to ?? id ?? inviter);
+      if (op === 'invite') this.party.askedUntil = Date.now() + 60e3;   // L230: whoever asked already needs no tip about asking
       this.request({ t: 'party', op, ...(who ? { id: who } : {}), ...(op === 'ff' ? { on } : {}) });
     };
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -18956,7 +18969,7 @@ class ServerNet extends Net {
     }
     this.party.invitedBy = (m) => {
       this.party.invited = { from: m.from, name: String(m.name || 'Someone').slice(0, 24), until: Date.now() + 60e3 };
-      this.ctx.toast(this.party.invited.name + ' invited you to their party. Open your inventory to join.', 4);
+      this.ctx.toast(this.party.invited.name + ' invited you to their party. ' + (this.ctx.joinHow ? this.ctx.joinHow() : 'Open your inventory to join.'), 4);
       this.party._changed();
     };
   }
@@ -19894,7 +19907,7 @@ const { itemById, isCoin, COIN_VALUE, knowStrange } = __M["app/game/inventory.js
 const { constellationBonuses } = __M["app/data/constellation.js"];
 const addonHunts = (...a) => __M["app/data/addon-hunts.js"].addonHunts(...a), huntBook = (L) => (L.quests && L.quests.addons) || { done: [] };   // (that file comes later in the page)
 
-const MINE = ['bag', 'equip', 'stack', 'safeN', 'gold', 'bank', 'bless', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
+const MINE = ['bag', 'equip', 'stack', 'safeN', 'gold', 'bank', 'bless', 'blessMore', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const NOT_YET = 'You can\'t collect things this way on this server yet.';
 const DEAR = 1000;                      // L161: from this many gold on, a second press on Buy waits for the answer to the first
@@ -24566,7 +24579,10 @@ __M["app/game/old-helmet.js"] = (() => {
 // From level 30 you drive the pirates off Pirate Island, open the chest in their camp, and the helmet of the deep is yours. The page and the
 // server (hq.mjs) both use this. State: inv.data.oldHelmet = { s, k: { creature: n } }, once for the whole character, whatever class they play.
 //   s 1  the hunt and then the chest    s 2  you have the helmet, Gully doesn't know yet    s 3  done
-const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
+// there, by: for the corner box, as in town-hunts.js
+const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, there: [309, 560, 48, 260], by: [
+  { x: 422, z: -188, name: 'the turtle ferry', from: [340, 520, -300, -150] }, { x: 479, z: 16, name: 'the boat to Pirate Island', from: [340, 520, -150, 48] },
+  { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }], hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
 const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure. When it gets quiet there, look at the south end of the island, 170 metres from the camp: two more Marauders keep to the west side and two more Cutthroats to the east side.';
 const helmetState = (inv) => (inv.data && inv.data.oldHelmet) || { s: 0, k: {} };
 const slain = (inv, name, n) => Math.min(n, (helmetState(inv).k || {})[name] || 0);
@@ -32451,7 +32467,7 @@ class Hud {
       this._pvName = pv.name;
       this.d.getElementById('anim-now-name').textContent = (ANIM_INFO[pv.name] ? ANIM_INFO[pv.name][0] : pv.name) + (pv.loop ? ' (looping)' : '');
     }
-    { const h = this.locked !== false || !this.started || input.device === 'gamepad' || !this.el.hints.hidden || !!this.covered?.();   // L221: it lay over the keys of the backpack, and stood under every window
+    { const h = this.locked !== false || !this.started || input.device === 'gamepad' || !this.el.hints.hidden || !!this.covered?.() || this.d.activeElement?.tagName === 'INPUT';   // L221: it lay over the keys of the backpack, and stood under every window
       if (this.el.lockHint.hidden !== h) { this.el.lockHint.hidden = h; this.el.lockHint.querySelector('span').textContent = `${keyOf(input.bindings, 'lookLeft')} and ${keyOf(input.bindings, 'lookRight')}`; } }   // L41: a controller doesn't click
     this.el.cross.hidden = !(rig.blend > 0.5 || (aiming && rig.mode === 'third'));
     this.el.cross.classList.toggle('aim', !!aiming);
@@ -32848,7 +32864,7 @@ const CLASS_KIT = {
   knight:      { cls: 'Knight',      attack: 'brutalStrike',     heal: 'woundCleansing',  level: 60, magic: 6,  skill: 70, weaponAttack: 14, mana: 295,  regen: 20 / 60, regenPromoted: 20 / 60 },
   paladin:     { cls: 'Ranger',      attack: 'etherealSpear',    heal: 'divineHealing',   level: 60, magic: 15, skill: 70, weaponAttack: 0,  mana: 815,  regen: 30 / 60, regenPromoted: 40 / 60 },
   sorcerer:    { cls: 'Sorcerer',    attack: 'flameStrike',      heal: 'lightHealing',    level: 60, magic: 25, skill: 10, weaponAttack: 0,  mana: 1595, regen: 40 / 60, regenPromoted: 60 / 60 },
-  druid:       { cls: 'Druid',       attack: 'iceStrike',        heal: 'massHealing',     level: 58, magic: 25, skill: 10, weaponAttack: 0,  mana: 1535, regen: 40 / 60, regenPromoted: 60 / 60 },
+  druid:       { cls: 'Druid',       attack: 'iceStrike',        heal: 'lightHealing',    level: 58, magic: 25, skill: 10, weaponAttack: 0,  mana: 1535, regen: 40 / 60, regenPromoted: 60 / 60 },   // P12 (CM: "start with the small heal"): was Mass Healing, and Ultimate Healing from level 19
   monk:        { cls: 'Monk',        attack: 'physicalStrike',   heal: 'recovery',        level: 50, magic: 12, skill: 60, weaponAttack: 10, mana: 665,  regen: 30 / 60, regenPromoted: 40 / 60, fists: true },
   necromancer: { cls: 'Necromancer', attack: 'deathStrike',      heal: 'intenseHealing',  level: 45, magic: 22, skill: 10, weaponAttack: 0,  mana: 1145, regen: 40 / 60, regenPromoted: 60 / 60 },
 };
@@ -49181,7 +49197,7 @@ class InventoryUI {
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
     const why = been.length > 1 && this.switchWhy ? this.switchWhy() : '';
     const playAs = been.length > 1 ? `<h5>Play as</h5><div class="legends">${been.map((l) => `<button class="leg ${l.color}${l.key === inv.current ? ' on' : ''}" data-a="legend:${l.key}" aria-pressed="${l.key === inv.current}"${why && l.key !== inv.current ? ' style="opacity:.55"' : ''}><span class="li">${l.icon}</span><span><b>${l.name}</b><small>Lv ${Math.max(1, levelForExp(inv.data.legends[l.key].exp || 0))}</small></span></button>`).join('')}</div>
-      <p class="inv-hint">${why || 'Each has its own level, skills, attack points, worn gear and blessings. They share the backpack, gold and pets. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
+      <p class="inv-hint">${why || 'Each has its own level, skills, skill points and worn gear. They share the backpack, gold, pets and blessings. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
@@ -49191,7 +49207,7 @@ class InventoryUI {
         const level = L.skills[key] || 10;
         return progress(SKILL_NAME[key], level, L.tries?.[key] || 0, triesForSkill(inv.current, key, level), 'training attempts');
       }).join('')}
-      <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill} (+${1.5 * L.attackSkill}% damage)</span><button class="spend" data-a="spend">Spend a level point (${L.points})</button></div>
+      <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill} (+${1.5 * L.attackSkill}% damage)</span><button class="spend" data-a="spend">Spend a skill point (${L.points})</button></div>
       <small class="skill-note">${(() => { const c = inv.fistStunChance(); return c ? `Fist stun chance ${Math.round(c * 1000) / 10}% (creatures worth 100 exp or less).` : 'Fist fighting 20 gives your punches a chance to stun small creatures.'; })()}</small>
     </section>`;
   }
@@ -51206,12 +51222,12 @@ class Build {
     make('berry', 14, () => true);   // v0.7.82: the island's bushes are Tibia blueberry bushes (2785)
   }
   // v0.7.82: the blueberry bush (2785) you're facing, with berries on it
-  berryAhead(px, pz, yaw) {
+  berryAhead(px, pz, yaw, y) {   // y: how high you stand. L230: from the sewer it offered the bush on the grass above
     if (!this.world) return null;
     const now = performance.now() / 1000, fx = Math.sin(yaw), fz = Math.cos(yaw);
     let best = null, bd = 1.5;
     for (const n of this.nodes) {
-      if (n.kind !== 'berry' || n.id !== BLUEBERRY_BUSH || n.regrow > now) continue;
+      if (n.kind !== 'berry' || n.id !== BLUEBERRY_BUSH || n.regrow > now || Math.abs(n.y - y) > 2) continue;
       const dx = n.x - px, dz = n.z - pz, d = Math.hypot(dx, dz) - n.r;
       if (d > bd || (dx * fx + dz * fz) < -0.2 * Math.hypot(dx, dz)) continue;
       best = n; bd = d;
@@ -53475,7 +53491,7 @@ __M["app/data/oracle.js"] = (() => {
 const { addonHunts } = __M["app/data/addon-hunts.js"];
 const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a shield', paladin: 'shoots from afar with bows and crossbows',
   sorcerer: 'casts fire and energy with wands', druid: 'heals and casts ice and earth with rods', monk: 'fights with fists and focus',
-  necromancer: 'commands death with wands', none: 'has no vocation, and keeps the level, skills and attack points you had as one' };
+  necromancer: 'commands death with wands', none: 'has no vocation, and keeps the level, skills and skill points you had as one' };
 const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer', 'none'].map((key) => ({ key, name: key === 'none' ? 'Human' : key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
 const ORACLE_WAIT = 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a vocation.';
 /** her answer about a topic: text, { text, ask: true }, or null when it isn't about classes */
@@ -53488,7 +53504,7 @@ function oracleTalk(k, s) {
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
     const now = s.current === 'none' || !s.current ? 'human' : (ORACLE_CLASSES.find((l) => l.key === s.current) || { name: 'human' }).name;   // F210: from one class to another she said nothing about it
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. What you wear, and your level, skills and attack points, stay with the ${now} you are now. Your backpack, your gold and your pets come along. You can be that ${now} again whenever you are in a temple, in your house or in another safe place. Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. What you wear, and your level, skills and skill points, stay with the ${now} you are now. Your backpack, your gold and your pets come along. You can be that ${now} again whenever you are in a temple, in your house or in another safe place. Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -53530,12 +53546,12 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.548';   // v0.7.548: the first hour on an iPad: chat, building and clothes in reach
+const VERSION = '0.7.549';   // v0.7.549: one blessing covers all your classes; the Druid's heal button starts small; a bed for each friend
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/29/26';     // mm/dd/yy
+const BUILD_DATE = '12/30/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -59776,8 +59792,10 @@ function equippedSpell() {
 // the heal / support slot (pad Y, key F): the class heal until you put something else there
 function supportSpell() {
   if (classKey() === 'none') return currentKit().heal;
-  const id = supportPick[classKey()];
-  return id && SPELLS[id] ? id : castableDefault('healing', currentKit().heal);
+  const k = classKey(), id = supportPick[k];
+  // P12: until now, picking on X the spell the button had by itself was kept only as "nothing else on X" (null). A Druid who did that keeps that spell
+  const own = k === 'druid' && padSlots[k] && padSlots[k].x === null ? 'massHealing' : currentKit().heal;
+  return id && SPELLS[id] ? id : castableDefault('healing', own);
 }
 const SUPPORT_KEY = 'll-support-v1';
 let supportPick = {};
@@ -62478,9 +62496,10 @@ inv.onLevelUp = (level, previous) => {
     levelTune = sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true, delay: questTuneLeft() });
   }, 100); else sfx.synth('levelUp', { vol: 0.29, milestone });
   spellFx.celebrateLevel(overPos(1.25), milestone);
-  spellFx.text(overPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
+  spellFx.text(overPos(2.55), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
-  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana.${inv.L.points > 0 ? ` ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.` : ''}`, 3);
+  // L230: online the point itself comes a moment after the news of the level, so nobody was told of it
+  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana.${inv.L.points > 0 || (ONLINE && level > ((inv.L.best && inv.L.best.level) || previous)) ? ` ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.` : ''}`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
   newLight(classKey() !== 'none' && ['light', 'greatLight'].find((id) => SPELLS[id].lvl > previous && SPELLS[id].lvl <= level), 7600);
 };
@@ -63272,7 +63291,8 @@ const wayTo = (p) => { wayPin = { x: p.x, z: p.z }; const dx = p.x - ctrl.pos.x,
 function firstSteps() {
   if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return '';
   const cap = npcs.list.find((n) => n.name === 'Captain Seahorse' && starterShore(n.z));
-  if (cap && !inv.L.equip.pack && !inv.hadCaptainBag) return `Next: get a bag from Captain Seahorse by his boat, ${wayTo(cap)}`;
+  // L230: without the captain, who comes a moment after the island, it sent you to the rats first
+  if (!inv.L.equip.pack && !inv.hadCaptainBag) return 'Next: get a bag from Captain Seahorse by his boat' + (cap ? ', ' + wayTo(cap) : '');
   const w = voyageQuest.rats < 3 && ctrl.pos.y > -4 && caveWays.find((q) => q.a.id === 430 && starterShore(q.a.z));
   return w ? `Next: kill ${3 - voyageQuest.rats} rat${voyageQuest.rats === 2 ? '' : 's'} in the sewer. The grate is ${wayTo(w.a)}` : '';
 }
@@ -63903,7 +63923,8 @@ function levelNotices() {
   // F206: also for who was joined before this note existed and wonders where a pet is
   const wait = notices[JOIN_WAITS] || (!ONLINE && !seen(JOINED) && (inv.L.petsRest || []).length ? { rest: inv.L.petsRest.map(petLabel) } : null);
   noteAfter = 3;
-  if (wait) { delete notices[JOIN_WAITS]; if (ONLINE) { joinKeep(null); noteAfter = NOTE_REST; } else mark(JOINED); showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
+  if (wait) { delete notices[JOIN_WAITS]; noteAfter = NOTE_REST; if (ONLINE) joinKeep(null); else mark(JOINED);   // L230: alone too: a second window followed two seconds after the first
+    showReport('ONE SHARED BACKPACK', joinRows(wait).map(([a, b]) => [a, escHtml(b)])); return; }
   if (lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
@@ -63919,7 +63940,7 @@ function levelNotices() {
     const alone = !ONLINE && !(net && net.on);   // L221: in a game of your own nobody fights or robs you: four of the seven parts were about that
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
       ...(alone ? [] : FIGHT_RULES),
-      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own.${alone ? '' : ' A wanted player loses everything.'}`],
+      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and one blessing covers all your classes.${alone ? '' : ' A wanted player loses everything.'}`],
       ...(inv.data.leftTutorial ? [] : [['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`]]),
       ...(RAID_CONFIG.on ? [['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`]] : []),
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
@@ -63943,7 +63964,7 @@ function newcomerNear() {
   return best;
 }
 function partyTip() {
-  if (notices[PARTY_TIP] || !net || !net.on || voyageQuest.completed || inv.level >= CLASS_LEVEL || !starterShore(ctrl.pos.z) || net.party.mine() || (net.party.invited && net.party.invited.until > Date.now()) || window.__homeOpen || document.hidden || !quietMoment()) { sideBySide = 0; return; }
+  if (notices[PARTY_TIP] || !net || !net.on || voyageQuest.completed || inv.level >= CLASS_LEVEL || !starterShore(ctrl.pos.z) || net.party.mine() || net.party.askedUntil > Date.now() || (net.party.invited && net.party.invited.until > Date.now()) || window.__homeOpen || document.hidden || !quietMoment()) { sideBySide = 0; return; }
   const rp = newcomerNear(); sideBySide = rp ? sideBySide + 1 : 0;
   if (sideBySide < TIP_AFTER) return;
   notices[PARTY_TIP] = Date.now(); if (ONLINE) net.request({ t: 'noticed', id: PARTY_TIP }); else saveNotices();
@@ -66242,7 +66263,15 @@ function isleWay(task) {
   const by = npcs.list.find((n) => n.name === (areaKey === 'lootalulu' ? 'Harbourmaster Tobias' : 'First Mate Gully'));
   return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
 }
+/** L228: the captain's old helmet was the only hunt whose corner box didn't say which way. To the pirates' island, and then to their chest */
+function pirateWay(task) {
+  const H = OLD_HELMET, P = ctrl.pos, inside = (f) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3];
+  if (areaKey !== H.area || P.y < -5) return '';
+  if (inside(H.there)) return /chest/.test(task) && Math.hypot(H.x - P.x, H.z - P.z) > 8 ? `, ${wayTo(H)}` : '';
+  const by = H.by.find((b) => inside(b.from)) || H; return `${/chest/.test(task) ? ', ' : ' · '}${by === H ? '' : `first to ${by.name}, `}${wayTo(by)}`;
+}
 function stepWay(task) {
+  if (/^Pirates · |open the pirates' chest/.test(task)) return pirateWay(task);
   if (nothingOpen(task)) return freeHuntWay(task);
   if (task.startsWith("Trainers' trial")) return trialWay();
   if (/^Clear the island|old lighthouse|build and farm on your island|talk to Old Hester/.test(task)) return isleWay(task);
@@ -66252,16 +66281,19 @@ function stepWay(task) {
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
   const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : /from a banker/.test(task) ? /^(Naji|Paulie)$/ : null;
   if (!who) return '';
+  // L228: from the tarantulas' floor it said "60 m to the north-east", through the rock
+  const way = (p, f = wayThere) => { const text = f(p); return ctrl.pos.y < -5 ? 'up out of this cave first' : text; };   // (asked all the same: the mark on the map is set by it)
+  const bySea = (p) => `by ship from the harbour, ${wayThere(p)}`;
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   const by = to && seaWay(to);
-  if (by) return `, first to ${by.name}, ${wayTo(by)}`;
-  if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
+  if (by) return `, first to ${by.name}, ${way(by, wayTo)}`;
+  if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${way(to)}` : `, ${way(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
-  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
+  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, ${way(ship, bySea)}` : back ? ` on Lootalulu, ${way(back, bySea)}` : '';
 }
 /** L227: the box only says "on Kyra" while you are on Lootalulu, or the other way round: then the mark stands by the ship */
 function shipPin(task) {
@@ -67593,7 +67625,7 @@ function pagedSelect(i) {
       const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
       if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
       if (sp.utility || (classKey() === 'none' ? !/^practise/.test(a.id) : sp.buff?.kind === 'light')) { castSpell(a.id); return; }   // a light is lit at once here too: it took the attack spell's place on RB, and stayed dark
-      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else if (B === 'x') setBumper('x', a.id === supportSpell() ? null : { k: 'spell', id: a.id }); else setBumper('lb', { k: 'spell', id: a.id });
+      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else if (B === 'x') { const same = a.id === supportSpell(); if (same) equipSupport(a.id); setBumper('x', same ? null : { k: 'spell', id: a.id }); } else setBumper('lb', { k: 'spell', id: a.id });
     } else if (B === 'x') setBumper('x', { k: 'rune', id: a.r.id });
     else if (B === 'lb') { setBumper('lb', null); runes.sel = RUNES.indexOf(a.r); } else setBumper('rb', { k: 'rune', id: a.r.id });
     hud.toast(`${name} on ${B.toUpperCase()}`, 1.1);
@@ -67915,10 +67947,11 @@ function questsDone() {
 function cardStats() { const c = cardData(); return { q: questsDone(), k: c.k || 0, p: c.p || 0, lv: maxLevel() }; }
 // anything newly unlocked: remembered for good, with a toast
 function cardCheck(quiet) {
-  const c = cardData(), S = cardStats(), got = [];
-  for (const st of CARD_STATS) if (!c.stats.includes(st.key) && S[st.key] >= st.need) { c.stats.push(st.key); got.push(st.label + ' on your calling card'); }
-  for (const d of CARD_DESIGNS) if (d.ok && !c.seen.includes(d.id) && d.ok(S)) { c.seen.push(d.id); got.push(`the ${d.name} calling card`); }
-  if (got.length) { inv.save(); if (!quiet) hud.toast(`Unlocked: ${got.join(' and ')}! (Inventory: click your card to change it.)`, 3.2); }
+  const c = cardData(), S = cardStats(), got = [], cards = [], and = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+  for (const st of CARD_STATS) if (!c.stats.includes(st.key) && S[st.key] >= st.need) { c.stats.push(st.key); got.push(st.label); }
+  for (const d of CARD_DESIGNS) if (d.ok && !c.seen.includes(d.id) && d.ok(S)) { c.seen.push(d.id); cards.push(d.name); }
+  const news = [...(got.length ? [and(got) + ' on your calling card'] : []), ...(cards.length ? [`the ${and(cards)} calling card${cards.length > 1 ? 's' : ''}`] : [])];   // L230: three at once named the calling card three times
+  if (news.length) { inv.save(); if (!quiet) hud.toast(`Unlocked: ${news.join(', and ')}! (Inventory: click your card to change it.)`, 3.2); }
 }
 function cardCount(key) { const c = cardData(); c[key] = (c[key] || 0) + 1; inv.save(); cardCheck(); }
 creatures.onDeath = ((orig) => (r, opts) => { if (orig) orig(r, opts); if (!(opts && opts.by) && !r.pet && !r.friend && !r.adventurer && !r.mirror) cardCount('k'); })(creatures.onDeath);
@@ -68010,7 +68043,7 @@ function onPlayerDeath(by, what) {
       if (pen.all || Math.random() * 100 < pen.equipPct) { lost.push({ id: L.equip[slot], n: inv.pocketCount(slot), ...(/^safe/.test(slot) ? {} : { worn: slot }) }); if (L.safeN) delete L.safeN[slot]; lostEquip.push(L.equip[slot]); delete L.equip[slot]; }
     }
     // blessings are used up by a death (as in Tibia)
-    if (bless) L.bless = [];
+    inv.useBless();
     inv.changed(); updateGear();
   }
   // L48: out of lava your body ends up at the edge, where you can reach it. L55: and out of deep water on the nearest shore
@@ -68019,7 +68052,7 @@ function onPlayerDeath(by, what) {
   const lines = [`You were killed by ${killer.name}.${pvpLine}`];
   if (pen.protectedLevel) lines.push(`Below level ${PROTECT_LEVEL} you lose nothing.`);
   else {
-    lines.push(`Lost ${pen.exp || 'no'} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
+    lines.push(`Lost ${pen.exp || 'no'} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.${(L.bless || []).length ? ` ${L.bless.length} more, from your other classes, will help the next time.` : ''}`);
     // (counted as when you wake up: the backpack, and the things in it)
     const n = lost.length - (lostPack && lostPack.pack ? 1 : 0), what = [lost.length > n && 'your backpack', n && `${n} thing${n > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
     lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${what}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away${ONLINE || net.on ? ' (anyone can loot it)' : ''}.` : 'You kept your belongings.');
@@ -68816,7 +68849,7 @@ function interaction() {
   { const cb = !build.active && decorNear(P, ['w_bench', FT.FURNACE.id], 2.3); if (cb) return cb.d === 'w_bench' ? { label: 'Use the crafting bench', run: () => openCraft() } : { label: 'Use the furnace', run: () => openCraft(true) }; }   // v0.7.363, F162
   if (!build.active && cookable().length && cookFireNear(P)) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && inv.roomFor([[o.item, o.n || 1]])) return takeContext(o); return { label: 'Cook at the campfire', run: () => openCraft(false, true) }; }   // F196 (F204: what a friend puts down for you at the fire comes first)
   { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
-  { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
+  { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE && bed.owner !== 'me' ? `Sleep in this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'}` : ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
@@ -68833,7 +68866,7 @@ function interaction() {
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
   if (inTrouble(P)) return null;   // L53: a plot says why (plotNote)
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
-  { const bb = build.berryAhead(P.x, P.z, ctrl.facing);   // v0.7.82: Tibia blueberry bush (2785)
+  { const bb = build.berryAhead(P.x, P.z, ctrl.facing, P.y);   // v0.7.82: Tibia blueberry bush (2785)
     if (bb) return { label: 'Pick blueberries', run: () => { const n = build.pickBerries(bb); if (n) spellFx.text(overPos(2.1), `+${n} blueberries`, '#7fb8ff', { h: 0.16 }); } }; }
   { const fc = farmContext(P); if (fc) return fc; }
   const a = farm.near(P, 1.4);
@@ -69769,6 +69802,7 @@ net = new (ONLINE ? ServerNet : Net)({
   scene, hero, creatures, build,
   areaKey: () => areaKey,
   playerName: () => playerName(),
+  joinHow: () => (input.device === 'touch' ? 'Tap the button to join.' : input.device === 'gamepad' ? 'Press the button on the screen to join.' : `Press ${myKey('talk')} to join.`),   // L230: the button stands there; the news sent you into the backpack, the chat to a command
   // 2026-12-08 (Atlas's hair sync, merged by Claude (outfits) in v0.7.169): no hair under the helmet of the deep, which others see
   // as gear. Outfits aren't sent to other players yet, so a hood or hat doesn't hide the hair they see.
   hair: () => { try { if (wearingDivingHelmet()) return { style: null }; } catch (_) { /* before the hero is dressed */ } return settings.data.hair; },
@@ -70733,7 +70767,7 @@ menu.ctx.worldTools = () => [
     ['w-crim', 'Spawn a WANTED criminal near you', () => { const s = spotNear(ctrl.pos.x + Math.sin(ctrl.facing) * 7, ctrl.pos.z + Math.cos(ctrl.facing) * 7); adventurers.spawn(s.x, s.z, { criminal: true }); }],
     ['w-lv7', 'Show the level ' + PROTECT_LEVEL + ' notice again', () => { delete notices['pvpSoon' + PROTECT_LEVEL]; delete notices['pvpOn' + PROTECT_LEVEL]; levelNotices(); if (inv.level < PROTECT_LEVEL - 1) hud.toast('It appears at level ' + (PROTECT_LEVEL - 1) + '.'); }],
     ['w-clearpvp', 'Clear your PvP record (testing)', () => { const r = pvp.recs.get('me'); Object.assign(r, { whiteUntil: 0, wantedUntil: 0, kills: [], totalUnjust: 0, bounty: 0, bountyFrom: [], aggro: {}, first: {}, lockUntil: 0 }); pvp.save(); hud.toast('PvP record cleared'); }],
-  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids ${RAID_CONFIG.on ? 'at level ' + RAID_CONFIG.minLevel : 'are switched off'}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up). Wanted players lose everything whatever their blessings.` },
+  ], note: `Your record: ${(() => { const c = pvp.counts('me'); return `${c.day} today, ${c.week} this week, ${c.month} this month, ${c.total} in all`; })()} unjustified kills. PvP starts at level ${PROTECT_LEVEL}, home raids ${RAID_CONFIG.on ? 'at level ' + RAID_CONFIG.minLevel : 'are switched off'}. Blessings: ${(inv.L.bless || []).length} of 5 (each cuts experience loss by 8% and the chance to drop items; a death uses them up)${(inv.L.blessMore || []).length ? `, and ${inv.L.blessMore.length} more for the deaths after that` : ''}. They cover all your classes. Wanted players lose everything whatever their blessings.` },
   { title: 'Farm, grinder and raids', items: [
     ['w-chick', 'Add a hen and a rooster here', () => { farm.addAnimal('chicken', ctrl.pos.x + 1, ctrl.pos.z, { sex: 'f', adult: true }); farm.addAnimal('chicken', ctrl.pos.x - 1, ctrl.pos.z, { sex: 'm', adult: true }); }],
     ['w-egg', 'A fertile egg in front of you', () => { const e = { id: 'egg-' + Date.now().toString(36), species: 'chicken', fertile: true, progress: 0, viability: 1, laid: clock.now(), parents: [], x: ctrl.pos.x + Math.sin(ctrl.facing), z: ctrl.pos.z + Math.cos(ctrl.facing) }; e.y = carry.groundAt(e.x, e.z, ctrl.pos.y + 1); farm._addEgg(e); }],
@@ -74546,9 +74580,9 @@ function wokeUp(m) {
     const i = L.bag.indexOf(it.id); if (i < 0) continue;
     if (st[it.id] != null) { st[it.id] -= it.n; if (st[it.id] <= 0) { delete st[it.id]; L.bag.splice(i, 1); } } else L.bag.splice(i, 1);
   }
-  const bless = (L.bless || []).length, pen = deathCost(inv);
+  const pen = deathCost(inv);
   if (!pen.protectedLevel && pen.exp) L.exp = Math.max(0, L.exp - pen.exp);
-  if (bless) L.bless = [];
+  inv.useBless();
   inv.changed(); updateGear();
   const S = safeSpawn(SPAWN); ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
   const by = String(m.by || 'someone').slice(0, 24);
@@ -76771,7 +76805,7 @@ function updateCalm() {
   calmZones();
   const q = calm.list.length ? calmAt(ctrl.pos.x, ctrl.pos.z) : null;
   if (q !== calm.cur) {
-    if (q) hud.toast(`${q.name[0].toUpperCase() + q.name.slice(1)}: no wild creatures here.${ONLINE || net.on ? ' Players can still fight, except inside the houses.' : ''}`, 2.6);
+    if (q) hud.toast(`${q.name[0].toUpperCase() + q.name.slice(1)}: no wild creatures here.${!(ONLINE || net.on) ? '' : protectedAt(areaKey, ctrl.pos) ? ' You are safe in here, but outside players can still fight.' : ' Players can still fight, except inside the houses and the temple.'}`, 2.6);   // L230: whoever woke up in the temple read that players can fight there
     else if (calm.cur) hud.toast('Wild creatures live from here on.', 1.4);
     calm.cur = q;
   }
@@ -77260,7 +77294,7 @@ function renderFrame(dt) {
     if (!inv.data.leftTutorial) stepPin = wayPin;
     hud.questSummary(place, safety, task, input.device);
     if (areaKey === 'island') state.areaName = stillAway() ? AREAS[homeArea()].name : place;   // L221: the title said Home Island on the Hunting Island too
-    hud.questButton.hidden = stillAway() || menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
+    hud.questButton.hidden = stillAway() || onStandIn() || menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
   const alpha = Math.min(1, acc / SIM_DT);
   const cur = ctrl.snapshot();

@@ -82,7 +82,7 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew
 export function deathLosses(ctx, inv, { wanted = false, random = Math.random } = {}) {
   const { deathCost } = ctx.game['app/game/pvp.js'];
   const { isHundreds } = ctx.game['app/game/inventory.js'];
-  const L = inv.L, bless = (L.bless || []).length;
+  const L = inv.L;
   const pen = deathCost(inv, wanted);
   const out = { exp: 0, items: [], blessings: 0, protectedLevel: !!pen.protectedLevel };
   if (pen.protectedLevel) return out;
@@ -100,7 +100,7 @@ export function deathLosses(ctx, inv, { wanted = false, random = Math.random } =
     if (isHundreds(L.equip[slot])) continue;   // stones held for throwing are in the backpack
     if (pen.all || random() * 100 < pen.equipPct) { out.items.push({ id: L.equip[slot], n: inv.pocketCount(slot), worn: slot }); if (L.safeN) delete L.safeN[slot]; delete L.equip[slot]; }
   }
-  if (bless) { out.blessings = bless; L.bless = []; }
+  out.blessings = inv.useBless();
   inv.changed();
   return out;
 }
