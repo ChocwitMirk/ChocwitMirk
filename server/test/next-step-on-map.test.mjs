@@ -40,6 +40,9 @@ test('with no quest open the box says what to hunt at your level, and the mark g
   assert.match(box('Next: reach level 40', { level: 36, cls: 'druid', x: 71, z: 226 }).says, /Hunt turtles/);
   b = box('Next: reach level 40', { level: 36, area: 'lootalulu' }); assert.equal(b.says, 'Next: reach level 40. Hunt scarabs on Kyra'); assert.deepEqual(b.pin, { x: -84, z: 266 });
   b = box('Next: reach level 10', { level: 8, area: 'lootalulu', x: -88, z: 268 }); assert.match(b.says, /Hunt Swamp Trolls, first .* round the mountain/); assert.deepEqual(b.pin, { x: -98, z: 62 });
+  // L236: the deed's gold comes from hunting, and scarabs leave none
+  b = box('Gold for the deed · 800/5,000', { level: 16, area: 'lootalulu', x: -88, z: 268 }); assert.match(b.says, /^Gold for the deed · 800\/5,000\. Hunt orcs, /); assert.deepEqual(b.pin, { x: -364, z: 256 });
+  assert.equal(box('Gold for the deed · 800/5,000', { level: 16 }).says, 'Gold for the deed · 800/5,000. Hunt orcs on Lootalulu'); assert.match(box('Gold for the deed · 800/5,000', { level: 40, x: 71, z: 226 }).says, /Hunt turtles/);
   assert.match(box("Settler's Isle is your home", { level: 70 }).says, /home\. Hunt scarabs/); assert.equal(box("Settler's Isle is your home", { level: 70, area: 'homestead' }).says, "Settler's Isle is your home");
 });
 
@@ -55,5 +58,5 @@ test('there is something for every level and class, it lives there, and the Ques
   // from the Rolling Hills and the harbour the straight way to the tomb ends at deep water, so by the bazaar; TOWN_HUNTS' own way goes on from there
   const by = freeHunt(50, 'knight').by; assert.equal(by.length, TOWN_HUNTS.scarabs.by.length + 1);
   const { world } = W.get('newisland'); assert.ok(!world.isDeepWater(by[1].x, by[1].z, world.surfaceAt(by[1].x, by[1].z, 50).h));
-  assert.match(page, /\.\.\.hqRows\(\),\n[^\n]*nothingOpen\(mainlandStep\(\)\)[^\n]*'What to hunt'/);
+  assert.match(page, /\.\.\.hqRows\(\),\n[^\n]*mainlandStep\(\)[^\n]*nothingOpen\(t\)[^\n]*'What to hunt'/);
 });

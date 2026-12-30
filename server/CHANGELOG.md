@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.246 (2026-12-30)
+
+- The banker offers what fits, and asks again when that changes before the yes ([1508](https://github.com/ChocwitMirk/ChocwitMirk/pull/1508)).
+- With game v0.7.555.
+
 ## 0.0.245 (2026-12-30)
 
 - Amounts for the banker as people write them, coins from the chest into started stacks, and a word when a smaller pack sends things to the chest ([1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).

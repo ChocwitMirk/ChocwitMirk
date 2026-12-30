@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.554 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.555 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7802,6 +7802,17 @@ class Inventory {
     }
     return true;
   }
+  /** L245: the most gold, up to n, that the banker could hand you now (paid in the biggest coins, as withdrawFits counts) */
+  withdrawMost(n) {
+    if (!(n > 0) || this.withdrawFits(n)) return Math.max(0, n);
+    const st = this.L.stack || {}; let free = Math.max(0, this.bagSize() - this.L.bag.length), sum = 0;
+    for (const c of COINS_HIGH_FIRST) {
+      const want = Math.floor((n - sum) / COIN_VALUE[c]), have = st[c] || 0, room = Math.ceil(have / COIN_STACK) * COIN_STACK - have, k = Math.min(want, room + free * COIN_STACK);
+      sum += k * COIN_VALUE[c]; free -= Math.ceil(Math.max(0, k - room) / COIN_STACK);
+      if (k < want) n = Math.min(n, sum + COIN_VALUE[c] - 1);   // no more of these: at most 99 of each smaller coin
+    }
+    return sum;
+  }
   withdraw(n) { if (!(n > 0) || (this.L.bank || 0) < n || !this.withdrawFits(n)) return false; this.L.bank -= n; this.payOut(n); this.changed(); return true; }
   // change coins at a banker: n coins of 'from' into the same value of 'to' (gold → platinum 100:1, platinum → crystal 100:1,
   // and back). Returns '' or why not.
@@ -7970,7 +7981,7 @@ class BankTalk {
     const set = (a, node) => { n.bankAsk = a; n.node = node || null; };
     // ---- an open question first
     if (ask && ask.confirm) {
-      if (has('yes')) { set(null); return this.doIt(ask); }
+      if (has('yes')) { set(null); return this.doIt(ask, n); }
       if (has('no')) { set(null); return ask.kind === 'withdraw' || ask.kind === 'deposit' ? 'As you wish. Is there something else I can do for you?' : 'Well, can I help you with something else?'; }
     }
     if (ask && ask.need === 'amount') {
@@ -8024,6 +8035,7 @@ class BankTalk {
       if (amt < 0) amt = inv.bank;
       if (!(amt > 0)) { set(null); return inv.bank ? 'Please tell me an amount.' : 'Your account is empty.'; }
       if (amt > inv.bank) { set(null); return `There is not enough gold on your account. Your balance is ${fmt(inv.bank)} gold.`; }
+      if (!inv.withdrawFits(amt)) return this.offer(n, amt);
       set({ kind: 'withdraw', n: amt, confirm: true }, YES_NO);
       return `Are you sure you wish to withdraw ${fmt(amt)} gold from your bank account?`;
     }
@@ -8039,13 +8051,20 @@ class BankTalk {
     set({ kind: 'change', from, to, nTo, nFrom, confirm: true }, YES_NO);
     return `So you would like me to change ${fmt(nFrom)} of your ${COIN_NAME[from]} coins into ${fmt(nTo)} ${COIN_NAME[to]} coin${nTo > 1 ? 's' : ''}?`;
   }
+  /** L245: too little room for what you ask for: the banker says how much would fit, and yes takes that */
+  offer(n, amt) {
+    const fits = this.inv.withdrawMost(amt);
+    n.bankAsk = fits ? { kind: 'withdraw', n: fits, confirm: true } : null; n.node = fits ? YES_NO : null;
+    return fits ? `You have no room in your backpack for ${fmt(amt)} gold. ${fmt(fits)} gold would fit. Would you like to withdraw that?`
+      : 'Whoah, hold on, you have no room in your backpack to carry all those coins. Make some room and come back.';
+  }
   deposited(n) { if (this.onDeposit) this.onDeposit(n); return ''; }   // v0.7.225: the sound of it
-  doIt(a) {
+  doIt(a, n) {
     const inv = this.inv;
     if (a.kind === 'deposit') return inv.deposit(a.n) ? this.deposited(a.n) + `Alright, we have added the amount of ${fmt(a.n)} gold to your balance. You can withdraw your money anytime you want to. Your account balance is ${fmt(inv.bank)} gold.` : 'You do not have enough gold.';
     if (a.kind === 'withdraw') {
       if (inv.bank < a.n) return 'There is not enough gold on your account.';
-      if (!inv.withdraw(a.n)) return 'Whoah, hold on, you have no room in your backpack to carry all those coins. Make some room and come back.';
+      if (!inv.withdraw(a.n)) return this.offer(n, a.n);   // the backpack filled up in between
       return `Here you are, ${fmt(a.n)} gold. Please let me know if there is something else I can do for you.`;
     }
     const why = inv.changeCoins(a.from, a.to, a.nTo);
@@ -53658,7 +53677,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.554';   // v0.7.554: bankers understand 1.5k and 100 000, and the help says what the game does now
+const VERSION = '0.7.555';   // v0.7.555: another island is there in a quarter of the time on a slow computer; always a next step from level 15 to 20
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -62329,9 +62348,15 @@ setInterval(fetchNextMap, 5000);
 function pieceMs() {
   if (document.hidden) return Infinity;
   if (hud.started && onStandIn()) return 200;   // you pressed Play before it was there: soon, rather than smoothly
-  if (hud.started && !covered()) return 9;
-  const t = performance.now(), ms = Math.min(120, Math.max(40, t - pieceMs.over));
-  pieceMs.over = t + ms; return ms;
+  const t = performance.now(), gone = t - pieceMs.over;
+  if (!hud.started || covered()) return done(Math.min(120, Math.max(40, gone)));
+  // L244: 9 ms for each picture was hardly anything where a picture takes 100: the next island needed over 100 s, nearly all of it for pictures of
+  // the old one. So on a slow computer it gets a third of the time while you walk about. At sea nobody moves and you wait for it: half, and more
+  // once the boat is across. A quick computer keeps its 9
+  if (gone > 3000) return done(9);      // the first piece
+  const late = voyage && t - voyage.start > voyage.dur * 1000;
+  return done(Math.max(9, late ? Math.min(200, 2 * gone - 24) : voyage ? Math.min(120, gone - 8) : Math.min(60, gone / 2 - 8)));
+  function done(ms) { pieceMs.over = t + ms; return ms; }
 }
 pieceMs.over = 0;
 /** you're not there yet. The Home Island has only its stand-in until its map is read */
@@ -63403,7 +63428,7 @@ function questRows() {
       ...(voyageQuest.completed && inv.level < LEAVE_LEVEL ? [['What to hunt', firstPreyText(inv.level)]] : []),   // F229
     ]),
     ...hqRows(),
-    ...(() => { const H = inv.data.leftTutorial && nothingOpen(mainlandStep()) && freeHunt(inv.level, classKey()); return H && H.text ? [['What to hunt', H.text()]] : []; })(),   // L227
+    ...(() => { const t = inv.data.leftTutorial && mainlandStep(), H = t && nothingOpen(t) && huntFor(t); return H && H.text ? [['What to hunt', H.text()]] : []; })(),   // L227
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
@@ -66376,10 +66401,12 @@ function seaWay(to) {
   return areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
 }
 /** L227: no quest is open, only a level to reach or not even that: what to hunt meanwhile, and the way there */
-const nothingOpen = (task) => /^Next: reach level|^Settler's Isle is your home$/.test(task);
+const nothingOpen = (task) => /^Next: reach level|^Settler's Isle is your home$|^Gold for the deed/.test(task);   // L236: the deed's gold comes from hunting, and the box didn't say where
+/** scarabs leave no gold, turtles do: L236 */
+const huntFor = (task) => freeHunt(/^Gold/.test(task) ? Math.min(29, inv.level) : inv.level, classKey());
 function freeHuntWay(task) {
   if (areaKey === 'homestead' && !/^Next/.test(task)) return '';   // at home, and nothing left to do: enjoy it
-  const H = freeHunt(inv.level, classKey());
+  const H = huntFor(task);
   if (H.area !== areaKey) return `. Hunt ${H.many} on ${H.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
   const here = huntWayTo({ ...H, by: [] }) === '' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) < 200;   // (in any other cave no way is shown)
   const way = areaKey === 'lootalulu' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) >= H.near ? ` · ${wayThere(H)}` : huntWayTo(H);
@@ -66457,14 +66484,16 @@ function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   { const h = townHuntStep(inv, areaKey); if (h) return h; }   // F215
-  const hunt = !kitno.mission || kitno.waits ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
+  // L236: his fifth (20 minotaurs, 5 cyclopes) has no level of its own and is for about 20 (F214, F221). Below that the box named it first, and so the
+  // townspeople's hunts at 16 and 18 never came up. He still gives it to anybody who asks, and one you have taken shows when nothing else is open
+  const hard = G.m === 4 && lv < 20 && kitno.mission && !kitno.done(), hunt = !kitno.mission || kitno.waits ? '' : hard && (townHuntStep(inv) || !G.active) ? townHuntStep(inv) || '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || townHuntStep(inv) || `Next: reach level ${n}`);   // a mission helps you there, and so does a townsperson's hunt (F225)
   if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
     if (hqMissions() < HQ.missions) return hunt;
     if (t.q !== 'done') { const all = trialYards(); return t.q === 'active' ? `Trainers' trial · ${all.filter((y) => trialRoundDone(t, y.name)).length}/${all.length} yards` : 'Next: ask a trainer about the trial'; }
     return reach(HQ.lvl[1]) || (inv.gold >= HQ.deed ? 'Next: buy the deed from Quill' : inv.gold + inv.bank >= HQ.deed ? 'Next: get your gold from a banker'
-      : `Gold for the deed · ${(inv.gold + inv.bank).toLocaleString()}/${HQ.deed.toLocaleString()}`);
+      : hunt || townHuntStep(inv) || `Gold for the deed · ${(inv.gold + inv.bank).toLocaleString()}/${HQ.deed.toLocaleString()}`);   // L236: before, a mission you had taken was gone from the box here, and a townsperson's hunt never came up
   }
   if (G.active && hunt && (s.step < 4 || (s.step < 6 && kitno.done() && areaKey !== 'homestead'))) return hunt;   // F198: a mission you have taken comes first here too, and its reward isn't forgotten
   if (s.step === 2) return reach(HQ.lvl[2]) || 'Next: find First Mate Gully';
