@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.550 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.551 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -200,6 +200,8 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .row > span { color: #3a2614; font: 600 14px Georgia, serif; }
 #menu .row { grid-template-columns: minmax(0, 1fr) minmax(150px, 300px) 64px; }
 #menu .row.check { grid-template-columns: minmax(0, 1fr) 52px; }
+/* L235: on an upright phone the slider lay over its own name ("Music", "Footsteps"): there the name stands above it */
+@media (max-width: 620px) { #menu .row:not(.check) { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 2px; } #menu .row:not(.check) > span, #menu .row > select { grid-column: 1 / -1; } #menu .row > select { min-width: 0; width: 100%; justify-self: stretch; } }
 #menu .row output { min-width: 46px; justify-self: end; padding: 3px 8px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; font: 700 12.5px var(--f-mono); text-align: center; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
 :is(#menu, #npc-chat) input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
 :is(#menu, #npc-chat) input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
@@ -12880,10 +12882,21 @@ class Sfx {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this._limit());
       this.load();
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});   // (an iPhone says 'interrupted' after a phone call)
+  }
+  // L235: in a big fight the sounds together went far over what a speaker can play, and crackled. Only what is louder than -2 dB is held
+  // down; everything else stays as it was (a compressor makes all of it louder by itself, `even` takes that back)
+  _limit() {
+    const C = this.ctx;
+    if (!C.createDynamicsCompressor) return C.destination;
+    const hold = C.createDynamicsCompressor(), even = C.createGain(), over = -2, ratio = 20;
+    hold.threshold.value = over; hold.knee.value = 0; hold.ratio.value = ratio; hold.attack.value = 0.001; hold.release.value = 0.12;
+    even.gain.value = 10 ** (over * (1 - 1 / ratio) * 0.6 / 20);
+    hold.connect(even); even.connect(C.destination);
+    return hold;
   }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
   load() {
@@ -12972,6 +12985,7 @@ class Sfx {
       src.start(start);
       src.stop(start + duration);
     } else src.start(start, opts.from || 0);   // v0.7.225: from: skip the silence a clip starts with
+    return g;
   }
   // ---- NPC voice lines (assets/voice/<key>.mp3): loaded the first time they're needed, one at a time per speaker
   setVoiceVolume(v) { this.voiceVolume = v; if (this.voiceBus) this.voiceBus.gain.value = v; }
@@ -53592,7 +53606,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.550';   // v0.7.550: two quests for level 16 and 18, a friend's light on your screen, and rats on rocks can be hit
+const VERSION = '0.7.551';   // v0.7.551: big fights no longer crackle, and a cleared Settler's Isle is clear
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54008,7 +54022,7 @@ class Menu {
     if (this.tab === 'controls') {
       parts = [
         this.group('Sound', [
-          this.slider('s-sfx', 'Spell and rune sounds', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
+          this.slider('s-sfx', 'Sound effects (blows, spells, coins, notices)', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
           this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
@@ -62528,13 +62542,19 @@ function skillAdvanced(msg, secs = 2, sound = 'skill_up') {
   hud.toast(msg, secs);
 }
 // v0.7.281 (L): a skill point for every 10th level of the character, magic level or any skill
-inv.onSkillPoint = (n, what) => setTimeout(() => skillAdvanced(`You reached ${what} and earned ${n > 1 ? n + ' ability points' : 'an ability point'}! Open the Ability Tree to spend it.`, 3.4), 2200);
+// (L235: without a sound, the level or the skill has just had its own)
+inv.onSkillPoint = (n, what) => setTimeout(() => hud.toast(`You reached ${what} and earned ${n > 1 ? n + ' ability points' : 'an ability point'}! Open the Ability Tree to spend it.`, 3.4), 2200);
+let levelTune = null;
 inv.onLevelUp = (level, previous) => {
   syncKit(); magic.mana = magic.max; health.hp = health.max;
   const milestone = Math.floor(level / 10) > Math.floor(previous / 10);
   // v0.7.99 (owner's clip, with effects); the old synthesized jingle if it hasn't loaded
   // F227: a reward that makes you go up a level: first the quest's tune, then the level's. They played on top of each other
-  if (sfx.buf.level_up) setTimeout(() => sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true, delay: questTuneLeft() }), 100); else sfx.synth('levelUp', { vol: 0.29, milestone });
+  // L235: the tune is 8 seconds long. Two levels in a row played it on top of itself, now the first one fades away
+  if (sfx.buf.level_up) setTimeout(() => {
+    if (levelTune) { const now = sfx.ctx.currentTime; levelTune.gain.setValueAtTime(levelTune.gain.value, now); levelTune.gain.linearRampToValueAtTime(0, now + 0.3); }
+    levelTune = sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true, delay: questTuneLeft() });
+  }, 100); else sfx.synth('levelUp', { vol: 0.29, milestone });
   spellFx.celebrateLevel(overPos(1.25), milestone);
   spellFx.text(overPos(2.55), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
@@ -65955,7 +65975,7 @@ function craftItem(r) {
   craftPay(r.cost);
   inv.give(r.id, r.n || 1);
   spellFx.text(overPos(2.1), '+' + (r.n || 1) + ' ' + it.name, '#ffd27a', { h: 0.16 });
-  try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+  itemSound();
   return null;
 }
 function upgradeInfo(slot) {
@@ -66224,10 +66244,10 @@ function hqRows() {
   if (s.step === 4) {
     const left = hqCampsLeft();
     if (lv < HQ.lvl[3]) return [['A Home of Your Own: Clearing the Island', `Reach level ${HQ.lvl[3]} (now ${lv}), then ask First Mate Gully to sail you to the island.`]];
-    return [['A Home of Your Own: Clearing the Island', left.length ? `Ask First Mate Gully to sail you to Settler's Isle. Clear ${left.map((c) => `${c[1]} (${Math.min(hqCampTotal(c), s.camps[c[0]] || 0)}/${hqCampTotal(c)})`).join(', ')}.` : 'The island is clear. Light the old lighthouse on the hill.']];
+    return [['A Home of Your Own: Clearing the Island', left.length ? `${areaKey === 'homestead' ? '' : 'Ask First Mate Gully to sail you to Settler\'s Isle. '}Clear ${left.map((c) => `${c[1]} (${Math.min(hqCampTotal(c), s.camps[c[0]] || 0)}/${hqCampTotal(c)})`).join(', ')}.` : 'The island is clear. Light the old lighthouse on the hill.']];
   }
-  if (s.step === 5) return [['A Home of Your Own: Putting Down Roots', `Talk to Old Hester on Settler's Isle. Build and farm on the island: ${hqTaskList()}.${hqTasksLeft().length ? '' : ' All done: tell Hester!'}`]];
-  return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.']];
+  if (s.step === 5) return [['A Home of Your Own: Putting Down Roots', `Talk to Old Hester on Settler's Isle. Build and farm on the island: ${hqTaskList()}.${hqFieldNeeds() ? ` For the field you need ${hqFieldNeeds()} from Farmer John in Lootalulu's dwarven city.` : ''}${hqTasksLeft().length ? '' : ' All done: tell Hester!'}`]];
+  return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.' + (s.cave ? '' : ' The old keeper\'s chest still waits in the cave under the lighthouse.')]];
 }
 /** the corner box from the Mainland on: the one thing to do next (the Quest Log says how and where) */
 // F181: "choose a class", "talk to Registrar Quill": a newcomer off the ship doesn't know where. The box says how far and which way, once a second
@@ -66301,16 +66321,27 @@ function trialWay() {
   if (!T) return areaKey === 'lootalulu' ? ' · the rest on Kyra' : areaKey === 'newisland' ? ' · the rest on Lootalulu' : '';
   return far(T) < 25 ? ` · ${T[1]}, here` : T[1] === 'Svargrond' ? ' · Svargrond, by the boat north-east of Venore' : ` · ${T[1]}, ${wayThere({ x: T[4][0], z: T[4][1] })}`;
 }
+/** L234: what the field on Settler's Isle still needs from Farmer John, who is an island away: it was said nowhere but in one of Hester's answers */
+function hqFieldNeeds() {
+  if (hqState().step !== 5 || (hqTaskCounts().crops || 0) >= 4) return '';
+  const hoe = inv.bagIndex(2552) >= 0 || crops.world.list('homestead', Date.now()).some((q) => !q.crop && (!ONLINE || q.owner)), seeds = !!seedToPlant();
+  return [hoe ? '' : 'a hoe', seeds ? '' : 'seeds'].filter(Boolean).join(' and ');
+}
+var HQ_FIELD = { x: 28, z: 14 };   // the scarecrow in the old field
 /** Settler's Isle: its camps, the lighthouse, what is still to build, and who sails you there */
 function isleWay(task) {
   const P = ctrl.pos, far = (x, z) => Math.hypot(x - P.x, z - P.z);
   if (areaKey === 'homestead') {
     if (/^Clear the island/.test(task)) { const c = hqCampsLeft().sort((a, b) => far(a[3], a[4]) - far(b[3], b[4]))[0]; return !c ? '' : far(c[3], c[4]) < 12 ? ` · ${c[1]}, here` : ` · ${c[1]}, ${wayTo({ x: c[3], z: c[4] })}`; }
     if (/lighthouse/.test(task)) return far(HQ_LIGHT.x, HQ_LIGHT.z) < 8 ? '' : `, ${wayTo(HQ_LIGHT)}`;
-    if (/build and farm/.test(task)) { const [id, what, n] = hqTasksLeft()[0] || []; return id ? ` · ${what} ${hqTaskCounts()[id] || 0}/${n}` : ''; }
+    if (/build and farm/.test(task)) { const [id, what, n] = hqTasksLeft()[0] || []; if (!id) return ''; const got = ` · ${what} ${hqTaskCounts()[id] || 0}/${n}`, need = id === 'crops' && hqFieldNeeds();
+      return got + (id !== 'crops' ? '' : need ? `. Farmer John on Lootalulu sells ${need}` : far(HQ_FIELD.x, HQ_FIELD.z) < 13 ? '' : `, in the field ${wayTo(HQ_FIELD)}`); }
     const h = npcs.list.find((n) => n.name === 'Old Hester'); return h ? `, ${wayTo(h)}` : '';
   }
+  const need = /build and farm/.test(task) && hqFieldNeeds(), john = need && areaKey === 'lootalulu' && npcs.list.find((n) => n.name === 'Farmer John');
+  if (john) return `, first ${need} from Farmer John, ${wayThere(john)}`;   // L234: it sent you to the ship, and on the island you had to come back
   const by = npcs.list.find((n) => n.name === (areaKey === 'lootalulu' ? 'Harbourmaster Tobias' : 'First Mate Gully'));
+  if (by && need && areaKey === 'newisland') return `, first ${need} from Farmer John on Lootalulu, by ship from the harbour, ${wayThere(by)}`;
   return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
 }
 /** L228: the captain's old helmet was the only hunt whose corner box didn't say which way. To the pirates' island, and then to their chest */
@@ -66389,9 +66420,9 @@ function hqTalk(npc, topic) {
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
   if (topic === 'hq-care') {   // v0.7.329: chapter 5
     if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
-    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot. Decorate it in build mode with 🖼️ Decor (L, or D-pad ▼ on a controller): every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
+    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot.' + (s.cave ? '' : ' And the old keeper left a chest in the cave under the lighthouse. Mind the spiders and rats.') + ' Decorate it in build mode with 🖼️ Decor (L, or D-pad ▼ on a controller): every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
     const left = hqTasksLeft();
-    if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${hqTaskList()}.` };
+    if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the field with the scarecrow, east of the path. Farmer John in Lootalulu's dwarven city sells hoes and seeds. So far: ${hqTaskList()}.` };
     s.step = 6; done(); hqHouseChest();
     spellFx.text(overPos(2.1), '+2 quest points', '#ffe27a', { h: 0.18 });
     return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. And make it yours: in build mode press L to decorate with furniture, paintings, your trophies and your best loot. (2 quest points earned.)' };
@@ -66400,7 +66431,7 @@ function hqTalk(npc, topic) {
     const gully = npc.name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
     if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'The big ship at the end of the pier sails to Kyra. Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
-    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
+    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. And settlers farm: Farmer John in Lootalulu sells hoes and seeds. Sail now?' };
     setTimeout(() => { npcs.end(); startSail({ area: 'homestead' }); }, 1400);
     return { text: 'Hoist the sails!' };
   }
@@ -67154,7 +67185,7 @@ function openSupply(L) {
   supplyOpened.mark(d.id);
   if (net && net.on) net.packOp({ op: 'supply', id: d.id });
   spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2);
-  sfx.play('item_received');
+  itemSound();
   dropSupplyMesh(L); sup.live.delete(d.id);
   hud.toast(`${T.name} supply drop: ${got.join(', ')}.` + (spilled ? ` Your backpack is full: ${spilled === 1 ? 'one thing is' : spilled + ' things are'} on the ground.` : ''), 4);
 }
@@ -70622,7 +70653,7 @@ if (ONLINE) {
       const m = made, name = m && itemById(m.id).name;
       if (m && m.lv == null && inv.L.bag.includes(m.id) && inv.count(m.id) > m.n) {
         made = null; spellFx.text(overPos(2.1), '+1 ' + name, '#ffd27a', { h: 0.16 });
-        try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+        itemSound();
       } else if (m && m.lv != null && levels(m.id) > m.lv) {
         made = null; spellFx.heal(overPos(0), { color: 0xffc94a }); spellFx.text(overPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
       }
@@ -70739,7 +70770,7 @@ if (ONLINE) {
     const { x, y, z } = c.position;
     net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(x, y + 0.4, z), 'fire', 30, 1.2); sfx.play('utility'); });
   };
-  openSupply = ({ d }) => net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2); sfx.play('item_received'); });
+  openSupply = ({ d }) => net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2); itemSound(); });
 
   const soon = (fn) => () => setTimeout(fn, 300);        // the items come just after the words (`invset`)
   const sparkle = (c, color) => { spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color }); itemSound(); };
