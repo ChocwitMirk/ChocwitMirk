@@ -7803,6 +7803,17 @@ class Inventory {
     }
     return true;
   }
+  /** L245: the most gold, up to n, that the banker could hand you now (paid in the biggest coins, as withdrawFits counts) */
+  withdrawMost(n) {
+    if (!(n > 0) || this.withdrawFits(n)) return Math.max(0, n);
+    const st = this.L.stack || {}; let free = Math.max(0, this.bagSize() - this.L.bag.length), sum = 0;
+    for (const c of COINS_HIGH_FIRST) {
+      const want = Math.floor((n - sum) / COIN_VALUE[c]), have = st[c] || 0, room = Math.ceil(have / COIN_STACK) * COIN_STACK - have, k = Math.min(want, room + free * COIN_STACK);
+      sum += k * COIN_VALUE[c]; free -= Math.ceil(Math.max(0, k - room) / COIN_STACK);
+      if (k < want) n = Math.min(n, sum + COIN_VALUE[c] - 1);   // no more of these: at most 99 of each smaller coin
+    }
+    return sum;
+  }
   withdraw(n) { if (!(n > 0) || (this.L.bank || 0) < n || !this.withdrawFits(n)) return false; this.L.bank -= n; this.payOut(n); this.changed(); return true; }
   // change coins at a banker: n coins of 'from' into the same value of 'to' (gold → platinum 100:1, platinum → crystal 100:1,
   // and back). Returns '' or why not.
@@ -7971,7 +7982,7 @@ class BankTalk {
     const set = (a, node) => { n.bankAsk = a; n.node = node || null; };
     // ---- an open question first
     if (ask && ask.confirm) {
-      if (has('yes')) { set(null); return this.doIt(ask); }
+      if (has('yes')) { set(null); return this.doIt(ask, n); }
       if (has('no')) { set(null); return ask.kind === 'withdraw' || ask.kind === 'deposit' ? 'As you wish. Is there something else I can do for you?' : 'Well, can I help you with something else?'; }
     }
     if (ask && ask.need === 'amount') {
@@ -8025,6 +8036,7 @@ class BankTalk {
       if (amt < 0) amt = inv.bank;
       if (!(amt > 0)) { set(null); return inv.bank ? 'Please tell me an amount.' : 'Your account is empty.'; }
       if (amt > inv.bank) { set(null); return `There is not enough gold on your account. Your balance is ${fmt(inv.bank)} gold.`; }
+      if (!inv.withdrawFits(amt)) return this.offer(n, amt);
       set({ kind: 'withdraw', n: amt, confirm: true }, YES_NO);
       return `Are you sure you wish to withdraw ${fmt(amt)} gold from your bank account?`;
     }
@@ -8040,13 +8052,20 @@ class BankTalk {
     set({ kind: 'change', from, to, nTo, nFrom, confirm: true }, YES_NO);
     return `So you would like me to change ${fmt(nFrom)} of your ${COIN_NAME[from]} coins into ${fmt(nTo)} ${COIN_NAME[to]} coin${nTo > 1 ? 's' : ''}?`;
   }
+  /** L245: too little room for what you ask for: the banker says how much would fit, and yes takes that */
+  offer(n, amt) {
+    const fits = this.inv.withdrawMost(amt);
+    n.bankAsk = fits ? { kind: 'withdraw', n: fits, confirm: true } : null; n.node = fits ? YES_NO : null;
+    return fits ? `You have no room in your backpack for ${fmt(amt)} gold. ${fmt(fits)} gold would fit. Would you like to withdraw that?`
+      : 'Whoah, hold on, you have no room in your backpack to carry all those coins. Make some room and come back.';
+  }
   deposited(n) { if (this.onDeposit) this.onDeposit(n); return ''; }   // v0.7.225: the sound of it
-  doIt(a) {
+  doIt(a, n) {
     const inv = this.inv;
     if (a.kind === 'deposit') return inv.deposit(a.n) ? this.deposited(a.n) + `Alright, we have added the amount of ${fmt(a.n)} gold to your balance. You can withdraw your money anytime you want to. Your account balance is ${fmt(inv.bank)} gold.` : 'You do not have enough gold.';
     if (a.kind === 'withdraw') {
       if (inv.bank < a.n) return 'There is not enough gold on your account.';
-      if (!inv.withdraw(a.n)) return 'Whoah, hold on, you have no room in your backpack to carry all those coins. Make some room and come back.';
+      if (!inv.withdraw(a.n)) return this.offer(n, a.n);   // the backpack filled up in between
       return `Here you are, ${fmt(a.n)} gold. Please let me know if there is something else I can do for you.`;
     }
     const why = inv.changeCoins(a.from, a.to, a.nTo);
