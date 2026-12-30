@@ -31876,8 +31876,8 @@ class DragonFire {
     // the light it throws, and what it leaves on the ground
     if ((b.flash -= dt) <= 0) { b.flash = 0.09; this.rune.lightFlash(m.x + dx * 2 * k, m.y + dy * 2 * k, m.z + dz * 2 * k, 0xff7a22, 0.75 * u + 0.2); }
     if ((b.mark = (b.mark ?? 0.12) - dt) <= 0) {
-      b.mark = 0.24; const flat = Math.hypot(dx, dz) || 1, hit = clamp((m.y - r.y) / Math.max(0.2, -dy) * flat, 0.8, 4.5), f = hit + rnd(-0.2, 2.6) * Math.min(1, b.t * 1.6), x = m.x + dx / flat * f, z = m.z + dz / flat * f, y = this.groundAt(x, z, r.y + 1 + f * 0.8);
-      if (y != null && Math.abs(y - r.y) < 1.5 + f * 0.8) { this.rune.scorch(x, y, z, rnd(0.6, 0.9), 0x2a1a10, 0.05); this.fx.flames(x + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), { y, radius: 0.22, count: 6, height: 0.75, delay: rnd(0.15, 0.5), embers: 1, smoke: false, baseGlow: false }); }
+      b.mark = 0.24; const flat = Math.hypot(dx, dz) || 1, hit = clamp((m.y - r.y) / Math.max(0.2, -dy) * flat, 0.8, 4.5), f = hit + rnd(-0.2, 2.6) * Math.min(1, b.t * 1.6), x = m.x + dx / flat * f, z = m.z + dz / flat * f, up = r.y - (r.slope ? Math.tan(r.slope.x) * f : 0), y = this.groundAt(x, z, up + 1);      // up: L223, on a hill the ground out there is higher or lower
+      if (y != null && Math.abs(y - up) < 1.5) { this.rune.scorch(x, y, z, rnd(0.6, 0.9), 0x2a1a10, 0.05); this.fx.flames(x + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), { y, radius: 0.22, count: 6, height: 0.75, delay: rnd(0.15, 0.5), embers: 1, smoke: false, baseGlow: false }); }
     }
     return true;
   }
