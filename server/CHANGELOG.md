@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.244 (2026-12-30)
+
+- No change to the server's own code. The page in Firefox and Safari's engine ([1500](https://github.com/ChocwitMirk/ChocwitMirk/pull/1500)).
+- With game v0.7.553.
+
 ## 0.0.243 (2026-12-30)
 
 - Whoever fell out of the world on Settler's Isle may come back to its start with glowing eyes too ([1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
