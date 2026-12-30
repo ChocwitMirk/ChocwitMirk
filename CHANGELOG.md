@@ -5,7 +5,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **The dragons' cave:** the way no longer ends in a dead end (L241, [1502](https://github.com/ChocwitMirk/ChocwitMirk/pull/1502)).
 - **The rune card** shows from your first rune on, and "Tokens" while you have some (L252, [1517](https://github.com/ChocwitMirk/ChocwitMirk/pull/1517)).
 - Reports: level 45 to 60 as a party of three ([1502](https://github.com/ChocwitMirk/ChocwitMirk/pull/1502)). "What is new since Christmas" for the friends covers v0.7.510 to v0.7.556 ([1518](https://github.com/ChocwitMirk/ChocwitMirk/pull/1518)).
-- Checked: @@CHECKED@@
+- Checked: 1579 of 1579 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `734196cd`. Branch `claude/looting-legends-v0.7.557`.
 
