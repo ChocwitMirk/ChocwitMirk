@@ -1,3 +1,12 @@
+## 2026-12-30 18:30 ET · Claude · GCA V1 v1.0.283: shield rechargers
+- **Shields on the map are now shield rechargers you carry and use**, like Fortnite's potions and Arc Raiders' rechargers. Walking over one pockets it (five at most). Using one takes 2 seconds, then 50 shield comes back over 5 seconds, also while you run, shoot or get hit.
+- **F** on a keyboard, a **tap on D-pad right** on a controller, or the new phone button. The same button, attacking, throwing a grenade or switching guns stops it and you keep the recharger. In matches with shields, putting your gun away is now a hold on D-pad right.
+- The count and the button are beside the shield bar. The bar shows how much is still on its way. You see the recharger in your hand, and in other players' and bots' hands.
+- **Bots** carry two at most and use them when nobody is in sight. In Battle Royale, what somebody leaves behind holds the rechargers they had. Dying loses yours.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: picking up, using, stopping, being hit while charging, going down, dying, a simulated controller, a phone-sized screen, bots in Team Deathmatch and Battle Royale, free roam. Not tested: a real online match, a real phone or controller, the sounds by ear.
+- Rollback revision: `56b5a5df`. Branch `claude/gca-v1.0.283-shield-rechargers`.
+
 ## 2026-12-30 18:23 ET · Claude · GCA V1 v1.0.282: a flashlight on D-pad left
 - **Tap D-pad left** to switch a flashlight on or off. L does it on a keyboard. It shines from your gun at the crosshair, from your chest with your hands empty, and works in first and third person and in matches.
 - **Next grenade is now a hold on D-pad left** (0.3 s; a tap did it before). Holding RB for the grenade wheel is unchanged.
