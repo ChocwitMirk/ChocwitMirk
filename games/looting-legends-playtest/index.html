@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.541 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.542 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -799,6 +799,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #party-hud .pm small { position: relative; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.3 var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
 #party-hud .pm .noexp { flex: none; color: #ffe08a; background: rgba(20, 14, 30, .72); border-radius: 5px; padding: 0 4px; }   /* L197: the dark ground, for pale words on a green or yellow bar */
 #party-hud .pm .how:not(.pct) { flex: 0 1 auto; } #party-hud .pm .dir { position: relative; flex: none; width: 15px; height: 15px; margin: 0 -2px; border-radius: 50%; background: rgba(20, 14, 30, .72); } #party-hud .pm .dir::before { content: ''; position: absolute; inset: 2px 3.5px; background: #ffe08a; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); } #party-hud .pm [hidden] { display: none; }   /* L204: which way they are */
+#party-hud .pm .heals { background: #0d3f1c; } #party-hud .pm .heals::before { inset: 2.5px; background: #b9ffc4; clip-path: polygon(34% 0, 66% 0, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0 66%, 0 34%, 34% 34%); }   /* L210: within reach of my Mass Healing */
 #party-hud .pm .how { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 #party-hud .pm.off { opacity: .65; } #party-hud .pm.off > i { filter: grayscale(1); }
 body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
@@ -53367,7 +53368,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.541';   // v0.7.541: whoever is caught between rocks or in a narrow pit is helped out
+const VERSION = '0.7.542';   // v0.7.542: nobody gets caught between the big rocks on the Home Island; leaving a party asks once
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -67093,13 +67094,18 @@ function partyWhere(q) {
 }
 /** how far off a member is, for the list: "120 m". In steps, so it doesn't flicker */
 const partyMetres = (m) => `${Math.round(m / (m < 100 ? 5 : 10)) * (m < 100 ? 5 : 10)} m`;
+/** L210 (Tim's yes): does my Mass Healing reach this member now? Only for who has the spell. The server tells their place in the list once a second, and where I see them more often */
+function partyHeals(q) {
+  const sp = SPELLS.massHealing, rp = net.remotes.get(q.id), at = rp && rp.area === areaKey && rp.buf.length && rp.buf[rp.buf.length - 1].s;
+  return q.hpPct > 0 && !isLock(spellBlock('massHealing', syncKit(), spellState())) && !partyReach(sp, ctrl.pos, at ? { x: at[0], y: at[1], z: at[2] } : { x: q.x, y: q.y ?? ctrl.pos.y, z: q.z });
+}
 /** the arrows and metres of the list, as I walk and turn (the server says where the others are once a second) */
 function partyPoint() {
   const H = partyHud; if (!H.el || H.el.hidden || !H.list.length) return;
   const phone = document.body.classList && document.body.classList.contains('touch');
   H.list.forEach((q, i) => {
-    const { dir, cls, how, was } = H.rows[i], here = q.id !== net.myId && q.online && q.area === net.area && Number.isFinite(q.x), w = here && partyWhere(q), far = here && w.m > PARTY_NEAR;
-    how.hidden = false; dir.hidden = !far; if (far) dir.style.transform = `rotate(${Math.round(w.turn * 180 / Math.PI)}deg)`;
+    const { dir, cls, how, was, heals } = H.rows[i], here = q.id !== net.myId && q.online && q.area === net.area && Number.isFinite(q.x), w = here && partyWhere(q), far = here && w.m > PARTY_NEAR;
+    how.hidden = false; heals.hidden = !here || !partyHeals(q); dir.hidden = !far; if (far) dir.style.transform = `rotate(${Math.round(w.turn * 180 / Math.PI)}deg)`;
     if (phone && q.online && q.area !== net.area) { cls.textContent = ''; cls.className = ''; }   // no room for both: the island's name says enough
     if (!here || (!far && partyWhyNot(q.id))) return;   // levels too far apart: that is what it says
     const text = [far ? (phone || w.floor ? '' : 'no exp: ') + partyMetres(w.m) : '', w.floor].filter(Boolean).join(', ') || was;
@@ -67117,9 +67123,9 @@ function partyList(leader, list) {
   if (key !== H.key) {   // somebody came, went or leads now; otherwise only the bars move
     H.key = key;
     H.rows = list.map((q) => {
-      const el = document.createElement('div'), bar = document.createElement('i'), name = document.createElement('b'), cls = document.createElement('small'), how = document.createElement('small'), dir = document.createElement('span');
-      name.textContent = (q.id === leader ? '★ ' : '') + String(q.name).slice(0, 24); cls.textContent = (CLASS_KIT[q.vocation] || CLASS_KIT.none).cls; dir.className = 'dir'; dir.hidden = true; el.append(bar, name, dir, cls, how);
-      return { el, bar, how, cls, dir, was: cls.textContent };
+      const el = document.createElement('div'), bar = document.createElement('i'), name = document.createElement('b'), cls = document.createElement('small'), how = document.createElement('small'), dir = document.createElement('span'), heals = document.createElement('span');
+      name.textContent = (q.id === leader ? '★ ' : '') + String(q.name).slice(0, 24); cls.textContent = (CLASS_KIT[q.vocation] || CLASS_KIT.none).cls; dir.className = 'dir'; heals.className = 'dir heals'; dir.hidden = heals.hidden = true; heals.setAttribute('role', 'img'); heals.setAttribute('aria-label', 'Mass Healing reaches them'); el.append(bar, name, dir, heals, cls, how);
+      return { el, bar, how, cls, dir, heals, was: cls.textContent };
     });
     H.el.replaceChildren(...H.rows.map((q) => q.el));
   }
@@ -67146,6 +67152,15 @@ function partyWindow() {
 setInterval(partyWindow, 1000);
 
 // ---- the party in your inventory
+/** L210 (Tim's yes): "Leave the party" and "Remove" ask once. The second press counts from 0.7 to five seconds after the first, so a double click is no answer */
+const partyAsk = { a: '', t: 0 }, PARTY_ASK = [700, 5000];
+const partyAsked = (a) => partyAsk.a === a && performance.now() - partyAsk.t < PARTY_ASK[1];
+function partySure(a) {
+  if (partyAsked(a)) { if (performance.now() - partyAsk.t < PARTY_ASK[0]) return false; partyAsk.a = ''; return true; }
+  partyAsk.a = a; partyAsk.t = performance.now();
+  setTimeout(() => { if (partyAsk.a === a && !partyAsked(a)) { partyAsk.a = ''; if (invUI.open) invUI.render(); } }, PARTY_ASK[1] + 20);
+  return false;
+}
 function partyHtml() {
   if (!net || !net.on) return '';
   const P = net.party, me = net.myId, p = P.mine(), esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -67156,7 +67171,7 @@ function partyHtml() {
     h += `<em>${p.members.length} · +${Math.round(PARTY_BONUS * 100 * Math.max(0, here - 1))}% exp</em></div><ul class="party-list">`;
     for (const id of p.members) {
       const why = partyWhyNot(id);
-      h += `<li>${id === p.leader ? '★ ' : ''}${esc(nm(id))}${why ? ` <small>(${PARTY_WHY[why]})</small>` : ''}${P.isLeader() && id !== me ? ` <button data-a="party:kick:${esc(id)}">Remove</button>` : ''}</li>`;
+      h += `<li>${id === p.leader ? '★ ' : ''}${esc(nm(id))}${why ? ` <small>(${PARTY_WHY[why]})</small>` : ''}${P.isLeader() && id !== me ? ` <button data-a="party:kick:${esc(id)}">${partyAsked('kick:' + id) ? 'Sure? Press again' : 'Remove'}</button>` : ''}</li>`;
     }
     h += '</ul>';
     if (P.isLeader()) h += `<button class="inv-quest" data-a="party:ff">Friendly fire: ${p.ff ? 'ON' : 'OFF'}</button>`;
@@ -67169,11 +67184,12 @@ function partyHtml() {
     for (const rp of others) h += `<button class="inv-quest" data-a="party:invite:${esc(rp.id)}">Invite ${esc(rp.name)}</button>`;
     if (!others.length && !p) h += '<p class="inv-hint">Nobody else is in the game yet.</p>';
   }
-  if (p) h += '<button class="inv-quest" data-a="party:leave">Leave the party</button>';
+  if (p) h += `<button class="inv-quest" data-a="party:leave">${partyAsked('leave') ? 'Really leave? Press again' : 'Leave the party'}</button>`;
   return h + '</section>';
 }
 function onPartyAction(a) {
   const P = net.party, [op, id] = [a.split(':')[0], a.split(':').slice(1).join(':')];
+  if ((op === 'kick' || op === 'leave') && !partySure(a)) return;
   if (op === 'invite') P.invite(id);
   else if (op === 'kick') P.kick(id);
   else if (op === 'ff') { const p = P.mine(); if (p) P.setFF(!p.ff); }
