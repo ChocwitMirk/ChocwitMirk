@@ -13,33 +13,41 @@
 //
 // The stones are scattered from a seed made of the area's name, the same way the game does it, so both have the same ones.
 
+// L216: the few plants with fiber on the Home Island, where everybody sews their first clothes, are each player's own, as the chests are
+// (chests.mjs): there are four ferns, and friends who start together picked them away from under each other, so that nobody got a shirt.
+
 import { change, inventoryOf } from './inventory.mjs';
+import { CROSSING_Z } from './world/ways.mjs';
 
 export const REGROW = 300, REACH = 1.7, SLACK = 0.4;   // main.js GATHER_REGROW, nearGatherable
 const seedA = (key) => [...key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7), seedB = (key) => [...key].reduce((a, c) => a * 29 + c.charCodeAt(0), 5);
 
-const S = new WeakMap();   // ctx -> Map(area -> { list, down: Set })
+const FIBER = 90011;
+const S = new WeakMap();   // ctx -> Map(area -> { list, down: Set, own: Map(character id -> Map(plant -> when it's back)) })
 function areaOf(ctx, key) {
   let M = S.get(ctx);
   if (!M) S.set(ctx, M = new Map());
   let A = M.get(key);
   if (A) return A;
   const a = ctx.world.areas.get(key);
-  A = { list: (a && a.world.gatherables) || [], down: new Set() };
+  A = { list: (a && a.world.gatherables) || [], down: new Set(), own: new Map() };
   M.set(key, A);
   return A;
 }
+const isOwn = (area, g) => area === 'island' && g.z < CROSSING_Z && g.give.some(([id]) => id === FIBER);
+/** is it gathered, for the player with this character id? */
+const isDown = (A, g, id) => !!g.back || !!A.own.get(id)?.has(g);
 /** the plant or stone you'd gather at P facing yaw (main.js nearGatherable), or null. What you face comes first, then the nearest
- *  (M11). `at`: the spot of the one the game showed you; that one when it's there and within reach */
-export function gatherableAt(ctx, area, P, reach = REACH, yaw = null, at = null) {
-  const list = areaOf(ctx, area).list;
+ *  (M11). `at`: the spot of the one the game showed you; that one when it's there and within reach. `id`: whose hands */
+export function gatherableAt(ctx, area, P, reach = REACH, yaw = null, at = null, id = null) {
+  const A = areaOf(ctx, area), { list } = A;
   if (Array.isArray(at) && at.every(Number.isFinite)) {
-    const g = list.find((q) => !q.back && Math.abs(q.x - at[0]) < 0.05 && Math.abs(q.z - at[1]) < 0.05);
+    const g = list.find((q) => !isDown(A, q, id) && Math.abs(q.x - at[0]) < 0.05 && Math.abs(q.z - at[1]) < 0.05);
     if (g && Math.hypot(g.x - P.x, g.z - P.z) < reach && Math.abs(g.y - P.y) < 1.6) return g;
   }
   let best = null, bd = reach, front = false;
   for (const g of list) {
-    if (g.back || Math.abs(g.y - P.y) >= 1.6) continue;
+    if (isDown(A, g, id) || Math.abs(g.y - P.y) >= 1.6) continue;
     const d = Math.hypot(g.x - P.x, g.z - P.z);
     if (d >= reach) continue;
     let f = true;
@@ -51,20 +59,28 @@ export function gatherableAt(ctx, area, P, reach = REACH, yaw = null, at = null)
 const spot = (g) => [Math.round(g.x * 100) / 100, Math.round(g.z * 100) / 100];
 const tellArea = (ctx, area, m) => { for (const s of ctx.players.values()) if (s.area === area) s.send(m); };
 
-/** g goes into this player's bag and is gone for a while, for everyone. Returns the words for what it gave, or null when it doesn't fit */
+/** g goes into this player's bag and is gone for a while, for everyone (or for them alone: isOwn). Returns the words for what it gave, or null when it doesn't fit */
 function take(ctx, session, g) {
   const inv = inventoryOf(ctx, session), { itemById } = ctx.game['app/game/inventory.js'];
   if (!inv.roomFor(g.give.map(([id, n]) => [id, n]))) return null;
   change(ctx, [session], () => { for (const [id, n] of g.give) inv.give(id, n); inv.changed(); });
-  g.back = Date.now() + REGROW * 1000;
-  areaOf(ctx, session.area).down.add(g);
-  tellArea(ctx, session.area, { t: 'plants', down: [spot(g)], up: [] });
+  const A = areaOf(ctx, session.area), back = Date.now() + REGROW * 1000, gone = { t: 'plants', down: [spot(g)], up: [] };
+  if (isOwn(session.area, g)) {
+    const { id } = session.character;
+    if (!A.own.has(id)) A.own.set(id, new Map());
+    A.own.get(id).set(g, back);
+    session.send(gone);
+  } else {
+    g.back = back;
+    A.down.add(g);
+    tellArea(ctx, session.area, gone);
+  }
   return g.give.map(([id, n]) => n + ' ' + itemById(id).name.toLowerCase()).join(', ');
 }
 /** the scythe (main.js useScythe): the plants, not the stones, where inArc(x, z). Returns how many came along */
 export function cutPlants(ctx, session, inArc) {
-  let n = 0;
-  for (const g of areaOf(ctx, session.area).list) if (!g.back && g.id !== 'stone' && Math.abs(g.y - session.pos.y) < 1.6 && inArc(g) && take(ctx, session, g)) n++;
+  const A = areaOf(ctx, session.area); let n = 0;
+  for (const g of A.list) if (!isDown(A, g, session.character.id) && g.id !== 'stone' && Math.abs(g.y - session.pos.y) < 1.6 && inArc(g) && take(ctx, session, g)) n++;
   return n;
 }
 
@@ -80,7 +96,7 @@ function pluck(session, msg, ctx) {
   change(ctx, [session], () => { berries = ctx.buildings?.pickBerries?.(session.area, inv, P, msg.yaw, msg.at) || 0; if (berries > 0) inv.changed(); });
   if (berries < 0) return say(inv.fullText(), 'warn');
   if (berries) return say(`+${berries} blueberries`);
-  const g = gatherableAt(ctx, session.area, P, REACH + SLACK, Number.isFinite(msg.yaw) ? msg.yaw : null, msg.at);
+  const g = gatherableAt(ctx, session.area, P, REACH + SLACK, Number.isFinite(msg.yaw) ? msg.yaw : null, msg.at, c.id);
   if (!g) return say('There is nothing here to gather.', 'warn');
   const got = take(ctx, session, g);
   if (got === null) return say(inv.fullText(), 'warn');
@@ -134,7 +150,7 @@ export function start(ctx) {
     a.world.boxes = boxes; a.world._grid = null;
   }
   const show = (session) => {
-    const A = areaOf(ctx, session.area), down = [...A.down].map(spot);
+    const A = areaOf(ctx, session.area), down = [...A.down, ...(A.own.get(session.character.id)?.keys() ?? [])].map(spot);
     if (down.length) session.send({ t: 'plants', down, up: [] });
   };
   ctx.on('player:enter', show);
@@ -150,5 +166,11 @@ export function tick(ctx) {
     const up = [];
     for (const g of A.down) if (g.back <= now) { g.back = 0; A.down.delete(g); up.push(spot(g)); }
     if (up.length) tellArea(ctx, area, { t: 'plants', down: [], up });
+    for (const [id, mine] of A.own) {
+      const back = [...mine].filter(([, at]) => at <= now).map(([g]) => g), s = ctx.players.get(id);
+      for (const g of back) mine.delete(g);
+      if (!mine.size) A.own.delete(id);
+      if (back.length && s?.area === area) s.send({ t: 'plants', down: [], up: back.map(spot) });
+    }
   }
 }
