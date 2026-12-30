@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.250 (2026-12-30)
+
+- The body of a fallen pet is saved with its owner (`petBodies`), `soul` carries its name ([1526](https://github.com/ChocwitMirk/ChocwitMirk/pull/1526)). Times that the page compares go by the server's clock ([1529](https://github.com/ChocwitMirk/ChocwitMirk/pull/1529)). `UPDATE-DAY.md` ([1525](https://github.com/ChocwitMirk/ChocwitMirk/pull/1525)).
+- With game v0.7.559. The page and the server have to go out together.
+
 ## 0.0.249 (2026-12-30)
 
 - `account <name> <password>` with a character's name names the account it belongs to; `@name` makes a new one all the same ([1521](https://github.com/ChocwitMirk/ChocwitMirk/pull/1521)). New tool: `tools/respawn-waits.mjs` ([1520](https://github.com/ChocwitMirk/ChocwitMirk/pull/1520)).
