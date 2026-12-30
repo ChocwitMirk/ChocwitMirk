@@ -679,6 +679,10 @@ body.touch #t-runenext::after { inset: -14px -4px -4px -14px; }
 body.touch #inv .inv-x::after { inset: -9px -9px -9px -13px; }
 body.touch #inv .map-tools button, body.touch #npc-chat header button { position: relative; }
 body.touch #inv .map-tools button::after { inset: -9.5px -3.5px; }
+/* L224: the same for the stars of the ability tree; the four tabs are as high as other buttons, and the smallest words can be read */
+body.touch #inv .tree-star::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+body.touch #inv .inv-tabs button { min-height: 40px; }
+body.touch #inv .pd-stat small { font-size: 11px; } body.touch #inv .pd-stat.two small { font-size: 10.5px; } body.touch #inv .tree-star .pips { font-size: 9px; }
 body.touch #t-sprint { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); font-size: 12px; }
 body.touch #t-block { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 78px); bottom: calc(env(safe-area-inset-bottom, 0px) + 154px); background: rgba(90, 105, 135, .75); font-size: 12px; }
 body.touch #t-pet { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 136px); bottom: calc(env(safe-area-inset-bottom, 0px) + 138px); background: rgba(150, 105, 50, .75); font-size: 20px; }
@@ -749,7 +753,9 @@ body.touch #npc-chat { box-sizing: border-box; }
 body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }   /* smaller, and an iPhone zooms in when you type */
 @media (max-width: 620px) and (orientation: portrait) {
   body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 58px); width: auto; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; }
-  body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 131px); }   /* H10: below the Training bar, which ends at 125 */
+  body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 131px); padding: 6px 10px; font-size: 12px; line-height: 1.3; }   /* H10: below the Training bar, which ends at 125. L224: flatter, it stood in front of whoever you walk up to */
+  body.touch:has(#npc-prompt:not([hidden])) #quest-hud { visibility: hidden; }   /* L224: you stand before somebody: see who it is */
+  body.touch #npc-chat .npc-log { max-height: 30dvh; }   /* L224: the captain's first words are longer than 150 pixels */
   body.touch #menu .row:has([type="range"]) { grid-template-columns: minmax(0, 1fr) 58px; } body.touch #menu .row:has([type="range"]) > span:first-child { grid-column: 1 / -1; }
   body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px); }
   body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 131px); }
@@ -849,7 +855,7 @@ body.touch #npc-chat header { gap: 8px; }
 body.touch #npc-chat header b { font-size: 21px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.touch #npc-chat .npc-gold { white-space: nowrap; }
 body.touch #npc-chat header button { width: 40px; height: 40px; flex: none; }
-body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; }
+body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; } body.touch #npc-chat .npc-log.more { box-shadow: inset 0 -16px 12px -8px #5a3412b0; }   /* L224: it goes on below */
 body.touch #npc-chat .npc-choices { gap: 7px; } body.touch #npc-chat :is(.npc-choices, .npc-shop-tabs, .npc-type) button { min-height: 38px; }
 body.touch #npc-chat .npc-shop { flex: 0 1 auto; min-height: 84px; } body.touch #npc-chat .npc-shop > * { flex: none; }
 body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .nm input { height: 38px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
@@ -1371,7 +1377,7 @@ body #intro .skp-sw{width:30px;height:30px}
   box-shadow:inset 0 1px 0 #a7acb6,inset 0 -2px 0 #1e2026,0 2px 3px rgba(0,0,0,.6);text-shadow:0 1px 0 #000,0 0 4px #000}
 #home .h-panel button:hover,#home .h-panel button.sel{color:#ffe08a;background:linear-gradient(180deg,#7d8390,#585d69 48%,#474b56 52%,#363a44);box-shadow:inset 0 1px 0 #c3c8d1,inset 0 -2px 0 #1e2026,0 0 0 2px #e6a83c,0 0 14px rgba(255,170,60,.45)}
 #home .h-panel button:active{transform:translateY(1px);box-shadow:inset 0 2px 4px #0008}
-#home .h-panel button.go{color:#ffe7a6}
+#home .h-panel button.go{color:#ffe7a6;justify-content:center}
 #home .h-ver{position:absolute;right:14px;bottom:10px;font:600 12px "JetBrains Mono",monospace;color:#c9bfa4aa;text-shadow:0 1px 2px #000}
 #home .h-load{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font:italic 600 15px "Cormorant Garamond",Georgia,serif;color:#e8d6a8;text-shadow:0 1px 3px #000;transition:opacity .6s}
 #home .h-dlg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,4,8,.55)}
@@ -7180,7 +7186,7 @@ function iconOf(it) {
   return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || '📦';
 }
 // v0.7.135: the game can add a line in front (a farm tool's tier and blessing, main.js)
-const describeHook = { fn: null };
+const describeHook = { fn: null, words: (t) => t };   // words: what the text calls the buttons of what you play on (L224)
 // v0.7.363: upgrades made at a crafting bench (main.js sets fn: how many levels this item has, 0-3). Worn or held, an upgraded
 // item hits or guards harder: weapons +2 attack a level, shields +2 defence, helmets, armour, legs and boots +1 armour.
 const upgradeHook = { fn: null };
@@ -7240,7 +7246,7 @@ function describe(it) {
   if (it.kind === 'tool' && ({ rope: 1, dig: 1, mine: 1, douse: 1 })[it.use]) p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
   if (it.element) p.push(it.element.replace(':', ' +'));
   if (it.weight) p.push(it.weight + ' oz');
-  return p.join(' · ');
+  return describeHook.words(p.join(' · '));
 }
 
 // H8: what a shop row says a thing is for, when the row has no words of its own. Level and class come from main.js (npcs.needOf)
@@ -7269,7 +7275,7 @@ function shopTell(it) {
   if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push(`reaches ${reachOf(it)} m`);
   if (it.kind === 'tool' && !it.desc && TELL_USE[it.use]) p.push(TELL_USE[it.use]);
   if (it.desc) p.push(it.desc.replace(', more with your magic level,', ',').replace(/^(Wand|Rod): /, '').replace(' Always hits.', '').replace(/ Use it to load it\.$/, '').replace(/\.$/, ''));
-  return p.join(' · ');
+  return describeHook.words(p.join(' · '));
 }
 
 // ---- levels (Tibia's experience table)
@@ -32182,7 +32188,7 @@ class Hud {
 
   questSummary(place, safety, task, device) {
     const button = this.questButton;
-    const label = `${place}${safety && ` · ${safety}`}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : device === 'gamepad' ? ' [hold ☰]' : ' [M]'}`;
+    const label = `${place}${safety && ` · ${safety}`}\n${String(task).replace(/\b(north|south)-(?=east|west)/g, '$1\u2011')}\nQuest log${this.d.body.classList.contains('touch') ? '' : device === 'gamepad' ? ' [hold ☰]' : ' [M]'}`;
     if (button.textContent !== label) button.textContent = label;
     button.hidden = false;
   }
@@ -49999,9 +50005,20 @@ class Npcs {
     const f = this.el.querySelector('form'), inp = this.el.querySelector('#npc-in');
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
     f.onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; this.playerSay(v); setTimeout(() => { const i2 = this.el.querySelector('#npc-in'); i2 && i2.focus(); }, 0); };
-    const log = this.el.querySelector('.npc-log'); log.scrollTop = log.scrollHeight;
-    if (!this._turn) { this._turn = () => { const l = this.el.querySelector('.npc-log'); if (l) l.scrollTop = l.scrollHeight; }; window.addEventListener('resize', this._turn); }   // L66: a phone turned sideways hid the last line
+    this.toNewWords();
+    if (!this._turn) { this._turn = () => this.toNewWords(); window.addEventListener('resize', this._turn); }   // L66: a phone turned sideways hid the last line
     this.el.querySelector('.npc-choices button.sel')?.scrollIntoView({ block: 'nearest' });   // v0.7.141
+  }
+  /** L224: the talk stands at its end. On a phone a long answer didn't fit, and its first words were gone: there it stands where the answer begins, and a
+      shadow at the lower edge says that it goes on */
+  toNewWords() {
+    const log = this.el.querySelector('.npc-log'); if (!log) return;
+    log.scrollTop = log.scrollHeight;
+    if (!this.el.ownerDocument.body.classList.contains('touch')) return;
+    const said = [...log.children], me = said.map((p) => p.classList.contains('me')).lastIndexOf(true), p = said[me + 1];   // nobody asked yet: the first words
+    if (p) { const up = p.getBoundingClientRect().top - log.getBoundingClientRect().top - 9; if (up < 0) log.scrollTop += up; }
+    const more = () => log.classList.toggle('more', log.scrollTop + log.clientHeight < log.scrollHeight - 6);
+    log.onscroll = more; more();
   }
   // controller: left/right pick a keyword, A says it, B leaves
   pad(e) {
@@ -65155,6 +65172,7 @@ function useShard(i, it) {
   return null;
 }
 function attackKeyName() { return input.device === 'touch' ? 'Slash' : input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
+describeHook.words = (t) => (input.device === 'touch' ? t.replace(/\bAttack\b/g, attackKeyName()) : t);   // L224: "hold Attack to cast", and no button is called that on a phone
 // v0.7.73 (owner): crops on farm plots, Stardew style (game/crops.js draws, game/crops-core.js holds the rules).
 // v0.7.74: real-time growth (hours) and the basic tool set: hoe, watering can, pick, scythe / sickles, axe.
 // Every farm change is an action sent to crops.act() - the same call a live-world server will answer later.
@@ -67831,7 +67849,7 @@ invUI.cardHtml = () => {
     <span style="display:block;font-size:17px;font-weight:800">${esc(playerName())} · Lv ${S.lv}</span>
     <span style="display:block;margin-top:3px;font-size:13px">${lines || '<span style="opacity:.8">Play to unlock what your card shows</span>'}</span>
     <span style="display:block;margin-top:2px">${hint}</span>
-    <span style="position:absolute;left:12px;bottom:2px;font-size:9px;letter-spacing:.08em;opacity:.6;text-transform:uppercase">${esc(D.name)} · ${owned}/${CARD_DESIGNS.length}</span>
+    <span style="position:absolute;left:12px;bottom:2px;font-size:10.5px;letter-spacing:.06em;opacity:.75;text-transform:uppercase">${esc(D.name)} · ${owned}/${CARD_DESIGNS.length}</span>
   </button>`;
 };
 // v0.7.292 (Tim, L: "add an easy way for me to always know what map the site is using so when i use the world editor i know im
