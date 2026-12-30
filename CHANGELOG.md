@@ -1,3 +1,13 @@
+## 2026-12-30 18:24 ET · Claude · GCA V1 v1.0.284: day, night or both in matches
+- **New match option, Time of day:** Day, Night, or Day and night. It is in Battle Royale and every other mode except Zombies, which is always night. Day is the default, and online matches with strangers use it.
+- **Day and night** turns as you play: 2 minutes of day, 30 seconds of dusk, 2 minutes of night, 30 seconds of dawn, and round again. It follows the match clock, which the host shares, so everybody should see the same sky.
+- **Night in a match has bright moonlight**, because the city's own night was too black to see anyone, above all on maps without street lights. Free roam's day and night are as they were.
+- **The darkness in Battle Royale** has a dim violet haze along its foot at night, so you can see it coming. By day it is solid black as before.
+- The night-time Easter eggs (the ghost, the saucer, Dead End Alley) stay out of matches.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: the option in the mode menu, night in Battle Royale, Slayer, Team Deathmatch, Griffball, Racing and Giant Bosses, the whole day-to-night cycle, a guest joining at night from the host's data, the darkness at night, and the city's own clock after a match. Not tested: two real computers online, a phone, by hand.
+- Rollback revision: `3a207c32`. Branch `claude/gca-v1.0.284-day-night`.
+
 ## 2026-12-30 17:08 ET · Claude · GCA V1 v1.0.281: the Blue Thunder jet ski
 - **Every jet ski is now the owner's Blue Thunder model** (22 MB upload cut to 1 MB, about 36,000 triangles). The handlebars turn when you steer. It loads when you come near one; until then, or if it can't load, the old one stands in.
 - **Jet skis on the new island.** The rebuilt city had none. There are two, with a small sign, at Pebble Beach, North Beach, South Beach and on the shore east of downtown, and each spot is on the map (M). $25 a ride as before. Boats, surfboards and the dock are still only in the old city.
