@@ -136,8 +136,8 @@ test('at the door of somebody else the page stops you where the server lets you 
 test('when you wake up on another island, the page says where, and on which one your things lie', () => {
   const c = vm.createContext({ ONLINE: true, AREAS: { lootalulu: { name: 'Lootalulu' }, newisland: { name: 'Kyra' } }, areaKey: 'newisland', ctrl: { pos: {} }, home: true, protectedAt: () => null, itemById: (id) => ({ name: id }) });
   vm.runInContext('var inTheirHouse = () => home;' + cut('\nfunction wakeUpLosses(', '\n}\n'), c);
-  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 2, gold: 0 }, [], 'newisland', 'lootalulu'), 'You wake up in your house. You lost your bag and everything in it (2 things). Hurry back to where you fell (Lootalulu): they lie on the ground, and anyone can take them.');
-  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 0, gold: 0 }, [], 'newisland', 'newisland'), 'You wake up in your house. You lost your bag. Hurry back to where you fell: it lies on the ground, and anyone can take it.');
+  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 2, gold: 0 }, [], 'newisland', 'lootalulu'), 'You wake up in your house. You lost your bag and everything in it (2 things). Hurry back to where you fell (Lootalulu): they lie on the ground, and anyone can take them. A skull on your map marks the place.');
+  assert.equal(c.wakeUpLosses({ pack: 'bag', things: 0, gold: 0 }, [], 'newisland', 'newisland'), 'You wake up in your house. You lost your bag. Hurry back to where you fell: it lies on the ground, and anyone can take it. A skull on your map marks the place.');
   assert.match(page, /if \(!net\.arrived && performance\.now\(\) - upAt < 60000\)/, 'and only once you are there');
 });
 

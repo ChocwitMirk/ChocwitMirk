@@ -1,3 +1,14 @@
+## 2026-12-30 07:13 ET · Tim · Looting Legends v0.7.557, server 0.0.248: a clearer first evening on Lootalulu
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **The first evening on Lootalulu:** people answer a word they don't know and point to what they can talk about. Registrar Quill and Harbourmaster Tobias know the shops and the bank. After a death the game says that a skull on the map marks the place (L250, [1514](https://github.com/ChocwitMirk/ChocwitMirk/pull/1514)).
+- **The old Mainland:** a bed there from an old save no longer wakes you up in a place no ship leaves, and the falcon no longer flies there. Alone, rain waters the farm on Settler's Isle while you are away, as online (L251, [1515](https://github.com/ChocwitMirk/ChocwitMirk/pull/1515)).
+- **The dragons' cave:** the way no longer ends in a dead end (L241, [1502](https://github.com/ChocwitMirk/ChocwitMirk/pull/1502)).
+- **The rune card** shows from your first rune on, and "Tokens" while you have some (L252, [1517](https://github.com/ChocwitMirk/ChocwitMirk/pull/1517)).
+- Reports: level 45 to 60 as a party of three ([1502](https://github.com/ChocwitMirk/ChocwitMirk/pull/1502)). "What is new since Christmas" for the friends covers v0.7.510 to v0.7.556 ([1518](https://github.com/ChocwitMirk/ChocwitMirk/pull/1518)).
+- Checked: 1579 of 1579 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `734196cd`. Branch `claude/looting-legends-v0.7.557`.
+
 ## 2026-12-30 06:27 ET · Tim · Looting Legends v0.7.556, server 0.0.247: plain words
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **Plain words** for whoever never played Tibia: Health, Mana, Attack, Defense and XP everywhere, "Safe zone" instead of "Protection zone", "Safe from players" and "Players can fight here" instead of "No PvP" and "PvP", stamina in hours and minutes, and "50 more hits until the next level". The menu explains ten words under Controls, "What the words mean" (L249, [1512](https://github.com/ChocwitMirk/ChocwitMirk/pull/1512)).

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.556 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.557 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -512,6 +512,7 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #t-rune { width: 56px; height: 56px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 252px); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); background: rgba(120, 70, 200, .75); font-size: 13px; }
 #t-runenext { width: 38px; height: 38px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 262px); bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); background: rgba(120, 70, 200, .6); font-size: 15px; }
 #rune { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.12); }
+#rune[hidden], #rune.none .rn-top { display: none; }
 #rune .rn-txt { flex: 1; min-width: 0; }
 #rune .rn-top .sp-btn { align-self: flex-start; }
 #rune .rn-top { position: relative; overflow: hidden; display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 9px; background: rgba(120, 70, 200, .25); border: 1px solid rgba(200, 170, 255, .3); }
@@ -8907,7 +8908,7 @@ NPCS['Kadir the Blade'].keywords.unshift(hqAsk('hq-hunt-desert', ['desert', 'sco
   hqAsk('hq-hunt-graveyard', ['graveyard', 'graves', 'grandfather', 'skeletons', 'zombies'], 'I understand. Not everyone can strike at the dead.'), Object.assign(hqAsk('hq-hunt-kadir', ['hunt'], 'Another day, then.'), { hidden: true }));
 NPCS['Registrar Quill'] = {
   name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
-  greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
+  greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island. New in town? Ask me about the shops.',
   farewell: 'Mind the paperwork, |PLAYERNAME|.', walkaway: 'Nobody ever reads the forms.',
   keywords: [
     // L27: where the things are that he sends you to (from his desk: +x is east, +z is south)
@@ -8915,6 +8916,8 @@ NPCS['Registrar Quill'] = {
     { keywords: ['grizzly', 'grizzly adams', 'adams', 'missions', 'mission', 'rolling hills'], action: 'say', text: 'Grizzly Adams, the hunter? He lives on top of the Rolling Hills on Kyra, about 400 metres north of its harbour. Ask him for a mission.', children: [] },
     { keywords: ['trial', 'trainers', 'trainer', 'training', 'yards', 'yard'], action: 'say', text: 'Any trainer can set you the trial. Seven towns have a training yard. Brokk Ironfist\'s is here in the dwarven city. Carlin lies 200 metres north-west, Venore 350 due west, and Darashia 400 east and a bit south, in the desert. Svargrond is on the ice island north of Venore: take the boat from the shore 55 metres north-east of Venore. The other two are on Kyra: the coastal city by the harbour, and the pyramid bazaar, 400 metres north-west of it. Your map has their names.', children: [] },
     { keywords: ['gully', 'first mate'], action: 'say', text: 'Gully was first mate to Captain Seahorse. These days he drinks by the pier in Kyra\'s harbour.', children: [] },
+    // L250: the box sends every newcomer to this desk first, and from here straight on to Kyra. Everything a town has stands round it (npcs.test.mjs measures)
+    { keywords: ['shops', 'shop', 'bank', 'temple', 'potions', 'potion', 'food', 'weapons', 'armor', 'sell', 'buy', 'gold', 'heal', 'health', 'help'], action: 'say', text: 'You\'ll find them all within 20 metres of my desk. Durgan Ironbeard sells weapons and armor, and buys what you don\'t need. Farmer John sells food: eat, or your health won\'t come back by itself. Emberly Cinderwick sells potions and runes, and beside her Barnaby Brassbuckle runs the bank: what you leave there is safe when you die. The Oracle stands in our temple. When you fall, you wake up in the nearest one.', children: [] },
     hqAsk('hq-reg', ['island', 'land', 'deed', 'settler', 'home', 'quest', 'house'], 'As you wish. The island will wait. Land is patient.'),
     { keywords: ['job', 'name'], action: 'say', text: 'I keep the land rolls of the crown: who owns what, and who may build where. Dull work, until someone wants an island.', children: [] },
   ],
@@ -8949,11 +8952,12 @@ NPCS['Old Hester'] = {
 };
 NPCS['Harbourmaster Tobias'] = {
   name: 'Harbourmaster Tobias', hat: 'sailor', muteSpeech: true,
-  greet: 'Welcome to the harbour, |PLAYERNAME|. Need a boat? Ask me to sail.',
+  greet: 'Welcome to the harbour, |PLAYERNAME|. New here? Ask me about the dwarven city. Need a boat? Ask me to sail.',
   farewell: 'Mind the gangplank.', walkaway: 'Next!',
   keywords: [
     { keywords: ['kyra'], action: 'say', text: 'Kyra? The big ship at the end of the pier sails there. Stand beside it and climb aboard, no need to ask me.', children: [] },   // F53: before 'sail', so "sail to Kyra" is about Kyra
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
+    { keywords: ['shops', 'shop', 'bank', 'temple', 'potions', 'potion', 'food', 'weapons', 'armor', 'sell', 'buy', 'oracle', 'heal', 'help'], action: 'say', text: 'Shops, a bank, a temple? Not down here, just boats and gulls. The nearest are in the dwarven city. Ask me about the city for the way.', children: [] },   // L250
     // the first person a newcomer meets: the way to the town the Quest Log sends you to
     { keywords: ['dwarven city', 'dwarven', 'city', 'town', 'quill', 'registrar', 'land', 'depot'], action: 'say', text: 'The dwarven city? Some 350 metres north of here and a little to the east, but a mountain stands between. Go straight north for 200 metres, along the foot of it, and then north-east. The Oracle stands there, Registrar Quill has a desk by the depot, and the shops stand round it. Your map has the name.', children: [] },
     { keywords: ['ship'], hidden: true, action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard, no need to ask me.', children: [] },
@@ -32513,6 +32517,9 @@ class Hud {
     // v0.7.348: the disguise timer shows whatever is on the card (the Shapeshift spell needs no runes); the dev menu's has no end
     const dis = st.disguise ? `Disguised as ${st.disguiseName}` + (st.shapeDev ? '' : `: ${Math.ceil(st.disguiseLeft)} s`) : '';
     if (this.rnDis.textContent !== dis) this.rnDis.textContent = dis;
+    // L252 (Tim's yes): no empty card before your first rune. Whoever had one keeps it, so they see that they ran out
+    const none = !st.spell && !list.length && !st.had;
+    this.rnEl.classList.toggle('none', none); this.rnEl.hidden = none && !dis;
     // v0.7.159: a spell on LB (controller): the card shows the spell
     if (st.spell) {
       const S = st.spell, k = 'spell' + S.id + keys + btn;
@@ -49442,9 +49449,10 @@ class InventoryUI {
         ${full ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
+    const tokens = inv.tokens(LOOT_TOKEN);   // L252 (Tim's yes): shown once you have some
     const stat = (label, value, title) => `<div class="pd-stat" title="${title}"><small>${label}</small><b>${value}</b></div>`;
     const slots = `<div class="paperdoll">${slot('neck')}${slot('head')}${slot('pack')}${slot('weapon')}${slot('body')}${slot('shield')}${slot('ring')}${slot('legs')}${slot('safe')}
-      <div class="pd-stat two" title="Gold: what the coins in your backpack are worth (gold, platinum, crystal). Bank account: ${inv.bank.toLocaleString()} gold. Loot Tokens are a separate currency."><small>Gold</small><b>${inv.gold >= 100000 ? Math.floor(inv.gold / 1000) + 'k' : inv.gold}</b><small>Tokens</small><b>${inv.tokens(LOOT_TOKEN)}</b></div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}${inv.perks.safe2 || L.equip.safe2 ? '<span></span><span></span>' + slot('safe2') : ''}</div>`;
+      <div class="pd-stat two" title="Gold: what the coins in your backpack are worth (gold, platinum, crystal). Bank account: ${inv.bank.toLocaleString()} gold.${tokens ? ' Loot Tokens are a separate currency.' : ''}"><small>Gold</small><b>${inv.gold >= 100000 ? Math.floor(inv.gold / 1000) + 'k' : inv.gold}</b>${tokens ? `<small>Tokens</small><b>${tokens}</b>` : ''}</div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}${inv.perks.safe2 || L.equip.safe2 ? '<span></span><span></span>' + slot('safe2') : ''}</div>`;
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
@@ -49954,7 +49962,8 @@ class Npcs {
     const hit = pool.find((k) => k.keywords.some(has)) || n.def.keywords.find((k) => k.keywords.some(has));
     // the Yes / No buttons are always there: with no question pending they get a shrug
     if (!hit && (has('yes') || has('no'))) { this.npcSay(n, has('yes') ? 'Yes to what? Ask me about something first.' : 'Alright then.'); return; }
-    if (!hit) { this.render(); return; }
+    if (!hit && n.def.catalog) { this.render(); return; }
+    if (!hit) { this.npcSay(n, 'I can\'t help you with that. The words below are what I know about.'); return; }   // L250: silence, and nobody knew whether they had been heard
     this.run(n, hit);
   }
   run(n, k) {
@@ -53687,7 +53696,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.556';   // v0.7.556: plain words for whoever never played Tibia; what you write in the chat stays when the line breaks
+const VERSION = '0.7.557';   // v0.7.557: nothing takes you to the old Mainland any more; a clearer first evening on Lootalulu
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54366,7 +54375,7 @@ class Menu {
           this.select('l-area', 'Go to', this.ctx.areas, () => state.area, (v) => { this.ctx.onArea(v); this.render(); }),
           this.toggle('l-rookdetail', 'Detailed Rookgaard scenery (map editor models)', () => { try { return localStorage.getItem('ll.rookDetail') !== '0'; } catch (_) { return true; } }, (v) => { try { localStorage.setItem('ll.rookDetail', v ? '1' : '0'); } catch (_) { /* storage off */ } this.ctx.toast && this.ctx.toast('Applies the next time the game loads'); }),
           this.button('l-import', 'Import area (.cmworld or .bin)…', () => this.ctx.onImportMap()),
-        ], 'The Home Island is where you play. Rookgaard is the first mainland. The test course has stairs, ramps, ledges and a timed speed lane for tuning movement. Import area loads a map from the map editor: a saved map (.cmworld) or a Looting Legends area export (.bin, which keeps the smooth mountains from the editor). You can also drop either file onto the game. Imported areas join the Go to list and last until you reload.'),
+        ], 'The Home Island is where you play. Rookgaard and Mainland are the two old Mainlands: no ship goes there. The test course has stairs, ramps, ledges and a timed speed lane for tuning movement. Import area loads a map from the map editor: a saved map (.cmworld) or a Looting Legends area export (.bin, which keeps the smooth mountains from the editor). You can also drop either file onto the game. Imported areas join the Go to list and last until you reload.'),
         ...(this.ctx.worldTools ? this.ctx.worldTools().filter((G) => !G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)) : []),
         this.group('Building', [
           this.toggle('l-freebuild', 'Free building (no materials needed)', () => !!(this.ctx.build && this.ctx.build.free), (v) => this.ctx.build && this.ctx.build.setFree(v)),
@@ -54505,7 +54514,7 @@ class Menu {
         this.button('wx-off', 'No rain', () => { F.rain('off'); this.render(); }),
         { html: `<p class="note">Weather: ${F.weatherNote()}</p>` },
         { html: `<p class="note">${F.summary()} · Loot Tokens: ${F.tokenCount()}</p>` },
-      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (Rookgaard); this skips the cost.'));
+      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (on Lootalulu); this skips the cost.'));
     }
     if (this.tab === 'lab' && this.ctx.itemDb) {
       const db = this.ctx.itemDb, info = db.info;
@@ -59731,9 +59740,12 @@ function bedStands(b) {
   const list = b.area === areaKey ? build.pieces : (build.data && build.data[b.area]) || [];
   return list.some((q) => (q.kind === 'bed' || q.kind === 'sleepbag') && !q.dead && Math.hypot(q.x - b.x, q.z - b.z) < 0.3 && Math.abs((q.y || 0) - (b.y || 0)) < 0.5);
 }
+/** L251: a bed you can't go back to: on the old Mainland (no ship sails there since v0.7.305), or on the Home Island once you have left it. The falcon
+ *  and waking up after a death took you there, and nobody sails you away from the old Mainland */
+const bedLeft = (b) => !!b && (b.area === 'rookgaard' || b.area === 'mainland' || (b.area === 'island' && !!inv.data.leftTutorial));
 function falconHome() {
   const b = inv.L.bed;
-  if (bedStands(b)) return { area: b.area, at: { x: b.x + 1.1, y: b.y + 0.1, z: b.z, facing: 0 }, bed: true, name: b.kind === 'sleepbag' ? 'your sleeping bag' : 'your bed' };
+  if (bedStands(b) && !bedLeft(b)) return { area: b.area, at: { x: b.x + 1.1, y: b.y + 0.1, z: b.z, facing: 0 }, bed: true, name: b.kind === 'sleepbag' ? 'your sleeping bag' : 'your bed' };
   if (hqState().step >= 5) return { area: 'homestead', name: "Settler's Isle" };
   if (!inv.data.leftTutorial) return { area: 'island', name: 'the Home Island' };
   const k = homeArea(); return { area: k, name: AREAS[k].name };
@@ -59823,14 +59835,16 @@ function updateWeather(dt) {
   weather.wasRaining = k > 0.3;
 }
 // F88: does anything of yours grow where the rain waters it? (online the page knows only the area you are in)
+/** L251: rain waters your crops wherever they are, as online. This list still named the old Mainland, so the farm on Settler's Isle stayed dry while you were away */
+const rainAreas = () => [...new Set([...(inv.data.leftTutorial ? ['homestead', 'lootalulu', 'newisland'] : ['island']), crops.area].filter(Boolean))];
 function cropsOfMine() {
-  try { return [...new Set(['island', 'rookgaard', crops.area].filter(Boolean))].some((area) => crops.world.list(area, crops.now()).some((q) => q.crop && (!ONLINE || q.owner))); } catch (_) { return false; }
+  try { return rainAreas().some((area) => crops.world.list(area, crops.now()).some((q) => q.crop && (!ONLINE || q.owner))); } catch (_) { return false; }
 }
 function rainOnCrops() {
   try {
     const now = crops.now(), ground = crops.ground();
     let any = false;
-    for (const area of new Set(['island', 'rookgaard', crops.area].filter(Boolean))) {
+    for (const area of rainAreas()) {
       const ids = crops.world.list(area, now).map((q) => q.id);
       if (!ids.length) continue;
       const r = crops.world.act({ area, type: 'water', x: 0, z: 0, cells: ids }, now, ground);
@@ -61731,6 +61745,7 @@ function updateRunes(dt) {
   const keys = input.device === 'gamepad' ? (padLayout().hotUp ? 'Switch runes: D-pad hotkeys' : 'Switch runes: D-pad ◀') : input.device === 'touch' ? '' : `Switch runes: ${kn('runePrev', 'KeyZ')} / ${kn('runeNext', 'KeyX')}`;
   const runeBtn = input.device === 'touch' ? '' : glyphFor('rune', input.device, b);
   const own = fixRuneSel(), cur = own.length ? RUNES[runes.sel] : null;
+  if (own.length && !hadRune()) { notices[RUNE_NOTE] = Date.now(); if (ONLINE) net.request({ t: 'noticed', id: RUNE_NOTE }); else saveNotices(); }
   // v0.7.159: a spell on LB shows on the rune card
   const lbs = padSlotsOn() && bumper('lb');
   let spellOnLb = null;
@@ -61738,7 +61753,7 @@ function updateRunes(dt) {
     spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} mana · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
   if (lbs && lbs.k === 'item') { const it = lbs.it, n = hotItemCount(it), ready = it.kind === 'tool' ? toolReady : potionReady, now = performance.now() / 1000;   // v0.7.357: an item on LB
     spellOnLb = { id: 'item' + it.id + '/' + n, name: cap1(it.name), info: `${it.kind} · ${it.stack ? '×' + n : n ? 'in your backpack' : 'none in your backpack'}`, color: '#5a3d18', img: invUI.iconFor(it), cd: Math.max(0, ready - now), nomana: !n }; }
-  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell, rune or item for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
+  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb, had: hadRune() }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell, rune or item for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
 }
 function cycleRune(k) {
   const own = ownedRunes(); if (!own.length) { hud.toast('You have no runes yet.', 1.2); return; }
@@ -62614,7 +62629,7 @@ async function switchArea(key, at = null, again = false) {
   if (key === RAID_CONFIG.home) setTimeout(() => raids.showUnseen(), 1500);
   void was;
   state.area = key; state.areaName = AREAS[key].name; state.lane = null; state.laneResult = null;
-  try { history.replaceState(null, '', key === 'course' ? '#test-course' : key === 'rookgaard' ? '#rookgaard' : '#'); } catch (_) { /* hash is optional */ }
+  try { history.replaceState(null, '', key === 'course' ? '#test-course' : '#'); } catch (_) { /* hash is optional */ }
   hud.toast(AREAS[key].name, 1.6);
   setTimeout(() => spawnPets(), 700);   // v0.7.104: the creatures you caught follow you here
   try { underwaterGear(); } catch (e) { console.warn('underwater gear', e); }   // v0.7.129
@@ -63423,7 +63438,6 @@ const OLD_HUNT_LANDING = { x: -194, z: -132 };                 // where the boat
 const MEAT = 2666;
 const voyageQuest = inv.data.voyageQuest ||= { rats: 0, completed: false };
 const starterShore = (z) => areaKey === 'island' && (!world.home || z < CROSSING_Z);
-const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE_LEVEL;
 // v0.7.306 (Tim): you may leave once any of Human, Knight, Ranger (paladin), Sorcerer or Druid has reached level 10
 const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
 /** the human who has never been anything else: they still have a class to choose (who has one can play as it again: inventory, Skills tab) */
@@ -64107,6 +64121,7 @@ const FIGHT_RULES = [
 ];
 if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
+const RUNE_NOTE = 'rune1', hadRune = () => !!notices[RUNE_NOTE];   // L252: you had a rune once
 const RAIDS_NOTE = 'raidsOn520';   // not raidsOn20: who had that one was told about the Home Island (Q3)
 function levelNotices() {
   if (noteQuiet < noteAfter) return;   // noticeStep asks again every second
@@ -64162,7 +64177,7 @@ function partyTip() {
   hud.toast(`In a party every rat counts for all of you. Ask ${rp.name}: your inventory › Party › Invite ${rp.name}.`, 8);
 }
 setInterval(partyTip, 1000);
-if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
+if (HOL.HOLIDAY) setTimeout(() => hud.toast(ONLINE && HOL.HOLIDAY === 'thanksgiving' ? 'Happy Thanksgiving!' : HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
@@ -67771,7 +67786,7 @@ function buildPages(mode) {
       const list = own.filter((r) => grp(r) === g).map((r) => ({ act: { k: 'rune', r } }));
       if (list.length) { pages.push(...chunk8(t, list)); any = true; }
     }
-    if (!any) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: NO_RUNES });
+    if (!any && hadRune()) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: NO_RUNES });
     const items = [...new Set(inv.L.bag)].map((id) => itemById(id)).filter(hotItemOk).sort((a, b) => HOT_ITEM_KINDS.indexOf(a.kind) - HOT_ITEM_KINDS.indexOf(b.kind)).map((it) => ({ act: { k: 'item', it } }));
     // v0.7.357: an item on a bumper you have run out of still shows, so you can see it and swap it off
     for (const B of ['rb', 'lb', 'x']) { if (mode !== B) continue; const s = bumper(B); if (s && s.k === 'item' && !items.some((x) => x.act.it === s.it)) items.unshift({ act: { k: 'item', it: s.it } }); }
@@ -68087,7 +68102,7 @@ function attachWorldSystems(key) {
     adventurers.populate(pts, { criminals: 1 }).catch((e) => console.warn('adventurers', e));
   }
   // Thanksgiving week: wild turkeys on the Home Island and the Mainland (game/holidays.js)
-  if (HOL.HOLIDAY === 'thanksgiving' && (key === 'island' || key === 'rookgaard')) spawnTurkeys(key);
+  if (HOL.HOLIDAY === 'thanksgiving') spawnTurkeys(key);
   creatures.extraBlock = key === 'arena' ? (x, z) => zmatch.boardBlocks(x, z) : null;
   boardMeshes = []; if (key === 'arena') makeBoards();
   try { hqOnArea(key); } catch (e) { console.warn('home island quest', e); }   // v0.7.328
@@ -68312,7 +68327,7 @@ async function wakePlace(area, x, z, wanted, temple = false) {
   const houseOn = (k) => { const B = Object.create(build); B.pieces = (build.data && build.data[k]) || []; return !!B.homeSpot(() => true, () => true); };   // before going there to look
   const here = () => build.homeSpot(() => true, (X, Y, Z) => { const s = findStandSpot(world, X, Z, { area: areaKey, y: Y + 0.3, allowRoof: true, maxR: 0.4 }); return Math.hypot(s.x - X, s.z - Z) < 0.45 && Math.abs(s.y - Y) < 0.5; });
   const as = (h) => ({ x: h.x, y: h.y, z: h.z, facing: h.yaw });
-  const b = inv.L.bed, away = bedStands(b) && b.area !== areaKey && !(b.area === 'island' && inv.data.leftTutorial) && houseOn(b.area) ? b.area : null;
+  const b = inv.L.bed, away = bedStands(b) && b.area !== areaKey && !bedLeft(b) && houseOn(b.area) ? b.area : null;
   let h = temple ? null : here();
   if (!temple && (!h || away)) {
     // the house on another island: the one with the bed you slept in last comes first
@@ -68342,8 +68357,8 @@ function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
   const list = things.length === 1 ? things[0] : things.slice(0, -1).join(', ') + ' and ' + things[things.length - 1];
   const many = things.length > 1 || !!(pack && (pack.things || pack.gold));
   if (ONLINE && washed) return `${where} You lost ${list}. ${many ? 'They' : 'It'} washed up on the shore nearest to where you fell, and anyone can take ${many ? 'them' : 'it'}.`;   // L55
-  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell${fell === areaKey ? '' : ` (${AREAS[fell].name})`}: ${many ? 'they lie' : 'it lies'} on the ground, and anyone can take ${many ? 'them' : 'it'}.`;
-  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${many ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
+  if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell${fell === areaKey ? '' : ` (${AREAS[fell].name})`}: ${many ? 'they lie' : 'it lies'} on the ground, and anyone can take ${many ? 'them' : 'it'}. A skull on your map marks the place.`;   // L250: the skull was there, and nobody said so
+  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${many ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes. A skull on your map marks the place.`;
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
@@ -68727,6 +68742,9 @@ function updateCaveWays() {
       const [hw, z0, z1] = w.def.walkIn, c = Math.cos(w.a.yaw), s = Math.sin(w.a.yaw), lx = (P.x - w.a.x) * c - (P.z - w.a.z) * s, lz = (P.x - w.a.x) * s + (P.z - w.a.z) * c;
       if (Math.abs(lx) < hw && lz > z0 && lz < z1 && Math.abs(dyA) < 1) { travelWay(w, true); return; }
     }
+    // L241: past the stairs the dragons' cave goes on up to right under its mouth, where it ended 3 m below daylight. There you come out too.
+    // Only where the stairs are far from the mouth, or you would be out again when you had just come down
+    if (w.def.way === 'walk' && dA < 5 && dyA < -1.8 && dyA > -4.2 && Math.hypot(w.a.x - w.b.x, w.a.z - w.b.z) > 8 && world.isUnder?.(P.x, P.z, P.y + 0.5)) { travelWay(w, false, 'You climb out of the cave.'); return; }
     if (w.b.id === 1385) {                                        // the top of the stairs up
       const c = Math.cos(w.b.yaw), s = Math.sin(w.b.yaw), lx = (P.x - w.b.x) * c - (P.z - w.b.z) * s, lz = (P.x - w.b.x) * s + (P.z - w.b.z) * c;
       if (Math.abs(lx) < 0.65 && lz < -0.3 && lz > -1.2 && Math.abs(P.y - w.b.y) < 1.2) { travelWay(w, false); return; }
@@ -69728,11 +69746,12 @@ function updatePredators() {
 }
 
 // ---- Lab tools for these systems
+// L251: on the Mainland they still ran round the town of the old one, where nobody comes. Now outside Carlin, on Lootalulu, and the coastal city, on Kyra. x, z, from, to: metres
 function spawnTurkeys(key) {
-  const home = key === 'island', n = home ? 4 : 8;
+  const at = { island: [8, 4, 6, 20], lootalulu: [-79, -218, 45, 85], newisland: [32, 178, 45, 85] }[key]; if (!at) return;
+  const home = key === 'island', n = home ? 4 : 8, [cx, cz, from, to] = at;
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, d = home ? 6 + Math.random() * 14 : 50 + Math.random() * 35;
-    const cx = home ? 8 : 0, cz = home ? 4 : 0;
+    const a = Math.random() * Math.PI * 2, d = from + Math.random() * (to - from);
     const s = findStandSpot(world, cx + Math.cos(a) * d, cz + Math.sin(a) * d, { area: key, notSafe: !home, maxR: 12 });
     if (s.fallback) continue;
     creatures.spawn('Turkey', s.x, s.z, Math.random() * Math.PI * 2).then((r) => { r.holidayWild = true; }).catch((e) => console.warn('turkey', e));
@@ -77762,10 +77781,9 @@ document.addEventListener('visibilitychange', () => {
   if (TOUCH && ac && ac.state !== 'running') ac.resume().catch(() => {});   // (a browser that wants a touch first gets it: sfx.unlock)
   hud.back();
 });
-// a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
+// (L251: a link to #rookgaard opened the old Mainland, where no ship goes and none leaves for whoever has left the Home Island. The developer window still goes there)
 if (ONLINE) { /* v0.7.373: the server says where you are */ }
-else if (inv.data.leftTutorial && !location.hash) resumeWhereYouWere();
-else if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard').finally(() => { resumed = true; });
+else if (inv.data.leftTutorial && areaKey === 'island') resumeWhereYouWere();
 // the Home Island from the map replaces the stand-in as soon as it has loaded
 else if (areaKey === 'island') resumeWhereYouWere().catch((e) => console.warn('Home Island map', e));
 
