@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.281</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.282</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3577,6 +3577,7 @@ const DEFAULT_BINDINGS = {
   spell: ['KeyR'],
   heal: ['KeyF'],
   rune: [],
+  light: ['KeyL'],   // v1.0.282: flashlight
   nade: ['KeyG'], nadeNext: ['KeyX'],   // v1.0.197: throw a grenade, the next kind (G and X were spells)
   runePrev: ['KeyZ'],
   runeNext: [],
@@ -3610,7 +3611,7 @@ const ACTION_LABELS = {
   god: 'God mode',
   talk: 'Interact (talk, loot, pick up / drop, use, doors)',
   heavy: 'Heavy attack',
-  nade: 'Throw a grenade · set off C4 · hold: grenade wheel', nadeNext: 'Next kind of grenade',
+  nade: 'Throw a grenade · set off C4 · hold: grenade wheel', nadeNext: 'Next kind of grenade', light: 'Flashlight on / off',
   wheel: 'Weapon wheel (hold)',
   lookLeft: 'Turn camera left', lookRight: 'Turn camera right', lookUp: 'Tilt camera up', lookDown: 'Tilt camera down',
   hot1: 'Put your gun away', hot2: 'Your 1st gun', hot3: 'Your 2nd gun', hot4: 'Your 3rd gun',
@@ -3633,12 +3634,12 @@ const PAD_LAYOUTS = {
   standard: {
     // GCA V1 1.0.19 (owner): no spells. RB (was the attack spell) = horn in a car, burp / fart on foot; X (was heal) is free on foot
     // (in a car X is boost); LB is only the weapon wheel (hold), no rune tap. L3 = sprint (click).
-    attack: 'RT', vocal: 'RB', nade: 'RB', nadeNext: 'LEFT', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
+    attack: 'RT', vocal: 'RB', nade: 'RB', nadeNext: 'LEFT', light: 'LEFT', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
     hotUp: 'UP', hotRight: 'RIGHT', hotDown: 'DOWN', hotLeft: 'LEFT', camera: 'R3', sprint: 'L3', inventory: 'VIEW', menu: 'MENU',
     holdHeavy: true, lbTapRune: false,
   },
   classic: {
-    jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', vocal: 'RB', nade: 'RB', nadeNext: 'LEFT', wheel: 'LB', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
+    jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', vocal: 'RB', nade: 'RB', nadeNext: 'LEFT', light: 'LEFT', wheel: 'LB', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
   },
 };
 // Buttons that only mean something in one situation (building, carrying...). The on-screen hints read
@@ -3648,12 +3649,12 @@ const CONTEXT_PAD = {
   throwIt: 'RT',
   door: 'X',   // v1.0.277: doors, in both layouts (away from doors X still reloads)
 };
-const CONTEXT_HOLD = { build: true, buildDemolish: true };   // shown as "(hold)"
+const CONTEXT_HOLD = { build: true, buildDemolish: true, nadeNext: true };   // shown as "(hold)"
 let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
 
-const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'nade', 'nadeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'crouch', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
+const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'nade', 'nadeNext', 'light', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'crouch', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
 
 class Input {
   constructor(target, settings) {
@@ -3854,6 +3855,7 @@ class Input {
       for (const [action, btn] of Object.entries(L)) {
         if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'vocal') continue;
         if (btn === vb) continue;   // handled above (tap / hold)
+        if (action === 'light' || action === 'nadeNext') continue;   // v1.0.282: one button, tap or hold: gcaTorch.input tells them apart
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
         else if (action === 'zoomOut') { f.zoom += 1; this.latched.zoomOut = true; }
@@ -18876,7 +18878,7 @@ function glyphFor(action, device, bindings) {
   return bindings[action] && bindings[action].length ? k(action) : '';
 }
 function defaultRows(mode, device) {
-  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
+  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['light', 'Flashlight'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
     ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ...(device === 'gamepad' ? [['door', 'Door · reload']] : []), ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
@@ -36080,7 +36082,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.281';   // v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.282';   // v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -46248,7 +46250,7 @@ const gcaLob = (() => {
 // ===================== v1.0.197: frag grenades, sticky grenades, molotov cocktails =====================
 // (owner: "There also needs to be 3 different grenade types that throw like halo grenads. frag grenades , sticky grenades, and moltove
 // cocktails should all be a thing"): a grenade is no longer a weapon you take out. One button throws one with your left hand while you keep
-// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.248). X, D-pad left or the small arrow picks which kind goes next.
+// your gun: G, RB on a controller, the grenade button on a phone. Held, G and RB open a wheel to pick from (v1.0.248). X, D-pad left held (v1.0.282: a tap is the flashlight) or the small arrow picks which kind goes next.
 //   frag      bounces and rolls; blows up 1.15 s after it first touches something
 //   sticky    sticks to whatever it hits, people and cars too, and blows up 1.5 s later. Stuck on somebody, it kills
 //   molotov   breaks where it lands and sets the ground on fire for 7 s; it goes out in water
@@ -46648,7 +46650,7 @@ window.gcaNades = gcaNades;
 // ===== GCA V1 1.0.265 (owner: "add the runes from the latest version of looting legends that you can find in loot boxes and use like special grenads.
 // They do not require magic level in this game")
 //  · 39 rune stones, found only in crates: in town, on the match maps, and in what somebody leaves behind in Battle Royale. No level, no mana.
-//  · They share the grenade button: G, RB or the phone's button throws, X, D-pad left or the phone's arrow goes on to the next kind. A stone goes off
+//  · They share the grenade button: G, RB or the phone's button throws, X, D-pad left held or the phone's arrow goes on to the next kind. A stone goes off
 //    on the first thing it touches. The ones that work on yourself (healing, stealth...) go off in your hand.
 //  · Bolts fly fast and bend a little towards whoever you aim at; blasts, fields and walls keep the rune's own shape on one-metre tiles.
 //  · Damage, whose side somebody is on and who gets the kill are gcaNades'. Online: 't' thrown and 'x' gone off as for a grenade, 's' what it did to somebody.
@@ -46683,7 +46685,7 @@ const gcaRunes = (() => {
   function back(k) { const b = bag(); b[k] = Math.min(CAP, (b[k] | 0) + 1); save(); }
   function draw() { let s = 0; for (const k in ODDS) s += ODDS[k]; s *= Math.random(); for (const k in ODDS) if ((s -= ODDS[k]) <= 0) return 'rune-' + k; return 'rune-gfb'; }
   const label = (k, n) => name(of(k)) + (n > 1 ? ' ×' + n : '');
-  const how = () => input.device === 'gamepad' ? 'RB uses it, D-pad left picks another.' : input.device === 'touch' ? 'The grenade button uses it.' : keyName((settings.data.bindings.nade || ['KeyG'])[0]) + ' uses it, ' + keyName((settings.data.bindings.nadeNext || ['KeyX'])[0]) + ' picks another.';
+  const how = () => input.device === 'gamepad' ? 'RB uses it, hold D-pad left to pick another.' : input.device === 'touch' ? 'The grenade button uses it.' : keyName((settings.data.bindings.nade || ['KeyG'])[0]) + ' uses it, ' + keyName((settings.data.bindings.nadeNext || ['KeyX'])[0]) + ' picks another.';
   function hint() { if (settings.data.gcaRuneHint) return; settings.data.gcaRuneHint = 1; setTimeout(() => { try { hud.toast('Runes work like grenades. ' + how(), 3.5); } catch (_) {} }, 3000); }
   function picked(k) { if (is(k)) hud.toast(name(of(k)) + ': ' + tell(of(k)), 2.6); }
 
@@ -47018,6 +47020,57 @@ const gcaNightLights = (() => {
   };
   return api;
 })();
+// v1.0.282 (owner: "tapping left on the d pad should toggle a flashlight"): tap D-pad left, or L on a keyboard. Holding D-pad left goes on to the
+// next grenade, which a tap used to do. The light starts at your gun (at your chest with your hands empty, at your eyes in first person)
+// and points at the middle of the screen. It borrows the one spotlight slot in gcaLights that your car's headlights use, so switching it
+// never rebuilds a shader; in a car the headlights have the slot and the flashlight waits until you get out.
+const gcaTorch = (() => {
+  const HOLD = .3, POWER = 130, RANGE = 42, V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let on = false, t = -1, seenAt = 0, cone = null, far = 10;   // t: seconds D-pad left has been down, -1 = up, -2 = used up, wait until it's let go
+  const spot = new THREE.SpotLight(0xf4f8ff, 0, RANGE, .47, .9, 1.2), aim = new THREE.Object3D(); spot.name = 'gca flashlight'; spot.target = aim;
+  const riding = () => vehicles.driving || vehicles.takeover || gcaUfo.on || gcaPlanes.flying || (window.gcaChopper && gcaChopper.flying);
+  const able = () => hud.started && hero.loaded && !health.dead && !riding() && !build.active && !wheel.isOpen && !menu.open && !invUI.open && !gcaFit.choosing && !(window.gcaBR && gcaBR.S.post);
+  function toggle() { on = !on; try { gcaFeel.play('tink', { vol: .35 }); } catch (_) {} hud.toast(on ? 'Flashlight on' : 'Flashlight off', .9); }
+  function input_(pad, f, dt) {   // once a frame of play
+    if (input.takeUiEdge('light') && able()) toggle();
+    const isDown = !!(pad && f.padDown && f.padDown.has(padLayout().light)), now = performance.now(), back = now - seenAt > 400; seenAt = now;
+    if (!isDown) { if (t >= 0 && able()) toggle(); t = -1; return; }
+    if (t === -2) return;
+    if (!able() || back) { t = -2; return; }   // the press belonged to a menu, a wheel or the car
+    t = t < 0 ? 0 : t + dt; if (t >= HOLD) { t = -2; input.latched.nadeNext = true; }
+  }
+  // how far the light gets: walls (world.raycast) and the ground, which that ray doesn't see
+  function reach(o, d) {
+    const w = Math.min(RANGE, world.raycast(o.toArray(), d.toArray(), RANGE)); if (d.y > -.01) return w;
+    for (let l = .5, was = 0; was < w; was = l, l = l * 1.3 + .1) { const y = o.y + d.y * l, g = world.surfaceAt(o.x + d.x * l, o.z + d.z * l, y + 1); if (g && Number.isFinite(g.h) && g.h > y) return Math.min(w, (was + l) / 2); }
+    return w;
+  }
+  function frame() {
+    const lit = on && hud.started && hero.loaded && !health.dead && !riding() && !(window.gcaHome && gcaHome.on);
+    if (!lit) { spot.intensity = 0; if (cone) cone.visible = false; return; }
+    if (spot.parent !== scene) scene.add(spot, aim);
+    const eye = camera.getWorldPosition(V()), d = camera.getWorldDirection(V()), first = rig.blend > .5, from = V();
+    if (first) from.copy(eye).add(V().set(.16, -.16, 0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())));
+    else { const m = gcaGun.hold && gcaGun.muzzle(); if (m) from.copy(m); else from.set(ctrl.pos.x + Math.sin(ctrl.facing) * .3, ctrl.pos.y + 1.25, ctrl.pos.z + Math.cos(ctrl.facing) * .3); }
+    // with a gun or in first person it lights what the crosshair is on. With your hands empty in third person the middle of the screen is the
+    // ground at your feet, so there it points further ahead
+    const gun = !first && !!gcaGun.hold, o = V();
+    if (first || gun) o.copy(eye).addScaledVector(d, first ? 0 : Math.max(0, from.clone().sub(eye).dot(d)));   // level with you, so a wall behind your back doesn't count
+    else { o.copy(from); if (d.y < 0) { d.y *= .15; d.normalize(); } }
+    const w = reach(o, d), p = o.addScaledVector(d, Math.max(1.5, w));
+    far += (Math.max(.6, w) - far) * .3;   // it dims for something close, or that would be a white blot
+    spot.position.copy(from); aim.position.copy(p); spot.intensity = Math.min(POWER, 7 * Math.pow(far, 1.2));
+    const k = first ? 0 : gcaNightLights.nightK();
+    if (!cone && k > 0) {   // the beam you see in the dark, third person only
+      const g = new THREE.CylinderGeometry(.03, 1, 1, 24, 1, true).translate(0, -.5, 0), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.fill(g.attributes.position.getY(i) > -.5 ? 1 : 0, i * 3, i * 3 + 3);
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); cone = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe8f1ff, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); cone.name = 'gca flashlight beam'; cone.frustumCulled = false; cone.renderOrder = 3; scene.add(cone);
+    }
+    if (!cone) return; cone.visible = k > .01; if (!cone.visible) return; if (cone.parent !== scene) scene.add(cone);
+    const dir = p.sub(from), L = Math.min(8, dir.length()); dir.normalize(); cone.position.copy(from); cone.quaternion.setFromUnitVectors(UP, dir.negate()); cone.scale.set(L * .27, L, L * .27); cone.material.opacity = .07 * k;
+  }
+  return { input: input_, frame, toggle, spot, get on() { return on; }, get cone() { return cone; } };
+})();
+window.gcaTorch = gcaTorch;
 // v1.0.30 (owner: "zombie survival should spawn the ghouls from looting legends on the map at nighttime"): at night in Glitch City
 // Looting Legends' ghouls (its model, assets/creatures/ghoul.glb, and its Ghoul stats) come out: up to 4 at a time (6 after
 // midnight), rising 22-40 m away, usually behind you. They hunt you like any monster. At dawn the ones out of sight crumble away.
@@ -47580,7 +47633,7 @@ function equipWheel(i, fromWheel) {
 // ===== GCA V1 1.0.183: switching guns (owner: "The guns need to be easier to cycle through"). The D-pad used to be tied to places 1, 4, 8 and
 // 11 on the weapon wheel, so with a few guns most presses did nothing, and fast presses were lost while a gun was still coming up. Now:
 //   controller: Y with nothing to use = next gun · D-pad down / up = next / previous · D-pad right = put away / take out · tap LB = the gun before
-//   mouse wheel = next / previous · phone: the Gun button, or tap a gun in the row. D-pad left is kept free for grenades.
+//   mouse wheel = next / previous · phone: the Gun button, or tap a gun in the row. D-pad left: tap = flashlight (gcaTorch), hold = next grenade.
 // Every press counts, however fast: it steps on from the gun that is on its way (cityWant), not the one still in your hand.
 const gcaSwap = (() => {
   const nade = id => typeof cityNade === 'function' && cityNade(id);
@@ -52120,6 +52173,7 @@ function frameBody(now) {
   }
   if (vehicles.driving || (window.gcaPlanes && gcaPlanes.flying) || gcaUfo.on) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
   if (gcaRunes.mine('poly')) { f.attackHeld = f.aim = false; for (const k of ['attack', 'heavy', 'nade']) input.takeUiEdge(k); }   // v1.0.265
+  try { gcaTorch.input(input.device === 'gamepad', f, real); } catch (e) { console.warn('GCA flashlight:', e); }   // v1.0.282: before the grenades, which take a held D-pad left
   try { gcaNades.input(input.device === 'gamepad', f, real); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.197
   // standard pad layout: tap RT for a light attack (on release), hold it for a heavy one (fires as soon as it's charged)
   // hands full: the attack button throws what you hold (or does nothing while dragging a body)
@@ -68446,6 +68500,7 @@ function renderFrame(dt) {
   // number of lights never changes and nothing on screen has to be rebuilt mid-game. The ground tiles and big buildings past the
   // fog are skipped (gcaFarCull).
   try { gcaWarm(scene, camera); } catch (_) { /* the frame still draws */ }
+  try { gcaTorch.frame(dt); } catch (e) { console.warn('GCA flashlight:', e); }   // v1.0.282
   gcaLights.begin(scene, camera);
   try { gcaFarCull.frame(scene, camera); } catch (e) { console.warn('GCA far cull', e); }
   try { gcaCull.begin(); } catch (e) { console.warn('GCA cull', e); }   // v1.0.216
