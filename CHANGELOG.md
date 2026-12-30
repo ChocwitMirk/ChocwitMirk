@@ -1,3 +1,12 @@
+## 2026-12-30 16:18 ET · Claude · GCA V1 v1.0.277: X opens doors, and running knocks them open
+- **Controller:** X opens and shuts doors, and the sign at the door shows X. Y no longer does, so it still switches guns at a door. That X press doesn't also reload. At an open door, X reloads first if your gun isn't full. Away from doors X reloads as before.
+- **Running or sliding into a shut door** knocks it open before you reach it: it flies past its stop, bangs, and shakes the picture and the controller a little. Garage doors fly up. Works on keyboard and touch too, and others in the match see it.
+- Keyboard and touch open doors as before.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: all 178 doors on the 11 maps that have them, from both sides, except 5 sides with no room to stand: walking leaves them shut, running knocks them open. On 6 sides something on the map stands in the way, door open or not. Also X, Y, both controller layouts, the keyboard, and bots.
+- Not tested: a real controller, a phone, a real online match, or by ear.
+- Rollback revision: `6f2235cf`. Branch `claude/gca-v1.0.277-doors`.
+
 ## 2026-12-30 10:41 ET · Claude · It's Just a Dream: a nurse you can almost see through
 - **The night nurse** is very slightly see-through.
 - **Ring Around the Rosie** is now said by Nana's voice, from the author's own recording, and the dolls follow her.
