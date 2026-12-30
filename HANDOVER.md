@@ -73,7 +73,7 @@ in the repository, and you don't need them: "What runs where" says from which co
 1. Read "What runs where" and the newest five updates in `TASKS.md`, then [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md).
 2. In `server/`: `npm ci`, `npm test` (4 to 10 minutes, all must pass), then `node src/main.mjs`, and open the address it prints.
 3. Look through the open pull requests that begin with a job number, such as `[L100]` or `[F90]`. Those are waiting for you.
-4. **Only one merges at a time.** Put your name where Tim's stands on top of the updates in `TASKS.md`, and look whether a pull request of his is still open. After December 30 he opens no new ones.
+4. **Only one merges at a time.** Put your name where Tim's stands on top of the updates in `TASKS.md`, and look whether a pull request of his is still open. After December 30 he opens no new ones. Put your name into the line about Tim in [AGENTS.md](AGENTS.md) too: every AI that works here reads it first.
 
 ## What CM decides, and what you decide
 
