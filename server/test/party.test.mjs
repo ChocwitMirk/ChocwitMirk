@@ -194,9 +194,12 @@ function pageList(me) {
   const element = () => ({ style: {}, children: [], append(...e) { this.children.push(...e); }, replaceChildren(...e) { this.children = e; }, setAttribute() {} });
   const net = { on: true, myId: me.id, area: me.area, remotes: new Map() }, { PartyNet, partyApart, PARTY_BONUS, PARTY_NEAR } = game['app/net/party.js'];
   net.party = new PartyNet(net);
-  const g = { net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, AREAS: { island: { name: 'Home Island' } }, ctrl: { pos: me.pos }, rig: { yaw: 0 }, world: {}, hud: { edge() {} }, playerName: () => me.name, setInterval() {}, document: { createElement: element, body: element() } };
+  const { SPELLS, spellBlock, isLock, partyReach } = game['app/data/spells.js'], clock = { t: 10000, timers: [] };
+  const g = { SPELLS, spellBlock, isLock, partyReach, clock, performance: { now: () => clock.t }, setTimeout: (f) => clock.timers.push(f), invUI: { open: true, render() {} },
+    syncKit: () => ({ ...game['app/data/spells.js'].CLASS_KIT[me.character.vocation], vocation: me.character.vocation, level: me.character.level }), spellState: () => ({ mana: 0, now: 0, cd: {}, group: {} }),
+    net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, AREAS: { island: { name: 'Home Island' } }, ctrl: { pos: me.pos }, rig: { yaw: 0 }, world: {}, hud: { edge() {} }, playerName: () => me.name, setInterval() {}, document: { createElement: element, body: element() } };
   vm.createContext(g);
-  vm.runInContext(part('const partyHud = {', "// ---- the party in your inventory") + part('function partyHtml() {', '\n}\n') + '\n}\nObject.assign(this, { partyHud, partyList, partyPoint, partyHtml });', g);
+  vm.runInContext(part('const partyHud = {', "// ---- the party in your inventory") + part('const partyAsk = {', '// ---- the paged wheels') + '\nObject.assign(this, { partyHud, partyList, partyPoint, partyHtml, onPartyAction });', g);
   const S = { party: net.party, ctx: { partyList: g.partyList } };
   let drawn = 0; S.party._changed = () => { drawn++; };
   const body = part('  _party(m) {', '\n  }\n').replace('  _party(m) {', '');
@@ -249,6 +252,33 @@ test('L204: the list says how far off a friend is, which way, on which floor and
   g.document.body.classList = { contains: () => true }; assert.deepEqual(at(0, 0, 62), ['60 m', 0], 'shorter on a phone'); delete g.document.body.classList;
   b.character.level = 40; assert.deepEqual(at(0, 0, 5), ['no exp: level', '']); b.character.level = 8;
   b.area = 'island'; assert.deepEqual(look(), ['no exp', '']); assert.deepEqual(A.words()[1][1], 'Home Island');
+});
+
+test('L210: a Druid who has Mass Healing sees on the list whom it reaches, and nobody else does', (t) => {
+  const s = server(t), [a, b] = ['Anna', 'Bertil'].map(s.player), S = game['app/data/spells.js']; a.party('invite', { id: b.id }); b.party('accept');
+  const A = pageList(a), { g } = A, marks = () => { s.step(); A.take(a.got.filter((x) => x.t === 'party').at(-1)); return g.partyHud.rows.map((q) => !q.heals.hidden); };
+  Object.assign(a.pos, { x: 0, y: 0, z: 0 }); const at = (x, y, z) => { Object.assign(b.pos, { x, y, z }); return marks()[1]; };
+  b.character.level = a.character.level = S.SPELLS.massHealing.lvl; assert.equal(at(1, 0, 0), false, 'a Knight has no such spell');
+  a.character.vocation = 'druid'; assert.deepEqual([at(1, 0, 0), marks()[0]], [true, false], 'the friend, not me');
+  a.character.level--; assert.equal(marks()[1], false, 'too low for it'); a.character.level++;
+  for (const [x, y, z] of [[3.9, 0, 0], [4.1, 0, 0], [0, 2.9, 0], [0, 3.1, 0], [2, 1, 3]]) assert.equal(at(x, y, z), !S.partyReach(S.SPELLS.massHealing, a.pos, b.pos), [x, y, z].join());
+  at(4.5, 0, 0); a.pos.x = 1; g.partyPoint(); assert.equal(g.partyHud.rows[1].heals.hidden, false, 'I walk, and it follows before the server says anything'); a.pos.x = 0;
+  g.net.remotes.set(b.id, { area: a.area, buf: [{ s: [9, 0, 0] }, { s: [2, 0, 0] }] }); g.partyPoint(); assert.equal(g.partyHud.rows[1].heals.hidden, false, 'where I see them counts, not where they were a second ago'); g.net.remotes.clear();
+  at(1, 0, 0); b.character.hp = 0; assert.equal(marks()[1], false, 'who has fallen is not healed'); b.character.hp = 50;
+  b.area = 'island'; assert.equal(marks()[1], false, 'on another island');
+});
+
+test('L210: "Leave the party" and "Remove" ask once, and a double click is no answer', (t) => {
+  const s = server(t), [a, b] = ['Anna', 'Bertil'].map(s.player); a.party('invite', { id: b.id }); b.party('accept'); s.step();
+  const A = pageList(a), { g } = A, did = []; A.take(a.got.filter((x) => x.t === 'party').at(-1));
+  g.net.party.leave = () => did.push('leave'); g.net.party.kick = (id) => did.push(id);
+  const press = (op, after) => { g.clock.t += after; g.onPartyAction(op); return did.splice(0).join(); }, out = 'kick:' + b.id;
+  assert.match(A.window(), />Remove<.*>Leave the party</);
+  assert.equal(press('leave', 0), ''); assert.match(A.window(), />Remove<.*>Really leave\? Press again</);
+  assert.equal(press('leave', 200), '', 'a double click'); assert.equal(press('leave', 400), '', 'a slow one'); assert.equal(press('leave', 200), 'leave'); assert.match(A.window(), />Leave the party</, 'asked anew the next time');
+  assert.equal(press(out, 1000), ''); assert.match(A.window(), />Sure\? Press again<.*>Leave the party</);
+  assert.equal(press('leave', 1000), '', 'a yes to one is no yes to the other'); assert.equal(press(out, 1000), ''); assert.equal(press(out, 1000), String(b.id));
+  assert.equal(press('leave', 1000), ''); g.clock.t += 5020; for (const f of g.clock.timers) f(); assert.match(A.window(), />Leave the party</); assert.equal(press('leave', 0), '', 'too late: it asks again');
 });
 
 test('L104: friend to friend, without a server, a party shares by the same rule, and its open window follows', () => {
