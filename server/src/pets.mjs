@@ -452,6 +452,7 @@ function watch(ctx, key, C) {
   };
   sim.onDeath = (r, { by } = {}) => {
     if (r.pet && r.owner) return died(ctx, key, r);
+    if (r.oneBlow && by?.character) tameTip(ctx, by, r);
     return learn(ctx, r, by);
   };
   const seen = (r, tgt, lost) => tell(ctx, (r.owner || tgt.owner).session, { t: 'hit', from: { nid: r.nid }, to: { nid: tgt.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
@@ -533,6 +534,14 @@ function mourn(ctx, session) {
     if (b.owner !== session.character.id || b.area !== session.area) continue;
     session.send({ t: 'soul', nid: b.nid, id: b.rec.id, kind: b.rec.kind, ...(b.rec.name && { name: b.rec.name }), x: b.x, y: b.y, z: b.z, secs: Math.max(1, Math.ceil((b.until - Date.now()) / 1000)) });
   }
+}
+/** L263: a good weapon goes past red health, so a wolf can't be tamed with it. Said once to each character (data.notices, as in quests.mjs) */
+function tameTip(ctx, session, r) {
+  const K = ctx.game['app/data/capture.js'], seen = session.character.data.notices ||= {};
+  if (!MOUNTS[r.def?.name]?.wild || seen[K.TAME_TIP] || !inventoryOf(ctx, session).equipped('weapon')) return;
+  seen[K.TAME_TIP] = Date.now();
+  ctx.characters.saveSession(session, ctx);
+  say(session, K.tameTip(r.def.name), 'note');
 }
 /** pets that hurt a creature get its experience when it dies: all of it for the one that killed it, half for others */
 function learn(ctx, r, killer) {

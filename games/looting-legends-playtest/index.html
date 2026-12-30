@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.559 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.560 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6317,6 +6317,8 @@ for (const [name, chance] of Object.entries(SHARD_LOOT)) {
 
 // L260: the only shop with soul shards is Xodet's, on the old mainland where no ship goes. This is where players do find them
 const SHARD_FROM = 'Necromancers, beholders, bonelords and demons sometimes leave one behind.';
+/** L263 (Tim): said once to whoever kills an animal in one blow that they could have tamed */
+const TAME_TIP = 'tameTip', tameTip = (kind) => `Put your weapon away to tame a ${String(kind).toLowerCase()}: your fists hit softer.`;
 /** L260: what a line calls a pet: the name you gave it, or "your wolf" */
 const petWord = (rec, first) => rec.name || `${first ? 'Your' : 'your'} ${String(rec.kind || 'pet').toLowerCase()}`;
 /** L260: what the button by your fallen pet's body says; left: seconds until it crumbles away */
@@ -6348,7 +6350,7 @@ function openShardChest(L) {
 }
 function questKill(L, kind) { const j = questState(L).net; if (j && j.s === 'active' && (kind === 'Rat' || kind === 'Cave Rat')) { j.n++; return j.n === NET_JOB_RATS ? 'Rat job: 10 rats! Go back to Captain Seahorse.' : null; } return null; }
 
-return { get SHARD_FROM() { return SHARD_FROM; }, get petWord() { return petWord; }, get petBodyLabel() { return petBodyLabel; }, get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get DEAD_SHARD() { return DEAD_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
+return { get TAME_TIP() { return TAME_TIP; }, get tameTip() { return tameTip; }, get SHARD_FROM() { return SHARD_FROM; }, get petWord() { return petWord; }, get petBodyLabel() { return petBodyLabel; }, get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get DEAD_SHARD() { return DEAD_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
 })();
 
 // ===== app/game/farm-tools.js
@@ -8523,8 +8525,8 @@ const FARM_SHOP = () => [
   shopItem(['potatoes', 'potato'], 'Five potatoes for 10 gold?', 8838, 5, 10, 'five potatoes'),
   shopItem(['tomatoes', 'tomato'], 'Three tomatoes for 15 gold? The plant keeps giving.', 2685, 3, 15, 'three tomatoes'),
   shopItem(['grapes'], 'Grapes for 40 gold? Six hours to grow, then more every three.', 2681, 1, 40, 'grapes'),
-  shopItem(['melon'], 'A melon for 60 gold? Eight hours to grow.', 2682, 1, 60, 'a melon'),
-  shopItem(['pumpkin'], 'A pumpkin for 90 gold? Twelve hours to grow, and worth it.', 2683, 1, 90, 'a pumpkin'),
+  shopItem(['melon'], 'A melon for 60 gold? Eight hours to grow, and one plant gives one melon. I pay 30 for it.', 2682, 1, 60, 'a melon'),
+  shopItem(['pumpkin'], 'A pumpkin for 90 gold? Twelve hours to grow, and one plant gives one pumpkin. I pay 45 for it.', 2683, 1, 90, 'a pumpkin'),
 ];
 captain.keywords = [
   passage(['hunting island', 'hunt'], 'hunt', 'Sail to the Hunting Island now?'),
@@ -8636,7 +8638,7 @@ NPCS['Farmer John'] = {
   farewell: 'Happy planting!', walkaway: 'Happy planting!',
   shopHello: 'Fresh seeds and good tools. Take your pick!',
   keywords: [
-    { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
+    { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away, and rain waters them for you. Grapes and tomatoes grow back after every harvest. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
     { keywords: ['animals', 'taming', 'tame', 'pets', 'mounts', 'ride', 'wolf', 'bear', 'sheep'], action: 'say', text: "Small critters want a net: ask Captain Seahorse. The ones you can ride want food. A sheep eats from your hand: wheat, carrots or apples, two or three times, and it's yours. A wolf or a bear gives in only when it's worn down to red health. Then be quick: meat or ham for a wolf, fish for a bear. Three pets can follow you. If one dies, use an empty soul shard by its body, and Necromancer Mortis in the west of Kyra can bring it back.", children: [] },   // F193
     { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
@@ -25583,6 +25585,13 @@ function holidayOn(date = new Date()) {
   for (const [k, day] of days) { const [s, e] = weekOf(day); if (date >= s && date < e) return k; }
   return null;
 }
+/** L263 (Tim): on New Year's Eve and New Year's Day only a greeting. It comes before Christmas, whose week can reach December 31 */
+const newYear = (d) => (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1);
+/** what to say to whoever arrives, or '' */
+function greetingOn(online, date = new Date()) {
+  if (OV === 'auto' && newYear(date)) return 'Happy New Year!';
+  return !HOLIDAY ? '' : online && HOLIDAY === 'thanksgiving' ? 'Happy Thanksgiving!' : GREETING[HOLIDAY];
+}
 function getOverride() { try { return localStorage.getItem(OVERRIDE_KEY) || 'auto'; } catch (_) { return 'auto'; } }
 function setOverride(v) { try { if (!v || v === 'auto') localStorage.removeItem(OVERRIDE_KEY); else localStorage.setItem(OVERRIDE_KEY, v); } catch (_) { /* storage off */ } }
 const OV = getOverride();
@@ -25742,7 +25751,7 @@ function turkeyLook(r) {
 }
 
 
-return { SANTA_HATS: SANTA_HATS, HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
+return { greetingOn: greetingOn, SANTA_HATS: SANTA_HATS, HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
 })();
 
 // ===== app/view/rat-data.js
@@ -28388,7 +28397,7 @@ class CreatureSim {
     }
     dmg = Math.max(0, dmg);
     if (dmg > 0 || r.blocked) this._showBar(r);
-    const lost = Math.min(r.hp, dmg);
+    const lost = Math.min(r.hp, dmg), whole = r.hp >= r.maxHp;
     r.hp -= lost;
     // knockback, less for heavy creatures
     // ordinary blows barely push; special moves (overhead chop, big spells, blasts) knock back and stagger
@@ -28404,6 +28413,7 @@ class CreatureSim {
       else { r.air = { t: 0, dur: 1.1, h: 0.45 + Math.min(0.9, dmg * 0.01), spin: (Math.random() < 0.5 ? -0.5 : 0.5) }; r.atkT = Math.max(r.atkT, 1.35); }   // v0.7.135: slower, half a turn
     } else if (r.model && opts.special && !r.pending && lost > 0 && r.actions.hit && r.hp > 0) this._play(r, 'hit', 0.12, true, 0.5);
     if (r.hp <= 0) {
+      r.oneBlow = whole;   // L263: for the hint about taming
       r.dead = true; r.deadT = 0; r.rollDir = Math.random() < 0.5 ? 1 : -1; r.pending = null;
       // the body carries the killing blow's push and slides to a stop (_settleBody)
       // v0.7.135: a softer shove (about two thirds) and a smaller hop, so bodies don't fly about
@@ -53831,7 +53841,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.559';   // v0.7.559: a dead pet's soul can be kept with a button, also after the server was restarted
+const VERSION = '0.7.560';   // v0.7.560: the game says when your browser can't save; Happy New Year
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -59345,7 +59355,7 @@ const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/g
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
 const { underground, wayOut } = __M["app/sim/levels.js"];
-const { SHARD_FROM, petWord, petBodyLabel, NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
+const { TAME_TIP, tameTip, SHARD_FROM, petWord, petBodyLabel, NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
 const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
 const { BankTalk, BANKERS } = __M["app/game/bank.js"];
@@ -64371,7 +64381,12 @@ function partyTip() {
   hud.toast(`In a party every rat counts for all of you. Ask ${rp.name}: your inventory › Party › Invite ${rp.name}.`, 8);
 }
 setInterval(partyTip, 1000);
-if (HOL.HOLIDAY) setTimeout(() => hud.toast(ONLINE && HOL.HOLIDAY === 'thanksgiving' ? 'Happy Thanksgiving!' : HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
+// the greeting, a few seconds after you arrive. L263: it came 7 s after the page was opened, when most people still stand before the title screen, where nothing is shown
+{ const greet = setInterval(() => {
+  if (!hud.started || window.__homeOpen || document.hidden || health.dead) return;
+  clearInterval(greet);
+  setTimeout(() => { const g = HOL.greetingOn(ONLINE); if (g) hud.toast(g, 4.5); }, 5000);
+}, 500); }
 const raids = new Raids({
   solo: !ONLINE, creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
@@ -68352,6 +68367,8 @@ creatures.onDeath = ((orig) => (r, opts) => {
     hud.toast(`${petWord(rec || { kind: r.def.name }, true)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : ` Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back. ${SHARD_FROM}` : ''}`, 4);
   } else {
     try { petExp(r, opts && opts.by && opts.by.pet ? opts.by : null); } catch (e) { console.warn('pet XP', e); }
+    // L263: a good weapon goes past red health, so a wolf can't be tamed with it. Online the server says so
+    if (!ONLINE && r.oneBlow && r.youHit && !(opts && opts.by) && !notices[TAME_TIP] && inv.L.equip.weapon && MOUNTS[r.def?.name]?.wild) { notices[TAME_TIP] = Date.now(); saveNotices(); hud.toast(tameTip(r.def.name), 6); }
   }
   if (orig) orig(r, opts);
 })(creatures.onDeath);

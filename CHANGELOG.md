@@ -1,3 +1,28 @@
+## 2026-12-30 09:30 ET · Tim · Looting Legends v0.7.560, server 0.0.251: the game says when it can't save, and Happy New Year
+By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
+- **Playing alone, when the browser can't save** (full storage, storage switched off), the game says so at once, keeps what didn't fit and saves by itself when there is room again. Before, it was lost without a word, and Exit Game said "Your game is saved". A private window is explained under Access Account (L264, [1531](https://github.com/ChocwitMirk/ChocwitMirk/pull/1531)).
+- **"Happy New Year!"** on arriving on December 31 and January 1, alone and online. All holiday greetings now wait until you are in the game (L263, [1530](https://github.com/ChocwitMirk/ChocwitMirk/pull/1530)).
+- **A hint about taming**, once: "Put your weapon away to tame it" when a small animal dies in one blow (L263, [1530](https://github.com/ChocwitMirk/ChocwitMirk/pull/1530)).
+- **Farmer John** says what each crop really gives, that rain waters them, and which grow back (L261, [1527](https://github.com/ChocwitMirk/ChocwitMirk/pull/1527)).
+- **For the next lead:** [HANDOVER.md](HANDOVER.md) is new: where everything stands, what was agreed, and what comes next. Tim gives out no new jobs since December 30.
+- Checked: 1601 of 1601 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a disk that is really full, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `80b29f18`. Branch `claude/looting-legends-v0.7.560`.
+
+## 2026-12-30 10:12 ET · Claude · It's Just a Dream: new ways through the dream
+- **Moving between places:** most of the fades to black are gone. Something carries you across instead.
+- **Being caught** is different depending on who catches you.
+- **The residents of Marigold House** change more each time you come back.
+- **The hungry man** chases you. **The clock** has to be wound with its key. **Supper** has a different way out.
+- **The first walks** are calmer, with fewer words and quieter sounds.
+- **Easier to follow:** the hairdresser's room has a sign, and there is a hint for Nana's hair.
+- **Fixed:** picking up the same thing many times, handrails through doors, a cart in a wall.
+- **Developer menu:** a Transitions tab.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending, every transition by itself, the developer menu. Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `5c3f0c0c`. Branch `claude/dream-transitions`.
+
 ## 2026-12-30 08:42 ET · Tim · Looting Legends v0.7.559, server 0.0.250: a fallen pet is not lost
 By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - **Pets:** a button by the body of a fallen pet keeps its soul, or says what that needs. A server restart no longer takes the body away. The game no longer sends you to a shop you can't reach for soul shards, and messages use the pet's own name (L260, [1526](https://github.com/ChocwitMirk/ChocwitMirk/pull/1526)).

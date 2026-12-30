@@ -56,3 +56,9 @@ test('the server\'s logs and backups go on over New Year, and the old ones go wh
   assert.equal(left.length, 15, 'the newest three, and the last of each of the last 14 days');
   assert.deepEqual([left[0].getFullYear(), left.at(-1).getFullYear(), left.at(-1).getDate(), left.at(-1).getHours()], [2027, 2026, 26, 21]);
 });
+
+test('L263: "Happy New Year!" on December 31 and January 1, and only then', () => {
+  const say = (y, m, d, h = 0, min = 0) => H.greetingOn(true, new Date(y, m - 1, d, h, min));
+  assert.deepEqual([say(2026, 12, 30, 23, 59), say(2026, 12, 31), say(2027, 1, 1, 23, 59), say(2027, 1, 2)].map((g) => g === 'Happy New Year!'), [false, true, true, false]);
+  assert.equal(say(2028, 12, 31, 12), 'Happy New Year!', 'also in a year when Christmas week reaches that day');
+});

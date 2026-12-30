@@ -4,9 +4,9 @@ const cyl = (a, b, h, s = 24) => new THREE.CylinderGeometry(a, b, h, s), PI = Ma
 export const wound = X => !!X.store.get('wound', 0);
 // a few strikes from somewhere you cannot see
 export function chimes(X, dt, before) {
-  const S = X.S; if (!before || wound(X)) return; const C = S.chime ||= { t: 24 + Math.random() * 40 }; if (X.G.nurse || X.G.quiet) { C.t = Math.max(C.t, 12); return; } if ((C.t -= dt) > 0) return; C.t = 55 + Math.random() * 75;
+  const S = X.S; if (!before || wound(X)) return; const C = S.chime ||= { t: 24 + Math.random() * 40 }; if (X.G.nurse || X.G.quiet || S.twins) { C.t = Math.max(C.t, 12); return; } if ((C.t -= dt) > 0) return; C.t = 55 + Math.random() * 75;
   const a = Math.random() * 6.28, r = 8 + Math.random() * 5, at = [X.P.x + Math.sin(a) * r, 1.5, X.P.z + Math.cos(a) * r], n = [2, 3, 4, 5, 7, 9, 13][Math.random() * 7 | 0]; for (let i = 0; i < n; i++) X.after(i * 1.55, () => { if (X.S === S) X.A.play('strike', at, .5, 1); });
-  const k = X.store.get('heard', 0) + 1; X.store.set('heard', k); if (k === 1) X.after(n * 1.55 + .6, () => X.say('There\'s a clock somewhere.', 3.5)); else if (k === 3) X.after(n * 1.55 + .6, () => X.say(n === 13 ? 'Thirteen.' : 'That isn\'t what time it is.', 3.5)); else if (k === 5) X.after(n * 1.55 + .6, () => X.say('Somebody ought to wind it.', 3.5));
+  const k = X.store.get('heard', 0) + 1; X.store.set('heard', k); if (k === 1) X.after(n * 1.55 + .6, () => X.say('There\'s a clock somewhere.', 3.5)); else if (k === 3) X.after(n * 1.55 + .6, () => X.say(n === 13 ? 'Thirteen.' : 'That isn\'t what time it is.', 3.5));
 }
 // the author's old clock. K: how much bigger it stands here than in its file
 const K = 2.46, DX = 0, DY = .8025 * K, DZ = .1478 * K, PY = .691 * K, PZ = .092 * K;
@@ -31,6 +31,6 @@ export function longcase(X) {
   const door = add(b => { b.add('glass', new THREE.ShapeGeometry(arch, 18)); b.add('metal', new THREE.TubeGeometry(line, 120, .0052, 8, true), undefined, undefined, 1, 0x8d6c30); b.add('metal', new THREE.SphereGeometry(.009, 12, 8), [W * 2 - .004, 0, .012], undefined, 1, 0xd9b35a); }, [-W, .485 * K, .1555 * K]);
   S.group.add(g); g.userData = { us, hh, mh, pen, wt, key: kk, door, a: 5.1, t: 0, run: 0 };
   // wind: 0 run down, 1 fully wound
-  g.userData.step = (dt, wind) => { const D = g.userData; D.t += dt; D.a += dt * (D.run ? .0015 : 0) + (D.spin || 0) * dt; D.spin = (D.spin || 0) * Math.exp(-dt * 1.7); D.mh.rotation.z = -D.a * 12; D.hh.rotation.z = -D.a; D.pen.rotation.z = .058 * Math.sin(D.t * PI) * (D.run ? 1 : .35); D.wt.forEach((w, i) => { w.position.y += (.86 + wind * .52 - i * .05 - w.position.y) * Math.min(1, dt * 3); }); D.key.rotation.z += ((D.turn || 0) - D.key.rotation.z) * Math.min(1, dt * 7); D.door.rotation.y += ((D.open ? -1.9 : 0) - D.door.rotation.y) * Math.min(1, dt * 2); };
+  g.userData.step = (dt, wind) => { const D = g.userData; D.dead = (D.dead || 0) + ((D.stop ? 1 : 0) - (D.dead || 0)) * Math.min(1, dt * 1.6); D.t += dt; D.a += dt * (D.run ? .0015 : 0) + (D.spin || 0) * dt; D.spin = (D.spin || 0) * Math.exp(-dt * 1.7); D.mh.rotation.z = -D.a * 12; D.hh.rotation.z = -D.a; D.pen.rotation.z = .058 * Math.sin(D.t * PI) * (D.run ? 1 : .35) * (1 - D.dead); D.wt.forEach((w, i) => { w.position.y += (.86 + wind * .52 - i * .05 - w.position.y) * Math.min(1, dt * 3); }); D.key.rotation.z += ((D.turn || 0) - D.key.rotation.z) * Math.min(1, dt * 7); D.door.rotation.y += ((D.open ? -1.9 : 0) - D.door.rotation.y) * Math.min(1, dt * 2); };
   return g;
 }

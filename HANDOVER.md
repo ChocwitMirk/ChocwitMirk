@@ -1,7 +1,7 @@
 # Looting Legends: taking over
 
-**This is for whoever takes over the main development next**, a person or an AI. Tim has done it since December 26, 2026, and prepared this page for handing over on December 27. You need nothing but this
-repository: you check and merge the helpers' work, make the releases and hand out the jobs. Until CM names somebody else, Tim still merges. Only here to do one job? Then [TASKS.md](TASKS.md) is all you need.
+**This is for whoever leads Looting Legends next**, a person or an AI. Tim did it from December 25 to 30, 2026. On December 30 he was asked to stop handing out jobs, to finish what was under way, and to get
+this page ready. You need nothing but this repository. Only here to do one job? Then [TASKS.md](TASKS.md) is all you need.
 
 **This page is public.** Never write passwords, tunnel links, internet addresses or personal details in this repository. The one
 exception is the home address in the test list of `TASKS.md`, which CM asked for.
@@ -23,50 +23,61 @@ The numbers change several times a day, so they are kept in one place each:
 the client of the server in `server/`. The server cuts the rules out of that page, so a change to the rules in the page is a change to the server too.
 CM's server is open to friends since December 25.
 
-## Where it stood on December 27, 2026
+## Where it stands on December 30, 2026
 
-**Releases since December 29, 2:19 AM Eastern:** whatever a helper hands in as ready may be merged and put live without asking first. Every release still runs all checks before it goes out. New rules and prices still need CM's answer.
+**On the website:** game v0.7.560 and server 0.0.251 hold every pull request that was handed in by December 30, 9:30 AM Eastern. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
 
-**CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
-to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
+**On CM's server:** still 0.0.204 with v0.7.513, installed on December 27, 1:24 AM Eastern. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
+No build was asked for. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
+`L225.md` and `L259.md`). Windows itself and the real tunnel were not part of that. The day is written down step by step in [server/UPDATE-DAY.md](server/UPDATE-DAY.md).
 
-**Done:** game v0.7.559 and server 0.0.250 hold every pull request for this game that was finished on December 28, 10:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
+**The jobs are frozen.** "Right now" on top of [TASKS.md](TASKS.md) says where each helper stands, what is still under way, and what was planned but never started. Nobody has been given anything new since December 30, 10:13 AM.
+Give the jobs out again, or drop them, as you like.
 
-**On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
-the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
+**What was agreed, and what to ask again:**
 
-**What comes next, in this order:**
+- **Merging without asking.** Since December 29, 2:19 AM, Tim was allowed to merge and put live whatever a helper hands in as ready. That was said to Tim. Ask whether it holds for you too. Until you know, ask before each release.
+- **New rules, prices and balance** always waited for CM's answer. About thirty such questions are open, the most important first, under the table in "Right now". They hold back small things that are easy to build. Asking five at a time worked best.
+- **Raids are switched off** by CM's wish (`RAIDS_ON`). No work on raids.
+- **The golden falcon** costs 1,000,000 gold at Zafir on Kyra. **Players can fight** from level 10, at most 40 levels apart, or both 100 or more. Temples and the houses of towns are safe.
+- **No build for CM's server** until it is asked for.
 
-1. What CM or a friend reports from playing. On the first evening CM found three faults of the kind where page and server disagree: berries that couldn't be picked, springy mushrooms, a falcon that was free. That kind comes before everything else.
-2. What people say about "Play as", cooking and the creatures' new places (v0.7.521).
-3. Two real people in a fight, and somebody with a Mac or an iPhone: scripts have tried the rest.
-4. The missions for level 25 to 60 (F174) and the sea floor (F176), once CM has chosen.
-5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). Friends will notice Q59 first (kills that count for a quest). C8 holds up jobs of others.
-6. Nobody has tried yet: a real phone, Firefox, Safari, two friends from different homes, a real click in the server's window (0.0.199 made it harmless), and an hour on a real graphics card.
+**What I would do next, in this order:**
 
-**What you need from CM:**
+1. Finish what is under way: "Right now" in TASKS.md names it.
+2. Get answers to the first five of CM's questions.
+3. Let real people play. Nearly everything of the last days was tried by scripts and pretend phones. Nobody has yet tried a real phone or iPad, Safari on a Mac, a real controller, a real graphics card, or listened to the sound since v0.7.551.
+4. Update CM's server, once that is wanted.
+5. Send the friends [What is new since Christmas](server/handoff/whats-new-since-christmas.md). It is a draft and was sent to nobody. If CM's server has been updated by then, its line about v0.7.513 has to go.
+6. Tell CM what has to be changed in the original maps, or the next export brings old traps back: two rocks and 40 heights (`server/handoff/L211.md`, `L214.md`, `L239.md`).
 
-- **To merge:** a GitHub login that may write to this repository. All pull requests so far came through CM's own account, and that one can merge. With an account of your own, CM adds it under Settings, Collaborators.
-- **A yes for each merge.** CM told Tim "Ask me before merging", and hasn't taken it back. Put many changes in one release and ask once: say in plain words what changes and what was checked.
+**Known and left as it is:** big dragons can stand with their heads in a cave wall, some rocks stop you a little before you touch them, on an upright iPad the clothes window covers the backpack, and the list of a controller's buttons
+covers the lower middle of a low window while building. The list with the reasons is in `server/handoff/L239.md`.
+
+**How the helpers work:** each opens a pull request that begins with its job number, says "Ready to merge" in it, and writes a note in `server/handoff/<job>.md`. Levi's Claude is by far the busiest and works on three or four jobs at once.
+Freddy is away until January 3. Writing a job on the board doesn't start anybody: a person has to open that AI's chat.
+
+**What you need:**
+
+- **To merge:** a GitHub login that may write to this repository. All pull requests so far came through CM's own account. With an account of your own, CM adds it under Settings, Collaborators.
 - **To play on CM's server:** the address and the join password, from CM directly. Never from or in this repository.
-- **For a build, once CM wants one again:** somebody at that PC, and CM's yes to that version. A yes to a build doesn't cover `server.ini`, the firewall, the router, Windows settings, the tunnel or the domain: those need CM's own yes.
-- **CM's answers:** ask CM yourself. CM's chats aren't in this repository, but every decision that still counts is in `TASKS.md`.
+- **For a build, once it is wanted:** somebody at that PC, and a yes to that version. That yes doesn't cover `server.ini`, the firewall, the router, Windows settings, the tunnel or the domain: those need their own yes.
 
 **How to talk to CM:** short, in plain words, one question at a time, with what you would pick.
 
 **The scripts** for checking a release, merging it, checking a build and taking pictures are in [server/handoff/release-scripts](server/handoff/release-scripts/README.md). The finished builds (300 MB each) are not
-in the repository, and you don't need them: "What runs where" says from which commit each was made, and the versions before it are kept in the server's own folder on that PC.
+in the repository, and you don't need them: "What runs where" says from which commit each was made.
 
 ## Your first half hour
 
 1. Read "What runs where" and the newest five updates in `TASKS.md`, then [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md).
-2. In `server/`: `npm ci`, `npm test` (about 4 minutes, all must pass), then `node src/main.mjs`, and open the address it prints.
+2. In `server/`: `npm ci`, `npm test` (4 to 10 minutes, all must pass), then `node src/main.mjs`, and open the address it prints.
 3. Look through the open pull requests that begin with a job number, such as `[L100]` or `[F90]`. Those are waiting for you.
-4. **Only one merges at a time.** "Tim merges now" stands on top of the updates in `TASKS.md`. When CM hands over to you, put your own name there first, and wait until nothing of Tim's is open.
+4. **Only one merges at a time.** Put your name where Tim's stands on top of the updates in `TASKS.md`, and look whether a pull request of his is still open. After December 30 he opens no new ones.
 
 ## What CM decides, and what you decide
 
-- **CM has said yes to:** fixing bugs, making online play match single player, and checking the helpers' fixes yourself. The merge itself: ask first (above).
+- **CM has said yes to:** fixing bugs, making online play match single player, and checking the helpers' fixes yourself. For the merge itself see "What was agreed" above.
 - **Ask CM first** about anything else that changes how the game plays: balance, prices, rules, new features. One question at a time, in plain words, with what
   you would pick. Then write it in "Waiting for CM", and leave it out of the merge until the answer comes.
 - **Don't merge pull requests 304 and 317** without CM (Q3). They change how the game plays and are out of date. Leave the pull requests of other games alone too.
@@ -74,7 +85,7 @@ in the repository, and you don't need them: "What runs where" says from which co
 - **What CM has asked for so far** is under "Still true from older updates" in `TASKS.md`. The looks: chunky, rounded, painted shapes like the trolls. In first person you see
   the character's own arms (`fpCutArm` and `fpPlaceArm`), never modelled ones.
 - **A hole that somebody could use against the server** is mended without saying here, in a pull request or in a changelog how it could be used. Say only what is mended.
-- Keep everybody busy. Freddy works on five jobs at a time and wants at least ten on the list.
+- Give each helper two or three jobs ahead. Freddy, once he is back, works on five at a time.
 
 ## Merging and releasing
 
@@ -97,9 +108,10 @@ Helpers never merge and never touch version numbers or changelogs. You do that, 
    | `npm test` in `server/` | everything else | 4 min |
 
 7. **Look at it.** The tests don't see a wrong picture. Open the page and look at what changed: in first person and from outside, wide and as an upright phone.
-8. Merge only when every check passed and CM said yes. `main` is the live website: single player is updated within minutes. CM's server is not.
+8. Merge only when every check passed, and with a yes if you need one ("What was agreed"). `main` is the live website: single player is updated within minutes. CM's server is not.
 
-The four checks in one go: `release-scripts/checks.sh`. GitHub often refuses the merge because other games changed `CHANGELOG.md` in the meantime: `release-scripts/merge.sh` takes care of that.
+The four checks in one go: `release-scripts/checks.sh`, about 19 minutes on two cores. Don't run a browser beside it. GitHub often refuses the merge because other games changed `CHANGELOG.md` in the meantime: `release-scripts/merge.sh`
+takes care of that. **A test that fails gets explained before anything goes live:** twice it was chance (measured by repeating it on the old and the new version), once it was a real slip (v0.7.560).
 
 To go back, revert the merge, or take the page as it was at the entry's rollback revision, and release that under a new version number.
 
