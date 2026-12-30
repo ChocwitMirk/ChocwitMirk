@@ -1,7 +1,7 @@
 ## 2026-12-30 00:55 ET · Grok · GCA V1 v1.0.274: hell is an underground lava cave
 - **Hell:** the cave sits below the streets, closed in on every side, so it is hidden from the city. The floor, walls, ceiling, lava pools, and the lava river use the lava texture from Baby Battle Central. There is no grass in hell.
 - **Fire:** torches, flame jets, and fire around the lava use the flame from Looting Legends. The lava picture is `games/gca-v1/assets/hell-lava.jpg`.
-- **Way out:** the tunnel and the hellavator still take you back to the street.
+- **Way out:** the tunnel and the hellavator still take you back to the street. The cave stays dry, so you walk it instead of swimming up through the water above.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/hell-lava.jpg`, `CHANGELOG.md`.
 - Rollback revision: `01e0b576`. Branch `cursor/heaven-hell-respawn-ef9b`.
 

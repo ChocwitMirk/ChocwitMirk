@@ -65926,9 +65926,22 @@ const gcaAfterlife=(()=>{
     A.lift={x:kx,z:lz+2,y0:ky,y1:street+.1,mesh:car,hatch,top:lz+2};
     A.built=true;world._grid=null;
   }
+  function dryCave(){
+    if(A.water0||!ctrl||!ctrl.waterHere)return;
+    A.water0=ctrl.waterHere.bind(ctrl);
+    ctrl.waterHere=()=>{
+      if(A.hell&&ctrl.pos.y<A.hell.floor+8.5){
+        const inCave=ctrl.pos.x>A.hell.x-8.2&&ctrl.pos.x<A.hell.x+8.2&&ctrl.pos.z>A.hell.z-6.2&&ctrl.pos.z<A.hell.z+12.2;
+        const inTunnel=A.lift&&Math.abs(ctrl.pos.x-A.hell.x)<2.6&&ctrl.pos.z>=A.hell.z+11.5&&ctrl.pos.z<=A.lift.z+3;
+        if(inCave||inTunnel)return undefined;
+      }
+      return A.water0();
+    };
+  }
   function place(at,facing){
     ctrl.reset({x:at.x,y:at.y,z:at.z},facing||0);prev=ctrl.snapshot();rig.yaw=facing||0;rig.pivotInit=false;
     ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
+    try{if(window.gcaSwim&&gcaSwim.on)gcaSwim.stop();}catch(_){}
   }
   function arrive(){
     if(window.gcaBR&&gcaBR.on)return false;
@@ -65959,6 +65972,7 @@ const gcaAfterlife=(()=>{
     if(!hud.started||!world)return;
     wrapCrime();
     if(world.gcaRoads&&world.gcaRoads.length)build();
+    dryCave();
     if(A.priest&&A.priest.root){A.priest.root.position.set(A.chapel.x,A.chapel.y,A.chapel.z);}
     if(A.where==='heaven'&&!A.falling&&ctrl.pos.y<A.heaven.floor-1.2){A.falling=true;A.chute=false;hud.toast('Parachute opens on the way down.',2);}
     if(A.falling){
