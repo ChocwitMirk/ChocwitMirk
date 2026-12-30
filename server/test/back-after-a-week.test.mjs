@@ -29,9 +29,9 @@ test('a week is seven days, not 168 hours, alone and online', () => {
 });
 
 const TR = [['lootalulu', 'Brokk', [39, -75]], ['lootalulu', 'Corvin', [-309, 4]], ['lootalulu', 'Hjalmar', [-289, -180]], ['newisland', 'Anhur', [-252, -17]]].map(([a, n, at], i) => [a, ['the dwarven city', 'Venore', 'Svargrond', 'the pyramid bazaar'][i], n, 0, at, 0]);
-const way = (task, { area, x = 0, z = 0, list = [], done = [], camps = [], left = [], counts = {} }) => new Function('ctrl', 'npcs', 'areaKey', 'TRAINERS', 'wayTo', 'trainState', 'trialRoundDone', 'hqCampsLeft', 'hqTasksLeft', 'hqTaskCounts', 'HQ_LIGHT', 'kitno',
-  `${cut('const ROUND_MOUNTAIN = ', 'function mainlandStep() {')}; return stepWay(${JSON.stringify(task)});`)({ pos: { x, y: 5, z } }, { list }, area, TR, (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`,
-  () => ({}), (t, n) => done.includes(n), () => [...camps], () => left, () => counts, { x: 30, z: -35 }, { prey: () => '' });
+const way = (task, { area, x = 0, z = 0, list = [], done = [], camps = [], left = [], counts = {}, crops = 4, hoe = false, seed = 0 }) => new Function('hqState', 'inv', 'crops', 'ONLINE', 'seedToPlant', 'ctrl', 'npcs', 'areaKey', 'TRAINERS', 'wayTo', 'trainState', 'trialRoundDone', 'hqCampsLeft', 'hqTasksLeft', 'hqTaskCounts', 'HQ_LIGHT', 'kitno',
+  `${cut('const ROUND_MOUNTAIN = ', 'function mainlandStep() {')}; return stepWay(${JSON.stringify(task)});`)(() => ({ step: 5 }), { bagIndex: () => (hoe ? 0 : -1) }, { world: { list: () => [] } }, false, () => seed, { pos: { x, y: 5, z } }, { list }, area, TR, (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`,
+  () => ({}), (t, n) => done.includes(n), () => [...camps], () => left, () => ({ crops, ...counts }), { x: 30, z: -35 }, { prey: () => '' });
 
 test('the trainers\' trial: the nearest yard that is left', () => {
   const T = "Trainers' trial · 1/4 yards", at = { area: 'lootalulu', x: 27, z: -60 };
@@ -46,6 +46,12 @@ test('Settler\'s Isle: which camp, the lighthouse, what is still to build, and w
   assert.equal(way('Clear the island · 1/3 camps', { area, camps }), ' · the bear den, 38 m'); assert.equal(way('Clear the island · 1/3 camps', { area, camps, x: 38, z: 25 }), " · the smugglers' camp, here");
   assert.equal(way('Next: light the old lighthouse', { area }), ', 46 m'); assert.equal(way('Next: light the old lighthouse', { area, x: 30, z: -30 }), '');
   assert.equal(way('Next: build and farm on your island', { area, left: [['walls', 'walls', 3]], counts: { walls: 1 } }), ' · walls 1/3');
+  // L234: the field needs a hoe and seeds, and they are sold an island away
+  const farm = { left: [['crops', 'crops planted', 4]], crops: 0 }, F = 'Next: build and farm on your island', john = { name: 'Farmer John', x: 20, z: -60 };
+  assert.equal(way(F, { area, ...farm }), ' · crops planted 0/4. Farmer John on Lootalulu sells a hoe and seeds'); assert.equal(way(F, { area, ...farm, hoe: true }), ' · crops planted 0/4. Farmer John on Lootalulu sells seeds');
+  assert.equal(way(F, { area, ...farm, hoe: true, seed: 7732 }), ' · crops planted 0/4, in the field 31 m'); assert.equal(way(F, { area, ...farm, hoe: true, seed: 7732, x: 28, z: 10 }), ' · crops planted 0/4');
+  assert.equal(way(F, { area: 'lootalulu', x: 20, z: -20, ...farm, list: [{ name: 'Harbourmaster Tobias', x: -84, z: 268 }, john] }), ', first a hoe and seeds from Farmer John, 40 m');
+  assert.equal(way(F, { area: 'newisland', ...farm, seed: 7732, list: [{ name: 'First Mate Gully', x: 0, z: 9 }] }), ', first a hoe from Farmer John on Lootalulu, by ship from the harbour, 9 m');
   assert.equal(way('Next: talk to Old Hester', { area, list: [{ name: 'Old Hester', x: 0, z: 11 }] }), ', 11 m');
   const tobias = { name: 'Harbourmaster Tobias', x: -84, z: 268 }, gully = { name: 'First Mate Gully', x: 0, z: 9 };
   assert.equal(way('Next: build and farm on your island', { area: 'lootalulu', x: -84, z: 200, list: [tobias] }), ', sail with Harbourmaster Tobias, 68 m');
