@@ -479,7 +479,7 @@ table.layout td { padding: 3px 14px 3px 0; }
 #mp .slot.nomana, #mp .slot.toolow { filter: grayscale(.8) brightness(.7); }
 #mp .slot .sl-top { display: flex; align-items: flex-start; gap: 4px; }
 #mp .slot .sp-name { flex: 1; min-width: 0; font: 700 11.5px/1.15 var(--f-body); color: #fff3e0; overflow-wrap: anywhere; }
-#mp .slot .sp-name.long { font-size: 10px; letter-spacing: -.3px; }   /* v0.7.254: Apprentice's Strike */
+#mp .slot .sp-name.long { font-size: 9.5px; letter-spacing: -.45px; }   /* v0.7.254: Apprentice's Strike. L221: Groundshaker lost its last letter to a line of its own */
 #mp .slot em { display: block; font: italic 10px/1.2 var(--f-body); color: var(--cream-dim); margin-top: 3px; overflow-wrap: anywhere; }
 /* the small button emblem beside a spell or rune: the Xbox button, or the key */
 #mp .sp-btn { flex: none; display: inline-flex; align-items: center; gap: 2px; line-height: 1; }
@@ -2003,7 +2003,7 @@ const runesToMake = (kit, voc) => RUNES.filter((r) => makesRune(r, voc) && kit.l
 /** why this rune can't be made, or ''. One source of truth for the page and the server. st: { mana, blanks, tired } */
 function runeMakeBlock(r, kit, voc, st) {
   if (!r || r.kind === 'blank') return 'There is no such rune.';
-  if (!makesRune(r, voc)) return `Your class can't make ${r.name} runes.`;
+  if (!makesRune(r, voc)) return `Your class can't make ${r.name.replace(/ Rune$/, '')} runes.`;
   if (kit.level < r.lvl) return `${r.name} needs level ${r.lvl} (yours: ${kit.level})`;
   if (kit.magic < r.maglv) return `${r.name} needs magic level ${r.maglv} (yours: ${kit.magic})`;
   if (!(st.blanks > 0)) return 'You need a blank rune in your backpack.';
@@ -30664,6 +30664,7 @@ const QUADRUPED = /deer|stag|bear|wolf|fox|dog|rabbit|hare|boar|pig|sheep|cow|ho
 
 
 
+const BAR_NEAR = 4;
 class Creatures extends CreatureSim {   // G20: thinking and moving live in app/sim/creature-ai.js; this adds the 3D side
   constructor(scene) {
     super();
@@ -30931,7 +30932,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const w = Math.max(0.55, Math.min(1.4, (r.radius || 0.3) * 1.6));
     sp.scale.set(w, w * 18 / 128, 1);
     r.root.add(sp);
-    r.bar = { sp, cv, tex, shown: -1 };
+    r.bar = { sp, cv, tex, w, shown: -1 };
     this._drawBar(r);
   }
   _drawBar(r) {
@@ -30949,6 +30950,15 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     g.fillRect(3, 3, Math.round(122 * f), 12);
     if (r.petLevel) { g.font = 'bold 12px sans-serif'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#000'; g.fillStyle = '#ffe9a0'; const lv = 'Lv ' + r.petLevel + (r.petTag ? ' ' + r.petTag : ''); g.strokeText(lv, 5, 9.5, 118); g.fillText(lv, 5, 9.5, 118); }   // v0.7.300: your pet's level
     b.tex.needsUpdate = true;
+  }
+  /** L221: a pet beside you indoors stands right in front of the picture, and its health bar was a third of the screen wide.
+   *  From BAR_NEAR metres on a bar gets no bigger on the screen */
+  fitBars(eye) {
+    for (const r of this.list) {
+      const b = r.bar; if (!b) continue;
+      const k = Math.min(1, Math.hypot(r.x - eye.x, r.y + (r.height || 0.4) - eye.y, r.z - eye.z) / BAR_NEAR);
+      if (b.k !== k) { b.k = k; b.sp.scale.set(b.w * k, b.w * k * 18 / 128, 1); }
+    }
   }
   _dropBar(r) { if (!r.bar) return; r.root.remove(r.bar.sp); r.bar.tex.dispose(); r.bar.sp.material.dispose(); r.bar = null; }
   // v0.7.281 (L): a stunning punch: it staggers on the spot with stars circling its head and can't move or bite for `secs`
@@ -32379,7 +32389,8 @@ class Hud {
       this._pvName = pv.name;
       this.d.getElementById('anim-now-name').textContent = (ANIM_INFO[pv.name] ? ANIM_INFO[pv.name][0] : pv.name) + (pv.loop ? ' (looping)' : '');
     }
-    { const h = this.locked !== false || !this.started || input.device === 'gamepad'; if (this.el.lockHint.hidden !== h) { this.el.lockHint.hidden = h; this.el.lockHint.querySelector('span').textContent = `${keyOf(input.bindings, 'lookLeft')} and ${keyOf(input.bindings, 'lookRight')}`; } }   // L41: a controller doesn't click
+    { const h = this.locked !== false || !this.started || input.device === 'gamepad' || !this.el.hints.hidden || !!this.covered?.();   // L221: it lay over the keys of the backpack, and stood under every window
+      if (this.el.lockHint.hidden !== h) { this.el.lockHint.hidden = h; this.el.lockHint.querySelector('span').textContent = `${keyOf(input.bindings, 'lookLeft')} and ${keyOf(input.bindings, 'lookRight')}`; } }   // L41: a controller doesn't click
     this.el.cross.hidden = !(rig.blend > 0.5 || (aiming && rig.mode === 'third'));
     this.el.cross.classList.toggle('aim', !!aiming);
 
@@ -60128,7 +60139,7 @@ function equipHotkey(i) {
     const ri = RUNES.findIndex((r) => r.id === h.id);
     if (ri < 0) return;
     const rr = RUNES[ri], why = runeBlock(rr, syncKit());
-    if (!runeCharges(rr)) { hud.toast(`You have no ${rr.name} runes.`, 1.4); return; }
+    if (!runeCharges(rr)) { hud.toast(`You have no ${rr.name.replace(/ Rune$/, '')} runes.`, 1.4); return; }
     runes.sel = ri;
     if (why) hud.toast(`${rr.name}: ${why.toLowerCase()}`, 1.4);
     else hud.toast(`${rr.name} ready (${pad ? (padLayout().rune || (padLayout().lbTapRune ? 'tap LB' : 'D-pad ▶')) : keyName((settings.data.bindings.rune || ['KeyG'])[0])})`, 1.1);
@@ -62983,7 +62994,7 @@ warmRuneIcons();
 if (window.__loading) {
   let since = 0, quiet = 0;
   const t = setInterval(() => {
-    if (!hud.started) return;
+    if (!hud.started || comingBack) return;
     const n = window.__loading.left();
     since++; quiet = n ? 0 : quiet + 1;
     if (quiet > 3) { clearInterval(t); hud.loading(null); } else if (since > 3 && !quiet) hud.loading(`Still loading: ${n} ${n === 1 ? 'model' : 'models'} to come`);
@@ -63805,10 +63816,11 @@ function levelNotices() {
   }
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL); if (ONLINE) mark(NEW_RULES);
+    const alone = !ONLINE && !(net && net.on);   // L221: in a game of your own nobody fights or robs you: four of the seven parts were about that
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
-      ...FIGHT_RULES,
-      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own. A wanted player loses everything.`],
-      ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
+      ...(alone ? [] : FIGHT_RULES),
+      ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your equipment and your backpack, which all your classes share. Your highest level counts, whichever class you play. Blessings protect you, and each class needs its own.${alone ? '' : ' A wanted player loses everything.'}`],
+      ...(inv.data.leftTutorial ? [] : [['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`]]),
       ...(RAID_CONFIG.on ? [['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your home on Settler's Isle, once you have one there: goblins after your chest, trolls after your supplies, and worse later. Nothing raids the Home Island.`]] : []),
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
@@ -69203,6 +69215,7 @@ function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showR
 let askEl = null;
 /** L170: something is open that needs the mouse itself, so the game doesn't take it back for turning the camera */
 const mouseBusy = () => menu.open || invUI.open || craftUI.open || !!npcs.talking || !!askEl || !reportEl.hidden;
+hud.covered = mouseBusy;
 input.mouseBusy = mouseBusy;   // F208
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (askEl || !reportEl.hidden)) input.releaseLock(); });   // the browser gave it a moment after a note or a question opened: their buttons need it
 function askFirst(title, text, yes, no, run) {
@@ -75962,6 +75975,7 @@ function frameBody(now) {
     else if (wheel.isOpen && paged && paged.mode === 'dpad' && net && net.on && input.takeUiEdge('pad:Y')) { input.takeEdges(); closeWheel(false); wheelHold = -2; net.padChat(); }
   }
   if (sleepState.on || net && net.blind) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep). M30: or you just arrived, and can't see the place yet
+  if (stillAway()) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }   // L221
   const paused = ONLINE || (net && net.on) ? dt : 0;   // F39: behind the Quest Log and the menu only a game of your own stands still
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
@@ -77096,7 +77110,8 @@ function renderFrame(dt) {
     if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); if (!tride) homeTask += stepWay(homeTask); /* F226: on the turtle's back it sent you back to the pier */ }
     const task = inv.data.leftTutorial ? homeTask : nextStep();
     hud.questSummary(place, safety, task, input.device);
-    hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
+    if (areaKey === 'island') state.areaName = stillAway() ? AREAS[homeArea()].name : place;   // L221: the title said Home Island on the Hunting Island too
+    hud.questButton.hidden = stillAway() || menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
   const alpha = Math.min(1, acc / SIM_DT);
   const cur = ctrl.snapshot();
@@ -77217,6 +77232,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
+  creatures.fitBars(camera.position);
   M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.world = world; viewCull.frame(camera, sun, performance.now(), renderer.domElement.height); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { viewCull.back(); fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
   if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
@@ -77225,6 +77241,7 @@ function renderFrame(dt) {
 // L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while
 let warm = null, warmSaid = false;
 function warmed(P) {
+  if (stillAway()) { warmSaid = true; hud.loading(`Getting ${AREAS[homeArea()].name} ready…`); return false; }
   warm ||= new Warm(renderer, P);
   const ok = warm.step(areaGroup, scene, camera);
   if (!ok && performance.now() - warm.since > 1000) { warmSaid = true; hud.loading(`Getting ${AREAS[areaKey].name} ready… ${Math.round(warm.part * 100)}%`); }
@@ -77287,6 +77304,10 @@ try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThro
 // is no way out of a fight: your health and mana are kept as well
 function homeArea() { const a = inv.data.lastSpot && inv.data.lastSpot.area; return inv.data.leftTutorial ? (a === 'newisland' || a === 'homestead' ? a : 'lootalulu') : 'island'; }   // (Settler's Isle too: closing the game at your own house put you back on Lootalulu)
 let resumed = false;   // the spot below is only written once you're back on it
+// L221: whoever pressed Enter Game at once stood on the empty Home Island until their own island was in (up to 20 seconds), and could walk about there.
+// Until then nothing is drawn, you stand still and it says what is coming
+var comingBack = false;
+const stillAway = () => comingBack && hud.started;
 function saveSpot() {
   if (ONLINE || !resumed || !hud.started || health.dead || tride || seat || voyage || areaLoading) return;
   const at = (inv.data.leftTutorial ? ['lootalulu', 'newisland', !teleported && 'homestead'] : ['island']).includes(areaKey);   // (not Settler's Isle by quick teleport)
@@ -77305,8 +77326,10 @@ function healthBack(L) {
 }
 async function resumeWhereYouWere() {
   const L = inv.data.lastSpot || {}, key = homeArea(), at = L.area === key && Number.isFinite(L.x) ? { x: L.x, y: L.y, z: L.z, facing: L.facing, resume: true } : null;
+  comingBack = key !== areaKey;
   try { if (key === 'island') { await prepareArea(key); if (areaKey !== key) return; } await switchArea(key, at, key === 'island'); }
   finally {
+    comingBack = false;
     if (!healthBack(L)) healthDue = L;
     resumed = true;
   }
