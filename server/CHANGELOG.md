@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.245 (2026-12-30)
+
+- Amounts for the banker as people write them, coins from the chest into started stacks, and a word when a smaller pack sends things to the chest ([1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).
+- With game v0.7.554. The page and the server have to go out together.
+
 ## 0.0.244 (2026-12-30)
 
 - No change to the server's own code. The page in Firefox and Safari's engine ([1500](https://github.com/ChocwitMirk/ChocwitMirk/pull/1500)).
