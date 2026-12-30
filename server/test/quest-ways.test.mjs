@@ -23,5 +23,5 @@ test('the captain\'s old helmet: the corner box leads to the pirates by turtle a
 test('down in a cave the corner box sends you up first, not through the rock', () => {
   const list = [{ name: 'Grizzly Adams', x: 5, z: -165 }, { name: 'Harbourmaster Tobias', x: -84, z: 265 }], task = 'Next: back to Grizzly Adams';
   assert.equal(box({ x: -20, y: -37, z: -110 }, task, list), ', up out of this cave first'); assert.equal(box({ x: -20, y: 5, z: -110 }, task, list), ', Grizzly Adams');
-  assert.equal(box({ x: 29, y: -40, z: 108 }, task, list.slice(1), 'lootalulu'), ' on Kyra, by ship from the harbour, up out of this cave first');
+  assert.equal(box({ x: 29, y: -40, z: 108 }, task, list.slice(1), 'lootalulu'), ' on Kyra, up out of this cave first'); assert.equal(box({ x: 29, y: 40, z: 108 }, task, list.slice(1), 'lootalulu'), ' on Kyra, by ship from the harbour, Harbourmaster Tobias');
 });

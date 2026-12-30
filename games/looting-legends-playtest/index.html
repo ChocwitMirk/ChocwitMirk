@@ -66245,6 +66245,7 @@ function stepWay(task) {
   if (!who) return '';
   // L228: from the tarantulas' floor it said "60 m to the north-east", through the rock
   const way = (p, f = wayThere) => { const text = f(p); return ctrl.pos.y < -5 ? 'up out of this cave first' : text; };   // (asked all the same: the mark on the map is set by it)
+  const bySea = (p) => `by ship from the harbour, ${wayThere(p)}`;
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
@@ -66254,7 +66255,7 @@ function stepWay(task) {
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${way(to)}` : `, ${way(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
-  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${way(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${way(back)}` : '';
+  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, ${way(ship, bySea)}` : back ? ` on Lootalulu, ${way(back, bySea)}` : '';
 }
 /** L227: the box only says "on Kyra" while you are on Lootalulu, or the other way round: then the mark stands by the ship */
 function shipPin(task) {
