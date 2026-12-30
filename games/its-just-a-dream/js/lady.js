@@ -38,10 +38,10 @@ function dressed(kind, i, col) {
   const key = kind + i + ':' + col; if (lady.made[key]) return lady.made[key]; const [p, n, uv, ix] = lady.at[kind], g = new THREE.BufferGeometry(), C = new Float32Array(lady.n * 3).fill(1), t = new THREE.Color(), tone = [null];
   const cd = col ?? CARD[i % CARD.length]; tone[1] = [1, 1, 1]; if (cd != null) { t.set(cd); const m = Math.max(t.r, t.g, t.b), f = (col != null ? 1.35 : 1.12) / m, wash = col != null ? .10 : .34; tone[1] = [t.r, t.g, t.b].map(q => q * f * (1 - wash) + wash * .95); } t.set(LEGS[i % LEGS.length]); tone[2] = [t.r, t.g, t.b]; tone[3] = HAIR[i % HAIR.length];
   for (let k = 0; k < lady.n; k++) { const q = tone[lady.part[k]]; if (q) C.set(q, k * 3); }
-  g.setAttribute('position', p); g.setAttribute('normal', n); g.setAttribute('uv', uv); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(ix); return lady.made[key] = g;
+  g.setAttribute('position', p); g.setAttribute('normal', n); g.setAttribute('uv', uv); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(ix); if (kind === 'head') { const h = new Float32Array(lady.n); for (let k = 0; k < lady.n; k++) h[k] = lady.part[k] === 3 ? 1 : 0; g.setAttribute('aHair', new THREE.BufferAttribute(h, 1)); } return lady.made[key] = g;
 }
 const uni = () => { const u = dynUniforms(); u.uLD = { value: V3(.2, .9, .4) }; return u; };
-function mesh(kind, o, u, rot) { const m = new THREE.Mesh(dressed(kind, o.i || 0, kind === 'body' ? o.col : undefined), dreamMat({ map: lady.d.map, normalMap: lady.d.nrm, roughness: .74 }, { dyn: u, lit: true, rot })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
+function mesh(kind, o, u, rot) { const hair = kind === 'head'; const m = new THREE.Mesh(dressed(kind, o.i || 0, kind === 'body' ? o.col : undefined), dreamMat({ map: lady.d.map, normalMap: lady.d.nrm, roughness: .74 }, { dyn: u, lit: true, rot, hair })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
 // everything below the neck, for a chair at 0,0 facing +z
 export function body(o = {}) { if (!lady.d) return null; const g = new THREE.Group(), u = uni(); g.add(mesh('body', o, u)); g.userData.u = u; return g; }
 // the head, turning about the neck. It takes the place of a drawn one, so anything it wears is added by the caller

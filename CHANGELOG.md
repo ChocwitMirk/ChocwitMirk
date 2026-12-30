@@ -1,3 +1,13 @@
+## 2026-12-30 10:41 ET · Claude · It's Just a Dream: a nurse you can almost see through
+- **The night nurse** is very slightly see-through.
+- **Ring Around the Rosie** is now said by Nana's voice, from the author's own recording, and the dolls follow her.
+- **Picture:** polished floors that reflect what stands on them (not on phones), a sharper picture, curls in the ladies' hair, finer cloth, soft light on the edges of people.
+- **Fixed:** the fall down the night hall was too dark to see. The nurse picks a clearer way when she drags you.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending, every transition by itself, the developer menu. Not tested: speed on a real graphics card, a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `0496124a`. Branch `claude/dream-ghost-nurse`.
+
 ## 2026-12-30 10:30 ET · Tim · Looting Legends v0.7.561, server 0.0.252: your game as a file
 By Levi's Claude, put together by Tim. No rules, numbers or prices changed. **Tim's last release:** the next lead starts at [HANDOVER.md](HANDOVER.md).
 - **Playing alone: "Save to a file" and "Load from a file"**, under Access Account on the title screen, and on the Asleep screen. So a game can move to another computer. Loading first shows who is in the file and who is here now, and keeps the last three games it took the place of under "Earlier games". A damaged or foreign file is refused, and nothing changes. Online nothing changes (L267, [1536](https://github.com/ChocwitMirk/ChocwitMirk/pull/1536)).

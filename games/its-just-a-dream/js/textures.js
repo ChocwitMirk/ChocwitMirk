@@ -119,7 +119,7 @@ export function wood() {
 }
 export function cloth() {
   const S = 256, c = canvas(S), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); const B = fbm('b', 8);
-  return weather(c, (r, g, b, u, v, i) => { const k = .5 + .25 * Math.sin(u * 400) + .25 * Math.sin(v * 400), q = .8 + .15 * k + (B[i] - .5) * .25; return [255 * q, 255 * q, 255 * q, 255 * k]; });
+  return weather(c, (r, g, b, u, v, i) => { const k = .5 + .07 * Math.sin(u * 201.062) + .07 * Math.sin(v * 201.062) + (B[i] - .5) * .5, q = .8 + .15 * k + (B[i] - .5) * .25; return [255 * q, 255 * q, 255 * q, 255 * k]; });
 }
 export function paint(decay) {
   const S = 512, c = canvas(S), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); return weather(c, rot(decay * .8, false));

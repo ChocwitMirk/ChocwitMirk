@@ -19,7 +19,7 @@ export const LOOK = [
 LOOK[32] = LOOK[30] = { ...LOOK[0], sky: [1.6, 1.7, 1.5] }; for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
 
 export function materials(style, L) {
-  T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', bath: '#fbf7ec', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = T.cloth(), pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
+  T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', bath: '#fbf7ec', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = (c => { for (const k of ['map', 'bump']) if (c[k]) { c[k].wrapS = c[k].wrapT = THREE.RepeatWrapping; c[k].repeat.set(3, 3); } return c; })(T.cloth()), /* threads, not waffles */ pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
   // the author's woods; Christmas keeps its snow
   const woods = (k, o) => [{ map: P.views[k]?.userData.k ? P.views[k] : T.outside(o), roughness: 1, side: THREE.DoubleSide }, { view: P.views[k]?.userData.k || 0, mist: { day: [.30, .36, .27], dusk: [.42, .20, .09], night: [.016, .034, .052] }[o], glow: { day: 2.0, snow: 2.0, dusk: 1.7 }[o] || (P.views[k] ? 2.4 : .9) }];
   const D = L.decay, d = THREE.DoubleSide, bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#999'); gr.addColorStop(1, '#000'); bx.fillStyle = gr; bx.fillRect(0, 0, 64, 64);

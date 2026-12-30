@@ -80,13 +80,15 @@ export function resident(b, o = {}) {
   b.add('cloth', f2(g, blanket, (c, x, y, z) => { if ((Math.floor(x * 12 + 50) + Math.floor(z * 12 + 50)) % 2) c.multiplyScalar(.72); }), [0, .56, .1]);
 }
 // moving things carry their own light values
-export function dyn(mats, fill) { const b = new Batch(), u = dynUniforms(), g = new THREE.Group(); fill(b); for (const k in b.lists) { const m = new THREE.Mesh(b.merged(k), mats(k, u)); m.castShadow = k !== 'blob'; g.add(m); } g.userData.u = u; return g; }
+export function dyn(mats, fill) { const b = new Batch(), u = dynUniforms(), g = new THREE.Group(); fill(b); for (const k in b.lists) { const m = new THREE.Mesh(b.merged(k), mats(k, u)); m.castShadow = k !== 'blob'; m.userData.k = k; g.add(m); } g.userData.u = u; return g; }
 export const residentBody = o => ladyBody(o);
 export function residentHead(mats, o = {}) {
   const real = headOf(o); if (real) { if (o.plate !== undefined) { const m = dyn(mats, b => { b.add('pic', plate(o.plate, .135), [0, .095, .150]); b.add('cloth', tor(.121, .0025, 5, 36), [0, .10, .005], [Math.PI / 2, 0, 0], [1, 1.16, 1], 0x9c4a3a); }); for (const c of m.children) for (const k of ['uDL', 'uDD']) m.userData.u[k].value = real.userData.u[k].value; real.add(m); } return real; }
   return dyn(mats, b => { b.add('skin', head(o), [0, .1, .02]); const w = [0xd8d4cf, 0xb9b3ab, 0xe6e1d6][(o.i || 0) % 3]; b.push([0, .115, .015], [0, 0, 0], 1); perm(b, w, 80); b.pop(); for (const s of [-1, 1]) b.add('skin', sph(.022), [s * .076, .1, .012], undefined, [.45, 1.2, .8], 0xcfa58b); if (o.plate !== undefined) { b.add('pic', plate(o.plate, .135), [0, .1, .125]); b.add('cloth', tor(.1, .0025, 5, 30), [0, .105, .02], [Math.PI / 2, 0, 0], [.95, 1.1, 1], 0x9c4a3a); } });
 }
 // ---------- the night nurse ----------
+// she is not quite all there. First the depth of her, unseen, then her once over it, so you see the hall through her and never her own insides
+function haunt(root, mats) { const L = []; root.traverse(o => { if (o.isMesh && o.userData.k && o.userData.k !== 'blob') L.push(o); }); for (const o of L) { const q = mats(o.userData.k, o.parent.userData.u), d = new THREE.Mesh(o.geometry, q); q.colorWrite = false; q.transparent = true; d.renderOrder = 5; d.castShadow = false; const m = o.material; m.defines.D_GHOST = 1; m.transparent = true; m.needsUpdate = true; o.renderOrder = 6; o.parent.add(d); } }
 export function nurse(mats) {
   const root = new THREE.Group(), us = [], part = (fill, p, parent = root) => { const g = dyn(mats, fill); g.position.set(...p); parent.add(g); us.push(g.userData.u); return g; };
   const white = 0xcfcabb, st = (c, x, y, z) => { const n = Math.sin(x * 23 + y * 9) * Math.sin(y * 17 - z * 13) * .5 + .5; c.multiplyScalar(.82 + .18 * n); if (y < .95) c.lerp(new THREE.Color(0x4a1d14), Math.min(.85, Math.max(0, (.95 - y) * 1.1 * (.35 + n)))); if (z > .1 && Math.hypot(x - .03, (y - 1.35) * .7) < .1 + n * .07) c.lerp(new THREE.Color(0x5a130d), .8); };
@@ -112,7 +114,7 @@ export function nurse(mats) {
   root.pose = (r, t = 0) => { // r: 0 waiting, 1 reaching
     for (const a of arms) { a.up.rotation.x = -r * 1.5 + Math.sin(t * 1.3 + a.s) * .02 - (a.s > 0 ? .06 : 0); a.up.rotation.z = a.s * (.1 + r * .12); a.lo.rotation.x = -.12 - r * .12; }
     neck.rotation.x = .32 + r * .25; hd.rotation.x = -.05 - r * .2; hd.rotation.z = .22 * Math.sin(t * .4 + 2);
-  }; root.pose(0); return root;
+  }; root.pose(0); haunt(root, mats); return root;
 }
 // Nana, put back together
 export function nana(mats, { parts = true, knit = false } = {}) {
