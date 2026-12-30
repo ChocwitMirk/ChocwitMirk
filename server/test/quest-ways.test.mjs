@@ -25,3 +25,22 @@ test('down in a cave the corner box sends you up first, not through the rock', (
   assert.equal(box({ x: -20, y: -37, z: -110 }, task, list), ', up out of this cave first'); assert.equal(box({ x: -20, y: 5, z: -110 }, task, list), ', Grizzly Adams');
   assert.equal(box({ x: 29, y: -40, z: 108 }, task, list.slice(1), 'lootalulu'), ' on Kyra, up out of this cave first'); assert.equal(box({ x: 29, y: 40, z: 108 }, task, list.slice(1), 'lootalulu'), ' on Kyra, by ship from the harbour, Harbourmaster Tobias');
 });
+
+test('L241: past the stairs of the dragons\' cave you come out under its mouth too, and nobody who comes down is thrown out again', async () => {
+  const W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
+  const code = page.slice(page.indexOf('function updateCaveWays() {'), page.indexOf('\n}\n', page.indexOf('function updateCaveWays() {')) + 2);
+  const step = (w, pos, under) => { const went = []; new Function('caveWays', 'ctrl', 'health', 'warnDeadly', 'wayOpen', 'swapWayModel', 'world', 'travelWay', `${code}; updateCaveWays();`)([w], { pos }, {}, () => {}, () => false, () => {}, { isUnder: () => under }, (q, down) => went.push(down)); return went; };
+  let far = 0;
+  for (const key of ['newisland', 'lootalulu']) for (const { a, b, link } of W.get(key).meta.caveWays) {
+    if (a[3] !== 410 || !b) continue;
+    const w = { a: { x: a[0], z: a[1], y: a[2] }, b: { x: b[0], z: b[1], y: b[2], id: 1384, yaw: 0 }, def: { way: 'walk' }, cool: 0 }, under = { x: a[0], y: a[2] - 3, z: a[1] };
+    const goesOn = Math.hypot(a[0] - b[0], a[1] - b[1]) > 8; far += goesOn;
+    assert.equal(step(w, under, true).length, goesOn ? 1 : 0, link); assert.deepEqual(step(w, under, false), [], 'on the hill outside');
+    for (let k = 0; k < 8; k++) assert.deepEqual(step(w, { x: b[0] + Math.sin(k) * 2.5, y: b[2] + 0.4, z: b[1] + Math.cos(k) * 2.5 }, true), [], `${link}: at the foot of the stairs`);
+  }
+  assert.ok(far >= 8);
+  const L = A.meta.caveWays.find((c) => c.link === 'ni-dragon-lair'), end = { x: -362.6, y: 19, z: 190.3 }, out = { x: -356.7, y: 21.9, z: 190 };   // where three players stood, and where they come out
+  assert.deepEqual(step({ a: { x: L.a[0], z: L.a[1], y: L.a[2] }, b: { x: L.b[0], z: L.b[1], y: L.b[2], id: 1384, yaw: 0 }, def: { way: 'walk' }, cool: 0 }, end, true), [false]);
+  assert.ok(W.way('newisland', end, out), 'the server lets you'); assert.ok(!W.way('newisland', out, end), 'up only');
+  assert.ok(!W.way('newisland', { x: -395, y: 1, z: 189 }, out), 'not from among the dragon lords');
+});
