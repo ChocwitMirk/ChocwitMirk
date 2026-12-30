@@ -15,6 +15,7 @@ import { wantsKind } from '../src/quests.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
 const { MAP_PLACES } = game['app/data/npcs.js'], { expForLevel } = game['app/game/inventory.js'], H = game['app/game/town-hunts.js'];
+const EARLY = { rotworms: { s: 2, k: {} }, desert: { s: 2, k: {} } };   // P13's two, long paid
 const ANHUR = 'Anhur the Sentinel', S = H.TOWN_HUNTS.scarabs, page = fs.readFileSync(GAME_PAGE, 'utf8');
 
 function server(t) {
@@ -72,7 +73,7 @@ test('a friend\'s kill counts, and another trainer knows nothing of it', (t) => 
 });
 
 test('the Quest Log and the corner box lead there', () => {
-  const PAID = { turtles: { s: 2, k: {} } }, inv = { level: 39, data: { townHunts: PAID }, L: {} }, row = () => H.huntRows(inv)[0]?.[1];
+  const PAID = { ...EARLY, turtles: { s: 2, k: {} } }, inv = { level: 39, data: { townHunts: PAID }, L: {} }, row = () => H.huntRows(inv)[0]?.[1];
   assert.equal(row(), undefined); assert.equal(H.huntStep(inv), null);
   inv.level = 40; assert.match(row(), /^Anhur the Sentinel, the trainer in the pyramid bazaar on Kyra, has a hunt for you. Ask about the scarabs/); assert.equal(H.huntStep(inv), 'Next: a hunt from Anhur the Sentinel'); assert.equal(H.huntStep(inv, 'newisland'), null, 'not before you took it');
   inv.level = 39; inv.data.townHunts = { ...PAID, scarabs: { s: 1, k: { Scarab: 12 } } }; assert.match(row(), /scarabs 12\/50, ancient scarabs 0\/3/); assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · scarabs 12/50'); assert.equal(H.huntStep(inv), 'Next: slay the scarabs on Kyra');
@@ -135,11 +136,11 @@ test('the corner box leads to the hole, and to Kadir from Kyra', () => {
 });
 
 test('the Quest Log names the next hunt before you may take it, one at a time', () => {
-  const inv = { level: 36, data: { townHunts: { turtles: { s: 2, k: {} } } }, L: {} }, names = () => H.huntRows(inv, true).map((r) => r[0]);
+  const inv = { level: 36, data: { townHunts: { ...EARLY, turtles: { s: 2, k: {} } } }, L: {} }, names = () => H.huntRows(inv, true).map((r) => r[0]);
   assert.deepEqual(H.huntRows(inv), [], 'not for somebody who is still at the first missions'); assert.deepEqual(names(), ["The Scarabs' Tomb"]); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 40 \(now 36\), then ask Anhur the Sentinel, .*about the scarabs\.$/);
   inv.level = 40; assert.deepEqual(names(), ["The Scarabs' Tomb", 'The Pirate Ship']); assert.match(H.huntRows(inv, true)[0][1], /has a hunt for you/); assert.equal(H.huntAhead(inv).lvl, 45);
   // Anhur's second one only once his first is paid
-  inv.level = 46; inv.data.townHunts = { turtles: { s: 2 }, ship: { s: 2 }, graveyard: { s: 2 } }; assert.equal(H.huntAhead(inv), null); inv.data.townHunts.scarabs = { s: 2 }; assert.equal(H.huntAhead(inv), H.TOWN_HUNTS.kings);
+  inv.level = 46; inv.data.townHunts = { ...EARLY, turtles: { s: 2 }, ship: { s: 2 }, graveyard: { s: 2 } }; assert.equal(H.huntAhead(inv), null); inv.data.townHunts.scarabs = { s: 2 }; assert.equal(H.huntAhead(inv), H.TOWN_HUNTS.kings);
   inv.level = 60; assert.equal(H.huntAhead(inv), null);
 });
 
@@ -194,7 +195,7 @@ test('F226: with the hunt done the corner box leads home by turtle and boat, not
 
 test('F225: from level 20 the corner box offers the turtles instead of "reach level 25"', () => {
   assert.match(page, /const reach = \(n\) => lv < n && \(hunt \|\| townHuntStep\(inv\) \|\|/);
-  const inv = { level: 19, data: {}, L: {} }; assert.equal(H.huntStep(inv), null); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 20 \(now 19\), then ask First Mate Gully, in Kyra's harbour, about the turtles\.$/);
+  const inv = { level: 19, data: { townHunts: { ...EARLY } }, L: {} }; assert.equal(H.huntStep(inv), null); assert.match(H.huntRows(inv, true)[0][1], /^Reach level 20 \(now 19\), then ask First Mate Gully, in Kyra's harbour, about the turtles\.$/);
   inv.level = 20; assert.equal(H.huntStep(inv), 'Next: a hunt from First Mate Gully'); inv.data.townHunts = { turtles: { s: 1, k: {} } }; assert.equal(H.huntStep(inv, 'newisland'), 'Hunt · tortoises 0/20'); assert.equal(H.huntStep(inv), 'Next: thin out the turtles off Kyra');
 });
 
@@ -208,4 +209,55 @@ test('L194: the server knows which creatures a player still needs, and asking co
   set((inv) => { inv.data.kitno = { m: 1, active: true, count: { wolf: 9 } }; }); assert.ok(wants('Wolf')); assert.equal(a.inv.data.kitno.count.wolf, 9);
   set((inv) => { inv.data.kitno.active = false; inv.data.oldHelmet = { s: 1, k: {} }; inv.L.quests = { addons: { done: [], on: ':helmet', n: 9 } }; }); assert.equal(wants('Wolf'), false);
   assert.ok(wants('Pirate Marauder') && wants('Orc')); assert.equal(a.inv.L.quests.addons.n, 9); assert.deepEqual(a.inv.data.oldHelmet.k, {});
+});
+
+test('P13: Anhur sends you to the rotworm cave from level 16, Kadir clears the desert road from 18, and each pays once', (t) => {
+  const { ctx, player } = server(t), KADIR = 'Kadir the Blade';
+  for (const [id, who, area, word, lvl, kills, gold, exp, want, paid] of [
+    ['rotworms', ANHUR, 'newisland', 'rotworms', 16, [['Rotworm', 30]], 350, 3500, /Kill 30 of them before my towers sink\. Will you go\?/, /my towers stand/],
+    ['desert', KADIR, 'lootalulu', 'desert', 18, [['Scorpion', 15], ['Hyaena', 15]], 450, 4500, /Kill 15 of each\. Will you go\?/, /first caravan/]]) {
+    const a = player(`Tess ${word}`, lvl - 1), at = npcsIn(ctx, area).get(who), other = area === 'lootalulu' ? 'newisland' : 'lootalulu', notes = () => a.got.filter((m) => m.t === 'sys').map((m) => m.text);
+    const ask = (w = word) => { a.goTo(area, at); a.to(who, { say: 'hi', open: true }); return a.to(who, w); }, k = () => a.saved().townHunts[id].k;
+    assert.match(ask(), new RegExp(`Come back at level ${lvl}`)); a.to(who, 'yes'); assert.equal(a.inv.data.townHunts, undefined, 'a yes takes nothing');
+    change(ctx, [a], () => { a.inv.L.exp = expForLevel(lvl); a.inv.changed(); });
+    assert.match(ask(), want); assert.match(a.to(who, 'no'), /\w/); assert.equal(a.inv.data.townHunts, undefined, 'nor does a no');
+    ask(); assert.equal(a.to(who, 'yes'), H.TOWN_HUNTS[id].way, 'the whole way, not cut off'); assert.deepEqual(a.saved().townHunts, { [id]: { s: 1, k: {} } });
+    for (const [name] of kills) { assert.ok(wantsKind(ctx, a, name)); a.area = other; a.kill(name); a.area = area; } assert.deepEqual(k(), {}, 'only on its own island');
+    for (const [name, n] of kills) a.kill(name, n - 1); assert.match(ask(), /^Not yet\. So far: /);
+    a.got.length = 0; for (const [name] of kills) a.kill(name, 2); assert.equal(notes().at(-1), `That was the last one. Tell ${who}!`); assert.deepEqual(k(), Object.fromEntries(kills), 'no more than asked for');
+    const g = a.inv.gold, e = a.inv.L.exp; assert.match(ask(), paid); assert.deepEqual([a.inv.gold - g, a.inv.L.exp - e], [gold, exp]); assert.equal(a.saved().townHunts[id].s, 2);
+    assert.match(ask(), /as often as you like/); assert.equal(a.inv.L.exp - e, exp, 'once'); assert.match(ask('training'), /Stand at a station/, 'and still a trainer');
+  }
+});
+
+test('P13: whoever never did the early two gets the later ones at once, and "hunt" means the one that is next', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 50), KADIR = 'Kadir the Blade', ask = (who, w) => { const area = who === ANHUR ? 'newisland' : 'lootalulu'; a.goTo(area, npcsIn(ctx, area).get(who)); a.to(who, { say: 'hi', open: true }); return a.to(who, w); };
+  assert.match(ask(ANHUR, 'scarabs'), /Slay 50 scarabs/); assert.match(ask(KADIR, 'graveyard'), /20 skeletons and 10 zombies/); assert.match(ask(ANHUR, 'hunt'), /Kill 30 of them/); assert.match(ask(KADIR, 'hunt'), /Kill 15 of each/);
+  assert.ok(a.last.choices.includes('desert') && !a.last.choices.includes('hunt'), 'no button that says the same twice');
+  a.to(KADIR, 'yes'); assert.deepEqual(a.saved().townHunts, { desert: { s: 1, k: {} } });
+  const set = (h) => change(ctx, [a], () => { a.inv.data.townHunts = h; a.inv.changed(); });
+  set({ ...EARLY }); assert.match(ask(ANHUR, 'hunt'), /Slay 50 scarabs/); a.to(ANHUR, 'yes'); assert.equal(a.saved().townHunts.scarabs.s, 1); assert.match(ask(KADIR, 'hunt'), /20 skeletons/);
+  set({ scarabs: { s: 1, k: { Scarab: 50, 'Ancient Scarab': 3 } }, rotworms: { s: 1, k: {} } }); assert.match(ask(ANHUR, 'hunt'), /The kings sleep again/, 'the reward first'); assert.match(ask(ANHUR, 'hunt'), /^Not yet\. So far: rotworms 0\/30/);
+  set({ ...EARLY, scarabs: { s: 2, k: {} }, kings: { s: 2, k: {} } }); assert.match(ask(ANHUR, 'hunt'), /The kings sleep, and so do I/);
+});
+
+test('P13: the corner box offers them from 16 and 18 until 25, and never before what comes later', () => {
+  const step = (level, townHunts = {}) => H.huntStep({ level, data: { townHunts }, L: {} }), paid = { s: 2, k: {} };
+  assert.equal(step(15), null); assert.equal(step(16), 'Next: a hunt from Anhur the Sentinel'); assert.equal(step(17, { rotworms: paid }), null); assert.equal(step(18, { rotworms: paid }), 'Next: a hunt from Kadir the Blade');
+  assert.equal(step(20), 'Next: a hunt from First Mate Gully'); assert.equal(step(24, { turtles: paid }), 'Next: a hunt from Anhur the Sentinel'); assert.equal(step(25, { turtles: paid }), null); assert.equal(step(40, { turtles: paid, scarabs: paid }), null);
+  assert.equal(step(30, { turtles: paid, desert: { s: 1, k: {} } }), 'Next: clear the desert road on Lootalulu', 'one you have taken stays');
+  const rows = H.huntRows({ level: 30, data: { townHunts: { turtles: paid } }, L: {} }).map((r) => r[0]); assert.deepEqual(rows, ['The Rotworm Cave', 'The Desert Road'], 'and the Quest Log still has them');
+  assert.equal(H.huntAhead({ level: 12, data: {}, L: {} }), H.TOWN_HUNTS.rotworms);
+});
+
+test('P13: the box leads round the north to the rotworm cave and back, wide of every dragon, and straight to the desert', () => {
+  const code = page.slice(page.indexOf('function townHuntWay() {'), page.indexOf('function mainlandStep() {')), A = world.get('newisland'), Q = H.TOWN_HUNTS.rotworms, who = { name: ANHUR, x: -252, z: -17 };
+  const box = (areaKey, id, task, x, z, y = 5) => new Function('inv', 'areaKey', 'ctrl', 'wayTo', 'wayThere', 'townHuntPlace', 'npcs', 'TRAINERS', `${code}; return stepWay(${JSON.stringify(task)});`)({ data: { townHunts: { [id]: { s: 1, k: {} } } } }, areaKey, { pos: { x, y, z } }, (p) => `${p.x},${p.z}`, (p) => `${p.x},${p.z}`, H.huntPlace, { list: [who] }, []);
+  const dragons = game['app/game/map-spawns.js'].mapSpawnList({ areaKey: 'newisland', ...A }).filter((s) => /Dragon/.test(s.type)); assert.ok(dragons.length >= 3);
+  const go = (from, task, to) => { const names = []; let p = from; for (let i = 0; i < 6; i++) { const m = box('newisland', 'rotworms', task, p.x, p.z).match(/(-?[\d.]+),(-?[\d.]+)$/); assert.ok(m, `${p.x}, ${p.z}`); const q = { x: +m[1], z: +m[2] }; names.push(`${q.x},${q.z}`);
+    const L = Math.hypot(q.x - p.x, q.z - p.z); for (let d = 0; d <= L; d += 2) for (const s of dragons) assert.ok(Math.hypot(p.x + (q.x - p.x) * d / L - s.pos[0], p.z + (q.z - p.z) * d / L - s.pos[2]) > 60, `a dragon ${s.pos}`);
+    p = q; if (Math.hypot(p.x - to.x, p.z - to.z) < 1) return names; } assert.fail(names.join(' ')); };
+  assert.deepEqual(go(who, 'Hunt · rotworms 0/30', Q), ['-214,-196', '-510,-232', '-545.7,140.6']); assert.deepEqual(go({ x: -546, z: 142 }, `Next: back to ${ANHUR}`, who), ['-510,-232', '-214,-196', '-252,-17']);
+  assert.equal(go({ x: 62, z: 237 }, 'Hunt · rotworms 0/30', Q)[0], '-226,-22', 'from the harbour by the bazaar'); assert.equal(box('newisland', 'rotworms', 'Hunt · rotworms 0/30', -540, 120, -7), '', 'in the cave');
+  assert.equal(box('lootalulu', 'desert', 'Hunt · scorpions 0/15', 405, 95), ' · 262,135'); assert.equal(box('lootalulu', 'desert', 'Hunt · scorpions 0/15', 270, 112), '', 'there');
 });

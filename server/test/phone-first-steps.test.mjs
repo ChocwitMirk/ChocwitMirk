@@ -9,12 +9,12 @@ const page = readFileSync(GAME_PAGE, 'utf8');
 const from = page.indexOf('  toNewWords() {'), Talk = vm.runInNewContext(`(class { ${page.slice(from, page.indexOf('\n  }\n', from) + 4)} })`);
 
 /** a talk window with lines this high, in a box this high, as the browser would scroll it */
-function talk(lines, box, touch) {
+function talk(lines, box, touch, onPad) {
   const set = new Set(), log = { clientHeight: box, scrollHeight: lines.reduce((s, l) => s + l[1], 18), top: 0,
     get scrollTop() { return this.top; }, set scrollTop(v) { this.top = Math.max(0, Math.min(v, this.scrollHeight - box)); },
     getBoundingClientRect: () => ({ top: 100 }), classList: { toggle: (c, on) => (on ? set.add(c) : set.delete(c)) } };
   let y = 9; log.children = lines.map(([who, high]) => { const at = y; y += high; return { classList: { contains: (c) => c === who }, getBoundingClientRect: () => ({ top: 100 + at - log.top }) }; });
-  const t = new Talk(); t.el = { querySelector: () => log, ownerDocument: { body: { classList: { contains: () => touch } } } };
+  const t = new Talk(); t.onPad = onPad; t.el = { querySelector: () => log, ownerDocument: { body: { classList: { contains: () => touch } } } };
   t.toNewWords(); return { log, more: () => set.has('more') };
 }
 
@@ -28,7 +28,8 @@ test('a long answer on a phone starts at its first word, and shows that it goes 
 test('a short answer stands at the end as before, and so does every answer beside a keyboard', () => {
   const short = talk([['them', 200], ['me', 20], ['them', 40]], 150, true);
   assert.equal(short.log.top, 128); assert.equal(short.more(), false);
-  assert.equal(talk([['me', 20], ['them', 250]], 150, false).log.top, 138);
+  assert.equal(talk([['me', 20], ['them', 250]], 150, false).log.top, 138); assert.equal(talk([['me', 20], ['them', 250]], 150, false, () => false).log.top, 138);
+  assert.equal(talk([['me', 20], ['them', 250]], 150, false, () => true).log.top, 20, 'L232: with a controller as on a phone');
 });
 
 test('things tell which button to hold by the name it has on the screen', () => {

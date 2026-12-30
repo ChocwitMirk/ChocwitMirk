@@ -29,6 +29,8 @@ export const HUNTS = [
   ['Grizzly: wyrms', 55, [[['Wyrm'], 10, at('newisland', 251, -179, 50)]]],
   ['Grizzly: dragons', 60, [[['Dragon'], 5, at('newisland', -415, 180, 110)], [['Dragon Lord'], 3, at('newisland', -410, 186, 40, 0)]]],
   ['Grizzly: demon', 60, [[['Demon'], 1, at('lootalulu', 216, -278, 30)]]],
+  ['The Rotworm Cave', 16, [[['Rotworm'], 30, at('newisland', -534, 117, 70, -6)]]],
+  ['The Desert Road', 18, [[['Scorpion'], 15, DESERT], [['Hyaena'], 15, DESERT]]],
   ['Turtle Trouble', 20, [[['Tortoise', 'Thornback Tortoise'], 20, TURTLES], [['Toad'], 10, TURTLES]]],
   ['The Captain\'s Old Helmet', 30, [[['Pirate Marauder'], 15, BEACH], [['Pirate Cutthroat'], 10, BEACH]]],
   ['The Scarabs\' Tomb', 40, [[['Scarab'], 50, TOMB], [['Ancient Scarab'], 3, TOMB]]],
