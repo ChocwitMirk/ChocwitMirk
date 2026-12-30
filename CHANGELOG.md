@@ -3,7 +3,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **Sound:** big fights no longer crackle. Crafting and supply drops are as loud as any other item you get, a tenth level has one sound instead of two, and the volume sliders can be read on an upright phone. The slider for spells is called "Sound effects", because it turns down blows, coins and notices too (L235, [1488](https://github.com/ChocwitMirk/ChocwitMirk/pull/1488)).
 - **Settler's Isle, online:** what is left of a camp goes when the camp is cleared for you and your friends (L234, [1489](https://github.com/ChocwitMirk/ChocwitMirk/pull/1489)).
 - **Settler's Isle, everywhere:** Gully, Old Hester, the Quest Log and the corner box say in time that the field needs a hoe and seeds from Farmer John on Lootalulu, and where the field is (L234, [1489](https://github.com/ChocwitMirk/ChocwitMirk/pull/1489)).
-- Checked: @@CHECKED@@
+- Checked: 1544 of 1544 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, nobody listened, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `daa61d55`. Branch `claude/looting-legends-v0.7.551`.
 
