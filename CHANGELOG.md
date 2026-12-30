@@ -1,3 +1,12 @@
+## 2026-12-29 23:22 ET · Tim · Looting Legends v0.7.548, server 0.0.239: easier on an iPad
+By Levi's Claude, put together by Tim. Looks and buttons only (L229, [1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).
+- **On an iPad** "Tap to chat" and the last lines of the chat no longer lie under the thumb that walks. The row of building pieces is wider, and its hint no longer lies over "Talk to" and "Open".
+- **The clothes window** stands beside the backpack instead of over it, on computers too, and its colors and buttons are bigger, on phones too.
+- **After dying**, who killed you stands below "You died", not across it.
+- Checked: 1504 of 1504 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real iPad or phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `fa724ee4`. Branch `claude/looting-legends-v0.7.548`.
+
 ## 2026-12-29 22:39 ET · Tim · Looting Legends v0.7.547, server 0.0.238: the next step stands on the map
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **A gold mark on the map**, small and big, where the corner box sends you; at the edge with a tip if the place is off the map (L227, [1472](https://github.com/ChocwitMirk/ChocwitMirk/pull/1472)).
