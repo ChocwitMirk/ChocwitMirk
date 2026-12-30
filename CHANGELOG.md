@@ -1,3 +1,13 @@
+## 2026-12-29 21:29 ET · Tim · Looting Legends v0.7.545, server 0.0.236: whole heads on the wall, and less memory
+By Levi's Claude, put together by Tim. Looks and memory only.
+- **Wall trophies:** eight of the thirteen looked wrong. The Dragon and the Wyrm show their whole head instead of a snout, the Demon looks at you, Goblin, Orc and Minotaur fill their plaques, Wyrm and Tarantula hang on lighter wood, and the gold Giant spider looks like gold. Those on a wall already look right by themselves (L222, [1462](https://github.com/ChocwitMirk/ChocwitMirk/pull/1462)).
+- **Memory:** all dressed figures share one body: 75 MB less on a computer after 45 minutes, 37 MB less at phone size. A page left open for about three hours didn't get slower (L213, [1455](https://github.com/ChocwitMirk/ChocwitMirk/pull/1455)).
+- Tests: three no longer fail by chance (L220, [1467](https://github.com/ChocwitMirk/ChocwitMirk/pull/1467)).
+- For the friends, a draft: `server/handoff/whats-new-since-christmas.md` (F232, Tim).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `97a4220e`. Branch `claude/looting-legends-v0.7.545`.
+
 ## 2026-12-29 20:45 ET · Tim · Looting Legends v0.7.544, server 0.0.235: the way to the captain's helmet, and a word about parties
 By Levi's Claude, put together by Tim.
 - **The corner box** names the captain's helmet: from level 26 it says "reach level 30", and from 30 it sends you to First Mate Gully. Before, it went past this quest to level 35 (L209, [1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
