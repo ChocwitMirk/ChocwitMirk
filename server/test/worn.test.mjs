@@ -129,7 +129,8 @@ test('ice, pictures, a string and what is hidden stay as they are', () => {
 });
 
 // L84: things on the ground
-test('things that lie still are drawn together, and by themselves as soon as they move, are hidden or are picked up', () => {
+test('things that lie still are drawn together, and by themselves as soon as they move, are hidden or are picked up', (t) => {
+  t.mock.method(performance, 'now', () => 1);      // L220: a frame lays things for 8 ms and leaves the rest to the next (L116, tested below). On a busy computer four took longer
   const scene = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xffc040, metalness: 0.8, roughness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: 0xc02020 });
   const heap = () => { const g = new THREE.Group(); g.userData.flat = true; for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 9), i % 3 ? gold : red); m.position.set(i * 0.02, i * 0.005, 0); m.rotation.y = i; g.add(m); } return g; };
   const carry = new Carry({ scene, artFor: heap }); carry.save = () => {};
