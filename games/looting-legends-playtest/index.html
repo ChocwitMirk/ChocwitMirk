@@ -111,6 +111,90 @@
   window.addEventListener('beforeunload', function (e) { again(); if (waits.size) { e.preventDefault(); e.returnValue = ''; } });      // the browser asks before the tab closes
   window.addEventListener('storage', function (e) { if (e.key === KEY && e.newValue) mine(); });
   window.addEventListener('pageshow', mine);      // back from the browser's memory, where it heard nothing
+  // L267: the disk itself, for the saves in a file below. read(): what this tab would save, with what is still waiting for room. swap({ name: text, or null
+  // to take it away }): all of it or nothing, and from then on this page writes nothing more, so that its own game doesn't come back on top while it closes
+  window.__LL_DISK = {
+    say: say, hide: hide,
+    read: function () { var o = {}; for (var i = 0; i < real.length; i++) { var k = real.key(i); o[k] = get.call(real, k); } waits.forEach(function (v, k) { o[k] = v; }); return o; },
+    swap: function (put) {
+      if (!mine() || waits.size) throw new Error('not saving');
+      var names = Object.keys(put), was = names.map(function (k) { return get.call(real, k); });
+      names.forEach(function (k) { drop.call(real, k); });
+      try { names.forEach(function (k) { if (put[k] !== null) set.call(real, k, put[k]); }); }
+      catch (e) { names.forEach(function (k) { drop.call(real, k); }); names.forEach(function (k, i) { if (was[i] !== null) set.call(real, k, was[i]); }); throw e; }
+      out = true;
+    },
+  };
+})();
+// L267: "Save to a file" and "Load from a file", playing alone. A file holds the game, not what belongs to this computer or to you alone: no online name, no
+// address of a server, no password. What comes out of a file is only ever text and numbers: signs that could turn into code on the page are swapped for
+// harmless ones that look the same. A new thing the game saves gets its place in GAME here, or in server/test/save-file.test.mjs with the reason why not.
+(function () {
+  var disk = window.__LL_DISK; if (!disk) return;
+  var GAME = ['ll-inventory-v1', 'll.build.v1', 'll-props-v1', 'll-corpses-v1', 'll-farm-v1', 'll-grinder-v1', 'll-crops-v2', 'll-can-v1', 'll-felled-v1', 'll-graves-v1', 'll-clock-v1', 'll-notices-v1',
+    'll-phoenix-v1', 'll-pvp-v1', 'll-raids-v1', 'll-supply-v1', 'll-seen-v1', 'll-sleepers-v1', 'll-skin-unlocks-v1', 'll-kitno-v1', 'll-tips-v1', 'll-hotkeys-v1', 'll-padslots-v1', 'll-wheel-v1', 'll-support-v1',
+    'll-rebuild-settings-v1', 'll-home-map-v1', 'll-ids-v2', 'll-bare-island-v1', 'll-xodet-first-wand', 'll.playerName'], MAP = 'll-automap-v1:';
+  var SETTINGS = 'll-rebuild-settings-v1', HERE = ['graphics', 'renderCap', 'light', 'lowOffered'];      // how well this computer draws stays with this computer
+  var EARLIER = 'll-earlier-v1', LOADED = 'll-loaded', KEEP = 3, FORM = 1, MOST = 6e6;
+  var game = function (k) { return GAME.indexOf(k) >= 0 || k.indexOf(MAP) === 0; };
+  function now() { var all = disk.read(), o = {}; Object.keys(all).sort().forEach(function (k) { if (game(k)) o[k] = all[k]; }); return o; }
+  function sum(o) { var t = JSON.stringify([o.form, o.version, o.at, o.level, o.save]), h = 5381; for (var i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '-' + t.length; }
+  function newer(a, b) { a = a.split('.'); b = String(b).split('.'); for (var i = 0; i < 3; i++) if (+a[i] !== +b[i]) return +a[i] > +b[i]; return false; }
+  var SIGNS = { '<': '\u2039', '>': '\u203a', '"': '\u201d', '`': '\u00b4' }, text = function (t) { return t.replace(/[<>"`]/g, function (c) { return SIGNS[c]; }); };
+  function clean(v) {
+    if (typeof v === 'string') return text(v);
+    if (Array.isArray(v)) return v.map(clean);
+    if (!v || typeof v !== 'object') return v;
+    var o = {}; Object.keys(v).forEach(function (k) { if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') o[text(k)] = clean(v[k]); }); return o;
+  }
+  function settle(save, mine) {      // the settings of the file, with what this computer needs
+    var d = {}, m = {}; try { d = JSON.parse(save[SETTINGS] || '{}') || {}; } catch (e) { /* none */ } try { m = JSON.parse(mine[SETTINGS] || '{}') || {}; } catch (e) { /* none */ }
+    HERE.forEach(function (k) { if (k in m) d[k] = m[k]; else delete d[k]; }); return JSON.stringify(d);
+  }
+  function earlier() { try { var L = JSON.parse(disk.read()[EARLIER] || '[]'); return Array.isArray(L) ? L.filter(function (e) { return e && e.save; }) : []; } catch (e) { return []; } }
+  /** play this save from now on. What was here goes to the front of the earlier games, the oldest goes if there are too many or there is no room. Load the page again after it */
+  function use(save, about, list, loaded) {
+    var here = now(), put = {}, same = JSON.stringify(here);
+    if (here['ll.playerName']) { list = list.filter(function (e) { return JSON.stringify(e.save) !== same; }); list.unshift({ at: Date.now(), level: about.level, save: here }); list = list.slice(0, KEEP); }
+    Object.keys(here).forEach(function (k) { put[k] = null; }); Object.keys(save).forEach(function (k) { if (game(k)) put[k] = save[k]; });
+    put[SETTINGS] = settle(save, here); put[LOADED] = loaded ? '1' : null;
+    for (;;) { put[EARLIER] = list.length ? JSON.stringify(list) : null; try { disk.swap(put); return; } catch (e) { if (list.length < 2) throw e; list = list.slice(0, -1); } }
+  }
+  var S = window.__LL_SAVES = {
+    /** the text of a file with the game as it is now */
+    pack: function (version, level) { var o = { game: 'Looting Legends', form: FORM, version: version, at: Date.now(), level: level, save: now() }; o.sum = sum(o); return JSON.stringify(o); },
+    /** what a file holds: { name, level, at, save }, or { why: 'big' | 'foreign' | 'broken' | 'newer' | 'empty' } */
+    unpack: function (t, version) {
+      t = String(t).replace(/^\ufeff/, '').trim(); if (t.length > MOST) return { why: 'big' };
+      var o; try { o = JSON.parse(t); } catch (e) { return { why: /^\{\s*"game"\s*:\s*"Looting Legends"/.test(t) ? 'broken' : 'foreign' }; }
+      if (!o || o.game !== 'Looting Legends') return { why: 'foreign' };
+      if (o.form > FORM || typeof o.version === 'string' && /^\d+\.\d+\.\d+$/.test(o.version) && newer(o.version, version)) return { why: 'newer', version: /^[\d.]+$/.test(o.version) ? o.version : '' };
+      try {
+        if (!o.save || typeof o.save !== 'object' || o.sum !== sum(o)) return { why: 'broken' };
+        var save = {}, bad = false;
+        Object.keys(o.save).forEach(function (k) {
+          var v = o.save[k]; if (!game(k) || text(k) !== k) return;
+          if (typeof v !== 'string') bad = true;
+          else if (/^\s*[[{]/.test(v)) { v = JSON.parse(v); if (k === 'll-inventory-v1' && !(v.legends && typeof v.legends === 'object')) bad = true; save[k] = JSON.stringify(clean(v)); }
+          else if (k === 'll-inventory-v1') bad = true;
+          else save[k] = text(v).slice(0, k === 'll.playerName' ? 20 : 200);
+        });
+        if (bad) return { why: 'broken' };
+        if (!save['ll.playerName'] || !save['ll-inventory-v1']) return { why: 'empty' };
+        return { name: save['ll.playerName'], level: Math.floor(+o.level) || 1, at: +o.at || 0, save: save };
+      } catch (e) { return { why: 'broken' }; }
+    },
+    /** the games that a loaded one took the place of, the newest first */
+    earlier: function () { return earlier().map(function (e) { return { name: e.save['ll.playerName'], level: e.level, at: e.at }; }); },
+    load: function (got, level) { use(got.save, { level: level }, earlier(), true); },
+    back: function (i, level) { var L = earlier(), e = L[i]; if (!e) throw new Error('gone'); L.splice(i, 1); use(e.save, { level: level }, L, false); },
+    /** the title screen is up: a loaded game opens */
+    alive: function () { disk.hide('loaded'); try { if (disk.read()[LOADED]) window.localStorage.removeItem(LOADED); } catch (e) { /* full */ } },
+  };
+  // the page is opened a second time and never came as far as alive()
+  var mark = disk.read()[LOADED];
+  if (mark === '1') { try { window.localStorage.setItem(LOADED, '2'); } catch (e) { /* full */ } }
+  else if (mark === '2' && earlier().length) disk.say('loaded', 'Does the game not start with the file you loaded? Your earlier game is still here.', 'Bring it back', function () { S.back(0, 0); location.reload(); });
 })();
 </script>
 <!-- L39: the 3D library is fetched while the page itself is still arriving. The import map has to come before these. -->
@@ -74852,11 +74936,13 @@ function sleepScreen(on) {
 #sleep-screen .stam { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); }
 #sleep-screen .bar { height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .5); overflow: hidden; } #sleep-screen .bar i { display: block; height: 100%; }
 #sleep-screen .small { font-size: 13.5px; opacity: .78; } #sleep-screen .zz { font: 700 22px Georgia, serif; color: #9fb4ff; opacity: .8; }
-#sleep-screen button { justify-self: center; font: 700 19px Georgia, serif; color: #3a1d05; padding: 9px 26px; border-radius: 10px; background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8; box-shadow: 0 0 0 3px #6b3d12; cursor: pointer; }`;
+#sleep-screen button { justify-self: center; font: 700 19px Georgia, serif; color: #3a1d05; padding: 9px 26px; border-radius: 10px; background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8; box-shadow: 0 0 0 3px #6b3d12; cursor: pointer; }
+#sleep-screen .tofile { font-size: 15px; padding: 7px 18px; color: #e8ecff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .3); box-shadow: none; }`;
     document.head.appendChild(st);
     sleepEl = document.createElement('div'); sleepEl.id = 'sleep-screen'; sleepEl.hidden = true;
-    sleepEl.innerHTML = '<div class="card"><div class="zz">z z Z</div><h2>Asleep</h2><p class="where"></p><div class="stam"><p class="sline"></p><div class="bar"><i></i></div><p class="small rline"></p></div><p class="small cline"></p><button type="button">Wake up</button></div>';
+    sleepEl.innerHTML = '<div class="card"><div class="zz">z z Z</div><h2>Asleep</h2><p class="where"></p><div class="stam"><p class="sline"></p><div class="bar"><i></i></div><p class="small rline"></p></div><p class="small cline"></p><button type="button">Wake up</button><button type="button" class="tofile">Save to a file</button></div>';
     sleepEl.querySelector('button').onclick = () => wakeUp();
+    { const b = sleepEl.querySelector('.tofile'); b.hidden = !window.__LL_SAVES; b.onclick = () => { const f = saveToFile(); b.textContent = f ? 'Saved. Look in your downloads' : 'That didn\'t work'; setTimeout(() => { b.textContent = 'Save to a file'; }, 5000); }; }   // L267
     document.body.appendChild(sleepEl);
   }
   if (!on) { sleepEl.classList.remove('on'); setTimeout(() => { if (!sleepState.on) sleepEl.hidden = true; }, 600); return; }
@@ -74867,10 +74953,23 @@ function sleepScreen(on) {
   sleepEl.hidden = false; requestAnimationFrame(() => sleepEl.classList.add('on'));
   sleepTick();
 }
+/** the level of your strongest class: on the title screen the game doesn't know yet which one you play */
+const topLevel = () => { const top = Math.max(0, ...Object.values(inv.data.legends || {}).map((l) => (l && +l.exp) || 0)); let n = 1; while (n < 1000 && expForLevel(n + 1) <= top) n++; return n; };
+/** L267: the game as it is now, as a file among your downloads. Its name, or '' when it didn't work */
+function saveToFile() {
+  try {
+    clock.save(); automap.save(); inv.save();
+    const name = `Looting Legends ${playerName().replace(/[^\p{L}\p{N} _-]/gu, '').trim()} level ${topLevel()} ${new Date().toLocaleDateString('sv')}.json`.replace(/ +/g, ' ');
+    const url = URL.createObjectURL(new Blob([window.__LL_SAVES.pack(VERSION, topLevel())], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none'; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return name;
+  } catch (e) { console.warn('save to a file', e); return ''; }
+}
 function sleepTick() {
   if (!sleepEl || !sleepState.on) return;
   const away = (Date.now() - sleepState.at) / 60000, S = stamina(), got = staminaRegen(away, sleepState.bed, true), m = Math.min(STAM.max, S.m + got);
-  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.';   // L264
+  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED === 'full' ? 'The game isn\'t saved right now. Save it to a file before you close it.' : window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.';   // L264
   sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hWords(m)} of 42 hours${m > STAM.top ? ' (double experience)' : m > STAM.green ? ' (x1.5 experience)' : ''}`;
   const bar = sleepEl.querySelector('.bar i'); bar.style.width = (100 * m / STAM.max) + '%'; bar.style.background = stamColour(m);
   sleepEl.querySelector('.rline').textContent = (sleepState.bed ? 'You sleep in a bed: stamina comes back at full speed' : 'No bed here: stamina comes back at a quarter of the speed') +
@@ -76305,6 +76404,41 @@ const homeUi = (() => {
     const nm = document.getElementById('pname'); if (nm && !TOUCH && !online) setTimeout(() => nm.focus(), 50);
     if (window.__fitIntro) window.__fitIntro();
   }
+  // L267: the game as a file, for a new computer or before you clear the browser. Loading keeps the game it takes the place of
+  const FILES = window.__LL_SAVES, who = (g) => `<b>${esc(g.name || 'No name')}</b>${+g.level ? ', level ' + +g.level : ''}`, when = (t) => (t > 0 ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'an unknown day');
+  const here = () => { let name = ''; try { name = localStorage.getItem('ll.playerName') || ''; } catch (_) { /* storage off */ } return name && { name, level: topLevel() }; };
+  const note = (title, html) => dialog(`<h2>${title}</h2>${html}`, [{ label: 'Back', act: () => ACTS.account() }]);
+  function fileOut() {
+    const f = saveToFile();
+    if (!f) { note('Save to a file', '<p>That didn\'t work: this browser didn\'t let the game make a file.</p>'); return; }
+    note('Save to a file', `<p>Your game is on its way to your downloads:</p><p class="who">${esc(f)}</p><p>Keep it in a safe place. To play it on another computer, open the game there and choose <b>Access Account</b>, then <b>Load from a file</b>. What you do after now isn't in it.</p>`);
+  }
+  const WHY = { big: 'This file is too big to be a saved game.', foreign: 'This isn\'t a saved game of Looting Legends.', broken: 'This file is damaged or not complete. Try another copy of it.', empty: 'There is no character in this file.',
+    newer: 'This file comes from a newer version of the game. Load this page again to get the newest version, then try once more.' };
+  function fileIn() {
+    if (window.__LL_UNSAVED) { note('Load from a file', `<p>${window.__LL_UNSAVED === 'tab' ? 'The game is open in another tab. Choose <b>Play here</b> at the top first.' : 'This browser has no room left, so your game here can\'t be kept. Free some space on your disk first.'}</p>`); return; }
+    if (navigator.userActivation && !navigator.userActivation.isActive) { note('Load from a file', '<p>Your browser only opens files after a click or a key. Please press the button with the mouse, a finger or Enter.</p>'); return; }
+    const inp = document.createElement('input'); inp.type = 'file'; inp.style.display = 'none'; inp.id = 'home-file';
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      let got = { why: 'big' }; try { if (f.size < 2e7) got = FILES.unpack(await f.text(), VERSION); } catch (_) { got = { why: 'broken' }; }
+      if (!ui.open) return;
+      if (got.why) { note('Load from a file', `<p>${WHY[got.why]}</p><p>Nothing was changed.</p>`); return; }
+      const me = here();
+      dialog(`<h2>Load this game?</h2><p class="who">In the file: ${who(got)}<br>Saved ${esc(when(got.at))}</p>${me ? `<p class="who">Here now: ${who(me)}</p><p>You play the one in the file from now on. The game you have here isn't lost: it is kept under <b>Earlier games</b>.</p>` : ''}`,
+        [{ label: 'Load it', act: () => swapTo(() => FILES.load(got, topLevel())) }, { label: 'Cancel', act: () => ACTS.account() }]);
+    };
+    document.getElementById('home-file')?.remove(); document.body.append(inp); inp.click();
+  }
+  function fileBack() {
+    const me = here();
+    dialog(`<h2>Earlier games</h2><p>These were here before you loaded another one. The last three are kept.${me ? ` When you choose one, the game you have now (${who(me)}) takes its place here.` : ''}</p>${FILES.earlier().map((g, i) => `<p class="who">${i + 1}. ${who(g)}<br>Until ${esc(when(g.at))}</p>`).join('')}`,
+      [...FILES.earlier().map((g, i) => ({ label: `Play ${i + 1}. ${g.name || ''}`, act: () => swapTo(() => FILES.back(i, topLevel())) })), { label: 'Back', act: () => ACTS.account() }]);
+  }
+  function swapTo(go) {
+    try { go(); } catch (e) { console.warn('load a game', e); note('Load from a file', '<p>There is no room in this browser for both games, so nothing was changed. Free some space on your disk first.</p>'); return; }
+    dialog('<h2>One moment</h2><p>Opening your game…</p>', []); location.reload();
+  }
   const ACTS = {
     enter,
     options: () => { menu.show(true); const lo = document.getElementById('m-logout'); if (lo) lo.hidden = true; },
@@ -76314,8 +76448,8 @@ const homeUi = (() => {
       dialog(`<h2>Your Account</h2>
         <p class="who">${name ? `Character: <b>${esc(name)}</b>` : 'No character yet. <b>Enter Game</b> to make one.'}</p>
         <p>Your character, level, items and buildings are saved in this browser on this computer. In a private window they are gone once you close it. Accounts with a name and password,
-        so you can play the same character anywhere, come with the online Looting Legends server.</p>`,
-      [{ label: name ? 'Play ' + name : 'Make a character', act: enter }, { label: 'Back', act: closeDlg }]);
+        so you can play the same character anywhere, come with the online Looting Legends server.</p>${FILES ? '<p><b>Save to a file</b> gives you a copy to keep, or to take to another computer.</p>' : ''}`,
+      [{ label: name ? 'Play ' + name : 'Make a character', act: enter }, ...(FILES ? [...(name ? [{ label: 'Save to a file', act: fileOut }] : []), { label: 'Load from a file', act: fileIn }, ...(FILES.earlier().length ? [{ label: 'Earlier games', act: fileBack }] : [])] : []), { label: 'Back', act: closeDlg }]);
     },
     info: () => dialog(`<h2>Looting Legends</h2>
         <p class="motto">Fight. Loot. Build. Farm. Grow.</p>
@@ -77980,6 +78114,8 @@ window.addEventListener('drop', (e) => {
   const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
   if (isDev() && f && /\.(cmworld|json|bin|wasm)$/i.test(f.name)) { e.preventDefault(); importMapFile(f); }
 });
+
+if (window.__LL_SAVES) window.__LL_SAVES.alive();   // L267: a loaded game got this far, so it opens
 
 const editorToken = new URLSearchParams(location.hash.slice(1)).get('editor');
 if (editorToken && window.opener) {
