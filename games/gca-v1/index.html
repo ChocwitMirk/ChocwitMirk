@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.276</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.277</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3622,7 +3622,7 @@ const ACTION_LABELS = {
 const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 // Controller layouts. 'standard' is the default, based on Skyrim's controller layout (v0.7.2, 2026-11-25),
 // with A and Y swapped at the user's request (v0.7.6):
-//   Y interact: talk, loot, pick up / drop, use a machine, open a door
+//   Y interact: talk, loot, pick up / drop, use a machine (doors: X)
 //   A jump   B crouch, twice: dodge roll (v1.0.150)   X your heal / support spell
 //   RT attack (tap = light, hold = heavy)   RB your attack spell   LT lock on
 //   LB tap = use your rune (where Skyrim puts shouts), LB hold = spell wheel
@@ -3646,6 +3646,7 @@ const PAD_LAYOUTS = {
 const CONTEXT_PAD = {
   build: 'VIEW', buildPlace: 'RT', buildRotL: 'LB', buildRotR: 'RB', buildNext: 'RIGHT', buildPrev: 'LEFT', buildTier: 'UP', buildDemolish: 'X', buildExit: 'B',
   throwIt: 'RT',
+  door: 'X',   // v1.0.277: doors, in both layouts (away from doors X still reloads)
 };
 const CONTEXT_HOLD = { build: true, buildDemolish: true };   // shown as "(hold)"
 let PAD_LAYOUT = PAD_LAYOUTS.standard;
@@ -18857,6 +18858,7 @@ const FIXED = {
   buildPick: { pad: padSpan('LEFT') + padSpan('RIGHT'), key: () => '<kbd>1</kbd>–<kbd>0</kbd>' },
   buildExit: { pad: padSpan('B'), key: (k) => k('build') },
   throwIt: { pad: padSpan('RT'), key: (k) => k('attack') },
+  door: { key: (k) => k('talk') },
   buildPlace: { pad: padSpan('RT'), key: (k) => k('attack') },
 };
 /** The glyph(s) for an action on this device, from the live bindings / controller layout. */
@@ -18875,7 +18877,7 @@ function glyphFor(action, device, bindings) {
 }
 function defaultRows(mode, device) {
   return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
-    ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
+    ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ...(device === 'gamepad' ? [['door', 'Door · reload']] : []), ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
 
@@ -35050,7 +35052,7 @@ class Build {
     // a door you can reach
     const door = this.nearDoor(pos);
     this.prompt.hidden = !door || this.active;
-    if (door && this.prompt.dataset.o !== String(!!door.open) + this.glyph('talk')) { this.prompt.dataset.o = String(!!door.open) + this.glyph('talk'); this.prompt.innerHTML = this.glyph('talk') + ' ' + (door.open ? 'Close door' : 'Open door'); }
+    if (door && this.prompt.dataset.o !== String(!!door.open) + this.glyph('door')) { this.prompt.dataset.o = String(!!door.open) + this.glyph('door'); this.prompt.innerHTML = this.glyph('door') + ' ' + (door.open ? 'Close door' : 'Open door'); }
     if (!this.active || !this.world) return;
     // demolish: hold G
     if (this.gHold >= 0) {
@@ -36078,7 +36080,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.276';   // v1.0.276: Paintball Park: no police, zombies or strays there, a bus stop and a menu button to leave, and you always get back to town. v1.0.275: a match starts from jail too (it used to stay on its title screen), and you are back in your cell after it. v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.277';   // v1.0.277: X opens doors on a controller, and running at a door knocks it open. v1.0.276: Paintball Park: no police, zombies or strays there, a bus stop and a menu button to leave, and you always get back to town. v1.0.275: a match starts from jail too (it used to stay on its title screen), and you are back in your cell after it. v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -44286,6 +44288,7 @@ const gcaGun = (() => {
     if (window.gcaArms && gcaArms.reserve(cityEquipped) <= 0) { if (!reload.told || performance.now() - reload.told > 2500) { reload.told = performance.now(); gcaArms.outOfAmmo(cityEquipped); } return false; }   // v1.0.50
     reloadT = 0; reloadDur = d.reload * (window.gcaBR ? gcaBR.reloadMul() : 1); reloadSnd = 0; return true;
   }
+  const wantsReload = () => active() && (reloadT >= 0 || ammo[cityEquipped] < GCA_GUN[cityEquipped].mag && (!window.gcaArms || gcaArms.reserve(cityEquipped) > 0));   // v1.0.277: X at an open door reloads first
   function reloadSounds(d) {
     // the magazine out at 20 %, in at 60 %, a pump / bolt / charging handle at 85 %
     if (d.bow) return; const k = reloadT / reloadDur;
@@ -44747,7 +44750,7 @@ const gcaGun = (() => {
     spend(n) { if (!(window.gcaCheats && gcaCheats.infiniteAmmo)) ammo[cityEquipped] = Math.max(1, (ammo[cityEquipped] || 0) - n); },   // v1.0.221
     fillMag(id) { if (GCA_GUN[id]) ammo[id] = GCA_GUN[id].mag; },   // v1.0.180
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
-    _ik: ik, ammo: () => ammo[cityEquipped], rounds: id => ammo[id], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
+    _ik: ik, ammo: () => ammo[cityEquipped], rounds: id => ammo[id], get adsT() { return adsT; }, wantsReload, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
     _dbg: () => ({ upW, upHold, wantT, zoomK, rcAcc, sprintW, faceOk, tb, blk, hot, near, shots: Object.values(shotBuf).filter(v => v.b).length }) };
 })();
 // v1.0.136 (owner: "please look at motorcycle metalhead apocolypse for good gunshot sounds"): the shots are mixed from that game's recordings,
@@ -47627,8 +47630,8 @@ const gcaSwap = (() => {
     if (left > 0 && (!ready())) left = 0.001;
     if (input.takeUiEdge('gunNext')) step(1);
     const y = input.takeUiEdge('pad:Y'), std = pad && !!padLayout().hotUp;
-    if (std && y && !curAct && ready() && handsFree()) yT = 0;
-    if (yT >= 0) { yT += dt; if (yT > .35 || curAct || !pad) yT = -1; else if (!f.padDown.has('Y')) { yT = -1; if (handsFree()) step(1); } }
+    if (std && y && (!curAct || curAct.xDoor) && ready() && handsFree()) yT = 0;
+    if (yT >= 0) { yT += dt; if (yT > .35 || curAct && !curAct.xDoor || !pad) yT = -1; else if (!f.padDown.has('Y')) { yT = -1; if (handsFree()) step(1); } }
     if (f.dpadHeld !== dir) { dir = f.dpadHeld; if (std && !wheel.isOpen && wheelHold < 0) { if (dir === 'down') step(1); else if (dir === 'up') step(-1); else if (dir === 'right') away(); } }
     // draw the pictures one at a time while nothing is happening, so the first switch has them ready
     if ((warm -= dt) < 0 && hud.started) { warm = .4; const L = list(), g = L.find(q => pics[q + gcaFit.key(gcaFit.of(q))] === undefined); if (g) icon(g, gcaFit.of(g)); if (document.body.classList.contains('has-guns') !== !!L.length) document.body.classList.toggle('has-guns', !!L.length); }
@@ -50303,7 +50306,7 @@ function interaction() {
   const bodies = lootable();
   if (bodies.length) return { loot:true, label: 'Loot ' + (bodies.length > 1 ? bodies.length + ' bodies' : (corpses.ofCreature(bodies[0]) ? corpses.ofCreature(bodies[0]).rec.victim + '\'s body' : bodies[0].def.name.toLowerCase())), run: () => lootAll() };
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
-  if (build.nearDoor(P)) return { door: true, label: 'Open / close the door', run: () => build.toggleDoor(P) };
+  if (build.nearDoor(P)) return { door: true, xDoor: true, label: 'Open / close the door', run: () => build.toggleDoor(P) };
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   { const g = nearGatherable(P); if (g) return { label: 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
@@ -51034,7 +51037,7 @@ function updateLoot(dt) {
     if (touchUse.hidden === want) touchUse.hidden = !want;
     if (want) { const w = /out of the car/i.test(act.label) ? 'Exit' : /^(drive|take) the/i.test(act.label) ? 'Get in' : 'Use'; if (touchUse.textContent !== w) touchUse.textContent = w; } }
   if (act) {
-    const key = (document.body.classList.contains('touch') || input.device === 'touch') ? 'Tap' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
+    const key = (document.body.classList.contains('touch') || input.device === 'touch') ? 'Tap' : input.device === 'gamepad' ? (act.xDoor ? 'X' : padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
   }
@@ -52048,7 +52051,13 @@ function frameBody(now) {
   if (build.active) { build.handleInput(input); curAct = null; }
   else {
     curAct = interaction();
-    if (curAct && input.peekEdge('talk')) { input.swallow('talk'); curAct.run(); }
+    // v1.0.277 (owner: "open doors should be X on xbox controller and if youre sprinting it should just knock them open like call of duty does")
+    // X opens and shuts doors on a controller, the button for everything else leaves them alone. The press is used up: X doesn't reload too.
+    if (doorX && !f.padDown.has('X')) doorX = false;
+    if (curAct && curAct.xDoor && input.device === 'gamepad') {
+      if (input.peekEdge('pad:X')) { doorX = true; for (const k of ['pad:X', 'padX', 'outfit']) input.takeUiEdge(k); if (padLayout().talk === 'X') input.takeUiEdge('talk'); curAct.run(); }
+    } else if (curAct && input.peekEdge('talk')) { input.swallow('talk'); curAct.run(); }
+    if (doorX) f.padDown.delete('X');
   }
   if (wasDriving && !vehicles.driving) vehicles.waitForAttackRelease=!!f.attackHeld;
   if (vehicles.waitForAttackRelease) {
@@ -52880,7 +52889,7 @@ function handleEvent(ev) {
 }
 
 // ---- one tick of every world system (from renderFrame)
-let curAct = null, sysT = 0;
+let curAct = null, sysT = 0, doorX = false;   // doorX: the X being held down opened a door
 function updateWorldSystems(dt, wdt, vis, facing) {
   M('clock.tick'); clock.tick(dt);
   M('pvp.tick'); pvp.tick();
@@ -68655,30 +68664,47 @@ const gcaDoors = (() => {
 
   // ---------- open and shut ----------
   const swing = d => { for (const p of d.parts) if (d.kind === 2) p.G.scale.y = 1 - d.k * .9; else p.G.rotation.y = d.k * 1.75 * p.side * d.dir; };
-  function sound(d, open) { const q = Math.hypot(d.x - camera.position.x, d.z - camera.position.z); if (q < 45) try { streetSound.play(open ? '372469' : '297266', .45 * (1 - q / 45), 'mapdoor' + d.i % 4, .08); } catch (_) {} }
-  function set(i, open, dir, quiet) {
-    const d = L[i]; if (!d) return; if (!open) d.auto = false; if (d.open === !!open) { if (open && dir) d.dir = dir < 0 ? -1 : 1; return; } d.open = !!open; d.idle = 0; if (open && d.k < .05) d.dir = dir < 0 ? -1 : 1; if (solid) solid.off[i + 1] = d.open;
-    if (quiet) { d.k = d.open ? 1 : 0; swing(d); } else sound(d, open);
+  function sound(d, open, bash) { const q = Math.hypot(d.x - camera.position.x, d.z - camera.position.z); if (q < 45) try { if (bash) streetSound.play('297266', .95 * (1 - q / 45), 'mapbash' + d.i % 4, .08); streetSound.play(open ? '372469' : '297266', .45 * (1 - q / 45), 'mapdoor' + d.i % 4, .08); } catch (_) {} }
+  function set(i, open, dir, quiet, bash) {
+    const d = L[i]; if (!d) return; if (!open) d.auto = false; if (d.open === !!open) { if (open && dir) d.dir = dir < 0 ? -1 : 1; return; } d.open = !!open; d.idle = 0; d.bash = !!(open && bash && !quiet); d.vk = 0; if (open && d.k < .05) d.dir = dir < 0 ? -1 : 1; if (solid) solid.off[i + 1] = d.open;
+    if (quiet) { d.k = d.open ? 1 : 0; swing(d); } else sound(d, open, d.bash);
   }
   const people = () => { const out = []; if (!on()) return out; const M = gcaBR.S.ents.get(net && net.on ? net.myId : 'h'); if (!health.dead) out.push(ctrl.pos); for (const e of gcaBR.S.ents.values()) if (e !== M && !e.dead && !e.drop && e.x != null) out.push(e); return out; };
   const inWay = (d, m = .3) => people().some(p => { const q = at(d, p); return Math.abs(q.u) < d.w / 2 + m && Math.abs(q.v) < d.t / 2 + m && q.y > -1.6 && q.y < d.h; });
   // the side it swings to: away from whoever opens it
   const away = (d, p) => at(d, p).v < 0 ? -1 : 1;
-  function tell(i) { const d = L[i]; if (net && net.on && net.isHost) net.sendEvent({ k: 'gm', o: 'door', i, v: d.open ? 1 : 0, d: d.dir }); }
+  function tell(i) { const d = L[i]; if (net && net.on && net.isHost) net.sendEvent({ k: 'gm', o: 'door', i, v: d.open ? 1 : 0, d: d.dir, b: d.bash ? 1 : 0 }); }
   // the host: somebody (or you) wants door m.i open or shut
-  function asked(m) { const i = fin(m.i, -1), d = L[i]; if (!d) return; if (d.open === !!m.v || !m.v && inWay(d)) { tell(i); return; } set(i, !!m.v, m.d); tell(i); }
+  function asked(m) { const i = fin(m.i, -1), d = L[i]; if (!d) return; if (d.open === !!m.v || !m.v && inWay(d)) { tell(i); return; } set(i, !!m.v, m.d, false, !!m.b); tell(i); }
   function use(d) { const open = !d.open; if (!open && inWay(d)) { hud.toast(at(d, ctrl.pos).v ** 2 < .5 ? 'Step out of the doorway' : 'Somebody is in the doorway', 1.4); return; } const dir = away(d, ctrl.pos);
-    if (host()) asked({ i: d.i, v: open, d: dir }); else { set(d.i, open, dir); net._send(net.conns.get('host'), { t: 'gev', id: net.myId, to: 'h', k: 'gm', o: 'door', i: d.i, v: open ? 1 : 0, d: dir }); } }
+    push(d, open, dir); }
+  function push(d, open, dir, bash) {   // bash: knocked open at a run
+    if (host()) asked({ i: d.i, v: open, d: dir, b: bash ? 1 : 0 }); else { set(d.i, open, dir, false, bash); net._send(net.conns.get('host'), { t: 'gev', id: net.myId, to: 'h', k: 'gm', o: 'door', i: d.i, v: open ? 1 : 0, d: dir, b: bash ? 1 : 0 }); } }
+  const free = () => !(!L.length || !on() || health.dead || vehicles.driving || gcaChopper.flying || gcaPlanes.flying || gcaBR.S.down || gcaBR.S.ghost || gcaBR.S.dropping || gcaBR.S.ended);
+  // v1.0.277 (owner: "open doors should be X on xbox controller and if youre sprinting it should just knock them open like call of duty does")
+  // run (or slide) at a shut door and it flies open before you get to it, garage doors too. Every device, no button.
+  function ram() {
+    if (!free() || !hud.started || menu.open) return; const sl = ctrl.slideMove; if (!sl && ctrl.gait !== 'sprint') return;
+    const P = ctrl.pos, wx = sl ? sl.dir[0] : ctrl.wish.x, wz = sl ? sl.dir[1] : ctrl.wish.z, m = Math.hypot(wx, wz); if (m < .6) return;
+    for (const d of L) { if (d.open || Math.abs(d.x - P.x) > 6 || Math.abs(d.z - P.z) > 6) continue; const q = at(d, P), v = Math.abs(q.v); if (v > d.t / 2 + 1.25 || q.y < -1.3 || q.y > 1.3) continue;
+      const go = (-wx * d.s + wz * d.c) / m * (q.v < 0 ? 1 : -1); if (go < .5 || ctrl.horizSpeed < 3 && v > d.t / 2 + .6) continue;   // at it, not past it
+      if (Math.abs(q.u + (wx * d.c + wz * d.s) / m / go * v) > d.w / 2 + .15) continue;
+      push(d, true, away(d, P), true); rig.kick(.09); gcaFeel.rumble(.6, .45, 130); return; }
+  }
   function act() {   // the door you stand at and look at
-    if (!L.length || !on() || health.dead || vehicles.driving || gcaChopper.flying || gcaPlanes.flying || gcaBR.S.down || gcaBR.S.ghost || gcaBR.S.dropping || gcaBR.S.ended) return null; const P = ctrl.pos, fx = Math.sin(ctrl.facing), fz = Math.cos(ctrl.facing); let best = null, bs = 9;
+    if (!free()) return null; const P = ctrl.pos, fx = Math.sin(ctrl.facing), fz = Math.cos(ctrl.facing); let best = null, bs = 9;
     for (const d of L) { const q = at(d, P); if (Math.abs(q.v) > 1.9 || Math.abs(q.u) > d.w / 2 + 1 || q.y < -1.3 || q.y > 1.3) continue; const u = Math.max(-d.w / 2, Math.min(d.w / 2, q.u)), x = d.x + d.c * u * .5 - P.x, z = d.z + d.s * u * .5 - P.z, k = Math.hypot(x, z) || 1, look = (x * fx + z * fz) / k; if (look < .3 && (d.open || k > .7)) continue; const sc = k - look; if (sc < bs) { bs = sc; best = d; } }
-    return best ? { label: best.open ? 'Close the door' : 'Open the door', run: () => use(best) } : null;
+    if (best && best.open && input.device === 'gamepad' && gcaGun.wantsReload()) return null;   // X at an open door: a gun that isn't full comes first
+    return best ? { xDoor: true, label: best.open ? 'Close the door' : 'Open the door', run: () => use(best) } : null;
   }
   const reset = open => { for (const d of L) { d.k = 0; set(d.i, false, 1, true); swing(d); } for (const [i, dir] of open || []) set(fin(i, -1), true, dir, true); };
   const pack = () => L.filter(d => d.open).map(d => [d.i, d.dir]);
   function tick(dt) {
-    if (!L.length) return; const C = camera.position;
-    for (const d of L) { const to = d.open ? 1 : 0; if (d.k !== to) { d.k += (to - d.k) * (1 - Math.exp(-(d.kind === 2 ? 5 : 9) * dt)); if (Math.abs(d.k - to) < .004) d.k = to; swing(d); }
+    if (!L.length) return; const C = camera.position; ram();
+    for (const d of L) { const to = d.open ? 1 : 0; if (d.bash) {   // knocked open: it flies past its stop and swings back
+        const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 0; i < n; i++) { d.vk += ((1 - d.k) * 420 - d.vk * 20) * dt / n; d.k += d.vk * dt / n; if (d.kind === 2 && d.k > 1) { d.k = 1; d.vk = 0; } }
+        if (Math.abs(1 - d.k) < .004 && Math.abs(d.vk) < .1) { d.k = 1; d.bash = false; } swing(d); }
+      else if (d.k !== to) { d.k += (to - d.k) * (1 - Math.exp(-(d.kind === 2 ? 5 : 9) * dt)); if (Math.abs(d.k - to) < .004) d.k = to; swing(d); }
       if (d.kind !== 2 && Math.abs(d.x - C.x) < 4 && Math.abs(d.z - C.z) < 4) for (const p of d.parts) { const l = d.w / d.parts.length / 2 * p.side, a = -p.G.rotation.y, x = p.x + (d.c * Math.cos(a) - d.s * Math.sin(a)) * l, z = p.z + (d.s * Math.cos(a) + d.c * Math.sin(a)) * l; p.G.visible = !d.k || Math.hypot(x - C.x, z - C.z) > .6 || C.y > d.y + d.h + .3; } }   // never a camera full of door
     if (!on() || !host()) return;
     for (const b of gcaBR.S.ents.values()) { if (!b.bot || b.dead || b.down || b.drop || b.x == null) continue;
@@ -72306,7 +72332,7 @@ const gcaBR = (() => {
     else if (m.o === 'bo') { const B = S.boss, p = m.p || []; if (B && !B.dead) { B.tx = fin(p[0]); B.tz = fin(p[1]); B.tyaw = fin(p[2]); B.sp = fin(p[3]); B.hp = fin(m.h); B.phase = fin(m.ph); if (B.cores && Array.isArray(m.c)) m.c.forEach((h, i) => { if (B.cores[i]) B.cores[i].hp = fin(h); }); } }
     else if (m.o === 'crate') { const B = S.loot[fin(m.i, -1)]; if (m.s) shutCrate(B); else openCrate(B); }
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)], mine = m.w === myId() && !(me() && me().dead); if (L) { L.off = 0; takeLoot(m.i, mine); } }
-    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.178
+    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d, false, !!m.b);   // v1.0.178
     else if (m.o === 'win') gcaWindows.set(fin(m.i, -1), m.d);   // v1.0.192
     else if (m.o === 'join') { if (!S.ents.has(String(m.p.pid))) { const e = addEnt(m.p); if (isRace()) { e.D = gcaRacing.driver(1); if (e.rat) Object.assign(e, { x: e.rat.x, y: e.rat.y, z: e.rat.z, yaw: e.rat.yaw }); } } }
     else if (m.o === 'gone') { const e = S.ents.get(String(m.pid)); if (e && e !== me()) { dropEnt(e); S.ents.delete(e.pid); } }
