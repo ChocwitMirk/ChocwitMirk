@@ -1,3 +1,10 @@
+## 2026-12-30 09:50 ET · Grok · GCA V1 v1.0.275: the city starts with fewer wasted downloads
+- **Loading:** the game asks for the real sound, texture and model files first. The old `.wasm` copies are only tried if a host blocks those files. The city packs load from the World Editor folder first, so the first screen no longer waits on missing `assets/packs` files.
+- **First screen:** Play turns on as soon as the character is ready. The button says whether the character or the buildings are still coming in. A download that stalls while the city unpacks is tried again instead of leaving a stand-in.
+- **Later loads:** rune tiles stay off while spells are off. Hip Hugger dancers, Moonie's farm models, heaven and hell, and the gun sounds wait until you need them. Paying the club cover still lets you in if a dancer file is slow.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `5c3f0c0c`. Branch `cursor/gca-load-perf-glitches-52a3`.
+
 ## 2026-12-30 08:42 ET · Tim · Looting Legends v0.7.559, server 0.0.250: a fallen pet is not lost
 By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - **Pets:** a button by the body of a fallen pet keeps its soul, or says what that needs. A server restart no longer takes the body away. The game no longer sends you to a shop you can't reach for soul shards, and messages use the pet's own name (L260, [1526](https://github.com/ChocwitMirk/ChocwitMirk/pull/1526)).
