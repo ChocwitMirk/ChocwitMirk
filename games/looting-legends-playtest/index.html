@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.545 — 12/29/2026</title>
+<title>Looting Legends Movement Lab — v0.7.546 — 12/29/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -19266,7 +19266,7 @@ class ServerNet extends Net {
         }
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
-        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
+        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)), true);   // L40: long enough to read
         if (asked && (asked.always || m.kind !== 'warn')) asked.done(text, m.kind);
         break;
       }
@@ -26283,8 +26283,16 @@ function pose(r, dt, poseAt) {
   for (const J of V.J) if (J.set) { J.was.copy(J.b.quaternion); J.turned = true; J.b.quaternion.premultiply(_q.copy(J.pi).multiply(J.turn).multiply(J.p)); }
   return { up: lift, fwd };
 }
+/** L223: a dead one lies on its side with its head on the ground. Its neck stayed straight, so half its broad head went under.
+ *  side: 1 on its left, -1 on its right; k: how far it has fallen, 0 to 1 */
+const LAID = { neck: [0, -17, 17], neck2: [0, -9, 9], head: [0, 10, -8] };
+function layDown(r, side, k) {
+  const V = r.mv; if (!V || !V.M.own) return;
+  if (!V.laid) V.laid = Object.fromEntries(Object.keys(LAID).map((n) => [n, V.B[n].b.quaternion.clone()]));
+  for (const n in LAID) { const J = V.B[n], [x, y, z] = LAID[n]; J.b.quaternion.copy(V.laid[n]).premultiply(_q.setFromEuler(_e.set(x * k * D2R, y * k * side * D2R, z * k * side * D2R, 'YXZ')).premultiply(J.pi).multiply(J.p)); }
+}
 const OWN = { dragon: { own: pose, setUp, bones: BONES, strikes: BLOWS } };
-return { get OWN() { return OWN; }, get addJaw() { return addJaw; }, get still() { return still; }, get cast() { return cast; }, get mouthOf() { return mouthOf; }, get CASTS() { return CASTS; } };
+return { get OWN() { return OWN; }, get addJaw() { return addJaw; }, get still() { return still; }, get cast() { return cast; }, get layDown() { return layDown; }, get mouthOf() { return mouthOf; }, get CASTS() { return CASTS; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -29335,6 +29343,7 @@ const { MONSTERS } = __M["app/data/monsters.js"];
 const { CREATURE_TYPES, makeModelCreature } = __M["app/view/creature-models.js"];
 const { liteLists, liteLevel } = __M["app/view/lite-models.js"];   // L98
 const CM = __M["app/view/creature-moves.js"];   // F86: strikes and walks for models without their own
+const DM = __M["app/view/dragon-moves.js"];
 
 const RAT_SCALE = 0.27;       // old-build units -> metres (about 0.6 m nose to rump, plus tail)
 const MAX_CREATURES = 40;
@@ -30525,6 +30534,12 @@ function fallPlan(r, points) {
   }
   return best;
 }
+/** L223: the ground a big body will cover, in its own frame: the middle [x, z] and how far it reaches from there. A dragon's lies 2 m to the side of where it stood */
+function lyingOn(r, plan) {
+  const turn = fallTurn(plan.dir, plan.target, new THREE.Quaternion()), points = restPoints(r.body, plan.pick).map((p) => p.applyQuaternion(turn));
+  const [x, z] = ['x', 'z'].map((k) => { const v = points.map((p) => p[k]).sort((a, b) => a - b), cut = Math.floor(v.length * 0.05), a = v[cut], b = v[v.length - 1 - cut]; return [(a + b) / 2, Math.max(0.3, (b - a) / 2)]; });
+  return { x: x[0], z: z[0], rx: x[1], rz: z[1] };
+}
 function bodyFall(r,dt) {
   // v0.7.135: tips over in about a second and settles without rocking back (was a fast, springy flop)
   const spin = r.tumble || (r.tumble={angle:0,speed:1.2});
@@ -30537,10 +30552,12 @@ function bodyFall(r,dt) {
   }
   if (r.type.burrow || spin.done) return;   // F94: a worm topples in _updateDead
   if (!spin.pick) { spin.pick = restPick(r.body, onSide(r)); Object.assign(spin, fallPlan(r, restPoints(r.body, spin.pick)), { drop: 0, y: r.body.position.y });
+    if (r.mv?.M.own) spin.under = lyingOn(r, spin);
     if (r.deadT > 4) spin.angle = spin.target, spin.speed = 0, spin.y = -Infinity;   // it was lying here before you came
   }
   spin.speed += (11*(spin.target-spin.angle)-6.6*spin.speed)*step;
   spin.angle += spin.speed*step;
+  if (r.mv?.M.own) DM.layDown(r, Math.sin(spin.dir) < 0 ? -1 : 1, THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.2, 1));
   fallTurn(spin.dir, spin.angle, r.body.quaternion);
   // on the ground with its own shape; one that floated, or whose legs give way, comes down to it
   const points = restPoints(r.body, spin.pick), legs = 1 - THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.3, 1);   // it still stands on its legs as it starts to fall
@@ -31335,7 +31352,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const R = r.rag || (r.rag = { vx: 0, vz: 0 });
     const L = Math.max(0.22, (r.radius || 0.3) * 1.1), s = Math.sin(r.yaw), c = Math.cos(r.yaw), top = r.y + 1;
     const g = (x, z) => { const h = this.ground(x, z, top); return h == null ? r.y : h; };
-    const restAt = () => {
+    let restAt = () => {
       const hC = g(r.x, r.z), at = (x, z) => (this.solidAt(x, z, hC) ? hC : g(x, z));   // M23: beside a fence or a wall it lies on the ground; it hung halfway up
       const hF = at(r.x + s * L, r.z + c * L), hB = at(r.x - s * L, r.z - c * L), hR = at(r.x + c * L, r.z - s * L), hL = at(r.x - c * L, r.z + s * L);
       return { ty: Math.max(hC, (hF + hB) / 2, (hR + hL) / 2), hF, hB, hR, hL };
@@ -31343,6 +31360,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     // v0.7.116 (owner: "make sure creatures ragdoll when they die, or fall down"): the blow throws the body a little up and
     // it falls with gravity: off a ledge it drops (still sliding outwards) and bounces once where it lands. It only slows
     // down while it touches the ground. (Bodies without vy, e.g. players' corpses, settle as before.)
+    const U = r.tumble && r.tumble.under; if (U) restAt = () => this._bigRest(r, U);
     let G = restAt();
     const airborne = R.vy != null && (R.vy > 0 || r.y > G.ty + 0.05);
     const sp = Math.hypot(R.vx, R.vz);
@@ -31360,7 +31378,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       if (R.vy != null) R.vy = 0;
       r.y += (G.ty - r.y) * k;
     }
-    const pitch = Math.atan2(G.hB - G.hF, 2 * L), roll = Math.atan2(G.hR - G.hL, 2 * L), lim = 0.7;
+    const pitch = G.pitch ?? Math.atan2(G.hB - G.hF, 2 * L), roll = G.roll ?? Math.atan2(G.hR - G.hL, 2 * L), lim = U ? 0.95 : 0.7;
     const rt = r.root.rotation;
     rt.order = 'YXZ';
     rt.y = r.yaw;
@@ -31368,8 +31386,34 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     rt.z += (Math.max(-lim, Math.min(lim, roll)) - rt.z) * k;
   }
 
+  /** L223: how a big body lies: along the ground it covers, not along the metre round its feet. At the foot of a hill a dragon's head and wing went over a metre into the rock */
+  _bigRest(r, U) {
+    const S = U.rest; if (S && Math.abs(S.x - r.x) + Math.abs(S.z - r.z) < 0.05 && Math.abs(S.y - r.y) < 0.4) return S;
+    const s = Math.sin(r.yaw), c = Math.cos(r.yaw), H = [], hC = this.ground(r.x, r.z, r.y + 1) ?? r.y;
+    let mean = 0, bx = 0, bz = 0;
+    for (const i of [-1, 0, 1]) for (const k of [-1, 0, 1]) {      // felt for in short steps from its middle: a wall or an edge counts as level
+      const x = U.x + i * U.rx, z = U.z + k * U.rz, wx = x * c + z * s, wz = -x * s + z * c, n = Math.max(1, Math.ceil(Math.hypot(x, z) / 0.45)); let h = hC;
+      for (let j = 1; j <= n; j++) { const px = r.x + wx * j / n, pz = r.z + wz * j / n, q = this.ground(px, pz, h + 0.6); if (q == null || Math.abs(q - h) > 0.45 || this.solidAt(px, pz, h)) break; h = q; }
+      H.push([i, k, h]); mean += h / 9; bx += i * h / 6; bz += k * h / 6;
+    }
+    let over = 0; for (const [i, k, h] of H) over = Math.max(over, h - mean - i * bx - k * bz);
+    const dx = bx / U.rx, dz = bz / U.rz, pitch = -Math.atan(dz);
+    return (U.rest = { x: r.x, z: r.z, y: r.y, ty: mean - dx * U.x - dz * U.z + over * 0.5, pitch, roll: Math.atan(dx * Math.cos(pitch)) });
+  }
+  /** L223: a big body falls to its other side where a wall stands on the one the blow sent it to, and down a steep hill, not up it: there it seemed to sit up */
+  _roomToFall(r) {
+    const d = r.rag && r.rag.dir; if (!d) return;
+    const C = this.world && this.world.caves, room = (side) => {
+      const dx = Math.cos(r.yaw) * side, dz = -Math.sin(r.yaw) * side, most = (r.height || 1) * 0.8; let h = r.y, a = 0;
+      while (a < most) { const x = r.x + dx * (a + 0.3), z = r.z + dz * (a + 0.3), q = this.ground(x, z, h + 0.6); if (q == null || Math.abs(q - h) > 0.32 || this.solidAt(x, z, q) || C && C.inBox(x, z, 0.5) && C.solid(x, q + 0.6, z)) break; h = q; a += 0.3; }
+      return [a, a ? (h - r.y) / a : 0];
+    }, side = d[1] < 0 ? -1 : 1, [here, up] = room(side), [there, down] = room(-side);
+    if (there > here + 0.5 || there > here - 0.5 && up > 0.5 && down < up - 0.5) d[1] = -d[1] || -side * 1e-3;
+  }
+
   // returns true once it is gone
   _updateDead(r, dt) {
+    if (r.procDie && !r.tumble && r.mv?.M.own) this._roomToFall(r);
     if (r.model && r.liftY && !r.procDie) { const d = r.liftY * Math.min(1, dt * 8); r.body.position.y -= d; r.liftY = Math.abs(r.liftY - d) < 1e-4 ? 0 : r.liftY - d; }   // it died in the middle of a step: that step's lift goes
     // a body kept as a corpse (players, adventurers): lies where it fell until removeMe is set
     if (r.persistent) {
@@ -31858,8 +31902,8 @@ class DragonFire {
     // the light it throws, and what it leaves on the ground
     if ((b.flash -= dt) <= 0) { b.flash = 0.09; this.rune.lightFlash(m.x + dx * 2 * k, m.y + dy * 2 * k, m.z + dz * 2 * k, 0xff7a22, 0.75 * u + 0.2); }
     if ((b.mark = (b.mark ?? 0.12) - dt) <= 0) {
-      b.mark = 0.24; const flat = Math.hypot(dx, dz) || 1, hit = clamp((m.y - r.y) / Math.max(0.2, -dy) * flat, 0.8, 4.5), f = hit + rnd(-0.2, 2.6) * Math.min(1, b.t * 1.6), x = m.x + dx / flat * f, z = m.z + dz / flat * f, y = this.groundAt(x, z, r.y + 1);
-      if (y != null && Math.abs(y - r.y) < 1.5) { this.rune.scorch(x, y, z, rnd(0.6, 0.9), 0x2a1a10, 0.05); this.fx.flames(x + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), { y, radius: 0.22, count: 6, height: 0.75, delay: rnd(0.15, 0.5), embers: 1, smoke: false, baseGlow: false }); }
+      b.mark = 0.24; const flat = Math.hypot(dx, dz) || 1, hit = clamp((m.y - r.y) / Math.max(0.2, -dy) * flat, 0.8, 4.5), f = hit + rnd(-0.2, 2.6) * Math.min(1, b.t * 1.6), x = m.x + dx / flat * f, z = m.z + dz / flat * f, up = r.y - (r.slope ? Math.tan(r.slope.x) * f : 0), y = this.groundAt(x, z, up + 1);      // up: L223, on a hill the ground out there is higher or lower
+      if (y != null && Math.abs(y - up) < 1.5) { this.rune.scorch(x, y, z, rnd(0.6, 0.9), 0x2a1a10, 0.05); this.fx.flames(x + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), { y, radius: 0.22, count: 6, height: 0.75, delay: rnd(0.15, 0.5), embers: 1, smoke: false, baseGlow: false }); }
     }
     return true;
   }
@@ -32153,6 +32197,17 @@ class Hud {
   }
   setLocked(locked) { this.locked = locked; }   // update() shows or hides the line about clicking
   showDebug(on) { this.el.debug.hidden = !on; }
+  /** L219: what happened while you were away, said once you can see the place. The title screen swallowed "While you slept, Hugo killed you", and the rest you got passed by behind "Getting Kyra ready" */
+  toastIn(msg, secs) {
+    if (!this.waiting?.length && (!this.seeing || this.seeing())) { this.toast(msg, secs); return; }
+    const L = (this.waiting ||= []); L.push([msg, secs, performance.now()]); if (L.length > 3) L.shift();
+    let sure = 0;   // the first picture may still be on its way
+    this.waitT ||= setInterval(() => {
+      sure = this.seeing() ? sure + 1 : 0; if (sure < 3) return;
+      clearInterval(this.waitT); this.waitT = 0;
+      for (const [m, t, at] of L.splice(0)) if (performance.now() - at < 3e5) this.toast(m, t);
+    }, 250);
+  }
   toast(msg, secs = 2) {
     if (window.__homeOpen && document.getElementById('menu')?.hidden !== false) return;   // L66: the game's messages lay over the title screen and the log in form
     if (document.hidden || this.keep && performance.now() < this.keep) { (this.missed ||= []).push(msg); if (this.missed.length > 3) this.missed.shift(); return; }   // L92: nobody sees it now, or it would wipe away what you missed
@@ -53415,7 +53470,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.545';   // v0.7.545: whole heads on the wall, and 75 MB less memory
+const VERSION = '0.7.546';   // v0.7.546: alone you come in on your own island at once; dead dragons lie on the ground
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -66066,12 +66121,34 @@ function townHuntWay() {
   const t = H.there; if (t && P.x > t[0] && P.x < t[1] && P.z > t[2] && P.z < t[3]) return '';
   const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
 }
+/** L219: who comes back after a week knows neither which training yard nor which den is still to do. The nearest one left, and the way there */
+function trialWay() {
+  const t = trainState(), P = ctrl.pos, left = TRAINERS.filter((T) => !trialRoundDone(t, T[2])), far = (T) => Math.hypot(T[4][0] - P.x, T[4][1] - P.z), near = (L) => L.filter((T) => T[0] === areaKey).sort((a, b) => far(a) - far(b))[0];
+  if (!left.length) { const T = near(TRAINERS); return T ? ` · back to ${T[2]}, ${wayTo({ x: T[4][0], z: T[4][1] })}` : ' · back to any trainer'; }
+  const T = near(left.filter((q) => q[1] !== 'Svargrond')) || near(left);   // (Svargrond lies on an island of its own)
+  if (!T) return areaKey === 'lootalulu' ? ' · the rest on Kyra' : areaKey === 'newisland' ? ' · the rest on Lootalulu' : '';
+  return far(T) < 25 ? ` · ${T[1]}, here` : T[1] === 'Svargrond' ? ' · Svargrond, by the boat north-east of Venore' : ` · ${T[1]}, ${wayThere({ x: T[4][0], z: T[4][1] })}`;
+}
+/** Settler's Isle: its camps, the lighthouse, what is still to build, and who sails you there */
+function isleWay(task) {
+  const P = ctrl.pos, far = (x, z) => Math.hypot(x - P.x, z - P.z);
+  if (areaKey === 'homestead') {
+    if (/^Clear the island/.test(task)) { const c = hqCampsLeft().sort((a, b) => far(a[3], a[4]) - far(b[3], b[4]))[0]; return !c ? '' : far(c[3], c[4]) < 12 ? ` · ${c[1]}, here` : ` · ${c[1]}, ${wayTo({ x: c[3], z: c[4] })}`; }
+    if (/lighthouse/.test(task)) return far(HQ_LIGHT.x, HQ_LIGHT.z) < 8 ? '' : `, ${wayTo(HQ_LIGHT)}`;
+    if (/build and farm/.test(task)) { const [id, what, n] = hqTasksLeft()[0] || []; return id ? ` · ${what} ${hqTaskCounts()[id] || 0}/${n}` : ''; }
+    const h = npcs.list.find((n) => n.name === 'Old Hester'); return h ? `, ${wayTo(h)}` : '';
+  }
+  const by = npcs.list.find((n) => n.name === (areaKey === 'lootalulu' ? 'Harbourmaster Tobias' : 'First Mate Gully'));
+  return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
+}
 function stepWay(task) {
+  if (task.startsWith("Trainers' trial")) return trialWay();
+  if (/^Clear the island|old lighthouse|build and farm on your island|talk to Old Hester/.test(task)) return isleWay(task);
   if (task.startsWith('Hunt · ')) return townHuntWay();
   if (task.startsWith('Mission · ')) return preyWay(kitno.prey());
   if (/Gully's sea chart/.test(task)) return chartWay();
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
-  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : null;
+  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : /from a banker/.test(task) ? /^(Naji|Paulie)$/ : null;
   if (!who) return '';
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
@@ -66082,7 +66159,7 @@ function stepWay(task) {
   if (by) return `, first to ${by.name}, ${wayTo(by)}`;
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
-  const back = areaKey === 'newisland' && /Kadir/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
+  const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
   return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
 }
 function mainlandStep() {
@@ -69639,7 +69716,7 @@ net = new (ONLINE ? ServerNet : Net)({
   sound: heardFrom,
   onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now, dt, speed) => tickDisguise(rp, now, dt, speed),   // v0.7.241
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
-  toast: (m, t) => hud.toast(m, t),
+  toast: (m, t, wait) => (wait ? hud.toastIn(m, t) : hud.toast(m, t)),
   groundY: (x, z, y = ctrl.pos.y) => groundY(x, z, y + 1),
 });
 net.installFx(spellFx, runeFx);
@@ -74051,9 +74128,11 @@ function thawed() {
   const now = Date.now(), gone = now - (stamT.tick || now); stamT.tick = now;
   if (!ONLINE && gone > FROZEN_MS && !sleepState.on) restFor({ bed: !!nearBed() }, gone / 60000);
 }
+/** how long you were away: from two days on nobody counts in hours (sleepers.mjs says it the same way) */
+const awayWords = (min) => (min >= 2880 ? `${Math.round(min / 1440)} days` : hWords(min));
 function restFor(r, away) {
   const got = staminaRegen(away, r.bed);
-  if (got >= 1) setTimeout(() => hud.toast(`You slept ${hWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
+  if (got >= 1) setTimeout(() => hud.toastIn(`You slept ${awayWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
 }
 // what you carry: the backpack (gold is coins in it), the gear you wear. The safe pockets stay with you.
 function carriedNow() {
@@ -77201,6 +77280,7 @@ function renderFrame(dt) {
 
 // L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while
 let warm = null, warmSaid = false;
+hud.seeing = () => !window.__homeOpen && hud.started && !areaLoading && !!warm && warm.of === areaGroup && !warm.list && !(net && net.blind);
 function warmed(P) {
   if (stillAway()) { warmSaid = true; hud.loading(`Getting ${AREAS[homeArea()].name} ready…`); return false; }
   warm ||= new Warm(renderer, P);
