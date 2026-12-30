@@ -32837,7 +32837,7 @@ const CLASS_KIT = {
   knight:      { cls: 'Knight',      attack: 'brutalStrike',     heal: 'woundCleansing',  level: 60, magic: 6,  skill: 70, weaponAttack: 14, mana: 295,  regen: 20 / 60, regenPromoted: 20 / 60 },
   paladin:     { cls: 'Ranger',      attack: 'etherealSpear',    heal: 'divineHealing',   level: 60, magic: 15, skill: 70, weaponAttack: 0,  mana: 815,  regen: 30 / 60, regenPromoted: 40 / 60 },
   sorcerer:    { cls: 'Sorcerer',    attack: 'flameStrike',      heal: 'lightHealing',    level: 60, magic: 25, skill: 10, weaponAttack: 0,  mana: 1595, regen: 40 / 60, regenPromoted: 60 / 60 },
-  druid:       { cls: 'Druid',       attack: 'iceStrike',        heal: 'massHealing',     level: 58, magic: 25, skill: 10, weaponAttack: 0,  mana: 1535, regen: 40 / 60, regenPromoted: 60 / 60 },
+  druid:       { cls: 'Druid',       attack: 'iceStrike',        heal: 'lightHealing',    level: 58, magic: 25, skill: 10, weaponAttack: 0,  mana: 1535, regen: 40 / 60, regenPromoted: 60 / 60 },   // P12 (CM: "start with the small heal"): was Mass Healing, and Ultimate Healing from level 19
   monk:        { cls: 'Monk',        attack: 'physicalStrike',   heal: 'recovery',        level: 50, magic: 12, skill: 60, weaponAttack: 10, mana: 665,  regen: 30 / 60, regenPromoted: 40 / 60, fists: true },
   necromancer: { cls: 'Necromancer', attack: 'deathStrike',      heal: 'intenseHealing',  level: 45, magic: 22, skill: 10, weaponAttack: 0,  mana: 1145, regen: 40 / 60, regenPromoted: 60 / 60 },
 };
@@ -59765,8 +59765,10 @@ function equippedSpell() {
 // the heal / support slot (pad Y, key F): the class heal until you put something else there
 function supportSpell() {
   if (classKey() === 'none') return currentKit().heal;
-  const id = supportPick[classKey()];
-  return id && SPELLS[id] ? id : castableDefault('healing', currentKit().heal);
+  const k = classKey(), id = supportPick[k];
+  // P12: until now, picking on X the spell the button had by itself was kept only as "nothing else on X" (null). A Druid who did that keeps that spell
+  const own = k === 'druid' && padSlots[k] && padSlots[k].x === null ? 'massHealing' : currentKit().heal;
+  return id && SPELLS[id] ? id : castableDefault('healing', own);
 }
 const SUPPORT_KEY = 'll-support-v1';
 let supportPick = {};
@@ -67587,7 +67589,7 @@ function pagedSelect(i) {
       const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
       if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
       if (sp.utility || (classKey() === 'none' ? !/^practise/.test(a.id) : sp.buff?.kind === 'light')) { castSpell(a.id); return; }   // a light is lit at once here too: it took the attack spell's place on RB, and stayed dark
-      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else if (B === 'x') setBumper('x', a.id === supportSpell() ? null : { k: 'spell', id: a.id }); else setBumper('lb', { k: 'spell', id: a.id });
+      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else if (B === 'x') { const same = a.id === supportSpell(); if (same) equipSupport(a.id); setBumper('x', same ? null : { k: 'spell', id: a.id }); } else setBumper('lb', { k: 'spell', id: a.id });
     } else if (B === 'x') setBumper('x', { k: 'rune', id: a.r.id });
     else if (B === 'lb') { setBumper('lb', null); runes.sel = RUNES.indexOf(a.r); } else setBumper('rb', { k: 'rune', id: a.r.id });
     hud.toast(`${name} on ${B.toUpperCase()}`, 1.1);
