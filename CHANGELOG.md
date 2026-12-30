@@ -4,7 +4,16 @@
 - **Fixed:** your hands disappeared while riding a jet ski, a boat or water skis. They now close round the grips.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/vehicles/jet_ski.glb`, `games/gca-v1/assets-js/assets/vehicles/jet_ski.glb.js`, `CHANGELOG.md`.
 - Checked headless: renting, steering, jumping, hopping off at the beach, riding past the edge of the map, falling into the sea, starting a match. Not tested: a phone, a controller, a real online ride, the old city.
-- Rollback revision: `367aca8d`. Branch `claude/gca-v1.0.281-jet-ski`.
+- Rollback revision: `29b53528`. Branch `claude/gca-v1.0.281-jet-ski`.
+
+## 2026-12-30 17:08 ET · Claude · GCA V1 v1.0.280: softer falls, and low health never slows you
+- **Falls go by storeys** (one storey = 3.5 m): 2 or lower costs nothing, 3 to 4 a third of your health, 8 three quarters. From 10 you may die (15% at 10, rising to certain at 20). Over 20 you splat. A fall you survive leaves you at least a sliver of health.
+- **Before:** falls hurt from 6 m, and 15 m was always deadly.
+- **Over 20 storeys there is no revive** in team modes. The parachute now opens from a little over 2.5 storeys, where falls start to hurt.
+- **Low health never slows you:** the limp under 35% health is gone. Under 10% you can still sprint, jump, roll and climb, without the stumbling walk.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: real falls from 1 to 28 storeys, 20 falls each from 10, 12, 15 and 19, falls in Slayer and Team Deathmatch, walking and sprinting speed at 100, 30 and 5 health. Not tested: online, by hand, a phone or a controller.
+- Rollback revision: `367aca8d`. Branch `claude/gca-v1.0.280-softer-falls`.
 
 ## 2026-12-30 17:00 ET · Claude · GCA V1 v1.0.279: your own sounds for hits, bullets, reloads, explosions and losing
 - **Hits:** the wood hit, about half as loud as the old hit sound. Headshots are the same sound a little louder. Both get a flanger while the other one has a shield.
