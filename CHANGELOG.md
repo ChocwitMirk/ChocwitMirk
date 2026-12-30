@@ -1,3 +1,23 @@
+## 2026-12-30 05:41 ET · Tim · Looting Legends v0.7.555, server 0.0.246: quicker trips on a slow computer
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **The trip to another island** on a slow computer: the first one to Kyra by ship took about 83 seconds at a quarter of the speed and takes 22 now, at an eighth 300 and now 57. The island being prepared gets a fair share of the time instead of 9 ms for each picture of the old one. The price is a few less pictures a second while it loads (L244, [1506](https://github.com/ChocwitMirk/ChocwitMirk/pull/1506)).
+- **Level 15 to 20:** the two new quests come before Grizzly's fifth mission below level 20, and while you save for the deed the corner box shows a mission, a quest or a place to hunt too (L236, [1492](https://github.com/ChocwitMirk/ChocwitMirk/pull/1492)).
+- **The banker** says how much gold would fit when you ask for more, and offers it (L245, [1508](https://github.com/ChocwitMirk/ChocwitMirk/pull/1508)).
+- Report: level 8 to 20 alone as a Ranger and a Druid takes 9 to 13 hours of hunting ([1492](https://github.com/ChocwitMirk/ChocwitMirk/pull/1492)).
+- Checked: 1569 of 1569 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real slow computer, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `4e7c4b04`. Branch `claude/looting-legends-v0.7.555`.
+
+## 2026-12-30 04:56 ET · Tim · Looting Legends v0.7.554, server 0.0.245: bankers who can count, and help that is true
+By Levi's Claude, put together by Tim. No rules or prices changed.
+- **Bankers** understand "withdraw 1.5k", "withdraw 100 000" and "deposit 1.000.000"; before, they read 1, 100 and 1 gold (L242, [1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).
+- **With a full backpack** coins can still be taken out of the chest as long as a started stack has room. Whoever puts on a smaller pack is told what went to the chest (L242, [1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).
+- **The help and the building guide** say what the game does now: where stone and fiber come from, a controller's buttons, what a murderer loses, where clothes are sewn, and how pets are let go and ridden (L243, [1503](https://github.com/ChocwitMirk/ChocwitMirk/pull/1503)).
+- Report: about 66,000 random moves with bank, chest, safe pockets and purse, alone and online, with reloads and restarts: nothing lost, nothing doubled ([1504](https://github.com/ChocwitMirk/ChocwitMirk/pull/1504)).
+- Checked: 1563 of 1563 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone or controller, Safari on a Mac, a real graphics card.
+- Rollback revision: `d1d1623b`. Branch `claude/looting-legends-v0.7.554`.
+
 ## 2026-12-30 04:10 ET · Tim · Looting Legends v0.7.553, server 0.0.244: a shop's buttons still work after a note
 By Levi's Claude, put together by Tim (L240, [1500](https://github.com/ChocwitMirk/ChocwitMirk/pull/1500)).
 - **In every browser:** when a note came up over a talk and you closed it, Shop, Buy and the rest could no longer be clicked until you pressed Escape. Now they work. Escape also closes the settings wherever you clicked before.
