@@ -265,7 +265,11 @@ function judge(ctx, session, to, now) {
     const way = (len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to));
     // Captain Seahorse's boat: quests.mjs may refuse it (the voyage supplies) and takes the meat when it sails
     if (way && way.boat && ctx.boatTrip && !ctx.boatTrip(session, way.boat)) return 'boat';
-    if (way) { land(); m.budget = Math.max(3, budget); return accept(); }
+    if (way) {
+      land(); m.budget = Math.max(3, budget); accept();
+      if (way.boat) { const q = roomFor(ctx, session, area, session.pos); if (q !== session.pos) place(ctx, session, q); }   // friends who sail together (L216)
+      return null;
+    }
     return why;
   }
 
@@ -461,7 +465,9 @@ async function enter(session, msg, ctx) {
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) { const u = inUse(s); return refuse(u.code, u.message, u.playing); }
 
-  const { area, ...at } = arrival(ctx, r.character);
+  let { area, ...at } = arrival(ctx, r.character);
+  const start = ctx.world.spawnPoint(area);
+  if (Math.hypot(at.x - start.x, at.z - start.z) < 0.05) at = roomFor(ctx, session, area, at);   // friends who begin together stood inside each other (L216)
   session.account = r.account;
   session.character = r.character;
   session.area = area;
