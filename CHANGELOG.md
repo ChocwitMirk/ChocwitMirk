@@ -5,7 +5,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **On a phone** long answers start at their first word, the corner box no longer covers whoever you want to talk to, and tabs and stars are easier to tap (L224, [1468](https://github.com/ChocwitMirk/ChocwitMirk/pull/1468)).
 - **Alone** the game no longer speaks of PvP. A supply drop is only told to whoever can open it, "Hold to demolish" no longer stands in your own house all the time, and three skin colors whose quests don't exist yet are hidden; whoever has one keeps it (L226, [1471](https://github.com/ChocwitMirk/ChocwitMirk/pull/1471)).
 - Reports: a friend who loses the connection, nothing lost or doubled ([1460](https://github.com/ChocwitMirk/ChocwitMirk/pull/1460)); the update of CM's server from v0.7.513 to v0.7.544, nothing lost, and `UPDATE-DAY.md` has one more message for friends ([1469](https://github.com/ChocwitMirk/ChocwitMirk/pull/1469)).
-- Checked: @@CHECKED@@
+- Checked: 1500 of 1500 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `fe08b374`. Branch `claude/looting-legends-v0.7.547`.
 
