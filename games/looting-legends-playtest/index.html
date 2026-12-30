@@ -512,6 +512,7 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #t-rune { width: 56px; height: 56px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 252px); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); background: rgba(120, 70, 200, .75); font-size: 13px; }
 #t-runenext { width: 38px; height: 38px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 262px); bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); background: rgba(120, 70, 200, .6); font-size: 15px; }
 #rune { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.12); }
+#rune[hidden], #rune.none .rn-top { display: none; }
 #rune .rn-txt { flex: 1; min-width: 0; }
 #rune .rn-top .sp-btn { align-self: flex-start; }
 #rune .rn-top { position: relative; overflow: hidden; display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 9px; background: rgba(120, 70, 200, .25); border: 1px solid rgba(200, 170, 255, .3); }
@@ -32513,6 +32514,9 @@ class Hud {
     // v0.7.348: the disguise timer shows whatever is on the card (the Shapeshift spell needs no runes); the dev menu's has no end
     const dis = st.disguise ? `Disguised as ${st.disguiseName}` + (st.shapeDev ? '' : `: ${Math.ceil(st.disguiseLeft)} s`) : '';
     if (this.rnDis.textContent !== dis) this.rnDis.textContent = dis;
+    // L252 (Tim's yes): no empty card before your first rune. Whoever had one keeps it, so they see that they ran out
+    const none = !st.spell && !list.length && !st.had;
+    this.rnEl.classList.toggle('none', none); this.rnEl.hidden = none && !dis;
     // v0.7.159: a spell on LB (controller): the card shows the spell
     if (st.spell) {
       const S = st.spell, k = 'spell' + S.id + keys + btn;
@@ -49442,9 +49446,10 @@ class InventoryUI {
         ${full ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
+    const tokens = inv.tokens(LOOT_TOKEN);   // L252 (Tim's yes): shown once you have some
     const stat = (label, value, title) => `<div class="pd-stat" title="${title}"><small>${label}</small><b>${value}</b></div>`;
     const slots = `<div class="paperdoll">${slot('neck')}${slot('head')}${slot('pack')}${slot('weapon')}${slot('body')}${slot('shield')}${slot('ring')}${slot('legs')}${slot('safe')}
-      <div class="pd-stat two" title="Gold: what the coins in your backpack are worth (gold, platinum, crystal). Bank account: ${inv.bank.toLocaleString()} gold. Loot Tokens are a separate currency."><small>Gold</small><b>${inv.gold >= 100000 ? Math.floor(inv.gold / 1000) + 'k' : inv.gold}</b><small>Tokens</small><b>${inv.tokens(LOOT_TOKEN)}</b></div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}${inv.perks.safe2 || L.equip.safe2 ? '<span></span><span></span>' + slot('safe2') : ''}</div>`;
+      <div class="pd-stat two" title="Gold: what the coins in your backpack are worth (gold, platinum, crystal). Bank account: ${inv.bank.toLocaleString()} gold.${tokens ? ' Loot Tokens are a separate currency.' : ''}"><small>Gold</small><b>${inv.gold >= 100000 ? Math.floor(inv.gold / 1000) + 'k' : inv.gold}</b>${tokens ? `<small>Tokens</small><b>${tokens}</b>` : ''}</div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}${inv.perks.safe2 || L.equip.safe2 ? '<span></span><span></span>' + slot('safe2') : ''}</div>`;
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
@@ -61711,6 +61716,7 @@ function updateRunes(dt) {
   const keys = input.device === 'gamepad' ? (padLayout().hotUp ? 'Switch runes: D-pad hotkeys' : 'Switch runes: D-pad ◀') : input.device === 'touch' ? '' : `Switch runes: ${kn('runePrev', 'KeyZ')} / ${kn('runeNext', 'KeyX')}`;
   const runeBtn = input.device === 'touch' ? '' : glyphFor('rune', input.device, b);
   const own = fixRuneSel(), cur = own.length ? RUNES[runes.sel] : null;
+  if (own.length && !hadRune()) { notices[RUNE_NOTE] = Date.now(); if (ONLINE) net.request({ t: 'noticed', id: RUNE_NOTE }); else saveNotices(); }
   // v0.7.159: a spell on LB shows on the rune card
   const lbs = padSlotsOn() && bumper('lb');
   let spellOnLb = null;
@@ -61718,7 +61724,7 @@ function updateRunes(dt) {
     spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} mana · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
   if (lbs && lbs.k === 'item') { const it = lbs.it, n = hotItemCount(it), ready = it.kind === 'tool' ? toolReady : potionReady, now = performance.now() / 1000;   // v0.7.357: an item on LB
     spellOnLb = { id: 'item' + it.id + '/' + n, name: cap1(it.name), info: `${it.kind} · ${it.stack ? '×' + n : n ? 'in your backpack' : 'none in your backpack'}`, color: '#5a3d18', img: invUI.iconFor(it), cd: Math.max(0, ready - now), nomana: !n }; }
-  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell, rune or item for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
+  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb, had: hadRune() }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell, rune or item for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
 }
 function cycleRune(k) {
   const own = ownedRunes(); if (!own.length) { hud.toast('You have no runes yet.', 1.2); return; }
@@ -64087,6 +64093,7 @@ const FIGHT_RULES = [
 ];
 if (ONLINE) FIGHT_RULES.splice(-1, 0, ['Closing the game in a fight', 'It is no way out. After a fight with a player you stay in the world for the rest of the 60 seconds, in the streets of the towns and on Settler\'s Isle too, and can be killed and robbed there. Come back in that time and you are in your body again.']);   // L157
 const NEW_RULES = 'pvpOn516';   // (the server takes notes of this shape: noticed in protocol.mjs)
+const RUNE_NOTE = 'rune1', hadRune = () => !!notices[RUNE_NOTE];   // L252: you had a rune once
 const RAIDS_NOTE = 'raidsOn520';   // not raidsOn20: who had that one was told about the Home Island (Q3)
 function levelNotices() {
   if (noteQuiet < noteAfter) return;   // noticeStep asks again every second
@@ -67751,7 +67758,7 @@ function buildPages(mode) {
       const list = own.filter((r) => grp(r) === g).map((r) => ({ act: { k: 'rune', r } }));
       if (list.length) { pages.push(...chunk8(t, list)); any = true; }
     }
-    if (!any) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: NO_RUNES });
+    if (!any && hadRune()) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: NO_RUNES });
     const items = [...new Set(inv.L.bag)].map((id) => itemById(id)).filter(hotItemOk).sort((a, b) => HOT_ITEM_KINDS.indexOf(a.kind) - HOT_ITEM_KINDS.indexOf(b.kind)).map((it) => ({ act: { k: 'item', it } }));
     // v0.7.357: an item on a bumper you have run out of still shows, so you can see it and swap it off
     for (const B of ['rb', 'lb', 'x']) { if (mode !== B) continue; const s = bumper(B); if (s && s.k === 'item' && !items.some((x) => x.act.it === s.it)) items.unshift({ act: { k: 'item', it: s.it } }); }
