@@ -1,3 +1,29 @@
+## 2026-12-29 21:29 ET · Tim · Looting Legends v0.7.545, server 0.0.236: whole heads on the wall, and less memory
+By Levi's Claude, put together by Tim. Looks and memory only.
+- **Wall trophies:** eight of the thirteen looked wrong. The Dragon and the Wyrm show their whole head instead of a snout, the Demon looks at you, Goblin, Orc and Minotaur fill their plaques, Wyrm and Tarantula hang on lighter wood, and the gold Giant spider looks like gold. Those on a wall already look right by themselves (L222, [1462](https://github.com/ChocwitMirk/ChocwitMirk/pull/1462)).
+- **Memory:** all dressed figures share one body: 75 MB less on a computer after 45 minutes, 37 MB less at phone size. A page left open for about three hours didn't get slower (L213, [1455](https://github.com/ChocwitMirk/ChocwitMirk/pull/1455)).
+- Tests: three no longer fail by chance (L220, [1467](https://github.com/ChocwitMirk/ChocwitMirk/pull/1467)).
+- For the friends, a draft: `server/handoff/whats-new-since-christmas.md` (F232, Tim).
+- Checked: 1478 of 1478 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `97a4220e`. Branch `claude/looting-legends-v0.7.545`.
+
+## 2026-12-29 20:45 ET · Tim · Looting Legends v0.7.544, server 0.0.235: the way to the captain's helmet, and a word about parties
+By Levi's Claude, put together by Tim.
+- **The corner box** names the captain's helmet: from level 26 it says "reach level 30", and from 30 it sends you to First Mate Gully. Before, it went past this quest to level 35 (L209, [1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
+- **Two new players side by side on the Home Island (online)** are told once that in a party every rat counts for all, and how to ask the other (L218, [1461](https://github.com/ChocwitMirk/ChocwitMirk/pull/1461)).
+- Report: level 25 to 35 as a party of two, with a question for CM, number 36 in `TASKS.md` ([1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
+- Checked: 1474 of 1474 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `7c23a823`. Branch `claude/looting-legends-v0.7.544`.
+
+## 2026-12-30 00:55 ET · Grok · GCA V1 v1.0.274: hell is an underground lava cave
+- **Hell:** the cave sits below the streets, closed in on every side, so it is hidden from the city. The floor, walls, ceiling, lava pools, and the lava river use the lava texture from Baby Battle Central. There is no grass in hell.
+- **Fire:** torches, flame jets, and fire around the lava use the flame from Looting Legends. The lava picture is `games/gca-v1/assets/hell-lava.jpg`.
+- **Way out:** the tunnel and the hellavator still take you back to the street. The cave stays dry, so you walk it instead of swimming up through the water above.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/hell-lava.jpg`, `CHANGELOG.md`.
+- Rollback revision: `01e0b576`. Branch `cursor/heaven-hell-respawn-ef9b`.
+
 ## 2026-12-29 19:41 ET · Tim · Looting Legends v0.7.543, server 0.0.234: rocks have walls that fit them
 By Levi's Claude and Tim.
 - **Rocks:** you can walk right up to most of them now, the wide invisible walls beside leaning rocks are gone on every island. Ground where such a wall stopped you with no rock near: Home Island 38% to 21%, Lootalulu 35% to 18%, Kyra 36% to 20%, Settler's Isle 22% to 3%. Everybody and everything is still in reach (L214, [1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
@@ -193,6 +219,15 @@ Owner: "we need to add a grapple gun that works like the suction cup grapple gun
 - Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
 - The Leash of Dust and the demo inside it are unchanged.
 - Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+
+## 2026-12-29 03:10 ET · Grok · GCA V1 v1.0.272: free roam deaths go to heaven or hell
+- **Heaven or hell:** dying in free roam no longer wakes you at the hospital. If you have done nothing wrong for 30 minutes, or a priest blessed you and you died before doing anything bad, you wake in heaven. Killing, robbing, and other crimes send you to hell.
+- **Heaven:** a small cloud platform high above the city. Jump off and parachute down. The drop takes about 15 seconds.
+- **Hell:** a small fire cave. Run the tunnel to the hellavator and ride it back to the surface. The trip takes about a minute. The filler cave sits on the city ground, because a room under the streets is hidden by the terrain and the water.
+- **Priest:** a filler chapel stands in town. Walk up and press the interact key to be blessed.
+- The heaven and hell places are fillers until the real maps are built in the world editor.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `aaa6ef09`. Branch `cursor/heaven-hell-respawn-ef9b`.
 
 ## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
 By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
