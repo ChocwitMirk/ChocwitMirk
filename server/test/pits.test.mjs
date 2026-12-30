@@ -20,7 +20,7 @@ function push(world, area, p, secs, { turn = 1.5, stop = true } = {}) {
   }
   return { out, no, slow, far: Math.hypot(b.pos.x - p.x, b.pos.z - p.z), body: b, me };
 }
-const PITS = { island: [[-37.05, 8.62, -15.52], [40.11, 3.31, -76.48], [-106.8, 34.73, -136.17], [78.85, 27.14, -106.02], [-75.48, 65.31, -83.43], [115.66, 18.79, -107.6]], lootalulu: [[71.89, -11.49, 144.51]], newisland: [[-92.24, -47.78, 13.35]] };
+const PITS = { island: [[49.59, 2.99, -124.23], [-46.73, 6.15, 8.34], [52.42, 5.71, -128.32], [6.07, 28.83, -64.12], [-101.87, 38.59, -36.84], [-39.67, 35.31, -92.98]], lootalulu: [[71.89, -11.49, 144.51]], newisland: [[-92.24, -47.78, 13.35]] };
 const worlds = {}, worldOf = (area) => (worlds[area] ??= createWorld({ game, startArea: area, keys: [area] }));
 
 for (const area in PITS) test(`${area}: whoever is caught in a pit gets out after some seconds, and the server lets them`, async () => {
@@ -31,6 +31,20 @@ for (const area in PITS) test(`${area}: whoever is caught in a pit gets out afte
     assert.deepEqual(r.no, [], at);
     const go = new Controller(world.get(area).world, MOVE); go.probing = true;
     assert.ok([0, 1, 2, 3, 4, 5, 6, 7].some((k) => go.pitWay({ ...r.body.pos, y: r.body.pos.y + 0.02 }, k)), at + ': and can walk on from there');
+  }
+});
+
+// L214: the walls of rocks fit the rocks now, and with that the six pits that L208 found on the Home Island, and two rooms that were open before, let you get away
+test('the old pits between the rocks are open', async () => {
+  for (const [area, x, y, z, far, help] of [['island', -37.05, 8.62, -15.52], ['island', 40.11, 3.31, -76.48], ['island', -106.8, 34.73, -136.17], ['island', 78.85, 27.14, -106.02, 5, true], ['island', -75.48, 65.31, -83.43], ['island', 115.66, 18.79, -107.6],
+    ['island', -130.9, 1.3, 1.4, 9], ['island', -131.3, 0.9, 2, 9], ['lootalulu', 143.46, 4.51, 125.65, 9], ['lootalulu', 143.85, 4.52, 124.35, 9]]) {
+    const w = (await worldOf(area)).get(area).world; let s = 9, best = 0; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+    for (let n = 0; n < 80 && best < (far ?? 5); n++) {
+      const b = new Controller(w, MOVE); b.probing = !help; b.reset({ x, y: y + 0.02, z }, 0); let a = 0;   // help: still a pit from most sides, the game lifts you out
+      for (let t = 0; t < 900; t++) { if (t % [25, 60, 100, 200][n % 4] === 0) a = rnd() * 7; b.step({ moveX: Math.sin(a), moveZ: Math.cos(a), gait: 'sprint', jumpPressed: n % 2 === 1 && t % 20 === 4, jumpHeld: true }, 1 / 60); }
+      best = Math.max(best, Math.hypot(b.pos.x - x, b.pos.z - z));
+    }
+    assert.ok(best >= (far ?? 5), `${area} ${x}, ${z}: gets ${best.toFixed(1)} m away`);
   }
 });
 
