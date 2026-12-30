@@ -7,6 +7,9 @@
 // --teams: two against two, every pair of classes against every other (L183). They stand in one heap, or with --apart 10 so many metres from
 // the others and walk up as far as they need. Both go for the same enemy, the one who falls soonest, or with --split each for their own.
 // --miss 0.2: so many of a Knight's blows find nobody (F32 measured a fifth less in a browser). --skill 80: a Knight's weapon skill.
+// --tries: what can the loser do about it? (L265) They start 10 metres apart (--apart) and really walk, by the page's speeds, a hard blow
+// staggers as it does in the page (--no-stagger: not), and the loser of
+// each pair gets one thing after the other: potions, Magic Shield or Protector, runes, keeping away, running off at half health, everything.
 // Each does what hurts most for the time it takes: blows in their combos, bows drawn all the way, wands, and any attack spell they have
 // the mana for. They heal below half health. Nobody dodges, raises a shield, drinks a potion or misses a blow.
 import fs from 'node:fs';
@@ -16,17 +19,18 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { attack } from '../src/combat.mjs';
-import { change, inventoryOf } from '../src/inventory.mjs';
+import { change, inventoryOf, messages as invMessages } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { Limiter } from '../src/limiter.mjs';
 import { maxHp, maxMana } from '../src/characters.mjs';
 import { regenStep } from '../src/regen.mjs';
-import { cast, kitFor } from '../src/spells.mjs';
+import { buffOf, cast, kitFor, messages as spellMessages } from '../src/spells.mjs';
+import { tick as lateTick } from '../src/late.mjs';
 import { asClass } from '../test/as-class.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const FIGHTS = +arg('fights', 20), LEVELS = arg('levels', '20,40,80').split(',').map(Number), RULES = arg('rules', 'old,new').split(','), SHIELD = process.argv.includes('--shield'), FROM = +arg('from', 0);
-const TEAMS = process.argv.includes('--teams'), SPLIT = process.argv.includes('--split'), APART = +arg('apart', 0), MISS = +arg('miss', 0);
+const TRIES = process.argv.includes('--tries'), TEAMS = process.argv.includes('--teams'), SPLIT = process.argv.includes('--split'), APART = +arg('apart', 0), MISS = +arg('miss', 0);
 const LONGEST = 240, RUN = 4.6;   // seconds a fight may last; metres a second
 const CLASSES = ['knight', 'paladin', 'sorcerer', 'druid'], NAME = { knight: 'Knight', paladin: 'Ranger', sorcerer: 'Sorcerer', druid: 'Druid' };
 export const GEAR = {
@@ -45,6 +49,11 @@ export const GEAR = {
     paladin: ['bow', 'dark helmet', 'belted cape', 'ranger legs', 'steel boots', 'obsidian arrow'],
     sorcerer: ['wand of voodoo', 'mage hat', 'blue robe', 'studded legs', 'terra boots'],
     druid: ['underworld rod', 'mage hat', 'blue robe', 'studded legs', 'terra boots'] },
+  60: { skill: 65, shielding: 48, magic: { knight: 5, paladin: 15, sorcerer: 35, druid: 35 },   // L265: between 50 and 80
+    knight: ['bright sword', 'guardian shield', 'crusader helmet', 'crown armor', 'plate legs', 'steel boots'],
+    paladin: ['composite hornbow', 'crusader helmet', 'paladin armor', 'plate legs', 'steel boots', 'obsidian arrow'],
+    sorcerer: ['wand of voodoo', 'hat of the mad', 'blue robe', 'blue legs', 'terra boots'],
+    druid: ['underworld rod', 'hat of the mad', 'blue robe', 'blue legs', 'terra boots'] },
   80: { skill: 75, shielding: 55, magic: { knight: 7, paladin: 18, sorcerer: 45, druid: 45 },
     knight: ['relic sword', 'dragon shield', 'royal helmet', 'crown armor', 'crown legs', 'steel boots'],
     paladin: ['bow', 'royal helmet', 'paladin armor', 'crown legs', 'steel boots', 'obsidian arrow'],
@@ -83,7 +92,7 @@ let clock = Date.now();
 Date.now = () => clock;
 const C = ctx.creatures.get('rookgaard'); for (const r of [...C.all]) C.remove(r);
 const step = (ms) => { clock += ms; ctx.tick.now = clock; ctx.tick.dt = ms / 1000; ctx.tick.n++; };
-for (const s of Object.values(people).flat()) { s.send = () => {}; s.area = 'rookgaard'; if (s.motion) s.motion.first = false; }
+for (const s of Object.values(people).flat()) { s.send = () => {}; s.area = 'rookgaard'; if (s.motion) s.motion.first = false; Object.defineProperty(s, 'hard', { get: () => false, set: (v) => { if (v) s.staggers = true; } }); }   // (hard: a blow that staggers, pvp.mjs)
 
 /** a full stack of arrows again */
 function quiver(s) { const inv = inventoryOf(ctx, s), id = inv.L.ammoPick?.arrow; if (id && s.character.vocation === 'paladin') { inv.L.bag = []; inv.L.stack = {}; inv.give(id, 100); } }
@@ -241,6 +250,114 @@ function brawl(A, B, does) {
   }
   return { win: null, secs: LONGEST, first, firstOf, firstBy, left: 0, all };
 }
+// ---------- one against one, on foot, and what the loser can do (L265)
+const WALK = { run: 4.6, walk: 1.75, back: 0.72, busy: 0.75, draw: 0.5 }, SAFE = 25;   // app/data/tuning.js MOVE and main.js; so far away counts as got away (a bow reaches 21 m)
+const POTIONS = { heal: [[80, 'great health potion', ['knight']], [50, 'strong health potion', ['knight', 'paladin']], [1, 'health potion', CLASSES]], mana: [[80, 'great mana potion', ['sorcerer', 'druid']], [50, 'strong mana potion', ['sorcerer', 'druid', 'paladin']], [1, 'mana potion', CLASSES]] };
+const STAGGER = process.argv.includes('--no-stagger') ? null : { secs: 0.6, weak: 1.6, below: 0.3, walks: 1.2 };   // main.js hurt(): a hard blow, and under 30% health; then only walking for so long
+const KEEP = { paladin: 8, sorcerer: 2.9, druid: 2.9 };   // metres: how near somebody who keeps away lets the other come: a bow has time to draw, a wand reaches 3
+const POUCH = 20;   // potions of each kind
+const potion = (kind, v, level) => I.findItem(POTIONS[kind].find(([l, , who]) => level >= l && who.includes(v))[1]).id;
+const SPEEDY = { knight: ['charge', 'haste'], paladin: ['swiftFoot', 'haste'], sorcerer: ['strongHaste', 'haste'], druid: ['strongHaste', 'haste'] };
+const HARD = ['sd', 'icicle', 'hmm', 'stalagmite', 'lmm'];   // the runes for one enemy, the hardest first
+const RN = G['app/data/runes.js'];
+const gaps = (s, o, gap) => { const p = ctx.world.standSpot('rookgaard', -120, -160); s.pos = { ...p, yaw: Math.PI / 2 }; o.pos = { ...p, x: p.x + gap, yaw: -Math.PI / 2 }; };
+/** A, B: { s, v, D, can: Set of what they may do besides fighting and healing } */
+function walked(A, B, level) {
+  step(3600e3); fresh(A.s); fresh(B.s);
+  const side = [A, B].map((q) => ({ ...q, free: Math.random() * 0.2, queue: [], busy: null, away: false, drunk: { heal: 0, mana: 0 }, runes: 0, shots: 0 }));
+  side[0].o = side[1]; side[1].o = side[0];
+  for (const q of side) {
+    const inv = inventoryOf(ctx, q.s), c = q.s.character;
+    if (q.v !== 'paladin') { inv.L.bag = []; inv.L.stack = {}; }   // (a Ranger's arrows are in there)
+    for (const k of ['heal', 'mana']) q[k] = potion(k, q.v, level);
+    if (q.can.has('potions')) { inv.give(q.heal, POUCH); inv.give(q.mana, POUCH); }
+    const kit = kitFor(ctx, c, inv), r = HARD.map((id) => RN.RUNES.find((x) => x.id === id)).find((x) => kit.level >= x.lvl && kit.magic >= x.maglv);
+    if (q.can.has('runes') && r) { q.rune = r.id; inv.give(r.item, POUCH); }
+    q.first = q.can.has('shield') ? ['magicShield', 'protector'].find((id) => S.CLASS_WHEEL[q.v].includes(id) && S.SPELLS[id].lvl <= level) : null;
+    q.speedy = SPEEDY[q.v].find((id) => S.SPELLS[id].lvl <= level);
+  }
+  let gap = APART || 10;
+  gaps(side[0].s, side[1].s, gap);
+  for (const q of side) Object.assign(q, { stun: -1, dazed: -1, stuns: 0, stood: 0 });
+  const order = Math.random() < 0.5 ? side : [side[1], side[0]];
+  const hurts = (q, t, go) => {   // does it, and staggers the other as their page would (nothing when Magic Shield took it all)
+    const e = q.o.s, was = e.character.hp; e.staggers = false; go();
+    if (!STAGGER || !e.staggers || e.character.hp >= was || e.character.hp <= 0) return;
+    q.o.stun = t + (e.character.hp / maxHp(e.character, ctx) < STAGGER.below ? STAGGER.weak : STAGGER.secs); q.o.dazed = Math.max(q.o.dazed, q.o.stun + STAGGER.walks); q.o.stuns++;
+  };
+  const speed = (q) => WALK.run * (buffOf(ctx, q.s, 'speed')?.mul || 1) * (buffOf(ctx, q.s, 'paralyze')?.mul || 1);
+  const reachOf = (d) => (d.kind === 'blow' ? 1.9 : d.kind === 'bow' ? 21 : d.kind === 'wand' ? 3.2 : d.sp.shape === 'melee' ? 1.4 : d.sp.range + 0.2);
+  for (let t = 0; t < LONGEST; t += 0.025) {
+    step(25); lateTick(ctx);
+    let moved = 0;
+    for (const q of side) {   // towards or away, as fast as what they are doing lets them
+      const doing = t < q.free ? q.busy : null, want = WANT[q.v];
+      const dir = q.away ? 1 : q.can.has('away') && gap < KEEP[q.v] - 0.2 && !doing ? 1 : gap > want + 0.05 ? -1 : 0;
+      if (!dir || t < q.stun) continue;
+      let v = speed(q);
+      if (doing === 'bow') v *= WALK.walk / WALK.run * WALK.draw; else if (doing) v *= WALK.busy;
+      if (t < q.dazed && doing !== 'bow') v *= WALK.walk / WALK.run;
+      if (dir > 0 && doing) v *= WALK.back;
+      moved += dir * v * 0.025;
+    }
+    gap = Math.max(0.8, gap + moved);
+    gaps(side[0].s, side[1].s, gap);
+    if (gap >= SAFE && side.some((q) => q.away)) { const q = side.find((x) => x.away); return { win: null, away: q === side[0] ? 0 : 1, secs: t, side }; }
+    for (const q of order) {
+      const s = q.s, c = s.character, e = q.o.s;
+      regenStep(ctx, s, 0.025);
+      while (q.queue.length && q.queue[0][0] <= t) { const [, act, d] = q.queue.shift(); if (d.self || gap <= reachOf(d) + 0.3) hurts(q, t, () => act(s, e)); }
+      const M = s.magic || { cd: {}, group: {} }, now = ctx.tick.now / 1000, full = maxHp(c, ctx);
+      if (q.can.has('potions') && t >= (q.drinks || 0)) {   // drinking and runes leave the hands free, as in the page
+        const k = c.hp < full * 0.5 ? 'heal' : c.mana < Math.min(200, maxMana(c, ctx) * 0.3) ? 'mana' : null, i = k ? inventoryOf(ctx, s).bagIndex(q[k]) : -1;
+        if (i >= 0) { q.drinks = t + 1.01; const was = c[k === 'heal' ? 'hp' : 'mana']; invMessages.inv(s, { t: 'inv', op: 'use', from: 'bag:' + i, item: q[k] }, ctx); if (c[k === 'heal' ? 'hp' : 'mana'] > was) q.drunk[k]++; }
+      }
+      if (q.rune && gap <= 7 && t >= q.stun && t >= (q.runeAt || 0) && !q.away) { q.runeAt = t + 2.02; const h = e.character.hp; hurts(q, t, () => spellMessages.rune(s, { t: 'rune', rune: q.rune, target: { player: e.character.id } }, ctx)); if (e.character.hp < h) q.runes++; }
+      if (e.character.hp <= 0) return { win: q === side[0] ? 0 : 1, secs: t, left: c.hp / full, side };
+      if (t < q.stun) q.stood += 0.025;
+      if (t < q.free || t < q.stun) continue;
+      q.busy = null;
+      const can = (d) => !d.sp || (c.mana >= d.sp.mana && now >= (M.cd[d.id] || 0) && now >= (M.group[d.sp.group] || 0));
+      const self = (id) => { const sp = S.SPELLS[id], [w, sw, rec] = MOVES.castRaise.t; return { kind: 'self', id, sp, self: true, secs: w + sw + rec, acts: [[w + CONTACT * sw, () => cast(s, { t: 'cast', spell: id }, ctx)]] }; };
+      const begin = (d) => { q.free = t + d.secs; q.busy = d.kind; q.queue = d.acts.map(([w, act]) => [t + w, act, d]); };
+      if (q.can.has('run') && c.hp < full / 2) q.away = true;
+      const quick = q.speedy && self(q.speedy);
+      if (quick && !buffOf(ctx, s, 'speed') && can(quick) && (q.away || q.can.has('away') || (q.can.has('quick') && gap > 2.5))) { begin(quick); continue; }
+      if (q.away) { const h = c.hp < full * 0.25 && q.D.filter((x) => x.kind === 'heal' && can(x)).sort((x, y) => y.does - x.does)[0]; if (h) begin({ ...h, self: true }); continue; }
+      if (q.first && !buffOf(ctx, s, q.first === 'magicShield' ? 'manaShield' : 'guard')) { const d = self(q.first); if (can(d)) { begin(d); continue; } }
+      const heal = c.hp < full * 0.5 && q.D.filter((x) => x.kind === 'heal' && can(x)).sort((x, y) => y.does - x.does)[0];
+      if (heal) { begin({ ...heal, self: true }); continue; }
+      if (q.can.has('away') && gap < 5 && gap > 1.95 && speed(q) > speed(q.o) && q.v === 'paladin') continue;   // opening the gap before the next arrow
+      const d = q.D.filter((x) => x.kind !== 'heal' && can(x) && gap <= reachOf(x) && !(x.kind === 'wand' && c.mana < 20)).sort((x, y) => y.rate - x.rate)[0];
+      if (d) begin(d);
+    }
+  }
+  return { win: null, secs: LONGEST, side };
+}
+const TRY = [['potions', ['potions']], ['shield', ['shield']], ['shield, potions', ['shield', 'potions']], ['runes', ['runes']], ['keeps away', ['away']], ['runs off', ['run']], ['shield, runs off', ['shield', 'run']], ['everything', ['shield', 'potions', 'runes']], ['everything and keeps away', ['shield', 'potions', 'runes', 'away']]];
+function tries(level, does, out) {
+  const go = (va, vb, ca, cb) => { const F = []; for (let n = 0; n < FIGHTS; n++) { const a = people[va][0], b = people[vb][1]; dress(a, va, level); dress(b, vb, level); F.push(walked({ s: a, v: va, D: does[va + ' ' + vb], can: new Set(ca) }, { s: b, v: vb, D: does[vb + ' ' + va], can: new Set(cb) }, level)); } return F; };
+  const line = (name, F, me) => { const w = F.filter((f) => f.win === me).length, gone = F.filter((f) => f.away === me).length, none = F.filter((f) => f.win === null && f.away === undefined).length; const q = F.map((f) => f.side[me]), avg = (g) => +(q.reduce((n, x) => n + g(x), 0) / q.length).toFixed(1);
+    const row = { name, wins: w, away: gone, none, of: FIGHTS, secs: +mid(F.map((f) => f.secs)).toFixed(1), drunk: avg((x) => x.drunk.heal + x.drunk.mana), runes: avg((x) => x.runes), stood: Math.round(100 * q.reduce((n, x) => n + x.stood, 0) / F.reduce((n, f) => n + f.secs, 0)) };
+    console.log(`   ${name}`.padEnd(46), `wins ${w}`.padEnd(10), gone ? `gets away ${gone}`.padEnd(15) : ''.padEnd(15), none ? `no end ${none}`.padEnd(12) : ''.padEnd(12), `${row.secs} s`.padEnd(9), row.drunk ? `${row.drunk} potions` : '', row.runes ? `${row.runes} runes` : '', row.stood ? `stunned ${row.stood}% of the time` : ''); return row; };
+  for (const [i, va] of CLASSES.entries()) for (const vb of CLASSES.slice(i)) {
+    const F = go(va, vb, [], []), wa = F.filter((f) => f.win === 0).length, wb = F.filter((f) => f.win === 1).length;
+    console.log(`${NAME[va]} and ${NAME[vb]}: ${wa} to ${wb} of ${FIGHTS}, ${mid(F.map((f) => f.secs)).toFixed(1)} s`);
+    if (va === vb) { out.push({ level, a: va, b: vb, wa, wb, secs: mid(F.map((f) => f.secs)) }); continue; }
+    const me = wa >= wb ? 1 : 0, L = me ? vb : va, row = { level, a: va, b: vb, wa, wb, secs: mid(F.map((f) => f.secs)), loser: L, tries: [], both: [] };
+    line(`(nothing)`, F, me); console.log(` ${NAME[L]} (loses) tries:`);
+    const as = (mine, theirs) => (me ? go(va, vb, theirs, mine) : go(va, vb, mine, theirs));
+    const away = KEEP[L] && (L === 'paladin' || (me ? va : vb) === 'knight');   // two mages reach equally far
+    for (const [name, can] of TRY) if ((away || !can.includes('away'))) row.tries.push(line(name, as(can, []), me));
+    row.both.push(line('runs off, and the other hurries after', as(['run'], ['quick']), me));
+    if (away) row.both.push(line('keeps away, and the other hurries after', as(['away'], ['quick']), me));
+    row.both.push(line('both drink potions', as(['potions'], ['potions']), me));
+    row.both.push(line('both use runes', as(['runes'], ['runes']), me));
+    row.both.push(line('both do everything', as(['shield', 'potions', 'runes'], ['shield', 'potions', 'runes', 'quick']), me));
+    out.push(row);
+  }
+}
+
 const PAIRS = CLASSES.flatMap((a, i) => CLASSES.slice(i).map((b) => [a, b]));
 function teams(level, rule, does, out) {
   for (const [i, pa] of PAIRS.entries()) for (const pb of PAIRS.slice(i)) {
@@ -277,6 +394,7 @@ for (const level of LEVELS) {
     rules(rule);
     const does = {}, k = (a, b) => a + ' ' + b;
     for (const va of CLASSES) for (const vb of CLASSES) does[k(va, vb)] = measure(people[va][0], people[vb][1], va, vb);
+    if (TRIES) { tries(level, does, out); continue; }
     if (TEAMS) { teams(level, rule, does, out); continue; }
     for (const [i, va] of CLASSES.entries()) for (const vb of CLASSES.slice(i)) {
       const F = []; for (let n = 0; n < FIGHTS; n++) { for (const s of [people[va][0], people[vb][1]]) dress(s, s === people[va][0] ? va : vb, level); F.push(fight(people[va][0], people[vb][1], does[k(va, vb)], does[k(vb, va)], va, vb)); }
