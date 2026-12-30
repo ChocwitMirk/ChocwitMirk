@@ -24527,7 +24527,10 @@ __M["app/game/old-helmet.js"] = (() => {
 // From level 30 you drive the pirates off Pirate Island, open the chest in their camp, and the helmet of the deep is yours. The page and the
 // server (hq.mjs) both use this. State: inv.data.oldHelmet = { s, k: { creature: n } }, once for the whole character, whatever class they play.
 //   s 1  the hunt and then the chest    s 2  you have the helmet, Gully doesn't know yet    s 3  done
-const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
+// there, by: for the corner box, as in town-hunts.js
+const OLD_HELMET = { lvl: 30, item: 5461, exp: 3000, area: 'newisland', x: 433.5, z: 92.5, there: [309, 560, 48, 260], by: [
+  { x: 422, z: -188, name: 'the turtle ferry', from: [340, 520, -300, -150] }, { x: 479, z: 16, name: 'the boat to Pirate Island', from: [340, 520, -150, 48] },
+  { x: 87, z: -274, name: 'the giant turtle, on the north shore', from: [-700, 309, -400, 400] }], hunt: [['Pirate Marauder', 'Marauders', 15], ['Pirate Cutthroat', 'Cutthroats', 10]] };
 const WAY = 'Walk 500 metres north from Gully to the long pier on Kyra\'s north shore and ride the giant turtle, then the turtle ferry, then the boat to Pirate Island. The camp is on the beach, four tents round a heap of treasure. When it gets quiet there, look at the south end of the island, 170 metres from the camp: two more Marauders keep to the west side and two more Cutthroats to the east side.';
 const helmetState = (inv) => (inv.data && inv.data.oldHelmet) || { s: 0, k: {} };
 const slain = (inv, name, n) => Math.min(n, (helmetState(inv).k || {})[name] || 0);
@@ -66136,7 +66139,15 @@ function isleWay(task) {
   const by = npcs.list.find((n) => n.name === (areaKey === 'lootalulu' ? 'Harbourmaster Tobias' : 'First Mate Gully'));
   return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
 }
+/** L228: the captain's old helmet was the only hunt whose corner box didn't say which way. To the pirates' island, and then to their chest */
+function pirateWay(task) {
+  const H = OLD_HELMET, P = ctrl.pos, inside = (f) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3];
+  if (areaKey !== H.area || P.y < -5) return '';
+  if (inside(H.there)) return /chest/.test(task) && Math.hypot(H.x - P.x, H.z - P.z) > 8 ? `, ${wayTo(H)}` : '';
+  const by = H.by.find((b) => inside(b.from)) || H; return `${/chest/.test(task) ? ', ' : ' · '}${by === H ? '' : `first to ${by.name}, `}${wayTo(by)}`;
+}
 function stepWay(task) {
+  if (/^Pirates · |open the pirates' chest/.test(task)) return pirateWay(task);
   if (task.startsWith("Trainers' trial")) return trialWay();
   if (/^Clear the island|old lighthouse|build and farm on your island|talk to Old Hester/.test(task)) return isleWay(task);
   if (task.startsWith('Hunt · ')) return townHuntWay();
@@ -66145,17 +66156,19 @@ function stepWay(task) {
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
   const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : /from a banker/.test(task) ? /^(Naji|Paulie)$/ : null;
   if (!who) return '';
+  // L228: from the tarantulas' floor it said "60 m to the north-east", through the rock
+  const way = (p, f = wayThere) => (ctrl.pos.y < -5 ? 'up out of this cave first' : f(p));
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
   if (pier && !home) return '';   // the first moment after the sail not everybody is there yet: it pointed to Venore
   const to = home ? npcs.list.filter((n) => n.name === 'The Oracle').sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z))[0] : near((n) => who.test(n.name));
   // F226: from the turtle islands and Pirate Island the box pointed 550 m across the sea. First to the boat or turtle that brings you a step nearer
   const P = ctrl.pos, by = to && areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
-  if (by) return `, first to ${by.name}, ${wayTo(by)}`;
-  if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
+  if (by) return `, first to ${by.name}, ${way(by, wayTo)}`;
+  if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${way(to)}` : `, ${way(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
   const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
-  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
+  return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${way(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${way(back)}` : '';
 }
 function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
