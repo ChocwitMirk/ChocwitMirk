@@ -63387,7 +63387,7 @@ function questRows() {
       ...(voyageQuest.completed && inv.level < LEAVE_LEVEL ? [['What to hunt', firstPreyText(inv.level)]] : []),   // F229
     ]),
     ...hqRows(),
-    ...(() => { const H = inv.data.leftTutorial && nothingOpen(mainlandStep()) && freeHunt(inv.level, classKey()); return H && H.text ? [['What to hunt', H.text()]] : []; })(),   // L227
+    ...(() => { const t = inv.data.leftTutorial && mainlandStep(), H = t && nothingOpen(t) && huntFor(t); return H && H.text ? [['What to hunt', H.text()]] : []; })(),   // L227
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
@@ -66360,10 +66360,12 @@ function seaWay(to) {
   return areaKey === 'newisland' && P.x > 309 && to.x < 309 && (P.z < -150 ? { x: 375, z: -217, name: 'the giant turtle' } : P.z < 48 ? { x: 422, z: -101, name: 'the turtle ferry' } : P.z < 260 && { x: 427, z: 50, name: 'the boat to the turtle islands' });
 }
 /** L227: no quest is open, only a level to reach or not even that: what to hunt meanwhile, and the way there */
-const nothingOpen = (task) => /^Next: reach level|^Settler's Isle is your home$/.test(task);
+const nothingOpen = (task) => /^Next: reach level|^Settler's Isle is your home$|^Gold for the deed/.test(task);   // L236: the deed's gold comes from hunting, and the box didn't say where
+/** scarabs leave no gold, turtles do: L236 */
+const huntFor = (task) => freeHunt(/^Gold/.test(task) ? Math.min(29, inv.level) : inv.level, classKey());
 function freeHuntWay(task) {
   if (areaKey === 'homestead' && !/^Next/.test(task)) return '';   // at home, and nothing left to do: enjoy it
-  const H = freeHunt(inv.level, classKey());
+  const H = huntFor(task);
   if (H.area !== areaKey) return `. Hunt ${H.many} on ${H.area === 'newisland' ? 'Kyra' : 'Lootalulu'}`;
   const here = huntWayTo({ ...H, by: [] }) === '' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) < 200;   // (in any other cave no way is shown)
   const way = areaKey === 'lootalulu' && Math.hypot(H.x - ctrl.pos.x, H.z - ctrl.pos.z) >= H.near ? ` · ${wayThere(H)}` : huntWayTo(H);
@@ -66441,14 +66443,16 @@ function mainlandStep() {
   const s = hqState(), lv = inv.level, G = kitno.s, t = trainState();
   if (areaKey === 'newisland') { const h = helmetStep(inv); if (h) return h; }   // F161
   { const h = townHuntStep(inv, areaKey); if (h) return h; }   // F215
-  const hunt = !kitno.mission || kitno.waits ? '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
+  // L236: his fifth (20 minotaurs, 5 cyclopes) has no level of its own and is for about 20 (F214, F221). Below that the box named it first, and so the
+  // townspeople's hunts at 16 and 18 never came up. He still gives it to anybody who asks, and one you have taken shows when nothing else is open
+  const hard = G.m === 4 && lv < 20 && kitno.mission && !kitno.done(), hunt = !kitno.mission || kitno.waits ? '' : hard && (townHuntStep(inv) || !G.active) ? townHuntStep(inv) || '' : !G.active ? 'Next: a mission from Grizzly Adams' : kitno.done() ? 'Next: back to Grizzly Adams' : 'Mission · ' + kitno.left();
   const reach = (n) => lv < n && (hunt || townHuntStep(inv) || `Next: reach level ${n}`);   // a mission helps you there, and so does a townsperson's hunt (F225)
   if (s.step === 0) return noClassYet() && classOpen() ? 'Next: choose a class' : G.active && hunt ? hunt : lv < HQ.lvl[0] ? `Next: reach level ${HQ.lvl[0]}` : 'Next: talk to Registrar Quill';
   if (s.step === 1) {
     if (hqMissions() < HQ.missions) return hunt;
     if (t.q !== 'done') { const all = trialYards(); return t.q === 'active' ? `Trainers' trial · ${all.filter((y) => trialRoundDone(t, y.name)).length}/${all.length} yards` : 'Next: ask a trainer about the trial'; }
     return reach(HQ.lvl[1]) || (inv.gold >= HQ.deed ? 'Next: buy the deed from Quill' : inv.gold + inv.bank >= HQ.deed ? 'Next: get your gold from a banker'
-      : `Gold for the deed · ${(inv.gold + inv.bank).toLocaleString()}/${HQ.deed.toLocaleString()}`);
+      : hunt || townHuntStep(inv) || `Gold for the deed · ${(inv.gold + inv.bank).toLocaleString()}/${HQ.deed.toLocaleString()}`);   // L236: before, a mission you had taken was gone from the box here, and a townsperson's hunt never came up
   }
   if (G.active && hunt && (s.step < 4 || (s.step < 6 && kitno.done() && areaKey !== 'homestead'))) return hunt;   // F198: a mission you have taken comes first here too, and its reward isn't forgotten
   if (s.step === 2) return reach(HQ.lvl[2]) || 'Next: find First Mate Gully';
