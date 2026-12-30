@@ -17,7 +17,7 @@ test('the banker reads an amount as people write it', () => {
 
 test('billions go in and out of the bank to the last coin, and what does not fit stays there', () => {
   const inv = rich(2512345678), n = {}, bank = new BankTalk(inv), say = (t) => bank.talk(n, t);
-  say('withdraw all'); assert.match(say('yes'), /no room/); assert.equal(inv.bank, 2512345678); assert.equal(inv.gold, 0);
+  assert.match(say('withdraw all'), /no room in your backpack for 2,512,345,678 gold\. 20,000,000 gold would fit/); assert.equal(say('no').startsWith('As you wish'), true); assert.equal(inv.bank, 2512345678); assert.equal(inv.gold, 0);
   say('withdraw 12345678'); assert.match(say('yes'), /Here you are/); assert.equal(inv.gold, 12345678); assert.equal(inv.gold + inv.bank, 2512345678);
   say('deposit all'); assert.match(say('yes'), /2,512,345,678/); assert.equal(inv.gold, 0);
 });
@@ -61,5 +61,29 @@ test('thousands of random moves lose nothing and double nothing', () => {
     else { bank.talk(n, ['change gold', 'change crystal'][rnd(2)]); bank.talk(n, ['1', 'all'][rnd(2)]); bank.talk(n, 'yes'); }
     if (count() !== was) assert.equal(count(), was, `move ${k}, kind ${what}`);
     if (k % 50 === 0) { inv.data = JSON.parse(JSON.stringify(inv.data)); inv.setLegend('none'); }   // the page loaded again
+  }
+});
+
+test('L245: the banker offers what fits: the most there is room for, and yes takes just that', () => {
+  const inv = rich(5e9), n = {}, bank = new BankTalk(inv), say = (t) => bank.talk(n, t);
+  while (inv.L.bag.length < 17) inv.give(SWORD);
+  assert.match(say('withdraw all'), /3,000,000 gold would fit/); assert.match(say('yes'), /Here you are, 3,000,000/); assert.equal(inv.gold, 3e6); assert.equal(inv.bank, 5e9 - 3e6);
+  assert.match(say('withdraw 5'), /Make some room/); assert.equal(n.bankAsk, null); assert.equal(say('yes'), null);
+  // the backpack fills up between the question and the yes: asked again, nothing taken
+  const b = rich(5e9), m = {}, talk = new BankTalk(b); assert.match(talk.talk(m, 'withdraw 20kk'), /Are you sure/); b.give(SWORD);
+  assert.match(talk.talk(m, 'yes'), /19,000,000 gold would fit/); assert.equal(b.gold, 0); talk.talk(m, 'yes'); assert.equal(b.gold, 19e6);
+});
+
+test('L245: what the banker offers always fits, and one coin more of any kind does not', () => {
+  let seed = 245; const rnd = (k) => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * k); };
+  for (let i = 0; i < 3000; i++) {
+    const inv = rich(1e9), free = rnd(4), carry = [[GOLD, rnd(250)], [PLATINUM, rnd(250)], [CRYSTAL, rnd(250)]].filter(() => rnd(3));
+    for (const [id, k] of carry) if (k) inv.give(id, k);
+    while (inv.L.bag.length < inv.bagSize() - free) inv.give(SWORD);
+    const ask = 1 + rnd([300, 30000, 5000000][rnd(3)]), most = inv.withdrawMost(ask), was = inv.gold;
+    assert.ok(most <= ask);
+    // the best there is, tried the slow way: near the offer, and every step of a coin above it
+    for (let up = 1; up <= 400; up++) for (const v of [1, 100, 10000]) if (most + up * v <= ask) assert.equal(inv.withdrawFits(most + up * v), false, `${ask}: ${most} offered, ${most + up * v} fits too`);
+    if (most) { assert.equal(inv.withdraw(most), true); assert.equal(inv.gold, was + most); assert.ok(inv.L.bag.length <= inv.bagSize()); assert.equal(inv.data.chest.length, 0); }
   }
 });
