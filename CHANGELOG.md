@@ -1,3 +1,15 @@
+## 2026-12-30 03:05 ET · Tim · Looting Legends v0.7.552, server 0.0.243: a clear view among trees, and a safer way to the rotworm cave
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **Among trees** leaves no longer fill the screen: a crown the camera is in, or that hides you, is left out of the picture (L239, [1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
+- **The hollow between the rocks on the Home Island** no longer holds you, you walk out from everywhere. And whoever fell out of the world on Settler's Isle with glowing eyes was refused the way back and fell again and again; now it is allowed (L239, [1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
+- **The way to the rotworm cave** leads round the scarabs' tomb, there and back. The old one ran past its mouth, and scarabs are meant for level 40 (L238, [1496](https://github.com/ChocwitMirk/ChocwitMirk/pull/1496)).
+- **Small windows:** the building list stands at the side in a low window, and on a phone on its side messages leave a talk's name and Close free (L239, [1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
+- Report: both new quests done by two friends online, on foot and with real fights: every kill counted for both, paid once, nobody died ([1496](https://github.com/ChocwitMirk/ChocwitMirk/pull/1496)).
+- **For whoever keeps the original maps:** 40 heights of the Home Island changed, see `server/handoff/L239.md`.
+- Checked: 1550 of 1550 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `968807a7`. Branch `claude/looting-legends-v0.7.552`.
+
 ## 2026-12-30 01:58 ET · Tim · Looting Legends v0.7.551, server 0.0.242: no crackling, and Settler's Isle from the deed to the home
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **Sound:** big fights no longer crackle. Crafting and supply drops are as loud as any other item you get, a tenth level has one sound instead of two, and the volume sliders can be read on an upright phone. The slider for spells is called "Sound effects", because it turns down blows, coins and notices too (L235, [1488](https://github.com/ChocwitMirk/ChocwitMirk/pull/1488)).

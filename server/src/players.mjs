@@ -222,7 +222,7 @@ function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
   if (strangers(ctx, session, from, to)) return 'zone';
-  if ((ctx.pvp?.barred ? ctx.pvp.barred(session) : session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35), or they have just attacked a player
+  if ((ctx.pvp?.barred ? ctx.pvp.barred(session) : session.eyes || session.pzLock) && inTown(ctx, area, to) && !inTown(ctx, area, from) && !fellOut(ctx, area, from, to)) return 'zone';   // marked eyes (S35), or they have just attacked a player. L239: Settler's Isle begins in a safe place, whoever fell out of the world was turned away there and fell for ever
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const save = Math.max(1.5, lull(session, now) + 0.5);     // seconds of walking that may arrive at once: more after a break in the connection (late.mjs)
   const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));
