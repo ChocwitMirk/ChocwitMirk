@@ -19,6 +19,7 @@ function home(ctx, session, inv) {
   const W = ctx.world, me = session.character.id;
   let bed = null;
   for (const area of W.areas.keys()) {
+    if (area === 'rookgaard' || (area === 'island' && inv.data.leftTutorial)) continue;   // L251: no way back there: no ship sails to the old Mainland, nor home once you have left (bedLeft in the page)
     const b = ctx.buildings?.bed(area, me);
     if (b && !b.dead && (!bed || (b.home || 0) - (bed.b.home || 0) || b.id - bed.b.id) > 0) bed = { area, b };   // the one built or slept in last
   }
