@@ -10,7 +10,6 @@ For everybody who plays Looting Legends with us. Two minutes to read. It covers 
 - **Players can fight players.** From level 10, almost everywhere, if your levels are at most 40 apart or you are both level 100 or more. Never on the Home Island, in temples or in the houses of a town: look for the glowing shields. Killing somebody costs you: you can't get into safe places for a while, and it adds up.
 - **You wake up safe.** If you die, you wake up in your own house. No house? Then in the temple of the nearest town.
 - **No raids on your home** for now. They are switched off.
-
 - **The game shows what's next.** The box in the corner names a quest or a creature to hunt, and a gold mark on the map shows where.
 
 ## More to do
