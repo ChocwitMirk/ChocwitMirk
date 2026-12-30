@@ -20,7 +20,7 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 
 - **Please start nothing new for Looting Legends until the next lead gives it to you.** What you have already begun, finish it, push it and say in your pull request how far it is.
 - **The website has v0.7.561** ([1538](https://github.com/ChocwitMirk/ChocwitMirk/pull/1538)) since December 30, 10:44 AM Eastern. Everything that was handed in as ready before the stop is in it.
-- CM's own server still runs v0.7.513. No build for it was asked for.
+- CM's own server still runs v0.7.513. A build of v0.7.561 was asked for on December 30 and is ready to install ("What runs where").
 - **For the next lead:** [HANDOVER.md](HANDOVER.md) is your page. Below is where everybody stands, with nothing handed out.
 
 | Who | Where they stand | Not started, for the next lead to give out or drop |
@@ -483,13 +483,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-27. **On hold:** CM wants no new builds on CM's server for now.
+As of 2026-12-30. A new build was asked for on December 30 and is ready. It is installed by hand, on that PC.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.561, server 0.0.252 |
 | CM's server | game v0.7.513, server 0.0.204, since 1:24 AM Eastern on December 27; accounts, characters and the world were kept. Open to friends at an address that stays the same, with a join password; ask Tim for it |
-| Newest finished build | server 0.0.205 with game v0.7.514, from `35b9a495`, checked, on that PC but **not installed**. sha256 of the zip: `6852f6facd5c33864478d46d6b9d0047565697916f7d2fa36b1deb93c58b05e8` |
+| Newest finished build | server 0.0.252 with game v0.7.561, from `7cbd61e5`, handed over with its install file on December 30, **not installed yet**. Tried with Wine on a copy of the old world (all characters the same), ten bots, a new player, and one on a line of 1 megabit. Not tried on Windows. sha256 of the zip: `914d6b5436fa322eb1628307ae694cf4bfacda453663802d0b0da1b6f30b7231` |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 

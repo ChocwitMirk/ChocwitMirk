@@ -28,7 +28,7 @@ CM's server is open to friends since December 25.
 **On the website:** game v0.7.561 and server 0.0.252 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
 
 **On CM's server:** still 0.0.204 with v0.7.513, installed on December 27, 1:24 AM Eastern. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
-No build was asked for. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
+A build of v0.7.561 was asked for on December 30 and handed over, with a file that installs it. Whether it is installed says "What runs where" in TASKS.md. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
 `L225.md` and `L259.md`). Windows itself and the real tunnel were not part of that. The day is written down step by step in [server/UPDATE-DAY.md](server/UPDATE-DAY.md).
 
 **The jobs are frozen.** "Right now" on top of [TASKS.md](TASKS.md) says where each helper stands, what is still under way, and what was planned but never started. Nobody has been given anything new since December 30, 10:13 AM.
@@ -40,7 +40,7 @@ Give the jobs out again, or drop them, as you like.
 - **New rules, prices and balance** always waited for CM's answer. About thirty such questions are open, the most important first, under the table in "Right now". They hold back small things that are easy to build. Asking five at a time worked best.
 - **Raids are switched off** by CM's wish (`RAIDS_ON`). No work on raids.
 - **The golden falcon** costs 1,000,000 gold at Zafir on Kyra. **Players can fight** from level 10, at most 40 levels apart, or both 100 or more. Temples and the houses of towns are safe.
-- **No build for CM's server** until it is asked for.
+- **Builds for CM's server** only when one is asked for. The last one was, on December 30 (v0.7.561).
 
 **What I would do next, in this order:**
 
