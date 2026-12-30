@@ -4,7 +4,7 @@ By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **Level 15 to 20:** the two new quests come before Grizzly's fifth mission below level 20, and while you save for the deed the corner box shows a mission, a quest or a place to hunt too (L236, [1492](https://github.com/ChocwitMirk/ChocwitMirk/pull/1492)).
 - **The banker** says how much gold would fit when you ask for more, and offers it (L245, [1508](https://github.com/ChocwitMirk/ChocwitMirk/pull/1508)).
 - Report: level 8 to 20 alone as a Ranger and a Druid takes 9 to 13 hours of hunting ([1492](https://github.com/ChocwitMirk/ChocwitMirk/pull/1492)).
-- Checked: @@CHECKED@@
+- Checked: 1569 of 1569 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real slow computer, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `4e7c4b04`. Branch `claude/looting-legends-v0.7.555`.
 
