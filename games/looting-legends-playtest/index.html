@@ -7408,6 +7408,7 @@ class Inventory {
     if (all.filter((O) => O && ((O.bag || []).length || (O.pets || []).length || O.bank > 0)).length > 1) this.toldJoin = true;   // F206: the first time, for joinTold
     this.mergeStacks();   // L176: spears that still have a slot each become one stack first, or the join counts them as one
     for (const O of Object.values(this.data.legends)) if (O && O !== L) this.joinThings(L, O);
+    this.nextBless();   // L259: a server that went back to v0.7.513 for a while used up the blessings there and left the waiting ones waiting
     this.fitPets(L, had);
   }
   joinThings(L, O) {
@@ -7855,11 +7856,16 @@ class Inventory {
   /** P14 (CM, 2026-12-30: "one blessing covers all your classes"): a death uses up the blessings you have. One that several classes had bought before that
    *  (an old save) counts once at a time, and the others wait in L.blessMore for the deaths after it. Returns how many were used up */
   useBless() {
-    const L = this.L, n = (L.bless || []).length, more = L.blessMore || [];
+    const L = this.L, n = (L.bless || []).length;
     if (n) L.bless = [];
+    this.nextBless();
+    return n;
+  }
+  /** of the blessings that wait, those whose place is free count now */
+  nextBless() {
+    const L = this.L, more = L.blessMore; if (!more) return;
     delete L.blessMore;
     for (const b of more) (this.hasBless(b) ? L.blessMore || (L.blessMore = []) : L.bless || (L.bless = [])).push(b);
-    return n;
   }
 
   // ---- experience and skills
