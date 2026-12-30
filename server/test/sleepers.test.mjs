@@ -91,8 +91,10 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   b.inv.L.exp = 4200; b.me.character.level = 8; swing();
   await w.until('too low', () => b.said(/until level 10/));
   // P7: nor somebody more than 40 levels above the sleeper
-  b.inv.L.exp = 2e6; b.me.character.level = 51; r.asleep.level = 10; b.me.lastBlow = 0; w.ctx.tick.now += 4000; const whole = r.hp; swing();
-  await w.until('too far apart', () => b.said(/Anna is level 10\. At level 51 you can only fight players from level 11 to 91/)); assert.equal(r.hp, whole);
+  b.inv.L.exp = 2e6; b.me.character.level = 51; r.asleep.level = 10; const whole = r.hp; let tries = 0;
+  // L220: the same words come only every 3 seconds. The clock put forward holds until the next tick, so the blow must come before that, and now and then it didn't: swing again
+  await w.until('too far apart', () => { if (tries++ % 25 === 0) { b.me.lastBlow = 0; w.ctx.tick.now += 4000; swing(); } return b.said(/Anna is level 10\. At level 51 you can only fight players from level 11 to 91/); }); assert.equal(r.hp, whole);
+  b.send({ t: 'ping', n: 220 }); await w.until('all blows are in', () => b.got.some((m) => m.t === 'pong' && m.n === 220));
   b.inv.L.exp = exp; b.me.character.level = 11; r.asleep.level = anna.saved().level;
   const { sim } = w.ctx.creatures.get('rookgaard');
   w.ctx.world.hidden = () => true;

@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.236 (2026-12-29)
+
+- No change to the server's own code. Steadier tests ([1467](https://github.com/ChocwitMirk/ChocwitMirk/pull/1467)); trophies ([1462](https://github.com/ChocwitMirk/ChocwitMirk/pull/1462)) and memory ([1455](https://github.com/ChocwitMirk/ChocwitMirk/pull/1455)) in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (2026-12-29)
 
 - `noticed` takes `party1` too: who was told about parties ([1461](https://github.com/ChocwitMirk/ChocwitMirk/pull/1461), in `PROTOCOL.md`).
