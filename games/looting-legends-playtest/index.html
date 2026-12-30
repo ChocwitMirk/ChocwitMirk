@@ -62313,9 +62313,15 @@ setInterval(fetchNextMap, 5000);
 function pieceMs() {
   if (document.hidden) return Infinity;
   if (hud.started && onStandIn()) return 200;   // you pressed Play before it was there: soon, rather than smoothly
-  if (hud.started && !covered()) return 9;
-  const t = performance.now(), ms = Math.min(120, Math.max(40, t - pieceMs.over));
-  pieceMs.over = t + ms; return ms;
+  const t = performance.now(), gone = t - pieceMs.over;
+  if (!hud.started || covered()) return done(Math.min(120, Math.max(40, gone)));
+  // L244: 9 ms for each picture was hardly anything where a picture takes 100: the next island needed over 100 s, nearly all of it for pictures of
+  // the old one. So on a slow computer it gets a third of the time while you walk about. At sea nobody moves and you wait for it: half, and more
+  // once the boat is across. A quick computer keeps its 9
+  if (gone > 3000) return done(9);      // the first piece
+  const late = voyage && t - voyage.start > voyage.dur * 1000;
+  return done(Math.max(9, late ? Math.min(200, 2 * gone - 24) : voyage ? Math.min(120, gone - 8) : Math.min(60, gone / 2 - 8)));
+  function done(ms) { pieceMs.over = t + ms; return ms; }
 }
 pieceMs.over = 0;
 /** you're not there yet. The Home Island has only its stand-in until its map is read */
