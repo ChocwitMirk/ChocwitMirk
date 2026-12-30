@@ -30,7 +30,7 @@ CM's server is open to friends since December 25.
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.549 and server 0.0.240 hold every pull request for this game that was finished on December 28, 10:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
+**Done:** game v0.7.550 and server 0.0.241 hold every pull request for this game that was finished on December 28, 10:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
 
 **On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
