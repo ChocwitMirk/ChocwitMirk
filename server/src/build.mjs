@@ -287,7 +287,7 @@ const indoorsWith = (b, pieces, P) => !!Object.assign(Object.create(b), { pieces
 function build(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > REACH || Math.abs(msg.y - P.y) > 12) throw new Refuse('That is too far away. Go closer.');
-  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a protection zone. Go further from the town.");
+  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a safe zone. Go further from the town.");
   if (A.tooClose(msg, me)) throw new Refuse(`That is too close to someone else's building. Only they can build on it. Stay ${OTHERS} m away from it.`);
   if (A.b.pieces.length >= PER_AREA) throw new Refuse('There is no room for more buildings in this area. Build in another one.');
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
@@ -338,7 +338,7 @@ function planDecor(b, D, msg, P, base) {
 function decor(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > 10 || Math.abs(msg.y - P.y) > 6) throw new Refuse('That is too far away. Go closer.');
-  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a protection zone. Go further from the town.");
+  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a safe zone. Go further from the town.");
   if (A.tooClose(msg, me)) throw new Refuse(`That is too close to someone else's building. Only they can build on it. Stay ${OTHERS} m away from it.`);
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
   const pick = decorChoice(ctx, session, inv, msg.d, msg.it);

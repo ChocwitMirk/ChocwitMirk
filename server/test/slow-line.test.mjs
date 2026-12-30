@@ -19,7 +19,7 @@ test('one potion or bite at a time, also when the answer takes a while', () => {
   const go = new Function('used', 'clock', `let potionReady = 0, useItem = () => 'alone'; const health = {}, net = {}, performance = { now: clock }, items = { use(i, it, no) { used.push(it.kind); items.no = no; } };
     ${code}; return { use: (kind) => useItem(0, { kind }), no: () => items.no() };`)(used, () => now);
   assert.equal(go.use('potion'), null);
-  now += 200; assert.equal(go.use('potion'), 'You are exhausted.'); assert.equal(go.use('food'), null); assert.deepEqual(used, ['potion']);
+  now += 200; assert.equal(go.use('potion'), 'Too soon. Wait a moment.'); assert.equal(go.use('food'), null); assert.deepEqual(used, ['potion']);
   now += 801; go.use('potion'); assert.equal(used.length, 2, 'a second after the press, however late the answer is');
   go.no(); go.use('food'); assert.equal(used.length, 3, 'refused: nothing was drunk, so no waiting');
   now += 601; go.use('food'); assert.equal(used.length, 4);

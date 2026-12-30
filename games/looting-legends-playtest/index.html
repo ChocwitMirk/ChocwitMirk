@@ -2038,7 +2038,7 @@ function runeMakeBlock(r, kit, voc, st) {
   if (kit.level < r.lvl) return `${r.name} needs level ${r.lvl} (yours: ${kit.level})`;
   if (kit.magic < r.maglv) return `${r.name} needs magic level ${r.maglv} (yours: ${kit.magic})`;
   if (!(st.blanks > 0)) return 'You need a blank rune in your backpack.';
-  if (st.tired) return 'You are exhausted.';
+  if (st.tired) return 'Too soon. Wait a moment.';
   if (st.mana < RUNE_MAKE[r.id].mana) return 'You do not have enough mana.';
   return '';
 }
@@ -6536,7 +6536,7 @@ const AMMO_BY_ID = new Map(AMMO.map((a) => [a.id, a]));
 const isAmmo = (id) => AMMO_BY_ID.has(id);
 // as backpack goods (inventory.js): they sit 100 to a slot like coins and small stones
 const AMMO_GOODS = AMMO.map((a) => ({ id: a.id, name: a.name, kind: 'ammo', icon: a.ammo === 'bolt' ? '🔩' : '🏹', weight: a.weight, level: a.level,
-  desc: `${a.ammo === 'bolt' ? 'Crossbow' : 'Bow'} ammo. Atk ${a.atk}${a.el ? ' + ' + a.elAtk + ' ' + a.el : ''}. ${a.desc} Use it to load it.` }));
+  desc: `${a.ammo === 'bolt' ? 'Crossbow' : 'Bow'} ammo. Attack ${a.atk}${a.el ? ' + ' + a.elAtk + ' ' + a.el : ''}. ${a.desc} Use it to load it.` }));
 
 // which ammo a weapon shoots: crossbows (and the chain bolter, arbalest...) bolts, bows arrows
 function ammoKindOf(w) {
@@ -6847,7 +6847,7 @@ const branches = [
     ['heart', 'Stout Heart', lin('+{8} maximum health.', { hp: 8 })],
     ['mend', 'Steady Hands', lin('+{8}% healing received, including food, potions, and spells.', { healing: 0.08 })],
     ['mana', 'Deep Breath', lin('+{12}% passive mana regeneration.', { regen: 0.12 })],
-    ['ward', 'Wild Guard', lin('Take {6}% less damage from creatures. PvP damage is unaffected.', { creatureGuard: 0.06 })],
+    ['ward', 'Wild Guard', lin('Take {6}% less damage from creatures. Not from players.', { creatureGuard: 0.06 })],
     ['draught', 'Thrifty Draught', lin('+{15}% mana restored by mana potions.', { manaPotion: 0.15 })],
     ['resolve', 'Lasting Resolve', lin('+{12} additional maximum health.', { hp: 12 })],
   ] },
@@ -7256,9 +7256,9 @@ function foodText(it) { const s = foodSeconds(it); return `food: your health com
 function describe(it) {
   const p = [];
   { const x = describeHook.fn && it && describeHook.fn(it); if (x) p.push(x); }
-  if (it.attack) p.push('Atk ' + it.attack);
-  if (it.defense) p.push('Def ' + it.defense + (it.extradef ? (it.extradef > 0 ? ' +' : ' ') + it.extradef : ''));
-  if (it.armor) p.push('Arm ' + it.armor);
+  if (it.attack) p.push('Attack ' + it.attack);
+  if (it.defense) p.push('Defense ' + (it.defense + (it.extradef || 0)));
+  if (it.armor) p.push('Armor ' + it.armor);
   if (it.range && it.slot === 'weapon') p.push(`Reaches ${reachOf(it)} m`);
   if (it.cap) p.push(it.cap + ' slots');
   if (it.heal) p.push('Heals ' + it.heal[0] + '–' + it.heal[1]);
@@ -7269,8 +7269,7 @@ function describe(it) {
   if (it.desc) p.push(it.desc);
   if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.map((v) => (v === 'paladin' ? 'ranger' : v)).join(', ') + ')' : ''));
   if (it.kind === 'tool' && ({ rope: 1, dig: 1, mine: 1, douse: 1 })[it.use]) p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
-  if (it.element) p.push(it.element.replace(':', ' +'));
-  if (it.weight) p.push(it.weight + ' oz');
+  if (it.element) p.push(it.element.replace(/^(\w+):(\d+)$/, '+$2 $1 attack'));
   return describeHook.words(p.join(' · '));
 }
 
@@ -7290,9 +7289,9 @@ function shopTell(it) {
   if (!it || it.kind === 'rune') return '';   // runes tell it themselves (combat/runes.js)
   if (TELL_ITEM[it.id]) return TELL_ITEM[it.id];
   const p = [];
-  if (it.attack) p.push('Atk ' + it.attack);
-  if (it.defense) p.push('Def ' + it.defense);
-  if (it.armor) p.push('Arm ' + it.armor);
+  if (it.attack) p.push('Attack ' + it.attack);
+  if (it.defense) p.push('Defense ' + (it.defense + (it.extradef || 0)));
+  if (it.armor) p.push('Armor ' + it.armor);
   if (it.heal) p.push(`heals ${it.heal[0]}–${it.heal[1]} health`);
   if (it.mana) p.push(`gives ${it.mana[0]}–${it.mana[1]} mana`);
   if (it.cure) p.push('cures poison');
@@ -8101,7 +8100,7 @@ const GEAR_BUYS = [...NEW_PRICE].filter(([id]) => itemById(id) && !FREE.has(id))
   .map(([item, price]) => ({ item, price: Math.max(1, Math.min(GEAR_MOST, Math.floor(price / GEAR_RATE))) }))
   .sort((a, b) => b.price - a.price || a.item - b.item);
 // The Buy page: plain gear to start with and grow into. Knight armour and better stays something you find.
-const note = (it) => [it.attack && 'Atk ' + it.attack, it.defense && 'Def ' + it.defense, it.armor && 'Arm ' + it.armor].filter(Boolean).join(' · ');
+const note = (it) => [it.attack && 'Attack ' + it.attack, it.defense && 'Defense ' + (it.defense + (it.extradef || 0)), it.armor && 'Armor ' + it.armor].filter(Boolean).join(' · ');
 const row = (item, price = NEW_PRICE.get(item)) => { const it = itemById(item); return { item, n: 1, price, what: (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name, note: note(it) }; };
 const five = (r) => ({ ...r, n: 5, price: r.price * 5, what: 'five ' + itemById(r.item).name + 's' });
 const BOWS = [row(2456, 300), row(2455), five(row(2389)), five(row(7378))];
@@ -8626,10 +8625,10 @@ NPCS["Farmer's Catalog"] = {
 // talk panel as everyone else. Each class is a topic; she asks once and Yes makes you that class (main.js answers the topics).
 NPCS['The Oracle'] = {
   name: 'The Oracle', still: true, muteSpeech: true, answerOnlyWhenAsked: true,
-  greet: '|PLAYERNAME|, I have watched you grow. Who will you be? Choose a vocation below, or ask me about vocations or add-ons.',
+  greet: '|PLAYERNAME|, I have watched you grow. Who will you be? Choose a class below, or ask me about classes or add-ons.',
   farewell: 'Go well, |PLAYERNAME|. Come back to me whenever you seek another road.', walkaway: 'Come back when you are ready to choose.',
   keywords: [
-    { keywords: ['vocation', 'vocations', 'class', 'classes', 'help'], action: 'info', topic: 'oracle-help', text: '', children: [] },
+    { keywords: ['class', 'classes', 'vocation', 'vocations', 'help'], action: 'info', topic: 'oracle-help', text: '', children: [] },
     { keywords: ['add-ons', 'add-on', 'addons', 'addon', 'outfit', 'hunt'], action: 'info', topic: 'oracle-addons', text: '', children: [
       { keywords: ['yes'], action: 'info', topic: 'oracle-addons-yes', text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then come back when you are ready to hunt.', children: [] },
@@ -32397,8 +32396,8 @@ class Hud {
   vitals() {
     if (!this.vEl) {
       const d = document, el = d.createElement('div'); el.id = 'vitals';
-      el.innerHTML = `<div class="vbar hp" id="v-hp"><i></i><span class="vl">HP</span><b><span id="hp-n">100</span> / <span id="hp-m">100</span></b></div>
-        <div class="vbar mp" id="v-mp"><i></i><span class="vl">MP</span><b><span id="mp-n">0</span> / <span id="mp-m">0</span></b></div>`;
+      el.innerHTML = `<div class="vbar hp" id="v-hp"><i></i><span class="vl">Health</span><b><span id="hp-n">100</span> / <span id="hp-m">100</span></b></div>
+        <div class="vbar mp" id="v-mp"><i></i><span class="vl">Mana</span><b><span id="mp-n">0</span> / <span id="mp-m">0</span></b></div>`;
       d.body.appendChild(el);
       this.vEl = el; this.hpEl = el.querySelector('#v-hp'); this.hpBar = this.hpEl.querySelector('i');
       this.hpN = el.querySelector('#hp-n'); this.hpM = el.querySelector('#hp-m');
@@ -32452,7 +32451,7 @@ class Hud {
     if (this._kitKey !== key) {
       this._kitKey = key;
       const fill = (el, sp, k) => {
-        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' MP'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
+        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' mana'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
         el.querySelector('.sp-btn').innerHTML = k;
       };
       fill(this.slotA, spells[atk], (m.keys || '').split('|')[0] || '');
@@ -32974,11 +32973,11 @@ function spellBlock(id, kit, st) {
   if (!sp) return 'Unknown spell';
   const vocation=kit.vocation ?? Object.keys(CLASS_KIT).find(k=>CLASS_KIT[k].cls===kit.cls);
   const base=CLASS_KIT[vocation];
-  if (!base || !(id===base.attack || id===base.heal || sp.anyone || (sp.vocs && sp.vocs.includes(vocation)) || (vocation!=='none' && CLASS_WHEEL[vocation]?.includes(id)))) return 'Needs another vocation';
+  if (!base || !(id===base.attack || id===base.heal || sp.anyone || (sp.vocs && sp.vocs.includes(vocation)) || (vocation!=='none' && CLASS_WHEEL[vocation]?.includes(id)))) return 'Needs another class';
   if (kit.level < sp.lvl) return 'Needs level ' + sp.lvl;
   if (sp.needWeapon && !st.hasWeapon && !kit.fists) return 'Needs a melee weapon';
   if (st.now < (st.cd[id] || 0)) return 'Cooling down';
-  if (st.now < (st.group[sp.group] || 0)) return 'Exhausted';
+  if (st.now < (st.group[sp.group] || 0)) return 'Wait a moment';
   if (st.mana < sp.mana) return 'Not enough mana';
   return '';
 }
@@ -49278,8 +49277,9 @@ class InventoryUI {
       const pct = Math.max(0, Math.min(100, 100 * current / Math.max(1, goal)));
       return `<div class="skill-progress"><div><strong>${name}</strong><span>${value}</span></div>
         <progress aria-label="${name} progress" max="100" value="${pct}"></progress>
-        <small>${pct.toFixed(1)}% · ${Math.max(0, goal - current).toLocaleString()} ${unit} to advance</small></div>`;
+        <small>${pct.toFixed(1)}% · ${Math.max(0, goal - current).toLocaleString()} ${unit} until the next level</small></div>`;
     };
+    const SKILL_UNIT = { shielding: 'more blows blocked', fishing: 'more bites' };   // L249: "training attempts" told nobody what to do
     const ml = L.mlvl || 0;
     // who you can play as: the human and every class you have been (Freddy, 2026-12-28)
     const been = [{ key: 'none', name: 'Human', icon: '🧍', color: 'teal' }, ...LEGENDS].filter((l) => (this.canUseClass(l.key) || l.key === inv.current) && inv.hasLegend(l.key));
@@ -49288,15 +49288,15 @@ class InventoryUI {
       <p class="inv-hint">${why || 'Each has its own level, skills, skill points and worn gear. They share the backpack, gold, pets and blessings. Your highest level counts for ' + (RAIDS_ON ? 'home raids, for ' : '') + 'the furnace and for what you lose when you die.'}</p>` : '';
     return `<section aria-label="Character skills">
       ${playAs}
-      ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
+      ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'more XP')}
       ${this.staminaHtml ? this.staminaHtml() : ''}
-      ${progress('Magic Level', ml, L.manaSpent || 0, manaForMagicLevel(inv.current, ml), 'mana spent')}
+      ${progress('Magic Level', ml, L.manaSpent || 0, manaForMagicLevel(inv.current, ml), 'more mana to use')}
       ${SKILLS.map((key) => {
         const level = L.skills[key] || 10;
-        return progress(SKILL_NAME[key], level, L.tries?.[key] || 0, triesForSkill(inv.current, key, level), 'training attempts');
+        return progress(SKILL_NAME[key], level, L.tries?.[key] || 0, triesForSkill(inv.current, key, level), SKILL_UNIT[key] || 'more hits');
       }).join('')}
       <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill} (+${1.5 * L.attackSkill}% damage)</span><button class="spend" data-a="spend">Spend a skill point (${L.points})</button></div>
-      <small class="skill-note">${(() => { const c = inv.fistStunChance(); return c ? `Fist stun chance ${Math.round(c * 1000) / 10}% (creatures worth 100 exp or less).` : 'Fist fighting 20 gives your punches a chance to stun small creatures.'; })()}</small>
+      <small class="skill-note">${(() => { const c = inv.fistStunChance(); return c ? `Fist stun chance ${Math.round(c * 1000) / 10}% (creatures worth 100 XP or less).` : 'Fist fighting 20 gives your punches a chance to stun small creatures.'; })()}</small>
     </section>`;
   }
 
@@ -50553,7 +50553,7 @@ function standAt(world, x, z, opts = {}, out = {}) {
   }
   if (ok < 3) { out.why = 'boxed in'; return null; }
   for (const c of opts.avoid || []) if (!c.dead && Math.hypot(c.x - x, c.z - z) < (c.radius || 0.3) + 0.8) { out.why = 'occupied'; return null; }
-  if (opts.notSafe && inSafeZone(opts.area, x, z)) { out.why = 'protection zone'; return null; }
+  if (opts.notSafe && inSafeZone(opts.area, x, z)) { out.why = 'safe zone'; return null; }
   return y;
 }
 
@@ -53566,7 +53566,7 @@ function huntKill(L, key, kind) {
 /** what the Oracle says, step 'ask' (also hands the finished one over) or 'yes', to someone in this area: { text, ask?, changed?, earned?: the hunt } */
 function huntTalk(L, key, step, area) {
   const H = addonHunts(key);
-  if (!H.length) return { text: 'A human earns no add-ons. Choose a vocation, or play as one you have been, and we can speak of them.' };
+  if (!H.length) return { text: 'A human earns no add-ons. Choose a class, or play as one you have been, and we can speak of them.' };
   const b = huntBook(L), on = H.find((h) => h.tag === b.on), next = H.find((h) => !b.done.includes(h.tag));
   if (step === 'yes') {
     if (on || !next) return { text: 'Ask me about add-ons.' };
@@ -53580,7 +53580,7 @@ function huntTalk(L, key, step, area) {
     const more = H.some((h) => !b.done.includes(h.tag));
     return { changed: true, earned: on, text: `Well hunted. You have earned a new add-on for the ${p.look}: ${p.name}. Wear it from your Outfit window.${more ? ' Ask me again when you want the next one.' : ' You have earned them all.'}` };
   }
-  if (!next) return { text: 'You have earned every add-on of your vocation.' };
+  if (!next) return { text: 'You have earned every add-on of your class.' };
   const p = huntPiece(key, next);
   return { ask: true, text: `Your next add-on for the ${p.look} is: ${p.name}. Hunt ${next.n} ${next.many} for me and it is yours. Will you?` };
 }
@@ -53603,13 +53603,13 @@ __M["app/data/oracle.js"] = (() => {
 const { addonHunts } = __M["app/data/addon-hunts.js"];
 const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a shield', paladin: 'shoots from afar with bows and crossbows',
   sorcerer: 'casts fire and energy with wands', druid: 'heals and casts ice and earth with rods', monk: 'fights with fists and focus',
-  necromancer: 'commands death with wands', none: 'has no vocation, and keeps the level, skills and skill points you had as one' };
+  necromancer: 'commands death with wands', none: 'has no class, and keeps the level, skills and skill points you had as one' };
 const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer', 'none'].map((key) => ({ key, name: key === 'none' ? 'Human' : key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
-const ORACLE_WAIT = 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a vocation.';
+const ORACLE_WAIT = 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a class.';
 /** her answer about a topic: text, { text, ask: true }, or null when it isn't about classes */
 function oracleTalk(k, s) {
   const L = ORACLE_CLASSES.find((l) => l.key === k.cls), open = ORACLE_CLASSES.filter((l) => l.key !== 'none' && s.allowed(l.key));
-  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. Between those you have been, the human too, you may change in any temple, in your house or in another safe place.';
+  if (k.topic === 'oracle-help') return 'Every class is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. Between those you have been, the human too, you may change in any temple, in your house or in another safe place.';
   if (!L) return null;
   if (!s.open) return 'Return to me at level 8, |PLAYERNAME|.';
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
@@ -53634,10 +53634,10 @@ function oracleTopic(k, s) {
  *  `key` right here, or ''. s = { current, played: you have been that one (the Oracle gives you a new one), safe: a protection zone or a house you may be in,
  *  battle: seconds until your fight is over, eyes: marked for killing players } */
 function switchBlock(key, s) {
-  if (!ORACLE_CLASSES.some((l) => l.key === key) || !s.played) return 'Only the Oracle can give you a new vocation.';
+  if (!ORACLE_CLASSES.some((l) => l.key === key) || !s.played) return 'Only the Oracle can give you a new class.';
   if (key === s.current) return 'You are that already.';
   if (s.eyes) return "You can't change your class while your eyes glow.";
-  if (!s.safe) return 'You can change your class in a temple, in your house or in another protection zone, or with the Oracle.';
+  if (!s.safe) return 'You can change your class in a temple, in your house or in another safe zone, or with the Oracle.';
   if (s.battle > 0) return `You can't change your class so soon after a battle. Wait ${s.battle} second${s.battle === 1 ? '' : 's'}.`;
   return '';
 }
@@ -53675,6 +53675,20 @@ __M["app/ui/menu.js"] = (() => {
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { buildGuide } = __M["app/game/build.js"];
 /** F147: the rules for fights between players (levelNotices in the main script has them) */
+// L249: the words of the game that somebody new can't guess, in the order they meet them
+const WORDS = [
+  ['XP', 'experience. Creatures you kill and quests give it, and enough of it brings the next level: more health and mana, and a skill point.'],
+  ['Mana', 'what the blue bar shows. Spells, wands and rods use it up. It comes back by itself, and at once from a mana potion.'],
+  ['Magic level', 'how strong your spells, wands, rods and runes are. It rises as you use mana.'],
+  ['Skills', 'how well you fight with each kind of weapon. They rise as you hit with it, and shielding as you block. The Skills tab shows them.'],
+  ['Rune', 'a stone with a spell in it. Most cost no mana, but each has only so many uses. Magic shops sell them.'],
+  ['Class', 'Knight, Ranger, Sorcerer or Druid. From level 8 on the Oracle gives you one, with its own spells.'],
+  ['Skill points and ability points', 'every level brings a skill point, for more damage (Skills tab). Quests and every tenth level bring ability points, for the Ability Tree.'],
+  ['Hunting stamina', 'for your first hours of hunting you get more XP. It comes back while you are logged out, fastest in a bed.'],
+  ['Safe zone', 'a temple or a house where no player can attack another.'],
+  ['Blessing', 'Cipfried on Lootalulu sells five of them. With each you lose less when you die, and then they are used up.'],
+];
+const wordHelp = `<div class="group"><h4>What the words mean</h4><p class="note">${WORDS.map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>`;
 const fightHelp = (ctx) => { const L = ctx.fightRules ? ctx.fightRules() : []; return L.length ? `<div class="group"><h4>Fights between players</h4><p class="note">${L.map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>` : ''; };
 const { MOVE } = __M["app/sim/config.js"];
 const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, Input } = __M["app/input/input.js"];
@@ -54203,6 +54217,7 @@ class Menu {
       parts = byTouch && dev !== 'gamepad' ? [
         { html: `<div class="group"><h4>By touch</h4><div class="help-grid">${TOUCH_HELP.map(([b, t]) => `<div class="hint"><b>${b}</b><span>${t}</span></div>`).join('')}</div>
           <p class="note">What you can do right now (talk, loot, open, climb…) shows as a button above the others: tap it.</p></div>` },
+        { html: wordHelp },
         { html: fightHelp(this.ctx) },
         { html: buildGuide(null) },
       ] : [
@@ -54214,6 +54229,7 @@ class Menu {
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, also from other areas, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
+        { html: wordHelp },
         { html: fightHelp(this.ctx) },
         // H7: how building works, which only the developer window showed
         { html: dev === 'gamepad' ? buildGuide((a) => glyphFor(a, dev, S.bindings).replace('<small>hold</small>', ''), true) : buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
@@ -54495,7 +54511,7 @@ class Menu {
       const step = (k) => { sel.i = (sel.i + k + L.length) % L.length; this.render(); };
       parts.unshift(this.group('Creatures', [
         { html: `<div class="spawn-cycle"><button class="btn" id="cr-prev" aria-label="Previous creature">◀</button>
-            <div class="spawn-card"><b>${name}</b><small>${m.health} HP · speed ${m.speed} · ${m.experience} exp · ${hitTxt}${m.flags && !m.flags.hostile ? ' · harmless' : ''}</small><small class="dim">${sel.i % L.length + 1} of ${L.length}</small></div>
+            <div class="spawn-card"><b>${name}</b><small>${m.health} health · speed ${m.speed} · ${m.experience} XP · ${hitTxt}${m.flags && !m.flags.hostile ? ' · harmless' : ''}</small><small class="dim">${sel.i % L.length + 1} of ${L.length}</small></div>
             <button class="btn" id="cr-next" aria-label="Next creature">▶</button></div>`,
           bind: () => { this.d.getElementById('cr-prev').onclick = () => step(-1); this.d.getElementById('cr-next').onclick = () => step(1); } },
         // how many to spawn: type a number, or use − / + (works with the pad: D-pad to the button, A to press)
@@ -59535,7 +59551,7 @@ function updateLockInfo() {
   const rank = inv.perks.huntEye || 0, c = lockRing.visible ? lock : null;
   if (!rank || !c || c.dead) { lockInfo.sp.visible = false; return; }
   const max = c.maxHp || (c.def && c.def.health) || 0, hp = Math.max(0, Math.round(c.hp || 0));
-  const line1 = `${hp} / ${max} HP`, line2 = rank >= 2 ? `${c.def?.experience || 0} exp` : '';
+  const line1 = `${hp} / ${max} health`, line2 = rank >= 2 ? `${c.def?.experience || 0} XP` : '';
   const key = line1 + '|' + line2;
   if (key !== lockInfo.key) {
     lockInfo.key = key;
@@ -60051,7 +60067,7 @@ function spellState() {
   const w = inv.equipped('weapon');
   return { mana: magic.mana, now: performance.now() / 1000, cd: magic.cd, group: magic.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) };
 }
-const BLOCK_MSG = { 'Cooling down': 'You are exhausted.', Exhausted: 'You are exhausted.', 'Not enough mana': 'You do not have enough mana.' };
+const BLOCK_MSG = { 'Cooling down': 'Too soon. Wait a moment.', 'Wait a moment': 'Too soon. Wait a moment.', 'Not enough mana': 'You do not have enough mana.' };
 // slot: 'attack' (the attack-spell button), 'heal' (the heal / support button) or a spell id
 function castSpell(slot) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil) return;
@@ -60059,7 +60075,7 @@ function castSpell(slot) {
   const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot;
   const sp = SPELLS[id];
   if (!sp) return;
-  if (classKey() === 'none' && !/^practise/.test(id) && !sp.anyone) { hud.toast(`A Human only knows Practice Light and Practice Healing. ${noClassYet() ? `Reach level ${CLASS_LEVEL} and pick a class with the Oracle. She stands in every town.` : 'Play as your class again in a temple, your house or another protection zone (inventory, Skills tab).'}`, 2); return; }
+  if (classKey() === 'none' && !/^practise/.test(id) && !sp.anyone) { hud.toast(`A Human only knows Practice Light and Practice Healing. ${noClassYet() ? `Reach level ${CLASS_LEVEL} and pick a class with the Oracle. She stands in every town.` : 'Play as your class again in a temple, your house or another safe zone (inventory, Skills tab).'}`, 2); return; }
   const now = performance.now() / 1000;
   const why = spellBlock(id, kit, spellState());
   if (why) { hud.toast(BLOCK_MSG[why] || (sp.name + ': ' + why.toLowerCase() + (why === 'Needs a melee weapon' ? (input.device === 'keyboard' ? ` (${myKey('inventory')}: inventory)` : input.device === 'gamepad' ? ' (View: inventory)' : '') : '')), 1.3); return; }
@@ -60380,8 +60396,8 @@ function wheelEntries() {
       const block = spellBlock(h.id, kit, st);
       const left = Math.max((magic.cd[h.id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
       const cat = { attack: 'Attack', healing: 'Healing', support: 'Support' }[sp.group];
-      return { name: sp.name, sub: sp.mana + ' MP', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
-        cost: sp.mana + ' MP', tell: sp.tell, info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.range && sp.group === 'attack' ? ' · range ' + sp.range : ''}`,
+      return { name: sp.name, sub: sp.mana + ' mana', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
+        cost: sp.mana + ' mana', tell: sp.tell, info: `${cat} spell · ${sp.mana} mana · ${sp.cooldown}s${sp.range && sp.group === 'attack' ? ' · range ' + sp.range : ''}`,
         block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), equipped: h.id === eqS || h.id === eqH };
     }
     if (h.k === 'item') {
@@ -60393,7 +60409,7 @@ function wheelEntries() {
     }
     const r = RUNES.find((x) => x.id === h.id); if (!r) return null;
     const cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
-    const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : '');
+    const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Wait a moment' : '');
     const left = Math.max(0, runes[cdKey] - now);
     return { name: r.name, sub: 'rune', icon: '◉', img: runeIcon(r.id), color: r.element ? darker(ELEMENT_COLORS[r.element]) : r.kind === 'heal' ? '#2f7d22' : '#5a3d18',
       cost: '×' + runeCharges(r), tell: r.tell, info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: h.id === eqR };
@@ -60934,7 +60950,7 @@ function useRune() {
   if (kit.level < (rune.lvl || 0)) { hud.toast(`${rune.name} needs level ${rune.lvl} (yours: ${kit.level})`, 1.8); return; }
   if (kit.magic < rune.maglv) { hud.toast(`${rune.name} needs magic level ${rune.maglv} (yours: ${kit.magic})`, 1.8); return; }
   const cdKey = runeCdKey(rune);
-  if (now < runes[cdKey]) { hud.toast('You are exhausted.', 0.9); return; }
+  if (now < runes[cdKey]) { hud.toast('Too soon. Wait a moment.', 0.9); return; }
   const fp = rig.mode === 'first';
   let creature = null, point = null, yaw = ctrl.facing;
   if (fp) {
@@ -61081,7 +61097,7 @@ function useRune() {
     });
     return;
   }
-  if (['prison', 'wall', 'field'].includes(rune.kind) && (protectedAt(areaKey, point) || inTheirHouse(point)?.shut)) { hud.toast("You can't do that in a protection zone.", 1.6); return; }   // L144: the server says no as well
+  if (['prison', 'wall', 'field'].includes(rune.kind) && (protectedAt(areaKey, point) || inTheirHouse(point)?.shut)) { hud.toast("You can't do that in a safe zone.", 1.6); return; }   // L144: the server says no as well
   if (rune.kind === 'prison') {
     // custom/magic prison.lua: magic walls on the eight tiles around the spot (the centre stays open)
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
@@ -61316,7 +61332,7 @@ function useItem(i, it) {
   }
   const now = performance.now() / 1000;
   if (it.kind === 'potion') {
-    if (now < potionReady) return 'You are exhausted.';
+    if (now < potionReady) return 'Too soon. Wait a moment.';
     const kit = syncKit();
     if (it.voc && !it.voc.includes(vocOf())) return `This potion can only be drunk by ${potionClasses(it).join(' and ')}${it.level ? ' of level ' + it.level + ' or higher' : ''}.`;
     if (it.level && kit.level < it.level) return `This potion can only be drunk from level ${it.level}.`;
@@ -61348,7 +61364,7 @@ function useItem(i, it) {
       const kit = syncKit();
       if (kit.level < (rn.lvl || 0)) return `${rn.name} needs level ${rn.lvl} (yours: ${kit.level})`;
       if (kit.magic < rn.maglv) return `${rn.name} needs magic level ${rn.maglv} (yours: ${kit.magic})`;
-      if (now < runes.cdS) return 'You are exhausted.';
+      if (now < runes.cdS) return 'Too soon. Wait a moment.';
       pickChameleonItem(rn); return null;
     }
   }
@@ -61670,7 +61686,7 @@ function updateRunes(dt) {
   const lbs = padSlotsOn() && bumper('lb');
   let spellOnLb = null;
   if (lbs && lbs.k === 'spell') { const sp = SPELLS[lbs.id], now = performance.now() / 1000, left = Math.max((magic.cd[lbs.id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
-    spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} MP · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
+    spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} mana · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
   if (lbs && lbs.k === 'item') { const it = lbs.it, n = hotItemCount(it), ready = it.kind === 'tool' ? toolReady : potionReady, now = performance.now() / 1000;   // v0.7.357: an item on LB
     spellOnLb = { id: 'item' + it.id + '/' + n, name: cap1(it.name), info: `${it.kind} · ${it.stack ? '×' + n : n ? 'in your backpack' : 'none in your backpack'}`, color: '#5a3d18', img: invUI.iconFor(it), cd: Math.max(0, ready - now), nomana: !n }; }
   hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell, rune or item for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
@@ -62111,7 +62127,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl,
     slots: () => hotkeys().map((h) => (h ? h.k + ':' + h.id : '')),
     labels: DIR_LABEL,
     options: () => [['', '— empty —'],
-      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'practiseHealing', 'practiseLight', 'beacon', ...((inv.perks.huntEye || 0) >= 3 ? ['huntersEye'] : []), ...Object.keys(SPELLS).filter((s) => SPELLS[s].vocs && SPELLS[s].vocs.includes(classKey()))])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
+      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'practiseHealing', 'practiseLight', 'beacon', ...((inv.perks.huntEye || 0) >= 3 ? ['huntersEye'] : []), ...Object.keys(SPELLS).filter((s) => SPELLS[s].vocs && SPELLS[s].vocs.includes(classKey()))])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' mana)']),
       ...RUNES.map((r) => ['rune:' + r.id, r.name + ' (rune)']),
       ...HOT_ITEM_KINDS.flatMap((k) => GOODS.filter((g) => g.kind === k).map((g) => ['item:' + g.id, cap1(g.name) + ' (' + g.kind + ')']))],   // v0.7.357: potions, food, tools
     set: (i, v) => setHotkey(i, v),
@@ -63391,8 +63407,8 @@ function questRows() {
     ...jobRows(),
     ...(inv.data.leftTutorial && guildRow(inv) ? [guildRow(inv)] : []),
     // v0.7.417: once you have a class, it says who can change it
-    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}.`, `In a temple, your house or another protection zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`, 'Change your class']
-      : !noClassYet() ? ['Your class', `You are the human. In a temple, your house or another protection zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
+    classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}.`, `In a temple, your house or another safe zone you can play as any class you have been, or as the human (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.${addonHunts(inv.current).some((h) => !addonBook(inv.current).done.includes(h.tag)) ? ' She also has hunts for you: ask her about add-ons for your outfit.' : ''}`, 'Change your class']
+      : !noClassYet() ? ['Your class', `You are the human. In a temple, your house or another safe zone you can play as any class you have been (inventory, Skills tab). The Oracle gives you new classes: she stands ${inv.data.leftTutorial ? 'in every town' : 'on top of the hill on your Home Island, and in every town on the Mainland'}.`]
       : ['Choose a class', classOpen() ? inv.data.leftTutorial ? 'Unlocked. Talk to the Oracle: she stands in every town. From the harbour, go to the dwarven city, 350 metres north (go 200 metres straight north first, round the mountain).' : 'Unlocked. Talk to the Oracle, on top of the hill on your Home Island. She also stands in every town on the Mainland. ' + oracleWay() : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}. ${huntWhere(h, areaKey)}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -63467,7 +63483,7 @@ npcs.kitno = kitno;
 npcs.onReward = (r) => {
   if (r.gold) inv.addGold(r.gold);
   questSound();
-  hud.toast(`Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point`, 2.6);
+  hud.toast(`Mission reward: ${r.exp} XP, ${r.gold} gold, and 1 ability point`, 2.6);
   inv.addExp(r.exp || 0);
   setTimeout(() => levelNotices(), 400);
 };
@@ -63981,13 +63997,13 @@ const inTheirHouse = (p, more = 0) => {
 const safeFromPlayers = (area, p, more = 0) => protectedAt(area, p, more) || (area === areaKey ? inTheirHouse(p, more) : null);
 function pvpLocked(say, other) {
   if (areaKey === 'island') {
-    if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Your island is a no-PvP area: nobody can attack another player here.', 2); }
+    if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Nobody can attack another player on this island.', 2); }
     return true;
   }
   if (PEACEFUL.has(areaKey) || (ONLINE && net && net.pvpOff)) return true;   // v0.7.411: or the server has it switched off
   const o = other && { x: other.x, y: other.y ?? ctrl.pos.y, z: other.z };
   if (noFightAt(areaKey, ctrl.pos) || inTheirHouse(ctrl.pos) || (o && (noFightAt(areaKey, o) || inTheirHouse(o)))) {
-    if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Nobody can fight a player in a protection zone, such as a temple or a house.', 2); }
+    if (say && !(pvpLocked.t > performance.now())) { pvpLocked.t = performance.now() + 3000; hud.toast('Nobody can fight a player in a safe zone, such as a temple or a house.', 2); }
     return true;
   }
   if (inv.level >= PROTECT_LEVEL) return false;
@@ -64505,7 +64521,7 @@ function petExp(c, killer) {
     const rec = p.petRec, before = petLevel(rec), gain = p === killer ? xp : Math.ceil(xp / 2);
     if (before >= PET.maxLevel) continue;
     rec.exp = (rec.exp || 0) + gain;
-    spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.5, z: p.z }, gain + ' exp', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
+    spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.5, z: p.z }, gain + ' XP', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
     const after = petLevel(rec);
     if (after > before) {
       const keep = p.hp / (p.maxHp || 1); applyPetStats(p, rec); p.hp = Math.max(p.hp, Math.round(p.maxHp * keep)); creatures._drawBar(p);
@@ -65380,7 +65396,7 @@ function useShard(i, it) {
   return null;
 }
 function attackKeyName() { return input.device === 'touch' ? 'Slash' : input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
-describeHook.words = (t) => (input.device === 'touch' ? t.replace(/\bAttack\b/g, attackKeyName()) : t);   // L224: "hold Attack to cast", and no button is called that on a phone
+describeHook.words = (t) => (input.device === 'touch' ? t.replace(/\bAttack\b(?! \+?\d)/g, attackKeyName()) : t);   // L224: "hold Attack to cast", and no button is called that on a phone
 // v0.7.73 (owner): crops on farm plots, Stardew style (game/crops.js draws, game/crops-core.js holds the rules).
 // v0.7.74: real-time growth (hours) and the basic tool set: hoe, watering can, pick, scythe / sickles, axe.
 // Every farm change is an action sent to crops.act() - the same call a live-world server will answer later.
@@ -65991,7 +66007,7 @@ const UPGRADE = { max: 3, cost: [{ iron: 2, stone: 10 }, { iron: 4, stone: 15, w
 upgradeHook.fn = (it) => (inv.L && inv.L.upg && inv.L.upg[it.id]) || 0;
 { const d0 = describeHook.fn; describeHook.fn = (it) => {
   const a = d0 ? d0(it) : null, n = it ? upgradeHook.fn(it) : 0, b = n && upgradeBonus(it, n);
-  const up = b ? 'Upgraded +' + n + ' (' + Object.entries(b).map(([k, v]) => ({ attack: 'Atk', defense: 'Def', armor: 'Arm' })[k] + ' +' + v).join(', ') + ')' : null;
+  const up = b ? 'Upgraded +' + n + ' (' + Object.entries(b).map(([k, v]) => ({ attack: 'Attack', defense: 'Defense', armor: 'Armor' })[k] + ' +' + v).join(', ') + ')' : null;
   return [a, up].filter(Boolean).join(' · ') || null;
 }; }
 function craftHave(m) { const id = CRAFT_MAT[m]; return inv.L.bag.includes(id) ? inv.count(id) : 0; }
@@ -66462,7 +66478,7 @@ function hqTalk(npc, topic) {
   if (topic.startsWith('hq-helmet')) {   // F161: the captain's old helmet (game/old-helmet.js)
     const r = helmetTalk(inv, topic.endsWith('-yes'));
     if (r.started || r.exp) { inv.save(); if (r.exp) questSound(); else itemSound(); }   // F227: the quest's tune is for its end
-    if (r.exp) { inv.addExp(r.exp); hud.toast(`The Captain's Old Helmet: ${r.exp.toLocaleString()} exp`, 2.6); setTimeout(() => levelNotices(), 400); }
+    if (r.exp) { inv.addExp(r.exp); hud.toast(`The Captain's Old Helmet: ${r.exp.toLocaleString()} XP`, 2.6); setTimeout(() => levelNotices(), 400); }
     if (r.started) hqPirateChest();
     return r;
   }
@@ -66470,7 +66486,7 @@ function hqTalk(npc, topic) {
     const id = townHuntNow(inv, topic.slice(8).replace(/-yes$/, '')), r = townHuntTalk(inv, id, topic.endsWith('-yes'));
     if (r.gold) inv.addGold(r.gold);
     if (r.started || r.exp) { inv.save(); if (r.exp) questSound(); else itemSound(); }   // F227: the quest's tune is for its end
-    if (r.exp) { inv.addExp(r.exp); hud.toast(`${TOWN_HUNTS[id].name}: ${r.exp.toLocaleString()} exp, ${r.gold.toLocaleString()} gold`, 2.6); setTimeout(() => levelNotices(), 400); }
+    if (r.exp) { inv.addExp(r.exp); hud.toast(`${TOWN_HUNTS[id].name}: ${r.exp.toLocaleString()} XP, ${r.gold.toLocaleString()} gold`, 2.6); setTimeout(() => levelNotices(), 400); }
     return r;
   }
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
@@ -67482,7 +67498,7 @@ function onSocial(m) {
   } else if (m.t === 'pxp') {
     const n = staminaExp(Math.max(0, Math.round(+m.amount || 0))); if (!n || !inParty(from)) return;
     inv.addExp(n); staminaHunt();
-    spellFx.text(overPos(2.1), `+${n} exp (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
+    spellFx.text(overPos(2.1), `+${n} XP (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
   } else if (m.t === 'pquest') {   // Q59: a friend's kill close by counts for my quests too
     const why = inParty(from) ? partyWhyNot(from) : 'away';
     if (!why || why === 'level') questKills({ def: { name: String(m.what || '').slice(0, 40) }, hqBoss: !!m.boss, hqCamp: m.camp ? String(m.camp).slice(0, 20) : undefined });
@@ -67538,7 +67554,7 @@ function partyPoint() {
     how.hidden = false; heals.hidden = !here || !partyHeals(q); dir.hidden = !far; if (far) dir.style.transform = `rotate(${Math.round(w.turn * 180 / Math.PI)}deg)`;
     if (phone && q.online && q.area !== net.area) { cls.textContent = ''; cls.className = ''; }   // no room for both: the island's name says enough
     if (!here || (!far && partyWhyNot(q.id))) return;   // levels too far apart: that is what it says
-    const text = [far ? (phone || w.floor ? '' : 'no exp: ') + partyMetres(w.m) : '', w.floor].filter(Boolean).join(', ') || was;
+    const text = [far ? (phone || w.floor ? '' : 'no XP: ') + partyMetres(w.m) : '', w.floor].filter(Boolean).join(', ') || was;
     how.hidden = !!(phone && far && w.floor);   // the bar says it too
     if (cls.textContent !== text) { cls.textContent = text; cls.className = far ? 'noexp' : ''; }
   });
@@ -67564,7 +67580,7 @@ function partyList(leader, list) {
     el.className = 'vbar hp pm' + (pct < 20 ? ' low' : pct < 50 ? ' mid' : '') + (q.online && q.area === net.area ? '' : ' off');
     bar.style.width = pct + '%';
     const word = !q.online ? 'away' : !pct ? 'fallen' : q.area !== net.area ? (AREAS[q.area] || {}).name || 'far off' : '';   // L204: on which island
-    cls.textContent = why === 'level' ? 'no exp: level' : why ? 'no exp' : was;   // they get no share of my kills now (on another map or away, the word behind it says which)
+    cls.textContent = why === 'level' ? 'no XP: level' : why ? 'no XP' : was;   // they get no share of my kills now (on another map or away, the word behind it says which)
     cls.className = cls.textContent === was ? '' : 'noexp';
     how.textContent = word || pct + '%'; how.className = word ? 'how' : 'how pct';
   });
@@ -67598,7 +67614,7 @@ function partyHtml() {
   let h = '<section class="inv-party"><div class="inv-bar"><b>Party</b>';
   if (p) {
     const here = p.members.filter((id) => !partyWhyNot(id)).length;
-    h += `<em>${p.members.length} · +${Math.round(PARTY_BONUS * 100 * Math.max(0, here - 1))}% exp</em></div><ul class="party-list">`;
+    h += `<em>${p.members.length} · +${Math.round(PARTY_BONUS * 100 * Math.max(0, here - 1))}% XP</em></div><ul class="party-list">`;
     for (const id of p.members) {
       const why = partyWhyNot(id);
       h += `<li>${id === p.leader ? '★ ' : ''}${esc(nm(id))}${why ? ` <small>(${PARTY_WHY[why]})</small>` : ''}${P.isLeader() && id !== me ? ` <button data-a="party:kick:${esc(id)}">${partyAsked('kick:' + id) ? 'Sure? Press again' : 'Remove'}</button>` : ''}</li>`;
@@ -67606,7 +67622,7 @@ function partyHtml() {
     h += '</ul>';
     if (P.isLeader()) h += `<button class="inv-quest" data-a="party:ff">Friendly fire: ${p.ff ? 'ON' : 'OFF'}</button>`;
     else h += `<p class="inv-hint">Friendly fire is ${p.ff ? 'ON' : 'OFF'} (the leader decides).</p>`;
-    h += `<p class="inv-hint">Kills are shared with party members within ${PARTY_NEAR} metres whose level is close to yours (at least two thirds of the higher one): +20% exp for each extra member, split evenly. For quests and missions, a kill counts for everyone within ${PARTY_NEAR} metres, whatever their level.</p>`;
+    h += `<p class="inv-hint">Kills are shared with party members within ${PARTY_NEAR} metres whose level is close to yours (at least two thirds of the higher one): +20% XP for each extra member, split evenly. For quests and missions, a kill counts for everyone within ${PARTY_NEAR} metres, whatever their level.</p>`;
   } else h += '<em>none</em></div>';
   if (P.invited && P.invited.until > Date.now()) h += `<p class="inv-hint">${esc(P.invited.name)} invited you.</p><button class="inv-quest" data-a="party:accept">Join ${esc(P.invited.name)}'s party</button><button class="inv-quest" data-a="party:decline">No thanks</button>`;
   if (!p || P.isLeader()) {
@@ -67662,14 +67678,14 @@ function spellEntry(id) {
   const kit = syncKit(), st = spellState(), now = st.now, sp = SPELLS[id];
   const block = spellBlock(id, kit, st), left = Math.max((magic.cd[id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
   const cat = { attack: 'Attack', healing: 'Healing', support: 'Support' }[sp.group];
-  return { name: sp.name, sub: sp.mana + ' MP', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
-    cost: sp.mana + ' MP', tell: sp.tell, info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
+  return { name: sp.name, sub: sp.mana + ' mana', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
+    cost: sp.mana + ' mana', tell: sp.tell, info: `${cat} spell · ${sp.mana} mana · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
     equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'spell', id) : id === equippedSpell() || id === supportSpell() };
 }
 function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : k === 'item' ? s.it === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : b === 'x' ? k === 'spell' && v === supportSpell() : k === 'rune' && v === RUNES[runes.sel]; }
 function runeEntry(r) {
   const kit = syncKit(), now = performance.now() / 1000, cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
-  const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : ''), left = Math.max(0, runes[cdKey] - now);
+  const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Wait a moment' : ''), left = Math.max(0, runes[cdKey] - now);
   return { name: r.name, sub: 'rune', icon: '◉', img: runeIcon(r.id), color: r.element ? darker(ELEMENT_COLORS[r.element]) : r.kind === 'heal' ? '#2f7d22' : '#5a3d18',
     cost: '×' + runeCharges(r), tell: r.tell, info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'rune', r) : RUNES[runes.sel] === r };
 }
@@ -68051,7 +68067,7 @@ creatures.onDeath = ((orig) => (r, opts) => {
     const shard = inv.bagIndex(SOUL_SHARD) >= 0;
     hud.toast(`Your ${petName(r)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find Necromancer Mortis in the west of Kyra.' : ' Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.' : ''}`, 4);
   } else {
-    try { petExp(r, opts && opts.by && opts.by.pet ? opts.by : null); } catch (e) { console.warn('pet exp', e); }
+    try { petExp(r, opts && opts.by && opts.by.pet ? opts.by : null); } catch (e) { console.warn('pet XP', e); }
   }
   if (orig) orig(r, opts);
 })(creatures.onDeath);
@@ -68305,7 +68321,7 @@ async function makePlayerCorpse(area, x, y, z, facing, killer, loot) {
 let zoneWarnT = 0;
 function zoneSays(z) {
   if (zoneWarnT > 0) return;
-  zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a protection zone: WANTED murderers may not enter.` : `${z.name} is a protection zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked or killed a player, so you can't enter for another ${fmtTime(pvp.lockLeft('me'))}`}.`, 2.5);
+  zoneWarnT = 3; hud.toast(pvp.wanted('me') ? `${z.name} is a safe zone: WANTED murderers may not enter.` : `${z.name} is a safe zone: ${pvp.isMarked('me') ? "you can't enter while your eyes glow from attacking a player" : `you attacked or killed a player, so you can't enter for another ${fmtTime(pvp.lockLeft('me'))}`}.`, 2.5);
 }
 /** L144: after every step you take: walking into one, you stop at its edge. Once a frame was too late: the server had been told already that you were in, and pulled you back over and over */
 function stopAtZone(from) {
@@ -70155,7 +70171,7 @@ if (ONLINE) {
   net.ctx.stats = (v, was) => {
     inv.L.exp = v.xp; inv.changed();
     if (!was) return;
-    if (v.xp > was.xp) spellFx.text(overPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
+    if (v.xp > was.xp) spellFx.text(overPos(2.1), (v.xp - was.xp) + ' XP', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
     if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(overPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
     if (v.level > was.level) { noteQuiet = 0; inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
   };
@@ -70453,7 +70469,7 @@ if (ONLINE) {
         const rec = c.serverPet && petList().find((q) => q.id === c.serverPet);
         if (!rec || rec === c.petRec) continue;
         // L63: what it learned, over its head as in single player
-        if (c.petRec && (rec.exp || 0) > (c.petRec.exp || 0)) over(c, 0.5, (rec.exp || 0) - (c.petRec.exp || 0) + ' exp', '#ffd98a', { h: 0.17, life: 1.6, rise: 0.5 });
+        if (c.petRec && (rec.exp || 0) > (c.petRec.exp || 0)) over(c, 0.5, (rec.exp || 0) - (c.petRec.exp || 0) + ' XP', '#ffd98a', { h: 0.17, life: 1.6, rise: 0.5 });
         if (c.petRec && petLevel(rec) > petLevel(c.petRec)) {
           over(c, 0.8, 'Level ' + petLevel(rec) + '!', '#ffcf4a', { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
           sfx.play('skill_up', { vol: 0.6, exact: true });
@@ -70644,7 +70660,7 @@ if (ONLINE) {
     if (!it || health.dead || !['potion', 'food', 'ammo'].includes(it.kind)) return use(i, it);
     if (it.kind !== 'ammo') {      // L108: as in single player, one at a time: on a slow line a second press would drink another one before you saw the first
       const now = performance.now() / 1000;
-      if (now < potionReady) return it.kind === 'potion' ? 'You are exhausted.' : null;
+      if (now < potionReady) return it.kind === 'potion' ? 'Too soon. Wait a moment.' : null;
       potionReady = now + (it.kind === 'potion' ? 1 : 0.6);
     }
     items.use(i, it, () => { potionReady = 0; });
@@ -70979,7 +70995,7 @@ function setOutfit(key, quiet) {
   if (key && key !== 'none' && !classOpen() && !isDev()) { if (!quiet) hud.toast(`Classes unlock at level ${CLASS_LEVEL}.`, 1.6); return Promise.resolve(); }
   // v0.7.49 (owner): you change class only on your Home Island (loading a saved game may put your class back anywhere)
   if (!quiet && key !== state.outfit && !oracleChoosing && !isDev()) {   // v0.7.191: the developer window's outfit check can
-    hud.toast('You change class in your inventory\'s Skills tab, in a temple, your house or another protection zone. The Oracle gives you new ones.', 2.6); return Promise.resolve(); }
+    hud.toast('You change class in your inventory\'s Skills tab, in a temple, your house or another safe zone. The Oracle gives you new ones.', 2.6); return Promise.resolve(); }
   const o = OUTFITS.find((x) => x.key === key) || OUTFITS[0];
   state.outfitLoading = o.key;
   if (!quiet) hud.toast(o.key === 'none' ? 'Human again…' : 'Changing to ' + o.name + '…', 1.2);
@@ -74403,7 +74419,7 @@ function sleepSpot() {
   if (SLEEP_HOME.has(areaKey)) return { safe: true, why: `${(AREAS[areaKey] || {}).name || 'This island'} is safe: your body vanishes while you're away.` };
   try { calmZones(); } catch (_) { /* no map zones */ }
   const z = safeFromPlayers(areaKey, P);
-  if (z) return { safe: true, why: `${z.name[0].toUpperCase() + z.name.slice(1)} is a protection zone: your body vanishes while you're away.` };
+  if (z) return { safe: true, why: `${z.name[0].toUpperCase() + z.name.slice(1)} is a safe zone: your body vanishes while you're away.` };
   if (inNoPvpZone(areaKey, P.x, P.z)) return { safe: true, why: 'This is a safe zone: your body vanishes while you\'re away.' };
   return { safe: false, why: 'Your body stays here asleep. Another player who finds it can kill it and take everything you carry.' };
 }
@@ -74428,7 +74444,7 @@ function thawed() {
 const awayWords = (min) => (min >= 2880 ? `${Math.round(min / 1440)} days` : hWords(min));
 function restFor(r, away) {
   const got = staminaRegen(away, r.bed);
-  if (got >= 1) setTimeout(() => hud.toastIn(`You slept ${awayWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
+  if (got >= 1) setTimeout(() => hud.toastIn(`You slept ${awayWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hWords(stamina().m)} of 42 hours).`, 5), 2500);
 }
 // what you carry: the backpack (gold is coins in it), the gear you wear. The safe pockets stay with you.
 function carriedNow() {
@@ -74528,7 +74544,7 @@ function sleeperLocked(say, body) {
   if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
   const far = body && body.level > 0 && levelsApart(inv.level, body.level, body.name);   // (in a game without a server the page may not know their level: the host says no)
   if (far) return warn(far);
-  if (safeFromPlayers(areaKey, P)) return warn('You can\'t attack from inside a protection zone.');   // L145: the houses in the towns too
+  if (safeFromPlayers(areaKey, P)) return warn('You can\'t attack from inside a safe zone.');   // L145: the houses in the towns too
   return false;
 }
 // the body dies (here: the host's game, or a test): what it held goes into it, and the sleeper finds out when they come back
@@ -74596,7 +74612,7 @@ function wakeUp() {
   try { hero.stopPreview(); } catch (_) { /* fine */ }
   writeSeen();
   const room = sleepState.room && !sleepState.host ? ` To go back to that game, join room ${sleepState.room} again (Menu → Multiplayer).` : '';
-  hud.toast(`You wake up.${got >= 1 ? ` Stamina +${hWords(got)} (${hm(stamina().m)}).` : ''}${room}`, room ? 6 : 3);
+  hud.toast(`You wake up.${got >= 1 ? ` Stamina +${hWords(got)} (${hWords(stamina().m)}).` : ''}${room}`, room ? 6 : 3);
   if (!TOUCH && hud.started) input.requestLock();
 }
 let sleepEl = null;
@@ -74630,7 +74646,7 @@ function sleepScreen(on) {
 function sleepTick() {
   if (!sleepEl || !sleepState.on) return;
   const away = (Date.now() - sleepState.at) / 60000, S = stamina(), got = staminaRegen(away, sleepState.bed, true), m = Math.min(STAM.max, S.m + got);
-  sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hm(m)} of 42:00${m > STAM.top ? ' (double experience)' : m > STAM.green ? ' (x1.5 experience)' : ''}`;
+  sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hWords(m)} of 42 hours${m > STAM.top ? ' (double experience)' : m > STAM.green ? ' (x1.5 experience)' : ''}`;
   const bar = sleepEl.querySelector('.bar i'); bar.style.width = (100 * m / STAM.max) + '%'; bar.style.background = stamColour(m);
   sleepEl.querySelector('.rline').textContent = (sleepState.bed ? 'You sleep in a bed: stamina comes back at full speed' : 'No bed here: stamina comes back at a quarter of the speed') +
     ` (from 10 minutes after you log out). Asleep for ${hWords(away)}.`;
@@ -74652,7 +74668,7 @@ function stamBar() {
   }
   const mp = document.getElementById('v-mp');
   if (stamT.el.parentNode !== vit) { if (mp && mp.nextSibling) vit.insertBefore(stamT.el, mp.nextSibling); else vit.appendChild(stamT.el); }
-  const m = stamina().m, txt = hm(m) + ' / 42:00', lab = m > STAM.top ? 'Stamina · 2x exp' : m > STAM.green ? 'Stamina · 1.5x exp' : 'Stamina';
+  const m = stamina().m, txt = hWords(m) + ' / 42 h', lab = m > STAM.top ? 'Stamina · 2x XP' : m > STAM.green ? 'Stamina · 1.5x XP' : 'Stamina';
   if (stamT.b.textContent !== txt) { stamT.b.textContent = txt; stamT.i.style.width = (100 * m / STAM.max) + '%'; stamT.i.style.background = stamColour(m); }
   if (stamT.l.textContent !== lab) stamT.l.textContent = lab;
   stamT.el.classList.toggle('green', m > STAM.green);
@@ -74676,8 +74692,8 @@ setInterval(() => { try { if (hud.started) levelBar(); } catch (_) { /* not read
 // the Skills tab's stamina card (inventory-ui.js skillsHtml), under Experience
 invUI.staminaHtml = () => {
   const m = stamina().m, mul = staminaMul(), pct = 100 * m / STAM.max;
-  const left = mul >= STAM.double ? `2x experience for ${hm(m - STAM.top)} more of hunting, then x1.5 for ${hm(STAM.top - STAM.green)}` : mul > 1 ? `x1.5 experience for ${hm(m - STAM.green)} more of hunting, then normal` : 'Normal experience. Sleep (best in a bed) or train at a training yard to get the bonus back';
-  return `<div class="skill-progress"><div><strong>Hunting stamina</strong><span>${hm(m)} / 42:00${mul > 1 ? ' · ' + (mul >= STAM.double ? '2x' : 'x1.5') + ' exp' : ''}</span></div>
+  const left = mul >= STAM.double ? `2x experience for ${hWords(m - STAM.top)} more of hunting, then 1.5x for ${hWords(STAM.top - STAM.green)}` : mul > 1 ? `1.5x experience for ${hWords(m - STAM.green)} more of hunting, then normal` : 'Normal experience. Sleep (best in a bed) or train at a training yard to get the bonus back';
+  return `<div class="skill-progress"><div><strong>Hunting stamina</strong><span>${hWords(m)} / 42 h${mul > 1 ? ' · ' + (mul >= STAM.double ? '2x' : '1.5x') + ' XP' : ''}</span></div>
         <progress aria-label="Hunting stamina" max="100" value="${pct.toFixed(1)}"></progress>
         <small>${left}.</small></div>`;
 };
@@ -74794,7 +74810,7 @@ function gainExp(c) {
   const stamXp = xp; xp = staminaExp(xp);   // v0.7.333: hunting stamina (Tibia): bonus at the start, half when tired, none when empty
   if (solo > 0 && c.def && !c.friend) training.earn(c);   // v0.7.326: every kill worth experience earns training time
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
-  if (xp > 0) spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
+  if (xp > 0) spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.35, z: c.z }, xp + ' XP', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
   // the loot stays in the body until you take it (chance is out of 100000, like the server's files)
   rollLoot(c);
   if (starterShore(ctrl.pos.z) && c.def?.name === 'Rat' && !c.friend && !voyageQuest.completed) {
@@ -74803,7 +74819,7 @@ function gainExp(c) {
     else c.loot.push({ id: MEAT, n: 2 });
     inv.save();
   }
-  hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} exp${stamXp !== solo ? ', party' : ''}${xp > stamXp ? ', stamina bonus' : xp < stamXp ? ', tired' : ''})${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
+  hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} XP${stamXp !== solo ? ', party' : ''}${xp > stamXp ? ', stamina bonus' : xp < stamXp ? ', tired' : ''})${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
   inv.addExp(xp);
 }
 // ---------------------------------------------------------------- looting
@@ -77443,8 +77459,8 @@ let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {
   if (hud.started) {
     const place = areaKey === 'island' ? (starterShore(ctrl.pos.z) ? 'Home Island' : 'Hunting Island') : areaKey === 'rookgaard' ? 'Mainland' : AREAS[areaKey].name;
-    const safety = !ONLINE && !net.on ? '' : areaKey === 'island' ? 'No PvP' : safeFromPlayers(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
-      ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
+    const safety = !ONLINE && !net.on ? '' : areaKey === 'island' ? 'Safe from players' : safeFromPlayers(areaKey, ctrl.pos) ? 'Safe zone' : !pvpLocked() ? 'Players can fight here' :
+      ONLINE && !sleepSpot().safe ? 'Safe from players, but not to log out' : 'Safe from players';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
     if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; wayPin = null; homeTask = mainlandStep(); if (!tride) homeTask += stepWay(homeTask); stepPin = wayPin || shipPin(homeTask); /* F226: on the turtle's back it sent you back to the pier */ }
     if (!inv.data.leftTutorial) wayPin = null;

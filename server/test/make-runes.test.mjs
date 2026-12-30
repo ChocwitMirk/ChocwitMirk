@@ -61,7 +61,7 @@ test('making runes from blank ones', async (t) => {
   make('sd'); await says('note', /You made a Sudden Death rune with 3 charges\./);
   assert.equal(have(sd), sd.charges); assert.equal(blanks(), 2); assert.ok(c.mana <= 520 && c.mana >= 510, String(c.mana)); assert.equal(inv.L.manaSpent, spent + 490);
   await until('invset: the page hears of it', () => p.of('invset').some((m) => m.slots.mine?.bag?.includes(sd.item)));   // (one from before may still be on its way)
-  make('sd'); await says('warn', /exhausted/); assert.equal(have(sd), sd.charges);
+  make('sd'); await says('warn', /Too soon/); assert.equal(have(sd), sd.charges);
   rested(); c.mana = 1000; make('sd'); await says('note', /You made/); assert.equal(have(sd), sd.charges * 2);
 
   // the Destroy Magic Wall rune is item 0

@@ -66,7 +66,7 @@ test('the sorcerer: spells, wands, mana, magic level, the magic shield and Shape
     } else if (sp.group === 'healing') await until(id, () => c.hp > 60);
     else await until(id, () => p.of('buff').some((m) => m.kind === sp.buff.kind && m.secs === sp.buff.duration));
     await used(sp.mana, id);
-    ask(); await told(/exhausted/);
+    ask(); await told(/Too soon/);
   }
 
   const { wandPower } = ctx.game['app/sim/combat-rules.js'];

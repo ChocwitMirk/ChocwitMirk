@@ -97,7 +97,7 @@ test('what the game refuses, the server refuses, whatever the client says', asyn
   assert.match(a.build('wall', x, s.last().y, z + 1.1), /Snap it/);
   assert.equal(a.have('wood'), before);
   const town = s.player('Tom', { x: 0, z: -8 }); town.give(LOTS);
-  assert.match(town.build('foundation', town.pos.x, town.pos.y, town.pos.z + 4), /town|protection zone/);
+  assert.match(town.build('foundation', town.pos.x, town.pos.y, town.pos.z + 4), /town|safe zone/);
   a.character.hp = 0; assert.match(a.build('foundation', x + 3, y, z), /dead/);
 });
 
