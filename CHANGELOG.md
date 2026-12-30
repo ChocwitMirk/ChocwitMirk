@@ -1,3 +1,16 @@
+## 2026-12-30 17:00 ET · Claude · GCA V1 v1.0.279: your own sounds for hits, bullets, reloads, explosions and losing
+- **Hits:** the wood hit, about half as loud as the old hit sound. Headshots are the same sound a little louder. Both get a flanger while the other one has a shield.
+- **Shields:** "shield guard" when yours breaks. When you break an enemy's, a quieter version with a flanger.
+- **Low health:** the new heartbeat.
+- **Bullets:** four sounds for bullets passing close. Bullets that hit walls, the ground or cars are heard now, with a ricochet now and then (more on cars).
+- **Reloads:** magazine out, magazine in and slide or bolt. Pistols have their own. The pump and twin shotguns click once for each shell. Two pump sounds take turns. New empty gun click.
+- **Guns:** the minigun fires the M249, the Volt pistol the laser, the Buzz disc launcher the saw (its blade also bites with it).
+- **Explosions:** one for normal blasts, a big one for rockets, tanks, cars, aircraft, gas and C4, one with debris for cannonballs landing and buildings coming down.
+- **Losing a match** plays the horn, in every mode. A draw or a win doesn't. It stops when you leave the end card.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/`, `tools/gca-hit-sounds/` (the recordings and `bake.py`, which cuts them), `CHANGELOG.md`.
+- Checked headless: every sound loads and plays at the right moment, reloads of ten guns, a minute of Team Deathmatch, a lost and a won match, rocket, grenade and car. Not tested: by ear, online, a phone or a controller.
+- Rollback revision: `4216ee3e`. Branch `claude/gca-v1.0.279-sounds`.
+
 ## 2026-12-30 16:35 ET · Claude · GCA V1 v1.0.278: stairs inside Nuketown's houses
 - **Stairs:** both houses in Nuketown have a staircase inside, along the side wall, from the ground floor to the upstairs. Before, the only way up was the stairs outside at the back. The opening upstairs has a railing you can shoot through.
 - **Bots** go up and down them too: they follow you upstairs, and now and then run into a house to shoot from the other floor.
