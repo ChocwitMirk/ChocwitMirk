@@ -409,6 +409,12 @@ export function arrival(ctx, c) {
   const h = W.heightAt(c.area, c.x, c.z, c.y), w = W.get(c.area).world, yaw = Number.isFinite(c.yaw) ? c.yaw : 0;
   if (w.inSwimZone(c.x, c.z) && h !== null) return { area: c.area, x: c.x, y: Math.max(h, c.y), z: c.z, yaw };
   const deep = w.isDeepWater(c.x, c.z, c.y) && !(w.isUnder && w.isUnder(c.x, c.z, c.y + 0.5));
+  // L214: they stood on air beside a rock, or over the sea, when the walls of rocks were wider than the rocks. The nearest clear ground, not the island's start
+  const air = h !== null && c.y - h > 0.2 && c.y - h < 30 && (deep ? c.y > (w.waterAt(c.x, c.z, c.y) ?? Infinity) + 0.2 : W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })?.rock);
+  if (air && !W.offRide(c.area, c)) {
+    const inCave = !!(w.caves?.inBox(c.x, c.z, 0.5) && w.caves.under(c.x, c.y + 0.6, c.z)), s = W.standSpot(c.area, c.x, c.z, { y: h + 0.2, keepY: inCave, inCave, maxR: 12 });
+    if (Math.hypot(s.x - c.x, s.z - c.z) <= 12.1 && s.y - c.y < 3 && s.y - h > -5 && !W.blocked(c.area, s.x, s.y, s.z, { soft: false, r: 0.15 }) && !w.isDeepWater(s.x, s.z, s.y)) return { area: c.area, ...s, yaw };
+  }
   if (h === null || deep || c.y - h < -0.6 || c.y - h > 30 || W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })) return { area: c.area, ...(W.offRide(c.area, c) || W.spawnPoint(c.area)) };
   return { area: c.area, x: c.x, y: h, z: c.z, yaw };
 }

@@ -19,9 +19,10 @@ test('from everywhere between and on these rocks one gets away', () => {
   assert.ok(n > 900 && low > 50, `${n}, ${low}`);
 });
 
+// alone, one comes back on the nearest flat spot: since L214 that is up to 1.5 metres away, as the ground there is no longer hidden under a wall of air
 test('whoever left the game down there is still there, and can walk away now, on a server and alone', () => {
   for (const [x, y, z] of [[-32.72, 34.12, -91.15], [-32, 33.47, -92.5], [-31, 33.47, -90.5], [-31, 33.47, -92]]) {
     const p = arrival({ world, game }, { area: 'island', x, y, z, data: {} }); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.01 && leaves(p.x, p.y, p.z), `online ${x}, ${z}: ${JSON.stringify(p)}`);
-    const s = resumeSpot(w, { x, y, z }, 'island'); assert.ok(s && Math.hypot(s.x - x, s.z - z) < 1 && leaves(s.x, s.y, s.z), `alone ${x}, ${z}: ${JSON.stringify(s)}`);
+    const s = resumeSpot(w, { x, y, z }, 'island'); assert.ok(s && Math.hypot(s.x - x, s.z - z) < 2 && leaves(s.x, s.y, s.z), `alone ${x}, ${z}: ${JSON.stringify(s)}`);
   }
 });
