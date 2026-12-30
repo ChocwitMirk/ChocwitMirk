@@ -1,3 +1,12 @@
+## 2026-12-30 04:10 ET · Tim · Looting Legends v0.7.553, server 0.0.244: a shop's buttons still work after a note
+By Levi's Claude, put together by Tim (L240, [1500](https://github.com/ChocwitMirk/ChocwitMirk/pull/1500)).
+- **In every browser:** when a note came up over a talk and you closed it, Shop, Buy and the rest could no longer be clicked until you pressed Escape. Now they work. Escape also closes the settings wherever you clicked before.
+- **In Safari** the choice lists in the settings can be read, "Type a name" is no longer very pale, and Escape while building does one thing instead of two.
+- Report: v0.7.550 needs 7 to 10% less time for a picture than v0.7.523, and v0.7.530 was as fast (L237, [1493](https://github.com/ChocwitMirk/ChocwitMirk/pull/1493)).
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `f9d334c9`. Branch `claude/looting-legends-v0.7.553`.
+
 ## 2026-12-30 03:05 ET · Tim · Looting Legends v0.7.552, server 0.0.243: a clear view among trees, and a safer way to the rotworm cave
 By Levi's Claude, put together by Tim. No rules or numbers changed.
 - **Among trees** leaves no longer fill the screen: a crown the camera is in, or that hides you, is left out of the picture (L239, [1499](https://github.com/ChocwitMirk/ChocwitMirk/pull/1499)).
