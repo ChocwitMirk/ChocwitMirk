@@ -18,7 +18,7 @@ not opened (unverified). Processing: trimmed to one shot / one event at its star
 | emote_fart_01 | freesound_community-fart-83471.mp3 | https://pixabay.com/sound-effects/fart-83471/ |
 | emote_fart_02..04 | freesound_community-fart-noises-83359.mp3 (a 10 s string of farts; three single ones cut out) | https://pixabay.com/sound-effects/fart-noises-83359/ |
 
-Reload sounds use the existing clips 475276 (gun load), 38640 (cocking) and 639572 (pump) unchanged. The explosion is still 6288.
+Until v1.0.279 reloads used the existing clips 475276 (gun load), 38640 (cocking) and 639572 (pump) unchanged; the last two still play. The explosion was 6288 until v1.0.279.
 The old shot clips (uzi burst, silenced pistol, AK, USAS, shotgun blast, sniper, woosh) stay in this folder because they are the
 sources above; the game no longer plays them for gunshots.
 
@@ -46,3 +46,35 @@ shotgun also keep some of their v1.0.21 clip. The recordings behind the v1.0.21 
 The `arm_*.mp3` sounds (v1.0.221, the ten new weapons, and v1.0.256, the nail gun) are not recordings. `tools/gca-arsenal/bake.py` makes them from scratch.
 
 The `swd_*.mp3` sounds (v1.0.269, the light sword) are not recordings either. `tools/gca-arsenal/sword.py` makes them from scratch.
+
+**The owner's sounds (v1.0.279):** `hit_wood*`, `shield_break*`, `heart_beat_*`, `near_bullet_*`, `wall_bullet_*`, `ricochet_*`, `reload_*`, `gun_empty`, `gun_m249_*`,
+`gun_laser_*`, `gun_saw_*`, `saw_bite_*`, `boom_*` and `match_lose` are cut by `tools/gca-hit-sounds/bake.py` from recordings the owner sent (in `tools/gca-hit-sounds/src/`).
+Their names follow Pixabay's download pattern; the page links are built from the names and were not opened (unverified). The pump also uses 639572, as before.
+
+| Source file | Source page (derived) |
+|---|---|
+| dragon-studio-explosion-effect-494317.mp3 | https://pixabay.com/sound-effects/explosion-effect-494317/ |
+| dragon-studio-explosion-with-debris-494320.mp3 | https://pixabay.com/sound-effects/explosion-with-debris-494320/ |
+| dragon-studio-gun-reload-2-504027.mp3 | https://pixabay.com/sound-effects/gun-reload-2-504027/ |
+| elmanghazireyyan-reload-117041.mp3 | https://pixabay.com/sound-effects/reload-117041/ |
+| freesound_community-060130_laser-bullet-86975.mp3 | https://pixabay.com/sound-effects/060130-laser-bullet-86975/ |
+| freesound_community-069321_light-machine-gun-m249-39814.mp3 | https://pixabay.com/sound-effects/069321-light-machine-gun-m249-39814/ |
+| freesound_community-072782_bullet-39717.mp3 | https://pixabay.com/sound-effects/072782-bullet-39717/ |
+| freesound_community-080888_bullet-39736.mp3 | https://pixabay.com/sound-effects/080888-bullet-39736/ |
+| freesound_community-080997_bullet-39735.mp3 | https://pixabay.com/sound-effects/080997-bullet-39735/ |
+| freesound_community-080998_bullet-hit-39870.mp3 | https://pixabay.com/sound-effects/080998-bullet-hit-39870/ |
+| freesound_community-1911-reload-6248.mp3 | https://pixabay.com/sound-effects/1911-reload-6248/ |
+| freesound_community-bullet-ricochet-108110.mp3 | https://pixabay.com/sound-effects/bullet-ricochet-108110/ |
+| freesound_community-empty-gun-shot-6209.mp3 | https://pixabay.com/sound-effects/empty-gun-shot-6209/ |
+| freesound_community-heart-beat-6389.mp3 | https://pixabay.com/sound-effects/heart-beat-6389/ |
+| freesound_community-mag-slide-in-80901.mp3 | https://pixabay.com/sound-effects/mag-slide-in-80901/ |
+| freesound_community-shield-guard-6963.mp3 | https://pixabay.com/sound-effects/shield-guard-6963/ |
+| freesound_community-shotgun-reload-sfx-36524.mp3 | https://pixabay.com/sound-effects/shotgun-reload-sfx-36524/ |
+| freesound_community-whizzby-41134.mp3 | https://pixabay.com/sound-effects/whizzby-41134/ |
+| freesounds-4u-gun-mag-insert-1-395178.mp3 | https://pixabay.com/sound-effects/gun-mag-insert-1-395178/ |
+| ivanisms-first-person-pumping-shotgun-variation-a-639573.mp3 | https://pixabay.com/sound-effects/first-person-pumping-shotgun-variation-a-639573/ |
+| kave_msri-big-explosion-sfx-369789.mp3 | https://pixabay.com/sound-effects/big-explosion-sfx-369789/ |
+| matthiasw1-bullet-whizzlecrack-356710.mp3 | https://pixabay.com/sound-effects/bullet-whizzlecrack-356710/ |
+| ribhavagrawal-hit-by-a-wood-230542.mp3 | https://pixabay.com/sound-effects/hit-by-a-wood-230542/ |
+| sound_garage-circular-saw-1-fx-306663.mp3 | https://pixabay.com/sound-effects/circular-saw-1-fx-306663/ |
+| u_l5xum8z250-losing-horn-313723.mp3 | https://pixabay.com/sound-effects/losing-horn-313723/ |

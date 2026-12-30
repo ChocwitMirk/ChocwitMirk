@@ -1,11 +1,41 @@
-## 2026-12-30 16:38 ET · Claude · GCA V1 v1.0.280: softer falls, and low health never slows you
+## 2026-12-30 17:08 ET · Claude · GCA V1 v1.0.280: softer falls, and low health never slows you
 - **Falls go by storeys** (one storey = 3.5 m): 2 or lower costs nothing, 3 to 4 a third of your health, 8 three quarters. From 10 you may die (15% at 10, rising to certain at 20). Over 20 you splat. A fall you survive leaves you at least a sliver of health.
 - **Before:** falls hurt from 6 m, and 15 m was always deadly.
 - **Over 20 storeys there is no revive** in team modes. The parachute now opens from a little over 2.5 storeys, where falls start to hurt.
 - **Low health never slows you:** the limp under 35% health is gone. Under 10% you can still sprint, jump, roll and climb, without the stumbling walk.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: real falls from 1 to 28 storeys, 20 falls each from 10, 12, 15 and 19, falls in Slayer and Team Deathmatch, walking and sprinting speed at 100, 30 and 5 health. Not tested: online, by hand, a phone or a controller.
-- Rollback revision: `db256ed5`. Branch `claude/gca-v1.0.280-softer-falls`.
+- Rollback revision: `367aca8d`. Branch `claude/gca-v1.0.280-softer-falls`.
+
+## 2026-12-30 17:00 ET · Claude · GCA V1 v1.0.279: your own sounds for hits, bullets, reloads, explosions and losing
+- **Hits:** the wood hit, about half as loud as the old hit sound. Headshots are the same sound a little louder. Both get a flanger while the other one has a shield.
+- **Shields:** "shield guard" when yours breaks. When you break an enemy's, a quieter version with a flanger.
+- **Low health:** the new heartbeat.
+- **Bullets:** four sounds for bullets passing close. Bullets that hit walls, the ground or cars are heard now, with a ricochet now and then (more on cars).
+- **Reloads:** magazine out, magazine in and slide or bolt. Pistols have their own. The pump and twin shotguns click once for each shell. Two pump sounds take turns. New empty gun click.
+- **Guns:** the minigun fires the M249, the Volt pistol the laser, the Buzz disc launcher the saw (its blade also bites with it).
+- **Explosions:** one for normal blasts, a big one for rockets, tanks, cars, aircraft, gas and C4, one with debris for cannonballs landing and buildings coming down.
+- **Losing a match** plays the horn, in every mode. A draw or a win doesn't. It stops when you leave the end card.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/`, `tools/gca-hit-sounds/` (the recordings and `bake.py`, which cuts them), `CHANGELOG.md`.
+- Checked headless: every sound loads and plays at the right moment, reloads of ten guns, a minute of Team Deathmatch, a lost and a won match, rocket, grenade and car. Not tested: by ear, online, a phone or a controller.
+- Rollback revision: `4216ee3e`. Branch `claude/gca-v1.0.279-sounds`.
+
+## 2026-12-30 16:35 ET · Claude · GCA V1 v1.0.278: stairs inside Nuketown's houses
+- **Stairs:** both houses in Nuketown have a staircase inside, along the side wall, from the ground floor to the upstairs. Before, the only way up was the stairs outside at the back. The opening upstairs has a railing you can shoot through.
+- **Bots** go up and down them too: they follow you upstairs, and now and then run into a house to shoot from the other floor.
+- The map file is unchanged: `GCA_STAIRS` in the game says where the stairs go, and they are built when the map loads (`gcaStairs`).
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: jogging and sprinting up and down in both houses, railings and walls, every window, bots on both staircases, a 200-second bot match, Slayer, Team Deathmatch, Gunfight, Oddball and Capture the Flag loading. Not tested: a real online match, a phone, a real controller, or play by hand.
+- Rollback revision: `d7428220`. Branch `claude/gca-v1.0.278-nuketown-stairs`.
+
+## 2026-12-30 16:36 ET · Claude · GCA V1 v1.0.277: X opens doors, and running knocks them open
+- **Controller:** X opens and shuts doors, and the sign at the door shows X. Y no longer does, so it still switches guns at a door. That X press doesn't also reload. At an open door, X reloads first if your gun isn't full. Away from doors X reloads as before.
+- **Running or sliding into a shut door** knocks it open before you reach it: it flies past its stop, bangs, and shakes the picture and the controller a little. Garage doors fly up. Works on keyboard and touch too, and others in the match see it.
+- Keyboard and touch open doors as before.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: all 178 doors on the 11 maps that have them, from both sides, except 5 sides with no room to stand: walking leaves them shut, running knocks them open. On 7 sides something on the map stands in the way, door open or not. Also X, Y, both controller layouts, the keyboard, and bots.
+- Not tested: a real controller, a phone, a real online match, or by ear.
+- Rollback revision: `db256ed5`. Branch `claude/gca-v1.0.277-doors`.
 
 ## 2026-12-30 16:30 ET · Claude · GCA V1 v1.0.276: paintball without cops or strangers, and a way home
 - **No police at Paintball Park.** Your stars are cleared when the bus leaves and the police stay off until you are back in town. Before, a cop in the street right under the course could arrest you there, and the match then pulled you out of your cell and kept you on the course.

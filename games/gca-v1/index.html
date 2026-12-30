@@ -3622,7 +3622,7 @@ const ACTION_LABELS = {
 const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 // Controller layouts. 'standard' is the default, based on Skyrim's controller layout (v0.7.2, 2026-11-25),
 // with A and Y swapped at the user's request (v0.7.6):
-//   Y interact: talk, loot, pick up / drop, use a machine, open a door
+//   Y interact: talk, loot, pick up / drop, use a machine (doors: X)
 //   A jump   B crouch, twice: dodge roll (v1.0.150)   X your heal / support spell
 //   RT attack (tap = light, hold = heavy)   RB your attack spell   LT lock on
 //   LB tap = use your rune (where Skyrim puts shouts), LB hold = spell wheel
@@ -3646,6 +3646,7 @@ const PAD_LAYOUTS = {
 const CONTEXT_PAD = {
   build: 'VIEW', buildPlace: 'RT', buildRotL: 'LB', buildRotR: 'RB', buildNext: 'RIGHT', buildPrev: 'LEFT', buildTier: 'UP', buildDemolish: 'X', buildExit: 'B',
   throwIt: 'RT',
+  door: 'X',   // v1.0.277: doors, in both layouts (away from doors X still reloads)
 };
 const CONTEXT_HOLD = { build: true, buildDemolish: true };   // shown as "(hold)"
 let PAD_LAYOUT = PAD_LAYOUTS.standard;
@@ -18857,6 +18858,7 @@ const FIXED = {
   buildPick: { pad: padSpan('LEFT') + padSpan('RIGHT'), key: () => '<kbd>1</kbd>–<kbd>0</kbd>' },
   buildExit: { pad: padSpan('B'), key: (k) => k('build') },
   throwIt: { pad: padSpan('RT'), key: (k) => k('attack') },
+  door: { key: (k) => k('talk') },
   buildPlace: { pad: padSpan('RT'), key: (k) => k('attack') },
 };
 /** The glyph(s) for an action on this device, from the live bindings / controller layout. */
@@ -18875,7 +18877,7 @@ function glyphFor(action, device, bindings) {
 }
 function defaultRows(mode, device) {
   return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['nade', 'Grenade · set off C4 (hold: wheel)'], ['nadeNext', 'Next grenade'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
-    ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
+    ['wheel', device === 'gamepad' ? 'Weapon wheel (tap: last gun)' : 'Weapon wheel'], ['hotkeys', device === 'gamepad' ? 'Next / previous gun' : 'Pick a gun'], ['aim', 'Aim / lock on'], ...(device === 'gamepad' ? [['door', 'Door · reload']] : []), ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
 
@@ -35050,7 +35052,7 @@ class Build {
     // a door you can reach
     const door = this.nearDoor(pos);
     this.prompt.hidden = !door || this.active;
-    if (door && this.prompt.dataset.o !== String(!!door.open) + this.glyph('talk')) { this.prompt.dataset.o = String(!!door.open) + this.glyph('talk'); this.prompt.innerHTML = this.glyph('talk') + ' ' + (door.open ? 'Close door' : 'Open door'); }
+    if (door && this.prompt.dataset.o !== String(!!door.open) + this.glyph('door')) { this.prompt.dataset.o = String(!!door.open) + this.glyph('door'); this.prompt.innerHTML = this.glyph('door') + ' ' + (door.open ? 'Close door' : 'Open door'); }
     if (!this.active || !this.world) return;
     // demolish: hold G
     if (this.gHold >= 0) {
@@ -36078,7 +36080,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.280';   // v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.276: Paintball Park: no police, zombies or strays there, a bus stop and a menu button to leave, and you always get back to town. v1.0.275: a match starts from jail too (it used to stay on its title screen), and you are back in your cell after it. v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.280';   // v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41429,7 +41431,7 @@ vehicleSink.add = (c) => vehicles.add(c);
 // gcaHear plays a sound from a place in the world. You hear which side it is on, whether it is behind you (duller), how far
 // away it is (quieter, duller, more echo) and whether something solid is in between (muffled). It follows you as you turn.
 //   gun(gid, at, vol)      somebody else's gun going off at 'at', with that gun's own sound
-//   blast(at, vol)         an explosion
+//   blast(at, vol, rate, clip)   an explosion: boom_blast, or boom_big (rockets, tanks, cars, aircraft, gas, C4), boom_debris (walls; v1.0.279, the owner's)
 //   at(clip, at, opts)     any clip: { vol, ref: metres to about half as loud, range: metres to silence, rate }
 //   load(clip)             decodes a clip ahead: { b: buffer or null } (gcaGun's own shots use it too)
 const gcaHear=(()=>{
@@ -41488,10 +41490,10 @@ const gcaHear=(()=>{
     const G=Object.prototype.hasOwnProperty.call(GCA_GUN,gid)?GCA_GUN[gid]:GCA_GUN.glock,name=G.sounds[Math.floor(Math.random()*G.sounds.length)];
     play(name,p,{vol:vol??(gid==='paintball'?.3:G.vol*(quiet?.4:1.15)),range:quiet?40:gid==='paintball'?50:G.heard||RANGE[G.cls]||140,rate:.96+Math.random()*.08},'far'+(n++%5));
   }
-  function blast(p,vol=.8,rate=1){if(window.gcaBattle)gcaBattle.boom(p);play('6288',p,{vol,ref:45,range:320,rate},'blast');}
+  function blast(p,vol=.8,rate=1,clip='boom_blast'){if(window.gcaBattle)gcaBattle.boom(p);play(clip,p,{vol:vol*1.2,ref:45,range:320,rate},'blast');}
   function tick(){
     const c=sfx.ctx;if(!c||c.state!=='running')return;
-    if(!ready&&hud.started){ready=true;for(const k in GCA_GUN)for(const s of GCA_GUN[k].sounds)load(s);load('6288');load('fx_car_explode');load('fx_retro_explode');}
+    if(!ready&&hud.started){ready=true;for(const k in GCA_GUN)for(const s of GCA_GUN[k].sounds)load(s);for(const s of ['boom_blast','boom_big','boom_debris'])load(s);}
     if(!bus)return;const want=!hud.started?0:menu.open?.25:1;if(want!==busWant){busWant=want;bus.gain.setTargetAtTime(want,c.currentTime,.08);}
     if(live.length){ears();for(const o of live)place(o,false);}
   }
@@ -42640,15 +42642,15 @@ const GCA_GUN = {
   crossbow:       { old: .7, len: .7, g: [-.021, -.035], f: [.22, .03], m: [.47, .06], s: [-.05, .12], cls: 'crossbow', kick: .34, sounds: ['gun_throw_01'], vol: .75, spread: .02, adsSpread: 0, mag: 1, reload: 1.45, hit: 130, falloff: 90, far: 0.9, head: 1.5, adsT: .17 },   // v1.0.190
   paintball:      { old: .6, len: .6, g: [0, 0], m: [.6, .095], s: [-.12, .2], f: [.3, .04], cls: 'smg', auto: 1, kick: .12, sounds: ['gun_throw_01'], vol: .1, spread: .03, mag: 60, reload: 1.6, falloff: 28, head: 1, adsT: .12 },   // v1.0.40: built in code
   // v1.0.221: fire = something else than a bullet flies (gcaArsenal), burst = rounds a pull, hold = spins or charges up first, fx = the look of its shots
-  volt:           { old: .3, len: .3, g: [0, 0], m: [.2, .08], s: [-.03, .13], cls: 'pistol', pistol: 1, fire: 'volt', fx: 'plasma', kick: .2, sounds: ['arm_volt_01', 'arm_volt_02'], vol: .5, spread: .012, adsSpread: .002, mag: 20, reload: 1.6, hit: 19, head: 1.5, adsT: .13 },
+  volt:           { old: .3, len: .3, g: [0, 0], m: [.2, .08], s: [-.03, .13], cls: 'pistol', pistol: 1, fire: 'volt', fx: 'plasma', kick: .2, sounds: ['gun_laser_01', 'gun_laser_02', 'gun_laser_03', 'gun_laser_04'], vol: .7, spread: .012, adsSpread: .002, mag: 20, reload: 1.6, hit: 19, head: 1.5, adsT: .13 },
   taser:          { old: .3, len: .3, g: [0, 0], m: [.152, .072], s: [-.03, .116], cls: 'pistol', pistol: 1, fire: 'taser', fx: 'plasma', kick: .16, quiet: 1, sounds: ['arm_volt_01', 'arm_volt_02'], vol: .4, spread: .01, adsSpread: .002, mag: 1, box: 4, reload: 1.7, hit: 8, falloff: 12, far: 1, head: 1, adsT: .13 },   // v1.0.243: box = how many cartridges you find at a time
   nailgun:        { old: .32, len: .32, g: [0, 0], m: [.19, .083], s: [-.03, .131], cls: 'pistol', pistol: 1, auto: 1, fire: 'nail', fx: 'none', heard: 70, kick: .2, sounds: ['arm_nail_01', 'arm_nail_02', 'arm_nail_03'], vol: .5, spread: .022, adsSpread: .005, mag: 40, reload: 1.8, hit: 20, head: 1.5, adsT: .13 },   // v1.0.256: heard = how far away it can be heard
   swarm:          { old: .6, len: .6, g: [0, 0], f: [.19, .03], m: [.335, .058], s: [-.115, .152], cls: 'smg', auto: 1, fire: 'shard', fx: 'needle', kick: .16, sounds: ['arm_shard_01', 'arm_shard_02', 'arm_shard_03'], vol: .4, spread: .03, adsSpread: .012, mag: 28, reload: 1.9, hit: 9, head: 1.25, adsT: .13 },
   triad:          { old: .8, len: .8, g: [0, 0], f: [.24, .03], m: [.492, .066], s: [-.07, .136], cls: 'carbine', scope: 26, burst: 3, fx: 'heavy', kick: .27, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .52, spread: .016, adsSpread: .001, mag: 36, reload: 2.1, hit: 27, falloff: 80, far: .8, head: 1.6, adsT: .16 },
-  'twin-shotgun': { old: .72, len: .72, g: [0, 0], f: [.17, .02], m: [.425, .077], s: [0, .1], cls: 'shotgun', pellets: 12, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .68, spread: .078, adsSpread: .06, mag: 2, reload: 1.75, hit: 11, falloff: 7, far: 0, head: 1.5, cap: 170, adsT: .15 },
-  minigun:        { old: .75, len: .75, g: [0, 0], f: [.115, 0], m: [.51, .068], s: [-.07, .146], cls: 'smg', auto: 1, hold: 'spin', kick: .2, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .44, spread: .036, adsSpread: .017, mag: 120, reload: 3.6, hit: 15, falloff: 35, far: .55, head: 1.4, adsT: .22 },
+  'twin-shotgun': { old: .72, len: .72, g: [0, 0], f: [.17, .02], m: [.425, .077], s: [0, .1], cls: 'shotgun', pellets: 12, shells: 1, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .68, spread: .078, adsSpread: .06, mag: 2, reload: 1.75, hit: 11, falloff: 7, far: 0, head: 1.5, cap: 170, adsT: .15 },
+  minigun:        { old: .75, len: .75, g: [0, 0], f: [.115, 0], m: [.51, .068], s: [-.07, .146], cls: 'smg', auto: 1, hold: 'spin', kick: .2, sounds: ['gun_m249_01', 'gun_m249_02', 'gun_m249_03', 'gun_m249_04'], vol: .8, spread: .036, adsSpread: .017, mag: 120, reload: 3.6, hit: 15, falloff: 35, far: .55, head: 1.4, adsT: .22 },
   bouncer:        { old: .6, len: .6, g: [0, 0], f: [.13, .01], m: [.325, .1], s: [.02, .142], cls: 'launcher', fire: 'nade', kick: .6, sounds: ['arm_thump_01', 'arm_thump_02'], vol: .62, spread: .012, adsSpread: 0, mag: 6, reload: 2.8, hit: 95, head: 1, adsT: .18 },
-  buzzdisc:       { old: .6, len: .6, g: [0, 0], f: [.15, .03], m: [.3, .09], s: [-.05, .134], cls: 'smg', fire: 'disc', kick: .42, sounds: ['arm_disc_out'], vol: .5, spread: .01, adsSpread: 0, mag: 6, reload: 2.2, hit: 60, head: 1.7, adsT: .16 },
+  buzzdisc:       { old: .6, len: .6, g: [0, 0], f: [.15, .03], m: [.3, .09], s: [-.05, .134], cls: 'smg', fire: 'disc', kick: .42, sounds: ['gun_saw_01', 'gun_saw_02'], vol: .75, spread: .01, adsSpread: 0, mag: 6, reload: 2.2, hit: 60, head: 1.7, adsT: .16 },
   gust:           { old: .6, len: .6, g: [0, 0], f: [.14, .03], m: [.34, .07], s: [-.06, .16], cls: 'smg', fire: 'gust', kick: .9, sounds: ['arm_gust'], vol: .7, spread: .01, adsSpread: 0, mag: 4, reload: 2, hit: 45, head: 1, adsT: .15 },
   vacuum:         { old: .6, len: .6, g: [0, 0], f: [.2, .05], m: [.35, .069], s: [-.06, .19], cls: 'smg', auto: 1, fire: 'suck', kick: .03, sounds: ['gun_throw_01'], vol: .1, spread: .004, adsSpread: 0, mag: 90, reload: 2.2, hit: 3, head: 1, adsT: .15 },   // v1.0.266: gcaVacuum
   flamethrower:   { old: .7, len: .7, g: [0, 0], f: [.243, .004], m: [.44, .075], s: [-.05, .13], cls: 'smg', auto: 1, fire: 'flame', fx: 'none', heard: 60, kick: .035, sounds: ['arm_flame_on'], vol: .3, spread: .004, adsSpread: 0, mag: 100, reload: 2.6, hit: 9, head: 1, adsT: .17 },   // v1.0.267: gcaFlame
@@ -44286,12 +44288,17 @@ const gcaGun = (() => {
     if (window.gcaArms && gcaArms.reserve(cityEquipped) <= 0) { if (!reload.told || performance.now() - reload.told > 2500) { reload.told = performance.now(); gcaArms.outOfAmmo(cityEquipped); } return false; }   // v1.0.50
     reloadT = 0; reloadDur = d.reload * (window.gcaBR ? gcaBR.reloadMul() : 1); reloadSnd = 0; return true;
   }
+  const wantsReload = () => active() && (reloadT >= 0 || ammo[cityEquipped] < GCA_GUN[cityEquipped].mag && (!window.gcaArms || gcaArms.reserve(cityEquipped) > 0));   // v1.0.277: X at an open door reloads first
   function reloadSounds(d) {
     // the magazine out at 20 %, in at 60 %, a pump / bolt / charging handle at 85 %
     if (d.bow) return; const k = reloadT / reloadDur;
-    if (reloadSnd === 0 && k > .18) { reloadSnd = 1; streetSound.play(d.pump ? 'gun_shell_01' : '475276', .3, 'reload1', .05); }
-    if (reloadSnd === 1 && k > .58) { reloadSnd = 2; streetSound.play(d.pump ? 'gun_shell_01' : '475276', .32, 'reload2', .05); }
-    if (reloadSnd === 2 && k > .84) { reloadSnd = 3; if (d.pump) streetSound.play('639572', .34, 'reload3', .05); else if (d.bolt || !d.pistol) streetSound.play('38640', .3, 'reload3', .05); }
+    // v1.0.279: the owner's recordings: magazine out, magazine in, slide or bolt. Pump and twin shotguns: a click for each shell that goes in
+    // (as many as fit in the time), then the pump. Bolt rifles keep their bolt
+    const snd = (n, v, ch) => streetSound.play(n, v, ch, .05), one = n => n + (Math.random() < .5 ? '_01' : '_02'), close = () => { reloadSnd = 99; if (d.pump) snd(Math.random() < .5 ? '639572' : 'reload_pump_02', .34, 'reload3'); else if (d.bolt) snd('38640', .3, 'reload3'); else snd(d.pistol ? 'reload_pistol_slide' : one('reload_bolt'), .4, 'reload3'); };
+    if (reloadSnd < 90 && k > .84) return close();
+    if (d.pump || d.shells) { const span = .66, n = Math.max(1, Math.min(d.mag - Math.max(0, ammo[cityEquipped] || 0), Math.floor(span * reloadDur / .3))); if (reloadSnd < n && k > .14 + span * reloadSnd / n) { reloadSnd++; snd('reload_shell_0' + (1 + reloadSnd % 4), .4, 'reload1'); } return; }
+    if (reloadSnd === 0 && k > .18) { reloadSnd = 1; snd(d.pistol ? 'reload_out_01' : one('reload_out'), .36, 'reload1'); }
+    if (reloadSnd === 1 && k > .58) { reloadSnd = 2; snd(d.pistol ? 'reload_pistol_in' : one('reload_in'), .4, 'reload2'); }
   }
   function frame(dt) {
     fxUpdate(dt); try { gcaFx.tick(dt); } catch (e) { console.warn('GCA fx:', e); }
@@ -44629,7 +44636,7 @@ const gcaGun = (() => {
     return a;
   }
   // an empty click when the magazine is out
-  function dryFire() { streetSound.play('gun_shell_01', .18, 'dry', .3); }
+  function dryFire() { streetSound.play('gun_empty', .4, 'dry', .3); }
 
   // ---- gunfire effects (their own little pool; nothing from spellFx)
   const fx = new THREE.Group(); fx.name = 'gca gunfire'; let fxOn = false; const live = [];
@@ -44747,7 +44754,7 @@ const gcaGun = (() => {
     spend(n) { if (!(window.gcaCheats && gcaCheats.infiniteAmmo)) ammo[cityEquipped] = Math.max(1, (ammo[cityEquipped] || 0) - n); },   // v1.0.221
     fillMag(id) { if (GCA_GUN[id]) ammo[id] = GCA_GUN[id].mag; },   // v1.0.180
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
-    _ik: ik, ammo: () => ammo[cityEquipped], rounds: id => ammo[id], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
+    _ik: ik, ammo: () => ammo[cityEquipped], rounds: id => ammo[id], get adsT() { return adsT; }, wantsReload, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
     _dbg: () => ({ upW, upHold, wantT, zoomK, rcAcc, sprintW, faceOk, tb, blk, hot, near, shots: Object.values(shotBuf).filter(v => v.b).length }) };
 })();
 // v1.0.136 (owner: "please look at motorcycle metalhead apocolypse for good gunshot sounds"): the shots are mixed from that game's recordings,
@@ -44755,6 +44762,7 @@ const gcaGun = (() => {
 // the sound files: assets/gca-audio/gun_*.mp3 (tools: Atlas cut single shots from the realistic recordings in snd_fx; see assets/gca-audio/GUN_SOUNDS_CREDITS.md)
 for (const n of ['gun_pistol_01', 'gun_pistol_02', 'gun_magnum_01', 'gun_smg_01', 'gun_smg_02', 'gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03', 'gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03',
   'gun_huntrifle_01', 'gun_sniper_01', 'gun_shotgun_01', 'gun_shotgun_02', 'gun_autoshotgun_01', 'gun_launcher_01', 'gun_throw_01',
+  'reload_out_01', 'reload_out_02', 'reload_in_01', 'reload_in_02', 'reload_bolt_01', 'reload_bolt_02', 'reload_pistol_in', 'reload_pistol_slide', 'reload_shell_01', 'reload_shell_02', 'reload_shell_03', 'reload_shell_04', 'reload_pump_02', 'gun_m249_01', 'gun_m249_02', 'gun_m249_03', 'gun_m249_04', 'gun_laser_01', 'gun_laser_02', 'gun_laser_03', 'gun_laser_04', 'gun_saw_01', 'gun_saw_02', 'gun_empty', 'boom_blast', 'boom_big', 'boom_debris',
   'gun_magnum_02', 'gun_huntrifle_02', 'gun_sniper_02', 'gun_autoshotgun_02', 'gun_launcher_02', 'gun_shell_01',
   'emote_burp_01', 'emote_burp_02', 'emote_burp_03', 'emote_fart_01', 'emote_fart_02', 'emote_fart_03', 'emote_fart_04']) cityClips[n] = n + '.mp3';
 
@@ -45818,8 +45826,8 @@ const gcaArsenal = (() => {
       sparks(at, COL.skullbug, 14, 4); if (t) { o.bot ? land(o, t, o.dmg, false) : strike(o, t, 200, at, false); } boom(o, at, 1.9, t ? 1 : 45, 'green'); return true; }
     if (o.kind === 'nade') { boom(o, at, 3.8, o.bot ? 1 : G.hit, 'fire', .55); if (o.bot && o.q && mid(o.q).distanceTo(at) < 3) land(o, o.q, o.dmg, false); return true; }
     if (o.kind === 'disc') {
-      if (t) { say('arm_disc_hit_0' + (1 + (Math.random() * 2 | 0)), at, .5); sparks(at, 0xffd0d0, 5, 3, .08); o.seen.add(t); if (o.bot) { land(o, t, o.dmg, h.head); return true; } strike(o, t, G.hit, at, h.head); return !!t.giant; }
-      o.n++; const n = h.car ? d.clone().negate().setY(.2).normalize() : normalAt(o.p, d, h.dist); say('arm_disc_hit_0' + (1 + (Math.random() * 2 | 0)), at, .45); sparks(at, 0xffc078, 9, 5, .1); if (h.car && o.own) try { gcaCars.bullet(h.car.car, 18, at, false); } catch (_) {}
+      if (t) { say('saw_bite_0' + (1 + (Math.random() * 2 | 0)), at, .5); sparks(at, 0xffd0d0, 5, 3, .08); o.seen.add(t); if (o.bot) { land(o, t, o.dmg, h.head); return true; } strike(o, t, G.hit, at, h.head); return !!t.giant; }
+      o.n++; const n = h.car ? d.clone().negate().setY(.2).normalize() : normalAt(o.p, d, h.dist); say('saw_bite_0' + (1 + (Math.random() * 2 | 0)), at, .45); sparks(at, 0xffc078, 9, 5, .1); if (h.car && o.own) try { gcaCars.bullet(h.car.car, 18, at, false); } catch (_) {}
       if (!h.car && o.own) gcaStreet.shot(at, 18); if (o.n > 4) { try { gcaGun.impact(at, n); } catch (_) {} return true; }
       o.v.addScaledVector(n, -2 * o.v.dot(n)).multiplyScalar(.96); o.p.copy(at).addScaledVector(n, .1); o.seen.clear(); const D = o.v.clone().normalize();   // off the wall, and at whoever is about that way
       if (o.own) { const q = seek(o.p, D, 18, .55); if (q) { const l = o.v.length(); o.v.copy(mid(q).sub(o.p).normalize().multiplyScalar(l)); } } return false; }
@@ -46087,7 +46095,7 @@ function cityAttack(){
     if(area){
       const land=(at,cid)=>{
         const to=at||impact.point;   // v1.0.25: a thrown grenade / C4 blows up where it ended up after bouncing
-        gcaHear.blast(to);try{gcaAmbience.shot('fx_retro_explode',to,.45,80);}catch(_){}gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
+        gcaHear.blast(to,.8,1,rocket||id0==='charge'?'boom_big':'boom_blast');gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
         if(at)gcaNet.event({k:'boom',p:[to.x,to.y,to.z].map(v=>+v.toFixed(2)),r:area,...(cid?{i:cid}:null)});   // v1.0.166
         {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.z-to.z);rig.kick(Math.max(.08,.5-dP/40));}
         try{window.gcaCars?.blastAt(to,area,rocket?GCA_ROCKET.car:item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
@@ -46114,7 +46122,7 @@ function cityAttack(){
       if(ah){to.copy(ah.point);gcaCarHit=null;impact.victim=null;impact.miss=true;}}
     const look=gcaFx.styleOf(cityEquipped);if(i===0&&G.cls!=='crossbow')gcaFx.muzzle(from,dir,G&&G.pistol?.26:pellets>1?.5:.38,look,{soft:rig.mode==='first'&&gcaGun.adsT>.5});   // v1.0.220
     gcaGun.tracer(from,to,false,look);
-    if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);gcaGun.impact(to,null,look,dir,{car:true});}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
+    if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);gcaGun.impact(to,null,look,dir,{car:true});gcaFeel.struck(to,look,true);}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
     else if(impact.victim){
       const dist=eyeAt.distanceTo(to);
       if(pellets>1){   // v1.0.150: a shotgun's pellets are added up, one hit and one number per person
@@ -46125,7 +46133,7 @@ function cityAttack(){
       const dmg=pop&&people.includes(impact.victim)&&!impact.victim.soldier?Math.max(impact.victim.hp,Math.round(dmg0*fall*hs)):Math.max(1,Math.round(dmg0*fall*hs));   // v1.0.116: a headshot drops anyone but a soldier (GTA V); Battle Royale keeps the multiplier
       hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp,pop);   // v1.0.114: a headshot that kills takes the head off again
       const t=impact.victim;if(!t.br)try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':pop?'head':'hit');}catch(_){}}   // v1.0.148: gcaBR.hit has marked a match hit
-    } else if(!impact.miss){gcaGun.impact(to,null,look,dir);gcaStreet.shot(to,pellets>1?item[2]*.2:item[2]);}
+    } else if(!impact.miss){gcaGun.impact(to,null,look,dir);try{gcaFeel.struck(to,look);}catch(_){}gcaStreet.shot(to,pellets>1?item[2]*.2:item[2]);}
     if (window.gcaCheats && gcaCheats.explosive && i === 0) { try { gcaCheats.boom(to); } catch (e) { console.warn('GCA explosive bullets:', e); } }
   }
   for(const [t,g] of groups){
@@ -46437,7 +46445,7 @@ const gcaNades = (() => {
       for (let i = 0; i < 24; i++) gcaFx.put(0, at, { life: rnd(.4, .9), size: rnd(.03, .06), c: gcaFx.KINDS.fire.c, lum: 3.4, add: 1, vel: V(rnd(-6, 6), rnd(1, 6), rnd(-6, 6)), g: 12, stretch: .022, floor: at.y - .1, bounce: .3 });
       if (n.own) hurtAll(kind, at, n); light(at, n); return;
     }
-    streetSound.play('6288', .6 * Math.max(.12, 1 - d / 90), 'blast', .25); try { gcaAmbience.shot('fx_retro_explode', at, .45, 80); } catch (_) {}
+    try { gcaHear.blast(at, .75); } catch (_) {}
     if (kind === 'sticky') {
       heard(at, 'plasma', 1, 80); try { window.gcaBlastLight && gcaBlastLight(at, 420, .4, [.25, .55, 1]); } catch (_) {}
       gcaGun.explode(at.clone().add(V(0, .4, 0)), S.area * .55, 'plasma', { mark: false });
@@ -47627,8 +47635,8 @@ const gcaSwap = (() => {
     if (left > 0 && (!ready())) left = 0.001;
     if (input.takeUiEdge('gunNext')) step(1);
     const y = input.takeUiEdge('pad:Y'), std = pad && !!padLayout().hotUp;
-    if (std && y && !curAct && ready() && handsFree()) yT = 0;
-    if (yT >= 0) { yT += dt; if (yT > .35 || curAct || !pad) yT = -1; else if (!f.padDown.has('Y')) { yT = -1; if (handsFree()) step(1); } }
+    if (std && y && (!curAct || curAct.xDoor) && ready() && handsFree()) yT = 0;
+    if (yT >= 0) { yT += dt; if (yT > .35 || curAct && !curAct.xDoor || !pad) yT = -1; else if (!f.padDown.has('Y')) { yT = -1; if (handsFree()) step(1); } }
     if (f.dpadHeld !== dir) { dir = f.dpadHeld; if (std && !wheel.isOpen && wheelHold < 0) { if (dir === 'down') step(1); else if (dir === 'up') step(-1); else if (dir === 'right') away(); } }
     // draw the pictures one at a time while nothing is happening, so the first switch has them ready
     if ((warm -= dt) < 0 && hud.started) { warm = .4; const L = list(), g = L.find(q => pics[q + gcaFit.key(gcaFit.of(q))] === undefined); if (g) icon(g, gcaFit.of(g)); if (document.body.classList.contains('has-guns') !== !!L.length) document.body.classList.toggle('has-guns', !!L.length); }
@@ -50303,7 +50311,7 @@ function interaction() {
   const bodies = lootable();
   if (bodies.length) return { loot:true, label: 'Loot ' + (bodies.length > 1 ? bodies.length + ' bodies' : (corpses.ofCreature(bodies[0]) ? corpses.ofCreature(bodies[0]).rec.victim + '\'s body' : bodies[0].def.name.toLowerCase())), run: () => lootAll() };
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
-  if (build.nearDoor(P)) return { door: true, label: 'Open / close the door', run: () => build.toggleDoor(P) };
+  if (build.nearDoor(P)) return { door: true, xDoor: true, label: 'Open / close the door', run: () => build.toggleDoor(P) };
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   { const g = nearGatherable(P); if (g) return { label: 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
@@ -51034,7 +51042,7 @@ function updateLoot(dt) {
     if (touchUse.hidden === want) touchUse.hidden = !want;
     if (want) { const w = /out of the car/i.test(act.label) ? 'Exit' : /^(drive|take) the/i.test(act.label) ? 'Get in' : 'Use'; if (touchUse.textContent !== w) touchUse.textContent = w; } }
   if (act) {
-    const key = (document.body.classList.contains('touch') || input.device === 'touch') ? 'Tap' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
+    const key = (document.body.classList.contains('touch') || input.device === 'touch') ? 'Tap' : input.device === 'gamepad' ? (act.xDoor ? 'X' : padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
   }
@@ -52048,7 +52056,13 @@ function frameBody(now) {
   if (build.active) { build.handleInput(input); curAct = null; }
   else {
     curAct = interaction();
-    if (curAct && input.peekEdge('talk')) { input.swallow('talk'); curAct.run(); }
+    // v1.0.277 (owner: "open doors should be X on xbox controller and if youre sprinting it should just knock them open like call of duty does")
+    // X opens and shuts doors on a controller, the button for everything else leaves them alone. The press is used up: X doesn't reload too.
+    if (doorX && !f.padDown.has('X')) doorX = false;
+    if (curAct && curAct.xDoor && input.device === 'gamepad') {
+      if (input.peekEdge('pad:X')) { doorX = true; for (const k of ['pad:X', 'padX', 'outfit']) input.takeUiEdge(k); if (padLayout().talk === 'X') input.takeUiEdge('talk'); curAct.run(); }
+    } else if (curAct && input.peekEdge('talk')) { input.swallow('talk'); curAct.run(); }
+    if (doorX) f.padDown.delete('X');
   }
   if (wasDriving && !vehicles.driving) vehicles.waitForAttackRelease=!!f.attackHeld;
   if (vehicles.waitForAttackRelease) {
@@ -52880,7 +52894,7 @@ function handleEvent(ev) {
 }
 
 // ---- one tick of every world system (from renderFrame)
-let curAct = null, sysT = 0;
+let curAct = null, sysT = 0, doorX = false;   // doorX: the X being held down opened a door
 function updateWorldSystems(dt, wdt, vis, facing) {
   M('clock.tick'); clock.tick(dt);
   M('pvp.tick'); pvp.tick();
@@ -55625,7 +55639,7 @@ const gcaPolice=(()=>{
   // v1.0.220: the police, soldiers and gangs shoot with the same flash and streak as you
   function tracer(from,to){const d=to.clone().sub(from);gcaFx.muzzle(from,d,.24,'bullet');gcaFx.shot(from,to,'bullet');}
   function land(from,end){   // v1.0.220: a miss goes on into whatever is behind you
-    const d=end.clone().sub(from),l=d.length();d.divideScalar(l||1);let far=l+20;try{const h=world.raycast(from.toArray(),d.toArray(),far);if(h<far){end.copy(from).addScaledVector(d,h);gcaGun.impact(end,null,'bullet',d);return;}}catch(_){}end.copy(from).addScaledVector(d,far);}
+    const d=end.clone().sub(from),l=d.length();d.divideScalar(l||1);let far=l+20;try{const h=world.raycast(from.toArray(),d.toArray(),far);if(h<far){end.copy(from).addScaledVector(d,h);gcaGun.impact(end,null,'bullet',d);gcaFeel.struck(end,'bullet');return;}}catch(_){}end.copy(from).addScaledVector(d,far);}
   let COP_SHOT='gun_pistol_01';   // v1.0.22: 1.0.21's pistol (the gun_pistol_* takes alternate)
   function copFire(p,d){
     try{window.gcaVoices&&gcaVoices.copFire(p);}catch(_){}   // v1.0.73
@@ -56277,7 +56291,7 @@ const gcaPolice=(()=>{
     for(const h of [...helis]){if(h.leave)continue;const c=new THREE.Vector3(h.x,h.y+1.2,h.z),t=c.clone().sub(from).dot(dir);if(t<0||t>far)continue;
       const close=from.clone().addScaledVector(dir,t).distanceTo(c);if(close>2.2)continue;
       h.hp-=dmg;try{gcaGun.impact(from.clone().addScaledVector(dir,t),null,'bullet',dir,{car:true});}catch(_){}
-      if(h.hp<=0){try{gcaGun.explode(c,4);}catch(_){}try{gcaHear.blast(c,.9);}catch(_){}try{window.gcaCars&&gcaCars.blastAt(new THREE.Vector3(h.x,ctrl.pos.y,h.z),6,200);}catch(_){}
+      if(h.hp<=0){try{gcaGun.explode(c,4);}catch(_){}try{gcaHear.blast(c,.9,1,'boom_big');}catch(_){}try{window.gcaCars&&gcaCars.blastAt(new THREE.Vector3(h.x,ctrl.pos.y,h.z),6,200);}catch(_){}
         crime('killCop',{x:h.x,y:ctrl.pos.y,z:h.z},{throttle:0});removeHeli(h);try{hud.toast('You brought down the helicopter!',2.4);}catch(_){}}
       return true;}
     return false;
@@ -59991,7 +60005,7 @@ const gcaAmbience=(()=>{
       }
       seen.set(p,now);
     }
-    for(const c of vehicles.list){if(c.wrecked&&!wrecks.has(c)){wrecks.add(c);if(c.ambientChecked)shot('fx_car_explode',{x:c.x,y:c.y,z:c.z},.7,90);}if(!c.wrecked&&wrecks.has(c))wrecks.delete(c);c.ambientChecked=true;}
+    for(const c of vehicles.list){if(c.wrecked&&!wrecks.has(c)){wrecks.add(c);}if(!c.wrecked&&wrecks.has(c))wrecks.delete(c);c.ambientChecked=true;}
   }
   function inside(){try{return (gcaJail&&gcaJail.inside)||(gcaBank&&gcaBank.inside)||(gcaTown&&gcaTown.inClub)||(gcaPaint&&gcaPaint.inMatch);}catch(_){return false;}}
   function tick(dt){
@@ -60941,8 +60955,8 @@ const gcaNet=(()=>{
     for(const a of L(m.x)){if(!ok(a))continue;const c=carByKey(a[0]),s=c?null:slot(a[0]);if(c&&!c.ambient){if(c!==vehicles.driving){c.np=null;[,c.x,c.y,c.z,c.heading]=a;try{vehicles._place(c);}catch(_){}}gcaCars.explode(c,true);}else if(s){s.at=null;s.hold=now()+20;}}   // not built here yet: it is back in its bay when the wreck goes
   }
   // somebody else's rocket, grenade or tank shell. Only to be seen and heard: whoever fired it says who it hurt
-  function boomSeen(p,r){const at=new THREE.Vector3(...p),d=at.distanceTo(ctrl.pos);try{gcaGun.explode(at,Math.min(12,+r||4));}catch(_){}try{window.gcaBlastLight&&window.gcaBlastLight(at,2600,.5);}catch(_){}
-    try{gcaHear.blast(at);}catch(_){}if(d<160){rig.kick(Math.max(0,.45-d/45));}}
+  function boomSeen(p,r,big){const at=new THREE.Vector3(...p),d=at.distanceTo(ctrl.pos);try{gcaGun.explode(at,Math.min(12,+r||4));}catch(_){}try{window.gcaBlastLight&&window.gcaBlastLight(at,2600,.5);}catch(_){}
+    try{gcaHear.blast(at,.8,1,big?'boom_big':'boom_blast');}catch(_){}if(d<160){rig.kick(Math.max(0,.45-d/45));}}
   // one-off things everyone should see: a thrown ball, a gunshot
   function event(e){try{if(net&&net.on)net.sendEvent(e);}catch(_){}}
   function onEvent(m){
@@ -60957,10 +60971,10 @@ const gcaNet=(()=>{
     else if(m.k==='c4off')gcaLob.gone(m.i);
     else if(m.k==='swd'){try{gcaSword.seen(m);}catch(e){console.warn('GCA net sword:',e);}}   // v1.0.269
     else if(m.k==='boom'){try{gcaLob.gone(m.i);boomSeen(m.p,m.r);}catch(e){console.warn('GCA net blast:',e);}}
-    else if(m.k==='rocket'){try{const a=new THREE.Vector3(...m.a);if(m.g==='tank')gcaHear.blast(a,.7,1.25);else gcaHear.gun('launcher',a);gcaGun.flash(a,.5,'bullet',new THREE.Vector3(...m.b).sub(a));gcaGun.projectile('rocket',a,new THREE.Vector3(...m.b),()=>boomSeen(m.b,m.r));}catch(e){console.warn('GCA net rocket:',e);}}
+    else if(m.k==='rocket'){try{const a=new THREE.Vector3(...m.a);if(m.g==='tank')gcaHear.blast(a,.7,1.25);else gcaHear.gun('launcher',a);gcaGun.flash(a,.5,'bullet',new THREE.Vector3(...m.b).sub(a));gcaGun.projectile('rocket',a,new THREE.Vector3(...m.b),()=>boomSeen(m.b,m.r,true));}catch(e){console.warn('GCA net rocket:',e);}}
     else if(m.k==='toss'){try{if(m.g==='stone')gcaBR.rockSeen(m.p,m.v);else gcaLob.seen(m.g==='c4'?'c4':'grenade',m.p,m.v,m.i,m.id);}catch(e){console.warn('GCA net grenade:',e);}}
     else if(m.k==='shot'){try{const a=new THREE.Vector3(...m.a),b=new THREE.Vector3(...m.b);gcaFeel.near(a,b);
-        if(m.g!=='none'){const k=gcaFx.styleOf(m.g),d=b.clone().sub(a);gcaGun.tracer(a,b,false,k);gcaGun.flash(a,.3,k,d);d.normalize();if(k!=='none'&&world.raycast([b.x-d.x*.5,b.y-d.y*.5,b.z-d.z*.5],[d.x,d.y,d.z],.8)<.75)gcaGun.impact(b,null,k,d);}if(m.g!=='none')gcaHear.gun(m.g,a,undefined,m.q);   // v1.0.220: the same flash, streak and mark
+        if(m.g!=='none'){const k=gcaFx.styleOf(m.g),d=b.clone().sub(a);gcaGun.tracer(a,b,false,k);gcaGun.flash(a,.3,k,d);d.normalize();if(k!=='none'&&world.raycast([b.x-d.x*.5,b.y-d.y*.5,b.z-d.z*.5],[d.x,d.y,d.z],.8)<.75){gcaGun.impact(b,null,k,d);gcaFeel.struck(b,k);}}if(m.g!=='none')gcaHear.gun(m.g,a,undefined,m.q);   // v1.0.220: the same flash, streak and mark
           // v1.0.172: their own gun, from where they are (a rocket has its own message, a throw is silent)
       }catch(e){console.warn('GCA net shot:',e);}}
   }
@@ -63069,7 +63083,7 @@ const gcaStreet = (() => {
     if (dmg < 40) return; for (const o of S.map.values()) { if (o.down || o.kind === 'gas') continue; const x = o.x - at.x, z = o.z - at.z, d = Math.hypot(x, z); if (d < r * (o.kind === 'pole' ? .6 : .9) && Math.abs(o.y - at.y) < r) knock(o, x + .01, z, 10 * (1.3 - d / r), true); }
   }
   function charge(at, r, dmg, own) {   // one of the bangs: seen by all, and who set it off says who it hurts
-    try { gcaGun.explode(at, r); gcaHear.blast(at, 1); window.gcaBlastLight && gcaBlastLight(at, 5200, .8); } catch (_) {} { const d = at.distanceTo(ctrl.pos); try { rig.kick(Math.max(.05, 1.1 - d / 45)); } catch (_) {} }
+    try { gcaGun.explode(at, r); gcaHear.blast(at, 1, 1, 'boom_big'); window.gcaBlastLight && gcaBlastLight(at, 5200, .8); } catch (_) {} { const d = at.distanceTo(ctrl.pos); try { rig.kick(Math.max(.05, 1.1 - d / 45)); } catch (_) {} }
     const R = r * 1.35, k = 1 - Math.hypot(ctrl.pos.x - at.x, ctrl.pos.y + .9 - at.y, ctrl.pos.z - at.z) / R; if (k > 0 && !health.dead && (own || !gcaBR.on)) try { hurt(Math.max(1, health.max * .8 * k), Math.atan2(at.x - ctrl.pos.x, at.z - ctrl.pos.z), { explosion: true }); } catch (_) {}
     if (!own) return; try { gcaCars.blastAt(at, R, dmg); gcaCritters.blast(at, R); if (gcaBR.on) gcaBR.blast(at, R, dmg); } catch (e) { console.warn('GCA gas blast:', e); }
     for (const t of [...cityPedestrians.people, ...creatures.list]) { if (t.dead) continue; const d = Math.hypot(t.x - at.x, t.y + .9 - at.y, t.z - at.z), f = 1 - d / R; if (f <= 0) continue; const n = Math.ceil(dmg * (.45 + .55 * f)); try { if (!cityPedestrians.people.includes(t)) damageCreature(t, n, { element: 'physical' }, .3); else if (t.rag) cityPedestrians.hit(t, n, 'gun'); else { t.blastHit = true; const dead = n >= t.hp; if (!dead) cityPedestrians.hit(t, n, 'gun'); cityPedestrians.startBody(t, (t.x - at.x) / (d || 1) * 12 * f, (t.z - at.z) / (d || 1) * 12 * f, null, false, dead); } } catch (_) {} }
@@ -63628,7 +63642,7 @@ const gcaChopper=(()=>{
   }
   function crash(why){
     const at=new THREE.Vector3(H.x,H.y+1.2,H.z);
-    try{gcaGun.explode(at,5);}catch(_){}try{gcaHear.blast(at,.9);}catch(_){}try{window.gcaCars&&gcaCars.blastAt(at,7,220);}catch(_){}
+    try{gcaGun.explode(at,5);}catch(_){}try{gcaHear.blast(at,.9,1,'boom_big');}catch(_){}try{window.gcaCars&&gcaCars.blastAt(at,7,220);}catch(_){}
     const wasIn=H.flying;if(wasIn){exit(true);try{hurt(70);}catch(_){}}
     H.wreckT=60;H.vx=H.vz=H.vy=0;H.rotor=0;
     if(H.M)H.M.g.traverse(o=>{if(o.isMesh&&o.material&&!o.userData.burnt){o.userData.burnt=o.material;o.material=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:1});}});
@@ -63821,7 +63835,7 @@ const gcaPlanes=(()=>{
     ctrl.pos.x=p.x;ctrl.pos.y=p.y+.8;ctrl.pos.z=p.z;const v=fwd(p);ctrl.vel.x=v.x*p.speed;ctrl.vel.y=p.vy;ctrl.vel.z=v.z*p.speed;ctrl.facing=p.yaw;ctrl.grounded=true;ctrl.airTime=0;}
   function crash(p,why){
     const at=new THREE.Vector3(p.x,p.y+1.2,p.z);
-    try{gcaGun.explode(at,6);}catch(_){}try{gcaHear.blast(at,1);}catch(_){}try{window.gcaCars&&gcaCars.blastAt(at,8,260);}catch(_){}
+    try{gcaGun.explode(at,6);}catch(_){}try{gcaHear.blast(at,1,1,'boom_big');}catch(_){}try{window.gcaCars&&gcaCars.blastAt(at,8,260);}catch(_){}
     if(P.cur===p){exit(true);try{hurt(80);}catch(_){}}
     p.wreckT=60;p.speed=0;p.vy=0;p.thr=0;p.ground=true;p.flying=false;
     {const g=world.surfaceAt(p.x,p.z,p.y+2).h;if(Number.isFinite(g)&&g<p.y)p.y=g;}p.pitch=-.15;p.roll=.4;place(p);
@@ -63907,14 +63921,14 @@ const gcaPlanes=(()=>{
     if(r.wet){gcaFx.splash(at,.9);return;}
     if(!h.car&&!t)gcaStreet.shot(at,GN.car);
     {const now=performance.now()/1000;if(now-G.heardAt>.5){G.heardAt=now;gcaPolice.onShot({x:at.x,y:at.y,z:at.z});}}   // people near where it lands run, and the police hear it
-    if(h.car){G.hits++;if(!h.car.car.wrecked){gcaCars.bullet(h.car.car,GN.car,at,false);gcaGun.hitmark(h.car.car.wrecked?'kill':'hit');}gcaGun.impact(at,null,'heavy',r.dir,{car:true});return;}
+    if(h.car){G.hits++;if(!h.car.car.wrecked){gcaCars.bullet(h.car.car,GN.car,at,false);gcaGun.hitmark(h.car.car.wrecked?'kill':'hit');}gcaGun.impact(at,null,'heavy',r.dir,{car:true});try{gcaFeel.struck(at,'heavy',true);}catch(_){}return;}
     if(t&&!t.dead){G.hits++;
       if(gcaBR.isBot&&gcaBR.isBot(t)){const got=gcaBR.hit(t,GN.match,h.head,'gun',at);if(!t.giant)gcaGore.shot(t,at,r.dir,{power:1,head:h.head});if(got)gcaGun.hitmark(got);return;}
       if(cityPedestrians.people.includes(t)){if(!t.root.parent)return;
         gcaGore.aim(t,r.dir,h.head,at);cityPedestrians.hit(t,GN.person,'gun');gcaFeel.dealt(t,at,{n:GN.person,kind:h.head?'head':'hit',kill:t.dead});gcaGore.shot(t,at,r.dir,{power:1,head:h.head});
       }else damageCreature(t,GN.person,{element:'physical'},.3);
       gcaGun.hitmark(t.dead||t.hp<=0?'kill':h.head?'head':'hit');return;}
-    gcaGun.impact(at,null,'heavy',r.dir);gcaGun.dust(at,1.1,3);}
+    gcaGun.impact(at,null,'heavy',r.dir);try{gcaFeel.struck(at,'heavy');}catch(_){}gcaGun.dust(at,1.1,3);}
   function gunTick(c,dt){
     for(const p of P.list)if(p.M.flash)for(const f of p.M.flash)if(f.visible&&(f.userData.t-=dt)<0)f.visible=false;
     for(let i=G.rounds.length-1;i>=0;i--){const r=G.rounds[i];r.d+=GN.speed*dt;
@@ -64240,7 +64254,7 @@ const gcaMeshy=(()=>{
       for(const q of people)if(!q.dead&&q.giant?q.near(new THREE.Vector3(x,y,z))<.4:!q.dead&&Math.hypot(q.x-x,q.y+.9-y,q.z-z)<1.1)return new THREE.Vector3(x,y,z);}
     return from.clone().addScaledVector(dir,max);}
   function blast(at,tank){
-    try{gcaHear.blast(at,1);}catch(_){}try{gcaAmbience.shot('fx_retro_explode',at,.6,140);}catch(_){}
+    try{gcaHear.blast(at,1,1,'boom_big');}catch(_){}
     try{gcaGun.explode(at,TK.R*.9);}catch(_){}try{window.gcaBlastLight&&window.gcaBlastLight(at,3200,.6);}catch(_){}
     {const dP=Math.hypot(ctrl.pos.x-at.x,ctrl.pos.z-at.z);try{rig.kick(Math.max(.1,.6-dP/50));}catch(_){}}
     try{window.gcaCars&&gcaCars.blastAt(at,TK.R,TK.DMG);}catch(e){console.warn('GCA tank blast:',e);}
@@ -64272,7 +64286,7 @@ const gcaMeshy=(()=>{
     if(gcaBR.on)for(const q of gcaBR.inSight())look(q.x,q.y+1,q.z);   // v1.0.125
     const dir=best?best.clone().sub(from).normalize():new THREE.Vector3(Math.sin(yw),-.015,Math.cos(yw)).normalize();
     const to=shellPath(from,dir);TK.last={from,to};
-    try{gcaGun.flash(from,1.1,'bullet',dir);gcaGun.dust(from,1.6,6);}catch(_){}try{streetSound.play('6288',.55,'cannon',.05);}catch(_){}try{rig.kick(.35);}catch(_){}
+    try{gcaGun.flash(from,1.1,'bullet',dir);gcaGun.dust(from,1.6,6);}catch(_){}try{streetSound.play('boom_blast',.55,'cannon',.05);}catch(_){}try{rig.kick(.35);}catch(_){}
     c.shockPitch=(c.shockPitch||0)-.05;   // the hull rocks back
     gcaNet.event({k:'rocket',a:from.toArray().map(v=>+v.toFixed(2)),b:to.toArray().map(v=>+v.toFixed(2)),r:TK.R*.9,g:'tank'});   // v1.0.166
     try{gcaGun.projectile('rocket',from,to,()=>blast(to,c));}catch(e){console.warn('GCA tank shell:',e);blast(to,c);}}
@@ -64798,7 +64812,7 @@ const gcaWork=(()=>{
     const B=e.bb,cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2;e.at={x:cx,y:B.y0,z:cz};
     for(let k=0;k<26;k++)puff(rnd(B.x0,B.x1),B.y0+rnd(0,(B.y1-B.y0)*.7),rnd(B.z0,B.z1),rnd(2.5,5),0xa39d90,rnd(2.5,4));
     for(let k=0;k<18;k++)chunk(rnd(B.x0,B.x1),B.y0+rnd(1,(B.y1-B.y0)),rnd(B.z0,B.z1));
-    try{streetSound.play('394903',.6);}catch(_){}try{sfxAt('boom',cx,cz,.8);}catch(_){}
+    try{streetSound.play('394903',.6);}catch(_){}try{gcaHear.blast({x:cx,y:B.y0+2,z:cz},1,1,'boom_debris');}catch(_){}
     try{rig.kick(Math.max(.2,1-Math.hypot(ctrl.pos.x-cx,ctrl.pos.z-cz)/60));}catch(_){}
     try{gcaPolice.crime('demolish',{x:cx,y:B.y0,z:cz},{loud:true,throttle:3});}catch(_){}
     hud.toast('💥 Demolished! ('+W.demo.count+' down)',1.8);}
@@ -68599,7 +68613,7 @@ const gcaDoors = (() => {
         const c = new V3(d.x - p[0].c[0], d.y - p[0].c[1], d.z - p[0].c[2]).applyMatrix4(M); all.push([c.x, c.y, c.z, Math.atan2(u.z, u.x) * 180 / Math.PI, d.r[4] * len(Math.cos(k), 0, Math.sin(k)), d.r[5] * len(0, 1, 0), Math.max(.32, d.r[6] * len(-Math.sin(k), 0, Math.cos(k))), ...d.r.slice(7)]); } }
     return all;
   }
-  function build(id, g, rows = GCA_DOORS[id] || [], wins = GCA_WINDOWS[id] || []) {   // rows: the doors, when the map was changed by hand (wins: the windows)
+  function build(id, g, rows = GCA_DOORS[id] || [], wins = GCA_WINDOWS[id] || [], steps = GCA_STAIRS[id] || []) {   // rows: the doors, when the map was changed by hand (wins: the windows, steps: the stairs)
     drop(); const O = g.position, tris = [], big = id === 'town2' ? 2 : .4, out = id === 'town2' ? .45 : .22;   // Town 2 is a toy town: its knobs and window frames are huge
     rows.forEach((r, i) => {
       const a = r[3] * Math.PI / 180, d = { i, x: O.x + r[0], y: O.y + r[1], z: O.z + r[2], c: Math.cos(a), s: Math.sin(a), w: r[4], h: r[5], t: r[6], kind: r[7], open: false, k: 0, dir: 1, auto: false, idle: 0, sill: 0, parts: [] };
@@ -68608,7 +68622,7 @@ const gcaDoors = (() => {
       if (d.kind === 1) { leaf(-d.w / 2, 1); leaf(d.w / 2, -1); d.mid = [[-d.c, 0, -d.s, -o]]; } else if (d.kind === 2) leaf(0, 1); else if (d.kind === 3) leaf(d.w / 2, -1); else leaf(-d.w / 2, 1);
       L.push(d); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) cells.add((Math.floor(d.x / NEAR) + u) * 1e5 + Math.floor(d.z / NEAR) + v);
     });
-    const cutters = [...L, ...gcaWindows.plan(wins, O, planes)];   // v1.0.192: a window is a hole too, what is cut out is thrown away
+    const cutters = [...L, ...gcaWindows.plan(wins, O, planes), ...gcaStairs.plan(steps, O, planes)];   // v1.0.192: a window is a hole too, what is cut out is thrown away
     if (!cutters.length) return { n: 0, tris };
     const meshes = [], v = new V3(); g.traverse(o => { if (o.isMesh) meshes.push(o); });
     for (const o of meshes) {
@@ -68654,6 +68668,7 @@ const gcaDoors = (() => {
     for (const d of L) { const p = (u, y, v = 0) => [d.x + d.c * u * d.w / 2 - d.s * v, d.y + y, d.z + d.s * u * d.w / 2 + d.c * v], quad = (i, a, b, c, e) => tris.push([i, [...a, ...b, ...c]], [i, [...a, ...c, ...e]]), y = d.sill + .004, v = d.t / 2 + .035;
       quad(d.i, p(-1, .05), p(1, .05), p(1, .95), p(-1, .95)); if (d.h - y > 1.82) quad(-1, p(-1, y, -v), p(1, y, -v), p(1, y, v), p(-1, y, v)); }
     for (const [i, t] of gcaWindows.build(g)) tris.push([L.length + i, t]);
+    for (const [i, t] of gcaStairs.build(g)) tris.push([i < 0 ? -1 : L.length + wins.length, t]);   // v1.0.278: a railing is like glass that never breaks
     g.updateMatrixWorld(true); return { n: tris.length * 3, tris };
   }
   const ready = s => { solid = s; links = null; };
@@ -68661,30 +68676,47 @@ const gcaDoors = (() => {
 
   // ---------- open and shut ----------
   const swing = d => { for (const p of d.parts) if (d.kind === 2) p.G.scale.y = 1 - d.k * .9; else p.G.rotation.y = d.k * 1.75 * p.side * d.dir; };
-  function sound(d, open) { const q = Math.hypot(d.x - camera.position.x, d.z - camera.position.z); if (q < 45) try { streetSound.play(open ? '372469' : '297266', .45 * (1 - q / 45), 'mapdoor' + d.i % 4, .08); } catch (_) {} }
-  function set(i, open, dir, quiet) {
-    const d = L[i]; if (!d) return; if (!open) d.auto = false; if (d.open === !!open) { if (open && dir) d.dir = dir < 0 ? -1 : 1; return; } d.open = !!open; d.idle = 0; if (open && d.k < .05) d.dir = dir < 0 ? -1 : 1; if (solid) solid.off[i + 1] = d.open;
-    if (quiet) { d.k = d.open ? 1 : 0; swing(d); } else sound(d, open);
+  function sound(d, open, bash) { const q = Math.hypot(d.x - camera.position.x, d.z - camera.position.z); if (q < 45) try { if (bash) streetSound.play('297266', .95 * (1 - q / 45), 'mapbash' + d.i % 4, .08); streetSound.play(open ? '372469' : '297266', .45 * (1 - q / 45), 'mapdoor' + d.i % 4, .08); } catch (_) {} }
+  function set(i, open, dir, quiet, bash) {
+    const d = L[i]; if (!d) return; if (!open) d.auto = false; if (d.open === !!open) { if (open && dir) d.dir = dir < 0 ? -1 : 1; return; } d.open = !!open; d.idle = 0; d.bash = !!(open && bash && !quiet); d.vk = 0; if (open && d.k < .05) d.dir = dir < 0 ? -1 : 1; if (solid) solid.off[i + 1] = d.open;
+    if (quiet) { d.k = d.open ? 1 : 0; swing(d); } else sound(d, open, d.bash);
   }
   const people = () => { const out = []; if (!on()) return out; const M = gcaBR.S.ents.get(net && net.on ? net.myId : 'h'); if (!health.dead) out.push(ctrl.pos); for (const e of gcaBR.S.ents.values()) if (e !== M && !e.dead && !e.drop && e.x != null) out.push(e); return out; };
   const inWay = (d, m = .3) => people().some(p => { const q = at(d, p); return Math.abs(q.u) < d.w / 2 + m && Math.abs(q.v) < d.t / 2 + m && q.y > -1.6 && q.y < d.h; });
   // the side it swings to: away from whoever opens it
   const away = (d, p) => at(d, p).v < 0 ? -1 : 1;
-  function tell(i) { const d = L[i]; if (net && net.on && net.isHost) net.sendEvent({ k: 'gm', o: 'door', i, v: d.open ? 1 : 0, d: d.dir }); }
+  function tell(i) { const d = L[i]; if (net && net.on && net.isHost) net.sendEvent({ k: 'gm', o: 'door', i, v: d.open ? 1 : 0, d: d.dir, b: d.bash ? 1 : 0 }); }
   // the host: somebody (or you) wants door m.i open or shut
-  function asked(m) { const i = fin(m.i, -1), d = L[i]; if (!d) return; if (d.open === !!m.v || !m.v && inWay(d)) { tell(i); return; } set(i, !!m.v, m.d); tell(i); }
+  function asked(m) { const i = fin(m.i, -1), d = L[i]; if (!d) return; if (d.open === !!m.v || !m.v && inWay(d)) { tell(i); return; } set(i, !!m.v, m.d, false, !!m.b); tell(i); }
   function use(d) { const open = !d.open; if (!open && inWay(d)) { hud.toast(at(d, ctrl.pos).v ** 2 < .5 ? 'Step out of the doorway' : 'Somebody is in the doorway', 1.4); return; } const dir = away(d, ctrl.pos);
-    if (host()) asked({ i: d.i, v: open, d: dir }); else { set(d.i, open, dir); net._send(net.conns.get('host'), { t: 'gev', id: net.myId, to: 'h', k: 'gm', o: 'door', i: d.i, v: open ? 1 : 0, d: dir }); } }
+    push(d, open, dir); }
+  function push(d, open, dir, bash) {   // bash: knocked open at a run
+    if (host()) asked({ i: d.i, v: open, d: dir, b: bash ? 1 : 0 }); else { set(d.i, open, dir, false, bash); net._send(net.conns.get('host'), { t: 'gev', id: net.myId, to: 'h', k: 'gm', o: 'door', i: d.i, v: open ? 1 : 0, d: dir, b: bash ? 1 : 0 }); } }
+  const free = () => !(!L.length || !on() || health.dead || vehicles.driving || gcaChopper.flying || gcaPlanes.flying || gcaBR.S.down || gcaBR.S.ghost || gcaBR.S.dropping || gcaBR.S.ended);
+  // v1.0.277 (owner: "open doors should be X on xbox controller and if youre sprinting it should just knock them open like call of duty does")
+  // run (or slide) at a shut door and it flies open before you get to it, garage doors too. Every device, no button.
+  function ram() {
+    if (!free() || !hud.started || menu.open) return; const sl = ctrl.slideMove; if (!sl && ctrl.gait !== 'sprint') return;
+    const P = ctrl.pos, wx = sl ? sl.dir[0] : ctrl.wish.x, wz = sl ? sl.dir[1] : ctrl.wish.z, m = Math.hypot(wx, wz); if (m < .6) return;
+    for (const d of L) { if (d.open || Math.abs(d.x - P.x) > 6 || Math.abs(d.z - P.z) > 6) continue; const q = at(d, P), v = Math.abs(q.v); if (v > d.t / 2 + 1.25 || q.y < -1.3 || q.y > 1.3) continue;
+      const go = (-wx * d.s + wz * d.c) / m * (q.v < 0 ? 1 : -1); if (go < .5 || ctrl.horizSpeed < 3 && v > d.t / 2 + .6) continue;   // at it, not past it
+      if (Math.abs(q.u + (wx * d.c + wz * d.s) / m / go * v) > d.w / 2 + .15) continue;
+      push(d, true, away(d, P), true); rig.kick(.09); gcaFeel.rumble(.6, .45, 130); return; }
+  }
   function act() {   // the door you stand at and look at
-    if (!L.length || !on() || health.dead || vehicles.driving || gcaChopper.flying || gcaPlanes.flying || gcaBR.S.down || gcaBR.S.ghost || gcaBR.S.dropping || gcaBR.S.ended) return null; const P = ctrl.pos, fx = Math.sin(ctrl.facing), fz = Math.cos(ctrl.facing); let best = null, bs = 9;
+    if (!free()) return null; const P = ctrl.pos, fx = Math.sin(ctrl.facing), fz = Math.cos(ctrl.facing); let best = null, bs = 9;
     for (const d of L) { const q = at(d, P); if (Math.abs(q.v) > 1.9 || Math.abs(q.u) > d.w / 2 + 1 || q.y < -1.3 || q.y > 1.3) continue; const u = Math.max(-d.w / 2, Math.min(d.w / 2, q.u)), x = d.x + d.c * u * .5 - P.x, z = d.z + d.s * u * .5 - P.z, k = Math.hypot(x, z) || 1, look = (x * fx + z * fz) / k; if (look < .3 && (d.open || k > .7)) continue; const sc = k - look; if (sc < bs) { bs = sc; best = d; } }
-    return best ? { label: best.open ? 'Close the door' : 'Open the door', run: () => use(best) } : null;
+    if (best && best.open && input.device === 'gamepad' && gcaGun.wantsReload()) return null;   // X at an open door: a gun that isn't full comes first
+    return best ? { xDoor: true, label: best.open ? 'Close the door' : 'Open the door', run: () => use(best) } : null;
   }
   const reset = open => { for (const d of L) { d.k = 0; set(d.i, false, 1, true); swing(d); } for (const [i, dir] of open || []) set(fin(i, -1), true, dir, true); };
   const pack = () => L.filter(d => d.open).map(d => [d.i, d.dir]);
   function tick(dt) {
-    if (!L.length) return; const C = camera.position;
-    for (const d of L) { const to = d.open ? 1 : 0; if (d.k !== to) { d.k += (to - d.k) * (1 - Math.exp(-(d.kind === 2 ? 5 : 9) * dt)); if (Math.abs(d.k - to) < .004) d.k = to; swing(d); }
+    if (!L.length) return; const C = camera.position; ram();
+    for (const d of L) { const to = d.open ? 1 : 0; if (d.bash) {   // knocked open: it flies past its stop and swings back
+        const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 0; i < n; i++) { d.vk += ((1 - d.k) * 420 - d.vk * 20) * dt / n; d.k += d.vk * dt / n; if (d.kind === 2 && d.k > 1) { d.k = 1; d.vk = 0; } }
+        if (Math.abs(1 - d.k) < .004 && Math.abs(d.vk) < .1) { d.k = 1; d.bash = false; } swing(d); }
+      else if (d.k !== to) { d.k += (to - d.k) * (1 - Math.exp(-(d.kind === 2 ? 5 : 9) * dt)); if (Math.abs(d.k - to) < .004) d.k = to; swing(d); }
       if (d.kind !== 2 && Math.abs(d.x - C.x) < 4 && Math.abs(d.z - C.z) < 4) for (const p of d.parts) { const l = d.w / d.parts.length / 2 * p.side, a = -p.G.rotation.y, x = p.x + (d.c * Math.cos(a) - d.s * Math.sin(a)) * l, z = p.z + (d.s * Math.cos(a) + d.c * Math.sin(a)) * l; p.G.visible = !d.k || Math.hypot(x - C.x, z - C.z) > .6 || C.y > d.y + d.h + .3; } }   // never a camera full of door
     if (!on() || !host()) return;
     for (const b of gcaBR.S.ents.values()) { if (!b.bot || b.dead || b.down || b.drop || b.x == null) continue;
@@ -68861,6 +68893,105 @@ const gcaWindows = (() => {
   return { plan, build, ready, drop, set, asked, smash, through, blast, punch, reset, pack, tick, act, step, ways, carry, get climbing() { return !!cl; }, get list() { return L; } };
 })();
 window.gcaWindows = gcaWindows;
+// ===================== v1.0.278: stairs inside Nuketown's houses =====================
+// (owner: "there also needs to be stairways that leads to the upstairs inisde the nuketown buildings"): each house was one empty room on
+// top of another, and the only way up was outside, behind the house. GCA_STAIRS says where the inside stairs go; when the map loads,
+// gcaDoors.build cuts the opening in the floor upstairs and this builds the stairs and the railings. The map file is unchanged.
+//  · One row a staircase, in the map file's own metres. First the opening, like a door: [x, y, z, direction of its width in degrees, width,
+//    height, length] (y + height / 2 = the floor upstairs), then: how high the stairs go, how far before the opening they start,
+//    and the side (1 or -1 along the width) that is open to the room.
+//  · Feet walk on a smooth ramp through the middle of the steps. Railings stop feet and let bullets, sight and the camera through.
+const GCA_STAIRS = {
+  nuketown: [[-3.085, 3.51, 21.48, 0, 2.09, .6, 3.7, 3.8, 2.1, 1], [-5.038, 3.51, -26.9, 143.57, 2.09, .6, 3.7, 3.8, 2.1, 1]],   // green house, yellow house
+};
+const gcaStairs = (() => {
+  const V3 = THREE.Vector3, L = [], STEPS = 20, RAIL = .95; let solid = null;
+  const at = (s, p) => { const x = p.x - s.x, z = p.z - s.z; return { u: x * s.c + z * s.s, v: -x * s.s + z * s.c }; };   // across the stairs, up along them
+  const pt = (s, u, y, v) => new V3(s.x + s.c * u - s.s * v, y, s.z + s.s * u + s.c * v);
+  // the openings to cut, for gcaDoors.build. O: where the map stands
+  function plan(rows, O, planes) {
+    drop(); for (const r of rows) { const a = r[3] * Math.PI / 180, s = { x: O.x + r[0], y: O.y + r[1], z: O.z + r[2], c: Math.cos(a), s: Math.sin(a), w: r[4], h: r[5], t: r[6], hole: true, parts: [], sill: 0, rise: r[7], open: r[9] };
+      s.R = Math.hypot(s.w, s.t) / 2 + .1; s.P = planes(s.x, s.y, s.z, s.c, s.s, s.w, s.h, s.t); s.top = s.y + s.h / 2; s.low = s.top - s.rise; s.v1 = s.t / 2; s.hole0 = -s.t / 2; s.v0 = s.hole0 - r[8]; L.push(s); } return L;
+  }
+  const high = (s, v) => s.low + s.rise * Math.max(0, Math.min(1, (v - s.v0) / (s.v1 - s.v0)));
+  // the look of them. Returns what is solid: [-1: a wall like any other, 0: a railing, nine numbers]
+  function build(g) {
+    const out = [], P = [], K = [], C = c => new THREE.Color(c).toArray(), wood = C(0xb8743f), dark = C(0x8f5630), white = C(0xf1eee4), panel = C(0xe3dccb);
+    const tri = (a, b, c, k) => { for (const p of [a, b, c]) { P.push(p.x - g.position.x, p.y - g.position.y, p.z - g.position.z); K.push(...k); } };
+    const box = (s, u0, u1, y0, y1, v0, v1, k, dy = 0) => {   // dy: how much higher the far end (v1) is
+      const q = (u, y, v) => pt(s, u, y + (v === v1 ? dy : 0), v), c = [q(u0, y0, v0), q(u1, y0, v0), q(u1, y1, v0), q(u0, y1, v0), q(u0, y0, v1), q(u1, y0, v1), q(u1, y1, v1), q(u0, y1, v1)];
+      for (const [a, b, d, e] of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]) { tri(c[a], c[b], c[d], k); tri(c[a], c[d], c[e], k); } };
+    const hard = (i, a, b, c, d) => { for (const t of [[a, b, c], [a, c, d]]) out.push([i, t.flatMap(p => p.toArray())]); };
+    for (const s of L) {
+      const o = s.open, W = s.w / 2, uo = o * W, ui = -o * W, n = STEPS, going = (s.v1 - s.v0) / n, r = s.rise / n, lo = (a, b) => [Math.min(a, b), Math.max(a, b)], [a, b] = lo(ui, uo), up = s.top, sl = s.rise / (s.v1 - s.v0);
+      const span = (u, w) => lo(u, u + o * w);   // from u outwards
+      for (let k = 1; k <= n; k++) { const v0 = s.v0 + (k - .5) * going, v1 = k === n ? s.v1 : v0 + going, y = s.low + r * k; box(s, a, b, s.low, y - .035, v0, v1, white); box(s, a, b + 0, y - .035, y + (k === n ? .004 : 0), v0 - .025, v1, wood); }
+      // the closed side: a board that follows the steps, a skirting and flat panels
+      { const [p, q] = span(uo - o * .03, .05), Q = (u, y, v) => pt(s, u, y, v), side = u => { for (let k = 0; k < 2; k++) { const f = [Q(u, s.low, s.v0 + going * .5), Q(u, s.low, s.v1), Q(u, up, s.v1)]; k ? tri(f[0], f[2], f[1], panel) : tri(f[0], f[1], f[2], panel); } };
+        side(p); side(q); box(s, p, q, s.low, up, s.v1 - .04, s.v1, panel); const [e, f] = span(uo - o * .02, .07); box(s, e, f, s.low - .12, s.low + .1, s.v0, s.v1 - .02, white, s.rise); box(s, e, f, s.low, s.low + .16, s.v0 + .45, s.v1, white);
+        for (let v = s.v0 + 1.9; v < s.v1 - .2; v += .95) box(s, e, f, s.low + .16, high(s, v) - .1, v, v + .07, white); box(s, e, f, s.low, up, s.v1 - .07, s.v1, white); box(s, a, b, s.low, s.low + .16, s.v1, s.v1 + .025, white); box(s, a, b, s.low + .16, up - .22, s.v1 - .01, s.v1 + .004, panel); }
+      // round the opening: boards for the thickness of the floor, and a low kerb
+      { const [e, f] = span(uo, .07); box(s, e, f, up - .24, up + .03, s.hole0 - .07, s.v1 + .02, white); box(s, a, b, up - .24, up + .03, s.hole0 - .07, s.hole0, white); box(s, a, b, up - .24, up + .004, s.v1, s.v1 + .03, white); }
+      // railings: one up the stairs, one round the opening
+      const post = (u, y, v, h = 1.08) => { box(s, u - .055, u + .055, y, y + h, v - .055, v + .055, dark); box(s, u - .075, u + .075, y + h, y + h + .05, v - .075, v + .075, wood); };
+      const ur = uo - o * .04, um = uo + o * .035, vEnd = s.v1 - (up - s.low - .25 - RAIL > 0 ? (RAIL + .25) / sl : 0);   // the stair rail runs up to the ceiling's edge
+      post(ur, s.low, s.v0 + .06); box(s, ur - .035, ur + .035, s.low + RAIL - .03, s.low + RAIL + .03, s.v0 + .06, vEnd, wood, sl * (vEnd - s.v0 - .06));
+      for (let v = s.v0 + going; v < vEnd - .05; v += going) { const y = high(s, v); box(s, ur - .016, ur + .016, y - .1, y + RAIL - .02, v - .016, v + .016, white); }
+      { const uw = ui + o * .06, vh = s.hole0 - .035; for (const [u, v] of [[um, vh], [um, s.v1 - .03], [uw, vh], [um, (s.hole0 + s.v1) / 2]]) post(u, up, v, 1);
+        box(s, um - .035, um + .035, up + RAIL - .05, up + RAIL + .01, vh, s.v1 - .03, wood); { const [e, f] = lo(uw, um); box(s, e, f, up + RAIL - .05, up + RAIL + .01, vh - .035, vh + .035, wood); for (let u = e + .15; u < f - .08; u += .15) box(s, u - .016, u + .016, up, up + RAIL - .04, vh - .016, vh + .016, white); }
+        for (let v = vh + .15; v < s.v1 - .1; v += .15) box(s, um - .016, um + .016, up, up + RAIL - .04, v - .016, v + .016, white); }
+      { const w = ui + o * .07; box(s, w - .025, w + .025, s.low + .87, s.low + .93, s.v0 + .15, s.v1 - .1, wood, sl * (s.v1 - s.v0 - .25)); }   // and a rail on the wall
+      // what is solid
+      const q = (u, y, v) => pt(s, u, y, v), e = s.v0; hard(-1, q(a, s.low, e), q(b, s.low, e), q(b, up, s.v1), q(a, up, s.v1)); hard(-1, q(a, up, s.v1), q(b, up, s.v1), q(b, up, s.v1 + .05), q(a, up, s.v1 + .05));
+      out.push([-1, [q(uo, s.low, e), q(uo, s.low, s.v1), q(uo, up, s.v1)].flatMap(p => p.toArray())]); hard(-1, q(a, s.low, s.v1), q(b, s.low, s.v1), q(b, up - .01, s.v1), q(a, up - .01, s.v1));
+      hard(0, q(uo, s.low, e), q(uo, up, s.v1), q(uo, up + RAIL, s.v1), q(uo, s.low + RAIL, e)); hard(0, q(uo, up, s.hole0), q(uo, up, s.v1), q(uo, up + RAIL, s.v1), q(uo, up + RAIL, s.hole0)); hard(0, q(a, up, s.hole0 - .035), q(b, up, s.hole0 - .035), q(b, up + RAIL, s.hole0 - .035), q(a, up + RAIL, s.hole0 - .035));
+    }
+    if (!P.length) return out; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); G.computeVertexNormals();
+    const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, envMapIntensity: .5, side: THREE.DoubleSide })); m.name = 'gstairs'; m.castShadow = m.receiveShadow = true; g.add(m); return out;
+  }
+  const ready = s => { solid = s; };
+  function drop() { L.length = 0; solid = null; }
+  // nobody starts a match inside the stairs or over the opening
+  const free = (x, y, z) => !L.some(s => { const q = at(s, { x, z }); return Math.abs(q.u) < s.w / 2 + .5 && q.v < s.v1 + .5 && (y > s.top - 1 ? q.v > s.hole0 - .5 : q.v > s.v0 - .5); });
+
+  // ---------- the bots ----------
+  const near = (x, z, r = 7) => L.some(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r);
+  // is somebody at height y on another floor of the house than (x, Y, z)?
+  const apart = (x, Y, z, y) => Math.abs(Y - y) > 1.2 && near(x, z, 14);
+  // where a bot can't be: under the steps (boarded up), or up against the railing upstairs, which it doesn't jump over
+  const shut = (x, y, z) => L.some(s => { const q = at(s, { x, z });
+    if (y > s.top - .1) return y < s.top + .3 && q.v < s.v1 && (Math.abs(q.u - s.open * s.w / 2) < .28 && q.v > s.hole0 - .28 || Math.abs(q.v - s.hole0) < .28 && Math.abs(q.u) < s.w / 2 + .28);
+    return Math.abs(q.u) < s.w / 2 && q.v > s.v0 && q.v < s.v1 && y > s.low - .5 && y < high(s, q.v) - .3; });
+  // which floor a bot is after, only where there are two that stairs join
+  const floorOf = p => p.y != null && near(p.x, p.z, 14) ? { y: p.y, room: !!p.room } : null;
+  // somewhere to walk to in one of the houses, on either floor
+  function room(foot, s = L[Math.floor(Math.random() * L.length)], y = s && (Math.random() < .65 ? s.top : s.low)) {
+    if (!s) return null;
+    for (let k = 0; k < 6; k++) { const p = pt(s, s.open * (s.w / 2 + 1 + Math.random() * 5), y, s.v0 + Math.random() * 11 - 2), h = foot(p.x, p.z, y); if (h !== null && Math.abs(h - y) < .1) return { x: p.x, y: h, z: p.z, room: true }; } return null;
+  }
+  // in a fight close to a house a bot now and then runs in to shoot from the other floor, sooner when somebody it is after is in there. foes: people
+  function errand(b, el, foes, foot) {
+    const s = L.find(s => Math.hypot(s.x - b.x, s.z - b.z) < 17); if (!s) return null; const y = Math.abs(b.fy - s.top) < 1 ? s.low : s.top;
+    const there = foes.some(f => { const q = at(s, f); return Math.abs((f.y ?? 0) - y) < 1 && q.u * s.open > -s.w / 2 && q.u * s.open < 12 && q.v > s.v0 - 5 && q.v < s.v1 + 6; });
+    return Math.random() < el * (there ? .2 : y === s.top ? .06 : .02) ? room(foot, s, y) : null;
+  }
+  // from square q: the way up or down, like gcaDoors.ways
+  function ways(q, key, CELL, foot, can) {
+    const res = []; if (!L.length) return res; const x = q.i * CELL, z = q.j * CELL;
+    for (const s of L) { if (Math.abs(s.x - x) > 9 || Math.abs(s.z - z) > 9) continue;
+      if (!s.ends) s.ends = [[s.v0 - .55, s.low], [s.v1 + .55, s.top]].map(([v, y0]) => { const p = pt(s, 0, y0, v), py = foot(p.x, p.z, y0); if (py === null) return null; let b = null, bd = 9;
+        for (let i = Math.round(p.x / CELL) - 2; i <= Math.round(p.x / CELL) + 2; i++) for (let j = Math.round(p.z / CELL) - 2; j <= Math.round(p.z / CELL) + 2; j++) { const X = i * CELL, Z = j * CELL, k = Math.hypot(X - p.x, Z - p.z), e = at(s, { x: X, z: Z }); if (k > 2.4 || k >= bd || (y0 === s.low ? e.v > s.v0 : e.v < s.v1)) continue;
+          let y = py, ok = true; for (let t = 1, n = Math.ceil(k / .3); t <= n && ok; t++) { const h = foot(p.x + (X - p.x) * t / n, p.z + (Z - p.z) * t / n, y); if (h === null || !can(h, y, X, Z)) ok = false; else y = h; } if (ok) { bd = k; b = { i, j, y, k }; } }
+        return b && { ...b, p: { x: p.x, y: py, z: p.z } }; });
+      const [a, b] = s.ends; if (!a || !b) continue; const foot0 = pt(s, 0, high(s, s.v0 + .3), s.v0 + .3), mid = pt(s, 0, high(s, (s.v0 + s.v1) / 2), (s.v0 + s.v1) / 2);
+      { const e = at(s, { x, z }); if (q.y > s.low + .15 && q.y < s.top - .15 && Math.abs(e.u) < s.w / 2 + .95 && e.v > s.v0 - 1 && e.v < s.v1 + 1) {   // already on them, wherever the squares are
+        const v = s.v0 + (q.y - s.low) / s.rise * (s.v1 - s.v0), c = pt(s, 0, q.y, v); for (const t of [a, b]) res.push({ i: t.i, j: t.j, y: t.y, g: (Math.abs((t === a ? s.v0 : s.v1) - v) + t.k + 1) / CELL, via: [{ x: c.x, y: c.y, z: c.z }, t.p] }); continue; } }
+      for (const [f, t] of [[a, b], [b, a]]) if (f.i === q.i && f.j === q.j && Math.abs(f.y - q.y) < 1) res.push({ i: t.i, j: t.j, y: t.y, g: (f.k + t.k + s.v1 - s.v0 + 1.1) / CELL, via: [f.p, ...(f === a ? [foot0, mid] : [mid, foot0]).map(p => ({ x: p.x, y: p.y, z: p.z })), t.p] }); }
+    return res;
+  }
+  return { plan, build, ready, drop, free, near, apart, shut, floorOf, room, errand, ways, get list() { return L; } };
+})();
+window.gcaStairs = gcaStairs;
 // ===================== v1.0.180: Zombies: the map =====================
 // (owner: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas")
 // Rosewood Theater, built here in code instead of coming from a file, because its walls change while you play: windows you board up,
@@ -69109,7 +69240,7 @@ const gcaArena = (() => {
   const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
-    if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); g.removeFromParent();
+    if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
     const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   // ---------- v1.0.176: changes made by hand in the World Editor ----------
@@ -69160,13 +69291,13 @@ const gcaArena = (() => {
     const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
     drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
-    const mine = await E; let rows, wins; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); wins = gcaDoors.moved(id, gltf.scene, mine, GCA_WINDOWS[id] || []); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
+    const mine = await E; let rows, wins, steps; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); wins = gcaDoors.moved(id, gltf.scene, mine, GCA_WINDOWS[id] || []); steps = gcaDoors.moved(id, gltf.scene, mine, GCA_STAIRS[id] || []); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
     S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
     let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial && !o.userData.added) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
-    const cut = gcaDoors.build(id, g, rows, wins); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
+    const cut = gcaDoors.build(id, g, rows, wins, steps); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
     const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
     const D = cut.n ? new Uint16Array(n / 3) : null; for (const [i, v3] of cut.tris) { D[w / 9] = i + 1; T.set(v3, w); w += 9; }
-    S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); gcaWindows.ready(S.solid, gcaDoors.list.length + 1); S.spots = ex.spots;
+    S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); gcaWindows.ready(S.solid, gcaDoors.list.length + 1); gcaStairs.ready(S.solid); S.spots = ex.spots.filter(s => { const p = spot(s); return gcaStairs.free(p.x, p.y, p.z); });
     if (mine) { const free = ex.spots.filter(s => { const p = spot(s), f = S.solid.floor(p.x, p.z, p.y + .6); return f && f.h > p.y - .6 && S.solid.clear(p.x, p.z, .4, f.h + .35, f.h + 1.7); }); if (free.length >= 8) S.spots = free; }   // nobody starts inside something you put there
     S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
     return true;
@@ -69820,7 +69951,8 @@ const GCA_MODES = {
 //   taken(hit)            you were hit. { sh, hp, broke, from (the direction it came from), bullet }: an arc round the crosshair that points
 //                         at whoever did it, a blue or red screen edge, a thump on that side, a tilt of the view, the controller shakes
 //   near(a, b)            a bullet from a to b: it cracks past your ear when it misses you closely
-// The sounds are made here (no files): plain arithmetic into small buffers while the game loads.
+//   struck(p, look, car)  a bullet hits something that isn't alive at p (v1.0.279)
+// The sounds are the owner's recordings (CLIPS) or made here: plain arithmetic into small buffers while the game loads.
 const gcaFeel = (() => {
   const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 21 5v7c0 5.2-3.8 8.9-9 10.5C6.8 20.9 3 17.2 3 12V5z" fill="#55c8ff" stroke="#10151d" stroke-width="2.2"/><path d="m13.5 3-4 7 4.5 2.5-4 8.5" fill="none" stroke="#10151d" stroke-width="2.4"/></svg>';
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)), V = new THREE.Vector3(), F = new THREE.Vector3();
@@ -69874,13 +70006,27 @@ const gcaFeel = (() => {
     for (i = 0; i < N; i++) { s = s * 16807 % 2147483647; raw = s / 1073741823.5 - 1; const v = f(i / rate, noise) * Math.min(1, (N - i) / (rate * .02)); out[i] = v; top = Math.max(top, Math.abs(v)); }
     for (i = 0; i < N; i++) out[i] /= top; return out;
   }
+  // v1.0.279 (owner: "use this sound but really quiet as the hitmarker sound (shot hits body or head) put a flanger sound effect to it if they
+  // have a shield on. Headshot should be the same sound as the hitmarker sound but just a little louder. "shield guard" is for when your
+  // shield breaks or you break an enemy shield (enemy shield is a quieter flanger version of it) there is also a low health heartbeat"):
+  // recordings the owner sent, cut by tools/gca-hit-sounds/bake.py. name: [how loud, clips]. Until a clip is there, the made sound above plays
+  const CLIPS = { hit: [.3, ['hit_wood']], shield: [.3, ['hit_wood_shield']], head: [.45, ['hit_wood']], headShield: [.45, ['hit_wood_shield']], mineCrack: [.62, ['shield_break']], crack: [.36, ['shield_break_enemy']],
+    heart: [.6, ['heart_beat_01', 'heart_beat_02']], whiz: [.4, ['near_bullet_01', 'near_bullet_02', 'near_bullet_03', 'near_bullet_04']] }, WALL = ['wall_bullet_01', 'wall_bullet_02', 'wall_bullet_03'], RICO = ['ricochet_01', 'ricochet_02', 'ricochet_03', 'ricochet_04'], took = {};
+  const take = (k, list) => { let i = Math.random() * list.length | 0; if (list.length > 1 && i === took[k]) i = (i + 1) % list.length; took[k] = i; return list[i]; };
+  let asked = false; function fetchClips() { if (asked || !sfx.ctx || sfx.ctx.state !== 'running') return; asked = true; for (const n of [...Object.values(CLIPS).flatMap(c => c[1]), ...WALL, ...RICO, 'match_lose']) gcaHear.load(n); }
+  // (owner: "you lose horn"): when a match ends and you didn't win. It stops when the end card goes
+  let horn = null; function lose() { const c = sfx.ctx, b = c && c.state === 'running' && !document.hidden && gcaHear.load('match_lose').b; if (!b || horn) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = .6; s.connect(g); g.connect(sfx.master); horn = { s, g }; s.onended = () => { if (horn && horn.s === s) horn = null; g.disconnect(); }; s.start(); }
+  function hush() { if (!horn || document.getElementById('gm-end')) return; const h = horn, t = sfx.ctx.currentTime; horn = null; h.g.gain.setTargetAtTime(0, t, .06); h.s.stop(t + .4); }
+  // a bullet hits a wall, the ground or (car) metal: how it sounds from there, with a ricochet now and then
+  let struckAt = -1e9; function struck(p, look, car) { const now = performance.now(); if (now - struckAt < 55 || !/^(bullet|heavy|pellet)$/.test(look)) return; struckAt = now; const ric = Math.random() < (car ? .4 : .2); gcaHear.at(ric ? take('ric', RICO) : take('wall', WALL), p, { vol: .5, ref: 9, range: 70, rate: .93 + Math.random() * .14 }); }
   const RATE = 24000, done = {}, get = n => done[n] || (done[n] = wave(n, RATE));
   Object.keys(MAKE).forEach((n, i) => setTimeout(() => get(n), 400 + i * 60));   // worked out while the game loads, so the first hit doesn't stutter
-  const LEVEL = { hit: .34, shield: .34, head: .46, crack: .5, kill: .55, burst: .6, canopy: .55, cannon: .7, ballfall: .3, mine: .6, mineShield: .5, mineCrack: .62, whiz: .3, heart: .4, tink: .34, stick: .5, beep: .26, plasma: .75, smash: .6, burn: .4, hiss: .35, plop: .4, zgroan: .5, zgrowl: .55, zhit: .6, zboard: .6, zhammer: .5, zdoor: .7, zcash: .4, zpower: .4, zround: .7, zdone: .4 }, last = {};
+  MAKE.headShield = MAKE.head; const LEVEL = { headShield: .46, hit: .34, shield: .34, head: .46, crack: .5, kill: .55, burst: .6, canopy: .55, cannon: .7, ballfall: .3, mine: .6, mineShield: .5, mineCrack: .62, whiz: .3, heart: .4, tink: .34, stick: .5, beep: .26, plasma: .75, smash: .6, burn: .4, hiss: .35, plop: .4, zgroan: .5, zgrowl: .55, zhit: .6, zboard: .6, zhammer: .5, zdoor: .7, zcash: .4, zpower: .4, zround: .7, zdone: .4 }, last = {};
   function play(name, { pan = 0, vol = 1, rate = 1, gap = 45 } = {}) {
     const c = sfx.ctx, now = performance.now(); if (!c || c.state !== 'running' || document.hidden || now - (last[name] ?? -1e9) < gap) return false; last[name] = now;
-    let b = buf[name]; if (!b) { const w = get(name); b = buf[name] = c.createBuffer(1, w.length, RATE); b.getChannelData(0).set(w); }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.value = LEVEL[name] * vol; s.connect(g);
+    const C = CLIPS[name], clip = C && gcaHear.load(take(name, C[1])).b;   // the owner's recording
+    let b = clip || buf[name]; if (!b) { const w = get(name); b = buf[name] = c.createBuffer(1, w.length, RATE); b.getChannelData(0).set(w); }
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.value = (clip ? C[0] : LEVEL[name]) * vol; s.connect(g);
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = cl(pan, -1, 1); g.connect(p); p.connect(sfx.master); } else g.connect(sfx.master);
     s.start(); return true;
   }
@@ -69906,7 +70052,7 @@ const gcaFeel = (() => {
   }
   function dealt(key, at, h) {
     if (!(h.n > 0)) return; if (window.gcaBattle) gcaBattle.hurt(h.n); gcaPets.mark(key); if (at) number(key, at, h);
-    play(h.kind, { gap: h.kind === 'head' ? 60 : 50 }); if (h.broke) play('crack', { gap: 120 });
+    const head = h.kind === 'head'; play(head && h.sh ? 'headShield' : h.kind, { gap: head ? 60 : 50 }); if (h.broke) play('crack', { gap: 120 });
     if (h.kind === 'shield' && at) try { gcaGun.shieldFx(at, h.broke); } catch (_) {}
     if (h.kill) kill();
   }
@@ -69934,7 +70080,7 @@ const gcaFeel = (() => {
     const yaw = Math.atan2(c.x - P.x, c.z - P.z); play('whiz', { pan: Math.sin(bearing(yaw)) * .9, vol: 1 - (d - .3) / 3.4, rate: .85 + Math.random() * .35, gap: 70 });
   }
   function tick(dt) {
-    if (!root) return; const inPlay = hud.started && !(window.gcaHome && gcaHome.on), hurtNow = inPlay && !health.dead && window.gcaBR && gcaBR.on && health.hp / health.max < .3; root.hidden = !inPlay; sinceHurt += dt;
+    fetchClips(); hush(); if (!root) return; const inPlay = hud.started && !(window.gcaHome && gcaHome.on), hurtNow = inPlay && !health.dead && window.gcaBR && gcaBR.on && health.hp / health.max < .3; root.hidden = !inPlay; sinceHurt += dt;
     if (hurtNow && sinceHurt < 7 && (beatT -= dt) <= 0) { beatT = .5 + health.hp / health.max * 1.4; play('heart'); }
     redA *= Math.exp(-dt * 4.2); blueA *= Math.exp(-dt * 4.6); const low = hurtNow ? .2 + .1 * Math.sin(performance.now() / 190) : 0;
     red.style.opacity = Math.max(redA, low) < .01 ? 0 : Math.max(redA, low).toFixed(3); blue.style.opacity = blueA < .01 ? 0 : blueA.toFixed(3);
@@ -69953,7 +70099,7 @@ const gcaFeel = (() => {
       e.el.style.opacity = (1 - out).toFixed(3); e.el.style.transform = 'translate(' + ((V.x * .5 + .5) * W + e.side * off * .7).toFixed(1) + 'px,' + ((.5 - V.y * .5) * H - 20 - out * 26).toFixed(1) + 'px) translate(' + (e.side < 0 ? '-100%' : '0') + ',-50%) scale(' + size.toFixed(3) + ')';
     }
   }
-  return { dealt, taken, near, kill, tick, cam, rumble, play, _wave: wave, _dbg: () => ({ nums: nums.filter(e => !e.el.hidden).map(e => [e.n, e.kind, e.el.className]), dirs: dirs.filter(e => e.t < e.life).map(e => [+e.yaw.toFixed(2), +e.big.toFixed(2)]), redA, blueA, roll, last: { ...last } }) };
+  return { dealt, taken, near, struck, lose, kill, tick, cam, rumble, play, _wave: wave, _clips: CLIPS, _dbg: () => ({ nums: nums.filter(e => !e.el.hidden).map(e => [e.n, e.kind, e.el.className]), dirs: dirs.filter(e => e.t < e.life).map(e => [+e.yaw.toFixed(2), +e.big.toFixed(2)]), redA, blueA, roll, last: { ...last } }) };
 })();
 window.gcaFeel = gcaFeel;
 
@@ -70657,7 +70803,7 @@ const gcaBR = (() => {
     if (how !== 'gun' && how !== 'fire') try { blood.spray({ x: t.x, y: t.y + (t.down ? .4 : 1.1), z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     const s0 = t.sh || 0, sh = Math.min(s0, n), broke = sh > 0 && sh >= s0 && !(t.brokeT > S.t), kind = head ? 'head' : sh > 0 ? 'shield' : 'hit'; if (broke) t.brokeT = S.t + .6;
     if (t.bot && isHost()) hurtBot(t, n, M.pid, head, w); else { t.sh = s0 - sh; sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n, h: head ? 1 : 0, w }); }
-    try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + (t.down ? .5 : 1.2), z: t.z }, { n: n * gcaShrink.hurt(t), kind, broke }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
+    try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + (t.down ? .5 : 1.2), z: t.z }, { n: n * gcaShrink.hurt(t), kind, broke, sh: sh > 0 }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
     return kind;
   }
   function hurtBot(b, n, by, head, w) {
@@ -70769,7 +70915,7 @@ const gcaBR = (() => {
     const host = isHost(), el = ui.end = document.createElement('div'); el.id = 'gm-end';
     el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + (isRace() ? ' · ' + goalText() : '') + '</p><div class="gm-tb"><table><tr>' + (isRace() ? '<th>Racer</th><th>Time</th><th>Best lap</th><th>Car</th>' : '<th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : isGg() ? 'Weapon' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th>') + '</tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
     if (won && !M.dead) try { gcaMoves.cheer(); } catch (_) {}   // v1.0.143
-    document.body.append(el); S.again = online() && net.public && host ? 15 : 0;
+    document.body.append(el); if (!won && win && !(isRace() && M.rs < 0)) try { gcaFeel.lose(); } catch (_) {} S.again = online() && net.public && host ? 15 : 0;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
     const a = el.querySelector('.again'); if (a) { a.onclick = again; a.focus(); } el.querySelector('.home').onclick = () => gcaHome.open();
   }
@@ -71277,6 +71423,10 @@ const gcaBR = (() => {
     b.hideT -= el;
     if (b.hide) { const done = (hp > .7 || b.hurtT > 6) && b.rl <= 0 || S.t - b.hide.t > 5 || seen && Math.hypot(b.hide.x - b.x, b.hide.z - b.z) < 1.5; if (!done) { to(b.hide); return; } b.hide = null; b.hideT = rnd(3, 6); }
     if (!carry && seen && !club && b.hideT <= 0 && (hp < .5 - b.who.nerve * .3 && b.hurtT < 3 || b.rl > .8 && d > 7 && Math.random() < .5)) { b.hideT = rnd(2, 4); const c = findCover(b, seen); if (c) { b.hide = { ...c, t: S.t }; to(b.hide); return; } }
+    // v1.0.278: into a house and up its stairs, whatever goes on outside
+    if (b.room && (carry || S.t > b.room.t || Math.hypot(b.room.x - b.x, b.room.z - b.z) < 1.3 && !wrongFloor(b.room, b.fy) || b.stuck > 1.5)) b.room = null;
+    if (!b.room && !carry && gcaStairs.list.length) { b.room = gcaStairs.errand(b, el, [...S.ents.values()].filter(o => foe(b, o) && !o.dead && !o.drop && o.x != null), foot); if (b.room) b.room.t = S.t + 9; }
+    if (b.room) { b.dash = null; b.still = false; b.want = 'sprint'; to(b.room); return; }
     if (!carry && q && seen && gcaShrink.any && gcaShrink.small(q) && !gcaShrink.small(b) && d < 16 && Math.abs(q.y - b.y) < 1.6) { const l = Math.hypot(q.x - b.x, q.z - b.z) || 1; b.dash = null; b.still = false; b.want = 'sprint'; to({ x: q.x + (q.x - b.x) / l * 1.1, z: q.z + (q.z - b.z) / l * 1.1, y: q.y }); return; }   // v1.0.272: squish them
     if (!carry && q && seen) {   // the fight: keep your distance for this gun, never stand still for long
       if ((b.sideT -= el) <= 0) { b.sideT = rnd(.55, 1.7); b.side = Math.random() < .62 ? -(b.side || b.who.side) : b.side || b.who.side; const u = Math.random(); b.still = !b.still && d > 8 && u < (W[2] > 60 ? .5 : .24); b.dash = null;
@@ -71293,18 +71443,18 @@ const gcaBR = (() => {
       if (d > 4) { b.want = 'jog'; to(q); } else b.goal = null; return;
     }
     if (!carry && q && b.last) {   // lost sight of them: go and look where they were heading
-      const home = inHouse(b.last.x, b.last.z), g = home ? b.last : { x: b.last.x + (b.last.vx || 0) * 3, z: b.last.z + (b.last.vz || 0) * 3 }; b.want = 'jog';
+      const home = inHouse(b.last.x, b.last.z), g = home ? b.last : { x: b.last.x + (b.last.vx || 0) * 3, z: b.last.z + (b.last.vz || 0) * 3, ...gcaStairs.floorOf(b.last) }; b.want = 'jog';
       if (Math.hypot(g.x - b.x, g.z - b.z) < 2.2 && !wrongFloor(g, b.fy) || S.t - b.last.t > (home ? 14 : 5)) { b.prey = null; b.last = null; b.goal = null; b.idle = rnd(.3, .9); } else { to(g); return; } }
     if (!carry && b.heard) { b.want = S.t - b.heard.t > 1 && Math.hypot(b.heard.x - b.x, b.heard.z - b.z) < 14 ? 'jog' : 'sprint'; to(b.heard); return; }
     const L0 = squads() ? leader(b) : null;   // v1.0.177: a squad's bots stay with its player
     if (L0 && Math.hypot(L0.x - b.x, L0.z - b.z) > (b.gun === 'glock' ? 45 : 25)) { if (!b.flw || Math.hypot(b.flw.x - L0.x, b.flw.z - L0.z) > 14) b.flw = landSpot(L0.x, L0.z, 9, 8); b.want = 'sprint'; to(b.flw); return; }
     // nobody about: pick up what helps, or move on to somewhere people are
-    if (!carry && S.loot.length && (b.gun === 'glock' || b.sh < maxShield() * .5 || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
+    if (!carry && S.loot.length && !(b.goal && b.goal.room && b.gun !== 'glock') && (b.gun === 'glock' || b.sh < maxShield() * .5 || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
     if (b.idle > 0) { b.idle -= el; b.goal = null; return; }
-    if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 || b.stuck > 1.5) {
-      b.stuck = 0; let g = null;
-      if (L0) g = landSpot(L0.x, L0.z, 14, 8); else if (!carry && Math.random() < .55) { let n = null, nd = 1e9; for (const o of S.ents.values()) if (foe(b, o) && !o.dead && !o.drop && o.x != null) { const k = Math.hypot(o.x - b.x, o.z - b.z) * rnd(.6, 1.5); if (k < nd) { nd = k; n = o; } } if (n) g = landSpot(n.x, n.z, 20, 8); }
-      if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
+    if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 && !wrongFloor(b.goal, b.fy) || b.stuck > 1.5) {
+      b.stuck = 0; let g = carry || L0 || Math.random() > .22 ? null : gcaStairs.room(foot);   // v1.0.278: now and then through a house, up or down its stairs
+      if (g); else if (L0) g = landSpot(L0.x, L0.z, 14, 8); else if (!carry && Math.random() < .55) { let n = null, nd = 1e9; for (const o of S.ents.values()) if (foe(b, o) && !o.dead && !o.drop && o.x != null) { const k = Math.hypot(o.x - b.x, o.z - b.z) * rnd(.6, 1.5); if (k < nd) { nd = k; n = o; } } if (n) g = landSpot(n.x, n.z, 20, 8); }
+      if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z, ...gcaStairs.floorOf(g) }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
     b.want = b.calm ? 'jog' : 'sprint';
   }
   const wants = (b, L) => L.kind === 'crate' ? L.cs ? L.things.some(q => q.kind !== 'ammo' && wants(b, q)) : (RANK[b.gun] || 0) < 4 : L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : L.kind === 'nade' ? !isGrif() && (b.nd || []).length < 3 : L.kind === 'armor' ? b.sh < maxShield() * .75 : isBr() && L.kind === 'med' && b.h < 75;
@@ -71315,10 +71465,10 @@ const gcaBR = (() => {
   // where a bot can go from height y: on a match map it hops up what a player can jump up, and jumps down
   const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, indoors) : tread(x, z, y), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
   // v1.0.142: the city's walk-in houses have thin walls, stairs and an upstairs
-  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
+  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => gcaArena.on ? G.y != null && gcaStairs.apart(G.x, G.y, G.z, y) : G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
   // v1.0.178: a door is no wall to a bot, it opens it on the way (gcaDoors)
   const hop = (x, z, y) => { const A = world.arena; A.ghost = true; try { return hop0(x, z, y); } finally { A.ghost = false; } };
-  const hop0 = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
+  const hop0 = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || gcaStairs.shut(x, f.h, z) || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
   // v1.0.144: in the city, like cityPedestrians.safe, but a kerb is a step and not a wall: they used to get caught on every one of them
   const indoors = (x, z, y) => tread(x, z, y - .1, .12);   // only the doorstep
   const tread = (x, z, y, step = .5) => {
@@ -71334,7 +71484,9 @@ const gcaBR = (() => {
   // v1.0.178: squares are 1.25 m apart, so near a house a thin wall can stand between two free ones
   const EDGE = new Map(); function walled(i, j, y, di, dj, y2) {
     if (!gcaArena.on || !gcaDoors.near(i * CELL, j * CELL)) return false; const k = nodeKey(i, j, y) * 9 + (di + 1) * 3 + dj + 1; let w = EDGE.get(k);
-    if (w === undefined) { const x = (i + di * .5) * CELL, z = (j + dj * .5) * CELL; w = foot(x, z, Math.max(y, y2)) === null && foot(x, z, Math.min(y, y2)) === null; EDGE.set(k, w); } return w; }
+    if (w === undefined) { const x = (i + di * .5) * CELL, z = (j + dj * .5) * CELL; w = foot(x, z, Math.max(y, y2)) === null && foot(x, z, Math.min(y, y2)) === null;
+      if (!w && gcaStairs.near(x, z)) w = [.25, .75].some(t => { const X = (i + di * t) * CELL, Z = (j + dj * t) * CELL; return foot(X, Z, Math.max(y, y2)) === null && foot(X, Z, Math.min(y, y2)) === null; });   // v1.0.278: a railing is thinner still
+      EDGE.set(k, w); } return w; }
   function findPath(b, G) {
     const gx = G.x, gz = G.z, floor = y => wrongFloor(G, y) ? 6 : 0;
     const si = Math.round(b.x / CELL), sj = Math.round(b.z / CELL), gi = Math.round(gx / CELL), gj = Math.round(gz / CELL), h = (i, j) => { const a = Math.abs(i - gi), c = Math.abs(j - gj); return Math.max(a, c) + .42 * Math.min(a, c); };
@@ -71343,14 +71495,14 @@ const gcaBR = (() => {
     while (heap.length && n++ < 1600) {
       const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
       for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z) || walled(q.i, q.j, q.y, di, dj, y)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; if (carList.length && carAt(i * CELL, j * CELL, y)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
-      if (gcaArena.on) for (const w of [...gcaDoors.ways(q, cellKey, CELL, foot, can), ...gcaWindows.ways(q, cellKey, CELL, foot, can)]) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.178: through a door
+      if (gcaArena.on) for (const w of [...gcaDoors.ways(q, cellKey, CELL, foot, can), ...gcaWindows.ways(q, cellKey, CELL, foot, can), ...gcaStairs.ways(q, cellKey, CELL, foot, can)]) { const g = q.g + w.g, k = nodeKey(w.i, w.j, w.y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i: w.i, j: w.j, g, y: w.y, via: w.via, from: q, f: g + h(w.i, w.j) }); }   // v1.0.178: through a door
     }
     const out = []; for (let q = best; q && q.from; q = q.from) { out.push({ x: q.i * CELL, z: q.j * CELL, y: q.y }); if (q.via) for (let k = q.via.length - 1; k >= 0; k--) out.push(q.via[k]); } return out.reverse();
   }
   // can it walk straight there? (looks every 45 cm, the way its feet would go)
   function clearWay(b, x, z, ty) {
-    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home ? .2 : b.redo ? .1 : .45)); let y = b.fy;   // v1.0.190: one that got stuck looks closer.   // stairs: on at the foot, not over the side
-    for (let i = 1; i <= n; i++) { const px = b.x + (x - b.x) * i / n, pz = b.z + (z - b.z) * i / n, h = foot(px, pz, y); if (h === null || !can(h, y, px, pz) || home && Math.abs(h - y) > .3 || carList.length && carAt(px, pz, h)) return false; y = h; } return ty == null || gcaArena.on || !inHouse(x, z) || Math.abs(ty - y) < 1;
+    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home || gcaArena.on && !b.redo && gcaStairs.near(b.x, b.z) ? .2 : b.redo ? .1 : .45)); let y = b.fy;   // v1.0.190: one that got stuck looks closer.   // stairs: on at the foot, not over the side
+    for (let i = 1; i <= n; i++) { const px = b.x + (x - b.x) * i / n, pz = b.z + (z - b.z) * i / n, h = foot(px, pz, y); if (h === null || !can(h, y, px, pz) || home && Math.abs(h - y) > .3 || carList.length && carAt(px, pz, h)) return false; y = h; } return ty == null || (gcaArena.on ? !gcaStairs.apart(x, ty, z, y) : !inHouse(x, z) || Math.abs(ty - y) < 1);
   }
   function hopUp(b, v) { if (b.up > 0 || b.vy > 0) return; b.vy = v; b.up = .001; b.airT = 0; }
   // where to head this moment: the goal itself, or the farthest corner of the way there that can be walked to in a straight line
@@ -71361,7 +71513,7 @@ const gcaBR = (() => {
       b.lineT = rnd(.12, .2); const P = b.path; b.line = null;
       if (d < 14 && !off && clearWay(b, G.x, G.z, G.y)) { b.line = G; b.path = null; }
       else if (P && P.length) {
-        while (P.length > 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .6) P.shift();
+        while (P.length > 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .6 && !gcaStairs.apart(P[0].x, P[0].y, P[0].z, b.fy)) P.shift();
         for (const k of [7, 4, 2, 1]) if (P.length > k && Math.hypot(P[k].x - b.x, P[k].z - b.z) < 12 && clearWay(b, P[k].x, P[k].z, P[k].y)) { P.splice(0, k); break; } b.line = P[0]; if (P.length === 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .8) { b.path = null; b.line = null; } }
     }
     if (b.line === G || b.line && b.path && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) < 3) return b.line;
@@ -71497,7 +71649,7 @@ const gcaBR = (() => {
   // a miss goes close past you and on into whatever is behind (it used to stop in the air beside you)
   function wide(from, to) {
     const d = to.clone().sub(from).normalize(), side = new THREE.Vector3(d.z, 0, -d.x).normalize(), a = rnd(0, TAU), r = rnd(.45, 1.15); to.addScaledVector(side, Math.cos(a) * r); to.y += Math.abs(Math.sin(a)) * r * .8;
-    d.copy(to).sub(from); const l = d.length(); d.divideScalar(l || 1); let far = l + 25; try { const h = world.raycast(from.toArray(), d.toArray(), far); if (h < far) { far = h; to.copy(from).addScaledVector(d, far); if (to.distanceTo(camera.position) < 60) gcaGun.impact(to, null, wide.look, d); return; } } catch (_) {} to.copy(from).addScaledVector(d, far);
+    d.copy(to).sub(from); const l = d.length(); d.divideScalar(l || 1); let far = l + 25; try { const h = world.raycast(from.toArray(), d.toArray(), far); if (h < far) { far = h; to.copy(from).addScaledVector(d, far); if (to.distanceTo(camera.position) < 60) { gcaGun.impact(to, null, wide.look, d); gcaFeel.struck(to, wide.look); } return; } } catch (_) {} to.copy(from).addScaledVector(d, far);
   }
   function botShoot(b, dt) {
     const q = b.prey, carry = held(b.pid), off = botLook(b, dt); b.cd -= dt; b.react = Math.max(0, (b.react || 0) - dt); b.swing = Math.max(0, (b.swing || 0) - dt);
@@ -71655,7 +71807,7 @@ const gcaBR = (() => {
   function lobOut(B) { B.g.removeFromParent(); B.sh.material.dispose(); B.tail.dispose(); }
   function lobsOut() { for (const B of lobs.splice(0)) lobOut(B); }
   function land1(B) {
-    const h = B.q.hit, p = new THREE.Vector3(h.x, h.y + .2, h.z), d = p.distanceTo(camera.position); if (d < 420) { try { gcaGun.explode(p, 3.4); } catch (_) {} try { gcaHear.blast(p, .8); } catch (_) {} if (d < 45) rig.kick(Math.max(.05, .5 - d / 90)); } if (!B.own || B.by.bot && !isHost()) return;
+    const h = B.q.hit, p = new THREE.Vector3(h.x, h.y + .2, h.z), d = p.distanceTo(camera.position); if (d < 420) { try { gcaGun.explode(p, 3.4); } catch (_) {} try { gcaHear.blast(p, .8, 1, 'boom_debris'); } catch (_) {} if (d < 45) rig.kick(Math.max(.05, .5 - d / 90)); } if (!B.own || B.by.bot && !isHost()) return;
     const from = [p.x, p.y + .8, p.z], L = B.by.bot ? [...S.ents.values()].filter(e => !e.dead && !e.drop && e.x != null && foe(B.by, e)) : targets();
     for (const t of L) { const D = Math.hypot(t.x - p.x, t.y + .6 - p.y, t.z - p.z); if (D > SPLASH) continue; let n = 400; if (D > KNOCK) { n = 95 - 70 * (D - KNOCK) / (SPLASH - KNOCK); const v = [t.x - from[0], t.y + 1.1 - from[1], t.z - from[2]], l = Math.hypot(...v) || 1; try { if (world.raycast(from, v.map(k => k / l), l) < l - .5) continue; } catch (_) {} }   // a wall keeps the blast off, not the ball itself
       if (B.by.bot) hurtEnt(t, Math.round(n), B.by, false, 'cball'); else hit(t, n, false, 'cball'); if (!S.on || S.ended) return; }
@@ -72312,7 +72464,7 @@ const gcaBR = (() => {
     else if (m.o === 'bo') { const B = S.boss, p = m.p || []; if (B && !B.dead) { B.tx = fin(p[0]); B.tz = fin(p[1]); B.tyaw = fin(p[2]); B.sp = fin(p[3]); B.hp = fin(m.h); B.phase = fin(m.ph); if (B.cores && Array.isArray(m.c)) m.c.forEach((h, i) => { if (B.cores[i]) B.cores[i].hp = fin(h); }); } }
     else if (m.o === 'crate') { const B = S.loot[fin(m.i, -1)]; if (m.s) shutCrate(B); else openCrate(B); }
     else if (m.o === 'loot') { const L = S.loot[fin(m.i, -1)], mine = m.w === myId() && !(me() && me().dead); if (L) { L.off = 0; takeLoot(m.i, mine); } }
-    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d);   // v1.0.178
+    else if (m.o === 'door') gcaDoors.set(fin(m.i, -1), !!m.v, m.d, false, !!m.b);   // v1.0.178
     else if (m.o === 'win') gcaWindows.set(fin(m.i, -1), m.d);   // v1.0.192
     else if (m.o === 'join') { if (!S.ents.has(String(m.p.pid))) { const e = addEnt(m.p); if (isRace()) { e.D = gcaRacing.driver(1); if (e.rat) Object.assign(e, { x: e.rat.x, y: e.rat.y, z: e.rat.z, yaw: e.rat.yaw }); } } }
     else if (m.o === 'gone') { const e = S.ents.get(String(m.pid)); if (e && e !== me()) { dropEnt(e); S.ents.delete(e.pid); } }
@@ -73339,7 +73491,7 @@ function installGcaCarSystem(ctx) {
     const pos = new THREE.Vector3(c.x, c.y, c.z);
     const P = ctrl.pos, dist = Math.hypot(P.x - c.x, P.y - c.y, P.z - c.z);
     try { burnMaterials(c); } catch (e) { console.warn('[GCA cars] burn', e); }
-    blastFx(pos); SND.boom(dist); ctx.kick && ctx.kick(clamp(.5 - dist / 60, .05, .5));
+    blastFx(pos); if (root.gcaHear) root.gcaHear.blast(pos, .9, 1, 'boom_big'); else SND.boom(dist); ctx.kick && ctx.kick(clamp(.5 - dist / 60, .05, .5));
     S.wrecks.push(c);
     const B = CFG.blast;
     // the player
