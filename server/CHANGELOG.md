@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.234 (2026-12-29)
+
+- `plants.mjs`: the fiber plants of the Home Island are each player's own. `players.mjs`: friends arrive beside each other ([1458](https://github.com/ChocwitMirk/ChocwitMirk/pull/1458)), and whoever saved on the old wall of a rock comes back on the nearest clear ground ([1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
+- `creatures.mjs`: more tries for a place by the stairs of a cave (L215).
+- With game v0.7.543. The page and the server have to go out together.
+
 ## 0.0.233 (2026-12-29)
 
 - No change to the server's own code. One rock of the Home Island moved ([1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)), the party list and window ([1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).

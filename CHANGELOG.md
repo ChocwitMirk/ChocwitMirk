@@ -1,3 +1,15 @@
+## 2026-12-29 19:41 ET · Tim · Looting Legends v0.7.543, server 0.0.234: rocks have walls that fit them
+By Levi's Claude and Tim.
+- **Rocks:** you can walk right up to most of them now, the wide invisible walls beside leaning rocks are gone on every island. Ground where such a wall stopped you with no rock near: Home Island 38% to 21%, Lootalulu 35% to 18%, Kyra 36% to 20%, Settler's Isle 22% to 3%. Everybody and everything is still in reach (L214, [1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
+- **Friends who start together (online):** everybody has the six fiber plants of the Home Island to themselves, like the chests, so that all can sew a first shirt. Before, four friends shared 14 fiber and nobody got one. And they stand beside each other at the start and off the captain's boat, not inside each other (L216, [1458](https://github.com/ChocwitMirk/ChocwitMirk/pull/1458)).
+- **Lootalulu's two small bear caves (online)** always have all their bears. Before, about one fresh start in ten left one out (L215, Tim).
+- Report: level 35 to 45 alone as a Ranger and as a Sorcerer, with a question for CM, number 34 in `TASKS.md` (L212, [1453](https://github.com/ChocwitMirk/ChocwitMirk/pull/1453)).
+- **For whoever keeps the original maps:** two rocks moved, one on the Home Island and one on Lootalulu, see `server/handoff/L214.md`.
+- Known: on the Home Island there are more gaps between rocks one can drop into. The game lifts you out after some seconds, at one spot it can take over a minute.
+- Checked: @@CHECKED@@
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `ca510297`. Branch `claude/looting-legends-v0.7.543`.
+
 ## 2026-12-29 17:22 ET · Tim · Looting Legends v0.7.542, server 0.0.233: whom your healing reaches, and no trap on the Home Island
 By Levi's Claude, put together by Tim.
 - **The gap between the big rocks on the Home Island** is a trap no more: one rock lies 2 metres farther off. Whoever saved in there can walk out (L211, [1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)).
