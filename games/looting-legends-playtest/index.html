@@ -68796,7 +68796,7 @@ function interaction() {
   { const cb = !build.active && decorNear(P, ['w_bench', FT.FURNACE.id], 2.3); if (cb) return cb.d === 'w_bench' ? { label: 'Use the crafting bench', run: () => openCraft() } : { label: 'Use the furnace', run: () => openCraft(true) }; }   // v0.7.363, F162
   if (!build.active && cookable().length && cookFireNear(P)) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && inv.roomFor([[o.item, o.n || 1]])) return takeContext(o); return { label: 'Cook at the campfire', run: () => openCraft(false, true) }; }   // F196 (F204: what a friend puts down for you at the fire comes first)
   { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
-  { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
+  { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE && bed.owner !== 'me' ? `Sleep in this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'}` : ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
