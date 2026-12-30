@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.251 (2026-12-30)
+
+- Farmer John's words ([1527](https://github.com/ChocwitMirk/ChocwitMirk/pull/1527)), the hint about taming ([1530](https://github.com/ChocwitMirk/ChocwitMirk/pull/1530)).
+- With game v0.7.560. The page and the server should go out together.
+
 ## 0.0.250 (2026-12-30)
 
 - The body of a fallen pet is saved with its owner (`petBodies`), `soul` carries its name ([1526](https://github.com/ChocwitMirk/ChocwitMirk/pull/1526)). Times that the page compares go by the server's clock ([1529](https://github.com/ChocwitMirk/ChocwitMirk/pull/1529)). `UPDATE-DAY.md` ([1525](https://github.com/ChocwitMirk/ChocwitMirk/pull/1525)).
