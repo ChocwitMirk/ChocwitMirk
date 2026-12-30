@@ -3,8 +3,8 @@ By Levi's Claude, put together by Tim. No rules, numbers or prices changed. **Ti
 - **Playing alone: "Save to a file" and "Load from a file"**, under Access Account on the title screen, and on the Asleep screen. So a game can move to another computer. Loading first shows who is in the file and who is here now, and keeps the last three games it took the place of under "Earlier games". A damaged or foreign file is refused, and nothing changes. Online nothing changes (L267, [1536](https://github.com/ChocwitMirk/ChocwitMirk/pull/1536)).
 - **Measured, nothing changed:** the four classes against each other at level 20, 40 and 60. The Knight wins nearly every duel. One question for CM is in TASKS.md (L265, [1533](https://github.com/ChocwitMirk/ChocwitMirk/pull/1533)).
 - **For the next lead:** every step of a release has its script and is explained in `server/handoff/release-scripts/README.md`. The jobs in TASKS.md are marked as frozen.
-- Checked: @@CHECKED@@
-- Not checked: Firefox, Safari and a real phone with the new files, people instead of scripts, a real graphics card. The release scripts were tidied for sharing after their last use, and in that form only checked for typing mistakes.
+- Checked: 1611 of 1611 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: Firefox, Safari and a real phone with the new files, people instead of scripts, a real graphics card. Of the release scripts, `finish.sh` and those it calls were used for this release in the form they are shared; `runchecks.sh`, `bump.py` and `board.sh` were tidied after their last use.
 - Rollback revision: `42eacf86`. Branch `claude/looting-legends-v0.7.561`.
 
 ## 2026-12-30 09:30 ET · Tim · Looting Legends v0.7.560, server 0.0.251: the game says when it can't save, and Happy New Year
