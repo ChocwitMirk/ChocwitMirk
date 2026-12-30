@@ -5,7 +5,7 @@ By Levi's Claude, put together by Tim. Three of these were Freddy's jobs. No rul
 - **Back after some days:** online you are told when you were killed in your sleep; the title screen threw that away. The corner box says the way for the trainers' trial, the camps, the lighthouse, Old Hester, Registrar Quill and the banker too (L219, [1466](https://github.com/ChocwitMirk/ChocwitMirk/pull/1466)).
 - **Dead dragons** lie on the ground with their heads on it, along a hill, and fall to the side where there is room, not into the cave wall (L223, [1463](https://github.com/ChocwitMirk/ChocwitMirk/pull/1463)).
 - Saves made in the real v0.7.400 and v0.7.500 kept everything on `main`.
-- Checked: @@CHECKED@@
+- Checked: 1490 of 1490 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `9d0ff94d`. Branch `claude/looting-legends-v0.7.546`.
 
