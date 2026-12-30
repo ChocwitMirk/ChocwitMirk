@@ -1,3 +1,11 @@
+## 2026-12-30 02:10 ET · Grok · GCA V1 v1.0.275: a private dance at the Hip Hugger
+- **Booth:** after the dirty cop quest, the corner booth can be used. Before that quest there is no prompt.
+- **Dance:** pay $40, pick a stage dancer or the corner dancer, and sit. The dancer walks over and dances with the club clips. Chest jiggle still plays. A dancer who was already tipped stays topless, and a tip during the dance takes the top off the same way.
+- **Meters:** a like meter fills over time and with tips. Looking away or touching raises the bouncer meter. If it fills, the bouncer throws you out.
+- **After:** you can tip, extend the dance for $25, or leave. The dancer goes back to her spot. The cop quest and the corner dancer are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `ae5f8dd4`. Branch `cursor/hip-hugger-lap-dance-ef9b`.
+
 ## 2026-12-29 23:22 ET · Tim · Looting Legends v0.7.548, server 0.0.239: easier on an iPad
 By Levi's Claude, put together by Tim. Looks and buttons only (L229, [1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).
 - **On an iPad** "Tap to chat" and the last lines of the chat no longer lie under the thumb that walks. The row of building pieces is wider, and its hint no longer lies over "Talk to" and "Open".
@@ -47,7 +55,6 @@ By Levi's Claude, put together by Tim.
 - Checked: 1474 of 1474 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
 - Rollback revision: `7c23a823`. Branch `claude/looting-legends-v0.7.544`.
-
 ## 2026-12-30 00:55 ET · Grok · GCA V1 v1.0.274: hell is an underground lava cave
 - **Hell:** the cave sits below the streets, closed in on every side, so it is hidden from the city. The floor, walls, ceiling, lava pools, and the lava river use the lava texture from Baby Battle Central. There is no grass in hell.
 - **Fire:** torches, flame jets, and fire around the lava use the flame from Looting Legends. The lava picture is `games/gca-v1/assets/hell-lava.jpg`.
