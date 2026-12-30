@@ -207,11 +207,11 @@ function pageList(me) {
   return {
     g, take(m) { net.area = g.areaKey = me.area; take.call(S, m); },
     words: () => g.partyHud.rows.map((q) => [q.cls.textContent, q.how.textContent]), window: () => g.partyHtml(), drawn: () => drawn,
-    shares: () => g.partyHud.list.filter((q, i) => q.id !== me.id && !g.partyHud.rows[i].cls.textContent.startsWith('no exp')).map((q) => q.id),
+    shares: () => g.partyHud.list.filter((q, i) => q.id !== me.id && !g.partyHud.rows[i].cls.textContent.startsWith('no XP')).map((q) => q.id),
   };
 }
 
-test('L99: "no exp" on the page\'s party list is what the server gives, for everyone and in every case', (t) => {
+test('L99: "no XP" on the page\'s party list is what the server gives, for everyone and in every case', (t) => {
   const s = server(t), all = ['Anna', 'Bertil', 'Cecilia'].map(s.player), [a, b, c] = all;
   for (const p of [b, c]) { a.party('invite', { id: p.id }); p.party('accept'); }
   const pages = new Map(all.map((p) => [p, pageList(p)])), here = () => all.filter((p) => s.ctx.players.has(p.id));
@@ -223,16 +223,16 @@ test('L99: "no exp" on the page\'s party list is what the server gives, for ever
     }
   };
   const A = pages.get(a);
-  agree('together'); assert.deepEqual(A.words().map(([k]) => k), ['Knight', 'Knight', 'Knight']); assert.match(A.window(), /\+40% exp/);
+  agree('together'); assert.deepEqual(A.words().map(([k]) => k), ['Knight', 'Knight', 'Knight']); assert.match(A.window(), /\+40% XP/);
   let n = A.drawn();
   b.pos.x = 30; agree('30 m'); assert.equal(A.drawn(), n, 'the window isn\'t drawn again for nothing');
-  b.pos.x = 30.01; agree('just over 30 m'); assert.equal(A.words()[1][0], 'no exp: 30 m');
-  assert.equal(A.drawn(), n + 1, 'an open party window hears of it'); assert.match(A.window(), /\+20% exp/);
+  b.pos.x = 30.01; agree('just over 30 m'); assert.equal(A.words()[1][0], 'no XP: 30 m');
+  assert.equal(A.drawn(), n + 1, 'an open party window hears of it'); assert.match(A.window(), /\+20% XP/);
   c.pos.x = -30; agree('a chain: Anna shares with Cecilia, who is 60 m from Bertil');
-  b.pos.x = c.pos.x = 0; b.character.level = 12; agree('8 and 12'); b.character.level = 13; agree('8 and 13'); b.character.level = 14; agree('8 and 14'); assert.equal(A.words()[1][0], 'no exp: level');
-  b.character.level = 8; b.area = 'island'; agree('another map'); assert.deepEqual(A.words()[1], ['no exp', 'Home Island']); assert.match(A.window(), /Bertil <small>\(another map\)/);
+  b.pos.x = c.pos.x = 0; b.character.level = 12; agree('8 and 12'); b.character.level = 13; agree('8 and 13'); b.character.level = 14; agree('8 and 14'); assert.equal(A.words()[1][0], 'no XP: level');
+  b.character.level = 8; b.area = 'island'; agree('another map'); assert.deepEqual(A.words()[1], ['no XP', 'Home Island']); assert.match(A.window(), /Bertil <small>\(another map\)/);
   b.area = 'rookgaard'; agree('back'); assert.equal(A.words()[1][0], 'Knight');
-  b.leave(); agree('gone'); assert.deepEqual(A.words()[1], ['no exp', 'away']); assert.match(A.window(), /Bertil <small>\(away\)/);
+  b.leave(); agree('gone'); assert.deepEqual(A.words()[1], ['no XP', 'away']); assert.match(A.window(), /Bertil <small>\(away\)/);
   b.got.length = 0; b.enter(); agree('here again'); b.party('leave'); agree('left');
 });
 
@@ -241,17 +241,17 @@ test('L204: the list says how far off a friend is, which way, on which floor and
   const A = pageList(a), { g } = A, look = () => { s.step(); const m = a.got.filter((x) => x.t === 'party').at(-1); A.take(m); const { cls, dir } = g.partyHud.rows[1]; return [cls.textContent, dir.hidden ? '' : (Number(dir.style.transform.match(/-?\d+/)[0]) + 360) % 360]; };
   Object.assign(a.pos, { x: 0, y: 0, z: 0 }); const at = (x, y, z) => { Object.assign(b.pos, { x, y, z }); return look(); };
   // yaw 0 looks south (+z), so east (+x) is on the left hand
-  assert.deepEqual(at(0, 0, 20), ['Knight', '']); assert.deepEqual(at(0, 0, 62), ['no exp: 60 m', 0]); assert.deepEqual(at(83, 0, 0), ['no exp: 85 m', 270]); assert.deepEqual(at(-90, 0, 90), ['no exp: 130 m', 45]);
+  assert.deepEqual(at(0, 0, 20), ['Knight', '']); assert.deepEqual(at(0, 0, 62), ['no XP: 60 m', 0]); assert.deepEqual(at(83, 0, 0), ['no XP: 85 m', 270]); assert.deepEqual(at(-90, 0, 90), ['no XP: 130 m', 45]);
   g.rig.yaw = Math.PI; g.partyPoint(); assert.match(g.partyHud.rows[1].dir.style.transform, /225/, 'I turn round, and so does the arrow'); g.rig.yaw = 0;
-  a.pos.z = 85; g.partyPoint(); assert.equal(g.partyHud.rows[1].cls.textContent, 'no exp: 90 m', 'I walk, and it follows before the server says anything'); a.pos.z = 0;
+  a.pos.z = 85; g.partyPoint(); assert.equal(g.partyHud.rows[1].cls.textContent, 'no XP: 90 m', 'I walk, and it follows before the server says anything'); a.pos.z = 0;
   assert.deepEqual(at(0, 25, 20), ['Knight', ''], 'up a hill is not another floor');
   g.world = { terrainHeight: () => 0, isUnder: (x, z, y) => y < -1 };
   assert.deepEqual(at(5, 3, 0), ['above', '']); a.pos.y = 3; assert.deepEqual(at(5, 0, 0), ['below', '']); a.pos.y = 0;
   assert.deepEqual(at(5, -8, 0), ['cave', '']); assert.deepEqual(at(0, -8, 200), ['200 m, cave', 0]);
   a.pos.y = -8; assert.deepEqual(at(5, 0, 0), ['outside', '']); assert.deepEqual(at(5, -8, 0), ['Knight', '']); assert.deepEqual(at(5, -20, 0), ['below', '']); a.pos.y = 0;
   g.document.body.classList = { contains: () => true }; assert.deepEqual(at(0, 0, 62), ['60 m', 0], 'shorter on a phone'); delete g.document.body.classList;
-  b.character.level = 40; assert.deepEqual(at(0, 0, 5), ['no exp: level', '']); b.character.level = 8;
-  b.area = 'island'; assert.deepEqual(look(), ['no exp', '']); assert.deepEqual(A.words()[1][1], 'Home Island');
+  b.character.level = 40; assert.deepEqual(at(0, 0, 5), ['no XP: level', '']); b.character.level = 8;
+  b.area = 'island'; assert.deepEqual(look(), ['no XP', '']); assert.deepEqual(A.words()[1][1], 'Home Island');
 });
 
 test('L210: a Druid who has Mass Healing sees on the list whom it reaches, and nobody else does', (t) => {

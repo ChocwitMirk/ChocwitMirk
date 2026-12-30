@@ -69,7 +69,7 @@ function groundOf(ctx, session) {
     height: (x, z) => world.terrainHeight(x, z), water: (x, z) => world.waterAt?.(x, z) ?? null,
     zone: (x, z) => {
       if (Math.abs(world.terrainHeight(x, z) - session.pos.y) > LEVEL) return 'Stand on the ground you want to dig.';
-      if (ctx.world.inSafeZone(session.area, x, z)) return "You can't farm in a protection zone. Go further from the town.";
+      if (ctx.world.inSafeZone(session.area, x, z)) return "You can't farm in a safe zone. Go further from the town.";
       return ctx.buildings.noFarm(session.area, x, z, session.character.id);
     },
   };

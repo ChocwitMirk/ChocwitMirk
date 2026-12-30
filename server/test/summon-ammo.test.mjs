@@ -49,7 +49,7 @@ test('Summon Arrows and the others, and Summon Food', async (t) => {
     const had = inv.coins(id);
     cast(spell); await until(spell, () => inv.coins(id) === had + n);
     assert.ok(c.mana <= 5000 - mana + 20, `${spell} takes its mana`);
-    p.got.length = 0; p.send({ t: 'cast', spell }); await warned(/exhausted/);
+    p.got.length = 0; p.send({ t: 'cast', spell }); await warned(/Too soon/);
     assert.equal(inv.coins(id), had + n, 'not twice at once');
   }
 
@@ -64,7 +64,7 @@ test('Summon Arrows and the others, and Summon Food', async (t) => {
   assert.equal(eats() - ate, said.text.replace('You summoned ', '').split(' and ').reduce((n, s) => n + (parseInt(s, 10) || 1), 0)); assert.ok(c.mana <= 5000 - 120 + 20);
   const sizes = new Set(), kinds = new Set(); for (let i = 0; i < 400; i++) { const got = conjured(F); sizes.add(got.length); for (const [id, n] of got) { kinds.add(id); assert.equal(n, 1); } }
   assert.deepEqual([[...sizes].sort(), kinds.size], [[1, 2], F.foods.length]);
-  for (const cls of Object.keys(KIT)) assert.equal(blocked('summonFood', { ...KIT[cls], vocation: cls, level: 50 }, { mana: 9999, now: 10, cd: {}, group: {}, hasWeapon: true }), ['druid', 'paladin'].includes(cls) ? '' : 'Needs another vocation', cls);
+  for (const cls of Object.keys(KIT)) assert.equal(blocked('summonFood', { ...KIT[cls], vocation: cls, level: 50 }, { mana: 9999, now: 10, cd: {}, group: {}, hasWeapon: true }), ['druid', 'paladin'].includes(cls) ? '' : 'Needs another class', cls);
 
   // a full backpack: nothing is made and no mana is spent; a pile with room still takes them
   change(ctx, [session], () => { inv.give(2544, 95 - inv.coins(2544) % 100); while (inv.L.bag.length < inv.bagSize()) inv.L.bag.push(2456); inv.changed(); });
@@ -80,6 +80,6 @@ test('Summon Arrows and the others, and Summon Food', async (t) => {
   const { spellBlock, CLASS_KIT, SPELLS } = ctx.game['app/data/spells.js'];
   for (const cls of Object.keys(CLASS_KIT)) for (const s of Object.keys(SPELLS).filter((k) => /^summon(?!Food)/.test(k))) {
     const why = spellBlock(s, { ...CLASS_KIT[cls], vocation: cls, level: 50 }, { mana: 9999, now: 10, cd: {}, group: {}, hasWeapon: true });
-    assert.equal(why, cls === 'paladin' ? '' : 'Needs another vocation', `${cls} ${SPELLS[s].name}`);
+    assert.equal(why, cls === 'paladin' ? '' : 'Needs another class', `${cls} ${SPELLS[s].name}`);
   }
 });

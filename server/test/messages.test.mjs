@@ -17,7 +17,7 @@ function screen(innerWidth = 1280) {
   return { say: (m, s) => hud.toast(m, s), shown: () => (el.hidden ? [] : [...lines]),
     wait: (s) => { const end = now + s * 1000; while (timer && timer.at <= end) { const t = timer; timer = null; now = Math.max(now, t.at); t.f(); } now = end; } };
 }
-const SLAIN = 'Wolf slain (+36 exp) — walk over and loot it', LOOT = 'You loot 3 gold coins.', DROP = 'A green supply drop is falling 120 m to the south. Follow the green beam of light!', LEVEL = 'You advanced to level 11: +10 health, +15 mana.';
+const SLAIN = 'Wolf slain (+36 XP) — walk over and loot it', LOOT = 'You loot 3 gold coins.', DROP = 'A green supply drop is falling 120 m to the south. Follow the green beam of light!', LEVEL = 'You advanced to level 11: +10 health, +15 mana.';
 
 test('kills and loot no longer wipe away a supply drop', () => {
   const S = screen(); S.say(DROP, 4.5); S.wait(0.5); S.say(SLAIN, 1.4); assert.deepEqual(S.shown(), [DROP, SLAIN]);

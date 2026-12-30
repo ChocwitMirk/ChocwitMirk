@@ -555,7 +555,7 @@ function move(session, msg, ctx) {
   }
   if (now - m.fixAt < QUIET_MS) return;
   m.fixAt = now;
-  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: session.eyes ? "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." : "This is a protection zone: you attacked or killed a player, so you can't enter for another " + waitWords(ctx.pvp?.lockLeft?.(session) ?? 60) + '.' }); }
+  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: session.eyes ? "This is a safe zone: you can't enter while your eyes glow. Wait until they stop." : "This is a safe zone: you attacked or killed a player, so you can't enter for another " + waitWords(ctx.pvp?.lockLeft?.(session) ?? 60) + '.' }); }
   if (++m.refused % 20 === 0) ctx.log.warn(`${session.character.name}: ${m.refused} moves corrected, the last one: ${why}`);
   send(ctx, session, msg.seq);
 }
