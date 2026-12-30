@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.274</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.275</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4011,7 +4011,7 @@ class Sfx {
   load() {
     if (this.loading) return this.loading;
     this.loading = Promise.all(NAMES.map(async (n) => {
-      for (const u of [`assets/sfx/${n}.mp3.wasm`, `assets/sfx/${n}.mp3`]) {
+      for (const u of [`assets/sfx/${n}.mp3`, `assets/sfx/${n}.mp3.wasm`]) {
         try {
           const r = await fetch(u); if (!r.ok) continue;
           this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer());
@@ -4072,7 +4072,7 @@ class Sfx {
     const get = (k) => {
       if (!(k in this.voices)) {
         this.voices[k] = (async () => {
-          for (const u of [`assets/voice/${k}.mp3.wasm`, `assets/voice/${k}.mp3`]) {
+          for (const u of [`assets/voice/${k}.mp3`, `assets/voice/${k}.mp3.wasm`]) {
             try { const r = await fetch(u); if (!r.ok) continue; return await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* next */ }
           }
           return null;
@@ -4248,7 +4248,7 @@ class Ambience {
     const [file, period, , pre = PRE] = LOOPS[name];
     const base = LOOP_PATH[name] || `assets/sfx/${file}`;   // v1.0.17: GCA music lives in assets/gca-audio/music
     let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
-    if (!buf) for (const u of [`${base}.mp3.wasm`, `${base}.mp3`]) {
+    if (!buf) for (const u of [`${base}.mp3`, `${base}.mp3.wasm`]) {
       try { const r = await fetch(u); if (!r.ok) continue; buf = await C.decodeAudioData(await r.arrayBuffer()); break; } catch (e) { /* next */ }
     }
     L.loading = false;
@@ -5258,11 +5258,11 @@ class CharacterView {
       buf = await gunzipMaybe(u8.buffer);
     }
     // v0.7.19: a download that stops sending bytes for 20 s is dropped and tried once more
-    const tries = buf ? [] : [url + '.wasm', url + '.wasm?retry=1', url];
+    const tries = buf ? [] : [url, url + '.wasm', url + '?retry=1'];   // v1.0.275: the real file first; .wasm was only for hosts that block .glb
     for (const u of tries) {
       const ac = globalThis.AbortController ? new globalThis.AbortController() : null;
       let stall = null;
-      const poke = () => { clearTimeout(stall); if (ac) stall = setTimeout(() => ac.abort(), 20000); };
+      const poke = () => { clearTimeout(stall); if (ac) stall = setTimeout(() => ac.abort(), 90000); };   // v1.0.275: 20 s was aborting the character while the city packs unpacked
       try {
         poke();
         const r = await fetch(u, ac ? { signal: ac.signal } : undefined);
@@ -11376,7 +11376,7 @@ let cache = null;
 async function fetchTex(name) {
   const url = 'assets/tex/' + name + '.jpg';
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -12399,7 +12399,7 @@ async function fetchBytes(url) {
     return u8.buffer;
   }
   let err = null;
-  for (const u of [url + '.wasm', url]) {           // some hosts only serve certain file types
+  for (const u of [url, url + '.wasm']) {           // v1.0.275: the real file first; .wasm only if a host blocks .glb
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(`${u}: HTTP ${r.status}`); continue; }
@@ -16852,7 +16852,7 @@ async function fetchBytes(url) {
   const emb = typeof window !== 'undefined' && window.__EMBED && window.__EMBED[url];
   if (emb) { const b = atob(emb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -20463,7 +20463,7 @@ let loading = null;
 
 async function fetchBytes(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -20480,7 +20480,7 @@ function loadItemArt() {
   // two files: the first packs (items.glb) and the Looting Legends item pack (items2.glb: "ll_" names)
   const parse = (buf) => new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
   const second = fetchBytes(URL2).then(parse).catch((e) => { console.warn('item art (pack 2):', e); return null; });
-  const third = fetchBytes(URL3).then(parse).catch((e) => { console.warn('item art (rune tiles):', e); return null; });
+  const third = (typeof GCA_NO_SPELLS !== 'undefined' && GCA_NO_SPELLS) ? Promise.resolve(null) : fetchBytes(URL3).then(parse).catch((e) => { console.warn('item art (rune tiles):', e); return null; });   // v1.0.275: GCA has no spells, so the 6 MB rune tiles stay off the first load
   loading = fetchBytes(URL).then(parse).then(async (g) => {
     const g2 = await second, g3 = await third;
     src = {};
@@ -30796,7 +30796,7 @@ const GCA_BROKEN_CARS = new Set(['builtin_city-more-vehicles-vehicles#2']);
 const GCA_NO_TRAFFIC = new Set(['builtin_city-more-vehicles-vehicles#5']);
 
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
-const PACK_BASES = ['assets/packs/', '../../tools/world-editor/assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];
+const PACK_BASES = ['../../tools/world-editor/assets/packs/', 'assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];   // v1.0.275: the website keeps the city packs with the World Editor, so look there first
 const loaded = new Map();   // library id -> Promise<{ scene, roots }>
 const gcaPlacedMap = new WeakMap();   // v1.0.85: a placed map object -> its record in globalThis.gcaPlaced
 const STAND_IN = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -30810,7 +30810,9 @@ async function packBytes(key) {
   const has = () => window.CM && window.CM.builtinPacks && window.CM.builtinPacks[key];
   if (!has()) for (const base of PACK_BASES) { try { await script(base + key + '.js'); if (has()) break; } catch (_) { /* next place */ } }
   if (!has()) throw new Error('pack ' + key + ' not found (looked in ' + PACK_BASES.join(', ') + ')');
+  await new Promise((r) => setTimeout(r, 0));   // v1.0.275: let the first screen draw before a big pack is unpacked
   const pk = window.CM.builtinPacks[key]; const buf = b64(pk.b64); pk.b64 = null;   // free the text once decoded
+  await new Promise((r) => setTimeout(r, 0));
   return buf;
 }
 async function idbBytes(id) {
@@ -30868,10 +30870,11 @@ async function attachLibraryObjects(world, group) {
   let boxes = 0;
   const plain = !!M.plain;   // v1.0.176: things added to a match map (gcaArena): not the city's, so no houses to walk into, no bulldozer records, no far list
   try { if (window.gcaOpenHouses && !plain) boxes += window.gcaOpenHouses.build(list, holder); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142: the houses you can walk into
-  await Promise.all([...byLib].map(async ([lib, objs]) => {
+  const libJobs = [...byLib];
+  const runLib = async () => { while (libJobs.length) { const [lib, objs] = libJobs.shift();
     let info = null;
     try { info = await libraryInfo(recs.get(lib) || { id: lib }); } catch (e) { console.warn('World Editor model library', lib, e.message); }
-    if (group.parent == null && !group.isScene && world !== (group.userData.world || world)) return;
+    if (group.parent == null && !group.isScene && world !== (group.userData.world || world)) continue;
     const byPart = new Map();
     for (const o of objs) { if (!byPart.has(o.part)) byPart.set(o.part, []); byPart.get(o.part).push(o); }
     for (const [part, all] of byPart) {
@@ -30968,7 +30971,8 @@ async function attachLibraryObjects(world, group) {
       for (let i = 0; i < os.length; i++) { const b0 = world.boxes.length; boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, parts, mats[i]); const r = gcaPlacedMap.get(os[i]); if (r) r.boxes = world.boxes.slice(b0); }
       result.drawn += os.length;
     }
-  }));
+  } };
+  await Promise.all([runLib(), runLib()]);   // v1.0.275: two packs at a time, so the first screen stays alive
   if (boxes) world._grid = null;
   return result;
 }
@@ -35707,7 +35711,7 @@ class Footsteps {
     const comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
     this.bus.connect(comp); comp.connect(this.sfx.master);
     this.loading = Promise.all(SURFACES.map(async (n) => {
-      for (const u of ['assets/sfx/steps_' + n + '.mp3.wasm', 'assets/sfx/steps_' + n + '.mp3']) {
+      for (const u of ['assets/sfx/steps_' + n + '.mp3', 'assets/sfx/steps_' + n + '.mp3.wasm']) {
         try { const r = await fetch(u); if (!r.ok) continue; this.buf[n] = await C.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { /* next */ }
       }
     }));
@@ -36078,7 +36082,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.274';   // v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.275';   // v1.0.275: the city loads with fewer wasted downloads, Play turns on when the character is ready, and heaven, hell, the Hip Hugger dancers and Moonie's farm wait until you need them. v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41489,7 +41493,7 @@ const gcaHear=(()=>{
   function blast(p,vol=.8,rate=1){if(window.gcaBattle)gcaBattle.boom(p);play('6288',p,{vol,ref:45,range:320,rate},'blast');}
   function tick(){
     const c=sfx.ctx;if(!c||c.state!=='running')return;
-    if(!ready&&hud.started){ready=true;for(const k in GCA_GUN)for(const s of GCA_GUN[k].sounds)load(s);load('6288');load('fx_car_explode');load('fx_retro_explode');}
+    if(!ready&&hud.started){ready=true;setTimeout(()=>{for(const k in GCA_GUN)for(const s of GCA_GUN[k].sounds)load(s);load('6288');load('fx_car_explode');load('fx_retro_explode');},4000);}   // v1.0.275: gun clips wait until the city is up
     if(!bus)return;const want=!hud.started?0:menu.open?.25:1;if(want!==busWant){busWant=want;bus.gain.setTargetAtTime(want,c.currentTime,.08);}
     if(live.length){ears();for(const o of live)place(o,false);}
   }
@@ -41686,7 +41690,7 @@ const fileModels = new Set();
 const bundledModelRequests = new Map();
 let refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
 attachEditorObjects(world, areaGroup);
-attachLibraryObjects(world, areaGroup).catch((e) => console.warn('World Editor pack models', e)).finally(() => { window.__gcaLibDone = performance.now(); });   // v0.7.127 (v1.0.90: and say when the buildings' walls are in)
+attachLibraryObjects(world, areaGroup).catch((e) => console.warn('World Editor pack models', e)).finally(() => { window.__gcaLibDone = performance.now(); try { if (window.gcaHome && gcaHome.on) gcaHome.refresh(); } catch (_) {} });   // v0.7.127 (v1.0.90: and say when the buildings' walls are in)
 buildGcaHighways(world, areaGroup);   // v1.0.16
 // day and night (menu → Lab → Day & night)
 const sky = new Sky(scene, renderer);
@@ -48869,7 +48873,7 @@ invUI.iconFor = (it) => {
 };
 // the item models: once they're in, weapons swap to them and icons get drawn
 loadItemArt().catch(() => {});
-warmRuneIcons();
+if (!(typeof GCA_NO_SPELLS !== 'undefined' && GCA_NO_SPELLS)) warmRuneIcons();   // v1.0.275: no rune pictures while spells are off
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
 let seenIcons = 0;
 setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.render(); if (npcs.shopping) npcs.render(); } }, 500);
@@ -51753,12 +51757,18 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(() => { if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: Menu → Outfit.', 4); }, 25000);
   menu.refreshRig();
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
+  try { if (window.gcaHome && gcaHome.on) gcaHome.refresh(); } catch (_) {}   // v1.0.275: Play turns on as soon as the character is in, even if a frame is busy
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
   hero.loadLibrary('assets/characters/leafling/leafling_combat.glb').catch((e) => console.warn('combat clips not loaded', e));
   hero.loadLibrary('assets/characters/leafling/leafling_swim.glb').catch((e) => console.warn('swim clips not loaded', e));   // v1.0.85
   hero.loadLibrary('assets/characters/leafling/leafling_moves.glb').catch((e) => console.warn('move clips not loaded', e));   // v1.0.143: 0.2 MB, cut from the owner's 690-animation model (tools/make-moves.py)
 }).catch((err) => {
   console.error(err);
+  if (!hero._gcaLoadRetry && /abort/i.test(String(err && err.message || err))) {   // v1.0.275: a stall abort while the city unpacked is not a missing model
+    hero._gcaLoadRetry = 1; hero.error = null; hud.loading('Loading the Default Character…');
+    hero.load('assets/characters/leafling/leafling.glb').then(() => { hero.error = null; hud.loading(null); try { if (window.gcaHome && gcaHome.on) gcaHome.refresh(); } catch (_) {} }).catch((e2) => { hero.error = String(e2 && e2.message || e2); hud.loading(null); hud.toast('Character model failed to load. Showing a stand-in so movement can still be tested.', 6); try { if (window.gcaHome && gcaHome.on) gcaHome.refresh(); } catch (_) {} });
+    return;
+  }
   hero.error = String(err && err.message || err);
   hud.loading(null);
   hud.toast('Character model failed to load. Showing a stand-in so movement can still be tested.', 6);
@@ -51892,8 +51902,8 @@ const gcaWarm = (() => {
   let n = 0, at = 0;
   return (scene, camera) => {
     if (n >= 3 || typeof renderer.compile !== 'function') return;
-    const now = performance.now(); if (!at) { at = now + 3000; return; } if (now < at) return;
-    n++; at = now + 12000;
+    const now = performance.now(); if (!at) { at = now + 800; return; } if (now < at) return;   // v1.0.275: start the shader warm-up sooner, while the first screen is still up
+    n++; at = now + 8000;
     try { gcaGun.warm(); } catch (e) { console.warn('GCA gun warm-up', e); }   // v1.0.116
     gcaLights.begin(scene, camera);
     // compile() starts the builds and returns; the driver finishes them while the game runs (three's compileAsync is not used: in
@@ -59272,7 +59282,7 @@ const gcaTown=(()=>{
   function clubDoor(){
     if(CB.door&&CB.doorFor===world)return CB.door;
     const best=GD()?{x:gcaDowntown.X(84),y:gcaDowntown.Y+.03,z:gcaDowntown.Z(12.2),a:Math.PI}:window.gcaIsland&&gcaIsland.clubSpot();if(!best)return null;
-    loadDancer();
+    if(hud.started&&Math.hypot(ctrl.pos.x-best.x,ctrl.pos.z-best.z)<55)loadDancer();   // v1.0.275: the dancer model waits until you are near the club
     if(CB.doorG)CB.doorG.removeFromParent();CB.doorFor=world;CB.door=best;
     const g=new THREE.Group();g.position.set(best.x,best.y,best.z);g.rotation.y=best.a;if(GD()){CB.doorG=g;return best;}scene.add(g);
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.05),textMat('HIP HUGGER','NIGHTCLUB · 21+','#12001f','#ff4fd8',1));sign.position.set(0,3.4,-.3);g.add(sign);
@@ -59684,7 +59694,7 @@ const gcaTown=(()=>{
     clubStaff();
   }
   function setGate(open){const G=CB.gate;if(!G||G.open===open)return;G.open=open;for(const m of G.m)m.visible=!open;const i=world.boxes.indexOf(G.b);if(open&&i>=0)world.boxes.splice(i,1);else if(!open&&i<0)world.boxes.push(G.b);world._grid=null;}
-  function raise(){if(GD()&&(CB.builtFor!==world||!CB.B)){buildClub();CB.inside=CB.paid=false;loadDancer();}}
+  function raise(){if(GD()&&(CB.builtFor!==world||!CB.B)){buildClub();CB.inside=CB.paid=false;}}   // v1.0.275: dancers load when you go in, not when the city is built
   function clubGround(){   // in or out goes by where you stand
     if(!CB.B||CB.builtFor!==world)return;const o=CB.B.o,x=ctrl.pos.x-o.x,z=ctrl.pos.z-o.z,y=ctrl.pos.y-o.y,inn=x>0&&x<22&&z>-.4&&z<16&&y>-1&&y<5&&!health.dead;
     if(inn&&!CB.inside&&CB.paid){CB.inside=true;beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the right, DJ on the left. Tip the dancers at the stage.',4);}
@@ -59696,11 +59706,14 @@ const gcaTown=(()=>{
     if(CB.entering||CB.inside||CB.paid)return;
     if(!inv.spendGold(20)){hud.toast('The bouncer: "Cover is 20 bucks, pal."',2.2);return;}
     CB.entering=true;
-    Promise.all([loadDancer(),loadBoom(),waitForFigure(8000)]).finally(()=>{
-      CB.entering=false;
+    let opened=false;
+    const openClub=()=>{
+      if(opened)return; opened=true; CB.entering=false;
       try{if(CB.builtFor!==world||!CB.B)buildClub();clubPeople();if(GD()){CB.paid=true;setGate(true);hud.toast('The bouncer: "Go on in."',1.8);return;}CB.inside=true;CB.from={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};
         teleport(CL(11,0,1.3),0);beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the left, DJ on the right. Tip the dancers at the stage.',4);}catch(e){console.warn('GCA club:',e);CB.inside=false;}
-    });
+    };
+    Promise.all([loadDancer(),loadBoom(),waitForFigure(8000)]).finally(openClub);
+    setTimeout(openClub,15000);   // v1.0.275: don't leave you stuck outside after paying if a dancer file is slow
   }
   function leaveClub(){try{dcLeave();}catch(_){}try{resetClubTips();}catch(_){}CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
   // the music: a little four-on-the-floor loop made with WebAudio
@@ -65971,7 +65984,7 @@ const gcaAfterlife=(()=>{
   function tick(dt){
     if(!hud.started||!world)return;
     wrapCrime();
-    if(world.gcaRoads&&world.gcaRoads.length)build();
+    if(world.gcaRoads&&world.gcaRoads.length&&(health.dead||A.where||A.falling||Math.hypot(ctrl.pos.x-1818,ctrl.pos.z+92)<48))build();   // v1.0.275: heaven, hell and the chapel wait until a death or a visit to the priest
     dryCave();
     if(A.priest&&A.priest.root){A.priest.root.position.set(A.chapel.x,A.chapel.y,A.chapel.z);}
     if(A.where==='heaven'&&!A.falling&&ctrl.pos.y<A.heaven.floor-1.2){A.falling=true;A.chute=false;hud.toast('Parachute opens on the way down.',2);}
@@ -65981,7 +65994,7 @@ const gcaAfterlife=(()=>{
       const cap=A.chute?FALL:22;if(ctrl.vel.y<-cap)ctrl.vel.y+=(-cap-ctrl.vel.y)*Math.min(1,dt*4);
       if(ctrl.grounded&&above<2.5){A.falling=false;A.chute=false;A.where=null;hud.toast('Back in Glitch City.',1.6);}
     }
-    if(A.flames){const t=performance.now()/1000;for(const f of A.flames){const s=1+Math.sin(t*17+f.position.x)*.08+Math.sin(t*29+f.position.z)*.06;f.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));}}
+    if(A.flames&&A.hell&&Math.hypot(ctrl.pos.x-A.hell.x,ctrl.pos.z-A.hell.z)<40){const t=performance.now()/1000;for(const f of A.flames){const s=1+Math.sin(t*17+f.position.x)*.08+Math.sin(t*29+f.position.z)*.06;f.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));}}
     if(A.liftT>0&&A.lift){
       A.liftT+=dt;
       const u=Math.min(1,A.liftT/32),y=A.lift.y0+(A.lift.y1-A.lift.y0)*u;
@@ -68014,7 +68027,7 @@ const gcaFarm = (() => {
     // the gate: two tall posts and the farm's name over the way in
     const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), wood = M(0x7a5233), put = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.castShadow = true; F.g.add(m); }, gx = -HALF - .1; for (const z of [-1.6, 3.6]) { put(.4, 5.2, .4, gx, 2.6, z * S); box(gx - .2, 0, z * S - .2, gx + .2, 5.2, z * S + .2); } put(.3, .3, 7.4, gx, 5.2, S);
     const s = K.board([{ t: 'MOONIE\'S FARM', k: 1, c: '#ffe28a' }], 5.4, 1.15, '#8f3a22', '#ffffff', .35); s.rotation.y = -Math.PI / 2; s.position.set(CX + gx - .26, Y + 4.4, CZ + S); group.add(s);
-    load(world).catch((e) => { F.fail++; console.warn('GCA Moonie\'s farm:', e); });
+    F.want = world;   // v1.0.275: the barn and Moonie load when you play or come near the farm, not on the first screen
   }
   // ---------- the models ----------
   let pack = null, cow = null;
@@ -68143,7 +68156,9 @@ const gcaFarm = (() => {
   dogs.blast = (at, r) => { blast0(at, r); if (!near()) return; const x = at.x - CX, z = at.z - CZ; if (F.m && Math.hypot(F.m.x - x, F.m.z - z) < r) anger('gun'); for (const A of F.animals) if (Math.hypot(A.x - x, A.z - z) < r) bump(A, A.x - x, A.z - z, 7); };
   // ---------- each frame ----------
   function tick(dt) {
-    if (!F.g || F.world !== world) return; const d = Math.hypot(ctrl.pos.x - CX, ctrl.pos.z - CZ), show = d < 230, m = F.m; for (const A of F.animals) A.root.visible = show; if (m) m.root.visible = show || m.state === 'angry'; if (!show && !(m && (m.state === 'angry' || m.state === 'home'))) return; dt = Math.min(dt, .1);
+    if (!F.g || F.world !== world) return;
+    if (F.want && (hud.started || Math.hypot(ctrl.pos.x - CX, ctrl.pos.z - CZ) < 280)) { const w = F.want; F.want = null; load(w).catch((e) => { F.fail++; console.warn('GCA Moonie\'s farm:', e); }); }
+    const d = Math.hypot(ctrl.pos.x - CX, ctrl.pos.z - CZ), show = d < 230, m = F.m; for (const A of F.animals) A.root.visible = show; if (m) m.root.visible = show || m.state === 'angry'; if (!show && !(m && (m.state === 'angry' || m.state === 'home'))) return; dt = Math.min(dt, .1);
     if (F.rotor) F.rotor.rotation.z += dt * .7; const by = (x, z) => Math.hypot(x - DOOR.x, z - DOOR.z) < 6.5, want = by(ctrl.pos.x - CX, ctrl.pos.z - CZ) || m && m.state !== 'idle' && m.state !== 'walk' && by(m.x, m.z) ? 1 : 0; F.open += (want - F.open) * Math.min(1, dt * 5); for (const q of F.doors) q.g.rotation.y = q.s * F.open * 1.95;
     for (const A of F.animals) animal(A, dt); if (m) moonie(m, dt);
     for (const c of vehicles.list) { if (Math.max(Math.abs(c.x - CX), Math.abs(c.z - CZ)) > HALF || Math.hypot(c.vx || 0, c.vz || 0) < 3) continue; for (const A of F.animals) if (A.state !== 'air' && Math.hypot(c.x - CX - A.x, c.z - CZ - A.z) < c.len / 2 + A.a.r * .5) bump(A, A.x - c.x + CX, A.z - c.z + CZ, 6); }
@@ -72771,7 +72786,7 @@ const gcaHome = (() => {
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
-    const ok = ready(); if (ok && H.want) { const w = H.want; H.want = null; H.msg = ''; act(w.a, w.code); return; } pb.disabled = !ok || H.busy || H.lost || client() && !H.live || net.mode === 'connecting'; if (ok && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ok ? 'Loading the city…' : H.lost ? 'Reconnecting…' : client() ? H.live ? 'Rejoin' : 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
+    const ok = ready(); if (ok && H.want) { const w = H.want; H.want = null; H.msg = ''; act(w.a, w.code); return; } pb.disabled = !ok || H.busy || H.lost || client() && !H.live || net.mode === 'connecting'; if (ok && !early) { early = true; for (const id of MODES) new Image().src = art(id); } const loadMsg = !hero.loaded && !hero.error ? 'Loading your character…' : !window.__gcaLibDone ? 'Loading the city buildings…' : 'Loading the city…'; pb.textContent = !ok ? loadMsg : H.lost ? 'Reconnecting…' : client() ? H.live ? 'Rejoin' : 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg || (!ok ? loadMsg : ''); try { hud.loading(!ok ? loadMsg : null); } catch (_) {}
     $('hm-level').textContent = 'Level ' + gcaLevel.level; $('hm-level').title = gcaLevel.level >= gcaLevel.MAX ? 'The highest level' : gcaLevel.into + ' of ' + gcaLevel.need(gcaLevel.level) + ' XP to level ' + (gcaLevel.level + 1);
     $('hm-bucks').textContent = '$' + Number(inv.gold || 0).toLocaleString('en-US');
     party();
