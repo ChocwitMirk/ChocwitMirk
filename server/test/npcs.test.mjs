@@ -309,7 +309,7 @@ test('Captain Seahorse: a bag, his shop, the voyage supplies and when he sails',
   const bags = () => a.inv.L.bag.filter((i) => i === 1987).length;
   assert.match(a.to(CAP, 'hi'), /^Ahoy, Anna! First, a gift.*backpack\. Before your first trip I need supplies/);
   assert.equal(bags(), 1);
-  assert.deepEqual(a.last.choices.filter((c) => /island|mainland|supplies/.test(c)), ['hunting island', 'supplies'], 'no Mainland before level 10');
+  assert.deepEqual(a.last.choices.filter((c) => /island|mainland|supplies/.test(c)), ['supplies'], 'no Mainland before level 10, and one answer isn\'t offered twice (L226)');
   assert.match(a.to(CAP, 'hunting island'), /kill 3 rats \(0\/3\)/);
   a.to(CAP, 'yes');
   assert.equal(a.last.sail, undefined, 'no supplies, no trip');

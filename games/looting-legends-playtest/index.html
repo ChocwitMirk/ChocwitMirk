@@ -1435,7 +1435,7 @@ body #intro .skp-sw{width:30px;height:30px}
       <h4>Make your character</h4>
       <div class="cr-row"><span class="cr-lab">Body</span><div class="cr-seg" id="cr-build"><button type="button" data-build="-0.85">Skinny</button><button type="button" data-build="0" class="on">Average</button><button type="button" data-build="0.85">Heavy</button></div></div>
       <div class="cr-row"><span class="cr-lab">Skin tone</span><div class="cr-pal" id="cr-skin-pal"></div></div>
-      <p class="note">Click or drag on the palette. Brighter colours (ice blues, fire reds, wild greens) are unlocked later by quests; you can change your skin in the settings any time. Your body is set now.</p>
+      <p class="note">Click or drag on the palette. You can change your skin in the settings any time. Your body is set now.</p>
     </div>
     </div>
     <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note">Esc opens the settings.</p></div>
@@ -11982,14 +11982,16 @@ function unlockSkin(id, on = true) {
 //   opts.current  the skin colour now;  opts.onPick(hex)  called while picking
 function mountSkinPalette(el, opts = {}) {
   const U = skinUnlocks();
-  el.innerHTML = SKIN_SETS.map((s) => `
+  // L226 (Tim): the quests that give the other colors don't exist yet, so nobody is told of them; whoever has one keeps it. Once there is a quest, show its set locked again
+  const sets = SKIN_SETS.filter((s) => U[s.id]);
+  el.innerHTML = sets.map((s) => `
     <div class="skp-set${U[s.id] ? '' : ' locked'}" data-set="${s.id}">
       <div class="skp-head"><b>${s.name}</b><small>${U[s.id] ? s.axes : '🔒 ' + s.how}</small></div>
       <div class="skp-pal"><canvas width="240" height="60"${U[s.id] ? ' data-pad' : ''}></canvas><i class="skp-dot" hidden></i></div>
     </div>`).join('') + `<div class="skp-now"><i class="skp-sw"></i><small>Your skin colour</small></div>`;
   const sw = el.querySelector('.skp-sw');
   if (opts.current) sw.style.background = opts.current;
-  for (const s of SKIN_SETS) {
+  for (const s of sets) {
     const box = el.querySelector(`[data-set="${s.id}"]`), cv = box.querySelector('canvas'), dot = box.querySelector('.skp-dot');
     const g = cv.getContext('2d'), img = g.createImageData(cv.width, cv.height);
     for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
@@ -32180,7 +32182,7 @@ class Hud {
 
   questSummary(place, safety, task, device) {
     const button = this.questButton;
-    const label = `${place} · ${safety}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : device === 'gamepad' ? ' [hold ☰]' : ' [M]'}`;
+    const label = `${place}${safety && ` · ${safety}`}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : device === 'gamepad' ? ' [hold ☰]' : ' [M]'}`;
     if (button.textContent !== label) button.textContent = label;
     button.hidden = false;
   }
@@ -51838,6 +51840,7 @@ class Build {
 
   // ---------------------------------------------------------------- build mode
   setActive(on) {
+    if (!on && this.active) this.builtAt = performance.now() / 1000;
     if (on && !this.zoneOk()) { this.toast(this.key === 'course' ? 'No building on the test course' : 'You can\'t build in this area'); return; }
     this.active = on; this.el.hidden = !on; this.cross.hidden = !on;
     document.body.classList.toggle('building', on);
@@ -51972,7 +51975,8 @@ class Build {
     if (this.active || !this.world || (this.ready && !this.ready())) this.look = null;
     else if (this.demo) this.look = this.demo.q;
     else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.inHand(pos); }
-    const look = this.look, g = this.glyph('talk');
+    // L226 (Tim): the line stood in your own house all the time. It shows for a minute after you were building; later a tap on the key still says it
+    const look = now - (this.builtAt ?? -1e9) < 60 ? this.look : null, g = this.glyph('talk');
     const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
       : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : this.second ? 'Hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
     this.prompt.hidden = !ptxt;
@@ -53483,7 +53487,7 @@ __M["app/ui/menu.js"] = (() => {
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { buildGuide } = __M["app/game/build.js"];
 /** F147: the rules for fights between players (levelNotices in the main script has them) */
-const fightHelp = (ctx) => `<div class="group"><h4>Fights between players</h4><p class="note">${(ctx.fightRules ? ctx.fightRules() : []).map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>`;
+const fightHelp = (ctx) => { const L = ctx.fightRules ? ctx.fightRules() : []; return L.length ? `<div class="group"><h4>Fights between players</h4><p class="note">${L.map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>` : ''; };
 const { MOVE } = __M["app/sim/config.js"];
 const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, Input } = __M["app/input/input.js"];
 // L59: Settings › Controls on a phone: what you tap instead of the keys
@@ -54000,7 +54004,7 @@ class Menu {
     }
     // skin colour from the palettes you've unlocked (ui/skin-palette.js)
     if (this.tab === 'skin' && this.ctx.skin) {
-      parts = [{ html: '<div class="group"><h4>Skin colour</h4><div id="skin-pal"></div><p class="note">The realistic tones are always yours. Ice, Fire and Wilderness colours unlock by finishing their quests.</p></div>', bind: () => this.ctx.skin.mount(this.d.getElementById('skin-pal')) }];
+      parts = [{ html: '<div class="group"><h4>Skin colour</h4><div id="skin-pal"></div><p class="note">Click or drag on the palette.</p></div>', bind: () => this.ctx.skin.mount(this.d.getElementById('skin-pal')) }];
     }
     if (this.tab === 'help') {
       const dev = input.device === 'gamepad' ? 'gamepad' : 'keyboard';
@@ -63469,13 +63473,14 @@ npcs.takeFromBag = (id, k) => {
   inv.changed(); return true;
 };
 npcs.onSell = () => sfx.playCoins && sfx.playCoins(1);
+const lacksSupplies = () => !voyageQuest.completed && (voyageQuest.rats < 3 || voyageMeat() < 5);
 npcs.topicVisible = (npc, k) => {
   if (!atTheHelm(npc)) return true;
   const outbound = starterShore(ctrl.pos.z);
-  if (k.route === 'hunt') return outbound;
+  if (k.route === 'hunt') return outbound && !lacksSupplies();      // L226: until then he says the same to both
   if (k.route === 'home') return !outbound;
   if (k.route === 'mainland') return outbound && readyToLeave();   // v0.7.306 (Tim): only on the small island, only from level 10
-  if (k.topic === 'supplies') return outbound && !voyageQuest.completed;
+  if (k.topic === 'supplies') return outbound && lacksSupplies();
   return true;
 };
 npcs.greeting = (npc) => {
@@ -66494,7 +66499,7 @@ function dropPack(sure) {
   if (health.dead) return null;
   const inside = L.bag.map((id, i) => ({ id, n: inv.slotCount(i) })).filter((e) => itemById(e.id) && e.n > 0);
   const things = inside.length;
-  if (inside.length && !sure) return { ask: `Drop your ${pk.name} with ${things === 1 ? 'the 1 thing' : 'all ' + things + ' things'} in it? It stays on the ground for ${PACK_DAYS} game days, and anyone can pick it up.` };
+  if (inside.length && !sure) return { ask: `Drop your ${pk.name} with ${things === 1 ? 'the 1 thing' : 'all ' + things + ' things'} in it? It stays on the ground for ${PACK_DAYS} game days${ONLINE || net.on ? ', and anyone can pick it up' : ''}.` };
   const P = ctrl.pos;
   let x = P.x + 1.1 * Math.sin(ctrl.facing), z = P.z + 1.1 * Math.cos(ctrl.facing), y = world.surfaceAt(x, z, P.y + 1).h;
   if (!Number.isFinite(y) || Math.abs(P.y - y) > 1.2 || carry._blocked(x, z, y)) { x = P.x; z = P.z; y = P.y; }   // no room ahead: at your feet
@@ -66906,10 +66911,10 @@ function updateSupply(dt) {
       L = { d, crate: makeSupplyCrate(d.tier), beam: makeBeam(SUPPLY.tiers[d.tier].color, 320, d.tier > 0) };
       L.crate.rotation.y = d.yaw; scene.add(L.crate); scene.add(L.beam); sup.live.set(d.id, L);
       // it's just started falling: tell whoever is on this map where to look
-      if (!c.landed && (now - d.t) < 8000 && !sup.told.has(d.id)) {
+      if (!c.landed && (now - d.t) < 8000 && !sup.told.has(d.id) && inv.level >= SUPPLY.tiers[d.tier].level) {   // L226 (Tim): only who can open it
         sup.told.add(d.id);
         const T = SUPPLY.tiers[d.tier], dx = d.x - ctrl.pos.x, dz = d.z - ctrl.pos.z;
-        hud.toast(`A ${T.name.toLowerCase()} supply drop is falling ${Math.round(Math.hypot(dx, dz))} m to the ${compass(dx, dz)}. Follow the ${T.name.toLowerCase()} beam of light! It stays ${SUPPLY.stay / 60e3} minutes.` + (inv.level < T.level ? ` (You need level ${T.level} to open it.)` : ''), 4.5);
+        hud.toast(`A ${T.name.toLowerCase()} supply drop is falling ${Math.round(Math.hypot(dx, dz))} m to the ${compass(dx, dz)}. Follow the ${T.name.toLowerCase()} beam of light! It stays ${SUPPLY.stay / 60e3} minutes.`, 4.5);
       }
     }
     const T = SUPPLY.tiers[d.tier];
@@ -67910,7 +67915,7 @@ function onPlayerDeath(by, what) {
     lines.push(`Lost ${pen.exp || 'no'} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
     // (counted as when you wake up: the backpack, and the things in it)
     const n = lost.length - (lostPack && lostPack.pack ? 1 : 0), what = [lost.length > n && 'your backpack', n && `${n} thing${n > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
-    lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${what}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away (anyone can loot it).` : 'You kept your belongings.');
+    lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${what}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away${ONLINE || net.on ? ' (anyone can loot it)' : ''}.` : 'You kept your belongings.');
   }
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
@@ -74444,7 +74449,7 @@ function wokeUp(m) {
 }
 // ---- menu: Log out, and the developer tools
 menu.ctx.onLogout = () => logOut();
-menu.ctx.fightRules = () => (ONLINE && net && net.pvpOff ? [['Player vs player', 'Players can\'t fight each other on this server.'], ...FIGHT_RULES.slice(-1)] : FIGHT_RULES);
+menu.ctx.fightRules = () => (!ONLINE && !net.on ? [] : ONLINE && net && net.pvpOff ? [['Player vs player', 'Players can\'t fight each other on this server.'], ...FIGHT_RULES.slice(-1)] : FIGHT_RULES);
 menu.ctx.sleepDevNote = () => `Stamina ${hm(stamina().m)} of 42:00 (x${staminaMul()} experience). Here: ${sleepSpot().safe ? 'safe' : 'wilderness'}${nearBed() ? ', by a bed' : ''}. Sleeping bodies kept by this game: ${sleepers.list.length}.`;
 menu.ctx.sleepDev = () => [
   ['l-st-full', 'Stamina: full (42:00, 2x)', () => { stamina().m = STAM.max; inv.save(); stamBar(); }],
@@ -76659,7 +76664,7 @@ function updateCalm() {
   calmZones();
   const q = calm.list.length ? calmAt(ctrl.pos.x, ctrl.pos.z) : null;
   if (q !== calm.cur) {
-    if (q) hud.toast(`${q.name[0].toUpperCase() + q.name.slice(1)}: no wild creatures here. Players can still fight, except inside the houses.`, 2.6);
+    if (q) hud.toast(`${q.name[0].toUpperCase() + q.name.slice(1)}: no wild creatures here.${ONLINE || net.on ? ' Players can still fight, except inside the houses.' : ''}`, 2.6);
     else if (calm.cur) hud.toast('Wild creatures live from here on.', 1.4);
     calm.cur = q;
   }
@@ -77139,7 +77144,7 @@ let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {
   if (hud.started) {
     const place = areaKey === 'island' ? (starterShore(ctrl.pos.z) ? 'Home Island' : 'Hunting Island') : areaKey === 'rookgaard' ? 'Mainland' : AREAS[areaKey].name;
-    const safety = areaKey === 'island' ? 'No PvP' : safeFromPlayers(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
+    const safety = !ONLINE && !net.on ? '' : areaKey === 'island' ? 'No PvP' : safeFromPlayers(areaKey, ctrl.pos) ? 'Protection zone' : !pvpLocked() ? 'PvP' :
       ONLINE && !sleepSpot().safe ? 'No PvP, but unsafe to log out' : 'No PvP';   // v0.7.411: the body you leave behind can be killed there (sleepers.mjs)
     // v0.7.409: on the Mainland there is no way back to the captain's supplies: the home quest shows instead
     if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = mainlandStep(); if (!tride) homeTask += stepWay(homeTask); /* F226: on the turtle's back it sent you back to the pier */ }
