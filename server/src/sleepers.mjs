@@ -245,9 +245,12 @@ function wakeUp(ctx, session) {
   else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
   if (f?.told) sayJoined(ctx, session, f.told);
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
-  if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
+  if (got >= 1) tell(session, `You slept ${awayWords(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`, 'note');
   sendStats(ctx, session);
 }
+
+/** how long you were away: from two days on nobody counts in hours (the page says it the same way) */
+const awayWords = (min) => (min >= 2880 ? `${Math.round(min / 1440)} days` : words(min));
 
 /** bodies whose character was deleted, and those nobody came back for */
 function clearOld(ctx) {
