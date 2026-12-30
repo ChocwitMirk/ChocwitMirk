@@ -666,3 +666,20 @@ test('L159: asked for twice in the same moment, with orders about things behind 
   ctx.db.characters.saveMany = saveMany; ctx.log.error = error;
   assert.deepEqual(all(), before); assert.equal(c.vocation, 'knight'); assert.equal(inv.current, 'knight');
 });
+
+test('the first two people a newcomer meets know the shops, and nobody is silent at a word they don\'t know', (t) => {   // L250
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'lootalulu');
+  const says = (npc, word) => { const p = at.get(npc); a.area = 'lootalulu'; a.pos = { x: p.x + 1, y: p.y, z: p.z }; a.talk = null; a.to(npc, 'hi'); return a.to(npc, word); };
+  for (const word of ['shops', 'where is the bank?', 'temple', 'potions', 'food', 'heal']) {
+    assert.match(says('Registrar Quill', word), /within 20 metres of my desk/, word);
+    if (word !== 'food') assert.match(says('Harbourmaster Tobias', word), /The nearest are in the dwarven city/, word);
+  }
+  const desk = at.get('Registrar Quill'), text = says('Registrar Quill', 'shops'), sells = (npc, kind) => NPCS[npc].shopList.some((r) => kind(itemById(r.item)));
+  for (const who of ['Durgan Ironbeard', 'Farmer John', 'Emberly Cinderwick', 'Barnaby Brassbuckle']) {
+    assert.ok(text.includes(who)); const p = at.get(who); assert.ok(Math.hypot(p.x - desk.x, p.z - desk.z) <= 20, `${who} ${Math.hypot(p.x - desk.x, p.z - desk.z)}`);
+  }
+  const [, x, , z] = game['app/game/zones.js'].TEMPLES.lootalulu.find(([, X, , Z]) => Math.hypot(X - desk.x, Z - desk.z) < 40); assert.ok(Math.hypot(x - desk.x, z - desk.z) <= 20, 'the temple');
+  assert.ok(sells('Farmer John', (it) => it.kind === 'food') && sells('Durgan Ironbeard', (it) => it.slot === 'weapon') && sells('Durgan Ironbeard', (it) => it.slot === 'body') && NPCS['Durgan Ironbeard'].sellList.length);
+  assert.doesNotMatch(says('Registrar Quill', 'island'), /my desk/, 'land and the quest are as before'); assert.match(says('Harbourmaster Tobias', 'city'), /350 metres north/);
+  assert.match(says('Emberly Cinderwick', 'dragons'), /^I can't help you with that/); assert.match(says('Farmer John', 'xyzzy'), /^I can't help you with that/);
+});
