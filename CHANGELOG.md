@@ -1,4 +1,4 @@
-## 2026-12-30 16:17 ET · Claude · GCA V1 v1.0.276: paintball without cops or strangers, and a way home
+## 2026-12-30 16:30 ET · Claude · GCA V1 v1.0.276: paintball without cops or strangers, and a way home
 - **No police at Paintball Park.** Your stars are cleared when the bus leaves and the police stay off until you are back in town. Before, a cop in the street right under the course could arrest you there, and the match then pulled you out of your cell and kept you on the course.
 - **Only the two teams on the course.** Ghouls and stray dogs could come up on it. They and the people in the street now stay away while you are there.
 - **You can leave.** A bus stop by your own base, and "Leave paintball" in the menu. Going to the home screen or starting another match also puts you back in town, with the gun you had before.
@@ -6,7 +6,15 @@
 - The post of the paintball sign no longer runs through its writing.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: arriving with 3 stars, winning, losing, both ways of leaving, the home screen, dying, starting Team Deathmatch from the course; also together with v1.0.275. Not tested: a phone, a controller, online.
-- Rollback revision: `6f2235cf`. Branch `claude/gca-v1.0.276`.
+- Rollback revision: `219eba5f`. Branch `claude/gca-v1.0.276`.
+
+## 2026-12-30 16:13 ET · Claude · GCA V1 v1.0.275: matches start from jail too
+- **Battle Royale stuck on its title screen:** this happened when you pressed Play while your character was in jail. The game refused the match, but the message was hidden behind the title screen. It was the same for every match mode.
+- **Now** the match starts. Jail waits while you play, and you are back in your cell afterwards with the time you had left. Guns the police took still work for you inside a match.
+- **If a match can't start** because of an error, you go back to the home screen with a message. While the city is still loading, the title screen says so.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: Battle Royale from jail and back, Slayer from jail and back, Battle Royale normally and after a Nuketown match, a planted error. Not tested: online, by hand, a phone or a controller.
+- Rollback revision: `6f2235cf`. Branch `claude/gca-v1.0.275`.
 
 ## 2026-12-30 10:41 ET · Claude · It's Just a Dream: a nurse you can almost see through
 - **The night nurse** is very slightly see-through.
