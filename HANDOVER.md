@@ -31,6 +31,8 @@ CM's server is open to friends since December 25.
 A build of v0.7.561 was asked for on December 30 and handed over, with a file that installs it. Whether it is installed says "What runs where" in TASKS.md. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
 `L225.md` and `L259.md`). Windows itself and the real tunnel were not part of that. The day is written down step by step in [server/UPDATE-DAY.md](server/UPDATE-DAY.md).
 
+**Asked by CM on December 30, nothing begun:** a version for Steam. Tim's answer: wrap the page as it is in a Windows app (Electron, with steamworks.js for what Steam offers), opening CM's server, while browser players can still join. After that, logging in with Steam. A first Windows app to try was offered, and CM hasn't said yes to it. Rebuilding in Unreal would mean starting over.
+
 **The jobs are frozen.** "Right now" on top of [TASKS.md](TASKS.md) says where each helper stands, what is still under way, and what was planned but never started. Nobody has been given anything new since December 30, 10:13 AM.
 Give the jobs out again, or drop them, as you like.
 
@@ -44,10 +46,10 @@ Give the jobs out again, or drop them, as you like.
 
 **What I would do next, in this order:**
 
-1. Finish what is under way: "Right now" in TASKS.md names it.
+1. Read, test and release [#1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534) (L266: the Low setting is offered sooner on slow computers, and the frame limit does what it says). It is the only Looting Legends work handed in and not yet live. 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged: all five can be closed.
 2. Get answers to the first five of CM's questions.
 3. Let real people play. Nearly everything of the last days was tried by scripts and pretend phones. Nobody has yet tried a real phone or iPad, Safari on a Mac, a real controller, a real graphics card, or listened to the sound since v0.7.551.
-4. Update CM's server, once that is wanted.
+4. Install the finished build on CM's server, if "What runs where" doesn't say yet that it is done. Both files lie on that PC, beside the server's folder. A double-click on the install file does it.
 5. Send the friends [What is new since Christmas](server/handoff/whats-new-since-christmas.md). It is a draft and was sent to nobody. If CM's server has been updated by then, its line about v0.7.513 has to go.
 6. Tell CM what has to be changed in the original maps, or the next export brings old traps back: two rocks and 40 heights (`server/handoff/L211.md`, `L214.md`, `L239.md`).
 
