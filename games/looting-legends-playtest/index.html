@@ -200,6 +200,8 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .row > span { color: #3a2614; font: 600 14px Georgia, serif; }
 #menu .row { grid-template-columns: minmax(0, 1fr) minmax(150px, 300px) 64px; }
 #menu .row.check { grid-template-columns: minmax(0, 1fr) 52px; }
+/* L235: on an upright phone the slider lay over its own name ("Music", "Footsteps"): there the name stands above it */
+@media (max-width: 620px) { #menu .row:not(.check) { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 2px; } #menu .row:not(.check) > span, #menu .row > select { grid-column: 1 / -1; } #menu .row > select { min-width: 0; width: 100%; justify-self: stretch; } }
 #menu .row output { min-width: 46px; justify-self: end; padding: 3px 8px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; font: 700 12.5px var(--f-mono); text-align: center; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
 :is(#menu, #npc-chat) input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
 :is(#menu, #npc-chat) input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
@@ -12880,10 +12882,21 @@ class Sfx {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this._limit());
       this.load();
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});   // (an iPhone says 'interrupted' after a phone call)
+  }
+  // L235: in a big fight the sounds together went far over what a speaker can play, and crackled. Only what is louder than -2 dB is held
+  // down; everything else stays as it was (a compressor makes all of it louder by itself, `even` takes that back)
+  _limit() {
+    const C = this.ctx;
+    if (!C.createDynamicsCompressor) return C.destination;
+    const hold = C.createDynamicsCompressor(), even = C.createGain(), over = -2, ratio = 20;
+    hold.threshold.value = over; hold.knee.value = 0; hold.ratio.value = ratio; hold.attack.value = 0.001; hold.release.value = 0.12;
+    even.gain.value = 10 ** (over * (1 - 1 / ratio) * 0.6 / 20);
+    hold.connect(even); even.connect(C.destination);
+    return hold;
   }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
   load() {
@@ -12972,6 +12985,7 @@ class Sfx {
       src.start(start);
       src.stop(start + duration);
     } else src.start(start, opts.from || 0);   // v0.7.225: from: skip the silence a clip starts with
+    return g;
   }
   // ---- NPC voice lines (assets/voice/<key>.mp3): loaded the first time they're needed, one at a time per speaker
   setVoiceVolume(v) { this.voiceVolume = v; if (this.voiceBus) this.voiceBus.gain.value = v; }
@@ -54007,7 +54021,7 @@ class Menu {
     if (this.tab === 'controls') {
       parts = [
         this.group('Sound', [
-          this.slider('s-sfx', 'Spell and rune sounds', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
+          this.slider('s-sfx', 'Sound effects (blows, spells, coins, notices)', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
           this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
@@ -62527,13 +62541,19 @@ function skillAdvanced(msg, secs = 2, sound = 'skill_up') {
   hud.toast(msg, secs);
 }
 // v0.7.281 (L): a skill point for every 10th level of the character, magic level or any skill
-inv.onSkillPoint = (n, what) => setTimeout(() => skillAdvanced(`You reached ${what} and earned ${n > 1 ? n + ' ability points' : 'an ability point'}! Open the Ability Tree to spend it.`, 3.4), 2200);
+// (L235: without a sound, the level or the skill has just had its own)
+inv.onSkillPoint = (n, what) => setTimeout(() => hud.toast(`You reached ${what} and earned ${n > 1 ? n + ' ability points' : 'an ability point'}! Open the Ability Tree to spend it.`, 3.4), 2200);
+let levelTune = null;
 inv.onLevelUp = (level, previous) => {
   syncKit(); magic.mana = magic.max; health.hp = health.max;
   const milestone = Math.floor(level / 10) > Math.floor(previous / 10);
   // v0.7.99 (owner's clip, with effects); the old synthesized jingle if it hasn't loaded
   // F227: a reward that makes you go up a level: first the quest's tune, then the level's. They played on top of each other
-  if (sfx.buf.level_up) setTimeout(() => sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true, delay: questTuneLeft() }), 100); else sfx.synth('levelUp', { vol: 0.29, milestone });
+  // L235: the tune is 8 seconds long. Two levels in a row played it on top of itself, now the first one fades away
+  if (sfx.buf.level_up) setTimeout(() => {
+    if (levelTune) { const now = sfx.ctx.currentTime; levelTune.gain.setValueAtTime(levelTune.gain.value, now); levelTune.gain.linearRampToValueAtTime(0, now + 0.3); }
+    levelTune = sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true, delay: questTuneLeft() });
+  }, 100); else sfx.synth('levelUp', { vol: 0.29, milestone });
   spellFx.celebrateLevel(overPos(1.25), milestone);
   spellFx.text(overPos(2.55), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
@@ -65954,7 +65974,7 @@ function craftItem(r) {
   craftPay(r.cost);
   inv.give(r.id, r.n || 1);
   spellFx.text(overPos(2.1), '+' + (r.n || 1) + ' ' + it.name, '#ffd27a', { h: 0.16 });
-  try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+  itemSound();
   return null;
 }
 function upgradeInfo(slot) {
@@ -67152,7 +67172,7 @@ function openSupply(L) {
   supplyOpened.mark(d.id);
   if (net && net.on) net.packOp({ op: 'supply', id: d.id });
   spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2);
-  sfx.play('item_received');
+  itemSound();
   dropSupplyMesh(L); sup.live.delete(d.id);
   hud.toast(`${T.name} supply drop: ${got.join(', ')}.` + (spilled ? ` Your backpack is full: ${spilled === 1 ? 'one thing is' : spilled + ' things are'} on the ground.` : ''), 4);
 }
@@ -70620,7 +70640,7 @@ if (ONLINE) {
       const m = made, name = m && itemById(m.id).name;
       if (m && m.lv == null && inv.L.bag.includes(m.id) && inv.count(m.id) > m.n) {
         made = null; spellFx.text(overPos(2.1), '+1 ' + name, '#ffd27a', { h: 0.16 });
-        try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+        itemSound();
       } else if (m && m.lv != null && levels(m.id) > m.lv) {
         made = null; spellFx.heal(overPos(0), { color: 0xffc94a }); spellFx.text(overPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
       }
@@ -70737,7 +70757,7 @@ if (ONLINE) {
     const { x, y, z } = c.position;
     net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(x, y + 0.4, z), 'fire', 30, 1.2); sfx.play('utility'); });
   };
-  openSupply = ({ d }) => net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2); sfx.play('item_received'); });
+  openSupply = ({ d }) => net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2); itemSound(); });
 
   const soon = (fn) => () => setTimeout(fn, 300);        // the items come just after the words (`invset`)
   const sparkle = (c, color) => { spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color }); itemSound(); };

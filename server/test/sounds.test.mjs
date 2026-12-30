@@ -85,3 +85,40 @@ test('online Grizzly Adams speaks: his line comes with the names of the clips, a
   assert.deepEqual(say(['grizzly_ten', 'grizzly_rats']), ['grizzly_ten', 'grizzly_rats']);
   for (const bad of [undefined, 'grizzly_ten', ['../../x'], [{}]]) assert.ok(!say(bad), JSON.stringify(bad));
 });
+
+// L235
+test('getting an item sounds the same everywhere, crafted or from a supply drop too', () => {
+  assert.deepEqual(page.match(/sfx\.play\('item_received'.*?\)/g), ["sfx.play('item_received', { vol: 0.6, exact: true })"]);
+});
+
+/** the page's own answer to a new level, with a clock that runs its timers at once */
+function levels() {
+  const at = page.indexOf('// (L235: without a sound'), code = page.slice(at, page.indexOf('  spellFx.celebrateLevel(', at)) + '};';
+  const inv = {}, heard = [], said = [], sfx = { ctx: { currentTime: 5 }, buf: { level_up: {}, skill_up: {} }, play: (name) => {
+    const tune = { name, ramps: [], gain: { value: 0.7, setValueAtTime() {}, linearRampToValueAtTime: (...a) => tune.ramps.push(a) } }; heard.push(tune); return tune; } };
+  new Function('inv', 'sfx', 'hud', 'setTimeout', 'syncKit', 'magic', 'health', 'questTuneLeft', 'skillAdvanced', code)(
+    inv, sfx, { toast: (t) => said.push(t) }, (f) => f(), () => {}, {}, {}, () => 0, () => sfx.play('skill_up'));
+  return { inv, heard, said };
+}
+test('an ability point is told without a second sound: the level or skill it came with had one', () => {
+  const { inv, heard, said } = levels();
+  inv.onSkillPoint(1, 'level 10');
+  assert.match(said[0], /^You reached level 10 and earned an ability point!/); assert.equal(heard.length, 0);
+});
+test('two levels in a row: the first tune fades away when the second starts', () => {
+  const { inv, heard } = levels();
+  inv.onLevelUp(2, 1); assert.equal(heard[0].ramps.length, 0);
+  inv.onLevelUp(3, 2); assert.equal(heard.length, 2); assert.deepEqual(heard[0].ramps, [[0, 5.3]]); assert.equal(heard[1].ramps.length, 0);
+});
+
+test('all sounds together go through one limit, which leaves the quiet ones as loud as they were', () => {
+  const { Sfx } = modules['app/view/sfx.js'], node = (o) => Object.assign(o, { connect(to) { this.to = to; } }), p = () => ({ value: 0 });
+  const C = { destination: {}, createGain: () => node({ gain: p() }), createDynamicsCompressor: () => node({ threshold: p(), knee: p(), ratio: p(), attack: p(), release: p() }) };
+  const hold = Sfx.prototype._limit.call({ ctx: C });
+  assert.equal(hold.to.to, C.destination);
+  // the Web Audio standard: a compressor with a hard knee makes everything louder by (what it takes from a full sound) ^ -0.6
+  const full = 10 ** (hold.threshold.value * (1 - 1 / hold.ratio.value) / 20);
+  assert.ok(Math.abs(hold.to.gain.value * full ** -0.6 - 1) < 1e-9, 'evened out');
+  assert.equal(Sfx.prototype._limit.call({ ctx: { destination: 7 } }), 7, 'a browser without one plays as before');
+  assert.match(page, /this\.master\.connect\(this\._limit\(\)\)/);
+});
