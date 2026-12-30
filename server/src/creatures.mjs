@@ -352,7 +352,7 @@ export function createAreaCreatures(ctx, areaKey) {
       return s && !s.fallback && !near.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 12) ? { x: s.x, z: s.z, y: null } : null;
     }
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
-    for (let i = 0; i < (slot.from.feet ? 4 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear
+    for (let i = 0; i < (slot.from.feet ? 12 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear (L215: with 4, one fresh start in 200 left one bear in a small cave)
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
       const s = findStandSpot(world, x, z, { area: areaKey, ...floorSpot(slot.from) });
       if (!s.fallback && overboard(world, slot, s)) continue;

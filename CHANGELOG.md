@@ -1,3 +1,43 @@
+## 2026-12-29 19:41 ET · Tim · Looting Legends v0.7.543, server 0.0.234: rocks have walls that fit them
+By Levi's Claude and Tim.
+- **Rocks:** you can walk right up to most of them now, the wide invisible walls beside leaning rocks are gone on every island. Ground where such a wall stopped you with no rock near: Home Island 38% to 21%, Lootalulu 35% to 18%, Kyra 36% to 20%, Settler's Isle 22% to 3%. Everybody and everything is still in reach (L214, [1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
+- **Friends who start together (online):** everybody has the six fiber plants of the Home Island to themselves, like the chests, so that all can sew a first shirt. Before, four friends shared 14 fiber and nobody got one. And they stand beside each other at the start and off the captain's boat, not inside each other (L216, [1458](https://github.com/ChocwitMirk/ChocwitMirk/pull/1458)).
+- **Lootalulu's two small bear caves (online)** always have all their bears. Before, about one fresh start in ten left one out (L215, Tim).
+- Report: level 35 to 45 alone as a Ranger and as a Sorcerer, with a question for CM, number 34 in `TASKS.md` (L212, [1453](https://github.com/ChocwitMirk/ChocwitMirk/pull/1453)).
+- **For whoever keeps the original maps:** two rocks moved, one on the Home Island and one on Lootalulu, see `server/handoff/L214.md`.
+- Known: on the Home Island there are more gaps between rocks one can drop into. The game lifts you out after some seconds, at one spot it can take over a minute.
+- Checked: 1470 of 1470 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `ca510297`. Branch `claude/looting-legends-v0.7.543`.
+
+## 2026-12-29 17:22 ET · Tim · Looting Legends v0.7.542, server 0.0.233: whom your healing reaches, and no trap on the Home Island
+By Levi's Claude, put together by Tim.
+- **The gap between the big rocks on the Home Island** is a trap no more: one rock lies 2 metres farther off. Whoever saved in there can walk out (L211, [1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)).
+- **A Druid with Mass Healing** sees a small green cross in the party list on every friend the spell reaches right now (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- **"Leave the party" and "Remove"** ask once before they act (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- **For whoever keeps the original map:** the same rock has to be moved in `Map\Tutorial_Island.cmworld`, or the next copy brings the gap back. Which one, see `server/handoff/L211.md`.
+- Checked: 1464 of 1465 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. The one that failed ("the caves of Lootalulu are full") is chance and not new: about 1 of 200 fresh starts puts one bear into a small cave instead of two or three, in v0.7.541 (3 of 830) as in this version (5 of 801).
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `c39bb596`. Branch `claude/looting-legends-v0.7.542`.
+
+## 2026-12-29 16:38 ET · Tim · Looting Legends v0.7.541, server 0.0.232: nobody stays stuck between rocks
+By Levi's Claude, put together by Tim.
+- **Caught between rocks or in a narrow pit:** after a few seconds of trying you climb out to the nearest open ground, in single player and online. Only where there is really no other way out, and never through doors, houses or what players build (L208, [1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
+- About 500,000 scripted walkers tried walls, roofs, cliffs, shores, caves and ladders of the islands in play: nobody fell out of the world or walked through a wall. The script is `server/tools/edges.mjs`.
+- Known: one wider gap on the Home Island can still take longer than half a minute.
+- Checked: 1461 of 1461 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `97fa4e2e`. Branch `claude/looting-legends-v0.7.541`.
+
+## 2026-12-29 15:29 ET · Tim · Looting Legends v0.7.540, server 0.0.231: thumbs no longer buy by mistake
+By Levi's Claude, put together by Tim. For phones and tablets, the mouse works as before.
+- **A tap on a button that has just appeared under your thumb no longer counts:** a double tap on "Shop" or on a potion's name bought something, and "Invite" could turn into "Leave the party" just before the tap (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- **Small screens:** long names no longer run under "Sell 1", and the line you type in stays in the window above the keyboard (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- Reports: a party evening with a Druid who only heals, with a question for CM, number 33 in `TASKS.md` (L206, [1443](https://github.com/ChocwitMirk/ChocwitMirk/pull/1443)); a correction about the Hornwings ([1304](https://github.com/ChocwitMirk/ChocwitMirk/pull/1304)).
+- Checked: 1455 of 1455 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `062c139a`. Branch `claude/looting-legends-v0.7.540`.
+
 ## 2026-12-29 14:45 ET · Tim · Looting Legends v0.7.539, server 0.0.230: no more falling for ever
 By Levi's Claude, put together by Tim.
 - **Falling out of the world** on Lootalulu or Settler's Isle put you back inside the hill, and you fell again and again, in single player too. Now you come back where the island begins (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).

@@ -3,6 +3,27 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.234 (2026-12-29)
+
+- `plants.mjs`: the fiber plants of the Home Island are each player's own. `players.mjs`: friends arrive beside each other ([1458](https://github.com/ChocwitMirk/ChocwitMirk/pull/1458)), and whoever saved on the old wall of a rock comes back on the nearest clear ground ([1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
+- `creatures.mjs`: more tries for a place by the stairs of a cave (L215).
+- With game v0.7.543. The page and the server have to go out together.
+
+## 0.0.233 (2026-12-29)
+
+- No change to the server's own code. One rock of the Home Island moved ([1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)), the party list and window ([1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- With game v0.7.542. The page and the server have to go out together.
+
+## 0.0.232 (2026-12-29)
+
+- `players.mjs` allows the climb out of a pit, after working out with the page's own functions that it is one and where the way out ends ([1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
+- With game v0.7.541. The page and the server have to go out together.
+
+## 0.0.231 (2026-12-29)
+
+- No change to the server's own code. The page: taps on shops, party and bank ([1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- With game v0.7.540.
+
 ## 0.0.230 (2026-12-29)
 
 - The hand is emptied when the last small stones leave the shared backpack ([1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)). New tests for the way there and back ([1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
