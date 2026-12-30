@@ -19264,7 +19264,7 @@ class ServerNet extends Net {
         }
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
-        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
+        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)), true);   // L40: long enough to read
         if (asked && (asked.always || m.kind !== 'warn')) asked.done(text, m.kind);
         break;
       }
@@ -32195,6 +32195,17 @@ class Hud {
   }
   setLocked(locked) { this.locked = locked; }   // update() shows or hides the line about clicking
   showDebug(on) { this.el.debug.hidden = !on; }
+  /** L219: what happened while you were away, said once you can see the place. The title screen swallowed "While you slept, Hugo killed you", and the rest you got passed by behind "Getting Kyra ready" */
+  toastIn(msg, secs) {
+    if (!this.waiting?.length && (!this.seeing || this.seeing())) { this.toast(msg, secs); return; }
+    const L = (this.waiting ||= []); L.push([msg, secs, performance.now()]); if (L.length > 3) L.shift();
+    let sure = 0;   // the first picture may still be on its way
+    this.waitT ||= setInterval(() => {
+      sure = this.seeing() ? sure + 1 : 0; if (sure < 3) return;
+      clearInterval(this.waitT); this.waitT = 0;
+      for (const [m, t, at] of L.splice(0)) if (performance.now() - at < 3e5) this.toast(m, t);
+    }, 250);
+  }
   toast(msg, secs = 2) {
     if (window.__homeOpen && document.getElementById('menu')?.hidden !== false) return;   // L66: the game's messages lay over the title screen and the log in form
     if (document.hidden || this.keep && performance.now() < this.keep) { (this.missed ||= []).push(msg); if (this.missed.length > 3) this.missed.shift(); return; }   // L92: nobody sees it now, or it would wipe away what you missed
@@ -66105,12 +66116,34 @@ function townHuntWay() {
   const t = H.there; if (t && P.x > t[0] && P.x < t[1] && P.z > t[2] && P.z < t[3]) return '';
   const by = (H.by || []).find(({ from: f }) => P.x > f[0] && P.x < f[1] && P.z > f[2] && P.z < f[3]); return by ? ` · first to ${by.name}, ${wayTo(by)}` : ` · ${wayTo(H)}`;
 }
+/** L219: who comes back after a week knows neither which training yard nor which den is still to do. The nearest one left, and the way there */
+function trialWay() {
+  const t = trainState(), P = ctrl.pos, left = TRAINERS.filter((T) => !trialRoundDone(t, T[2])), far = (T) => Math.hypot(T[4][0] - P.x, T[4][1] - P.z), near = (L) => L.filter((T) => T[0] === areaKey).sort((a, b) => far(a) - far(b))[0];
+  if (!left.length) { const T = near(TRAINERS); return T ? ` · back to ${T[2]}, ${wayTo({ x: T[4][0], z: T[4][1] })}` : ' · back to any trainer'; }
+  const T = near(left.filter((q) => q[1] !== 'Svargrond')) || near(left);   // (Svargrond lies on an island of its own)
+  if (!T) return areaKey === 'lootalulu' ? ' · the rest on Kyra' : areaKey === 'newisland' ? ' · the rest on Lootalulu' : '';
+  return far(T) < 25 ? ` · ${T[1]}, here` : T[1] === 'Svargrond' ? ' · Svargrond, by the boat north-east of Venore' : ` · ${T[1]}, ${wayThere({ x: T[4][0], z: T[4][1] })}`;
+}
+/** Settler's Isle: its camps, the lighthouse, what is still to build, and who sails you there */
+function isleWay(task) {
+  const P = ctrl.pos, far = (x, z) => Math.hypot(x - P.x, z - P.z);
+  if (areaKey === 'homestead') {
+    if (/^Clear the island/.test(task)) { const c = hqCampsLeft().sort((a, b) => far(a[3], a[4]) - far(b[3], b[4]))[0]; return !c ? '' : far(c[3], c[4]) < 12 ? ` · ${c[1]}, here` : ` · ${c[1]}, ${wayTo({ x: c[3], z: c[4] })}`; }
+    if (/lighthouse/.test(task)) return far(HQ_LIGHT.x, HQ_LIGHT.z) < 8 ? '' : `, ${wayTo(HQ_LIGHT)}`;
+    if (/build and farm/.test(task)) { const [id, what, n] = hqTasksLeft()[0] || []; return id ? ` · ${what} ${hqTaskCounts()[id] || 0}/${n}` : ''; }
+    const h = npcs.list.find((n) => n.name === 'Old Hester'); return h ? `, ${wayTo(h)}` : '';
+  }
+  const by = npcs.list.find((n) => n.name === (areaKey === 'lootalulu' ? 'Harbourmaster Tobias' : 'First Mate Gully'));
+  return by && /build and farm|Old Hester/.test(task) ? `, sail with ${by.name}, ${wayThere(by)}` : '';
+}
 function stepWay(task) {
+  if (task.startsWith("Trainers' trial")) return trialWay();
+  if (/^Clear the island|old lighthouse|build and farm on your island|talk to Old Hester/.test(task)) return isleWay(task);
   if (task.startsWith('Hunt · ')) return townHuntWay();
   if (task.startsWith('Mission · ')) return preyWay(kitno.prey());
   if (/Gully's sea chart/.test(task)) return chartWay();
   const near = (f) => npcs.list.filter(f).sort((a, b) => Math.hypot(a.x - ctrl.pos.x, a.z - ctrl.pos.z) - Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z))[0];
-  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : null;
+  const who = /choose a class/.test(task) ? /^The Oracle$/ : /Quill/.test(task) ? /^Registrar Quill$/ : /ask a trainer/.test(task) ? new RegExp(`^(${TRAINERS.map((t) => t[2]).join('|')})$`) : /Next: .*Grizzly/.test(task) ? /^Grizzly Adams$/ : /Next: .*Gully(?!'s)/.test(task) ? /^First Mate Gully$/ : /Next: .*Anhur/.test(task) ? /^Anhur the Sentinel$/ : /Next: .*Kadir/.test(task) ? /^Kadir the Blade$/ : /from a banker/.test(task) ? /^(Naji|Paulie)$/ : null;
   if (!who) return '';
   // off the ship the dwarven city is the town to go to: the Quest Log's first people live there
   const pier = who.source === '^The Oracle$' && areaKey === 'lootalulu' && Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 268) < 250, home = pier && near((n) => n.name === 'Registrar Quill');
@@ -66121,7 +66154,7 @@ function stepWay(task) {
   if (by) return `, first to ${by.name}, ${wayTo(by)}`;
   if (to) return /Oracle/.test(who.source) ? ` with the Oracle${home ? ' in the dwarven city' : ''}, ${wayThere(to)}` : `, ${wayThere(to)}`;
   const ship = areaKey === 'lootalulu' && /Grizzly|Gully|Anhur/.test(who.source) && near((n) => n.name === 'Harbourmaster Tobias');
-  const back = areaKey === 'newisland' && /Kadir/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
+  const back = areaKey === 'newisland' && /Kadir|Quill/.test(who.source) && near((n) => n.name === 'First Mate Gully');   // F217: he stands by the ship to Lootalulu
   return ship ? Math.hypot(ctrl.pos.x + 88, ctrl.pos.z - 276) < 8 ? ' on Kyra, by this ship' /* F226: beside it the box sent you back to the harbourmaster */ : ` on Kyra, by ship from the harbour, ${wayThere(ship)}` : back ? ` on Lootalulu, by ship from the harbour, ${wayThere(back)}` : '';
 }
 function mainlandStep() {
@@ -69678,7 +69711,7 @@ net = new (ONLINE ? ServerNet : Net)({
   sound: heardFrom,
   onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now, dt, speed) => tickDisguise(rp, now, dt, speed),   // v0.7.241
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
-  toast: (m, t) => hud.toast(m, t),
+  toast: (m, t, wait) => (wait ? hud.toastIn(m, t) : hud.toast(m, t)),
   groundY: (x, z, y = ctrl.pos.y) => groundY(x, z, y + 1),
 });
 net.installFx(spellFx, runeFx);
@@ -74090,9 +74123,11 @@ function thawed() {
   const now = Date.now(), gone = now - (stamT.tick || now); stamT.tick = now;
   if (!ONLINE && gone > FROZEN_MS && !sleepState.on) restFor({ bed: !!nearBed() }, gone / 60000);
 }
+/** how long you were away: from two days on nobody counts in hours (sleepers.mjs says it the same way) */
+const awayWords = (min) => (min >= 2880 ? `${Math.round(min / 1440)} days` : hWords(min));
 function restFor(r, away) {
   const got = staminaRegen(away, r.bed);
-  if (got >= 1) setTimeout(() => hud.toast(`You slept ${hWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
+  if (got >= 1) setTimeout(() => hud.toastIn(`You slept ${awayWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
 }
 // what you carry: the backpack (gold is coins in it), the gear you wear. The safe pockets stay with you.
 function carriedNow() {
@@ -77240,6 +77275,7 @@ function renderFrame(dt) {
 
 // L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while
 let warm = null, warmSaid = false;
+hud.seeing = () => !window.__homeOpen && hud.started && !areaLoading && !!warm && warm.of === areaGroup && !warm.list && !(net && net.blind);
 function warmed(P) {
   if (stillAway()) { warmSaid = true; hud.loading(`Getting ${AREAS[homeArea()].name} ready…`); return false; }
   warm ||= new Warm(renderer, P);
