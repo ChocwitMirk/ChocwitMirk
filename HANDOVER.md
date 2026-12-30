@@ -25,10 +25,12 @@ CM's server is open to friends since December 25.
 
 ## Where it stood on December 27, 2026
 
+**Releases since December 29, 2:19 AM Eastern:** whatever a helper hands in as ready may be merged and put live without asking first. Every release still runs all checks before it goes out. New rules and prices still need CM's answer.
+
 **CM's newest wish, and it comes first: no new builds for CM's server for now.** CM said so on December 27. Everything goes into the code, the changelog and this board. Don't make a build, and don't ask CM
 to install one, until CM asks for it. The section "From `main` to CM's server" below is for that day.
 
-**Done:** game v0.7.526 and server 0.0.217 hold every pull request for this game that was finished on December 28, 10:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
+**Done:** game v0.7.548 and server 0.0.239 hold every pull request for this game that was finished on December 28, 10:00 PM Eastern. What came in after that: see "Right now" in TASKS.md. Half done is the draft 1249 of Levi's Claude. The jobs on the board are what is left.
 
 **On CM's server:** 0.0.204 with v0.7.513, last installed on December 27, 1:24 AM Eastern. 0.0.205 is built, checked and lies on that PC, but was never installed. What came after that (even walking of creatures online, the dragons, sewing,
 the edge of the water) reaches friends only with the next build. **The page and the server have to go there together**: friends get their page from CM's server, not from the website.
@@ -123,14 +125,14 @@ the folder, the commands, backups and the network.
    too many failed logins, run it again. "No game creature for Cat/Bat" is a known warning.
 5. Write it in "What runs where" as the newest finished build.
 
-**Install it**, on that PC, once CM has said yes to this version:
+**Install it**, on that PC, once CM has said yes to this version. The list to tick off, with messages for friends and the way back, is [server/UPDATE-DAY.md](server/UPDATE-DAY.md):
 
 1. Compare the zip's sha256, and unpack it into a new folder.
 2. Try it on a **copy** of the `data` folder first, on another port (`port` in that copy's own `server.ini`). Sign in, fight, save, and look at a house.
 3. Type `players` in the real server's window. If somebody is playing, wait.
 4. Type `shutdown`. When it has stopped, copy the whole `data` folder somewhere safe, and keep the old `.exe` and `files` too.
 5. Replace the `.exe` and the `files` folder. **Keep `server.ini` and `data`.** Start it.
-6. Look: the version it prints, the characters, a house, and the address from another computer at home. Everybody has to reload the page and sign in again.
+6. Look: the version above the login on the page (the window doesn't print it), the characters, a house, and the address from another computer at home. Everybody has to reload the page; they stay signed in.
 7. If anything is wrong: stop it, put the old `.exe`, `files` and `data` copy back, and start that.
 8. Write the version and the time in "What runs where".
 

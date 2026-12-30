@@ -96,7 +96,7 @@ export function wakeSpot(ctx, c, sailed, area, at, away = false) {
 /** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying', 'boat' (Captain Seahorse won't sail you yet) */
 export function checkMove(ctx, session, to, now) {
   const m = session.motion, before = m.at, why = judge(ctx, session, to, now);
-  if (!why) { waded(ctx, session, now); return null; }
+  if (!why) { waded(ctx, session, now); stayed(session, now); return null; }
   if (to.area !== session.area || why === 'zone' || !climbing(ctx, session, to, now)) return why;
   if (ctx.wallAt?.(session.area, to.x, to.y, to.z)) return why;
   Object.assign(m, { at: now, groundY: to.y, air: 0, first: false, badSince: null, budget: Math.max(3, m.budget + Math.min(1.5, (now - before) / 1000)) });
@@ -130,8 +130,19 @@ function waded(ctx, session, now) {
   if (W && (W.up || W.at - W.first >= 100)) m.bank = W;
   m.wet = { x: P.x, y: P.y, z: P.z, at: now, first: now, since: W && now - W.at < HOP && !(m.dryAt > W.at) ? W.since : now, ways: null };
 }
-/** is this a place on the way from the water up to where the page would put them? */
-const climbing = (ctx, session, to, now) => [session.motion.wet, session.motion.bank].some((f) => f && climbFrom(f, ctx, session, to, now));
+// L208: out of a pit or a gap between rocks that nobody gets out of, the page lifts you to open ground close by (PIT in app/sim/controller.js),
+// after 4 seconds on the same few metres. Whether it is such a pit, and where the way out ends, the server asks the page's own functions
+const PIT_NEAR = 3.5, PIT_STAY = 3000, PIT_ASK = 5000;   // metres; how long they must have been there; how often it looks, as that takes up to a tenth of a second
+function stayed(session, now) {
+  const m = session.motion, P = session.pos, q = m.pit;
+  if (!q || Math.hypot(P.x - q.x0, P.z - q.z0) > PIT_NEAR || Math.abs(P.y - q.y0) > PIT_NEAR + 0.5) { if (q && q.at - q.since >= PIT_STAY) m.pitWas = q; m.pit = { x0: P.x, y0: P.y, z0: P.z, since: now, x: P.x, y: P.y, z: P.z, at: now, ways: null, pit: true }; return; }
+  if (q.went && now - q.at < CLIMB_MS) return;   // on the way out, which can pass close over the ground
+  if (P.y - m.groundY > 0.05 || (P.x === q.x && P.z === q.z && Math.abs(P.y - q.y) > 0.015)) return;   // in the air, or already on the way up or down
+  if (P.x !== q.x || P.z !== q.z) { q.x = P.x; q.y = P.y; q.z = P.z; q.ways = null; }
+  q.at = now; q.went = false;
+}
+/** is this a place on the way from the water, or out of a pit, up to where the page would put them? */
+const climbing = (ctx, session, to, now) => [session.motion.wet, session.motion.bank, session.motion.pit, session.motion.pitWas].some((f) => f && (!f.pit || f.at - f.since >= PIT_STAY) && climbFrom(f, ctx, session, to, now));
 function climbFrom(f, ctx, session, to, now) {
   if (now - f.at > CLIMB_MS + lull(session, now) * 1000) return false;
   const w = ctx.world.get(session.area).world, dx = to.x - f.x, dz = to.z - f.z, far = Math.hypot(dx, dz);
@@ -143,6 +154,10 @@ function climbFrom(f, ctx, session, to, now) {
     return along > -0.05 && along < L + 0.1 && aside < 0.15 && far > back - 0.1 && to.y > Math.min(f.y, t.y) - 0.1 && to.y < Math.max(f.y, t.y) + 0.1;
   };
   body.pos = { x: f.x, y: f.y, z: f.z };
+  if (f.pit) {
+    if (!f.ways) { if (now - (session.motion.pitAsk ?? -Infinity) < PIT_ASK) return false; session.motion.pitAsk = now; const t = body.inPit(body.pos) && body.pitExit(body.pos); f.ways = t ? [t] : []; }
+    return f.ways.some(on) && (f.went = true);
+  }
   if (!f.ways) {   // looked for once for each spot in the water
     f.ways = [];
     for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2, t = body.climbOutTarget(Math.sin(a), Math.cos(a)); if (t) f.ways.push(t); }
@@ -250,7 +265,11 @@ function judge(ctx, session, to, now) {
     const way = (len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to));
     // Captain Seahorse's boat: quests.mjs may refuse it (the voyage supplies) and takes the meat when it sails
     if (way && way.boat && ctx.boatTrip && !ctx.boatTrip(session, way.boat)) return 'boat';
-    if (way) { land(); m.budget = Math.max(3, budget); return accept(); }
+    if (way) {
+      land(); m.budget = Math.max(3, budget); accept();
+      if (way.boat) { const q = roomFor(ctx, session, area, session.pos); if (q !== session.pos) place(ctx, session, q); }   // friends who sail together (L216)
+      return null;
+    }
     return why;
   }
 
@@ -394,6 +413,12 @@ export function arrival(ctx, c) {
   const h = W.heightAt(c.area, c.x, c.z, c.y), w = W.get(c.area).world, yaw = Number.isFinite(c.yaw) ? c.yaw : 0;
   if (w.inSwimZone(c.x, c.z) && h !== null) return { area: c.area, x: c.x, y: Math.max(h, c.y), z: c.z, yaw };
   const deep = w.isDeepWater(c.x, c.z, c.y) && !(w.isUnder && w.isUnder(c.x, c.z, c.y + 0.5));
+  // L214: they stood on air beside a rock, or over the sea, when the walls of rocks were wider than the rocks. The nearest clear ground, not the island's start
+  const air = h !== null && c.y - h > 0.2 && c.y - h < 30 && (deep ? c.y > (w.waterAt(c.x, c.z, c.y) ?? Infinity) + 0.2 : W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })?.rock);
+  if (air && !W.offRide(c.area, c)) {
+    const inCave = !!(w.caves?.inBox(c.x, c.z, 0.5) && w.caves.under(c.x, c.y + 0.6, c.z)), s = W.standSpot(c.area, c.x, c.z, { y: h + 0.2, keepY: inCave, inCave, maxR: 12 });
+    if (Math.hypot(s.x - c.x, s.z - c.z) <= 12.1 && s.y - c.y < 3 && s.y - h > -5 && !W.blocked(c.area, s.x, s.y, s.z, { soft: false, r: 0.15 }) && !w.isDeepWater(s.x, s.z, s.y)) return { area: c.area, ...s, yaw };
+  }
   if (h === null || deep || c.y - h < -0.6 || c.y - h > 30 || W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })) return { area: c.area, ...(W.offRide(c.area, c) || W.spawnPoint(c.area)) };
   return { area: c.area, x: c.x, y: h, z: c.z, yaw };
 }
@@ -440,7 +465,9 @@ async function enter(session, msg, ctx) {
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) { const u = inUse(s); return refuse(u.code, u.message, u.playing); }
 
-  const { area, ...at } = arrival(ctx, r.character);
+  let { area, ...at } = arrival(ctx, r.character);
+  const start = ctx.world.spawnPoint(area);
+  if (Math.hypot(at.x - start.x, at.z - start.z) < 0.05) at = roomFor(ctx, session, area, at);   // friends who begin together stood inside each other (L216)
   session.account = r.account;
   session.character = r.character;
   session.area = area;

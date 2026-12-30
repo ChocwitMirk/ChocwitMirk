@@ -14,6 +14,9 @@ export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
 export const SEE = 90, UNSEE = 100; // metres, as for players
 const NEAR = 45;                    // metres: nearer creatures are told of twice as often
 const RESPAWN_CLEAR = 20;           // a dead creature only comes back when no player is this close to its spawn (Tibia)
+const DECK_CLEAR = 12;              // on a ship, as in single player: she is 30 m long, so two friends aboard would keep the pirates away for good
+const FLOOR = 11;                    // metres up or down in a cave: another floor of it (they are 13 and more apart)
+const QUIET = 10, QUIET_AGAIN = 600; // seconds: so long it has been due before we say why nothing comes, and how soon we say it again
 const DEFAULT_RESPAWN = 90;         // seconds
 const SPOT_TRIES = 6;               // tries to find a creature a free spot before it waits for its next turn
 // The game thinks for at most 40 creatures at a time, all near you, and some of its checks compare every creature with every
@@ -349,7 +352,7 @@ export function createAreaCreatures(ctx, areaKey) {
       return s && !s.fallback && !near.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 12) ? { x: s.x, z: s.z, y: null } : null;
     }
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
-    for (let i = 0; i < (slot.from.feet ? 4 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear
+    for (let i = 0; i < (slot.from.feet ? 12 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear (L215: with 4, one fresh start in 200 left one bear in a small cave)
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
       const s = findStandSpot(world, x, z, { area: areaKey, ...floorSpot(slot.from) });
       if (!s.fallback && overboard(world, slot, s)) continue;
@@ -372,6 +375,26 @@ export function createAreaCreatures(ctx, areaKey) {
   }
   for (const s of slots) for (let i = 0; i < s.count; i++) if (!spawnOne(s)) s.due.push(ctx.tick.now / 1000 + s.respawn);
 
+  /** F219: friends in the crypt kept the graveyard above them empty. Only who is under ground with it, or up in the open with it, is near.
+   *  L194: and in a cave with several floors only who is on the same one */
+  const sameSide = (s, p) => !world.caves || (!!s.inCave === !!world.caves.under(p.x, p.y + 0.6, p.z) && !(s.inCave && Math.abs(p.y - s.y) > FLOOR));
+  const clearOf = (s) => (s.deck ? DECK_CLEAR : RESPAWN_CLEAR);
+  const keepsAway = (s, p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < clearOf(s) && sameSide(s, p.pos);
+
+  /** L194: whoever waited in an emptied place for what a quest of theirs wants waited for ever, and nothing said why. Now we do, once in a while */
+  function sayWhy(slot, now, sessions) {
+    if (!ctx.wantsKind || slot.alive.length) return;
+    const wanted = (p) => ctx.wantsKind(p, ctx.game['app/data/monsters.js'].MONSTERS[slot.kind].name);
+    for (const p of sessions) {
+      if (p.dead || !p.character || now < (p.quietTold || 0) || !keepsAway(slot, p) || !wanted(p)) continue;
+      let more = false;   // others of the kind are close by: nothing to wait for
+      for (const r of all) if (r.slot && r.kind === slot.kind && !r.dead && Math.hypot(r.x - p.pos.x, r.z - p.pos.z) < NEAR && sameSide(r.slot, p.pos)) { more = true; break; }
+      if (more) continue;
+      p.quietTold = now + QUIET_AGAIN;
+      p.send({ t: 'sys', kind: 'note', text: `New creatures stay away while somebody stands here. Go ${clearOf(slot)} metres away for a moment, and they come back.` });
+    }
+  }
+
   // Finding a free spot takes about a millisecond, so only one creature an area comes back in a tick: after a start or a big
   // fight hundreds can be due in the same instant.
   function respawn(now, sessions) {
@@ -383,7 +406,10 @@ export function createAreaCreatures(ctx, areaKey) {
       }
       for (let i = s.due.length - 1; i >= 0; i--) {
         if (tried || s.due[i] > now) continue;
-        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
+        if (!s.spread && sessions.some((p) => keepsAway(s, p))) {
+          if (now - s.due[i] > QUIET && now > (s.sayAt || 0)) { s.sayAt = now + 5; sayWhy(s, now, sessions); }
+          continue;
+        }
         tried = true;
         if (spawnOne(s, sessions.map((p) => p.pos))) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }
@@ -437,7 +463,7 @@ export function createAreaCreatures(ctx, areaKey) {
       for (const [, r] of news.slice(0, NEWS)) {
         const o = rowOf(r);
         known.set(r, { tag: r.tag, poly: r.poly ? r.polyUntil : 0, stun: r.stunUntil || 0, at: turn, again: true });
-        session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
+        session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name, level: r.asleep.level }) });
         if (r.tag) session.send(r.tag);
         if (r.poly && r.polyUntil > sim.clock) session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) });
         if (r.stunUntil > sim.clock) session.send(stunOf(r));

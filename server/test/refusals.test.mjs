@@ -32,6 +32,17 @@ test('who is out of arrows or bolts hears of the shops that sell them (H4)', () 
   for (const text of [page, combat]) assert.match(text, /You have no [^'`]*Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them\./);
 });
 
+test('before you sail, a Ranger without arrows is not sent to shops that no ship goes to yet (H13)', () => {
+  const inv = new G['app/game/inventory.js'].Inventory();
+  assert.match(inv.noAmmo('arrow'), /^You have no arrows\. Look where you shot them: most can be picked up again\. .* on the Mainland, from level 10\.$/);
+  for (const kind of ['arrow', 'bolt']) { assert.match(inv.ammoGiftText(kind), /here are 100 to start\. Most can be picked up again/); assert.doesNotMatch(inv.noAmmo(kind) + inv.ammoGiftText(kind), /Durgan|Scarlet/); }
+  inv.data.leftTutorial = true;
+  assert.equal(inv.noAmmo('arrow'), ''); assert.match(inv.ammoGiftText('bolt'), /^Crossbows now use up bolts.*Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell more\.$/);
+  const combat = fs.readFileSync(new URL('../src/combat.mjs', import.meta.url), 'utf8');
+  for (const text of [page, combat]) assert.match(text, /inv\.noAmmo\(k/);
+  assert.equal(page.match(/const LEAVE_LEVEL = (\d+)/)[1], '10');
+});
+
 test('clicks the server drops for coming too fast are answered, once in three seconds', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1e6 });
   const said = [], session = { send: (m) => said.push(m) };

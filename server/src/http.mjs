@@ -47,6 +47,23 @@ export async function packTight(plain, until = () => false, { rest = 3, piece = 
   z.end(); await done;
   return Buffer.concat(out);
 }
+/** L184: the game page in two: the page without the game's code, and the code in pieces. A page that breaks off on its way is thrown away by Firefox
+ *  and Safari, and nothing in it can load it again. So the first piece is small, and it fetches the rest itself, again if need be (__loading.code in
+ *  the page). The empty lines in front keep the line numbers in error messages as they are in index.html.
+ *  Resolves nothing for a page that doesn't know how: that one goes out whole. */
+export function splitPage(plain, base, count = 8) {
+  const open = '<script type="module">', a = plain.indexOf(open), b = a < 0 ? -1 : plain.indexOf('</script>', a);
+  if (b < 0 || !plain.includes('async code(urls, all)')) return null;
+  let lines = 0; for (let i = plain.indexOf(10); i >= 0 && i < a; i = plain.indexOf(10, i + 1)) lines++;
+  const code = Buffer.concat([Buffer.alloc(lines, 10), plain.subarray(a + open.length, b)]), pieces = [];
+  for (let at = 0, i = 1; at < code.length; i++) {
+    const cut = i >= count ? -1 : code.indexOf(10, Math.floor(code.length * i / count)), end = cut < 0 ? code.length : cut + 1;
+    if (end > at) pieces.push(code.subarray(at, end));
+    at = end;
+  }
+  const call = `<script>window.__loading.code(${JSON.stringify(pieces.map((_, i) => `${base}${i}.js`))}, ${code.length});`;
+  return { shell: Buffer.concat([plain.subarray(0, a), Buffer.from(call), plain.subarray(b)]), pieces };
+}
 /** Brotli only comes from browsers on https:// (or on this computer) */
 const readsBrotli = (req) => { const m = /(?:^|,)\s*br\s*(?:;\s*q=([\d.]+)\s*)?(?:,|$)/i.exec(req.headers['accept-encoding'] || ''); return !!m && Number(m[1] ?? 1) > 0; };
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -131,20 +148,37 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     } catch { return null; }
   };
 
-  async function readText(name) {
-    let plain = await fs.promises.readFile(name);
+  async function readPlain(name, raw) {
+    let plain = raw ?? await fs.promises.readFile(name);
     if (plain[0] === 0x1f && plain[1] === 0x8b) plain = await gunzip(plain);   // a packed map (tools/pack-map.mjs): it goes out as any other text, zipped here and then tighter
     // this is how the game page knows it was opened from a server (online mode)
     if (name === await spelled(gamePage)) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
-    return { plain, small: await gzip(plain) };
+    return plain;
   }
+  const readText = async (name) => { const plain = await readPlain(name); return { plain, small: await gzip(plain) }; };
 
-  let closed = false;
+  // L184: the page in two. PIECE is where a browser gets the code; the name in it is the page's, so it never gets half of another version
+  const PIECE = /^\/page\/([\w-]{22})\/(\d)\.js$/;
+  let two = { tag: '', data: null };
+  function halves(real, tag) {
+    if (two.tag !== tag) {
+      const mine = two = { tag, data: (async () => {   // L187: named after what was really read. A page that is being replaced at this very moment could be another one than the tag says, and browsers keep the pieces for good
+        const raw = await fs.promises.readFile(real), name = crypto.createHash('sha256').update(raw).digest('base64url').slice(0, 22), cut = splitPage(await readPlain(real, raw), `page/${name}/`);
+        return cut && { ...cut, name };
+      })() };
+      mine.data.catch(() => { if (two === mine) two = { tag: '', data: null }; });
+    }
+    return two.data;
+  }
+  /** the page without its code (piece -1) or one piece of it, ready to go out */
+  const halfOf = (real, tag, half, piece, tighter) => textOf(`${real}#${piece}`, half.name, tighter, async () => { const plain = piece < 0 ? half.shell : half.pieces[piece]; return { plain, small: await gzip(plain) }; });
+
+  let closed = false, packing = Promise.resolve();
   /** A text file from memory; packs the page tighter in the background when somebody can read that */
-  function textOf(real, tag, tighter) {
+  function textOf(real, tag, tighter, read = () => readText(real)) {
     let hit = texts.get(real);
     if (hit?.tag !== tag) {
-      hit = { tag, data: readText(real), tight: null, packing: false };
+      hit = { tag, data: read(), tight: null, packing: false };
       texts.set(real, hit);
       hit.data.catch(() => texts.delete(real));
     }
@@ -152,8 +186,10 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
       hit.packing = true;
       hit.data.then(async ({ plain, small }) => {
         if (small.length < 100_000) return;   // only worth it for the page
-        const tight = await packTight(plain, () => closed || texts.get(real) !== hit, { rest: most.packRest });
-        if (tight && tight.length < small.length) hit.tight = tight;
+        await (packing = packing.catch(() => { /* its own caller hears of it */ }).then(async () => {   // one after the other (L184: the page has several pieces)
+          const tight = await packTight(plain, () => closed || texts.get(real) !== hit, { rest: most.packRest });
+          if (tight && tight.length < small.length) hit.tight = tight;
+        }));
       }).catch(() => { /* then it goes out zipped, as before */ });
     }
     return hit;
@@ -229,7 +265,8 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
 
   async function file(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw fail(405, 'bad_request', "That address doesn't work that way.");
-    let name = resolveFile(gameDir, pathname);
+    const part = PIECE.exec(pathname);
+    let name = part ? gamePage : resolveFile(gameDir, pathname);
     const look = () => name && fs.promises.stat(name).catch(() => null);
     let stat = await look();
     // The game asks for "x.glb.wasm" before "x.glb" (some hosts only serve certain file types): save it the second trip.
@@ -238,10 +275,13 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     if (!stat?.isFile()) throw fail(404, 'bad_request', 'There is no such file.');
     const ext = path.extname(name).toLowerCase();
     const real = await spelled(name), tag = await tagOf(real, stat);
-    const etag = `"${tag}"`, zipEtag = `"${tag}-z"`, tightEtag = `"${tag}-b"`; // the packed bytes have their own names, so half of one is never joined to the other
+    const half = part || pathname === '/' ? await halves(real, tag) : null, piece = part ? Number(part[2]) : -1;   // (/index.html is still the whole page)
+    if (part && (part[1] !== half?.name || !half.pieces[piece])) throw fail(404, 'bad_request', 'There is no such file.');
+    const own = half ? half.name + (part ? '' : '-s') : tag;
+    const etag = `"${own}"`, zipEtag = `"${own}-z"`, tightEtag = `"${own}-b"`; // the packed bytes have their own names, so half of one is never joined to the other
     const headers = {
-      'Content-Type': TYPES[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', ETag: etag,
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600', 'Accept-Ranges': 'bytes',
+      'Content-Type': TYPES[part ? '.js' : ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', ETag: etag,
+      'Cache-Control': part ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=3600', 'Accept-Ranges': 'bytes',
     };
     const text = /^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext), packable = text || /^\.(glb|gltf|bin)$/.test(ext);
     if (packable) headers.Vary = 'Accept-Encoding';
@@ -260,7 +300,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     };
 
     if (text) { // from memory, packed if the browser can
-      const hit = textOf(real, tag, br), { plain, small } = await hit.data;
+      const hit = half ? halfOf(real, tag, half, piece, br) : textOf(real, tag, br), { plain, small } = await hit.data;
       if (br && hit.tight) await send(hit.tight, 'br', plain.length);
       else await send(zip ? small : plain, zip && 'gzip', plain.length);
       return;
@@ -326,7 +366,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
   let soon = null;
   if (proxied) web.once('listening', () => {
     soon = setTimeout(async () => {
-      try { const real = await spelled(gamePage), stat = await fs.promises.stat(real); textOf(real, await tagOf(real, stat), true); } catch { /* no page here */ }
+      try { const real = await spelled(gamePage), tag = await tagOf(real, await fs.promises.stat(real)), half = await halves(real, tag); if (half) half.pieces.forEach((_, i) => halfOf(real, tag, half, i, true)); else textOf(real, tag, true); } catch { /* no page here */ }
     }, most.packAfterMs);
     soon.unref();
   });

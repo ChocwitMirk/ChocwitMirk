@@ -1,0 +1,24 @@
+// Past the double doors at the far end of the long hall. Another hallway, every room locked. They shut behind you, the lights go, and there is a nurse at the end you came from.
+import { CS } from './world.js';
+const m = c => c * CS, X0 = m(21), MID = m(22), Z0 = m(18), Z1 = m(42);
+export const LAST = 42;
+export function exitHall(X, T) {
+  const { S, A, P, G, U, R } = X, { first, think } = T, L = S.exitL, Q = S.exitR, F = S.outL, E = S.outR, N = S.nurse, at = [MID, 1, Z0], far = [MID, 1, Z1], amb = S.L.amb, sun = S.sun ? S.sun.intensity : 0; let k = 0, t = 0, ajar = 0, shutK = 0, step = 0, beat = 0, leave = 0, gone = 0, seen = 0, lit = 0;
+  S.lampK = [1, 1, .85, .7]; if (N) { N.visible = false; N.position.set(MID, 0, Z0 + .7); }
+  L.onTry = Q.onTry = () => { if (!ajar) { A.play('locked', at); X.say('It\'s locked.', 2.5); return true; } if (k > 0) { A.play('locked', at); L.shake = Q.shake = .3; X.say('It won\'t open.', 2); return true; } L.speed = Q.speed = 1.0; L.want = Q.want = 1; A.clip('open', at, .9) || A.play('creak', at); return true; };
+  F.onTry = E.onTry = () => { if (k < 4) { A.play('locked', far); X.say('It\'s stuck.', 2); return true; } if (gone) return true; gone = 1; F.want = E.want = 1; F.speed = E.speed = 6; A.clip('open', far, 1); P.lock = 1; X.setMode('leave'); leave = .001; return true; };
+  const run = dt => { leave += dt; const a = Math.atan2(-(MID - P.x), -(Z1 + .5 - P.z)); P.yaw += Math.atan2(Math.sin(a - P.yaw), Math.cos(a - P.yaw)) * Math.min(1, dt * 12); P.pitch *= 1 - Math.min(1, dt * 8); if (leave > .16) { P.x += (MID - P.x) * Math.min(1, dt * 7); P.z = Math.min(Z1 + .25, P.z + 3 * dt); } if (leave > .3) G.blackTo = 1; if (P.z > Z1 - .12 || leave > 1.1) { leave = 0; G.black = G.blackTo = 1; A.hush?.(5); if (N) N.visible = false; S.move = null; X.after(.03, () => { X.setMode('play'); X.next(); }); } };
+  return { open() { if (ajar) return; ajar = 1; L.locked = Q.locked = false; L.speed = Q.speed = .3; L.want = Q.want = .20; A.play('creak', at); }, get k() { return k; }, step(dt) {
+    if (leave) { run(dt); return; } if (X.mode !== 'play') return; t += dt; const inn = P.z > Z0 + .1, calm = X.opt.calm;
+    if (first(X, 'way', ajar && k === 0 && P.z > 15.5 && P.x > 25)) think(X, 'Maybe she\'s|down there.', { far: 2 });
+    if (k === 0) { if (P.z > Z0 + 1.7) { k = 1; t = 0; L.want = Q.want = 0; L.speed = Q.speed = 11; X.after(.09, () => { A.play('slam', at, 1.7); A.play('bang', at, 1); G.shake = calm ? .1 : .6; X.Pad.rumble(.9, .9, 260); X.scare(.5); }); A.hush?.(3); A.mix({ room: .05, static: 0, drone: .10 }, 2); X.after(.4, () => X.prepare(32)); } return; }
+    shutK = Math.min(1, shutK + dt * 6); const dark = k >= 2 ? 1 : 0; lit += (dark - lit) * Math.min(1, dt * 7); U.uAmb.value.setRGB(...amb.map(a => a * (1 - shutK * .55) * (1 - lit * .82))); if (S.sun) S.sun.intensity = sun * (1 - shutK); const lamp = (v, e) => { S.lampK = [1 - shutK, 1 - shutK, v, e]; }, buzz = calm ? .7 : Math.sin(t * 43) * Math.sin(t * 17) > -.1 ? 1 : .08;
+    if (k === 1) { lamp(t < .9 ? .85 : .85 * buzz, .7); if (first(X, 'fz', t > .9)) A.play('off'); if (t > 2.3) { k = 2; t = 0; A.play('off'); X.Pad.rumble(.3, .4, 150); } }
+    else if (k === 2) { lamp(.012, .8); if (first(X, 'dk', t > 1.6)) X.say('I want to go back.', 2.4); if (P.z > Z0 + 8.4 || t > 14) { k = 3; t = 0; A.play('off'); if (N) { N.position.set(MID, 0, Z0 + .7); N.rotation.y = 0; N.pose(0, X.T); N.visible = true; X.lightNurse(); } } }
+    else if (k === 3) { lamp(.7 * buzz, .8 * (calm ? 1 : buzz)); if (first(X, 'st', t > .55)) { A.play('squeak', [MID, .1, Z0 + .7]); A.play('walk', [MID, .1, Z0 + .7], 1.2); } if (t > 1.5) { k = 4; t = 0; A.play('off'); A.play('tension'); A.mix({ drone: .24, high: .05 }, 1.5); } }
+    else if (k === 4) { // she only walks while you are not looking at her. She never quite gets to you
+      const dz = P.z - N.position.z, look = X.looking(N.position.x, 1.5, N.position.z, .9), gap = Math.max(2.1, 8.5 - t * .7); lamp(look ? .30 : .07, .85); S.puff = .8; if (look && dz < 14 && !seen) { seen = 1; A.play('sting', .9); X.scare(.7); }
+      if (!look && dz > gap) { const v = Math.min((dz - gap) * 2.2, 4.4) * dt; N.position.z += v; } N.position.x += (P.x - N.position.x) * Math.min(1, dt * (look ? 0 : .8)); N.rotation.y = Math.atan2(P.x - N.position.x, dz); N.pose(Math.max(0, 1 - dz / 7), X.T); X.lightNurse(); if (P.z < N.position.z + 1.1) P.z = N.position.z + 1.1;
+      const near = Math.max(0, Math.min(1, 1 - (dz - 2) / 9)); if (!look && (step -= dt) < 0) { step = .46 - .18 * near; A.play('squeak', [N.position.x, .1, N.position.z]); A.play('walk', [N.position.x, .1, N.position.z], .6 + 1.2 * near); }
+      if ((beat -= dt) < 0) { beat = .95 - .52 * near; A.play('heart', 1.4 + 3 * near); X.Pad.rumble(.3 + .6 * near, .1, 110); X.fx({ beat: .3 + .5 * near, red: .12 * near }, 1); } if (first(X, 'rn', t > 1.0)) X.say('Run.', 1.6); } } };
+}

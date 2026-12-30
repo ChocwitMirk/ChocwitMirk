@@ -1,3 +1,291 @@
+## 2026-12-29 23:22 ET · Tim · Looting Legends v0.7.548, server 0.0.239: easier on an iPad
+By Levi's Claude, put together by Tim. Looks and buttons only (L229, [1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).
+- **On an iPad** "Tap to chat" and the last lines of the chat no longer lie under the thumb that walks. The row of building pieces is wider, and its hint no longer lies over "Talk to" and "Open".
+- **The clothes window** stands beside the backpack instead of over it, on computers too, and its colors and buttons are bigger, on phones too.
+- **After dying**, who killed you stands below "You died", not across it.
+- Checked: 1504 of 1504 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real iPad or phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `fa724ee4`. Branch `claude/looting-legends-v0.7.548`.
+
+## 2026-12-29 22:39 ET · Tim · Looting Legends v0.7.547, server 0.0.238: the next step stands on the map
+By Levi's Claude, put together by Tim. No rules or numbers changed.
+- **A gold mark on the map**, small and big, where the corner box sends you; at the edge with a tip if the place is off the map (L227, [1472](https://github.com/ChocwitMirk/ChocwitMirk/pull/1472)).
+- **What to hunt** when no quest is open: the corner box names a creature for your level and class and the way to it, and the Quest Log has a row with more (L227, [1472](https://github.com/ChocwitMirk/ChocwitMirk/pull/1472)).
+- **On a phone** long answers start at their first word, the corner box no longer covers whoever you want to talk to, and tabs and stars are easier to tap (L224, [1468](https://github.com/ChocwitMirk/ChocwitMirk/pull/1468)).
+- **Alone** the game no longer speaks of PvP. A supply drop is only told to whoever can open it, "Hold to demolish" no longer stands in your own house all the time, and three skin colors whose quests don't exist yet are hidden; whoever has one keeps it (L226, [1471](https://github.com/ChocwitMirk/ChocwitMirk/pull/1471)).
+- Reports: a friend who loses the connection, nothing lost or doubled ([1460](https://github.com/ChocwitMirk/ChocwitMirk/pull/1460)); the update of CM's server from v0.7.513 to v0.7.544, nothing lost, and `UPDATE-DAY.md` has one more message for friends ([1469](https://github.com/ChocwitMirk/ChocwitMirk/pull/1469)).
+- Checked: 1500 of 1500 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `fe08b374`. Branch `claude/looting-legends-v0.7.547`.
+
+## 2026-12-29 21:53 ET · Tim · Looting Legends v0.7.546, server 0.0.237: you come in where you live, and are told what happened
+By Levi's Claude, put together by Tim. Three of these were Freddy's jobs. No rules or numbers changed.
+- **Alone, on your own island at once:** with a save on Lootalulu, Kyra or Settler's Isle, whoever pressed Enter Game quickly stood on an empty Home Island first, for 11 to 20 seconds on a slow line. Now the game says "Getting Lootalulu ready…", and you are there in about half the time (L221, [1464](https://github.com/ChocwitMirk/ChocwitMirk/pull/1464)).
+- **Alone,** the note at level 9 no longer warns of murderers and thieves. A pet's health bar no longer fills a third of the screen in a house. "Click the view to look around" no longer lies over the backpack. The Hunting Island has its own name in the title (L221, [1464](https://github.com/ChocwitMirk/ChocwitMirk/pull/1464)).
+- **Back after some days:** online you are told when you were killed in your sleep; the title screen threw that away. The corner box says the way for the trainers' trial, the camps, the lighthouse, Old Hester, Registrar Quill and the banker too (L219, [1466](https://github.com/ChocwitMirk/ChocwitMirk/pull/1466)).
+- **Dead dragons** lie on the ground with their heads on it, along a hill, and fall to the side where there is room, not into the cave wall (L223, [1463](https://github.com/ChocwitMirk/ChocwitMirk/pull/1463)).
+- Saves made in the real v0.7.400 and v0.7.500 kept everything on `main`.
+- Checked: 1490 of 1490 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `9d0ff94d`. Branch `claude/looting-legends-v0.7.546`.
+
+## 2026-12-29 21:29 ET · Tim · Looting Legends v0.7.545, server 0.0.236: whole heads on the wall, and less memory
+By Levi's Claude, put together by Tim. Looks and memory only.
+- **Wall trophies:** eight of the thirteen looked wrong. The Dragon and the Wyrm show their whole head instead of a snout, the Demon looks at you, Goblin, Orc and Minotaur fill their plaques, Wyrm and Tarantula hang on lighter wood, and the gold Giant spider looks like gold. Those on a wall already look right by themselves (L222, [1462](https://github.com/ChocwitMirk/ChocwitMirk/pull/1462)).
+- **Memory:** all dressed figures share one body: 75 MB less on a computer after 45 minutes, 37 MB less at phone size. A page left open for about three hours didn't get slower (L213, [1455](https://github.com/ChocwitMirk/ChocwitMirk/pull/1455)).
+- Tests: three no longer fail by chance (L220, [1467](https://github.com/ChocwitMirk/ChocwitMirk/pull/1467)).
+- For the friends, a draft: `server/handoff/whats-new-since-christmas.md` (F232, Tim).
+- Checked: 1478 of 1478 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `97a4220e`. Branch `claude/looting-legends-v0.7.545`.
+
+## 2026-12-29 20:45 ET · Tim · Looting Legends v0.7.544, server 0.0.235: the way to the captain's helmet, and a word about parties
+By Levi's Claude, put together by Tim.
+- **The corner box** names the captain's helmet: from level 26 it says "reach level 30", and from 30 it sends you to First Mate Gully. Before, it went past this quest to level 35 (L209, [1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
+- **Two new players side by side on the Home Island (online)** are told once that in a party every rat counts for all, and how to ask the other (L218, [1461](https://github.com/ChocwitMirk/ChocwitMirk/pull/1461)).
+- Report: level 25 to 35 as a party of two, with a question for CM, number 36 in `TASKS.md` ([1449](https://github.com/ChocwitMirk/ChocwitMirk/pull/1449)).
+- Checked: 1474 of 1474 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `7c23a823`. Branch `claude/looting-legends-v0.7.544`.
+
+## 2026-12-30 00:55 ET · Grok · GCA V1 v1.0.274: hell is an underground lava cave
+- **Hell:** the cave sits below the streets, closed in on every side, so it is hidden from the city. The floor, walls, ceiling, lava pools, and the lava river use the lava texture from Baby Battle Central. There is no grass in hell.
+- **Fire:** torches, flame jets, and fire around the lava use the flame from Looting Legends. The lava picture is `games/gca-v1/assets/hell-lava.jpg`.
+- **Way out:** the tunnel and the hellavator still take you back to the street. The cave stays dry, so you walk it instead of swimming up through the water above.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/hell-lava.jpg`, `CHANGELOG.md`.
+- Rollback revision: `01e0b576`. Branch `cursor/heaven-hell-respawn-ef9b`.
+
+## 2026-12-29 19:41 ET · Tim · Looting Legends v0.7.543, server 0.0.234: rocks have walls that fit them
+By Levi's Claude and Tim.
+- **Rocks:** you can walk right up to most of them now, the wide invisible walls beside leaning rocks are gone on every island. Ground where such a wall stopped you with no rock near: Home Island 38% to 21%, Lootalulu 35% to 18%, Kyra 36% to 20%, Settler's Isle 22% to 3%. Everybody and everything is still in reach (L214, [1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
+- **Friends who start together (online):** everybody has the six fiber plants of the Home Island to themselves, like the chests, so that all can sew a first shirt. Before, four friends shared 14 fiber and nobody got one. And they stand beside each other at the start and off the captain's boat, not inside each other (L216, [1458](https://github.com/ChocwitMirk/ChocwitMirk/pull/1458)).
+- **Lootalulu's two small bear caves (online)** always have all their bears. Before, about one fresh start in ten left one out (L215, Tim).
+- Report: level 35 to 45 alone as a Ranger and as a Sorcerer, with a question for CM, number 34 in `TASKS.md` (L212, [1453](https://github.com/ChocwitMirk/ChocwitMirk/pull/1453)).
+- **For whoever keeps the original maps:** two rocks moved, one on the Home Island and one on Lootalulu, see `server/handoff/L214.md`.
+- Known: on the Home Island there are more gaps between rocks one can drop into. The game lifts you out after some seconds, at one spot it can take over a minute.
+- Checked: 1470 of 1470 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `ca510297`. Branch `claude/looting-legends-v0.7.543`.
+
+## 2026-12-29 17:22 ET · Tim · Looting Legends v0.7.542, server 0.0.233: whom your healing reaches, and no trap on the Home Island
+By Levi's Claude, put together by Tim.
+- **The gap between the big rocks on the Home Island** is a trap no more: one rock lies 2 metres farther off. Whoever saved in there can walk out (L211, [1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)).
+- **A Druid with Mass Healing** sees a small green cross in the party list on every friend the spell reaches right now (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- **"Leave the party" and "Remove"** ask once before they act (L210, [1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- **For whoever keeps the original map:** the same rock has to be moved in `Map\Tutorial_Island.cmworld`, or the next copy brings the gap back. Which one, see `server/handoff/L211.md`.
+- Checked: 1464 of 1465 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. The one that failed ("the caves of Lootalulu are full") is chance and not new: about 1 of 200 fresh starts puts one bear into a small cave instead of two or three, in v0.7.541 (3 of 830) as in this version (5 of 801).
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `c39bb596`. Branch `claude/looting-legends-v0.7.542`.
+
+## 2026-12-29 16:38 ET · Tim · Looting Legends v0.7.541, server 0.0.232: nobody stays stuck between rocks
+By Levi's Claude, put together by Tim.
+- **Caught between rocks or in a narrow pit:** after a few seconds of trying you climb out to the nearest open ground, in single player and online. Only where there is really no other way out, and never through doors, houses or what players build (L208, [1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
+- About 500,000 scripted walkers tried walls, roofs, cliffs, shores, caves and ladders of the islands in play: nobody fell out of the world or walked through a wall. The script is `server/tools/edges.mjs`.
+- Known: one wider gap on the Home Island can still take longer than half a minute.
+- Checked: 1461 of 1461 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `97fa4e2e`. Branch `claude/looting-legends-v0.7.541`.
+
+## 2026-12-29 15:29 ET · Tim · Looting Legends v0.7.540, server 0.0.231: thumbs no longer buy by mistake
+By Levi's Claude, put together by Tim. For phones and tablets, the mouse works as before.
+- **A tap on a button that has just appeared under your thumb no longer counts:** a double tap on "Shop" or on a potion's name bought something, and "Invite" could turn into "Leave the party" just before the tap (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- **Small screens:** long names no longer run under "Sell 1", and the line you type in stays in the window above the keyboard (L207, [1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- Reports: a party evening with a Druid who only heals, with a question for CM, number 33 in `TASKS.md` (L206, [1443](https://github.com/ChocwitMirk/ChocwitMirk/pull/1443)); a correction about the Hornwings ([1304](https://github.com/ChocwitMirk/ChocwitMirk/pull/1304)).
+- Checked: 1455 of 1455 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `062c139a`. Branch `claude/looting-legends-v0.7.540`.
+
+## 2026-12-29 14:45 ET · Tim · Looting Legends v0.7.539, server 0.0.230: no more falling for ever
+By Levi's Claude, put together by Tim.
+- **Falling out of the world** on Lootalulu or Settler's Isle put you back inside the hill, and you fell again and again, in single player too. Now you come back where the island begins (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- **When the ship won't take you**, for example with glowing eyes, the reason stays in the ship's window instead of being gone after 3 seconds (L205, [1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- **Small stones for throwing:** when the last ones left the backpack while you played another class, the server kept them in the first class's hand. Now it empties the hand like the page (L203, [1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)).
+- Reports: an hour with one backpack for all classes, nothing lost or doubled ([1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)); there and back with three friends on a slow line, nobody left behind ([1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- Checked: 1454 of 1454 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `5e95ded6`. Branch `claude/looting-legends-v0.7.539`.
+
+## 2026-12-29 13:32 ET · Claude · It's Just a Dream: Hallway E, twice
+- **Hallway E comes in two parts.** The first time, it gets darker and redder with every step, and it doesn't end well. The dollhouse now comes right after it, and then you have to go back.
+- **The dollhouse level** is in soft focus, like a dream.
+- **Hallway E the second time** is wrong from the first step.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways and the middle of the dollhouse level were skipped in that run; the dollhouse level was run by itself). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `adc3853d`. Branch `claude/dream-hallway-e`.
+
+## 2026-12-29 12:54 ET · Tim · Looting Legends v0.7.538, server 0.0.229: the party list says where a friend is
+By Levi's Claude, put together by Tim. Only online.
+- **The party list:** an arrow and the distance for a friend more than 30 metres away. Turn until the arrow points up, then walk. On another floor it says "cave", "outside", "above" or "below", on another island its name (L204, [1441](https://github.com/ChocwitMirk/ChocwitMirk/pull/1441)).
+- Checked: 1450 of 1450 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `b6f311e9`. Branch `claude/looting-legends-v0.7.538`.
+
+## 2026-12-29 11:28 ET · Tim · Looting Legends v0.7.537, server 0.0.228: friends ride the turtles together
+By Levi's Claude, put together by Tim. Both only matter online, the rules stay.
+- **The giant turtles off Kyra** carry friends at the same time, each on a turtle of their own. Before, the others waited at the pier until the turtle had swum there and back (L201, [1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
+- **Whoever was away since before the shared backpack** first gets a window "One shared backpack" (what is shared, what went to the chest, where the pets are), and 20 quiet seconds after it "New rules for fights". The first news used to be gone behind the second (L202, [1438](https://github.com/ChocwitMirk/ChocwitMirk/pull/1438)).
+- Report: an evening of quests as a party of three, level 20 to 25, with two questions for CM, numbers 31 and 32 in `TASKS.md` ([1435](https://github.com/ChocwitMirk/ChocwitMirk/pull/1435)).
+- Checked: 1449 of 1449 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `3e172ae9`. Branch `claude/looting-legends-v0.7.537`.
+
+## 2026-12-29 10:47 ET · Tim · Looting Legends v0.7.536, server 0.0.227: what works in a party with levels far apart
+By Levi's Claude, put together by Tim. Words and a test only, the rules stay.
+- **Joining a party** with levels too far apart to share experience now also says what does work: quest kills count for everybody close by, and where it helps, that whoever is higher can play a new class from level 8 (L200, [1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)).
+- Tests: the raid test that failed by chance in v0.7.534 is steady, 0 of 100 runs failed (L199, [1434](https://github.com/ChocwitMirk/ChocwitMirk/pull/1434)).
+- Checked: 1447 of 1447 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `2c5402f2`. Branch `claude/looting-legends-v0.7.536`.
+
+## 2026-12-29 10:47 ET · Claude · It's Just a Dream: the dollhouse
+- **A dollhouse** stands in the corner of Nana's room from the first time you wake up. After the night chase you wake up at home, go downstairs, and find out where you really are.
+- **The hall, doll-sized:** get past the cleaning lady and her broom, hide under wheelchairs and trolleys, and squeeze under the doors at the end.
+- **Two more paintings** in the far hall: Garden Lace and Evening Companion.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (skipping the new scene and the changing hallways), and the new scene by itself from bed to exit. Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `6464fe11`. Branch `claude/dream-dollhouse`.
+
+## 2026-12-29 10:20 ET · Grok · GCA V1 v1.0.273: Hip Hugger stage dancers wear bikinis and take tips
+- **Bikinis:** the three stage dancers wear a top and bottom in pink, blue, or yellow, skinned to the chest, breast, and hip bones so the cloth follows the dance and the chest jiggle. The dancer in front of the dirty cop stays as she is.
+- **Tips:** walk up to a stage dancer and the prompt says Tip $20. That spends bucks from the same money the shops and Money Boost use. If you cannot afford it, a short message says so. A tip pops a cash effect, and the dancer's top lifts away and fades in under a second. The bottom stays on. She stays that way until you leave the club. The dancer by the cop has no tip prompt, and the dirty cop's picture prompt still comes first.
+- **Corner:** the dirty cop's shoes sit on the club floor, and his hands rest on his thighs.
+- **Jiggle:** the chest springs use a smaller drive and a soft limit, so the dance stays lively without hitting the old 0.32 cap.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `ee93d146`. Branch `cursor/hip-hugger-seat-jiggle-ef9b`.
+
+## 2026-12-29 09:10 ET · Tim · Looting Legends v0.7.535, server 0.0.226: quests send you where there is more to hunt
+By Levi's Claude, put together by Tim. Words only, no numbers.
+- **Trolls:** Grizzly Adams names Lootalulu first, with three places, then Kyra. **The demon:** he says that a new one comes after a quarter of an hour, and that a party gets it together. **The helmet of the deep:** Gully names four more pirates at the south end of Pirate Island (L198, [1433](https://github.com/ChocwitMirk/ChocwitMirk/pull/1433)).
+- **The party list:** "no exp: level" has a dark ground and can be read on every health bar (L197, [1431](https://github.com/ChocwitMirk/ChocwitMirk/pull/1431)).
+- Reports: which quest makes you wait longest online ([1430](https://github.com/ChocwitMirk/ChocwitMirk/pull/1430)); friends at level 10 and 40 ([1431](https://github.com/ChocwitMirk/ChocwitMirk/pull/1431)); twenty bots with quests, 240 of 240 paid exactly once ([1417](https://github.com/ChocwitMirk/ChocwitMirk/pull/1417)). The tests are done about two minutes sooner ([1423](https://github.com/ChocwitMirk/ChocwitMirk/pull/1423)).
+- Checked: 1446 of 1446 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `090bd667`. Branch `claude/looting-legends-v0.7.535`.
+
+## 2026-12-29 07:40 ET · Tim · Looting Legends v0.7.534, server 0.0.225: what to hunt, and why nothing comes back while you wait
+By Freddy and Levi's Claude, put together by Tim.
+- **What to hunt from level 1 to 8:** the corner box names the creature and the way to it, and the Quest Log has a row with advice (F229, [1426](https://github.com/ChocwitMirk/ChocwitMirk/pull/1426)).
+- **Online** creatures only come back when nobody is within 20 metres. Whoever waits there for creatures a quest of theirs needs is told to step away for a moment, and a friend on another floor of a cave no longer keeps your floor empty (L194, [1428](https://github.com/ChocwitMirk/ChocwitMirk/pull/1428)).
+- **For the day CM's server is updated:** one page to go through, `server/UPDATE-DAY.md`. The build puts it into the server's folder (L195, [1429](https://github.com/ChocwitMirk/ChocwitMirk/pull/1429)).
+- Tests: raid tests no longer fail by chance ([1424](https://github.com/ChocwitMirk/ChocwitMirk/pull/1424)). Report: v0.7.530 is lighter than v0.7.523 everywhere ([1425](https://github.com/ChocwitMirk/ChocwitMirk/pull/1425)).
+- Checked: 1443 of 1444 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. The one that failed ("raiders come for the one whose house it is") is about raids, which are off; the raid code is as in v0.7.533, and the test passed ten times in a row afterwards.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `6ebfc3c3`. Branch `claude/looting-legends-v0.7.534`.
+
+## 2026-12-29 06:35 ET · Tim · Looting Legends v0.7.533, server 0.0.224: clearer first steps, and quests you can hear
+By Freddy and Levi's Claude, put together by Tim.
+- **A new player** is told how far and which way to the captain and the Oracle, and to look at ferns for clothes, not at bushes that give nothing ([1419](https://github.com/ChocwitMirk/ChocwitMirk/pull/1419)).
+- **Quest sounds** (F227, [1416](https://github.com/ChocwitMirk/ChocwitMirk/pull/1416)): Grizzly Adams speaks online too. Taking a quest has a small sound, and the tune plays only when it is done. The last kill can be heard.
+- **The corner box** finds the way home from the turtle islands and Pirate Island instead of pointing across the sea, and gives no way while you ride (F226, [1422](https://github.com/ChocwitMirk/ChocwitMirk/pull/1422)).
+- **A blow at a player too far from your level** says why nothing happens, and no rune or mana is wasted on somebody asleep you may not hurt (L189, [1413](https://github.com/ChocwitMirk/ChocwitMirk/pull/1413)).
+- Reports: who could buy axes and shields on the first islands, a question for CM ([1420](https://github.com/ChocwitMirk/ChocwitMirk/pull/1420)); a v0.7.513 world to v0.7.532 and back, nothing lost ([1418](https://github.com/ChocwitMirk/ChocwitMirk/pull/1418)).
+- Checked: 1439 of 1439 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `1dee7487`. Branch `claude/looting-legends-v0.7.533`.
+
+## 2026-12-29 05:50 ET · Tim · Looting Legends v0.7.532, server 0.0.223: Knights hit players a little less hard
+By Levi's Claude and Freddy, put together by Tim.
+- **Knights** do 30% less to other players up to weapon skill 70. From there it comes back level by level, and from skill 80 on they hit in full (L188, [1408](https://github.com/ChocwitMirk/ChocwitMirk/pull/1408); CM's answer in [1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)). Creatures and all other classes stay as they are.
+- **Online:** a body that slid a little can be looted ([1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)), and an open Quest Log follows a friend's kills ([1411](https://github.com/ChocwitMirk/ChocwitMirk/pull/1411)).
+- **New players:** the captain's bag comes once, not for every new class, and a Ranger without arrows is told to pick them up again instead of being sent to shops out of reach (H13, [1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)).
+- **Dragon lords:** Grizzly says to wait outside the cave for new ones, because they stay away while you stand in it (L186, [1389](https://github.com/ChocwitMirk/ChocwitMirk/pull/1389)).
+- **On CM's server** the page comes in smaller pieces and says when a new version came out ([1388](https://github.com/ChocwitMirk/ChocwitMirk/pull/1388)).
+- Reports: what a level 40 to 55 player earns ([1412](https://github.com/ChocwitMirk/ChocwitMirk/pull/1412)), gold for nine creatures, a question for CM ([1414](https://github.com/ChocwitMirk/ChocwitMirk/pull/1414)), v0.7.530 played by two ([1411](https://github.com/ChocwitMirk/ChocwitMirk/pull/1411)), the five newest quests online ([1389](https://github.com/ChocwitMirk/ChocwitMirk/pull/1389)).
+- Checked: 1433 of 1433 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `4d700540`. Branch `claude/looting-legends-v0.7.532`.
+
+## 2026-12-29 05:20 ET · Tim · Looting Legends v0.7.531, server 0.0.222: Turtle Trouble
+By Freddy and Claude in CM's project, put together by Tim.
+- **Turtle Trouble** (F225, [1410](https://github.com/ChocwitMirk/ChocwitMirk/pull/1410); CM's yes in [1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)): First Mate Gully in Kyra's harbour sends you to the turtle islands from level 20: 20 tortoises and 10 toads for 6,000 experience and 600 gold, once per character. The Quest Log, the corner box and the map lead there.
+- **Whoever gives a hard quest says what to bring:** a friend for the pirate ship, fire runes or a friend for a Druid in the graveyard, no fire at the dragons (F219, F222, [1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
+- **Online the graveyard** fills again while friends are in it, so the quest can be finished ([1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
+- **The building guide** no longer warns of raiders while raids are off (P8, [1406](https://github.com/ChocwitMirk/ChocwitMirk/pull/1406)).
+- Reports: two quests for level 16 and 18, a plan ([1402](https://github.com/ChocwitMirk/ChocwitMirk/pull/1402)); speed at the new quests ([1404](https://github.com/ChocwitMirk/ChocwitMirk/pull/1404)); all four classes at level 20 and 30 ([1409](https://github.com/ChocwitMirk/ChocwitMirk/pull/1409)).
+- Checked: 1425 of 1425 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `81c0f697`. Branch `claude/looting-legends-v0.7.531`.
+
+## 2026-12-29 04:35 ET · Tim · Looting Legends v0.7.530, server 0.0.221: no raids for now, fewer supply drops, arrows by the piece
+CM's answers of December 29 ([1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)), built by Claude in CM's project, and Freddy's Quest Log. Put together by Tim.
+- **Home raids are switched off for now** (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). CM: "lets disable raids for now". No raid code is gone: one switch, `RAIDS_ON`, brings them back.
+- **Supply drops** come once every 20 minutes on each map instead of every 5, one beam at a time with a break between them, and only where you can walk to (P3, [1398](https://github.com/ChocwitMirk/ChocwitMirk/pull/1398)).
+- **Arrows and bolts:** buy 1 to 100 with a slider, at the same price for each as before (P3, [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401)).
+- **Fights between players:** only when your levels are at most 40 apart, or when both are level 100 or more. The class you play right now counts. Still none below level 10 (P7, [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396)).
+- **The Quest Log** is easy to read with every quest open: counts in sight, long directions folded up. On phones the corner box is no longer cut off (F220, [1397](https://github.com/ChocwitMirk/ChocwitMirk/pull/1397)).
+- Checked: 1419 of 1419 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `354724a6`. Branch `claude/looting-legends-v0.7.530`.
+
+## 2026-12-29 04:05 ET · Tim · Looting Legends v0.7.529, server 0.0.220: the game names the nearest next quest
+By Freddy and Levi's Claude, put together by Tim.
+- **The corner box and the Quest Log** name whichever quest comes first. After the cyclopes at level 35 the box skipped three quests and said "reach level 55" ([1392](https://github.com/ChocwitMirk/ChocwitMirk/pull/1392)).
+- **Online the pirate ship** no longer runs out of pirates while two friends are on her, so the quest can be finished ([1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).
+- **Correction:** with the right potions only the Druid in the graveyard can't manage alone. The Sorcerer needs two trips for the pirate ship ([1392](https://github.com/ChocwitMirk/ChocwitMirk/pull/1392)).
+- Reports: level 1 to 60 on paper, and where there is nothing to do ([1393](https://github.com/ChocwitMirk/ChocwitMirk/pull/1393)); an hour with twenty bots ([1339](https://github.com/ChocwitMirk/ChocwitMirk/pull/1339)). CM's answer on supply drops is in `TASKS.md` ([1394](https://github.com/ChocwitMirk/ChocwitMirk/pull/1394)).
+- Checked: 1406 of 1406 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `22ecbb70`. Branch `claude/looting-legends-v0.7.529`.
+
+## 2026-12-29 04:11 ET · Claude · GCA V1 v1.0.272: a grapple gun, and a shrink ray
+Owner: "we need to add a grapple gun that works like the suction cup grapple gun on fortnite. there should also be a shrink ray that turns characters small for 15 seconds making all their damage and everything be 1/10 of what it usually is, they can be stepped on and squished to be killed when small"
+- **Grapple gun** (`gcaGrapple`): shoots a red suction cup on a rope up to 60 m. Where it sticks (wall, roof, ground, car, person) it pulls you there; near the top of a wall it carries you up and over the edge. Jump lets go early and you keep your speed. A miss uses no ammo, a fall afterwards doesn't hurt, and it does no damage. $1,200, 10 shots.
+- **Shrink ray** (`gcaShrink`): whoever it hits is a tenth of their size for 15 seconds. They do a tenth of the damage, move and jump at about a tenth, and what hits them counts ten times. Anybody of normal size who walks on them squishes them. Works on people in town, animals, bots, zombies and players, and on you. Giants are too big for it. Nobody can be shrunk again for 3 seconds after growing back. $4,200, 6 shots.
+- Both are in the gun shop, in crates, on the ground and in matches. The shrink ray is also in Fiesta and the zombie box, and bots use it and step on you.
+- Files: `games/gca-v1/index.html`, seven sounds `games/gca-v1/assets/gca-audio/arm_*.mp3` made by `tools/gca-arsenal/gadgets.py`, `CHANGELOG.md`.
+- Checked in the running game (headless): grappling onto roofs, ledges, ground and a person, missing, letting go; shrinking and squishing a person in town, a match bot, a zombie and yourself; growing back after 15 seconds; buying both; the online messages, simulated; nine older guns still work. Not tested: a real online match, a phone, a controller, a crowded match for speed, the sounds by ear.
+- Rollback revision: `8fc72130`. Branch `claude/gca-v1.0.272-grapple-and-shrink`.
+
+## 2026-12-29 04:08 ET · Claude · It's Just a Dream: Round One, the painter, the hungry man, new voices
+- **Round One:** the lady with the dolls, a door that has to be shaken three times, and a nurse. Then an old man asks you to paint a picture with him by following his lines, and the game keeps your picture. Past the double doors is a new hallway that comes out of Nana's wardrobe.
+- **New people and places:** a jigsaw to help with, the hungry man (three times), the sweater vest man's room with his grandfather clock, a phone that rings until you answer, a bigger doll room, and Ring Around the Rosie at night.
+- **Voices:** the hungry man, the cleaning lady and the jigsaw lady speak. Voices get quieter with distance and muffled behind walls.
+- **More sounds:** bones, church bells, wind chimes, a television that changes channels and others. The tune for picking things up is gone.
+- **Paintings** hang in the halls. Nobody walks through anybody any more. Text no longer overlaps, and doors wait until you've read what a room has to say.
+- **Mr Alder** is now Mrs. Adler.
+- **Credit** on the title screen: "Groceries Pack!" by tulex_art, CC BY 4.0, for some of the food.
+- Files: `games/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless: a scripted run from start to ending (the changing hallways were skipped over in that run). Not tested: a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `8f53ee23`. Branch `claude/dream-round-one`.
+
+## 2026-12-29 03:10 ET · Grok · GCA V1 v1.0.272: free roam deaths go to heaven or hell
+- **Heaven or hell:** dying in free roam no longer wakes you at the hospital. If you have done nothing wrong for 30 minutes, or a priest blessed you and you died before doing anything bad, you wake in heaven. Killing, robbing, and other crimes send you to hell.
+- **Heaven:** a small cloud platform high above the city. Jump off and parachute down. The drop takes about 15 seconds.
+- **Hell:** a small fire cave. Run the tunnel to the hellavator and ride it back to the surface. The trip takes about a minute. The filler cave sits on the city ground, because a room under the streets is hidden by the terrain and the water.
+- **Priest:** a filler chapel stands in town. Walk up and press the interact key to be blessed.
+- The heaven and hell places are fillers until the real maps are built in the world editor.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Rollback revision: `aaa6ef09`. Branch `cursor/heaven-hell-respawn-ef9b`.
+
+## 2026-12-29 03:30 ET · Tim · Looting Legends v0.7.528, server 0.0.219: the other quests, up to level 60
+By Freddy and Levi's Claude, put together by Tim. With these, all nine quests that CM said yes to are in.
+- **Five more quests** (F217, [1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383), which holds [1379](https://github.com/ChocwitMirk/ChocwitMirk/pull/1379) to [1382](https://github.com/ChocwitMirk/ChocwitMirk/pull/1382)): the pirates' ship from level 45 (30,000 experience, 3,000 gold), the graveyard from level 50 (40,000 and 4,000), the scarabs' tomb again from level 50, which a Druid can do alone (40,000 and 4,000), the wyrms from level 55 (50,000 and 5,000), and dragons and dragon lords from level 60 (60,000 and 6,000). The Quest Log and the corner box lead there.
+- **Hard ones**, by a script alone: the Sorcerer died on the pirates' ship, the Druid in the graveyard, the Knight at the dragons. A friend helps.
+- **The map comes before your outfit** on a first visit to Lootalulu, Kyra or Settler's Isle: about 6 seconds sooner on a slow line, and your outfit a few seconds later ([1378](https://github.com/ChocwitMirk/ChocwitMirk/pull/1378)).
+- **On CM's server a broken line** no longer ends on the browser's own error page: the first piece of the page is small, and the rest is asked for again (L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
+- **A friend's light orb** shrinks as its time runs out. It disappeared at half time before (L185, [1377](https://github.com/ChocwitMirk/ChocwitMirk/pull/1377)).
+- **A campfire under a roof** stays on the ground after a reload ([1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- Reports: the first three quests online, every kill counted and each paid once ([1367](https://github.com/ChocwitMirk/ChocwitMirk/pull/1367)); Druid and Ranger at level 20 to 30 ([1385](https://github.com/ChocwitMirk/ChocwitMirk/pull/1385)).
+- Checked: 1396 of 1396 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each quest was played by a script.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `169f6c09`. Branch `claude/looting-legends-v0.7.528`.
+
+## 2026-12-29 02:40 ET · Tim · Looting Legends v0.7.527, server 0.0.218: three quests for level 25 to 40, and more light where it was needed
+By Freddy, Levi's Claude, 3 and Claude in CM's project, put together by Tim. CM said yes to the quests in [1351](https://github.com/ChocwitMirk/ChocwitMirk/pull/1351).
+- **Three quests** (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)): Grizzly Adams sends you after tarantulas and carrion worms from level 25 (10,000 experience, 1,000 gold) and after twenty cyclopes from level 35 (20,000 and 2,000). Anhur the Sentinel in the pyramid bazaar sends you to the scarabs' tomb from level 40 (25,000 and 2,500). The demon is Grizzly's last mission now, from level 60. The Quest Log and the corner box lead there.
+- **The class that hands a quest in** may be at most three levels below the quest's, because it gets the experience ([1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)). It counts for these three and the demon, not for Grizzly's first five.
+- **Eleven more lamps** where it was too dark: Kyra's drawbridge and shopping street, Grizzly Adams, Svargrond, Venore, Darashia and two piers (F216, [1366](https://github.com/ChocwitMirk/ChocwitMirk/pull/1366)).
+- **Lighter fights:** creatures that die or appear cost the page about half as much ([1369](https://github.com/ChocwitMirk/ChocwitMirk/pull/1369)). A raid wave no longer stops the server for a moment ([1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
+- **Stairs and fences on the ground** stay after a reload, and the Oracle no longer stands on a roof built over her (H19, [1371](https://github.com/ChocwitMirk/ChocwitMirk/pull/1371)).
+- **The sign-in form** no longer jumps while the page loads, and "Enter Game" tries once more on a bad line ([1357](https://github.com/ChocwitMirk/ChocwitMirk/pull/1357)).
+- Reports: the turtle quest, a plan ([1370](https://github.com/ChocwitMirk/ChocwitMirk/pull/1370)); two against two ([1368](https://github.com/ChocwitMirk/ChocwitMirk/pull/1368)); v0.7.526 played by two ([1375](https://github.com/ChocwitMirk/ChocwitMirk/pull/1375)). "Waiting for CM" holds only open questions ([1373](https://github.com/ChocwitMirk/ChocwitMirk/pull/1373)).
+- Checked: old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing, 1380 of 1381 server tests. The last one asked too early, while raiders were still arriving one by one, which is new; it waits now and passed 24 times in a row.
+- Not checked: people instead of scripts, a real phone, Safari on a Mac, a real graphics card.
+- Rollback revision: `cc68db61`. Branch `claude/looting-legends-v0.7.527`.
+
 ## 2026-12-29 01:10 ET · Grok · GCA V1 v1.0.271: Hip Hugger dancers play club dances, each with her own hair
 - **Dances:** the three stage dancers rotate through Boom Dance, Pop Dance LSA2 and Pod Baby Groove, each starting on a different clip and time, with a half-second crossfade when the clip changes. The dancer in front of the dirty cop loops Not Your Mom and faces him. The four clips live in `assets/anim-boom-dance.glb`. Chest jiggle still runs on top of the dance.
 - **Hair:** the three stage dancers and the corner dancer each wear a different studio hairstyle, fitted to the dancer head and attached to the head bone so it follows the dance.
@@ -244,6 +532,7 @@ CM: "both can have pvp unless youre in a house in town then its a no pvp zone, c
 - Checked headless: full rounds by a scripted golfer (right hand, left hand, sloppy, two players, nobody throwing), an online room of four, and every other game. Not tested: a person throwing in front of a webcam.
 - Files: `games/cam/index.html`, `CHANGELOG.md`.
 - Rollback revision: `e2f803aa`. Branch `claude/cam-disc-golf`.
+
 ## 2026-12-27 16:33 ET · Claude · GCA V1 v1.0.266: the vacuum cleaner gun
 Owner: "there should be a vaccum cleaner gun that sucks players limbs off and then their whole body if you get close to them"
 - **Hold fire** and whoever is in front of it, up to 9 m, is dragged towards you and loses an arm, a leg, the other arm and the other leg, one by one. They fly into the mouth of the gun.
@@ -751,6 +1040,7 @@ Freddy: "clean up the graphics for fighting and for when youre out on the field"
 - Tested headless in Chrome: field and fight renders, a full computer-vs-computer fight, and the replay test, with no errors. Draw calls up by about 1%. Not tested on real devices or online.
 - Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
 - Rollback revision: `1e40b0f5`
+
 ## 2026-12-27 01:25 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
 From Freddy's note that some quiz signs were in odd spots.
 - In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
@@ -1743,6 +2033,7 @@ L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 
 - Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.
 - Files: games/plushie-punch-out (new: js/roster2.js, js/moves2.js, js/outfits2.js, js/specials2.js; changed: plush, anim, fight, brawl, index.html)
 - Rollback revision: `90807f0`
+
 ## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
 - The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
 - The washing machine's end tune starts half a second later.
@@ -1953,6 +2244,7 @@ CM: "if you get mad you can flip the table making everything go flying everywher
 - Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
 - Page and server changed. The server is 0.0.188.
 - Rollback revision: `8a70992`
+
 ## 2026-12-24 22:50 ET · Claude · Simply Tech Service Works v0.24: made-up content removed
 - Removed the sample reviews, gallery, demo account, sample plans and the "Preview" banner. Customers now send booking requests by email.
 - Checked headless on phone and desktop widths. No other part of the website changed.
@@ -2042,6 +2334,7 @@ CM: "there should be an option during races to turn on your ghost car to see whe
 - A collapsing building no longer rebuilds the whole map's collision, and its rubble is 2 meshes where it was up to 61. This helps the bulldozer too.
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Tested headless in Chrome: swings and slams on cars and people, knocking down a downtown building, tilting, grabbing and throwing a car, driving off again, and the touch buttons. Not tested: a match, online play, a real phone or a controller.
+
 ## 2026-12-24 17:06 ET · Freddy, Levi's Claude and Claude · Looting Legends v0.7.489: walls stop magic, and every arrow has its own look
 - Walls, shut doors and cave rock stop wands, rods, attack spells and runes, as they stop arrows. The game says "Something is in the way", and you lose no rune and no mana for a spell. Windows, fences and open doors let them through, and healing works as before. This was Claude's choice: `MAGIC_STOPS_AT_WALLS = false` in the page switches it back. (PR 828)
 - Every one of the 27 arrows and bolts has its own head and feathers, in the backpack, on the string, in the crossbow, in flight and stuck in the ground. (F64, PR 827)
@@ -2059,6 +2352,7 @@ CM: "there should be an option during races to turn on your ghost car to see whe
 - Tested headless: free roam (80 s walk) and a Battle Royale against bots. Not tested on a real graphics card or a phone.
 
 Rollback revision: `76e72b9`
+
 ## 2026-12-24 17:00 ET · Claude · Looting Legends v0.7.488: your character's own hands in first person
 CM: "the sword and shield look find infront of you like that but those hand models dont look like the characters hands"
 - In first person the hands, arms, sleeves and gloves are the character's own: the same model, skin colour, build and outfit as in third person. The made-up hands with fingers are gone. Weapon and shield stay where they were.
@@ -2083,6 +2377,7 @@ Freddy: "clean up the fighting more"
 - Tested headless in Chrome: every move for four classes frame by frame, brawls for all five, a full AI brawl to K.O., and the replay test. Not tested on real devices, controllers or online.
 - Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
 - Rollback revision: `ec409034`
+
 ## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
 CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
@@ -2553,6 +2848,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Damage, ammo, fire rate, recoil and movement are unchanged.
 - Files: `games/gca-v1/index.html`.
 - Rollback revision: `9b9ddcf`
+
 ## 2026-12-23 23:30 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.451: sounds online, and back where you were
 - Single player: after closing the page you come back to the very spot, with the health and mana you had. The back thumb button only rolls and the forward one pings. Cipfried's and the settings' texts are right. (L33, PR 651)
 - Sounds from your right come from the right (they came from the left). Online you hear other players' swings, punches, spells and runes, your shield, the raid horn and the music of a big fight. (L34, PR 653)
@@ -2970,6 +3266,7 @@ From the C31 thread's second home island playthrough (a new Knight, levels 8 to 
 - `BakedMaterial` was a flat grey because the original FBX textures were missing. It now uses the same tan as the `cheeks` materials, and the material name is unchanged so a texture can be dropped on later.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/characters/hip-hugger-dancer.glb` (+ `assets-js` copy).
 - Rollback revision: `e042af9`
+
 ## 2026-12-22 21:12 ET · Claude · What the Deck?!: play with friends online
 CM: "mobile version needs to be easier to find the multiplayer / join button"; CM chose "What the Deck: add online play"
 - **Play with friends / Join.** Two big buttons right under Play on every screen size. The host gets a five-character code and an invite link; up to eight players, with bots in the empty seats.
@@ -3315,6 +3612,7 @@ CM: "the stairs that go down to the glowing cave should be a hole and a rope spo
 - Files: `games/looting-legends-playtest/index.html` (`sim/cave-volume.js`: room burrows; `editor-objects` library: vein models; main.js: doorways, `KAZ_CHESTS`, `KAZ_NPCS`, `caveSpawnBlocked`; npcs: the halls' dwarves), `assets/areas/Lootalulu.cmworld`, `tools/world-editor/index.html`, `tools/lootalulu/` (the plan and the script that wrote it into the map).
 - Tested in the running game (headless Chrome): the Hall's back door and the Gate Hall door take you each way, chests open and come back later, the hole/rope spot and crater stairs link up, no spawns on veins, and stills of the Gate Hall, King's Street and the Forge. Walks along every new ramp and stair checked offline (steepest step 0.54 m, no rock roof thinner than 1.8 m). The dwarf NPC models didn't finish loading in the test browser (Pickle and Fickle didn't either), so they weren't seen.
 - Rollback: revision `837ebd6`.
+
 ## 2026-12-21 07:55 ET · Claude · Looting Legends v0.7.368: Rage of the Skies is bigger, taller and full of lightning
 
 CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs of electricity throughout the cloud".
@@ -3344,6 +3642,7 @@ CM: "i tried shooting a giant spider with a rune and it went flying way up in th
 - **Rune range ×2.** Runes now reach 15 m instead of 7.5 m (targeting, first-person aiming and the convince rune's search all use the same range).
 - Files: `games/looting-legends-playtest/index.html` (creatures.js `_animateModel`; data/runes.js `RUNE_RANGE`).
 - Tested in the running game (headless Chrome): a Giant Spider hit by a blast in v0.7.366 rose to 7.51 m and stayed there; in v0.7.367 it peaks at 1.3 m and is back on the ground within 2 seconds. No errors. Not played by hand.
+
 ## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
 
 CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
@@ -3357,6 +3656,7 @@ CM: "There needs to be a crafting bench that can craft some items like furniture
 - Files: `games/looting-legends-playtest/index.html` (main.js: `CRAFT`, `UPGRADE`, `craftItem`, `upgradeItem`, `openCraft`, `craftFrame`, `gliderFrame`, `benchNear`, `lootChestNear`; decor defs `w_bench`, `f_stool`, `f_barrel`, `f_wardrobe`, `f_bench`, `c_wood`, `c_iron`; goods 40301 and 40310–40321; controller.js `GLIDE`, `openGlide`, `glideMove`; inventory.js `upgradeHook`, `upgradeBonus`; build.js kit placing, saving and refunds).
 - Tested in the running game (headless Chrome): the bench places from the Decor tab and pays its materials, "Use the crafting bench" opens the panel, and every recipe crafts into the backpack (a second glider is refused). The kits appear in the Decor tab, an iron-bound chest placed from its kit costs no materials and saves with its kit, "Open the loot chest" gives chest access, and picking the chest up returns the kit. A sword went 14 → 20 attack over three upgrades, and a fourth is refused. The glider opened from a real Space key press in the air. Stepped by hand, it held a 2.2 m/s sink at 9.5 m/s (glide ratio 4.3), turned 90° in a second, dove at 14.2 m/s while sinking 7 m/s, folded and reopened on jump, and folded on landing. No errors. Not played by hand.
 - Not done: other players don't see the glider yet. To them you drift through the air standing up.
+
 ## 2026-12-20 23:40 ET · Claude · Looting Legends v0.7.365: steady floors, rocks in the slopes, ships at their piers, fences lined up
 
 CM: "there are some things that arent lining up right like the rocks on the snowy mountain on the island, the docks for the boats, the wood texture is super glitchy and flashing almost", "the area thats upposed to look like banjo kazooi needs cleaned up a lot. a lot of the fences etc arent facing the right direction for them to be lined up right" and "the stiars and roofs of the dwarvish towns are all glithcy as well".
@@ -3367,6 +3667,7 @@ CM: "there are some things that arent lining up right like the rocks on the snow
 - **Fences.** Settler's Isle's round pasture fence stood like spokes of a wheel; it now runs around its circle. Kyra's farm fence and causeway railings were 2 m pieces 3 m apart; they're stretched to meet, with the farm's corners closed. Lootalulu's garden fence ran across its own line; it now runs along it. I couldn't tell which area is the Banjo-Kazooie one, so all three were fixed.
 - Files: `games/looting-legends-playtest/index.html` (editor library `floorTile`; `view/editor-objects.js`: `settleRocks`), `assets/areas/Lootalulu.cmworld`, `New_Island.cmworld`, `Settlers_Isle.cmworld` (only the objects above changed).
 - Tested in the running game (headless Chrome): screenshots of Venore's boardwalk and the dwarf town roofs (no more blotches), the Home Island's snowy mountain before and after, Settler's Isle's pier, ships and pasture. No errors. Not played by hand.
+
 ## 2026-12-20 23:20 ET · Claude · Looting Legends v0.7.364: the black sheep (and the white sheep) cleaned up
 
 CM: "the black sheep needs cleaned up a lot".
@@ -3376,6 +3677,7 @@ CM: "the black sheep needs cleaned up a lot".
 - **Legs that aren't stilts.** Each leg has a woolly top tucked under the body, a shorter shin and a hoof, so it no longer stands on four bare poles.
 - **The black fleece shows its shape.** A charcoal wool with two shades and a darker face, so you can see the rows and the head in daylight instead of one black shape. Same size, speed, riding seat and walk as before.
 - Files: `games/looting-legends-playtest/index.html` (`PROC_BUILD.sheep`; `makeProc` now honours `smooth` for rounded shading, the other stand-ins stay faceted).
+
 ## 2026-12-20 23:15 ET · Claude · Looting Legends v0.7.363: every spell and rune is unlocked by level 50
 
 CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly".
@@ -3423,6 +3725,7 @@ CM: "when playing 1 player mode the track needs to have no shapes coming after y
 - Files: `games/rave-wave-hydro-havoc/` (new `js/race/rivals.js`, `js/race/boostCanisters.js`; `js/world/terrainShape.js`, `js/world/props.js`, `js/main.js`, `js/config.js`, `js/race/course.js`, `js/ui/hud.js`, `css/style.css`, `index.html`, `js/addons/*`). Same build as the game's claude.ai artifact (version 1797821190-c3fe).
 - Rollback: revision 3965b8d.
 - Tested headless in Chrome: every gate, the start grid and the ramp sit on deep water; the river builds in about 0.3 s; screenshots of the river, canyon walls and the pack; rivals and player all reached gate 4 together; 0 shapes / snakes / bombs in 1 Player; finish gives the place and the results board; Race again resets to the grid. Not played by hand.
+
 ## 2026-12-20 20:45 ET · Claude · Rave Wave - Hydro Havoc on the site (orange book code "rave")
 
 CM: "add it under the orange book with the code \"rave\"".
@@ -3532,6 +3835,7 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - Tested headless in Chrome: for every house type on Lootalulu and Kyra's town house, walking at the door from the street ends up inside, and walking at the wall beside the door stops outside (screenshots inside and out). Not played by hand, on a controller or on a phone.
 - Versions 0.7.352 and 0.7.353 are kept for the supply drops and the new creatures, so this is 0.7.354.
 - Rollback revision: `fba8b6f` (main before this release).
+
 ## 2026-12-20 16:45 ET · Claude · Looting Legends v0.7.353: more creatures on the maps
 
 - **Wildlife in the open land.** The empty stretches between the map's own spawn areas now get small wildlife spawns, worked out from the island's dry land when you arrive (the same spots every visit and for every player). Each one holds animals or small monsters that already live nearby on that map, so snowfields get bears and winter creatures, deserts get scorpions, lions and hyaenas, and so on. Bosses, people and cave creatures are never copied out. About 3 in 10 spots are calm animals (rabbits, deer, fawns, turkeys) so it isn't all fights. Spots stay clear of spawn areas, towns, harbours, NPCs and the arrival point, and off beaches and water.
@@ -3542,6 +3846,7 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - Tested headless in Chrome on the Home Island, Settler's Isle, Lootalulu and Kyra: the spots are made, and creatures fill in around them as you walk up (rabbits and frogs on Settler's Isle, deer on Lootalulu). Not played by hand; on a slow PC the extra creatures may cost some frame rate, and the cap of 32 is the number to turn down if so.
 - Built as 0.7.353 because 0.7.352 is the supply drops update.
 - Rollback revision: `e369807` (main before this release).
+
 ## 2026-12-20 16:55 ET · Claude · Looting Legends v0.7.352: ARK-style supply drops
 
 - **Supply drops fall from the sky.** A crate comes down slowly under a parachute (about 45 s from 150 m up), and a column of light in its tier's colour stands over the landing spot from the moment it starts falling, so you can see it from across the map and race for it. When one starts falling on your map you get a message with how far away it is and which way ("A blue supply drop is falling 240 m to the north-east").
@@ -3554,6 +3859,7 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - Files: `games/looting-legends-playtest/index.html` (new supply drop section after the phoenix chest, `interaction`, the main loop, `netPack`, automap pins).
 - Tested headless in Chrome on the islands: a drop starts falling with the message, four crates and beams on the map with map pins, the crate under its parachute, landing, the level gate prompt, and opening a yellow crate (7 kinds of loot into the backpack, the crate and beam gone). Not played by hand or over a real multiplayer connection.
 - Rollback revision: `e369807` (main before this release).
+
 ## 2026-12-20 17:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
 
 - **Club music.** Walking into the Hip Hugger now switches the music to MC MuffnMan's *Snap Crackle Pop (Hard Remix)* (the same file as on Back Alley Beats). The GCA theme fades out while you're inside and fades back in when you leave. The song loops for as long as you stay.
@@ -3834,6 +4140,7 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - Bike parking and the new car lots wait for the city's walls to finish loading before picking their spots.
 - Anyone near you who ends up inside a building is moved out to the nearest clear spot.
 - Faster start: the Meshy vehicles are lighter (about 12k triangles, 11 MB in all, was 18 MB). They load one at a time, starting 20 s in and only within 170 m. The Prismatic jet loads once you're near the airport.
+
 ## 2026-12-17 18:52 ET · Claude · War of Warlords: the gold of a fallen Town Hall
 
 - A destroyed Town Hall leaves its gold in the ruins: 3,000 from its strongroom and half of what its owner had saved. If that puts the owner out of the war, the rest of their gold is added. Anybody can carry it home: walk up to it for a load of 450, or send troops, 300 each trip.
@@ -3858,6 +4165,7 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - The uploads (1.4 GB) were cut to about 1 MB each (30k triangles, 1024 px textures) in `games/gca-v1/assets/vehicles/`, with `assets-js` copies for the offline build. Each loads only when you get near its lot.
 - The Blue Neon Blaster (a water gun) and Sd (a baseball bat) aren't vehicles and were left out.
 - Rollback revision: `0c83fd2`
+
 ## 2026-12-17 17:00 ET · Claude · Looting Legends v0.7.326: skill trainers
 
 - A training yard with a trainer in all 7 towns: the dwarven city, Carlin, Svargrond, Venore and Darashia on Lootalulu, and the coastal city and the pyramid bazaar on Kyra.
@@ -3941,6 +4249,7 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - Built on v1.0.87. Tested headless by feeding the game a friend's crane messages: the crane glitched onto the pickup, a friend's grab picked up a car, their release dropped it, and the bed was blocked while they worked it. A real two-browser game couldn't be run here (the online matchmaking server isn't reachable from this sandbox), so it is not tested with two real players.
 
 Rollback revision: `22b6f79` (v1.0.87)
+
 ## 2026-12-16 23:49 ET · Claude · War of Warlords: 2 vs 2 that is 2 vs 2, green team, orders that stick
 
 - 2 vs 2 always has four warlords: the computer takes every open place. The lobby shows "Your side" and "Against you", the first friend joins your side, and the host can swap places with a friend. Teammates carry an arrow in the match.
@@ -4089,6 +4398,7 @@ Rollback revision: `7c04069` (main before v1.0.85)
 - Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
 - Tested headless in Chrome (close-ups, a brawl, title demo). Not played by hand.
 - Rollback revision: `856356d`.
+
 ## 2026-12-15 22:00 ET · Claude · War of Warlords: developer mode online, behind a private code
 
 - Developer mode now works in online games as well as against the computer. It asks for a private developer code once on each device; typing `developer` alone no longer opens it. Only a salted fingerprint of the code is in the game file.
@@ -4149,6 +4459,7 @@ Rollback revision: `1f1d03d` (v1.0.83)
 - Files: `index.html` (book code), `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
 - Tested headless in Chrome at desktop and phone width (book codes) and with before/after game renders. Not played by hand.
 - Rollback revision: `f35ed33`.
+
 ## 2026-12-15 17:55 ET · Claude · Looting Legends v0.7.319: towns, minotaurs, snow, new bow and crossbow
 
 Looting Legends goes from v0.7.311 to v0.7.319 (Tim's builds v0.7.312–v0.7.319; the full notes are in the game's own changelog on the studio drive).
@@ -4237,12 +4548,14 @@ Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303
 - Purely visual: it lives outside the game state, so online games stay in sync.
 - Tested headless in Chrome: a drop-off at the base wobbled and settled, resources still counted, no errors. Not tested by hand.
 - Rollback revision: `9398b13`.
+
 ## 2026-12-13 15:55 ET · Claude · TrashCraft: smoother big fights
 
 - Critters that get hit no longer use a canvas brightness filter for their flash. That filter was by far the biggest slowdown: in a headless test with 300 critters fighting, the game ran at under 1 fps before and about 9 fps after (on a sandbox with no graphics card, so real numbers are much higher). The flash is now the critter drawn a second time on top, which looks about the same.
 - Opossum buildings, hit buildings and collapsing buildings use tinted copies of their art made once, instead of a filter every frame.
 - Looking up a unit by id is now instant instead of a search through every unit, and critters steering around each other only check their neighbours. Game logic with ~580 critters went from about 12.8 to 9.8 ms per step.
 - Online games are unaffected: the game state after 1,600 steps of a 300-critter fight matched the old version exactly.
+
 ## 2026-12-13 15:20 ET · Claude · TrashCraft: right-drag scrolls the map
 
 - Hold the right mouse button and drag to move the map, the same as middle-drag. A plain right-click (moving less than 8 pixels) still moves, gathers or attacks, and still cancels placing a building or picking a target.
@@ -4250,6 +4563,7 @@ Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303
 - How to Play text mentions right-drag.
 - Tested headless in Chrome: a right-drag moved the camera and gave no order; a right-click still gave a move order. Not tested by hand.
 - Rollback revision: `908def6`.
+
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
 - Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.
@@ -4258,6 +4572,7 @@ Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303
 - The **Box** button and double-tap (all units of that kind on screen) still work. The How to Play text explains all of it.
 - Tested headless in Chrome on an iPhone-sized landscape screen: hold-and-drag box, quick-drag scroll, Army and Add. Not tested by hand on a real phone.
 - Rollback revision: `31ac9c2`.
+
 ## 2026-12-13 07:55 ET · Claude · TrashCraft: each opossum looks different
 
 - Each opossum type has its own fur colour and gear: Forager (tan fur, straw hat), Biter (dark grey, pot helmet and a bone club), Spitter (green fur, green bandana, drooling), Rabid Brute (dark red-brown, spiked collar and head spikes), Moss Priest (pale fur, moss crown) and Bog Conjurer (purple fur, witch hat). Portraits match.
@@ -4295,6 +4610,7 @@ Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303
 - A server blink is now repaired quietly in the background. A friend whose connection drops is no longer removed. The game pauses with a bar that says who it is waiting for, and the friend reconnects by themselves. The host can tap "Go on without them" to carry on.
 - If a page was closed or reloaded, open TrashCraft again and tap "Resume your online game" (host) or "Rejoin online game" (friend) on the menu. The game replays the moves so far and continues from the same spot. This also works when the host's page reloads.
 - Tested headless with two players in one browser: a silent drop, a friend reloading, the host reloading, and the host crashing before it saved the last moves. Both games matched move for move afterward. Not yet tested on two real devices over the internet.
+
 ## 2026-12-13 06:49 ET · Claude · TrashCraft: raccoon casters, spells and summons
 
 - New caster, the Bone Whisperer, trained at the Moon Chapel. Spells: Wake the Bones (raises up to 3 Raccoon Skeletons from bone piles that fallen critters leave), Moon Eye (lights up a far-off spot for 20 seconds) and Bone Plating (a critter takes no damage for 15 seconds but loses half its health; researched at the Moon Chapel).
@@ -4779,6 +5095,7 @@ Rollback revision: `78602ea`
   - A car dropped on a person walking in the street killed and splattered them.
 - Not tested: pulling an officer out of a police car, and how the glitch looks at a normal frame rate.
 - Rollback revision: `e7e42db`
+
 ## 2026-12-10 00:10 ET · Claude · GCA V1 v1.0.67: wheels on the cars that had none
 
 - **The bare sedans:** one of the city's sedan models (14 of the parked cars) came with empty wheel arches and no wheels, so it looked like it was hovering on the road. Those cars now get four wheels, each a dark tyre with a grey hub, sized to the car and standing on the ground. Every other model already had wheels, including one whose wheels are part of the body, and those are left alone.
@@ -4787,6 +5104,7 @@ Rollback revision: `78602ea`
   - Before and after screenshots of a green sedan show empty arches, then wheels.
 - Not tested: the new wheels don't turn when the car drives (they're fixed to the body).
 - Rollback revision: `7adaaa5`
+
 ## 2026-12-09 23:50 ET · Claude · Looting Legends v0.7.217: outfit colours for each piece, stars on the mage's cape
 
 - **Colours:** the head piece, cape and outfit each take their own colour, from the grid or a colour wheel. Copy colours and Paste carry them between outfits.
@@ -4807,6 +5125,7 @@ Rollback revision: `78602ea`
   - Holding forward swam along. Screenshots show the stroke and treading water.
 - Not tested: climbing onto a dock, the sea far from shore, and how it feels at a normal frame rate.
 - Rollback revision: `b77efad`
+
 ## 2026-12-09 23:20 ET · Claude · GCA V1 v1.0.65: the Foster Park whale and a skatepark
 
 - **The whale:** a big smooth white whale now stands on the creek bank by Foster Park. Its tail is toward the water and curls up over its back. It has blue eyes, side fins and a wide-open mouth facing the path. You can walk right in through the mouth, and the floor inside is pink. Low white posts with black chains ring it, with a gap in front of the mouth and a "THE WHALE" sign. The map shows it under Landmarks.
@@ -4818,6 +5137,7 @@ Rollback revision: `78602ea`
   - Dropping onto the rail locked into a grind and slid along it.
 - Not tested: how it all feels at a normal frame rate, and the walk-in toast inside the whale.
 - Rollback revision: `afcab4d`
+
 ## 2026-12-09 22:50 ET · Claude · GCA V1 v1.0.64: right-stick skate tricks, scrapes when you fall, bikes you park
 
 - **Skate tricks on the right stick:** on a controller, skating now works with flicks of the right stick, in the style of skate games. Pull the stick down then flick it up to ollie. Flick up-left for a kickflip and up-right for a heelflip. Flick up then down for a nollie. Roll it from down through left and up for a tre flip, or through right and up for a varial. Flick straight left or right for a shove-it or a frontside shove-it. A flick in the air adds a flip or a shove to the jump you're already in. The camera follows behind the board while you skate, and a help tip shows the first time. Keyboard and touch controls work as before.
@@ -4829,6 +5149,7 @@ Rollback revision: `78602ea`
   - A hard bail put 8 scrapes and rips on the hero and took health to 66. A screenshot shows a ripped knee and a scrape on the back.
 - Not tested: a real controller, and how the tricks feel at a normal frame rate.
 - Rollback revision: `98fa008`
+
 ## 2026-12-09 22:40 ET · Claude · Looting Legends v0.7.216: Paladin quivers show your arrows
 
 - **Quivers:** the Paladin and Evil Paladin quivers are empty unless you carry arrows. The arrows in them disappear as you shoot. The quiver now hangs upright on the right side of the back and stays there in the dodge roll.
@@ -4837,6 +5158,7 @@ Rollback revision: `78602ea`
 - Tested headless: real bow shots empty the quiver from 6 to 0, and both Paladins were rendered in the animations. Not tested by hand in a normal browser.
 - Files: `games/looting-legends-playtest/index.html`, `ranger_cloak.glb`, `evilranger_cloak.glb` and `ranger_hood.glb` in its `assets/outfits`.
 - Rollback revision: `210e5bc`
+
 ## 2026-12-10 03:30 ET · Claude · GCA V1 v1.0.63: street gangs with their own turf
 
 - **Three gangs, all GCA's own:** the **Ember Crew** (orange), the **Tide Runners** (teal) and the **Static Kings** (magenta). Each holds a quarter of town. The quarter where you start has no gang. The map shows each turf under a new red "Gang turf" group.
@@ -4850,6 +5172,7 @@ Rollback revision: `78602ea`
   - Hitting a member turned three Ember members on the player.
 - Not tested: how the shoot-outs look and sound at a normal frame rate.
 - Rollback revision: `93ef7c9`
+
 ## 2026-12-10 03:05 ET · Claude · GCA V1 v1.0.62: get in cars on touch, a first-game sky drop, a dev reset for skills and level
 
 - **Touch: get in and out of cars:** touch controls had no button for the use action (E on a keyboard, Y on a controller), so you couldn't tap your way into a car. Now a round yellow button appears above Slash, left of Jump, whenever there's something to do. It says **Get in** next to a car, **Exit** while driving, and **Use** for everything else (talk, pick up, buy, open). The prompt in the middle of the screen can be tapped too, and on touch it reads "Tap" instead of a key.
@@ -4861,6 +5184,7 @@ Rollback revision: `78602ea`
   - Reset took a level-8 player with fist fighting at 14 back to level 1 with 0 experience and fist fighting at 10.
 - Not tested: a real phone, and how the skydive feels at a normal frame rate.
 - Rollback revision: `da6401e`
+
 ## 2026-12-10 02:45 ET · Claude · GCA V1 v1.0.61: pet ragdolls, a walk-in police station, a simpler Select menu, steadier driving
 
 - **Cats and dogs ragdoll:** punching, kicking, batting, shooting, blowing up or running over a cat or dog now throws it as a ragdoll. Its body, legs, tail and head flop and tumble, bounce off the ground and walls, then it lies still for a moment, gets up and runs off. It's cartoon style: no blood, and they always get back up. This replaces the old canned flip when a car bumped one.
@@ -4875,6 +5199,7 @@ Rollback revision: `78602ea`
   - Driving: a full-throttle slalom held at most 5° of slip in a sedan and 2° in a sports car, and a handbrake drift still held about 32°.
 - Not tested: real-time feel on a controller, and the ragdolls at a normal frame rate.
 - Rollback revision: `70ec4a9`
+
 ## 2026-12-10 01:55 ET · Claude · GCA V1 v1.0.60: skateboard on a controller, radio as the game music, no walking in the water
 
 - **Skateboard on a controller:** on a controller, Y is the button for picking things up, so it never got you on the board. Now you hold Y on foot for about half a second to hop on your skateboard, and hold it again to put it away. If you only own a bike, holding Y gets the bike out. A quick tap of Y still picks things up. The "you got a skateboard" messages now say "controller: hold Y". On the keyboard, Y works as before.
@@ -4882,6 +5207,7 @@ Rollback revision: `78602ea`
 - **No walking in the water:** people and animals in town no longer walk or spawn in water. Over on the Kokomo Island beach side they can still wade at the water's edge.
 - Tested headless with these website files served locally. A skateboard picked up off the ground was owned straight away. Keyboard Y got on the board and put it away. A simulated controller holding Y got on the board. In a car, the theme faded to 0 and the radio played at 0.32. With the Music slider at 0.5, the radio went up to 0.8. Out of the car, the theme came back. All 1,934 water spots in town were blocked, 221 of 340 beach samples stayed walkable, and no people or animals stood in the water. Not tested: a real controller, and how the music fades sound.
 - Rollback revision: `5fc5e3a`
+
 ## 2026-12-09 23:00 ET · Claude · GCA V1 v1.0.59: Glitch City General hospital
 
 - **A hospital in town:** Glitch City General stands on a free lot downtown, with its doors facing the road. It has a red EMERGENCY porch with glass doors, a big GLITCH CITY GENERAL sign and red crosses on the front, a helipad on the roof and an ambulance parked by the entrance. The building and the ambulance are solid.
@@ -4889,6 +5215,7 @@ Rollback revision: `78602ea`
 - **On the map:** the hospital has its own red ✚ marker and a "Hospital" group at the top of the list.
 - Tested headless with these website files served locally: the hospital was built on its first try, facing the road, and looked right from above. A forced death woke the player at its doors with "Medical bill: $50" from $500 cash. The map showed the marker. No console errors. Not tested: the hospital in multiplayer (every player builds the same lot, since the lot search is the same).
 - Rollback revision: `7b6340e`
+
 ## 2026-12-09 22:20 ET · Claude · GCA V1 v1.0.58: speed feel, tire smoke and skid marks
 
 - **Wider view at speed:** the field of view opens up as you go faster, by up to 13° at top speed and 7° more on boost, then eases back when you slow down.
@@ -4899,6 +5226,7 @@ Rollback revision: `78602ea`
 - **Skid marks:** black rubber marks are left on the ground wherever a car slides or locks up, including other cars within 80 m. The last 700 marks stay, and the oldest are reused.
 - Tested headless with these website files served locally: a car entered in town and driven with real physics steps. Accelerating to 90 km/h widened the view, and a handbrake into throttle drift held 28 to 32°, left 102 skid mark pieces and kept 22 puffs of smoke going. Both were seen in a screenshot. No console errors. Not tested: how the rumble and view widening feel at a real frame rate.
 - Rollback revision: `7dda2bc`
+
 ## 2026-12-09 21:40 ET · Claude · GCA V1 v1.0.57: driving physics overhaul
 
 - **New tire model:** each car now has front and rear tires with their own grip. The grip runs out at the limit, and weight shifts onto the front under braking and onto the back under power. Brake into a corner and the nose bites. Floor it mid-corner in a sports car and the tail wants to come round.
@@ -4910,6 +5238,7 @@ Rollback revision: `78602ea`
 - **Suspension:** the body rolls in corners and dips under braking with a little springy overshoot, instead of tilting stiffly.
 - Measured in a test harness with no world around the car: 0 to 100 km/h in 2.9 s (sedan) or 2.2 s (sports car), top speeds of 139 to 162 km/h by type, and 1.2 to 1.6 g held in full-lock turns at 36 to 144 km/h with no spin. A slalom at 100 km/h stayed under 8° of slide, a brake-and-steer drift held 31 to 33° for 3 seconds, and both drifts straightened out about a second after the steering was let go. A 10-second drive in town with a car entered for real had no glitches. Not tested: the feel with a real controller.
 - Rollback revision: `e41a3fc`
+
 ## 2026-12-09 20:04 ET · Claude · Looting Legends v0.7.215: pirate hat, Evil Paladin cloak and Evil Druid mantle refits
 
 - **Pirate hat:** back to the uploaded hat's shape at one even scale, lower on the head, and the head no longer comes through the front or top. A sliver hole under the crossbones is closed.
@@ -4927,6 +5256,7 @@ Rollback revision: `78602ea`
 - There is no hospital in the game yet, so the map doesn't show one.
 - Tested headless with these website files served locally: M opened the map with all 30 places, scrolling and zooming worked, clicking Glitch Greens in the list jumped to it, Esc closed it and Shift+M opened the quest log. No console errors. Not tested: a real controller.
 - Rollback revision: `7137e5f`
+
 ## 2026-12-09 19:40 ET · Claude · GCA V1 v1.0.55: drifting, stunt ramps, car sounds, cop cars
 
 - **Left trigger drift:** the left trigger (or S) is still the brake, but braking hard while steering at speed now lets the back of the car step out into a slide. The brakes ease off while you slide, so you carry speed round the corner. The handbrake drift is unchanged. The tires now screech for as long as the car is sliding, not just once at the start.
@@ -4936,6 +5266,7 @@ Rollback revision: `78602ea`
 - **Crowd chatter:** the background noise of people talking is about a quarter as loud as before.
 - Tested headless with these website files served locally: a car sent up a stunt ramp at 26 m/s left the ground, flew about a second and 3 m high, and landed. The cop cars were looked at up close and the ramps from the run-up. No console errors. Not tested: how the drift and the new sounds feel with a real controller and speakers.
 - Rollback revision: `b7a195b`
+
 ## 2026-12-09 18:40 ET · Claude · GCA V1 v1.0.54: speed fix, riders, jail wall, building walls
 
 - **Runs faster.** The last few updates had raised the number of lights in the scene from 14 to 31, and every light costs every pixel on screen even when it's off. The bowling alley now has 2 lights that are only on while you're inside (its neon is now glowing strips). The crane, the UFO, the alley lamp and the ghost now glow without real lights. Street lamps, headlights and cave lights are switched fully off by day. In the town by day, lit lights went from 14 to 4.
@@ -4944,6 +5275,7 @@ Rollback revision: `78602ea`
 - **Building walls:** town buildings' hit boxes are now built from each model's real walls at street level, with the roof edge, awnings and signs counted separately above head height, and kerbs and steps under half a metre left out. In a sample of 200 or so rays toward buildings, the average invisible gap in front of a wall dropped from about 1.1 m to 0.3 m.
 - Tested headless with these website files served locally: light counts before and after, the skater and cyclist (forced to spawn) seen up close, and building gaps measured against the old version. No console errors. Not tested: real play at full frame rate.
 - Rollback revision: `a789c66`
+
 ## 2026-12-09 17:39 ET · Claude · GCA V1 v1.0.53: six easter eggs around town
 
 - **Six hidden scenes** to stumble on, in the spirit of open-world easter eggs. Each one pays $50 the first time you find it, with a toast that counts how many you've found (x/6). Finds are saved.
@@ -4955,6 +5287,7 @@ Rollback revision: `78602ea`
   - **The Glitch:** a man T-posing and spinning high above a crossroads, flickering with a wireframe double. Look up.
 - Tested headless with these website files served locally. Every scene was found by walking up to it, with the time of day forced for the night, dawn and after-midnight ones. All six were found and paid, the alley turned into three hunting ghouls, the UFO left with the farmer, and the ghost faded out. No console errors. Not tested: real play at full frame rate.
 - Rollback revision: `cab8a91`
+
 ## 2026-12-09 15:57 ET · Claude · GCA V1 v1.0.52: the junkyard
 
 - **Crusty's Salvage** is a fenced scrap yard at the edge of town, with its gate facing the road. Inside are about 30 rusty wrecks in rows and stacks up to three high, an office trailer with the yard boss, a car crusher and a yellow sorting pad.
@@ -4964,6 +5297,7 @@ Rollback revision: `78602ea`
 - **Fixer-uppers:** some wrecks have a green "FIXER-UPPER" tag, and one usually starts buried in a stack. Use the crane to lift the cars off it, then walk up and press E to fix it ($150, about 6 seconds, stay close). It turns back into its real paint and becomes a car you can drive away. A new fixer-upper turns up every few minutes, two at most.
 - Tested headless with these website files served locally: the yard was built on a free lot and the crane lifted the top wreck. A wreck was crushed for +$15, and a wreck was flung 51 m and landed. A street car was picked up and set down, the boss handed out jobs, and fixing a fixer-upper added a drivable car. No console errors. Not tested: real play at full frame rate, and the crane in multiplayer (other players see cars move but not the crane itself).
 - Rollback revision: `7d54f9a`
+
 ## 2026-12-09 14:15 ET · Claude · GCA V1 v1.0.51: golf at Glitch Greens
 
 - **Glitch Greens clubhouse** is a white building with a green roof and a flag on the Kokomo Beach strip, near Glitch Lanes. E at the door takes the shuttle up to the course.
@@ -4975,6 +5309,7 @@ Rollback revision: `78602ea`
 - **Multiplayer:** other players on the course see your ball fly and roll.
 - Tested headless with these website files served locally. A scripted golfer played full rounds and shot 36. Also checked: the island green, putting, the meter, the camera, and the drive's carry and roll (about 230 yards plus roll). With two players, the second player saw the first one's ball in flight. Fixed along the way: an empty line in the scene had been stopping other players' characters from loading. No console errors. Not tested: real mouse, keyboard and touch play at full frame rate.
 - Rollback revision: `00c74fc`
+
 ## 2026-12-09 13:05 ET · Claude · GCA V1 v1.0.50: Shred Shack, boards and bikes to find or steal, gun shop, start with a bat
 
 - **You start with only a baseball bat.** Every gun now has to be bought, and the weapon wheel only shows weapons you own. Old saves keep their skateboard and bike if you'd already used them.
@@ -4985,12 +5320,14 @@ Rollback revision: `78602ea`
 - **Your own surfboard:** stand at the water's edge and press E to paddle out. The surf rental is free if you own a board.
 - Tested headless with these website files served locally: a fresh start had only the bat and the shops were built. Y was refused until a skateboard was bought, then worked. In the gun shop, buying a Glock and a grenade worked and charged the right price. Picking an unowned AK was refused. A board was found lying in town. A skater was knocked off, dropped the board, and taking it gave ownership. No console errors. Not tested: surfers up close and real play at full frame rate, where riders appear every few seconds.
 - Rollback revision: `8dd04f4`
+
 ## 2026-12-09 11:00 ET · Claude · GCA V1 v1.0.49: bowling at Glitch Lanes
 
 - **Glitch Lanes** is a blue bowling alley with a big glowing pin on the roof, on the Kokomo Beach strip next to the basketball court. E at the door takes you inside: a neon-lit alley with two lanes. The left lane is yours; the right one is set up for show.
 - **Bowling:** walk up to the left lane and press E ($5 a game). Move left and right to line up, then Jump or attack to bowl. Hold left or right while the ball rolls to hook it. The ball can go in the gutter, and pins knock each other over. A game is ten frames with real scoring: strikes, spares and the extra balls in the tenth frame. A scoreboard at the top keeps track, and the game pays $1 for every 10 points. E quits a game, and the Exit sign takes you back outside.
 - Tested headless with these website files served locally: entering, starting a game and bowling full games. One game scored 205 with strikes, spares and a tenth-frame bonus ball. Scoring was checked separately: a perfect game is 300, all spares on 5s is 150, all 9s is 90. No console errors. Not tested: real play at full frame rate.
 - Rollback revision: `10ab6fe`
+
 ## 2026-12-09 10:55 ET · Claude · GCA V1 v1.0.48: street racing
 
 - **Two races**, each with a checkered start pad on the road and a sign showing your best time:
@@ -5000,6 +5337,7 @@ Rollback revision: `78602ea`
 - **Multiplayer:** everyone in your game sees when you start a race and what time you finish in.
 - Tested headless with these website files served locally: both races build from the map's road data. A race starts on the pad, the gates clear in order, and finishing pays out and saves a best time. No console errors. Not tested: driving a whole race at full frame rate.
 - Rollback revision: `bb59592`
+
 ## 2026-12-09 10:52 ET · Claude · GCA V1 v1.0.47: bikes
 
 - **A BMX bike, anywhere:** press Shift+Y or the new 🚲 button to pull out a bike, and press it again to put it away. Right-click the 🚲 button for another colour (seven to pick from).
@@ -5009,6 +5347,7 @@ Rollback revision: `78602ea`
 - Fixed the time on the v1.0.46 entry below. It was logged ahead of time.
 - Tested headless with these website files served locally: pulling out the bike, pedalling hard (34 m in four seconds, top speed 13 m/s) and a bunny-hop. No console errors. Not tested: real play at full frame rate, phones.
 - Rollback revision: `2b0cb81`
+
 ## 2026-12-09 10:49 ET · Claude · GCA V1 v1.0.46: speedboats and water skiing at Kokomo Beach
 
 - **Speedboat ($40):** it's moored by the dock at Kokomo Beach. It's bigger and heavier than a jet ski: slower to turn, top speed about 25 m/s, and it hops waves when you hit them fast. E near the dock or the beach gets you off, and it waits where you left it.
@@ -5017,6 +5356,7 @@ Rollback revision: `78602ea`
 - Getting off a boat now looks farther for dry land, up to 14 m, because the boat's nose stops it a few metres from the beach.
 - Tested headless with these website files served locally: renting the speedboat, driving out, coming back and stepping off onto the sand all worked. So did a full ski run (steering across the wake, a jump, both laps, paid and back on the dock). No console errors. Not tested: real play at full frame rate.
 - Rollback revision: `bddf099`
+
 ## 2026-12-09 10:42 ET · Claude · GCA V1 v1.0.45: multiplayer with cars, boards, jet skis, balls and gunshots
 
 - **Multiplayer is easy to find:** a new 👥 button on the right opens Menu → Multiplayer. One player presses Host and reads out the room code, and friends type it in and press Join. While you're in a game, the button shows how many people are playing. The page's text now describes GCA instead of Looting Legends.
@@ -5029,6 +5369,7 @@ Rollback revision: `78602ea`
 - Joining now waits up to 40 seconds for the host instead of 15, so slow computers and networks have time to connect.
 - Tested headless with these website files served locally: two players in one browser, with PeerJS's own server running locally because this test machine can't reach the public one. Host and join worked. The joiner saw the host's car move to the same spot and heading, with the host hidden inside it, saw the ball in the host's hand, and saw the host's shot fly (not counted as theirs). No console errors. Not tested: two real computers over the internet using the public PeerJS server, which works the same way as before.
 - Rollback revision: `ddbe3a4`
+
 ## 2026-12-09 09:05 ET · Claude (Fred's Claude, for Freddy) · Looting Legends v0.7.214: pirate hat refit, the jester hat, Tibia-style outfit colours
 
 - **Pirate hat:** Levi's original hat at one even scale (0.72), no more stretched-down back; tilted back 6° and set on the head. Fits every class look; nothing pokes through in any animation.
@@ -5043,6 +5384,7 @@ Rollback revision: `78602ea`
 - **Basketballs and footballs:** there are two courts, one at Kokomo Beach and one in town near Foster Park. Grab a ball from the rack, then attack to shoot when you're facing a hoop. Close shots are easy, and from past the 3-point line a basket is worth 3. Footballs go in too, if you're lucky. Away from a hoop, attack just throws the ball; footballs go much farther. Basketballs dribble while you run. Balls bounce, roll, float on water, rattle off the rim and the backboard, and bonk people: no damage, they just yell and run. Walk up to any loose ball to pick it up. Each basket pays $2 a point.
 - Tested headless with these website files served locally: the beach, club, dock and both courts build. A jet ski rental, riding out, beaching and hopping off all work, and so does surfing. Twenty shots from each spot went in 20/20 from 1.5 m, 14/20 from 4 m and 10/20 from 7.5 m (before slightly lowering the long-range odds). Entering and leaving the new club work. Not tested: real play at full frame rate, phones.
 - Rollback revision: `dea3257`
+
 ## 2026-12-09 04:22 ET · Claude · GCA V1 v1.0.43: city ambience, screams and explosion sounds
 
 - **Background sound** that fades in and out with where you are:
@@ -5057,6 +5399,7 @@ Rollback revision: `78602ea`
 - These are the owner's 15 uploads, made into 13 game files (two uploads were exact duplicates), trimmed, made mono, loudness-matched and compressed: about 2.2 MB in all. The sources are listed in `assets/gca-audio/AMBIENCE_CREDITS.md`. Everything follows the sound-effects volume.
 - Tested headless with these website files served locally: the street and kids sounds playing by the playground, and a scream playing. No console errors. Not tested: listening in real play.
 - Rollback revision: `23bb330`
+
 ## 2026-12-09 04:25 ET — Claude (outfit refit) — Looting Legends v0.7.213: Evil Ranger cloak at the original model's shape, corners rounded
 
 - The Evil Ranger cloak is the owner's EvilRangerAddon3 at one even scale (0.646) over the v0.7.207 base, cloth pushed only outward, live texture kept, and the flared bottom corners rounded off like the other capes. Owner-approved ("evil ranger is good"). EVIL RANGER DONE (live hood kept).
@@ -5078,6 +5421,7 @@ Rollback revision: `78602ea`
 - Stations with no songs are skipped. One upload, a screen recording of Messages, isn't on the radio.
 - Tested headless: the station list loads, and two songs load and play in the browser. Not tested: listening in real play.
 - Rollback revision: `bfee1fc`
+
 ## 2026-12-09 04:15 ET — Claude (outfit refit) — Looting Legends v0.7.212: Evil Druid mantle at the original model's shape
 
 - The Evil Druid fur mantle is the owner's EvilDruidAddon3 at one even scale (0.64) over the v0.7.209 base, cloth pushed only outward, live texture kept. It's longer and less squashed than before, like the original: feathered layers, claw necklace, pouch and straps. Owner-approved ("Publish it").
@@ -5137,6 +5481,7 @@ Rollback revision: `78602ea`
 - A banner at the top shows what's going on: the guard, a teller going for the alarm, the vault, or "get out the back door".
 - Tested headless with these website files served locally: walking in, the guard and three tellers, a gun in the lobby giving 5 stars and the guard chasing, the tube into the back, a teller snitching and being hushed, cracking the vault, grabbing $3,600, and leaving by the back door. No console errors. Not tested: real play at full frame rate, the guard actually cuffing you, phones.
 - Rollback revision: `ec0cc1a`
+
 ## 2026-12-09 03:15 ET — Claude (outfit refit) — Looting Legends v0.7.208: Evil Knight base at the original model's shape
 
 - The Evil Knight base (fitted by Fred's Claude, M150) is the owner's EvilKnightAddon1 at one even scale like the Knight base: dark armour with the red tabard and jagged hems, boots at 0.94x. Owner-approved ("evil knight body looks good"). The Evil Knight helmet is being redone next (tighter round the face, lower on the body).

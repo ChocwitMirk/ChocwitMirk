@@ -6,11 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
-import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { checkServer } from '../shared/protocol.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { addFields } from '../src/fields.mjs';
-import { change, inventoryOf } from '../src/inventory.mjs';
+import { change, inventoryOf, sendStats } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { checkMove, place } from '../src/players.mjs';
 import { spared } from '../src/pvp.mjs';
@@ -70,6 +70,25 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   const { exp } = b.inv.L; b.inv.L.exp = 4200; b.me.character.level = 8;
   refused(a, b, /below level 10/);
   b.inv.L.exp = exp; b.me.character.level = 11;
+  // P7: nor more than 40 levels apart, by the class they play now, whoever strikes, with whatever, friends who spar too
+  const level = (p, lv) => { change(ctx, [p.me], () => { p.inv.L.exp = ctx.game['app/game/inventory.js'].expForLevel(lv); }); sendStats(ctx, p.me); };
+  const { party } = ctx, spar = (on) => { ctx.party = on ? { ...party, same: (x, y) => x !== y, friendlyFire: () => true } : party; };
+  c.got.length = 0; level(a, 11); level(b, 52);
+  await until('whoever sees him hears his new level', () => c.got.some((m) => m.t === 'join' && m.id === b.id && m.level === 52));
+  refused(a, b, /^Bertil is level 52\. At level 11 you can only fight players from level 10 to 51\.$/); refused(b, a, /^Anna is level 11\. At level 52 you can only fight players from level 12 to 92\.$/);
+  spar(true); refused(a, b, /level 52/); spar(false);
+  b.got.length = 0; const annas = hp(a); let tries = 0;   // (the clock put forward holds until the next tick: a blow that comes later goes unanswered, so he tries again, L220)
+  await until('Bertil is told why', () => { if (tries++ % 25 === 0) { ctx.tick.now += 4000; b.hit(a); } return b.said(/Anna is level 11/); }); assert.equal(hp(a), annas); assert.equal(b.me.eyes, undefined);
+  addFields(ctx, 'rookgaard', [{ x: a.me.pos.x, z: a.me.pos.z }], 'fire', a.me.pos.y, b.me); a.me.fieldCd = 0;
+  await new Promise((r) => setTimeout(r, 300)); assert.ok(hp(a) >= annas, 'his fire does not burn her'); ctx.fields.clear();
+  level(b, 51); assert.equal(spared(ctx, a.me, b.me), null);
+  // the class they play now counts, not the highest one
+  b.inv.data.legends.druid = { ...structuredClone(b.inv.L), exp: 5e7, bag: [], stack: {}, equip: {} }; assert.equal(spared(ctx, a.me, b.me), null); delete b.inv.data.legends.druid;
+  // from level 100 on, anybody who got there too
+  level(a, 103); level(b, 197); assert.equal(spared(ctx, a.me, b.me), null); assert.equal(spared(ctx, b.me, a.me), null);
+  level(a, 99); refused(b, a, /At level 197 you can only fight players from level 100 up/); refused(a, b, /from level 59 to 139/);
+  change(ctx, [a.me, b.me], () => { a.inv.L.exp = b.inv.L.exp = exp; }); sendStats(ctx, a.me); sendStats(ctx, b.me); a.got.length = b.got.length = c.got.length = 0;
+  a.me.character.hp = hp(b); b.me.character.hp = full;
   const { hidden } = ctx.world; ctx.world.hidden = () => true;
   assert.equal(ctx.pvp.foe(a.me, b.id), null);
   // L78: he ran behind something just now, and on Anna's screen he is still in front of it; not when he has been there for a while
@@ -253,9 +272,62 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   assert.equal((await until('the welcome', () => back.got.find((m) => m.t === 'welcome'))).pvpOff, true);
 });
 
+test('L189: a blow that hits nobody says so when somebody too far from your level stood there', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction tooFarApart(p, say) {'), code = page.slice(at, page.indexOf('\nfunction hitNetPlayer(', at));
+  const { levelsApart } = loadGameModules().modules['app/game/pvp.js'], said = [], S = { foes: [], party: false, ff: false, locked: false };
+  const blow = new Function('S', 'said', 'levelsApart', `const inv = { level: 100 }, inParty = () => S.party, ONLINE = true, net = { party: { friendlyFire: () => S.ff } }, areaKey = '', ctrl = {}, combat = {}, safeFromPlayers = () => null, pvpLocked = () => S.locked, netFoes = () => S.foes, slashTargets = (list) => list.filter((p) => p.near), hud = { toast: (m) => said.push(m) };${code}\nreturn (o) => { tooFarApart.t = 0; said.length = 0; Object.assign(S, { party: false, ff: false, locked: false }, o); blowTooFarApart({}); return said.length; };`)(S, said, levelsApart);
+  const low = { level: 20, name: 'Bo', near: true }, equal = { level: 100, name: 'Cy', near: true };
+  assert.equal(blow({ foes: [equal, low] }), 1); assert.match(said[0], /^Bo is level 20\. At level 100/);
+  assert.equal(blow({ foes: [equal] }), 0); assert.equal(blow({ foes: [{ ...low, near: false }] }), 0, 'out of reach');
+  assert.equal(blow({ foes: [low], locked: true }), 0, 'in town nobody can fight anyway');
+  assert.equal(blow({ foes: [low], party: true }), 0, 'nor friends who don\'t spar'); assert.equal(blow({ foes: [low], party: true, ff: true }), 1);
+});
+
+test('P7: the page refuses the same players, by the levels they play now, and says why', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction tooFarApart(p, say) {'), code = page.slice(at, page.indexOf('\nfunction hitNetPlayer(', at));
+  const { levelsApart } = loadGameModules().modules['app/game/pvp.js'], said = [], S = { inv: { level: 100 }, party: false };
+  const may = new Function('S', 'said', 'levelsApart', `const inv = S.inv, inParty = () => S.party, ONLINE = true, net = { party: { friendlyFire: () => true } }, areaKey = '', ctrl = {}, safeFromPlayers = () => null, pvpLocked = () => false, hud = { toast: (m) => said.push(m) };${code}\nreturn canHitPlayer;`)(S, said, levelsApart);
+  const row = (mine, others) => { S.inv.level = mine; return others.map((level) => may({ level, name: 'Bo' }, false)); };
+  for (const party of [false, true]) {
+    S.party = party;
+    assert.deepEqual(row(100, [59, 60, 140, 141, 300]), [false, true, true, true, true]);
+    assert.deepEqual(row(99, [58, 59, 139, 140]), [false, true, true, false]);
+    assert.deepEqual(row(130, [89, 90]), [false, true]); assert.deepEqual(row(197, [99, 100, 103]), [false, true, true]); assert.deepEqual(row(90, [130, 131]), [true, false]);
+  }
+  assert.equal(said.length, 0); S.inv.level = 100; may({ level: 20, name: 'Bo' }, true); assert.deepEqual(said, ['Bo is level 20. At level 100 you can only fight players from level 60 up.']);
+  for (let a = 10; a < 210; a += 7) for (let b = 10; b < 210; b += 3) assert.equal(!levelsApart(a, b, ''), !levelsApart(b, a, ''), 'nobody is hit who may not hit back');
+});
+
 test('H15: the page of rules names temples and red eyes, and a server without fights still explains logging out', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nconst FIGHT_RULES = ['), code = page.slice(at, page.indexOf('\n];\n', at) + 3);
-  const rules = new Function('PROTECT_LEVEL', 'SAFE_BEDS', `${code}\nreturn FIGHT_RULES;`)(10, 'in a bed');
-  assert.match(rules[0][1], /inside temples and houses/); assert.match(rules.find(([k]) => k === 'If you murder')[1], /red for an hour/);
+  const rules = new Function('PVP_CONFIG', 'PROTECT_LEVEL', 'SAFE_BEDS', `${code}\nreturn FIGHT_RULES;`)({ levelGap: 40, openLevel: 100 }, 10, 'in a bed');
+  assert.match(rules[0][1], /inside temples and houses/); assert.match(rules[0][1], /at most 40 levels above or below you.*From level 100 on/); assert.match(rules.find(([k]) => k === 'If you murder')[1], /red for an hour/);
   assert.equal(rules.at(-1)[0], 'Logging out'); assert.match(page, /\.\.\.FIGHT_RULES\.slice\(-1\)\]/);
+});
+
+test("a Knight's hits reach a player weaker, and in full from weapon skill 80 (L188)", { timeout: 60000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-knight-')), { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0; config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error() {} } }), { ctx } = server, sockets = [];
+  t.after(async () => { for (const w of sockets) w.close(); await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (where, body, token) => (await fetch(`http://localhost:${server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
+  const join = async (name, vocation) => {
+    await post('/api/register', { account: name, password: 'a long password' });
+    const { token } = await post('/api/login', { account: name, password: 'a long password' });
+    const { character: { id } } = asClass(ctx, await post('/api/characters', { name, look: {} }, token), vocation), ws = new WebSocket(`ws://localhost:${server.port}/ws`); sockets.push(ws);
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'enter', token, characterId: id, protocol: 1, gameVersion: '1' })));
+    for (let i = 0; i < 500 && !ctx.players.get(id); i++) await new Promise((r) => setTimeout(r, 20));
+    const s = ctx.players.get(id); assert.ok(s, name); return s;
+  };
+  const kim = await join('Kim', 'knight'), rob = await join('Rob', 'paladin'), sue = await join('Sue', 'sorcerer');
+  for (const s of [kim, rob, sue]) place(ctx, s, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', ...WILD) });
+  const C = ctx.creatures.get('rookgaard'), R = ctx.game['app/sim/combat-rules.js'], { low, high } = R.PVP.knight, inv = (s) => inventoryOf(ctx, s);
+  inv(sue).L.equip = {}; inv(sue).changed();
+  const hit = (by, opts) => { sue.dead = false; sue.character.hp = 1e6; return C.sim.hit(ctx.pvp.standIn(sue), 1000, by.pos.x, by.pos.z, { element: 'physical', blockArmor: true, by, ...opts }); };
+  const trained = (s, lv) => { for (const k of ['sword', 'axe', 'club', 'fist', 'distance']) inv(s).L.skills[k] = lv; };
+  const all = 1000 * R.PVP_SHARE, near = (n, want) => assert.ok(Math.abs(n - want) <= 1, `${n}, not ${want}`);
+  trained(kim, 40); trained(rob, 40);
+  near(hit(kim), all * low); near(hit(rob), all);
+  near(hit(kim, { element: 'fire', blockArmor: false }), all); near(hit(kim, { blockArmor: false }), all);
+  trained(kim, 80); near(hit(kim), all * high);
 });

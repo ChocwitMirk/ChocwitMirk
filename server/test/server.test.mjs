@@ -391,3 +391,20 @@ test('a port in use gives a clear message and stops what was started', async () 
     assert.deepEqual(calls, ['stop']);
   } finally { await s.stop(); }
 });
+
+test('L184: the game page comes in two: a small first piece, and its code in pieces that belong to this version', async () => {
+  const name = path.join(gameDir, 'index.html'), was = fs.readFileSync(name), code = Array.from({ length: 4000 }, (_, i) => `const a${i} = ${i};`).join('\n');
+  const page = (v) => `<!doctype html><html><head><title>Game</title></head><body>\n<script>async code(urls, all)</script>\n<script type="module">\n${code}${v}</script>\n<p>end</p></body></html>`;
+  fs.writeFileSync(name, page('//1'));
+  await withServer({}, async (s) => {
+    const first = await fetch(s.url), text = await first.text(), urls = JSON.parse(/__loading\.code\((\[.*?\])/.exec(text)[1]); assert.ok(text.length < 1000); assert.match(text, /ll-server/); assert.match(text, /<p>end<\/p>/); assert.equal(first.headers.get('cache-control'), 'no-cache');
+    assert.equal(urls[0], `page/${crypto.createHash('sha256').update(fs.readFileSync(name)).digest('base64url').slice(0, 22)}/0.js`, 'named after what is in it (L187)');
+    const got = await Promise.all(urls.map((u) => fetch(new URL(u, s.url)))); assert.deepEqual(got.map((r) => [r.status, r.headers.get('content-type').slice(0, 15)]), urls.map(() => [200, 'text/javascript']));
+    assert.match(got[0].headers.get('cache-control'), /immutable/); assert.equal((await Promise.all(got.map((r) => r.text()))).join('').trimStart(), code + '//1');
+    const whole = await fetch(new URL('index.html', s.url)); assert.ok((await whole.text()).includes(code), 'the whole page is still there under its name'); assert.notEqual(whole.headers.get('etag'), first.headers.get('etag'));
+    assert.equal((await fetch(s.url, { headers: { 'If-None-Match': first.headers.get('etag') } })).status, 304);
+    for (const u of [urls[0].replace('/0.js', '/9.js'), urls[0].replace(/page\/./, 'page/_-').replace(/(page\/.{22})./, '$1')]) assert.equal((await fetch(new URL(u, s.url))).status, 404, u);
+    fs.writeFileSync(name, page('//22')); assert.equal((await fetch(new URL(urls[0], s.url))).status, 404, 'half of the old page and half of the new one never meet');
+    assert.notEqual((await fetch(s.url)).headers.get('etag'), first.headers.get('etag'));
+  })().finally(() => fs.writeFileSync(name, was));
+});

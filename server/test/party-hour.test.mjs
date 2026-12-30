@@ -103,3 +103,20 @@ test('the green ghost turns red where a friend stands', () => {
   assert.equal(build.check({ kind: 'decor', x: 5, z: 0 }), null);
   friend.s[1] = 3; assert.equal(build.check({ kind: 'wall', x: 5, z: 0 }), null, 'a floor above');
 });
+
+test('friends ride the turtle at the same time: yours stays at the pier, and theirs is gone when it has swum home (L201)', () => {
+  const V = class { constructor(x = 0, y = 0, z = 0) { this.set(x, y, z); } set(x, y, z) { Object.assign(this, { x, y, z }); } }, scene = new Set(), said = [];
+  const root = () => ({ position: new V(), rotation: { y: 0 }, updateMatrixWorld() {}, traverse(f) { f({ isSkinnedMesh: true, skeleton: { dispose: () => said.push('bones') } }); }, removeFromParent() { scene.delete(this); } });
+  const g = { Math, tride: null, voyage: null, world: {}, scene, ridesHere: () => g.rides.list, rideAnimal: (r) => { r.root = root(); r.y0 = 0; r.yaw0 = 0; scene.add(r.root); }, shellTop: () => ({ lx: 0, ly: 1, lz: 0 }),
+    turtleGoesHome: (r) => { r.swimming = false; r.back = 1; }, turtleHome: (r) => { if (++r.back > 3) { r.back = null; r.busy = false; } }, turtleStart: (r) => { g.mine = r; }, bridgeContext: () => null, hud: { toast() {} } };
+  const pier = { x: 0, y: 0, z: 0, link: 'a', ride: {}, label: 'Ride' }, far = { x: 300, y: 0, z: 0, link: 'a', ride: {} }; g.mapMeta = () => ({ ferries: [pier, far] });
+  g.rides = { world: g.world, list: [pier, far].map((f) => ({ f, t: 0, root: root(), y0: 0, yaw0: 0, tpl: {} })) }; const [own] = g.rides.list;
+  vm.runInNewContext(cut('rideTwin') + cut('dropTwins') + cut('updateRides') + cut('seaContext') + `function show(A, act, st) { const kind = act ? act[0] : ''; ${between("  const rec = kind === 't'", '\n  }\n')} }`, g);
+  const Bob = {}, Cid = {}, on = (x) => [x, 1, 0, 0];
+  g.show(Bob, ['t', 0], on(50)); g.show(Cid, ['t', 0], on(20)); g.updateRides(0.1);
+  assert.equal(own.busy, undefined); assert.equal(own.root.position.x, 0, 'yours is where it was'); assert.deepEqual([Bob, Cid].map((A) => A.turtle.twin.root.position.x), [50, 20]);
+  assert.equal(g.seaContext({ x: 0, y: 0, z: 0 }).label, 'Ride'); g.seaContext({ x: 0, y: 0, z: 0 }).run(); assert.equal(g.mine, own); assert.equal(g.rides.list.indexOf(own), 0, 'the others are told the right one');
+  g.show(Bob, 0, on(300)); assert.equal(Bob.turtle, null); assert.equal(scene.size, 2, 'it swims home first'); for (let i = 0; i < 6; i++) g.updateRides(0.1);
+  assert.equal(scene.size, 1); assert.deepEqual(said, ['bones']); assert.equal(g.rides.list.length, 3); assert.ok(Cid.turtle, 'the other friend rides on');
+  g.show(Cid, 0, on(300)); for (let i = 0; i < 6; i++) g.updateRides(0.1); assert.equal(g.rides.list.length, 2);
+});

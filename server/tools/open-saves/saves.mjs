@@ -8,7 +8,7 @@ import { DECOR } from '../../src/decor.mjs';
 
 const { modules: G } = loadGameModules({});
 const { CATALOG } = G['app/game/inventory.js'], { KIND_HP, TIER_HP } = G['app/game/build.js'], { PROPS } = G['app/game/carry.js'], { SPECIES } = G['app/game/farm.js'];
-const { CREATURE_TYPES } = G['app/data/creature-types.js'], { CROPS } = G['app/game/crops-core.js'], { RAID_TYPES } = G['app/game/raids.js'], { ADDON_HUNTS } = G['app/data/addon-hunts.js'];
+const { CREATURE_TYPES } = G['app/data/creature-types.js'], { CROPS } = G['app/game/crops-core.js'], { RAID_TYPES, RAID_CONFIG } = G['app/game/raids.js'], { ADDON_HUNTS } = G['app/data/addon-hunts.js'];
 const { SPELLS } = G['app/data/spells.js'], { RUNES } = G['app/data/runes.js'], { CONSTELLATION } = G['app/data/constellation.js'], { OUTFITS, HATS } = G['app/view/outfits.js'];
 
 const NOW = Date.now(), HOUR = 3600e3, DAY = 24 * HOUR;
@@ -107,7 +107,7 @@ export function oddSaves() {
   const chest = CATALOG.filter((i) => i.slot).slice(0, 40).map((i) => i.id), isle = house(4, 3, 1).map((p) => ({ ...p, x: p.x - AT.x + 2, y: +(p.y - AT.y + 4.35).toFixed(3), z: p.z - AT.z - 6 }));
   const HOME = { 'll.build.v1': { homestead: isle }, L: { homeQuest: { step: 6 } }, data: { ...LEFT, lastSpot: { area: 'homestead' }, chest } };
   add('closed in the middle of a raid', player({ ...HOME, 'll-raids-v1': raid('goblin', { resolved: true, live: true }) }), 'L.build.pieces.length > 0');
-  for (const type of Object.keys(RAID_TYPES)) add(`a raid due now: ${type}`, player({ ...HOME, 'll-raids-v1': raid(type) }), `!!L.raids.live && L.raids.live.type === '${type}'`);
+  for (const type of Object.keys(RAID_TYPES)) add(`a raid due now: ${type}`, player({ ...HOME, 'll-raids-v1': raid(type) }), RAID_CONFIG.on ? `!!L.raids.live && L.raids.live.type === '${type}'` : '!L.raids.live && !L.raids.s.pending');
 
   // they used to come to the Home Island: one that is still due there never comes
   add('a raid due on the Home Island, where they used to come', player({ 'll.build.v1': { island: house(4, 3, 1) }, data: { chest }, 'll-raids-v1': { ...raid('goblin', { area: 'island' }), home: undefined } }), 'L.build.pieces.length > 0 && !L.raids.live && !L.raids.s.pending');

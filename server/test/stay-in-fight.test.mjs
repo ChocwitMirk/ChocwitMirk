@@ -16,12 +16,12 @@ import { asClass } from './as-class.mjs';
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const until = async (what, fn) => { for (let i = 0; i < 400; i++) { const v = fn(); if (v) return v; await wait(20); } throw new Error('never happened: ' + what); };
 
-async function world(t) {
+async function world(t, areas = ['island', 'lootalulu']) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-stay-')), errors = [];
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
   const log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) };
-  const server = await startServer({ config, areas: ['island', 'lootalulu', 'newisland', 'homestead'], log }), { ctx } = server;
+  const server = await startServer({ config, areas, log }), { ctx } = server;
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
   const post = async (where, body, token) => (await fetch(`http://localhost:${server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
   const person = async (name, exp) => {
@@ -56,7 +56,7 @@ const put = (p, at, dx = 0) => p.at(at.area, at.x + dx, at.y, at.z);
 const pull = async (p) => { p.ws.terminate(); await until('the line is gone', () => p.me.stays || p.closed); await wait(60); };
 
 test('closing the game in a fight with a player: you stand there for the rest of the 60 seconds, wherever players may fight', { timeout: 60000 }, async (t) => {
-  const { ctx, person, body, hit, street, spot } = await world(t), Z = ctx.game['app/game/zones.js'];
+  const { ctx, person, body, hit, street, spot } = await world(t, ['island', 'lootalulu', 'newisland', 'homestead']), Z = ctx.game['app/game/zones.js'];
   const vera = await person('Vera', 20000), low = await person('Lowell', 4200), hugo = await (await person('Hugo', 60000)).join();
   const ship = ctx.world.spawnPoint('homestead');
   for (const [what, at] of [['a street in Carlin', street], ["Settler's Isle", spot('homestead', ship.x + 40, ship.z)], ['the wild', spot('lootalulu', 200, 200)]]) {
@@ -162,7 +162,7 @@ test('when everybody from outside loses the line at once, it is nobody\'s own do
 });
 
 test('taking the ship, or any way to another map, and closing the game while it loads is no way out either', { timeout: 60000 }, async (t) => {
-  const { ctx, person, body, hit, street, spot } = await world(t), vera = await person('Vera', 20000), hugo = await (await person('Hugo', 60000)).join();
+  const { ctx, person, body, hit, street, spot } = await world(t, ['island', 'lootalulu', 'newisland']), vera = await person('Vera', 20000), hugo = await (await person('Hugo', 60000)).join();
   const v = await vera.join(), dock = spot('newisland', 68, 143);
   put(v, street); put(hugo, street, 0.8); hit(hugo, vera.id, 5);
   place(ctx, v.me, dock); assert.ok(v.me.motion.first, 'her map loads');

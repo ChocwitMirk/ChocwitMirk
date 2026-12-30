@@ -100,5 +100,5 @@ test('the page counts as the server does', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), from = (start, chars) => { const at = page.indexOf(start); assert.ok(at > 0, start); return page.slice(at, at + chars); };
   assert.match(from('  async _died(m) {', 200), /this\.battleUntil = 0;/, 'a death ends the battle (sleepers.mjs player:died)');
   assert.match(from('function sleepSpot() {', 300), /x: cm\(ctrl\.pos\.x\)/, 'places reach the server in centimetres');
-  assert.match(from('function sleeperLocked(say) {', 700), /safeFromPlayers\(areaKey, P\)/, 'nobody attacks a sleeper from inside a house in a town');
+  assert.match(from('function sleeperLocked(say, body) {', 700), /safeFromPlayers\(areaKey, P\)/, 'nobody attacks a sleeper from inside a house in a town');
 });

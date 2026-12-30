@@ -85,6 +85,8 @@ test('missions and the skill tree', async (t) => {
   for (const say of ['mission', 'yes']) { p.send({ t: 'npc', npc: 'Grizzly Adams', say }); await new Promise((r) => setTimeout(r, 300)); }
   await until('paid', () => sys(/Mission reward/));
   assert.ok(/here is your reward/i.test(said()));
+  assert.deepEqual(p.of('npcsay').find((m) => /^I have a mission/.test(m.text)).voice.slice(0, 2), ['grizzly_mission_kill', 'grizzly_ten'], 'F227: his recorded words come along');
+  assert.deepEqual(p.of('npcsay').at(-1).voice, ['grizzly_reward']);
   assert.equal(inv.L.exp, exp0 + reward.exp);
   assert.equal(inv.gold, gold0 + reward.gold);
   void missionReward;
@@ -97,6 +99,15 @@ test('missions and the skill tree', async (t) => {
   assert.equal(ctx.db.characters.byId(session.character.id).data.inv.card.k, n1 + n2, 'saved with the character');
   assert.equal(missionsDone(ctx, session), 1, 'one mission done: one more ability point');
   assert.equal(ctx.game['app/data/constellation.js'].questPointBalance(inv.data, missionsDone(ctx, session)), 1);
+  // F215: after the fifth the next one waits for level 25, and the page hears which ones are finished
+  const { expForLevel } = ctx.game['app/game/inventory.js'], sayTo = async (...words) => { for (const say of words) { p.send({ t: 'npc', npc: 'Grizzly Adams', say }); await new Promise((r) => setTimeout(r, 300)); } };
+  change(ctx, [session], () => { inv.data.kitno = { m: 5, active: false, count: {} }; inv.L.exp = expForLevel(24); inv.changed(); });
+  await sayTo('hi', 'mission', 'yes'); await until('too low', () => /my next mission is for level 25, and you are level 24/.test(said())); assert.equal(inv.data.kitno.active, false);
+  change(ctx, [session], () => { inv.L.exp = expForLevel(25); inv.changed(); });
+  await sayTo('mission', 'yes'); await until('taken', () => inv.data.kitno.on === 'tarantula');
+  for (let i = 0; i < 21; i++) ctx.emit('creature:death', { def: { name: 'Tarantula' } }, session);
+  for (let i = 0; i < 10; i++) ctx.emit('creature:death', { def: { name: 'Carrion Worm' } }, session);
+  await sayTo('mission', 'yes'); await until('paid', () => told().kitno?.did?.includes('tarantula')); assert.deepEqual([inv.data.kitno.m, inv.L.exp], [6, expForLevel(25) + 10000]);
   void npcsIn;
 
   // Professor Nullius' MIRN ring: the quest, the ring, 90% less magic while it's worn and charged, and the charge runs down

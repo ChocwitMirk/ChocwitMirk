@@ -365,6 +365,7 @@ test('pets and mounts on a server', async (t) => {
     assert.ok(ctx.db.characters.save(c));
     await ben.enter();
     await ben.said(/All your classes carry the same backpack/); await ben.said(/\d+ things didn't fit and went to your chest\. Any depot/); await ben.said(/Three pets can follow you\. Dogwood \(Bear\) waits until there is room/);
+    { const lines = ben.of('sys').filter((m) => m.joined); assert.equal(lines.length, 3); assert.ok(lines[0].joined.first && lines[0].joined.away > 0); assert.deepEqual(lines[0].joined.rest, ['Dogwood (Bear)']); }   // L202: for the page's window
     const inv = ben.inv(), swords = [...inv.L.bag, ...inv.data.chest].filter((i) => i === 2376).length;
     assert.equal(swords, 26); assert.equal(inv.L.pets.length, 3);
     await wait(1300); assert.equal(inv.L.petsRest.length, 1, 'no room yet');

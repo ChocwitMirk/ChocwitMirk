@@ -195,6 +195,8 @@ The dates in the names of these files are in UTC, some hours ahead of the clock 
 
 ## Update it
 
+For a big update there is a list to tick off, with messages for your friends: [UPDATE-DAY.md](UPDATE-DAY.md) (`UPDATE-DAY.txt` in the server's folder).
+
 1. Type `backup`, then stop the server with **Ctrl+C**. If friends are playing, `shutdown 5` tells them first, and stops after 5 minutes;
    type `backup` just before it stops.
 2. Move the old exe and the old `files` folder somewhere safe, and put the new ones in their place. Keep `server.ini` and `data`: accounts,

@@ -68,13 +68,18 @@ function differences(was, now) {
   for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[k] !== now[k]) out[k] = now[k] === undefined ? null : JSON.parse(now[k]);
   return Object.keys(out).length ? out : null;
 }
+/** L202: the page shows it as one window (`joined`): as lines it was gone behind the note about fights before anybody had read it.
+ *  Without news about sharing (a backpack that was too full) it's an ordinary note */
+export function sayJoined(ctx, session, told) {
+  ctx.game['app/game/inventory.js'].joinRows(told).forEach(([, text], i) => session.send({ t: 'sys', kind: 'note', text, ...(told.first && { joined: i ? true : told }) }));
+}
 function sendChanges(ctx, session) {
   const b = bagOf(ctx, session);
   tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
   const told = b.inv.joinTold();   // your classes share one backpack: what became of their things when they were joined (F206: pets too)
-  if (told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(told)) session.send({ t: 'sys', kind: 'note', text });
+  if (told) sayJoined(ctx, session, told);
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
   b.sent = now;
   if (mine || shared) session.send({ t: 'invset', slots: { ...(mine && { mine }), ...(shared && { shared }) } });
@@ -86,6 +91,11 @@ function sendChanges(ctx, session) {
 export function sendStats(ctx, session) {
   const c = syncSession(session, ctx), inv = inventoryOf(ctx, session);
   tellClass(ctx, session);
+  const b = bagOf(ctx, session);
+  if (b.level !== c.level) {   // whoever sees them knows their level: who may fight whom goes by it
+    if (b.level) { const m = { t: 'join', ...playerLook(session) }; for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send(m); }
+    b.level = c.level;
+  }
   session.send({ t: 'stats', hp: c.hp, maxHp: maxHp(c, ctx), mana: c.mana, maxMana: maxMana(c, ctx), xp: c.xp, level: c.level, cap: inv.bagSize(), stamina: c.data.inv.stamina?.m ?? 0 });
 }
 
@@ -113,6 +123,7 @@ export function change(ctx, sessions, fn, also = null) {
     const done = ctx.db.transaction(() => {
       const result = fn();
       const more = also ? also(result) : undefined;
+      for (const s of sessions) inventoryOf(ctx, s).equipped('weapon');   // L203: small stones held for throwing are in the backpack: when the last are gone (put down, or thrown as another class) this empties the hand, as on the page
       ctx.db.characters.saveMany(sessions.map((s) => syncSession(s, ctx)));
       return also ? more : result;
     });

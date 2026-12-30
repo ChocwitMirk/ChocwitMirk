@@ -98,7 +98,7 @@ function conversation(ctx, session, name) {
     render() {}, bubble() {},
     // answers the game works out itself (quests and services); a piece that knows one puts it on ctx.npcInfo: (session, name, topic)
     info: (who, k) => ctx.npcInfo?.(session, who.name, k.topic) ?? null,
-    npcSay(_, text) { this.said.push(String(text || NOT_YET).replace(/\|PLAYERNAME\|/g, this.playerName())); },
+    npcSay(_, text, voice) { if (Array.isArray(voice)) this.voice = voice; this.said.push(String(text || NOT_YET).replace(/\|PLAYERNAME\|/g, this.playerName())); },
     travelBlock: () => "The ships don't sail online yet.",
     end() {},
     onTravel(_, route) { this.sail = route; },     // the game sails you there; the boat's jump or `travel` moves you
@@ -125,7 +125,7 @@ function conversation(ctx, session, name) {
       if (!this.shopping) return;
       this.trade = {
         tab: this.shopTab, gold: inv.gold,
-        buy: this.shopRows(n).map((r) => ({ item: r.item, n: r.n || 1, price: r.price })),
+        buy: this.shopRows(n).map((r) => ({ item: r.item, n: r.n || 1, price: r.price, ...(r.upTo && { upTo: r.upTo }) })),
         sell: this.sellRows(n).map((r) => ({ item: r.item, price: r.price, have: this.countOf(r.item) })),
       };
     },
@@ -173,9 +173,11 @@ function answer(session, t, ended = false) {
   talk.said = []; talk.log = [];
   const trade = talk.trade;
   talk.trade = null;
+  const voice = talk.voice;      // F227: a line put together from recorded words (Grizzly Adams)
+  talk.voice = null;
   if (!text && !ended) return;
   session.send({
-    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(!ended && npc.node?.children?.some((k) => k.keywords[0] === 'yes') && { asks: true }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
+    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(voice?.length && { voice: voice.slice(0, 12) }), ...(trade && { trade }), ...(!ended && npc.node?.children?.some((k) => k.keywords[0] === 'yes') && { asks: true }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
   });
 }
 const farewell = (session, t, text) => { talks.delete(session); t.talk.npcSay(t.npc, text); answer(session, t, true); };
@@ -202,7 +204,7 @@ function speak(session, msg, ctx) {
   } else {
     if (!npc.focused) throw new Refuse('Say hi first.');
     const { item, n = 1, all = false } = msg.buy || msg.sell;
-    const row = msg.buy ? talk.shopRows(npc).find((r) => r.item === item && (r.n || 1) === n) : talk.sellRows(npc).find((r) => r.item === item);
+    const row = msg.buy ? talk.rowFor(npc, item, n) : talk.sellRows(npc).find((r) => r.item === item);
     if (!row) throw new Refuse(`${npc.name} doesn't trade that.`);
     change(ctx, [session], () => (msg.buy ? talk.buy(npc, row) : talk.sell(npc, row, all)));
   }

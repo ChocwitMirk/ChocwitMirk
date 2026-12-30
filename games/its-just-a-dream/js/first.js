@@ -1,5 +1,10 @@
-// The first walk. An ordinary afternoon in Marigold House, near enough. Hallway E is at the end of it, and the door out of Hallway E comes back in through Nana's wardrobe (place 32).
+// Round one. An ordinary afternoon in Marigold House, near enough: the TV room, the lady with the dolls, the painter, and the double doors at the far end. The hallway past them comes back in through Nana's wardrobe (place 32). Hallway E stays locked.
 import { white } from './white.js';
+import { puzzle } from './puzzle.js';
+import { snack } from './glutton.js';
+import { round } from './walk.js';
+import { painter } from './paint.js';
+import { exitHall } from './exit.js';
 import { THREE, CS, rbox, limb } from './world.js';
 const m = c => c * CS, PI = Math.PI, W0 = [5.6, 5.32]; // where the wardrobe stands
 function wardrobe(S) { // hollow, with doors that open
@@ -10,14 +15,22 @@ function wardrobe(S) { // hollow, with doors that open
 export function first(X, T) {
   const { S, A, P, G } = X, { think, bring, put3, stroll, lookAt, letter } = T; let to = 0, out = 0, t = 0, beat = 0, heart = 0, tried = 0, day = 0, bird = 5; const doors = wardrobe(S); S.wardrobe = doors;
   A.mix({ room: .10, buzz: 0, drone: 0, high: 0, breath: 0, static: .06 }, 2); S.tick = null; S.four.locked = true; S.four.msg = 'It\'s locked.'; if (S.bathDoor) { S.bathDoor.locked = true; S.bathDoor.msg = 'Somebody\'s in there.'; }
-  if (!S.arrive) X.after(1.2, () => X.floatText('I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1));
-  X.W(1.9, 1.35, 5.0, 'Her bed was|still warm.', [2.4, 3.9], 1.5); X.W(9.2, 1.75, 4.2, 'Marigold House is for people|who are nearly finished.', [7.2, 3.6], 1.3); X.W(17.2, 1.75, 7.6, 'They sit like this|until supper.', [17.0, 5.8], 1.4); X.W(26.4, 1.85, 17.2, 'Maybe she\'s|waiting outside.', [26.4, 14.4], 1.6);
-  bring(X, 'cleaner', { scale: .87 }, g => stroll(X, g, [[m(8), 3.9, 3], [m(18), 3.9, 5], [m(18), 3.1, 0], [m(8), 3.1, 4]], .7));
-  bring(X, 'guest', { scale: .95, headBone: 7, stand: T.armsIn }, g => { put3(X, g, 19.6, 12.55, .15); S.plan.boxes.push([19.4, 12.35, 19.8, 12.75]); g.userData.step = dt => g.userData.pose(0, dt, 0); });
+  let warm = null; if (!S.arrive) { A.pack?.(6); X.due(1.2, 'I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1); warm = X.due(6.4, 'Her bed was|still warm.', 1.9, 1.35, 5.0); }
+  X.W(9.2, 1.75, 4.2, 'Marigold House is for people|who are nearly finished.', [7.2, 3.6], 1.3); X.W(16.6, 1.75, 2.75, 'Mrs. Adler is waiting|for a bus.', [14.3, 3.7], 1.3, { fn: () => X.after(3.6, () => X.S === S && X.inFront('The bus is never|going to arrive.')) });
+  // she walks up and down. When you have been fed she comes and tells you off
+  let told = 0, may = 0, ate = 0; bring(X, 'cleaner', { scale: .87 }, g => { stroll(X, g, [[m(8), 3.9, 3], [m(18), 3.9, 5], [m(18), 3.1, 0], [m(8), 3.1, 4]], .7); const walk = g.userData.step; let w = 0, still = 0; g.userData.step = dt => {
+    if (!ate || told > 2 || X.mode !== 'play') { walk(dt); return; } const O = g.position, hall = P.z < 4.75 && P.x > 6.1 || P.x > 25.2, tx = hall ? P.x : 20.9, tz = hall ? Math.min(P.z, 3.9) : 3.6, dx = tx - O.x, dz = tz - O.z, d = Math.hypot(dx, dz), px = P.x - O.x, pz = P.z - O.z, near1 = Math.hypot(px, pz), stop = hall ? 1.55 : .15; w += dt;
+    const go = d > stop && !told, v = near1 > 6 ? 1.25 : .85, way = go && round(S, O.x, O.z, tx, tz) || [tx, tz], wx = way[0] - O.x, wz = way[1] - O.z, wd = Math.hypot(wx, wz) || 1, a = go ? Math.atan2(wx, wz) : Math.atan2(px, pz); g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 4); if (go) { O.x += wx / wd * Math.min(wd, dt * v); O.z += wz / wd * Math.min(wd, dt * v); if ((still += dt * v) > .55) { still = 0; A.play('walk', [O.x, .1, O.z], .2); } } g.userData.pose(go ? v : 0, dt, go ? 0 : lookAt(X, g, .8)); S.plan.sample(O.x, 1.2, O.z, g.userData.us[0]);
+    if (!told && hall && near1 < 2.7 && w > 1 && X.T > (S.hisLine || 0)) { S.herTurn = 1; /* he gets to the end of his sentence, and then it is her turn */ told = 1; w = 0; X.say('"You can\'t just go wandering the halls."', 3.6); A.clip('v_halls', [O.x, 1.45, O.z], 2.0, { wet: .25 }); } if (told === 1 && w > 3.9) { told = 2; w = 0; X.say('"Go on. Go and find your Nana."', 3.6); A.clip('v_nana', [O.x, 1.45, O.z], 2.0, { wet: .25 }); may = 1; } if (told === 2 && w > 4.5) told = 3; }; });
   // the front door is locked. The lady with the dolls asks you in, and when you come out again the doors beside her room have come open a little
-  letter(S, 'E', [27.52, 2.42, 3.6], -PI / 2); let shown = 0, tr = 0; S.exitL.onTry = S.exitR.onTry = () => { A.play('locked', [26.4, 1, 21.6]); if (!tr++) X.say('The front door is locked.', 3); return true; };
-  const dollsRoom = S.arrive ? (S.whiteDoor.locked = true, () => {}) : white(X, T, () => { shown = 1; X.after(.5, () => { S.eL.speed = .3; S.eL.want = .22; A.play('creak', [27.6, 1, 3]); A.mix({ static: 0, room: .05 }, 3); }); X.after(1.6, () => think(X, 'Hallway E.|I\'ve never been down there.', { far: 2.2 })); });
-  const wingDoor = () => { if (!shown) { A.play('locked', [27.6, 1, 3.6]); X.say('We\'re not allowed down there.', 3); return true; } if (S.gone) return true; S.gone = 1; S.eL.want = S.eR.want = 1; S.eL.speed = S.eR.speed = 1.1; A.clip('open', [27.6, 1, 3.6], .9) || A.play('creak', [27.6, 1, 3.6]); G.turnTo = [28.6, 1.1, 3.6]; X.after(.9, () => X.drift(1.1)); return true; }; S.eL.onTry = S.eR.onTry = wingDoor;
+  let shown = 0; const past = S.arrive ? null : exitHall(X, T), art = S.arrive ? null : painter(X, T, () => { X.after(1.6, () => past.open()); }); if (S.arrive) { S.outL = null; }
+  const dollsRoom = S.arrive ? (S.whiteDoor.locked = true, () => {}) : white(X, T, () => { shown = 1; art.open(); });
+  // the puzzle, then the food, then the cleaner, and then somebody opens a door
+  const jig = S.arrive ? () => {} : puzzle(X, T, () => {}); if (!S.arrive) snack(X, T, () => { ate = 1; }); Object.defineProperty(S, 'told', { get: () => told });
+  // every other door along the hall is shut, and says so
+  if (!S.arrive) { const D = S.plan; for (let z = 0; z <= D.D; z++) for (let x = 0; x <= D.W; x++) for (const o of ['h', 'v']) if (D.edge(o, x, z) === 3) { const v = o === 'v', cx = v ? x * CS : (x + .5) * CS, cz = v ? (z + .5) * CS : z * CS, who = v && x === 23 && z === 8; let tug = 0; for (const s of [-1, 1]) { const p = [cx + (v ? s * .10 : 0), 1, cz + (v ? 0 : s * .10)]; if (!D.at(Math.floor((cx + (v ? s * .5 : 0)) / CS), Math.floor((cz + (v ? 0 : s * .5)) / CS))) continue; S.inter.push({ p, r: 1.5, wide: 1, label: 'Open', on: () => !out && X.mode === 'play' && X.T > tug, fn() { tug = X.T + .8; A.play('locked', p); if (who && X.T > (S.grump || 0)) { S.grump = X.T + 9.5; A.clip('grump', [cx + .5, 1.1, cz], .85, { wet: .3 }); } X.say(who ? 'Somebody\'s in front of the door.' : 'It\'s locked.', 2.5); } }); } } }
+  S.skip = k => { ate = 1; if (k > 1) { told = 3; may = 1; } if (k > 2) { shown = 1; may = 0; if (k < 5) art.open(); } if (k === 4) { S.vestDoor.open = 1; art.k = 1.5; } if (k > 4) { S.vestDoor.locked = false; S.vestDoor.want = 1; art.k = 6; past.open(); } }; // developer tools
+  S.eL.onTry = S.eR.onTry = () => { A.play('locked', [27.6, 1, 3.6]); X.say('It\'s locked.', 3); return true; }; S.art = art; S.past = past;
   const heartNow = () => { if (heart) return; heart = 1; A.hush?.(3); A.mix({ room: .015, static: 0, drone: .10 }, 4); };
   S.roomDoor.locked = false; S.roomDoor.onTry = () => { if (!out) return false; A.play('locked', [6, 1, 4.2]); X.Pad.rumble(.2, .3, 120); if (!tried) { tried = 1; X.say('It was open before.', 3); X.after(.8, heartNow); } return true; };
   // out through the front door, and in through the back of the wardrobe
@@ -25,8 +38,8 @@ export function first(X, T) {
   S.move = () => { if (!out || out > 2) return; const q = Math.min(1, Math.max(0, (t - .12) / 1.25)), e = q * q * (3 - 2 * q); P.x = W0[0] + .02 - 1.12 * e; P.z = W0[1] - .10 * e; P.bob += (q > 0 && q < 1 ? .05 : 0); P.vx = P.vz = 0; if (q >= 1) { out = 3; P.lock = 0; S.plan.boxes.push([5.3, 4.82, 5.9, 5.82]); } };
   if (S.arrive) X.after(.01, S.through);
   let howl = 0; S.slip = dt => {
-    t += dt; dollsRoom(dt); if (!out && !shown && T.first(X, 'nudge', t > 80 && P.x > 6.5 && P.x < 24)) think(X, 'Maybe she went|home without me.'); if (!out && (bird -= dt) < 0) { bird = 4 + Math.random() * 7; A.play('bird'); }
-    const inDay = P.z > 4.9 && P.x > 13 && P.x < 23; if (inDay) day = 1; else if (day === 1 && P.z < 4.7) { day = 2; for (const r of S.residents) if (r.z > 4.8) { r.sneak = true; } } // the only thing wrong with the first afternoon: go back and look, and they are all facing the doorway
+    t += dt; if (warm && !warm.done && t > 3 && Math.hypot(P.x - 2.4, P.z - 3.9) < 1.3) warm.go(); if (!out && P.x > 25.6 && P.z < 5.6 && T.first(X, 'hallE', true)) think(X, 'Hallway E.|I\'ve never been down there.', { far: 2 }); /* only once you are standing at the end of the hall */ dollsRoom(dt, may); jig(dt); art?.step(dt); past?.step(dt); if (!out && !shown && T.first(X, 'nudge', (may || !day) && t > 80 && P.x > 6.5 && P.x < 24)) think(X, may ? 'Nana might be|at the end of the hall.' : 'I should see|who\'s in the TV room.'); if (!out && (bird -= dt) < 0) { bird = 4 + Math.random() * 7; A.play('bird'); }
+    const inDay = P.z > 4.9 && P.x > 13 && P.x < 23; if (inDay) day = 1; else if (day === 1 && P.z < 4.7) { day = 2; } // nothing is wrong with this afternoon. The first odd thing is the lady with the dolls
     if (to === 1 && t > 5 && !X.looking(5.3, 1.2, W0[1], 1.6)) { to = 2; A.play('creak', [5.3, 1.1, W0[1]], .15); }
     for (const g of doors) { const D = g.userData, w = to === 1 ? 1 : 0; D.k += Math.max(-dt * 1.2, Math.min(dt * 2.4, w - D.k)); const e = D.k * D.k * (3 - 2 * D.k); g.rotation.y = -PI / 2 + D.s * 1.95 * e; }
     if (out === 3 && X.mode === 'play') { if (t > 6) T.first(X, 'back', true) && think(X, 'This is|Nana\'s room.'); if (!heart && t > 45) heartNow(); }

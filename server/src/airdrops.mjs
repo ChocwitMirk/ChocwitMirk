@@ -3,8 +3,9 @@
 //
 //   phoenix   every 30 minutes (game/phoenix.js dropTime) a phoenix crosses the sky of the Hunting Island side and Rookgaard
 //             and drops a chest at a seeded spot. The first player to open it gets what's inside; it stays until the next.
-//   supply    four crates on a map at once, each slot a new one every 20 minutes, in a seeded tier (white to red, each with a
-//             level to open it). They come down under a parachute for 45 seconds, then stand until opened or replaced.
+//   supply    one crate on a map every 20 minutes, in a seeded tier (white to red, each with a level to open it), only where
+//             players can walk (game/drop-ground.js). It comes down under a parachute for 45 seconds, then stands until it's
+//             opened, or gone 10 minutes after it started to fall.
 //
 // The game works these out from the clock and a seed, so in the peer-to-peer game every player sees the same ones and a
 // player who opens one tells the others (net.packOp). Here the server works out the same drops on its own copy of the map,
@@ -12,7 +13,7 @@
 // where the game drops it on the ground). Online the game should take the drops from the server:
 //
 //   server `airdrops {add: [[id, kind, tier, x, y, z, yaw, t], ...], gone: [id, ...], now}`   drops in your area, from just before
-//          each one's moment (t, in ms of the real time) until it's opened or replaced
+//          each one's moment (t, in ms of the real time) until it's opened, gone or replaced
 //   client `airdrop {}`   open the landed chest or crate you stand at; answered in `sys`, the loot in `invset`
 //
 // Which drops were opened is saved with the loot, so a restart brings back only what nobody had opened.
@@ -22,7 +23,7 @@ import { CROSSING_Z } from './world/ways.mjs';
 
 // main.js SUPPLY and SUPPLY_LOOT (v0.7.352); the colours are only for drawing and stay in the game
 export const SUPPLY = {
-  every: 20 * 60e3, slots: 4, jitter: 60e3, alt: 150, fall: 45, reach: 3,
+  every: 20 * 60e3, slots: 1, stay: 10 * 60e3, jitter: 60e3, alt: 150, fall: 45, reach: 3,
   noAreas: ['course', 'underwater', 'arena'],
   tiers: [
     { key: 'white', name: 'White', level: 1, weight: 34, rolls: [2, 3], gear: 0.35, coins: [40, 120] },
@@ -116,20 +117,15 @@ function phoenixSpot(ctx, area, k) {
   }
   return null;
 }
-function supplySpot(ctx, area, s, k) {
+export function supplySpot(ctx, area, s, k) {
   const world = ctx.world.get(area).world, B = mapBox(world); if (!B) return null;
-  const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
-  const r = supplyRandom(ctx, area, s, k, 'spot');
-  const turn = r() * Math.PI * 2, slice = (Math.PI * 2) / SUPPLY.slots;
+  const r = supplyRandom(ctx, area, s, k, 'spot'), ground = ctx.game['app/game/drop-ground.js'].dropGround(area);
   const ok = (x, z) => !homeSide(area, world, z) && world.terrainHeight(x, z) >= B.sea + 0.6 && !ctx.world.inSafeZone(area, x, z);
-  for (let pass = 0; pass < 2; pass++) {
-    for (let i = 0; i < 400; i++) {
-      const x = B.x0 + 8 + r() * (B.x1 - B.x0 - 16), z = B.z0 + 8 + r() * (B.z1 - B.z0 - 16);
-      if (pass === 0) { const a = ((Math.atan2(z - cz, x - cx) - turn) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); if (Math.floor(a / slice) !== s) continue; }
-      if (!ok(x, z)) continue;
-      const y = standAt(ctx, world, area, x, z); if (y == null) continue;
-      return { x, y, z, yaw: r() * Math.PI * 2 };
-    }
+  for (let i = 0; i < 800; i++) {
+    const [x, z] = ground ? ground[Math.floor(r() * ground.length)] : [B.x0 + 8 + r() * (B.x1 - B.x0 - 16), B.z0 + 8 + r() * (B.z1 - B.z0 - 16)];
+    if (!ok(x, z)) continue;
+    const y = standAt(ctx, world, area, x, z); if (y == null) continue;
+    return { x, y, z, yaw: r() * Math.PI * 2 };
   }
   return null;
 }
@@ -146,7 +142,7 @@ function remember(S, id, make) {
   }
   return S.spots.get(id);
 }
-/** the drops in an area from `early` ms before their moment until they're opened or replaced: [{ id, kind, tier, x, y, z, yaw, t, k, s? }] */
+/** the drops in an area from `early` ms before their moment until they're opened, gone or replaced: [{ id, kind, tier, x, y, z, yaw, t, k, s? }] */
 export function dropsIn(ctx, area, now = Date.now(), early = EARLY) {
   const out = [], S = stateOf(ctx), a = ctx.world.areas.get(area);
   if (!a || !a.world.terrain) return out;
@@ -165,7 +161,7 @@ export function dropsIn(ctx, area, now = Date.now(), early = EARLY) {
       const k0 = supplyCurrent(ctx, s, now);
       for (const k of [k0, k0 + 1]) {
         const t = supplyTime(ctx, s, k), id = `${area}:${s}:${k}`;   // the game's supplyId
-        if (t - early > now || S.opened.has(id)) continue;
+        if (t - early > now || now >= t + SUPPLY.stay || S.opened.has(id)) continue;
         const d = remember(S, id, () => { const at = supplySpot(ctx, area, s, k); return at && { id, kind: 'supply', tier: supplyTier(supplyRandom(ctx, area, s, k, 'tier')), s, k, t, ...at }; });
         if (d) out.push(d);
       }

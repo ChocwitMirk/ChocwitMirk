@@ -3,6 +3,125 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.239 (2026-12-29)
+
+- No change to the server's own code. The page on an iPad ([1475](https://github.com/ChocwitMirk/ChocwitMirk/pull/1475)).
+- With game v0.7.548.
+
+## 0.0.238 (2026-12-29)
+
+- The captain offers "supplies" or "hunting island", whichever is next, not both ([1471](https://github.com/ChocwitMirk/ChocwitMirk/pull/1471)). `UPDATE-DAY.md`: what to tell friends after going back ([1469](https://github.com/ChocwitMirk/ChocwitMirk/pull/1469)).
+- With game v0.7.547.
+
+## 0.0.237 (2026-12-29)
+
+- "You slept 7 days" instead of hours, sent as a `note`, so that the page shows it on the screen ([1466](https://github.com/ChocwitMirk/ChocwitMirk/pull/1466)).
+- With game v0.7.546.
+
+## 0.0.236 (2026-12-29)
+
+- No change to the server's own code. Steadier tests ([1467](https://github.com/ChocwitMirk/ChocwitMirk/pull/1467)); trophies ([1462](https://github.com/ChocwitMirk/ChocwitMirk/pull/1462)) and memory ([1455](https://github.com/ChocwitMirk/ChocwitMirk/pull/1455)) in the page.
+- With game v0.7.545.
+
+## 0.0.235 (2026-12-29)
+
+- `noticed` takes `party1` too: who was told about parties ([1461](https://github.com/ChocwitMirk/ChocwitMirk/pull/1461), in `PROTOCOL.md`).
+- With game v0.7.544. The page and the server have to go out together.
+
+## 0.0.234 (2026-12-29)
+
+- `plants.mjs`: the fiber plants of the Home Island are each player's own. `players.mjs`: friends arrive beside each other ([1458](https://github.com/ChocwitMirk/ChocwitMirk/pull/1458)), and whoever saved on the old wall of a rock comes back on the nearest clear ground ([1457](https://github.com/ChocwitMirk/ChocwitMirk/pull/1457)).
+- `creatures.mjs`: more tries for a place by the stairs of a cave (L215).
+- With game v0.7.543. The page and the server have to go out together.
+
+## 0.0.233 (2026-12-29)
+
+- No change to the server's own code. One rock of the Home Island moved ([1452](https://github.com/ChocwitMirk/ChocwitMirk/pull/1452)), the party list and window ([1451](https://github.com/ChocwitMirk/ChocwitMirk/pull/1451)).
+- With game v0.7.542. The page and the server have to go out together.
+
+## 0.0.232 (2026-12-29)
+
+- `players.mjs` allows the climb out of a pit, after working out with the page's own functions that it is one and where the way out ends ([1448](https://github.com/ChocwitMirk/ChocwitMirk/pull/1448)).
+- With game v0.7.541. The page and the server have to go out together.
+
+## 0.0.231 (2026-12-29)
+
+- No change to the server's own code. The page: taps on shops, party and bank ([1446](https://github.com/ChocwitMirk/ChocwitMirk/pull/1446)).
+- With game v0.7.540.
+
+## 0.0.230 (2026-12-29)
+
+- The hand is emptied when the last small stones leave the shared backpack ([1440](https://github.com/ChocwitMirk/ChocwitMirk/pull/1440)). New tests for the way there and back ([1444](https://github.com/ChocwitMirk/ChocwitMirk/pull/1444)).
+- With game v0.7.539.
+
+## 0.0.229 (2026-12-29)
+
+- The party message also says how high a friend is ([1441](https://github.com/ChocwitMirk/ChocwitMirk/pull/1441)). An older page ignores it.
+- With game v0.7.538.
+
+## 0.0.228 (2026-12-29)
+
+- The `sys` lines about the shared backpack carry `joined`, and the page makes a window of them; an older page shows the lines ([1438](https://github.com/ChocwitMirk/ChocwitMirk/pull/1438), in `PROTOCOL.md`).
+- With game v0.7.537. The page and the server have to go out together.
+
+## 0.0.227 (2026-12-29)
+
+- The line on joining a party says what works with levels far apart ([1436](https://github.com/ChocwitMirk/ChocwitMirk/pull/1436)). A steadier raid test ([1434](https://github.com/ChocwitMirk/ChocwitMirk/pull/1434)).
+- With game v0.7.536.
+
+## 0.0.226 (2026-12-29)
+
+- No change to the server's own code. Words of the quests ([1433](https://github.com/ChocwitMirk/ChocwitMirk/pull/1433)), the bots do the ten newest quests ([1417](https://github.com/ChocwitMirk/ChocwitMirk/pull/1417)).
+- With game v0.7.535.
+
+## 0.0.225 (2026-12-29)
+
+- Who waits for creatures that stay away is told why, and another cave floor no longer counts ([1428](https://github.com/ChocwitMirk/ChocwitMirk/pull/1428)). `UPDATE-DAY.md` goes into the built folder ([1429](https://github.com/ChocwitMirk/ChocwitMirk/pull/1429)).
+- With game v0.7.534. The page and the server have to go out together.
+
+## 0.0.224 (2026-12-29)
+
+- `npcsay` carries the recorded words (`voice`, [1416](https://github.com/ChocwitMirk/ChocwitMirk/pull/1416)), `cspawn` the level of somebody asleep (`level`, [1413](https://github.com/ChocwitMirk/ChocwitMirk/pull/1413)). Both in `PROTOCOL.md`.
+- A server of v0.7.513 can be updated to v0.7.532 in one step and taken back ([1418](https://github.com/ChocwitMirk/ChocwitMirk/pull/1418)). If it is taken back: a cooked fish in a safe pocket keeps that player's inventory shut until the next update.
+- With game v0.7.533. The page and the server have to go out together.
+
+## 0.0.223 (2026-12-29)
+
+- A Knight's share against players by weapon skill ([1408](https://github.com/ChocwitMirk/ChocwitMirk/pull/1408)). Loot reach goes by where the page shows a body ([1386](https://github.com/ChocwitMirk/ChocwitMirk/pull/1386)).
+- The code goes out in 8 pieces, named after what was really read ([1388](https://github.com/ChocwitMirk/ChocwitMirk/pull/1388)).
+- With game v0.7.532. The page and the server have to go out together.
+
+## 0.0.222 (2026-12-29)
+
+- Turtle Trouble in `town-hunts.js` ([1410](https://github.com/ChocwitMirk/ChocwitMirk/pull/1410)). Dead creatures of the graveyard come back while friends are there ([1407](https://github.com/ChocwitMirk/ChocwitMirk/pull/1407)).
+- With game v0.7.531. The page and the server have to go out together.
+
+## 0.0.221 (2026-12-29)
+
+- Home raids are off: `RAIDS_ON` in the page's `app/data/switches.js` (P6, [1399](https://github.com/ChocwitMirk/ChocwitMirk/pull/1399)). A raid that was due in a saved world never comes.
+- Players can fight when their levels are at most 40 apart, or both are 100 or more: `levelsApart()` in `pvp.js`, asked by every kind of attack (P7, [1396](https://github.com/ChocwitMirk/ChocwitMirk/pull/1396)).
+- Supply drops: one every 20 minutes on each map, one beam at a time, only on ground you can walk to (`app/game/drop-ground.js`, written by `tools/drop-ground.mjs`; run it again after a change to a map) (P3, [1398](https://github.com/ChocwitMirk/ChocwitMirk/pull/1398)).
+- Ammunition by the piece, 1 to 100 (`upTo` in `PROTOCOL.md`, P3, [1401](https://github.com/ChocwitMirk/ChocwitMirk/pull/1401)).
+- With game v0.7.530. The page and the server have to go out together.
+
+## 0.0.220 (2026-12-29)
+
+- New pirates come aboard while friends are on the ship: on a ship a dead creature comes back when nobody is within 12 metres, not 20 (`DECK_CLEAR`, [1391](https://github.com/ChocwitMirk/ChocwitMirk/pull/1391)).
+- The bots switch class and cook ([1339](https://github.com/ChocwitMirk/ChocwitMirk/pull/1339)): an hour with twenty of them, memory and speed as before, nothing lost or doubled.
+- With game v0.7.529.
+
+## 0.0.219 (2026-12-29)
+
+- The page goes out without the game's code (43 KB instead of 2 MB), and fetches it in four pieces that are asked for again when the line breaks (`splitPage` in `http.mjs`, L184, [1376](https://github.com/ChocwitMirk/ChocwitMirk/pull/1376)).
+- Five more quests ([1383](https://github.com/ChocwitMirk/ChocwitMirk/pull/1383)). `after` in `town-hunts.js`: a hunt that has to be paid first.
+- With game v0.7.528. The page and the server have to go out together.
+
+## 0.0.218 (2026-12-29)
+
+- Three quests: two of Grizzly Adams, saved by name from the sixth on, and `town-hunts.js` for hunts that townspeople give (F215, [1363](https://github.com/ChocwitMirk/ChocwitMirk/pull/1363)). The class that hands one in may be at most three levels below it (H18, [1372](https://github.com/ChocwitMirk/ChocwitMirk/pull/1372)).
+- A raid wave looks for the raiders' places one at a time: 44 ms at worst instead of 290 (L177, [1374](https://github.com/ChocwitMirk/ChocwitMirk/pull/1374)).
+- With game v0.7.527. The page and the server have to go out together.
+
 ## 0.0.217 (2026-12-29)
 
 - Killing whoever struck first costs no 15 minutes. After a murder the 15 minutes start when the red eyes end. Who began a fight is remembered through signing off, for 15 minutes without a blow (P1, [1352](https://github.com/ChocwitMirk/ChocwitMirk/pull/1352)).

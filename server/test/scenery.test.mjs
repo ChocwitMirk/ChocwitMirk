@@ -9,6 +9,7 @@ import { createWorld } from '../src/world/index.mjs';
 
 const game = loadGameModules().modules, { seaShelf, addRookDetail } = game['app/view/scene.js'], { SHELF } = game['app/view/water.js'];
 const world = await createWorld({ game, startArea: 'newisland', keys: ['newisland'] }), kyra = world.get('newisland');
+const other = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] }), lootalulu = other.get('lootalulu');
 
 test("every piece of a cave's wall looks into the cave", () => {
   const { pos, idx } = game['app/sim/cave-volume.js'].makeCaveVolume(kyra.world.caves.data, () => 1e4).mesh();
@@ -87,7 +88,6 @@ test('water lilies float, and those on wet ground stay', () => {
 });
 
 test("walls and landing stages have no gaps between their pieces, and Carlin's wall reaches its gate", async () => {
-  const other = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] });
   const E = kyra.meta.editorObjects, wall = E.filter((o) => o.assetId === 'kit.wall.sandstone' && o.scale[0] > 2.3);
   assert.equal(wall.length, 120);
   for (const x of [-495.1, -219.3]) {
@@ -112,7 +112,7 @@ test('no grass where a river or a pond lies over the ground', () => {
 });
 
 test('stretched floors, stairs, roofs and piers get stones and planks of the right size (F153)', async () => {
-  const { houseSkin } = game['app/view/tibia-houses.js'], lootalulu = (await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] })).get('lootalulu');
+  const { houseSkin } = game['app/view/tibia-houses.js'];
   for (const list of [kyra.meta.editorObjects, lootalulu.meta.editorObjects]) {
     const tiles = list.filter((o) => /^kit\.floor\.(stone|wood)$/.test(o.assetId)), big = tiles.filter((o) => Math.max(o.scale[0], o.scale[2]) > 1.2);
     assert.ok(big.length > 60, `${big.length} stretched ones`);
@@ -143,5 +143,20 @@ test("street lamps light the traders of Kyra's pyramid bazaar and stand in nobod
     // a player still gets past on both sides: whatever else is there leaves 1 m
     const near = kyra.world.boxes.filter((b) => b.max[1] > y + 0.2 && b.min[1] < y + 1.8 && b.min[0] < x + 1 && b.max[0] > x - 1 && b.min[2] < z + 1 && b.max[2] > z - 1 && !(b.min[0] <= x && b.max[0] >= x && b.min[2] <= z && b.max[2] >= z));
     assert.deepEqual(near.map((b) => b.tag), [], `at ${x},${z}`);
+  }
+});
+
+test('F216: a lamp stands by the people, ships and the bridge you need at night', async () => {
+  const loot = lootalulu;
+  const near = (area, x, z, most = 9) => {
+    const L = area.meta.itemProps.filter((o) => o.id === 1479).map((o) => o.position), d = Math.min(...L.map((p) => Math.hypot(p[0] - x, p[2] - z)));
+    assert.ok(d > 1 && d < most, `${x},${z}: the next lamp is ${d.toFixed(1)} m away`);
+  };
+  for (const [x, z] of [[-160, -15], [-141, -15], [41.5, 183], [31.5, 179], [26, 186], [19.6, 184], [36, 180], [71.4, 256.5], [5, -165], [87.4, -273.6]]) near(kyra, x, z);
+  for (const [x, z] of [[-280, -185.5], [-272, -184], [-291.4, -180], [-284, -184], [-306.6, 4], [405, 89.6], [-290, -123]]) near(loot, x, z);
+  for (const area of [kyra, loot]) for (const { name, position: [x, y, z] } of area.meta.itemProps.filter((o) => o.id === 1479)) {
+    if (!/^(Street|Pier) Lamp$/.test(name)) continue;
+    assert.ok(y > 0, `${x},${z} stands above the water`);
+    const floor = area.world.surfaceAt(x, z, y + 1).h; assert.ok(floor > y - 0.35, `${x},${z} stands on something`);
   }
 });

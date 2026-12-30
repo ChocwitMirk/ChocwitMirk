@@ -32,7 +32,17 @@ export function kitnoOf(ctx, session) {
   const k = Object.create(KillingInTheNameOf.prototype);
   k.s = s;
   k.save = () => inv.changed();
+  k.level = () => inv.level;
   return k;
+}
+
+/** would a kill of this creature, here, count for one of this player's quests? (L194) The games' own counters answer it, on a copy */
+export function wantsKind(ctx, session, name) {
+  const inv = inventoryOf(ctx, session), g = ctx.game, { townHunts, oldHelmet } = inv.data, copy = structuredClone({ data: { townHunts, oldHelmet }, L: { quests: inv.L.quests } });
+  const k = kitnoOf(ctx, session); k.s = structuredClone(k.s); k.save = () => {};
+  return !!(k.onKill(name) || g['app/game/town-hunts.js'].huntKill(copy, session.area, name)
+    || (session.area === g['app/game/old-helmet.js'].OLD_HELMET.area && g['app/game/old-helmet.js'].helmetKill(copy, name))
+    || (copy.L.quests?.addons?.on && g['app/data/addon-hunts.js'].huntKill(copy.L, session.character.vocation, name)));
 }
 
 /** finished missions, as the game's inventory window counts them for the skill tree */
@@ -158,7 +168,7 @@ const BAG = 1987, TOWNS = new Set(['lootalulu', 'newisland']);
 /** The captain's gift the first time you talk (main.js seahorseBag): a bag on your back, or in the backpack or chest. Inside a change(). */
 export function captainBag(inv) {
   const { L } = inv;
-  if (L.seahorseBag) return '';
+  if (inv.hadCaptainBag) return '';   // one for all your classes (H13)
   L.seahorseBag = true;
   let where = 'I\'ve put it on your back';
   if (!L.equip.pack) L.equip.pack = BAG;
@@ -178,10 +188,10 @@ export function captainTalk(ctx, session) {
       return { text: hello + (outbound() ? 'Want to sail to the Hunting Island?' : 'Want to sail back to the Home Island?'), children: trip.children };
     },
     topicVisible(npc, k) {
-      if (k.route === 'hunt') return outbound();
+      if (k.route === 'hunt') return outbound() && !missing(inventoryOf(ctx, session));
       if (k.route === 'home') return !outbound();
       if (k.route === 'mainland') return outbound() && mayLeave(ctx.game, session.character);
-      return k.topic !== 'supplies' || (outbound() && !voyageOf(inventoryOf(ctx, session)).completed);
+      return k.topic !== 'supplies' || (outbound() && missing(inventoryOf(ctx, session)));
     },
     travelBlock({ route }) {
       const inv = inventoryOf(ctx, session);
@@ -240,6 +250,7 @@ export function start(ctx) {
     ?? (name === 'Captain Seahorse' && topic === 'supplies' ? supplies(ctx, session) : null)
     ?? (/^mage-guild(-yes)?$/.test(topic) ? guildInfo(ctx, session, name, topic) : null)
     ?? before?.(session, name, topic) ?? null;
+  ctx.wantsKind = (session, name) => wantsKind(ctx, session, name);
   ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
   // sailing to the Mainland ends the starter islands (switchArea in the main script): `leftTutorial` starts the home island quest
   ctx.on('player:sailed', (session) => {

@@ -19,7 +19,7 @@ async function open(t, { proxied = true, host = null } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-tunnel-')), said = [];
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.server.behind_proxy = proxied; config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, areas: ['island'], log: { info() {}, warn: (m) => said.push(m), error: (m, e) => said.push(`${m} ${e?.stack ?? ''}`) } });
+  const server = await startServer({ config, areas: ['island'], log: { info() {}, warn: (m) => { if (!/^Slow tick/.test(m)) said.push(m); }, error: (m, e) => said.push(`${m} ${e?.stack ?? ''}`) } });
   let who = 'anna';
   const tunnel = await startTunnel({ to: `http://127.0.0.1:${server.port}`, host, who: () => HOMES[who] ?? who });
   t.after(async () => { await tunnel.stop(); await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });

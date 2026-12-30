@@ -12,6 +12,7 @@ import { startServer } from '../src/main.mjs';
 import { becomeClass, classChanged, inventoryOf, change } from '../src/inventory.mjs';
 import { asClass } from './as-class.mjs';
 import { ISLE, plot, settle } from './settled.mjs';
+import { hold, putAt, rob } from './thieves.mjs';
 
 async function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-raids-'));
@@ -62,6 +63,7 @@ test('raids: the game\'s rules are the ones the server runs', () => {
 test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => {
   const { Raids, RAID_CONFIG } = loadGameModules().modules['app/game/raids.js'], R = Object.create(Raids.prototype);
   assert.equal(RAID_CONFIG.minLevel, 20);
+  RAID_CONFIG.on = true;   // (P6)
   const P = { chest: [1], animals: [1], pieces: [{ kind: 'wall', tier: 'wood' }] }, at = (lvl) => R.eligibleTypes(P, lvl).map(([k]) => k).sort();
   assert.deepEqual(at(20), ['cyclops', 'goblin', 'troll', 'wolf']);
   assert.deepEqual(at(29), at(20));
@@ -184,7 +186,7 @@ for (const things of [[2400, 2376], [0, 0]]) test(`raids: goblins steal from the
   assert.deepEqual({ type: warn.type, away: warn.away }, { type: 'goblin', away: false });
   assert.ok(warn.secs > 20 && warn.secs <= 25, `${warn.secs}`);
   ctx.raids.of(s).pending.at = 0;
-  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length > 1 && L; });
+  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length > 1 && !L.placing && L; });
   live.waves = 1;
   // far away on the same island: the raid goes on (they used to fall asleep, which counted as beaten)
   const all = [...live.list], far = ctx.world.spawnPoint(ISLE);
@@ -259,13 +261,12 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   const { ctx, until, join } = await setup(t);
   const a = await join('Edgar'), s = a.session, id = s.character.id;
   await base(ctx, a, until);
-  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
   assert.equal(ctx.raids.start(s, 'goblin'), null);
   ctx.raids.of(s).pending.at = 0;
-  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && L; });
-  const at = ctx.raids.chest(s), [one] = live.list;
-  Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
-  await until('it took something', () => one.carrying);
+  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && !L.placing && L; });
+  hold(live.list);   // (L192: and only now is there something to take)
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
+  const { id: took, n } = rob(live.list[0], ctx.raids.chest(s));
   a.ws.close();
   await until('signed off', () => !ctx.players.size);
   const b = await join('Edgar', id), s2 = b.session;
@@ -274,8 +275,8 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   s2.motion.first = false;
   const m = await until('the report', () => b.of('raid').find((q) => q.report));
   assert.equal(m.report.outcome, 'left');
-  // on a slow computer another one may have got at the chest too before Edgar was gone
-  assert.deepEqual(m.report.stolen, live.list.filter((r) => r.carrying?.id).map((r) => ({ id: r.carrying.id, n: 1 })).sort((p, q) => (p.id === one.carrying.id ? -1 : q.id === one.carrying.id)));
+  assert.deepEqual(m.report.stolen, [{ id: took, n }]);
+  assert.deepEqual(inventoryOf(ctx, s2).data.chest, [2400, 2376].filter((q) => q !== took));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
 });
@@ -338,12 +339,50 @@ test('raids: raiders come for the one whose house it is, not for whoever is on t
   for (const p of [first.session, s]) p.motion.first = false;
   assert.equal(ctx.raids.start(s, 'zombie'), null);
   ctx.raids.of(s).pending.at = 0;
-  const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && L; });
+  const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && !L.placing && L; });
   const C = ctx.creatures.get(ISLE), z = live.list[0];
-  Object.assign(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt(ISLE, s.pos.x + 12, s.pos.z), carrying: null });
+  putAt(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt(ISLE, s.pos.x + 12, s.pos.z) });
   for (const r of live.list) if (r !== z) C.remove(r);
-  await until('it heads for Edda', () => Math.hypot(z.huntX - s.pos.x, z.huntZ - s.pos.z) < 14);
+  await until('it heads for Edda', () => Math.hypot(z.huntX - s.pos.x, z.huntZ - s.pos.z) < 8);   // (it stands 12 metres away)
   // whoever stands right in front of it is fair game too
   place(ctx, first.session, { area: ISLE, x: z.x + 0.8, y: z.y, z: z.z, yaw: 0 }); first.session.motion.first = false;
   await until('it turns on Dora', () => Math.hypot(z.huntX - first.session.pos.x, z.huntZ - first.session.pos.z) < 0.5 || first.got.some((m) => m.t === 'hit'));
+});
+
+test('raids: a wave arrives one raider at a time, so nobody waits for all of them, and none stays when the raid ends meanwhile (L177)', async (t) => {
+  const { ctx, until, join } = await setup(t), anna = await join('Anna');
+  await base(ctx, anna, until);
+  const C = ctx.creatures.get(ISLE), { add, sim } = C, turns = []; let turn = 0, on = true, leave = false;
+  (function next() { turn++; if (on) setImmediate(next); })();
+  t.after(() => { on = false; });
+  C.add = (...a) => { const r = add.apply(C, a); if (a[0] === 'Goblin') { turns.push(turn); if (leave) anna.ws.close(); } return r; };
+  const raid = () => { assert.ok(!ctx.raids.start(anna.session, 'goblin')); ctx.raids.of(anna.session).pending.at = 0; };
+  raid();
+  await until('the first wave', () => { const L = ctx.raids.of(anna.session).live; return L && L.wave === 1 && !L.placing && L.list.length; });
+  const { live } = ctx.raids.of(anna.session);
+  assert.ok(live.list.length > 1 && live.list.length === turns.length, `${live.list.length} raiders`);
+  assert.equal(new Set(turns).size, turns.length, 'each in a turn of its own');
+  assert.ok(live.list.every((r) => r.raid === live && r.raidOwner === anna.session.character.id));
+  // she signs off as the next wave comes in
+  turns.length = 0; leave = true; live.waves = 2; live.wave = 1; for (const r of [...live.list]) sim.hit(r, 1e6, r.x, r.z, { by: anna.session, blockArmor: false });
+  await until('she has left', () => turns.length && !ctx.players.size);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal([...sim.list].filter((r) => r.raidOwner && !r.dead && !r.gone).length, 0, 'no raider without a raid');
+});
+
+test('raids switched off (P6): none starts, one under way is over, a warning is off, and what an earlier raid did is still told', async (t) => {
+  const { ctx, until, join } = await setup(t);
+  const a = await join('Olga'), s = a.session, K = ctx.game['app/game/raids.js'].RAID_CONFIG;
+  await base(ctx, a, until);
+  assert.equal(ctx.raids.start(s, 'goblin'), null); ctx.raids.of(s).pending.at = 0;
+  const live = await until('raiders', () => { const L = ctx.raids.of(s).live; return L?.list.length && !L.placing && L; });
+  K.on = false;
+  await until('the raid is over', () => !ctx.raids.of(s).live && live.list.every((r) => r.gone || r.dead), 200);
+  assert.equal(ctx.raids.of(s).pending, null);
+  assert.equal(ctx.raids.start(s, 'goblin'), 'Raids are switched off');
+  await until('the report', () => a.of('raid').some((m) => m.report), 200);
+  // a warning that was already counting down
+  K.on = true; assert.equal(ctx.raids.start(s, 'goblin', { away: true }), null); K.on = false;
+  await until('the warning is off', () => !ctx.raids.of(s).pending, 200);
+  assert.equal(ctx.raids.of(s).live, null);
 });

@@ -20,7 +20,7 @@
 
 import { maxHp, openInventory } from './characters.mjs';
 import { tell } from './chat.mjs';
-import { change, dropAll, inventoryOf, sendStats } from './inventory.mjs';
+import { change, dropAll, inventoryOf, sayJoined, sendStats } from './inventory.mjs';
 import { wakeSpot } from './players.mjs';
 
 export const STAM = { max: 42 * 60, top: 41.5 * 60, green: 40 * 60, double: 2, bonus: 1.5, delay: 10, rate: 1 / 3, greenRate: 1 / 6, noBed: 0.25, hunt: 60 };
@@ -116,7 +116,7 @@ function lieDown(ctx, row, c) {
   wake(ctx, c.id);
   const r = C.add(`Sleeping ${VOC.includes(c.vocation) ? c.vocation : 'knight'}`, row.x, row.z, c.yaw, row.y);
   r.y = row.y;
-  r.asleep = { id: c.id, name: c.name, bed: !!c.data.sleep?.bed, until: spareAwake(ctx, row, c) ? 0 : c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
+  r.asleep = { id: c.id, name: c.name, level: c.level, bed: !!c.data.sleep?.bed, until: spareAwake(ctx, row, c) ? 0 : c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
   r.hp = r.maxHp = 185 + 5 * Math.max(8, c.level);
   states.get(ctx).bodies.set(c.id, { creature: r, area: row.area });
 }
@@ -134,6 +134,8 @@ function wake(ctx, id) {
 function spared(ctx, session, r) {
   const P = session.pos, level = protectedLevel(ctx);
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
+  const far = ctx.game['app/game/pvp.js'].levelsApart(session.character.level, r.asleep.level, r.asleep.name);
+  if (far) return far;
   if (ctx.game['app/game/zones.js'].protectedAt(session.area, P) || ctx.buildings?.indoors?.(session.area, P)) return "You can't attack from inside a protection zone. Step out of it first.";
   if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;
@@ -241,11 +243,14 @@ function wakeUp(ctx, session) {
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
-  if (f?.told) for (const [, text] of ctx.game['app/game/inventory.js'].joinRows(f.told)) session.send({ t: 'sys', kind: 'note', text });
+  if (f?.told) sayJoined(ctx, session, f.told);
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
-  if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
+  if (got >= 1) tell(session, `You slept ${awayWords(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`, 'note');
   sendStats(ctx, session);
 }
+
+/** how long you were away: from two days on nobody counts in hours (the page says it the same way) */
+const awayWords = (min) => (min >= 2880 ? `${Math.round(min / 1440)} days` : words(min));
 
 /** bodies whose character was deleted, and those nobody came back for */
 function clearOld(ctx) {

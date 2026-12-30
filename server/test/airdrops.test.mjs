@@ -78,6 +78,19 @@ test('phoenix chests and supply drops: shown, opened once, gone for everyone', a
   assert.deepEqual(heard, ['Someone else opened it first.', 'There is nothing here to open.']);
   // and it stays opened after a restart: another server on the same database
   assert.ok(!A.dropsIn({ db: ctx.db, game: ctx.game, world: ctx.world }, 'island', Date.now(), 0).some((d) => d.id === phoenix.id));
+  // a white crate, opened online: the loot is yours and it's gone. One that has stood for 10 minutes is gone too
+  let kw = A.supplyCurrent(ctx, 0, clock()) + 1; while (A.supplyTier(A.supplyRandom(ctx, 'island', 0, kw, 'tier')) > 0) kw++;
+  const tw = A.supplyTime(ctx, 0, kw), white = A.dropsIn(ctx, 'island', tw + 60e3, 0).find((d) => d.kind === 'supply'), gold1 = inv.gold;
+  place(ctx, session, { area: 'island', x: white.x + 1, y: white.y, z: white.z });
+  const says = [], me = { ...session, send: (m) => { if (m.t === 'sys') says.push(m.text); } };
+  try {
+    Date.now = () => tw + A.SUPPLY.stay; A.messages.airdrop(me, {}, ctx);
+    Date.now = () => tw + 60e3; A.messages.airdrop(session, {}, ctx);
+  } finally { Date.now = clock; }
+  assert.deepEqual(says, ['There is nothing here to open.']);
+  assert.ok(inv.gold >= gold1 + 40, 'at least 40 gold');
+  await until('white crate opened', () => sys(/^White supply drop: /));
+  assert.ok(!A.dropsIn(ctx, 'island', tw + 61e3, 0).some((d) => d.id === white.id));
   // a crate above your level stays shut
   const high = list.find((d) => d.kind === 'supply' && A.SUPPLY.tiers[d.tier].level > session.character.level);
   if (high) {

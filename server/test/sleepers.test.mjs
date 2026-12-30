@@ -81,7 +81,7 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   const b = await bertil.join();
   b.to(WILD[0] + 1, WILD[1]);
   const seen = await w.until('Bertil sees the body', () => b.got.find((m) => m.t === 'cspawn' && m.name));
-  assert.deepEqual([seen.kind, seen.name], ['Sleeping knight', 'Anna']);
+  assert.deepEqual([seen.kind, seen.name, seen.level], ['Sleeping knight', 'Anna', anna.saved().level]);   // (level: so no rune is wasted on somebody too far apart, L189)
   let r = w.body(anna.id);
   const swing = () => b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' });
   assert.equal(r.maxHp, 185 + 5 * anna.saved().level);
@@ -90,7 +90,12 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   const { hidden } = w.ctx.world, exp = b.inv.L.exp;
   b.inv.L.exp = 4200; b.me.character.level = 8; swing();
   await w.until('too low', () => b.said(/until level 10/));
-  b.inv.L.exp = exp; b.me.character.level = 11;
+  // P7: nor somebody more than 40 levels above the sleeper
+  b.inv.L.exp = 2e6; b.me.character.level = 51; r.asleep.level = 10; const whole = r.hp; let tries = 0;
+  // L220: the same words come only every 3 seconds. The clock put forward holds until the next tick, so the blow must come before that, and now and then it didn't: swing again
+  await w.until('too far apart', () => { if (tries++ % 25 === 0) { b.me.lastBlow = 0; w.ctx.tick.now += 4000; swing(); } return b.said(/Anna is level 10\. At level 51 you can only fight players from level 11 to 91/); }); assert.equal(r.hp, whole);
+  b.send({ t: 'ping', n: 220 }); await w.until('all blows are in', () => b.got.some((m) => m.t === 'pong' && m.n === 220));
+  b.inv.L.exp = exp; b.me.character.level = 11; r.asleep.level = anna.saved().level;
   const { sim } = w.ctx.creatures.get('rookgaard');
   w.ctx.world.hidden = () => true;
   assert.equal(sim.hit(r, 500, 0, 0, { by: b.me }), 0);

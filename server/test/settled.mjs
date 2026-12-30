@@ -2,9 +2,12 @@
 import { change, inventoryOf } from '../src/inventory.mjs';
 
 export const ISLE = 'homestead';
+/** raids are switched off in the game for now (P6): a test about them switches them on for itself */
+export const raidsOn = (game) => { game['app/game/raids.js'].RAID_CONFIG.on = true; };
 
 /** this character sailed for the Mainland and finished A Home of Your Own */
 export function settle(ctx, session) {
+  raidsOn(ctx.game);
   change(ctx, [session], () => { const inv = inventoryOf(ctx, session); inv.data.leftTutorial = inv.data.mainlandReached = true; inv.L.homeQuest = { ...inv.L.homeQuest, step: 6 }; inv.changed(); });
 }
 

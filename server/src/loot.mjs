@@ -9,7 +9,8 @@ import { tooFast } from './chat.mjs';
 
 const OWN_MS = 10000;              // the killer's alone for this long
 const LAST_MS = 90000;             // then the body is gone, whatever is left in it (30 s, plus 60 s for loot, in the game)
-const RANGE = 2.2 + 0.5;           // metres from the edge of the body: LOOT_RANGE in the game, plus some for the connection
+const RANGE = 2.2 + 2, HIGH = 3;    // metres from the edge of the body: LOOT_RANGE in the game, and 2 more, because each page lets a body slide
+// on from the last blow: up to 1.7 metres from its place here (H13). With 0.5 more "Loot" was offered and refused, however often you pressed
 const SEE = 40, UNSEE = 45;        // metres: who is told what a body holds
 const DUST = 100;                  // metres: who is told that a body crumbles away (creatures are drawn up to about 70)
 const PER_SECOND = 20;             // things a player can take
@@ -55,7 +56,7 @@ function loot(session, msg, ctx) {
   const c = session.character, P = session.pos, now = Date.now(), body = bodiesIn(ctx, session.area).get(msg.corpse);
   if (c.hp <= 0) throw new Refuse('You are dead.');
   if (!body || now >= body.goneAt) throw new Refuse('There is nothing left to take.');
-  if (away(body, P) - (body.creature.radius || 0.3) > RANGE || Math.abs(body.creature.y - P.y) > 2) throw new Refuse('Go closer to the body.');
+  if (away(body, P) - (body.creature.radius || 0.3) > RANGE || Math.abs(body.creature.y - P.y) > HIGH) throw new Refuse('Go closer to the body.');
   if (ctx.world.get(session.area).world.wallBetween(P, body.creature)) throw new Refuse('Something is in the way. Walk around to the body.');   // CM's rule; the game's own check
   if (!mayTake(ctx, body, session, now)) throw new Refuse(`That belongs to whoever killed it, for ${Math.ceil((body.freeAt - now) / 1000)} more seconds.`);
   const want = body.items.filter((l) => (msg.all || l.slot === msg.slot) && !l.gone?.());

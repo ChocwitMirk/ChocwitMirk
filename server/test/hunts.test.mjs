@@ -7,10 +7,11 @@ import { createWorld } from '../src/world/index.mjs';
 import { spawnPlan } from '../src/creatures.mjs';
 
 const game = loadGameModules().modules;
+// one for all of them: they only look at it
+const W = await createWorld({ game, keys: ['island', 'lootalulu', 'newisland'], startArea: 'island' });
 const { ADDON_HUNTS, addonHunts, huntBook, huntKill, huntTalk, huntWhere } = game['app/data/addon-hunts.js'];
 
 test('everything the Oracle asks for lives on the starter islands', async () => {
-  const W = await createWorld({ game, keys: ['island'], startArea: 'island' });
   const live = new Set(spawnPlan(game, W.get('island')).plan.map((s) => s.kind));
   for (const [key, hunts] of Object.entries(ADDON_HUNTS)) for (const [, , kind] of hunts) assert.ok(live.has(kind), `${kind} for a ${key}`);
 });
@@ -33,7 +34,7 @@ for (const key of ['knight', 'paladin', 'sorcerer', 'druid']) test(`a ${key} can
 });
 
 test('she says where each of them lives, and it is right (L69)', async () => {
-  const W = await createWorld({ game, keys: ['island', 'lootalulu', 'newisland'], startArea: 'island' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'];
+  const { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'];
   const { HUNT_PORT } = game['app/sim/island.js'], I = 'island', M = 'lootalulu', K = 'newisland', dock = HUNT_PORT.arrive;
   const place = (area, name) => { const [x, z] = MAP_PLACES.find(([a, n]) => a === area && n === name)[2]; return { x, z }; };
   const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], 'south-west': [-0.71, 0.71], 'south-east': [0.71, 0.71], 'north-west': [-0.71, -0.71] };
@@ -61,10 +62,20 @@ test('she says where each of them lives, and it is right (L69)', async () => {
 });
 
 test('the Quest Log says what a new class can hunt near the dwarven city, and what to keep away from (F182)', async () => {
-  const W = await createWorld({ game, keys: ['lootalulu'], startArea: 'lootalulu' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'], { NEAR_CITY } = game['app/data/addon-hunts.js'];
+  const { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'], { NEAR_CITY } = game['app/data/addon-hunts.js'];
   const [cx, cz] = MAP_PLACES.find(([a, n]) => a === 'lootalulu' && n === 'Dwarven city')[2], live = mapSpawnList({ areaKey: 'lootalulu', ...W.get('lootalulu') });
   for (const [kind, words, metres, x, z] of [['Swamp Troll', 'Swamp Trolls live 60 metres to the west', 60, -1, 0], ['Poison Spider', 'poison spiders 60 metres to the north', 60, 0, -1], ['Emerald Hornwing', 'Emerald Hornwings 150 metres to the north-east', 150, 0.71, -0.71]]) {
     assert.ok(NEAR_CITY.includes(words), words);
     assert.ok(live.some((s) => { const dx = s.pos[0] - cx, dz = s.pos[2] - cz, d = Math.hypot(dx, dz); return s.type === kind && Math.abs(d - metres) <= 8 && (dx * x + dz * z) / d > 0.85; }), words);
   }
+});
+
+test('F229: below level 10 the Hunting Island\'s advice points to camps that are there', async () => {
+  const { FIRST_PREY, firstPrey, firstPreyText } = game['app/data/addon-hunts.js'], { mapSpawnList } = game['app/game/map-spawns.js'];
+  const live = mapSpawnList({ areaKey: 'island', ...W.get('island') });
+  for (const p of FIRST_PREY) for (const [x, z] of p.at) assert.ok(live.some((s) => p.kinds.includes(s.type) && Math.hypot(s.pos[0] - x, s.pos[2] - z) < 6), `${p.many} at ${x}, ${z}`);
+  assert.equal(firstPrey(1, 61, -186).many, 'rats'); assert.equal(firstPrey(2, 61, -186).many, 'rats');
+  assert.equal(firstPrey(3, 61, -186).many, 'trolls'); assert.equal(firstPrey(10, 0, 0), null);
+  assert.deepEqual([firstPrey(5, 90, -30).x, firstPrey(5, 20, 0).x], [82, 29], 'the nearest camp');
+  assert.match(firstPreyText(2), /Leave the trolls until level 3/); assert.match(firstPreyText(3), /^Trolls.*Keep away from Minotaurs and orcs/); assert.doesNotMatch(firstPreyText(8), /orcs/, 'the Oracle asks a Knight for orcs from level 8');
 });

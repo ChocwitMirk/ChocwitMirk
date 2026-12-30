@@ -51,3 +51,15 @@ test('they walk about on deck, come for a visitor there, and never end up in the
   ctx.players.set(1, visitor); run(20);
   assert.ok(visitor.hits > 0, 'they reach whoever comes aboard');
 });
+
+test('new ones come aboard while two friends stand on her, but not right beside them (F217)', () => {
+  const back = (z) => {   // everybody aboard falls, and three minutes later: who is there again?
+    for (const r of crew()) r.dead = true;
+    ctx.players.clear(); for (const id of [1, 2]) ctx.players.set(id, { id, area: 'newisland', pos: { x: 349 + id, y: 2.4, z, yaw: 0 }, character: { id }, safeUntil: Infinity, send() {} });
+    const now = kyra.slots.filter((s) => s.deck); for (let t = 0; t < 180; t += ctx.tick.dt) { ctx.tick.now += 50; ctx.tick.n++; creatures.tick(ctx); }
+    return now.filter((s) => s.alive.some((r) => !r.dead)).map((s) => s.kind);
+  };
+  assert.deepEqual(back(131.5).sort(), ['Pirate Buccaneer', 'Pirate Corsair'], 'amidships: at the bow and the stern');
+  assert.ok(!back(115).includes('Pirate Buccaneer'), 'not where they stand');
+  ctx.players.clear();
+});

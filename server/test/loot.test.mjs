@@ -77,7 +77,7 @@ test('the killer first, everyone after ten seconds, each thing once', (t) => {
 });
 
 test('too far, dead, a full backpack, a failed save', (t) => {
-  const s = server(t), a = s.player('Anna', 5);
+  const s = server(t), a = s.player('Anna', 6);
   s.kill(a);
   assert.match(a.loot({ all: true }), /closer/); a.pos.x = 0; a.pos.y = 5; assert.match(a.loot({ all: true }), /closer/); a.pos.y = 0;
   a.character.hp = 0; assert.match(a.loot({ all: true }), /dead/); a.character.hp = 1;
@@ -90,6 +90,12 @@ test('too far, dead, a full backpack, a failed save', (t) => {
   const real = s.ctx.db.characters.saveMany; s.ctx.db.characters.saveMany = () => { throw new Error('disk full'); };
   assert.match(a.loot({ slot: 1 }), /didn't work/); s.ctx.db.characters.saveMany = real; assert.equal(s.ctx.errors.splice(0).length, 1);
   assert.equal(a.loot({ slot: 1 }), 'You loot a mace.');
+});
+
+test('H13: a body that slid on in the page can still be looted: "Loot" is offered 2.2 m from where it lies there', (t) => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), reach = +page.match(/const LOOT_RANGE = ([\d.]+);/)[1], s = server(t);
+  const a = s.player('Anna', 1 + reach + 0.3 + 1.7), b = s.player('Bert', 1 + reach + 0.3 + 2.3);   // 1.7: the farthest of 61 bodies, measured with two pages
+  s.kill(a); assert.match(b.loot({ all: true }), /closer/); assert.match(a.loot({ all: true }), /^You loot /);
 });
 
 test('M20: a full backpack is said once, not at every body', (t) => {

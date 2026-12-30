@@ -257,6 +257,32 @@ function helmetKilled(ctx, creature, killer) {
   }
 }
 
+// ---------- the townspeople's hunts (F215): the game's own app/game/town-hunts.js
+
+const hunts = (ctx) => ctx.game['app/game/town-hunts.js'];
+/** the answer of whoever gives it, inside a change() */
+function huntTalk(ctx, session, name, topic) {
+  const inv = inventoryOf(ctx, session), id = hunts(ctx).huntNow(inv, topic.slice(8).replace(/-yes$/, '')), H = hunts(ctx).TOWN_HUNTS[id];
+  if (H?.who !== name) return null;
+  const r = hunts(ctx).huntTalk(inv, id, topic.endsWith('-yes'));
+  if (r.exp) {
+    inv.addGold(r.gold);
+    const lv = inv.addExp(r.exp);
+    say(session, `${H.name}: ${r.exp.toLocaleString('en-US')} exp, ${r.gold.toLocaleString('en-US')} gold${lv ? `. You advanced to level ${lv}!` : ''}`, 'note');
+  }
+  return { text: r.text, ...(r.ask && { ask: true }) };
+}
+function huntKilled(ctx, creature, killer) {
+  const { huntWants, huntKill } = hunts(ctx), name = creature.def?.name;
+  if (!killer?.character || creature.friend || !huntWants(killer.area, name)) return;
+  for (const s of ctx.questers?.(killer) ?? [killer]) {
+    const inv = inventoryOf(ctx, s);
+    let text = null;
+    change(ctx, [s], () => { text = huntKill(inv, killer.area, name); if (text) inv.changed(); });
+    if (text) say(s, text, 'note');
+  }
+}
+
 // ---------- hq { act }: what the game's "Open the chest" / "Light the lighthouse" buttons ask for
 
 function act(session, msg, ctx) {
@@ -327,10 +353,10 @@ export function start(ctx) {
   ctx.npcInfo = (session, name, topic) => {
     if (!String(topic || '').startsWith('hq-')) return before?.(session, name, topic) ?? null;
     let r = null;
-    change(ctx, [session], () => { r = topic.startsWith('hq-helmet') ? helmetTalk(ctx, session, topic) : hqTalk(ctx, session, name, topic); inventoryOf(ctx, session).changed(); });
+    change(ctx, [session], () => { r = topic.startsWith('hq-helmet') ? helmetTalk(ctx, session, topic) : topic.startsWith('hq-hunt-') ? huntTalk(ctx, session, name, topic) : hqTalk(ctx, session, name, topic); inventoryOf(ctx, session).changed(); });
     return r;
   };
   const others = ctx.homeChest;   // decor.mjs's loot chests
   ctx.homeChest = (session, reach) => homeChest(ctx, session, reach) || !!others?.(session, reach);
-  ctx.on('creature:death', (creature, killer) => { killed(ctx, creature, killer); helmetKilled(ctx, creature, killer); });
+  ctx.on('creature:death', (creature, killer) => { killed(ctx, creature, killer); helmetKilled(ctx, creature, killer); huntKilled(ctx, creature, killer); });
 }

@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.271</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.274</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2193,7 +2193,7 @@ class Controller {
     if (!input.jumpHeld) this.jumpReleased = true;
 
     // ---- v1.0.109: sprint-to-slide (Crouch / C / Ctrl while sprinting)
-    if (input.crouchPressed && this.grounded && !this.dodge && !this.slideMove && !this.sliding && (input.gait === 'sprint' || this.horizSpeed > 6.2)) {
+    if (input.crouchPressed && !(this.tiny < .9) && this.grounded && !this.dodge && !this.slideMove && !this.sliding && (input.gait === 'sprint' || this.horizSpeed > 6.2)) {
       let dx = this.vel.x, dz = this.vel.z;
       if (Math.hypot(dx, dz) < 1.2) { dx = mx; dz = mz; }
       if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.facing); dz = Math.cos(this.facing); }
@@ -2213,7 +2213,7 @@ class Controller {
     this.landDip = Math.max(0, (this.landDip || 0) - dt * 4.6);
 
     // ---- dodge roll start
-    if (input.dodgePressed && !this.dodge && this.dodgeCd <= 0 && this.grounded && !this.sliding && !this.slideMove) {
+    if (input.dodgePressed && !(this.tiny < .9) && !this.dodge && this.dodgeCd <= 0 && this.grounded && !this.sliding && !this.slideMove) {
       let dx = mx, dz = mz;
       if (mag < 0.2) { dx = Math.sin(this.facing); dz = Math.cos(this.facing); }
       const l = Math.hypot(dx, dz) || 1;
@@ -2323,7 +2323,7 @@ class Controller {
     const canJump = !this.dodge && !this.sliding && (this.grounded || this.sinceGrounded < t.coyoteTime) && !this.jumping;
     if (this.jumpBufferT < t.jumpBuffer && canJump) {
       const slideJump = !!this.slideMove;
-      this.vel.y = t.jumpSpeed * (1 + (this.perks?.jump || 0)) * (this.medium ? this.medium.jump : 1) * (slideJump ? 1.06 : 1);
+      this.vel.y = t.jumpSpeed * (1 + (this.perks?.jump || 0)) * (this.medium ? this.medium.jump : 1) * (slideJump ? 1.06 : 1) * (this.tiny || 1);   // v1.0.272: shrunk you jump a tenth as high
       if (slideJump) {   // v1.0.109: slide-jump keeps momentum
         this.vel.x *= t.slideJumpKeep / Math.max(0.2, Math.hypot(this.vel.x, this.vel.z) / Math.max(0.2, this.slideMove.spd));
         this.vel.z *= t.slideJumpKeep / Math.max(0.2, Math.hypot(this.vel.x, this.vel.z) / Math.max(0.2, this.slideMove.spd));
@@ -4544,11 +4544,12 @@ class CameraRig {
     // v1.0.213 (owner: "3rd person shooting needs to feel like arc raiders rather than grand theft auto"): with a gun out the camera
     // stays close behind your shoulder all the time (your zoom only moves it a little), a step further back at a sprint, and aiming
     // brings it right up to the shoulder. A phone held upright is narrow, so there you stand nearer the middle
+    const tiny = window.gcaShrink ? window.gcaShrink.size : 1;   // v1.0.272: shrunk, everything about the view is a tenth
     const gk = this.gunK, fit = Math.max(.75, Math.min(1, this.cam.aspect / 1.2)), run = window.__lab && window.__lab.ctrl && window.__lab.ctrl.gait === 'sprint' && speed > 6 ? .45 : 0;
-    const shoulder = ((0.34 + 0.24 * gk) + (gun ? 0.78 - (0.34 + 0.24 * gk) : 0.38) * this.aim) * this.side * (gun || gk > .01 ? fit : 1);
+    const shoulder = ((0.34 + 0.24 * gk) + (gun ? 0.78 - (0.34 + 0.24 * gk) : 0.38) * this.aim) * this.side * (gun || gk > .01 ? fit : 1) * tiny;
     this.runBack = (this.runBack || 0) + (run - (this.runBack || 0)) * (1 - Math.exp(-4 * dt));
     const sd = this.dist * (1 - 0.42 * (this.skateK || 0)), far = sd + (Math.min(sd, 2.35 + .1 * this.dist) + this.runBack - sd) * gk;
-    const wantDist = gun ? (far + (Math.min(far, 1.85) - far) * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) : gk > .01 ? far : this.dist * (1 - 0.42 * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) * (1 - 0.42 * (this.skateK || 0));   // v1.0.168
+    const wantDist = tiny * (gun ? (far + (Math.min(far, 1.85) - far) * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) : gk > .01 ? far : this.dist * (1 - 0.42 * this.aim) * (window.gcaPower ? window.gcaPower.camMul : 1) * (1 - 0.42 * (this.skateK || 0)));   // v1.0.168
     const Ctl = window.__lab && window.__lab.ctrl;
     const slideK = (Ctl && Ctl.slideMove) ? 1 : 0;
     const crouchK = Ctl ? (Ctl.crouchAmt || 0) : 0;
@@ -4557,26 +4558,26 @@ class CameraRig {
     this.crouchDip = (this.crouchDip || 0) + ((crouchK) - (this.crouchDip || 0)) * (1 - Math.exp(-11 * dt));
     this.crawlDip = (this.crawlDip || 0) + ((window.gcaBR && window.gcaBR.downed ? 1 : 0) - (this.crawlDip || 0)) * (1 - Math.exp(-7 * dt));   // v1.0.173: down on hands and knees
     this.landCam = (this.landCam || 0) + ((landK) - (this.landCam || 0)) * (1 - Math.exp(-16 * dt));
-    const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / (gun ? 1.6 : 2.2)));
-    origin.y += (gun ? 0.18 : 0.12) * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0) - 0.2 * this.crawlDip;
+    const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / tiny / (gun ? 1.6 : 2.2)));
+    origin.y += tiny * ((gun ? 0.18 : 0.12) * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0) - 0.2 * this.crawlDip);
     // keep the shoulder offset itself from poking through walls
-    const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2, 0.05);
-    if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
+    const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2 * tiny, 0.05 * tiny);
+    if (sideHit < Math.abs(shoulder) + 0.2 * tiny) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22 * tiny));
     if (this.skateK > 0.001) origin.y -= 0.3 * this.skateK;
     const back = fwd.clone().negate();
-    const hit = this.world.raycast(origin.toArray(), back.toArray(), wantDist + 0.3, 0.22);
-    const allowed = Math.max(0.35, Math.min(wantDist, hit - 0.08));
+    const hit = this.world.raycast(origin.toArray(), back.toArray(), wantDist + 0.3 * tiny, 0.22 * tiny);
+    const allowed = Math.max(0.35 * tiny, Math.min(wantDist, hit - 0.08 * tiny));
     this.obstructed = allowed < wantDist - 0.05;
     // pull in fast, ease back out slowly: no popping when passing pillars
     if (allowed < this.colDist) this.colDist += (allowed - this.colDist) * (1 - Math.exp(-40 * dt));
     else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-(this.blockT > 0 ? 4.5 : 14) * dt));
     this.blockT = this.obstructed ? 0.7 : Math.max(0, (this.blockT || 0) - dt);   // v1.0.116: only slow after a wall, not when you stop aiming
     this.colDist = Math.min(this.colDist, allowed + 0.0); // never sit inside geometry
-    const tp = origin.clone().addScaledVector(back, Math.max(.3, this.colDist - this.punch));
+    const tp = origin.clone().addScaledVector(back, Math.max(.3 * tiny, this.colDist - this.punch * tiny));
     const caveCam = !!(this.world.isUnder && this.world.isUnder(origin.x, origin.z, origin.y - 1));   // in a cave: the ground is above you
     if (this.world.terrain && !caveCam) {
       // never dip under the ground or the water surface when looking up
-      const floor = Math.max(this.world.terrainHeight(tp.x, tp.z), this.world.waterAt(tp.x, tp.z)) + 0.35;
+      const floor = Math.max(this.world.terrainHeight(tp.x, tp.z), this.world.waterAt(tp.x, tp.z)) + 0.35 * tiny;
       if (tp.y < floor) tp.y = floor;
     }
     this.lastTpPos.copy(tp);
@@ -4588,9 +4589,9 @@ class CameraRig {
     const ph = phase * Math.PI * 2;
     const fwdFlat = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const fp = new THREE.Vector3(charPos.x, this.pivot.y - chestH + eyeH, charPos.z)
-      .addScaledVector(fwdFlat, 0.16)
-      .addScaledVector(right, Math.sin(ph) * 0.018 * bobK);
-    fp.y += Math.abs(Math.cos(ph)) * 0.028 * bobK * (1 - 0.7 * (this.crouchDip || 0)) - 0.014 * bobK - 0.16 * (this.slideDip || 0) - 0.46 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.08 * (this.landCam || 0);
+      .addScaledVector(fwdFlat, 0.16 * tiny)
+      .addScaledVector(right, Math.sin(ph) * 0.018 * bobK * tiny);
+    fp.y += tiny * (Math.abs(Math.cos(ph)) * 0.028 * bobK * (1 - 0.7 * (this.crouchDip || 0)) - 0.014 * bobK - 0.16 * (this.slideDip || 0) - 0.46 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.08 * (this.landCam || 0));
     if (b > 0 && this.crawlDip > 0.001) {   // v1.0.173: the head is low and ahead of the knees, but never through a wall
       fp.y -= 0.36 * this.crawlDip;
       const free = this.world.raycast(fp.toArray(), fwdFlat.toArray(), 0.5, 0.05);
@@ -4624,7 +4625,7 @@ class CameraRig {
     if (!this.fovNow) this.fovNow = fov;
     this.fovNow += (fov - this.fovNow) * (1 - Math.exp(-10 * dt));
     if (Math.abs(this.cam.fov - this.fovNow) > 0.01) { this.cam.fov = this.fovNow; this.cam.updateProjectionMatrix(); }
-    this.cam.near = b > 0.5 ? 0.04 : 0.1;
+    this.cam.near = b > 0.5 ? Math.max(.008, 0.04 * tiny) : 0.1 * tiny;
     this.cam.updateProjectionMatrix();
   }
 
@@ -36077,7 +36078,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.271';   // v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
+const VERSION = '1.0.274';   // v1.0.274: hell is an underground lava cave with fire, hidden from the city. v1.0.273: Hip Hugger stage dancers wear bikinis and take a $20 tip; the dirty cop's feet and hands sit properly, and chest jiggle stays inside its limit. v1.0.272: a grapple gun (gcaGrapple) and a shrink ray (gcaShrink). v1.0.271: Hip Hugger dancers play club dances, each with her own hair. v1.0.270: Hip Hugger dancers stand in front of the dirty cop, with chest jiggle and updated faces. v1.0.269: the light sword lunges at whoever you aim at, and looks new (gcaSword). v1.0.268: the crossbow has an open sight you can see through. v1.0.267: a flamethrower (gcaFlame) and a bow (gcaBow). v1.0.266: the vacuum cleaner gun (gcaVacuum). v1.0.265: runes in the crates, thrown with the grenade button; the Skills menu and Skill Tree are hidden. v1.0.264: fight music in Slayer and Team Deathmatch that gets louder the harder the fighting (gcaBattle), and the song on the radio. v1.0.263: hold Jump at a wall to climb it and pull yourself over the edge (gcaClimb). v1.0.262: knocked out of Battle Royale you fire cannonballs from the edge and take the place of whoever you knock out. v1.0.260: nine updates together: player levels, the whale, the taser, helicopters, breakable poles, benches and gas station, neon cars, the skateboard as an item, the nail gun, a grenade wheel. v1.0.235: the Gust cannon throws people through the air. v1.0.234: the whole island from the owner's drawn map, with hills. v1.0.227: C4 stays where it lands until you set it off: RB, G or the grenade button. v1.0.226: tidied outfits and costumes (gcaTrim). v1.0.225: five updates together: rocket launchers hit much harder, guns and pickups on the ground without rings or beams and death cases in Battle Royale, better graphics and a smoother city, smoother hands and faces, and loadouts with scopes and gun parts. v1.0.213: third-person shooting: a close shoulder camera whenever a gun is out, no snapping on to people, a circle that opens as you shoot and move, recoil you pull down against, shoulder swap (Z, or the right stick click while aiming). v1.0.212: walk into the UFO's beam at The Abduction and you fly the UFO. v1.0.208: a raccoon or a possum on your shoulder that bites whoever you attack. v1.0.197: frag grenades, sticky grenades and molotov cocktails, thrown with one button like in Halo
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41885,6 +41886,7 @@ const cityItems={
   volt:['Volt pistol',.3,14,.17,120],triad:['Triad burst rifle',.8,24,.52,320],swarm:['Shardstorm',.6,9,.105,120],'twin-shotgun':['Twin-barrel shotgun',.72,60,.26,45],
   minigun:['Grinder minigun',.75,14,.06,200],bouncer:['Bouncer',.6,50,.72,120],buzzdisc:['Buzz disc launcher',.6,45,.62,120],gust:['Gust cannon',.6,20,.85,14],vacuum:['Vacuum cleaner gun',.6,6,.1,9],
   flamethrower:['Flamethrower',.7,9,.1,10],longbow:['Bow',.6,45,.3,180],   // v1.0.267 (owner: "there needs to be a flamethrower and a bow weapon"): see gcaFlame and gcaBow
+  grapple:['Grapple gun',.6,0,.9,60],shrinkray:['Shrink ray',.5,0,1,45],   // v1.0.272: see gcaGrapple and gcaShrink
   skullbug:['Skullbug',.6,80,1.1,120],sunlance:['Sunlance',.8,160,.8,400],
   taser:['Taser',.3,8,.9,12],   // v1.0.243 (owner: "The taser needs to be a gun that a player can get"): see gcaTaser
   nailgun:['Nail gun',.32,10,.115,110],   // v1.0.256 (owner: "There needs to be a nail gun weapon"): nails that fly and stay in what they hit
@@ -41976,7 +41978,7 @@ function gcaBuildGun(id, fit, only) {
     glock: [0x2ec4b6, { roughness: .38 }], 'desert-eagle': [0xf0c14a, { metalness: .72, roughness: .26 }],
     tactical: [0xff9f1c, { roughness: .38 }], ak: [0xe8590c, { roughness: .45 }], m4: [0x4dabf7, { roughness: .38 }],
     rifle: [0x69db7c, { roughness: .42 }], shotgun: [0xff6b6b, { roughness: .42 }], 'auto-shotgun': [0xda77f2, { roughness: .4 }],
-    volt: [0x1c7ed6, { roughness: .34 }], swarm: [0x7048e8, { roughness: .3 }], triad: [0x339af0, { roughness: .38 }], sunlance: [0xf2b632, { metalness: .6, roughness: .28 }], skullbug: [0xf76707, { roughness: .42 }], buzzdisc: [0xf03e3e, { roughness: .4 }], minigun: [0xfab005, { roughness: .42 }], bouncer: [0x1c7ed6, { roughness: .4 }], 'twin-shotgun': [0xc92a2a, { roughness: .42 }], gust: [0x15aabf, { roughness: .36 }], vacuum: [0xe03131, { roughness: .34 }], flamethrower: [0xf76707, { roughness: .38 }], longbow: [0x2f9e44, { roughness: .4 }], nailgun: [0xa9d92b, { roughness: .4 }],
+    volt: [0x1c7ed6, { roughness: .34 }], swarm: [0x7048e8, { roughness: .3 }], triad: [0x339af0, { roughness: .38 }], sunlance: [0xf2b632, { metalness: .6, roughness: .28 }], skullbug: [0xf76707, { roughness: .42 }], buzzdisc: [0xf03e3e, { roughness: .4 }], minigun: [0xfab005, { roughness: .42 }], bouncer: [0x1c7ed6, { roughness: .4 }], 'twin-shotgun': [0xc92a2a, { roughness: .42 }], gust: [0x15aabf, { roughness: .36 }], vacuum: [0xe03131, { roughness: .34 }], flamethrower: [0xf76707, { roughness: .38 }], longbow: [0x2f9e44, { roughness: .4 }], grapple: [0x1c7ed6, { roughness: .36 }], shrinkray: [0x7048e8, { roughness: .28 }], nailgun: [0xa9d92b, { roughness: .4 }],
     taser: [0xffd23c, { roughness: .4 }], sniper: [0x74c0fc, { roughness: .32 }], launcher: [0x8ce99a, { roughness: .42 }], crossbow: [0xe03131, { roughness: .4 }]
   }[id] || [0xf2b53a]));
   const root = new THREE.Group(); root.name = 'gca gun ' + id;
@@ -42273,6 +42275,24 @@ function gcaBuildGun(id, fit, only) {
     for (let i = 0; i < 2; i++) { const g = new THREE.Group(); g.name = 'string'; hinge.add(g); shards.push(g); add(g, new THREE.CylinderGeometry(.0013, .0013, 1, 6).translate(0, .5, 0), cord, 0, 0, 0); }
     rocket = gcaBow.arrow(wood, metal, accent); body.add(rocket); fore = new THREE.Vector3(0, -.014, gcaBow.REST); muzzle = new THREE.Vector3(0, gcaBow.Y, .53); sight = new THREE.Vector3(.013, .103, 0);
     gcaBow.shape({ hinge, shards, rocket, fore }, gcaBow.REST, false);
+  } else if (id === 'grapple') {   // vv1.0.272: a fat launcher with a rope drum on top and a red rubber plunger in its mouth ('rocket': gone while it is out on the rope)
+    const cream = M(0xf1e3c4, { roughness: .8 }), red = M(0xe03131, { roughness: .5 }), brass = M(0xe0a93b, { roughness: .3, metalness: .7 });
+    cut(body, dark, .044, [[-.085, .042], [-.095, .075], [-.075, .106, .012], [.13, .106], [.15, .094], [.15, .046], [.06, .036]]); cut(body, accent, .048, [[-.05, .06], [-.045, .094], [.11, .097], [.126, .084], [.11, .058]], 0, .008);
+    cyl(body, accent, .034, .15, 0, .075, .2); cyl(body, dark, .0375, .02, 0, .075, .152); cyl(body, dark, .0375, .024, 0, .075, .272); bore(.028, .075, .2845); for (const z of [.19, .23]) cyl(body, brass, .0352, .007, 0, .075, z);
+    spinner = new THREE.Group(); body.add(spinner); spinner.position.set(0, .142, .02); for (const s of [-1, 1]) add(spinner, new THREE.CylinderGeometry(.04, .04, .006, 26), dark, s * .0215, 0, 0, 0, 0, Math.PI / 2); add(spinner, new THREE.CylinderGeometry(.028, .028, .038, 24), cream, 0, 0, 0, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 5; i++) add(spinner, new THREE.TorusGeometry(.0285, .0042, 7, 24), cream, -.0152 + i * .0076, 0, 0, 0, Math.PI / 2); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4; add(spinner, new THREE.CylinderGeometry(.006, .006, .0066, 10), brass, s * .0217, Math.sin(a) * .027, Math.cos(a) * .027, 0, 0, Math.PI / 2); }
+    for (const s of [-1, 1]) cut(body, metal, .005, [[-.004, .098], [.044, .098], [.028, .15], [.012, .15]], s * .0285, .006); add(body, new THREE.CylinderGeometry(.005, .005, .064, 10), metal, 0, .142, .02, 0, 0, Math.PI / 2); tube(body, cream, .0042, [[.045, .16], [.1, .142], [.15, .118], [.175, .105]]);
+    rocket = new THREE.Group(); body.add(rocket); rocket.position.set(0, .075, .285); rocket.add(gcaGrapple.cup(red, wood)); cut(body, rubber, .03, [[.13, .046], [.19, .042], [.184, .012, .01], [.142, .012, .01]], 0, .006);
+    cut(body, rubber, .032, [[-.08, .092], [-.15, .086, .02], [-.21, .074], [-.222, .004], [-.2, -.004], [-.172, .038, .02], [-.08, .05]]); grip(rubber); trigger(); post(body, .27, .112, .134);
+    muzzle = new THREE.Vector3(0, .075, .36); sight = new THREE.Vector3(0, .19, -.06); fore = new THREE.Vector3(0, .02, .162);
+  } else if (id === 'shrinkray') {   // vv1.0.272: a ray gun out of an old space film: a round body, a glass bulb of purple light, three rings that get smaller and a ball at the tip
+    const white = M(0xf1f3f5, { roughness: .3 }), glass = M(0xe5dbff, { transparent: true, opacity: .32, roughness: .06, metalness: .1, depthWrite: false }), brass = M(0xf2b632, { roughness: .28, metalness: .65 });
+    glow = M(0xb14bff, { emissive: 0xb14bff, emissiveIntensity: 1.1 }); const ball = add(body, new THREE.SphereGeometry(.041, 28, 18), accent, 0, .075, -.03); ball.scale.z = 1.5; cyl(body, brass, .0405, .01, 0, .075, -.032); cyl(body, white, .044, .04, 0, .075, .03, .034);
+    cut(body, brass, .008, [[-.095, .095], [-.05, .118], [-.03, .142], [-.036, .114], [.0, .108], [-.01, .095]], 0, .003); for (const s of [-1, 1]) { const f = cut(body, white, .007, [[-.085, .05], [-.02, .05], [-.05, .075], [-.105, .094]], 0, .004); f.position.set(s * .034, .018, 0); f.rotation.z = -s * .8; }
+    add(body, new THREE.SphereGeometry(.036, 24, 16), glass, 0, .075, .085).scale.z = 1.35; add(body, new THREE.SphereGeometry(.017, 18, 12), glow, 0, .075, .085).scale.z = 1.8; cyl(body, dark, .008, .2, 0, .075, .2); cyl(body, white, .024, .022, 0, .075, .135, .015);
+    spinner = new THREE.Group(); body.add(spinner); spinner.position.set(0, .075, 0); for (const [z, r] of [[.17, .037], [.21, .028], [.25, .02]]) { add(spinner, new THREE.TorusGeometry(r, .0055, 10, 28), brass, 0, 0, z); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3, b = add(spinner, new THREE.CylinderGeometry(.0022, .0022, r, 6), brass, Math.sin(a) * r / 2, Math.cos(a) * r / 2, z); b.rotation.z = -a; } }
+    add(body, new THREE.SphereGeometry(.0135, 18, 12), glow, 0, .075, .306); cyl(body, dark, .011, .012, 0, .075, .29); for (let i = 0; i < 3; i++) add(body, new THREE.SphereGeometry(.0055, 10, 8), i ? brass : glow, .0395, .083 - i * .011, -.045 + i * .013);
+    grip(rubber); trigger(); cut(body, rubber, .026, [[.11, .056], [.165, .056], [.158, .02, .01], [.12, .02, .01]], 0, .006); muzzle = new THREE.Vector3(0, .075, .325); sight = new THREE.Vector3(0, .15, -.04); fore = new THREE.Vector3(0, .03, .138);
   } else if (id === 'grenade') {
     const s = add(body, new THREE.SphereGeometry(.046, 18, 14), M(0x4c8a3a, { roughness: .52 }), 0, .02, 0); s.scale.y = 1.18;
     for (const y of [-.006, .02, .046]) add(body, new THREE.TorusGeometry(y === .02 ? .046 : .041, .0025, 6, 24), dark, 0, y, 0, Math.PI / 2);
@@ -42631,6 +42651,8 @@ const GCA_GUN = {
   vacuum:         { old: .6, len: .6, g: [0, 0], f: [.2, .05], m: [.35, .069], s: [-.06, .19], cls: 'smg', auto: 1, fire: 'suck', kick: .03, sounds: ['gun_throw_01'], vol: .1, spread: .004, adsSpread: 0, mag: 90, reload: 2.2, hit: 3, head: 1, adsT: .15 },   // v1.0.266: gcaVacuum
   flamethrower:   { old: .7, len: .7, g: [0, 0], f: [.243, .004], m: [.44, .075], s: [-.05, .13], cls: 'smg', auto: 1, fire: 'flame', fx: 'none', heard: 60, kick: .035, sounds: ['arm_flame_on'], vol: .3, spread: .004, adsSpread: 0, mag: 100, reload: 2.6, hit: 9, head: 1, adsT: .17 },   // v1.0.267: gcaFlame
   longbow:        { old: .6, len: .6, g: [0, 0], f: [.17, -.014], m: [.53, .036], s: [0, .103], cls: 'crossbow', bow: 1, fire: 'arrow', hold: 'draw', fx: 'none', quiet: 1, heard: 40, kick: .2, sounds: ['arm_bow_01', 'arm_bow_02'], vol: .6, spread: .009, adsSpread: 0, mag: 1, box: 10, reload: .62, hit: 115, head: 1.75, adsT: .15 },   // v1.0.267: gcaBow
+  grapple:        { old: .6, len: .6, g: [0, 0], f: [.162, .02], m: [.36, .075], s: [-.06, .19], cls: 'smg', fire: 'grapple', fx: 'none', quiet: 1, heard: 40, kick: .35, sounds: ['arm_cup_out'], vol: .6, spread: .001, adsSpread: 0, mag: 10, reload: 1.3, hit: 0, head: 1, adsT: .15 },   // v1.0.272: gcaGrapple
+  shrinkray:      { old: .5, len: .5, g: [0, 0], f: [.138, .03], m: [.325, .075], s: [-.04, .15], cls: 'smg', fire: 'shrink', fx: 'none', heard: 60, kick: .3, sounds: ['arm_shrinkray'], vol: .55, spread: .001, adsSpread: 0, mag: 3, reload: 2.2, hit: 0, head: 1, adsT: .15 },   // v1.0.272: gcaShrink
   skullbug:       { old: .6, len: .6, g: [0, 0], f: [.18, .03], m: [.32, .085], s: [.02, .142], cls: 'launcher', fire: 'bug', kick: .5, sounds: ['arm_bug_out'], vol: .6, spread: .01, adsSpread: 0, mag: 1, reload: 2.7, hit: 160, head: 1.25, adsT: .17 },
   sunlance:       { old: .8, len: .8, g: [0, 0], f: [.14, .01], m: [.42, .083], s: [.05, .168], cls: 'sniper', shoulder: 1, fire: 'beam', hold: 'charge', fx: 'gold', kick: 1.1, sounds: ['arm_beam'], vol: .72, spread: .004, adsSpread: 0, mag: 3, reload: 3, hit: 160, head: 1.5, adsT: .2 },
   launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.5, falloff: 40, head: 1, adsT: .2 },
@@ -43892,7 +43914,7 @@ const gcaGun = (() => {
     flame:    { hip: [.15, -.175, .36], toe: .05, ads: .36, run: [-.02, .045, .02, .55, .14, -.25] }, bow: { hip: [.075, -.12, .43], toe: .03, ads: .4, run: [.0, -.04, .02, .35, .1, -.35] },   // v1.0.267
     vacuum:   { hip: [.17, -.235, .47], toe: .06, ads: .48, run: [-.02, .04, .02, .5, .14, -.25] },   // v1.0.266: thick at the back, so further away
   };
-  const vmKind = d => VMP[d.fire === 'suck' ? 'vacuum' : d.fire === 'flame' ? 'flame' : d.bow ? 'bow' : d.pistol ? 'pistol' : d.shoulder ? 'launcher' : 'rifle'];
+  const vmKind = d => VMP[d.fire === 'suck' || d.fire === 'shrink' ? 'vacuum' : d.fire === 'flame' ? 'flame' : d.bow ? 'bow' : d.pistol ? 'pistol' : d.shoulder ? 'launcher' : 'rifle'];
   let vmScene = null, vmCam = null, vmHemi = null, vmSun = null, sceneHemi = null, handR = null, handL = null, armR = null, armL = null;
   const turned = { was: Q(), put: Q().set(9, 9, 9, 9) };
   // v1.0.137 (owner: "stock of the gun is glitched through him"): the stocks are made for grown arms. In third person all that lies
@@ -44436,7 +44458,7 @@ const gcaGun = (() => {
         camera.fov = Math.atan(t) * 360 / Math.PI; zoomK = Math.max(.2, t / half);
       } else zoomK = 1 - (input.device === 'gamepad' ? .45 : .35) * e;   // v1.0.213: finer on a stick, now that nothing locks on
       if (!fp && d.scope) {   // third person scope: the view moves to your eye
-        const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
+        const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height * gcaShrink.size, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
         camera.position.lerp(eye, Math.min(1, e * 1.4));
       }
     }
@@ -44547,7 +44569,7 @@ const gcaGun = (() => {
     if (!active() || !gun.visible) return null;
     gun.updateMatrixWorld(true);
     const p = gun.userData.gun.muzzle.clone().applyMatrix4(gun.matrixWorld);
-    return gun.parent === vmScene ? vmToWorld(p) : p;
+    return gcaShrink.near(gun.parent === vmScene ? vmToWorld(p) : p, ctrl);   // v1.0.272
   }
   // one round fired: ammo, recoil (gun and view, then a smooth recovery) and bloom
   function fired() {
@@ -45060,6 +45082,10 @@ const gcaAim = (() => {
   const box = new THREE.Box3(), ray = new THREE.Ray(), pt = V(), human = t => !!t.br || cityPedestrians.people.includes(t);
   // one person or creature: { dist, head } or null. pad = how thick the bullet is
   function body(t, o, d, max, pad) {
+    const z = gcaShrink.of(t); if (z > .995) return full(t, o, d, max, pad);   // v1.0.272: somebody small: the same question asked at their full size
+    const P = gcaShrink.at(t), q = full(t, new THREE.Vector3(P.x + (o.x - P.x) / z, P.y + (o.y - P.y) / z, P.z + (o.z - P.z) / z), d, max / z, Math.min(pad / z, .4)); return q && { dist: q.dist * z, head: q.head && z > .5 };
+  }
+  function full(t, o, d, max, pad) {
     if (t.giant) return t.ray(o, d, max, pad);   // v1.0.159
     const h = t.height || 1.7;
     if (!human(t)) { const H = Math.max(.4, (t.hitH || .5) * 2), r = (t.radius || .32) + .04; box.min.set(t.x - r, t.y, t.z - r); box.max.set(t.x + r, t.y + H, t.z + r); ray.set(o, d); if (!ray.intersectBox(box, pt)) return null; const q = pt.distanceTo(o); return q < max ? { dist: q, head: false } : null; }
@@ -45109,11 +45135,11 @@ const gcaAim = (() => {
     return { dist, point: o.clone().addScaledVector(d, dist), victim, head: !!(victim && hit.head), car: c, miss: !victim && !c && !(w <= range) };
   }
   // third person: the camera is over your shoulder, so what is beside or behind you doesn't count
-  function eye(o, d) { const c = camera.getWorldPosition(o || V()); if (rig.mode === 'first') return c; const s = (ctrl.pos.x - c.x) * d.x + (ctrl.pos.y + 1.2 - c.y) * d.y + (ctrl.pos.z - c.z) * d.z; return s > 0 ? c.addScaledVector(d, Math.min(s, 6)) : c; }
+  function eye(o, d) { const c = camera.getWorldPosition(o || V()); if (rig.mode === 'first') return c; const s = (ctrl.pos.x - c.x) * d.x + (ctrl.pos.y + 1.2 * gcaShrink.size - c.y) * d.y + (ctrl.pos.z - c.z) * d.z; return s > 0 ? c.addScaledVector(d, Math.min(s, 6)) : c; }
   // third person: something right in front of you stops the bullet when neither the gun nor your eyes have a clear line to the spot
   function stopped(from, to) {
     if (rig.mode === 'first') return null; let first = null; const d = V();
-    for (const o of [from, new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45), ctrl.pos.z)]) {
+    for (const o of [from, new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45) * gcaShrink.size, ctrl.pos.z)]) {
       const L = d.subVectors(to, o).length() - .3; if (L < .3) return null; d.normalize(); let w = world.raycast([o.x, o.y, o.z], [d.x, d.y, d.z], L); if (w < L && !gcaArena.on) w = wall(o, d, L);
       const c = car(o, d, Math.min(w, L)); if (c) w = c.dist; if (!(w < L)) return null; if (!first) first = { dist: w, point: o.clone().addScaledVector(d, w), victim: null, head: false, car: c, miss: false };
     }
@@ -45366,7 +45392,7 @@ const gcaBow = (() => {
   function pose(U, p, most = 9) { const f = fetch(p); shape(U, Math.min(z, most), pulling, f); U.rocket.visible = (f ? p > .5 : gcaGun.ammo() > 0); return f; }
   // ---------- the shot
   function loose(eye, aim, from, own) {
-    const k = ease(cl(d, MIN, 1)), G = GCA_GUN.longbow, fast = .72 + .28 * k, hit = gcaAim.trace(eye, aim, cityItems.longbow[4]), to = hit.miss ? eye.clone().addScaledVector(aim, cityItems.longbow[4]) : hit.point, chest = V(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45), ctrl.pos.z);
+    const k = ease(cl(d, MIN, 1)), G = GCA_GUN.longbow, fast = .72 + .28 * k, hit = gcaAim.trace(eye, aim, cityItems.longbow[4]), to = hit.miss ? eye.clone().addScaledVector(aim, cityItems.longbow[4]) : hit.point, chest = V(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45) * gcaShrink.size, ctrl.pos.z);
     let at = from, dir = to.clone().sub(from); const st = gcaAim.stopped(from, to); if (st) { at = chest; dir = st.point.clone().sub(chest); } const l = dir.length(); if (dir.normalize().dot(aim) < .4) dir.copy(aim);
     const K = gcaArsenal.FLY.arrow, T = Math.min(l, 22) / (K.sp * fast); dir.y += .5 * K.g * T / (K.sp * fast); dir.normalize(); if (!gcaGun.dead) dir = gcaGun.spreadDir(dir, gcaGun.spreadNow() * (1.6 - .6 * k));   // sighted in at 22 m: further away it drops below the crosshair
     dir.multiplyScalar(fast); gcaArsenal.launch('longbow', 'arrow', at, dir, { ...own, pw: .3 + .7 * k }); gcaNet.event({ k: 'arm', g: 'longbow', p: at.toArray().map(v => +v.toFixed(2)), v: dir.toArray().map(v => +v.toFixed(3)), q: hit.victim && hit.victim.br && hit.victim.pid || '', c: 0 });
@@ -45477,6 +45503,174 @@ const gcaFlame = (() => {
   return { work, bot, seen, tick, flames, get srcs() { return srcs; }, get spots() { return spots; } };
 })();
 window.gcaFlame = gcaFlame;
+// ===================== vv1.0.272: the grapple gun =====================
+// (owner: "we need to add a grapple gun that works like the suction cup grapple gun on fortnite"): it shoots a plunger on a rope. Where it
+// sticks (a wall, a roof, the ground, a car, somebody) it pulls you there, over the edge if it stuck to a wall, and you keep your speed. You can
+// shoot again in the air, a miss costs nothing, a fall afterwards doesn't hurt, and it does no damage. Jump lets go early.
+// The pull runs in the controller's own steps (skateStep), so walls, roofs and match maps stop you as they do on foot.
+const gcaGrapple = (() => {
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => v.toArray().map(n => +n.toFixed(2)), Z = V(0, 0, 1), UP = V(0, 1, 0);
+  const OUT = 95, PULL = 27, SEG = 14, others = []; let mine = null, soft = false, down = 0, back = false, mats = null;
+  const me = () => gcaShrink.size;
+  // the plunger: the rim at +z, the stick behind it
+  let cupGeo = null; function cup(rubber, wood) { const g = new THREE.Group(); if (!cupGeo) cupGeo = new THREE.LatheGeometry([[0, .002], [.011, .002], [.016, .012], [.034, .024], [.043, .046], [.047, .06], [.043, .061], [.036, .046], [.026, .032], [0, .026]].map(p => new THREE.Vector2(...p)), 28).rotateX(Math.PI / 2); g.add(new THREE.Mesh(cupGeo, rubber)); const s = new THREE.Mesh(new THREE.CylinderGeometry(.0085, .0085, .09, 12).rotateX(Math.PI / 2).translate(0, 0, -.04), wood); g.add(s); return g; }
+  function rope() {
+    if (!mats) mats = { r: new THREE.MeshStandardMaterial({ color: 0xf1e3c4, roughness: .8 }), c: new THREE.MeshStandardMaterial({ color: 0xe03131, roughness: .5, side: THREE.DoubleSide }), w: new THREE.MeshStandardMaterial({ color: 0xc98f52, roughness: .7 }) };
+    const line = new THREE.InstancedMesh(gcaArsenal.rod, mats.r, SEG), c = cup(mats.c, mats.w); line.frustumCulled = false; line.raycast = () => {}; c.scale.setScalar(2.2); c.traverse(o => { o.frustumCulled = false; if (o.isMesh) { o.castShadow = true; o.raycast = () => {}; } }); scene.add(line, c); return { line, c };
+  }
+  const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), S0 = V(), P0 = V(), P1 = V(), side = V(), D0 = V();
+  function draw(o, a, b, slack) {   // from a to b, waving while it flies
+    D0.subVectors(b, a); const l = D0.length() || .01; side.crossVectors(D0, UP); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); P0.copy(a);
+    for (let i = 0; i < SEG; i++) { const u = (i + 1) / SEG, w = Math.sin(u * Math.PI) * slack; P1.lerpVectors(a, b, u).addScaledVector(side, Math.sin(u * 15 - o.t * 40) * .16 * w); P1.y -= w * l * .012 + Math.cos(u * 11 - o.t * 33) * .1 * w; S0.subVectors(P1, P0); const n = S0.length() || .001; Q0.setFromUnitVectors(Z, S0.divideScalar(n)); o.line.setMatrixAt(i, M4.compose(P0, Q0, S0.set(.013, .013, n * 1.02))); P0.copy(P1); }
+    o.line.instanceMatrix.needsUpdate = true; o.c.position.copy(b); o.c.quaternion.setFromUnitVectors(Z, o.st === 'pull' && o.n ? S0.copy(o.n).negate() : D0.divideScalar(l)); if (o.st === 'pull') o.c.translateZ(-.13);
+  }
+  function anchor(o) { if (o.who) { if (gcaArsenal.there(o.who)) o.to.copy(gcaArsenal.mid(o.who, .7)); else o.lost = true; } else if (o.car) { if (o.car.obj && o.car.obj.parent) o.car.obj.localToWorld(o.to.copy(o.off)); else o.lost = true; } return o.to; }
+  function end(o) { o.line.removeFromParent(); o.line.dispose(); o.c.removeFromParent(); }
+  const say = (n, at, v) => { try { gcaHear.at(n, at, { vol: v, ref: 14, range: 90, rate: .96 + Math.random() * .08 }); } catch (_) {} };
+  // ---- your shot
+  function shoot(eye, aim, from, own) {
+    letGo(false); if (mine) { end(mine); mine = null; } const R = cityItems.grapple[4], far = eye.clone().addScaledVector(aim, R); let h = gcaAim.trace(eye, aim, R, gcaAim.shootable().filter(t => !t.friend)), to = h.miss ? far : h.point.clone(), who = h.victim, car = h.car && h.car.car, hit = !h.miss, n = null;
+    const st = gcaAim.stopped(from, to); if (st) { to = st.point.clone(); who = null; car = st.car && st.car.car; hit = true; } const g = gcaArsenal.soil(from.clone().setY(Math.max(from.y, ctrl.pos.y + .3)), to); if (g) { to = g.point; who = car = null; hit = true; n = UP.clone(); }
+    if (hit && !n && !who) { const d = to.clone().sub(eye), l = d.length(); d.divideScalar(l || 1); n = gcaArsenal.normalAt(eye, d, l); }
+    mine = { ...rope(), st: 'out', a: from.clone(), p: from.clone(), to, who, car, hit, n, t: 0, off: car && car.obj ? car.obj.worldToLocal(to.clone()) : null, match: !!own.match }; back = !hit; down = 0;
+    gcaNet.event({ k: 'arm', g: 'grapple', p: r2(from), v: r2(to), q: who && own.match && who.pid || '', c: hit ? 1 : 0 });
+  }
+  const free = () => !health.dead && !vehicles.driving && !vehicles.takeover && !gcaTaser.frozen && !gcaClimb.on && !gcaPara.on && !ctrl.medium && !state.flying && !(window.gcaBR && (gcaBR.dropping || gcaBR.downed));
+  function stick(o) {
+    if (!o.hit || !free() || ctrl.skateStep || anchor(o) && o.lost) { o.st = 'back'; o.t = 0; return; }
+    o.st = 'pull'; o.t = 0; o.best = 1e9; o.idle = 0; o.sp = cl(Math.hypot(ctrl.vel.x, ctrl.vel.y, ctrl.vel.z), 9, PULL); say('arm_cup_stick', o.to, .75); say('arm_reel', V(ctrl.pos.x, ctrl.pos.y + 1, ctrl.pos.z), .4); try { gcaGun.dust(o.to, .3, 4); } catch (_) {} rig.kick(.06);
+    ctrl.slideMove = ctrl.dodge = null; ctrl.skateStep = pull; ctrl.skateG = 1e-6; ctrl.jumping = false; ctrl.apexY = ctrl.pos.y; soft = true; down = 0;
+  }
+  function letGo(kick) { const o = mine; if (ctrl.skateStep === pull || ctrl.skateStep === over) { ctrl.skateStep = null; ctrl.skateG = 0; } if (o && (o.st === 'pull' || o.st === 'over')) { o.st = 'back'; o.t = 0; } if (kick) { ctrl.thrown = true; ctrl.vel.y = Math.max(ctrl.vel.y * .85, 5 * Math.sqrt(me())); ctrl.grounded = false; } }
+  function edge(o, A) {   // how high the top of the wall is, if it is within reach of where the cup stuck (a ledge that sticks out counts)
+    const X = A.x + o.n.x * 1.5, Z1 = A.z + o.n.z * 1.5, D = [-o.n.x, 0, -o.n.z], y0 = Math.min(A.y, ctrl.pos.y + .3); let y = y0; for (; y < A.y + 3; y += .12) if (world.raycast([X, y, Z1], D, 2.3) >= 2.3) return y - y0 < .01 ? null : y; return null;
+  }
+  function pull(input, mx, mz, mag, dt) {   // one step of the way there
+    const o = mine; if (!o || !free()) { letGo(false); return; } const A = anchor(o), k = me(), d = V(A.x - ctrl.pos.x, A.y - ctrl.pos.y - .95 * k, A.z - ctrl.pos.z), l = d.length() || .01; o.t += dt; d.divideScalar(l);
+    if (input.jumpPressed && o.t > .12 || o.lost) { letGo(true); return; }
+    if (l < o.best - .04) { o.best = l; o.idle = 0; } else o.idle += dt; const wall = o.n && Math.abs(o.n.y) < .5, near = o.who || o.car ? 1.7 : wall ? .95 : 1.3;
+    if (l < near || o.idle > .16 || o.t > 4) {
+      if (wall && l < 3.5) { o.st = 'over'; o.t = 0; o.fx = -o.n.x; o.fz = -o.n.z; o.top = edge(o, A); ctrl.vel.x = o.fx * 3; ctrl.vel.z = o.fz * 3; ctrl.vel.y = 5; ctrl.jumping = false; ctrl.grounded = false; ctrl.skateStep = over; ctrl.skateG = 0; }   // up and over the edge, if there is one
+      else { const s = ctrl.vel; s.x *= .8; s.z *= .8; s.y *= .8; letGo(!(ctrl.grounded && l < 1.4)); } return; }
+    o.sp = Math.min(PULL * Math.max(.35, k), o.sp + 90 * dt); const v = Math.min(o.sp, l / dt); ctrl.vel.x = d.x * v; ctrl.vel.y = d.y * v; ctrl.vel.z = d.z * v; if (mag > .1) { ctrl.vel.x += mx / mag * 3.5; ctrl.vel.z += mz / mag * 3.5; }
+    if (ctrl.grounded && (A.y > ctrl.pos.y + .25 || l > 6)) { ctrl.vel.y = Math.max(ctrl.vel.y, 3.2); ctrl.grounded = false; } if (Math.hypot(d.x, d.z) > .15) ctrl.facing = Math.atan2(d.x, d.z);
+  }
+  function over(input, mx, mz, mag, dt) {   // up the last bit, out round a ledge that is in the way, then in over the top
+    const o = mine; if (!o || !free()) { letGo(false); return; } o.t += dt; let f = 4.2;
+    if (o.top !== null && ctrl.pos.y < o.top + .06 && o.t < 1.1) { ctrl.skateG = 1e-6; ctrl.vel.y = 7; ctrl.grounded = false; const r = .34, h = ctrl.pos.y + .4; f = [[r, r], [r, -r], [-r, r], [-r, -r], [0, 0]].some(q => world.raycast([ctrl.pos.x + q[0], h, ctrl.pos.z + q[1]], [0, 1, 0], 2.2) < 2.2) ? -4 : 0; }
+    else { ctrl.skateG = 0; o.in = (o.in || 0) + dt; if (o.in > .6 || ctrl.grounded && o.in > .1) { letGo(false); return; } }
+    ctrl.vel.x = o.fx * f + (mag > .1 && f > 0 ? mx / mag * 1.5 : 0); ctrl.vel.z = o.fz * f + (mag > .1 && f > 0 ? mz / mag * 1.5 : 0);
+  }
+  // ---- every frame, after the gun was put in your hands
+  function hand() { return cityEquipped === 'grapple' && gcaGun.muzzle() || V(ctrl.pos.x, ctrl.pos.y + 1.15 * me(), ctrl.pos.z); }
+  function step(o, a, dt) {
+    if (o.st === 'out') { o.t += dt; const l = o.a.distanceTo(o.to), u = Math.min(1, o.t * OUT / Math.max(.1, l)); if (o.who) anchor(o); o.p.lerpVectors(o.a, o.to, u); draw(o, a, o.p, Math.min(1, l / 12)); if (u >= 1) return true; }
+    else if (o.st === 'pull' || o.st === 'over') draw(o, a, o.p.copy(anchor(o)), 0);
+    else { o.t += dt; const u = Math.min(1, o.t / .22); draw(o, a, P1.lerpVectors(o.p, a, u).clone(), .6); o.gone = u >= 1; } return false;
+  }
+  function tick(dt) {
+    dt = Math.min(dt, .1); const match = !!(window.gcaBR && gcaBR.on); if (mine) { if (mine.match !== match) { letGo(false); end(mine); mine = null; } else { if (step(mine, hand(), dt)) stick(mine); if (mine.gone) { end(mine); mine = null; } } }
+    for (let i = others.length - 1; i >= 0; i--) { const o = others[i], r = o.by && o.by.view && o.by.view.root, a = r && r.parent ? (o.by.gmB && o.by.gmB.gunG && o.by.gmB.gunId === 'grapple' ? o.by.gmB.gunG.localToWorld(V(0, .075, .36)) : V(r.position.x, r.position.y + 1.2, r.position.z)) : o.a; if (step(o, a, dt)) { o.st = o.hit ? 'pull' : 'back'; o.t = 0; if (o.hit) { say('arm_cup_stick', o.to, .6); o.left = o.a.distanceTo(o.to) / PULL + .25; } } else if (o.st === 'pull' && ((o.left -= dt) <= 0 || o.lost)) { o.st = 'back'; o.t = 0; } if (o.gone || o.match !== match) { end(o); others.splice(i, 1); } }
+    if (soft) { if (ctrl.grounded && !ctrl.skateStep) { if ((down += dt) > .25) soft = false; } else down = 0; if (health.dead) soft = false; }
+    const U = cityEquipped === 'grapple' && cityModel && cityModel.userData.gun; if (U) { if (U.rocket) U.rocket.visible = !mine && gcaGun.ammo() > 0; if (U.spinner && mine) U.spinner.rotation.x += dt * (mine.st === 'out' ? 34 : -26); }
+  }
+  function seen(p, to, pid, hit) {   // somebody else's, over the net: only to look at
+    if (p.distanceTo(to) > cityItems.grapple[4] + 5 || others.length > 10) return; const e = pid && window.gcaBR && gcaBR.on ? gcaBR.byId(String(pid)) : null; let by = null, bd = 4; for (const r of net.remotes.values()) { const o = r.view && r.view.root; if (!o) continue; const d = o.position.distanceTo(p); if (d < bd) { bd = d; by = r; } }
+    const i = others.findIndex(o => o.by && o.by === by); if (i >= 0) end(others.splice(i, 1)[0]); const who = e ? gcaBR.isMe(e) ? ctrl : e : null; others.push({ ...rope(), st: 'out', a: p, p: p.clone(), to, who, hit, n: null, t: 0, by, match: !!(window.gcaBR && gcaBR.on) });
+  }
+  function fired() { if (back) { back = false; gcaGun.spend(-1); cityReady = performance.now() + 450; } }   // a miss costs nothing
+  return { shoot, tick, seen, fired, cup, PULL, get soft() { return soft; }, get on() { return ctrl.skateStep === pull || ctrl.skateStep === over; }, get _mine() { return mine; }, _others: others };
+})();
+window.gcaGrapple = gcaGrapple;
+// ===================== vv1.0.272: the shrink ray =====================
+// (owner: "there should also be a shrink ray that turns characters small for 15 seconds making all their damage and everything be 1/10 of
+// what it usually is, they can be stepped on and squished to be killed when small"). Whoever it hits is a tenth of their size for SECS
+// seconds: K times the damage, the speed, the jump and the health (so what hits them counts 1 / K). Anybody of normal size who walks or lands
+// on them squishes them. Works on people in town, animals, match bots, zombies and players; a giant is too big for it.
+// Bodies are posed at full size by the rest of the game and only made small, round their feet, while the picture is drawn (begin / end), so
+// nothing has to be put back when a body is used again. Whoever runs somebody decides (gcaBR.shrink, gcaBR.squish): you for yourself, the host
+// for bots and zombies.
+const gcaShrink = (() => {
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => v.toArray().map(n => +n.toFixed(2)), Z = V(0, 0, 1);
+  const K = .1, SECS = 15, SAFE = 3, FOOT = .5, COL = 0xb14bff, COL2 = 0xf3a6ff;
+  const L = new Map(), safe = new WeakMap(), beams = []; let was = false, el = null, said = -1;
+  const inMatch = () => !!(window.gcaBR && gcaBR.on), people = t => cityPedestrians.people.includes(t), now = () => performance.now() / 1000;
+  const key = t => t && t !== ctrl && inMatch() && gcaBR.isMe(t) ? ctrl : t, get = t => L.size ? L.get(key(t)) : undefined;
+  const size = t => { const s = get(t); return s ? s.k : 1; }, small = t => { const s = get(t); return !!s && s.left > 0; }, dmg = t => small(t) ? K : 1, hurt = t => small(t) ? 1 / K : 1;
+  const dead = t => t === ctrl ? health.dead : !!t.dead, at = t => t === ctrl ? ctrl.pos : t.rag && t.rag.nodes[0] ? V(t.rag.nodes[0].pos.x, t.rag.ground, t.rag.nodes[0].pos.z) : t;
+  const say = (n, p, v, o) => { try { gcaHear.at(n, p, { vol: v, ref: 12, range: 70, rate: .96 + Math.random() * .08, ...o }); } catch (_) {} };
+  function mark(t, secs = SECS) {   // true = it took
+    t = key(t); if (!t || t.giant || dead(t) || L.has(t) || (safe.get(t) || 0) > now()) return false; const p = at(t); L.set(t, { t, left: secs, k: 1, flat: 0, x: p.x, y: p.y, z: p.z, fx: 0 }); say('arm_shrink', V(p.x, p.y + 1, p.z), .8); gcaArsenal.sparks(V(p.x, p.y + .9, p.z), COL, 16, 3, .2);
+    if (t === ctrl) { ctrl.slideMove = ctrl.dodge = null; ctrl.vel.x *= K; ctrl.vel.z *= K; hud.toast('You\'ve been shrunk! Don\'t get stepped on.', 2.6); rig.kick(.3); } return true;
+  }
+  function flat(t) {   // squished
+    t = key(t); const s = L.get(t), p = at(t); if (s) { s.flat = 1; s.left = Math.max(s.left, 1); } const q = V(p.x, p.y + .05, p.z); say('arm_squish', q, .9); try { blood.splat(p.x, p.y + .02, p.z, .5); for (let i = 0; i < 3; i++) blood.spray(q, 7, .35, i * 2.1, 'blood', false); } catch (_) {}
+  }
+  // ---- the ray: straight, at once
+  let geo = null; function ray(a, b, hit) {
+    const g = new THREE.Group(), d = V().subVectors(b, a), l = d.length() || .01; g.position.copy(a); g.quaternion.setFromUnitVectors(Z, d.divideScalar(l)); if (!geo) geo = new THREE.TorusGeometry(1, .13, 6, 24);
+    const m = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, toneMapped: false }), R = []; for (const [w, c, o] of [[.014, 0xffffff, .95], [.045, COL, .5]]) { const r = new THREE.Mesh(gcaArsenal.rod, m(c, o)); r.scale.set(w, w, l); g.add(r); R.push([r, o]); }
+    const n = cl(Math.round(l / 1.1), 3, 22), M = m(COL2, .85); for (let i = 0; i < n; i++) { const r = new THREE.Mesh(geo, M); r.userData.u = i / n; g.add(r); R.push([r, .85]); } g.traverse(o => { o.frustumCulled = false; o.raycast = () => {}; }); scene.add(g); beams.push({ g, R, l, t: 0 }); if (beams.length > 14) wipe(0);
+    gcaArsenal.sparks(a, COL, 4, 2, .1); if (hit) gcaArsenal.sparks(b, COL2, 12, 4, .14);
+  }
+  function wipe(i) { const b = beams.splice(i, 1)[0]; b.g.removeFromParent(); for (const [r] of b.R) r.material.dispose(); }
+  function shoot(eye, aim, from, own) {
+    const R = cityItems.shrinkray[4], tiny = t => size(t) < .5; let h = gcaAim.trace(eye, aim, R, gcaAim.shootable().filter(t => !t.friend)), t = h.victim, to = h.point; if (!t && !h.car) { const q = gcaArsenal.seek(eye, aim, Math.min(R, h.dist + .5), .035); if (q) { t = q; to = gcaArsenal.mid(q); } }
+    if (t) { const st = gcaAim.stopped(from, to); if (st) { t = null; to = st.point; } } try { gcaWindows.through(eye, to); } catch (_) {} ray(from, to, !!t); rig.kick(.07); gcaNet.event({ k: 'arm', g: 'shrinkray', p: r2(from), v: r2(to), q: '', c: t ? 1 : 0 }); if (!t) return;
+    if (t.giant) { hud.toast('Too big to shrink', 1.2); return; } if (tiny(t)) return; try { gcaGun.hitmark('hit'); } catch (_) {}
+    if (inMatch() && t.br) { gcaBR.shrink(t); return; } if (people(t)) { if (t.extracting) return; cityPedestrians.hit(t, 0, 'gun'); if (!t.cop) { t.mode = 'flee'; t.alert = 12; } } mark(t);
+  }
+  function botFire(from, to, q, hit) { ray(from, to, hit); gcaNet.event({ k: 'arm', g: 'shrinkray', p: r2(from), v: r2(to), q: '', c: hit ? 1 : 0 }); if (hit) gcaBR.shrink(q); }
+  // ---- stepping on them. y: how far the foot is above their ground
+  const under = (x, y, z, t, r) => { const p = at(t); return Math.hypot(p.x - x, p.z - z) < r && y - p.y > -.4 && y - p.y < .45; };
+  function steps() {
+    for (const s of [...L.values()]) {
+      const t = s.t; if (s.left <= 0 || s.k > .35 || s.flat || dead(t) || s.sq > now()) continue; const r = FOOT * (t === ctrl ? 1 : 1);
+      if (t !== ctrl && !small(ctrl) && !health.dead && !vehicles.driving && !(inMatch() && (gcaBR.dropping || gcaBR.downed)) && (ctrl.horizSpeed > .25 || !ctrl.grounded) && under(ctrl.pos.x, ctrl.pos.y, ctrl.pos.z, t, r * Math.max(1, gcaPower.size))) { s.sq = now() + .6; stomp(t); continue; }
+      if (inMatch() && gcaBR.host) for (const b of gcaBR.walkers()) if (key(b) !== t && !small(b) && b.sp > .2 && !(b.up > .4) && under(b.x, b.y, b.z, t, r * (b.big ? 1.3 : 1)) && gcaBR.canStep(b, t)) { s.sq = now() + .6; gcaBR.squish(t === ctrl ? null : t, b); break; }
+    }
+  }
+  function stomp(t) {   // you did
+    if (inMatch() && t.br) { gcaBR.squish(t); return; }
+    if (people(t)) { if (t.rag) return; try { gcaPets.mark(t); } catch (_) {} cityPedestrians.hit(t, t.hp, 'melee'); } else damageCreature(t, 1e6, { element: 'physical' }, .3); flat(t); try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {}
+  }
+  // ---- every frame
+  function tick(dt) {
+    dt = Math.min(dt, .1); for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.t += dt; const u = b.t / .42; if (u >= 1) { wipe(i); continue; } for (const [r, o] of b.R) { r.material.opacity = o * (1 - u); if (r.userData.u !== undefined) { const p = (r.userData.u + b.t * 1.6) % 1; r.position.z = p * b.l; r.scale.setScalar(.17 * (1 - .75 * p) + .02); } } }
+    if (was !== inMatch()) { was = !was; L.clear(); } if (!L.size) { badge(null); ctrl.tiny = 1; return; }
+    for (const s of [...L.values()]) {
+      const t = s.t, p = at(t), gone = dead(t); if (s.gone && !gone || t !== ctrl && !t.br && !(people(t) || creatures.list.includes(t))) { L.delete(t); continue; } s.gone = gone;   // back in the match, or their body was taken away
+      if (!gone && (s.left -= dt) <= 0 && !s.grew) { s.grew = true; say('arm_grow', V(p.x, p.y + .5, p.z), .7); gcaArsenal.sparks(V(p.x, p.y + .4, p.z), COL2, 12, 3, .16); if (t === ctrl) hud.toast('Back to normal', 1.4); }
+      const to = s.left > 0 ? K : 1; s.k += (to - s.k) * (1 - Math.exp(-(to < 1 ? 11 : 8) * dt)); if (to === 1 && s.k > .985) { L.delete(t); safe.set(t, now() + SAFE); continue; }
+      // everybody else is slowed here, after they moved: a tenth of the way they came
+      if (t !== ctrl && !gone && s.left > 0 && !t.rag && !(t.fl && t.up > .1) && (!t.br || gcaBR.host && (t.bot || t.zed) && t.st !== 'climb' && t.st !== 'rise')) { const dx = t.x - s.x, dz = t.z - s.z, d = Math.hypot(dx, dz); if (d > 1e-5 && d < 1.5) { t.x = s.x + dx * K; t.z = s.z + dz * K; } if (t.zed) t.still = 0; }
+      s.x = t === ctrl ? p.x : t.x; s.z = t === ctrl ? p.z : t.z;
+      if (!gone && s.k < .5 && (s.fx -= dt) <= 0) { s.fx = .28; if (t !== ctrl && camera.position.distanceTo(V(p.x, p.y, p.z)) < 45) gcaArsenal.sparks(V(p.x, p.y + .3, p.z), COL, 1, .5, .09); }   // so that you can find them
+    }
+    steps(); const m = L.get(ctrl); ctrl.tiny = m ? Math.sqrt(m.k) : 1; badge(m && !health.dead && m.left > 0 ? m : null);
+  }
+  function badge(m) {
+    const n = m ? Math.ceil(m.left) : -1; if (n === said) return; said = n; if (!el) { if (!m) return; el = document.createElement('div'); el.id = 'gca-tiny'; el.className = 'hud'; el.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:7px 16px;border-radius:18px;background:rgba(94,24,150,.82);border:2px solid #e5b8ff;color:#fff;font:800 16px "Arial Black","Helvetica Neue",Arial,sans-serif;pointer-events:none;z-index:31'; document.body.append(el); }
+    el.hidden = !m; if (m) el.textContent = 'TINY  ' + n;
+  }
+  // ---- the picture: everybody who is small, round their feet
+  const put = []; let deep = 0;
+  function begin() {
+    if (deep++ || !L.size) return;
+    for (const s of L.values()) {
+      const t = s.t, k = s.k; if (k > .995) continue; const root = t === ctrl ? hero.root : gcaAim.rootOf(t) || t.root || t.obj, p = at(t), P = V(p.x, p.y, p.z); if (t === ctrl && root) P.set(root.position.x, root.position.y, root.position.z);
+      const gun = t === ctrl ? cityModel : t.fig && t.fig.gunG, list = [root]; if (gun && gun.parent === scene) list.push(gun);
+      let up = 0; if (t !== ctrl && !t.rag && !(t.up > .05)) { const h = world.surfaceAt(P.x, P.z, P.y + .35).h; if (Math.abs(h - P.y) < .35) up = h - P.y; }   // their feet are only roughly on the ground, which shows at this size
+      for (const o of list) if (o && o.parent) { put.push([o, o.position.clone(), o.scale.clone()]); o.position.sub(P).multiplyScalar(k); if (s.flat && gone(s)) { o.position.y *= .12; o.scale.set(o.scale.x * k * 1.5, o.scale.y * k * .12, o.scale.z * k * 1.5); } else o.scale.multiplyScalar(k); o.position.add(P); o.position.y += up; }
+    }
+  }
+  const gone = s => dead(s.t);
+  function done() { if (--deep > 0) return; deep = 0; if (!put.length) return; for (const [o, p, s] of put) { o.position.copy(p); o.scale.copy(s); } for (const [o] of put) o.updateMatrixWorld(true); put.length = 0; }
+  // a point worked out on the full-size body (a muzzle), where it is on the small one
+  function near(p, t) { const k = size(t); if (k > .995 || !p) return p; const c = t === ctrl && rig.mode === 'first' ? camera.getWorldPosition(V()) : at(t); return p.set(c.x + (p.x - c.x) * k, c.y + (p.y - c.y) * k, c.z + (p.z - c.z) * k); }
+  return { K, SECS, mark, small, dmg, hurt, flat, shoot, botFire, seen: (p, v, hit) => { if (p.distanceTo(v) < cityItems.shrinkray[4] + 5) ray(p, v, hit); }, tick, begin, end: done, near, of: size, at, get size() { return L.size ? size(ctrl) : 1; }, get any() { return L.size > 0; }, _list: L };
+})();
+window.gcaShrink = gcaShrink;
 // ===================== v1.0.221: ten new guns =====================
 // (owner: "There need to be more weapons that are like turok weapons, halo weapons, and some fortnite weapons"). Our own guns: Skullbug,
 // Buzz disc launcher, Grinder minigun, Shardstorm, Volt pistol, Triad burst rifle, Sunlance, Bouncer, Twin-barrel shotgun, Gust cannon.
@@ -45576,7 +45770,7 @@ const gcaArsenal = (() => {
     for (let i = hung.length - 1; i >= 0; i--) { const n = hung[i], me = n.t === ctrl; if ((n.life -= dt) <= 0 || gone || !n.root.parent || (me ? health.dead : n.t && gcaAim.rootOf(n.t) !== n.root)) { unhang(i); continue; } n.g.visible = !(me && rig.mode === 'first'); }
   }
   // ---------- who is where
-  const mid = (t, k = .6) => t === ctrl ? V(ctrl.pos.x, ctrl.pos.y + 1.7 * k * ((ctrl.crouchAmt || 0) > .5 ? .65 : 1), ctrl.pos.z) : V(t.x, t.y + (t.down ? .45 : t.giant ? (t.height || 6) * .55 : (t.br || t.root ? t.height || 1.7 : Math.max(.4, (t.hitH || .5) * 2)) * k), t.z);
+  const mid = (t, k = .6) => t === ctrl ? V(ctrl.pos.x, ctrl.pos.y + 1.7 * k * ((ctrl.crouchAmt || 0) > .5 ? .65 : 1) * gcaShrink.size, ctrl.pos.z) : V(t.x, t.y + gcaShrink.of(t) * (t.down ? .45 : t.giant ? (t.height || 6) * .55 : (t.br || t.root ? t.height || 1.7 : Math.max(.4, (t.hitH || .5) * 2)) * k), t.z);
   const there = t => t === ctrl ? !health.dead : !!t && !t.dead && !t.extracting && t.x != null;
   const clear = (a, b) => { const d = V().subVectors(b, a), l = d.length(); if (l < .1) return true; d.divideScalar(l); return !(world.raycast(a.toArray(), d.toArray(), l) < l - .5); };
   function seek(eye, dir, range, cone) {   // the one nearest the crosshair that nothing hides
@@ -45670,9 +45864,9 @@ const gcaArsenal = (() => {
   // ---------- your shot (from cityAttack). hurt = its own way of hurting somebody
   function shoot(id, eye, aim, from, hurt) {
     const G = GCA_GUN[id], kind = G.fire, own = { id, own: true, hurt, match: inMatch() }; let end0 = eye.clone().addScaledVector(aim, cityItems[id][4]);
-    if (kind === 'beam') return beam(id, eye, aim, from, own); if (kind === 'gust') return gust(id, eye, aim, from, own); if (kind === 'suck') return gcaVacuum.work(eye, aim, from, hurt); if (kind === 'flame') return gcaFlame.work(eye, aim, from, own); if (kind === 'arrow') return gcaBow.loose(eye, aim, from, own); if (kind === 'taser') return gcaTaser.shoot(eye, aim, from, own);
+    if (kind === 'beam') return beam(id, eye, aim, from, own); if (kind === 'gust') return gust(id, eye, aim, from, own); if (kind === 'suck') return gcaVacuum.work(eye, aim, from, hurt); if (kind === 'flame') return gcaFlame.work(eye, aim, from, own); if (kind === 'arrow') return gcaBow.loose(eye, aim, from, own); if (kind === 'taser') return gcaTaser.shoot(eye, aim, from, own); if (kind === 'grapple') return gcaGrapple.shoot(eye, aim, from, own); if (kind === 'shrink') return gcaShrink.shoot(eye, aim, from, own);
     const h = gcaAim.trace(eye, aim, cityItems[id][4]); if (!h.miss) end0 = h.point; const st = gcaAim.stopped(from, end0), big = over; over = false; let dir = end0.clone().sub(from); if (dir.dot(aim) < .4) dir = aim.clone(); dir.normalize();
-    let at = from; if (st) { const c = V(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45), ctrl.pos.z); at = c; dir.copy(st.point).sub(c).normalize(); }   // the muzzle is in a wall: from your chest
+    let at = from; if (st) { const c = V(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45) * gcaShrink.size, ctrl.pos.z); at = c; dir.copy(st.point).sub(c).normalize(); }   // the muzzle is in a wall: from your chest
     if ((kind === 'shard' || kind === 'nail') && !gcaGun.dead) dir = gcaGun.spreadDir(dir, gcaGun.spreadNow()); const k = big ? 'orb' : kind, K = FLY[k], q = K.turn ? seek(eye, aim, K.range, K.cone * (gcaGun.adsT > .5 ? 1.15 : 1)) : null;
     launch(id, k, at, dir, { ...own, q }); if (big) { gcaGun.spend(4); try { streetSound.play('arm_volt_big', .6, 'armbig', .04); } catch (_) {} rig.kick(.16); }
     if (kind === 'nail') { for (let i = 0; i < 3; i++) puff(from, 0xeef4f8, rnd(.07, .14), rnd(.12, .22), dir.clone().multiplyScalar(rnd(1, 4)).add(V(rnd(-.7, .7), rnd(-.2, .9), rnd(-.7, .7))), 2.2).material.opacity = .4; tell(id, at, dir, h.victim, false); return; }   // air, not fire
@@ -45709,6 +45903,7 @@ const gcaArsenal = (() => {
   function botFire(b, from, to, q, hit, dmg, head) {
     const id = b.gun, kind = GCA_GUN[id].fire, o = { id, bot: b, match: true }, dir = to.clone().sub(from).normalize(); if (kind === 'flame') return gcaFlame.bot(b, from, dir, q, hit, () => land(o, gcaBR.isMe(q) ? ctrl : q, dmg, false)); if (kind === 'suck') return gcaVacuum.bot(b, from, dir, q, hit, n => land(o, q, n || dmg, false));   // v1.0.266
     try { gcaHear.gun(id, from); } catch (_) {}
+    if (kind === 'shrink') { gcaShrink.botFire(from, to, q, hit); return; }
     if (kind === 'taser') { gcaTaser.botFire(from, to, q, hit, () => land(o, gcaBR.isMe(q) ? ctrl : q, dmg, false)); return; }
     if (kind === 'beam') { beamFx(from, to); if (hit) land(o, q, dmg, head); gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(to), q: '', c: 0 }); return; }
     if (kind === 'gust') { gustFx(from, dir); if (hit) { if (!q.giant) gcaBR.shove(q, dir.x * FLING * .8, dir.z * FLING * .8, 9); land(o, q, dmg, false); } gcaNet.event({ k: 'arm', g: id, p: r2(from), v: r2(dir), q: '', c: 0 }); return; }
@@ -45718,6 +45913,7 @@ const gcaArsenal = (() => {
   }
   function seen(m) {   // somebody else's, over the net: only to look at
     const G = Object.prototype.hasOwnProperty.call(GCA_GUN, m.g) ? GCA_GUN[m.g] : null; if (!G || !G.fire || ![m.p, m.v].every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite))) return; if (G.fire === 'suck') return gcaVacuum.seen(m); if (G.fire === 'flame') return gcaFlame.seen(m); const p = V(...m.p), v = V(...m.v); try { gcaHear.gun(m.g, p); } catch (_) {} if (p.distanceTo(ctrl.pos) > 260) return;
+    if (G.fire === 'grapple') return gcaGrapple.seen(p, v, m.q, !!m.c); if (G.fire === 'shrink') return gcaShrink.seen(p, v, !!m.c);
     if (G.fire === 'taser') return gcaTaser.seen(p, v, m.q); if (G.fire === 'beam') return beamFx(p, v); if (v.lengthSq() < .5 || v.lengthSq() > 4) return; if (G.fire === 'gust') return gustFx(p, v); const e = inMatch() && m.q ? gcaBR.S.ents.get(String(m.q)) : null, q = e ? gcaBR.isMe(e) ? ctrl : e : null; if (live.length < 80) launch(m.g, m.c ? 'orb' : G.fire, p, v, { ghost: true, q, q0: q });
   }
   // ---------- the trigger
@@ -45727,11 +45923,11 @@ const gcaArsenal = (() => {
     if (G.hold === 'charge') { if (over) { over = false; return false; } if (down() && charge < 0) { charge = 0; full = false; try { streetSound.play('arm_charge', .35, 'armch', .02); } catch (_) {} } return true; } return false;
   }
   function fired(id) {
-    const G = GCA_GUN[id]; if (!G) return; if (id === 'volt') tapT = 0; turn += Math.PI / 3;
+    const G = GCA_GUN[id]; if (!G) return; if (id === 'volt') tapT = 0; if (id === 'grapple') gcaGrapple.fired(); turn += Math.PI / 3;
     if (G.burst && !inBurst) { left = G.burst - 1; burstT = .068; }
     if (id === 'twin-shotgun' && !ctrl.grounded) { const a = camera.getWorldDirection(V()); ctrl.vel.x -= a.x * 6.5; ctrl.vel.z -= a.z * 6.5; if (a.y < -.35) { ctrl.vel.y = Math.max(ctrl.vel.y, 7.5); ctrl.apexY = ctrl.pos.y; soft = 2; } }   // both feet off the ground: it pushes you
   }
-  const HOW = { taser: 'Taser: one shot, up close. Whoever it hits is frozen for a moment. Then reload.', volt: 'Volt pistol: tap to shoot. Hold fire, then let go: a big ball that takes a whole shield.', swarm: 'Shardstorm: the crystals bend after people. Seven in the same person and they blow up.', triad: 'Triad burst rifle: three rounds a pull. Aim to use the scope.', sunlance: 'Sunlance: hold fire until it goes off. It shoots through everybody in line.', skullbug: 'Skullbug: point it near somebody and let it go. It wants their head.', buzzdisc: 'Buzz disc launcher: the blade cuts through people and comes off walls at the next one.', minigun: 'Grinder minigun: hold fire to spin it up. Aiming keeps it spinning.', bouncer: 'Bouncer: the grenades bounce round corners and blow up on people.', 'twin-shotgun': 'Twin-barrel shotgun: two shells, very fast. In the air it throws you back.', vacuum: 'Vacuum cleaner gun: hold fire and it pulls arms and legs off. Get close and it takes the whole body.', flamethrower: 'Flamethrower: hold fire. Whoever it touches keeps burning, and so does the ground.', longbow: 'Bow: hold fire to draw it, let go to shoot. Fully drawn it hits hardest. Aim higher for far away.', gust: 'Gust cannon: sends people flying and blows cars away. Point it at the ground to jump high.', nailgun: 'Nail gun: hold fire. The nails stay in whatever they hit.' };
+  const HOW = { taser: 'Taser: one shot, up close. Whoever it hits is frozen for a moment. Then reload.', volt: 'Volt pistol: tap to shoot. Hold fire, then let go: a big ball that takes a whole shield.', swarm: 'Shardstorm: the crystals bend after people. Seven in the same person and they blow up.', triad: 'Triad burst rifle: three rounds a pull. Aim to use the scope.', sunlance: 'Sunlance: hold fire until it goes off. It shoots through everybody in line.', skullbug: 'Skullbug: point it near somebody and let it go. It wants their head.', buzzdisc: 'Buzz disc launcher: the blade cuts through people and comes off walls at the next one.', minigun: 'Grinder minigun: hold fire to spin it up. Aiming keeps it spinning.', bouncer: 'Bouncer: the grenades bounce round corners and blow up on people.', 'twin-shotgun': 'Twin-barrel shotgun: two shells, very fast. In the air it throws you back.', vacuum: 'Vacuum cleaner gun: hold fire and it pulls arms and legs off. Get close and it takes the whole body.', flamethrower: 'Flamethrower: hold fire. Whoever it touches keeps burning, and so does the ground.', longbow: 'Bow: hold fire to draw it, let go to shoot. Fully drawn it hits hardest. Aim higher for far away.', grapple: 'Grapple gun: the plunger sticks to anything and pulls you there. A miss costs nothing. Jump lets go early.', shrinkray: 'Shrink ray: makes somebody tiny and weak for 15 seconds. Walk over them to squish them.', gust: 'Gust cannon: sends people flying and blows cars away. Point it at the ground to jump high.', nailgun: 'Nail gun: hold fire. The nails stay in whatever they hit.' };
   function meter(p, c) { if (!bar) { bar = document.createElement('div'); bar.id = 'gca-charge'; bar.style.cssText = 'position:fixed;left:50%;top:calc(50% + 46px);width:96px;height:6px;margin-left:-48px;border-radius:4px;background:rgba(0,0,0,.5);box-shadow:0 0 0 1px rgba(255,255,255,.3);pointer-events:none;z-index:30;display:none'; bar.innerHTML = '<div style="height:100%;border-radius:4px"></div>'; document.body.append(bar); } if (p < 0) { if (bar.style.display !== 'none') bar.style.display = 'none'; return; } bar.style.display = 'block'; bar.firstChild.style.width = Math.round(p * 100) + '%'; bar.firstChild.style.background = c; }
   function tick(dt) {
     dt = Math.min(dt, .1); try { gcaTaser.tick(dt); } catch (e) { console.warn('GCA taser:', e); }
@@ -45750,7 +45946,7 @@ const gcaArsenal = (() => {
     if (id === 'volt') { if (press && tapT >= 0 && ok) { tapT += dt; if (tapT > .28) { if (charge < 0) { charge = 0; try { streetSound.play('arm_charge', .28, 'armch', .02); } catch (_) {} } charge += dt / .85; meter(Math.min(1, charge), charge >= 1 ? '#ffffff' : '#58c8ff'); } } else if (tapT >= 0) { const go = charge >= 1 && ok; tapT = -1; charge = -1; meter(-1); if (go) { over = true; cityReady = 0; try { if (gcaGun.canFire()) cityAttack(); } finally { over = false; } tapT = -1; } } }
     if (left > 0 && (burstT -= dt) <= 0) { if (!ok) left = 0; else { left--; burstT = .068; cityReady = 0; inBurst = true; try { cityAttack(); } finally { inBurst = false; } } if (!left) cityReady = performance.now() + cityItems[id][3] * 1000; }
     // its moving parts
-    if (U.spinner) { const s = U.spinner.rotation; if (id === 'minigun') s.z += spin * dt * 34; else if (id === 'vacuum') ; else if (id === 'gust') s.z += dt * (gcaGun.reloading ? 3 : 16); else { s.z += (turn - s.z) * (1 - Math.exp(-16 * dt)); } }
+    if (U.spinner) { const s = U.spinner.rotation; if (id === 'minigun') s.z += spin * dt * 34; else if (id === 'vacuum') ; else if (id === 'grapple') ; else if (id === 'shrinkray') s.z += dt * (gcaGun.reloading ? 14 : 2.2); else if (id === 'gust') s.z += dt * (gcaGun.reloading ? 3 : 16); else { s.z += (turn - s.z) * (1 - Math.exp(-16 * dt)); } }
     if (id === 'buzzdisc' && U.rocket) U.rocket.rotation.y += dt * (press ? 40 : 7); if (id === 'skullbug' && U.rocket) U.rocket.getObjectByName('drill').rotation.z += dt * 9;
     if (U.shards && !U.bow) { const n = Math.ceil(U.shards.length * gcaGun.ammo() / G.mag); U.shards.forEach((s, i) => { s.visible = i < n; }); }
     if (U.hinge && id !== 'vacuum' && !U.bow) { open += ((gcaGun.reloading ? .62 : 0) - open) * (1 - Math.exp(-(gcaGun.reloading ? 9 : 16) * dt)); U.hinge.rotation.x = open; }
@@ -45758,7 +45954,7 @@ const gcaArsenal = (() => {
     if (c > 0) { if (!spark) { spark = new THREE.Sprite(glowMat(0xffffff)); } if (spark.parent !== scene) scene.add(spark); const p = gcaGun.muzzle(); if (p) { spark.visible = true; spark.material.color.set(COL[id] || 0xffffff); spark.position.copy(p); spark.scale.setScalar((.1 + .55 * c) * (1 + .12 * Math.sin(performance.now() / 23))); if (Math.random() < c * .7) puff(p.add(V(rnd(-.3, .3), rnd(-.3, .3), rnd(-.3, .3))), COL[id], .07, .2, null, .1); } } else if (spark) spark.visible = false;
     if (G.hold === 'spin' && press && spin >= 1 && gcaGun.canFire() === false && gcaGun.ammo() > 0) gcaGun.queue(true);
   }
-  return { FLY, launch, mid, clear, shoot, fired, hold, tick, botFire, seen, shoved, mid, there, seek, strike, sting, sparks, rod, get by() { return by; }, get pace() { return (cityEquipped === 'minigun' && spin > .15 ? .6 : gcaBow.draw > .4 ? .75 : 1) * gcaVacuum.legs(ctrl); }, flies: id => !!(GCA_GUN[id] && GCA_GUN[id].fire), _live: live, _dbg: () => ({ nails: bedded.filter(n => n > 0).length, hung: hung.length, charge, spin, left, stuck: stuck.length, fades: fades.length, soft }) };
+  return { FLY, launch, soil, normalAt, mid, clear, shoot, fired, hold, tick, botFire, seen, shoved, mid, there, seek, strike, sting, sparks, rod, get by() { return by; }, get pace() { return (cityEquipped === 'minigun' && spin > .15 ? .6 : gcaBow.draw > .4 ? .75 : 1) * gcaVacuum.legs(ctrl); }, flies: id => !!(GCA_GUN[id] && GCA_GUN[id].fire), _live: live, _dbg: () => ({ nails: bedded.filter(n => n > 0).length, hung: hung.length, charge, spin, left, stuck: stuck.length, fades: fades.length, soft }) };
 })();
 window.gcaArsenal = gcaArsenal;
 // ===================== v1.0.243: the taser =====================
@@ -47146,7 +47342,7 @@ function syncKit() {
   magic.kit = k; magic.max = k.mana; magic.mana = Math.round(k.mana * frac);
   return k;
 }
-function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height, ctrl.pos.z); }
+function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height * gcaShrink.size, ctrl.pos.z); }
 // the locked creature if there is one, else the nearest living creature within range, favouring the way you face / look
 function spellTarget(range) {
   const L = lockTarget(range + 0.5);
@@ -47167,6 +47363,7 @@ function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
   gcaPets.mark(c);   // v1.0.208
+  dmg *= gcaShrink.dmg(ctrl) * gcaShrink.hurt(c);   // v1.0.272
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
   if (zmatch.on) dmg = Math.round(dmg * zmatch.m.dmgMul);
   if (power >= 0.7) opts = { ...opts, special: true };
@@ -48267,6 +48464,7 @@ async function spawnCreatures(type, n = 1) {
 let deathTimer = null;
 function hurt(amount, fromAngle = null, opts = {}) {
   if (health.dead || !hero.loaded || state.god || (window.gcaCheats && gcaCheats.god)) return;      // god mode: nothing hurts
+  if (gcaShrink.any && !opts.storm && (opts.by || opts.explosion || opts.fire)) amount *= gcaShrink.hurt(ctrl);   // v1.0.272
   amount = Math.max(1, Math.round(amount));
   if (window.gcaHome && gcaHome.on) return;   // v1.0.121: nothing reaches you on the first screen
   // v1.0.148: what the shield took, what your health lost and where it came from, for gcaFeel
@@ -49642,12 +49840,15 @@ function onPlayerDeath(by) {
   deathTimer = setTimeout(async () => {
     // your body stays where you fell, with what you dropped in it; you get up somewhere safe
     await makePlayerCorpse(x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
-    let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {}   // v1.0.59: in town you wake up at the hospital
-    const at = hosp || SPAWN;
-    const S = hosp ? { x: hosp.x, y: hosp.y + .1, z: hosp.z, facing: hosp.facing } : safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
-    ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
+    let sent = false; try { sent = !!(window.gcaAfterlife && gcaAfterlife.arrive()); } catch (e) { console.warn('GCA afterlife:', e); }
+    if (!sent) {
+      let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {}   // v1.0.59: in town you wake up at the hospital
+      const at = hosp || SPAWN;
+      const S = hosp ? { x: hosp.x, y: hosp.y + .1, z: hosp.z, facing: hosp.facing } : safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
+      ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
+    }
     getUp();
-    if (hosp) try { gcaHospital.woke(); } catch (_) {}
+    if (!sent) { let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {} if (hosp) try { gcaHospital.woke(); } catch (_) {} }
   }, 3200);
 }
 function getUp() {
@@ -50041,7 +50242,7 @@ function interaction() {
     { const r = gcaDoors.act(); if (r) return r; }   // v1.0.171
     { const r = gcaWindows.act(); if (r) return r; }   // v1.0.192
     if (gcaBR.racing) return gcaBR.raceAct();   // v1.0.222
-    if (!gcaBR.canDrive) return null;
+    if (!gcaBR.canDrive || gcaShrink.small(ctrl)) return null;   // v1.0.272: too small to drive
     if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
     return gcaWork.interaction() || vehicles.interaction(ctrl.pos) || gcaChopper.interaction() || gcaPlanes.interaction() || gcaIsland.interaction() || gcaBike.interaction();
   }
@@ -50064,6 +50265,7 @@ function interaction() {
   { const sn = window.gcaSnow && gcaSnow.interaction(); if (sn) return sn; }   // v1.0.94: Glitch Peak ski lift and snowboards
   { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
+  { const af = window.gcaAfterlife && gcaAfterlife.interaction(); if (af) return af; }
   { const bl = gcaBalls.pickInteraction(); if (bl) return bl; }   // v1.0.44: basketballs, footballs
   { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
   { const hm = gcaHomes.interaction(); if (hm) return hm; }   // v1.0.36: houses and garages
@@ -51662,7 +51864,7 @@ globalThis.gcaLightsHook = gcaLights;
 // phone camera drew it with all of the game's lights switched on (22 in town at night): a different light count, so every shader
 // in view was rebuilt (a 6 s freeze in a test), and rebuilt again back on the slots the next frame.
 { const r0 = renderer.render;
-  renderer.render = function (s, c) { if (s !== scene) return r0.call(this, s, c); gcaLights.begin(s, c); try { return r0.call(this, s, c); } finally { gcaLights.end(); } }; }
+  renderer.render = function (s, c) { if (s !== scene) return r0.call(this, s, c); gcaLights.begin(s, c); gcaShrink.begin(); try { return r0.call(this, s, c); } finally { gcaShrink.end(); gcaLights.end(); } }; }
 // v1.0.83: the ground tiles and the big buildings (terrainChunks, attachLibraryObjects) are listed in globalThis.gcaFarList. Past the
 // fog they can't be seen (it ends at 210 m by day, about 95 m at night, and the camera draws out to 400 m), so they are skipped.
 // Only those: the sky, the moon and the sun sit further out and stay.
@@ -51959,7 +52161,7 @@ function frameBody(now) {
   ctrl.perks = inv.perks;
   ctrl.speedMul = (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
     * (wearingDivingHelmet() ? 0.5 : 1)     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
-    * gcaArsenal.pace * gcaPower.pace   // v1.0.168
+    * gcaArsenal.pace * gcaPower.pace * gcaShrink.size   // v1.0.168
     * (window.gcaBR ? gcaBR.speedMul() : 1)   // v1.0.121: a little slower with the ball
     * gcaPolice.playerSpeedMul();            // v1.0.24: badly hurt (under 35% HP), you limp
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
@@ -53365,6 +53567,7 @@ const cityPedestrians = (() => {
   }
   function hit(p,dmg,src){   // v1.0.22: src = 'melee' | 'gun' | 'car' when the player did it (the police hear about it)
     if(!p||p.dead)return false;
+    dmg*=gcaShrink.hurt(p)*(src==='melee'||src==='gun'?gcaShrink.dmg(ctrl):1);   // v1.0.272
     p.hp=Math.max(0,p.hp-dmg);p.react=.34;p.attackTime=0;if(src==='melee'||src==='gun')gcaPets.mark(p);   // v1.0.208
     if(p.mind)try{gcaMinds.hurt(p,dmg,src,p.hp<=0);}catch(_){}   // v1.0.69: they remember
     if(p.anim.kick)p.anim.kick.stop();if(p.anim.punch)p.anim.punch.stop();
@@ -54245,7 +54448,7 @@ const cityPedestrians = (() => {
         if(punch&&!p.anim.punch){p.anim.punch=p.mixer.clipAction(punch);p.anim.punch.setLoop(THREE.LoopOnce,1);p.anim.punch.clampWhenFinished=true;}
         p.swing=p.anim.punch?'punch':'kick';playOnce(p,p.swing);
       }
-      if(p.attackTime>0){p.attackTime=Math.max(0,p.attackTime-dt);if(!p.struck&&p.attackTime<=.25){p.struck=true;if(d<1.65&&!vehicles.driving&&Math.abs(p.y-ctrl.pos.y)<1.25&&!health.dead&&safe((p.x+px)/2,(p.z+pz)/2,p.y)!==null){hurt(3+Math.floor(Math.random()*5),Math.atan2(px-p.x,pz-p.z));sfx.play('punch_l01',{vol:.65});}}if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();}
+      if(p.attackTime>0){p.attackTime=Math.max(0,p.attackTime-dt);if(!p.struck&&p.attackTime<=.25){p.struck=true;if(d<1.65&&!vehicles.driving&&Math.abs(p.y-ctrl.pos.y)<1.25&&!health.dead&&safe((p.x+px)/2,(p.z+pz)/2,p.y)!==null){hurt((3+Math.floor(Math.random()*5))*gcaShrink.dmg(p),Math.atan2(px-p.x,pz-p.z));sfx.play('punch_l01',{vol:.65});}}if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();}
       const speed=p.mode==='flee'?fleeSpeed():p.mode==='fight'?FIGHT_CHASE:p.speed;   // v1.0.19: flee 2.6 -> 78% of your run, chase 1.5 -> 2.9 m/s
       const step=speed*dt,nx=p.x+Math.sin(p.yaw)*step,nz=p.z+Math.cos(p.yaw)*step;
       let moving=p.react<=0&&!p.attackTime&&!(p.pause>0&&p.mode==='wander')&&Math.abs(delta)<1.2&&(p.mode==='fight'?d>1.22:Math.hypot(nx-px,nz-pz)>.85)&&!people.some(other=>other!==p&&!other.dead&&Math.hypot(other.x-nx,other.z-nz)<.95)&&!vehicles.list.some(c=>Math.abs(c.y-p.y)<1.5&&Math.hypot(c.x-nx,c.z-nz)<c.wid*.5+.45);
@@ -55435,7 +55638,7 @@ const gcaPolice=(()=>{
     if(hitIt){
       let dmg=p.soldier?Math.round(rnd(T.soldierDmg[0],T.soldierDmg[1])):Math.round(rnd(T.copDmg[0],T.copDmg[1]))+Math.max(0,S.level-4)+(S.level>=5?T.lethalDmg:0);
       if(vehicles.driving)dmg=Math.max(1,Math.round(dmg*T.carDmgMul));
-      hurt(dmg,Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z),{by:{def:{name:p.soldier?'soldier':'police officer'}}});
+      hurt(dmg*gcaShrink.dmg(p),Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z),{by:{def:{name:p.soldier?'soldier':'police officer'}}});
     }
   }
   function moveCop(p,dt,tx,tz,speed){
@@ -55565,7 +55768,7 @@ const gcaPolice=(()=>{
         const baton=p.gear==='baton',R=baton?T.batonDmg:T.beatDmg,floor=(baton?T.batonFloor:T.beatFloor)*health.max;
         let dmg=Math.round(rnd(R[0],R[1]));dmg=Math.min(dmg,Math.floor(health.hp-floor));
         const ang=Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z);
-        if(dmg>=1)hurt(dmg,ang,{by:{def:{name:'police officer'}},melee:true});else{ctrl.vel.x+=Math.sin(ang)*1.5;ctrl.vel.z+=Math.cos(ang)*1.5;rig.kick(.06);}
+        if(dmg>=1)hurt(dmg*gcaShrink.dmg(p),ang,{by:{def:{name:'police officer'}},melee:true});else{ctrl.vel.x+=Math.sin(ang)*1.5;ctrl.vel.z+=Math.cos(ang)*1.5;rig.kick(.06);}
         try{sfx.play(baton?'punch_h0'+(1+Math.floor(Math.random()*3)):'punch_l'+String(1+Math.floor(Math.random()*14)).padStart(2,'0'),{vol:baton?.8:.65});}catch(_){}
       }}
     if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();
@@ -59133,6 +59336,7 @@ const gcaTown=(()=>{
     {id:'dutch_braid',color:'#c4a46a'}
   ];
   const STAGE_DANCES=['Boom Dance','Pop Dance LSA2','Pod Baby Groove'];
+  const BIKINI_COLORS=['#ff4fa3','#3ec6ff','#ffd23c'];
   let dancerTpl=null,dancerWait=null,dancerFailed=false,danceClips=null,boomWait=null;
   const hairSrc={};
   const dancerBone=(model,name)=>model.getObjectByName(name)||model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
@@ -59213,7 +59417,7 @@ const gcaTown=(()=>{
     face.userData.blink=b;
     for(const lid of face.userData.lids){lid.position.y=lid.userData.openY+(lid.userData.shutY-lid.userData.openY)*b;lid.scale.y=lid.userData.openSy+(lid.userData.shutSy-lid.userData.openSy)*b;}
   }
-  function jiggleSpring(s,tgt,dt,k,d){const a=(tgt-s.x)*k-s.v*d;s.v+=a*dt;s.x+=s.v*dt;s.x=cl(s.x,-.32,.32);s.v=cl(s.v,-8,8);}
+  function jiggleSpring(s,tgt,dt,k,d){const a=(tgt-s.x)*k-s.v*d;s.v+=a*dt;s.x+=s.v*dt;s.x=.22*Math.tanh(s.x/.22);s.v=cl(s.v,-4,4);}
   function jiggleDancer(p,dt){
     const bL=p.breastL,bR=p.breastR;if(!bL||!bR)return;
     dt=Math.min(.05,Math.max(1/240,dt||1/60));
@@ -59222,12 +59426,13 @@ const gcaTown=(()=>{
     if(p.spine&&p.spine.userData.rq){_dq.copy(p.spine.userData.rq).invert().multiply(p.spine.quaternion);_de.setFromQuaternion(_dq,'XYZ');lean=_de.x;twist=_de.y;sway=_de.z;}
     if(!p.jig)p.jig={yl:{x:0,v:0},yr:{x:0,v:0},xl:{x:0,v:0},xr:{x:0,v:0},pv:0};
     const acc=vy-(p.jig.pv||0);p.jig.pv=vy;
-    const driveY=cl(-vy*.28-acc*.05-lean*1.6,-.48,.48);
-    const driveX=cl(sway*1.6+twist*.7,-.34,.34);
-    jiggleSpring(p.jig.yl,driveY,dt,70,7.4);
-    jiggleSpring(p.jig.yr,driveY*.96,dt,66,7.4);
-    jiggleSpring(p.jig.xl,driveX,dt,58,7.2);
-    jiggleSpring(p.jig.xr,-driveX,dt,58,7.2);
+    const driveY=cl(-vy*.06-acc*.012-lean*.42,-.16,.16);
+    const driveX=cl(sway*.42+twist*.16,-.14,.14);
+    jiggleSpring(p.jig.yl,driveY,dt,46,9.2);
+    jiggleSpring(p.jig.yr,driveY*.96,dt,44,9.2);
+    jiggleSpring(p.jig.xl,driveX,dt,40,8.8);
+    jiggleSpring(p.jig.xr,-driveX,dt,40,8.8);
+    p.jigglePeak=Math.max(p.jigglePeak||0,Math.abs(p.jig.yl.x),Math.abs(p.jig.yr.x),Math.abs(p.jig.xl.x),Math.abs(p.jig.xr.x));
     const apply=(b,jy,jx)=>{if(!b.userData.rq)return;b.quaternion.copy(b.userData.rq);if(b.userData.rp)b.position.copy(b.userData.rp);_de.set(jy,jx*.35,jx,'XYZ');_dq.setFromEuler(_de);b.quaternion.multiply(_dq);b.position.z+=jy*.055;b.position.y+=jy*.035;};
     apply(bL,p.jig.yl.x,p.jig.xl.x);apply(bR,p.jig.yr.x,p.jig.xr.x);
     p.jiggleY=(Math.abs(p.jig.yl.x)+Math.abs(p.jig.yr.x))*.5;
@@ -59298,15 +59503,65 @@ const gcaTown=(()=>{
       anchor.add(o);
     });
   }
+  function dancerBody(model){let body=null;model.traverse(o=>{if(!body&&o.isSkinnedMesh&&o.skeleton)body=o;});return body;}
+  function bikiniBone(skel,name){const clean=THREE.PropertyBinding.sanitizeNodeName(name);return skel.bones.findIndex(b=>b.name===name||b.name===clean);}
+  function addSkinAttrs(geo,bone,weight){
+    const n=geo.attributes.position.count,idx=new Uint16Array(n*4),wt=new Float32Array(n*4);
+    for(let i=0;i<n;i++){idx[i*4]=bone;wt[i*4]=weight==null?1:weight;}
+    geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(idx,4));
+    geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(wt,4));
+  }
+  function bindBikiniMesh(body,geo,mat,bone,weight){
+    addSkinAttrs(geo,bone,weight);
+    const mesh=new THREE.SkinnedMesh(geo,mat);mesh.frustumCulled=false;mesh.castShadow=false;
+    body.parent.add(mesh);mesh.bind(body.skeleton,body.bindMatrix);mesh.name='gca-bikini';
+    return mesh;
+  }
+  function attachDancerBikini(model,color){
+    const body=dancerBody(model);if(!body)return null;
+    const sk=body.skeleton,chest=bikiniBone(sk,'spine.002'),hip=bikiniBone(sk,'spine'),bL=bikiniBone(sk,'breast.L'),bR=bikiniBone(sk,'breast.R');
+    if(chest<0||hip<0||bL<0||bR<0)return null;
+    const mat=new THREE.MeshStandardMaterial({color,roughness:.42,metalness:.04,side:THREE.DoubleSide});
+    const cup=(side,bone)=>{
+      const g=new THREE.SphereGeometry(1,18,14);g.scale(.132,.128,.130);g.translate(side*.114,.898,.108);
+      return bindBikiniMesh(body,g,mat.clone(),bone,1);
+    };
+    const band=new THREE.CylinderGeometry(.248,.252,.046,20,1,true);band.translate(0,.812,0);
+    const strapL=new THREE.BoxGeometry(.028,.18,.018);strapL.translate(.095,.955,.03);
+    const strapR=new THREE.BoxGeometry(.028,.18,.018);strapR.translate(-.095,.955,.03);
+    const bottom=new THREE.SphereGeometry(1,18,12);bottom.scale(.268,.12,.232);bottom.translate(0,.60,0);
+    const pieces=[cup(1,bL),cup(-1,bR),bindBikiniMesh(body,band,mat.clone(),chest,1),bindBikiniMesh(body,strapL,mat.clone(),chest,1),bindBikiniMesh(body,strapR,mat.clone(),chest,1)];
+    const briefs=bindBikiniMesh(body,bottom,mat.clone(),hip,1);
+    for(const m of pieces)m.material.transparent=true;
+    briefs.material.transparent=true;
+    return {top:pieces,bottom:briefs,on:true,t:0,t0:0};
+  }
+  function wearBikini(p,on){
+    if(!p||!p.bikini)return;
+    p.bikini.on=on;p.bikini.t=0;p.bikini.t0=0;p.tipped=!on;
+    for(const m of p.bikini.top){m.visible=on;m.material.opacity=1;m.position.y=0;}
+    p.bikini.bottom.visible=on;p.bikini.bottom.material.opacity=1;p.bikini.bottom.position.y=0;
+  }
+  function tickBikini(p){
+    const b=p&&p.bikini;if(!b||b.on||b.t>=1)return;
+    if(!b.t0)b.t0=performance.now();
+    b.t=Math.min(1,(performance.now()-b.t0)/800);
+    const k=b.t*b.t*(3-2*b.t);
+    for(const m of b.top){m.position.y=k*.32;m.material.opacity=1-k;if(k>=1)m.visible=false;}
+  }
   function makeClubDancer(x,y,z,yaw,role,ph){
     if(!dancerTpl)return null;
     const model=cloneSkinned(dancerTpl),root=new THREE.Group();
     paintDancer(model);const face=attachDancerFace(model);
     model.traverse(o=>{if(o.isBone){o.userData.rq=o.quaternion.clone();o.userData.rp=o.position.clone();}});
-    const hair=DANCER_HAIR[role==='lap'?3:Math.max(0,Math.min(2,Math.round((ph||0)/1.3)))];
+    const hairI=role==='lap'?3:Math.max(0,Math.min(2,Math.round((ph||0)/1.3)));
+    const hair=DANCER_HAIR[hairI];
     attachDancerHair(model,hair);
+    const bikini=role==='dancer'?attachDancerBikini(model,BIKINI_COLORS[hairI]):null;
     root.add(model);root.position.set(x,y,z);root.rotation.y=yaw;areaGroup.add(root);
-    const p={x,y,z,yaw,root,model,role,ph,baseY:y,height:1.7,clubDancer:true,face,hair:hair.id,
+    model.updateMatrixWorld(true);
+    model.traverse(o=>{if(o.isSkinnedMesh&&o.name==='gca-bikini'&&o.skeleton)o.bind(o.skeleton,o.bindMatrix);});
+    const p={x,y,z,yaw,root,model,role,ph,baseY:y,height:1.7,clubDancer:true,face,hair:hair.id,bikini,tipped:false,
       armL:dancerBone(model,'upper_arm.L'),armR:dancerBone(model,'upper_arm.R'),
       foreL:dancerBone(model,'forearm.L'),foreR:dancerBone(model,'forearm.R'),
       spine:dancerBone(model,'spine'),spine1:dancerBone(model,'spine.001'),spine2:dancerBone(model,'spine.002'),
@@ -59433,7 +59688,7 @@ const gcaTown=(()=>{
   function clubGround(){   // in or out goes by where you stand
     if(!CB.B||CB.builtFor!==world)return;const o=CB.B.o,x=ctrl.pos.x-o.x,z=ctrl.pos.z-o.z,y=ctrl.pos.y-o.y,inn=x>0&&x<22&&z>-.4&&z<16&&y>-1&&y<5&&!health.dead;
     if(inn&&!CB.inside&&CB.paid){CB.inside=true;beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the right, DJ on the left. Tip the dancers at the stage.',4);}
-    else if(!inn&&CB.inside&&(z<-1.4||health.dead||x<-2||x>24||z>18)){try{dcLeave();}catch(_){}CB.inside=false;CB.paid=false;beat(false);}
+    else if(!inn&&CB.inside&&(z<-1.4||health.dead||x<-2||x>24||z>18)){try{dcLeave();}catch(_){}try{resetClubTips();}catch(_){}CB.inside=false;CB.paid=false;beat(false);}
     if(!CB.inside&&CB.people.length&&(health.dead||Math.hypot(x-11,z)>(CB.paid?45:9))){for(const p of CB.people)drop(p);CB.people.length=0;CB.paid=false;}
     const away=Math.hypot(x-11,z+.6)>2.2;setGate(!!(CB.paid||CB.inside||CB.gate&&CB.gate.open&&!away));
   }
@@ -59447,7 +59702,7 @@ const gcaTown=(()=>{
         teleport(CL(11,0,1.3),0);beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the left, DJ on the right. Tip the dancers at the stage.',4);}catch(e){console.warn('GCA club:',e);CB.inside=false;}
     });
   }
-  function leaveClub(){try{dcLeave();}catch(_){}CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
+  function leaveClub(){try{dcLeave();}catch(_){}try{resetClubTips();}catch(_){}CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
   // the music: a little four-on-the-floor loop made with WebAudio
   const TRACKS=[{bpm:124,bass:[55,55,65.4,49]},{bpm:118,bass:[61.7,61.7,73.4,55]},{bpm:128,bass:[49,58.3,65.4,43.7]}];
   // v1.0.101 (owner: "when going into the hip hugger the music should switch to the snap crackle pop song"): inside the club the
@@ -59485,17 +59740,25 @@ const gcaTown=(()=>{
     {const D=CB.dc;if(D&&D.st==='caught'&&Math.hypot(D.p.x-ctrl.pos.x,D.p.z-ctrl.pos.z)<10)return {label:'Take his picture (phone)',run:()=>dcPhoto()};}   // v1.0.74
     if(lp.x<3.6&&lp.z>3&&lp.z<12)return {label:'Buy a Glitch Fizz ($5)',run:()=>{if(!inv.spendGold(5)){hud.toast('Five bucks for a Fizz.',1.6);return;}const b=CB.people.find(p=>p.role==='bar');if(b)say(b,pick(['One Glitch Fizz, coming up!','Extra fizzy.','On the house... just kidding, $5.']));CB.drinkT=12;hud.toast('A Glitch Fizz: neon green and very bubbly. (No alcohol.)',2.2);}};
     if(lp.x>17.5&&lp.z>5&&lp.z<11)return {label:'Ask the DJ to run it back',run:()=>{CB.track++;const d=CB.people.find(p=>p.role==='dj');if(d)say(d,pick(['Run it back!','Snap! Crackle! Pop!','From the top!']));beat(false);beat(true);}};
-    if(lp.z>10.2&&lp.z<12&&lp.x>5&&lp.x<17)return {label:'Tip the dancers ($10)',run:()=>{if(!inv.spendGold(10)){hud.toast('You need $10 to tip.',1.6);return;}
-      const ds=CB.people.filter(p=>p.role==='dancer'),d=ds.sort((a,b)=>Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z)-Math.hypot(b.x-ctrl.pos.x,b.z-ctrl.pos.z))[0];
-      if(d){say(d,pick(['Thank you!','You\'re sweet!','Love this song!','Woo!']),'#ff9ff3');d.spin=1.2;}
-      for(let i=0;i<4;i++)setTimeout(()=>{try{spellFx.text({x:ctrl.pos.x+rnd(-.6,.6),y:ctrl.pos.y+1.6+rnd(0,.8),z:ctrl.pos.z+.8},'$','#7dff8a',{h:.25,life:1.3});}catch(_){}},i*120);}};
+    const dancer=CB.people.filter(p=>p.role==='dancer'&&p.clubDancer&&!p.tipped).sort((a,b)=>Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z)-Math.hypot(b.x-ctrl.pos.x,b.z-ctrl.pos.z))[0];
+    if(dancer&&Math.hypot(dancer.x-ctrl.pos.x,dancer.z-ctrl.pos.z)<2.4)return {label:'Tip $20',run:()=>tipStageDancer(dancer)};
     return null;
+  }
+  function tipStageDancer(d){
+    if(!d||d.role!=='dancer'||d.tipped)return;
+    if(!inv.spendGold(20)){hud.toast('You need $20 to tip.',1.6);return;}
+    d.tipped=true;if(d.bikini){d.bikini.on=false;d.bikini.t=0;d.bikini.t0=performance.now();}
+    say(d,pick(['Thank you!','You\'re sweet!','Love this song!','Woo!']),'#ff9ff3');d.spin=1.2;
+    for(let i=0;i<4;i++)setTimeout(()=>{try{spellFx.text({x:d.x+rnd(-.4,.4),y:d.y+1.7+rnd(0,.5),z:d.z+.3},'$','#7dff8a',{h:.25,life:1.3});}catch(_){}},i*120);
+  }
+  function resetClubTips(){
+    for(const p of CB.people)if(p.clubDancer&&p.role==='dancer')wearBikini(p,true);
   }
   function clubTick(dt){
     if(GD())clubGround();
     if(!CB.inside||!CB.B)return;
     if(CB.song)CB.song.volume=clubVol()*(document.hidden?0:1);   // v1.0.101
-    if(health.dead){CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;return;}
+    if(health.dead){try{resetClubTips();}catch(_){}CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;return;}
     const t=now(),T=CB.song?{bpm:146}:TRACKS[CB.track%TRACKS.length],bp=t*T.bpm/60*Math.PI;
     const lp={x:ctrl.pos.x-CB.B.o.x,y:ctrl.pos.y-CB.B.o.y,z:ctrl.pos.z-CB.B.o.z};if(!GD()&&(lp.y<-4||lp.y>8||lp.x<-2||lp.x>24||lp.z<-2||lp.z>18))teleport(CL(11,0,1.3),0);
     CB.B.ball.rotation.y+=dt*.8;CB.B.beams.forEach((c,i)=>{const a=t*.7+i*1.05;c.rotation.set(Math.sin(a)*.6,0,Math.cos(a*1.3)*.6);});
@@ -59504,7 +59767,7 @@ const gcaTown=(()=>{
     clubStaff();
     for(const p of CB.people){
       if(p.role==='lap'&&CB.dc&&CB.dc.p&&CB.dc.st!=='spaz'){p.x=CB.dc.p.x;p.z=CB.dc.p.z+1.20;p.baseY=CB.B.o.y;}
-      if(p.clubDancer){danceClubDancer(p,dt,bp,CB.panic);continue;}
+      if(p.clubDancer){danceClubDancer(p,dt,bp,CB.panic);tickBikini(p);continue;}
       gcaPolice.guardAnim(p,dt,false,0);
       if(p.role==='dirtycop'&&p.sit&&CB.dc&&CB.dc.st!=='spaz')sitDirtyCop(p,bp);
       if(CB.panic&&p.role!=='dirtycop'){if(p.spine)p.spine.rotation.x+=.5;if(p.armL)p.armL.rotation.x+=-2.4;if(p.armR)p.armR.rotation.x+=-2.4;p.root.position.y=(p.baseY??p.y);continue;}   // v1.0.74: ducking
@@ -59548,19 +59811,31 @@ const gcaTown=(()=>{
       b.quaternion.copy(parentQ.invert().multiply(worldQ));
       b.updateMatrixWorld(true);
     };
-    // Leafling legs point down in the rest pose. Aim the thighs forward along the cushion and the shins down to the floor.
-    aim(thighL,shinL,new THREE.Vector3(.08,-.06,1));
-    aim(thighR,shinR,new THREE.Vector3(-.08,-.06,1));
-    aim(shinL,footL,new THREE.Vector3(.02,-1,.12));
-    aim(shinR,footR,new THREE.Vector3(-.02,-1,.12));
+    // Thighs slope down toward the front of the cushion so the shins can reach the floor.
+    aim(thighL,shinL,new THREE.Vector3(.06,-.48,1));
+    aim(thighR,shinR,new THREE.Vector3(-.06,-.48,1));
+    aim(shinL,footL,new THREE.Vector3(.02,-1,.04));
+    aim(shinR,footR,new THREE.Vector3(-.02,-1,.04));
+    const toeL=bone(p,/^toe\.?L$/i),toeR=bone(p,/^toe\.?R$/i);
+    aim(footL,toeL,new THREE.Vector3(.02,-.08,1));
+    aim(footR,toeR,new THREE.Vector3(-.02,-.08,1));
     p.root.updateMatrixWorld(true);
     const hip=new THREE.Vector3();(thighL||p.spine||p.root).getWorldPosition(hip);
-    p.root.position.y+=(CB.B.o.y+.53)-hip.y;
+    p.root.position.y+=(CB.B.o.y+.50)-hip.y;
     p.root.updateMatrixWorld(true);
+    p.model.updateMatrixWorld(true);
+    const sole=new THREE.Box3().setFromObject(p.model);
+    const floor=CB.B.o.y+.01;
+    if(sole.min.y>floor){
+      (thighL||p.spine).getWorldPosition(hip);
+      const drop=Math.min(sole.min.y-floor,Math.max(0,hip.y-(CB.B.o.y+.47)));
+      p.root.position.y-=drop;
+      p.root.updateMatrixWorld(true);
+    }
     const lap=(thigh,shin)=>{
       if(!thigh||!shin)return null;
       const a=thigh.getWorldPosition(new THREE.Vector3()),k=shin.getWorldPosition(new THREE.Vector3());
-      return a.lerp(k,.55).setY(a.y+.07);
+      const y=Math.max(a.y,k.y)+.02;return a.lerp(k,.22).setY(y);
     };
     const lapL=lap(thighL,shinL),lapR=lap(thighR,shinR);
     const reach=(b,child,pt)=>{if(!b||!child||!pt)return;aim(b,child,pt.clone().sub(b.getWorldPosition(new THREE.Vector3())));};
@@ -64910,7 +65185,7 @@ const gcaFall=(()=>{
   const F={gibs:[],splatted:false,geo:null};
   const rnd=(a,b)=>a+Math.random()*(b-a);
   function land(ev){
-    if(!ev||health.dead||vehicles.driving||state.flying||state.god||gcaPower.soft||(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling)))return;
+    if(!ev||health.dead||vehicles.driving||state.flying||state.god||gcaPower.soft||gcaGrapple.soft||(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling)))return;
     try{if(gcaSwim.on||ctrl.medium)return;const wl=ctrl.waterHere();if(wl!==undefined&&wl>ctrl.pos.y+.5)return;}catch(_){}
     try{if(gcaSkyDrop.D.on&&gcaSkyDrop.D.glide)return;}catch(_){}
     try{if(window.gcaBR&&gcaBR.dropping)return;}catch(_){}
@@ -65539,6 +65814,186 @@ window.gcaHoodCam=gcaHoodCam;
 // (owner: a hospital on the map, "where you wake up after dying"): a hospital on a free lot in town, its doors facing the road,
 // with a red cross, an EMERGENCY entrance, a roof helipad and an ambulance out front. In town you now wake up at its doors
 // after dying, with a small medical bill (10% of your cash, $20 to $250).
+const gcaAfterlife=(()=>{
+  const CLEAN=30*60*1000, HEAVEN_UP=100, FALL=6.2;
+  const A={built:false,where:null,falling:false,chute:false,priest:null,chapel:null,lift:null,liftT:0,boxes:[],crime0:null};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));
+  function hellFlameTex(){
+    const c=document.createElement('canvas');c.width=64;c.height=128;
+    const g=c.getContext('2d'),grd=g.createRadialGradient(32,96,2,32,82,62);
+    grd.addColorStop(0,'rgba(255,255,255,1)');grd.addColorStop(0.55,'rgba(255,255,255,.92)');grd.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=grd;g.beginPath();g.moveTo(32,4);
+    g.bezierCurveTo(50,38,62,70,58,96);g.bezierCurveTo(54,124,10,124,6,96);g.bezierCurveTo(2,70,14,38,32,4);g.fill();
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+  }
+  function hellFlame(size,map){
+    const mat=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending});
+    const core=new THREE.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending});
+    const g=new THREE.Group();
+    const outer=new THREE.Mesh(new THREE.ConeGeometry(size*.55,size*1.6,10),mat);outer.position.y=size*.7;
+    const inner=new THREE.Mesh(new THREE.ConeGeometry(size*.3,size*1.0,8),core);inner.position.y=size*.45;
+    const tongue=new THREE.Sprite(new THREE.SpriteMaterial({map,color:0xff7a22,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}));
+    tongue.scale.set(size*1.3,size*2.4,1);tongue.position.y=size*1.05;
+    g.add(outer,inner,tongue);g.userData.flame=1;return g;
+  }
+  const ground=(x,z)=>{try{const g=world.surfaceAt(x,z,1e4);return g&&Number.isFinite(g.h)?g.h:2;}catch(_){return 2;}};
+  function box(g,x0,y0,z0,x1,y1,z1,mat,solid){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;g.add(m);
+    if(solid!==false)A.boxes.push(world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'afterlife'}));
+    return m;
+  }
+  function markSin(){
+    settings.data.gcaLastSin=Date.now();settings.data.gcaBlessed=0;try{settings.save();}catch(_){}
+  }
+  function blessed(){return !!settings.data.gcaBlessed;}
+  function goesHeaven(){
+    if(blessed())return true;
+    const last=settings.data.gcaLastSin||0;
+    return !last||Date.now()-last>=CLEAN;
+  }
+  function wrapCrime(){
+    if(A.crime0||!window.gcaPolice||!gcaPolice.crime)return;
+    A.crime0=gcaPolice.crime.bind(gcaPolice);
+    gcaPolice.crime=(type,at,opts)=>{markSin();return A.crime0(type,at,opts);};
+  }
+  function build(){
+    if(A.built||!world||!scene)return;
+    const g=new THREE.Group();g.name='GCA afterlife';scene.add(g);A.g=g;
+    const gy=ground(1801,-108);
+    // filler chapel and priest, until the real church is placed
+    const cx=1818,cz=-92,cy=ground(cx,cz);
+    box(g,cx-3,cy,cz-3,cx+3,cy+3.2,cz+3,M(0xe8e0d2),true);
+    box(g,cx-3.2,cy+3.2,cz-3.2,cx+3.2,cy+3.5,cz+3.2,M(0x6b4a32),false);
+    const cross=new THREE.Mesh(new THREE.BoxGeometry(.18,1.1,.18),M(0xf4f1ea));cross.position.set(cx,cy+4.1,cz);g.add(cross);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.7,.16,.16),M(0xf4f1ea));arm.position.set(cx,cy+4.25,cz);g.add(arm);
+    A.chapel={x:cx+4.2,y:cy,z:cz};
+    try{if(window.gcaPolice&&gcaPolice.figure){const p=gcaPolice.figure(A.chapel.x,cy,A.chapel.z,-Math.PI/2,true);if(p){p.figure=true;A.priest=p;}}}catch(_){}
+    // heaven: a cloud deck high above the city, open on one side so you can jump
+    const hx=1801,hz=-108,hy=gy+HEAVEN_UP;
+    const cloud=M(0xf7fbff,{roughness:1});
+    box(g,hx-7,hy-.6,hz-7,hx+7,hy,hz+7,cloud,true);
+    for(const [dx,dz,r] of [[-6.2,-5.4,1.5],[6.1,-5.6,1.6],[6.2,5.4,1.4],[-6.1,5.5,1.5]]){const puff=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),cloud);puff.position.set(hx+dx,hy+.2,hz+dz);g.add(puff);}
+    A.heaven={x:hx,y:hy+.05,z:hz,floor:hy};
+    // hell: an enclosed lava cave well below the streets, a tunnel, and the hellavator at the end
+    const kx=1860,kz=-40,street=ground(kx,kz),ky=-18;
+    const lavaTex=new THREE.TextureLoader().load('assets/hell-lava.jpg');
+    lavaTex.wrapS=lavaTex.wrapT=THREE.RepeatWrapping;lavaTex.colorSpace=THREE.SRGBColorSpace;lavaTex.repeat.set(3,3);
+    const rock=new THREE.MeshStandardMaterial({map:lavaTex,color:0x6a3020,roughness:.82,emissive:0x4a1208,emissiveIntensity:.45});
+    const lava=new THREE.MeshStandardMaterial({map:lavaTex,color:0xffffff,roughness:.35,emissive:0xff6a12,emissiveIntensity:1.15});
+    const flameMap=hellFlameTex();
+    A.flames=[];
+    const addFlame=(x,y,z,s)=>{
+      const f=hellFlame(s,flameMap);f.position.set(x,y,z);g.add(f);A.flames.push(f);
+      const lamp=new THREE.PointLight(0xff6a22,1.4,9);lamp.position.set(x,y+.4,z);g.add(lamp);
+    };
+    box(g,kx-8,ky-.6,kz-6,kx+8,ky,kz+12,rock,true);
+    box(g,kx-8,ky,kz-6,kx-7.4,ky+7,kz+12,rock,true);
+    box(g,kx+7.4,ky,kz-6,kx+8,ky+7,kz+12,rock,true);
+    box(g,kx-8,ky,kz-6,kx+8,ky+7,kz-5.4,rock,true);
+    box(g,kx-8,ky,kz+11.4,kx-1.5,ky+7,kz+12,rock,true);
+    box(g,kx+1.5,ky,kz+11.4,kx+8,ky+7,kz+12,rock,true);
+    box(g,kx-8,ky+7,kz-6,kx+8,ky+7.6,kz+12,rock,true);
+    const pool=(x0,z0,x1,z1)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.12,z1-z0),lava);m.position.set((x0+x1)/2,ky+.08,(z0+z1)/2);g.add(m);};
+    pool(kx-6.8,kz-4.6,kx-2.2,kz+1.2);
+    pool(kx+2.4,kz+2.2,kx+6.8,kz+8.4);
+    pool(kx-1.1,kz+3.4,kx+1.1,kz+11.2);
+    addFlame(kx-6.6,ky+.2,kz-3.2,.55);addFlame(kx+6.5,ky+.2,kz+6.4,.55);
+    addFlame(kx-5.2,ky+.15,kz+4.5,.7);addFlame(kx+4.8,ky+.15,kz-2.2,.7);
+    for(const [tx,tz] of [[kx-7.1,kz+2],[kx+7.1,kz+2],[kx-7.1,kz+8],[kx+7.1,kz+8]]){
+      const stick=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.7,6),M(0x3a2418));stick.position.set(tx,ky+.35,tz);g.add(stick);
+      addFlame(tx,ky+.7,tz,.28);
+    }
+    for(let i=0;i<18;i++){
+      const z0=kz+12+i*4;
+      box(g,kx-1.7,ky-.6,z0,kx+1.7,ky,z0+4,rock,true);
+      box(g,kx-2.2,ky,z0,kx-1.7,ky+3.4,z0+4,rock,true);
+      box(g,kx+1.7,ky,z0,kx+2.2,ky+3.4,z0+4,rock,true);
+      box(g,kx-2.2,ky+3.4,z0,kx+2.2,ky+7.6,z0+4,rock,true);
+      if(i%2===0)pool(kx-.35,z0+.6,kx+.35,z0+3.2);
+      if(i%3===0)addFlame(kx+(i%2?.95:-.95),ky+.15,z0+2,.42);
+    }
+    const lz=kz+12+18*4;
+    box(g,kx-2.4,ky-.6,lz,kx+2.4,ky,lz+4.4,rock,true);
+    box(g,kx-2.6,ky,lz,kx-2.2,street-.05,lz+4.4,rock,true);
+    box(g,kx+2.2,ky,lz,kx+2.6,street-.05,lz+4.4,rock,true);
+    box(g,kx-2.6,ky,lz-.4,kx+2.6,street-.05,lz,rock,true);
+    box(g,kx-2.6,ky,lz+4.4,kx+2.6,street-.05,lz+4.8,rock,true);
+    const car=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,2.4),M(0x8a8f96,{metalness:.4}));car.position.set(kx,ky+.1,lz+2);g.add(car);
+    box(g,kx-2.6,ky+7,lz,kx+2.6,ky+7.6,lz+4.4,rock,true);
+    box(g,kx-2.6,street-.45,lz,kx+2.6,street-.08,lz+4.4,rock,false);
+    const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.8,.16,2.8),rock);hatch.position.set(kx,street+.08,lz+2);g.add(hatch);
+    A.hell={x:kx,y:ky+.05,z:kz,floor:ky};
+    A.lift={x:kx,z:lz+2,y0:ky,y1:street+.1,mesh:car,hatch,top:lz+2};
+    A.built=true;world._grid=null;
+  }
+  function dryCave(){
+    if(A.water0||!ctrl||!ctrl.waterHere)return;
+    A.water0=ctrl.waterHere.bind(ctrl);
+    ctrl.waterHere=()=>{
+      if(A.hell&&ctrl.pos.y<A.hell.floor+8.5){
+        const inCave=ctrl.pos.x>A.hell.x-8.2&&ctrl.pos.x<A.hell.x+8.2&&ctrl.pos.z>A.hell.z-6.2&&ctrl.pos.z<A.hell.z+12.2;
+        const inTunnel=A.lift&&Math.abs(ctrl.pos.x-A.hell.x)<2.6&&ctrl.pos.z>=A.hell.z+11.5&&ctrl.pos.z<=A.lift.z+3;
+        if(inCave||inTunnel)return undefined;
+      }
+      return A.water0();
+    };
+  }
+  function place(at,facing){
+    ctrl.reset({x:at.x,y:at.y,z:at.z},facing||0);prev=ctrl.snapshot();rig.yaw=facing||0;rig.pivotInit=false;
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
+    try{if(window.gcaSwim&&gcaSwim.on)gcaSwim.stop();}catch(_){}
+  }
+  function arrive(){
+    if(window.gcaBR&&gcaBR.on)return false;
+    if(!world||!world.gcaRoads||!world.gcaRoads.length)return false;
+    build();wrapCrime();
+    const heaven=goesHeaven();
+    settings.data.gcaBlessed=0;try{settings.save();}catch(_){}
+    A.falling=false;A.chute=false;A.liftT=0;A.where=heaven?'heaven':'hell';
+    if(heaven){place(A.heaven,0);hud.toast('Heaven. Jump off the cloud and parachute back down.',4);}
+    else{place(A.hell,Math.PI);hud.toast('Hell. Run the tunnel to the hellavator.',4);}
+    return true;
+  }
+  function interaction(){
+    if(!A.built||health.dead||vehicles.driving)return null;
+    if(A.chapel&&Math.hypot(ctrl.pos.x-A.chapel.x,ctrl.pos.z-A.chapel.z)<2.4&&Math.abs(ctrl.pos.y-A.chapel.y)<3){
+      return {label:blessed()?'Already blessed':'Ask the priest for a blessing',run:()=>{
+        if(blessed()){hud.toast('The priest: "You are already blessed. Go carefully."',2.4);return;}
+        settings.data.gcaBlessed=1;try{settings.save();}catch(_){}
+        hud.toast('The priest blesses you. If you die before doing anything bad, you go to heaven.',3.6);
+      }};
+    }
+    if(A.where==='hell'&&A.lift&&!A.liftT&&Math.hypot(ctrl.pos.x-A.lift.x,ctrl.pos.z-A.lift.z)<2.2){
+      return {label:'Ride the hellavator',run:()=>{A.liftT=.01;hud.toast('The hellavator is going up.',2.2);}};
+    }
+    return null;
+  }
+  function tick(dt){
+    if(!hud.started||!world)return;
+    wrapCrime();
+    if(world.gcaRoads&&world.gcaRoads.length)build();
+    dryCave();
+    if(A.priest&&A.priest.root){A.priest.root.position.set(A.chapel.x,A.chapel.y,A.chapel.z);}
+    if(A.where==='heaven'&&!A.falling&&ctrl.pos.y<A.heaven.floor-1.2){A.falling=true;A.chute=false;hud.toast('Parachute opens on the way down.',2);}
+    if(A.falling){
+      const gy=ground(ctrl.pos.x,ctrl.pos.z),above=ctrl.pos.y-gy;
+      if(!A.chute&&above<HEAVEN_UP-8)A.chute=true;
+      const cap=A.chute?FALL:22;if(ctrl.vel.y<-cap)ctrl.vel.y+=(-cap-ctrl.vel.y)*Math.min(1,dt*4);
+      if(ctrl.grounded&&above<2.5){A.falling=false;A.chute=false;A.where=null;hud.toast('Back in Glitch City.',1.6);}
+    }
+    if(A.flames){const t=performance.now()/1000;for(const f of A.flames){const s=1+Math.sin(t*17+f.position.x)*.08+Math.sin(t*29+f.position.z)*.06;f.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));}}
+    if(A.liftT>0&&A.lift){
+      A.liftT+=dt;
+      const u=Math.min(1,A.liftT/32),y=A.lift.y0+(A.lift.y1-A.lift.y0)*u;
+      A.lift.mesh.position.y=y+.1;
+      if(A.lift.hatch)A.lift.hatch.visible=u<.92;
+      ctrl.pos.x=A.lift.x;ctrl.pos.z=A.lift.z;ctrl.pos.y=y+.15;ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
+      if(u>=1){A.liftT=0;A.where=null;A.lift.mesh.position.y=A.lift.y0+.1;if(A.lift.hatch)A.lift.hatch.visible=true;hud.toast('The hellavator opens on the street.',2.2);}
+    }
+  }
+  return {arrive,interaction,tick,goesHeaven,markSin,get falling(){return A.falling;},get chute(){return A.chute;},A};
+})();
+window.gcaAfterlife=gcaAfterlife;
 const gcaHospital=(()=>{
   const H={builtFor:null,g:null,boxes:[],spot:null,tries:0,next:0};
   const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
@@ -65664,7 +66119,7 @@ const gcaDrop = (() => {
   function free(e) { if (e.dropS) { drop(e.dropS); e.dropS = null; } }
   // ---- you
   const me = state(0), S = { k: 0, snd: null, lag: V(0, 0, 0), dist: 6, fov: 0, was: false, fast: 0, chuteT: 9 }; let streaks = null, off = [];
-  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.S.post) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (gcaPara.on) return { chute: true }; return null; }
+  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.S.post) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (window.gcaAfterlife && gcaAfterlife.falling) return { chute: gcaAfterlife.chute }; if (gcaPara.on) return { chute: true }; return null; }
   const vol = () => cl(settings.data.sfxVolume ?? .8, 0, 1);
   function wind(level) {
     const c = sfx && sfx.ctx; if (!c || c.state !== 'running') return; if (!S.snd) { if (level < .01) return; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q += ((Math.random() * 2 - 1) - q) * .35; d[i] = q; } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.master || c.destination); s.start(); S.snd = { s, f, g }; }
@@ -65989,7 +66444,7 @@ const gcaGangs=(()=>{
         if(clearShot(eye,target)){
           const sp=Math.hypot(ctrl.vel?ctrl.vel.x:0,ctrl.vel?ctrl.vel.z:0),chance=Math.max(.08,Math.min(.5,.42-d*.012-sp*.03));
           const hitIt=Math.random()<chance;bang(p,hitIt?target:target.clone().add(new THREE.Vector3(rnd(-1.4,1.4),rnd(-.5,1),rnd(-1.4,1.4))));
-          if(hitIt){let dmg=Math.round(rnd(5,9));if(vehicles.driving)dmg=Math.max(1,Math.round(dmg*.5));try{hurt(dmg,Math.atan2(P.x-p.x,P.z-p.z),{by:{def:{name:G.name+' gangster'}}});}catch(_){}}
+          if(hitIt){let dmg=Math.round(rnd(5,9));if(vehicles.driving)dmg=Math.max(1,Math.round(dmg*.5));try{hurt(dmg*gcaShrink.dmg(p),Math.atan2(P.x-p.x,P.z-p.z),{by:{def:{name:G.name+' gangster'}}});}catch(_){}}
           if(Math.random()<.15)H.say(p,pick(G.lines),G.col);
         }
       }
@@ -66194,8 +66649,8 @@ window.gcaGear=gcaGear;
 //    until you buy more. Grenades and C4 are used up as you throw them. The ammo counter shows "in the gun / spare".
 //  · The paintball marker isn't sold: Paintball Park lends you one for a match, as before.
 const gcaArms=(()=>{
-  const SHOP={glock:250,'desert-eagle':500,tactical:900,shotgun:700,'auto-shotgun':1400,ak:1500,m4:1700,rifle:1200,sniper:2500,launcher:4000,volt:800,'twin-shotgun':1100,triad:1800,swarm:2200,bouncer:2800,buzzdisc:2400,gust:2000,vacuum:3500,flamethrower:3000,longbow:600,minigun:4500,skullbug:5000,sunlance:6000,taser:400,nailgun:650,grenade:150,sticky:220,molotov:120,charge:250};
-  const AMMO={glock:[26,40],'desert-eagle':[14,50],tactical:[64,70],shotgun:[16,60],'auto-shotgun':[16,70],ak:[60,80],m4:[60,80],rifle:[10,60],sniper:[10,120],launcher:[2,300],volt:[40,50],'twin-shotgun':[12,60],triad:[72,90],swarm:[84,100],bouncer:[6,180],buzzdisc:[6,150],gust:[8,80],vacuum:[180,120],flamethrower:[200,150],longbow:[20,60],minigun:[240,200],skullbug:[2,300],sunlance:[3,350],taser:[5,60],nailgun:[80,50],grenade:[2,250],sticky:[2,400],molotov:[2,220],charge:[2,400]};
+  const SHOP={glock:250,'desert-eagle':500,tactical:900,shotgun:700,'auto-shotgun':1400,ak:1500,m4:1700,rifle:1200,sniper:2500,launcher:4000,volt:800,'twin-shotgun':1100,triad:1800,swarm:2200,bouncer:2800,buzzdisc:2400,gust:2000,vacuum:3500,flamethrower:3000,longbow:600,grapple:1200,shrinkray:4200,minigun:4500,skullbug:5000,sunlance:6000,taser:400,nailgun:650,grenade:150,sticky:220,molotov:120,charge:250};
+  const AMMO={glock:[26,40],'desert-eagle':[14,50],tactical:[64,70],shotgun:[16,60],'auto-shotgun':[16,70],ak:[60,80],m4:[60,80],rifle:[10,60],sniper:[10,120],launcher:[2,300],volt:[40,50],'twin-shotgun':[12,60],triad:[72,90],swarm:[84,100],bouncer:[6,180],buzzdisc:[6,150],gust:[8,80],vacuum:[180,120],flamethrower:[200,150],longbow:[20,60],grapple:[10,80],shrinkray:[6,200],minigun:[240,200],skullbug:[2,300],sunlance:[3,350],taser:[5,60],nailgun:[80,50],grenade:[2,250],sticky:[2,400],molotov:[2,220],charge:[2,400]};
   const THROW={grenade:1,sticky:1,molotov:1,charge:1};
   const A={shop:null,builtFor:null,tries:0,panel:null};
   const S=()=>{const d=settings.data;if(!d.gcaArms){d.gcaArms={};d.gcaAmmo={};}if(!d.gcaAmmo)d.gcaAmmo={};
@@ -66357,7 +66812,7 @@ const gcaCrate=(()=>{
   function noise(c){const d=Math.hypot(ctrl.pos.x-c.x,ctrl.pos.z-c.z);if(d>30)return;const v=1-d/32;try{sfx.play('steps_wood',{vol:.7*v,rate:.6});sfx.play('whoosh_03',{vol:.25*v,rate:.8});}catch(_){}try{streetSound.play('475276',.35*v,'crate',.2);}catch(_){}}
   // ---------- in town ----------
   const inMatch=()=>!!(window.gcaBR&&gcaBR.on),client=()=>!!(net&&net.on&&net.isClient);
-  const GUNS={glock:14,'desert-eagle':16,shotgun:16,tactical:16,ak:12,m4:11,rifle:9,'auto-shotgun':7,sniper:6,launcher:2,volt:9,'twin-shotgun':8,triad:7,swarm:5,bouncer:4,buzzdisc:4,gust:4,vacuum:3,flamethrower:4,longbow:10,minigun:2,skullbug:2,sunlance:1,taser:10,nailgun:12};
+  const GUNS={glock:14,'desert-eagle':16,shotgun:16,tactical:16,ak:12,m4:11,rifle:9,'auto-shotgun':7,sniper:6,launcher:2,volt:9,'twin-shotgun':8,triad:7,swarm:5,bouncer:4,buzzdisc:4,gust:4,vacuum:3,flamethrower:4,longbow:10,grapple:8,shrinkray:3,minigun:2,skullbug:2,sunlance:1,taser:10,nailgun:12};
   function draw(T){let n=0;for(const k in T)n+=T[k];n*=Math.random();for(const k in T)if((n-=T[k])<=0)return k;return Object.keys(T)[0];}
   function place(){   // 36 of them over both islands, on pavements, parks and plazas
     const G=world.rook&&world.rook.gca,walk=G&&Array.isArray(G.walk)?G.walk.filter(r=>r[2]-r[0]>1&&r[3]-r[1]>1):[],R=world.gcaRoads||[];if(!walk.length&&!R.length)return;
@@ -66409,7 +66864,7 @@ window.gcaCrate=gcaCrate;
 const gcaLoot=(()=>{
   const rnd=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
   // what turns up lying around town (weights); pistols most, big guns rarely
-  const FIND={glock:30,'desert-eagle':14,shotgun:14,tactical:12,ak:8,m4:6,rifle:6,'auto-shotgun':4,sniper:3,volt:7,'twin-shotgun':5,triad:4,swarm:3,bouncer:2,buzzdisc:2,gust:3,vacuum:2,flamethrower:3,longbow:9,minigun:1,skullbug:1,sunlance:1,taser:9,nailgun:10,grenade:5,sticky:4,molotov:5};
+  const FIND={glock:30,'desert-eagle':14,shotgun:14,tactical:12,ak:8,m4:6,rifle:6,'auto-shotgun':4,sniper:3,volt:7,'twin-shotgun':5,triad:4,swarm:3,bouncer:2,buzzdisc:2,gust:3,vacuum:2,flamethrower:3,longbow:9,grapple:6,shrinkray:2,minigun:1,skullbug:1,sunlance:1,taser:9,nailgun:10,grenade:5,sticky:4,molotov:5};
   // what a dead civilian might have had on them
   const CARRY={glock:40,'desert-eagle':16,shotgun:12,tactical:12,ak:6,m4:4,'auto-shotgun':3,grenade:4,sticky:2,molotov:4};
   const L={items:[],builtFor:null,wantFinds:7,nextFind:0,hint:0,civChance:.35};
@@ -67725,10 +68180,10 @@ function renderFrame(dt) {
   const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking || !!(window.gcaSnow && gcaSnow.busy);   // v1.0.94: or a snowboard / the ski lift (gcaSnow.pose)   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
   const motoRide = !!(window.gcaMoto && gcaMoto.riding);   // v1.0.81: sitting on a motorcycle: no walk cycle
   const paddle = riding && gcaIsland.paddling;   // v1.0.93: lying on the surfboard paddling: the swim stroke
-  const speed = paddle ? Math.max(1.3, ctrl.horizSpeed) : chatting || skating || motoRide ? 0 : ctrl.horizSpeed;
+  const speed = paddle ? Math.max(1.3, ctrl.horizSpeed) : chatting || skating || motoRide ? 0 : ctrl.horizSpeed / gcaShrink.size;
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
   hero.update(dt, lastHeroState = {
-    x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating || motoRide ? 0 : ctrl.vel.x, vz: chatting || skating || motoRide ? 0 : ctrl.vel.z, vy: chatting || skating || motoRide ? 0 : ctrl.vel.y,
+    x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating || motoRide ? 0 : ctrl.vel.x / gcaShrink.size, vz: chatting || skating || motoRide ? 0 : ctrl.vel.z / gcaShrink.size, vy: chatting || skating || motoRide ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy && !gcaBR.S.post,
@@ -67793,6 +68248,7 @@ function renderFrame(dt) {
   try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}   // v1.0.56
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
+  try{if(window.gcaAfterlife)gcaAfterlife.tick(dt);}catch(e){console.warn('GCA afterlife:',e);}
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
     try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
     try{gcaBattle.tick(dt);}catch(e){console.warn('GCA battle music:',e);}   // v1.0.264
@@ -67856,12 +68312,13 @@ function renderFrame(dt) {
   }
   try { gcaLevel.tick(dt); } catch (e) { console.warn('GCA level:', e); }   // v1.0.238
   hud.health && hud.health(health);
-  M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), gunOut: gcaGun.gunOut(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height * gcaPower.size, chestH: 1.36 * look.values.height * gcaPower.size });
+  M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), gunOut: gcaGun.gunOut(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height * gcaPower.size * gcaShrink.size, chestH: 1.36 * look.values.height * gcaPower.size * gcaShrink.size });
   try { gcaIsland.camFix(camera, vis, rig.blend); } catch (e) { console.warn('GCA ride camera:', e); }   // v1.0.123
   try { gcaGore.hold(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: before the hands go on the gun
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); gcaBR.carryPose(); gcaNades.pose(dt); gcaBody.tick(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaFeel.tick(dt); } catch (e) { console.warn('GCA feel:', e); }   // v1.0.148
   try { gcaGore.tick(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: wounds, jerks, pools
+  try { gcaGrapple.tick(dt); gcaShrink.tick(dt); } catch (e) { console.warn('GCA grapple or shrink:', e); }   // v1.0.272
   try { gcaVacuum.tick(dt); } catch (e) { console.warn('GCA vacuum:', e); }   // v1.0.266
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
@@ -69639,12 +70096,12 @@ const gcaBattle = (() => {
 window.gcaBattle = gcaBattle;
 const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
-  const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper','volt','triad','twin-shotgun','swarm','buzzdisc','bouncer','nailgun','longbow'], PICK_GUNS = ['swarm','nailgun','skullbug','triad','buzzdisc','bouncer','sunlance','twin-shotgun','gust','longbow','vacuum','flamethrower','minigun','volt','shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
+  const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper','volt','triad','twin-shotgun','swarm','buzzdisc','bouncer','nailgun','longbow'], PICK_GUNS = ['swarm','nailgun','skullbug','triad','buzzdisc','bouncer','sunlance','twin-shotgun','gust','grapple','longbow','shrinkray','vacuum','flamethrower','minigun','volt','shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
   const START = { rifle: ['m4','glock'], pistol: ['glock'], smg: ['tactical','glock'], shotgun: ['shotgun','glock'], sniper: ['sniper','desert-eagle'], rocket: ['launcher','glock'], bat: ['bat'] };
   // v1.0.210: your own loadout (gcaFit), and what bots bring when everybody does. S.rk = the rockets left in a loadout's launcher; null = no limit
   const kits = () => isBr() ? !!S.cfg.load : S.cfg.gun === 'kit', BOT_KIT = ['m4','m4','ak','ak','tactical','tactical','shotgun','rifle','sniper'];
   // bots: [damage, seconds between shots, range, aim in close]
-  const BOT_GUN = { glock: [14,.5,38], 'desert-eagle': [30,.95,42], tactical: [8,.17,26], ak: [12,.27,46], m4: [11,.23,48], rifle: [42,1.5,80], shotgun: [48,1.15,13], 'auto-shotgun': [36,.75,13], sniper: [72,2.5,110], launcher: [60,2.8,45], volt: [15,.36,34], triad: [24,.6,60], swarm: [7,.17,34], 'twin-shotgun': [55,1.05,11], minigun: [7,.13,42], bouncer: [58,1.5,32], buzzdisc: [48,1.25,38], gust: [30,1.5,8], vacuum: [5,.2,7.5], flamethrower: [9,.2,8.5], longbow: [62,1.7,60], skullbug: [110,4,45], sunlance: [95,3.6,85], nailgun: [10,.22,32], bat: [38,.85,2.1], hammer: [150,1.3,2.5], sword: [150,1.05,2.4], crossbow: [120,1.9,60], taser: [8,2.8,9] };
+  const BOT_GUN = { glock: [14,.5,38], 'desert-eagle': [30,.95,42], tactical: [8,.17,26], ak: [12,.27,46], m4: [11,.23,48], rifle: [42,1.5,80], shotgun: [48,1.15,13], 'auto-shotgun': [36,.75,13], sniper: [72,2.5,110], launcher: [60,2.8,45], volt: [15,.36,34], triad: [24,.6,60], swarm: [7,.17,34], 'twin-shotgun': [55,1.05,11], minigun: [7,.13,42], bouncer: [58,1.5,32], buzzdisc: [48,1.25,38], gust: [30,1.5,8], vacuum: [5,.2,7.5], flamethrower: [9,.2,8.5], longbow: [62,1.7,60], shrinkray: [1,2.6,32], skullbug: [110,4,45], sunlance: [95,3.6,85], nailgun: [10,.22,32], bat: [38,.85,2.1], hammer: [150,1.3,2.5], sword: [150,1.05,2.4], crossbow: [120,1.9,60], taser: [8,2.8,9] };
   // v1.0.148 (owner: "the bots are also really bad at shooting. Dont make them too good but also make them somewhat hard"): a Normal bot
   // needed over half a minute to kill somebody who kept moving. settle = seconds on you until its aim is at its best
   const SKILL = [{ acc: .3, cd: 1.35, react: 1, dmg: .9, settle: 2.2 }, { acc: .5, cd: 1, react: .55, dmg: 1.15, settle: 1.4 }, { acc: .64, cd: .9, react: .36, dmg: 1.25, settle: 1 }, { acc: .78, cd: .78, react: .2, dmg: 1.35, settle: .6 }];
@@ -69936,7 +70393,7 @@ const gcaBR = (() => {
   }
   function makeLoot(C, Z) {
     const out = [], add = (kind, id, r) => { const p = landSpot(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
-    if (isBrCfg(C)) { const f = ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1, some = (n, kind, id) => { for (let i = 0; i < Math.round(n * f); i++) add(kind, id === 'x' ? '' : id || pick(BR_GUNS), Z.r * .95); }; some(64, 'gun'); some(14, 'gun', 'bat'); some(6, 'gun', 'taser'); some(26, 'armor', 'x'); some(26, 'med', 'x'); for (const k of gcaNades.KINDS) some(9, 'nade', k); for (let i = 0; i < Math.round(34 * f); i++) add('part', gcaFit.LOOSE[i % gcaFit.LOOSE.length], Z.r * .95); }
+    if (isBrCfg(C)) { const f = ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1, some = (n, kind, id) => { for (let i = 0; i < Math.round(n * f); i++) add(kind, id === 'x' ? '' : id || pick(BR_GUNS), Z.r * .95); }; some(64, 'gun'); some(14, 'gun', 'bat'); some(6, 'gun', 'taser'); some(10, 'gun', 'grapple'); some(4, 'gun', 'shrinkray'); some(26, 'armor', 'x'); some(26, 'med', 'x'); for (const k of gcaNades.KINDS) some(9, 'nade', k); for (let i = 0; i < Math.round(34 * f); i++) add('part', gcaFit.LOOSE[i % gcaFit.LOOSE.length], Z.r * .95); }
     if (!isBrCfg(C) && C.shield) {   // v1.0.157 (owner: "Shields should work like fornite where you have to find something on the map to recharge your shield"): spread out, more of them on a bigger map with more players
       const n = Math.max(4, Math.min(14, Math.round(Math.min(Z.r, 110) / 11 + C.size / 4))), put = [];
       for (let i = 0; i < n; i++) { let best = null, bd = -1; for (let k = 0; k < 3; k++) { const p = landSpot(Z.x, Z.z, Z.r * .85, 25), d = put.length ? Math.min(...put.map(o => Math.hypot(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 3)) : 1e3; if (d > bd) { bd = d; best = p; } } put.push(best); out.push(['armor', '', +best.x.toFixed(1), +best.y.toFixed(2), +best.z.toFixed(1)]); } }
@@ -69952,7 +70409,7 @@ const gcaBR = (() => {
   // A crate and what is in it are entries of S.loot like everything else (kind 'crate'; its things have .box = the crate and lie at off 1e9
   // until it is opened), so the first to reach a thing gets it, as with any pickup. The crate's own off stays 1e9: nobody walks over it.
   // The host says when one opens ('crate' i) and, outside Battle Royale, when it is shut and full again ('crate' i, s: 1).
-  const CRATE_BR = { ak: 20, m4: 20, rifle: 16, 'auto-shotgun': 16, sniper: 14, tactical: 8, launcher: 6, triad: 14, swarm: 12, minigun: 6, buzzdisc: 8, bouncer: 7, 'twin-shotgun': 10, gust: 6, vacuum: 5, flamethrower: 6, longbow: 12, skullbug: 4, sunlance: 3, taser: 6, nailgun: 10 }, CRATE_GUNS = { ak: 18, m4: 18, sniper: 14, 'auto-shotgun': 14, rifle: 12, 'desert-eagle': 10, launcher: 8, triad: 14, swarm: 14, minigun: 7, buzzdisc: 9, bouncer: 8, 'twin-shotgun': 10, volt: 8, gust: 8, vacuum: 7, flamethrower: 8, longbow: 12, skullbug: 6, sunlance: 4, taser: 8, nailgun: 12 };
+  const CRATE_BR = { ak: 20, m4: 20, rifle: 16, 'auto-shotgun': 16, sniper: 14, tactical: 8, launcher: 6, triad: 14, swarm: 12, minigun: 6, buzzdisc: 8, bouncer: 7, 'twin-shotgun': 10, gust: 6, vacuum: 5, flamethrower: 6, longbow: 12, grapple: 12, shrinkray: 5, skullbug: 4, sunlance: 3, taser: 6, nailgun: 10 }, CRATE_GUNS = { ak: 18, m4: 18, sniper: 14, 'auto-shotgun': 14, rifle: 12, 'desert-eagle': 10, launcher: 8, triad: 14, swarm: 14, minigun: 7, buzzdisc: 9, bouncer: 8, 'twin-shotgun': 10, volt: 8, gust: 8, vacuum: 7, flamethrower: 8, longbow: 12, grapple: 12, shrinkray: 8, skullbug: 6, sunlance: 4, taser: 8, nailgun: 12 };
   function unpack(B) {
     B.things = String(B.id).split(',').slice(0, 16).filter(id => id === 'ammo' || id === 'armor' || cityNade(id) || GCA_GUN[id] || id === 'bat' || gcaRunes.is(id) || gcaFit.LOOSE.includes(id)).map((id, k, A) => {
       const a = B.yaw + (k - (A.length - 1) / 2) * Math.min(.75, 5.5 / A.length), r = A.length > 7 && k % 2 ? 2 : 1.35, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r, h = safe(x, z, B.y + .1), kind = gcaRunes.is(id) ? 'rune' : cityNade(id) ? 'nade' : id === 'ammo' || id === 'armor' ? id : gcaFit.LOOSE.includes(id) ? 'part' : 'gun';
@@ -70145,20 +70602,22 @@ const gcaBR = (() => {
   function hit(t, dmg, head, how, at) {   // you hit someone (cityAttack, a blast, the ball). v1.0.148: says what it was: 'hit', 'shield', 'head' or 'kill'
     const M = me(); if (!t || t.dead || t.drop || !M || S.ended || S.dropping && how !== 'cball' || !foe(M, t) && !S.cfg.ff) return;
     if (S.cfg.hs && !head && how !== 'ball') return;
+    if (how !== 'car' && how !== 'cball') dmg *= gcaShrink.dmg(ctrl);   // v1.0.272
     if (t.zed) return hitZed(t, dmg, head, how, at);   // v1.0.180
-    if (calm()) return; const w = how === 'gun' ? gcaArsenal.by ? gcaArsenal.by : GCA_CLUBS[cityEquipped] ? 'launcher' : cityEquipped : how === 'bat' ? cityEquipped : how || ''; if (w === 'bat' && (isStx() || isGg())) dmg = 150;   // v1.0.190: w = what did it
+    if (calm()) return; const w = how === 'gun' ? gcaArsenal.by ? gcaArsenal.by : GCA_CLUBS[cityEquipped] ? 'launcher' : cityEquipped : how === 'bat' ? cityEquipped : how || ''; if (w === 'bat' && (isStx() || isGg())) dmg = 150 * gcaShrink.dmg(ctrl);   // v1.0.190: w = what did it
     const n = Math.max(1, Math.min(t.giant ? 1000 : 400, Math.round(dmg)));   // v1.0.214: 1000, a rocket on a giant
     if (t.giant) { const p = at || t.near && new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + 1.3, ctrl.pos.z); if (t.shield) { t.noT = S.t + .25; return; } const stun = t.stun > 0 ? 1.5 : 1; if (isHost()) { if (t.core) hurtCore(t, n, M.pid); else hurtBoss(n, M.pid); } else { t.G.flash = 1; sendTo('h', { o: 'hit', v: 'boss', n, h: head ? 1 : 0, ...(t.core ? { c: t.i } : null) }); } try { gcaGun.dust(p, .5, 2); gcaFeel.dealt(t, p, { n: Math.round(n * stun), kind: head ? 'head' : t.core ? 'shield' : 'hit' }); if (how !== 'gun') gcaGun.hitmark('hit'); } catch (_) {} return head ? 'head' : 'hit'; }   // v1.0.159
     if (how !== 'gun' && how !== 'fire') try { blood.spray({ x: t.x, y: t.y + (t.down ? .4 : 1.1), z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     const s0 = t.sh || 0, sh = Math.min(s0, n), broke = sh > 0 && sh >= s0 && !(t.brokeT > S.t), kind = head ? 'head' : sh > 0 ? 'shield' : 'hit'; if (broke) t.brokeT = S.t + .6;
     if (t.bot && isHost()) hurtBot(t, n, M.pid, head, w); else { t.sh = s0 - sh; sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n, h: head ? 1 : 0, w }); }
-    try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + (t.down ? .5 : 1.2), z: t.z }, { n, kind, broke }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
+    try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + (t.down ? .5 : 1.2), z: t.z }, { n: n * gcaShrink.hurt(t), kind, broke }); if (how !== 'gun') gcaGun.hitmark(kind); } catch (e) { console.warn('GCA feel:', e); }
     return kind;
   }
   function hurtBot(b, n, by, head, w) {
     if (b.dead || b.drop || S.ended || calm()) return;
     if (b.down && w === 'cball') { onHostMsg({ o: 'die', v: b.pid, kr: by, w, p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.262
     if (b.down) { b.bleed -= n / 7; if (b.bleed <= 0) onHostMsg({ o: 'die', v: b.pid, kr: b.downBy, p: [b.x, b.y, b.z] }, b.pid); return; }   // v1.0.159
+    n *= gcaShrink.hurt(b);   // v1.0.272
     b.hurtT = 0; const s = Math.min(b.sh, n); b.sh -= s; b.h -= (n - s) / (S.cfg.life || 1);
     const a = S.ents.get(by); if (a && !a.dead && (!b.prey || b.prey.dead || Math.random() < .5)) { b.prey = a; b.react = Math.min(b.react || 0, .25); b.think = Math.min(b.think, .15); if (a.x != null) b.last = { x: a.x, y: a.y, z: a.z, t: S.t }; b.idle = 0; }   // v1.0.144: turns to where it came from
    
@@ -70166,6 +70625,7 @@ const gcaBR = (() => {
     else if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, w: w || '', p: [b.x, b.y, b.z] }, b.pid);
   }
   function hurtEnt(v, n, by, head, w = by.gun) {   // host: a bot's shot landed
+    n = Math.max(1, Math.round(n * gcaShrink.dmg(by)));   // v1.0.272
     if (v.giant) { n = Math.round(n * (by.gun === 'launcher' ? 4.8 : 1.6)); if (v.core) hurtCore(v, n, by.pid); else hurtBoss(n, by.pid); return; }   // v1.0.214: a bot's rocket too
     if (v.bot && !v.dead && v.x != null && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 45) try { const D = new THREE.Vector3(v.x - by.x, v.y - by.y, v.z - by.z).normalize(); gcaGore.shot(v, new THREE.Vector3(v.x + rnd(-.12, .12), v.y + (head ? 1.45 : rnd(.8, 1.2)), v.z + rnd(-.12, .12)).addScaledVector(D, -.2), D, { power: .5, head }); } catch (_) {}   // v1.0.146
     if (v.zed) { hurtZed(v, Math.round(n * (1 + S.z.r * .1)), by.pid, head, by.gun === 'bat' ? 'bat' : 'gun'); return; }   // v1.0.180
@@ -70175,7 +70635,7 @@ const gcaBR = (() => {
 
   // v1.0.197: a bot's grenade or fire reaches somebody (host). v = null: you
   function hurtBy(b, v, n, at, fire) {
-    if (!b || !S.on || S.ended || !isHost() || S.cfg.hs) return; const M = me(); if (!v || v === M) { if (!health.dead) hurt(n, Math.atan2(at.x - ctrl.pos.x, at.z - ctrl.pos.z), { explosion: true, fire, by: { def: { name: b.name }, pid: b.pid }, noShield: true }); return; }
+    if (!b || !S.on || S.ended || !isHost() || S.cfg.hs) return; const M = me(); n *= gcaShrink.dmg(b); if (!v || v === M) { if (!health.dead) hurt(n, Math.atan2(at.x - ctrl.pos.x, at.z - ctrl.pos.z), { explosion: true, fire, by: { def: { name: b.name }, pid: b.pid }, noShield: true }); return; }
     if (v.giant) { if (v.core) hurtCore(v, Math.round(n), b.pid); else hurtBoss(Math.round(n), b.pid); return; } if (v.zed) { hurtZed(v, Math.round(n * (1 + S.z.r * .15)), b.pid, false, 'gun'); return; } if (v.dead || v.drop) return; if (v.bot) hurtBot(v, n, b.pid, false); else sendTo(v.pid, { o: 'hit', v: v.pid, n: Math.round(n), h: 0, by: b.pid });
   }
   // v1.0.125: a car you drive runs people over; a blast (the tank's shell, a car blowing up) reaches them too
@@ -70220,6 +70680,7 @@ const gcaBR = (() => {
   }
   function onKill(m) {   // everyone: the feed, the banner, your medals
     if (m.cs) addCase(m.cs, true); const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
+    if (m.w === 'stomp') gcaShrink.flat(v);   // v1.0.272
     gcaBattle.kill(v); v.dead = true; v.down = false; if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
     if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
     v.manned = false; v.po = fin(m.po, -1); if (Array.isArray(m.sw) && k) { k.dead = k.down = false; k.po = -1; k.dieT = 0; for (const [id, pl] of m.pls || []) { const e = S.ents.get(id); if (e) e.place = pl; } }   // v1.0.262
@@ -70517,7 +70978,7 @@ const gcaBR = (() => {
   //    decides (gfHost) and says so with 'gf'; everybody, the host too, does what it means in gfIn. S.at = blue's end, red's end, the flag between.
   // Kills carry m.w = what did it (a cityItems id, 'stone'), from hit() / hurtEnt() through the one who dies to the host.
   const LADDER = ['glock', 'volt', 'desert-eagle', 'tactical', 'swarm', 'twin-shotgun', 'auto-shotgun', 'm4', 'triad', 'minigun', 'rifle', 'buzzdisc', 'crossbow', 'bouncer', 'launcher', 'hammer', 'sword'];
-  const FIESTA = ['volt', 'nailgun', 'triad', 'swarm', 'twin-shotgun', 'minigun', 'bouncer', 'buzzdisc', 'gust', 'vacuum', 'flamethrower', 'longbow', 'skullbug', 'sunlance', 'glock', 'desert-eagle', 'tactical', 'shotgun', 'auto-shotgun', 'ak', 'm4', 'rifle', 'sniper', 'crossbow', 'launcher', 'hammer', 'sword'];
+  const FIESTA = ['volt', 'nailgun', 'triad', 'swarm', 'twin-shotgun', 'minigun', 'bouncer', 'buzzdisc', 'gust', 'vacuum', 'flamethrower', 'longbow', 'shrinkray', 'skullbug', 'sunlance', 'glock', 'desert-eagle', 'tactical', 'shotgun', 'auto-shotgun', 'ak', 'm4', 'rifle', 'sniper', 'crossbow', 'launcher', 'hammer', 'sword'];
   const KITS = [['m4', 'glock', 1], ['shotgun', 'desert-eagle', 0], ['ak', 'glock', 1], ['sniper', 'desert-eagle', 0], ['tactical', 'glock', 2], ['rifle', 'bat', 0], ['auto-shotgun', 'glock', 1], ['crossbow', 'bat', 1], ['desert-eagle', 'bat', 0], ['launcher', 'glock', 0], ['glock', 'bat', 2], ['triad', 'volt', 1], ['swarm', 'glock', 0], ['twin-shotgun', 'volt', 0], ['buzzdisc', 'glock', 1], ['bouncer', 'desert-eagle', 0], ['sunlance', 'volt', 0]];
   const GF_GET = 4, GF_OVER = 3.4, GF_OT = 20, CAP = 3, ROCK_WAIT = 6, nameOf = id => cityItems[id] ? cityItems[id][0] : id;
   const per = () => S.cfg.ggk || 1, tier = e => Math.max(0, Math.min(LADDER.length - 1, Math.floor(e.s / per())));
@@ -70538,7 +70999,7 @@ const gcaBR = (() => {
     if (isGg()) { if (!k) back(v); else if (w === 'bat') back(v); else if (foe(k, v)) k.s++; return true; }
     if (isStx() && k && w === 'stone') v.s = 0; return false;
   }
-  function partyFeed(w) { return w === 'pet' ? 'let a pet loose on' : w === 'vacuum' ? 'vacuumed up' : w === 'flamethrower' ? 'burned' : w === 'longbow' ? 'put an arrow in' : w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
+  function partyFeed(w) { return w === 'pet' ? 'let a pet loose on' : w === 'stomp' ? 'stepped on' : w === 'vacuum' ? 'vacuumed up' : w === 'flamethrower' ? 'burned' : w === 'longbow' ? 'put an arrow in' : w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
   function partyBig(k, v, w) {   // everyone: after the usual words about a kill
     const M = me(), f = w !== 'pet' && partyFeed(w); if (!f || !k) return;
     if (k === M) big(isStx() ? 'Bankrupt!' : 'Set back!', isStx() ? v.name + ' is back to zero' : v.name + ' loses a gun', 2); else if (v === M) big(isStx() ? 'Bankrupt' : 'Set back', isStx() ? k.name + ' hit you with a stone. You\'re back to zero' : k.name + ' took a gun off you', 2.4);
@@ -70709,7 +71170,7 @@ const gcaBR = (() => {
   //   b.fy = the floor it stands on, b.up = how high it is above it (a jump), b.y = both together, for everyone who shoots at it
   const lowOf = e => e === me() ? gcaMoves.low() : !e.bot && e.pid ? (net.remotes.get(e.pid) || {}).low || 0 : 0;   // v1.0.150: crouched, you are behind what you're behind
   const los = (a, b) => { if (b.giant) { const h = b.heart(mv), o = [a.x, a.y + 1.45, a.z], d = [h.x - o[0], h.y - o[1], h.z - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) > l - b.H * .2; } catch (_) { return true; } } const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + (lowOf(b) ? .68 : 1.15), b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { if (world.raycast(o, d.map(v => v / l), l) < l - .5) return false; } catch (_) { return true; } const D = new THREE.Vector3(d[0], b.y + (lowOf(b) ? .75 : 1.55) - o[1], d[2]), m = D.length() || 1; return !gcaAim.car(new THREE.Vector3(...o), D.divideScalar(m), m - .4); };   // a car hides you when your head is behind it too
-  const PACE = { sprint: 6.7, jog: 4.6, fight: 3.7, walk: 2 }, RANK = { glock: 0, bat: 0, 'desert-eagle': 1, shotgun: 2, tactical: 3, 'auto-shotgun': 3, launcher: 3, rifle: 4, sniper: 4, m4: 5, ak: 5, volt: 1, 'twin-shotgun': 2, gust: 1, vacuum: 1, flamethrower: 2, longbow: 3, bouncer: 3, buzzdisc: 3, swarm: 4, skullbug: 3, triad: 5, minigun: 5, sunlance: 4, nailgun: 2 };
+  const PACE = { sprint: 6.7, jog: 4.6, fight: 3.7, walk: 2 }, RANK = { glock: 0, bat: 0, 'desert-eagle': 1, shotgun: 2, tactical: 3, 'auto-shotgun': 3, launcher: 3, rifle: 4, sniper: 4, m4: 5, ak: 5, volt: 1, 'twin-shotgun': 2, gust: 1, vacuum: 1, flamethrower: 2, longbow: 3, shrinkray: 2, bouncer: 3, buzzdisc: 3, swarm: 4, skullbug: 3, triad: 5, minigun: 5, sunlance: 4, nailgun: 2 };
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), magOf = id => (GCA_GUN[id] || {}).mag || 1e9;
   const unseen = b => { const c = camera.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (d > 110) return true; mv.set(b.x, b.y + 1, b.z).project(camera); return d > 25 && (mv.z > 1 || Math.abs(mv.x) > 1.2 || Math.abs(mv.y) > 1.3); };
   function setDown(b, q) { b.x = q.x; b.z = q.z; b.y = b.fy = b.fs = q.y; b.up = b.vy = b.vx = b.vz = 0; b.path = null; b.stuck = 0; b.line = null; }
@@ -70769,6 +71230,7 @@ const gcaBR = (() => {
     b.hideT -= el;
     if (b.hide) { const done = (hp > .7 || b.hurtT > 6) && b.rl <= 0 || S.t - b.hide.t > 5 || seen && Math.hypot(b.hide.x - b.x, b.hide.z - b.z) < 1.5; if (!done) { to(b.hide); return; } b.hide = null; b.hideT = rnd(3, 6); }
     if (!carry && seen && !club && b.hideT <= 0 && (hp < .5 - b.who.nerve * .3 && b.hurtT < 3 || b.rl > .8 && d > 7 && Math.random() < .5)) { b.hideT = rnd(2, 4); const c = findCover(b, seen); if (c) { b.hide = { ...c, t: S.t }; to(b.hide); return; } }
+    if (!carry && q && seen && gcaShrink.any && gcaShrink.small(q) && !gcaShrink.small(b) && d < 16 && Math.abs(q.y - b.y) < 1.6) { const l = Math.hypot(q.x - b.x, q.z - b.z) || 1; b.dash = null; b.still = false; b.want = 'sprint'; to({ x: q.x + (q.x - b.x) / l * 1.1, z: q.z + (q.z - b.z) / l * 1.1, y: q.y }); return; }   // v1.0.272: squish them
     if (!carry && q && seen) {   // the fight: keep your distance for this gun, never stand still for long
       if ((b.sideT -= el) <= 0) { b.sideT = rnd(.55, 1.7); b.side = Math.random() < .62 ? -(b.side || b.who.side) : b.side || b.who.side; const u = Math.random(); b.still = !b.still && d > 8 && u < (W[2] > 60 ? .5 : .24); b.dash = null;
         if (!club && !b.still && d > 8 && u > .55) b.dash = dashTo(b, q, d);   // turn, run to another spot, and shoot from there
@@ -70913,6 +71375,28 @@ const gcaBR = (() => {
   // v1.0.243: the taser freezes somebody (gcaTaser). Whoever has them decides: you for yourself, the host for bots and zombies
   function zap(t) { if (!S.on || S.ended || !t || t.dead || t.drop || t.down || t.giant || calm()) return; if (t === me()) return gcaTaser.zapped(); if (!(t.bot || t.zed) || !isHost()) return sendTo(t.bot || t.zed ? 'h' : t.pid, { o: 'zap', v: t.pid }); if (t.zapOk > S.t) return; t.zapT = S.t + gcaTaser.STUN * (t.big ? .5 : 1); t.zapOk = t.zapT + gcaTaser.SAFE; if (t.bot) { b0(t); t.lock = 0; } else t.att = 0; }
   const byId = id => S.ents.get(id) || S.zeds.get(id);
+  // v1.0.272: the shrink ray (gcaShrink). Whoever runs somebody decides, then tells the others ('sml')
+  function shrink(t) {
+    if (!S.on || S.ended || !t || t.dead || t.drop || t.giant || calm()) return; if (t === me()) { if (!(S.safeT > 0) && !S.dropping && !vehicles.driving && gcaShrink.mark(ctrl)) send({ o: 'sml', v: t.pid }); return; }
+    if (!(t.bot || t.zed) || !isHost()) return sendTo(t.bot || t.zed ? 'h' : t.pid, { o: 'shr', v: t.pid }); if (gcaShrink.mark(t)) { if (t.bot) { t.dash = t.hide = null; t.sideT = 0; } send({ o: 'sml', v: t.pid }); }
+  }
+  // by = the bot or zombie that stepped on them, or nobody: you did. t = null: they stepped on you
+  function squish(t, by) {
+    const M = me(); t = t || M; if (!S.on || S.ended || !t || t.dead || t.drop || calm()) return; const kr = by ? by.zed ? 'zed' : by.pid : M.pid;
+    if (t === M) { if (S.safeT > 0 || health.dead) return; const k = { pid: kr, w: 'stomp', name: by.name, x: by.x, z: by.z }; gcaShrink.flat(ctrl); if (S.down) { S.down.by = kr; bleedOut('stomp'); } else hurt(1e5, Math.atan2(ctrl.pos.x - fin(k.x), ctrl.pos.z - fin(k.z)), { by: { def: { name: k.name }, pid: kr, w: 'stomp' }, noShield: true, melee: true }); return; }
+    if (!(t.bot || t.zed) || !isHost()) { sendTo(t.bot || t.zed ? 'h' : t.pid, { o: 'sqh', v: t.pid, ...(by ? { by: kr } : null) }); return; }
+    if (t.zed) { hurtZed(t, 1e9, by ? by.pid : M.pid, false, 'gun'); if (t.dead) { gcaShrink.flat(t); send({ o: 'flt', v: t.pid }); if (!by) try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {} } return; }
+    onHostMsg({ o: 'die', v: t.pid, kr, w: 'stomp', p: [t.x, t.y, t.z] }, t.pid);
+  }
+  const walkers = () => [...[...S.ents.values()].filter(e => e.bot && !out(e) && !e.drop && e.x != null), ...(S.z ? [...S.zeds.values()].filter(z => !z.dead && z.st === 'in') : [])], canStep = (b, t) => { const v = gcaBR.isMe(t) || !t.pid ? me() : t; return !!v && !v.dead && !v.drop && !(b.zed && v.zed) && foe(b, v); };
+  function smallNet(m, from, fromHost) {
+    const v = byId(String(m.v)), a = byId(String(fromHost && m.by ? m.by : from)); if (!S.on || S.ended || !v) return; const mine = v === me() || (v.bot || v.zed) && isHost();
+    if (m.o === 'sml') { if (!mine && (fromHost || from === v.pid)) gcaShrink.mark(v); } else if (m.o === 'flt') { if (fromHost && !isHost()) gcaShrink.flat(v); }
+    else if (m.o === 'shr') { if (mine && a && !a.dead && (foe(a, v) || S.cfg.ff)) shrink(v); }
+    else if (mine && gcaShrink.small(v === me() ? ctrl : v)) {   // stepped on
+      if (fromHost && m.by === 'zed') { squish(null, { zed: true, pid: 'zed', name: 'A zombie', x: v.x, z: v.z }); return; } if (!a || a.dead || !foe(a, v) && !S.cfg.ff || a.x != null && Math.hypot(a.x - (v === me() ? ctrl.pos.x : v.x), a.z - (v === me() ? ctrl.pos.z : v.z)) > 4) return;
+      if (v === me()) squish(null, a); else if (v.zed) { hurtZed(v, 1e9, a.pid, false, 'gun'); if (v.dead) { gcaShrink.flat(v); send({ o: 'flt', v: v.pid }); } } else onHostMsg({ o: 'die', v: v.pid, kr: a.pid, w: 'stomp', p: [v.x, v.y, v.z] }, v.pid); }
+  }
   const b0 = b => { b.path = b.line = null; b.lineT = b.pathT = 0; b.cd = Math.max(b.cd, .5); };
   function botMove(b, dt) {
     if (gcaWindows.carry(b, dt)) return;   // v1.0.192: climbing through a window
@@ -70922,7 +71406,7 @@ const gcaBR = (() => {
       let sp = carry ? carry.k === 'ball' ? 4.1 : carry.k === 'flag' ? 5.6 : 6.2 : b.want === 'sprint' && b.raise > .5 ? PACE.jog : (PACE[b.want] || PACE.jog) * (b.want === 'sprint' ? .94 + K * .04 : 1); if (back) sp *= .75; sp *= gcaVacuum.legs(b); if (end && b.want !== 'fight') sp = Math.min(sp, Math.max(1.4, d * 3));
       wx = dx / d * sp; wz = dz / d * sp;
     }
-    for (const o of S.ents.values()) if (o !== b && !o.dead && !o.drop && o.x != null) { const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz); if (d < 1 && Math.abs(o.y - b.y) < 1.5 && !(GCA_CLUBS[b.gun] && o === b.prey)) { const k = (1 - d) * 4; wx += (dx / (d || 1) || .5) * k; wz += (dz / (d || 1)) * k; } }   // not through each other
+    for (const o of S.ents.values()) if (o !== b && !o.dead && !o.drop && o.x != null) { const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz); if (d < 1 && Math.abs(o.y - b.y) < 1.5 && !(gcaShrink.any && (gcaShrink.small(b) || gcaShrink.small(o))) && !(GCA_CLUBS[b.gun] && o === b.prey)) { const k = (1 - d) * 4; wx += (dx / (d || 1) || .5) * k; wz += (dz / (d || 1)) * k; } }   // not through each other
     // speed builds up and bends like a person's: about a fifth of a second to turn round
     const air = b.up > 0, k = 1 - Math.exp(-(air ? 3 : T ? 9 : 12) * dt); b.vx += (wx - b.vx) * k; b.vz += (wz - b.vz) * k;
     let v = Math.hypot(b.vx, b.vz); if (v < .08 && !T) { b.vx = b.vz = v = 0; }
@@ -70981,9 +71465,10 @@ const gcaBR = (() => {
     if (b.react > 0 || b.cd > 0 || d > W[2] || off > (club ? .7 : .22) || !club && (b.rl > 0 || b.raise < .7)) return;
     b.cd = W[1] * K.cd * rnd(.85, 1.3); b.noise = 1.5; if (W[1] < .4) { b.burst = (b.burst || 0) + 1; if (b.burst > 6) { b.burst = 0; b.cd += rnd(.3, .75); } }
     if (club) { b.swing = .35; if (!carry && b.gun === 'hammer') slamFx(q); if (!carry && b.gun === 'sword') gcaSword.say('swd_hit', new THREE.Vector3(q.x, q.y + 1.1, q.z), .6); hurtEnt(q, isStx() ? 150 : W[0], b, false); return; }
+    if (b.gun === 'shrinkray' && gcaShrink.of(q) < .9) return;   // v1.0.272
     b.mag--;
-    const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = q.giant ? .92 : Math.max(.05, Math.min(.9, K.acc * (1.35 - d / W[2] * .8) * (.5 + .5 * Math.min(1, b.lock / K.settle)) * (1 - Math.min(.4, mv * .055)) * (b.up > 0 ? .6 : b.sp < .5 ? 1.12 : 1) / (1 + .3 * crowd(b, q)))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
-    const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (lowOf(q) ? head ? .95 : .65 : head ? 1.5 : 1.1), q.z); if (q.giant) q.G.somewhere(to); wide.look = gcaFx.styleOf(b.gun); if (!hitIt) wide(from, to); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
+    const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = q.giant ? .92 : Math.max(.05, Math.min(.9, K.acc * (gcaShrink.small(q) ? .3 : 1) * (1.35 - d / W[2] * .8) * (.5 + .5 * Math.min(1, b.lock / K.settle)) * (1 - Math.min(.4, mv * .055)) * (b.up > 0 ? .6 : b.sp < .5 ? 1.12 : 1) / (1 + .3 * crowd(b, q)))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
+    const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (lowOf(q) ? head ? .95 : .65 : head ? 1.5 : 1.1) * gcaShrink.of(q), q.z); if (q.giant) q.G.somewhere(to); wide.look = gcaFx.styleOf(b.gun); if (!hitIt) wide(from, to); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
     if (isStx() && d > 5 && d < 24 && S.t > (b.rockT || 6) && Math.random() < .3) { b.rockT = S.t + rnd(9, 18); botRock(b, q, hitIt); return; }   // v1.0.190
     if (gcaArsenal.flies(b.gun)) { gcaArsenal.botFire(b, from, to, q, hitIt && (!S.cfg.hs || head), Math.max(1, Math.round(W[0] * K.dmg * (q.bot ? 1.2 : 1) * rnd(.85, 1.15) * (head ? 1.4 : 1))), head); return; }   // v1.0.221
     shotSeen(from, to, b.gun);
@@ -70996,7 +71481,7 @@ const gcaBR = (() => {
     b.fs = b.fy; b.y = b.fy; b.vx = dx / d * Math.min(6, v); b.vz = dz / d * Math.min(6, v); b.sp = Math.min(8, v); b.mv = b.run = true; b.path = b.line = null; b.lineT = 0; b.stuck = 0;
     if (Math.hypot(q.x - b.x, q.z - b.z) < 1.6 && Math.abs(q.y - b.y) < 1.8) { b.lg = null; b.swing = .35; b.noise = 1.5; b.cd = BOT_GUN.sword[1] * SKILL[S.cfg.diff ?? 1].cd * rnd(1, 1.4); gcaSword.say('swd_hit', new THREE.Vector3(q.x, q.y + 1.1, q.z), .6); hurtEnt(q, BOT_GUN.sword[0], b, false); }
   }
-  function muzzleOf(b) { const g = b.fig && b.fig.gunG, u = g && g.visible && g.userData.gun; return u && u.muzzle ? g.localToWorld(u.muzzle.clone()) : new THREE.Vector3(b.x + Math.sin(b.yaw) * .6, b.y + 1.2, b.z + Math.cos(b.yaw) * .6); }
+  function muzzleOf(b) { const g = b.fig && b.fig.gunG, u = g && g.visible && g.userData.gun; return gcaShrink.near(u && u.muzzle ? g.localToWorld(u.muzzle.clone()) : new THREE.Vector3(b.x + Math.sin(b.yaw) * .6, b.y + 1.2, b.z + Math.cos(b.yaw) * .6), b); }
   const turn = (b, a, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, dt * k); };
   function botTick(b, dt) {
     if (S.ended) { b.fl = null; b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
@@ -71169,7 +71654,7 @@ const gcaBR = (() => {
   const mateUp = e => { for (const o of S.ents.values()) if (o !== e && !out(o) && !foe(e, o)) return true; return false; };
   const giantName = pid => pid === 'boss' && S.boss ? S.boss.name : pid === 'zed' ? 'The zombies' : '';
   function goDown(by, opts = {}) {   // from hurt(): true = you are down and not dead
-    const M = me(), self = isZed() && S.ents.size < 2 && zmine().perks.has('wind'); if (!self && !canRevive() || S.down || S.dropping || opts.storm || by && by.w === 'cball' || !M || M.dead || !self && !mateUp(M)) return false;   // v1.0.180: alone, Second Wind gets you up once
+    const M = me(), self = isZed() && S.ents.size < 2 && zmine().perks.has('wind'); if (!self && !canRevive() || S.down || S.dropping || opts.storm || by && (by.w === 'cball' || by.w === 'stomp') || !M || M.dead || !self && !mateUp(M)) return false;   // v1.0.180: alone, Second Wind gets you up once
     leaveCar(); ctrl.slideMove = null; S.help = null; S.down = { t: bleedFor(), by: by && by.pid || '', gun: cityEquipped || '', alone: 0, self }; M.down = true; health.hp = health.max; try { gcaGun.cancelReload && gcaGun.cancelReload(); } catch (_) {} selectCityWeapon('');
     big('You\'re down', self ? 'Second Wind is getting you up' : 'A teammate can get you back up', 2.4); report({ o: 'down', v: M.pid, kr: S.down.by }); return true;
   }
@@ -71479,7 +71964,7 @@ const gcaBR = (() => {
   const isZed = () => !!(S.cfg && S.cfg.mode === 'zombies'), ZF = () => S.z && S.z.M;
   const ZPERK = { tough: ['Tough Cookie', '#e03131', 'take twice the hits'], hands: ['Quick Hands', '#2f9e44', 'reload twice as fast'], lead: ['Hot Lead', '#e8590c', 'half as much damage again'], wind: ['Second Wind', '#1c7ed6', 'get back up'] };
   const ZDROP = { max: ['FULL AMMO', '#2b8a3e'], insta: ['ONE HIT', '#c92a2a'], double: ['DOUBLE', '#e67700'], nuke: ['BOOM', '#5f3dc4'], fix: ['BOARDS', '#1971c2'] };
-  const ZSPARE = { glock: 999, 'desert-eagle': 42, tactical: 180, ak: 180, m4: 180, rifle: 50, shotgun: 40, 'auto-shotgun': 56, sniper: 35, launcher: 10, volt: 120, triad: 144, swarm: 196, 'twin-shotgun': 40, minigun: 360, bouncer: 24, buzzdisc: 24, gust: 20, vacuum: 270, flamethrower: 300, longbow: 40, skullbug: 8, sunlance: 9, nailgun: 200 }, ZBOX = ['volt', 'nailgun', 'triad', 'swarm', 'twin-shotgun', 'minigun', 'bouncer', 'buzzdisc', 'vacuum', 'flamethrower', 'longbow', 'skullbug', 'sunlance', 'desert-eagle', 'rifle', 'auto-shotgun', 'sniper', 'launcher', 'ak', 'm4', 'tactical', 'shotgun'];
+  const ZSPARE = { glock: 999, 'desert-eagle': 42, tactical: 180, ak: 180, m4: 180, rifle: 50, shotgun: 40, 'auto-shotgun': 56, sniper: 35, launcher: 10, volt: 120, triad: 144, swarm: 196, 'twin-shotgun': 40, minigun: 360, bouncer: 24, buzzdisc: 24, gust: 20, vacuum: 270, flamethrower: 300, longbow: 40, shrinkray: 15, skullbug: 8, sunlance: 9, nailgun: 200 }, ZBOX = ['volt', 'nailgun', 'triad', 'swarm', 'twin-shotgun', 'minigun', 'bouncer', 'buzzdisc', 'vacuum', 'flamethrower', 'longbow', 'shrinkray', 'skullbug', 'sunlance', 'desert-eagle', 'rifle', 'auto-shotgun', 'sniper', 'launcher', 'ak', 'm4', 'tactical', 'shotgun'];
   const ZHARD = [{ hp: .75, sp: .88, dmg: 24 }, { hp: 1, sp: 1, dmg: 34 }, { hp: 1.3, sp: 1.1, dmg: 45 }], zhard = () => ZHARD[S.cfg.zdiff ?? 1] || ZHARD[1];
   const zside = () => [...S.ents.values()].filter(e => !out(e) && e.x != null), zhp = r => Math.round((r < 10 ? 60 + r * 30 : 330 * Math.pow(1.1, r - 9)) * zhard().hp);
   const zcount = r => Math.round((4 + r * 3 + r * r * .12) * (1 + .35 * (S.ents.size - 1))), zcap = () => Math.min(TOUCH ? 14 : 24, 12 + S.ents.size * 4);
@@ -71562,7 +72047,7 @@ const gcaBR = (() => {
     const z = znew(n, big); Object.assign(z, { h: hp, max: hp, spd, win: wi, x: w.X + w.nx * o + (w.nx ? 0 : side), z: w.Z + w.nz * o + (w.nz ? 0 : side), y: Z.M.at.y - 1.8, yaw: Math.atan2(-w.nx, -w.nz) }); Z.left--; return z;
   }
   function znew(n, big) { const z = { br: true, bot: true, zed: true, pid: 'z' + n, n, name: big ? 'Brute' : 'Zombie', big: !!big, team: 1, h: 1, max: 1, sh: 0, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, sp: 0, spd: 1, st: 'rise', t: 0, att: 0, cd: 0, dead: false, drop: false, height: 1.7, radius: .34, noise: 0, dieT: 0, f: null, fig: null, get hp() { return this.h; } }; S.zeds.set(z.pid, z); return z; }
-  function zhurtAll(e, n, z) { if (e.bot) hurtBot(e, n, 'zed', false); else { const o = { x: z.x, z: z.z, name: z.big ? 'A brute' : 'A zombie', pid: 'zed' }; if (e === me()) zbite(n, o); else sendTo(e.pid, { o: 'z', a: 'b', n, x: +z.x.toFixed(1), z: +z.z.toFixed(1), g: z.big ? 1 : 0 }); } }
+  function zhurtAll(e, n, z) { n *= gcaShrink.dmg(z); if (e.bot) hurtBot(e, n, 'zed', false); else { const o = { x: z.x, z: z.z, name: z.big ? 'A brute' : 'A zombie', pid: 'zed' }; if (e === me()) zbite(n, o); else sendTo(e.pid, { o: 'z', a: 'b', n, x: +z.x.toFixed(1), z: +z.z.toFixed(1), g: z.big ? 1 : 0 }); } }
   function zbite(n, by) { if (health.dead || !S.on || S.down || S.z.biteT > S.t) return; const my = zmine(); S.z.biteT = S.t + .38;   // a crowd can't land everything at once
     if (my.perks.has('tough')) n /= 2.2; zsay('zhit', ctrl.pos.x, ctrl.pos.z, .8); hurt(n, Math.atan2(ctrl.pos.x - by.x, ctrl.pos.z - by.z), { by: { def: { name: by.name }, pid: 'zed' }, noShield: true, melee: true }); }
   function zmove(z, wx, wz, dt) { const k = 1 - Math.exp(-7 * dt); z.vx += (wx - z.vx) * k; z.vz += (wz - z.vz) * k; z.sp = Math.hypot(z.vx, z.vz); if (z.sp > .15) { const a = Math.atan2(z.vx, z.vz), d = wrapA(a - z.yaw); z.yaw = wrapA(z.yaw + Math.sign(d) * Math.min(Math.abs(d), dt * 6)); } }
@@ -71611,12 +72096,12 @@ const gcaBR = (() => {
 
   // ---- hits
   function hitZed(t, dmg, head, how, at) {   // your hit (from hit())
-    const M = me(), my = zmine(); if (!t || t.dead || !M || S.ended || out(M)) return; const thrown = how === 'nade' || how === 'fire', id = how === 'gun' && gcaArsenal.by || (thrown ? 'grenade' : cityEquipped), melee = how === 'fist' || how === 'bat', n = Math.max(1, Math.round((melee ? how === 'bat' ? 110 : 45 : dmg) * (my.up.has(id) && how !== 'fist' ? 2.3 : 1) * (my.perks.has('lead') && !melee ? 1.5 : 1) * (id === 'grenade' ? 1 + S.z.r * .15 : 1))), kind = head ? 'head' : 'hit';
+    const M = me(), my = zmine(); if (!t || t.dead || !M || S.ended || out(M)) return; const thrown = how === 'nade' || how === 'fire', id = how === 'gun' && gcaArsenal.by || (thrown ? 'grenade' : cityEquipped), melee = how === 'fist' || how === 'bat', n = Math.max(1, Math.round((melee ? (how === 'bat' ? 110 : 45) * gcaShrink.dmg(ctrl) : dmg) * (my.up.has(id) && how !== 'fist' ? 2.3 : 1) * (my.perks.has('lead') && !melee ? 1.5 : 1) * (id === 'grenade' ? 1 + S.z.r * .15 : 1))), kind = head ? 'head' : 'hit';
     if (isHost()) hurtZed(t, n, M.pid, head, how); else sendTo('h', { o: 'zb', a: 'hit', v: t.pid, n, h: head ? 1 : 0, w: melee ? 1 : 0 });
     try { gcaFeel.dealt(t, at || { x: t.x, y: t.y + 1.3, z: t.z }, { n: S.z.insta > 0 ? Math.max(n, t.max) : n, kind, kill: t.dead }); if (how !== 'gun') { blood.spray({ x: t.x, y: t.y + 1.2, z: t.z }, 6, .5, 0, 'blood', false); gcaGun.hitmark(t.dead ? 'kill' : kind); } } catch (_) {} return t.dead ? 'kill' : kind;
   }
   function hurtZed(z, n, by, head, how) {   // host
-    const Z = S.z, a = S.ents.get(by); if (!Z || z.dead || S.ended) return; if (Z.insta > 0 && !z.big) n = 1e9; z.h -= n; z.slow = S.t + .35; const mul = Z.double > 0 ? 2 : 1, melee = how === 'fist' || how === 'bat'; if (a) zpay(a, 10 * mul);
+    const Z = S.z, a = S.ents.get(by); if (!Z || z.dead || S.ended) return; n *= gcaShrink.hurt(z); if (Z.insta > 0 && !z.big) n = 1e9; z.h -= n; z.slow = S.t + .35; const mul = Z.double > 0 ? 2 : 1, melee = how === 'fist' || how === 'bat'; if (a) zpay(a, 10 * mul);
     if (z.h <= 0) { if (a) { a.k++; zpay(a, (z.big ? 500 : melee ? 120 : head ? 90 : 50) * mul); } const o = { a: 'k', v: z.pid, by: by || '', h: head ? 1 : 0, ...(z.fl && !(z.fl.down > 0) ? { f: [z.vx, z.vz, z.vy, z.up].map(v => +v.toFixed(2)) } : null) }; zsend(o); zdead(o); if (z.big || Math.random() < .035 && Z.dn < 4 && z.st === 'in') zdropNew(z); }
   }
   const zpay = (e, n) => { e.s += n; if (e === me() && n > 0) S.z.gain = [(S.z.gainT > S.t ? S.z.gain[0] : 0) + n], S.z.gainT = S.t + .9; };
@@ -71754,6 +72239,7 @@ const gcaBR = (() => {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'tug') { const v = S.ents.get(m.v) || S.zeds && S.zeds.get(m.v), a = S.ents.get(from); if (S.on && v && (v === me() || v.bot && isHost()) && (fromHost || a)) tug(v, Math.max(-7, Math.min(7, fin(m.x))), Math.max(-7, Math.min(7, fin(m.z)))); return true; }   // v1.0.266
     if (m.o === 'shv') { const v = S.ents.get(m.v) || S.zeds && S.zeds.get(m.v), a = S.ents.get(from); if (S.on && v && (v === me() || v.bot && isHost()) && (fromHost || a)) shove(v, Math.max(-30, Math.min(30, fin(m.x))), Math.max(-30, Math.min(30, fin(m.z))), Math.max(0, Math.min(17, fin(m.u)))); return true; }   // v1.0.221
+    if (m.o === 'shr' || m.o === 'sml' || m.o === 'sqh' || m.o === 'flt') { smallNet(m, from, fromHost); return true; }   // v1.0.272
     if (m.o === 'zap') { const v = byId(String(m.v)), a = S.ents.get(from); if (S.on && v && a && !a.dead && (v === me() || (v.bot || v.zed) && isHost()) && (foe(a, v) || S.cfg.ff)) zap(v); return true; }   // v1.0.243
     if (m.o === 'cb') { const a = S.ents.get(m.by && fromHost ? String(m.by) : from); if (S.on && !S.ended && a && a !== me()) ballIn(m, a, false); return true; }   // v1.0.262
     if (m.o === 'hit' && m.v === 'boss') { if (S.on && isHost() && S.ents.has(from)) { const n = Math.max(1, Math.min(1000, fin(m.n, 1))); if (m.c != null) hurtCore(S.boss && S.boss.cores && S.boss.cores[fin(m.c, -1)], n, from); else hurtBoss(n, from); } return true; }   // v1.0.159
@@ -71850,7 +72336,7 @@ const gcaBR = (() => {
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
-    throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
+    throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, shrink, squish, walkers, canStep, get host() { return isHost(); }, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => id in S.belt ? S.belt[id] > 0 : S.inv.has(id), nades: id => S.belt[id] || 0, botNades, get calm() { return calm(); }, foe, myId, hosting: isHost, hurtBy, useNade(k) { if (!(S.belt[k] > 0)) return false; S.belt[k]--; return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
     net: () => S.on ? { dr: S.dropping && !S.post ? 1 : 0, ...(S.post ? { po: [S.post.c.i, +S.post.c.yaw.toFixed(2), +S.post.c.el.toFixed(2)] } : null), cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0 } : null,

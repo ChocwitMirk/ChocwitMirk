@@ -57,7 +57,7 @@ function player() {
   { const net = L.net, was = net._fix.bind(net); window.__fixes = []; net._fix = (m) => { __fixes.push([Math.round(performance.now()), m.seq, net.fixSeq, net.seq, Math.round(m.x), Math.round(m.z)]); if (__fixes.length > 8) __fixes.shift(); return was(m); }; }
   window.__shows = () => {
     const net = L.net, P = L.ctrl.pos, D = L.inv.data;
-    return { heard: Math.round(performance.now() - net.heard), fixes: [Math.round(performance.now()), net.seq, ...__fixes], ready: net.on && net.arrived && !net.blind, area: E('areaKey'), pos: [P.x, P.y, P.z], dead: L.health.dead, hp: L.health.hp, L: JSON.parse(JSON.stringify(L.inv.L)), chest: D.chest, kitno: D.kitno,
+    return { heard: Math.round(performance.now() - net.heard), fixes: [Math.round(performance.now()), net.seq, ...__fixes], ready: net.on && net.arrived && !net.blind, area: E('areaKey'), pos: [P.x, P.y, P.z], dead: L.health.dead, hp: L.health.hp, L: JSON.parse(JSON.stringify(L.inv.L)), chest: D.chest, kitno: D.kitno, hunts: D.townHunts,
       pieces: E('build').pieces.filter((q) => q.id).map((q) => [q.id, q.kind, !!q.open]), items: [...net.items.ground.keys()], wild: [...net.wild.values()].map((w) => [w.nid, w.kind, w.x, w.y, w.z, w.pct, w.r ? [w.r.x, w.r.y, w.r.z, !!w.r.dead] : null]),
       others: [...net.remotes.entries()].map(([id, r]) => [id, r.view.root.position.x, r.view.root.position.y, r.view.root.position.z, !!r.dead]), party: net.party.parties[0]?.members ?? [] };
   };
@@ -72,6 +72,7 @@ function compare(p, s, still) {
   for (const k of ['bag', 'equip', 'stack', 'gold', 'points', 'exp', 'mlvl', 'skills', 'bank', 'bless']) if (J(p.L[k] || null) !== J(s.L[k] || null)) add(k, p.L[k], s.L[k]);
   if (J(p.chest) !== J(s.chest)) add('chest', p.chest, s.chest);
   if (s.kitno?.active && J(p.kitno?.count) !== J(s.kitno.count)) add('mission', p.kitno, s.kitno);
+  if (s.hunts && J(p.hunts) !== J(s.hunts)) add('hunts', p.hunts, s.hunts);
   if (Math.abs(p.hp - s.hp) > 60) add('health', p.hp, s.hp);
   if (far(p.pos[0], p.pos[2]) > (still ? 0.3 : 3) || Math.abs(p.pos[1] - P[1]) > 2) add('place', [p.pos, p.fixes], [P, s.seq, s.refused]);
   const mine = new Map(p.pieces.map((q) => [q[0], q])), all = new Set(s.allPieces);
@@ -108,7 +109,7 @@ export async function play({ log, ask, urls, bad, did, shots }) {
     await page.addInitScript(before);
     await page.route(/^https:\/\//, (rt) => { const m = rt.request().url().match(/three@0\.160\.0\/(.*)$/); return m ? rt.fulfill({ path: path.join(THREE_DIR, m[1]), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }) : rt.abort(); });
     // one extra line in the page, so that this file can reach its insides
-    await page.route(homes[i], async (rt) => { const a = await fetch(homes[i]).catch(() => null); await rt.fulfill(a?.ok ? { status: 200, contentType: 'text/html; charset=utf-8', body: (await a.text()).replace(HOOK, `\nwindow.__ev = (s) => eval(s);${HOOK}`) } : { status: 502, body: 'no answer' }); });
+    await page.route(homes[i], async (rt) => { const a = await fetch(new URL('index.html', homes[i])).catch(() => null); await rt.fulfill(a?.ok ? { status: 200, contentType: 'text/html; charset=utf-8', body: (await a.text()).replace(HOOK, `\nwindow.__ev = (s) => eval(s);${HOOK}`) } : { status: 502, body: 'no answer' }); });
     await page.goto(homes[i], { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForFunction(() => window.__lab, null, { timeout: 90000 });
     const submit = () => page.evaluate(() => document.querySelector('#home .ol form').requestSubmit());
@@ -154,7 +155,11 @@ export async function play({ log, ask, urls, bad, did, shots }) {
   /** the server said goodbye: the button brings the login screen, and their character is in the list there */
   async function back(i) {
     const page = pages[i];
-    await page.waitForSelector('#net-lost button', { timeout: 30000 });
+    // (the goodbye can get lost on the line with breaks: then the page only sees a broken line, and comes back by itself)
+    let how = null;
+    for (const end = Date.now() + 40000; !how && Date.now() < end; await wait(500)) { if (await page.$('#net-lost button')) how = 'button'; else if ((await look(i).catch(() => null)) && !(await page.$('#net-lost button'))) how = 'itself'; }
+    if (!how) throw new Error('neither a button nor the game');
+    if (how === 'itself') { log(`${NAMES[i]} came back by itself`); did('a page came back after the restart'); return; }
     log(`${NAMES[i]} reads: ${(await page.evaluate(() => document.querySelector('#net-lost p').textContent))}`);
     await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), page.evaluate(() => document.querySelector('#net-lost button').click())]);
     await page.waitForFunction(() => window.__lab && [...document.querySelectorAll('#home button')].some((b) => b.textContent.trim() === 'Enter Game'), null, { timeout: 90000 });
@@ -181,16 +186,16 @@ export async function play({ log, ask, urls, bad, did, shots }) {
         await pages[0].evaluate((id) => __lab.net.party.op({ op: 'invite', to: id }), ids[1]); await wait(1500);
         partied = await pages[1].evaluate(() => { const i = __ev('interaction()'); if (i && /^Join/.test(i.label)) { i.run(); return true; } return false; });
       }
-      const beside = () => ask('watch', { name: NAMES[0], id: party[n % party.length].id, cls: CLASSES[0] }).then(() => ask('watch', { name: NAMES[1], id: party[(n + 1) % party.length].id, cls: CLASSES[1] }));
+      const beside = () => ask('watch', { name: NAMES[0], id: party[n % party.length].id, cls: CLASSES[0] }).then(() => ask('watch', { name: NAMES[1], id: party[(n + 1) % party.length].id, cls: CLASSES[1] })).then(() => { if (scene === 'quests' && !this.quest) { this.quest = true; return ask('pageQuest', { names: NAMES, id: party[0].id }); } });
       while (Date.now() < until) {
         await beside().catch((e) => log(`beside: ${e.message.split('\n')[0]}`));
-        await all((quiet) => { if (window.bot) { bot.on = !!__lab.net.on; bot.takes = !quiet; } }, ['runes', 'quit'].includes(scene));
+        await all((quiet) => { if (window.bot) { bot.on = !!__lab.net.on; bot.takes = !quiet; } }, ['runes', 'quit', 'classes', 'cook', 'quests'].includes(scene));
         await wait(3000);
         if (Math.random() < 0.7) await pages[1].evaluate((name) => window.__rune && __lab.net.on && __rune(name), ['Sudden Death', 'Light Magic Missile', 'Heavy Magic Missile', 'Great Fireball', 'Fire Bomb'][Math.floor(Math.random() * 5)]).catch((e) => wrong('Bob', e.message));
         if (shots && n % 6 === 1 && !this.shot) { this.shot = true; await this.photo(`${shots}-${String(n).padStart(3, '0')}.jpg`); }
         await wait(2000);
       }
-      this.shot = false;
+      this.shot = this.quest = false;
       await all(() => { if (window.bot) bot.on = false; });
       return null;
     },

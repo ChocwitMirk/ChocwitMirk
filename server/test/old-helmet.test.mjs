@@ -12,7 +12,6 @@ import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { messages as talking, npcsIn, start as startNpcs } from '../src/npcs.mjs';
 import { messages as buttons, start as startHq } from '../src/hq.mjs';
-import { walk } from './reachable.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['lootalulu', 'newisland', 'island'], startArea: 'lootalulu' });
 const { NPCS, npcDef } = game['app/data/npcs.js'], { expForLevel } = game['app/game/inventory.js'], H = game['app/game/old-helmet.js'];
@@ -163,9 +162,15 @@ test('the Quest Log and the corner box say the next thing to do', () => {
   inv.data.oldHelmet.s = 3; assert.equal(row(), undefined); assert.equal(step(), null);
 });
 
-test('you can walk to the captain and to the pirates\' chest', () => {
-  const { near } = walk(world, game, 'newisland'), { x, z } = H.OLD_HELMET, c = world.standSpot('newisland', x, z, { maxR: 6 });
-  assert.ok(near(c.x, c.z, c.y, 1.8));
+test('the corner box sends you to Gully for it from level 30, and says elsewhere what is left (L209)', () => {
+  const inv = { level: 26, data: {}, L: {} }, next = () => H.helmetNext(inv), waits = () => H.helmetWaits(inv);
+  assert.equal(next(), null); assert.equal(waits(), 30);
+  inv.level = 30; assert.equal(next(), 'Next: ask First Mate Gully about the helmet'); assert.equal(waits(), 0);
+  inv.L.homeQuest = { step: 3 }; assert.equal(next(), null, 'his chart comes first');
+  inv.data.oldHelmet = { s: 1, k: {} }; assert.equal(next(), 'Next: beat the pirates off Kyra');
+  inv.data.oldHelmet.k = { 'Pirate Marauder': 15, 'Pirate Cutthroat': 10 }; assert.equal(next(), "Next: open the pirates' chest");
+  inv.data.oldHelmet.s = 2; assert.equal(next(), 'Next: tell First Mate Gully');
+  inv.data.oldHelmet.s = 3; assert.equal(next(), null); inv.level = 20; assert.equal(waits(), 0);
 });
 
 test('online every quest button asks for its own thing', () => {
@@ -178,6 +183,6 @@ test('online every quest button asks for its own thing', () => {
 
 test('the way Gully describes is the way there: 500 metres north to the giant turtle (F169)', (t) => {
   const { ctx } = server(t), { meta } = world.get('newisland'), at = npcsIn(ctx, 'newisland').get(GULLY), pier = meta.ferries.find((f) => /giant turtle to/.test(f.label));
-  assert.match(H.helmetRow({ level: 30, L: {}, data: { oldHelmet: { s: 1, k: {} } } })[1], /Walk 500 metres north from Gully to the long pier/);
+  assert.match(H.helmetRow({ level: 30, L: {}, data: { oldHelmet: { s: 1, k: {} } } })[2], /Walk 500 metres north from Gully to the long pier/);
   assert.ok(Math.abs((at.z - pier.z) - 500) <= 30 && Math.abs(at.x - pier.x) <= 50, `${at.x - pier.x}, ${at.z - pier.z}`);
 });

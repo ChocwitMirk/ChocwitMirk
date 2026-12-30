@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { openDb } from '../src/db/index.mjs';
 import { routes, madeBefore, rememberMade } from '../src/accounts.mjs';
+import { splitPage } from '../src/http.mjs';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
 const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -21,7 +22,7 @@ function clock() {
 
 // ---------- the game's files
 const MAP = 'assets/areas/a.cmworld', whole = 'the whole island';
-function files() {
+function files(more = {}) {
   const from = page.indexOf("(function () {\n  if (location.protocol === 'file:') return;\n  const real = window.fetch.bind(window), line"), code = page.slice(from, page.indexOf('</script>', from));
   const C = clock(), asked = [];
   const window = { fetch: (url, init = {}) => new Promise((res, rej) => {
@@ -31,8 +32,8 @@ function files() {
     a.send = (text) => { a.feed.enqueue(new TextEncoder().encode(text)); return turn(); };
     a.done = () => { a.feed.close(); return turn(); };
   }) };
-  vm.runInNewContext(code, { window, location: { protocol: 'https:' }, Promise, Response, ReadableStream, AbortController, Blob, setTimeout: C.setTimeout, clearTimeout: C.clearTimeout });
-  return { C, asked, fetch: window.fetch, loading: window.__loading };
+  vm.runInNewContext(code, { window, location: { protocol: 'https:' }, Promise, Response, ReadableStream, AbortController, Blob, setTimeout: C.setTimeout, clearTimeout: C.clearTimeout, ...more });
+  return { C, asked, window, fetch: window.fetch, loading: window.__loading };
 }
 
 for (const url of [MAP, 'assets/creatures/deer.glb']) {
@@ -133,6 +134,39 @@ test('three.js that doesn\'t come is said too, and a page that comes slowly is n
   const c = start(); for (let i = 0; i < 6; i++) { c.script.lastChild.length++; await c.C.pass(1000); } await c.C.pass(25000); assert.ok(c.S.reloads > 0, 'it was coming, and stopped');
 });
 
+// ---------- L184: the page without the game's code, and the code in pieces
+test('L184: the page in two is the whole page, its first piece is small, and an error still names the line in index.html', () => {
+  const plain = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url)), { shell, pieces } = splitPage(plain, 'page/x/'), text = shell.toString(), code = Buffer.concat(pieces).toString();
+  assert.equal(pieces.length, 8); assert.ok(shell.length < 250_000, `${shell.length} bytes: a page that breaks off is lost in Firefox and Safari`);
+  const call = /<script>(window\.__loading\.code\(.*?\);)<\/script>/.exec(text); assert.ok(text.indexOf('window.__loading = {') < call.index);
+  let got; vm.runInNewContext(call[1], { window: { __loading: { code: (...a) => { got = a; } } } }); assert.deepEqual(JSON.parse(JSON.stringify(got)), [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `page/x/${i}.js`), Buffer.byteLength(code)]);
+  assert.equal(text.replace(call[0], () => `<script type="module">${code.trimStart()}</script>`).replace(/\s+/g, ''), plain.toString().replace(/\s+/g, ''), 'nothing is lost');
+  const line = (t) => t.slice(0, t.indexOf('window.__llUp = true;')).split('\n').length; assert.equal(line(code), line(plain.toString()));
+  for (const p of pieces.slice(0, -1)) assert.equal(p.at(-1), 10, 'cut between two lines');
+  assert.equal(splitPage(Buffer.from('<script type="module">1</script>'), ''), null, 'a page that can\'t fetch the rest goes out whole');
+});
+
+test('L184: the code comes in although its line breaks and dies, then the game starts and the character is asked for', async () => {
+  const el = { textContent: 'Lighting the torches…' }, added = [], urls = ['page/x/0.js', 'page/x/1.js', 'page/x/2.js'];
+  const f = files({ console: { error() {} }, URL: { createObjectURL: (b) => b, revokeObjectURL() {} }, document: { getElementById: () => el, createElement: () => ({}), body: { appendChild: (s) => added.push(s) } } });
+  const over = f.loading.code(urls, 9); await turn(); assert.deepEqual(f.asked.map((a) => a.url), urls.slice(0, 2), 'two at a time');
+  await f.asked[0].answer(); await f.asked[0].send('aa'); f.asked[0].feed.error(new Error('line broke')); await turn(); assert.equal(el.textContent, 'Loading the game… 22%');
+  await f.asked[1].answer(); await f.asked[1].send('bbb'); await f.asked[1].done(); await f.asked[2].answer(); await f.asked[2].send('c');
+  await f.C.pass(1000); assert.deepEqual(f.asked.map((a) => a.url), [...urls, urls[0]]); await f.asked[3].answer(200); await f.asked[3].send('aaa'); await f.asked[3].done();
+  await f.C.pass(9000); assert.equal(f.asked[2].stopped, true, '8 seconds without a word'); assert.equal(added.length, 0);
+  await f.asked[4].answer(200); await f.asked[4].send('ccc'); await f.asked[4].done(); await over;
+  assert.equal(added[0].type, 'module'); assert.equal(await added[0].src.text(), 'aaabbbccc'); assert.equal(f.window.__llEnd, true); assert.equal(f.window.__llNo, undefined);
+  assert.equal(el.textContent, 'Lighting the torches…'); assert.match(f.asked[5].url, /leafling\.glb$/);
+});
+
+test('L184: a piece the server doesn\'t have any more (a new version came meanwhile) is said, and the page is loaded again', async () => {
+  const added = [], f = files({ console: { error() {} }, document: { getElementById: () => null, body: { appendChild: (s) => added.push(s) } } }), over = f.loading.code(['page/x/0.js'], 9); await turn();
+  await f.asked[0].answer(404); await over; assert.equal(f.window.__llNo, true); assert.equal(f.window.__llNew, true); assert.equal(added.length, 0); assert.equal(f.window.__llEnd, undefined);
+  const g = start(); g.document.readyState = 'complete'; g.window.__llCode = { got: 5, all: 9 }; await g.C.pass(5000); assert.equal(g.says(), undefined, 'the code is on its way, nothing broke');
+  for (let i = 0; i < 30; i++) { g.window.__llCode.got++; await g.C.pass(1000); } assert.equal(g.says(), undefined); assert.equal(g.S.reloads, 0);
+  await g.C.pass(25000); assert.match(g.says(), /longer than usual/); assert.equal(g.S.reloads, 0); g.window.__llNo = g.window.__llNew = true; await g.C.pass(4000); assert.match(g.says(), /new version/); assert.ok(g.S.reloads > 0);
+});
+
 test('the page has the marks the piece above looks for', () => {
   assert.match(page, /\nwindow\.__llUp = true;/); assert.match(page.slice(-600), /window\.__llEnd = true/);
   assert.ok(page.indexOf('/* L172: this page is 6 MB') < page.indexOf('<script type="module">'));
@@ -186,8 +220,24 @@ test('a line that breaks while you go in: it goes in again by itself, also while
   assert.deepEqual((await go(() => err('network'), () => err('network'), null)).slice(0, 2), ['in', 3]);
   assert.deepEqual((await go(() => err('in_use', { playing: true }))).slice(0, 2), ['in_use', 1], 'somebody plays there: said at once');
   const there = await go(lost, () => err('in_use', { playing: true })); assert.equal(there[0], 'in_use'); assert.ok(there[2] <= 12, 'somebody else took it meanwhile');
+  assert.equal((await go(() => err('network'), () => err('network'), () => err('network'), null))[0], 'in', 'nothing gets through for 5 seconds');
   assert.deepEqual((await go(() => err('bad_token'))).slice(0, 2), ['bad_token', 1]);
-  const off = await go(() => err('network')); assert.equal(off[0], 'network'); assert.ok(off[2] <= 6, `a server that is off is said soon (${off[2]} s)`);
+  const off = await go(() => err('network')); assert.equal(off[0], 'network'); assert.ok(off[2] <= 10, `a server that is off is said soon (${off[2]} s)`);
   assert.deepEqual((await go(lost)).slice(0, 2), ['network', 7], 'not for ever');
   assert.deepEqual((await go(() => new Error('no map'))).slice(0, 2), ['no map', 1]);
+});
+
+// ---------- the sign-in form
+test('L181: the answer about the server doesn\'t push the buttons away from under the mouse', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { OnlineLogin } = loadGameModules().modules['app/ui/online-login.js'], info = { protocol: 1, name: 'My <World>', players: 2, maxPlayers: 50, motd: 'Hello', passwordRequired: true };
+  const where = {}, err = { textContent: '', classList: { toggle() {} }, scrollIntoView() {} }, input = {}, join = { hidden: true, querySelector: () => input }, all = { '.where': where, '.err': err, '[data-join]': join };
+  let answer = () => { throw new Error('no line'); };
+  const f = Object.assign(Object.create(OnlineLogin.prototype), { info: null, busy: false, box: { querySelector: (q) => all[q] || null }, net: { addr: { name: 'here' }, api: async () => answer() } });
+  assert.match(f._where(), /<b>here<\/b><span style="flex-basis:100%">&nbsp;<\/span>/, 'the second line has its place from the start'); assert.match(f._join(), /data-join hidden>/);
+  await f._info(); assert.equal(err.textContent, 'no line');
+  err.textContent = 'That name is taken.'; answer = () => info; t.mock.timers.tick(3000); await new Promise((r) => setImmediate(r));
+  assert.equal(err.textContent, 'That name is taken.', 'what came of the button stays'); assert.match(where.innerHTML, /My &lt;World&gt;.*2 of 50 online.*Hello/); assert.equal(join.hidden, false); assert.equal(input.required, true);
+  assert.equal(f._where(), `<p class="who where">${where.innerHTML}</p>`, 'the next form shows it at once'); assert.doesNotMatch(f._join(), /hidden/); assert.match(f._join(), / required>/);
+  answer = () => { throw new Error('no line'); }; await f._info(); answer = () => info; t.mock.timers.tick(3000); await new Promise((r) => setImmediate(r)); assert.equal(err.textContent, '', 'its own words go once the line is back');
 });

@@ -1,10 +1,11 @@
 // The floors of Marigold House. Each stage is the same place, remembered worse.
-import { whiteRoom } from './white.js';
+import { whiteRoom, extra } from './white.js';
 import { THREE, CS, H, DADO, Batch, Plan, dreamMat, rbox, limb, U } from './world.js';
 import * as T from './textures.js';
 import * as P from './props.js';
 import * as Q from './props2.js';
 import { LOOKS, furnish, light } from './dream.js';
+import { vestFurniture } from './vest.js';
 const { AT, rnd } = T;
 
 export const LOOK = [
@@ -26,11 +27,11 @@ export function materials(style, L) {
     wall: [{ map: wp.map, bumpMap: wp.bump, bumpScale: 1 + D * 3, roughness: .8 - D * .2 }, { wall: true, vein: true, eyes: !['care', 'med', 'dark'].includes(style) }], wains: [{ map: wn.map, bumpMap: wn.bump, bumpScale: 1 + D * 2, roughness: .5 }, { wall: true, vein: true }],
     floor: [{ map: fl.map, bumpMap: fl.bump, bumpScale: 1 + D * 2, roughness: style === 'maze' ? 1 : .38 }, { floor: true, vein: true }], ceil: [{ map: ce.map, bumpMap: ce.bump, bumpScale: 1.5, roughness: 1 }, { vein: true }],
     wood: [{ map: wd.map, roughness: .45 }], cloth: [{ map: cl.map, bumpMap: cl.bump, bumpScale: 1.2, roughness: 1 }], cloth2: [{ map: cl.map, roughness: 1, side: d }], paint: [{ map: pa.map, roughness: .5 }], paint2: [{ roughness: .9, side: d }],
-    metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }],
-    blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
+    metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }], art: [{ map: P.artMap, roughness: .5, side: d }],
+    blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], glowp: [{ roughness: 1, side: d, emissive: 0xffd9a0, emissiveIntensity: .55 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
   };
   if (L.rot) for (const k in defs) if (!['out', 'out2', 'glass', 'blob', 'gore', 'panel'].includes(k)) defs[k][1] = { ...defs[k][1], rot: true };
-  const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
+  const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] ||= extra(k) || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
   mats.dispose = () => { for (const k in defs) for (const q of ['map', 'bumpMap', 'alphaMap']) defs[k][0][q]?.dispose(); }; return mats;
 }
 
@@ -46,6 +47,15 @@ export function leaf(b, num, col, hinge = 0) { // centred at x=hinge offset, clo
   for (const s of [-1, 1]) { for (const [y, h] of [[.52, .7], [1.5, .9]]) b.add('wood', rbox(.7, h, .016, .008), [0, y, s * .027], undefined, 1, new THREE.Color(col).multiplyScalar(.86).getHex()); b.add('metal', limb([.4, 1.02, s * .06], [.29, 1.02, s * .065], .012, .012), undefined, undefined, 1, 0xb59b63); b.add('metal', limb([.4, 1.02, s * .02], [.4, 1.02, s * .06], .02, .014), undefined, undefined, 1, 0xb59b63); if (num >= 0) b.add('pic', P.pic(P.quad(.17, .17), AT.num + num), [0, 1.42, s * .04], [0, s < 0 ? Math.PI : 0, 0]); }
   b.pop();
 }
+// Hallway E: one of a pair of steel ward doors, with a slot of glass, a kick band and a lever. in: which side they meet on
+export function wardLeaf(b, inn, hinge = 0, k = 1) {
+  const c = h => new THREE.Color(h).multiplyScalar(k).getHex(), P0 = (g, p, h, r) => b.add('paint', g, p, r, 1, c(h)); b.push([hinge, 0, 0]);
+  P0(rbox(.955, 2.1, .05, .006), [0, 1.06, 0], 0x8fb4c8); const x = inn * .17, y = 1.50, w = .17, h = .72;
+  for (const s of [-1, 1]) { const f = s * .027; for (const q of [-1, 1]) { P0(rbox(.022, h + .044, .014, .004), [x + q * (w / 2 + .011), y, f], 0x0d0f10); P0(rbox(w + .044, .022, .014, .004), [x, y + q * (h / 2 + .011), f], 0x0d0f10); } P0(new THREE.PlaneGeometry(w, h), [x, y, s * .0262], 0x07090a, [0, s < 0 ? Math.PI : 0, 0]);
+    b.add('metal', rbox(.955, .17, .006, .002), [0, .90, s * .027], undefined, 1, c(0x6b757c)); const hx = inn * .425; b.add('metal', new THREE.CylinderGeometry(.027, .027, .012, 20), [hx, 1.10, s * .031], [Math.PI / 2, 0, 0], 1, c(0xa9adae)); b.add('metal', limb([hx, 1.10, s * .03], [hx, 1.10, s * .072], .011, .010, 10), undefined, undefined, 1, c(0xb9bdbe)); b.add('metal', limb([hx, 1.10, s * .072], [hx - inn * .125, 1.10, s * .072], .010, .010, 10), undefined, undefined, 1, c(0xb9bdbe)); if (inn > 0) { b.add('metal', new THREE.CylinderGeometry(.022, .022, .008, 18), [hx, 1.03, s * .030], [Math.PI / 2, 0, 0], 1, c(0x9a9ea0)); P0(rbox(.006, .018, .004, .001), [hx, 1.028, s * .0355], 0x050505); } }
+  b.pop();
+}
+export const wardFrame = (b, z, d, k = 1) => { const c = h => new THREE.Color(h).multiplyScalar(k).getHex(); for (const s of [-1, 1]) { b.add('paint', rbox(.09, 2.2, d, .008), [s * 1.012, 1.1, z], undefined, 1, c(0x839fa8)); b.add('paint', rbox(.104, .16, d + .014, .008), [s * 1.012, .08, z], undefined, 1, c(0x718b93)); } b.add('paint', rbox(2.114, .09, d, .008), [0, 2.17, z], undefined, 1, c(0x839fa8)); };
 export function architecture(b, plan, style, only) { // only: which cells to build, when it is not all of them
   const DW = .5, DH = 2.14, WY0 = .72, WY1 = 2.36, WW = .52, white = { maze: 0xa8924e, med: 0xc4cdc4, dark: 0x565244 }[style] || 0xefe6d2;
   for (let z = 0; z < plan.D; z++) for (let x = 0; x < plan.W; x++) {
@@ -65,9 +75,11 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
         b.add('paint', rbox(.03, WY1 - WY0, .04, .006), [0, (WY0 + WY1) / 2, -.12], undefined, 1, white); b.add('paint', rbox(WW * 2, .035, .04, .006), [0, 1.78, -.12], undefined, 1, white);
         b.add(id === 'N' ? 'out' : 'out2', P.quad(plan.rails.has(id) ? 2.36 : 1.75, 2.6), [0, 1.62, -.34]); if (!plan.rails.has(id)) { const y0 = WY0 + .075, y1 = 2.47; b.add('wood', limb([-h + .02, y1 + .02, .150], [h - .02, y1 + .02, .150], .013, .013, 12), undefined, undefined, 1, 0x6b4229); for (const sx of [-1, 1]) { b.add('wood', limb([sx * (h - .05), y1 + .02, 0], [sx * (h - .05), y1 + .02, .15], .010, .010, 8), undefined, undefined, 1, 0x6b4229); b.push([sx * .425, (y0 + y1) / 2, .150]); P.curtain(b, .29, y1 - y0, 0xc8803f); b.pop(); for (let i = 0; i < 5; i++) b.add('metal', new THREE.TorusGeometry(.019, .0035, 6, 16), [sx * .425 + (i - 2) * .062, y1 + .018, .150], [0, Math.PI / 2, 0], 1, 0xb59b63); } }
       } else if (s === 6) { wallStrip(b, -h, h, 0, WY0, ou); wallStrip(b, -h, h, WY1, H, ou); for (const y of [WY0, WY1]) b.add('paint', rbox(CS, .06, .2, .01), [0, y, -.07], undefined, 1, white); b.add('paint', rbox(.04, WY1 - WY0, .12, .01), [-h, (WY0 + WY1) / 2, -.07], undefined, 1, white); b.add('glass', P.quad(CS, WY1 - WY0), [0, (WY0 + WY1) / 2, -.07]);
+      } else if (s === 5 && plan.wide?.has(key)) { // half of a double door: plan.wide says on which side of it the wall is
+        const q = plan.wide.get(key) * (ry === 0 || ry < 0 ? 1 : -1), e = .40; wallStrip(b, q > 0 ? e : -h, q > 0 ? h : -e, 0, H, ou); wallStrip(b, q > 0 ? -h : -e, q > 0 ? e : h, DH, H, ou); if (q > 0) { b.push([-h, 0, 0]); wardFrame(b, -.055, .19, style === 'dark' ? .6 : 1); b.pop(); }
       } else if (s === 3 || s === 5) {
         wallStrip(b, -h, -DW, 0, H, ou); wallStrip(b, DW, h, 0, H, ou); wallStrip(b, -DW, DW, DH, H, ou); for (const sx of [-1, 1]) b.add('wood', rbox(.08, DH + .04, .19, .01), [sx * (DW + .005), DH / 2, -.055], undefined, 1, 0x86583a); b.add('wood', rbox(DW * 2 + .09, .08, .19, .01), [0, DH + .02, -.055], undefined, 1, 0x86583a);
-        if (s === 3) { b.push([0, 0, -.045]); leaf(b, lab ?? -1, doorCol[(ex + ez) % 3]); b.pop(); }
+        if (s === 3) { b.push([0, 0, -.045]); leaf(b, lab ?? -1, plan.doorTint?.get(key) ?? doorCol[(ex + ez) % 3]); b.pop(); }
       } else if (s === 4) { gridPlane(b, 'wall', -h, h, 2.34, H, ou, 2.4, 2.4); b.add('wood', rbox(CS, .05, .17, .01), [0, 2.34, -.07], undefined, 1, 0x86583a); }
       if (s === 1 || s === 2) b.add('wood', new THREE.BoxGeometry(CS, .13, .02, 4, 1, 1), [0, .065, .01], undefined, 1, 0x7a4f33); if (s === 1) b.add('wood', new THREE.BoxGeometry(CS, .035, .025, 4, 1, 1), [0, DADO, .012], undefined, 1, 0x86583a);
       b.pop();
@@ -83,7 +95,7 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
 
 // ---------- stage assembly ----------
 export function buildStage(n, renderer) {
-  const arrive = n === 32, first = n === 30 || arrive; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
+  const arrive = n === 32, first = n === 30 || arrive; const small = n === 23, again = n === 33; if (small) n = 1; if (again) n = 2; if (first) n = 0; // the first walk is the first afternoon, before anything is wrong with it
   const L = LOOK[n], group = new THREE.Group(), S = { n, first, arrive, L, group, words: [], items: [], residents: [], doors: [], update: [], beams: [] }; T.srand(100 + n);
   const maze = n === 3, style = maze ? 'maze' : L.style || 'home', mats = materials(style, L), b = new Batch(); S.mats = mats;
   const word = (x, y, z, text, at, r = 1.8, o = {}) => S.words.push({ p: [x, y, z], text, at: at || [x, z], r, ...o });
@@ -107,49 +119,56 @@ export function buildStage(n, renderer) {
     [[1.72, 1.56, 7, .44], [2.42, 1.70, 8, .62], [3.14, 1.58, n === 0 || n === 15 || n === 5 ? 6 : 5, .46]].forEach(([z, y, i, w]) => { b.push([.075, y, z], [0, Math.PI / 2, 0]); P.photo(b, i, w); b.pop(); });
     b.push([5.925, 2.38, 3.2], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     const rug = [0xb5564a, 0xe9dcc0, 0xc98a4b, 0x7d9a86, 0xe9dcc0, 0xb5564a, 0x5f7382]; for (let i = 0; i < 7; i++) b.add('cloth', new THREE.TorusGeometry(.09 + i * .13, .075, 5, 44), [3.35, .004, 2.7], [Math.PI / 2, 0, 0], [1, 1, .22], rug[i]);
-    b.push([.42, 0, .5]); P.plant(b); b.pop(); box(.42, .5, .3, .3);
+    b.push([5.57, 0, .42]); P.plant(b); b.pop(); box(5.57, .42, .3, .3); if (!small) box(.545, .905, 1.03, 1.55); /* Nana's dollhouse stands in that corner: js/dollhouse.js */
     b.push([2.9, 0, 5.5], [0, 3.0, 0]); P.walker(b); b.pop();
   };
   const door = (o, x, z, num, opt = {}) => {
-    const s = opt.flip ? -1 : 1, g = P.dyn(mats, bb => leaf(bb, num, opt.col ?? doorCol[(x + z) % 3], .48)), d = { o, x, z, open: 0, want: 0, g, s, ...opt };
-    const hx = o === 'v' ? x * CS : (x + .5) * CS - .48 * s, hz = o === 'v' ? (z + .5) * CS + .48 * s : z * CS; g.position.set(hx, 0, hz); d.ry = (o === 'v' ? Math.PI / 2 : 0) + (s < 0 ? Math.PI : 0); g.rotation.y = d.ry; group.add(g); d.cx = o === 'v' ? x * CS : (x + .5) * CS; d.cz = o === 'v' ? (z + .5) * CS : z * CS;
+    const s = opt.flip ? -1 : 1, g = P.dyn(mats, bb => opt.ward ? wardLeaf(bb, 1, .48, opt.ward) : leaf(bb, num, opt.col ?? doorCol[(x + z) % 3], .48)), d = { o, x, z, open: 0, want: 0, g, s, ...opt };
+    const hx = o === 'v' ? x * CS : (x + .5) * CS - .48 * s, hz = o === 'v' ? (z + .5) * CS + .48 * s : z * CS; g.position.set(hx + (o === 'h' ? opt.shift || 0 : 0), 0, hz + (o === 'v' ? opt.shift || 0 : 0)); d.ry = (o === 'v' ? Math.PI / 2 : 0) + (s < 0 ? Math.PI : 0); g.rotation.y = d.ry; group.add(g); d.cx = o === 'v' ? x * CS : (x + .5) * CS; d.cz = o === 'v' ? (z + .5) * CS : z * CS;
     plan.sample(d.cx + (o === 'v' ? .3 : 0), 1.2, d.cz + (o === 'h' ? -.3 : 0), g.userData.u); plan.doors.push(d); S.doors.push(d); return d;
   };
+  // two leaves that meet in the middle of cells c and c + 1. The first follows the second when they are one door
+  const pair = (o, x, z, k = 1, opt = {}) => { const v = o === 'v', A = door(o, x, z, -1, { ward: k, flip: v, shift: .12, ...opt }), B = door(o, v ? x : x + 1, v ? z + 1 : z, -1, { ward: k, flip: !v, shift: -.12, ...opt }); return [A, B]; }; S.pair = pair;
   const plates = (list) => { for (const [x, y, z, ry, i] of list) b.add('pic', P.plate(i, .13), [x, y, z], [0, ry, (rnd() - .5) * .3]); };
 
   // ---------- the house (stages 0, 1, 2, 5) ----------
   if (n <= 2 || n === 5) {
-    plan = new Plan(23, 18); plan.rect('N', 0, 0, 5, 5).rect('C', 5, 2, 18, 2).rect('C', 21, 4, 2, 14).rect('D', 11, 4, 8, 7).rect('B', 16, 12, 5, 4).rect('R', 6, 4, 4, 5); plan.rails.add('C');
+    const vest = !arrive, hallE = n <= 2, past = first && !arrive; plan = new Plan(vest ? 28 : 23, past ? 42 : 18); plan.rect('N', 0, 0, 5, 5).rect('C', 5, 2, 18, 2).rect('C', 21, 4, 2, 14).rect('D', 11, 4, 8, 7).rect('B', 16, 12, 5, 4).rect('R', 6, 4, 4, 5); plan.rails.add('C');
     for (const x of [1, 2, 3]) plan.set('h', x, 0, 2); for (const x of [7, 9, 11, 13, 15, 17, 19]) plan.set('h', x, 2, 2); for (const x of [12, 14, 16]) plan.set('h', x, 11, 2);
     plan.set('v', 5, 3, 5); for (const x of [13, 14, 15]) plan.set('h', x, 4, 4); plan.set('v', 21, 13, 5); plan.set('h', 21, 18, 5).set('h', 22, 18, 5);
-    if (first) plan.set('v', 23, 2, 5).set('v', 23, 3, 5); // Hallway E
-    const wrong = n === 2; plan.set('h', 7, 4, n === 2 ? 5 : 3, 4).set('h', 10, 4, 3, wrong ? 9 : 5).set('h', 19, 4, 3, wrong ? 9 : 6); plan.set('v', 23, 5, 3, wrong ? 9 : 7).set('v', 23, 8, 3, n === 1 ? 6 : 8).set('v', 23, 11, 3, wrong ? 9 : 1).set('v', 23, 15, 3, wrong ? 9 : 2).set('v', 21, 6, 3, wrong ? 9 : 3).set('v', 21, 9, 3, wrong ? 9 : 4);
-    if (n <= 1) { plan.rect('Q', 19, 8, 2, 4); plan.set('v', 21, 9, 5); plan.lamp(20, 9.5, 0, 1.15); } // room 4: 22.8..25.2, 9.6..14.4
-    if (first) { plan.rect('W', 19, 4, 2, 4).set('v', 21, 6, 5).lamp(20, 5.1, 0, 1.5).lamp(20, 6.9, 0, 1.5); } // her white room: js/white.js
+    if (hallE) { plan.set('v', 23, 2, 5).set('v', 23, 3, 5); plan.wide = new Map([['v23,2', -1], ['v23,3', 1]]); } // Hallway E
+    (plan.wide ||= new Map()).set('h21,18', -1).set('h22,18', 1); // and the far end of the long hall has the same steel doors
+    const doll = first || n === 2, wrong = n === 2; plan.set('h', 7, 4, n === 2 ? 5 : 3, 4).set('h', 10, 4, 3, wrong ? 9 : 5).set('h', 19, 4, 3, wrong ? 9 : 6); plan.set('v', 23, 5, 3, wrong ? 9 : 7).set('v', 23, 8, 3, n === 1 ? 6 : 8).set('v', 23, 11, 3, wrong ? 9 : 1).set('v', 23, 15, 3, wrong ? 9 : 2).set('v', 21, 6, 3, wrong ? 9 : 4).set('v', 21, 9, 3, wrong ? 9 : -1);
+    if (n <= 1) { plan.rect('Q', 19, 5, 2, 3).set('v', 21, 6, 5).set('v', 21, 9, 5).lamp(20, 6.0, 0, 1.15); } // room 4: 22.8..25.2, 6..9.6. The white door further down is the lady with the dolls
+    if (doll) { plan.rect('W', 17, 8, 4, 4).set('v', 21, 9, 5); plan.set('h', 16, 11, 1); if (first) plan.lamp(17.7, 5.4, 0, .8, 1.0, false).lamp(18.2, 9.8, 0, 1.9).lamp(20, 9.8, 0, 1.9).lamp(20.80 / CS, 13.9 / CS, 0, .40, 1.0, false).lamp(24.92 / CS, 13.24 / CS, 0, .40, 1.25, false); } // her white room: js/white.js. At night nothing in it is lit
     if (n === 2) { plan.rect('V', 19, 5, 2, 3); plan.set('v', 21, 6, 5); plan.lamp(20, 6.5, 0, .75); } // the room that drips: 22.8..25.2, 6..9.6
     const f = n === 2 ? [2, 0, 2, 1, 3, 2, 0, 2, 3, 1] : [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], dim = n === 0 || n === 5 ? .5 : 1; [7, 10, 13, 16, 19].forEach((x, i) => plan.lamp(x, 3, f[i], dim)); [3, 6, 9, 12, 15, 17].forEach((z, i) => plan.lamp(22, z, f[4 + i] ?? 1, dim * (n === 2 && i > 3 ? 1.2 : 1)));
-    [[13, 6], [17, 6], [13, 9], [17, 9]].forEach(([x, z], i) => plan.lamp(x, z, n === 2 ? [3, 2, 0, 3][i] : 0, dim * (n === 2 ? .8 : 1))); plan.lamp(18.5, 14, n === 2 ? 2 : 1, 1.7).lamp(8, 6.5, 0, 1); plan.lamp(2.48 / CS, 5.6 / CS, 0, n === 0 || n === 5 ? .25 : .42, 1.0, false);
-    plan.finish();
-    if (first) whiteRoom(b, plan, P);
-    nanaRoom({ lump: [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
+    [[13, 6], [17, 6], [13, 9], [doll ? 15.6 : 17, 9]].forEach(([x, z], i) => plan.lamp(x, z, n === 2 ? [3, 2, 0, 3][i] : 0, dim * (n === 2 ? .8 : 1))); plan.lamp(18.5, 14, n === 2 ? 2 : 1, 1.7).lamp(8, 6.5, 0, 1); plan.lamp(2.48 / CS, 5.6 / CS, 0, n === 0 || n === 5 ? .25 : .42, 1.0, false);
+    if (past) { plan.rect('X', 21, 18, 2, 24).set('h', 21, 42, 5).set('h', 22, 42, 5); plan.wide.set('h21,42', -1).set('h22,42', 1); for (const [x, z] of [[21, 21], [23, 23], [21, 26], [23, 29], [21, 31], [23, 34], [21, 36], [23, 39]]) plan.set('v', x, z, 3); for (const z of [20, 24, 28, 32, 36]) plan.lamp(22, z, 2, .95); plan.lamp(22, 40.6, 3, 1.0); } // the hallway past the double doors: js/exit.js
+    if (vest) { plan.rect('J', 23, 10, 4, 4).set('v', 23, 11, 5); plan.lamp(25, 12.2, n === 2 ? 3 : 0, n === 2 ? .8 : 1.75).lamp(30.95 / CS, 16.3 / CS, n === 2 ? 3 : 0, n === 2 ? 0.02 : .45, 1.1, false); } // the man in the vest: js/vest.js
+    plan.finish(); if (vest) vestFurniture(b, box, n);
+    if (doll) whiteRoom(b, plan, P, n === 2);
+    nanaRoom({ lump: again ? 0 : [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
     // corridor
     b.push([6.075, 1.55, 2.9], [0, Math.PI / 2, 0]); b.pop(); const sw = 4.73;
     [[14.25, 2, 1.0], [20.75, 4, .74], [21.75, 1, .44]].forEach(([x, i, w]) => { b.push([x, 1.62, sw], [0, Math.PI, 0]); P.photo(b, i, w); b.pop(); });
+    // the author's paintings: roses at the corner, the big pot and the tiles down the long side, shapes either side of the telly. At night they have slipped
+    [[25.15, 2.475, 0, 1, .92, .05], [25.275, 9.6, Math.PI / 2, 2, 1.0, -.07], [25.275, 18.9, Math.PI / 2, 3, .58, .10], [13.275, 7.35, Math.PI / 2, 4, .84, -.05], [13.275, 11.75, Math.PI / 2, 5, .80, .08], [27.525, 8.4, -Math.PI / 2, 6, .66, -.06], [27.525, 12.0, -Math.PI / 2, 7, 1.02, .05]].forEach(([x, z, r, i, w, a]) => { b.push([x, 1.64, z], [0, r, n === 2 ? a : 0]); P.painting(b, i, w); b.pop(); });
     b.push([6.65, 1.45, sw], [0, Math.PI, 0]); b.add('wood', rbox(.86, .66, .03, .01), [0, 0, .015], undefined, 1, 0x86583a); b.add('pic', P.pic(P.quad(.78, .58), AT.notice), [0, 0, .035]); b.pop();
     const pf = n === 2 ? [3, 1, 3, 4, 1, 3, 1] : [1, 2, 3, 4, 2, 1, 4]; [[10.0, 1.42], [10.45, 1.3], [10.9, 1.45], [11.35, 1.33], [11.8, 1.44]].forEach(([x, y], i) => plates([[x, y, sw - .01, Math.PI, pf[i]]]));
     if (n !== 2) { P.chain(b, [6.2, 2.55, 3.6], [12, 2.55, 3.6]); P.chain(b, [12, 2.55, 3.6], [18, 2.55, 3.6]); }
     b.push([23.2, 0, 2.75]); P.plant(b); b.pop(); box(23.2, 2.75, .3, .3); if (n !== 2) { b.push([19.6, 0, 4.35], [0, 1.5, 0]); P.trolley(b); b.pop(); box(19.6, 4.35, .74, .5); } else { b.push([17.3, 0, 3.0], [0, .6, 0]); P.trolley(b); b.pop(); box(17.3, 3.0, .7, .6); b.push([26.9, .29, 12.6], [0, .4, 1.5]); P.wheelchair(b); b.pop(); box(26.9, 12.6, .7, .6); }
-    b.push([26.4, 2.52, 21.5], [0, Math.PI, 0]); b.add('paint', rbox(.5, .24, .05, .01), [0, 0, .03], undefined, 1, 0x1e7a48); b.add('pic', P.pic(P.quad(.44, .19), AT.exit), [0, 0, .06], undefined, 1, 0xffffff, n === 2 ? -1 : -1); b.pop();
     b.push([27.52, 2.3, 8.3], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     // day room: 13.2..22.8, 4.8..13.2
     b.push([13.62, 0, 9.2], [0, Math.PI / 2, 0]); P.telly(b); b.pop(); box(13.6, 9.2, .5, .8); b.push([13.55, 0, 10.55]); P.table(b, .5, .5, .58); b.pop(); box(13.55, 10.55, .5, .5);
-    for (const [x, z] of [[21.4, 7.2], [21.4, 10.8]]) { P.shadowBlob(b, x, z, 1.8, 1.8); b.add('wood', new THREE.CylinderGeometry(.62, .62, .03, 30), [x, .66, z], undefined, 1, 0x8a5a38); b.add('cloth', new THREE.CylinderGeometry(.64, .7, .2, 30, 3, true), [x, .59, z], undefined, 1, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.add('cloth', new THREE.CircleGeometry(.64, 30), [x, .69, z], [-Math.PI / 2, 0, 0], 1, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.add('wood', limb([x, 0, z], [x, .6, z], .16, .05), undefined, undefined, 1, 0x6f4529); box(x, z, 1.1, 1.1); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .3; b.add('paint', new THREE.CylinderGeometry(.12, .08, .014, 20), [x + Math.cos(a) * .42, .7, z + Math.sin(a) * .42], undefined, 1, 0xf5f0e4); b.add('paint', new THREE.CylinderGeometry(.036, .026, .07, 14), [x + Math.cos(a + .5) * .3, .73, z + Math.sin(a + .5) * .3], undefined, 1, 0xd6b49a); } }
-    if (n !== 2) { P.chain(b, [13.4, 2.6, 6], [22.6, 2.6, 6], .5); P.chain(b, [13.4, 2.6, 11], [22.6, 2.6, 11], .5); } b.push([22.3, 0, 12.7]); P.plant(b); b.pop();
+    for (const [x, z] of first ? [[19.1, 11.45]] : doll ? [[21.4, 7.2]] : [[21.4, 7.2], [21.4, 10.8]]) { P.shadowBlob(b, x, z, 1.8, 1.8); b.add('wood', new THREE.CylinderGeometry(.62, .62, .03, 30), [x, .66, z], undefined, 1, 0x8a5a38); b.add('cloth', new THREE.CylinderGeometry(.64, .7, .2, 30, 3, true), [x, .59, z], undefined, 1, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.add('cloth', new THREE.CircleGeometry(.64, 30), [x, .69, z], [-Math.PI / 2, 0, 0], 1, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.add('wood', limb([x, 0, z], [x, .6, z], .16, .05), undefined, undefined, 1, 0x6f4529); box(x, z, 1.1, 1.1); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .3; b.add('paint', new THREE.CylinderGeometry(.12, .08, .014, 20), [x + Math.cos(a) * .42, .7, z + Math.sin(a) * .42], undefined, 1, 0xf5f0e4); b.add('paint', new THREE.CylinderGeometry(.036, .026, .07, 14), [x + Math.cos(a + .5) * .3, .73, z + Math.sin(a + .5) * .3], undefined, 1, 0xd6b49a); } }
+    if (n !== 2) { P.chain(b, [13.4, 2.6, 6], [22.6, 2.6, 6], .5); P.chain(b, [13.4, 2.6, 11], [doll ? 20.2 : 22.6, 2.6, 11], .5); } b.push([doll ? 19.95 : 22.3, 0, 12.7]); P.plant(b); b.pop();
     const tv = Math.atan2(-1, 0); // facing the television (-x)
-    if (n === 0) { [[16.6, 8.0], [17.3, 9.1], [16.6, 10.3], [18.6, 8.5], [18.6, 10.0]].forEach(([x, z], i) => sit(x, z, tv + (z - 9.2) * .16, { i })); sit(16.3, 2.98, Math.PI, { i: 5 }); }
+    if (n === 0) { [[16.6, 8.0], [17.3, 9.1], [16.6, 10.3], [18.6, 8.5], first ? [18.9, 6.9] : [18.6, 10.0]].forEach(([x, z], i) => sit(x, z, tv + (z - 9.2) * .16, { i })); sit(16.3, 2.98, Math.PI, { i: 5 }); }
+    if (small) { b.push([25.72, 0, 9.0], [0, 1.4, 0]); P.wheelchair(b); b.pop(); box(25.72, 9.0, .7, .7); b.push([27.1, 0, 12.0], [0, 1.57, 0]); P.trolley(b); b.pop(); box(27.1, 12.0, .5, .74); b.push([25.75, 0, 14.6], [0, 1.9, 0]); P.wheelchair(b); b.pop(); box(25.75, 14.6, .7, .7); b.push([10.4, 0, 4.3], [0, 2.9, 0]); P.wheelchair(b); b.pop(); box(10.4, 4.3, .7, .7); }
     if (n === 1) { sit(14.4, 12.75, 0, { i: 0 }); sit(16.8, 12.75, 0, { i: 1 }); sit(19.2, 12.75, 0, { i: 2 }); sit(22.35, 8.9, Math.PI / 2, { i: 3 }); sit(15.7, 5.35, Math.PI, { i: 4 }); sit(16.3, 2.98, Math.PI, { i: 5 }); sit(22.4, 2.98, Math.PI, { i: 7 }); }
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
-    if (n <= 1) { b.push([23.35, 0, 10.2], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 10.2, .7, .7); b.push([23.3, 0, 13.7], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 13.7, .74, .5); }
+    if (n <= 1 && !first) { b.push([23.35, 0, 6.6], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 6.6, .7, .7); b.push([23.3, 0, 9.15], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 9.15, .74, .5); }
     // washroom: 19.2..25.2, 14.4..19.2
     for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); b.add('metal', rbox(.42, .56, .02, .008), [0, 0, 0], undefined, 1, n ? 0x4f5652 : 0xaebfc4); b.pop(); } b.push([20.0, 0, 17.6]); P.bath(b); b.pop(); box(20.0, 17.6, .75, 1.6); b.push([20.75, 1.35, 17.6], [0, Math.PI / 2, 0]); P.curtain(b, 1.7, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
     b.push([24.6, 0, 18.5], [0, 2.4, 0]); P.wheelchair(b); b.pop(); box(24.6, 18.5, .7, .7);
@@ -190,7 +209,7 @@ export function buildStage(n, renderer) {
 
   // ---------- light through the windows ----------
   if (L.sun) {
-    const [c, i, d] = L.sun, dir = new THREE.Vector3(...d).normalize(), s = new THREE.DirectionalLight(c, i), C = new THREE.Vector3(14, 0, 8); s.position.copy(C).addScaledVector(dir, -30); s.target.position.copy(C); s.castShadow = true; s.shadow.mapSize.set(4096, 4096); const q = s.shadow.camera; q.left = -17; q.right = 17; q.top = 14; q.bottom = -14; q.near = 5; q.far = 60; s.shadow.bias = -.0006; s.shadow.normalBias = .02; s.shadow.radius = 3; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; group.add(s, s.target); S.sun = s;
+    const [c, i, d] = L.sun, dir = new THREE.Vector3(...d).normalize(), s = new THREE.DirectionalLight(c, i), C = new THREE.Vector3(14, 0, 8); s.position.copy(C).addScaledVector(dir, -30); s.target.position.copy(C); s.castShadow = true; s.shadow.mapSize.set(4096, 4096); const q = s.shadow.camera; q.left = -22; q.right = 17; q.top = first && !arrive ? 40 : 14; q.bottom = -14; q.near = 5; q.far = first && !arrive ? 90 : 60; s.shadow.bias = -.0006; s.shadow.normalBias = .02; s.shadow.radius = 3; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; group.add(s, s.target); S.sun = s;
     const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c) }, uT: U.uT }, vertexShader: 'varying vec2 v; varying float d; void main(){v=uv; vec4 m=modelViewMatrix*vec4(position,1.); d=-m.z; gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform vec3 c; uniform float uT; varying vec2 v; varying float d; void main(){float a=smoothstep(0.,.18,v.x)*smoothstep(1.,.82,v.x)*pow(max(1.-v.y,0.),1.3)*(.75+.25*sin(v.x*19.+uT*.13)); gl_FragColor=vec4(c*a*.11*smoothstep(.3,1.6,d),1.);}' });
     const pos = [], uv = []; for (const w of plan.wins) if (w.nz > 0) for (let k = 0; k < 5; k++) { const y = 1.0 + k * .33, t = Math.min((y) / -dir.y, 4.2), a = [w.x - .5, y, w.z], e = [w.x + .5, y, w.z], f = v => [v[0] + dir.x * t, v[1] + dir.y * t, v[2] + dir.z * t], A = f(a), E = f(e); pos.push(...a, ...e, ...A, ...e, ...E, ...A); uv.push(0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const m = new THREE.Mesh(g, bm); m.frustumCulled = false; m.renderOrder = 5; group.add(m);
@@ -209,13 +228,14 @@ export function buildStage(n, renderer) {
   S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .04], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.05], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
   S.place = k => { const [p, r] = S.lay[k]; return thing(S.make[k], [S.bed.x + p[0], p[1], S.bed.pz + p[2]], r, k === 'hair' ? 1.25 : k === 'glasses' ? 1.4 : 1.15); };
   if (n <= 2 || n === 5) S.roomDoor = door('v', 5, 3, 9, { flip: true });
-  if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); S.exitL = door('h', 21, 18, -1); S.exitR = door('h', 22, 18, -1, { flip: true }); if (first) { S.eL = door('v', 23, 2, -1, { col: 0x5c4c44 }); S.eR = door('v', 23, 3, -1, { col: 0x5c4c44, flip: true }); } }
-  if (n <= 1) S.four = door('v', 21, 9, 4, { flip: true });
-  if (first) S.whiteDoor = door('v', 21, 6, -1, { col: 0xe9ecee, turn: -1 });
+  if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); [S.exitL, S.exitR] = pair('h', 21, 18, n === 2 ? .55 : .60); [S.eL, S.eR] = pair('v', 23, 2); for (const d of [S.eL, S.eR]) { d.locked = true; d.msg = 'It\'s locked.'; } if (first && !arrive) { [S.outL, S.outR] = pair('h', 21, 42); S.outR.slave = true; S.outL.cx = 26.4; } }
+  if (n <= 1) { S.four = door('v', 21, 6, 4, { flip: true }); S.whiteDoor = door('v', 21, 9, -1, { col: 0xe9ecee, turn: -1 }); S.whiteDoor.locked = true; S.whiteDoor.msg = 'It\'s locked.'; }
+  if (n === 2) S.whiteDoor = door('v', 21, 9, -1, { col: 0xe9ecee, turn: -1 });
+  if (n <= 2 && !arrive || n === 5) { S.vestDoor = door('v', 23, 11, n === 2 ? 9 : 1); S.vestDoor.g.traverse(o => { o.receiveShadow = true; }); if (n === 5) { S.vestDoor.locked = true; } }
   if (n === 2) S.wetDoor = door('v', 21, 6, 9, { flip: true });
   if (n === 2) { S.hairDoor = door('h', 7, 4, 4); }
   S.door = door; S.dyn = fill => P.dyn(mats, fill); S.doorsFn?.(door);
-  if (n === 2 || maze || L.nurse) { S.nurse = P.nurse(mats); group.add(S.nurse); }
+  if (n === 2 || maze || L.nurse || n === 31 || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first || again || n === 31) S.nurse.visible = false; }
   if (n === 4 || n === 5) { S.nana = P.nana(mats, { knit: n === 5 }); S.nana.visible = n === 5; if (n === 5) { S.nana.position.set(S.chair.x, 0, S.chair.z); S.nana.rotation.y = Math.PI; } else S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
   S.start ||= n === 5 ? [2.35, 4.4] : n === 4 ? [3.0, 1.0] : [4.25, 1.8]; S.look ||= n === 0 ? [1.5, .6, 4.6] : n === 5 ? [3.5, 1.05, 1.2] : n === 4 ? [2.2, .9, 24] : maze ? [6, 1.1, 2.4] : [1.5, .7, 5.2];
   S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;

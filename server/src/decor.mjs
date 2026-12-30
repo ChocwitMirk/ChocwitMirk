@@ -15,19 +15,20 @@
 //   loot chests   a wooden or iron-bound loot chest of yours opens your chest storage (inventory.mjs asks ctx.homeChest).
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
-import { missionsDone } from './quests.mjs';
+import { kitnoOf } from './quests.mjs';
 
 // ---------- the catalogue (main.js decorDefs)
 
-const TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it]
+const TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it: its number, or its id (app/game/kitno.js)]
   ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
   ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
-  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
+  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 'demon'],
+  ['tarantula', 'Tarantula', 'Tarantula trophy', 'tarantula'], ['wyrm', 'Wyrm', 'Wyrm trophy', 'wyrm'], ['dragon', 'Dragon', 'Dragon trophy', 'dragon'],
 ];
-// ok(u): u = { missions, hq (L.homeQuest), bag, furnace (one of their classes is level 20) }
+// ok(u): u = { mission(number or id), hq (L.homeQuest), bag, furnace (one of their classes is level 20) }
 const hq = (u) => u.hq || {}, home = (u) => (hq(u).step || 0) >= 6, cave = (u) => !!hq(u).cave;
 export const DECOR = [];
-for (const [id, , name, mi] of TROPHIES) DECOR.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, ok: (u) => u.missions >= mi });
+for (const [id, , name, mi] of TROPHIES) DECOR.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, ok: (u) => u.mission(mi) });
 DECOR.push({ id: 't_giantspider', cat: 'Trophies', name: 'Giant spider trophy (gold)', wall: true, h: 1.2, cost: { wood: 10 }, ok: (u) => !!hq(u).boss });
 DECOR.push({ id: 'a_isle', cat: 'Wall art', name: "Painting: Settler's Isle", wall: true, h: 0.9, cost: { wood: 5, fiber: 5 }, ok: (u) => (hq(u).step || 0) >= 5 });
 DECOR.push({ id: 'a_chart', cat: 'Wall art', name: 'Framed sea chart', wall: true, h: 0.8, cost: { wood: 5, fiber: 5 }, ok: (u) => !!hq(u).chart });
@@ -55,7 +56,7 @@ const BY_ID = new Map(DECOR.map((D) => [D.id, D]));
 export const decorDef = (id) => BY_ID.get(id) ?? null;
 
 /** what decides this character's unlocks */
-const unlocks = (ctx, session, inv) => ({ missions: missionsDone(ctx, session), hq: inv.L.homeQuest, bag: inv.L.bag, furnace: ctx.game['app/game/farm-tools.js'].furnaceKnown(inv) });
+const unlocks = (ctx, session, inv) => ({ mission: (x) => kitnoOf(ctx, session).has(x), hq: inv.L.homeQuest, bag: inv.L.bag, furnace: ctx.game['app/game/farm-tools.js'].furnaceKnown(inv) });
 
 /** the entry for a decoration this player wants to place, as the game's decorList offers it, or why not.
  *  it: the item for a display stand. A kit in the bag is used first (free); else the materials, once unlocked. */

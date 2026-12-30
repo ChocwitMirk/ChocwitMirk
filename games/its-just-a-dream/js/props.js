@@ -2,6 +2,7 @@
 import { THREE, rbox, limb, Batch, dynUniforms, H } from './world.js';
 import { rnd, AT } from './textures.js';
 import * as PH from '../assets/photos.js';
+import * as AR from '../assets/art.js';
 import * as VW from '../assets/views.js';
 import { body as ladyBody, headOf, lady, ready as ladyReady } from './lady.js';
 const cyl = (r1, r2, h, s = 14) => new THREE.CylinderGeometry(r1, r2, h, s), sph = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), tor = (R, r, a = 8, b = 26, arc = 6.283) => new THREE.TorusGeometry(R, r, a, b, arc);
@@ -139,8 +140,17 @@ export function curtain(b, w, h, col) { const g = new THREE.PlaneGeometry(w, h, 
 export function frame(b, i, w = .3, h = .36) { b.add('wood', rbox(w + .06, h + .06, .03, .008), [0, 0, .015], undefined, 1, 0x5e3b25); b.add('pic', pic(quad(w, h), i), [0, 0, .033]); }
 const wallpic = new THREE.Texture(new Image()); wallpic.colorSpace = THREE.SRGBColorSpace; wallpic.anisotropy = 8; export const photoMap = wallpic; const picReady = new Promise(ok => { wallpic.image.onload = () => { wallpic.needsUpdate = true; ok(); }; wallpic.image.onerror = ok; wallpic.image.src = PH.src; });
 // the author's woods, outside the windows. The same trees by day, at sunset and at night
-export const views = {}; export const photosReady = Promise.all([picReady, ladyReady, ...['day', 'walk', 'dusk', 'night'].map(k => new Promise(ok => { const t = views[k] = new THREE.Texture(new Image()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.image.onload = () => { t.userData.k = t.image.width / t.image.height; t.needsUpdate = true; ok(); }; t.image.onerror = ok; t.image.src = VW[k]; }))]);
+const arts = new THREE.Texture(new Image()); arts.colorSpace = THREE.SRGBColorSpace; arts.anisotropy = 8; export const artMap = arts; const artReady = new Promise(ok => { arts.image.onload = () => { arts.needsUpdate = true; ok(); }; arts.image.onerror = ok; arts.image.src = AR.src; });
+export const views = {}; export const photosReady = Promise.all([picReady, artReady, ladyReady, ...['day', 'walk', 'dusk', 'night'].map(k => new Promise(ok => { const t = views[k] = new THREE.Texture(new Image()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.image.onload = () => { t.userData.k = t.image.width / t.image.height; t.needsUpdate = true; ok(); }; t.image.onerror = ok; t.image.src = VW[k]; }))]);
 // one of the author's pictures, in a real frame: four rails, a gilt slip, the picture set back inside
 export function photo(b, i, w, col = 0x4a2a1a) { const [x, y, W, H, k] = PH.at[i], h = w / k, t = .018 + w * .055, g = quad(w, h), u = g.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, x + W * (.004 + .992 * u.getX(q)), y + H * (.004 + .992 * u.getY(q))); for (const s of [-1, 1]) { b.add('wood', rbox(w + t * 2, t, .034, .008), [0, s * (h / 2 + t / 2), .017], undefined, 1, col); b.add('wood', rbox(t, h, .034, .008), [s * (w / 2 + t / 2), 0, .017], undefined, 1, col); b.add('metal', rbox(w, .006, .008, .002, 1), [0, s * (h / 2 - .003), .024], undefined, 1, 0xb08a42); b.add('metal', rbox(.006, h, .008, .002, 1), [s * (w / 2 - .003), 0, .024], undefined, 1, 0xb08a42); } b.add('photo', g, [0, 0, .016]); }
+// one of the author's paintings, in its own frame. w: how wide it is, frame and all. The frame stands out from the wall and the painting sits back inside it
+export function painting(b, i, w) {
+  const [x, y, W, H, k, u0, v0, u1, v1] = AR.at[i], h = w / k, F = .036, D = .018, side = [0x3a2414, 0x7a5a2c, 0x8d8a84, 0x4a2c18, 0x3c2a1a, 0x7a4f1c, 0x6a441a][i - 1];
+  const part = (a, c, d, e, z) => { const g = quad((d - a) * w, (e - c) * h), u = g.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, x + W * Math.min(.997, Math.max(.003, a + (d - a) * u.getX(q))), y + H * Math.min(.997, Math.max(.003, c + (e - c) * u.getY(q)))); b.add('art', g, [((a + d) / 2 - .5) * w, ((c + e) / 2 - .5) * h, z]); };
+  part(u0, v0, u1, v1, D); part(0, 0, 1, v0, F); part(0, v1, 1, 1, F); part(0, v0, u0, v1, F); part(u1, v0, 1, v1, F);
+  for (const s of [-1, 1]) { b.add('wood', rbox(w, .012, F - .001, .003, 1), [0, s * (h / 2 - .005), F / 2 - .0008], undefined, 1, side); b.add('wood', rbox(.012, h, F - .001, .003, 1), [s * (w / 2 - .005), 0, F / 2 - .0008], undefined, 1, side); }
+  for (const v of [v0, v1]) b.add('wood', rbox((u1 - u0) * w, .003, F - D, .001, 1), [((u0 + u1) / 2 - .5) * w, (v - .5) * h, (F + D) / 2 - .0008], undefined, 1, side); for (const u of [u0, u1]) b.add('wood', rbox(.003, (v1 - v0) * h, F - D, .001, 1), [(u - .5) * w, ((v0 + v1) / 2 - .5) * h, (F + D) / 2 - .0008], undefined, 1, side);
+}
 export function clock(b) { b.add('wood', cyl(.2, .2, .05, 32), [0, 0, .025], [Math.PI / 2, 0, 0], 1, 0x4a3223); const g = new THREE.CircleGeometry(.18, 32); b.add('pic', pic(g, AT.clock), [0, 0, .053]); }
 export function chain(b, a, c, sag = .35) { const cols = [0xc8322a, 0xe8a33a, 0x4f86a8, 0x5d9158, 0xead9b0]; const L = Math.hypot(c[0] - a[0], c[2] - a[2]), n = Math.round(L / .1); for (let i = 0; i <= n; i++) { const t = i / n; b.add('paint2', new THREE.CylinderGeometry(.055, .055, .035, 12, 1, true), [a[0] + (c[0] - a[0]) * t, a[1] - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t], [i % 2 ? 1.57 : 0, i, i % 2 ? 0 : 1.57], 1, cols[i % 5]); } }

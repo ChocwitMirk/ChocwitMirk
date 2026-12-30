@@ -116,15 +116,19 @@ function act(ctx, session, msg) {
   update(ctx);
 }
 
-/** somebody just joined: they and the others read it when their levels are too far apart to share experience */
+/**
+ * Somebody just joined: they and the others read it when their levels are too far apart to share experience, and what does work then (L200): quest kills
+ * count for both (partyQuest), and the higher one can start a new class, which begins at CLASS_START_LEVEL. That is only said where that level would share.
+ */
 function levels(ctx, session, was) {
-  const { P } = states.get(ctx), p = P.mine(idOf(session)), { partyApart } = ctx.game['app/net/party.js'], mine = session.character.level;
+  const { P } = states.get(ctx), p = P.mine(idOf(session)), { partyApart } = ctx.game['app/net/party.js'], { CLASS_START_LEVEL } = ctx.game['app/data/vocations.js'];
   if (was || !p) return;
-  for (const s of p.members.map((id) => ctx.players.get(id))) {
-    if (!s || s === session || !partyApart({ level: mine, x: 0, z: 0 }, { level: s.character.level, x: 0, z: 0 })) continue;
-    const text = (o) => `You and ${o.character.name} don't share experience: your levels are too far apart.`;
-    tell(session, text(s)); tell(s, text(session));
-  }
+  const level = (s) => s.character.level, share = (a, b) => !partyApart({ level: a, x: 0, z: 0 }, { level: b, x: 0, z: 0 });
+  const apart = p.members.map((id) => ctx.players.get(id)).filter((s) => s && s !== session && !share(level(session), level(s)));
+  const no = (o) => `You and ${o.character.name} don't share experience: your levels are too far apart.`;
+  const but = (list) => ' Quest kills still count for everybody close by.'
+    + (list.some((s) => share(CLASS_START_LEVEL, Math.min(level(session), level(s)))) ? ` A new class starts at level ${CLASS_START_LEVEL}: whoever is higher can play one, and you share.` : '');
+  apart.forEach((s, i) => { tell(session, no(s) + (i === apart.length - 1 ? but(apart) : '')); tell(s, no(session) + but([s])); });   // the one who joined reads it once
 }
 
 const COMMANDS = 'Say "/party invite <name>", "/party join", "/party no", "/party leave", "/party remove <name>" or "/party ff on" (or off).';
@@ -159,7 +163,7 @@ function update(ctx) {
 }
 const row = (ctx, s) => {
   const c = s.character, lies = Date.now() < (down.get(s) ?? 0);   // they have their health back at once, but still lie there
-  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: lies ? 0 : Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
+  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: lies ? 0 : Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, y: s.pos.y, z: s.pos.z };
 };
 
 /** somebody died: the rest of the party reads who and by what, as the page says it to the one who died, and sees it in the list */

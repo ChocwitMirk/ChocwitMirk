@@ -35,6 +35,18 @@ test('who fell out of the world comes back at the start, and nobody else does', 
   assert.ok(go('rookgaard', P(home.x + 80, home.y, home.z), home), 'not from up here');
 });
 
+test('back at the start you stand on the ground, on every island (L205)', () => {
+  for (const area of ['rookgaard', 'island', 'lootalulu', 'newisland', 'homestead']) {
+    const w = world.get(area).world, end = outOfWorldY(w, MOVE.respawnY), b = new Controller(w, MOVE); let fell = 0;
+    b.reset(P(5000, end + 1, 5000), 0);   // nothing below
+    for (let i = 0; i < 600; i++) { b.step({ moveX: 0, moveZ: 0, gait: 'run' }, 1 / 60); fell += b.events.splice(0).filter((e) => e.type === 'respawn').length; }
+    const s = world.spawnPoint(area), away = Math.hypot(b.pos.x - s.x, b.pos.z - s.z);
+    assert.deepEqual([area, fell, b.grounded], [area, 1, true]);
+    if (area !== 'rookgaard') assert.ok(away < 3, `${area}: ${away} m from its start`);
+    assert.equal(go(area, P(5000, end + 2, 5000), P(b.pos.x, b.pos.y, b.pos.z)), null, `${area}: the server agrees`);
+  }
+});
+
 test('levitating may cross deep water, but not a wall of runes', () => {
   const from = P(15.08, 0.76, -282.14), to = P(14.94, 0.76, -282.04), lev = { levitate: { until: 5000, ...from } };
   assert.equal(go('island', from, to), 'water');

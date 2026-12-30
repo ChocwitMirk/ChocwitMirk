@@ -13,6 +13,7 @@ import { reward } from '../src/combat.mjs';
 import { place } from '../src/players.mjs';
 import { asClass } from './as-class.mjs';
 import { ISLE, plot, settle } from './settled.mjs';
+import { hold, rob } from './thieves.mjs';
 
 async function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-line-'));
@@ -61,18 +62,15 @@ test('a raid on its way, and the owner\'s line breaks: friends read why it is of
 
 test('the line breaks in a raid: what lay on a killed raider is back in the chest, what a living one carries is gone, nothing is doubled', async (t) => {
   const { ctx, until, join, gone } = await setup(t), a = await join('Edgar'), C = ctx.creatures.get(ISLE);
-  change(ctx, [a.s], () => { const inv = inventoryOf(ctx, a.s); inv.data.chest = [2400, 2376]; inv.changed(); });
   ctx.raids.start(a.s, 'goblin'); ctx.raids.of(a.s).pending.at = 0;
   const live = await until('goblins', () => { const L = ctx.raids.of(a.s).live; return L?.list.length > 1 && !L.placing && L; }), at = ctx.raids.chest(a.s), [one, two] = live.list;
+  hold(live.list);   // (L192: and only now is there something to take)
+  change(ctx, [a.s], () => { const inv = inventoryOf(ctx, a.s); inv.data.chest = [2400, 2376]; inv.changed(); });
   for (const r of live.list.slice(2)) C.remove(r);
-  Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
-  await until('one took something', () => one.carrying);
-  const got = one.carrying.id;
+  const got = rob(one, at).id;
   C.sim.hit(one, 1e6, one.x + 1, one.z, { by: a.s, blockArmor: false }); reward(ctx, a.s, one, {});
   assert.ok(one.loot.some((l) => l.id === got && l.taken), 'it is on the body');
-  Object.assign(two, { x: at.x + 0.6, y: at.y, z: at.z });
-  await until('the other too', () => two.carrying);
-  assert.notEqual(two.carrying.id, got);
+  assert.notEqual(rob(two, at).id, got);
   assert.deepEqual(inventoryOf(ctx, a.s).data.chest, []);
   a.ws.terminate(); await gone(a);
   const b = await join('Edgar', a.id), { report } = await until('the report', () => b.of('raid').find((m) => m.report));
@@ -94,7 +92,7 @@ test('the page forgets a raid it was warned of when the line breaks, and blows n
   const cut = (from, to) => { const i = page.indexOf(from); assert.ok(i > 0, from); return page.slice(i, page.indexOf(to, i) + to.length); };
   const update = cut('  raids.update = () => {\n    if (!raidWarns.size)', '\n  };\n'), forget = cut('    if (raidWarns.size) { raidWarns.clear();', '}');
   let horns = 0, shown;
-  const net = { welcomed: false }, raids = { over: () => false, ctx: { sfx: () => { horns++; } } }, raidWarns = new Map([['', { at: Date.now() - 50 }], ['Bob', { at: Date.now() + 9000 }]]);
+  const net = { welcomed: false }, raids = { noHome: () => false, ctx: { sfx: () => { horns++; } } }, raidWarns = new Map([['', { at: Date.now() - 50 }], ['Bob', { at: Date.now() + 9000 }]]);
   const run = new Function('raids', 'raidWarns', 'raidBanner', 'net', 'areaKey', 'RAID_CONFIG', `${update} return { update: raids.update, forget: () => { ${forget} } };`)(raids, raidWarns, (p) => { shown = p || null; }, net, ISLE, { home: ISLE });
   run.update();
   assert.deepEqual([horns, raidWarns.size, shown === raidWarns.get('Bob')], [0, 2, true]);

@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { createWorld } from '../src/world/index.mjs';
 
+const game = loadGameModules().modules, W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
 const page = fs.readFileSync(GAME_PAGE, 'utf8'), server = fs.readFileSync(new URL('../src/hq.mjs', import.meta.url), 'utf8');
 
 test('the caves with the sea chart lie as Gully and the Quest Log say', async () => {
   const words = page.match(/var HQ_CAVES = '(.*)';/)[1];
   assert.equal(server.match(/const HQ_CAVES = '(.*)';/)[1], words, 'the server says the same');
   assert.equal(words, 'The way in is 215 metres south of the hilltop. The first ladder down is at the north end, the second back at the south end, and the chest is far to the north.');
-  const game = loadGameModules().modules, W = await createWorld({ game, keys: ['newisland'], startArea: 'newisland' });
   const hill = game['app/data/npcs.js'].MAP_PLACES.find(([a, n]) => a === 'newisland' && n === 'Rolling Hills')[2];
   const way = (link) => Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === link).a, chest = page.match(/HQ_CHART = \{ x: (-?\d+), z: (-?\d+)/).slice(1).map(Number);
   const door = way('ni-rolling-caves'), first = way('ni-rolling-1-2'), second = way('ni-rolling-2-3');
@@ -21,9 +21,9 @@ test('the caves with the sea chart lie as Gully and the Quest Log say', async ()
 
 test('the corner box names the next step of the home quest', () => {
   const code = page.slice(page.indexOf('function mainlandStep() {'), page.indexOf('function hqTalk(npc, topic) {'));
-  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight' } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', `${code}\nreturn mainlandStep();`)(
-    () => ({ chart: false, ...q }), { level: lv, gold, bank }, { s: { m, active }, mission: m < 6 ? {} : null, done: () => done, left: () => 'goblins 3/20' }, () => ({ q: trial }), { lvl: [10, 15, 20, 25], missions: 2, deed: 5000 }, () => m,
-    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null);
+  const at = (q, { lv = 40, m = 6, active = false, done = false, trial = 'done', left = 0, area = 'newisland', gold = 5000, bank = 0, cls = 'knight', waits = 0, hunt = null, ahead = null, helmet = null, helmetAt = 0 } = {}) => new Function('hqState', 'inv', 'kitno', 'trainState', 'HQ', 'hqMissions', 'trialYards', 'trialRoundDone', 'areaKey', 'hqCampsLeft', 'HQ_CAMPS', 'hqTasksLeft', 'noClassYet', 'classOpen', 'helmetStep', 'townHuntStep', 'townHuntAhead', 'helmetNext', 'helmetWaits', `${code}\nreturn mainlandStep();`)(
+    () => ({ chart: false, ...q }), { level: lv, gold, bank }, { s: { m, active }, mission: m < 6 ? {} : null, done: () => done, waits, left: () => 'goblins 3/20' }, () => ({ q: trial }), { lvl: [10, 15, 20, 25], missions: 2, deed: 5000 }, () => m,
+    () => [{ name: 'a' }, { name: 'b' }], (t, n) => n === 'a', area, () => Array(left).fill(0), [0, 0, 0], () => Array(left).fill(0), () => cls === 'none', () => lv >= 8, () => null, (_, a) => (a ? null : hunt), () => ahead, () => helmet, () => helmetAt);
   assert.equal(at({ step: 0 }), 'Next: talk to Registrar Quill');
   assert.equal(at({ step: 0 }, { cls: 'none' }), 'Next: choose a class'); assert.equal(at({ step: 0 }, { lv: 8 }), 'Next: reach level 10');
   // F184: a mission you have taken shows before you ever spoke with Quill too
@@ -41,6 +41,13 @@ test('the corner box names the next step of the home quest', () => {
   assert.equal(at({ step: 4 }, { left: 3 }), 'Next: sail with First Mate Gully'); assert.equal(at({ step: 4 }, { left: 2, area: 'homestead' }), 'Clear the island · 1/3 camps'); assert.equal(at({ step: 4 }, { area: 'homestead' }), 'Next: light the old lighthouse');
   assert.equal(at({ step: 5 }, { left: 1 }), 'Next: build and farm on your island'); assert.equal(at({ step: 5 }), 'Next: talk to Old Hester');
   assert.equal(at({ step: 6 }), "Settler's Isle is your home"); assert.equal(at({ step: 6 }, { m: 4 }), 'Next: a mission from Grizzly Adams');
+  // whichever is nearest, Grizzly's next mission or the next hunt of a townsman: at 36 it said 55, past three hunts
+  assert.equal(at({ step: 6 }, { lv: 36, m: 5, waits: 55, ahead: { lvl: 40 } }), 'Next: reach level 40'); assert.equal(at({ step: 6 }, { lv: 24, m: 5, waits: 25, ahead: { lvl: 40 } }), 'Next: reach level 25'); assert.equal(at({ step: 6 }, { ahead: { lvl: 45 } }), 'Next: reach level 45');
+  // L209: the captain's helmet at level 30 is one of them, and with nothing nearer to do the box sends you to ask for it. At 26 it said 35, and so it did at 30
+  assert.equal(at({ step: 6 }, { lv: 26, m: 5, waits: 35, ahead: { lvl: 40 }, helmetAt: 30 }), 'Next: reach level 30');
+  assert.equal(at({ step: 6 }, { lv: 31, m: 5, waits: 35, ahead: { lvl: 40 }, helmet: 'Next: ask First Mate Gully about the helmet' }), 'Next: ask First Mate Gully about the helmet');
+  assert.equal(at({ step: 6 }, { lv: 35, m: 5, helmet: 'Next: ask First Mate Gully about the helmet' }), 'Next: a mission from Grizzly Adams');
+  assert.equal(at({ step: 6 }, { m: 5, waits: 25 }), 'Next: reach level 25'); assert.equal(at({ step: 6 }, { hunt: 'Next: a hunt from Anhur the Sentinel' }), 'Next: a hunt from Anhur the Sentinel'); assert.equal(at({ step: 3 }, { m: 5, waits: 25 }), "Next: find Gully's sea chart");   // F215
 });
 
 test('the corner box says how far and which way the next person is, round the mountain by Lootalulu\'s harbour', async () => {   // F181
@@ -55,14 +62,14 @@ test('the corner box says how far and which way the next person is, round the mo
   assert.equal(at(27, -60, 'Next: talk to Registrar Quill'), ', 4 m'); assert.equal(at(39, -70, 'Next: ask a trainer about the trial'), ', 7 m');
   assert.equal(at(27, -60, 'Next: a mission from Grizzly Adams'), ' on Kyra, by ship from the harbour, first 175 m, round the mountain');
   assert.equal(at(0, 0, 'Next: a mission from Grizzly Adams', 'newisland', [{ name: 'Grizzly Adams', x: 0, z: 9 }]), ', 9 m');
-  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ' in the caves on Kyra'); assert.equal(at(0, 0, 'Next: reach level 10'), ''); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
+  assert.equal(at(0, 0, 'Next: find Gully\'s sea chart'), ' in the caves on Kyra'); assert.equal(at(0, 0, 'Next: choose a class', 'cave', []), '');
 });
 
 test('the corner box says where the caves with the sea chart are, and it is right', async () => {   // F198
   const code = page.slice(page.indexOf('const CHART_WAY_IN = '), page.indexOf('function stepWay(task) {'));
   const at = (x, y, z, area = 'newisland') => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return chartWay();`)({ pos: { x, y, z } }, area, (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);
   assert.equal(at(62, 4, 232), ', the cave is 192 m'); assert.equal(at(4, 5, 52), ' down in this cave'); assert.equal(at(4, -24, 52), '', 'in the caves the ladders are in the Quest Log'); assert.equal(at(0, 5, 0, 'homestead'), '');
-  const W = await createWorld({ game: loadGameModules().modules, keys: ['newisland'], startArea: 'newisland' }), door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a;
+  const door = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-rolling-caves').a;
   const [x, z] = /CHART_WAY_IN = \{ x: (-?\d+), z: (-?\d+)/.exec(code).slice(1).map(Number); assert.ok(Math.hypot(door[0] - x, door[1] - z) < 3);
 });
 
@@ -72,8 +79,13 @@ test('the corner box says where the mission\'s creatures are, and it is right', 
   assert.equal(at(5, -165, 'rat'), ' · first to the pyramid bazaar, 272 m'); assert.equal(at(-226, -30, 'rat'), ' · 124 m'); assert.equal(at(-230, -150, 'rat'), '', 'you are there');
   assert.equal(at(5, -165, 'spider'), ' · on Lootalulu'); assert.equal(at(4, -72, 'spider', 'lootalulu'), ' · 140 m'); assert.equal(at(0, 0, 'wolf', 'lootalulu'), ' · on Kyra');
   assert.equal(at(0, 0, 'minotaur'), '', 'several places: the Quest Log says them'); assert.equal(at(0, 0, 'rat', 'homestead'), ''); assert.equal(at(0, 0, ''), '');
+  assert.equal(at(5, -165, 'tarantula'), ' · the cave is 215 m'); assert.equal(at(0, 0, 'tarantula', 'lootalulu'), ' · on Kyra');   // F215
+  const up = (x, y, z) => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return preyWay('wyrm');`)({ pos: { x, y, z } }, 'newisland', (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);   // F217: one way up the mountain
+  assert.equal(up(5, 21, -165), ' · first to the path up the east mountain, 299 m'); assert.equal(up(213, 17, 61), ' · 243 m', 'on the path'); assert.equal(up(251, 73, -175), '');
+  const lair = (x, y, z) => new Function('ctrl', 'areaKey', 'wayTo', `${code}; return preyWay('dragonlord');`)({ pos: { x, y, z } }, 'newisland', (p) => `${Math.round(Math.hypot(p.x - x, p.z - z))} m`);   // the dragons
+  assert.equal(at(5, -165, 'dragon'), ' · first to the pyramid bazaar, 272 m'); assert.equal(at(-244, -17, 'dragon'), ' · 203 m'); assert.equal(lair(5, 21, -165), ' · first to the pyramid bazaar, 272 m'); assert.equal(lair(-345, 8, 142), ' · the cave is 50 m'); assert.equal(lair(-357, 21, 187), ' · in this cave'); assert.equal(lair(-402, 0, 188), '', 'inside');
   // on the maps: such a creature, or the way in to it, is right there
-  const game = loadGameModules().modules, { PREY } = game['app/game/kitno.js'], { mapSpawnList } = game['app/game/map-spawns.js'], W = await createWorld({ game, keys: ['newisland', 'lootalulu'], startArea: 'newisland' });
+  const { PREY } = game['app/game/kitno.js'], { mapSpawnList } = game['app/game/map-spawns.js'];
   const AT = new Function(`${code}; return PREY_AT;`)();
-  for (const [prey, w] of Object.entries(AT)) assert.ok(mapSpawnList({ areaKey: w.area, ...W.get(w.area) }).some((s) => PREY[prey].names.includes(s.type) && Math.hypot(s.pos[0] - w.x, s.pos[2] - w.z) < 15), prey);
+  for (const [prey, w] of Object.entries(AT)) if (w.cave) assert.ok(Object.values(W.get(w.area).meta.caveWays).some((c) => Math.hypot(c.a[0] - w.x, c.a[1] - w.z) < 3), prey); else assert.ok(mapSpawnList({ areaKey: w.area, ...W.get(w.area) }).some((s) => PREY[prey].names.includes(s.type) && Math.hypot(s.pos[0] - w.x, s.pos[2] - w.z) < 15), prey);
 });

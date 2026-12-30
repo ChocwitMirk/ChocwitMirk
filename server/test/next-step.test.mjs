@@ -7,18 +7,32 @@ import { GAME_PAGE } from '../shared/game-modules.mjs';
 const page = fs.readFileSync(GAME_PAGE, 'utf8');
 const code = page.slice(page.indexOf('function nextStep() {'), page.indexOf('function openQuestLog() {'));
 
-const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none', been = false }) => new Function('voyageQuest', 'voyageMeat', 'readyToLeave', 'noClassYet', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', `${code}\nreturn nextStep();`)(
-  { rats, completed }, () => meat, () => level >= 10, () => cls === 'none' && !been, () => level >= 8, 10, 8, () => '');
+const step = ({ rats = 3, completed = true, meat = 9, level = 1, cls = 'none', been = false, z = -340, list = [] }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'whereIs', 'voyageQuest', 'voyageMeat', 'readyToLeave', 'noClassYet', 'classOpen', 'LEAVE_LEVEL', 'CLASS_LEVEL', 'firstSteps', 'preyStep', `${code}\nreturn nextStep();`)(
+  'island', (v) => v < -235, { pos: { x: 0, z } }, { list }, (who) => (list.includes(who) ? ', 40 m to the south' : ''), { rats, completed }, () => meat, () => level >= 10, () => cls === 'none' && !been, () => level >= 8, 10, 8, () => '', () => '. Hunt trolls, 40 m to the south');
 
 test('from the first rat to the ship to the Mainland', () => {
   assert.equal(step({ completed: false, rats: 1, meat: 9 }), 'Voyage Supplies · Rats 1/3 · Meat 5/5');
   assert.equal(step({ completed: false }), 'Next: sail with Captain Seahorse');
-  assert.equal(step({ level: 5 }), 'Next: reach level 8');
+  assert.equal(step({ level: 5 }), 'Next: reach level 8. Hunt trolls, 40 m to the south');
   assert.equal(step({ level: 8 }), 'Next: choose a class');
-  assert.equal(step({ level: 8, cls: 'knight' }), 'Next: reach level 10');
+  assert.equal(step({ level: 8, cls: 'knight' }), 'Next: reach level 10. Hunt trolls, 40 m to the south');
   assert.equal(step({ level: 10, cls: 'knight' }), 'The ship to the Mainland is open');
-  assert.equal(step({ level: 9, been: true }), 'Next: reach level 10', 'the human again, with a class to go back to');
+  assert.equal(step({ level: 9, been: true }), 'Next: reach level 10. Hunt trolls, 40 m to the south', 'the human again, with a class to go back to');
   assert.equal(step({ level: 10 }), 'The ship to the Mainland is open');
+  // how far and which way, and from the Hunting Island first home
+  const list = ['Captain Seahorse', 'The Oracle'];
+  assert.equal(step({ completed: false, list }), 'Next: sail with Captain Seahorse, 40 m to the south');
+  assert.equal(step({ level: 8, list }), 'Next: choose a class with the Oracle, on the hill, 40 m to the south');
+  assert.equal(step({ level: 10, list }), 'The ship to the Mainland is open, 40 m to the south');
+  assert.equal(step({ level: 8, z: -50, list }), 'Next: choose a class. Sail home first'); assert.equal(step({ level: 10, z: -50, list }), 'The ship to the Mainland is open. Sail home first');
+});
+
+test('F229: the corner box says what to hunt, and sends you to the Hunting Island first', () => {
+  const src = page.slice(page.indexOf('function preyStep() {'), page.indexOf('/** the corner box while you are on the first islands'));
+  const say = (level, z, prey, area = 'island') => new Function('areaKey', 'starterShore', 'ctrl', 'whereIs', 'inv', 'firstPrey', 'wayTo', `${src}\nreturn preyStep();`)(area, (v) => v < -235, { pos: { x: 0, z } }, () => ', 40 m to the south', { level }, () => prey, () => '90 m to the east');
+  assert.equal(say(1, -340), ' on the Hunting Island. Sail with Captain Seahorse, 40 m to the south');
+  assert.equal(say(1, -100, { many: 'rats', away: 90 }), '. Hunt rats, 90 m to the east'); assert.equal(say(4, -100, { many: 'trolls', away: 10 }), '. Hunt the trolls here');
+  assert.equal(say(10, -100, null), ''); assert.equal(say(4, 0, null, 'lootalulu'), '');
 });
 
 test('the note at level 8 and the Quest Log tell you to build stairs up to the Oracle', () => {
@@ -32,7 +46,7 @@ test('the note at level 8 and the Quest Log tell you to build stairs up to the O
 const from = page.indexOf('const wayTo = (p) =>'), first = page.slice(from, page.indexOf('/** the corner box while', from)), dir = page.slice(page.indexOf('function compass(dx, dz)'), page.indexOf('function supplyNow()'));
 const steps = ({ pack = null, bag = false, rats = 0, y = 0, z = -340, area = 'island' }) => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', 'inv', 'voyageQuest', 'caveWays', `${dir}${first}\nreturn firstSteps();`)(
   area, (v) => v < -235, { pos: { x: 0, y, z } }, { list: [{ name: 'Captain Seahorse', x: 64, z: -199 }, { name: 'Captain Seahorse', x: 0, z: -300 }] },
-  { L: { equip: { pack }, seahorseBag: bag } }, { rats }, [{ a: { id: 384, x: 0, z: -341 } }, { a: { id: 430, x: 30, z: -340 } }]);
+  { L: { equip: { pack } }, hadCaptainBag: bag }, { rats }, [{ a: { id: 384, x: 0, z: -341 } }, { a: { id: 430, x: 30, z: -340 } }]);
 
 test('F178: first the bag, then the way down to the rats, with how far and which way', () => {
   assert.equal(steps({}), 'Next: get a bag from Captain Seahorse by his boat, 40 m to the south', 'the captain on this shore, not the one on the Hunting Island');
@@ -42,6 +56,12 @@ test('F178: first the bag, then the way down to the rats, with how far and which
   assert.equal(steps({ bag: true, y: -9 }), '', 'down there it counts them');
   assert.equal(steps({ bag: true, rats: 3 }), '');
   assert.equal(steps({ z: -100 }), ''); assert.equal(steps({ area: 'lootalulu' }), '');
+});
+
+test('whereIs: the captain on your own shore, and nobody who is not there', () => {
+  const at = (z, name, area = 'island') => new Function('areaKey', 'starterShore', 'ctrl', 'npcs', `${dir}${first}\nreturn whereIs(${JSON.stringify(name)});`)(area, (v) => v < -235, { pos: { x: 0, y: 0, z } }, { list: [{ name: 'Captain Seahorse', x: 0, z: -199 }, { name: 'Captain Seahorse', x: 0, z: -300 }] });
+  assert.equal(at(-340, 'Captain Seahorse'), ', 40 m to the south'); assert.equal(at(-179, 'Captain Seahorse'), ', 20 m to the north');
+  assert.equal(at(-340, 'The Oracle'), ''); assert.equal(at(-340, 'Captain Seahorse', 'lootalulu'), '');
 });
 
 test('F178: the dark sewer names the button that makes light, until you have a class', () => {
