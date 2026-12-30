@@ -58730,6 +58730,11 @@ body.touch #home .ol .row{position:sticky;bottom:-16px;z-index:1;margin:6px -22p
 @media (max-width:640px){body.touch #home .h-load{bottom:auto;top:calc(3vh + 210px)}}
 #home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
 
+/** what somebody meant to type: no space before or after it, and in a character's name only one between words */
+const tidy = (v, field) => (field === 'name' ? v.trim().replace(/\s+/g, ' ') : v.trim());
+/** the field to type in again, by what the server said */
+const AGAIN = { bad_login: 'password', bad_server_password: 'join', name_taken: 'account' };
+
 class OnlineLogin {
   /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area), soon(area), howFar() } */
   constructor(o) {
@@ -58759,6 +58764,8 @@ class OnlineLogin {
     this.o.setButtons([...this.box.querySelectorAll('.row button')]);
     this.box.querySelectorAll('[data-go]').forEach((b) => { b.type = 'button'; b.onclick = () => this[b.dataset.go](); });
     const f = this.box.querySelector('form'); if (f) f.onsubmit = (e) => { e.preventDefault(); if (!this.busy) this['do_' + view](f); };
+    // L257: phones put a space after a word, and the browser's own check then stopped you without saying why. Taken away before it looks
+    const go = f && f.querySelector('[type=submit]'); if (go) go.addEventListener('click', () => { for (const n of ['account', 'name', 'join']) { const i = f.elements[n]; if (i) { const v = tidy(i.value, n); if (v !== i.value) i.value = v; } } });
     const a = this.box.querySelector('[data-first]'); if (a) setTimeout(() => { if (a.isConnected) a.focus(); }, 30);
   }
   _key(e) {
@@ -58774,10 +58781,18 @@ class OnlineLogin {
     let after = null;
     try { after = await fn(); } catch (e) {
       if (e.code === 'bad_token') { this._remember(null); after = () => { this.login(); this._say('Please log in again.'); }; }
-      else after = () => { this._say(e.message || String(e)); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
+      else after = () => { this._say(e.message || String(e)); this._again(e.code); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
     } finally { this.busy = false; L.forEach((b) => { b.disabled = false; }); }
     if (after) after();
   }
+  /** L257: back to the field that was wrong, marked so that typing replaces it (not on a phone, where the keyboard would cover the words) */
+  _again(code) {
+    if (code === 'bad_login') { const p = this.box.querySelector('[data-lost]'); if (p) p.hidden = false; const w = this.box.querySelector('.where'); if (p && w && this.box.scrollHeight > this.box.clientHeight + 2) w.hidden = true; }   // a low window keeps its buttons
+    const i = this.box.querySelector(`[name=${AGAIN[code] || 'none'}]`) || (this.view === 'create' && this.box.querySelector('[name=name]'));
+    if (i && !this.box.ownerDocument.body.classList.contains('touch')) { i.focus(); i.select(); }
+  }
+  /** L257: whoever changes from Log In to Create Account, or back, doesn't type the name and the join password again */
+  _keep() { const f = this.box.querySelector('form'), v = f && ['login', 'register'].includes(this.view) ? f.elements : null; return { account: v ? tidy(v.account.value) : '', join: v ? v.join.value : '' }; }
   async _info(again) {
     const el = () => this.box.querySelector('.where'), form = el();
     try {
@@ -58808,15 +58823,18 @@ class OnlineLogin {
    *  away from under the mouse, so a click on "Log In" or "Enter Game" went beside it */
   _where() { return `<p class="who where">${this.info ? this._about(this.info) : `<b>${esc(this.net.addr.name || 'Server')}</b><span style="flex-basis:100%">&nbsp;</span>`}</p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
-  _join() { const on = this.info && this.info.passwordRequired; return `<label data-join${on ? '' : ' hidden'}>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"${on ? ' required' : ''}></label>`; }
+  _join(join = '') { const on = this.info && this.info.passwordRequired; return `<label data-join${on ? '' : ' hidden'}>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off" value="${esc(join)}"${on ? ' required' : ''}></label>`; }
 
   // ---------- log in
   login() {
+    const typed = this._keep();
     let name = ''; try { name = localStorage.getItem(ACCOUNT) || ''; } catch (_) { /* storage off */ }
+    name = typed.account || name;
     this._show('login', `<h2>Enter Game</h2>${this._where()}<form>
       <label>Account name<input name="account" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(name)}" ${name ? '' : 'data-first'}></label>
-      <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join()}
+      <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join(typed.join)}
       <p class="err" role="alert"></p>
+      <p class="small" data-lost hidden>New here? Press Create Account. Forgot your name or password? Tell whoever runs the server what your character is called: they can give you a new password.</p>
       <div class="row"><button type="submit">Log In</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
     this._info();
   }
@@ -58830,10 +58848,12 @@ class OnlineLogin {
 
   // ---------- create an account
   register() {
+    const typed = this._keep(); let old = ''; try { old = localStorage.getItem(ACCOUNT) || ''; } catch (_) { /* storage off */ }
+    const name = typed.account.toLowerCase() === old.toLowerCase() ? '' : typed.account;   // the account you have is no name for a new one
     this._show('register', `<h2>Create Account</h2>${this._where()}<form>
-      <label>Account name (3 to 20 letters, digits or _)<input name="account" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" autocapitalize="none" spellcheck="false" required data-first></label>
-      <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-      <label>Password again<input name="again" type="password" maxlength="72" autocomplete="new-password" required></label>${this._join()}
+      <label>Account name (3 to 20 letters, digits or _)<input name="account" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="Letters, digits and _, no spaces" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(name)}" ${name ? '' : 'data-first'}></label>
+      <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required ${name ? 'data-first' : ''}></label>
+      <label>Password again<input name="again" type="password" maxlength="72" autocomplete="new-password" required></label>${this._join(typed.join)}
       ${this._open()}<p class="small">Other players see your character's name, never your account name.</p><p class="err" role="alert"></p>
       <div class="row"><button type="submit">Create Account</button><button data-go="login">Back</button></div></form>`, () => this.login());
     this._info();

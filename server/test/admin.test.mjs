@@ -107,6 +107,18 @@ test('an admin name nobody has yet can only be made in the window', async (t) =>
   assert.ok(!JSON.stringify([ctx.db.audit.recent(9), logged]).match(/secretpass|otherpass/), 'passwords are not kept in the log');
 });
 
+test('a new password for a friend who only knows the character\'s name: no empty account of that name (L257)', async (t) => {
+  const { ctx, player, run, begin } = server(t); begin();
+  player('bobacc', 'Bob the Brave'); player('doracc', 'Dora'); player('Cid', 'Cid');
+  assert.match(await run('account Dora newpass123'), /Dora is a character of the account doracc\. For a new password write: account doracc <password>.*@Dora/);
+  assert.match(await run('account bob the brave newpass123'), /Bob the Brave is a character of the account bobacc\./);
+  assert.equal(ctx.db.accounts.byName('Dora'), null); assert.equal(ctx.db.accounts.byName('bob'), null);
+  assert.match(await run('account cid newpass123'), /The account Cid has a new password/, 'account and character of one name');
+  assert.match(await run('account bobacc newpass123'), /new password/);
+  assert.match(await run('account @Dora newpass123'), /Made the account Dora\./, 'if that is what the host wants');
+  assert.match(await run('account'), /^Write: account/);
+});
+
 test('save, and shutdown now, later and cancelled', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const { ctx, player, run, begin } = server(t); begin();
