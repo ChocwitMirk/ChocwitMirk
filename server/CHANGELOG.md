@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.248 (2026-12-30)
+
+- Nobody wakes up on the old Mainland any more ([1515](https://github.com/ChocwitMirk/ChocwitMirk/pull/1515)). `noticed` takes `rune` too ([1517](https://github.com/ChocwitMirk/ChocwitMirk/pull/1517)). People answer unknown words ([1514](https://github.com/ChocwitMirk/ChocwitMirk/pull/1514)).
+- With game v0.7.557. The page and the server have to go out together.
+
 ## 0.0.247 (2026-12-30)
 
 - Plain words in the server's messages ([1512](https://github.com/ChocwitMirk/ChocwitMirk/pull/1512)). A steadier raid test ([1511](https://github.com/ChocwitMirk/ChocwitMirk/pull/1511)).
