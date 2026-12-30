@@ -56,32 +56,59 @@
 })();
 // Single player open in two tabs: both saved, each from what it had read when it was opened, so an old tab in the background wrote an hour of
 // play away. The page opened last is the one that saves. An older one goes on, but saves nothing, and says so.
+// L264: and a browser that can't save (a full disk, storage switched off) said nothing either, and the evening was gone. What didn't fit waits here and is
+// tried again every 5 seconds. window.__LL_UNSAVED says why nothing is saved right now: 'tab', 'full', 'off' or ''.
 (function () {
+  window.__LL_UNSAVED = '';
   if (window.__LL_ONLINE) return;
   var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
-  if (!real) return;
-  var KEY = 'll-tab', me = Date.now().toString(36) + Math.random().toString(36).slice(2), out = false;
+  if (!real) { window.__LL_UNSAVED = 'off'; say('off', 'This browser doesn\'t let the game save. You can play, but all of it is gone when you close this tab. To keep it, allow cookies and site data for this page, then load it again.', 'OK'); return; }
+  var KEY = 'll-tab', me = Date.now().toString(36) + Math.random().toString(36).slice(2), out = false, was = null, named = false, waits = new Map(), timer = 0, quiet = 0;
   var P = Storage.prototype, set = P.setItem, get = P.getItem, drop = P.removeItem;
-  try { set.call(real, KEY, me); } catch (e) { return; }
+  try { was = get.call(real, KEY); set.call(real, KEY, me); named = true; } catch (e) { /* full: once there is room */ }
   function mine() {
     if (out) return false;
     var now = get.call(real, KEY);
+    if (!named && now === was) { try { set.call(real, KEY, me); named = true; } catch (e) { /* still full */ } return true; }
     if (now === null) { try { set.call(real, KEY, me); } catch (e) { /* full */ } }      // ("Start over" took it away)
     else if (now !== me) { out = true; tell(); }
     return !out;
   }
   function tell() {
-    if (!document.body) { document.addEventListener('DOMContentLoaded', tell); return; }
+    window.__LL_UNSAVED = 'tab'; waits.clear(); if (timer) clearInterval(timer); timer = 0; hide('full');
+    say('tab', 'The game was opened in another tab. What you do here is no longer saved.', 'Play here', function () { location.reload(); });
+  }
+  function hide(why) { var b = document.getElementById && document.getElementById('ll-unsaved-' + why); if (b) b.remove(); }
+  function say(why, text, button, act) {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { say(why, text, button, act); }); return; }
+    hide(why);
     var box = document.createElement('div'), b = document.createElement('button');
-    box.id = 'll-other-tab'; box.setAttribute('role', 'alert');
-    box.style.cssText = 'position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 12px;border-radius:12px;background:rgba(40,16,14,.96);border:2px solid #e9b44c;color:#f3ead6;font:600 14px/1.3 Nunito,system-ui,sans-serif';
-    box.append('The game was opened in another tab. What you do here is no longer saved.');
-    b.type = 'button'; b.textContent = 'Play here'; b.style.cssText = 'flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#e9b44c;color:#3a2410;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer';
-    b.addEventListener('click', function (e) { e.stopPropagation(); location.reload(); });
+    box.id = 'll-unsaved-' + why; box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(620px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px;border-radius:12px;background:rgba(40,16,14,.96);border:2px solid #e9b44c;color:#f3ead6;font:600 14px/1.3 Nunito,system-ui,sans-serif';
+    box.append(text);
+    b.type = 'button'; b.textContent = button; b.style.cssText = 'flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#e9b44c;color:#3a2410;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer';
+    b.addEventListener('click', function (e) { e.stopPropagation(); if (act) act(); else box.remove(); });
     box.append(b); document.body.append(box);
   }
-  P.setItem = function (k, v) { if (this !== real || mine()) return set.call(this, k, v); };
-  P.removeItem = function (k) { if (this !== real || mine()) return drop.call(this, k); };
+  function full(k, v) {
+    waits.set(k, v); window.__LL_UNSAVED = 'full';
+    if (!timer) timer = setInterval(again, 5000);
+    if (Date.now() < quiet) return;
+    quiet = Date.now() + 600000;      // ten minutes, then once more
+    say('full', 'The game can\'t save: this browser has no room left. Keep this tab open and free some space on your disk. It saves by itself as soon as there is room. Don\'t clear the browser\'s data: your saved game is in it.', 'OK');
+  }
+  function again() {
+    if (!mine()) return;
+    waits.forEach(function (v, k) { try { set.call(real, k, v); waits.delete(k); } catch (e) { /* still full */ } });
+    if (!waits.size && timer) { window.__LL_UNSAVED = ''; quiet = 0; clearInterval(timer); timer = 0; hide('full'); }
+  }
+  P.setItem = function (k, v) {
+    if (this !== real) return set.call(this, k, v);
+    if (!mine()) return;
+    try { set.call(this, k, v); waits.delete(String(k)); } catch (e) { full(String(k), String(v)); throw e; }
+  };
+  P.removeItem = function (k) { if (this !== real) return drop.call(this, k); if (mine()) { waits.delete(String(k)); return drop.call(this, k); } };
+  window.addEventListener('beforeunload', function (e) { again(); if (waits.size) { e.preventDefault(); e.returnValue = ''; } });      // the browser asks before the tab closes
   window.addEventListener('storage', function (e) { if (e.key === KEY && e.newValue) mine(); });
   window.addEventListener('pageshow', mine);      // back from the browser's memory, where it heard nothing
 })();
@@ -74828,7 +74855,7 @@ function sleepScreen(on) {
 #sleep-screen button { justify-self: center; font: 700 19px Georgia, serif; color: #3a1d05; padding: 9px 26px; border-radius: 10px; background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8; box-shadow: 0 0 0 3px #6b3d12; cursor: pointer; }`;
     document.head.appendChild(st);
     sleepEl = document.createElement('div'); sleepEl.id = 'sleep-screen'; sleepEl.hidden = true;
-    sleepEl.innerHTML = '<div class="card"><div class="zz">z z Z</div><h2>Asleep</h2><p class="where"></p><div class="stam"><p class="sline"></p><div class="bar"><i></i></div><p class="small rline"></p></div><p class="small">You can close the game now. Next time you play, you wake up right here.</p><button type="button">Wake up</button></div>';
+    sleepEl.innerHTML = '<div class="card"><div class="zz">z z Z</div><h2>Asleep</h2><p class="where"></p><div class="stam"><p class="sline"></p><div class="bar"><i></i></div><p class="small rline"></p></div><p class="small cline"></p><button type="button">Wake up</button></div>';
     sleepEl.querySelector('button').onclick = () => wakeUp();
     document.body.appendChild(sleepEl);
   }
@@ -74843,6 +74870,7 @@ function sleepScreen(on) {
 function sleepTick() {
   if (!sleepEl || !sleepState.on) return;
   const away = (Date.now() - sleepState.at) / 60000, S = stamina(), got = staminaRegen(away, sleepState.bed, true), m = Math.min(STAM.max, S.m + got);
+  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.';   // L264
   sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hWords(m)} of 42 hours${m > STAM.top ? ' (double experience)' : m > STAM.green ? ' (x1.5 experience)' : ''}`;
   const bar = sleepEl.querySelector('.bar i'); bar.style.width = (100 * m / STAM.max) + '%'; bar.style.background = stamColour(m);
   sleepEl.querySelector('.rline').textContent = (sleepState.bed ? 'You sleep in a bed: stamina comes back at full speed' : 'No bed here: stamina comes back at a quarter of the speed') +
@@ -76285,7 +76313,7 @@ const homeUi = (() => {
       let name = ''; try { name = localStorage.getItem('ll.playerName') || ''; } catch (_) { /* storage off */ }
       dialog(`<h2>Your Account</h2>
         <p class="who">${name ? `Character: <b>${esc(name)}</b>` : 'No character yet. <b>Enter Game</b> to make one.'}</p>
-        <p>Your character, level, items and buildings are saved in this browser on this computer. Accounts with a name and password,
+        <p>Your character, level, items and buildings are saved in this browser on this computer. In a private window they are gone once you close it. Accounts with a name and password,
         so you can play the same character anywhere, come with the online Looting Legends server.</p>`,
       [{ label: name ? 'Play ' + name : 'Make a character', act: enter }, { label: 'Back', act: closeDlg }]);
     },
@@ -76300,7 +76328,7 @@ const homeUi = (() => {
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
       try { window.close(); } catch (_) { /* not allowed */ }
-      setTimeout(() => { if (!window.closed) dialog('<h2>Exit Game</h2><p>Your game is saved. You can close this tab or window now.</p>', [{ label: 'Back', act: closeDlg }]); }, 150);
+      setTimeout(() => { if (!window.closed) dialog(`<h2>Exit Game</h2><p>${window.__LL_UNSAVED ? 'Your game is <b>not saved</b>: ' + ({ tab: 'it was opened in another tab, and that one saves.', full: 'this browser has no room left. Free some space on your disk first.' }[window.__LL_UNSAVED] || 'this browser doesn\'t let the game save.') : 'Your game is saved. You can close this tab or window now.'}</p>`, [{ label: 'Back', act: closeDlg }]); }, 150);
     },
   };
   btns.forEach((b, i) => { b.addEventListener('click', () => { mark(i); ACTS[b.dataset.act](); }); b.addEventListener('mouseenter', () => mark(i)); });
