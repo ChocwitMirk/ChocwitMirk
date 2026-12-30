@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.557 — 12/30/2026</title>
+<title>Looting Legends Movement Lab — v0.7.558 — 12/30/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -940,6 +940,9 @@ body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; 
 #inv .map-tools button { min-width: 28px; height: 28px; padding: 0 7px; border: 1px solid #ab7949; border-radius: 7px; background: rgba(61,44,36,.92); color: #fff0d2; font: 800 14px var(--f-body); cursor: pointer; }
 #inv .map-tools button:focus-visible { outline: 2px solid #ffe0a1; }
 #inv .map-note { margin: 8px 4px 2px; font: 600 13px/1.35 var(--f-body); color: #f3dcb4; }
+#inv .map-key { display: flex; gap: 14px; margin-top: 5px; }
+#inv .map-key > span { display: inline-flex; align-items: center; gap: 5px; }
+#inv .inv-map .map-key canvas { width: 16px; height: 16px; border-radius: 2px; cursor: default; }
 #inv .inv-tabs button { flex:1; padding:7px 4px; border:1px solid #ab7949; border-radius:8px; background:#3d2c24; color:#fff0d2; font:inherit; font-weight:750; cursor:pointer; }
 #inv .inv-tabs button[aria-pressed="true"] { background:#ffe0a1; color:#352215; border-color:#ffdc8a; }
 #inv .skill-progress { padding:8px 10px; margin-bottom:6px; border-radius:8px; background:#291c15bb; }
@@ -1500,11 +1503,11 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   <button class="tb" id="t-attack" aria-label="Attack">Slash</button>
   <button class="tb" id="t-spell" aria-label="Attack spell">Spell</button>
   <button class="tb" id="t-heal" aria-label="Healing spell">Heal</button>
-  <button class="tb" id="t-rune" aria-label="Use rune">Rune</button>
+  <button class="tb" id="t-rune" aria-label="Use rune" hidden>Rune</button>
   <button class="tb" id="t-block" aria-label="Block" hidden>Block</button>
   <button class="tb" id="t-pet" aria-label="Pet orders" hidden>🐾</button>
   <button class="tb" id="t-inv" aria-label="Inventory">🎒</button>
-  <button class="tb" id="t-runenext" aria-label="Next rune">▸</button>
+  <button class="tb" id="t-runenext" aria-label="Next rune" hidden>▸</button>
   <button class="tb" id="t-jump" aria-label="Jump">Jump</button>
 </div>
 <div id="menu" hidden></div>
@@ -49384,7 +49387,7 @@ class InventoryUI {
     const tools = `<div class="map-tools"><span>${lvl}</span><button data-a="mapzoom:out" aria-label="Zoom the map out">−</button><button data-a="mapzoom:in" aria-label="Zoom the map in">+</button>${big ? '<button data-a="mapcenter">Centre</button>' : '<button data-a="tab:map" aria-label="Open the big map">↗</button>'}</div>`;
     return `<section class="inv-map${big ? ' big' : ''}" aria-label="Map">
       <canvas class="${big ? 'map-big' : 'map-mini'}" width="${big ? 372 : 372}" height="${big ? 420 : 150}" ${big ? '' : 'data-a="tab:map"'} title="${big ? 'Drag to look around' : 'Open the big map'}"></canvas>
-      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.${this.padMode ? ' The right stick looks around.' : ''}</p>` : ''}
+      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.${this.padMode ? ' The right stick looks around.' : ''}<span class="map-key">${[['temple', 'Temple'], ['bank', 'Bank'], ['shop', 'Shop']].map(([k, n]) => `<span><canvas width="16" height="16" data-sign="${k}"></canvas>${n}</span>`).join('')}</span></p>` : ''}
     </section>`;
   }
   /** looks further to the right and down on the big map, in the map's own pixels */
@@ -49392,10 +49395,11 @@ class InventoryUI {
   drawMaps() {
     const M = this.automap; if (!M || !this.open) return;
     const facing = this.mapFacing ? this.mapFacing() : null;
+    for (const c of this.el.querySelectorAll('canvas[data-sign]')) { M.sign(c.getContext('2d'), c.dataset.sign); delete c.dataset.sign; }   // L254: what the signs mean
     for (const c of this.el.querySelectorAll('canvas.map-mini, canvas.map-big')) {
       const big = c.classList.contains('map-big'), pan = big && this.mapPan;
       const A = M.cur && M.cur.pos;
-      M.draw(c, M.zoom, { facing, cx: pan && A ? A.x + pan.dx : undefined, cz: pan && A ? A.z + pan.dz : undefined });
+      M.draw(c, M.zoom, { facing, signs: big, cx: pan && A ? A.x + pan.dx : undefined, cz: pan && A ? A.z + pan.dz : undefined });
       if (big && !c.dataset.drag) {                                    // drag the big map to look around
         c.dataset.drag = '1';
         let last = null;
@@ -50318,7 +50322,8 @@ const MISSIONS = [
   { id: 'tarantula', lvl: 25, kill: [['tarantula', 20], ['carrionworm', 10]], exp: 10000, gold: 1000 },
   { id: 'cyclops', lvl: 35, kill: [['cyclopscave', 20]], exp: 20000, gold: 2000 },
   { id: 'wyrm', lvl: 55, kill: [['wyrm', 10]], exp: 50000, gold: 5000 },   // F217
-  { id: 'dragon', lvl: 60, kill: [['dragon', 5], ['dragonlord', 3]], exp: 60000, gold: 6000 },   // the original script's own mission
+  { id: 'dragon', lvl: 60, kill: [['dragon', 5], ['dragonlord', 3]], exp: 60000, gold: 6000,
+    warn: 'And take care: every death costs you XP, and a few can take the level away again.' },     // the original script's own mission
   { id: 'demon', lvl: 60, kill: [['demon', 1]], exp: 60000, gold: 7500 },   // always his last
 ];
 // the sixth mission until F215, in two halves now. Whoever is on it finishes it as it was; it counts as the demon's
@@ -50400,7 +50405,8 @@ class KillingInTheNameOf {
     if (this.waits) return this.tooLow();
     if (!this.s.active) {
       this.s.active = true; this.s.count = {}; if (m.id) this.s.on = m.id; this.save();
-      return { text: lone(m) ? 'Good, come back when it is dead. If you don\'t know where it lives, ask me "where".' : 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: lone(m) ? [] : ['grizzly_come_back'] };
+      const warn = m.warn ? ` ${m.warn} For the reward you need level ${m.lvl - HAND_IN_SLACK}.` : '';   // L254 (Tim)
+      return { text: (lone(m) ? 'Good, come back when it is dead. If you don\'t know where it lives, ask me "where".' : 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".') + warn, voice: lone(m) ? [] : ['grizzly_come_back'] };
     }
     if (!this.done()) return { text: lone(m) ? `The ${PREY[m.kill[0][0]].one} is still alive.` : "You didn't kill them all.", voice: lone(m) ? [] : ['grizzly_not_all'], note: this.progress() };
     // H18: the class that hands it in gets the experience, so it needs the mission's level too: no reward of a level 50 Knight's kills for a level 8 Druid.
@@ -53696,7 +53702,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.557';   // v0.7.557: nothing takes you to the old Mainland any more; a clearer first evening on Lootalulu
+const VERSION = '0.7.558';   // v0.7.558: temple, bank and shops stand on the big map; signing in forgives a slip
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -53735,7 +53741,7 @@ const TOUCH_HELP = [
   ['Left side', 'put your thumb down and slide it to walk'], ['Right side', 'slide to look round; two fingers bring the camera closer or farther'],
   ['Run', 'tap to run, until you let go of the stick'], ['Jump', 'tap; hold it to jump higher'], ['Roll', 'dodge'], ['Slash', 'attack; hold it for a heavy attack, or to draw a bow'],
   ['Block', 'hold it to block; it shows when you carry a shield or a two-handed weapon'],
-  ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
+  ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one. They show from your first rune on'],
   ['Hold Spell, Heal or Rune', 'choose another spell or rune, a potion or a callout'],
   ['🐾', 'orders for your pets, or for the one you look at; it shows while you have a pet that can hear you, or one that waits in another area'],
   ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
@@ -55064,6 +55070,8 @@ class Automap {
     }
     if (changed) this.cur.dirty = true;
   }
+  /** one sign by itself, for the words under the map */
+  sign(ctx, kind) { drawSign(ctx, 8, 8, kind); }
   /** Uncover all of it (the Lab's "show the whole map", and the overview picture). */
   revealAll() { const A = this.cur; if (!A || !A.map) return; A.surf.seen.fill(1); A.surf.fresh = null; if (A.cave) A.cave.seen.fill(1); A.img = A.caveImg = null; A.dirty = true; this.save(); }
   forget() { const A = this.cur; if (!A || !A.map) return; A.surf.seen.fill(0); if (A.cave) A.cave.seen.fill(0); A.img = A.caveImg = null; A.dirty = true; this.save(); }
@@ -55109,6 +55117,27 @@ class Automap {
     }
     return I;
   }
+  /**
+   * L254: where the signs go on a canvas of W by H pixels round (cx, cz): this.signs() gives [{ x, z, kind }]. A sign moves aside
+   * for the gold mark and the other pins, for you, the towns' names and the signs before it, or stays away where there's no room.
+   */
+  signsAt(scale, cx, cz, W, H) {
+    const A = this.cur, at = (o) => [Math.round((o.x - cx) * scale + W / 2), Math.round((o.z - cz) * scale + H / 2)], S = A.surf, out = [];
+    const taken = [[...at(A.pos), 6, 6], ...((typeof this.pins === 'function' && this.pins()) || []).map((p) => [...at(p), 10, 10]), ...(this.places || []).map((p) => [...at(p), p.name.length * 4, 8])];
+    const free = (x, z) => taken.every(([a, b, w, h]) => Math.abs(x - a) >= w + 8 || Math.abs(z - b) >= h + 8);
+    const all = ((typeof this.signs === 'function' && this.signs()) || []).slice().sort((a, b) => SIGNS.indexOf(a.kind) - SIGNS.indexOf(b.kind));
+    for (const g of all) {
+      const [x, z] = at(g);
+      if (x < -8 || z < -8 || x > W + 8 || z > H + 8) continue;
+      if (out.some((o) => o.kind === g.kind && Math.hypot(o.px - x, o.pz - z) < 17)) continue;   // two shops side by side: one sign
+      const to = [[0, 0], [0, -8], [0, 8], [-8, 0], [8, 0], [0, -19], [0, 19], [-19, 0], [19, 0]].find(([a, b]) => free(x + a, z + b));
+      if (!to) continue;
+      const px = x + to[0], pz = z + to[1];
+      taken.push([px, pz, 8, 8]);
+      out.push({ kind: g.kind, px, pz, been: !!S.seen[Math.floor((g.z - A.map.z0) / SEEN_CELL) * S.w + Math.floor((g.x - A.map.x0) / SEEN_CELL)] });
+    }
+    return out;
+  }
   /** Draw the map round you onto a canvas: scale = screen pixels per metre. The white cross is you. */
   draw(canvas, scale = this.zoom, opts = {}) {
     const ctx = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height;
@@ -55143,6 +55172,8 @@ class Automap {
       ctx.font = '700 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
       ctx.strokeStyle = '#000'; ctx.strokeText(p.name, qx, qz); ctx.fillStyle = been ? '#ffe9b0' : '#a89a78'; ctx.fillText(p.name, qx, qz);
     }
+    // L254: small signs for temples, banks and shops (the big map only), paler where you haven't been yet like the names
+    if (opts.signs && !cave) for (const g of this.signsAt(scale, cx, cz, W, Hh)) drawSign(ctx, g.px, g.pz, g.kind, g.been ? 1 : 0.6);
     // v0.7.156: pins that always show (your body: a skull and crossbones until it rots away); off the edge they sit at the edge
     for (const pin of (typeof this.pins === 'function' ? this.pins() : []) || []) {
       if (cave && !pin.under) continue;
@@ -55163,6 +55194,26 @@ class Automap {
       ctx.lineTo(px + Math.sin(opts.facing) * s * 2.6, pz + Math.cos(opts.facing) * s * 2.6); ctx.stroke();
     }
   }
+}
+// L254: the signs, the most wanted first where there's little room
+const SIGNS = ['temple', 'bank', 'shop'];
+/** one of them, 14 px, centred on (x, y): a temple's front on blue, a $ on green, a bag on brown */
+function drawSign(ctx, x, y, kind, a = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
+  ctx.fillStyle = '#000'; ctx.fillRect(-8, -8, 16, 16);
+  ctx.fillStyle = kind === 'temple' ? '#2f62c8' : kind === 'bank' ? '#1f7a3c' : '#a3541c'; ctx.fillRect(-7, -7, 14, 14);
+  ctx.fillStyle = '#fff';
+  if (kind === 'temple') {
+    ctx.beginPath(); ctx.moveTo(-6, -1.5); ctx.lineTo(0, -6); ctx.lineTo(6, -1.5); ctx.closePath(); ctx.fill();
+    for (const c of [-5, -1, 3]) ctx.fillRect(c, -1, 2, 4);
+    ctx.fillRect(-6, 3, 12, 2);
+  } else if (kind === 'bank') {
+    ctx.fillStyle = '#ffe27a'; ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 0.5);
+  } else {
+    ctx.fillRect(-5, -2, 10, 7);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -2, 2.8, Math.PI, 0); ctx.stroke();
+  }
+  ctx.restore();
 }
 // v0.7.352: a supply drop: a diamond in its tier's colour with a dark outline, about 14 px
 function drawDrop(ctx, x, y, color, k = 1) {
@@ -58702,6 +58753,9 @@ const CSS = `
 #home .ol input,#home .ol select{width:100%;box-sizing:border-box;font:600 16px Nunito,system-ui,sans-serif;color:#fff;padding:8px 10px;border-radius:4px;border:1px solid #0d0e12;background:#14161c;box-shadow:inset 0 0 0 1px #8d929c55}
 #home .ol select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#14161c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center}
 #home .ol input:focus,#home .ol select:focus{outline:2px solid #e6a83c}
+#home .ol .pw{position:relative;display:block}
+#home .ol .pw input{padding-right:64px}
+#home .ol .pw button{position:absolute;right:3px;top:3px;bottom:3px;min-width:54px;padding:0 8px;border:0;border-radius:3px;background:#2c3039;color:#ffe08a;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
 #home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
 #home .ol .err.ok{color:#a8e08a}
 #home .ol .small{font-size:14.5px;margin:0;opacity:.85}
@@ -58739,6 +58793,20 @@ body.touch #home .ol .row{position:sticky;bottom:-16px;z-index:1;margin:6px -22p
 @media (max-width:640px){body.touch #home .h-load{bottom:auto;top:calc(3vh + 210px)}}
 #home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
 
+/** what somebody meant to type: no space before or after it, and in a character's name only one between words */
+const tidy = (v, field) => (field === 'name' ? v.trim().replace(/\s+/g, ' ') : v.trim());
+/** L258 (Tim): "Show" at the end of a password's field, for this one field. Tab goes past it, so that nobody types the next word into a button */
+function eye(i) {
+  const D = i.ownerDocument, w = D.createElement('span'), b = D.createElement('button'); w.className = 'pw'; b.type = 'button'; b.tabIndex = -1;
+  const say = (on) => { i.type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Hide the password' : 'Show the password'); };
+  b.onpointerdown = b.onmousedown = (e) => e.preventDefault();   // the field keeps the cursor, and a phone its keyboard
+  b.onclick = () => say(i.type === 'password');
+  i.setAttribute('autocapitalize', 'none'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false;   // shown, it is a field like any other
+  say(false); i.replaceWith(w); w.append(i, b);
+}
+/** the field to type in again, by what the server said */
+const AGAIN = { bad_login: 'password', bad_server_password: 'join', name_taken: 'account' };
+
 class OnlineLogin {
   /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area), soon(area), howFar() } */
   constructor(o) {
@@ -58768,6 +58836,9 @@ class OnlineLogin {
     this.o.setButtons([...this.box.querySelectorAll('.row button')]);
     this.box.querySelectorAll('[data-go]').forEach((b) => { b.type = 'button'; b.onclick = () => this[b.dataset.go](); });
     const f = this.box.querySelector('form'); if (f) f.onsubmit = (e) => { e.preventDefault(); if (!this.busy) this['do_' + view](f); };
+    for (const i of this.box.querySelectorAll('input[type=password]')) eye(i);
+    // L257: phones put a space after a word, and the browser's own check then stopped you without saying why. Taken away before it looks
+    const go = f && f.querySelector('[type=submit]'); if (go) go.addEventListener('click', () => { for (const n of ['account', 'name', 'join']) { const i = f.elements[n]; if (i) { const v = tidy(i.value, n); if (v !== i.value) i.value = v; } } this.box.querySelectorAll('.pw button[aria-pressed=true]').forEach((b) => b.onclick()); });   // L258: dots again before it goes out
     const a = this.box.querySelector('[data-first]'); if (a) setTimeout(() => { if (a.isConnected) a.focus(); }, 30);
   }
   _key(e) {
@@ -58783,10 +58854,18 @@ class OnlineLogin {
     let after = null;
     try { after = await fn(); } catch (e) {
       if (e.code === 'bad_token') { this._remember(null); after = () => { this.login(); this._say('Please log in again.'); }; }
-      else after = () => { this._say(e.message || String(e)); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
+      else after = () => { this._say(e.message || String(e)); this._again(e.code); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
     } finally { this.busy = false; L.forEach((b) => { b.disabled = false; }); }
     if (after) after();
   }
+  /** L257: back to the field that was wrong, marked so that typing replaces it (not on a phone, where the keyboard would cover the words) */
+  _again(code) {
+    if (code === 'bad_login') { const p = this.box.querySelector('[data-lost]'); if (p) p.hidden = false; const w = this.box.querySelector('.where'); if (p && w && this.box.scrollHeight > this.box.clientHeight + 2) w.hidden = true; }   // a low window keeps its buttons
+    const i = this.box.querySelector(`[name=${AGAIN[code] || 'none'}]`) || (this.view === 'create' && this.box.querySelector('[name=name]'));
+    if (i && !this.box.ownerDocument.body.classList.contains('touch')) { i.focus(); i.select(); }
+  }
+  /** L257: whoever changes from Log In to Create Account, or back, doesn't type the name and the join password again */
+  _keep() { const f = this.box.querySelector('form'), v = f && ['login', 'register'].includes(this.view) ? f.elements : null; return { account: v ? tidy(v.account.value) : '', join: v ? v.join.value : '' }; }
   async _info(again) {
     const el = () => this.box.querySelector('.where'), form = el();
     try {
@@ -58817,15 +58896,18 @@ class OnlineLogin {
    *  away from under the mouse, so a click on "Log In" or "Enter Game" went beside it */
   _where() { return `<p class="who where">${this.info ? this._about(this.info) : `<b>${esc(this.net.addr.name || 'Server')}</b><span style="flex-basis:100%">&nbsp;</span>`}</p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
-  _join() { const on = this.info && this.info.passwordRequired; return `<label data-join${on ? '' : ' hidden'}>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"${on ? ' required' : ''}></label>`; }
+  _join(join = '') { const on = this.info && this.info.passwordRequired; return `<label data-join${on ? '' : ' hidden'}>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off" value="${esc(join)}"${on ? ' required' : ''}></label>`; }
 
   // ---------- log in
   login() {
+    const typed = this._keep();
     let name = ''; try { name = localStorage.getItem(ACCOUNT) || ''; } catch (_) { /* storage off */ }
+    name = typed.account || name;
     this._show('login', `<h2>Enter Game</h2>${this._where()}<form>
       <label>Account name<input name="account" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(name)}" ${name ? '' : 'data-first'}></label>
-      <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join()}
+      <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join(typed.join)}
       <p class="err" role="alert"></p>
+      <p class="small" data-lost hidden>New here? Press Create Account. Forgot your name or password? Tell whoever runs the server what your character is called: they can give you a new password.</p>
       <div class="row"><button type="submit">Log In</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
     this._info();
   }
@@ -58839,10 +58921,12 @@ class OnlineLogin {
 
   // ---------- create an account
   register() {
+    const typed = this._keep(); let old = ''; try { old = localStorage.getItem(ACCOUNT) || ''; } catch (_) { /* storage off */ }
+    const name = typed.account.toLowerCase() === old.toLowerCase() ? '' : typed.account;   // the account you have is no name for a new one
     this._show('register', `<h2>Create Account</h2>${this._where()}<form>
-      <label>Account name (3 to 20 letters, digits or _)<input name="account" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" autocapitalize="none" spellcheck="false" required data-first></label>
-      <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-      <label>Password again<input name="again" type="password" maxlength="72" autocomplete="new-password" required></label>${this._join()}
+      <label>Account name (3 to 20 letters, digits or _)<input name="account" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="Letters, digits and _, no spaces" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(name)}" ${name ? '' : 'data-first'}></label>
+      <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required ${name ? 'data-first' : ''}></label>
+      <label>Password again<input name="again" type="password" maxlength="72" autocomplete="new-password" required></label>${this._join(typed.join)}
       ${this._open()}<p class="small">Other players see your character's name, never your account name.</p><p class="err" role="alert"></p>
       <div class="row"><button type="submit">Create Account</button><button data-go="login">Back</button></div></form>`, () => this.login());
     this._info();
@@ -59419,13 +59503,14 @@ function blockKind() {
   if (sh && sh.weaponType === 'shield') return 'shield';
   return /2$/.test(fighter.meleeKind()) ? 'weapon' : '';
 }
-const blockBtn = document.getElementById('t-block'), petBtn = document.getElementById('t-pet');
+const blockBtn = document.getElementById('t-block'), petBtn = document.getElementById('t-pet'), runeBtns = ['t-rune', 't-runenext'].map((id) => document.getElementById(id));
 function updateBlock(f) {
   const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
   if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while you have pets to call
     if (blockBtn.hidden !== !kind) blockBtn.hidden = !kind;
     const none = !petsToCall(); if (petBtn.hidden !== none) petBtn.hidden = none;
+    if (runeBtns[0].hidden !== !hadRune()) for (const b of runeBtns) b.hidden = !hadRune();   // L256 (Tim's yes): from your first rune on
   }
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
@@ -66927,6 +67012,9 @@ function myNewestGrave() {
   for (const area of Object.keys(corpses.data).concat(corpses.area ? [corpses.area] : [])) for (const g of myGraves(area)) if (!best || g.time > best.time) best = g;
   return best;
 }
+// L254: the signs on the big map: this area's temples, and whoever keeps a bank or a shop above the ground
+automap.signs = () => [...(TEMPLES[areaKey] || []).map(([, x, , z]) => ({ x, z, kind: 'temple' })),
+  ...npcs.list.filter((n) => !n.def.catalog && (n.def.banker || n.def.shopList || n.def.shopHello) && n.y > world.terrainHeight(n.x, n.z) - 3).map((n) => ({ x: n.x, z: n.z, kind: n.def.banker ? 'bank' : 'shop' }))];
 automap.pins = () => myGraves().map((g) => ({ x: g.x, z: g.z, kind: 'skull' }));
 
 // ---- the Beacon spell (owner: "a spell you can unlock for any class after lvl 8 that will put a beam of light from the sky

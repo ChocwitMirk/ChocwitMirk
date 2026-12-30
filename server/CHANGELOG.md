@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.249 (2026-12-30)
+
+- `account <name> <password>` with a character's name names the account it belongs to; `@name` makes a new one all the same ([1521](https://github.com/ChocwitMirk/ChocwitMirk/pull/1521)). New tool: `tools/respawn-waits.mjs` ([1520](https://github.com/ChocwitMirk/ChocwitMirk/pull/1520)).
+- With game v0.7.558.
+
 ## 0.0.248 (2026-12-30)
 
 - Nobody wakes up on the old Mainland any more ([1515](https://github.com/ChocwitMirk/ChocwitMirk/pull/1515)). `noticed` takes `rune` too ([1517](https://github.com/ChocwitMirk/ChocwitMirk/pull/1517)). People answer unknown words ([1514](https://github.com/ChocwitMirk/ChocwitMirk/pull/1514)).

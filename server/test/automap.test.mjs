@@ -45,3 +45,32 @@ test('each metre of land gets the commonest paint round it, also where a patch e
     assert.ok(can.includes(hex(i, j)), `at ${i}, ${j}`);
   }
 });
+
+// L254: signs for temples, banks and shops on the big map
+const { Automap } = game['app/game/automap.js'];
+const mapWith = (signs, { pins = [], places = [], pos = { x: 50, z: 50 }, seen = () => 0 } = {}) => Object.assign(new Automap(), {
+  signs: () => signs, pins: () => pins, places, cur: { pos, map: { x0: 0, z0: 0 }, surf: { w: 50, h: 50, seen: Uint8Array.from({ length: 2500 }, (_, k) => seen(k)) } },
+});
+const at = (M, scale = 2) => M.signsAt(scale, 50, 50, 400, 400);
+
+test('a sign stands on its spot, and moves aside for the gold mark, a name and you', () => {
+  const bank = { x: 80, z: 80, kind: 'bank' }, spot = { kind: 'bank', px: 260, pz: 260, been: false };
+  assert.deepEqual(at(mapWith([bank])), [spot]);
+  assert.equal(at(mapWith([bank], { seen: () => 1 }))[0].been, true);
+  for (const o of [{ pins: [{ x: 80, z: 81, kind: 'step' }] }, { pins: [{ x: 80, z: 80, kind: 'step' }] }, { places: [{ name: 'Carlin', x: 80, z: 81 }] }, { pos: { x: 80, z: 81 } }]) {
+    const [g] = at(mapWith([bank], o)), what = JSON.stringify(o);
+    assert.ok(g, what);
+    assert.ok(g.pz <= 262 - 14 || Math.abs(g.px - 260) >= 14, what + ' ' + JSON.stringify(g));
+  }
+});
+
+test('no two signs lie on each other, shops side by side get one, and the temple comes first where it is tight', () => {
+  const town = [[0, 'shop'], [4, 'shop'], [6, 'bank'], [9, 'temple'], [30, 'shop']].map(([d, kind]) => ({ x: 80 + d, z: 80, kind }));
+  for (const scale of [1, 2, 3, 4, 6]) {
+    const got = at(mapWith(town), scale);
+    for (const a of got) for (const b of got) assert.ok(a === b || Math.abs(a.px - b.px) >= 16 || Math.abs(a.pz - b.pz) >= 16, `scale ${scale}`);
+    if (scale < 5) assert.ok(got.some((g) => g.kind === 'temple') && got.some((g) => g.kind === 'bank'), `scale ${scale}`);
+  }
+  assert.equal(at(mapWith(town)).filter((g) => g.kind === 'shop').length, 2);
+  assert.deepEqual(at(mapWith([{ x: 900, z: 80, kind: 'bank' }])), [], 'off the map');
+});
