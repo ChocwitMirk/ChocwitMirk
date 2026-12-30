@@ -1,3 +1,11 @@
+## 2026-12-30 17:08 ET · Claude · GCA V1 v1.0.281: the Blue Thunder jet ski
+- **Every jet ski is now the owner's Blue Thunder model** (22 MB upload cut to 1 MB, about 36,000 triangles). The handlebars turn when you steer. It loads when you come near one; until then, or if it can't load, the old one stands in.
+- **Jet skis on the new island.** The rebuilt city had none. There are two, with a small sign, at Pebble Beach, North Beach, South Beach and on the shore east of downtown, and each spot is on the map (M). $25 a ride as before. Boats, surfboards and the dock are still only in the old city.
+- **Fixed:** your hands disappeared while riding a jet ski, a boat or water skis. They now close round the grips.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/vehicles/jet_ski.glb`, `games/gca-v1/assets-js/assets/vehicles/jet_ski.glb.js`, `CHANGELOG.md`.
+- Checked headless: renting, steering, jumping, hopping off at the beach, riding past the edge of the map, falling into the sea, starting a match. Not tested: a phone, a controller, a real online ride, the old city.
+- Rollback revision: `367aca8d`. Branch `claude/gca-v1.0.281-jet-ski`.
+
 ## 2026-12-30 17:00 ET · Claude · GCA V1 v1.0.279: your own sounds for hits, bullets, reloads, explosions and losing
 - **Hits:** the wood hit, about half as loud as the old hit sound. Headshots are the same sound a little louder. Both get a flanger while the other one has a shield.
 - **Shields:** "shield guard" when yours breaks. When you break an enemy's, a quieter version with a flanger.

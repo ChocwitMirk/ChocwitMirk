@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.279</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.281</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36080,7 +36080,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.279';   // v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.281';   // v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -42833,7 +42833,7 @@ const gcaBody = (() => {
     gcaFace.tick(dt);
     if (hero.model && hero.loaded) {
       const c = combat.cur; guard = c && (c.move.trail === 'swipe' || c.move.trail === 'fist') ? 1.6 : Math.max(0, guard - dt);
-      const steer = vehicles.driving || gcaBike.on || (window.gcaMoto && gcaMoto.riding), gun = !steer && gcaGun.hold;
+      const steer = vehicles.driving || gcaBike.on || (window.gcaMoto && gcaMoto.riding) || (gcaIsland.riding && gcaIsland.I.ride.r.kind !== 'surf'), gun = !steer && gcaGun.hold;
       if (steer) set(hero.model, 'bar', 'bar');
       else if (gun) set(hero.model, gun, 'grip');
       else if (GCA_CLUBS[cityEquipped]) set(hero.model, gcaMelee.swinging && cityEquipped !== 'sword' ? 'bar' : null, cityEquipped === 'sword' ? 'bar' : null);
@@ -42847,7 +42847,7 @@ const gcaBody = (() => {
       const f = !p.dead && !p.rag && p.mode === 'fight' ? 'fist' : null, gun = p.gun && p.gun.visible || p.taserObj && p.taserObj.visible;
       set(p.model, f, gun ? 'grip' : p.baton && p.baton.visible ? 'bar' : f);
     }
-    if (net && net.on) for (const rp of net.remotes.values()) if (rp.view.loaded) set(rp.view.model, null, null);
+    if (net && net.on) for (const rp of net.remotes.values()) if (rp.view.loaded) { const b = rp.gx && rp.gx.rd && rp.gx.rd[0] !== 2 ? 'bar' : null; set(rp.view.model, b, b); }
   }
   // a gun hung straight on a hand bone (cops, gangs): turned so the grip lies in the fist and the barrel points along the arm
   const aimed = gun => { gun.quaternion.setFromRotationMatrix(TILT); return gun; };
@@ -60254,6 +60254,22 @@ const gcaIsland=(()=>{
     palm(B.x0-3,B.z1+3,1);palm(B.x1+3,B.z1+3,1);
     I.club={x:dx,y:y+.04,z:B.z1+1.15,a:0};
   }
+  // v1.0.281: the new island (gcaIsle) has jet skis too: two in the shallows, with a sign on the sand, at each of its three beaches and on the
+  // shore east of downtown. A spot starts at (u, v) and moves straight out to sea to where the water is about a metre deep. cityFor, not
+  // builtFor: other code takes builtFor to mean that the old Kokomo Beach is there.
+  const CITYSKI=[['Pebble Beach',-935,200],['North Beach',-800,-480],['South Beach',-250,1190],['east of downtown',400,30]];
+  function buildCity(){
+    if(I.g)I.g.removeFromParent();for(const r of I.ski)r.m.removeFromParent();
+    I.g=new THREE.Group();I.g.name='GCA jet skis';scene.add(I.g);I.ski=[];I.skiSpots=[];const D=gcaDowntown,S=gcaIsle;
+    for(const [n,u0,v0] of CITYSKI){let u=u0,v=v0,du=0,dv=0,sand=null;
+      for(let i=0;i<400;i++){const c=S.coast(u,v);du=S.coast(u+3,v)-S.coast(u-3,v);dv=S.coast(u,v+3)-S.coast(u,v-3);const L=Math.hypot(du,dv)||1;du/=L;dv/=L;
+        if(!sand&&c>-6)sand=[u,v];if(c>4)break;u+=du*.5;v+=dv*.5;}
+      const x=D.X(u),z=D.Z(v),yaw=Math.atan2(du,dv);
+      for(const k of [-1,1])I.ski.push(mkRide('ski',x+dv*k*1.8,z-du*k*1.8,yaw,k<0?0x228be6:0xfa5252));
+      const sx=D.X(sand[0])+dv*4,sz=D.Z(sand[1])-du*4,sy=gy(sx,sz),post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.4,6),M(0x6b4f2a));add(post,sx,sy+1.1,sz);
+      for(const s of [0,1]){const b=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.6),textMat('JET SKIS','$25 a ride','#0b7285','#fff3bf',.35)),a=yaw+s*Math.PI;b.rotation.y=a;add(b,sx+Math.sin(a)*.08,sy+2,sz+Math.cos(a)*.08);}
+      I.skiSpots.push({n:'Jet skis ('+n+')',x:sx,z:sz});}
+    I.cityFor=world;}
   function build(){
     if(I.g){I.g.removeFromParent();for(const b of I.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}
     for(const r of [...I.ski,...I.surf,...I.boat])r.m.removeFromParent();for(const w of I.waves)w.g.removeFromParent();
@@ -60302,6 +60318,20 @@ const gcaIsland=(()=>{
     for(const sx of [-1,1]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.13,8).rotateZ(Math.PI/2),paint);k.position.x=sx*.27;bar.add(k);}
     g.userData.rider={hip:[0,.63,-.36],foot:[.31,.37,-.16],lean:.3,bar,grip:[.27,.02,0],turn:'y'};
     return g;}
+  // v1.0.281 (owner sent their Meshy model "Blue Thunder Jet Ski": "jet ski"): every jet ski is that one now. The drawn one above holds its
+  // place until the model is in (it loads when you come near one) and stays if it can't load. assets/vehicles/jet_ski.glb has two
+  // parts, hull and bar, so the handlebars turn. The nose is at -x in the file; SKI.wl is the waterline in the file's units.
+  const SKI={k:2.9/1.9,wl:-.21,pivot:[-.225,.3],p:null,rider:{hip:[0,.6,-.3],foot:[.42,.28,-.1],lean:.3,grip:[.385,.015,-.13],turn:'y'}};
+  function skiLoad(){return SKI.p||(SKI.p=fetch('assets/vehicles/jet_ski.glb').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>new GLTFLoader().parseAsync(b,'')).then(q=>{
+      const o=q.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.material.metalness=.25;if(m.material.map)m.material.map.anisotropy=4;}});
+      if(!o.getObjectByName('hull')||!o.getObjectByName('bar'))throw new Error('parts');return o;}));}
+  function skiLook(g){if(g.userData.look)return;g.userData.look=1;
+    skiLoad().then(src=>{const o=src.clone(),u=g.userData;
+      g.clear();const w=new THREE.Group();w.rotation.y=Math.PI/2;w.scale.setScalar(SKI.k);w.position.y=-SKI.wl*SKI.k;w.add(o);
+      const bar=new THREE.Group();bar.position.set(0,(SKI.pivot[1]-SKI.wl)*SKI.k,-SKI.pivot[0]*SKI.k);
+      const t=new THREE.Group();t.add(w,bar);t.updateMatrixWorld(true);bar.attach(o.getObjectByName('bar'));g.add(w,bar);
+      u.rider=Object.assign({},SKI.rider,{bar});
+    }).catch(e=>console.warn('GCA jet ski model:',e));}
   function boatMesh(col){const g=new THREE.Group(),paint=DS(col,{roughness:.3,metalness:.15}),wht=DS(0xf8f9fa,{roughness:.35}),deck=DS(0xd9c7a3,{roughness:.8}),grey=DS(0xced4da,{roughness:.6}),dark=DS(0x212529,{roughness:.6}),seat=DS(0xf1f3f5,{roughness:.7}),chr=M(0xdee2e6,{metalness:.8,roughness:.25});
     const FL=.14;   // the cockpit floor, over the waterline so the sea never shows inside
     const H=[[-2.3,.94,.6,.08,-.25],[-1,1,.6,.08,-.32],[.4,.98,.64,.1,-.32],[1.5,.72,.72,.2,-.24],[2.25,.36,.8,.38,.02],[2.7,.03,.86,.66,.5]];
@@ -60337,7 +60367,7 @@ const gcaIsland=(()=>{
   // v1.0.123: how a hull sits on the water: it tilts with the swell under its nose, tail and sides and rides high enough that no
   // part of the deck goes under (it used to stay level while the swell washed over it). L, W: half length and half beam, m: how far
   // the water may come up over the mesh's waterline.
-  const TRIM={ski:{L:1.2,W:.45,m:.14},boat:{L:2.1,W:.85,m:.05},wski:{L:.7,W:.2,m:0}};
+  const TRIM={ski:{L:1.3,W:.5,m:.08},boat:{L:2.1,W:.85,m:.05},wski:{L:.7,W:.2,m:0}};
   function trim(m,kind,x,z,yaw,dt,o){o=o||{};
     const K=TRIM[kind],T=m.userData.trim||(m.userData.trim={p:0,r:0}),fx=Math.sin(yaw),fz=Math.cos(yaw),wl=WL(),H=(l,w)=>waveAt(x+fx*l+fz*w,z+fz*l-fx*w).h;
     const ps=o.air?o.nose||0:(H(K.L,0)-H(-K.L,0))/(2*K.L)+(o.nose||0),rs=(o.air?0:(H(0,K.W)-H(0,-K.W))/(2*K.W))-(o.roll||0),e=1-Math.exp(-(o.air?4:12)*dt);
@@ -60367,7 +60397,7 @@ const gcaIsland=(()=>{
     dry();
     I.ride={r,speed:0,vy:0,air:false,airT:0,spin:0,waveT:0,beached:0,pts:0};
     ctrl.reset({x:r.x,y:r.y+RIDE[r.kind].deck,z:r.z},r.yaw);prev=ctrl.snapshot();rig.pivotInit=false;
-    if(!settings.data.gcaWaterHelp){settings.data.gcaWaterHelp=1;try{settings.save();}catch(_){}hud.toast('Steer with the stick or WASD, Shift for full speed, Jump to hop a wave. Catch a swell on the surfboard to ride it in. E by the dock or the beach to hop off.',6);}
+    if(!settings.data.gcaWaterHelp){settings.data.gcaWaterHelp=1;try{settings.save();}catch(_){}hud.toast(gcaDowntown.on?'Steer with the stick or WASD, Shift for full speed, Jump to hop. Hop off close to land.':'Steer with the stick or WASD, Shift for full speed, Jump to hop a wave. Catch a swell on the surfboard to ride it in. E by the dock or the beach to hop off.',6);}
     else hud.toast(r.kind==='ski'?'🌊 Jet ski':r.kind==='boat'?'🚤 Speedboat':'🏄 Surfing',1);
   }
   function landSpot(x,z,y){let best=null;
@@ -60406,7 +60436,7 @@ const gcaIsland=(()=>{
     if(spot){ctrl.reset({x:spot.x,y:spot.y+.05,z:spot.z},ctrl.facing);prev=ctrl.snapshot();rig.pivotInit=false;}
     if(R.pts>0){inv.addGold(R.pts);hud.toast('Wave ridden! +$'+R.pts,1.6);}
     if(!quiet)hud.toast('Hopped off',.8);}
-  function hopOff(){const R=I.ride;if(!R)return;if(R.r.kind==='wski'){hud.toast('You let go and swim back to the dock.',1.6);endRide(null,true);return;}const s=landSpot(R.r.x,R.r.z,R.r.y);if(!s){hud.toast('Too far from land. Ride to the dock or the beach to hop off.',2);return;}endRide(s);}
+  function hopOff(){const R=I.ride;if(!R)return;if(R.r.kind==='wski'){hud.toast('You let go and swim back to the dock.',1.6);endRide(null,true);return;}const s=landSpot(R.r.x,R.r.z,R.r.y);if(!s){hud.toast('Too far from land. Ride to '+(gcaDowntown.on?'':'the dock or ')+'the beach to hop off.',2);return;}endRide(s);}
   function blockedAt(x,z,y){
     const h=world.terrainHeight(x,z);if(Number.isFinite(h)&&h>WL()-.3)return 'land';
     for(const b of world.near(x,z)){if(x<b.min[0]-.5||x>b.max[0]+.5||z<b.min[2]-.5||z>b.max[2]+.5)continue;if(b.min[1]<y+1.7&&b.max[1]>y+.05)return 'box';}
@@ -60578,7 +60608,7 @@ const gcaIsland=(()=>{
     return true;}
   // hands on the bars: what you were holding is put away for the ride
   const held=new Set();
-  function hideHeld(){const N=riderBones(hero.model).N;for(const s of HAND)if(N['hand'+s])for(const o of N['hand'+s].children)if(!o.isBone&&o.visible){o.visible=false;held.add(o);}}
+  function hideHeld(){const N=riderBones(hero.model).N;for(const s of HAND)if(N['hand'+s])for(const o of N['hand'+s].children)if(!o.isBone&&!o.userData.gcaHand&&o.visible){o.visible=false;held.add(o);}}   // v1.0.281: but not the hands themselves
   function showHeld(){for(const o of held)o.visible=true;held.clear();}
   function rideFrame(dt){const R=I.ride,r=R.r,H=hero.root,P=H.position,kind=r.kind,K=RIDE[kind];
     const v=Math.min(1,Math.abs(R.speed)/K.max);R.steer=(R.steer||0)+((kind==='wski'?0:R.turn||0)-(R.steer||0))*(1-Math.exp(-7*dt));
@@ -60626,14 +60656,16 @@ const gcaIsland=(()=>{
   // ---------- each frame ----------
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey==='underwater')return;
-    if(I.builtFor!==world){if(I.ride)endRide(null,true);try{build();}catch(e){console.warn('GCA island build:',e);I.builtFor=world;}}
+    const city=gcaDowntown.on;   // v1.0.281
+    if(city){if(!gcaDowntown.here()){if(I.ride)endRide(null,true);return;}if(I.cityFor!==world){if(I.ride)endRide(null,true);try{buildCity();}catch(e){console.warn('GCA jet skis:',e);I.cityFor=world;}}}
+    else if(I.builtFor!==world){if(I.ride)endRide(null,true);try{build();}catch(e){console.warn('GCA island build:',e);I.builtFor=world;}}
     const t=performance.now()/1000,R=I.ride;
     if(R&&(health.dead||vehicles.driving||Math.hypot(ctrl.pos.x-R.r.x,ctrl.pos.z-R.r.z)>4))endRide(null,true);
     if(I.tow)try{towFrame(dt);}catch(e){console.warn('GCA tow:',e);}
     // swells roll in toward the beach
     // v1.0.93 (owner: "surfing needs to work better and feel more fun"): bigger swells (1.2-2.2 m), one every 4-6 s, rolling in at
     // 6.5 m/s with a steep face, and whitewater spilling off the crest as they break near the sand
-    I.waveT-=dt;if(I.waveT<=0){I.waveT=rnd(4,6);const z0=rnd(BEACH.z0,BEACH.z0+30),z1=rnd(BEACH.z1-30,BEACH.z1);
+    if(!city)I.waveT-=dt;if(!city&&I.waveT<=0){I.waveT=rnd(4,6);const z0=rnd(BEACH.z0,BEACH.z0+30),z1=rnd(BEACH.z1-30,BEACH.z1);
       const m=waveMesh(z1-z0);
       const cap=new THREE.Mesh(new THREE.BoxGeometry(.9,.14,z1-z0-24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));
       const grp=new THREE.Group();grp.add(m);grp.add(cap);scene.add(grp);I.waves.push({x:BEACH.x1,z0,z1,a:0,top:rnd(1.2,2.2),c:6.5,g:grp,m,cap});}
@@ -60643,6 +60675,7 @@ const gcaIsland=(()=>{
       if(w.x<BEACH.x0){w.g.removeFromParent();w.m.geometry.dispose();I.waves.splice(I.waves.indexOf(w),1);}}
     // rentals bob; a rented one left far away drifts home
     for(const r of [...I.ski,...I.surf,...I.boat]){
+      if(r.kind==='ski'&&!r.m.userData.look&&Math.hypot(ctrl.pos.x-r.x,ctrl.pos.z-r.z)<170)skiLook(r.m);   // v1.0.281
       if(R&&R.r===r){if(r.kind==='surf')surfBoard(R);   // v1.0.123: the others are placed in rideFrame
         const back=r.kind==='boat'?3:1.4;if(R.speed>4&&Math.random()<dt*(r.kind!=='surf'?14:5))foam(r.x-Math.sin(r.yaw)*back+rnd(-.3,.3),r.z-Math.cos(r.yaw)*back+rnd(-.3,.3),r.kind!=='surf'?rnd(.8,1.5)*(r.kind==='boat'?1.5:1):.6);continue;}
       if(r.rented&&Math.hypot(ctrl.pos.x-r.x,ctrl.pos.z-r.z)>150){r.rented=false;r.x=r.home.x;r.z=r.home.z;r.yaw=r.home.yaw;}
@@ -60699,7 +60732,7 @@ const gcaIsland=(()=>{
     if(Math.random()<dt*8)foam(r.x+rnd(-.3,.3),r.z+rnd(-.3,.3),rnd(.5,1));}
   function interaction(){
     if(I.ride)return {label:I.ride.r.kind==='wski'?'Let go of the rope':'Hop off the '+RIDE[I.ride.r.kind].name,run:hopOff};
-    if(!I.builtFor||I.builtFor!==world||vehicles.driving||health.dead)return null;
+    if((I.builtFor||I.cityFor)!==world||vehicles.driving||health.dead)return null;
     const P=ctrl.pos;let best=null,bd=4.2;
     for(const r of [...I.ski,...I.surf,...I.boat]){const d=Math.hypot(P.x-r.x,P.z-r.z);if(d<bd&&Math.abs(P.y-r.y)<3){bd=d;best=r;}}
     if(best)return {label:best.rented||gcaBR.on?'Ride the '+RIDE[best.kind].name:'Rent the '+RIDE[best.kind].name+' ($'+RIDE[best.kind].cost+')',run:()=>startRide(best)};
@@ -60716,7 +60749,7 @@ const gcaIsland=(()=>{
     deckH(){return I.ride?(this.paddling?-.22:RIDE[I.ride.r.kind].deck):0;},
     yawOff(){return I.ride&&I.ride.r.kind==='surf'&&!this.paddling?-Math.PI/2:0;},
     get paddling(){return !!(I.ride&&I.ride.r.kind==='surf'&&I.ride.mode!=='ride');},
-    pose,camFix,seat,trim,skiMesh,boatMesh,skisMesh,
+    pose,camFix,seat,trim,skiMesh,skiLook,boatMesh,skisMesh,
     stop(){endRide(null,true);},I,waveAt,towAt,
     paddle(x,z,yaw){const r=I.surf[0];if(!r||I.ride)return;r.x=x;r.z=z;r.yaw=yaw;r.rented=true;startRide(r);}};
 })();
@@ -60926,7 +60959,7 @@ const gcaNet=(()=>{
       if(c&&c!==vehicles.driving){const [x,y,z,h,sp]=m.cp,fresh=!c.netT||t-c.netT>1;
         c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
         try{vehicles._place(c);}catch(_){}R.visible=false;return;}}
-    if(m.rd){const [kind,x,y,z,yaw,bx,bz,byaw]=m.rd,o=kind===1?g.ski:kind===3?g.boat:kind===4?g.skis:g.surf;o.visible=true;const P=o.position;
+    if(m.rd){const [kind,x,y,z,yaw,bx,bz,byaw]=m.rd,o=kind===1?g.ski:kind===3?g.boat:kind===4?g.skis:g.surf;o.visible=true;if(kind===1)gcaIsland.skiLook(o);const P=o.position;
       if(kind===4&&bx!=null){g.tow.visible=true;g.tow.position.set(bx,world.waterLevel||0,bz);g.tow.rotation.y=byaw;}
       if(P.distanceTo(new THREE.Vector3(x,y,z))>6)P.set(x,y,z);else{P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;}o.rotation.y=yaw;if(kind===2)P.y=y+.03;else gcaIsland.seat(v,o,0);return;}   // v1.0.123: sat on it (the boat also sank a little more every frame)
     if(m.bk){g.bike.visible=true;g.bikeM.color.setHex(m.bk);g.bike.position.set(R.position.x,R.position.y-.32,R.position.z);g.bike.rotation.y=R.rotation.y;}
@@ -65613,7 +65646,7 @@ const gcaMap=(()=>{
     const gx=q(()=>gcaGolf.R.ext);if(gx)add(P('Glitch Greens golf',gx.x,gx.z,'fun','⛳'));
     const bw=q(()=>gcaBowl.B.ext);if(bw)add(P('Glitch Lanes bowling',bw.x,bw.z,'fun','●'));
     const cd=q(()=>gcaTown.clubDoor());if(cd)add(P('Hip Hugger',cd.x,cd.z,'fun','♥'));
-    const I=q(()=>gcaIsland.I);if(I){const sk=I.ski&&I.ski[0];if(sk)add(P('Jet skis',sk.x,sk.z,'fun','≈'));if(I.rack)add(P('Surfboards',I.rack.x,I.rack.z,'fun','≈'));const bt=I.boat&&I.boat[0];if(bt)add(P('Boats',bt.x,bt.z,'fun','≈'));if(I.court)add(P('Beach court',I.court.x,I.court.z,'fun','◎'));}
+    const I=q(()=>gcaIsland.I);if(I){for(const s of I.skiSpots||[])add(P(s.n,s.x,s.z,'fun','≈'));const sk=I.builtFor&&I.ski&&I.ski[0];if(sk)add(P('Jet skis',sk.x,sk.z,'fun','≈'));if(I.rack)add(P('Surfboards',I.rack.x,I.rack.z,'fun','≈'));const bt=I.boat&&I.boat[0];if(bt)add(P('Boats',bt.x,bt.z,'fun','≈'));if(I.court)add(P('Beach court',I.court.x,I.court.z,'fun','◎'));}
     const bl=q(()=>gcaBalls.B.town&&gcaBalls.B.town.lot);if(bl)add(P('Basketball court',bl.x,bl.z,'fun','◎'));
     const pb=q(()=>gcaPaint.st.stop);if(pb)add(P('Paintball',pb.x,pb.z,'fun','✶'));
     const hp=q(()=>gcaHospital.spot());if(hp)add(P('Glitch City General (hospital)',hp.x,hp.z,'health','✚'));
@@ -68283,7 +68316,7 @@ function renderFrame(dt) {
   try{gcaHear.tick();}catch(e){console.warn('GCA hear:',e);}   // v1.0.172
   try{gcaAmbience.tick(dt);}catch(e){console.warn('GCA ambience:',e);}   // v1.0.43
   try{gcaVoices.tick(dt);}catch(e){console.warn('GCA voices:',e);}   // v1.0.73
-  if(!gcaDowntown.on)try{gcaIsland.tick(dt);}catch(e){console.warn('GCA island:',e);}   // v1.0.44
+  try{gcaIsland.tick(dt);}catch(e){console.warn('GCA island:',e);}   // v1.0.44
   try{gcaBalls.tick(dt);}catch(e){console.warn('GCA balls:',e);}   // v1.0.44
   gcaNet.tick(dt);   // v1.0.45
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
