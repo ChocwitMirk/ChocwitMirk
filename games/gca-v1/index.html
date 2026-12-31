@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.284</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.286</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9413,6 +9413,7 @@ class Net {
       case 'st': {      // a player's movement state
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id);
+        if (rp.dead && !m.d && rp.view.preview && rp.view.preview.hold) rp.view.stopPreview();   // v1.0.286: alive again, so not lying there
         rp.area = m.a; rp.dead = !!m.d;
         rp.buf.push({ t: performance.now() / 1000, s: m.s });
         if (rp.buf.length > 20) rp.buf.shift();
@@ -9423,7 +9424,8 @@ class Net {
       case 'anim': {
         if (this.isHost) m.id = from;
         const rp = this.remotes.get(m.id);
-        if (rp && rp.view.loaded) { this._shareClip(rp, m.n); rp.view.playPreview(m.n, m.l, m.h, true, m.o || null); }
+        if (rp && rp.view.loaded && !m.n) rp.view.stopPreview();   // v1.0.286
+        else if (rp && rp.view.loaded) { this._shareClip(rp, m.n); rp.view.playPreview(m.n, m.l, m.h, true, m.o || null); }
         if (this.isHost) this._relay(from, m);
         break;
       }
@@ -36095,7 +36097,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.284';   // v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.286';   // v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -50924,7 +50926,10 @@ net.installFx(spellFx, runeFx);
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
 // everyone else sees our moves, look and clothes
-{ const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); }; }
+{ const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); };
+  // v1.0.286 (owner: "my freind and I were seeing each other but we were laying face down on the ground"): the fall was sent, getting
+  // back into the match never was, so after your first knockout you lay there on everybody else's screen. '' = stop the move
+  const sp = hero.stopPreview.bind(hero); hero.stopPreview = () => { const p = hero.preview; if (p && !p.stopping) net.anim('', false, false); sp(); }; }
 menu.ctx.net = net;
 net.onChange = () => { if (window.gcaHome && gcaHome.on) gcaHome.refresh(); if (menu.open && menu.tab === 'multi') menu.render(); };
 menu.ctx.worldTools = () => [

@@ -1,3 +1,12 @@
+## 2026-12-30 22:47 ET · Claude · GCA V1 v1.0.286: friends no longer lie on the ground online
+Owner: "my freind and I were seeing each other but we were laying face down on the ground"
+
+- **Cause:** when somebody was knocked out in an online match, their fall was sent to everybody else, but getting back into the match was not. From the first knockout on, they lay on the ground on everyone else's screen, sliding about.
+- **Fixed two ways:** a move that is stopped is now sent too, and a player who is alive again is never left in the pose they fell in.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless with two copies of the game in one Slayer match, joined through a stand-in for the internet connection: v1.0.284 leaves both players lying down on each other's screens after a knockout, this version has both standing. Not tested: two real computers online, a phone, by hand.
+- Rollback revision: `4ee8be66`. Branch `claude/gca-v1.0.286-friends-lying-down`.
+
 ## 2026-12-30 21:27 ET · Claude · Rave Wave - Hydro Havoc: hover bikes, two tracks, darker neon look
 Asked for by Levi ("yes put this one on the site"). Still behind the orange book, code `rave`.
 
