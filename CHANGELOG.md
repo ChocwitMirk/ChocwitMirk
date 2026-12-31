@@ -6,7 +6,8 @@ Asked for by Levi ("yes put this one on the site"). Still behind the orange book
   - **Mayan City:** the jungle river, with stepped temples along the banks, the Sunken Beach and the Temple Road jump.
   - **Neon City:** from the open ocean over the beach into the wireframe city from PulseCore, through streets and canals, and back out to sea.
 - **Darker, like Tron and Geometry Wars:** near-black sky, water and ground, with glowing wire grids.
-- Files: `games/rave-wave-hydro-havoc/` (new `js/world/neonCity.js`; `audio/` and `vendor/` unchanged). Same build as the game's claude.ai artifact (version 1798682361-4685).
+- **Title screen** scrolls when it doesn't fit, and is tighter on phones held sideways, so the track buttons can always be reached.
+- Files: `games/rave-wave-hydro-havoc/` (new `js/world/neonCity.js`; `audio/` and `vendor/` unchanged). Same build as the game's claude.ai artifact (version 1798682361-4685 plus the title screen fix).
 - Checked headless in Chrome from this folder, desktop and an emulated iPhone in landscape: both tracks load, switch and start with no script errors or missing files, music plays, touch controls show. A full 3-lap race with all five rivals on each track, on assisted steering: everyone finished, no crashes.
 - Not checked: speed on a real graphics card, a real phone or controller, or by hand.
 - Rollback revision: `79881685`. Branch `claude/rave-wave-hover-bikes`.

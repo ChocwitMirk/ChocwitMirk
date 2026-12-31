@@ -410,3 +410,14 @@ body.touch #race-ui .ru-pos small { font-size: 16px; }
 #race-ui .ru-next { margin-top: 8px; background: linear-gradient(90deg, var(--pink), #8a5bff); }
 .tracks-row button[aria-pressed='true'] { border-color: var(--cyan); box-shadow: 0 0 16px rgba(60, 242, 255, 0.45); }
 .tracks-row button[aria-pressed='true'] b { color: var(--cyan); }
+
+/* the title screen scrolls when it is taller than the window, and is tighter on phones held sideways */
+#start { overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+@media (max-height: 480px) {
+  #start .logo { font-size: 46px; margin: 2px 0 12px; }
+  #start .logo span { display: inline; margin-left: 0.15em; }
+  #start .subtitle { font-size: 12px; margin: -6px 0 8px; }
+  #start .cta { font-size: 18px; padding: 9px 26px; }
+  #start .hint { margin: 6px 0 8px; }
+  #start .players-row { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
+}
