@@ -4,6 +4,8 @@ const $ = id => document.getElementById(id);
 const FLY = { sink: 1.6, floatSink: 1.1, speed: 8.4, floatSpeed: 3.9, side: 7.5, r: .55, gust: 7,
   // pushing forward: climbs and speeds up while stamina lasts (seconds to empty, seconds to refill)
   boostSpeed: 10.8, boostClimb: 1.5, boostTime: 1.8, boostRest: 4,
+  // pulling back: halfway floats, all the way drifts backward while stamina lasts
+  backSpeed: -4.2, backTime: 2.4,
   ride: 4 }; // seconds a car carries the bag before its draught tosses it off
 const canvas = $('view');
 const save = Object.assign({ best: {}, muted: false, fast: false }, (() => { try { return JSON.parse(localStorage.getItem('plastic-bag') || '{}'); } catch (e) { return {}; } })());
@@ -116,9 +118,9 @@ function blockShow() { // keeps the booms going, and stops the launchers when ti
   else if (S.clock > block.next) { block.next = S.clock + .28 + Math.random() * .3; Sound.play('boom', .35 + Math.random() * .65); }
 }
 function step(dt) {
-  const zone = S.s > L.len - 20, ax = clamp(input.x, -1, 1), ay = clamp(input.y, -1, 1), boost = ay > 0 && S.stam > 0 ? ay : 0, flo = Math.max(-ay, 0);
+  const zone = S.s > L.len - 20, ax = clamp(input.x, -1, 1), ay = clamp(input.y, -1, 1), boost = ay > 0 && S.stam > 0 ? ay : 0, flo = clamp(-ay * 2, 0, 1), pull = S.ride ? 0 : clamp(-ay * 2 - 1, 0, 1), back = S.stam > 0 && S.s > 2 ? pull : 0;
   if (boost && S.stam === 1 && S.mode === 'play') Sound.crinkle();
-  S.stam = ay > 0 ? Math.max(0, S.stam - dt * ay / FLY.boostTime) : Math.min(1, S.stam + dt / FLY.boostRest); // refills only while forward is released
+  S.stam = ay > 0 ? Math.max(0, S.stam - dt * ay / FLY.boostTime) : pull ? Math.max(0, S.stam - dt * pull / FLY.backTime) : Math.min(1, S.stam + dt / FLY.boostRest); // refills only while forward and full back are released
   S.tuck = lerp(S.tuck, boost * .5, 1 - Math.exp(-dt * 8));
   if (S.mode === 'play') { S.t += dt; if (S.t >= PARTY && S.t - dt < PARTY) celebrate(); } S.inv -= dt;
   let lift = 0, push = 0, near = 0;
@@ -126,7 +128,7 @@ function step(dt) {
   for (const j of L.jets) if (S.s > j.s0 && S.s < j.s1 && S.x > j.x0 && S.x < j.x1 && S.y > j.y0 && S.y < j.y1) push += j.ax * windPower(j, S.clock);
   const sink = lerp(FLY.sink, FLY.floatSink, flo) * (1 + .12 * S.tears) * (zone ? .7 : 1 - EASY.sink * easy(S.s)); // calmer air at the start and near the basket
   const want = Math.max(lerp(-sink, FLY.boostClimb, boost), -sink + lift * (1 + flo * .25)); S.vy += (want - S.vy) * (1 - Math.exp(-dt * (lift || boost ? 3.6 : S.vy > 0 ? 1.5 : 2.6)));
-  const fwd = S.s > L.len + .4 ? ay * 5 - 2 : zone ? lerp(1.2, 6.4, clamp((L.len - S.s) / 6, 0, 1)) + (ay > 0 ? boost : ay) * 4 : boost ? lerp(FLY.speed, FLY.boostSpeed, boost) : lerp(FLY.speed, FLY.floatSpeed, flo); S.vs += (fwd - S.vs) * (1 - Math.exp(-dt * (zone ? 2.6 : 1.9)));
+  const fwd = S.s > L.len + .4 ? ay * 5 - 2 : zone ? lerp(1.2, 6.4, clamp((L.len - S.s) / 6, 0, 1)) + (ay > 0 ? boost : ay) * 4 - back * 4 : boost ? lerp(FLY.speed, FLY.boostSpeed, boost)  : back ? lerp(FLY.floatSpeed, FLY.backSpeed, back) : lerp(FLY.speed, FLY.floatSpeed, flo); S.vs += (fwd - S.vs) * (1 - Math.exp(-dt * (zone || back ? 2.6 : 1.9)));
   S.vx += (ax * FLY.side + push * .75 - S.vx) * (1 - Math.exp(-dt * 3.6));
   // riding a car: it carries the bag along until the player pushes off, slides off, or the draught tosses it up
   S.rode -= dt;
@@ -172,7 +174,7 @@ function pilot() {
   let tgt = null; for (const f of L.vents) if (f.s > S.s - .6 * f.r && (!tgt || f.s < tgt.s)) tgt = f;
   let gx = tgt ? tgt.x : 0, ay = 0; const din = tgt ? Math.abs(S.s - tgt.s) : 99, high = Math.min(L.ceil(S.s), 10) - 1.8, end = S.s > L.len - 22;
   if (end) { gx = 0; const b = L.len - S.s; ay = S.y < 2.6 + b * .1 && b > 3 ? 1 : b < 2 ? -.45 : 0; }
-  else if (tgt && din < tgt.r + .8 && Math.abs(S.x - tgt.x) < tgt.r) ay = S.y < high ? -1 : 0;
+  else if (tgt && din < tgt.r + .8 && Math.abs(S.x - tgt.x) < tgt.r) ay = S.y < high ? -.5 : 0;
   const bad = []; const reach = 11, bs = [];
   for (let k = Math.floor(S.s / 10); k <= Math.floor((S.s + reach) / 10); k++) bs.push(...(L.solids[k] || []));
   for (const m of L.movers) if (!m.off && !m.bounce) { const c = m.s, [w, h, d] = m.size, e = m.train ? 60 : 5; if (c + d / 2 > S.s - 2 && c - d / 2 < S.s + reach + e) bs.push({ s0: S.s, s1: c + d / 2, x0: m.x - w / 2, x1: m.x + w / 2, y0: m.y - h, y1: m.y + h }); }

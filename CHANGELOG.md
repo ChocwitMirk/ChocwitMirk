@@ -1,3 +1,10 @@
+## 2026-12-30 23:55 ET · Claude · Plastic Bag: fly backward a little
+CM: "you should be able to fly backwards a little bit"
+- Holding down (or S, or pulling all the way back on touch) brakes the bag and drifts it back about 6 m until the stamina bar runs out. A half pull on touch still floats.
+- Checked headless: all five levels can be finished, and the website copy loads at desktop and phone sizes. Not tested on a real phone.
+- Files: games/plastic-bag/js/game.js, index.html (help text, version tags)
+- Rollback revision: `e2ee7009`
+
 ## 2026-12-30 22:47 ET · Claude · GCA V1 v1.0.286: friends no longer lie on the ground online
 Owner: "my freind and I were seeing each other but we were laying face down on the ground"
 
