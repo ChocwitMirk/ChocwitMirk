@@ -1,0 +1,70 @@
+# The Leash of Dust: read this before you change anything
+
+A first-person story game for the browser, based on the novel of the same name. Tim wrote the novel and decides about the game. On the website: orange book, code `lod` or `leash`.
+
+Also follow the `AGENTS.md` at the root of this repository. What changed lately, what is next and who is working on what: `CHANGELOG.md` in this folder.
+
+**This repository is public.** Keep story secrets, later-chapter material, passwords, private links and personal details out of the code, comments, commit messages and these notes.
+
+## Rules from Tim
+
+1. The manuscript decides dialogue, events and behaviour. Keep his words. Do not invent spoken lines. The manuscript is not in this repository: ask Tim
+2. Do not reveal or explain anything ahead of its chapter, in menus, hints, journal text, labels or comments. If you are unsure whether something is a secret, ask him
+3. Build on what is here. Keep the controls, art style, models and the fixed layout of Willow's house
+4. Graphics matter on everything. Take pictures of each new scene and check that things line up
+5. First person, very little on the screen, and the player can always look around during conversations
+6. Every line stays up long enough to read. Nothing cuts it off
+7. The street stays nearly empty, with smog and film grain
+8. `demo/its-just-a-dream/` stays inside this game. Never remove it
+9. Only important Willow lines are voiced
+10. The website is updated only when Tim says so
+
+## Two copies
+
+The game also exists as a page on claude.ai, owned by Tim. It is the working copy, and it holds a few files that are left out here because they give away later chapters: recordings for chapters that are not built, some notes on characters, and its own work notes. Apart from those, the two are the same.
+
+- A change made here has to reach that page too, or the next website update will undo it. Tell Tim
+- When you copy from that page to here, leave those files out again and compare before you commit
+
+## Code map
+
+No build step. Plain JavaScript modules and three.js r160.
+
+- `index.html`: page, menus, styles
+- `js/main.js`: menus, settings, input (keyboard and mouse, controller, touch), frame loop, picture quality
+- `js/chapters/index.js`: the list of chapters and checkpoints
+- `js/chapters/chNN/index.js`: what happens in a chapter. `text.js`: every written line of it
+- `js/chapters/ch01/home.js`, `rooms.js`: Willow's house, used by several chapters. `ch02/street.js`: the street. `ch04/lab.js`: the laboratory
+- `js/engine/`: `game.js` (player, picking things up), `world.js` (materials, floor plans, finding a way), `stage.js` (people in a scene), `narrate.js` (dialogue), `voice.js` and `voice-lines.js` (Willow's voice), `audio.js`, `lens.js` (glitches, grain, glow), `companion.js` and `bond.js` (Margaux), `save.js`
+- `js/actors/`: `roster.js` (who is who, start here), `walker.js` (people), `cast/` (one file for each model), `dress.js` (costumes), `hands.js` (Willow's hands), `shepherd.js` and `quadruped.js` (dogs), `crows.js`
+- `js/kit/`: building pieces and furniture
+
+## Adding a chapter
+
+1. Write `js/chapters/chNN/index.js` and `text.js`. Chapter 5 is the shortest example
+2. Point its slot in `js/chapters/index.js` to it, with checkpoints
+3. Make the chapter before it lead into it
+4. It must work with flashing, distortion and camera movement turned down in Settings
+5. Change the chapter count on the title screen (`#lead` in `index.html`)
+
+## Things that go wrong easily
+
+- **A line changes and goes silent.** `voice-lines.js` finds a recording by the exact words on the screen. Change both
+- **Somebody walks through a table.** Every piece of furniture needs its solid box: `L.box(x, z, width, depth)`
+- **Something floats beside a hand.** Never pin an object to a wrist. Use `carry`, `tap` or `touch`, and `HOLD` for Willow
+- **Arms go through the chest.** Do not fold them. Use `rest()` or `fold2()`
+- **A new model looks lumpy.** Its file needs `tan` (tangents), as the others have. The models were converted from Tim's originals with scripts that are not in this repository
+- **A chapter breaks after a small edit.** Many lines are very long. A `//` comment in the middle of one switches off the rest of it. Use `/* */`
+- **The story runs ahead of the words.** Wait with `await g.say.spoken()`
+
+## Testing
+
+Serve the repository root, for example with `python3 -m http.server`, and open `/games/the-leash-of-dust/`.
+
+With `#hold` at the end of the address the game waits for you. In the console, once `window.ready` is true:
+
+- `leash.dev.hold = true` stops the clock
+- `await leash.play(leash.CHAPTERS[2], 'tea', true)` opens Chapter 3 at the checkpoint `tea`. The names are in `js/chapters/index.js`
+- `leash.step(1/30)` moves time on by one step
+
+Before it goes live: load every checkpoint, play the chapters you touched from start to end, open the demo, and look at the menu at phone size. Then add an entry to `CHANGELOG.md` here and a short one to the `CHANGELOG.md` at the root, with the revision to go back to. Say plainly what you did not test.
