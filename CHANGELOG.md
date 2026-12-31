@@ -1,3 +1,12 @@
+## 2026-12-30 19:30 ET · Claude · The Leash of Dust: changelog and notes for whoever comes next
+Tim: "will you make sure the latest version of this is uploaded to the site with a good change log for anyone who picks up after you?"
+- The game on the site is already the newest version, Chapters 1 to 5. Nothing in it changed.
+- **New `games/the-leash-of-dust/CHANGELOG.md`:** where each chapter stands, what is next (Chapters 6 and 7), known gaps, a table for who is working on what, and every change so far with what was tested.
+- **New `games/the-leash-of-dust/AGENTS.md`:** Tim's rules, a map of the code, how to add a chapter, common mistakes, how to test.
+- Checked: the testing steps in the notes work as written.
+- Files: `games/the-leash-of-dust/CHANGELOG.md`, `games/the-leash-of-dust/AGENTS.md`, `CHANGELOG.md`.
+- Rollback revision: `d816fec8`. Branch `claude/leash-of-dust-handover`.
+
 ## 2026-12-30 18:42 ET · Claude · GCA V1 v1.0.284: day, night or both in matches
 - **New match option, Time of day:** Day, Night, or Day and night. It is in Battle Royale and every other mode except Zombies, which is always night. Day is the default, and online matches with strangers use it.
 - **Day and night** turns as you play: 2 minutes of day, 30 seconds of dusk, 2 minutes of night, 30 seconds of dawn, and round again. It follows the match clock, which the host shares, so everybody should see the same sky.
