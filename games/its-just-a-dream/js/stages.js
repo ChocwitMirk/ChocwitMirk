@@ -20,7 +20,7 @@ export const LOOK = [
 LOOK[32] = LOOK[30] = { ...LOOK[0], sky: [1.6, 1.7, 1.5] }; for (const k in LOOKS) LOOK[k] = LOOKS[k]; // the new places sit beside the old floors, never on top of them
 
 export function materials(style, L) {
-  T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', bath: '#fbf7ec', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = (c => { for (const k of ['map', 'bump']) if (c[k]) { c[k].wrapS = c[k].wrapT = THREE.RepeatWrapping; c[k].repeat.set(3, 3); } return c; })(T.cloth()), /* threads, not waffles */ pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
+  P.spoil(L.decay); T.srand(11); const wp = T.wallpaper(style, L.decay), wn = T.panelling(L.decay, { maze: '#8c7b3c', care: '#b39f8a', club: '#7d6a45', med: '#8fa39a', bath: '#fbf7ec', dark: '#4c5148' }[style] || '#93ab98'), fl = T.lino(style, L.decay), ce = T.ceiling(L.decay), wd = T.wood(), cl = (c => { for (const k of ['map', 'bump']) if (c[k]) { c[k].wrapS = c[k].wrapT = THREE.RepeatWrapping; c[k].repeat.set(3, 3); } return c; })(T.cloth()), /* threads, not waffles */ pa = T.paint(L.decay), at = T.atlas(L.decay, L.hour);
   // the author's woods; Christmas keeps its snow
   const woods = (k, o) => [{ map: P.views[k]?.userData.k ? P.views[k] : T.outside(o), roughness: 1, side: THREE.DoubleSide }, { view: P.views[k]?.userData.k || 0, mist: { day: [.30, .36, .27], dusk: [.42, .20, .09], night: [.016, .034, .052] }[o], glow: { day: 2.0, snow: 2.0, dusk: 1.7 }[o] || (P.views[k] ? 2.4 : .9) }];
   const D = L.decay, d = THREE.DoubleSide, bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#999'); gr.addColorStop(1, '#000'); bx.fillStyle = gr; bx.fillRect(0, 0, 64, 64);
@@ -28,7 +28,7 @@ export function materials(style, L) {
     wall: [{ map: wp.map, bumpMap: wp.bump, bumpScale: 1 + D * 3, roughness: .8 - D * .2 }, { wall: true, vein: true, eyes: !['care', 'med', 'dark'].includes(style) }], wains: [{ map: wn.map, bumpMap: wn.bump, bumpScale: 1 + D * 2, roughness: .5 }, { wall: true, vein: true }],
     floor: [{ map: fl.map, bumpMap: fl.bump, bumpScale: 1 + D * 2, roughness: style === 'maze' ? 1 : .38 }, { floor: true, vein: true }], ceil: [{ map: ce.map, bumpMap: ce.bump, bumpScale: 1.5, roughness: 1 }, { vein: true }],
     wood: [{ map: wd.map, roughness: .45 }], cloth: [{ map: cl.map, bumpMap: cl.bump, bumpScale: 1.2, roughness: 1 }], cloth2: [{ map: cl.map, roughness: 1, side: d }], paint: [{ map: pa.map, roughness: .5 }], paint2: [{ roughness: .9, side: d }],
-    metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }], art: [{ map: P.artMap, roughness: .5, side: d }],
+    metal: [{ roughness: .32, metalness: .35 }], skin: [{ roughness: .55 }], enamel: [{ map: pa.map, roughness: .2, side: d }], leaf: [{ roughness: .6, side: d }], pic: [{ map: at, roughness: .7, side: d }], photo: [{ map: P.photoMap, roughness: .38, side: d }], photobad: [{ map: P.badMap, roughness: .38, side: d, emissive: 0xffffff, emissiveMap: P.badEyes, emissiveIntensity: .55 }], art: [{ map: P.artMap, roughness: .5, side: d }],
     blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], glowp: [{ roughness: 1, side: d, emissive: 0xffd9a0, emissiveIntensity: .55 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
   };
   if (L.rot) for (const k in defs) if (!['out', 'out2', 'glass', 'blob', 'gore', 'panel'].includes(k)) defs[k][1] = { ...defs[k][1], rot: true };
@@ -68,7 +68,7 @@ export function architecture(b, plan, style, only) { // only: which cells to bui
     for (const [o, ex, ez, px, pz, ry, ou] of [['h', x, z, cx, z * CS + .07, 0, cx], ['h', x, z + 1, cx, (z + 1) * CS - .07, Math.PI, -cx], ['v', x, z, x * CS + .07, cz, Math.PI / 2, -cz], ['v', x + 1, z, (x + 1) * CS - .07, cz, -Math.PI / 2, cz]]) {
       const s = plan.edge(o, ex, ez); if (!s) continue; const h = CS / 2, key = o + ex + ',' + ez, lab = plan.labels.get(key);
       b.push([px, 0, pz], [0, ry, 0]);
-      if (!plan.at(o === 'v' ? (ex === x ? x - 1 : x + 1) : x, o === 'h' ? (ez === z ? z - 1 : z + 1) : z)) { const sh = (w, y0, y1, cxx = 0) => b.add('wood', style === 'dark' ? new THREE.BoxGeometry(w, y1 - y0, .05, 5, 9, 1) : new THREE.BoxGeometry(w, y1 - y0, .05), [cxx, (y0 + y1) / 2, -.1], undefined, 1, 0x080605); if (s === 2) { sh(CS + .12, -.1, WY0 - .02); sh(CS + .12, WY1 + .02, H + .15); for (const q of [-1, 1]) sh(.1, 0, H, q * (WW + .085)); } else sh(CS + .12, -.1, H + .15); }
+      if (!plan.at(o === 'v' ? (ex === x ? x - 1 : x + 1) : x, o === 'h' ? (ez === z ? z - 1 : z + 1) : z)) { const sh = (w, y0, y1, cxx = 0) => b.add('wood', style === 'dark' ? new THREE.BoxGeometry(w, y1 - y0, .05, 5, 9, 1) : new THREE.BoxGeometry(w, y1 - y0, .05), [cxx, (y0 + y1) / 2, -.1], undefined, 1, 0x080605); if (s === 2) { sh(CS + .12, -.1, WY0 - .02); sh(CS + .12, WY1 + .02, H + .15); for (const q of [-1, 1]) sh(.1, 0, H, q * (WW + .085)); } else sh(CS + .12, plan.clear?.has(key) ? DH + .04 : -.1, H + .15); }
       if (s === 1) { wallStrip(b, -h, h, 0, H, ou); if (plan.rails.has(id)) { /* the rail stops short of a door round the corner, so that the door has room to swing */ const end = q => { const dx = Math.round(Math.cos(ry)) * q, dz = Math.round(-Math.sin(ry)) * q, [k, a, c] = dx ? ['v', dx > 0 ? x + 1 : x, z] : ['h', x, dz > 0 ? z + 1 : z], e = plan.edge(k, a, c); return e === 5 && !plan.wide?.has(k + a + ',' + c) ? .42 : e === 3 || e === 5 ? .17 : 0; }; b.add('wood', limb([-h + end(-1), .8, .085], [h - end(1), .8, .085], .028, .028, 10), undefined, undefined, 1, { care: 0x3f6b4c, med: 0x55211c, dark: 0x55211c }[style] || 0x9a653c); b.add('metal', limb([0, .77, 0], [0, .79, .08], .012, .012, 6), undefined, undefined, 1, 0xb59b63); } }
       else if (s === 2) {
         wallStrip(b, -h, -WW, 0, H, ou); wallStrip(b, WW, h, 0, H, ou); wallStrip(b, -WW, WW, 0, WY0, ou); wallStrip(b, -WW, WW, WY1, H, ou);
@@ -134,10 +134,10 @@ export function buildStage(n, renderer) {
 
   // ---------- the house (stages 0, 1, 2, 5) ----------
   if (n <= 2 || n === 5) {
-    const vest = !arrive, hallE = n <= 2, past = first && !arrive; plan = new Plan(vest ? 28 : 23, past ? 42 : 18); plan.rect('N', 0, 0, 5, 5).rect('C', 5, 2, 18, 2).rect('C', 21, 4, 2, 14).rect('D', 11, 4, 8, 7).rect('B', 16, 12, 5, 4).rect('R', 6, 4, 4, 5); plan.rails.add('C');
+    const vest = !arrive, hallE = true, past = first && !arrive; plan = new Plan(vest ? 28 : 23, past ? 42 : 18); plan.rect('N', 0, 0, 5, 5).rect('C', 5, 2, 18, 2).rect('C', 21, 4, 2, 14).rect('D', 11, 4, 8, 7).rect('B', 16, 12, 5, 4).rect('R', 6, 4, 4, 5); plan.rails.add('C');
     for (const x of [1, 2, 3]) plan.set('h', x, 0, 2); for (const x of [7, 9, 11, 13, 15, 17, 19]) plan.set('h', x, 2, 2); for (const x of [12, 14, 16]) plan.set('h', x, 11, 2);
     plan.set('v', 5, 3, 5); for (const x of [13, 14, 15]) plan.set('h', x, 4, 4); plan.set('v', 21, 13, 5); plan.set('h', 21, 18, 5).set('h', 22, 18, 5);
-    if (hallE) { plan.set('v', 23, 2, 5).set('v', 23, 3, 5); plan.wide = new Map([['v23,2', -1], ['v23,3', 1]]); } // Hallway E
+    if (hallE) { plan.set('v', 23, 2, 5).set('v', 23, 3, 5); plan.wide = new Map([['v23,2', -1], ['v23,3', 1]]); if (n === 5) plan.clear = new Set(['v23,2', 'v23,3']); } // Hallway E
     (plan.wide ||= new Map()).set('h21,18', -1).set('h22,18', 1); // and the far end of the long hall has the same steel doors
     const doll = first || n === 2, wrong = n === 2; plan.set('h', 7, 4, n === 2 ? 5 : 3, 4).set('h', 10, 4, 3, wrong ? 9 : 5).set('h', 19, 4, 3, wrong ? 9 : 6); plan.set('v', 23, 5, 3, wrong ? 9 : 7).set('v', 23, 8, 3, n === 1 ? 6 : 8).set('v', 23, 11, 3, wrong ? 9 : 1).set('v', 23, 15, 3, wrong ? 9 : 2).set('v', 21, 6, 3, wrong ? 9 : 4).set('v', 21, 9, 3, wrong ? 9 : -1);
     if (n <= 1) { plan.rect('Q', 19, 5, 2, 3).set('v', 21, 6, 5).set('v', 21, 9, 5).lamp(20, 6.0, 0, 1.15); } // room 4: 22.8..25.2, 6..9.6. The white door further down is the lady with the dolls
@@ -149,7 +149,7 @@ export function buildStage(n, renderer) {
     if (vest) { plan.rect('J', 23, 10, 4, 4).set('v', 23, 11, 5); plan.lamp(25, 12.2, n === 2 ? 3 : 0, n === 2 ? .8 : 1.75).lamp(30.95 / CS, 16.3 / CS, n === 2 ? 3 : 0, n === 2 ? 0.02 : .45, 1.1, false); } // the man in the vest: js/vest.js
     plan.finish(); if (vest) vestFurniture(b, box, n);
     if (doll) whiteRoom(b, plan, P, n === 2);
-    nanaRoom({ lump: again ? 0 : [0, .25, .7][n] || 0, chair: n === 5 ? [3.6, 1.15, Math.PI] : undefined });
+    nanaRoom({ lump: again ? 0 : [0, .25, .7][n] || 0, });
     // corridor
     b.push([6.075, 1.55, 2.9], [0, Math.PI / 2, 0]); b.pop(); const sw = 4.73;
     [[14.25, 2, 1.0], [20.75, 4, .74], [21.75, 1, .44]].forEach(([x, i, w]) => { b.push([x, 1.62, sw], [0, Math.PI, 0]); P.photo(b, i, w); b.pop(); });
@@ -229,7 +229,7 @@ export function buildStage(n, renderer) {
   S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .022], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.082], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
   S.place = k => { const [p, r] = S.lay[k]; return thing(S.make[k], [S.bed.x + p[0], p[1], S.bed.pz + p[2]], r, k === 'hair' ? 1.25 : k === 'glasses' ? 1.4 : 1.15); };
   if (n <= 2 || n === 5) S.roomDoor = door('v', 5, 3, 9, { flip: true });
-  if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); [S.exitL, S.exitR] = pair('h', 21, 18, n === 2 ? .55 : .60); [S.eL, S.eR] = pair('v', 23, 2); for (const d of [S.eL, S.eR]) { d.locked = true; d.msg = 'It\'s locked.'; } if (first && !arrive) { [S.outL, S.outR] = pair('h', 21, 42); S.outR.slave = true; S.outL.cx = 26.4; } }
+  if (n <= 2 || n === 5) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); [S.exitL, S.exitR] = pair('h', 21, 18, n === 2 ? .55 : .60); [S.eL, S.eR] = pair('v', 23, 2); for (const d of [S.eL, S.eR]) { d.locked = true; d.msg = 'It\'s locked.'; } if (first && !arrive) { [S.outL, S.outR] = pair('h', 21, 42); S.outR.slave = true; S.outL.cx = 26.4; } }
   if (n <= 1) { S.four = door('v', 21, 6, 4, { flip: true }); S.whiteDoor = door('v', 21, 9, -1, { col: 0xe9ecee, turn: -1 }); S.whiteDoor.locked = true; S.whiteDoor.msg = 'It\'s locked.'; }
   if (n === 2) S.whiteDoor = door('v', 21, 9, -1, { col: 0xe9ecee, turn: -1 });
   if (n <= 2 && !arrive || n === 5) { S.vestDoor = door('v', 23, 11, n === 2 ? 9 : 1); S.vestDoor.g.traverse(o => { o.receiveShadow = true; }); if (n === 5) { S.vestDoor.locked = true; } }
@@ -237,7 +237,7 @@ export function buildStage(n, renderer) {
   if (n === 2) { S.hairDoor = door('h', 7, 4, 4); }
   S.door = door; S.dyn = fill => P.dyn(mats, fill); if (n <= 2) tub(S, n ? 'tubold' : 'tubnice', 19.78, 17.55, -1); S.doorsFn?.(door);
   if (n === 2 || maze || L.nurse || n === 31 || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first || again || n === 31) S.nurse.visible = false; }
-  if (n === 4 || n === 5) { S.nana = P.nana(mats, { knit: n === 5 }); S.nana.visible = n === 5; if (n === 5) { S.nana.position.set(S.chair.x, 0, S.chair.z); S.nana.rotation.y = Math.PI; } else S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
+  if (n === 4) { S.nana = P.nana(mats, {}); S.nana.visible = false; S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
   S.start ||= n === 5 ? [2.35, 4.4] : n === 4 ? [3.0, 1.0] : [4.25, 1.8]; S.look ||= n === 0 ? [1.5, .6, 4.6] : n === 5 ? [3.5, 1.05, 1.2] : n === 4 ? [2.2, .9, 24] : maze ? [6, 1.1, 2.4] : [1.5, .7, 5.2];
   S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;
 }

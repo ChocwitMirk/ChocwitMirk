@@ -1,3 +1,4 @@
+import { last as nanasRoom } from './last.js';
 import * as Pc from './pieces.js';
 import { THREE, CS, H, U } from './world.js';
 import { buildStage, LOOK } from './stages.js';
@@ -16,7 +17,7 @@ const opt = { sens: store.get('sens', 1), vol: store.get('vol', .8), rumble: sto
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) $('keys').textContent = 'Left thumb to walk, right thumb to look, tap a thing to use it. Headphones help. Contains quick flashing images, flickering lights, a chase and sudden scares. "Softer flashing" tones them down.';
 
 // ---------- renderer + the dream lens ----------
-const rn = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); rn.shadowMap.enabled = true; rn.shadowMap.type = THREE.PCFSoftShadowMap; rn.autoClear = false;
+const rn = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); rn.localClippingEnabled = true; rn.shadowMap.enabled = true; rn.shadowMap.type = THREE.PCFSoftShadowMap; rn.autoClear = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .04, 90); scene.add(cam); cam.rotation.order = 'YXZ';
 const torch = new THREE.SpotLight(0xffe2b0, 0, 14, .46, .75, 1.3); torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = .15; torch.shadow.bias = -.002; torch.position.set(-.26, -.02, .12); torch.target.position.set(0, -.12, -3); torch.visible = false; cam.add(torch, torch.target);
 const lens = makeLens(rn, touch), post = lens; let scale = 1, auto = 1, vw = 0, vh = 0;
@@ -27,7 +28,7 @@ function resize() { const d = Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.5
 addEventListener('resize', resize);
 const Way = makeWay(cam, () => X);
 const Z = makeGlitch(rn, lens, cam, () => X);
-function render() { lens.draw(scene, cam, Z.hold); }
+function render() { S?.before?.(); lens.draw(scene, cam, Z.hold); }
 
 // ---------- state ----------
 let S = null, n = 0, mode = 'title', T = 0, st = 0; // st: seconds in this stage
@@ -95,7 +96,7 @@ const script = [
   },
   () => { // 2: night
     S.need = 'hair'; S.lay0 = 'teeth'; A.mix({ room: .16, buzz: .10, drone: .26, high: .05, breath: 0, static: .3 }, 3); G.flick = 1;
-    due(1, 'I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1, { col: '#e9d6c0' }); due(5, 'Something is in her bed.', 1.9, 1.5, 4.0, { col: '#e9d6c0' }); needLay('Put her teeth on the pillow', () => { after(.7, () => { if (S.roomDoor) { S.roomDoor.locked = false; A.play('locked', [6, 1, 4.2]); } }); after(1.8, () => { if (!G.held.includes('hair')) inFront('Her hair will be|at the hairdresser\'s.', { d: 5 }); }); });
+    if (G.again) due(1, 'I fell asleep in Nana\'s chair again.', 2.9, 1.08, 3.1, { col: '#e9d6c0' }); else D.under(X); /* supper let you out from under her bed */ due(G.again ? 5 : 6, 'Something is in her bed.', 1.9, 1.5, 4.0, { col: '#e9d6c0' }); needLay('Put her teeth on the pillow', () => { after(.7, () => { if (S.roomDoor) { S.roomDoor.locked = false; A.play('locked', [6, 1, 4.2]); } }); after(1.8, () => { if (!G.held.includes('hair')) inFront('Her hair will be|at the hairdresser\'s.', { d: 5 }); }); });
     if (!G.torchOn) { S.torchItem = S.thing(b => { b.add('paint', new THREE.CylinderGeometry(.018, .018, .12, 14), undefined, undefined, 1, 0xc8322a); b.add('metal', new THREE.CylinderGeometry(.03, .02, .04, 14), [0, .07, 0], undefined, 1, 0xd9c27a); }, [2.36, .625, 5.42], [1.57, .5, 0]); S.inter.push({ p: [2.36, .62, 5.42], r: 1.7, label: 'My torch', on: () => !G.torchOn, fn: () => { G.torchOn = true; S.torchItem.visible = false; A.play('take'); floatText('My torch.|I left it at home.', 2.7, 1.35, 4.9); } }); }
     W(7.3, 1.7, 4.3, 'The night nurse walks|when the lights go out.', [6.5, 3.7], 1.0, { fn: () => sighting() });
     put('hair', [10.9, .84, 9.6], [0, -2.2, 0], 'Nana\'s hair', () => { A.play('takeBad'); after(.45, () => A.clip('toll', [13, 9, -16], 1.6, { wet: .7 })); after(2.5, () => { lampsOut(2.6); A.play('boom'); }); after(3.8, () => { floatText('Run.', P.x - Math.sin(P.yaw) * 1.6, 1.25, P.z - Math.cos(P.yaw) * 1.6, { size: .34, col: '#ff9a7a' }); }); after(5.2, () => wakeNurse(3.0, 4.2, { lit: 3.6, dark: 2.0, speed: 5.0 })); }, 1.1);
@@ -113,11 +114,7 @@ const script = [
     after(1.5, () => floatText('Her bed was further away|than it used to be.', 3, 1.5, 4.4)); W(3, 1.5, 13.5, 'They were very quiet.|They wanted me to do it right.', [3, 10], 2);
     needLay('Give Nana her hair', () => { S.lay0 = 'plate'; needLay('Give Nana her smile', finale); });
   },
-  () => { // 5: afternoon again
-    A.mix({ room: .10, buzz: 0, drone: 0, high: 0, breath: 0, static: 0 }, 2); A.humAt(S.chair.x, 1.2, S.chair.z, { v: .6, det: 0, rate: .5 }); G.torchOn = false; S.roomDoor.locked = true; S.nana.visible = true;
-    after(1.5, () => floatText('It was only a bad dream.', 3.3, 1.45, 2.6)); after(7, () => floatText('Nana was in her chair.|Nana was knitting.', 4.6, 1.75, 1.9));
-    S.tick = () => { if (Math.random() < .004 && !S.turned) A.play('bird'); const d = Math.hypot(P.x - S.chair.x, P.z - S.chair.z); if (!S.turned && st > 6 && d < 1.75) { S.turned = 1; A.humStop(.05); A.mix({ room: .01 }, .3); after(1.6, () => { S.turned = 2; A.play('creak', [S.chair.x, 1.2, S.chair.z], .1); }); after(4.6, () => { say('"Go back to sleep, Punky."', 5); A.play('nana', 'sleep', [S.chair.x, 1.2, S.chair.z], 1.5, 0); }); after(8.4, () => { G.eyeTo = 0; }); after(9.6, () => { A.play('sting', .5); }); after(11, ending); } };
-  },
+  () => nanasRoom(X, rn, scene, ending),
 ];
 S = null;
 function put(k, p, r, label, fn, s = 1, when) { let got = 0; /* once is once: what you have carried to her bed stays there */ const m = S.thing(S.make[k], p, r, s); if (when) { m.visible = false; S.laid = (x, y, z) => { m.visible = true; when = null; p[0] = x; p[1] = y; p[2] = z; m.position.set(x, y, z); m.rotation.set(0, P.yaw + .25, 0); m.scale.multiplyScalar(1.5); m.traverse(q => { const u = q.userData.u; if (u) { S.plan.sample(x, .4, z, u); u.uTint?.value.setScalar?.(1.7); } }); }; } S.inter.push({ p, r: 1.9, label, on: () => !when && !got && !G.held.includes(k), fn: () => { got = 1; m.visible = false; hold(k); A.play('take'); fn(); } }); }
@@ -149,6 +146,12 @@ function grabbed(x, z, y = 1, how = null) { if (mode !== 'play' || DV.safe) retu
 function stared(cp) { if (mode !== 'play' || DV.safe) return false; G.hid = null; mode = 'caught'; G.face = P.yaw; G.nurse = null; const r = (a, b) => a + Math.random() * (b - a), L = [{ t: .05, gl: .9 }, { t: .13, face: 'stare', gl: .22, o: { zoom: 1.02 } }, { t: .05, gl: .95 }]; for (let i = 0; i < 17; i++) { L.push({ t: r(.065, .115), face: 'stare', gl: i % 3 === 1 ? .75 : r(.12, .4), o: { zoom: 1.10 + i * .048 + r(0, .06), roll: r(-.07, .07), x: r(-.05, .05), y: r(-.04, .04), lit: r(1.3, 2) } }); if (i % 3 === 2) L.push({ t: .035, gl: 1 }); }
   A.hush?.(.05); if (!A.clip('stare', null, 1.5, { wet: .06 })) { A.play('sting', 1); A.clip('scream2', null, 1.9, { wet: .25 }) || A.play('scream', null, 1); } /* the author's own sound. The others only if it has not loaded */ Pad.rumble(1, 1, 1900); G.shake = opt.calm ? .15 : 1; fx({ swirl: .4, echo: .5, red: .45, spin: .5, dir: -1 }, .08); Z.burst(L, { force: 1, v: 1 }); const d = opt.calm ? 1.6 : L.reduce((a, s) => a + s.t, 0) - .02;
   after(d, () => { G.black = G.blackTo = 1; A.humStop(.02); A.mix({ drone: 0, high: 0, buzz: 0, breath: 0, static: 0 }, .05); }); after(d + 2.3, () => { G.cp = cp; load(n, true); }); return true; }
+// you touched the one with the doll. She turns, she is in your face, and the place starts again
+function touched(g, k = 'dollnurse') { if (mode !== 'play' || DV.safe) return false; G.hid = null; mode = 'caught'; G.nurse = null; S.evt = null; G.turnTo = null; const r = (a, b) => a + Math.random() * (b - a), q = g.position, dx = P.x - q.x, dz = P.z - q.z, a = Math.atan2(dx, dz), D = opt.calm ? .75 : 1; G.face = a; G.dark = 0; G.lampForce = 1; const x0 = q.x, z0 = q.z, r0 = g.rotation.y, t0 = T; for (const u of g.userData.us) { u.uDL.value.setScalar(1.1); }
+  A.hush?.(.05); A.play('gasp', .9); A.clip('crunch3', [q.x, 1.4, q.z], 1.5); Pad.rumble(1, 1, 1600); G.shake = opt.calm ? .12 : .6; const old = S.watch; S.watch = dt => { const t = T - t0, c = clamp(t / .16, 0, 1), l = clamp((t - .16) / .20, 0, 1); g.rotation.y = r0 + Math.atan2(Math.sin(a - r0), Math.cos(a - r0)) * c; q.x = lerp(x0, P.x - Math.sin(a) * .40, l * l); q.z = lerp(z0, P.z - Math.cos(a) * .40, l * l); q.y = -.42 * l * l; g.rotation.z = opt.calm ? 0 : .05 * Math.sin(T * 61) * l; g.visible = t < .62; };
+  after(.30, () => { A.play('sting', 1.1); A.play('scream', [P.x, 1, P.z], .9); A.clip('girl', null, .9, { rate: .8 }); fx({ swirl: .4, echo: .5, red: .35, spin: .4, dir: -1 }, .08); });
+  const L = [{ t: .05, gl: .9 }]; for (let i = 0; i < 11; i++) { L.push({ t: r(.07, .12), face: k, gl: i % 3 === 1 ? .7 : r(.1, .35), o: { zoom: 1.35 + i * .11 + r(0, .1), roll: r(-.16, .16), x: r(-.05, .05), y: r(-.04, .04), turn: r(-.25, .25), side: r(-.6, .6) } }); if (i % 3 === 2) L.push({ t: .035, gl: 1 }); } after(.52, () => Z.burst(L, { force: 1, v: 1 })); const d = .52 + (opt.calm ? 1.2 : L.reduce((a, s) => a + s.t, 0) - .02) * D;
+  after(d, () => { G.black = G.blackTo = 1; S.watch = old; g.visible = false; G.lampForce = 0; A.humStop(.02); A.mix({ drone: 0, high: 0, buzz: 0, breath: 0, static: 0 }, .05); }); after(d + 1.9, () => load(n, true)); return true; }
 function redo(cp) { mode = 'caught'; G.face = P.yaw; G.turnTo = null; G.black = G.blackTo = 1; A.humStop(.02); A.mix({ drone: 0, high: 0, buzz: 0, breath: 0, static: 0 }, .05); after(1.9, () => { G.lampForce = 0; P.lock = 0; G.cp = cp; load(n, true); }); }
 // small enough to fit where nobody looks
 const mask = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v; uniform float k; void main(){ float a; if(k<1.5){ float s=abs(fract(v.y*11.)-.5); a=mix(1.,smoothstep(.16,.30,s),step(.30,v.y)*step(v.y,.80)*step(.16,v.x)*step(v.x,.84)); } else a=max(smoothstep(.60,.70,v.y),smoothstep(.34,.24,v.y)); gl_FragColor=vec4(.002,.0015,.001,a); }' })); mask.position.z = -.16; mask.renderOrder = 20; mask.visible = false; cam.add(mask);
@@ -162,7 +165,7 @@ function finale() {
   after(13.4, () => { const f = [P.x - Math.sin(P.yaw) * .55, P.z - Math.cos(P.yaw) * .55]; face(...f); N.position.y = -.08; G.dark = 0; Pad.rumble(1, 1, 800); fx({ swirl: .9, echo: .85, red: .4, spin: 1, dir: -1 }, .2); A.play('sting', 1.1); G.shake = opt.calm ? .15 : 1; N.userData.head.scale.setScalar(1.25); }); after(14.3, () => { G.flash = 1; }); after(14.5, () => { G.black = 1; G.blackTo = 1; G.flash = 0; }); after(16.4, () => load(5));
 }
 let placedMeshes = [];
-function ending() { mode = 'end'; document.exitPointerLock?.(); $('end').hidden = false; $('dot').hidden = true; A.mix({ room: 0, drone: .12, high: 0 }, 2); store.set('stage', 0); store.set('at', null); }
+function ending() { mode = 'end'; document.exitPointerLock?.(); $('end').hidden = false; $('dot').hidden = true; A.mix({ room: 0, drone: 0, high: 0 }, 2); store.set('stage', 0); store.set('at', null); }
 
 // ---------- loading a stage ----------
 // build the next place while this one is still dark, so that walking into it takes no time at all
@@ -178,12 +181,12 @@ function load(i, again) {
   P.x = S.start[0]; P.z = S.start[1]; const dx = S.look[0] - P.x, dz = S.look[2] - P.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = -.12; P.vx = P.vz = 0; P.eye = .72; P.tilt = .22; P.lock = 0; placedMeshes = [];
   // what you should be carrying, and what is already on the pillow
   G.held = [...(D.HELD[i] || [])]; G.up = {}; G.showT = {}; const done = i >= 1 && i <= 4 ? NEED.slice(0, Math.min(i - 1, 2)) : []; const place0 = S.place; S.place = k => { const m = place0(k); placedMeshes.push(m); return m; }; if (i !== 3) for (const k of done) S.place(k);
-  G.torchOn = i === 3 || i === 4 || (i === 2 && !!again) || !!L.torch; if (i >= 10) D.scripts[i](X); else script[i](); showHeld(); D.haunt(X, !!again);
+  G.again = !!again; G.torchOn = i === 3 || i === 4 || (i === 2 && !!again) || !!L.torch; if (i >= 10) D.scripts[i](X); else script[i](); showHeld(); D.haunt(X, !!again);
   if (S.roomDoor && i > 0 && i < 5) S.roomDoor.locked = true; else if (S.roomDoor && (i === 0 || i === 30 || i === 32)) S.roomDoor.locked = false;
   for (const d of S.doors) if (!d.slave) S.inter.push({ p: [d.cx, 1.0, d.cz], r: 1.7, door: d, label: () => (d === S.exitL || d === S.exitR) && n !== 30 && n !== 32 ? 'The way out' : d.open < .3 ? 'Open' : '', on: () => d.want < .3 && mode === 'play' && !d.room, fn: () => useDoor(d) });
   if (S.tv) A.staticAt(S.tv.x, .4, S.tv.z); if (again) after(2.5, () => say('Only a bad dream.', 3)); if (mode !== 'title') mode = 'play';
 }
-function useDoor(d) {
+function useDoor(d) { if (d.fn) return d.fn();
   const at = [d.cx, 1, d.cz]; if (notYet(d)) return; if (d.onTry?.()) return; if (d === S.exitL || d === S.exitR) { if (!goal() && !S.freeExit) { A.play('locked', at); floatText({ glasses: 'Not without|Nana\'s glasses.', teeth: 'Not without|Nana\'s teeth.', hair: 'Not without|Nana\'s hair.' }[S.need], d.cx, 1.5, d.cz - .5); return; } mode = 'leave'; S.exitL.want = 1; S.exitR.want = 1; A.play('creak', at, .25); G.nurse = null; if (!S.through && (n === 1 || n === 2)) { after(.55, () => n === 1 ? Way.sink(21, { walk: 1 }) : Way.slide()); return; } G.walk = 1; after(.9, () => G.blackTo = 1); after(2.1, () => { G.walk = 0; A.play('slam'); }); after(2.9, () => { mode = 'play'; S.through ? S.through() : next(); }); return; }
   if (d.locked) { A.play('locked', at); if (d.room) return; say(d.msg || (n === 5 ? 'It doesn\'t open from the inside.' : 'Nana first.'), 2.5); return; } d.want = 1; A.clip('open', at, .9) || A.play('creak', at);
 }
@@ -277,8 +280,8 @@ A.setWalls((x, z) => { const L = S?.plan; if (!L || mode === 'title') return 0; 
   if (!shut) return 0; const w = L.path(P.x, P.z, x, z); return w && w.length * CS < d * 1.5 + 2.6 ? 1 : 2; });
 let paused = false; const DV = {}; // switches for the developer tools: js/dev.js
 const scare = (v = 1) => { G.fear = Math.max(G.fear || 0, v); };
-const X = { way: Way, lens, scene, again: () => load(n, true), prepare, fx, FX, Z, scare, P, G, A, U, Pad, opt, key, R, THREE, CS, H, after, say, floatText, inFront, due, W, lampsOut, wakeNurse, farFrom, looking, lightNurse, hold, put, showHeld, next, drift, grabbed, stared, redo, safe: () => !!DV.safe, hideAt, comeOut, sighting, store, setDrawn, cam, torch, timers: () => timers, grab: () => grab(), setMode: m => { mode = m; }, setFinish: f => D.setFinish(f), get S() { return S; }, get n() { return n; }, get T() { return T; }, get st() { return st; }, get mode() { return mode; }, get live() { return live; }, get dark() { return T < G.dark; } };
-function pause() { paused = true; for (const k in key) key[k] = false; $('title').hidden = false; $('lead').textContent = 'Paused. The lights stay on while you wait.'; $('go').textContent = 'Keep going'; $('cont').hidden = false; $('cont').textContent = 'Start from the beginning'; $('dot').hidden = true; A.suspend(true); }
+const X = { fxOff, get LOOK() { return LOOK[n]; }, get paused() { return paused; }, way: Way, lens, scene, again: () => load(n, true), prepare, fx, FX, Z, scare, P, G, A, U, Pad, opt, key, R, THREE, CS, H, after, say, floatText, inFront, due, W, lampsOut, wakeNurse, farFrom, looking, lightNurse, hold, put, showHeld, next, drift, grabbed, stared, touched, redo, safe: () => !!DV.safe, hideAt, comeOut, sighting, stickY: () => stick ? stick.dy : 0, store, setDrawn, cam, torch, timers: () => timers, grab: () => grab(), setMode: m => { mode = m; }, setFinish: f => D.setFinish(f), get S() { return S; }, get n() { return n; }, get T() { return T; }, get st() { return st; }, get mode() { return mode; }, get live() { return live; }, get dark() { return T < G.dark; } };
+function pause() { paused = true; for (const k in key) key[k] = false; $('title').hidden = false; $('lead').textContent = S?.todo && mode !== 'title' ? 'Paused. ' + S.todo : 'Paused. The lights stay on while you wait.'; $('go').textContent = 'Keep going'; $('cont').hidden = false; $('cont').textContent = 'Start from the beginning'; $('dot').hidden = true; A.suspend(true); }
 function resume(pad) { paused = false; $('title').hidden = true; $('dot').hidden = false; A.suspend(false); if (!pad) grab(); }
 const resumeAt = () => { const a = store.get('at', null); return Array.isArray(a) && D.ORDER.includes(a[0]) ? a : [store.get('stage', 0), 0]; };
 function start(i, pad, cp = 0) { A.init(opt.vol); A.loadSounds(); M.load(i === 30 || !i ? 'tubnice' : 'tubold').then(() => M.loadAll()); $('title').hidden = true; $('end').hidden = true; $('dot').hidden = false; mode = 'play'; paused = false; Way.stop(); if (!pad) grab(); G.cp = cp; load(i); }
@@ -305,7 +308,7 @@ function padFrame(dt) {
   const p = Pad.poll(dt); if (!p.on) return; const menu = paused || mode === 'title' || mode === 'end';
   if (menu) { if (p.used) { const was = mode; menuPad(p); if (was !== mode && A.S.ctx) setTimeout(() => { if (A.S.ctx.state !== 'running' && !paused) say('Click the game once to turn the sound on.', 6); }, 700); } return; }
   if (p.menu) { document.exitPointerLock?.(); pause(); return; } if (S.leg) { if (p.lt) S.leg(0); if (p.rt) S.leg(1); }
-  if (p.lx || p.ly) { const slow = aim ? .6 : 1; turnPad(p.lx * 2.9 * slow * dt, p.ly * 1.9 * slow * dt); } if (p.use) use();
+  if (p.lx || p.ly) { const slow = aim ? .6 : 1; turnPad(p.lx * 2.9 * slow * dt, p.ly * 1.9 * slow * dt); } if (S.at?.()[0] === 'ask') { if (p.use) S.choose(1); else if (p.back) S.choose(0); return; } if (p.use) use();
 }
 function turnPad(a, b) { if (P.lock || mode === 'caught' || mode === 'draw' || mode === 'crash') return; if (Z.ctl) [a, b] = Z.ctl.look(a, b); if (G.flip > .5) { a = -a; b = -b; } P.yaw -= a * opt.sens; P.pitch = clamp(P.pitch - b * opt.sens, -1.35, 1.35); }
 let last = 0, slow = 0, fast = 0; const dev = { hold: false }; window.marigold = { P, G, X, D, M, next, tick, render, load, start, dev, padFrame, Pad, use, key, get S() { return S; }, get mode() { return mode; }, get n() { return n; } };

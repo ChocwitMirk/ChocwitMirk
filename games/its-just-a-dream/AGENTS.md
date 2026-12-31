@@ -17,6 +17,10 @@ Most files start with a comment saying what they are for.
 - `js/stages.js`: builds a place: walls, doors, materials. `js/world.js`: baked light and the shared shader, including the eyes in the wallpaper (`EYES`), veins and mist.
 - `js/way.js`: the ways from one place to the next. `js/lens.js`: everything done to the picture afterwards. `js/audio.js`: all sound.
 - `js/props.js`, `js/props2.js`, `js/pieces.js`: furniture, Nana's things, the baths. `js/models.js`: loads the author's models.
+- `js/last.js`: the last room. Don't describe it in any public place, this file included.
+- `lead` in `js/dream.js`: the light over the next door, the reminders and the line on the pause screen (`S.todo`) in the night level. Other levels can set `S.todo` too.
+- `clearOf` in `js/dream.js`: whether somebody can stand in a spot without blocking a doorway. Use it for anyone who appears in a hallway.
+- `assets/photos.js` are the author's pictures for the walls and `assets/photosbad.js` the author's edited versions. `photo` in `js/props.js` picks which one hangs, by how far gone the place is.
 - One file for each scene or person, for example `phone.js`, `paint.js`, `ladies.js`, `burst.js`.
 - `assets/`: models, pictures and sounds, stored as text inside `.js` files.
 
@@ -29,7 +33,7 @@ Most files start with a comment saying what they are for.
 
 ## Testing
 In `tools/its-just-a-dream/` (needs Python with Playwright and Chromium):
-- `python3 play.py 9000` plays the whole game by script and must reach the ending with no errors and 0 text overlaps.
+- `python3 play.py 9000` plays the whole game by script up to the last room and must get there (`["ending", 5, ...]`) with no errors and 0 text overlaps. The last room is left out on purpose, so that nothing here gives it away: ask the author.
 - `python3 transitions.py 9001` runs every transition and counts black frames.
 - Use a different port each time.
 - These run without a graphics card and nobody hears the sound. They say nothing about speed or how it sounds.

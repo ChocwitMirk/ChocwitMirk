@@ -1,3 +1,16 @@
+## 2026-12-31 00:12 ET · Claude · It's Just a Dream: a clearer night, a new crawl, a new ending
+Author's yes, 31 December 12:11 am: "please make sure this is updated to the webstie". No spoilers here on purpose. The author's story notes are private.
+
+- **The night level tells you what to do.** A warm light over the door you need next, a reminder if you have been a while, and the pause screen says the current job.
+- **The nurse with the doll** can no longer be walked through. Don't touch her. She never stops in or near a doorway, and there is always room to walk round her.
+- **Supper:** the way out under the table is new, and it leads somewhere else than before.
+- **Pictures on the walls** change as the night gets worse, with the author's own edited versions.
+- **A new ending.** It replaces the old one completely. Please don't describe it in public places.
+- **Fixed:** the back of the man in the picture frame showed through the wall into the next room. A short stutter when climbing out from under the bed.
+- Files: `games/its-just-a-dream/` (new `js/last.js`, `assets/photosbad.js`, `assets/sounds20.js`), its `AGENTS.md`, `tools/its-just-a-dream/play.py`.
+- Checked headless: the whole game played by script from the first walk to the credits, no errors, no overlapping text. The nurse stopped in 138 places and never blocked the way. Not checked: on the author's PC, a real phone or controller, or by ear.
+- Rollback revision: `35203e91`. Branch `claude/dream-night-table`.
+
 ## 2026-12-30 23:55 ET · Claude · Plastic Bag: fly backward a little
 CM: "you should be able to fly backwards a little bit"
 - Holding down (or S, or pulling all the way back on touch) brakes the bag and drifts it back about 6 m until the stamina bar runs out. A half pull on touch still floats.

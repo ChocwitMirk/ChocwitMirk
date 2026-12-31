@@ -44,7 +44,7 @@ export function glasses(b) { const g = parts(); for (const x of g.t) b.add('tort
 // ---------- what they are made of ----------
 let kit = null;
 export function stuff(k) {
-  if (!['dent', 'tort', 'brass', 'lens', 'tubnice', 'tubold'].includes(k)) return null;
+  if (!['dent', 'tort', 'brass', 'lens', 'tubnice', 'tubold', 'spew'].includes(k)) return null;
   if (!kit) {
     const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; let q = 77; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     // a room to be reflected: dark, with a window and two ceiling lights in it
@@ -55,6 +55,7 @@ export function stuff(k) {
   }
   const e = { envMap: kit.env };
   if (k === 'dent') return [{ map: D?.map, color: 0xa39a94, roughness: .30, ...e, envMapIntensity: .32 }, { lit: true }];
+  if (k === 'spew') return [{ color: 0x5f5730, roughness: .25, ...e, envMapIntensity: .5, side: THREE.DoubleSide }, {}];
   if (k === 'tubnice') return [{ map: TUB[k]?.map, roughness: .20, ...e, envMapIntensity: .30 }, { lit: true }];
   if (k === 'tubold') return [{ map: TUB[k]?.map, roughness: .52, ...e, envMapIntensity: .10 }, { lit: true }];
   if (k === 'tort') return [{ map: kit.tort, color: 0xc8bfba, roughness: .20, ...e, envMapIntensity: .6 }, { lit: true }];
