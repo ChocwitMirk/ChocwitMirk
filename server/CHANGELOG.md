@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.253 (2026-12-30)
+
+- With game v0.7.562 ([1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534)): graphics settings in the page only. Nothing in the server's rules changed.
+
 ## 0.0.252 (2026-12-30)
 
 - `tools/duels.mjs` can do more: potions, shields, runes and running away ([1533](https://github.com/ChocwitMirk/ChocwitMirk/pull/1533)). Nothing in the server's rules changed.

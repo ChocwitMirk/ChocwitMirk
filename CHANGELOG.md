@@ -1,3 +1,15 @@
+## 2026-12-30 20:07 ET · Tim · Looting Legends v0.7.562, server 0.0.253: help for slow computers
+By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
+- **"The game runs slowly here. Use the Low setting?"** now comes when the game stays below 10 pictures a second. Before, it came only below 2. It is still asked once, in a quiet moment, and changes nothing by itself. By the measurements, Low needs about half the time for each picture.
+- **The frame limit does what it says on every screen.** By the numbers, a limit of 60 (Medium, and every phone) let through only 37 pictures a second on a screen that shows 75, and 48 on one that shows 144.
+- **"Show frames per second"** counts only pictures that were really drawn.
+- All of it is L266 ([1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534)); what each graphics setting brings is in `server/handoff/L266.md`.
+- **For whoever picks up next:** start at [HANDOVER.md](HANDOVER.md). With this, nothing that was handed in for Looting Legends is waiting any more. The finished build for CM's server is still v0.7.561, without this change.
+- Files: `games/looting-legends-playtest/index.html`, `server/test/offer-low.test.mjs`, `server/handoff/L266.md`, versions, `TASKS.md`, `HANDOVER.md`.
+- Checked: 1613 of 1613 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
+- Not checked: a real slow laptop, a real screen of 75, 90 or 144 pictures a second, a real graphics card.
+- Rollback revision: `0496124a`. Branch `claude/looting-legends-v0.7.562`.
+
 ## 2026-12-30 19:47 ET · Claude · The Leash of Dust: the site has the one real copy
 Tim: "can you make it so its not hosted here and its hosted on the site so we can make changes from anywhere"
 - `games/the-leash-of-dust/` on `main` is now the only copy of the game to work on. The page on claude.ai links here.
