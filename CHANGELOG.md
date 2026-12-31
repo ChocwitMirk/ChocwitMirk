@@ -6,7 +6,7 @@ By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - All of it is L266 ([1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534)); what each graphics setting brings is in `server/handoff/L266.md`.
 - **For whoever picks up next:** start at [HANDOVER.md](HANDOVER.md). With this, nothing that was handed in for Looting Legends is waiting any more. The finished build for CM's server is still v0.7.561, without this change.
 - Files: `games/looting-legends-playtest/index.html`, `server/test/offer-low.test.mjs`, `server/handoff/L266.md`, versions, `TASKS.md`, `HANDOVER.md`.
-- Checked: @@CHECKED@@
+- Checked: 1613 of 1613 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing.
 - Not checked: a real slow laptop, a real screen of 75, 90 or 144 pictures a second, a real graphics card.
 - Rollback revision: `0496124a`. Branch `claude/looting-legends-v0.7.562`.
 
