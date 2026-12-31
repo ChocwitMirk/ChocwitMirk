@@ -83,7 +83,7 @@ export class HUD {
     this.el.hullVal.textContent = Math.ceil(ph.health);
 
     const flags = [];
-    if (ph.dead) flags.push('<b class="f-red">HULL DESTROYED</b>');
+    if (ph.dead) flags.push('<b class="f-red">BIKE WRECKED</b>');
     else {
       if (ph.turbo > 0) flags.push('<b class="f-amber">DRIFT TURBO</b>');
       else if (ph.boosting) flags.push('<b class="f-cyan">BOOST</b>');
@@ -117,7 +117,7 @@ export class HUD {
 
     this.el.mode.textContent = s.mode === 'coop'
       ? 'CO-OP · P2 AIMS WITH MOUSE OR CONTROLLER 2'
-      : s.gunView ? 'GUNNER · AUTO-STEER ON · Y TO DRIVE' : 'DRIVING · Y FOR GUNNER';
+      : s.gunView ? 'GUNNER · AUTO-STEER ON · Y TO RIDE' : 'RIDING · Y FOR GUNNER';
     this.el.mode.dataset.gun = s.gunView || s.mode === 'coop' ? '1' : '0';
 
     this._mapT++;

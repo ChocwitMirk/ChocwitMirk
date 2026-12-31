@@ -1,4 +1,4 @@
-/** Synthesised engine, hull hiss and one-shot effects (WebAudio, no assets). */
+/** Synthesised jet engine, air rush and one-shot effects (WebAudio, no assets). */
 export class EngineAudio {
   constructor() {
     this.ctx = null;
@@ -6,6 +6,10 @@ export class EngineAudio {
     this.musicOn = true;
     this.beat = 0;       // smoothed bass level 0..1 (drives the audio-reactive visuals)
     this._bassAvg = 0;
+    // for the Neon City: 64 frequency bands 0..1, bass / treble levels, snare pulse
+    this.bands = new Float32Array(64);
+    this._lo = new Float32Array(64).fill(0.5); this._hi = new Float32Array(64).fill(0.5);
+    this.bass = 0; this.treble = 0; this.snare = 0; this._hiAvg = 0; this.live = false;
   }
 
   /** Looping soundtrack through an analyser so the world can pulse with the bass. */
@@ -38,8 +42,9 @@ export class EngineAudio {
   }
 
   _updateBeat() {
-    if (!this.analyser || !this.musicOn || this.muted) { this.beat *= 0.9; return; }
+    if (!this.analyser || !this.musicOn || this.muted || !this.music || this.music.paused) { this.beat *= 0.9; this.snare *= 0.9; this.live = false; return; }
     this.analyser.getByteFrequencyData(this._fft);
+    this._updateBands();
     // bins 1–6 ≈ 90–560 Hz at 48 kHz / 512: kick + bass
     let b = 0;
     for (let i = 1; i <= 6; i++) b += this._fft[i];
@@ -48,6 +53,27 @@ export class EngineAudio {
     const punch = Math.max(0, b - this._bassAvg * 0.95) * 2.2;
     const target = Math.min(1, punch);
     this.beat = target > this.beat ? target : this.beat * 0.88;
+  }
+
+  _updateBands() {
+    const F = this._fft, avg = (a, z) => { let s = 0; for (let i = a; i < z; i++) s += F[i]; return s / (z - a) / 255; };
+    this.live = true;
+    let lo = 1;
+    for (let b = 0; b < 64; b++) {
+      const hi = Math.max(lo + 1, Math.round(Math.pow(190, (b + 1) / 64)));
+      const v = avg(Math.min(lo, 189), Math.min(hi, 190));
+      // each band is measured against its own recent quiet and loud, so all of them really move
+      this._lo[b] += (v - this._lo[b]) * (v < this._lo[b] ? 0.3 : 0.003);
+      this._hi[b] += (v - this._hi[b]) * (v > this._hi[b] ? 0.4 : 0.004);
+      this.bands[b] = Math.pow(Math.min(1, Math.max(0, (v - this._lo[b]) / Math.max(0.12, this._hi[b] - this._lo[b]))), 2.2);
+      if (hi <= 190) lo = Math.max(1, Math.round(Math.pow(190, (b + 1) / 64)));
+    }
+    const lvl = (a, z) => { let s = 0; for (let i = a; i < z; i++) s += this.bands[i]; return s / (z - a); };
+    this.bass = lvl(0, 16); this.treble = lvl(44, 64);
+    const hiB = avg(18, 60);
+    this._hiAvg += (hiB - this._hiAvg) * 0.03;
+    const hit = Math.min(1, Math.max(0, hiB - this._hiAvg * 1.05) * 4);
+    this.snare = hit > this.snare ? hit : this.snare * 0.86;
   }
 
   start() {
@@ -106,13 +132,14 @@ export class EngineAudio {
     const thr = Math.max(0, ph.throttle);
     const boost = ph.boosting || ph.turbo > 0;
     const air = ph.airborne ? 1.25 : 1;
-    const f = (38 + spd * 2.1 + thr * 18 + (boost ? 25 : 0)) * air;
+    // jet turbine: a high whine over a low hum, spooling with speed
+    const f = (150 + spd * 6.5 + thr * 60 + (boost ? 110 : 0)) * air;
     this.osc1.frequency.setTargetAtTime(f, t, 0.08);
-    this.osc2.frequency.setTargetAtTime(f * 0.5 * 1.01, t, 0.08);
+    this.osc2.frequency.setTargetAtTime(f * 0.25 * 1.01, t, 0.12);
     this.engFilter.frequency.setTargetAtTime(260 + thr * 1300 + spd * 25 + (boost ? 900 : 0), t, 0.1);
-    this.engGain.gain.setTargetAtTime(ph.dead ? 0 : 0.11 + thr * 0.09, t, 0.1);
-    const wet = ph.airborne || ph.dead ? 0 : Math.min(1, spd / 30);
-    this.hissFilter.frequency.setTargetAtTime(600 + spd * 45, t, 0.1);
+    this.engGain.gain.setTargetAtTime(ph.dead ? 0 : 0.06 + thr * 0.05, t, 0.1);
+    const wet = ph.dead ? 0 : 0.3 + Math.min(1, spd / 30) * 0.9 + (boost ? 0.4 : 0);   // rushing air
+    this.hissFilter.frequency.setTargetAtTime(420 + spd * 38 + (boost ? 500 : 0), t, 0.1);
     this.hissGain.gain.setTargetAtTime(wet * 0.22 + (ph.drifting ? 0.15 : 0), t, 0.08);
   }
 

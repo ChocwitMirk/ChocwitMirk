@@ -5,7 +5,7 @@ import { WakeTrail } from './wakeTrail.js';
 import { dampAngle, damp, clamp } from '../core/math.js';
 
 /**
- * A boat entity = physics + visual model + wake trail + two seats.
+ * A racer (a hover bike; the class keeps its old name) = physics + visual model + wake trail + two seats.
  * Seats hold input sources; single player puts one source in both, co-op splits them,
  * and a future network layer can drive either seat without touching vehicle code.
  */
@@ -38,6 +38,7 @@ export class Boat {
 
   /** per-frame visual sync (after fixed physics steps) */
   update(dt, time) {
+    this._time = time;
     const ph = this.physics;
     // turret angles are set by the gunner seat's controller (combat/turret.js)
     const t = this.turret;
@@ -49,10 +50,11 @@ export class Boat {
     this.syncModel(dt);
 
     const [fx, fz] = ph.forward;
-    const sternX = ph.x - fx * 3.1, sternZ = ph.z - fz * 3.1;
+    const sternX = ph.x - fx * 1.6, sternZ = ph.z - fz * 1.6;
     this.trail.update(dt, time, {
       x: sternX, z: sternZ, fx, fz, speed: ph.speedF,
-      inWater: !ph.airborne && !ph.dead && !ph.onRamp, beam: 1.1,
+      inWater: !ph.airborne && !ph.dead && !ph.onRamp && !ph.overLand, beam: 0.35,
+      strength: 0.45,   // the bike only brushes the water with its downwash
     });
   }
 
@@ -63,9 +65,26 @@ export class Boat {
     m.turretYaw.rotation.y = this.turret.yaw;
     m.gunPitch.rotation.x = -this.turret.pitch;
     this.propSpin += dt * (8 + Math.abs(ph.throttle) * 60);
-    m.prop.rotation.z = this.propSpin;
+    m.fans.forEach((f, i) => { f.rotation.z = i ? -this.propSpin : this.propSpin; });
     const glow = 0.6 + Math.max(0, ph.throttle) * 1.2 + (ph.boosting || ph.turbo > 0 ? 2.5 : 0);
     for (const mat of m.exhaustMats) mat.color.setRGB(3 * glow, 0.9 * glow, 0.15 * glow + (ph.boosting ? 1.5 : 0));
+    // jet flames stretch with power
+    const len = 0.35 + Math.max(0, ph.throttle) * 0.75 + (ph.boosting || ph.turbo > 0 ? 1.5 : 0);
+    for (const f of m.flames) f.scale.set(1, 1, len * (0.85 + Math.random() * 0.3));
+    // rider hangs off the inside of the turn
+    m.rider.rotation.z = damp(m.rider.rotation.z, (ph.steer || 0) * 0.32, 8, dt);
+    m.bars.rotation.y = damp(m.bars.rotation.y, -(ph.steer || 0) * 0.3, 10, dt);
+    m.fork.rotation.y = m.bars.rotation.y;
+    // light pool on the surface below: shows how high you are
+    if (!m.glow.parent && m.root.parent) m.root.parent.add(m.glow);
+    const W = this.physics.world;
+    const real = Math.max(W.waterHeight(ph.x, ph.z, this._time || 0), W.floorHeight(ph.x, ph.z), ph.onRamp ? ph.surfY : -99);
+    const h = Math.max(0, ph.y - real);
+    m.glow.position.set(ph.x, real + 0.3, ph.z);
+    m.glow.rotation.y = ph.yaw;
+    m.glow.scale.setScalar(1 + h * 0.18);
+    m.glow.material.opacity = 0.55 / (1 + h * 0.35);
+    m.glow.visible = !ph.dead;
     m.root.visible = !ph.dead;
   }
 }

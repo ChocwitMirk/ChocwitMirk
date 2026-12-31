@@ -16,7 +16,9 @@ export function createToonKit() {
     gradient,
 
     mat(hex, opts = {}) {
-      return new THREE.MeshToonMaterial({ color: new THREE.Color(hex), gradientMap: gradient, ...opts });
+      // a trace of self-light keeps bodies readable now that the lamps are low
+      const color = new THREE.Color(hex);
+      return new THREE.MeshToonMaterial({ color, emissive: color, emissiveIntensity: 0.035, gradientMap: gradient, ...opts });
     },
 
     /** HDR emissive colour (values above 1 bloom). */

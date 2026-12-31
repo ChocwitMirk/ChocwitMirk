@@ -36,7 +36,7 @@ export class Water {
       uReflEnabled: { value: 1 },
       uNoiseTex: { value: this.noise },
       uSunDir: { value: v3(CONFIG.sunDir) },
-      uSunColor: { value: new THREE.Vector3(1.0, 0.62, 0.42) },
+      uSunColor: { value: new THREE.Vector3(0.5, 0.26, 0.24) },
       uDeep: { value: v3(P.waterDeep) },
       uMid: { value: v3(P.waterMid) },
       uShallow: { value: v3(P.waterShallow) },

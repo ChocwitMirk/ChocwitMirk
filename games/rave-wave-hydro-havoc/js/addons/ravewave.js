@@ -1,6 +1,7 @@
 // Rave Wave – Hydro Havoc adapter: connects the add-on pack (swarm, snakes, power-ups, ghost orcas,
 // Venice skyline) to the game's boat, turret, course and render loop. Called once from main.js.
 import * as THREE from 'three';
+import { CONFIG } from '../config.js';
 import { installAddons } from './index.js';
 import { VENICE_GLB } from './veniceData.js';
 
@@ -12,7 +13,7 @@ export function installRaveWaveAddons({ scene, camera, boat, turret, course, wav
     getBoatVelocity: o => o.set(ph().vx, ph().vy || 0, ph().vz),
     getBoatForward: o => o.set(Math.sin(ph().yaw), 0, Math.cos(ph().yaw)),
     applyDamage: (a, src) => ph().damage(a, src),
-    waveHeight: (x, z) => waves.heightAt(x, z, getTime()),
+    waveHeight: (x, z) => Math.max(waves.heightAt(x, z, getTime()), terrain.heightAt(x, z)),   // the course also crosses land
     isWater: (x, z) => terrain.heightAt(x, z) < -1.2,
     isRacing: () => course.started && !ph().dead,
     getLap: () => Math.max(1, course.lap),
@@ -21,11 +22,11 @@ export function installRaveWaveAddons({ scene, camera, boat, turret, course, wav
     summonDolphins: () => { try { summonDolphins(); } catch { /* escort is optional */ } },
     getBeat: () => audio.beat || 0,
     isFirstPerson: () => !!isGunView(),
-    boatRadius: 2.2,
+    boatRadius: 1.4,
     shapesEnabled: shapesEnabled || (() => true),
   };
   const addon = installAddons(game, {
-    venice: {
+    venice: CONFIG.city ? false : {
       url: VENICE_GLB,
       placements: [
         { x: 60, z: -880, rotY: 0, scale: 1.1, y: -3 },              // across the lagoon ahead of the start

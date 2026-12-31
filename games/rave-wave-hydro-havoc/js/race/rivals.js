@@ -186,12 +186,14 @@ class RaceUI {
         <h2>RACE RESULTS</h2>
         <ol></ol>
         <button type="button" class="cta small ru-again">Race again</button>
+        <button type="button" class="cta small ru-next"></button>
       </div>`;
     document.body.appendChild(root);
     this.count = root.querySelector('.ru-count');
     this.pos = root.querySelector('.ru-pos');
     this.results = root.querySelector('.ru-results');
     this.again = root.querySelector('.ru-again');
+    this.nextTrack = root.querySelector('.ru-next');
     this._lastCount = null;
   }
   countdown(v) {

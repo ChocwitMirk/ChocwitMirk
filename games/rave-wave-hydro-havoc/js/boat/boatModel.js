@@ -1,92 +1,102 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { lerp, smoothstep } from '../core/math.js';
 
 const P = CONFIG.palette;
 
-/** Hull cross-section at t∈[0,1] (stern→bow). Points run keel → deck centre (one side). */
-function section(t) {
-  const z = lerp(-3.3, 4.25, t);
-  const taper = t < 0.46 ? 1 : 1 - Math.pow((t - 0.46) / 0.54, 1.65);
-  const b = Math.max(0.025, 1.08 * taper);
-  const keelY = -0.42 + smoothstep(0.55, 1.0, t) * 0.64;
-  const chineY = -0.15 + smoothstep(0.62, 1.0, t) * 0.38;
-  const sheerY = 0.3 - t * 0.05 + smoothstep(0.82, 1.0, t) * 0.06;
-  return {
-    z,
-    b,
-    pts: [
-      [0, keelY],
-      [b * 0.86, chineY - 0.03],
-      [b, chineY + 0.04],
-      [b * 0.97, sheerY],
-      [b * 0.6, sheerY + 0.08],
-      [0, sheerY + 0.14],
-    ],
+/** Smooth body lofted through rounded cross-sections: [z, half width, half height, centre y]. */
+function loft(sections, seg = 18) {
+  const zs = sections.map((s) => s[0]);
+  const curve = (k) => {
+    const pts = sections.map((s) => new THREE.Vector2(s[0], s[k]));
+    return (z) => {
+      let i = 0;
+      while (i < zs.length - 2 && z > zs[i + 1]) i++;
+      const t = Math.min(1, Math.max(0, (z - zs[i]) / (zs[i + 1] - zs[i])));
+      const e = t * t * (3 - 2 * t);
+      return pts[i].y + (pts[i + 1].y - pts[i].y) * e;
+    };
   };
-}
-
-function bandGeometry(stations, i0, sign) {
-  const n = stations.length;
-  const pos = new Float32Array(n * 2 * 3);
-  stations.forEach((s, j) => {
-    const a = s.pts[i0], b = s.pts[i0 + 1];
-    pos.set([a[0] * sign, a[1], s.z, b[0] * sign, b[1], s.z], j * 6);
-  });
-  const idx = [];
-  for (let j = 0; j < n - 1; j++) {
-    const v00 = j * 2, v01 = j * 2 + 1, v10 = j * 2 + 2, v11 = j * 2 + 3;
-    if (sign > 0) idx.push(v00, v01, v10, v10, v01, v11);
-    else idx.push(v00, v10, v01, v10, v11, v01);
+  const w = curve(1), h = curve(2), y = curve(3);
+  const rings = 40, pos = [], idx = [];
+  for (let j = 0; j <= rings; j++) {
+    const z = zs[0] + (zs[zs.length - 1] - zs[0]) * (j / rings);
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      // squared-off ellipse reads as moulded bodywork
+      const q = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.75);
+      pos.push(q(c) * w(z), y(z) + q(s) * h(z), z);
+    }
+  }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+    const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg;
+    idx.push(a, b, c, b, d, c);
+  }
+  // end caps
+  for (const [ring, flip] of [[0, true], [rings, false]]) {
+    const z = ring ? zs[zs.length - 1] : zs[0], mid = pos.length / 3;
+    pos.push(0, y(z), z);
+    for (let i = 0; i < seg; i++) {
+      const a = ring * seg + i, b = ring * seg + (i + 1) % seg;
+      if (flip) idx.push(mid, b, a); else idx.push(mid, a, b);
+    }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
 
+/** Flat side panel from a [z, y] outline, `t` metres thick. */
+function panel(pts, t) {
+  const s = new THREE.Shape();
+  pts.forEach(([z, y], i) => (i ? s.lineTo(-z, y) : s.moveTo(-z, y)));
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 });
+  g.translate(0, 0, -t / 2);
+  g.rotateY(Math.PI / 2);
+  return g;
+}
+
 function decalTexture() {
   const c = document.createElement('canvas');
-  c.width = 2048; c.height = 240;
+  c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height);
-  // purple racing slashes
-  g.fillStyle = '#7b2cff';
-  for (let i = 0; i < 3; i++) {
-    const x = 1120 + i * 120;
-    g.beginPath(); g.moveTo(x, 240); g.lineTo(x + 70, 240); g.lineTo(x + 170, 0); g.lineTo(x + 100, 0); g.fill();
-  }
-  g.fillRect(0, 150, 1100, 40);
   g.fillStyle = '#ff3df2';
-  g.fillRect(0, 196, 1500, 14);
-  // number roundel
-  g.fillStyle = '#f4f0ff';
-  g.beginPath(); g.arc(1700, 120, 105, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#16052a';
-  g.font = 'italic 900 150px "Racing Sans One", Impact, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('07', 1700, 128);
-  // wordmark
-  g.font = 'italic 900 92px "Racing Sans One", Impact, sans-serif';
-  g.textAlign = 'left';
-  g.lineWidth = 10; g.strokeStyle = '#16052a';
-  g.strokeText('RAVE WAVE', 120, 92);
-  g.fillStyle = '#f4f0ff';
-  g.fillText('RAVE WAVE', 120, 92);
+  g.beginPath(); g.moveTo(0, 226); g.lineTo(800, 226); g.lineTo(780, 246); g.lineTo(0, 246); g.fill();
+  g.textBaseline = 'middle';
+  g.fillStyle = '#f4f0ff'; g.strokeStyle = '#16052a';
+  g.font = 'italic 900 120px "Racing Sans One", Impact, sans-serif';
+  g.lineWidth = 16;
+  g.strokeText('RAVE WAVE', 30, 130, 640); g.fillText('RAVE WAVE', 30, 130, 640);
+  g.beginPath(); g.arc(880, 125, 112, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#16052a'; g.textAlign = 'center';
+  g.font = 'italic 900 160px "Racing Sans One", Impact, sans-serif';
+  g.fillText('07', 874, 134);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
 }
 
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
 /**
- * Procedural "Viper-07": neon-green and purple offshore racer with an exposed rear turret.
- * Bow points down local +Z. Returns handles for animation (turret yaw/pitch, prop, exhaust glow).
+ * "Viper-07" hover bike: slim like a motorcycle. Narrow fairing, a front fork and rear swingarm
+ * that each carry an in-line hover pod where a wheel would be, twin jets tucked under the tail, a rider tucked over the bars and the gun turret on the tail.
+ * Nose points down local +Z. Returns handles for animation.
  */
 export function createBoatModel(toon) {
   const root = new THREE.Group();
-  root.name = 'boat';
+  root.name = 'bike';
   root.rotation.order = 'YXZ';
   const body = new THREE.Group();
   root.add(body);
@@ -100,184 +110,145 @@ export function createBoatModel(toon) {
   const cyanNeon = toon.neon(P.neonCyan);
   const pinkNeon = toon.neon(P.neonPink);
 
-  const stations = [];
-  const NS = 30;
-  for (let i = 0; i <= NS; i++) stations.push(section(i / NS));
+  const add = (parent, geo, mat, x = 0, y = 0, z = 0, line = 0.02) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (line) toon.outline(m, line);
+    parent.add(m);
+    return m;
+  };
+  /** Round bar between two points. */
+  const bar = (parent, a, b, r, mat, line = 0.012) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
+    const m = add(parent, new THREE.CapsuleGeometry(r, d.length(), 4, 10), mat, 0, 0, 0, line);
+    m.position.copy(A).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  };
 
-  const bandMats = [violetDark, pinkNeon, green, greenDeep, purple];
-  for (const sign of [1, -1]) {
-    for (let b = 0; b < 5; b++) {
-      const m = new THREE.Mesh(bandGeometry(stations, b, sign), bandMats[b]);
-      if (b !== 1) toon.outline(m, 0.025);
-      body.add(m);
-    }
-  }
+  // ---- bodywork: dark belly, bright top fairing with a tank hump and a pointed nose
+  add(body, loft([[-1.35, 0.1, 0.1, 0.24], [-0.8, 0.17, 0.2, 0.14], [0.5, 0.18, 0.24, 0.08], [1.05, 0.12, 0.16, 0.16], [1.35, 0.05, 0.06, 0.26]]), violetDark);
+  add(body, loft([[-0.1, 0.12, 0.12, 0.44], [0.35, 0.2, 0.24, 0.52], [0.9, 0.2, 0.24, 0.52], [1.45, 0.16, 0.17, 0.44], [2.05, 0.03, 0.03, 0.3]]), green);
+  // seat and kicked-up tail
+  add(body, loft([[-1.95, 0.05, 0.05, 0.74], [-1.4, 0.13, 0.1, 0.56], [-0.6, 0.15, 0.11, 0.42], [0.05, 0.12, 0.11, 0.44]]), purple);
 
-  // transom
-  {
-    const s = stations[0];
-    const shape = new THREE.Shape();
-    shape.moveTo(0, s.pts[0][1]);
-    for (let i = 1; i < s.pts.length; i++) shape.lineTo(s.pts[i][0], s.pts[i][1]);
-    for (let i = s.pts.length - 2; i >= 1; i--) shape.lineTo(-s.pts[i][0], s.pts[i][1]);
-    const geo = new THREE.ShapeGeometry(shape);
-    geo.rotateY(Math.PI);
-    geo.translate(0, 0, s.z);
-    body.add(new THREE.Mesh(geo, violetDark));
-  }
-
-  // chine neon underglow tubes
-  for (const sign of [1, -1]) {
-    const pts = stations.filter((_, i) => i < NS - 1).map((s) => new THREE.Vector3(s.pts[2][0] * sign * 1.01, s.pts[2][1] - 0.01, s.z));
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.035, 6), cyanNeon);
-    body.add(tube);
-  }
-
-  // side decals
-  const decal = decalTexture();
-  const decalMat = new THREE.MeshToonMaterial({
-    map: decal, gradientMap: toon.gradient, transparent: true, alphaTest: 0.4,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  });
-  for (const sign of [1, -1]) {
-    const d = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.4), decalMat);
-    d.position.set(sign * 1.085, 0.1, -1.45);
-    d.rotation.y = sign * Math.PI / 2;
-    d.rotation.x = 0;
-    d.rotation.order = 'YXZ';
-    d.rotateX(-0.06);
+  // side panels with the wordmark and number
+  const outline = [[-0.95, 0.4], [-0.2, 0.32], [0.6, 0.5], [1.35, 0.4], [0.95, -0.02], [-0.75, -0.1]];
+  const decalMat = new THREE.MeshToonMaterial({ map: decalTexture(), gradientMap: toon.gradient, transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  for (const s of [-1, 1]) {
+    add(body, panel(outline, 0.05), greenDeep, s * 0.2, 0, 0);
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.31), decalMat);
+    d.position.set(s * 0.256, 0.12, 0.12);
+    d.rotation.y = s * Math.PI / 2;
     body.add(d);
+    const strip = [[-0.85, -0.14], [-0.2, -0.13], [0.95, -0.06], [1.35, 0.3], [1.95, 0.3]].map(([z, y]) => new THREE.Vector3(s * (0.235 - Math.max(0, z - 0.9) * 0.18), y, z));
+    body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strip), 40, 0.028, 6), cyanNeon));
   }
 
-  // cockpit tub, seat, windshield, driver
-  {
-    const tub = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 1.45), black);
-    tub.position.set(0, 0.3, 0.25);
-    body.add(tub);
-    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.16), purple);
-    seatBack.position.set(0, 0.62, -0.38);
-    seatBack.rotation.x = -0.25;
-    toon.outline(seatBack, 0.02);
-    body.add(seatBack);
+  // ---- in-line hover pods where a motorcycle's wheels would be
+  const jetDisc = new THREE.CircleGeometry(0.2, 24).rotateX(Math.PI / 2);
+  const jetRing = new THREE.TorusGeometry(0.2, 0.035, 8, 28).rotateX(Math.PI / 2);
+  const pod = (parent, z, len) => {
+    const g = new THREE.Group(); g.position.set(0, -0.2, z); parent.add(g);
+    add(g, loft([[-len, 0.03, 0.05, 0.08], [-len * 0.6, 0.12, 0.13, 0], [len * 0.5, 0.12, 0.13, 0], [len, 0.03, 0.04, 0.1]], 14), purple);
+    const r = new THREE.Mesh(jetRing, cyanNeon); r.position.y = -0.13; r.scale.set(0.62, 1, len * 2.4); g.add(r);
+    const d = new THREE.Mesh(jetDisc, toon.neon([0.25, 1.5, 2.0])); d.position.y = -0.135; d.scale.set(0.58, 1, len * 2.3); g.add(d);
+    return g;
+  };
+  // front end steers with the bars: raked fork, pod, mudguard blade
+  const fork = new THREE.Group();
+  fork.position.set(0, 0.4, 1.3);
+  body.add(fork);
+  for (const s of [-1, 1]) {
+    bar(fork, [s * 0.15, 0.12, -0.1], [s * 0.15, -0.52, 0.42], 0.035, chrome);
+    bar(fork, [s * 0.15, 0.12, -0.1], [s * 0.15, -0.2, 0.16], 0.052, black, 0.01);
+  }
+  pod(fork, 0.45, 0.6).position.y = -0.6;
+  add(fork, panel([[-0.05, 0], [0.75, -0.02], [1.05, -0.12], [0.5, 0.12]], 0.14), green, 0, -0.42, 0.05, 0.015);
+  // rear swingarm and pod
+  for (const s of [-1, 1]) bar(body, [s * 0.15, 0.02, -0.5], [s * 0.15, -0.18, -1.35], 0.045, chrome);
+  pod(body, -1.35, 0.62);
 
-    const shield = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.72, 0.8, 0.42, 20, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.25, 0.9, 1.0), transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
-    );
-    shield.position.set(0, 0.62, 0.55);
-    shield.rotation.x = -0.35;
-    body.add(shield);
-    const arc = [];
-    for (let i = 0; i <= 16; i++) {
-      const th = -Math.PI * 0.42 + (i / 16) * Math.PI * 0.84;
-      arc.push(new THREE.Vector3(0.72 * Math.sin(th), 0.21, 0.72 * Math.cos(th)));
+  // ---- twin jets tucked in under the tail
+  const exhaustMats = [], flames = [];
+  const fans = [];
+  const flameGeo = new THREE.ConeGeometry(0.1, 1.4, 16, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.7);
+  for (const s of [-1, 1]) {
+    const eng = new THREE.Group();
+    eng.position.set(s * 0.17, 0.2, -1.1);
+    body.add(eng);
+    add(eng, loft([[-0.75, 0.095, 0.095, 0], [-0.3, 0.14, 0.14, 0], [0.4, 0.14, 0.14, 0], [0.6, 0.12, 0.12, 0]], 18), violetDark, 0, 0, 0, 0.015);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 8, 24), pinkNeon); lip.position.z = 0.61; eng.add(lip);
+    const fan = new THREE.Group(); fan.position.z = 0.62; eng.add(fan); fans.push(fan);
+    for (let i = 0; i < 4; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.21, 0.012), chrome);
+      b.rotation.z = (i / 4) * Math.PI; fan.add(b);
     }
-    const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 24, 0.025, 5), cyanNeon);
-    shield.add(rim);
-
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.35, 4, 10), purple);
-    torso.position.set(0, 0.68, -0.12);
-    toon.outline(torso, 0.02);
-    body.add(torso);
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), green);
-    helmet.position.set(0, 1.07, -0.08);
-    toon.outline(helmet, 0.02);
-    body.add(helmet);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.09, 0.12), toon.neon([2.2, 0.3, 2.8]));
-    visor.position.set(0, 1.08, 0.1);
-    body.add(visor);
-  }
-
-  // outboard engine with spoiler
-  const engine = new THREE.Group();
-  engine.position.set(0, 0.28, -3.55);
-  body.add(engine);
-  const cowl = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.55, 6, 14), violetDark);
-  cowl.scale.set(1, 1, 1.35);
-  cowl.position.y = 0.55;
-  toon.outline(cowl, 0.03);
-  engine.add(cowl);
-  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.04, 6, 24), toon.neon([0.4, 3.0, 0.9]));
-  stripe.scale.set(1, 1.35, 1);
-  stripe.rotation.x = Math.PI / 2;
-  stripe.position.y = 0.6;
-  engine.add(stripe);
-  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.38), black);
-  leg.position.set(0, -0.35, -0.08);
-  engine.add(leg);
-  const prop = new THREE.Group();
-  prop.position.set(0, -0.82, -0.35);
-  engine.add(prop);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.25, 8), chrome);
-  hub.rotation.x = Math.PI / 2;
-  prop.add(hub);
-  for (let i = 0; i < 3; i++) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 0.02), chrome);
-    blade.position.y = 0.16;
-    const holder = new THREE.Group();
-    holder.rotation.z = (i / 3) * Math.PI * 2;
-    blade.rotation.y = 0.5;
-    holder.add(blade);
-    prop.add(holder);
-  }
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.42), green);
-  wing.position.set(0, 1.42, -0.15);
-  toon.outline(wing, 0.02);
-  engine.add(wing);
-  for (const s of [-1, 1]) {
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.2), black);
-    strut.position.set(s * 0.55, 1.2, -0.12);
-    engine.add(strut);
-  }
-
-  // exhaust stacks
-  const exhaustMats = [];
-  for (const s of [-1, 1]) {
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.75, 10), chrome);
-    pipe.position.set(s * 0.72, 0.6, -2.75);
-    pipe.rotation.x = -0.9;
-    toon.outline(pipe, 0.015);
-    body.add(pipe);
+    add(eng, new THREE.CylinderGeometry(0.115, 0.1, 0.2, 18, 1, true).rotateX(-Math.PI / 2), chrome, 0, 0, -0.82, 0.012);
     const tipMat = toon.neon([3, 0.9, 0.15]);
     exhaustMats.push(tipMat);
-    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 10), tipMat);
-    tip.position.y = 0.38;
-    pipe.add(tip);
+    const tip = new THREE.Mesh(new THREE.CircleGeometry(0.1, 18).rotateY(Math.PI), tipMat); tip.position.z = -0.88; eng.add(tip);
+    const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.5, 1.5, 3.2), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const flame = new THREE.Mesh(flameGeo, flameMat); flame.position.z = -0.89; eng.add(flame); flames.push(flame);
   }
+  // tail light
+  add(body, new THREE.BoxGeometry(0.16, 0.05, 0.05), pinkNeon, 0, 0.72, -1.96, 0);
 
-  // turret: pedestal + independently rotating mount
+  // ---- screen, handlebars
+  const screen = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.2, 0.34, 16, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.25, 0.9, 1.0), transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+  screen.position.set(0, 0.86, 1.0); screen.rotation.x = -0.75;
+  body.add(screen);
+  const bars = new THREE.Group();
+  bars.position.set(0, 0.76, 0.68);
+  body.add(bars);
+  bar(bars, [-0.34, 0.04, -0.12], [0.34, 0.04, -0.12], 0.028, black, 0.01);
+  for (const s of [-1, 1]) bar(bars, [s * 0.26, 0.04, -0.12], [s * 0.38, 0.04, -0.12], 0.045, pinkNeon, 0);
+
+  // ---- rider, tucked forward, knees gripping the tank
+  const rider = new THREE.Group();
+  rider.position.set(0, 0.52, -0.35);     // hinges at the hips so he can hang off into turns
+  body.add(rider);
+  bar(rider, [0, 0.12, 0], [0, 0.6, 0.5], 0.17, purple, 0.02);
+  add(rider, new THREE.BoxGeometry(0.24, 0.38, 0.12), greenDeep, 0, 0.55, 0.16).rotation.x = 0.8;
+  for (const s of [-1, 1]) {
+    bar(rider, [s * 0.2, 0.6, 0.46], [s * 0.34, 0.38, 0.66], 0.065, purple);
+    bar(rider, [s * 0.34, 0.38, 0.66], [s * 0.3, 0.3, 0.92], 0.052, black);
+    bar(body, [s * 0.12, 0.58, -0.4], [s * 0.3, 0.52, 0.18], 0.09, violetDark);
+    bar(body, [s * 0.3, 0.5, 0.18], [s * 0.31, 0.1, -0.3], 0.07, black);
+    add(body, new THREE.BoxGeometry(0.1, 0.1, 0.28), black, s * 0.32, 0.03, -0.24, 0.012);
+  }
+  add(rider, new THREE.SphereGeometry(0.18, 20, 14), green, 0, 0.88, 0.68).scale.set(1, 1.02, 1.15);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.167, 18, 8, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.24), toon.neon([2.2, 0.3, 2.8]));
+  visor.position.set(0, 0.88, 0.74); rider.add(visor);
+
+  // ---- turret on the tail
   const turretBase = new THREE.Group();
-  turretBase.position.set(0, 0.42, -1.75);
+  turretBase.position.set(0, 0.62, -1.3);
   body.add(turretBase);
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.42, 14), black);
-  ped.position.y = 0.21;
-  turretBase.add(ped);
+  add(turretBase, new THREE.CylinderGeometry(0.07, 0.13, 0.5, 12), black, 0, 0.22, 0, 0.015);
   const turretYaw = new THREE.Group();
-  turretYaw.position.y = 0.45;
+  turretYaw.position.y = 0.5;
   turretBase.add(turretYaw);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 6, 28), cyanNeon);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 6, 24), cyanNeon);
   ring.rotation.x = Math.PI / 2;
   turretYaw.add(ring);
-  const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.32, 0.36), purple);
-  yoke.position.y = 0.16;
-  toon.outline(yoke, 0.02);
-  turretYaw.add(yoke);
+  add(turretYaw, new THREE.BoxGeometry(0.26, 0.2, 0.22), purple, 0, 0.13, 0);
   const gunPitch = new THREE.Group();
-  gunPitch.position.y = 0.38;
+  gunPitch.position.y = 0.34;
   turretYaw.add(gunPitch);
-  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.75), violetDark);
-  toon.outline(receiver, 0.02);
-  gunPitch.add(receiver);
+  add(gunPitch, new THREE.BoxGeometry(0.2, 0.18, 0.55), violetDark);
   // barrels ride on a slide that kicks back when firing
   const gunSlide = new THREE.Group();
   gunPitch.add(gunSlide);
   for (const s of [-1, 1]) {
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 1.15, 10), chrome);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.9, 10), chrome);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(s * 0.1, 0.02, 0.85);
+    barrel.position.set(s * 0.08, 0.02, 0.7);
     gunSlide.add(barrel);
-    const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.02, 6, 12), cyanNeon);
-    muzzle.position.set(s * 0.1, 0.02, 1.42);
+    const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 6, 12), cyanNeon);
+    muzzle.position.set(s * 0.08, 0.02, 1.15);
     gunSlide.add(muzzle);
   }
   // muzzle flash: two crossed glowing petals, shown for a frame per shot
@@ -287,33 +258,23 @@ export function createBoatModel(toon) {
   });
   const muzzleFlash = new THREE.Group();
   for (const r of [0, Math.PI / 2]) {
-    const petal = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.1), flashMat);
+    const petal = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 1.0), flashMat);
     petal.rotation.set(Math.PI / 2, 0, r);
-    petal.position.z = 0.45;
+    petal.position.z = 0.42;
     muzzleFlash.add(petal);
   }
-  muzzleFlash.position.set(0, 0.02, 1.5);
+  muzzleFlash.position.set(0, 0.02, 1.2);
   muzzleFlash.visible = false;
   gunSlide.add(muzzleFlash);
-  const shieldPlate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.3, 0.06), green);
-  shieldPlate.position.set(0, -0.02, 0.42);
-  shieldPlate.rotation.x = -0.25;
-  toon.outline(shieldPlate, 0.02);
-  gunPitch.add(shieldPlate);
-  const ammo = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.32), pinkNeon);
-  ammo.position.set(-0.32, -0.02, -0.05);
+  const ammo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.24), pinkNeon);
+  ammo.position.set(-0.15, -0.02, -0.05);
   gunPitch.add(ammo);
 
-  return {
-    root,
-    body,
-    turretYaw,
-    gunPitch,
-    gunSlide,
-    muzzleFlash,
-    prop,
-    exhaustMats,
-    /** hull geometry for FX emitters */
-    dims: { length: 7.55, beam: 2.16, sternZ: -3.3, bowZ: 4.25, propLocal: new THREE.Vector3(0, -0.55, -3.9) },
-  };
+  // pool of light the hover jets throw on the water or ground (placed in the world by boat.js)
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 3.8).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: glowTexture(), color: new THREE.Color().setRGB(0.15, 1.1, 1.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  glow.renderOrder = 3;
+
+  return { root, body, turretYaw, gunPitch, gunSlide, muzzleFlash, fans, exhaustMats, flames, rider, bars, fork, glow };
 }

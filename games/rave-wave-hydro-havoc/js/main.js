@@ -1,13 +1,15 @@
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG, TRACKS, switchTrack } from './config.js';
 import { Pipeline } from './render/pipeline.js';
 import { PlanarReflection } from './render/planarReflection.js';
 import { createToonKit } from './render/toon.js';
 import { Terrain } from './world/terrain.js';
+import { corridor, riverNearest, landAt } from './world/terrainShape.js';
 import { WaveField } from './world/waveField.js';
 import { WakeBuffer } from './world/wakeBuffer.js';
 import { Water } from './world/water.js';
 import { createSky } from './world/sky.js';
+import { createNeonCity } from './world/neonCity.js';
 import { createProps } from './world/props.js';
 import { Boat } from './boat/boat.js';
 import { SprayParticles } from './fx/spray.js';
@@ -43,7 +45,7 @@ const scene = new THREE.Scene();
 const fogCol = new THREE.Color().setRGB(...CONFIG.palette.fog);
 scene.fog = new THREE.FogExp2(fogCol, CONFIG.fogDensity);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 6000);
-camera.position.set(0, 5, 270);
+camera.position.set(CONFIG.spawn.x, 5, CONFIG.spawn.z + 20);
 
 const toon = createToonKit();
 const terrain = new Terrain(toon);
@@ -60,27 +62,33 @@ scene.add(sky.mesh);
 
 // lighting: low pink-orange sun ahead, cyan fill from behind the camera, violet sky bounce
 const sunV = new THREE.Vector3(...CONFIG.sunDir);
-const sun = new THREE.DirectionalLight(0xff9a6e, 2.6);
+const sun = new THREE.DirectionalLight(0xff7a8e, 1.0);
 sun.position.copy(sunV).multiplyScalar(200);
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0x52e8ff, 1.15);
+const fill = new THREE.DirectionalLight(0x52e8ff, 0.8);
 fill.position.set(-60, 90, 160);
 scene.add(fill);
-scene.add(new THREE.HemisphereLight(0x9a6bff, 0x10606e, 1.1));
+scene.add(new THREE.HemisphereLight(0x7a5bff, 0x0a3c48, 0.55));
 
 say('Carving the ruins…');
 const props = createProps({ toon, terrain, waves });
 scene.add(props.group);
+let city = null;
+if (CONFIG.city) {
+  say('Switching on the Neon City…');
+  city = createNeonCity({ terrain });
+  scene.add(city.group);
+}
 
 const world = {
   waterHeight: (x, z, t) => waves.heightAt(x, z, t),
   floorHeight: (x, z) => terrain.heightAt(x, z),
-  floorGradient: (x, z) => terrain.gradientAt(x, z),
+  corridor,
   colliders: props.colliders,
   ramps: props.ramps,
 };
 
-say('Fuelling the Viper…');
+say('Spinning up the hover jets…');
 const boat = new Boat({ toon, params: CONFIG.boat, world, wakeBuffer });
 scene.add(boat.model.root);
 const spray = new SprayParticles(5000);
@@ -100,7 +108,7 @@ const audio = new EngineAudio();
 const hud = new HUD(terrain);
 
 say('Lighting the gates…');
-const course = new Course({ toon, waves });
+const course = new Course({ toon, waves, terrain });
 scene.add(course.group);
 say('Fuelling the rivals…');
 const rivals = new Rivals({ toon, world, wakeBuffer, course, terrain, scene, audio });
@@ -110,6 +118,7 @@ const tracers = new Tracers();
 scene.add(tracers.mesh);
 const turret = new TurretController({ boat, tracers, audio });
 let flash = 0;
+let lastZone = null;
 const bombs = new SynthBombs({
   spray, wakeBuffer, waves, terrain, audio,
   onShake: (a) => chase.addShake(a),
@@ -166,7 +175,27 @@ function setGunView(on) {
   gunView = on;
   turret.setGunView(on, chase);
   if (on) { hub.requestLock(); hud.toast('GUNNER VIEW · AUTO-STEER ON', 1.4); }
-  else { hub.releaseLock(); hud.toast('DRIVING', 0.9); }
+  else { hub.releaseLock(); hud.toast('RIDING', 0.9); }
+}
+
+// ---- track select (title screen) and "next track" (results board)
+document.querySelectorAll('[data-track]').forEach((b) => {
+  const id = b.dataset.track;
+  b.setAttribute('aria-pressed', String(id === CONFIG.trackId));
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (id === CONFIG.trackId) return;
+    document.getElementById('start').hidden = true;
+    document.getElementById('loading').hidden = false;
+    say(`Loading ${TRACKS[id].name}…`);
+    setTimeout(() => switchTrack(id), 60);
+  });
+});
+document.getElementById('track-kicker').textContent = `${CONFIG.track.name} · ${CONFIG.course.laps} laps`;
+{
+  const ids = Object.keys(TRACKS), nextId = ids[(ids.indexOf(CONFIG.trackId) + 1) % ids.length];
+  rivals.ui.nextTrack.textContent = `Next track: ${TRACKS[nextId].name}`;
+  rivals.ui.nextTrack.addEventListener('click', () => switchTrack(nextId));
 }
 
 function respawnPoint() { return course.respawnPoint(CONFIG.spawn); }
@@ -208,7 +237,7 @@ function startRace() {
   playerFinish = 0; resultsT = 0;
   rivals.ui.hideResults();
   chase.first = true;
-  hud.toast(mode === 'coop' ? 'P1 DRIVE · P2 AIM & SHOOT' : 'BEAT THE PACK · GRAB THE BOOST CANISTERS', 3);
+  hud.toast(mode === 'coop' ? 'P1 RIDE · P2 AIM & SHOOT' : 'BEAT THE PACK · GRAB THE BOOST', 3);
 }
 rivals.ui.again.addEventListener('click', () => startRace());
 addEventListener('keydown', (e) => { if (e.code === 'Enter' && !rivals.ui.results.hidden) startRace(); });
@@ -371,6 +400,13 @@ function frame(now) {
   }
   boat.physics.events.length = 0;
 
+  // announce each land stretch as you fly up onto it
+  if (started) {
+    const land = boat.physics.overLand ? landAt(riverNearest(boat.physics.x, boat.physics.z).s) : null;
+    if (land && land.k > 0.5 && land.zone !== lastZone) hud.toast(land.zone.name, 1.4);
+    if (land || !boat.physics.airborne) lastZone = land ? land.zone : null;
+  }
+
   boat.update(dt, simTime);
   boat.model.root.updateMatrixWorld(true);
   rivals.update(dt, simTime);
@@ -402,6 +438,7 @@ function frame(now) {
   course.beat = audio.beat;
   sky.update(simTime, camera);
   props.update(simTime, camera);
+  city?.update(dt, simTime, audio, pipeline.bufferHeight || innerHeight);
 
   if (addons) {
     addons.frame(dt, simTime);
@@ -457,4 +494,4 @@ var addons = installRaveWaveAddons({
 requestAnimationFrame(frame);
 
 // expose for console debugging
-window.MW = { addon: addons, rivals, canisters, startRace, audio, course, bombs, turret, controls, hub, setMode, setGunView, get gunView() { return gunView; }, spawnBomb: (d) => bombs.spawn(boat.physics, simTime, { dist: d }), dolphins, summonDolphins: () => dolphins.summon(boat.physics, simTime), boat, waves, terrain, water, chase, wakeBuffer, renderer, setQuality, CONFIG, get time() { return simTime; } };
+window.MW = { city, addon: addons, rivals, canisters, startRace, audio, course, bombs, turret, controls, hub, setMode, setGunView, get gunView() { return gunView; }, spawnBomb: (d) => bombs.spawn(boat.physics, simTime, { dist: d }), dolphins, summonDolphins: () => dolphins.summon(boat.physics, simTime), boat, waves, terrain, water, chase, wakeBuffer, renderer, setQuality, CONFIG, get time() { return simTime; } };

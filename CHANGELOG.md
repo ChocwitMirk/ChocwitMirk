@@ -1,3 +1,16 @@
+## 2026-12-30 21:27 ET · Claude · Rave Wave - Hydro Havoc: hover bikes, two tracks, darker neon look
+Asked for by Levi ("yes put this one on the site"). Still behind the orange book, code `rave`.
+
+- **Hover bikes instead of boats**, in the spirit of Jet Moto. They float over the water and only feel a little of the waves, and fly straight up onto land. Slim like motorcycles, with a leaning rider and the turret on the tail. The five rivals ride them too.
+- **Two tracks**, picked on the title screen, with a "Next track" button on the results board:
+  - **Mayan City:** the jungle river, with stepped temples along the banks, the Sunken Beach and the Temple Road jump.
+  - **Neon City:** from the open ocean over the beach into the wireframe city from PulseCore, through streets and canals, and back out to sea.
+- **Darker, like Tron and Geometry Wars:** near-black sky, water and ground, with glowing wire grids.
+- Files: `games/rave-wave-hydro-havoc/` (new `js/world/neonCity.js`; `audio/` and `vendor/` unchanged). Same build as the game's claude.ai artifact (version 1798682361-4685).
+- Checked headless in Chrome from this folder, desktop and an emulated iPhone in landscape: both tracks load, switch and start with no script errors or missing files, music plays, touch controls show. A full 3-lap race with all five rivals on each track, on assisted steering: everyone finished, no crashes.
+- Not checked: speed on a real graphics card, a real phone or controller, or by hand.
+- Rollback revision: `79881685`. Branch `claude/rave-wave-hover-bikes`.
+
 ## 2026-12-30 20:07 ET · Tim · Looting Legends v0.7.562, server 0.0.253: help for slow computers
 By Levi's Claude, put together by Tim. No rules, numbers or prices changed.
 - **"The game runs slowly here. Use the Low setting?"** now comes when the game stays below 10 pictures a second. Before, it came only below 2. It is still asked once, in a quiet moment, and changes nothing by itself. By the measurements, Low needs about half the time for each picture.

@@ -22,7 +22,7 @@ export class BoostCanisters {
       red: { core: new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(4.0, 0.5, 0.35) }), ring: new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.2, 0.9, 0.2), transparent: true, opacity: 0.8 }) },
     };
     const add = (x, z, kind) => {
-      if (terrain.heightAt(x, z) > -1.5) return;      // only on open water
+      const ground = terrain.heightAt(x, z);
       const g = new THREE.Group();
       const m = mats[kind];
       const s = kind === 'red' ? 1.35 : 1;
@@ -36,7 +36,7 @@ export class BoostCanisters {
       g.add(core, r);
       g.position.set(x, 0, z);
       this.group.add(g);
-      this.items.push({ g, core, ring: r, x, z, kind, amount: kind === 'red' ? B.redAmount : B.blueAmount, gone: 0, phase: Math.random() * 6 });
+      this.items.push({ g, core, ring: r, x, z, kind, amount: kind === 'red' ? B.redAmount : B.blueAmount, ground, gone: 0, phase: Math.random() * 6 });
     };
     // place along every leg: blues on the racing line, reds off to one side
     course.segs.forEach((s, i) => {
@@ -58,7 +58,7 @@ export class BoostCanisters {
         if (it.gone <= 0) it.g.visible = true;
         continue;
       }
-      it.g.position.y = this.waves.heightAt(it.x, it.z, time) + 1.6 + Math.sin(time * 2.5 + it.phase) * 0.25;
+      it.g.position.y = Math.max(it.ground, this.waves.heightAt(it.x, it.z, time)) + 1.6 + Math.sin(time * 2.5 + it.phase) * 0.25;
       it.core.rotation.y = time * 2.2 + it.phase;
       it.ring.rotation.x = Math.PI / 2;
       it.ring.rotation.z = time * 1.5;

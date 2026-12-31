@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { clamp, wrapAngle } from '../core/math.js';
+import { corridor } from '../world/terrainShape.js';
 
 const TAU = Math.PI * 2;
 
@@ -45,7 +46,8 @@ export function courseBuoys() {
  * autopilot target used for assisted steering while gunning.
  */
 export class Course {
-  constructor({ toon, waves }) {
+  constructor({ toon, waves, terrain }) {
+    this.terrain = terrain;
     this.cfg = CONFIG.course;
     this.waves = waves;
     const geo = courseGeometry();
@@ -167,7 +169,7 @@ export class Course {
 
   /**
    * Assisted steering: steer toward a point further along the racing line, and away from
-   * shallows. Returns a steer value in the boat's input convention.
+   * the banks. Returns a steer value in the boat's input convention.
    */
   autopilot(ph, terrain) { return this.steerToward(ph, terrain, this.next, 0); }
 
@@ -193,12 +195,12 @@ export class Course {
     }
     const want = Math.atan2(tx - ph.x, tz - ph.z);
     let steer = clamp(-wrapAngle(want - ph.yaw) * 2.2, -1, 1);
-    // shallow-water feelers
+    // feelers for the banks
     if (terrain) {
       const [fx, fz] = ph.forward;
       for (const s of [-1, 1]) {
         const px = ph.x + fx * 22 - fz * s * 9, pz = ph.z + fz * 22 + fx * s * 9;
-        if (terrain.heightAt(px, pz) > -2.5) steer += 0.7 * s; // obstacle on side s → steer the other way
+        if (corridor(px, pz).over > -3) steer += 0.7 * s; // obstacle on side s → steer the other way
       }
     }
     return clamp(steer, -1, 1);
@@ -217,7 +219,7 @@ export class Course {
 
     for (const g of this.gates) {
       const root = new THREE.Group();
-      root.position.set(g.x, 0, g.z);
+      root.position.set(g.x, Math.max(0, this.terrain.heightAt(g.x, g.z)), g.z);
       root.rotation.y = g.yaw; // local x spans across the course, arch faces the racer
       this.group.add(root);
 
@@ -275,7 +277,7 @@ export class Course {
     this.maxChevrons = 26;
     this.chevrons = new THREE.InstancedMesh(
       geo,
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: true }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
       this.maxChevrons
     );
     this.chevrons.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.maxChevrons * 3), 3);
@@ -337,7 +339,8 @@ export class Course {
         x = s.a.x + s.ux * pos; z = s.a.z + s.uz * pos; yaw = Math.atan2(s.ux, s.uz);
         pos += spacing;
       }
-      const y = this.waves.heightAt(x, z, time) + 0.18;
+      const wy = this.waves.heightAt(x, z, time), gy = this.terrain.heightAt(x, z);
+      const y = gy > wy ? gy + 0.45 : wy + 0.18;
       this._e.set(0, yaw, 0);
       this._q.setFromEuler(this._e);
       this._m4.compose(this._v.set(x, y, z), this._q, this._s);

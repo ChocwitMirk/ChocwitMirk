@@ -181,6 +181,12 @@ void main() {
   col += irid * pow(1.0 - NdV, 3.0) * 0.07 * (1.0 - foam);
   col = mix(col, foamLit, foam);
 
+  // ---------- energy grid riding the swell (Geometry Wars style); wakes light it up
+  vec2 gg = vGrid / 10.0, gw = fwidth(gg) + 1e-4, ga = abs(fract(gg - 0.5) - 0.5);
+  vec2 gl = 1.0 - smoothstep(vec2(0.0), gw * 1.1 + 0.005, ga);
+  float gk = max(gl.x, gl.y) * (1.0 - smoothstep(0.2, 0.6, max(gw.x, gw.y))) * smoothstep(0.3, 2.0, depth);
+  col += vec3(0.03, 0.42, 0.75) * gk * (0.42 + crest * 0.35 + min(wk.r + abs(wk.g) * 2.0, 1.5) * 1.2);
+
   // ---------- fog matched to the sky horizon ----------
   float fogF = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
   vec2 vd = normalize(-toCam.xz + 1e-5);

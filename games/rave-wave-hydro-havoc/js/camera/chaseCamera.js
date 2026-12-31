@@ -83,17 +83,17 @@ export class ChaseCamera {
     }
     this.yaw = this.first ? target : dampAngle(this.yaw, target, ph.airborne ? 1.5 : 4.5, dt);
     const boatY = ph.y;
-    this.smY = this.first ? boatY : damp(this.smY, boatY, ph.airborne ? 4 : 2.6, dt);
+    this.smY = this.first ? boatY : damp(this.smY, boatY, ph.airborne ? 5 : 4.5, dt);
 
     const desired = new THREE.Vector3();
     const lookAt = new THREE.Vector3();
     let fovTarget = 68 + clamp(spd / 40, 0, 1) * 12 + (ph.boosting || ph.turbo > 0 ? 7 : 0);
 
     if (this.mode === 2) {
-      // cockpit: rigidly attached, feels every wave
+      // cockpit: rigidly attached, banks with the bike
       const m = boat.model.root;
-      desired.set(0, 1.25, 0.25).applyMatrix4(m.matrixWorld);
-      lookAt.set(Math.sin(this.orbitYaw) * 10, 1.0 - this.orbitPitch * 6, Math.cos(this.orbitYaw) * 10).applyMatrix4(m.matrixWorld);
+      desired.set(0, 1.55, 0.95).applyMatrix4(m.matrixWorld);
+      lookAt.set(Math.sin(this.orbitYaw) * 10, 1.2 - this.orbitPitch * 6, Math.cos(this.orbitYaw) * 10).applyMatrix4(m.matrixWorld);
       fovTarget += 6;
       cam.position.copy(desired);
       this.pos.copy(desired);
@@ -101,10 +101,10 @@ export class ChaseCamera {
       let dist, height;
       if (this.mode === 3) {
         if (!look.active) this.autoOrbit += dt * 0.12;
-        dist = 13; height = 1.4;
+        dist = 9.5; height = 1.2;
       } else {
-        dist = (this.mode === 1 ? 15 : 8.6) + spd * 0.055;
-        height = (this.mode === 1 ? 5.6 : 2.9) + spd * 0.012;
+        dist = (this.mode === 1 ? 12.5 : 6.6) + spd * 0.055;
+        height = (this.mode === 1 ? 4.6 : 2.3) + spd * 0.012;
       }
       const yaw = this.yaw + this.orbitYaw + (this.mode === 3 ? this.autoOrbit : 0);
       const pitch = this.orbitPitch;

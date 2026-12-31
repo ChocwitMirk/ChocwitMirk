@@ -44,7 +44,7 @@ export class WakeTrail {
     this._acc += dt;
     if (this._acc >= this.interval || this.points.length === 0) {
       this._acc = 0;
-      const strength = s.inWater ? Math.min(1, Math.abs(s.speed) / 16) : 0;
+      const strength = s.inWater ? Math.min(1, Math.abs(s.speed) / 16) * (s.strength ?? 1) : 0;
       this.points.unshift({ x: s.x, z: s.z, fx: s.fx, fz: s.fz, v: Math.abs(s.speed), t: time, k: strength, beam: s.beam || 1 });
       if (this.points.length > this.max) this.points.pop();
     }

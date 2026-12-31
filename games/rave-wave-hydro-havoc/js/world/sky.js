@@ -40,7 +40,7 @@ void main() {
   col = mix(col, uHorizon * 0.35, smoothstep(0.0, -0.25, y));
 
   // sun glow
-  col += uHorizonSun * pow(max(sd, 0.0), 14.0) * 0.55;
+  col += uHorizonSun * pow(max(sd, 0.0), 18.0) * 0.4;
   col += uSunEdge * 0.04 * pow(max(sd, 0.0), 80.0);
 
   // stars (fade near the horizon), slow twinkle
@@ -50,13 +50,13 @@ void main() {
   float r = h21(cell);
   vec2 f = fract(sc) - 0.5 - (vec2(h21(cell + 7.1), h21(cell + 3.3)) - 0.5) * 0.6;
   float star = step(0.985, r) * smoothstep(0.12, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * (1.0 + r * 3.0) + r * 40.0));
-  col += vec3(0.8, 0.85, 1.0) * star * smoothstep(0.12, 0.45, y) * 1.4;
+  col += vec3(0.8, 0.85, 1.0) * star * smoothstep(0.08, 0.35, y) * 1.1;
 
   // drifting aurora ribbons, slowly cycling hue (the world feels slightly wrong)
   float band = sin(az * 3.0 + uTime * 0.05 + sin(az * 7.0 - uTime * 0.11) * 0.6);
   float ay = 0.28 + band * 0.07;
   float aur = exp(-pow((y - ay) / 0.035, 2.0)) * (0.5 + 0.5 * sin(az * 23.0 + uTime * 0.4));
-  col += hsv2rgb(vec3(fract(0.78 + az * 0.05 + uTime * 0.01), 0.7, 1.0)) * aur * (0.18 + uBeat * 0.35) * (1.0 - sunward * 0.7);
+  col += hsv2rgb(vec3(fract(0.78 + az * 0.05 + uTime * 0.01), 0.7, 1.0)) * aur * (0.07 + uBeat * 0.1) * (1.0 - sunward * 0.7);
 
   // synthwave sun: striped disc sinking into the sea
   vec3 sr = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir));
@@ -79,7 +79,7 @@ void main() {
   col += uSunEdge * 0.25 * exp(-max(sl - 1.0, 0.0) * 4.0) * step(0.0, sd) * smoothstep(-0.01, 0.02, y);
 
   // laser horizon line
-  col += uCyan * exp(-abs(y) * 420.0) * (0.6 + uBeat * 1.4);
+  col += uCyan * exp(-abs(y) * 520.0) * (0.22 + uBeat * 0.3);
   col += uPink * exp(-abs(y) * 60.0) * 0.06;
 
   gl_FragColor = vec4(col, 1.0);

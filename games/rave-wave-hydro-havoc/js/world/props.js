@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { rng, smoothstep } from '../core/math.js';
-import { ISLANDS } from './terrainShape.js';
+import { ISLANDS, LAND, RIVER, riverNearest, riverHalfWidth, cityAt, inland, DISTRICT } from './terrainShape.js';
 import { courseBuoys } from '../race/course.js';
 
 const P = CONFIG.palette;
@@ -28,6 +28,8 @@ export function createProps({ toon, terrain, waves }) {
   const pink = toon.neon(P.neonPink);
   const amber = toon.neon([3.2, 1.2, 0.2]);
 
+  const offCourse = (x, z) => { const n = riverNearest(x, z); return n.d - riverHalfWidth(n.s); };
+
   const box = (w, h, d, mat, x, y, z, outline = true) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
@@ -38,7 +40,7 @@ export function createProps({ toon, terrain, waves }) {
 
   // ---------------------------------------------------------------- temple island
   const temple = ISLANDS.find((i) => i.name === 'temple');
-  {
+  if (temple) {
     const cx = temple.x, cz = temple.z;
     const baseY = terrain.heightAt(cx, cz) - 0.5;
     const tiers = 6;
@@ -104,7 +106,7 @@ export function createProps({ toon, terrain, waves }) {
   }
 
   // ---------------------------------------------------------------- stone head on the reef
-  {
+  if (!DISTRICT) {
     const hx = 104, hz = -224;
     const head = new THREE.Group();
     head.position.set(hx, -2.5, hz);
@@ -142,9 +144,7 @@ export function createProps({ toon, terrain, waves }) {
   }
 
   // ---------------------------------------------------------------- jump ramp
-  {
-    // sits on the leg from gate 8 to gate 9, lined up with the racing line
-    const ramp = { x: 92.3, z: -95.2, yaw: Math.atan2(20, 130), len: 20, width: 10, h0: -1.2, h1: 3.6 };
+  for (const ramp of CONFIG.track.ramps) {     // lined up with the racing line
     ramps.push(ramp);
     const fwd = [Math.sin(ramp.yaw), Math.cos(ramp.yaw)];
     const right = [-fwd[1], fwd[0]];
@@ -209,7 +209,8 @@ export function createProps({ toon, terrain, waves }) {
 
   // ---------------------------------------------------------------- start dock
   {
-    const x0 = -14, z0 = 222, z1 = 330;
+    const [gx, gz] = CONFIG.course.gates[0];
+    const x0 = gx + 14 * (CONFIG.track.dockSide || -1), z0 = gz - 14, z1 = gz + 94;
     const deck = box(6, 0.4, z1 - z0, wood, x0, 1.3, (z0 + z1) / 2);
     deck.name = 'dock';
     for (let z = z0; z <= z1; z += 9) {
@@ -224,16 +225,15 @@ export function createProps({ toon, terrain, waves }) {
       colliders.push({ x: x0, z, r: 3.4, top: 2 });
     }
     // start gantry arch
-    const gz = 236;
     // wide enough to frame the finish gate, posts stand outside its pylons
     const gw = 17;
-    box(1.4, 14, 1.4, stoneDark, -gw, 6, gz);
-    box(1.4, 14, 1.4, stoneDark, gw, 6, gz);
-    box(gw * 2 + 1.5, 1.6, 1.6, stoneDark, 0, 13.2, gz);
+    box(1.4, 14, 1.4, stoneDark, gx - gw, 6, gz);
+    box(1.4, 14, 1.4, stoneDark, gx + gw, 6, gz);
+    box(gw * 2 + 1.5, 1.6, 1.6, stoneDark, gx, 13.2, gz);
     const sign = new THREE.Mesh(new THREE.BoxGeometry(gw * 2 - 4, 0.5, 0.2), cyan);
-    sign.position.set(0, 13.2, gz - 0.85);
+    sign.position.set(gx, 13.2, gz - 0.85);
     group.add(sign);
-    colliders.push({ x: -gw, z: gz, r: 1.3, top: 13 }, { x: gw, z: gz, r: 1.3, top: 13 });
+    colliders.push({ x: gx - gw, z: gz, r: 1.3, top: 13 }, { x: gx + gw, z: gz, r: 1.3, top: 13 });
   }
 
   // ---------------------------------------------------------------- lane buoys (bob on the real waves)
@@ -254,9 +254,82 @@ export function createProps({ toon, terrain, waves }) {
         cap.position.y = 1.0;
         b.add(cap);
         group.add(b);
-        buoys.push({ obj: b, x: bx, z: bz, phase: i + s });
-        colliders.push({ x: bx, z: bz, r: 0.8, top: 2, soft: true });
+        buoys.push({ obj: b, x: bx, z: bz, phase: i + s, ground: terrain.heightAt(bx, bz) });
+        colliders.push({ x: bx, z: bz, r: 0.8, top: Math.max(0, terrain.heightAt(bx, bz)) + 1.2, soft: true });
       }
+    });
+  }
+
+  // ---------------------------------------------------------------- neon studs edging the land track
+  {
+    const spots = [];
+    const P0 = RIVER.pts, n = P0.length;
+    for (const zone of LAND) {
+      if (zone.style === 'city') continue;   // the city street has its own lights
+      let last = -99;
+      for (let i = 0; i < n; i++) {
+        const s = RIVER.s[i];
+        if (s < zone.s0 - 6 || s > zone.s1 || s - last < 7) continue;
+        last = s;
+        const a = P0[i], b = P0[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
+        for (const side of [-1, 1]) {
+          const x = a[0] - uz * 14.5 * side, z = a[1] + ux * 14.5 * side;
+          spots.push([x, terrain.heightAt(x, z), z, side]);
+        }
+      }
+    }
+    const studGeo = new THREE.ConeGeometry(0.32, 1.5, 6);
+    const m4 = new THREE.Matrix4();
+    for (const side of [-1, 1]) {
+      const mine = spots.filter((q) => q[3] === side);
+      const studs = new THREE.InstancedMesh(studGeo, side > 0 ? cyan : pink, mine.length);
+      mine.forEach(([x, y, z], i) => studs.setMatrixAt(i, m4.makeTranslation(x, y + 0.7, z)));
+      group.add(studs);
+    }
+  }
+
+  // ---------------------------------------------------------------- the Mayan city: stepped temples along the river
+  const ruins = [];
+  const nearRuin = (x, z, pad) => ruins.some((r) => Math.hypot(x - r.x, z - r.z) < r.w * 0.72 + pad);
+  if (!DISTRICT) {
+    for (let k = 0; k < 26; k++) {
+      const s = (k + 0.5) / 26 * RIVER.length, side = k % 2 ? 1 : -1, i = RIVER.s.findIndex((v) => v >= s);
+      const a = RIVER.pts[i % RIVER.pts.length], b = RIVER.pts[(i + 1) % RIVER.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const w = 15 + R() * 17, off = riverHalfWidth(s) + 13 + w * 0.75;
+      const x = a[0] - (b[1] - a[1]) / l * off * side, z = a[1] + (b[0] - a[0]) / l * off * side;
+      if (offCourse(x, z) < 11 + w * 0.72 || Math.hypot(x - temple.x, z - temple.z) < 62 || Math.hypot(x - 104, z + 224) < 34) continue;
+      if (nearRuin(x, z, w * 0.72)) continue;
+      ruins.push({ x, z, w, tiers: 4 + Math.floor(R() * 3), yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), hot: k % 3 === 0 });
+    }
+    const unit = new THREE.BoxGeometry(1, 1, 1), blocks = [[], []], trims = [[], []];
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    const put = (list, r, lx, y, lz, w, h, d) => {
+      q.setFromAxisAngle(up, r.yaw);
+      v.set(lx, 0, lz).applyQuaternion(q); v.x += r.x; v.y = y; v.z += r.z;
+      list.push(m4.compose(v, q, sc.set(w, h, d)).clone());
+    };
+    for (const r of ruins) {
+      const base = terrain.heightAt(r.x, r.z), th = r.w * 0.17;
+      let y = base - 5;                                    // sunk in, so sloping ground never shows a gap
+      for (let i = 0; i < r.tiers; i++) {
+        const w = r.w * (1 - i / (r.tiers + 0.6)), h = i ? th : th + 5;
+        put(blocks[i % 2], r, 0, y + h / 2, 0, w, h, w);
+        y += h;
+        const T = trims[(i + (r.hot ? 1 : 0)) % 2];
+        for (const e of [-1, 1]) { put(T, r, 0, y, e * w / 2, w + 0.2, 0.16, 0.16); put(T, r, e * w / 2, y, 0, 0.16, 0.16, w + 0.2); }
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) put(T, r, ex * w / 2, y - h / 2, ez * w / 2, 0.12, h, 0.12);
+      }
+      const top = r.w * 0.24;                              // shrine with a lit doorway on every side
+      put(blocks[1], r, 0, y + top * 0.4, 0, top, top * 0.8, top);
+      put(trims[r.hot ? 0 : 1], r, 0, y + top * 0.3, 0, top + 0.1, top * 0.5, top * 0.3);
+      put(trims[r.hot ? 0 : 1], r, 0, y + top * 0.3, 0, top * 0.3, top * 0.5, top + 0.1);
+    }
+    [[blocks[0], stoneDark], [blocks[1], mossStone], [trims[0], cyan], [trims[1], pink]].forEach(([list, mat]) => {
+      const im = new THREE.InstancedMesh(unit, mat, list.length);
+      list.forEach((m, i) => im.setMatrixAt(i, m));
+      im.frustumCulled = false;
+      group.add(im);
     });
   }
 
@@ -273,19 +346,38 @@ export function createProps({ toon, terrain, waves }) {
     const frondGeo = buildFronds();
 
     const spots = [];
-    const tries = 9000;
+    if (DISTRICT) {
+      // beach palms along the sand, and rows of them down both sides of the avenues and canals
+      for (let z = -760; z < 760; z += 11) {
+        const e = 34 + R() * 24, x = DISTRICT.coast + 25 - e, q = inland(x, z);
+        if (q > 26 && q < 60 && offCourse(x, z) > 8) spots.push([x, terrain.heightAt(x, z), z]);
+      }
+      let last = -99;
+      for (let i = 0; i < RIVER.pts.length; i++) {
+        const s = RIVER.s[i];
+        if (s - last < 19 || cityAt(s) < 0.95) continue;
+        last = s;
+        const a = RIVER.pts[i], b = RIVER.pts[(i + 1) % RIVER.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (const side of [-1, 1]) {
+          const o = (riverHalfWidth(s) + 7) * side, x = a[0] - (b[1] - a[1]) / l * o, z = a[1] + (b[0] - a[0]) / l * o;
+          if (offCourse(x, z) > 5) spots.push([x, DISTRICT.ground + 0.3, z]);
+        }
+      }
+    }
+    const tries = DISTRICT ? 0 : 9000;
     for (let i = 0; i < tries && spots.length < 1500; i++) {
       const x = (R() - 0.5) * 1500, z = (R() - 0.5) * 1500;
       const h = terrain.heightAt(x, z);
       if (h < 1.3 || h > 30) continue;
+      if (offCourse(x, z) < 11 || nearRuin(x, z, 4)) continue;     // keep the land stretches and banks rideable
       const g = terrain.gradientAt(x, z);
       if (Math.hypot(g.x, g.z) > 0.55) continue;
       // keep near the shoreline denser
       if (h > 8 && R() < 0.55) continue;
       spots.push([x, h, z]);
     }
-    const trunks = new THREE.InstancedMesh(trunkGeo, toon.mat(0x5a3550), spots.length);
-    const fronds = new THREE.InstancedMesh(frondGeo, toon.mat(0x0f7a62, { side: THREE.DoubleSide }), spots.length);
+    const trunks = new THREE.InstancedMesh(trunkGeo, toon.mat(0x5a3550, { emissiveIntensity: 0.12 }), spots.length);
+    const fronds = new THREE.InstancedMesh(frondGeo, toon.mat(0x0f7a62, { side: THREE.DoubleSide, emissiveIntensity: 0.3 }), spots.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
     const top = new THREE.Vector3();
     spots.forEach(([x, h, z], i) => {
@@ -305,13 +397,13 @@ export function createProps({ toon, terrain, waves }) {
     // canopy mass on the hills
     const blob = new THREE.IcosahedronGeometry(1, 1);
     const cs = [];
-    for (let i = 0; i < 9000 && cs.length < 1100; i++) {
+    for (let i = 0; i < tries && cs.length < 1100; i++) {
       const x = (R() - 0.5) * 1580, z = (R() - 0.5) * 1580;
       const h = terrain.heightAt(x, z);
-      if (h < 6) continue;
+      if (h < 6 || offCourse(x, z) < 22 || nearRuin(x, z, 16)) continue;
       cs.push([x, h, z]);
     }
-    const canopy = new THREE.InstancedMesh(blob, toon.mat(0x0b4a52), cs.length);
+    const canopy = new THREE.InstancedMesh(blob, toon.mat(0x0b4a52, { emissiveIntensity: 0.05 }), cs.length);
     cs.forEach(([x, h, z], i) => {
       const sc = 5 + R() * 10;
       m4.compose(p.set(x, h + sc * 0.3, z), q.identity(), s.set(sc, sc * (0.7 + R() * 0.4), sc));
@@ -322,7 +414,7 @@ export function createProps({ toon, terrain, waves }) {
 
   // ---------------------------------------------------------------- skyline pyramids
   {
-    const spots = [[540, -300, 78], [-580, -230, 96], [-470, 430, 62], [500, 400, 70], [60, 650, 84], [-250, -560, 54], [330, -560, 50]];
+    const spots = DISTRICT ? [] : [[540, -300, 78], [-580, -230, 96], [-470, 430, 62], [500, 400, 70], [60, 650, 84], [-250, -560, 54], [330, -560, 50]];
     for (const [x, z, height] of spots) {
       const baseY = terrain.heightAt(x, z) - 2;
       const tiers = 7;
@@ -352,7 +444,7 @@ export function createProps({ toon, terrain, waves }) {
   }
 
   // ---------------------------------------------------------------- fireflies over the shoreline
-  {
+  if (!DISTRICT) {
     const n = 420;
     const pos = new Float32Array(n * 3);
     const col = new Float32Array(n * 3);
@@ -391,6 +483,7 @@ export function createProps({ toon, terrain, waves }) {
     update(t, camera) {
       for (const f of animated) f(t, camera);
       for (const b of buoys) {
+        if (b.ground > 0.2) { b.obj.position.y = b.ground + 0.6; continue; }   // a trackside post on land
         const h = waves.heightAt(b.x, b.z, t);
         const h2 = waves.heightAt(b.x + 0.8, b.z, t);
         const h3 = waves.heightAt(b.x, b.z + 0.8, t);
