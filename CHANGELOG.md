@@ -1,3 +1,14 @@
+## 2026-12-31 15:40 ET · Claude · GCA V1 v1.0.287: a planet you can drive right round
+CM: "I want a map that's for the games outside of free roam that is a planet but the planet is about the same size as the city map so it's you can like drive around the whole planet pretty quickly. And gravity is just affected like normal so gravity always goes towards the middle of the planet"
+- **New match map, Planet.** 1,520 m round, so its ground has about the same area as the built-up city. A sports car gets round in about 35 to 45 seconds. Planet Town is on top, a second town is on the far side, two villages and farms are in between, and four roads go all the way round. Cars, the helicopter and jump ramps are there. It has no edge: outside Battle Royale nothing stops you leaving town.
+- **Two new race courses:** Round the Planet (1.5 km a lap) and Planet Grand Tour (3 km a lap, through both towns).
+- **In the map list of:** Battle Royale, Team Deathmatch, Slayer, Oddball, Capture the Flag, Gun Game, Gunfight, Sticks and Stones, Fiesta. Giant Bosses, Zombies and Griffball keep their own maps.
+- **How it works (for the next developer).** The game only knows one "down", so the ground is a flat square whose edges join up (`gcaPlanet`), and it is bent into a ball round the camera as it is drawn (`gcaBend`, a few lines added to every vertex shader through `gl.shaderSource`, switched off everywhere else). Aiming, bot sight, name tags, what is on screen, the radar and other players' positions go through the same maths. Use `gcaBend.d(a - b)` for a distance and `gcaBend.near(v, to)` for the nearest copy of a place. Going straight along a road brings you back to where you started; a diagonal trip comes back near it, not exactly on it.
+- The helicopter's and god mode's height limits count from the planet's ground there.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/planet.webp`, `race-round.webp`, `race-grand.webp`.
+- Checked headless on a real graphics card: full laps driven east and north, the edge crossed on foot, shots land where the crosshair points at 8 to 60 m, bots can't see over the horizon, matches started in Battle Royale, Team Deathmatch, Slayer, Oddball, Capture the Flag, Gun Game, Gunfight and Fiesta, bots raced both courses, started from the real menu, night, phone size, about 59 frames a second. Free roam, Nuketown and a city race still work, and the city's cars stay where they were. Not tested: two real players online, a real phone or controller, Sticks and Stones, a match played to its end.
+- Rollback revision: `5867cde62904d20101699377354a90b1a17a4ffd`. Branch `claude/gca-v1.0.287-planet`.
+
 ## 2026-12-31 00:12 ET · Claude · It's Just a Dream: a clearer night, a new crawl, a new ending
 Author's yes, 31 December 12:11 am: "please make sure this is updated to the webstie". No spoilers here on purpose. The author's story notes are private.
 

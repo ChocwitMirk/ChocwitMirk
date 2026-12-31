@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.286</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.287</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9541,8 +9541,8 @@ class Net {
       else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
       rp.tag.userData.n = rp.name;
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
-      const st = this._interp(rp, now - INTERP_DELAY);
-      if (!st) continue; rp.low = st[14] > 3 ? 0 : st[14] || 0;   // v1.0.150 (v1.0.263: 4 to 6 is climbing)
+      let st = this._interp(rp, now - INTERP_DELAY);
+      if (!st) continue; if (window.gcaBend && gcaBend.on) { const P = this.ctx.ctrl && this.ctx.ctrl.pos || window.__lab.ctrl.pos; st = st.slice(); st[0] = gcaBend.near(st[0], P.x); st[2] = gcaBend.near(st[2], P.z); } rp.low = st[14] > 3 ? 0 : st[14] || 0;   // v1.0.150 (v1.0.263: 4 to 6 is climbing)
       if (v.actions && (!v.actions.crouch || !v.actions.crawl || !v.actions.climb)) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back', 'Crawl', 'Climb_Wall', 'Climb_Over', 'Vault_Over']) this._shareClip(rp, n);   // v1.0.143
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], crouch: st[14] || 0 });
     }
@@ -9565,6 +9565,7 @@ class Net {
       if (t >= a.t && t <= b.t) {
         const k = (t - a.t) / Math.max(1e-4, b.t - a.t), out = a.s.slice();
         for (const j of [0, 1, 2, 4, 5, 6, 7, 9, 12]) out[j] = a.s[j] + (b.s[j] - a.s[j]) * k;
+        if (window.gcaBend && gcaBend.on) for (const j of [0, 2]) out[j] = a.s[j] + gcaBend.d(b.s[j] - a.s[j]) * k;   // v1.0.287: over the planet's join
         let d = b.s[3] - a.s[3]; d = Math.atan2(Math.sin(d), Math.cos(d)); out[3] = a.s[3] + d * k;
         return out;
       }
@@ -35526,7 +35527,7 @@ function starField(n = 5200) {
   g.setAttribute('phase', new THREE.BufferAttribute(ph, 1));
   const mat = new THREE.ShaderMaterial({
     uniforms: { uT: { value: 0 }, uA: { value: 0 }, uPx: { value: 1 } },
-    vertexShader: `attribute float size; attribute float phase; varying vec3 vC; varying float vTw; uniform float uT; uniform float uPx;
+    vertexShader: `/*GCA_FLAT*/ attribute float size; attribute float phase; varying vec3 vC; varying float vTw; uniform float uT; uniform float uPx;
       void main(){ vC = color; vTw = 0.6 + 0.4 * sin(uT * (1.3 + fract(phase) * 2.4) + phase);
         vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = size * uPx * (0.75 + 0.25 * vTw); }`,
     fragmentShader: `varying vec3 vC; varying float vTw; uniform float uA;
@@ -35557,11 +35558,11 @@ class Sky {
     this.stars.material.uniforms.uPx.value = Math.min(2, renderer.getPixelRatio());
     scene.add(this.stars);
     this.moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-    this.moon.scale.setScalar(52); this.moon.renderOrder = -9;
+    this.moon.material.defines = { GCA_FLAT: 1 }; this.moon.scale.setScalar(52); this.moon.renderOrder = -9;
     scene.add(this.moon);
     this.sunDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(), color: 0xfff0c0, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
     this.sunDisc.scale.setScalar(56); this.sunDisc.renderOrder = -9;
-    scene.add(this.sunDisc);
+    this.sunDisc.material.defines = { GCA_FLAT: 1 }; scene.add(this.sunDisc);
     this.hour = 12;
     this.dir = new THREE.Vector3(0.45, 0.85, 0.3);
     this.base = null;      // the area's own lighting, captured after it is built
@@ -36097,7 +36098,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.286';   // v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.287';   // v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41524,6 +41525,58 @@ ctrl.reset(SPAWN, SPAWN.facing);
 // ---------- renderer
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });   // v0.7.115: stencil for the pits (landmarks.js addPit)
 const TOUCH = isTouchDevice();
+// ===================== v1.0.287: the planet, part 1: a round world =====================
+// (owner: "I want a map that's for the games outside of free roam that is a planet but the planet is about the same size as the city map so
+// it's you can like drive around the whole planet pretty quickly. And gravity is just affected like normal so gravity always goes towards
+// the middle of the planet")
+//  · Everything in the game (walking, cars, grenades, bots) knows one "down": minus y. So the planet's ground is kept flat, a square SIZE
+//    metres a side whose edges join up (leave on the east, come in on the west), and it is bent into a ball as it is drawn, round the point
+//    under the camera. Down is towards the middle of the ball wherever you stand, and straight ahead brings you back to where you started.
+//  · gl: every vertex shader gets a few lines at the end that move the finished point onto the ball. They do nothing unless the planet is
+//    being drawn, and never in the shadow pass (shadows are worked out on the flat ground, where they are right). GCA_FLAT = leave me out (the sky).
+//  · What the processor works out for itself has to agree with the picture: what is on screen (Frustum), name tags (project), aiming (gcaAim).
+const gcaBend = (() => {
+  const SIZE = 1520, R = SIZE / (Math.PI * 2), KILL = -70, B = { on: false, now: false, Y: 0, cam: null, SIZE, R };
+  const gl = renderer.getContext(), can = typeof WebGL2RenderingContext === 'function' && gl instanceof WebGL2RenderingContext, data = new Float32Array(8), f = new THREE.Vector3(), up = 1;
+  let buf = null;
+  const HEAD = 'layout(std140) uniform GcaBend { vec4 gcaB0; vec4 gcaB1; };\n';   // B0: radius, on, lowest height drawn, the camera's height over the ground's zero; B1: the camera's view matrix, last column
+  const TAIL = `
+void main() {
+  gcaMain();
+  if (gcaB0.y > .5 && projectionMatrix[2][3] < -.5 && distance(viewMatrix[3].xyz, gcaB1.xyz) < .01) {
+    vec4 q = gl_Position; vec3 v; v.z = -q.w; v.x = (q.x - projectionMatrix[2][0] * v.z) / projectionMatrix[0][0]; v.y = (q.y - projectionMatrix[2][1] * v.z) / projectionMatrix[1][1];
+    float bias = q.z - (projectionMatrix[2][2] * v.z + projectionMatrix[3][2]);
+    mat3 V = mat3(viewMatrix); vec3 d = v * V; float h = d.y + gcaB0.w, r = length(d.xz);
+    if (h < gcaB0.z || r > gcaB0.x * 3.) gl_Position = vec4(0., 0., 2., 1.);
+    else {
+      float a = r / gcaB0.x, s = sin(a * .5); vec3 e = vec3(d.x, d.y - (gcaB0.x + h) * 2. * s * s, d.z); if (r > 1e-4) e.xz *= (gcaB0.x + h) * sin(a) / r;
+      v = V * e; gl_Position = projectionMatrix * vec4(v, 1.); gl_Position.z += bias;
+    }
+  }
+}
+`;
+  if (can) {
+    const src = gl.shaderSource.bind(gl);
+    gl.shaderSource = (s, t) => { if (gl.getShaderParameter(s, gl.SHADER_TYPE) === gl.VERTEX_SHADER && /^\s*#version 300 es/.test(t) && !/GCA_FLAT/.test(t) && /uniform mat4 projectionMatrix/.test(t) && /uniform mat4 viewMatrix/.test(t)) { const m = t.replace(/void\s+main\s*\(\s*(?:void)?\s*\)/g, 'void gcaMain()'); const i = m.indexOf('void gcaMain()'); if (i > 0) t = m.replace(/(uniform mat4 projectionMatrix;)/, '$1\n' + HEAD.trim()) + TAIL; } return src(s, t); };
+    buf = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferData(gl.UNIFORM_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+    canvas.addEventListener('webglcontextrestored', () => { buf = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferData(gl.UNIFORM_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); });
+  }
+  function put(on, cam) { if (!buf) return; data.fill(0); if (on) { const e = cam.matrixWorldInverse.elements, w = cam.matrixWorld.elements; data[0] = R; data[1] = 1; data[2] = KILL; data[3] = w[13] - B.Y; data[4] = e[12]; data[5] = e[13]; data[6] = e[14]; } gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, data); gl.bindBuffer(gl.UNIFORM_BUFFER, null); }
+  function begin(cam) { if (!B.on || !cam.isPerspectiveCamera) return false; if (cam.parent === null && cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); B.now = true; B.cam = cam; put(true, cam); return true; }
+  function end() { if (!B.now) return; B.now = false; put(false); }
+  /** where a point of the flat ground is drawn, seen from a camera at c, and back (a point in the picture to the flat ground) */
+  function bend(p, c, out = p) { const dx = p.x - c.x, dz = p.z - c.z, h = p.y - B.Y, r = Math.hypot(dx, dz), a = r / R, s = Math.sin(a / 2), k = r > 1e-6 ? (R + h) * Math.sin(a) / r : 1; return out.set(c.x + dx * k, p.y - (R + h) * 2 * s * s, c.z + dz * k); }
+  function flat(p, c, out = p) { const dx = p.x - c.x, dz = p.z - c.z, y = p.y - B.Y + R, l = Math.hypot(dx, dz), q = Math.hypot(l, y), k = l > 1e-6 ? Math.atan2(l, y) * R / l : 1; return out.set(c.x + dx * k, B.Y + q - R, c.z + dz * k); }
+  // what is on screen: spheres are bent before three asks whether they are in the picture
+  { const P = THREE.Frustum.prototype, set0 = P.setFromProjectionMatrix, sees = P.intersectsSphere, S = new THREE.Sphere(), at = new THREE.Vector3();
+    P.setFromProjectionMatrix = function (m, cs) { this.gcaRound = false; if (B.now) { const e = m.elements; B.cam.getWorldDirection(f); this.gcaRound = Math.abs(e[3] - f.x) + Math.abs(e[7] - f.y) + Math.abs(e[11] - f.z) < 1e-3; } return set0.call(this, m, cs); };
+    P.intersectsSphere = function (s) { if (!this.gcaRound || !B.now) return sees.call(this, s); const h = s.center.y - B.Y; if (h + s.radius < KILL) return false; if (s.radius > 220) return true; at.setFromMatrixPosition(B.cam.matrixWorld); if (Math.hypot(s.center.x - at.x, s.center.z - at.z) - s.radius > R * 3) return false; bend(s.center, at, S.center); S.radius = s.radius * (1 + Math.max(0, h) / R) + 1; return sees.call(this, S); }; }
+  { const P = THREE.Vector3.prototype, was = P.project, at = new THREE.Vector3(); P.project = function (cam) { if (B.on && cam === camera) bend(this, at.setFromMatrixPosition(cam.matrixWorld)); return was.call(this, cam); }; }
+  /** the short way round: a difference between two places, and the copy of a place that is nearest to another */
+  const d = v => B.on ? v - SIZE * Math.round(v / SIZE) : v, near = (v, to) => B.on ? v - SIZE * Math.round((v - to) / SIZE) : v;
+  return Object.assign(B, { can, begin, end, bend, flat, d, near });
+})();
+window.gcaBend = gcaBend;
 if (TOUCH) document.body.classList.add('touch');
 // ===================== v1.0.216: how the world looks, and how fast it draws =====================
 // (owner: "spend some time on the overall graphics ... Make sure everything runs smoothly")
@@ -41566,7 +41619,7 @@ const gcaLook = (() => {
     const own = { top: { value: new THREE.Color(0x6fc3ff) }, bottom: { value: new THREE.Color(0xeaf7ff) } };
     return new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: Object.assign(own, skyUniforms),
-      vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.); }',
+      vertexShader: '/*GCA_FLAT*/ varying vec3 vP; void main(){ vP = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.); }',
       fragmentShader: `uniform vec3 top, bottom, uFog, uSun, uSunC; uniform float uDay, uT; uniform sampler2D uNoise; varying vec3 vP;
         void main(){
           vec3 d = normalize(vP - cameraPosition); float h = max(d.y, 0.);
@@ -45153,7 +45206,8 @@ const gcaAim = (() => {
   }
   const shootable = () => [...cityPedestrians.people, ...creatures.list, ...(window.gcaBR && gcaBR.targets ? gcaBR.targets() : [])].filter(t => !t.dead && !t.extracting);
   // a bullet from o along d: { dist, point, victim, head, car, miss }
-  function trace(o, d, range, targets = shootable(), cars = true) {
+  function trace(o, d, range, targets = shootable(), cars = true) { return gcaPlanet.on ? gcaPlanet.trace(straight, o, d, range, targets, cars) : straight(o, d, range, targets, cars); }   // v1.0.287
+  function straight(o, d, range, targets, cars) {
     let hit = null, victim = null;
     for (const t of targets) { const L = Math.hypot(t.x - o.x, t.z - o.z), h = body(t, o, d, hit ? hit.dist : range, Math.min(.09, .03 + .0012 * L)); if (h) { hit = h; victim = t; } }
     let w = world.raycast([o.x, o.y, o.z], [d.x, d.y, d.z], range); if (!(w < range)) w = Infinity;
@@ -45166,7 +45220,7 @@ const gcaAim = (() => {
   function eye(o, d) { const c = camera.getWorldPosition(o || V()); if (rig.mode === 'first') return c; const s = (ctrl.pos.x - c.x) * d.x + (ctrl.pos.y + 1.2 * gcaShrink.size - c.y) * d.y + (ctrl.pos.z - c.z) * d.z; return s > 0 ? c.addScaledVector(d, Math.min(s, 6)) : c; }
   // third person: something right in front of you stops the bullet when neither the gun nor your eyes have a clear line to the spot
   function stopped(from, to) {
-    if (rig.mode === 'first') return null; let first = null; const d = V();
+    if (rig.mode === 'first') return null; let first = null; const d = V(); if (gcaPlanet.on) to = gcaPlanet.toward(from, to, 12);
     for (const o of [from, new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45) * gcaShrink.size, ctrl.pos.z)]) {
       const L = d.subVectors(to, o).length() - .3; if (L < .3) return null; d.normalize(); let w = world.raycast([o.x, o.y, o.z], [d.x, d.y, d.z], L); if (w < L && !gcaArena.on) w = wall(o, d, L);
       const c = car(o, d, Math.min(w, L)); if (c) w = c.dist; if (!(w < L)) return null; if (!first) first = { dist: w, point: o.clone().addScaledVector(d, w), victim: null, head: false, car: c, miss: false };
@@ -52047,6 +52101,7 @@ globalThis.gcaLightsHook = gcaLights;
 // in view was rebuilt (a 6 s freeze in a test), and rebuilt again back on the slots the next frame.
 { const r0 = renderer.render;
   renderer.render = function (s, c) { if (s !== scene) return r0.call(this, s, c); gcaLights.begin(s, c); gcaShrink.begin(); try { return r0.call(this, s, c); } finally { gcaShrink.end(); gcaLights.end(); } }; }
+{ const r0 = renderer.render; renderer.render = function (s, c) { if (s !== scene || !gcaBend.begin(c)) return r0.call(this, s, c); try { return r0.call(this, s, c); } finally { gcaBend.end(); } }; }   // v1.0.287: the planet is drawn as a ball
 // v1.0.83: the ground tiles and the big buildings (terrainChunks, attachLibraryObjects) are listed in globalThis.gcaFarList. Past the
 // fog they can't be seen (it ends at 210 m by day, about 95 m at night, and the camera draws out to 400 m), so they are skipped.
 // Only those: the sky, the moon and the sun sit further out and stay.
@@ -53047,7 +53102,7 @@ function flyStep(wx, wz, f, dt) {
     ctrl.pos.y = floor;
     if (up < 0) { state.flying = false; ctrl.vel.y = 0; hud.toast('Landed', 0.8); }
   }
-  ctrl.pos.y = Math.min(ctrl.pos.y, 220);
+  ctrl.pos.y = Math.min(ctrl.pos.y, 220 + (gcaPlanet.on ? gcaPlanet.M.Y : 0));
   if (mag > 0.05) ctrl.facing += wrapAngle(Math.atan2(wx, wz) - ctrl.facing) * (1 - Math.exp(-10 * dt));
   ctrl.grounded = !state.flying;
   ctrl.airTime = 0;
@@ -61127,7 +61182,7 @@ const gcaNet=(()=>{
     if(m.golf){const P=g.golf.position,[x,y,z]=m.golf;g.golf.visible=true;if(P.distanceTo(new THREE.Vector3(x,y,z))>25)P.set(x,y+.09,z);else{P.x+=(x-P.x)*k;P.y+=(y+.09-P.y)*k;P.z+=(z-P.z)*k;}}
     if(m.hc||m.pl){try{if(m.hc)gcaChopper.net(m.hc,t);else gcaPlanes.net(m.pl,t);}catch(_){}R.visible=false;return;}   // v1.0.141
     if(m.car&&m.cp){const c=carByKey(m.car);if(!c)gcaRides.want(m.car);
-      if(c&&c!==vehicles.driving){const [x,y,z,h,sp]=m.cp,fresh=!c.netT||t-c.netT>1;
+      if(c&&c!==vehicles.driving){let [x,y,z,h,sp]=m.cp;const fresh=!c.netT||t-c.netT>1;x=gcaBend.near(x,c.x);z=gcaBend.near(z,c.z);
         c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
         try{vehicles._place(c);}catch(_){}R.visible=false;return;}}
     if(m.rd){const [kind,x,y,z,yaw,bx,bz,byaw]=m.rd,o=kind===1?g.ski:kind===3?g.boat:kind===4?g.skis:g.surf;o.visible=true;if(kind===1)gcaIsland.skiLook(o);const P=o.position;
@@ -63837,7 +63892,7 @@ const gcaChopper=(()=>{
       if(up<=0){H.vx*=Math.max(0,1-6*dt);H.vz*=Math.max(0,1-6*dt);}}
     else if(ny>(Number.isFinite(g)?g:-1e9)+.15)H.ground=false;
     if(!Number.isFinite(g)&&ny<-40){crash('Lost in the sea');return;}
-    ny=Math.min(ny,260);
+    ny=Math.min(ny,260+(gcaPlanet.on?gcaPlanet.M.Y:0));   // v1.0.287: the planet is far up
     // the nose turns into the way you're going; it tilts into what it's doing
     const yaw0=H.yaw;if(hs>3.5){H.yaw=wrap(H.yaw+wrap(Math.atan2(H.vx,H.vz)-H.yaw)*Math.min(1,(1.2+hs*.05)*dt));}
     else if(mag>.06&&!H.ground&&lift){H.yaw=wrap(H.yaw+wrap(Math.atan2(wx,wz)-H.yaw)*Math.min(1,1.6*dt));}
@@ -68434,6 +68489,7 @@ function renderFrame(dt) {
     hud.questSummary(place, safety, task);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
+  gcaPlanet.tick();   // v1.0.287
   const alpha = Math.min(1, acc / SIM_DT);
   const cur = ctrl.snapshot();
   const x = prev.x + (cur.x - prev.x) * alpha;
@@ -68575,7 +68631,7 @@ function renderFrame(dt) {
     for (const c of vehicles.list) if (c.flooded && c._inW && (c._bubT ?? 9) > 0 && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 60) {   // v1.0.154: air comes up from a drowned car for a while
       const t = c._bubT ?? 9; c._bubT = t - dt; if (Math.floor(t * 3) !== Math.floor(c._bubT * 3)) { const a = Math.random() * 6.28, q = Math.random() * 1.2, x = c.x + Math.sin(a) * q, z = c.z + Math.cos(a) * q, wl2 = c._inW.wl; waterFx.ring(x, wl2, z, { r0: .1, r1: .9, life: 1.2, a: .45 }); waterFx.splash(x, wl2, z, 4, .25); } }
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
-  M('sky.update'); sky.update(dt, settings.data, camera.position, gcaBR.hour ?? (net && net.isClient && net.hostHour != null ? net.hostHour : null)); gcaBR.mood();   // v1.0.180: always night among the dead
+  M('sky.update'); sky.update(dt, settings.data, camera.position, gcaBR.hour ?? (net && net.isClient && net.hostHour != null ? net.hostHour : null)); gcaBR.mood(); gcaPlanet.air();   // v1.0.180: always night among the dead
   diving.frame(scene, areaGroup, sky); gcaLook.sky(sky, scene);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) { const n = performance.now(); net.update(net.on ? Math.min(.25, Math.max(dt, (n - (net.lastT || n)) / 1000)) : dt); net.lastT = n; }   // v1.0.121: a paused menu doesn't freeze you for the others
   M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0) });
@@ -68693,6 +68749,7 @@ const GCA_MAPS = {
   bighouse: { n: 'Big House', r: 54 },
   town3f2: { n: 'Town3f2', r: 118 },
   ancienttown: { n: 'Ancient Town', r: 101 },
+  planet: { n: 'Planet', r: 115, br: 420, planet: 1 },   // v1.0.287: made in code (gcaPlanet). br: how wide a Battle Royale starts
 };
 class GcaMapSolid {
   constructor(tris, cell = 2) {   // tris: Float32Array, 9 numbers a triangle, in world metres
@@ -68774,6 +68831,178 @@ class GcaMapSolid {
     }
   }
 }
+// ===================== v1.0.287: the planet, part 2: the ground, the towns and the roads =====================
+// Made in code, no files, the same for everyone. The ground is a square gcaBend.SIZE metres a side that joins up at its edges (part 1 draws it
+// as a ball). Four roads go all the way round and cross in four places: Planet Town in the middle, Far Side on the opposite side of the
+// planet, and two villages. Matches are played in Planet Town (GCA_MAPS.planet.r), but the whole planet is there to drive round.
+//   road(x, z)  metres to the edge of the nearest road (less than 0: on it)    high(x, z)  the ground's height    Both repeat every SIZE metres
+class GcaPlanetSolid extends GcaMapSolid {   // the walls and floors of a world without edges: every question is asked at the place's own copy on the map
+  constructor(tris, X, Z, size) { super(tris); this.X = X; this.Z = Z; this.N = size; }
+  _x(x) { return x - this.N * Math.round((x - this.X) / this.N); }
+  _z(z) { return z - this.N * Math.round((z - this.Z) / this.N); }
+  over() { return true; }
+  floor(x, z, maxY, dir = 1) { return super.floor(this._x(x), this._z(z), maxY, dir); }
+  near(x, z, r, lo, hi, f) { return super.near(this._x(x), this._z(z), r, lo, hi, f); }
+  ray(o, d, max) {
+    if (!(max < 1e5)) max = 1e5; let x = o[0], y = o[1], z = o[2], t = 0; const E = this.N / 2 + 20;   // the map has a rim of 40 m of the other side round it
+    for (let i = 0; i < 80; i++) { x = this._x(x); z = this._z(z); const a = d[0] > 1e-9 ? (this.X + E - x) / d[0] : d[0] < -1e-9 ? (this.X - E - x) / d[0] : 1e9, b = d[2] > 1e-9 ? (this.Z + E - z) / d[2] : d[2] < -1e-9 ? (this.Z - E - z) / d[2] : 1e9, m = Math.min(a, b, max - t), h = super.ray([x, y, z], d, m); if (h < m) return t + h; t += m; if (t >= max - 1e-6) return max; x += d[0] * m; y += d[1] * m; z += d[2] * m; if (y > this.y1 + 1 && d[1] >= 0 || y < this.y0 - 1 && d[1] <= 0) return max; }
+    return max;
+  }
+}
+const gcaPlanet = (() => {
+  const N = gcaBend.SIZE, H = N / 2, TAU = Math.PI * 2, CELL = 8, near = v => v - N * Math.round(v / N), cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const w = (x, z, i, j, p) => Math.sin(TAU * (i * x + j * z) / N + p), WIG = 45, wig = v => WIG * Math.sin(TAU * 2 * v / N);
+  const MAIN = 7, SIDE = 4.5, STREETS = [-128, -64, 64, 128], EDGE = 128 + SIDE;
+  // towns: x, z, how far they are level
+  const TOWNS = [[0, 0, 158], [H, H, 84], [H, 0, 52], [0, H, 52]];
+  function road(x, z) {
+    x = near(x); z = near(z); let d = Math.min(Math.abs(z), Math.abs(x)) - MAIN; const k = 1 / Math.hypot(1, WIG * TAU * 2 / N * .8);
+    d = Math.min(d, Math.abs(near(z - H - wig(x))) * k - MAIN, Math.abs(near(x - H - wig(z))) * k - MAIN);
+    const ax = Math.abs(x), az = Math.abs(z); if (ax < EDGE + 60 && az < EDGE + 60) for (const s of STREETS) d = Math.min(d, Math.hypot(Math.abs(x - s) , Math.max(0, az - 128)) - SIDE, Math.hypot(Math.abs(z - s), Math.max(0, ax - 128)) - SIDE);
+    return d;
+  }
+  function town(x, z) { let k = 0; for (const [a, b, r] of TOWNS) { const d = Math.max(Math.abs(near(x - a)), Math.abs(near(z - b))) * .6 + Math.hypot(near(x - a), near(z - b)) * .4; k = Math.max(k, 1 - sm(r, r + 80, d)); } return k; }
+  const wild = (x, z) => { const n = .5 + .5 * (w(x, z, 3, 2, .4) * .34 + w(x, z, -4, 5, 2.1) * .3 + w(x, z, 6, 1, 4) * .2 + w(x, z, 2, -7, 1.3) * .16); return 27 * Math.pow(cl(n, 0, 1), 1.7) + .7 * w(x, z, 17, -13, 1) + .5 * w(x, z, 11, 21, 3); };
+  const roll = (x, z) => 3.4 * w(x, z, 3, 0, .7) * w(x, z, 0, 2, .2) + 2.2 * w(x, z, 0, 4, 1.9) + 2 * w(x, z, 5, 0, 2.6);   // the gentle ups and downs that the roads follow
+  function high(x, z) { const T = town(x, z); return T > .9999 ? 0 : (1 - T) * (roll(x, z) + wild(x, z) * sm(7, 62, road(x, z))); }
+  const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  // ---------- where things stand ----------
+  const PACK = 'builtin_city-citypack-buildings', HOMES = 'builtin_city-cartocity-buildings', GREEN = 'builtin_city-citypack-nature';
+  // City Pack buildings used here: [width, depth] as they stand unturned
+  const BLD = { 0: [15.3, 51.3], 1: [19.9, 20.3], 4: [21.3, 60.7], 5: [17.9, 31.8], 7: [17.9, 10.8], 8: [10.4, 11.2], 9: [14.5, 14.5], 10: [14.5, 14.5], 11: [14.3, 8], 13: [8.6, 8.5], 15: [14.5, 14.5], 17: [15.3, 24.4], 18: [10.5, 10.5], 19: [12.4, 10.5], 20: [12.7, 13.7], 21: [11.6, 14], 22: [12.4, 10.5], 23: [10.5, 10.5], 24: [9.9, 10.4], 26: [18.4, 26.6], 27: [14.3, 14.3], 33: [8.4, 8.5], 34: [10.7, 9.9], 36: [23.9, 14.4], 37: [12.9, 16.4], 38: [13.9, 18.9], 39: [13.9, 18.9], 40: [14.4, 25.7], 41: [14.4, 25.7], 43: [14.4, 14.4], 44: [17.2, 30.2], 45: [14.4, 13], 46: [14.9, 14.9], 47: [14.9, 14.9] };
+  function lay() {
+    const R = seeded(20261231), pick = L => L[Math.floor(R() * L.length)], put = [], solid = [], used = [], things = { boxes: [], ramps: [] };
+    const room = (x, z, r) => !used.some(u => Math.hypot(near(u[0] - x), near(u[1] - z)) < u[2] + r), take = (x, z, r) => used.push([x, z, r]);
+    const add = (lib, part, x, z, yaw, s = 1, y = high(x, z)) => put.push({ lib, part, name: '', position: [near(x), y, near(z)], rotation: [0, yaw, 0], scale: [s, s, s], collision: 'none', visible: true });
+    const house = (part, x, z, yaw = 0) => { const [a, b] = BLD[part], q = Math.abs(Math.sin(yaw)) > .5, hw = (q ? b : a) / 2, hd = (q ? a : b) / 2; for (const [u, v] of [[0, 0], [-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) if (road(x + u, z + v) < 1.6) return false; if (!room(x, z, Math.hypot(hw, hd) * .74)) return false; add(PACK, part, x, z, yaw, 1, high(x, z) - .02); take(x, z, Math.hypot(hw, hd) * .74); return true; };
+    // Planet Town: sixteen blocks between the streets, each 64 m from road to road
+    const towers = [9, 10, 15, 27, 46, 24, 1], small = [18, 23, 43, 47, 45, 20, 21, 19, 22, 34], long = [44, 5, 17, 26, 40, 41, 38, 39];
+    const KIND = ['mix', 'four', 'long', 'park', 'four', 'mix', 'yard', 'long', 'long', 'park', 'mix', 'four', 'yard', 'long', 'four', 'mix'];
+    for (let q = 0; q < 16; q++) {
+      const cx = -96 + 64 * (q % 4), cz = -96 + 64 * Math.floor(q / 4), kind = KIND[q], off = 14.4;
+      if (kind === 'four') for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) house(pick(i * j > 0 ? towers : small), cx + i * off, cz + j * off, pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]));
+      else if (kind === 'long') { const t = q % 3 ? 0 : Math.PI / 2; for (const i of [-1, 1]) house(pick(long), t ? cx : cx + i * 13.5, t ? cz + i * 13.5 : cz, i > 0 ? t : t + Math.PI); }
+      else if (kind === 'mix') { house(pick(long), cx - 13.5, cz, 0); for (const j of [-1, 1]) house(pick(j > 0 ? towers : small), cx + off, cz + j * off, j > 0 ? 0 : Math.PI / 2); }
+      else if (kind === 'yard') { house(36, cx, cz - 15, 0); for (const i of [-1, 1]) house(pick(small), cx + i * off, cz + off, 0); }
+      if (kind === 'park') for (let k = 0; k < 26; k++) { const x = cx + (R() - .5) * 46, z = cz + (R() - .5) * 46; if (Math.hypot(x - cx, z - cz) < 7 || !room(x, z, 2.6)) continue; add(GREEN, R() < .75 ? pick([0, 1, 2, 3, 4, 8]) : 5, x, z, R() * TAU); take(x, z, 1.4); }
+      // low walls to hide behind in the open middle of a block, and trees along its edge
+      for (let k = 0; k < (kind === 'park' ? 5 : 4); k++) { const x = cx + (R() - .5) * 34, z = cz + (R() - .5) * 34; if (!room(x, z, 2.6)) continue; const t = R() < .5; things.boxes.push([x, z, t ? 3.6 : .5, 1.15, t ? .5 : 3.6, 'wall']); take(x, z, 2); }
+      for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const u of [-18, 0, 18]) { const x = cx + (i ? i * 24.4 : u), z = cz + (j ? j * 24.4 : u); if (road(x, z) < 1 || !room(x, z, .9)) continue; add(GREEN, u ? pick([1, 3, 8]) : 9, x, z, 0); take(x, z, .6); }
+    }
+    // Far Side and the villages: along their roads
+    for (const [a, b, r] of TOWNS.slice(1)) { const big = r > 60; for (let k = 0; k < (big ? 420 : 170); k++) { const ang = R() * TAU, d = Math.sqrt(R()) * (r + 14), x = a + Math.sin(ang) * d, z = b + Math.cos(ang) * d, e = road(x, z); if (e > (big ? 46 : 24)) continue; house(pick(big ? [...towers, ...small, ...long] : [37, 38, 39, 40, 41, 18, 34, 33]), x, z, pick([0, Math.PI / 2, Math.PI, -Math.PI / 2])); } }
+    // farmhouses, woods and rocks in the country; ramps by the roads
+    for (let k = 0; k < 900; k++) { const x = R() * N - H, z = R() * N - H; if (town(x, z) > .02) continue; const e = road(x, z); if (e < 9 || e > 24 || !room(x, z, 34)) continue; let lo = 1e9, hi = -1e9; for (const [u, v] of [[-9, -11], [9, -11], [-9, 11], [9, 11]]) { const h = high(x + u, z + v); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > 1.6) continue; const part = pick([37, 38, 39, 40, 41]); add(PACK, part, x, z, pick([0, Math.PI / 2]), 1, lo - .05); take(x, z, 13); }
+    for (let k = 0; k < 64; k++) { const x = R() * N - H, z = R() * N - H; if (town(x, z) > .1 || road(x, z) < 14) continue; const n = 8 + Math.floor(R() * 12), t = pick([0, 2, 4, 0]); for (let i = 0; i < n; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 34, u = x + Math.sin(a) * d, v = z + Math.cos(a) * d; if (road(u, v) < 7 || !room(u, v, 3)) continue; add(GREEN, t, u, v, R() * TAU, .95 + R() * .7, high(u, v) - .12); take(u, v, 1); } }
+    for (let k = 0; k < 150; k++) { const x = R() * N - H, z = R() * N - H; if (town(x, z) > .5 || road(x, z) < 6 || !room(x, z, 4)) continue; add(GREEN, 5 + (k & 1), x, z, R() * TAU, 1.5 + R() * 3.2, high(x, z) - .25); take(x, z, 3); }
+    for (let k = 0; k < 400 && things.ramps.length < 14; k++) { const s = R() * N - H, along = k & 1, o = (R() < .5 ? -1 : 1) * (MAIN + 7), x = along ? s : o, z = along ? o : s; if (town(x, z) > .02 || !room(x, z, 22)) continue; const L = 11, a = high(x + (along ? L / 2 : 0), z + (along ? 0 : L / 2)), b = high(x - (along ? L / 2 : 0), z - (along ? 0 : L / 2)); if (Math.abs(a - b) > .5) continue; things.ramps.push([x, z, along, Math.min(a, b) - .06, R() < .5 ? 1 : -1]); take(x, z, 20); }
+    for (let s = -H; s < H; s += 13) for (const [f, v] of [[q => [s, q], 0], [q => [q, s], 0], [q => [s, H + wig(s) + q], 1], [q => [H + wig(s) + q, s], 1]]) for (const e of [-1, 1]) { if (R() < .38) continue; const [x, z] = f(e * (MAIN + 3.4 + R() * 5)); if (town(x, z) > .5 || road(x, z) < 2.6 || !room(x, z, 3)) continue; const lamp = R() < .16; add(GREEN, lamp ? 9 : v ? pick([1, 2, 3, 4]) : pick([0, 1, 3, 8]), x, z, lamp ? 0 : R() * TAU, lamp ? 1 : 1 + R() * .5, high(x, z) - .1); take(x, z, 1.2); }
+    return { put, things, used };
+  }
+
+  // ---------- the pictures it is drawn with ----------
+  const pic = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const specks = (base, lo, hi, n) => (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = Math.round(lo + Math.random() * (hi - lo)); c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.35)'; const s = 1 + Math.random() * 3, x = Math.random() * w, y = Math.random() * h; for (const a of [0, -w]) for (const b of [0, -h]) c.fillRect(x + a, y + b, s, s); } };
+
+  async function build(at) {   // at: the middle of Planet Town. Resolves to { g, solid, spots, low, tick, map }
+    const g = new THREE.Group(), L = lay(), pieces = [], { x: X, y: Y, z: Z } = at; g.name = 'GCA match map planet'; const C = new THREE.Color();
+    const mat = { ground: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, map: pic(256, 256, specks('#eeeeee', 170, 255, 5200), true) }), road: new THREE.MeshStandardMaterial({ color: 0x4a4d55, roughness: .9, map: pic(256, 256, specks('#dddddd', 120, 255, 7000), true) }), walk: new THREE.MeshStandardMaterial({ color: 0xb9b4a8, roughness: .92, map: pic(128, 128, (c, w, h) => { specks('#eeeeee', 190, 255, 900)(c, w, h); c.strokeStyle = 'rgba(70,70,70,.35)'; c.lineWidth = 2; c.strokeRect(0, 0, w, h); }, true) }), paint: new THREE.MeshStandardMaterial({ color: 0xf4f1e6, roughness: .8 }), yellow: new THREE.MeshStandardMaterial({ color: 0xffc93c, roughness: .8 }), block: new THREE.MeshStandardMaterial({ color: 0xc9b79c, roughness: .9 }), ramp: new THREE.MeshStandardMaterial({ color: 0xff8f1f, roughness: .7 }) };
+    const tri = []; const T3 = (a, b, c) => tri.push(...a, ...b, ...c);
+    // the ground: squares of CELL metres, drawn in tiles so that the ones behind the planet are skipped
+    const n = N / CELL, h = new Float32Array((n + 1) * (n + 1)), HH = (i, j) => h[((j % n) + n) % n * (n + 1) + ((i % n) + n) % n]; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) h[j * (n + 1) + i] = high(i * CELL - H, j * CELL - H);
+    const grass = [0x7cc04a, 0x67ad42, 0x92cc5b], sand = 0xe2c47a, rock = 0x9a8f86, snow = 0xf3f6fa, dirt = 0xb58e5c;
+    const paint = (x, z, y, up) => { const v = .5 + .25 * w(x, z, 9, 5, 1) + .25 * w(x, z, -7, 12, 2); C.set(grass[0]).lerp(new THREE.Color(v > .5 ? grass[2] : grass[1]), Math.abs(v - .5) * 1.6); const dry = sm(.28, .62, .5 * (w(x, z, 2, -1, 5) + w(x, z, 1, 3, .6))); C.lerp(new THREE.Color(sand), dry * .95 * (1 - town(x, z))); C.lerp(new THREE.Color(rock), sm(.94, .82, up)); C.lerp(new THREE.Color(snow), sm(13.5, 17.5, y)); C.lerp(new THREE.Color(dirt), (1 - sm(.5, 4, road(x, z))) * .55); return C; };
+    const TILE = 19; for (let b = 0; b < n / TILE; b++) for (let a = 0; a < n / TILE; a++) {
+      const m = TILE + 1, P = [], K = [], M = [], U = [], I = [], ox = (a + .5) * TILE * CELL - H, oz = (b + .5) * TILE * CELL - H;
+      for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const gi = a * TILE + i, gj = b * TILE + j, x = gi * CELL - H, z = gj * CELL - H, y = HH(gi, gj), nx = (HH(gi - 1, gj) - HH(gi + 1, gj)) / (2 * CELL), nz = (HH(gi, gj - 1) - HH(gi, gj + 1)) / (2 * CELL), l = Math.hypot(nx, 1, nz); P.push(x - ox, y, z - oz); M.push(nx / l, 1 / l, nz / l); const c = paint(x, z, y, 1 / l); K.push(c.r, c.g, c.b); U.push(x / 8, z / 8); }
+      for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { const q = j * m + i, r = q + m; if (i + j & 1) I.push(q, r, r + 1, q, r + 1, q + 1); else I.push(q, r, q + 1, q + 1, r, r + 1); }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); const o = new THREE.Mesh(G, mat.ground); o.receiveShadow = true; o.position.set(X + ox, Y, Z + oz); g.add(o); pieces.push([o, ox, oz]);
+      for (let i = 0; i < I.length; i += 3) T3(...[0, 1, 2].map(k => { const v = I[i + k] * 3; return [X + ox + P[v], Y + P[v + 1], Z + oz + P[v + 2]]; }));
+    }
+    const onGround = (x, z) => { const u = (x + H) / CELL, v = (z + H) / CELL, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = HH(i, j), q = HH(i + 1, j), r = HH(i, j + 1), s = HH(i + 1, j + 1), ti = ((i % n) + n) % n % TILE, tj = ((j % n) + n) % n % TILE; if (ti + tj & 1) return a > b ? p + (q - p) * a + (s - q) * b : p + (s - r) * a + (r - p) * b; return a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b); };   // exactly the drawn ground
+    // flat things painted on it, gathered per tile of 152 m
+    const flats = new Map(); function strip(kind, pts, half, up, uv = 8, across = 4) {   // a ribbon along pts, half: half its width
+      for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], key = kind + Math.floor((near(ax) + H) / 152) + ',' + Math.floor((near(az) + H) / 152); let F = flats.get(key); if (!F) { flats.set(key, F = { kind, P: [], U: [], I: [], ox: Math.floor((near(ax) + H) / 152) * 152 + 76 - H, oz: Math.floor((near(az) + H) / 152) * 152 + 76 - H }); }
+        const dirAt = k => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }, da = dirAt(i), db = dirAt(i + 1), base = F.P.length / 3, sx = near(ax) - ax, sz = near(az) - az;
+        for (const [p, d] of [[pts[i], da], [pts[i + 1], db]]) for (let k = 0; k <= across; k++) { const o = (k / across * 2 - 1) * half, x = p[0] + d[0] * o, z = p[1] + d[1] * o; F.P.push(x + sx - F.ox, onGround(near(x), near(z)) + up, z + sz - F.oz); F.U.push(x / uv, z / uv); }
+        for (let k = 0; k < across; k++) { const q = base + k, r = q + across + 1; F.I.push(q, r, q + 1, q + 1, r, r + 1); } } }
+    const line = (f, a, b, st) => { const k = Math.max(1, Math.round((b - a) / st)); return Array.from({ length: k + 1 }, (_, i) => f(a + (b - a) * i / k)); };
+    const ways = [[v => [v, 0], MAIN], [v => [0, v], MAIN], [v => [v, H + wig(v)], MAIN], [v => [H + wig(v), v], MAIN]];
+    for (const [f, hw] of ways) { strip('road', line(f, -H, H, 4), hw, .05);
+      for (let s = -H; s < H; s += 12) { const m = f(s + 2.5); if (nearCross(m, 11)) continue; strip('yellow', line(f, s, s + 5, 2.5), .13, .066, 1, 1); }
+      for (const e of [-1, 1]) for (let s = -H; s < H; s += 8) { const P = line(f, s, s + 8, 4); if (P.some(p => nearCross(p, 12))) continue; const o = P.map((p, i) => { const a = f(s + i * 4 - 1), b = f(s + i * 4 + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] + (b[1] - a[1]) / l * e * (hw - .5), p[1] - (b[0] - a[0]) / l * e * (hw - .5)]; }); strip('paint', o, .09, .062, 1, 1); } }
+    for (const s of STREETS) { strip('road', line(v => [s, v], -EDGE, EDGE, 4), SIDE, .047); strip('road', line(v => [v, s], -EDGE, EDGE, 4), SIDE, .047); for (let v = -124; v < 124; v += 9) { if ([-128, -64, 0, 64, 128].some(q => Math.abs(q - v - 2) < 9)) continue; strip('paint', line(t => [s, t], v, v + 4, 2), .1, .06, 1, 1); strip('paint', line(t => [t, s], v, v + 4, 2), .1, .06, 1, 1); } }
+    for (let q = 0; q < 16; q++) { const cx = -96 + 64 * (q % 4), cz = -96 + 64 * Math.floor(q / 4), x0 = cx - 32 + (cx - 32 === 0 ? MAIN : SIDE), x1 = cx + 32 - (cx + 32 === 0 ? MAIN : SIDE), z0 = cz - 32 + (cz - 32 === 0 ? MAIN : SIDE), z1 = cz + 32 - (cz + 32 === 0 ? MAIN : SIDE), park = q === 3 || q === 9, W = 4.6;
+      if (park) { for (const [a, b, c, d] of [[x0, z0 + W / 2, x1, z0 + W / 2], [x0, z1 - W / 2, x1, z1 - W / 2]]) strip('walk', line(t => [t, b], a, c, 4), W / 2, .03, 2, 2); for (const x of [x0 + W / 2, x1 - W / 2]) strip('walk', line(t => [x, t], z0 + W, z1 - W, 4), W / 2, .03, 2, 2); } else strip('walk', line(t => [t, (z0 + z1) / 2], x0, x1, 4), (z1 - z0) / 2, .03, 2, 14); }
+    function nearCross(p, r) { const x = near(p[0]), z = near(p[1]); for (const [a, b] of TOWNS) if (Math.abs(near(x - a)) < r && Math.abs(near(z - b)) < r) return true; if (Math.abs(x) < 134 && Math.abs(z) < 134) for (const s of STREETS) if (Math.abs(x) < 9 && Math.abs(z - s) < r - 2 || Math.abs(z) < 9 && Math.abs(x - s) < r - 2) return true; return false; }
+    for (const F of flats.values()) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(F.P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(F.U, 2)); G.setIndex(F.I); G.computeVertexNormals(); const NN = G.attributes.normal; for (let i = 0; i < NN.count; i++) if (NN.getY(i) < 0) NN.setXYZ(i, -NN.getX(i), -NN.getY(i), -NN.getZ(i)); const m = mat[F.kind]; m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = F.kind === 'walk' ? -1 : F.kind === 'road' ? -2 : -3; m.polygonOffsetUnits = m.polygonOffsetFactor; const o = new THREE.Mesh(G, m); o.receiveShadow = true; o.position.set(X + F.ox, Y, Z + F.oz); g.add(o); pieces.push([o, F.ox, F.oz]); }
+    // low walls and ramps
+    const loose = (G, m, x, z, y, yaw) => { const o = new THREE.Mesh(G, m); o.position.set(X + near(x), Y + y, Z + near(z)); o.rotation.y = yaw || 0; o.castShadow = o.receiveShadow = true; g.add(o); pieces.push([o, near(x), near(z)]); o.updateMatrixWorld(); grab(o, o.matrixWorld); };
+    const v3 = new THREE.Vector3(); function grab(o, M) { const p = o.geometry.attributes.position, I = o.geometry.index, c = I ? I.count : p.count, q = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v3.fromBufferAttribute(p, i).applyMatrix4(M); q[i * 3] = v3.x; q[i * 3 + 1] = v3.y; q[i * 3 + 2] = v3.z; } for (let i = 0; i < c; i++) { const a = (I ? I.getX(i) : i) * 3; tri.push(q[a], q[a + 1], q[a + 2]); } }
+    for (const [x, z, a, b, c] of L.things.boxes) loose(new THREE.BoxGeometry(a, b, c), mat.block, x, z, high(x, z) + b / 2 - .03);
+    for (const [x, z, along, y, dir] of L.things.ramps) { const s = new THREE.Shape(); s.moveTo(-5.5, 0); s.lineTo(5.5, 0); s.lineTo(5.5, 2.5); s.closePath(); const G = new THREE.ExtrudeGeometry(s, { depth: 6, bevelEnabled: false }); G.translate(0, 0, -3); loose(G, mat.ramp, x, z, y, (along ? 0 : Math.PI / 2) + (dir > 0 ? 0 : Math.PI)); }
+    // the buildings and trees: the city's own models, in 25 groups of 304 m
+    const groups = new Map(); for (const o of L.put) { const a = Math.floor((o.position[0] + H) / 304), b = Math.floor((o.position[2] + H) / 304), k = a + ',' + b; if (!groups.has(k)) groups.set(k, { a, b, L: [] }); groups.get(k).L.push(o); }
+    const box = (x, z, y, r, t) => { const G = new THREE.BoxGeometry(r * 2, t, r * 2); G.translate(X + x, Y + y + t / 2, Z + z); const p = G.attributes.position, I = G.index; for (let i = 0; i < I.count; i++) { const a = I.getX(i); tri.push(p.getX(a), p.getY(a), p.getZ(a)); } };
+    await Promise.all([...groups.values()].map(async q => { const ox = (q.a + .5) * 304 - H, oz = (q.b + .5) * 304 - H, e = new THREE.Group(); e.position.set(X + ox, Y, Z + oz); g.add(e); const list = q.L.map(o => ({ ...o, position: [o.position[0] - ox, o.position[1], o.position[2] - oz] }));
+      const r = await attachLibraryObjects({ rook: { meta: { plain: true, libraryObjects: list, libraryAssets: [] } }, boxes: [], addBox() {} }, e); if (Object.keys(r.missing || {}).length) throw new Error('planet: ' + Object.keys(r.missing).join()); q.e = e; pieces.push([e, ox, oz]); }));
+    g.updateMatrixWorld(true); const m4 = new THREE.Matrix4();
+    for (const q of groups.values()) { q.e.traverse(o => { if (!o.isMesh) return; o.userData.gcaCity = true; if (o.name.startsWith(GREEN) && !/#[56]$/.test(o.name)) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); grab(o, m4.premultiply(o.matrixWorld)); } else grab(o, o.matrixWorld); }); for (const o of q.L) if (o.lib === GREEN && o.part !== 5 && o.part !== 6) box(o.position[0], o.position[2], o.position[1] - .2, o.part === 9 ? .16 : .28 * o.scale[0], o.part === 9 ? 7 : 3.4 * o.scale[0]); }
+    // the other side's 40 m rim, so that a wall on the join is there from both sides
+    const RIM = 40, more = []; for (let i = 0; i < tri.length; i += 9) { const x0 = Math.min(tri[i], tri[i + 3], tri[i + 6]) - X, x1 = Math.max(tri[i], tri[i + 3], tri[i + 6]) - X, z0 = Math.min(tri[i + 2], tri[i + 5], tri[i + 8]) - Z, z1 = Math.max(tri[i + 2], tri[i + 5], tri[i + 8]) - Z, sx = [0], sz = [0]; if (x0 < RIM - H) sx.push(N); if (x1 > H - RIM) sx.push(-N); if (z0 < RIM - H) sz.push(N); if (z1 > H - RIM) sz.push(-N); if (sx.length + sz.length > 2) for (const a of sx) for (const b of sz) if (a || b) for (let k = 0; k < 9; k += 3) more.push(tri[i + k] + a, tri[i + k + 1], tri[i + k + 2] + b); }
+    const T = new Float32Array(tri.length + more.length); T.set(tri); T.set(more, tri.length); const solid = new GcaPlanetSolid(T, X, Z, N);
+    // where people come down and things are put: open ground with room round it
+    const R = seeded(77), spots = [], F = (x, z) => solid.floor(X + x, Z + z, Y + 60), ok = (x, z) => { const f = F(x, z), y = high(x, z); if (!f || Math.abs(f.h - Y - y) > .35 || f.slope > .3) return false; return solid.clear(X + x, Z + z, 1, f.h + .35, f.h + 2.2); };
+    const spot = (x, z) => { x = near(x); z = near(z); if (!ok(x, z)) return; const y = F(x, z).h - Y; spots.push([Math.round(x * 100), Math.round(y * 100), Math.round(z * 100), 1]); };
+    for (let i = 0; i < 520; i++) spot((R() - .5) * 290, (R() - .5) * 290); for (let i = 0; i < 60; i++) { const s = R() * 2 * 140 - 140; if (i & 1) spot(s, (R() - .5) * 8); else spot((R() - .5) * 8, s); }
+    for (const [a, b, r] of TOWNS.slice(1)) for (let i = 0; i < 70; i++) spot(a + (R() - .5) * 2 * r, b + (R() - .5) * 2 * r); for (let i = 0; i < 420; i++) spot(R() * N - H, R() * N - H);
+    return { g, solid, spots, pieces, tris: T.length / 9 };
+  }
+
+  // ---------- while a match is on it ----------
+  let M = null;
+  function start(map, X, Y, Z) { M = { ...map, X, Y, Z, sun: null }; gcaBend.on = true; gcaBend.Y = Y; }
+  function stop() { M = null; gcaBend.on = false; }
+  const to = (o, x, z) => { const C = camera.position, nx = gcaBend.near(x, C.x), nz = gcaBend.near(z, C.z); if (Math.abs(o.position.x - nx) > 1 || Math.abs(o.position.z - nz) > 1) { o.position.x = nx; o.position.z = nz; o.updateMatrixWorld(true); } };
+  function move(sx, sz) {   // you went over the join: you, your car and the camera go to the same place on the other edge of the map
+    const P = ctrl.pos; P.x += sx; P.z += sz; if (prev) { prev.x += sx; prev.z += sz; } rig.pivot.x += sx; rig.pivot.z += sz; rig.lastTpPos.x += sx; rig.lastTpPos.z += sz; camera.position.x += sx; camera.position.z += sz; const c = vehicles.driving; if (c) shift(c, sx, sz);
+    if (gcaChopper.flying) { gcaChopper.H.x += sx; gcaChopper.H.z += sz; }
+    for (const n of (gcaNades.live || [])) if (n.pos && Math.hypot(n.pos.x + sx - P.x, n.pos.z + sz - P.z) < H) { n.pos.x += sx; n.pos.z += sz; }
+  }
+  function shift(c, sx, sz) { c.x += sx; c.z += sz; if (c._from && c._from.p) { c._from.p.x += sx; c._from.p.z += sz; } if (c._vis) { c._vis.x += sx; c._vis.z += sz; } if (Number.isFinite(c.airX)) { c.airX += sx; c.airZ += sz; } if (c.obj) { c.obj.position.x += sx; c.obj.position.z += sz; } }
+  function tick() {   // before every frame is put together
+    if (!M) return; const P = ctrl.pos, sx = -N * Math.round((P.x - M.X) / N), sz = -N * Math.round((P.z - M.Z) / N); if (sx || sz) move(sx, sz);
+    for (const [o, x, z] of M.pieces) to(o, M.X + x, M.Z + z);
+    for (const c of vehicles.list) { if (c === vehicles.driving || !(c.y > M.Y - 60)) continue; const a = gcaBend.near(c.x, P.x) - c.x, b = gcaBend.near(c.z, P.z) - c.z; if (a || b) { shift(c, a, b); try { vehicles._place(c); } catch (_) {} } }
+    const K = gcaChopper.H; if (K && K.M && !K.flying && K.y > M.Y - 60) { const a = gcaBend.near(K.x, P.x) - K.x, b = gcaBend.near(K.z, P.z) - K.z; if (a || b) { K.x += a; K.z += b; K.M.g.position.x += a; K.M.g.position.z += b; if (K.home) { K.home.x = gcaBend.near(K.home.x, K.x); K.home.z = gcaBend.near(K.home.z, K.z); } } }
+  }
+  function air() {   // after the sky has set the haze: here you can see as far as the planet's own edge
+    if (!M || !scene.fog || !scene.fog.isFog) return; const F = scene.fog, up = cl((ctrl.pos.y - M.Y - 8) / 60, 0, 1), day = 1 - (sky.night || 0) * .6; F.near = Math.max(F.near, (110 + 60 * up) * day); F.far = Math.max(F.far, (330 + 260 * up) * day);
+  }
+  // ---------- aiming: the crosshair looks along a straight line in the picture, which is a curve over the flat ground ----------
+  const STEP = 8, V = () => new THREE.Vector3(), eye = V();
+  function middle(o) { camera.getWorldPosition(eye); return eye.distanceToSquared(o) < 81 ? eye : o; }   // your own shots: as your camera sees them
+  function trace(flatTrace, o, d, range, targets, cars) {
+    if (range < 6) return flatTrace(o, d, range, targets, cars); const c = middle(o).clone(), a = gcaBend.flat(V().copy(o), c), b = V(), e = V(); let t = 0, last = null;
+    while (t < range - 1e-6) { const s = Math.min(STEP, range - t); gcaBend.flat(b.copy(o).addScaledVector(d, t + s), c); const l = e.subVectors(b, a).length(); e.divideScalar(l); last = flatTrace(a, e, l + .01, targets, cars); if (!last.miss) return { ...last, dist: t + Math.min(1, last.dist / l) * s }; a.copy(b); t += s; if (a.y > M.Y + 260 && e.y > 0 || a.y < M.Y - 40) break; }
+    return { dist: range, point: gcaBend.flat(V().copy(o).addScaledVector(d, range), c), victim: null, head: false, car: null, miss: true };
+  }
+  /** how far you can see from a to b before something is in the way (Infinity: all the way), over the bulge of the planet */
+  function blocked(a, b) { const c = V().copy(a), q = gcaBend.bend(V().copy(b), c), d = V().subVectors(q, c), L = d.length() || 1, k = Math.max(1, Math.ceil(L / 10)); d.divideScalar(L); const p = V().copy(a), n = V(), e = V(); for (let i = 1; i <= k; i++) { gcaBend.flat(n.copy(c).addScaledVector(d, L * i / k), c); const l = e.subVectors(n, p).length(); e.divideScalar(l); const h = world.raycast(p.toArray(), e.toArray(), l); if (h < l - (i === k ? .5 : .001)) return (i - 1) / k * L + h; p.copy(n); } return Infinity; }
+  /** the point this many metres along the straight line in the picture from a to b */
+  function toward(a, b, m) { const c = middle(a).clone(), p = gcaBend.bend(V().copy(a), c), q = gcaBend.bend(V().copy(b), c), d = q.sub(p), L = d.length(); if (L <= m) return b; return gcaBend.flat(p.addScaledVector(d, m / L), c); }
+
+  // ---------- racing: laps round the planet ----------
+  // The line in metres from the middle of town, not wrapped: a course ends a whole planet further on than it began
+  const TRACKS = { round: { n: 'Round the Planet', planet: 1, at: [[0, 0], [N, 0]], start: .02, pads: [.12, .3, .47, .64, .82] }, grand: { n: 'Planet Grand Tour', planet: 1, at: [[0, 0], [H, 0], [H, H], [N, H], [N, N]], start: .03, pads: [.09, .2, .34, .46, .58, .71, .84, .94] } };
+  function points(T) {   // every 2 m along the roads, the corners rounded
+    const raw = [], W = T.at, leg = (a, b) => { const flatX = Math.abs(b[1] - a[1]) < 1, l = flatX ? b[0] - a[0] : b[1] - a[1], k = Math.round(Math.abs(l) / 2); for (let i = 0; i < k; i++) { const t = i / k; raw.push(flatX ? [a[0] + l * t, a[1] + (Math.abs(near(a[1] - H)) < 1 ? wig(a[0] + l * t) : 0)] : [a[0] + (Math.abs(near(a[0] - H)) < 1 ? wig(a[1] + l * t) : 0), a[1] + l * t]); } }; for (let i = 0; i + 1 < W.length; i++) leg(W[i], W[i + 1]);
+    const K = raw.length, e = [W[W.length - 1][0] - W[0][0], W[W.length - 1][1] - W[0][1]], g = i => { const q = Math.floor(i / K), p = raw[i - q * K]; return [p[0] + e[0] * q, p[1] + e[1] * q]; }; let P = raw.map(p => p.slice()); for (let r = 0; r < 60; r++) { const Q = P; const at = i => { const q = Math.floor(i / K), p = Q[i - q * K]; return [p[0] + e[0] * q, p[1] + e[1] * q]; }; P = Q.map((p, i) => { const a = at(i - 1), b = at(i + 1); return [(a[0] + p[0] * 2 + b[0]) / 4, (a[1] + p[1] * 2 + b[1]) / 4]; }); } return { P, e };
+  }
+  return { build, start, stop, tick, air, trace, blocked, toward, points, TRACKS, high, road, town, near, get on() { return !!M; }, get M() { return M; } };
+})();
+window.gcaPlanet = gcaPlanet;
 // ===================== v1.0.178: doors on the match maps =====================
 // (owner: "the doors on a lot of the maps need to be able to be opened"): in the map files a door is part of the wall. GCA_DOORS says
 // where they are; when a map loads, each is cut out of it and hung on hinges. The button that picks up, talks and drives opens and shuts
@@ -69456,8 +69685,8 @@ const gcaArena = (() => {
   const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
-    if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
-    const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    if (world && world.arena) world.arena = null; gcaPlanet.stop(); if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
+    const seen = new Set(); g.traverse(o => { if (!o.isMesh || o.userData.gcaCity) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   // ---------- v1.0.176: changes made by hand in the World Editor ----------
   // (owner: "make a way to open the maps in the chocwitmrik world editor"). assets/maps/map_edits.json lists the maps that have changes;
@@ -69501,9 +69730,14 @@ const gcaArena = (() => {
   function court(id) {   // v1.0.189: Griffball's
     const at = { x: GCA_MAP_AT.x, y: (world.waterLevel || 0) + 3, z: GCA_MAP_AT.z }, map = gcaCourt.build(at); drop(); S.X = at.x; S.Y = S.low = at.y; S.Z = at.z; S.court = map; S.solid = map.solid; S.spots = map.spots; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
   }
+  async function planet(id) {   // v1.0.287: far up, so that the sea and the islands are inside the ball, out of sight
+    const at = { x: GCA_MAP_AT.x, y: (world.waterLevel || 0) + 600, z: GCA_MAP_AT.z }, map = await gcaPlanet.build(at); if (S.want !== id) return false;
+    drop(); S.X = at.x; S.Y = at.y; S.Z = at.z; S.low = at.y - 9; S.solid = map.solid; S.spots = map.spots; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; gcaPlanet.start(map, at.x, at.y, at.z); try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
+  }
   async function load(id) {
     if (GCA_COURTS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && court(id); }
     if (GCA_ZMAPS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && build(id); }   // v1.0.180: after the loading picture is up
+    if (GCA_MAPS[id].planet) { await new Promise(r => setTimeout(r, 60)); return planet(id); }   // v1.0.287
     const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
     drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
@@ -69766,7 +70000,7 @@ const gcaRides = (() => {
       if (c === vehicles.driving || vehicles.takeover && vehicles.takeover.c === c || c.workHeld || c.netT && t - c.netT < 2) { s.gone = s.wet = 0; continue; }
       if (c.wrecked || !vehicles.list.includes(c)) { s.gone += dt; if (s.gone > 20 && free(s)) { s.c = null; remove(c); spawn(s); } continue; }
       // in the water, or left outside the edge of the map: back to its bay
-      s.wet = c.y < low || c.flooded || !br && Math.hypot(c.x - Z.x, c.z - Z.z) > Z.r + 3 ? s.wet + dt : 0;
+      s.wet = c.y < low || c.flooded || !br && Math.hypot(gcaBend.d(c.x - Z.x), gcaBend.d(c.z - Z.z)) > Z.r + 3 && !(gcaPlanet.on && Math.hypot(P.x - c.x, P.z - c.z) < 120) ? s.wet + dt : 0;
       if (s.wet > (c.flooded && Math.hypot(P.x - c.x, P.z - c.z) < 40 ? 45 : 6) && free(s)) { s.wet = 0; Object.assign(c, { flooded: false, soak: 0, _inW: null, pitch: 0, roll: 0, x: s.x, y: s.y, z: s.z, heading: s.yaw, speed: 0, vx: 0, vz: 0, vy: 0, air: false, coasting: false, gP: 0, gR: 0 }); vehicles._place(c); }
     }
   }
@@ -69816,12 +70050,12 @@ const GCA_COURSES = [
       air: { n: 'Airport Run', legs: [[[J, ...side(-2.4), ...D.arc(L.u, L.v, 9.3, back + .5, back + PI * 2 - .5, 30), ...side(2.4).reverse(), J], 1.6, 34], [ring(ne, ne + PI * 2), 8, 34]], start: .72, pads: [.35, .55, .85], walls: [mouth('north'), mouth('east'), mouth('south'), ...between, ...across(ne, 1, 1, [111.5]), ...across(ne + .003, -1, 0, [111.5]), [L.u, L.v - 16.5, 0, 1, 0]] },
     }; })() },
 ];
-const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block, city: C.city }]))));
+const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block, city: C.city }]))), gcaPlanet.TRACKS);   // v1.0.287: and round the planet
 const gcaRacing = (() => {
   const STEP = 2, OUT = 2, R = 17, ROAD = 4, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rnd = (a, b) => a + Math.random() * (b - a);
   const courses = {};
   function course(id) {
-    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash; if (T.legs) return roundCourse(id, T); const B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
+    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash; if (T.planet) return planetCourse(id, T); if (T.legs) return roundCourse(id, T); const B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
     const D = W.map((w, i) => dir(w, W[(i + 1) % n]));   // D[i]: the street from corner i to the next
     // the racing line: wide into a corner, close to the inside kerb, wide out of it
     let P = []; const push = (x, z) => { const q = P[P.length - 1]; if (q) { const d = Math.hypot(x - q[0], z - q[1]), m = Math.max(1, Math.round(d / STEP)); for (let i = 1; i <= m; i++) P.push([q[0] + (x - q[0]) * i / m, q[1] + (z - q[1]) * i / m]); } else P.push([x, z]); };
@@ -69840,6 +70074,17 @@ const gcaRacing = (() => {
     C.pads = []; for (let i = 0; i < n; i++) { const L = D[i][2]; if (L < 170) continue; const side = i % 2 ? 1 : -1, d = i ? 64 : 150; for (const q of L > 400 ? [d, d + 180] : [d]) if (q < L - 60) C.pads.push({ x: W[i][0] + D[i][0] * q + D[i][1] * side * 1.9, z: W[i][1] + D[i][1] * q - D[i][0] * side * 1.9, yaw: Math.atan2(D[i][0], D[i][1]) }); }
     { const xs = W.map(w => w[0]), zs = W.map(w => w[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); Object.assign(C, { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 }); }
     if (world && world.gcaRoads && world.gcaRoads.length) courses[id] = C; return C;   // kept once the streets are known: the walls depend on them
+  }
+  /** v1.0.287: a lap of the planet. x and z run on past the join; differences between places go through W (the short way round) */
+  const W = v => gcaBend.d(v);
+  function planetCourse(id, T) {
+    const { P, e } = gcaPlanet.points(T), N = P.length, X = GCA_MAP_AT.x, Z = GCA_MAP_AT.z, C = { id, n: T.n, N, round: true, planet: true, x: P.map(p => X + p[0]), z: P.map(p => Z + p[1]), hw: P.map(() => 6.4), s: [0], k: [], gates: [], pads: [], walls: [] };
+    const px = i => C.x[(i + N) % N] + (i >= N ? e[0] : i < 0 ? -e[0] : 0), pz = i => C.z[(i + N) % N] + (i >= N ? e[1] : i < 0 ? -e[1] : 0); for (let i = 1; i <= N; i++) C.s.push(C.s[i - 1] + Math.hypot(px(i) - C.x[i - 1], pz(i) - C.z[i - 1])); C.L = C.lap = C.s.pop();
+    for (let i = 0; i < N; i++) { const h0 = Math.atan2(C.x[i] - px(i - 3), C.z[i] - pz(i - 3)), h1 = Math.atan2(px(i + 3) - C.x[i], pz(i + 3) - C.z[i]); C.k.push(wrap(h1 - h0) / (3 * STEP)); }
+    const m = Math.round(C.L / 127); for (let g = 0; g < m; g++) { let i = Math.round((T.start + g / m) % 1 * N) % N; if (g) for (let q = 0; q < 14 && Math.abs(C.k[i]) > .012; q++) i = (i + 1) % N; const p = along(C, C.s[i], 0); C.gates.push({ x: p.x, z: p.z, yaw: p.yaw, dx: Math.sin(p.yaw), dz: Math.cos(p.yaw), i, hw: 8.8 }); }
+    C.gates.forEach((g, q) => { g.d = (C.s[g.i] - C.s[C.gates[0].i] + C.L) % C.L; g.gap = (C.s[C.gates[(q + 1) % m].i] - C.s[g.i] + C.L) % C.L; });
+    T.pads.forEach((f, q) => C.pads.push(along(C, f * C.L, (q % 2 ? 1 : -1) * 3)));
+    const h = gcaBend.SIZE / 2, q = e[1] ? h / 2 : 0; Object.assign(C, { x0: X - h, x1: X + h, z0: Z - h, z1: Z + h, cx: X + q, cz: Z + q, r: h * 1.5 }); return courses[id] = C;
   }
   /** a course on round roads, from its legs */
   function roundCourse(id, T) {
@@ -69862,12 +70107,12 @@ const gcaRacing = (() => {
     return courses[id] = C;
   }
   /** the place s metres along the line, o metres to its left */
-  function along(C, s, o) { s = (s % C.L + C.L) % C.L; let i = Math.min(C.N - 1, Math.floor(s / C.L * C.N)); while (i > 0 && C.s[i] > s) i--; while (i < C.N - 1 && C.s[i + 1] <= s) i++; const j = (i + 1) % C.N, dx = C.x[j] - C.x[i], dz = C.z[j] - C.z[i], l = Math.hypot(dx, dz) || 1, t = s - C.s[i]; return { x: C.x[i] + dx / l * t + dz / l * o, z: C.z[i] + dz / l * t - dx / l * o, yaw: Math.atan2(dx, dz) }; }
+  function along(C, s, o) { s = (s % C.L + C.L) % C.L; let i = Math.min(C.N - 1, Math.floor(s / C.L * C.N)); while (i > 0 && C.s[i] > s) i--; while (i < C.N - 1 && C.s[i + 1] <= s) i++; const j = (i + 1) % C.N, Q = C.planet ? v => v - gcaBend.SIZE * Math.round(v / gcaBend.SIZE) : v => v, dx = Q(C.x[j] - C.x[i]), dz = Q(C.z[j] - C.z[i]), l = Math.hypot(dx, dz) || 1, t = s - C.s[i]; return { x: C.x[i] + dx / l * t + dz / l * o, z: C.z[i] + dz / l * t - dx / l * o, yaw: Math.atan2(dx, dz) }; }
   /** are this course's streets in the city that is loaded? */
-  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; const nd = typeof gcaDowntown === 'object' && gcaDowntown.here(); if (T.legs) return nd; if (nd) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
+  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; if (T.planet) return true; const nd = typeof gcaDowntown === 'object' && gcaDowntown.here(); if (T.legs) return nd; if (nd) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
   const pickCourse = id => fits(id) ? id : Object.keys(GCA_TRACKS).find(fits) || '';
   const lapsOf = (C, laps) => laps * C.gates.length + 1;   // how many checkpoints a race is: over the start line once more than there are laps
-  const floor = (x, z, y = 4) => { const g = world.surfaceAt(x, z, y).h; return Number.isFinite(g) ? g : 1.96; };
+  const floor = (x, z, y = gcaPlanet.on ? gcaPlanet.M.Y + 40 : 4) => { const g = world.surfaceAt(x, z, y).h; return Number.isFinite(g) ? g : 1.96; };
   function grid(C, i) { const g = C.gates[0], b = 7 + i * 4.3, o = i % 2 ? 1.9 : -1.9; if (C.round) { const p = along(C, C.s[g.i] - b, o); return { ...p, y: floor(p.x, p.z) }; } const x = g.x - g.dx * b + g.dz * o, z = g.z - g.dz * b - g.dx * o; return { x, z, y: floor(x, z), yaw: g.yaw }; }
 
   // ---------- the cars ----------
@@ -69885,7 +70130,7 @@ const gcaRacing = (() => {
   // other cars on the course are put away until the race is over
   const away = []; let sweepT = 0;
   function sweep(C, dt) {
-    if ((sweepT -= dt) > 0) return; sweepT = 3; const hit = c => { for (let i = 0; i < C.N; i += 4) if (Math.abs(C.x[i] - c.x) < 11 && Math.abs(C.z[i] - c.z) < 11) return true; return false; };
+    if ((sweepT -= dt) > 0) return; sweepT = 3; const hit = c => { for (let i = 0; i < C.N; i += 4) if (Math.abs(W(C.x[i] - c.x)) < 11 && Math.abs(W(C.z[i] - c.z)) < 11) return true; return false; };
     for (const c of [...vehicles.list]) if (!c.race && c !== vehicles.driving && !c.netT && hit(c)) { away.push([c, c.obj.parent]); vehicles.list.splice(vehicles.list.indexOf(c), 1); c.obj.removeFromParent(); }
   }
 
@@ -69927,15 +70172,15 @@ const gcaRacing = (() => {
     for (const [c, p] of away.splice(0)) { vehicles.list.push(c); if (p) p.add(c.obj); } gcaNet.recar();
   }
   function frame(dt, n, left) {   // n: checkpoints you have passed, left: how many are still to come
-    if (!V) return; V.t += dt; if (V.padT) V.padT.offset.y = -(V.t * 1.1 % 1); const Q = V.C.gates;
-    V.gate.forEach((g, i) => { g.visible = left > i; if (!g.visible) return; const q = Q[(n + i) % Q.length]; if (g.userData.q !== q) { g.userData.q = q; g.position.set(q.x, floor(q.x, q.z), q.z); g.rotation.y = q.yaw; g.scale.x = (q.hw || 6.1) / 6.1; } });
+    if (!V) return; V.t += dt; if (gcaPlanet.on) for (const o of G.children) if (!o.isInstancedMesh) { o.position.x = gcaBend.near(o.position.x, ctrl.pos.x); o.position.z = gcaBend.near(o.position.z, ctrl.pos.z); } if (V.padT) V.padT.offset.y = -(V.t * 1.1 % 1); const Q = V.C.gates;
+    V.gate.forEach((g, i) => { g.visible = left > i; if (!g.visible) return; const q = Q[(n + i) % Q.length]; if (g.userData.q !== q) { g.userData.q = q; g.position.set(gcaBend.near(q.x, ctrl.pos.x), floor(q.x, q.z), gcaBend.near(q.z, ctrl.pos.z)); g.rotation.y = q.yaw; g.scale.x = (q.hw || 6.1) / 6.1; } });
   }
 
   // ---------- driving ----------
   const driver = (skill = 1) => ({ i: -1, lane: 0, want: rnd(-.7, .7), lt: rnd(2, 5), stuck: 0, rev: 0, lost: 0, boost: .35, kick: 0, skill, k: 1, push: 1 });
   const SK = [{ v: .8, gas: .8, b: 0, brake: 8 }, { v: .92, gas: .93, b: .45, brake: 10 }, { v: 1, gas: 1, b: .8, brake: 11.5 }, { v: 1.07, gas: 1, b: 1, brake: 13 }];
   function follow(C, D, x, z) {   // where on the line a car is
-    const N = C.N; let b = D.i, bd = 1e9; const from = b < 0 ? 0 : -12, to = b < 0 ? N : 30; for (let k = from; k < to; k++) { const i = (Math.max(0, D.i) + k + N) % N, d = (C.x[i] - x) ** 2 + (C.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } }
+    const N = C.N; let b = D.i, bd = 1e9; const from = b < 0 ? 0 : -12, to = b < 0 ? N : 30; for (let k = from; k < to; k++) { const i = (Math.max(0, D.i) + k + N) % N, d = W(C.x[i] - x) ** 2 + W(C.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } }
     D.off = Math.sqrt(bd); if (D.i >= 0 && bd > 900) { D.i = -1; if (!D.seek) { D.seek = true; follow(C, D, x, z); D.seek = false; return; } } D.i = b;
   }
   const f0 = { moveX: 0, moveY: 0, carGas: 0, carHandbrake: false, carBoost: false };
@@ -69946,8 +70191,8 @@ const gcaRacing = (() => {
     for (const o of cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, a = dx * fx + dz * fz, l = dx * fz - dz * fx; if (a < 1 || a > 7 + v * .55 || Math.abs(l) > 2.5) continue; const rel = v - (o.vx * fx + o.vz * fz); if (rel < -1.5 && a > 7) continue; D.want = l > 0 ? -1.9 : 1.9; D.lt = 1.2; if (Math.abs(l) < 1.9) block = Math.min(block, Math.max(0, v - rel) + Math.sqrt(14 * Math.max(0, a - 5.2)) + .5); }
     let side = 0; for (const o of cars) { if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, a = dx * fx + dz * fz, l = dx * fz - dz * fx; if (Math.abs(a) < 5 && Math.abs(l) < 3) side += (l > 0 ? -1 : 1) * (3 - Math.abs(l)); }   // door to door: leave them room
     D.lane += cl(D.want - D.lane, -2.4 * dt, 2.4 * dt);
-    const ahead = 5 + v * .36, j = (D.i + Math.round(ahead / STEP)) % N, j2 = (j + 1) % N, lx = C.x[j2] - C.x[j], lz = C.z[j2] - C.z[j], ll = Math.hypot(lx, lz) || 1, calm = 1 - cl(Math.abs(C.k[j]) * 22, 0, .75);   // no lane changes inside a corner
-    const wide = C.hw ? cl((C.hw[j] - 1.6) / 2.4, 0, 1.7) : 1, lane = cl(D.lane * calm + side * .8, -2.4, 2.4) * wide, tx = C.x[j] + lz / ll * lane, tz = C.z[j] - lx / ll * lane, dx = tx - c.x, dz = tz - c.z, err = wrap(Math.atan2(dx, dz) - c.heading), ld = Math.max(4, Math.hypot(dx, dz));
+    const ahead = 5 + v * .36, j = (D.i + Math.round(ahead / STEP)) % N, j2 = (j + 1) % N, lx = W(C.x[j2] - C.x[j]), lz = W(C.z[j2] - C.z[j]), ll = Math.hypot(lx, lz) || 1, calm = 1 - cl(Math.abs(C.k[j]) * 22, 0, .75);   // no lane changes inside a corner
+    const wide = C.hw ? cl((C.hw[j] - 1.6) / 2.4, 0, 1.7) : 1, lane = cl(D.lane * calm + side * .8, -2.4, 2.4) * wide, tx = C.x[j] + lz / ll * lane, tz = C.z[j] - lx / ll * lane, dx = W(tx - c.x), dz = W(tz - c.z), err = wrap(Math.atan2(dx, dz) - c.heading), ld = Math.max(4, Math.hypot(dx, dz));
     // how fast: every corner within reach, and the room there is to brake for it
     let vm = 70; const G2 = 12.2 * tune * K.v * K.v * D.k; for (let q = 0; q < 75; q++) { const i = (D.i + q) % N, k = Math.max(1 / 400, Math.abs(C.k[i])), d = Math.max(0, q * STEP - 3); const m = Math.sqrt(G2 / k + 2 * K.brake * d); if (m < vm) vm = m; } vm = Math.min(vm, block, Math.max(5, Math.sqrt(G2 * 1.25 * ld / Math.max(.02, 2 * Math.abs(Math.sin(err)))))); if (D.off > 4) vm = Math.min(vm, 13); if (Math.abs(err) > 1.2) vm = Math.min(vm, 5);   // knocked off the line: gently back to it
     const L = Math.max(2.2, (c.len || 4.4) * .6), delta = Math.atan(2 * L * Math.sin(err) / ld) * 1.25, T = c.family === 'sport' ? 1.05 : c.family === 'utility' ? .88 : c.family === 'monster' ? .95 : 1, full = .62 / (1 + v / 10.5) * T;
@@ -69968,20 +70213,20 @@ const gcaRacing = (() => {
     for (const k of vehicles._circles(c)) for (const w of C.walls) { const dx = k.x - w.x, dz = k.z - w.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const f = w.two && dx * w.nx + dz * w.nz < 0 ? -1 : 1, nx = w.nx * f, nz = w.nz * f, s = dx * nx + dz * nz, l = dx * nz - dz * nx, r = k.r + .35; if (Math.abs(l) > w.w + k.r * .4 || s > r || s < -3) continue;
       c.x += nx * (r - s); c.z += nz * (r - s); k.x += nx * (r - s); k.z += nz * (r - s); const vn = c.vx * nx + c.vz * nz; if (vn < 0) { c.vx -= nx * vn * 1.3; c.vz -= nz * vn * 1.3; c.speed = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading); if (vn < -3) { vehicles.jolt(c, nx, nz, -vn, k); if (c === vehicles.driving) { rig.kick(Math.min(1.2, -vn * .06)); try { vehicles.ctx.audio.play('376874', Math.min(.6, -vn * .04), 'impact', .6); } catch (_) {} } } } vehicles._place(c); }
     if (!V.boost) return; const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let got = false;
-    for (const p of C.pads) { const dx = c.x - p.x, dz = c.z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const s = Math.sin(p.yaw), k = Math.cos(p.yaw); if (Math.abs(dx * k - dz * s) < 1.3 + (c.wid || 2) * .35 && Math.abs(dx * s + dz * k) < 2.6) got = true; }
+    for (const p of C.pads) { const dx = W(c.x - p.x), dz = W(c.z - p.z); if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const s = Math.sin(p.yaw), k = Math.cos(p.yaw); if (Math.abs(dx * k - dz * s) < 1.3 + (c.wid || 2) * .35 && Math.abs(dx * s + dz * k) < 2.6) got = true; }
     if (got && !(D.kick > .3)) { D.boost = Math.min(1, D.boost + .4); if (c === vehicles.driving) { try { sfx.play('whoosh_03', { vol: .7, rate: 1.2 }); } catch (_) {} rig.kick(.35); } } if (got) D.kick = .8;
     if (D.kick > 0) { D.kick -= dt; if (Math.hypot(c.vx, c.vz) < 58) { c.vx += fx * 13 * dt; c.vz += fz * 13 * dt; } }
   }
   /** did it go through its next checkpoint in this step? */
-  function passed(C, n, x0, z0, x1, z1) { const g = C.gates[n % C.gates.length], a = (x0 - g.x) * g.dx + (z0 - g.z) * g.dz, b = (x1 - g.x) * g.dx + (z1 - g.z) * g.dz; return a < 0 && b >= 0 && Math.abs((x1 - g.x) * g.dz - (z1 - g.z) * g.dx) < 10; }
+  function passed(C, n, x0, z0, x1, z1) { const g = C.gates[n % C.gates.length], a = W(x0 - g.x) * g.dx + W(z0 - g.z) * g.dz, b = W(x1 - g.x) * g.dx + W(z1 - g.z) * g.dz; return a < 0 && b >= 0 && b < 60 && Math.abs(W(x1 - g.x) * g.dz - W(z1 - g.z) * g.dx) < 10; }
   /** metres from the start line, for who is ahead of whom */
   function metres(C, n, x, z) { const G = C.gates, g = G[n % G.length]; if (C.round) return metresRound(C, n, x, z); const left = Math.abs(g.x - x) + Math.abs(g.z - z); if (!n) return -left; const p = G[(n - 1) % G.length]; return Math.floor((n - 1) / G.length) * C.lap + p.d + p.gap * cl(1 - left / p.gap, 0, .999); }
-  function metresRound(C, n, x, z) { const G = C.gates, N = C.N, g = G[n % G.length], p = n ? G[(n - 1) % G.length] : null, i0 = p ? p.i : (g.i - 40 + N) % N, m = p ? (g.i - p.i + N) % N : 40; let b = 0, bd = 1e9; for (let q = 0; q <= m; q++) { const i = (i0 + q) % N, d = (C.x[i] - x) ** 2 + (C.z[i] - z) ** 2; if (d < bd) { bd = d; b = q; } } const i = (i0 + b) % N, j = (i + 1) % N, l = Math.hypot(C.x[j] - C.x[i], C.z[j] - C.z[i]) || 1, s = b * C.L / N + ((x - C.x[i]) * (C.x[j] - C.x[i]) + (z - C.z[i]) * (C.z[j] - C.z[i])) / l; return p ? Math.floor((n - 1) / G.length) * C.lap + p.d + cl(s, 0, p.gap * .999) : s - 40 * C.L / N; }
+  function metresRound(C, n, x, z) { const G = C.gates, N = C.N, g = G[n % G.length], p = n ? G[(n - 1) % G.length] : null, i0 = p ? p.i : (g.i - 40 + N) % N, m = p ? (g.i - p.i + N) % N : 40; let b = 0, bd = 1e9; for (let q = 0; q <= m; q++) { const i = (i0 + q) % N, d = W(C.x[i] - x) ** 2 + W(C.z[i] - z) ** 2; if (d < bd) { bd = d; b = q; } } const i = (i0 + b) % N, j = (i + 1) % N, ex = W(C.x[j] - C.x[i]), ez = W(C.z[j] - C.z[i]), l = Math.hypot(ex, ez) || 1, s = b * C.L / N + (W(x - C.x[i]) * ex + W(z - C.z[i]) * ez) / l; return p ? Math.floor((n - 1) / G.length) * C.lap + p.d + cl(s, 0, p.gap * .999) : s - 40 * C.L / N; }
   /** the place to go back to: the last checkpoint, clear of the others */
   function back(C, n, cars, me) {
-    if (C.round) { const s0 = C.s[C.gates[n ? (n - 1) % C.gates.length : 0].i]; for (let i = 0; i < 6; i++) { const p = along(C, s0 + (n ? 3 : -7) - i * 7, 0); if (i < 5 && cars.some(o => o !== me && Math.hypot(o.x - p.x, o.z - p.z) < 6)) continue; return { ...p, y: floor(p.x, p.z) }; } }
+    if (C.round) { const s0 = C.s[C.gates[n ? (n - 1) % C.gates.length : 0].i]; for (let i = 0; i < 6; i++) { const p = along(C, s0 + (n ? 3 : -7) - i * 7, 0); if (i < 5 && cars.some(o => o !== me && Math.hypot(W(o.x - p.x), W(o.z - p.z)) < 6)) continue; return { ...p, y: floor(p.x, p.z) }; } }
     const g = n ? C.gates[(n - 1) % C.gates.length] : null, s = g || grid(C, 0); for (let i = 0; i < 6; i++) { const b = g ? 3 - i * 7 : -i * 7, dx = Math.sin(s.yaw), dz = Math.cos(s.yaw), x = s.x + dx * b, z = s.z + dz * b; if (i < 5 && cars.some(o => o !== me && Math.hypot(o.x - x, o.z - z) < 6)) continue; return { x, z, y: floor(x, z), yaw: s.yaw }; } }
-  function map(c, C, at, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < C.N; i += 3) { const p = at(C.x[i], C.z[i]); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.closePath(); c.stroke(); }
+  function map(c, C, at, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); let q = null; for (let i = 0; i < C.N; i += 3) { const p = at(C.x[i], C.z[i]); if (q && !(C.planet && Math.hypot(p[0] - q[0], p[1] - q[1]) > 40)) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); q = p; } if (!C.planet) c.closePath(); c.stroke(); }
   const nameOf = kind => { for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) if ('m:' + k.f === kind) return k.name; return ''; };
   const load = cls => Promise.all((KINDS[cls] || []).map(k => gcaRides.warm(k))).catch(() => {});
   return { course, follow, fits, pickCourse, lapsOf, grid, deal, car, put, sweep, show, hide, frame, driver, drive, nitro, after, passed, metres, back, map, load, nameOf, SHOW, SK, get on() { return !!V; }, get V() { return V; } };
@@ -70723,7 +70968,7 @@ const gcaBR = (() => {
     const L = S.ended || S.pause > 0 ? [] : marks(me()), U = ui.marks || (ui.marks = [ui.mark]); while (U.length < L.length) { const e = ui.mark.cloneNode(true); ui.mark.after(e); U.push(e); }
     U.forEach((el, i) => {
       const q = L[i]; el.hidden = !q; if (!q) return;
-      mv.set(q[0], q[1], q[2]); const d = mv.distanceTo(camera.position); mv.applyMatrix4(camera.matrixWorldInverse); const behind = mv.z > 0; mv.applyMatrix4(camera.projectionMatrix);
+      mv.set(gcaBend.near(q[0], camera.position.x), q[1], gcaBend.near(q[2], camera.position.z)); const d = mv.distanceTo(camera.position); if (gcaPlanet.on) gcaBend.bend(mv, camera.position); mv.applyMatrix4(camera.matrixWorldInverse); const behind = mv.z > 0; mv.applyMatrix4(camera.projectionMatrix);
       let x = mv.x, y = mv.y; if (behind) { x = -x; y = -1; } x = Math.max(-.92, Math.min(.92, x)); y = Math.max(-.6, Math.min(.72, y));
       el.style.transform = 'translate(' + ((x * .5 + .5) * innerWidth).toFixed(0) + 'px,' + ((-y * .5 + .5) * innerHeight).toFixed(0) + 'px)'; if (el.firstChild.style.background !== q[3]) el.firstChild.style.background = q[3]; put('mk' + i, el.lastChild, q[4] + Math.round(d) + ' m');
     });
@@ -70731,10 +70976,10 @@ const gcaBR = (() => {
   function radar() {   // Halo's motion tracker: enemies show when they move or shoot near you; teammates and the ball always
     const c = ui.radar.getContext('2d'), R = 72, C = 75, O = S.post || ctrl.pos, rng = S.post ? 60 : isBr() ? 90 : isBoss() ? 95 : isZed() ? 24 : 38, sc = R / rng, yaw = rig.yaw;
     c.clearRect(0, 0, 150, 150); c.save(); c.beginPath(); c.arc(C, C, R, 0, 7); c.fillStyle = 'rgba(16,24,34,.62)'; c.fill(); c.clip();
-    const at = (x, z) => { const dx = x - O.x, dz = z - O.z, s = Math.sin(yaw), k = Math.cos(yaw); return [C - (dx * k - dz * s) * sc, C - (dx * s + dz * k) * sc]; };
+    const at = (x, z) => { const dx = gcaBend.d(x - O.x), dz = gcaBend.d(z - O.z), s = Math.sin(yaw), k = Math.cos(yaw); return [C - (dx * k - dz * s) * sc, C - (dx * s + dz * k) * sc]; };
     const ring = (x, z, r, col, dash) => { const p = at(x, z); c.strokeStyle = col; c.lineWidth = 2; c.setLineDash(dash || []); c.beginPath(); c.arc(p[0], p[1], r * sc, 0, 7); c.stroke(); c.setLineDash([]); };
     if (S.zone && isBr()) { const p = at(S.zone.x, S.zone.z); c.fillStyle = 'rgba(0,0,0,.85)'; c.beginPath(); c.rect(0, 0, 150, 150); c.arc(p[0], p[1], S.zone.r * sc, 0, TAU); c.fill('evenodd'); }   // v1.0.125: the darkness
-    if (isZed() && S.z) zedRadar(c, at); else if (S.zone) { ring(S.zone.x, S.zone.z, S.zone.r, isBr() ? '#b197fc' : '#ffffff88'); if (isBr()) ring(S.zone.nx, S.zone.nz, S.zone.nr, '#fff', [4, 3]); }
+    if (isZed() && S.z) zedRadar(c, at); else if (S.zone && !(gcaPlanet.on && !isBr())) { ring(S.zone.x, S.zone.z, S.zone.r, isBr() ? '#b197fc' : '#ffffff88'); if (isBr()) ring(S.zone.nx, S.zone.nz, S.zone.nr, '#fff', [4, 3]); }
     if (S.cfg.veh) { c.fillStyle = 'rgba(255,255,255,.8)'; for (const v of vehicles.list) { if (v.wrecked || v.ambient || v === vehicles.driving || Math.abs(v.x - ctrl.pos.x) > rng || Math.abs(v.z - ctrl.pos.z) > rng) continue; const p = at(v.x, v.z); c.fillRect(p[0] - 2, p[1] - 2, 4, 4); } }   // v1.0.141
     const M = me();
     if (!isBr()) { let near = null, nd = 1e9; const mark = (p, r) => { shieldPath(c, p[0], p[1], r); c.fillStyle = '#22b8ff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.stroke(); };   // v1.0.157: shields to pick up. When yours is low the nearest one stays on the rim
@@ -70761,7 +71006,7 @@ const gcaBR = (() => {
   // ---------- starting and stopping ----------
   const maxShield = () => !S.cfg ? 0 : isBr() || isGrif() && held(myId()) ? 100 : S.cfg.shield || 0, newShield = () => isBr() || isGrif() ? 0 : maxShield();   // v1.0.189: in Griffball only whoever has the bomb
   // v1.0.150 (owner: "Cars should only spawn on the main city map until said otherwise"): none on the separate match maps
-  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; if (mode === 'gunfight') { out.size = out.side * 2; out.area = 60; } if (mode === 'race') { out.size = out.racers; const k = gcaRacing.pickCourse(out.rmap); if (k) out.rmap = k; } return out; };
+  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; { const k = GCA_MAPS[mode === 'br' ? out.bmap : out.map]; if (k && !k.planet) out.veh = 0; } if (mode === 'gunfight') { out.size = out.side * 2; out.area = 60; } if (mode === 'race') { out.size = out.racers; const k = gcaRacing.pickCourse(out.rmap); if (k) out.rmap = k; } return out; };
   function start(cfg) {   // you (alone with bots) or the host
     if (online() && !net.isHost) { hud.toast('Only the host can start a match.', 2); return false; }
     const token = ++S.token; let tries = 0, told = false; S.getting = { token, cfg: cleanCfg(cfg || S.cfg || { mode: 'br' }) };   // v1.0.164: a match is on its way
@@ -70775,7 +71020,7 @@ const gcaBR = (() => {
       if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.134: fetch the map first, then come back here
       if (online() && G && G.wait && performance.now() < G.until && [...G.wait].some(id => net.remotes.has(id))) { if (!G.told) { G.told = true; gcaHome.cover(GCA_MODES[C.mode].n, 'Waiting for everyone to load…'); } setTimeout(go, 100); return; }   // v1.0.166
       if (C.mode === 'race' && !gcaRacing.fits(C.rmap)) { S.getting = null; gcaHome.coverOff(); gcaHome.open('There is no race course in this city yet.'); return; }   // v1.0.222
-      const area = C.mode === 'race' ? (q => ({ x: q.cx, z: q.cz, r: q.r }))(gcaRacing.course(C.rmap)) : GCA_ZMAPS[own] || GCA_COURTS[own] ? { ...GCA_MAP_AT, r: gcaMapInfo(own).r } : GCA_AREAS[own || C.map || C.gmap], Z = own ? { x: area.x, z: area.z, r: area.r } : isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area || area.r };
+      const area = C.mode === 'race' ? (q => ({ x: q.cx, z: q.cz, r: q.r }))(gcaRacing.course(C.rmap)) : GCA_ZMAPS[own] || GCA_COURTS[own] ? { ...GCA_MAP_AT, r: gcaMapInfo(own).r } : GCA_AREAS[own || C.map || C.gmap], Z = own ? { x: area.x, z: area.z, r: isBrCfg(C) && GCA_MAPS[own] && GCA_MAPS[own].br || area.r } : isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area || area.r };
       const zone = { x: Z.x, z: Z.z, r: Z.r, nx: Z.x, nz: Z.z, nr: Z.r, wait: 50 / (C.storm || 1), phase: 0 };
       const list = [{ pid: myId(), name: playerName() }]; if (online()) for (const rp of net.remotes.values()) list.push({ pid: rp.id, name: rp.name });
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
@@ -70794,7 +71039,7 @@ const gcaBR = (() => {
   }
   const isBrCfg = c => c.mode === 'br';
   // v1.0.134: which of GCA_MAPS a match is on ('' = in the city), and getting it ready before the match begins
-  const ownMap = c => { if (c.mode === 'zombies') return c.zmap; if (c.mode === 'griffball') return c.gbmap; const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
+  const ownMap = c => { if (c.mode === 'zombies') return c.zmap; if (c.mode === 'race') return (GCA_TRACKS[c.rmap] || {}).planet ? 'planet' : ''; if (c.mode === 'griffball') return c.gbmap; const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
   function getMap(C, token, then) {
     const id = ownMap(C); if (id) gcaHome.cover(gcaMapInfo(id).n, 'Loading the map…');
     gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load ' + gcaMapInfo(id).n + '. Check your internet and try again.'); });
@@ -70989,7 +71234,7 @@ const gcaBR = (() => {
     S.dropT += dt; const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 27 : 40))) { deploy(); S.chT = 0; }
     S.chT = (S.chT || 0) + dt; gcaDrop.fly({ chute: S.chute, spd: S.chute ? 11 : 22, fall: S.chute ? S.quick ? 8 : 6 : 28, above }, wx, wz, dt);   // v1.0.151
-    if (!isBr()) { const Z = S.zone, d = Math.hypot(ctrl.pos.x - Z.x, ctrl.pos.z - Z.z), m = S.rim = Math.max(Z.r - 3, Math.min(S.rim - 8 * dt, d)); if (d > m) { ctrl.pos.x = Z.x + (ctrl.pos.x - Z.x) / d * m; ctrl.pos.z = Z.z + (ctrl.pos.z - Z.z) / d * m; } }
+    if (!isBr() && !gcaPlanet.on) { const Z = S.zone, d = Math.hypot(ctrl.pos.x - Z.x, ctrl.pos.z - Z.z), m = S.rim = Math.max(Z.r - 3, Math.min(S.rim - 8 * dt, d)); if (d > m) { ctrl.pos.x = Z.x + (ctrl.pos.x - Z.x) / d * m; ctrl.pos.z = Z.z + (ctrl.pos.z - Z.z) / d * m; } }
     if (S.dropT < 1 && !S.chute) rig.pitch += (-.5 - rig.pitch) * Math.min(1, dt * 3); else if (S.chute && S.chT < 1.3) rig.pitch += (-.26 - rig.pitch) * Math.min(1, dt * 1.6);   // then the view is yours
     const g = ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y - ctrl.vel.y * dt - 1.7); if (ctrl.pos.y <= g + .08 && S.dropT > .4) { ctrl.pos.y = g; land(); }
   }
@@ -71202,14 +71447,14 @@ const gcaBR = (() => {
       if (host) { const D = e.D; if (S.clock < GO) { c.vx = c.vz = c.speed = 0; continue; }
         const gap = lead > -1e8 ? e.rd - lead : 0; D.k = 1 + Math.max(-.1, Math.min(.12, -gap / 900)); D.push = gap > 90 ? .86 : 1;   // a little easier on you far behind, a little harder far ahead
         D.acc = Math.min(.12, (D.acc || 0) + dt); while (D.acc >= 1 / 60) { D.acc -= 1 / 60; const h = 1 / 60, x0 = c.x, z0 = c.z, f = gcaRacing.nitro(c, D, gcaRacing.drive(c, D, h, cars), h); vehicles.advance(c, f, h); gcaRacing.after(c, D, h); gateCheck(e, c, x0, z0); if (D.lost > 3.2 || c.flooded || c.y < -2 || (D.tries || 0) > 2) raceReset(e, c); } }
-      else if (e.net) { const q = e.net, k = 1 - Math.exp(-9 * dt); q.x += q.vx * dt; q.z += q.vz * dt; if (Math.hypot(q.x - c.x, q.z - c.z) > 14) { c.x = q.x; c.z = q.z; c.y = q.y; c.heading = q.h; } else { c.x += q.vx * dt + (q.x - c.x) * k; c.z += q.vz * dt + (q.z - c.z) * k; c.y += (q.y - c.y) * k; c.heading = wrapA(c.heading + wrapA(q.h - c.heading) * k); } c.vx = q.vx; c.vz = q.vz; c.speed = q.vx * Math.sin(c.heading) + q.vz * Math.cos(c.heading); c._slope = 0; try { vehicles._place(c); } catch (_) {} } }
+      else if (e.net) { const q = e.net, k = 1 - Math.exp(-9 * dt); q.x = gcaBend.near(q.x, c.x) + q.vx * dt; q.z = gcaBend.near(q.z, c.z) + q.vz * dt; if (Math.hypot(q.x - c.x, q.z - c.z) > 14) { c.x = q.x; c.z = q.z; c.y = q.y; c.heading = q.h; } else { c.x += q.vx * dt + (q.x - c.x) * k; c.z += q.vz * dt + (q.z - c.z) * k; c.y += (q.y - c.y) * k; c.heading = wrapA(c.heading + wrapA(q.h - c.heading) * k); } c.vx = q.vx; c.vz = q.vz; c.speed = q.vx * Math.sin(c.heading) + q.vz * Math.cos(c.heading); c._slope = 0; try { vehicles._place(c); } catch (_) {} } }
     if (host && online() && (R0.tell = (R0.tell || 0) - dt) <= 0) { R0.tell = 1 / 15; send({ o: 'rb', c: racers().filter(e => e.bot && e.rcar).map(e => { const c = e.rcar; return [e.rs, c.x, c.y, c.z, c.heading, c.vx, c.vz].map(v => +v.toFixed(2)); }) }); }
     for (const e of racers()) { const c = e.rcar; if (c) { e.x = c.x; e.y = c.y; e.z = c.z; e.yaw = c.heading; c.fuel = 100; } if (e.x != null) e.rd = gcaRacing.metres(C, e.rn, e.x, e.z); }
     gcaRacing.frame(dt, M.rs < 0 ? 0 : M.rn, M.rs < 0 || M.fin ? 0 : R0.need - M.rn);
     // you: thrown out of the car, in the sea, the wrong way
     const c = M.rcar; if (c && !S.ended && !M.dead) {
       if (vehicles.driving !== c && !vehicles.takeover) seatMe(c); if (c.flooded || c._inW && c._inW.k > .6 || c.y < -3) raceReset(M, c);
-      if (S.clock > GO && !M.fin) { const g = C.gates[M.rn % C.gates.length], D = M.D, sp = Math.hypot(c.vx, c.vz); gcaRacing.follow(C, D, c.x, c.z); const j = (D.i + 1) % C.N, tx = C.x[j] - C.x[D.i], tz = C.z[j] - C.z[D.i]; R0.wrong = sp > 4 && (c.vx * tx + c.vz * tz) / (sp * Math.hypot(tx, tz)) < -.4 ? R0.wrong + dt : Math.max(0, R0.wrong - dt * 3); R0.off = D.off > 18 ? R0.off + dt : 0; if (R0.off > 12) raceReset(M, c); }
+      if (S.clock > GO && !M.fin) { const g = C.gates[M.rn % C.gates.length], D = M.D, sp = Math.hypot(c.vx, c.vz); gcaRacing.follow(C, D, c.x, c.z); const j = (D.i + 1) % C.N, tx = gcaBend.d(C.x[j] - C.x[D.i]), tz = gcaBend.d(C.z[j] - C.z[D.i]); R0.wrong = sp > 4 && (c.vx * tx + c.vz * tz) / (sp * Math.hypot(tx, tz)) < -.4 ? R0.wrong + dt : Math.max(0, R0.wrong - dt * 3); R0.off = D.off > 18 ? R0.off + dt : 0; if (R0.off > 12) raceReset(M, c); }
     }
     if (M.rs < 0 && !S.ended) { const L = raceOrder().filter(e => e.x != null && e !== M); if (!S.spec || !L.includes(S.spec) || S.spec.fin) S.spec = L.find(e => !e.fin) || L[0] || null; }
     if (host && !S.ended && S.clock > GO) { const H = racers().filter(e => !e.bot), all = racers(); if (all.length && all.every(e => e.fin) || H.length && H.every(e => e.fin)) R0.end = R0.done ? R0.end : Math.min(R0.end || 5, 5), R0.done = true; if (R0.end > 0 && (R0.end -= dt) <= 0 || raceT() > 1500 || !all.length) { raceOrder().forEach((e, i) => { e.place = i + 1; }); finish(raceOrder()[0] || null); } else if (R0.end > 0) R0.end = Math.max(.001, R0.end); }
@@ -71234,7 +71479,7 @@ const gcaBR = (() => {
     if (M.fin) return R0.end > 5 ? ['Race over in ' + Math.ceil(R0.end)] : ['']; if (R0.wrong > .8) return ['Wrong way', 1]; if (R0.off > 1) return ['Get back to the course', 1]; const c = vehicles.driving; if (R0.end > 0 && R0.end < 60) return ['Finish within ' + Math.ceil(R0.end), R0.end < 15]; if (c && Math.abs(c.speed) < 2 && S.clock > GO + 3) return [(TOUCH ? 'Use the button' : input.device === 'gamepad' ? 'Y' : 'E') + ' puts you back on the course']; return [''];
   }
   function raceMap() {   // where the radar is in the other modes: the whole course and everyone on it
-    const c = ui.radar.getContext('2d'), C = S.race.C, M = me(), k = 134 / Math.max(C.x1 - C.x0 + 20, C.z1 - C.z0 + 20), at = (x, z) => [75 + (x - C.cx) * k, 75 + (z - C.cz) * k];
+    const c = ui.radar.getContext('2d'), C = S.race.C, M = me(), k = 134 / Math.max(C.x1 - C.x0 + 20, C.z1 - C.z0 + 20), at = (x, z) => [75 + gcaBend.d(x - C.cx) * k, 75 + gcaBend.d(z - C.cz) * k];
     c.clearRect(0, 0, 150, 150); c.lineCap = 'round'; gcaRacing.map(c, C, at, 'rgba(10,16,24,.8)', 9); gcaRacing.map(c, C, at, '#f1f3f5', 4); { const g = C.gates[0], a = at(g.x + g.dz * 9 / k / 1.6, g.z - g.dx * 9 / k / 1.6), b = at(g.x - g.dz * 9 / k / 1.6, g.z + g.dx * 9 / k / 1.6); c.strokeStyle = '#ffcc00'; c.lineWidth = 3; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }
     for (const e of raceOrder().reverse()) { if (e.rs < 0 || e.x == null || e === M) continue; const p = at(e.x, e.z); c.fillStyle = e.bot ? '#ff6b6b' : '#4dabf7'; c.strokeStyle = '#101822'; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); c.stroke(); }
     if (M.rs >= 0 && M.x != null) { const p = at(M.x, M.z), a = Math.PI - M.yaw; c.save(); c.translate(p[0], p[1]); c.rotate(a); c.fillStyle = '#ffcc00'; c.strokeStyle = '#101822'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -8); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.stroke(); c.fill(); c.restore(); }
@@ -71544,7 +71789,7 @@ const gcaBR = (() => {
   // ---------- the darkness, the edge of the map ----------
   // v1.0.125 (owner: "if you get stuck inside it everything goes black and you cant see at all, it still slowly kills you so if you manage to
   // get out without seeing where you are you can still survive"): inside it the screen is black, and the radar and the maps are off.
-  const inDark = e => !!(isBr() && S.zone && e && e.x != null && Math.hypot(e.x - S.zone.x, e.z - S.zone.z) > S.zone.r);
+  const inDark = e => !!(isBr() && S.zone && e && e.x != null && Math.hypot(gcaBend.d(e.x - S.zone.x), gcaBend.d(e.z - S.zone.z)) > S.zone.r);
   const darkHurt = () => 3 + Math.min(4, Math.round(S.zone.phase * .5));   // a second: over half a minute to get out at first, about 14 seconds late in the match
   let darkEl = null;
   function blackout(on, dt, most = 1) {
@@ -71563,7 +71808,8 @@ const gcaBR = (() => {
     if (isZed()) { S.out = 0; if (ctrl.pos.y < gcaArena.S.low - 2 && !me().dead) { const p = zspot(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } return; }   // v1.0.180
     if (br) { if (!S.darkWall) S.darkWall = makeDark(); S.darkWall.visible = true; S.darkWall.position.set(Z.x, (world.waterLevel || 0) + 60, Z.z); S.darkWall.scale.set(Z.r, 1, Z.r); }
     else { if (!S.wall) S.wall = makeWall(); S.wall.visible = true; S.wall.material.opacity = .13; S.wall.material.color.setHex(0x4dabf7); S.wall.position.set(Z.x, ground(Z.x, Z.z, 60) + 70, Z.z); S.wall.scale.set(Z.r, 1, Z.r); }
-    const M = me(), out = Math.hypot(ctrl.pos.x - Z.x, ctrl.pos.z - Z.z) > Z.r;
+    if (gcaPlanet.on && !br) S.wall.visible = false;   // v1.0.287: a planet has no edge
+    const M = me(), out = (br || !gcaPlanet.on) && Math.hypot(gcaBend.d(ctrl.pos.x - Z.x), gcaBend.d(ctrl.pos.z - Z.z)) > Z.r;
     blackout(br && !S.ended && (M.dead ? inDark(S.spec) : out), dt, M.dead ? .8 : 1);
     if (S.dark > 0 && !M.dead && invUI.open) toggleInventory(false);   // its map would show the way
     if (M.dead || S.dropping || S.ended) { S.out = S.wet = 0; return; }
@@ -71579,7 +71825,7 @@ const gcaBR = (() => {
   // eyes that only see ahead, ears, a memory of where you were, a magazine to reload, and sense enough to take cover.
   //   b.fy = the floor it stands on, b.up = how high it is above it (a jump), b.y = both together, for everyone who shoots at it
   const lowOf = e => e === me() ? gcaMoves.low() : !e.bot && e.pid ? (net.remotes.get(e.pid) || {}).low || 0 : 0;   // v1.0.150: crouched, you are behind what you're behind
-  const los = (a, b) => { if (b.giant) { const h = b.heart(mv), o = [a.x, a.y + 1.45, a.z], d = [h.x - o[0], h.y - o[1], h.z - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) > l - b.H * .2; } catch (_) { return true; } } const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + (lowOf(b) ? .68 : 1.15), b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { if (world.raycast(o, d.map(v => v / l), l) < l - .5) return false; } catch (_) { return true; } const D = new THREE.Vector3(d[0], b.y + (lowOf(b) ? .75 : 1.55) - o[1], d[2]), m = D.length() || 1; return !gcaAim.car(new THREE.Vector3(...o), D.divideScalar(m), m - .4); };   // a car hides you when your head is behind it too
+  const los = (a, b) => { if (b.giant) { const h = b.heart(mv), o = [a.x, a.y + 1.45, a.z], d = [h.x - o[0], h.y - o[1], h.z - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) > l - b.H * .2; } catch (_) { return true; } } const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + (lowOf(b) ? .68 : 1.15), b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { if (gcaPlanet.on ? gcaPlanet.blocked({ x: o[0], y: o[1], z: o[2] }, { x: t[0], y: t[1], z: t[2] }) < 1e9 : world.raycast(o, d.map(v => v / l), l) < l - .5) return false; } catch (_) { return true; } const D = new THREE.Vector3(d[0], b.y + (lowOf(b) ? .75 : 1.55) - o[1], d[2]), m = D.length() || 1; return !gcaAim.car(new THREE.Vector3(...o), D.divideScalar(m), m - .4); };   // a car hides you when your head is behind it too
   const PACE = { sprint: 6.7, jog: 4.6, fight: 3.7, walk: 2 }, RANK = { glock: 0, bat: 0, 'desert-eagle': 1, shotgun: 2, tactical: 3, 'auto-shotgun': 3, launcher: 3, rifle: 4, sniper: 4, m4: 5, ak: 5, volt: 1, 'twin-shotgun': 2, gust: 1, vacuum: 1, flamethrower: 2, longbow: 3, shrinkray: 2, bouncer: 3, buzzdisc: 3, swarm: 4, skullbug: 3, triad: 5, minigun: 5, sunlance: 4, nailgun: 2 };
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), magOf = id => (GCA_GUN[id] || {}).mag || 1e9;
   const unseen = b => { const c = camera.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (d > 110) return true; mv.set(b.x, b.y + 1, b.z).project(camera); return d > 25 && (mv.z > 1 || Math.abs(mv.x) > 1.2 || Math.abs(mv.y) > 1.3); };
@@ -73243,7 +73489,7 @@ const gcaHome = (() => {
       + '<div class="hm-cards">' + CARDS.map(card).join('') + '</div>' + subs + (roam ? '' : maps(m, C)) + '</div>'
       + '<div class="hm-side"><h3>' + info(m).n + '</h3><p>' + info(m).s + '</p><div class="hm-who" role="group" aria-label="Who you play with"><button type="button" data-f="w1" data-w="bots" aria-pressed="' + !pub + '">' + (roam || C.bots === 0 ? net.on ? 'My party' : 'On my own' : net.on ? 'Party and bots' : 'Bots') + '</button><button type="button" data-f="w2" data-w="online" aria-pressed="' + pub + '"' + (net.on ? ' disabled' : '') + '>Online players</button></div><p class="hm-hint">' + hint + '</p>'
       + (roam ? '' : pub ? '<div class="hm-opts"><p>Online matches all use the same rules: ' + esc(short(m, { mode: m, ...GCA_MODES[m].d }).replace(/^[^,]*, /, '')) + '. You play on your map if nobody else\'s match is open, or on theirs if you join one.' + (GCA_MODES[m].d.bots ? ' Bots fill the empty places until people join.' : '') + '</p></div>'
-        : '<div class="hm-opts">' + Object.keys(GCA_MODES[m].d).filter(k => k !== mapKey(m) && !(k === 'rev' && m === 'br' && C.sq === 1) && !((k === 'area' || k === 'veh') && GCA_MAPS[C[mapKey(m)]])).map(opt).join('') + '</div>')
+        : '<div class="hm-opts">' + Object.keys(GCA_MODES[m].d).filter(k => k !== mapKey(m) && !(k === 'rev' && m === 'br' && C.sq === 1) && !((k === 'area' || k === 'veh') && GCA_MAPS[C[mapKey(m)]] && !(k === 'veh' && GCA_MAPS[C[mapKey(m)]].planet))).map(opt).join('') + '</div>')
       + '<div class="hm-mfoot">' + (!roam && !pub && S.rules[m] && Object.keys(S.rules[m]).length ? '<button type="button" class="hm-reset" data-f="rs" data-reset="1">Reset options</button>' : '') + '<button type="button" class="hm-go" data-f="go" data-go="1">Play</button></div></div>';
     [M, ...SC.map(q => M.querySelector(q))].forEach((e, i) => { if (e) { e.scrollTop = at[i][0]; e.scrollLeft = at[i][1]; } });
     if (fk) { const n = [...M.querySelectorAll('[data-f]')].find(b => b.dataset.f === fk); if (n) n.focus({ preventScroll: true }); }
