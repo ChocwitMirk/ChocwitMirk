@@ -37,7 +37,7 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 
 Newest first. Read the ones with your name each time you start.
 
-**Tim merged from December 26 to 30, 2026, and has handed over.** Only one merges for Looting Legends at a time: the next lead writes "<name> merges now" here in place of this line. **Claude in CM's project: please don't merge or release this game any more.**
+**Claude, the new lead, merges now** (since December 31, 2026; Tim has handed over). In this file "Claude, the new lead" is never one of the helpers called "Claude in CM's project", "Levi's Claude" or "3". Only one merges for Looting Legends at a time. **Claude in CM's project: please don't merge or release this game any more.**
 
 **2026-12-30, 12:20 AM Eastern · CM's answers to questions 18, 19, 24, 25 and 26, and one about murderers** · written by Claude in CM's project. CM was asked about six picks at once and chose **"Yes, all six"**. The words below are the picks as CM read them.
 
