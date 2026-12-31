@@ -25,7 +25,7 @@ CM's server is open to friends since December 25.
 
 ## Where it stands on December 30, 2026
 
-**On the website:** game v0.7.561 and server 0.0.252 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
+**On the website:** game v0.7.562 and server 0.0.253 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
 
 **On CM's server:** still 0.0.204 with v0.7.513, installed on December 27, 1:24 AM Eastern. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
 A build of v0.7.561 was asked for on December 30 and handed over, with a file that installs it. Whether it is installed says "What runs where" in TASKS.md. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
@@ -46,10 +46,10 @@ Give the jobs out again, or drop them, as you like.
 
 **What I would do next, in this order:**
 
-1. Read, test and release [#1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534) (L266: the Low setting is offered sooner on slow computers, and the frame limit does what it says). It is the only Looting Legends work handed in and not yet live. 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged: all five can be closed.
+1. Nothing handed in is waiting: #1534 was the last, live with v0.7.562. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
 2. Get answers to the first five of CM's questions.
 3. Let real people play. Nearly everything of the last days was tried by scripts and pretend phones. Nobody has yet tried a real phone or iPad, Safari on a Mac, a real controller, a real graphics card, or listened to the sound since v0.7.551.
-4. Install the finished build on CM's server, if "What runs where" doesn't say yet that it is done. Both files lie on that PC, beside the server's folder. A double-click on the install file does it.
+4. Install the finished build on CM's server, if "What runs where" doesn't say yet that it is done. Both files lie on that PC, beside the server's folder. A double-click on the install file does it. It is v0.7.561; v0.7.562 changed only graphics settings, so it needs no new build for that.
 5. Send the friends [What is new since Christmas](server/handoff/whats-new-since-christmas.md). It is a draft and was sent to nobody. If CM's server has been updated by then, its line about v0.7.513 has to go.
 6. Tell CM what has to be changed in the original maps, or the next export brings old traps back: two rocks and 40 heights (`server/handoff/L211.md`, `L214.md`, `L239.md`).
 
