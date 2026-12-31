@@ -1,4 +1,5 @@
 // The floors of Marigold House. Each stage is the same place, remembered worse.
+import { stuff, tub } from './pieces.js';
 import { whiteRoom, extra } from './white.js';
 import { THREE, CS, H, DADO, Batch, Plan, dreamMat, rbox, limb, U } from './world.js';
 import * as T from './textures.js';
@@ -31,7 +32,7 @@ export function materials(style, L) {
     blob: [{ color: 0, alphaMap: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }], glowp: [{ roughness: 1, side: d, emissive: 0xffd9a0, emissiveIntensity: .55 }], lampc: [{ roughness: 1, side: d }], panel: [{ roughness: 1 }], gore: [{ map: L.gore ? T.gore() : null, transparent: true, depthWrite: false, roughness: .16, side: d, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }], glass: [{ color: 0x9fb4b0, transparent: true, opacity: .16, roughness: .05, depthWrite: false, side: d }], out: woods(L.out, L.out), out2: woods(L.out === 'day' ? 'walk' : L.out, L.out),
   };
   if (L.rot) for (const k in defs) if (!['out', 'out2', 'glass', 'blob', 'gore', 'panel'].includes(k)) defs[k][1] = { ...defs[k][1], rot: true };
-  const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] ||= extra(k) || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
+  const cache = {}; const mats = (k, dyn) => { const [p, o] = defs[k] ||= extra(k) || stuff(k) || defs.paint; if (dyn) return dreamMat(p, { ...o, dyn }); return cache[k] ||= dreamMat(p, o); };
   mats.dispose = () => { for (const k in defs) for (const q of ['map', 'bumpMap', 'alphaMap']) defs[k][0][q]?.dispose(); }; return mats;
 }
 
@@ -170,7 +171,7 @@ export function buildStage(n, renderer) {
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
     if (n <= 1 && !first) { b.push([23.35, 0, 6.6], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 6.6, .7, .7); b.push([23.3, 0, 9.15], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 9.15, .74, .5); }
     // washroom: 19.2..25.2, 14.4..19.2
-    for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); b.add('metal', rbox(.42, .56, .02, .008), [0, 0, 0], undefined, 1, n ? 0x4f5652 : 0xaebfc4); b.pop(); } b.push([20.0, 0, 17.6]); P.bath(b); b.pop(); box(20.0, 17.6, .75, 1.6); b.push([20.75, 1.35, 17.6], [0, Math.PI / 2, 0]); P.curtain(b, 1.7, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
+    for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); b.add('metal', rbox(.42, .56, .02, .008), [0, 0, 0], undefined, 1, n ? 0x4f5652 : 0xaebfc4); b.pop(); } b.add('blob', new THREE.PlaneGeometry(1.15, 2.1), [19.78, .012, 17.55], [-Math.PI / 2, 0, 0]); box(19.78, 17.55, .85, 1.75); b.push([20.42, 1.35, 18.46], [0, Math.PI / 2, 0]); P.curtain(b, .46, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
     b.push([24.6, 0, 18.5], [0, 2.4, 0]); P.wheelchair(b); b.pop(); box(24.6, 18.5, .7, .7);
     if (n === 1) { b.add('metal', rbox(.4, .02, .14, .006), [21.6, .885, 14.62], undefined, 1, 0xb5b9b8); }
     if (n === 2) { // the hairdresser's, room 4: 7.2..12, 4.8..10.8
@@ -225,7 +226,7 @@ export function buildStage(n, renderer) {
   S.make = { glasses: b => P.glasses(b), teeth: b => P.teeth(b), hair: b => P.perm(b, 0xe3dfd8, 100), plate: b => b.add('pic', P.plate(0, .125)) }; S.thing = thing;
   // where each part goes on the pillow (you are laying out a face, looking up)
   for (let i = 1; i < 5; i++) S.make['p' + i] = b => b.add('pic', P.plate(i, .125));
-  S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .04], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.05], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
+  S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .022], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.082], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
   S.place = k => { const [p, r] = S.lay[k]; return thing(S.make[k], [S.bed.x + p[0], p[1], S.bed.pz + p[2]], r, k === 'hair' ? 1.25 : k === 'glasses' ? 1.4 : 1.15); };
   if (n <= 2 || n === 5) S.roomDoor = door('v', 5, 3, 9, { flip: true });
   if (n <= 2) { S.bathDoor = door('v', 21, 13, -1, { flip: true }); [S.exitL, S.exitR] = pair('h', 21, 18, n === 2 ? .55 : .60); [S.eL, S.eR] = pair('v', 23, 2); for (const d of [S.eL, S.eR]) { d.locked = true; d.msg = 'It\'s locked.'; } if (first && !arrive) { [S.outL, S.outR] = pair('h', 21, 42); S.outR.slave = true; S.outL.cx = 26.4; } }
@@ -234,7 +235,7 @@ export function buildStage(n, renderer) {
   if (n <= 2 && !arrive || n === 5) { S.vestDoor = door('v', 23, 11, n === 2 ? 9 : 1); S.vestDoor.g.traverse(o => { o.receiveShadow = true; }); if (n === 5) { S.vestDoor.locked = true; } }
   if (n === 2) S.wetDoor = door('v', 21, 6, 9, { flip: true });
   if (n === 2) { S.hairDoor = door('h', 7, 4, 4); }
-  S.door = door; S.dyn = fill => P.dyn(mats, fill); S.doorsFn?.(door);
+  S.door = door; S.dyn = fill => P.dyn(mats, fill); if (n <= 2) tub(S, n ? 'tubold' : 'tubnice', 19.78, 17.55, -1); S.doorsFn?.(door);
   if (n === 2 || maze || L.nurse || n === 31 || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first || again || n === 31) S.nurse.visible = false; }
   if (n === 4 || n === 5) { S.nana = P.nana(mats, { knit: n === 5 }); S.nana.visible = n === 5; if (n === 5) { S.nana.position.set(S.chair.x, 0, S.chair.z); S.nana.rotation.y = Math.PI; } else S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
   S.start ||= n === 5 ? [2.35, 4.4] : n === 4 ? [3.0, 1.0] : [4.25, 1.8]; S.look ||= n === 0 ? [1.5, .6, 4.6] : n === 5 ? [3.5, 1.05, 1.2] : n === 4 ? [2.2, .9, 24] : maze ? [6, 1.1, 2.4] : [1.5, .7, 5.2];

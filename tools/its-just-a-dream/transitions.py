@@ -1,0 +1,8 @@
+# Runs every transition from the developer menu and looks for errors and black frames. Usage: python3 transitions.py [port]
+from pw import *
+import sys
+PT=int(sys.argv[1]); serve(port=PT)
+with sync_playwright() as p:
+    b=browser(p); g=b.new_page(viewport={'width':640,'height':360}); g.set_default_timeout(560000); g.on('pageerror',lambda e:print('ERR',e,(e.stack or '')[:500])); g.on('console',lambda m:m.type in('error','warning') and 'stall' not in m.text and print('LOG',m.text[:300])); g.goto(f'http://127.0.0.1:{PT}/index.html#hold'); g.wait_for_function('window.ready'); g.click('#go'); g.evaluate('marigold.M.loadAll()'); g.wait_for_timeout(3000)
+    g.evaluate("marigold.tick(.03)"); g.evaluate('document.exitPointerLock()'); g.wait_for_timeout(400); g.keyboard.type('developer'); g.wait_for_selector('#dev .pl'); g.click('#dev >> text=Transitions'); g.screenshot(path='d5.png')
+    for r in g.evaluate("""async()=>{const m=marigold,X=m.X,D=await import('./js/dev.js'),o=[];for(const [,L] of D.WAYS)for(const [t,n,f] of L){try{D.jump(n,f);let i=0,on=0,blk=0,off=null;const a=performance.now();for(;i<1000;i++){m.tick(.033);const w=X.way.on||X.way.held||(X.S.adler&&X.S.adler.busy);if(w)on++;if(X.G.black>.95&&on)blk++;if(on&&!w&&m.mode==='play'){off=i;break}if(i%60===0)await new Promise(r=>setTimeout(r,30))}for(let j=0;j<30;j++)m.tick(.033);const q={x:X.P.x,z:X.P.z};X.S.plan.collide(q,.2);o.push([t,n+'>'+X.n,'secs '+(on*.033).toFixed(1),'black frames '+blk,m.mode,'lock '+X.P.lock,'shift '+Math.hypot(q.x-X.P.x,q.z-X.P.z).toFixed(2),off===null?'NEVER ENDED':''].join(' | '))}catch(e){o.push(t+' '+e.stack)}}return o}"""): print(r)

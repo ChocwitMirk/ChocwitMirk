@@ -8,7 +8,7 @@ export const U = {
   uT: { value: 0 }, uWarp: { value: 0 }, uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, uTrip: { value: 0 },
   uLampCol: { value: new THREE.Color(1, 1, 1) }, uLampOn: { value: new THREE.Vector4(1, 1, 1, 1) },
   uDayCol: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0, 0, 0) },
-  uGrid: { value: null }, uGridSize: { value: new THREE.Vector2(1, 1) }, uWet: { value: 0.5 }, uRot: { value: 0 }, uEyes: { value: 0 }, uVeinA: { value: 0 }, uVeinC: { value: new THREE.Vector4(0, 1, 0, 3) }, uKeep: { value: new THREE.Vector4(0, -99, 0, 1) },
+  uGrid: { value: null }, uGridSize: { value: new THREE.Vector2(1, 1) }, uWet: { value: 0.5 }, uRot: { value: 0 }, uEyes: { value: 0 }, uEyeTex: { value: null }, uVeinA: { value: 0 }, uVeinC: { value: new THREE.Vector4(0, 1, 0, 3) }, uKeep: { value: new THREE.Vector4(0, -99, 0, 1) },
 };
 // Space itself bends: everything beyond arm's reach sways, tilts and twists with uWarp.
 THREE.ShaderChunk.project_vertex += `
@@ -24,7 +24,7 @@ THREE.ShaderChunk.project_vertex += `
 
 // every flower on the paper has an eye in it. They open a few at a time, blink, and look at you
 const EYES = `
-      uniform float uEyes; float eH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      uniform float uEyes; uniform sampler2D uEyeTex; float eH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       float eN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(eH(i),eH(i+vec2(1,0)),f.x),mix(eH(i+vec2(0,1)),eH(i+vec2(1,1)),f.x),f.y); }
       float eF(vec2 p){ return .55*eN(p)+.29*eN(p*2.1+7.3)+.16*eN(p*4.3+3.1); }
       float eV(vec2 p,float w){ p+=.55*vec2(eN(p*1.6+3.),eN(p*1.6+17.)); return smoothstep(w,0.,abs(eN(p)*2.-1.)); } // a thread that wanders and forks
@@ -51,15 +51,11 @@ const EYES = `
         // ---- the ball itself
         float in1=smoothstep(aa*.5,-aa*.5,ed)*step(abs(x),1.02); if(in1>0.){
           vec3 p=vec3(d*.86,0.); p.z=sqrt(max(.02,1.-dot(p.xy,p.xy))); vec2 jit=vec2(eH(id+floor(uT*(1.3+r))),eH(id+9.+floor(uT*(1.3+r))))-.5; vec3 gz=normalize(vec3(clamp(vt.xy*.52+jit*.05,vec2(-.40,-.20),vec2(.40,.22)),1.)); // it follows you, and is never quite still
-          vec3 gx=normalize(cross(vec3(0.,1.,0.),gz)), gy=cross(gz,gx); vec2 q=vec2(dot(p,gx),dot(p,gy)); float R=length(q), RI=.345+.02*r2;
-          vec3 e=mix(vec3(.80,.755,.67),vec3(.70,.60,.44),.55*smoothstep(.35,.95,abs(x))+.25*n1); float cn=smoothstep(.30,.95,abs(x)); // not white: ivory, going yellow and pink into the corners
-          e=mix(e,vec3(.76,.40,.33),.50*smoothstep(.45,1.,abs(x))+.30*smoothstep(-.16,.0,ed)); float dt=smoothstep(.05,.012,px); vec2 vq=vec2(atan(q.y,abs(q.x))*3.2,R*2.6); float vs=eV(vq*vec2(1.7,.9)+id*3.7,.12)*.9+eV(vq*vec2(4.6,2.)+id*9.1,.13)*.6+eV(vq*vec2(9.,3.4)+id*5.3,.14)*.35; e=mix(e,vec3(.56,.06,.045),min(1.,vs)*(.30+.70*cn)*smoothstep(RI+.02,RI+.20,R)*mix(.40,.92,dt)*(.75+.6*r));
-          // iris: fibres in two layers, lit from the side away from the lamp, set back under the cornea
-          vec2 qi=q-vt.xy*.050*smoothstep(RI,0.,R)+gz.xy*.020; float Ri=length(qi); vec2 u=qi/max(Ri,1e-3); float pu=RI*(.40+.07*sin(uT*.5+r*20.)+.03*eN(vec2(uT*1.7,r*9.)))+.004*(eN(u*9.+id)-.5), t=clamp((Ri-pu)/(RI-pu),0.,1.);
-          float fb=eF(u*13.+vec2(t*1.1,r*30.)), f2=eN(u*34.+vec2(r*50.,t*2.2)), cryp=smoothstep(.60,.80,eN(u*6.+vec2(t*4.,r*70.)))*smoothstep(.1,.35,t)*smoothstep(.9,.5,t);
-          vec3 a1=r2<.42?vec3(.36,.44,.47):r2<.74?vec3(.36,.36,.20):vec3(.30,.165,.075), a2=r2<.42?vec3(.13,.18,.23):r2<.74?vec3(.15,.17,.09):vec3(.10,.045,.02), a3=r2<.42?vec3(.52,.42,.24):vec3(.55,.33,.12);
-          vec3 ir=mix(a2,a1,smoothstep(.25,.75,fb)); ir=mix(ir,a1*1.55,.55*smoothstep(.58,.9,f2)*dt); ir=mix(ir,a3,.75*smoothstep(.38,.06,t+.16*(fb-.5))); ir*=1.-.55*cryp; ir*=1.-.35*smoothstep(.05,.0,abs(t-.33-.08*(fb-.5)))*dt; ir*=.62+.85*smoothstep(-.8,.9,dot(u,normalize(vec2(.35,-1.)))*t); ir*=1.-.80*smoothstep(.72,1.,t);
-          ir=mix(vec3(.006,.005,.005),ir,smoothstep(-.012-aa,.02+aa,Ri-pu)); float ib=smoothstep(RI+.022+aa,RI-.030-aa,R+.010*(eN(u*7.+id*2.)-.5)); e=mix(e,mix(e,vec3(.30,.32,.34),.45),smoothstep(RI+.07,RI,R)); e=mix(e,ir,ib); e=mix(e,mix(e,vec3(.62,.62,.58),.30),smoothstep(.05,.0,abs(R-RI+.045))*step(.55,r)); // the pale ring old eyes get
+          vec3 gx=normalize(cross(vec3(0.,1.,0.),gz)), gy=cross(gz,gx); vec2 q=vec2(dot(p,gx),dot(p,gy)); float R=length(q), RI=.390+.02*r2;
+          // the author's own eyeball: white, veins and iris all come off it. Every eye has it turned a little differently, and the pupil breathes
+          vec2 qi=q-vt.xy*.055*smoothstep(RI,0.,R)+gz.xy*.022; float Ri=length(qi)/RI, pf=.33+.09*sin(uT*.5+r*20.)+.03*eN(vec2(uT*1.7,r*9.)), rt=Ri<1.?(Ri<pf?Ri/pf*.32:.32+(Ri-pf)/(1.-pf)*.68)*.465:min(.95,.465+(Ri*RI-RI)/(.80-RI)*.47);
+          float ro=(r2-.5)*1.5, cr=cos(ro), sr=sin(ro); float dt=smoothstep(.05,.012,px); vec2 tu=qi/max(length(qi),1e-4)*rt; tu=vec2(cr*tu.x-sr*tu.y,sr*tu.x+cr*tu.y); vec3 e=textureLod(uEyeTex,tu*.5+.5,clamp(log2(px*430.),0.,9.)).rgb;
+          float ib=smoothstep(1.04,.97,Ri), cn=smoothstep(.30,.95,abs(x)); vec3 wh=e*vec3(2.05,2.15,2.10); wh=mix(wh,wh*vec3(1.05,.86,.80),.35*cn); e=mix(wh,e*(2.1+.5*r3),ib);
           // the round of it, and what the lid and lashes throw across it
           float dl=dot(p,normalize(vec3(-.25,.42,.87))); e*=.34+.78*smoothstep(.20,1.,dl); e*=mix(.26,1.,smoothstep(-.01,.27+.05*eN(vec2(x*9.,r)),top-d.y)); e*=mix(.55,1.,smoothstep(.0,.10,d.y-bot)); e*=mix(.5,1.,smoothstep(1.02,.72,abs(x)));
           // the pink bead in the corner
@@ -67,7 +63,7 @@ const EYES = `
           // wet: the window, a second softer one, the tear line, and small glints that slide as you move
           vec3 rf=reflect(-vt,normalize(mix(p,normalize(p-gz*.35),smoothstep(RI+.05,RI-.08,R)))); vec2 h=rf.xy-vec2(-.34,.50); float win=smoothstep(.135+aa,.115-aa*.5,abs(h.x))*smoothstep(.185+aa,.160-aa*.5,abs(h.y+h.x*.12)); win*=1.-.75*smoothstep(.020+aa,.006,abs(h.x))-.0; win*=1.-.6*smoothstep(.018+aa,.005,abs(h.y-.03)); win*=smoothstep(.01,.10,top-d.y)*smoothstep(RI+.03,RI-.02,R);
           e+=vec3(1.15,1.12,1.02)*win*1.25; e+=vec3(.20,.21,.22)*smoothstep(.36,.0,length((rf.xy-vec2(.42,-.42))*vec2(1.,1.3))); e+=.10*pow(1.-clamp(dot(p,vt),0.,1.),2.5);
-          float tl=d.y-bot; e+=vec3(.75,.72,.68)*smoothstep(.020+aa,.0,abs(tl-.030))*(.25+.75*smoothstep(.35,.75,eN(vec2(x*7.+vt.x*3.,id.y))))*smoothstep(1.,.75,abs(x)); e+=.16*smoothstep(.66,.92,eN(d*vec2(15.,24.)+vt.xy*3.+id))*smoothstep(.62,.97,dl)*smoothstep(RI+.02,RI+.16,R)*dt; { vec2 g2=p.xy-vt.xy*.5-vec2(-.20,.27); e+=.22*smoothstep(.20,.0,length(g2*vec2(1.,1.9)))*smoothstep(RI,RI+.10,R)*smoothstep(.02,.12,top-d.y); }
+          float tl=d.y-bot; e+=vec3(.62,.60,.57)*smoothstep(.013+aa,.0,abs(tl-.022))*(.12+.88*smoothstep(.35,.75,eN(vec2(x*7.+vt.x*3.,id.y))))*smoothstep(1.,.75,abs(x)); e+=.030*smoothstep(.45,.95,eN(d*vec2(6.,17.)+vt.xy*3.+id))*smoothstep(.62,.97,dl)*smoothstep(RI+.02,RI+.16,R)*dt; { vec2 g2=p.xy-vt.xy*.5-vec2(-.20,.27); e+=.22*smoothstep(.20,.0,length(g2*vec2(1.,1.9)))*smoothstep(RI,RI+.10,R)*smoothstep(.02,.12,top-d.y); }
           c=mix(c,e,in1*op); }
         // ---- lashes, sparse and clumped
         if(px<.09){ float la=0.; for(int k=0;k<2;k++){ float q=float(k), hh=k==0?d.y-top:bot-d.y, ln=(k==0?.27:.12)*(.75+.25*x), hn=hh/ln; if(hn<-.05||hn>1.) continue; float lx=x*(1.-.20*hn)-(k==0?.16:.10)*hn*hn*x; float cell=lx*(k==0?15.:12.), ci=floor(cell), rr=eH(vec2(ci,q*7.)+id*13.), fx=fract(cell)-.5-(rr-.5)*.5-(rr-.5)*.7*hn; float th=(1.-hn)*.17+.015; float ok=step(hn,.55+.45*rr)*step(.14+.25*q,eH(vec2(ci,q+4.)+id*5.))*smoothstep(.93,.86,abs(lx))*step(abs(x),.99); la=max(la,smoothstep(th+px*(k==0?15.:12.)*.7,th*.4,abs(fx))*ok*(k==0?.92:.6)); } c=mix(c,vec3(.045,.030,.025),la*op*smoothstep(.09,.03,px)*(blink>.5?.8:1.)); }

@@ -1,5 +1,6 @@
 // The bathroom at the end of the soft hallway. 24: as it is. 25: as it was, or as it ought to be. The same room, to the inch, with nothing between the two but white.
 import { THREE, CS, H, rbox, limb } from './world.js';
+import { tub } from './pieces.js';
 const m = c => c * CS, PI = Math.PI, cyl = (a, b, h, s = 28) => new THREE.CylinderGeometry(a, b, h, s), lathe = (pts, s = 34) => new THREE.LatheGeometry(pts.map(a => new THREE.Vector2(a[0] + .0001, a[1])), s), SINKS = [1.8, 3.0, 4.2], DOOR = [3.0, 4.8];
 const wc = (b, c, seat) => { b.add('enamel', lathe([[.0, .0], [.13, 0], [.11, .10], [.10, .22], [.17, .34], [.205, .40], [.20, .415], [.155, .40], [.10, .30], [0, .27]]), [0, 0, .06], undefined, [.92, 1, 1.25], c); b.add('enamel', rbox(.42, .36, .17, .03, 3), [0, .62, -.27], undefined, 1, c); b.add('enamel', rbox(.44, .035, .19, .012, 2), [0, .815, -.27], undefined, 1, c); b.add('paint', new THREE.TorusGeometry(.165, .028, 10, 34), [0, .428, .07], [PI / 2, 0, 0], [.95, 1.25, .5], seat); b.add('metal', limb([.17, .70, -.18], [.10, .69, -.165], .010, .009, 8), undefined, undefined, 1, 0xb5b9b8); };
 export function washroom({ S, b, box, setPlan, Plan, P, Q, rnd }, n) {
@@ -14,7 +15,7 @@ export function washroom({ S, b, box, setPlan, Plan, P, Q, rnd }, n) {
   for (const [z, a] of [[1.60, nice ? .12 : .55], [2.70, nice ? .10 : 1.25]]) { b.push([1.47, 0, z], [0, a, 0]); b.add('paint', rbox(.03, 1.62, .98, .01), [0, 1.03, .52], undefined, 1, nice ? 0xeef4ee : 0x6b7a6b); b.add('metal', new THREE.SphereGeometry(.018, 12, 8), [.03, 1.02, .92], undefined, 1, brass); b.pop(); box(1.47, z + .5, .10, .95); }
   for (const z of [2.1, 3.2]) { b.push([.42, 0, z], [0, PI / 2, 0]); wc(b, enamel, nice ? 0xf7f1e4 : 0x3f382c); b.pop(); }
   // the bath, down the right
-  b.push([5.35, 0, 3.35]); P.bath(b); b.pop(); box(5.35, 3.35, .8, 1.7); b.push([4.80, 1.30, 3.35], [0, PI / 2, 0]); P.curtain(b, nice ? .55 : 1.5, 2.0, nice ? 0xfdfaf2 : 0x77785e); b.pop(); b.add('metal', limb([4.80, 2.32, 2.45], [4.80, 2.32, 4.25], .011, .011, 10), undefined, undefined, 1, brass);
+  b.add('blob', new THREE.PlaneGeometry(1.15, 2.1), [5.46, .012, 3.30], [-Math.PI / 2, 0, 0]); box(5.46, 3.30, .84, 1.75); b.push([4.82, 1.30, nice ? 4.24 : 4.16], [0, PI / 2, 0]); P.curtain(b, nice ? .34 : .50, 2.0, nice ? 0xfdfaf2 : 0x77785e); b.pop(); b.add('metal', limb([4.80, 2.32, 2.45], [4.80, 2.32, 4.25], .011, .011, 10), undefined, undefined, 1, brass);
   if (nice) { // somebody has looked after it
     for (const x of [.6, 5.4]) for (const s of [-1, 1]) { b.push([x + s * .43, 1.60, .215]); P.curtain(b, .26, 1.68, 0xfffdf6); b.pop(); }
     b.push([4.55, 0, .42]); P.plant(b); b.pop(); b.push([1.02, 0, 4.42]); P.plant(b); b.pop(); box(1.02, 4.42, .3, .3);
@@ -28,7 +29,7 @@ export function washroom({ S, b, box, setPlan, Plan, P, Q, rnd }, n) {
     for (let i = 0; i < 26; i++) { const x = 1.7 + rnd() * 3.6, z = .7 + rnd() * 3.6; b.add('paint', rbox(.03 + rnd() * .10, .008, .03 + rnd() * .09, .002), [x, .006, z], [0, rnd() * 3, 0], 1, [0xcfd4c4, 0x8f978a, 0xb9bda9][i % 3]); } // tiles that have let go
     for (const x of SINKS) { b.add('gore', new THREE.PlaneGeometry(.01, .01), [x, .01, .4]); b.add('paint', cyl(.13, .13, .004, 24), [x, .640, .36], undefined, [1.1, 1, .9], x === 3.0 ? 0x2a0d08 : 0x4a4636); }
   }
-  S.start = [DOOR[0], DOOR[1] - .62]; S.look = [3.0, 1.0, .4]; S.doorsFn = d => { S.out = d('h', 2, 4, -1, { col: nice ? 0xf4f0e4 : 0x8d8a72, turn: 1 }); };
+  S.start = [DOOR[0], DOOR[1] - .62]; S.look = [3.0, 1.0, .4]; S.doorsFn = d => { tub(S, nice ? 'tubnice' : 'tubold', 5.46, 3.30, 1); S.out = d('h', 2, 4, -1, { col: nice ? 0xf4f0e4 : 0x8d8a72, turn: 1 }); };
 }
 const dot = v => { const d = document.getElementById('dot'); if (d) d.style.opacity = v; }; let kept = null; // where you were standing when it went white
 export function foul(X) {

@@ -1,3 +1,27 @@
+## 2026-12-30 19:33 ET · Claude · It's Just a Dream: real eyes, old baths, and no more fading to black
+**What players will notice**
+- **Every place now leads into the next with a transition of its own.** The last eleven plain cuts to black are gone.
+- **The eyes in the wallpaper** are the author's own eyeball model. They still blink and follow you.
+- **Two new baths**, both the author's models. Which one is in the main bathroom depends on when you look.
+- **Nana's teeth** are the author's own model. **Nana's glasses** are rebuilt: tortoiseshell frames, hinges, clear lenses that catch the light.
+- **Ring Around the Rosie** now has two voices: the robot voice sings, and Nana joins in.
+
+**For whoever works on this next**
+- **Start with the new `games/its-just-a-dream/AGENTS.md`:** the author's rules, where everything is, how to test, release and undo.
+- **New tools in `tools/its-just-a-dream/`:** `play.py` plays the whole game by script, `transitions.py` runs every transition, `shrink.py` makes a big model small enough for the game.
+- Transitions: `veil` and `lamp` in `js/way.js`. They are called from `exit.js`, `back.js`, `slip.js`, `mire.js`, `mini.js`, `wing.js`, `dream.js` and `main.js`. All are in the developer menu, Transitions tab.
+- Eyes: `EYES` in `js/world.js` reads the picture in `assets/eyeball.js`. Lids, lashes and movement are still drawn in the shader.
+- Baths, teeth and glasses: `js/pieces.js` (new), with `assets/tubnice.js`, `tubold.js`, `teeth.js`. The baths went from 1.1 and 1.5 million triangles to 28,000 and 20,000, the teeth from about a million to 14,000. The bath curtains are pulled aside so the baths show.
+- Song: `rosie` in `assets/sounds4.js`. The dolls' dance follows `SONG` and `WORDS` in `js/white.js`, so change them together.
+- **Fixed:** small shiny things such as the teeth were lit by the sunset through walls.
+
+**Checks**
+- Files: `games/its-just-a-dream/`, `tools/its-just-a-dream/`, `CHANGELOG.md`.
+- Checked headless, from this release's own files: a scripted run from start to ending with no errors and no overlapping text, and all 29 transitions with no black frames.
+- Not tested: speed on a real graphics card, a real phone or controller, or by ear.
+- The Leash of Dust and the demo inside it are unchanged.
+- Rollback revision: `c5c5edea` (the game's folder was last changed in `3eb6c767`). Branch `claude/dream-eyes-baths`.
+
 ## 2026-12-30 19:30 ET · Claude · The Leash of Dust: changelog and notes for whoever comes next
 Tim: "will you make sure the latest version of this is uploaded to the site with a good change log for anyone who picks up after you?"
 - The game on the site is already the newest version, Chapters 1 to 5. Nothing in it changed.

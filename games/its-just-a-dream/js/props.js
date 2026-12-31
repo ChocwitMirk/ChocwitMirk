@@ -1,4 +1,5 @@
 // Furniture, residents, the nurse, and the parts of Nana.
+import * as Pc from './pieces.js';
 import { THREE, rbox, limb, Batch, dynUniforms, H } from './world.js';
 import { rnd, AT } from './textures.js';
 import * as PH from '../assets/photos.js';
@@ -41,8 +42,8 @@ export function head({ gape = 0, blank = 0, skin = 0xd9b49a, old = 1 } = {}) {
 export function perm(b, col = 0xd8d4cf, n = 95) {
   for (let i = 0; i < n; i++) { const a = i * 2.39996, y = 1 - i / n * 1.25, r = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > .42 && y < .62) continue; b.add('cloth', sph(.021 + (i * 7 % 5) * .0022, 8, 6), [x * .082, y * .113 + .012, z * .1 - .006], [0, 0, 0], 1, col); }
 }
-export function glasses(b, col = 0x7a3f33) { for (const s of [-1, 1]) { b.add('metal', tor(.026, .0032), [s * .031, 0, 0], [0, 0, 0], [1.12, .92, 1], col); b.add('metal', limb([s * .06, .006, 0], [s * .078, .004, -.1], .0028, .0028, 5), undefined, undefined, 1, col); } b.add('metal', limb([-.007, .006, .002], [.007, .006, .002], .003, .003, 5), undefined, undefined, 1, col); }
-export function teeth(b, open = .02) { for (const s of [1, -1]) for (let i = 0; i < 12; i++) { const a = -1.25 + i / 11 * 2.5, x = Math.sin(a) * .03, z = Math.cos(a) * .032; b.add('paint', rbox(.0068, .011, .006, .002, 1), [x, s * (open / 2 + .005), z], [0, a, 0], 1, 0xf1e8cf); b.add('skin', sph(.0062, 7, 5), [x * 1.01, s * (open / 2 + .013), z], [0, a, 0], [1, 1, .9], 0xc4545a); } }
+export const glasses = b => Pc.glasses(b);
+export function teeth(b, open = .02) { if (Pc.teeth(b)) return; for (const s of [1, -1]) for (let i = 0; i < 12; i++) { const a = -1.25 + i / 11 * 2.5, x = Math.sin(a) * .03, z = Math.cos(a) * .032; b.add('paint', rbox(.0068, .011, .006, .002, 1), [x, s * (open / 2 + .005), z], [0, a, 0], 1, 0xf1e8cf); b.add('skin', sph(.0062, 7, 5), [x * 1.01, s * (open / 2 + .013), z], [0, a, 0], [1, 1, .9], 0xc4545a); } }
 
 const bob = (b, x, z, w, d) => b.add('blob', quad(w, d), [x, .012, z], [-Math.PI / 2, 0, 0]);
 export { bob as shadowBlob };
@@ -80,7 +81,7 @@ export function resident(b, o = {}) {
   b.add('cloth', f2(g, blanket, (c, x, y, z) => { if ((Math.floor(x * 12 + 50) + Math.floor(z * 12 + 50)) % 2) c.multiplyScalar(.72); }), [0, .56, .1]);
 }
 // moving things carry their own light values
-export function dyn(mats, fill) { const b = new Batch(), u = dynUniforms(), g = new THREE.Group(); fill(b); for (const k in b.lists) { const m = new THREE.Mesh(b.merged(k), mats(k, u)); m.castShadow = k !== 'blob'; m.userData.k = k; g.add(m); } g.userData.u = u; return g; }
+export function dyn(mats, fill) { const b = new Batch(), u = Object.assign(dynUniforms(), { uLD: { value: new THREE.Vector3(.3, .9, .35) } }), g = new THREE.Group(); fill(b); for (const k in b.lists) { const q = mats(k, u), m = new THREE.Mesh(b.merged(k), q); if (q.envMap) { m.receiveShadow = true; const e = q.envMapIntensity; m.onBeforeRender = () => { const l = u.uDL.value; q.envMapIntensity = e * Math.min(1, (l.x + l.y + l.z + l.w) * 1.1 + .06); }; } m.castShadow = k !== 'blob' && k !== 'lens'; m.userData.k = k; g.add(m); } g.userData.u = u; return g; }
 export const residentBody = o => ladyBody(o);
 export function residentHead(mats, o = {}) {
   const real = headOf(o); if (real) { if (o.plate !== undefined) { const m = dyn(mats, b => { b.add('pic', plate(o.plate, .135), [0, .095, .150]); b.add('cloth', tor(.121, .0025, 5, 36), [0, .10, .005], [Math.PI / 2, 0, 0], [1, 1.16, 1], 0x9c4a3a); }); for (const c of m.children) for (const k of ['uDL', 'uDD']) m.userData.u[k].value = real.userData.u[k].value; real.add(m); } return real; }

@@ -1,9 +1,9 @@
 // The author's own models, packed small. Each one loads by itself in the background and is ready before it is needed.
 import { THREE, dreamMat, dynUniforms } from './world.js';
 import { legs } from './legs.js';
-export const NAMES = ['cleaner', 'daynurse', 'lady', 'guest', 'portrait', 'gown', 'chair', 'wanderer', 'dollnurse', 'doctor', 'crawler', 'blue', 'doll', 'granny', 'glutton', 'bloat', 'villa', 'broom', 'dustpan'];
+export const NAMES = ['cleaner', 'daynurse', 'lady', 'guest', 'portrait', 'gown', 'chair', 'wanderer', 'dollnurse', 'doctor', 'crawler', 'blue', 'doll', 'granny', 'glutton', 'bloat', 'villa', 'broom', 'dustpan', 'teeth', 'tubnice', 'tubold'];
 const cache = {}, done = {}; const bytes = s => { const a = atob(s), b = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) b[i] = a.charCodeAt(i); return b; };
-const picture = (s, srgb) => new Promise(ok => { const i = new Image(), t = new THREE.Texture(i); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; i.onload = () => { t.needsUpdate = true; ok(t); }; i.onerror = () => ok(null); i.src = 'data:image/jpeg;base64,' + s; });
+export const picture = (s, srgb) => new Promise(ok => { const i = new Image(), t = new THREE.Texture(i); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; i.onload = () => { t.needsUpdate = true; ok(t); }; i.onerror = () => ok(null); i.src = 'data:image/jpeg;base64,' + s; });
 export const load = k => cache[k] ||= import(`../assets/${k}.js`).then(async m => {
   const b = bytes(m.bin).buffer, n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n; const take = (T, c) => { const a = new T(b, o, c); o += (c * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };
   const q = take(Uint16Array, h.v * 3), uv = take(Uint16Array, h.v * 2), ix = take(Uint16Array, h.i), nn = take(Int8Array, h.v * 4), P = new Float32Array(h.v * 3), T = new Float32Array(h.v * 2), N = new Float32Array(h.v * 3); for (let i = 0; i < h.v; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = h.lo[j] + q[i * 3 + j] / 65535 * h.sz; N[i * 3 + j] = nn[i * 4 + j] / 127; } T[i * 2] = uv[i * 2] / 65535 * h.ts; T[i * 2 + 1] = uv[i * 2 + 1] / 65535 * h.ts; }

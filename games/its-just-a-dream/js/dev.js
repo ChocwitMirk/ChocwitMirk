@@ -75,10 +75,21 @@ export const WAYS = [
     ['Waking up, swallowed', 19, h => h.later(1, () => h.X.way.gulp(18))],
     ['Waking up, to the changing hallways', 18, h => { h.put(6.4, 4.2, 9, 4.2); h.later(1, () => h.X.way.whirl(20, { hold: .95 })); }],
     ['Inside the clock, to Hallway D', 20, h => h.later(1.5, () => h.X.way.clock())],
-    ['Hallway D, the curtain', 13, h => { h.put(27.4, 9.6, 29, 9.6); h.later(.8, () => h.X.way.curtain()); }]]],
+    ['Hallway D, the curtain', 13, h => { h.put(27.4, 9.6, 29, 9.6); h.later(.8, () => h.X.way.curtain()); }],
+    ['The first walk, into the wardrobe', 30, h => { h.S.skip(5); h.put(26.4, 46.5, 26.4, 52); h.later(1, () => h.X.way.veil('coats', { push: .8 })); }],
+    ['Hallway E, away from the nurse', 0, h => { h.put(26.6, 3.6, 30, 3.6); h.later(1, () => h.X.way.veil('rush', { nx: 10, warmth: 1, inn: .8, hold: 2.0, out: 1.3 })); }],
+    ['Out of the soft hallway, steam', 21, h => h.later(1.5, () => h.X.way.veil('steam', { nx: 24 }))],
+    ['The blanket comes undone', 16, h => h.later(1, () => h.X.way.veil('yarn', { nx: 3 }))],
+    ['One light left, to Hallway E', 3, h => h.later(1, () => h.X.way.lamp(31))],
+    ['Your heart stops, Hallway E', 31, h => h.later(1, () => h.X.way.veil('lids'))],
+    ['Out from under the dollhouse doors', 23, h => h.later(1, () => h.X.way.sheet({ sty: 1, up: 1, in: .45, hold: 1.0, next: 33 }))],
+    ['Hallway E again', 33, h => h.later(1, () => h.X.way.veil('rush', { nx: 14 }))],
+    ['The last crawl, to the long room', 14, h => h.later(1, () => h.X.way.veil('crawl', { nx: 4 }))]]],
   ['Being caught', [
     ['The night nurse drags you', 2, h => { h.torch(); h.put(26.4, 12, 26.4, 16); h.later(1, () => { h.S.nurse.visible = true; h.X.setMode('caught'); h.X.way.dragged(() => h.X.again()); }); }],
     ['The lady in the robe', 10, h => h.later(1, () => h.X.grabbed(h.X.P.x + 1, h.X.P.z, 1.1, 'robe'))],
+    ['The crawling lady', 13, h => h.later(1, () => h.X.grabbed(h.X.P.x + 1, h.X.P.z, .6, 'hair'))],
+    ['The twisted lady', 13, h => h.later(1, () => h.X.grabbed(h.X.P.x + 1, h.X.P.z, 1.4, 'wring'))],
     ['Under the soft floor', 21, h => h.later(1.5, () => h.X.grabbed(h.X.P.x, h.X.P.z - 1, 1.3, 'floor'))],
     ['Swept up in the dollhouse', 23, h => h.later(1.5, () => h.X.grabbed(h.X.P.x + 1, h.X.P.z, 1.2, 'broom'))]]]];
 const PAGES = {
