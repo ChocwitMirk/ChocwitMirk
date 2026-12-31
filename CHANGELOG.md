@@ -1,3 +1,10 @@
+## 2026-12-30 19:47 ET · Claude · The Leash of Dust: the site has the one real copy
+Tim: "can you make it so its not hosted here and its hosted on the site so we can make changes from anywhere"
+- `games/the-leash-of-dust/` on `main` is now the only copy of the game to work on. The page on claude.ai links here.
+- `AGENTS.md` in that folder says how to make a change. The game itself did not change.
+- Files: `games/the-leash-of-dust/AGENTS.md`, `games/the-leash-of-dust/CHANGELOG.md`, `CHANGELOG.md`.
+- Rollback revision: `89c71e23`. Branch `claude/leash-of-dust-home`.
+
 ## 2026-12-30 19:33 ET · Claude · It's Just a Dream: real eyes, old baths, and no more fading to black
 **What players will notice**
 - **Every place now leads into the next with a transition of its own.** The last eleven plain cuts to black are gone.

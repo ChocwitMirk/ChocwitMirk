@@ -19,12 +19,19 @@ Also follow the `AGENTS.md` at the root of this repository. What changed lately,
 9. Only important Willow lines are voiced
 10. The website is updated only when Tim says so
 
-## Two copies
+## This is the only copy
 
-The game also exists as a page on claude.ai, owned by Tim. It is the working copy, and it holds a few files that are left out here because they give away later chapters: recordings for chapters that are not built, some notes on characters, and its own work notes. Apart from those, the two are the same.
+Since 30 December 2026 this folder on `main` is the one real copy of the game. The page on claude.ai where it was built only links here now. Never build from an older copy, a chat attachment or another project's folder.
 
-- A change made here has to reach that page too, or the next website update will undo it. Tell Tim
-- When you copy from that page to here, leave those files out again and compare before you commit
+To make a change, from any computer or any Claude session that can reach this repository:
+
+1. Fetch `main` and branch from it
+2. Read `CHANGELOG.md` here and add your line to "Being worked on now"
+3. Change only the files your job needs, and test (see below)
+4. Fetch `main` again and merge it. `git diff --stat origin/main` should list only your files
+5. Open a pull request. Merging it into `main` puts it on the website within about ten minutes, so merge when Tim has said yes
+
+Tim keeps a few things privately because they give away later chapters: Willow's recordings for chapters that are not built, some notes on characters, and the scripts that converted the models. Ask him when you need them. When a chapter is built, its recordings come in with it.
 
 ## Code map
 
@@ -53,7 +60,7 @@ No build step. Plain JavaScript modules and three.js r160.
 - **Somebody walks through a table.** Every piece of furniture needs its solid box: `L.box(x, z, width, depth)`
 - **Something floats beside a hand.** Never pin an object to a wrist. Use `carry`, `tap` or `touch`, and `HOLD` for Willow
 - **Arms go through the chest.** Do not fold them. Use `rest()` or `fold2()`
-- **A new model looks lumpy.** Its file needs `tan` (tangents), as the others have. The models were converted from Tim's originals with scripts that are not in this repository
+- **A new model looks lumpy.** Its file needs `tan` (tangents), as the others have. The models were converted from Tim's originals with scripts that he keeps
 - **A chapter breaks after a small edit.** Many lines are very long. A `//` comment in the middle of one switches off the rest of it. Use `/* */`
 - **The story runs ahead of the words.** Wait with `await g.say.spoken()`
 
