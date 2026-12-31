@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.287</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.288</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36098,7 +36098,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.287';   // v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.288';   // v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -70578,7 +70578,7 @@ window.gcaFeel = gcaFeel;
 const gcaCannon = (() => {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, P0 = -.85, P1 = .25, SEAT = .15, MUZZLE = 1.5, DRIFT = 2.9;
   const S = { list: [], zone: null, low: 0, high: 75, idle: 0, sink: 0, blend: 0, view: 0, from: null, look: null, fresh: true }, WAIT = 10;
-  const top = (x, z) => { try { const g = world.surfaceAt(x, z, 400); return g && Number.isFinite(g.h) && g.h > -500 ? g.h : null; } catch (_) { return null; } };
+  const top = (x, z) => { try { const g = world.surfaceAt(x, z, gcaPlanet.on ? 900 : 400); return g && Number.isFinite(g.h) && g.h > -500 ? g.h : null; } catch (_) { return null; } };
   let geos = null, mat = null, marks = null;
   // ---- the shape: one mesh for what stands still, one for the barrel (a post is a box 1 m tall, stretched to the ground)
   function join(parts) {
@@ -70777,7 +70777,7 @@ const gcaBR = (() => {
   const squads = () => !!(isBr() && S.cfg.sq > 1), sided = () => teams() || squads(), side = e => squads() ? 's' + e.team : e.pid, teamNo = v => Math.max(0, Math.min(31, fin(v) | 0));
   const lead = e => e.charm && e.charm.left > 0 && S.ents.get(e.charm.by) || e;   // v1.0.265: a bot somebody convinced is on their side for a while
   const foe = (a, b) => { a = lead(a); b = lead(b); return a !== b && !(sided() && a.team === b.team); };
-  const ground = (x, z, y) => { try { const g = world.surfaceAt(x, z, (y == null ? 400 : y) + 2); return g && Number.isFinite(g.h) ? g.h : (world.terrainHeight(x, z) || 0); } catch (_) { return 0; } };
+  const ground = (x, z, y) => { try { const g = world.surfaceAt(x, z, (y == null ? gcaPlanet.on ? 900 : 400 : y) + 2); return g && Number.isFinite(g.h) ? g.h : (world.terrainHeight(x, z) || 0); } catch (_) { return 0; } };
   const safe = (x, z, y) => { try { const h = cityPedestrians.safe(x, z, y); return h == null || !Number.isFinite(h) ? null : h; } catch (_) { return null; } };
   const send = o => { if (online()) net.sendEvent({ k: 'gm', ...o }); };
   const sendTo = (id, o) => { if (!online()) return; const m = { t: 'gev', id: net.myId, k: 'gm', ...o }; if (net.isHost) net._to(id, m); else net._send(net.conns.get('host'), { ...m, to: id }); };
@@ -70827,13 +70827,89 @@ const gcaBR = (() => {
   }
   // v1.0.125 (owner: "the storm area on the battle royale should just be called the darkness and it should just be a giant black wall that
   // slowly caves in on the map"): solid black, seen from inside the circle. Its far side can be past the camera's far plane, so its depth is held there.
+  // v1.0.288 (CM: "the battler royale blackness needs to look like dark clouds and not just a black ring because you can see behind the ring and it
+  // looks weird"): a storm. One surface goes up from the ground at the ring, rolls over at the top and runs outwards as a sea of cloud over
+  // everything outside, so there is no behind to look at, from the ground or from the air. Only its clear-air side is drawn: a camera that is itself
+  // in the storm sees out of it (then the screen goes dark: blackout). A second, thin layer of wisps hangs in front, not on touch screens.
+  // The planet's round shape is worked out here (GCA_FLAT), because the cloud goes all the way to the far side.
   function makeDark() {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, fog: false, toneMapped: false });
-    const uN = { value: 0 };   // v1.0.284: at night (0-1) a dim violet haze stands along its foot, because black on black can't be seen coming
-    mat.onBeforeCompile = sh => { sh.uniforms.uN = uN; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvUp = position.y + 60.;\n\tgl_Position.z = min( gl_Position.z, gl_Position.w * .9999995 );');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;\nuniform float uN;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n\tgl_FragColor.rgb += vec3( .014, .003, .034 ) * uN * exp( - max( vUp, 0. ) / 11. );'); };
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(1,1,180,128,1,true), mat);
-    m.name = 'GCA the darkness'; m.userData.n = uN; m.frustumCulled = false; scene.add(m); return m;
+    // the cloud picture, made once: heaps of round puffs of four sizes, its edges join up. Red and green: which way it slopes, blue: how high, alpha: smooth noise
+    const N = 256, H = new Float32Array(N * N), D = new Uint8Array(N * N * 4), rnd = (x, y, k) => { let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(k + 1, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+    [[3, .52], [7, .3], [15, .13], [31, .05]].forEach(([c, amp], o) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * c, v = y / N * c, a = Math.floor(u), b = Math.floor(v); let m = 9;
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const p = (a + i + c) % c, q = (b + j + c) % c, dx = a + i + rnd(p, q, o) - u, dy = b + j + rnd(p, q, o + 9) - v; m = Math.min(m, dx * dx + dy * dy); } H[y * N + x] += amp * (1 - Math.min(1, m)) ** 1.5; } });
+    const sm = (x, y, c) => { const u = x / N * c, v = y / N * c, a = Math.floor(u), b = Math.floor(v), e = t => t * t * (3 - 2 * t), f = e(u - a), g = e(v - b), h = (i, j) => rnd((a + i) % c, (b + j) % c, 30 + c); return (h(0, 0) * (1 - f) + h(1, 0) * f) * (1 - g) + (h(0, 1) * (1 - f) + h(1, 1) * f) * g; };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N], dy = H[(y + 1) % N * N + x] - H[(y + N - 1) % N * N + x]; D[i * 4] = THREE.MathUtils.clamp(128 + dx * 900, 0, 255); D[i * 4 + 1] = THREE.MathUtils.clamp(128 + dy * 900, 0, 255); D[i * 4 + 2] = THREE.MathUtils.clamp(H[i] * 255, 0, 255); D[i * 4 + 3] = 255 * (sm(x, y, 4) * .6 + sm(x, y, 9) * .4); }
+    const tex = new THREE.DataTexture(D, N, N); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+    const SEG = TOUCH ? 128 : 288, ROW = TOUCH ? 40 : 64, pos = new Float32Array((SEG + 1) * (ROW + 1) * 3), idx = [];
+    for (let j = 0, k = 0; j <= ROW; j++) for (let i = 0; i <= SEG; i++) { const a = i % SEG / SEG * TAU; pos[k++] = Math.cos(a); pos[k++] = j / ROW; pos[k++] = Math.sin(a); if (i < SEG && j < ROW) { const p = j * (SEG + 1) + i, q = p + SEG + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
+    const U = { uTex: { value: tex }, uC: { value: new THREE.Vector4() }, uO: { value: new THREE.Vector2() }, uH: { value: new THREE.Vector2() }, uT: { value: 0 }, uN: { value: 0 }, uP: { value: new THREE.Vector2() }, uF: { value: new THREE.Vector4() } };
+    const vs = `/*GCA_FLAT*/
+      uniform vec4 uC; uniform vec2 uO, uH, uP; varying vec3 vP; varying vec3 vN; varying float vUp, vD; uniform sampler2D uTex; uniform float uT;
+      void main() {
+        float t = position.y, off, y, top = uH.y, foot = uH.x, w = 0.;
+        if (t < .4) { float k = t / .4; y = mix(foot, top - 34., k); off = k * k * 5.; w = k; }
+        else if (t < .65) { float a = (t - .4) / .25 * 1.5708; y = top - 34. + 34. * sin(a); off = 5. + 46. * (1. - cos(a)); w = 1.; }
+        else { float k = (t - .65) / .35; y = top; off = 51. + 1550. * k * k * k + 60. * k; w = 1.; }
+        #ifdef WISP
+          off -= 3.5; y += 5. * w;
+        #endif
+        vec2 rel = position.xz * (uC.z + off);
+        vec3 q = vec3(rel.x + uO.x, y, rel.y + uO.y);
+        // heaps: the same picture, on the wall round the ring (x + z runs along it well enough) and on the top from above
+        vec2 ab = vec2(q.x * .8 + q.z * .6, q.z * .8 - q.x * .6);
+        float roof = smoothstep(.45, .7, t), b = mix(textureLod(uTex, vec2(ab.x, y + ab.y * .5) / 210. + uT * vec2(.0008, -.0005), 2.).b, textureLod(uTex, q.xz / 210. + uT * .0008, 2.).b, roof), c = textureLod(uTex, ab / 83. + .3 - uT * .001, 2.).b;
+        y += w * (1. - .4 * roof) * ((b - .5) * 44. + (c - .5) * 20.); rel += position.xz * (1. - roof) * ((1. - b) * 12. + (1. - c) * 5.);
+        vN = normalize(mix(vec3(-position.x, .25, -position.z), vec3(0., 1., 0.), roof));
+        vP = vec3(rel.x + uO.x, y, rel.y + uO.y); vUp = y - uC.w;
+        vec3 e = vec3(rel.x + uC.x, y, rel.y + uC.y) - cameraPosition; vD = length(e);
+        if (uP.x > .5) {   // onto the ball, as gcaBend does it; past the far side it stays at the far side
+          float R = uP.x, r = length(e.xz), h = y - uP.y; if (r > R * 3.1415) { e.xz *= R * 3.1415 / r; r = R * 3.1415; } float a = r / R, s = sin(a * .5);
+          e.y -= (R + h) * 2. * s * s; if (r > 1e-3) e.xz *= (R + h) * sin(a) / r;
+        }
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * e, 1.); gl_Position.z = min(gl_Position.z, gl_Position.w * .9999995);   // it can be past the camera's far plane
+      }`;
+    const fs = `
+      uniform sampler2D uTex; uniform float uN, uT; uniform vec4 uF; varying vec3 vP, vN; varying float vUp, vD;
+      // the cloud picture from three sides, mixed by which way the surface faces: xy how it slopes along its own two directions (y: up), z how high
+      vec4 heap(vec3 p, vec3 w, vec2 m) { return texture2D(uTex, p.zy + m) * w.x + texture2D(uTex, p.xz + m) * w.y + texture2D(uTex, p.xy + m) * w.z; }
+      void main() {
+        vec3 w = pow(abs(normalize(vN)), vec3(3.)); w /= w.x + w.y + w.z;
+        vec4 a = heap(vP / 230., w, uT * vec2(.0011, -.0014)), b = heap(vP / 88. + .37, w, uT * vec2(-.002, -.003)), g = heap(vP / 640., w, uT * vec2(.0004, 0.));
+        #ifndef LITE
+          vec4 c = heap(vP / 27. + .71, w, uT * vec2(.004, -.006)); float near = smoothstep(150., 25., vD);
+        #else
+          vec4 c = vec4(.5); float near = 0.;
+        #endif
+        vec2 s = (a.xy - .5) * 1.5 + (b.xy - .5) * .62 + (c.xy - .5) * .2 * near; float h = a.z * .55 + b.z * .3 + mix(.075, c.z * .15, near);
+        float lit = smoothstep(-.12, 1.05, .4 - s.y * 1.25 + s.x * .4);   // light from above, a little from one side: puffs are pale on top and dark beneath
+        float deep = smoothstep(.12, .75, h);   // the creases between the heaps are nearly black
+        vec3 col = mix(vec3(.006, .007, .011), vec3(.18, .194, .235), lit * (.25 + .75 * deep)) * (.12 + 1.35 * smoothstep(.2, .85, g.a)) * mix(.5, 1., deep);
+        col *= mix(.55, 1.15, smoothstep(0., 130., vUp));   // darker towards the ground
+        #ifdef WISP
+          col = mix(vec3(.02, .022, .03), vec3(.075, .08, .1), b.a * a.a * 1.6);
+          float al = smoothstep(.45, .8, a.a * .5 + b.a * .5) * .7 * smoothstep(1.5, 9., vD) * smoothstep(95., 45., vUp);
+        #else
+          float al = 1.;
+        #endif
+        col *= mix(1., .3, uN);
+        col += vec3(.014, .003, .034) * uN * exp(-max(vUp, 0.) / 11.);   // v1.0.284: at night a dim violet haze stands along its foot
+        vec3 l = vP - uF.xyz; col += vec3(.2, .19, .34) * uF.w * exp(-dot(l, l) / 2600.) * (.2 + h);
+        gl_FragColor = vec4(col, al);
+        #include <colorspace_fragment>
+      }`;
+    const layer = wisp => { const defines = {}; if (wisp) defines.WISP = 1; if (TOUCH) defines.LITE = 1;
+      const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: vs, fragmentShader: fs, defines, side: THREE.FrontSide, transparent: wisp, depthWrite: !wisp, fog: false, toneMapped: false })); m.frustumCulled = false; m.renderOrder = wisp ? 3 : 0;
+      m.onBeforeRender = (_, __, cam) => { const Z = S.zone, e = cam.matrixWorld.elements, r = gcaBend.now; if (Z) U.uC.value.set(r ? gcaBend.near(Z.x, e[12]) : Z.x, r ? gcaBend.near(Z.z, e[14]) : Z.z, Z.r, U.uC.value.w); U.uP.value.set(r ? gcaBend.R : 0, gcaBend.Y); m.material.uniformsNeedUpdate = true; }; return m; };
+    const m = layer(false); m.name = 'GCA the darkness'; if (!TOUCH) m.add(layer(true)); m.userData.n = U.uN; m.userData.U = U; scene.add(m); return m;
+  }
+  /** every frame: where the storm stands, how high it goes (over the highest thing inside the first circle), and a flicker of lightning now and then */
+  function darkTick(Z, dt) {
+    const m = S.darkWall || (S.darkWall = makeDark()), D = m.userData, U = D.U, base = gcaPlanet.on ? gcaPlanet.M.Y : world.waterLevel || 0;
+    if (D.zone !== Z || D.base !== base) { D.zone = Z; D.base = base; D.next = 5; D.flash = 0; let hi = base + 30; for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) if (i * i + j * j < 66) hi = Math.max(hi, ground(Z.x + i / 8 * Z.r, Z.z + j / 8 * Z.r, gcaPlanet.on ? base + 250 : 400)); U.uH.value.set(base - 30, Math.max(base + 125, hi + 75)); }
+    U.uT.value = (U.uT.value + dt) % 5000; U.uO.value.set(Z.x, Z.z); U.uC.value.w = base; m.visible = true;
+    D.next -= dt; if (D.next < 0) { D.next = 6 + Math.random() * 9; D.flash = 1; const a = Math.random() * TAU; U.uF.value.set(Z.x + Math.cos(a) * (Z.r + 10), base + 45 + Math.random() * 60, Z.z + Math.sin(a) * (Z.r + 10), 0); }
+    D.flash = Math.max(0, D.flash - dt / .9); U.uF.value.w = Math.sin(D.flash * Math.PI) ** 2;   // one soft swell of light, not a strobe
   }
   // lootSign(text, colour, icon): a picture and a word that always face you; icon(ctx, x, y, size) draws the picture. Used for REVIVE over a
   // teammate who is down. Pickups had one from v1.0.157 to v1.0.168.
@@ -71806,7 +71882,7 @@ const gcaBR = (() => {
       if (Z.phase === 0 && Z.nr === Z.r) next();
     } else if (br && Z.to) { const k = 1 - Math.exp(-4 * dt); Z.x += (Z.to[0] - Z.x) * k; Z.z += (Z.to[1] - Z.z) * k; Z.r += (Z.to[2] - Z.r) * k; }   // online: the host tells you twice a second, and the wall glides between
     if (isZed()) { S.out = 0; if (ctrl.pos.y < gcaArena.S.low - 2 && !me().dead) { const p = zspot(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } return; }   // v1.0.180
-    if (br) { if (!S.darkWall) S.darkWall = makeDark(); S.darkWall.visible = true; S.darkWall.position.set(Z.x, (world.waterLevel || 0) + 60, Z.z); S.darkWall.scale.set(Z.r, 1, Z.r); }
+    if (br) darkTick(Z, dt);
     else { if (!S.wall) S.wall = makeWall(); S.wall.visible = true; S.wall.material.opacity = .13; S.wall.material.color.setHex(0x4dabf7); S.wall.position.set(Z.x, ground(Z.x, Z.z, 60) + 70, Z.z); S.wall.scale.set(Z.r, 1, Z.r); }
     if (gcaPlanet.on && !br) S.wall.visible = false;   // v1.0.287: a planet has no edge
     const M = me(), out = (br || !gcaPlanet.on) && Math.hypot(gcaBend.d(ctrl.pos.x - Z.x), gcaBend.d(ctrl.pos.z - Z.z)) > Z.r;

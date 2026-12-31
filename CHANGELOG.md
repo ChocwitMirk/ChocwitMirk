@@ -1,3 +1,13 @@
+## 2026-12-31 18:41 ET · Claude · GCA V1 v1.0.288: Battle Royale's darkness is a storm
+CM: "the battler royale blackness needs to look like dark clouds and not just a black ring because you can see behind the ring and it looks weird"
+- **Dark storm clouds instead of a black ring,** on every Battle Royale map. They stand up from the ground at the edge, roll over at the top and cover everything outside as a sea of cloud, so there is nothing to see behind them from the ground, the cannons or the air. They drift slowly, with a soft glow of lightning now and then. The rules are the same: where the edge is, how fast it comes and what it does to you. Inside it the screen still goes dark.
+- **Fixed on Planet:** the edge could not be seen at all there (it was drawn at sea level, 600 m below), only on the radar.
+- **Fixed on Planet:** the starting cannons aimed at the sea far below, so the view pointed at the ground.
+- For the next developer: `makeDark` and `darkTick`. One surface, shaped in its own vertex shader, which also bends it round the planet (`GCA_FLAT`). Its height is set over the highest thing inside the first circle.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless on a real graphics card: Battle Royale on Planet, the island, Ancient Town, House and Nuketown, day and night, desktop and phone size, about 60 frames a second, no page errors. Going into the storm and out again, the storm closing in by itself, and Slayer and free roam without it. Not tested: online, a real phone, a match played to its end.
+- Rollback revision: `7d9da4df5d268a8025869765907308e5fb79d534`. Branch `claude/gca-v1.0.288-storm`.
+
 ## 2026-12-31 15:40 ET · Claude · GCA V1 v1.0.287: a planet you can drive right round
 CM: "I want a map that's for the games outside of free roam that is a planet but the planet is about the same size as the city map so it's you can like drive around the whole planet pretty quickly. And gravity is just affected like normal so gravity always goes towards the middle of the planet"
 - **New match map, Planet.** 1,520 m round, so its ground has about the same area as the built-up city. A sports car gets round in about 35 to 45 seconds. Planet Town is on top, a second town is on the far side, two villages and farms are in between, and four roads go all the way round. Cars, the helicopter and jump ramps are there. It has no edge: outside Battle Royale nothing stops you leaving town.
