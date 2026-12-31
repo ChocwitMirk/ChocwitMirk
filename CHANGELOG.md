@@ -1,3 +1,12 @@
+## 2026-12-30 22:48 ET · Claude · GCA V1 v1.0.285: solid buildings when you drop in
+- **Falling and parachuting in, buildings stop you.** You used to float straight through walls, in matches and with the skyfall cheat. Now you slide along a wall, or land on the roof if you come in high enough. It works downtown, across the rest of the island and on the match maps.
+- **Flying in under an awning or porch** no longer pops you up on top of it.
+- **The jail's outside walls are solid on foot too.** Its two ends could be walked into.
+- The bank's gable and the big signs on the bowling alley and the Hip Hugger are solid.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: 1,227 falls and glides at all ten downtown buildings from every side (959 went through something visible before; now 12, all brushing a flat wall sign), 586 at buildings across the island, 450 on three match maps, whole falls with the cheat and the first-game skydive, and walking into every downtown building. Not tested: online, a phone, a controller, by hand.
+- Rollback revision: `4ee8be6`. Branch `claude/gca-v1.0.285-solid-drop`.
+
 ## 2026-12-30 21:27 ET · Claude · Rave Wave - Hydro Havoc: hover bikes, two tracks, darker neon look
 Asked for by Levi ("yes put this one on the site"). Still behind the orange book, code `rave`.
 
