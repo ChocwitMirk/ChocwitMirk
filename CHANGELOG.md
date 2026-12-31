@@ -1,3 +1,12 @@
+## 2026-12-30 22:47 ET · Claude · GCA V1 v1.0.286: friends no longer lie on the ground online
+Owner: "my freind and I were seeing each other but we were laying face down on the ground"
+
+- **Cause:** when somebody was knocked out in an online match, their fall was sent to everybody else, but getting back into the match was not. From the first knockout on, they lay on the ground on everyone else's screen, sliding about.
+- **Fixed two ways:** a move that is stopped is now sent too, and a player who is alive again is never left in the pose they fell in.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless with two copies of the game in one Slayer match, joined through a stand-in for the internet connection: v1.0.284 leaves both players lying down on each other's screens after a knockout, this version has both standing. Not tested: two real computers online, a phone, by hand.
+- Rollback revision: `e73d5178`. Branch `claude/gca-v1.0.286-friends-lying-down`.
+
 ## 2026-12-30 22:48 ET · Claude · GCA V1 v1.0.285: solid buildings when you drop in
 - **Falling and parachuting in, buildings stop you.** You used to float straight through walls, in matches and with the skyfall cheat. Now you slide along a wall, or land on the roof if you come in high enough. It works downtown, across the rest of the island and on the match maps.
 - **Flying in under an awning or porch** no longer pops you up on top of it.
