@@ -35,6 +35,11 @@ Add a line before you start and take it out when you are done, so nobody does th
 
 ---
 
+## 30 December 2026: this folder is now the one real copy
+
+- Tim asked for the game to live on the site, so that changes can be made from anywhere. The page on claude.ai only links here now
+- `AGENTS.md` says how to make a change. No change to the game
+
 ## 30 December 2026: notes for whoever comes next
 
 - Added this changelog and `AGENTS.md`. No change to the game
