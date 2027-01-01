@@ -1,3 +1,14 @@
+## 2027-01-01 18:30 ET · Claude · GCA V1 v1.0.293: new lobby and new mode pictures
+CM: "also clean up the lobby / login screen area and the game selection pictures. Theyre all out of date"
+- **Lobby:** you (and your party) stand on the crosswalk at Monument Circle in the real Glitch City. The toy-block skyline, palms and yellow podium are gone. Locker uses the same street. The street also shows while the game is still loading, instead of plain blue, and behind the loading cover.
+- **12 mode pictures retaken** with today's characters, guns, cars and city: Free Roam, Battle Royale, Racing, Giant Bosses, Team Deathmatch, Slayer, Oddball, Capture the Flag, Gun Game, Gunfight, Sticks and Stones, Fiesta. God Mode, Mowed Down, Zombies and Griffball were already current and are unchanged.
+- **7 map pictures retaken** that still showed the old city: Monument Circle, Police District, Parking and bowling, Foster Park, Airport, North lawns, The whole island.
+- **Choose a game mode:** two rows of bigger cards on a computer instead of 11 thin strips, and a row you swipe on a sideways phone. No names are cut off.
+- How: `gcaHome.build()` shows `assets/home/lobby.webp` on a sheet that matches the lens it was taken with, plus a floor that only catches shadows. The five old city races (Downtown Dash and so on) keep their old pictures: they only show in the old city.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/lobby.webp` (new), 12 in `games/gca-v1/assets/modes/`, 7 in `games/gca-v1/assets/maps/`, `CHANGELOG.md`.
+- Checked headless on the real GPU: lobby, mode screen and locker at computer, upright phone and sideways phone size, loadouts, a 21:9 screen, two players in a party, all 15 match modes start from Play, leaving a match back to the lobby, no cut-off names, no missing pictures, no page errors. Not tested: a real phone or controller, a party of more than two.
+- Rollback revision: `fb95a06`. Branch `claude/gca-lobby-refresh`.
+
 ## 2027-01-01 13:00 ET · Claude · GCA V1 v1.0.292: God Mode, you are a giant in a tiny town
 CM: "there needs to be a game mode called "god mode" where is a little city with peple all wakling around but the city is like doll house sized, you can destory the buildings and people etc by shooting the map or catching things on fire etc but instead of you just being invincible youre actually huge and the map is basically your dollhouse"
 - **New mode, God Mode**, on its own map, Tiny Town: 353 buildings about a twelfth of the normal size, 720 people walking the sidewalks (240 on phones), cars in the streets, helicopters, planes and boats. You are about as tall as the office towers and nothing can hurt you.
