@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.290</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.291</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36099,7 +36099,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.290';   // v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.291';   // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -69041,7 +69041,7 @@ const gcaPlanet = (() => {
       const big = far(cx, cz, TOWNS[1]), mid = Math.min(far(cx, cz, TOWNS[2]), far(cx, cz, TOWNS[3]), far(cx, cz, TOWNS[0]) - 60), n = .5 + .5 * (w(cx, cz, 2, 1, .7) * .6 + w(cx, cz, -1, 3, 2.2) * .4), r = R();
       const kind = r < .07 ? 'park' : r < .115 ? 'lot' : big < 205 ? R() < (big < 120 ? .5 : .2) ? 'sky' : pick(['four', 'four', 'long', 'mix']) : mid < 130 ? pick(['mix', 'four', 'long', 'yard']) : n > .47 ? pick(['homes', 'homes', 'homes', 'rows']) : pick(['mix', 'long', 'yard', 'four']);
       const T = big < 205 ? [9, 10, 27, 15, 24, 24, 46, 1] : tall2, off = 14.4, turn = () => pick([0, P2, Math.PI, -P2]); if (kind === 'park') parks.add(q); if (kind === 'homes' || kind === 'rows') lawns.add(q);
-      if (kind === 'sky') { house(46, cx - 8, cz - 8, turn(), 1.7 + R() * .5); for (const [a, b] of [[1, 1], [1, -1], [-1, 1]]) house(pick(small2), cx + a * 18, cz + b * 18, turn()); }
+      if (kind === 'sky') { house(46, cx - 8, cz - 8, turn(), R() < .5 ? 1.8 : 2.1); for (const [a, b] of [[1, 1], [1, -1], [-1, 1]]) house(pick(small2), cx + a * 18, cz + b * 18, turn()); }
       else if (kind === 'four') for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tower(pick(a * b > 0 || big < 205 ? T : small2), cx + a * off, cz + b * off, turn(), big < 205 ? .6 : 0);
       else if (kind === 'long') { const t = R() < .5; for (const a of [-1, 1]) house(pick(long2), t ? cx : cx + a * 13.5, t ? cz + a * 13.5 : cz, (t ? P2 : 0) + (a > 0 ? 0 : Math.PI)); }
       else if (kind === 'mix') { const m = R() < .5 ? 1 : -1; house(pick(long2), cx - 13.5 * m, cz, m > 0 ? 0 : Math.PI); for (const b of [-1, 1]) tower(pick(b * m > 0 ? T : small2), cx + off * m, cz + b * off, turn(), big < 205 ? .6 : 0); }
@@ -69108,27 +69108,33 @@ const gcaPlanet = (() => {
     for (const [x, z, a, b, c] of L.things.boxes) loose(new THREE.BoxGeometry(a, b, c), mat.block, x, z, high(x, z) + b / 2 - .03);
     for (const [x, z, along, y, dir] of L.things.ramps) { const s = new THREE.Shape(); s.moveTo(-5.5, 0); s.lineTo(5.5, 0); s.lineTo(5.5, 2.5); s.closePath(); const G = new THREE.ExtrudeGeometry(s, { depth: 6, bevelEnabled: false }); G.translate(0, 0, -3); loose(G, mat.ramp, x, z, y, (along ? 0 : Math.PI / 2) + (dir > 0 ? 0 : Math.PI)); }
     // the buildings and trees: the city's own models, in 64 groups of 190 m
+    // v1.0.291: most buildings can be walked into: their own models, with rooms (gcaRooms). What stands on a roof stays shut
+    const isOpen = o => o.lib === PACK && o.position[1] < 20 && !!gcaRooms.plan(o.part, o.scale[0]), K = await gcaRooms.kinds(PACK, [...new Map(L.put.filter(isOpen).map(o => [o.part + '@' + o.scale[0], [o.part, o.scale[0]]])).values()]), homes = [];
     const groups = new Map(); for (const o of L.put) { const a = Math.floor((o.position[0] + H) / 190), b = Math.floor((o.position[2] + H) / 190), k = a + ',' + b; if (!groups.has(k)) groups.set(k, { a, b, L: [] }); groups.get(k).L.push(o); }
     const box = (x, z, y, r, t) => { const G = new THREE.BoxGeometry(r * 2, t, r * 2); G.translate(X + x, Y + y + t / 2, Z + z); const p = G.attributes.position, I = G.index; for (let i = 0; i < I.count; i++) { const a = I.getX(i); tri.push(p.getX(a), p.getY(a), p.getZ(a)); } };
-    await Promise.all([...groups.values()].map(async q => { const ox = (q.a + .5) * 190 - H, oz = (q.b + .5) * 190 - H, e = new THREE.Group(); e.position.set(X + ox, Y, Z + oz); g.add(e); const list = q.L.map(o => ({ ...o, position: [o.position[0] - ox, o.position[1], o.position[2] - oz] }));
+    await Promise.all([...groups.values()].map(async q => { const ox = (q.a + .5) * 190 - H, oz = (q.b + .5) * 190 - H, e = new THREE.Group(); e.position.set(X + ox, Y, Z + oz); g.add(e); const rooms = new Map(); for (const o of q.L) if (isOpen(o)) { const k = gcaRooms.key(o.part, o.scale[0]); if (!rooms.has(k)) rooms.set(k, []); rooms.get(k).push(o); }
+      for (const [k, M] of rooms) { const kind = K.get(k), im = new THREE.InstancedMesh(kind.geo, kind.mat, M.length), m = new THREE.Matrix4(); M.forEach((o, i) => { im.setMatrixAt(i, m.makeRotationY(o.rotation[1]).setPosition(o.position[0] - ox, o.position[1], o.position[2] - oz)); homes.push({ kind, x: X + o.position[0], y: Y + o.position[1], z: Z + o.position[2], yaw: o.rotation[1] }); }); im.name = PACK + '#' + M[0].part; im.userData.walked = true; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); e.add(im); }
+      const list = q.L.filter(o => !isOpen(o)).map(o => ({ ...o, position: [o.position[0] - ox, o.position[1], o.position[2] - oz] }));
       const r = await attachLibraryObjects({ rook: { meta: { plain: true, libraryObjects: list, libraryAssets: [] } }, boxes: [], addBox() {} }, e); if (Object.keys(r.missing || {}).length) throw new Error('planet: ' + Object.keys(r.missing).join()); q.e = e; pieces.push([e, ox, oz]); }));
     g.updateMatrixWorld(true); const m4 = new THREE.Matrix4();
-    for (const q of groups.values()) { q.e.traverse(o => { if (!o.isMesh) return; o.userData.gcaCity = true; if (o.name.startsWith(GREEN) && !/#[56]$/.test(o.name)) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); grab(o, m4.premultiply(o.matrixWorld)); } else grab(o, o.matrixWorld); }); for (const o of q.L) if (o.lib === GREEN && o.part !== 5 && o.part !== 6) box(o.position[0], o.position[2], o.position[1] - .2, o.part === 9 ? .16 : .28 * o.scale[0], o.part === 9 ? 7 : 3.4 * o.scale[0]); }
+    for (const q of groups.values()) { q.e.traverse(o => { if (!o.isMesh) return; o.userData.gcaCity = true; if (o.userData.walked) return; if (o.name.startsWith(GREEN) && !/#[56]$/.test(o.name)) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); grab(o, m4.premultiply(o.matrixWorld)); } else grab(o, o.matrixWorld); }); for (const o of q.L) if (o.lib === GREEN && o.part !== 5 && o.part !== 6) box(o.position[0], o.position[2], o.position[1] - .2, o.part === 9 ? .16 : .28 * o.scale[0], o.part === 9 ? 7 : 3.4 * o.scale[0]); }
     // the other side's 40 m rim, so that a wall on the join is there from both sides
-    const RIM = 40, more = []; for (let i = 0; i < tri.length; i += 9) { const x0 = Math.min(tri[i], tri[i + 3], tri[i + 6]) - X, x1 = Math.max(tri[i], tri[i + 3], tri[i + 6]) - X, z0 = Math.min(tri[i + 2], tri[i + 5], tri[i + 8]) - Z, z1 = Math.max(tri[i + 2], tri[i + 5], tri[i + 8]) - Z, sx = [0], sz = [0]; if (x0 < RIM - H) sx.push(N); if (x1 > H - RIM) sx.push(-N); if (z0 < RIM - H) sz.push(N); if (z1 > H - RIM) sz.push(-N); if (sx.length + sz.length > 2) for (const a of sx) for (const b of sz) if (a || b) for (let k = 0; k < 9; k += 3) more.push(tri[i + k] + a, tri[i + k + 1], tri[i + k + 2] + b); }
-    const T = new Float32Array(tri.length + more.length); T.set(tri); T.set(more, tri.length); const solid = new GcaPlanetSolid(T, X, Z, N);
+    homes.sort((a, b) => a.z - b.z || a.x - b.x); const inn = gcaRooms.stand(g, at, homes), walk = gcaRooms.walls(homes, inn.doors.length + 1);
+    const RIM = 40, more = [], mark = []; for (const [A, D] of [[tri, null], [walk.T, walk.D]]) for (let i = 0; i < A.length; i += 9) { const x0 = Math.min(A[i], A[i + 3], A[i + 6]) - X, x1 = Math.max(A[i], A[i + 3], A[i + 6]) - X, z0 = Math.min(A[i + 2], A[i + 5], A[i + 8]) - Z, z1 = Math.max(A[i + 2], A[i + 5], A[i + 8]) - Z; if (x0 >= RIM - H && x1 <= H - RIM && z0 >= RIM - H && z1 <= H - RIM) continue; const sx = [0], sz = [0]; if (x0 < RIM - H) sx.push(N); if (x1 > H - RIM) sx.push(-N); if (z0 < RIM - H) sz.push(N); if (z1 > H - RIM) sz.push(-N); for (const a of sx) for (const b of sz) if (a || b) { for (let k = 0; k < 9; k += 3) more.push(A[i + k] + a, A[i + k + 1], A[i + k + 2] + b); mark.push(D ? D[i / 9] : 0); } }
+    const T = new Float32Array(tri.length + walk.T.length + more.length), D = new Uint16Array(T.length / 9); T.set(tri); T.set(walk.T, tri.length); T.set(more, tri.length + walk.T.length); D.set(walk.D, tri.length / 9); D.set(mark, (tri.length + walk.T.length) / 9); const solid = new GcaPlanetSolid(T, X, Z, N); solid.D = D; solid.pane = inn.doors.length + 1;
     // where people come down and things are put: open ground with room round it
     const R = seeded(77), spots = [], F = (x, z) => solid.floor(X + x, Z + z, Y + 60), ok = (x, z) => { const f = F(x, z), y = high(x, z); if (!f || Math.abs(f.h - Y - y) > .35 || f.slope > .3) return false; return solid.clear(X + x, Z + z, 1, f.h + .35, f.h + 2.2); };
     const spot = (x, z) => { x = near(x); z = near(z); if (!ok(x, z)) return; const y = F(x, z).h - Y; spots.push([Math.round(x * 100), Math.round(y * 100), Math.round(z * 100), 1]); };
     for (let i = 0; i < 520; i++) spot((R() - .5) * 290, (R() - .5) * 290); for (let i = 0; i < 60; i++) { const s = R() * 2 * 140 - 140; if (i & 1) spot(s, (R() - .5) * 8); else spot((R() - .5) * 8, s); }
     for (let i = 0; i < 1500; i++) spot(R() * N - H, R() * N - H);
-    return { g, solid, spots, pieces, tris: T.length / 9 };
+    for (const h of gcaRooms.B.L) h.spots = h.spots.filter(([x, y, z]) => { const f = solid.floor(x, z, y + .5); if (!f || Math.abs(f.h - y) > .1 || !solid.clear(x, z, .42, y + .3, y + 1.8)) return false; spots.push([Math.round((x - X) * 100), Math.round((y - Y) * 100), Math.round((z - Z) * 100), 0]); return true; });   // and in the rooms
+    return { g, solid, spots, pieces, inn: gcaRooms.take(), tris: T.length / 9 };
   }
 
   // ---------- while a match is on it ----------
   let M = null;
   function start(map, X, Y, Z) { M = { ...map, X, Y, Z, sun: null }; gcaBend.on = true; gcaBend.Y = Y; }
-  function stop() { M = null; gcaBend.on = false; }
+  function stop() { M = null; gcaBend.on = false; gcaRooms.drop(); }
   const to = (o, x, z) => { const C = camera.position, nx = gcaBend.near(x, C.x), nz = gcaBend.near(z, C.z); if (Math.abs(o.position.x - nx) > 1 || Math.abs(o.position.z - nz) > 1) { o.position.x = nx; o.position.z = nz; o.updateMatrixWorld(true); } };
   function move(sx, sz) {   // you went over the join: you, your car and the camera go to the same place on the other edge of the map
     const P = ctrl.pos; P.x += sx; P.z += sz; if (prev) { prev.x += sx; prev.z += sz; } rig.pivot.x += sx; rig.pivot.z += sz; rig.lastTpPos.x += sx; rig.lastTpPos.z += sz; camera.position.x += sx; camera.position.z += sz; const c = vehicles.driving; if (c) shift(c, sx, sz);
@@ -69138,7 +69144,7 @@ const gcaPlanet = (() => {
   function shift(c, sx, sz) { c.x += sx; c.z += sz; if (c._from && c._from.p) { c._from.p.x += sx; c._from.p.z += sz; } if (c._vis) { c._vis.x += sx; c._vis.z += sz; } if (Number.isFinite(c.airX)) { c.airX += sx; c.airZ += sz; } if (c.obj) { c.obj.position.x += sx; c.obj.position.z += sz; } }
   function tick() {   // before every frame is put together
     if (!M) return; const P = ctrl.pos, sx = -N * Math.round((P.x - M.X) / N), sz = -N * Math.round((P.z - M.Z) / N); if (sx || sz) move(sx, sz);
-    for (const [o, x, z] of M.pieces) to(o, M.X + x, M.Z + z);
+    for (const [o, x, z] of M.pieces) to(o, M.X + x, M.Z + z); gcaRooms.tick();
     for (const c of vehicles.list) { if (c === vehicles.driving || !(c.y > M.Y - 60)) continue; const a = gcaBend.near(c.x, P.x) - c.x, b = gcaBend.near(c.z, P.z) - c.z; if (a || b) { shift(c, a, b); try { vehicles._place(c); } catch (_) {} } }
     const K = gcaChopper.H; if (K && K.M && !K.flying && K.y > M.Y - 60) { const a = gcaBend.near(K.x, P.x) - K.x, b = gcaBend.near(K.z, P.z) - K.z; if (a || b) { K.x += a; K.z += b; K.M.g.position.x += a; K.M.g.position.z += b; if (K.home) { K.home.x = gcaBend.near(K.home.x, K.x); K.home.z = gcaBend.near(K.home.z, K.z); } } }
   }
@@ -69155,6 +69161,8 @@ const gcaPlanet = (() => {
   }
   /** how far you can see from a to b before something is in the way (Infinity: all the way), over the bulge of the planet */
   function blocked(a, b) { const c = V().copy(a), q = gcaBend.bend(V().copy(b), c), d = V().subVectors(q, c), L = d.length() || 1, k = Math.max(1, Math.ceil(L / 10)); d.divideScalar(L); const p = V().copy(a), n = V(), e = V(); for (let i = 1; i <= k; i++) { gcaBend.flat(n.copy(c).addScaledVector(d, L * i / k), c); const l = e.subVectors(n, p).length(); e.divideScalar(l); const h = world.raycast(p.toArray(), e.toArray(), l); if (h < l - (i === k ? .5 : .001)) return (i - 1) / k * L + h; p.copy(n); } return Infinity; }
+  /** the way of a shot from a to b over the flat ground, in pieces of 8 m at most */
+  function legs(a, b) { const c = middle(a).clone(), p = gcaBend.bend(V().copy(a), c), q = gcaBend.bend(V().copy(b), c), k = Math.max(1, Math.ceil(p.distanceTo(q) / 8)), out = []; let u = a; for (let i = 1; i <= k; i++) { const v = i === k ? b : gcaBend.flat(V().lerpVectors(p, q, i / k), c); out.push([u, v]); u = v; } return out; }
   /** the point this many metres along the straight line in the picture from a to b */
   function toward(a, b, m) { const c = middle(a).clone(), p = gcaBend.bend(V().copy(a), c), q = gcaBend.bend(V().copy(b), c), d = q.sub(p), L = d.length(); if (L <= m) return b; return gcaBend.flat(p.addScaledVector(d, m / L), c); }
 
@@ -69165,7 +69173,7 @@ const gcaPlanet = (() => {
     const raw = [], W = T.at, leg = (a, b) => { const flatX = Math.abs(b[1] - a[1]) < 1, l = flatX ? b[0] - a[0] : b[1] - a[1], k = Math.round(Math.abs(l) / 2); for (let i = 0; i < k; i++) { const t = i / k; raw.push(flatX ? [a[0] + l * t, a[1] + (Math.abs(near(a[1] - H)) < 1 ? wig(a[0] + l * t) : 0)] : [a[0] + (Math.abs(near(a[0] - H)) < 1 ? wig(a[1] + l * t) : 0), a[1] + l * t]); } }; for (let i = 0; i + 1 < W.length; i++) leg(W[i], W[i + 1]);
     const K = raw.length, e = [W[W.length - 1][0] - W[0][0], W[W.length - 1][1] - W[0][1]], g = i => { const q = Math.floor(i / K), p = raw[i - q * K]; return [p[0] + e[0] * q, p[1] + e[1] * q]; }; let P = raw.map(p => p.slice()); for (let r = 0; r < 60; r++) { const Q = P; const at = i => { const q = Math.floor(i / K), p = Q[i - q * K]; return [p[0] + e[0] * q, p[1] + e[1] * q]; }; P = Q.map((p, i) => { const a = at(i - 1), b = at(i + 1); return [(a[0] + p[0] * 2 + b[0]) / 4, (a[1] + p[1] * 2 + b[1]) / 4]; }); } return { P, e };
   }
-  return { build, start, stop, tick, air, trace, blocked, toward, points, TRACKS, high, road, town, near, get on() { return !!M; }, get M() { return M; } };
+  return { build, start, stop, tick, air, trace, blocked, legs, toward, points, TRACKS, high, road, town, near, get on() { return !!M; }, get M() { return M; } };
 })();
 window.gcaPlanet = gcaPlanet;
 // ===================== v1.0.178: doors on the match maps =====================
@@ -69193,7 +69201,7 @@ const gcaDoors = (() => {
   const V3 = THREE.Vector3, L = [], cells = new Set(), NEAR = 8; let solid = null, links = null;
   const fin = (v, d = 0) => Number.isFinite(+v) ? +v : d, host = () => !(net && net.on) || net.isHost, on = () => !!(window.gcaBR && gcaBR.on && solid);
   // where p is seen from door d: u along it, v through it, y above its floor
-  const at = (d, p) => { const x = p.x - d.x, z = p.z - d.z; return { u: x * d.c + z * d.s, v: -x * d.s + z * d.c, y: p.y - d.y }; };
+  const at = (d, p) => { const x = gcaBend.d(p.x - d.x), z = gcaBend.d(p.z - d.z); return { u: x * d.c + z * d.s, v: -x * d.s + z * d.c, y: p.y - d.y }; };
 
   // ---------- cutting them out of the map ----------
   const planes = (x, y, z, c, s, w, h, t) => { const o = x * c + z * s, q = -x * s + z * c; return [[c, 0, s, o + w / 2], [-c, 0, -s, -o + w / 2], [-s, 0, c, q + t / 2], [s, 0, -c, -q + t / 2], [0, 1, 0, y + h], [0, -1, 0, -y - .03]]; };
@@ -69282,10 +69290,11 @@ const gcaDoors = (() => {
     g.updateMatrixWorld(true); return { n: tris.length * 3, tris };
   }
   const ready = s => { solid = s; links = null; };
+  const adopt = list => { drop(); for (const d of list) L.push(d); };   // v1.0.291: the doors of Planet (gcaRooms)
   function drop() { L.length = 0; cells.clear(); solid = links = null; }
 
   // ---------- open and shut ----------
-  const swing = d => { for (const p of d.parts) if (d.kind === 2) p.G.scale.y = 1 - d.k * .9; else p.G.rotation.y = d.k * 1.75 * p.side * d.dir; };
+  const swing = d => { if (d.leaf) return gcaRooms.swing(d); for (const p of d.parts) if (d.kind === 2) p.G.scale.y = 1 - d.k * .9; else p.G.rotation.y = d.k * 1.75 * p.side * d.dir; };
   function sound(d, open, bash) { const q = Math.hypot(d.x - camera.position.x, d.z - camera.position.z); if (q < 45) try { if (bash) streetSound.play('297266', .95 * (1 - q / 45), 'mapbash' + d.i % 4, .08); streetSound.play(open ? '372469' : '297266', .45 * (1 - q / 45), 'mapdoor' + d.i % 4, .08); } catch (_) {} }
   function set(i, open, dir, quiet, bash) {
     const d = L[i]; if (!d) return; if (!open) d.auto = false; if (d.open === !!open) { if (open && dir) d.dir = dir < 0 ? -1 : 1; return; } d.open = !!open; d.idle = 0; d.bash = !!(open && bash && !quiet); d.vk = 0; if (open && d.k < .05) d.dir = dir < 0 ? -1 : 1; if (solid) solid.off[i + 1] = d.open;
@@ -69327,31 +69336,32 @@ const gcaDoors = (() => {
         const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 0; i < n; i++) { d.vk += ((1 - d.k) * 420 - d.vk * 20) * dt / n; d.k += d.vk * dt / n; if (d.kind === 2 && d.k > 1) { d.k = 1; d.vk = 0; } }
         if (Math.abs(1 - d.k) < .004 && Math.abs(d.vk) < .1) { d.k = 1; d.bash = false; } swing(d); }
       else if (d.k !== to) { d.k += (to - d.k) * (1 - Math.exp(-(d.kind === 2 ? 5 : 9) * dt)); if (Math.abs(d.k - to) < .004) d.k = to; swing(d); }
-      if (d.kind !== 2 && Math.abs(d.x - C.x) < 4 && Math.abs(d.z - C.z) < 4) for (const p of d.parts) { const l = d.w / d.parts.length / 2 * p.side, a = -p.G.rotation.y, x = p.x + (d.c * Math.cos(a) - d.s * Math.sin(a)) * l, z = p.z + (d.s * Math.cos(a) + d.c * Math.sin(a)) * l; p.G.visible = !d.k || Math.hypot(x - C.x, z - C.z) > .6 || C.y > d.y + d.h + .3; } }   // never a camera full of door
+      if (d.kind !== 2 && !d.leaf && Math.abs(d.x - C.x) < 4 && Math.abs(d.z - C.z) < 4) for (const p of d.parts) { const l = d.w / d.parts.length / 2 * p.side, a = -p.G.rotation.y, x = p.x + (d.c * Math.cos(a) - d.s * Math.sin(a)) * l, z = p.z + (d.s * Math.cos(a) + d.c * Math.sin(a)) * l; p.G.visible = !d.k || Math.hypot(x - C.x, z - C.z) > .6 || C.y > d.y + d.h + .3; } }   // never a camera full of door
     if (!on() || !host()) return;
     for (const b of gcaBR.S.ents.values()) { if (!b.bot || b.dead || b.down || b.drop || b.x == null) continue;
-      for (const d of L) { if (d.open || Math.abs(d.x - b.x) > 3 || Math.abs(d.z - b.z) > 3) continue; const q = at(d, b); if (Math.abs(q.v) > 1.3 || Math.abs(q.u) > d.w / 2 + .5 || Math.abs(q.y) > 1.3) continue;
+      for (const d of L) { if (d.open || Math.abs(gcaBend.d(d.x - b.x)) > 3 || Math.abs(gcaBend.d(d.z - b.z)) > 3) continue; const q = at(d, b); if (Math.abs(q.v) > 1.3 || Math.abs(q.u) > d.w / 2 + .5 || Math.abs(q.y) > 1.3) continue;
         const way = [b.line, ...(b.path || []).slice(0, 4)]; if (Math.abs(q.v) > .25 && !way.some(p => { if (!p) return false; const e = at(d, { x: p.x, y: 0, z: p.z }); return e.v * q.v < 0 && Math.abs(e.u) < d.w / 2 + 3; })) continue;
         set(d.i, true, away(d, b)); d.auto = true; tell(d.i); } }
     for (const d of L) if (d.open && d.auto) { d.idle = inWay(d, 1.6) ? 0 : d.idle + dt; if (d.idle > 3) { set(d.i, false); tell(d.i); } }
   }
 
   // ---------- the bots' way through ----------
-  const near = (x, z) => cells.has(Math.floor(x / NEAR) * 1e5 + Math.floor(z / NEAR));
+  const near = (x, z) => gcaRooms.on ? gcaRooms.near(x, z, 2) : cells.has(Math.floor(x / NEAR) * 1e5 + Math.floor(z / NEAR));
   // from square q: the squares it can get to through a door, and the points on the way
   function ways(q, key, CELL, foot, can) {
     if (!L.length) return []; if (!links) links = new Map();
-    const x = q.i * CELL, z = q.j * CELL; if (!near(x, z)) return []; const out = [];
-    for (const d of L) { if (Math.abs(d.x - x) > 4 || Math.abs(d.z - z) > 4 || Math.abs(d.y - q.y) > 1.6) continue; let e = links.get(d);
+    const x = q.i * CELL, z = q.j * CELL, out = []; if (!gcaRooms.on && !near(x, z)) return out;
+    for (const d of gcaRooms.on ? gcaRooms.doorsAt(x, z) : L) { const ox = gcaBend.near(d.x, x) - d.x, oz = gcaBend.near(d.z, z) - d.z, oi = Math.round(ox / CELL), oj = Math.round(oz / CELL);   // v1.0.291: on Planet a bot may be on the next copy of the ground
+      if (Math.abs(d.x + ox - x) > 4 || Math.abs(d.z + oz - z) > 4 || Math.abs(d.y - q.y) > 1.6) continue; let e = links.get(d);
       if (!e) { links.set(d, e = []); const mid = foot(d.x, d.z, d.y + .1);
         if (mid !== null) for (const s of [-1, 1]) { const o = d.t / 2 + .55, px = d.x - d.s * o * s, pz = d.z + d.c * o * s, py = foot(px, pz, mid); if (py === null) continue; let b = null, bd = 9;
           for (let i = Math.round(px / CELL) - 2; i <= Math.round(px / CELL) + 2; i++) for (let j = Math.round(pz / CELL) - 2; j <= Math.round(pz / CELL) + 2; j++) { const X = i * CELL, Z = j * CELL, k = Math.hypot(X - px, Z - pz); if (k > 2.4 || k >= bd || at(d, { x: X, y: 0, z: Z }).v * s < .2) continue; let y = py, ok = true; for (let t = 1, n = Math.ceil(k / .3); t <= n && ok; t++) { const h = foot(px + (X - px) * t / n, pz + (Z - pz) * t / n, y); if (h === null || !can(h, y, X, Z)) ok = false; else y = h; } if (ok) { bd = k; b = { i, j, y, k }; } }
           if (b) e.push({ ...b, p: { x: px, y: py, z: pz } }); }
         if (e.length === 2) e.mid = { x: d.x, y: mid, z: d.z }; else e.length = 0; }
-      if (e.length === 2) for (const s of [0, 1]) if (e[s].i === q.i && e[s].j === q.j && Math.abs(e[s].y - q.y) < 1) { const b = e[1 - s]; out.push({ i: b.i, j: b.j, y: b.y, g: (e[s].k + b.k + 1.6) / CELL, via: [e[s].p, e.mid, b.p] }); } }
+      if (e.length === 2) for (const s of [0, 1]) if (e[s].i + oi === q.i && e[s].j + oj === q.j && Math.abs(e[s].y - q.y) < 1) { const b = e[1 - s], via = [e[s].p, e.mid, b.p]; out.push({ i: b.i + oi, j: b.j + oj, y: b.y, g: (e[s].k + b.k + 1.6) / CELL, via: ox || oz ? via.map(p => ({ x: p.x + ox, y: p.y, z: p.z + oz })) : via }); } }
     return out;
   }
-  return { build, moved, ready, drop, act, set, asked, reset, pack, tick, near, ways, use, get list() { return L; } };
+  return { split, build, moved, adopt, ready, drop, act, set, asked, reset, pack, tick, near, ways, use, get list() { return L; } };
 })();
 window.gcaDoors = gcaDoors;
 // ===================== v1.0.192: Nuketown's windows =====================
@@ -69378,7 +69388,7 @@ const GCA_WINDOWS = {
 const gcaWindows = (() => {
   const V3 = THREE.Vector3, L = [], N = 144; let solid = null, first = 0, G = null, bits = null, live = [], turn = 0, cl = null, crash = null;
   const fin = (v, d = 0) => Number.isFinite(+v) ? +v : d, on = () => !!(window.gcaBR && gcaBR.on && solid), online = () => !!(net && net.on);
-  const at = (w, p) => { const x = p.x - w.x, z = p.z - w.z; return { u: x * w.c + z * w.s, v: -x * w.s + z * w.c, y: p.y - w.y }; };   // along it, through it, above the sill
+  const at = (w, p) => { const x = gcaBend.d(p.x - w.x), z = gcaBend.d(p.z - w.z); return { u: x * w.c + z * w.s, v: -x * w.s + z * w.c, y: p.y - w.y }; };   // along it, through it, above the sill
   const world3 = (w, u, y, v) => new V3(w.x + w.c * u - w.s * v, w.y + y, w.z + w.s * u + w.c * v);
 
   // ---------- making them ----------
@@ -69411,11 +69421,15 @@ const gcaWindows = (() => {
       w.jag = new THREE.Mesh(j.geo(O), sharp); w.jag.name = 'gjag'; w.jag.visible = false; g.add(w.jag);
     }
     const f = new THREE.Mesh(F.geo(O), new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xf2f2ee, roughness: .85, metalness: 0, envMapIntensity: .5 })); f.name = 'gframes'; f.castShadow = f.receiveShadow = true; g.add(f);
-    bits = new THREE.InstancedMesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.4, 0, .55, -.25, 0, -.1, .6, 0], 3)), new THREE.MeshBasicMaterial({ color: 0xdff3fc, transparent: true, opacity: .6, depthWrite: false, side: THREE.DoubleSide }), N);
-    bits.name = 'gbits'; bits.frustumCulled = false; bits.visible = false; g.add(bits); for (let i = 0; i < N; i++) bits.setMatrixAt(i, ZERO); g.updateMatrixWorld(true); return tris;
+    splinters(g); g.updateMatrixWorld(true); return tris;
   }
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  function splinters(g) {
+    bits = new THREE.InstancedMesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.4, 0, .55, -.25, 0, -.1, .6, 0], 3)), new THREE.MeshBasicMaterial({ color: 0xdff3fc, transparent: true, opacity: .6, depthWrite: false, side: THREE.DoubleSide }), N);
+    bits.name = 'gbits'; bits.frustumCulled = false; bits.visible = false; g.add(bits); for (let i = 0; i < N; i++) bits.setMatrixAt(i, ZERO);
+  }
   const ready = (s, n) => { solid = s; first = n; s.pane = n; };
+  const adopt = (list, g) => { drop(); for (const w of list) L.push(w); G = g; splinters(g); };   // v1.0.291: the windows of Planet (gcaRooms)
   function drop() { L.length = 0; solid = G = bits = cl = null; live = []; }
 
   // ---------- breaking ----------
@@ -69439,7 +69453,10 @@ const gcaWindows = (() => {
   function asked(m) { const i = fin(m.i, -1), d = fin(m.d) < 0 ? -1 : 1; if (set(i, d)) tell(i, d); }   // the host: somebody else's shot
   // everything that flies: does the way from a to b go through whole glass? r: how thick it is
   function through(a, b, r = 0) {
-    if (!L.length || !on()) return; for (const w of L) { if (w.broken || w.open) continue; const p = at(w, a), q = at(w, b); if (p.v > 0 === q.v > 0) continue; const k = p.v / (p.v - q.v), u = p.u + (q.u - p.u) * k, y = p.y + (q.y - p.y) * k; if (Math.abs(u) < w.w / 2 + r && y > -r && y < w.h + r) smash(w.i, q.v < 0 ? -1 : 1); }
+    if (!L.length || !on()) return; if (gcaRooms.on) { for (const [p, q] of gcaPlanet.legs(a, b)) cross(gcaRooms.winsAt((p.x + q.x) / 2, (p.z + q.z) / 2), p, q, r); return; } cross(L, a, b, r);
+  }
+  function cross(list, a, b, r) {
+    for (const w of list) { if (w.broken || w.open) continue; const p = at(w, a), q = at(w, b); if (p.v > 0 === q.v > 0) continue; const k = p.v / (p.v - q.v), u = p.u + (q.u - p.u) * k, y = p.y + (q.y - p.y) * k; if (Math.abs(u) < w.w / 2 + r && y > -r && y < w.h + r) smash(w.i, q.v < 0 ? -1 : 1); }
   }
   function blast(p, r) { if (!L.length || !on()) return; for (const w of L) { if (w.broken || w.open) continue; const q = at(w, p), u = Math.max(0, Math.abs(q.u) - w.w / 2), y = q.y < 0 ? -q.y : Math.max(0, q.y - w.h); if (Math.hypot(u, y, q.v) < r + .5) smash(w.i, q.v > 0 ? -1 : 1); } }
   function punch(reach) { if (!L.length || !on()) return; const P = ctrl.pos, a = new V3(P.x, P.y + 1.35, P.z); through(a, new V3(P.x + Math.sin(ctrl.facing) * reach, a.y, P.z + Math.cos(ctrl.facing) * reach), .35); }
@@ -69484,7 +69501,7 @@ const gcaWindows = (() => {
   }
   // ---------- the bots' way through: like gcaDoors.ways, but only where the glass is gone ----------
   function ways(q, key, CELL, foot, can) {
-    const res = []; if (!L.length) return res; const x = q.i * CELL, z = q.j * CELL;
+    const res = []; if (!L.length || gcaRooms.on) return res; const x = q.i * CELL, z = q.j * CELL;
     for (const w of L) { if (!w.broken || Math.abs(w.x - x) > 7 || Math.abs(w.z - z) > 7 || w.y - q.y > UP || w.y - q.y < -.3) continue;
       if (!w.ends) w.ends = [-1, 1].map(s => { const v0 = w.deep && s < 0 ? w.deep : 0, p = world3(w, 0, v0 ? w.rise : 0, v0 ? v0 - 1.05 : s * .7), f = solid.floor(p.x, p.z, p.y + .3), y = f && foot(p.x, p.z, f.h); if (!Number.isFinite(y)) return null; let b = null, bd = 9;
         for (let i = Math.round(p.x / CELL) - 2; i <= Math.round(p.x / CELL) + 2; i++) for (let j = Math.round(p.z / CELL) - 2; j <= Math.round(p.z / CELL) + 2; j++) { const X = i * CELL, Z = j * CELL, k = Math.hypot(X - p.x, Z - p.z); if (k > 2.4 || k >= bd || at(w, { x: X, y: 0, z: Z }).v * s < Math.abs(v0) + .3) continue; let h = y, ok = true; for (let t = 1, n = Math.ceil(k / .3); t <= n && ok; t++) { const g = foot(p.x + (X - p.x) * t / n, p.z + (Z - p.z) * t / n, h); if (g === null || !can(g, h, X, Z)) ok = false; else h = g; } if (ok) { bd = k; b = { i, j, y: h, k }; } }
@@ -69500,7 +69517,7 @@ const gcaWindows = (() => {
     const p = along(v.a, v.pts, v.t += dt * .8); b.vx = (p.x - b.x) / Math.max(dt, .001); b.vz = (p.z - b.z) / Math.max(dt, .001); v.x = b.x = p.x; v.z = b.z = p.z; b.fy = b.fs = p.y; b.up = b.vy = 0; b.stuck = 0;
     if (p.end) { b.up = Math.max(0, b.fy - v.y); b.fy = b.fs = v.y; b.airT = 0; b.vault = null; b.lineT = 0; } b.y = b.fs + b.up; b.sp = 2; b.mv = true; b.run = false; b.dir = Math.atan2(b.vx, b.vz); return true;
   }
-  return { plan, build, ready, drop, set, asked, smash, through, blast, punch, reset, pack, tick, act, step, ways, carry, get climbing() { return !!cl; }, get list() { return L; } };
+  return { plan, build, adopt, ready, drop, set, asked, smash, through, blast, punch, reset, pack, tick, act, step, ways, carry, get climbing() { return !!cl; }, get list() { return L; } };
 })();
 window.gcaWindows = gcaWindows;
 // ===================== v1.0.278: stairs inside Nuketown's houses =====================
@@ -69565,7 +69582,7 @@ const gcaStairs = (() => {
   const free = (x, y, z) => !L.some(s => { const q = at(s, { x, z }); return Math.abs(q.u) < s.w / 2 + .5 && q.v < s.v1 + .5 && (y > s.top - 1 ? q.v > s.hole0 - .5 : q.v > s.v0 - .5); });
 
   // ---------- the bots ----------
-  const near = (x, z, r = 7) => L.some(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r);
+  const near = (x, z, r = 7) => gcaRooms.on ? gcaRooms.near(x, z, r) : L.some(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r);
   // is somebody at height y on another floor of the house than (x, Y, z)?
   const apart = (x, Y, z, y) => Math.abs(Y - y) > 1.2 && near(x, z, 14);
   // where a bot can't be: under the steps (boarded up), or up against the railing upstairs, which it doesn't jump over
@@ -69581,13 +69598,14 @@ const gcaStairs = (() => {
   }
   // in a fight close to a house a bot now and then runs in to shoot from the other floor, sooner when somebody it is after is in there. foes: people
   function errand(b, el, foes, foot) {
+    if (gcaRooms.on) return gcaRooms.errand(b, el, foes);
     const s = L.find(s => Math.hypot(s.x - b.x, s.z - b.z) < 17); if (!s) return null; const y = Math.abs(b.fy - s.top) < 1 ? s.low : s.top;
     const there = foes.some(f => { const q = at(s, f); return Math.abs((f.y ?? 0) - y) < 1 && q.u * s.open > -s.w / 2 && q.u * s.open < 12 && q.v > s.v0 - 5 && q.v < s.v1 + 6; });
     return Math.random() < el * (there ? .2 : y === s.top ? .06 : .02) ? room(foot, s, y) : null;
   }
   // from square q: the way up or down, like gcaDoors.ways
   function ways(q, key, CELL, foot, can) {
-    const res = []; if (!L.length) return res; const x = q.i * CELL, z = q.j * CELL;
+    if (gcaRooms.on) return gcaRooms.ways(q, CELL, foot, can); const res = []; if (!L.length) return res; const x = q.i * CELL, z = q.j * CELL;
     for (const s of L) { if (Math.abs(s.x - x) > 9 || Math.abs(s.z - z) > 9) continue;
       if (!s.ends) s.ends = [[s.v0 - .55, s.low], [s.v1 + .55, s.top]].map(([v, y0]) => { const p = pt(s, 0, y0, v), py = foot(p.x, p.z, y0); if (py === null) return null; let b = null, bd = 9;
         for (let i = Math.round(p.x / CELL) - 2; i <= Math.round(p.x / CELL) + 2; i++) for (let j = Math.round(p.z / CELL) - 2; j <= Math.round(p.z / CELL) + 2; j++) { const X = i * CELL, Z = j * CELL, k = Math.hypot(X - p.x, Z - p.z), e = at(s, { x: X, z: Z }); if (k > 2.4 || k >= bd || (y0 === s.low ? e.v > s.v0 : e.v < s.v1)) continue;
@@ -69602,6 +69620,253 @@ const gcaStairs = (() => {
   return { plan, build, ready, drop, free, near, apart, shut, floorOf, room, errand, ways, get list() { return L; } };
 })();
 window.gcaStairs = gcaStairs;
+// ===================== v1.0.291: inside the buildings of Planet =====================
+// (owner: "make most doors in the buildings openable and make the buildings something you can actually go inside of to get guns etc and shoot
+// out from the windows", "just the planet for now"): the City Pack buildings are empty shells with doors and windows drawn on them. HOUSES says
+// for each kind where its rooms, doors, windows and stairs are. When Planet loads, every kind is made once: the holes are cut out of its
+// walls and the rooms, stairs, railings and furniture are built in. Every copy on the planet is that same model, so it costs little to draw.
+//  · Doors are gcaDoors' (host decides, bots open them), panes of glass are gcaWindows' (they break), only drawn in one go for the whole planet.
+//  · All in metres from the middle of the building's footprint. A wall is [direction it faces, how far out]: 0 = +z, 90 = +x, 180 = -z,
+//    270 = -x. Along a wall u runs to your right as you look at it from outside... from inside: to your left.
+//    rooms: { w: walls, y: [floor, ceiling], n: 1 (a garage: nothing in it) }
+//    doors: [wall, out, u0, u1, top, kind (gcaDoors)]   wins: [wall, out, u0, u1, sill, top]   pass: [wall, out, u0, u1, top, floor]
+//    st: the stairs from room 0 up to the next: { f: one or two flights [wall, u0, u1, out], up: number of the room upstairs }
+const gcaRooms = (() => {
+  const V3 = THREE.Vector3, G = .12, WIDE = 1.9, RAIL = .95, CELL = 16, D2 = Math.PI / 180;
+  const sq = (zp, xp, zn, xn) => [[0, zp], [90, xp], [180, zn], [270, xn]];
+  const four = (L, f) => [0, 90, 180, 270].flatMap(a => L.map(([u0, u1]) => f(a, u0, u1)));
+  const tower = { k: 'flat', rooms: [{ w: sq(6.4, 6.4, 6.4, 6.4), y: [G, 9.6] }, { w: sq(6.4, 6.4, 6.4, 6.4), y: [10.52, 20.3] }], doors: [[0, 7, -1.5, 1.5, 5, 0]],
+    wins: [...four([[2.8, 6], [-6, -2.8]], (a, u, v) => [a, 6.5, u, v, 1.15, 6.85]), ...four([[2.8, 6], [-6, -2.8]], (a, u, v) => [a, 6.6, u, v, 11.6, 17.8])], st: [{ f: [[180, -1.9, 4.5], [270, -4.5, 2]], up: 1 }] };
+  const small = { k: 'home', rooms: [{ w: sq(8.6, 5.7, 3.3, 5.7), y: [G, 3.52] }, { w: sq(8.6, 5.7, 3.3, 5.7), y: [3.75, 8.4] }, { w: sq(-3.9, 1.95, 9.1, 3.75), y: [G, 4.9], n: 1 }],
+    doors: [[90, 6.1, -3.5, -1.9, 3.35, 0], [180, 9.4, -1.5, 3.4, 4.1, 2]], pass: [[180, 3.6, -1.2, 1.2, 2.7]], wins: [[90, 5.9, .05, 2.75, 4.2, 6.7], [90, 5.9, -8.1, -5.4, 4.2, 6.7], [270, 5.9, .1, 5, 4.25, 8.1], [270, 5.95, .6, 2.6, 1.15, 2.9], [0, 8.85, 1.2, 3.4, 1.15, 2.9], [90, 5.95, 1, 2.6, 1.15, 2.9]], st: [{ f: [[0, -5, -.1]], up: 1 }] };
+  const big = { k: 'home', rooms: [{ w: sq(5.15, 6, 6.8, 6), y: [G, 7] }, { w: sq(5.15, 6, 6.8, 6), y: [7.42, 12.2] }, { w: sq(12.5, 6, -5.8, 6), y: [G, 6] }, { w: sq(-7.4, 2.7, 12.5, 2.7), y: [G, 4.3], n: 1 }],
+    doors: [[90, 6.35, -.2, 1.7, 3.8, 0], [90, 6.35, -10, -8.3, 3.4, 0], [180, 12.8, -2.1, 2.1, 3.8, 2]], pass: [[0, 5.5, 3, 5, 2.8], [180, 7.1, -1.2, 1.2, 2.8]],
+    wins: [[90, 6.15, 2.6, 5.2, 1.15, 5.9], [90, 6.15, -3.7, -1.1, 1.15, 5.9], [270, 6.15, -5.2, -2.6, 1.15, 5.9], [270, 6.15, 1.1, 3.7, 1.15, 5.9], [90, 6.15, 2.3, 5.5, 8.5, 11.7], [90, 6.15, -4, -.8, 8.5, 11.7], [270, 6.15, -5.5, -2.3, 8.5, 11.7], [270, 6.15, .8, 4, 8.5, 11.7],
+      [0, 12.75, -4, -2, 1.15, 3.3], [0, 12.75, 2, 4, 1.15, 3.3], [270, 6.25, 8, 10.4, 1.15, 3.3]], st: [{ f: [[0, -5.5, 3.9]], up: 1 }] };
+  const corner = { k: 'shop', rooms: [{ w: [...sq(4.3, 4.7, 4.7, 4.3), [315, 4.3]], y: [G, 5.7] }], doors: [[315, 4.75, -1.35, 1.35, 3.35, 1]], wins: [[0, 4.45, -.05, 3.45, 1.15, 5.05], [270, 4.45, -3.35, .05, 1.15, 5], [180, 4.95, -2.4, .6, 1.15, 3.4], [90, 4.95, -.6, 2.4, 1.15, 3.4]] };
+  const wide = { k: 'shop', rooms: [{ w: sq(3.5, 5.6, 4.6, 5.05), y: [G, 5.6] }], doors: [[0, 3.85, -2, 2.5, 4.25, 1]], wins: [[270, 5.1, -4.5, -.85, 1.15, 5.05], [270, 5.1, -.25, 3.4, 1.15, 5.05], [180, 4.9, -3.2, -.8, 1.15, 3.3], [90, 5.9, -1.6, 1.6, 1.15, 3.3]] };
+  const HOUSES = {
+    1: { k: 'shop', rooms: [{ w: [...sq(8, 7.9, 9.4, 9.2), [45, 6.7]], y: [G, 7.2] }, { w: [...sq(8, 7.9, 9.4, 9.2), [45, 6.7]], y: [7.52, 12.3] }], doors: [[45, 7.25, -1.45, 1.45, 5.5, 0]],
+      wins: [[0, 8.45, -6.5, -1.3, 1.15, 6.9], [90, 8.3, 2.1, 7.3, 1.15, 6.9], [0, 7.95, -8.7, -4.9, 8.6, 10.3], [0, 7.95, -4.5, .8, 8.6, 10.3], [90, 7.85, -.8, 4.2, 8.6, 10.3], [90, 7.85, 4.6, 8.8, 8.6, 10.3], [180, 9.65, 2, 5, 1.15, 3.6], [270, 9.45, -7, -4, 1.15, 3.6]], st: [{ f: [[180, -7.4, 2]], up: 1 }] },
+    5: { k: 'cafe', rooms: [{ w: sq(15, 6.3, 15, 8.6), y: [G, 4] }, { w: sq(15, 6.3, 15, 8.6), y: [4.3, 12.4] }], doors: [[90, 7, -2, 2.1, 3.7, 0]], wins: [[90, 6.85, 7.8, 13.7, 5.35, 10.7], [90, 6.85, -13.9, -7.9, 5.35, 10.7], [90, 6.75, 8.6, 13, 1.15, 3.4], [90, 6.75, -13, -8.6, 1.15, 3.4], [270, 8.95, -11, -7, 1.15, 3.4], [270, 8.95, -11, -7, 5.4, 8], [270, 8.95, 7, 11, 5.4, 8], [0, 15.45, -3, 2, 5.4, 8], [180, 15.45, -2, 3, 5.4, 8]], st: [{ f: [[270, -2, 3.4]], up: 1 }] },
+    9: tower, 10: { of: 9, turn: 90 }, 27: { of: 9, turn: 180, s: .9875 },
+    15: { k: 'flat', rooms: [{ w: [...sq(6.7, 6.9, 6.7, 6.9), [45, 6.4], [135, 6.4], [225, 6.4], [315, 6.4]], y: [G, 7.9] }, { w: [...sq(6.4, 6.6, 6.4, 6.6), [45, 6.1], [135, 6.1], [225, 6.1], [315, 6.1]], y: [8.3, 15] }], doors: [[0, 7.05, -1.9, 1.9, 5.4, 1], [180, 7.05, -1.9, 1.9, 5.3, 1]],
+      wins: [[90, 7.2, -1.8, 1.8, 1.15, 4.6], [270, 7.2, -1.8, 1.8, 1.15, 4.6], [45, 6.75, -1.75, 1.25, 9.35, 12], [135, 6.75, -1.25, 1.75, 9.35, 12], [225, 6.75, -1.45, 1.75, 9.35, 12], [315, 6.75, -1.65, 1.35, 9.35, 12]], st: [{ f: [[0, -5.7, 4.5, .95]], up: 1 }] },
+    17: { k: 'office', rooms: [{ w: sq(11.9, 6.95, 11.9, 7.05), y: [G, 7.2] }, { w: sq(11.9, 6.95, 11.9, 7.05), y: [7.45, 15] }], doors: [[90, 7.55, -1.9, 1.9, 5.45, 1], [270, 7.55, -1.95, 1.85, 5.45, 1]],
+      wins: [90, 270].flatMap(a => [[-11, -9.35], [-8.45, -6.8], [-5.75, -4.1], [3.9, 5.55], [6.45, 8.1], [8.85, 10.5]].flatMap(([u, v]) => [[a, 7.2, u, v, 1.15, 6.55], [a, 7.2, u, v, 8.5, 12.35]])), st: [{ f: [[0, -6.3, 5.55]], up: 1, steep: 1 }] },
+    18: corner, 23: corner, 19: wide, 22: { ...wide, k: 'tools' },
+    20: { k: 'shop', rooms: [{ w: [[80, 4.9], [170, 5.25], [350, 5], [260, 4.95], [35, 6.1], [125, 7.1], [215, 6.1], [305, 6.1]], y: [G, 6.3] }], doors: [[80, 5.3, 3.5, 5.2, 3.35, 0]], wins: [[170, 5.5, -4.2, 4.2, .9, 6], [350, 5.15, -3.9, 3.7, 1, 5.8], [260, 5.05, -4, .8, 1.15, 5.3], [80, 4.95, -3.6, 1.2, 1.15, 5.4]] },
+    21: { k: 'flat', rooms: [{ w: sq(6.2, 3.25, 6.2, 3.25), y: [G, 8.6] }, { w: sq(6.2, 3.25, 6.2, 3.25), y: [8.95, 16.4] }], doors: [[90, 3.75, -1.1, 1.1, 4, 0]], wins: [[90, 3.35, -5.2, -1.8, 1.15, 5.9], [90, 3.35, 1.8, 5.2, 1.15, 5.9], [270, 3.35, 2.6, 5.2, 1.15, 5.9], ...[90, 270].flatMap(a => [[a, 3.35, -5.2, -1.8, 10.25, 14.6], [a, 3.35, 1.8, 5.2, 10.25, 14.6]])], st: [{ f: [[270, -5.8, 4.9]], up: 1, steep: 1 }] },
+    24: { k: 'flat', rooms: [{ w: sq(4.5, 4.25, 4.5, 4.3), y: [G, 6] }, { w: sq(4.5, 4.25, 4.5, 4.3), y: [6.3, 9.9] }], doors: [[90, 4.75, -1.1, 1.1, 3.85, 0], [270, 4.8, -1.15, .95, 3.85, 0]], wins: [[-1, 90], [1, 270]].flatMap(([k, a]) => [[2.4, 4.3], [-4.3, -2.4]].flatMap(([u, v]) => [[a, 4.65, u, v, 1.15, 5.85], [a, 4.65, u, v, 7.25, 9.2]])), st: [{ f: [[180, -2, 2.3], [270, -2.6, 1.9]], up: 1 }] },
+    26: { k: 'office', rooms: [{ w: sq(12.4, 8.5, 12.4, 8.5), y: [G, 7.3] }, { w: sq(12.4, 8.5, 12.4, 8.5), y: [7.84, 13.8] }], doors: [[90, 8.8, -1.5, 1.5, 5.65, 0], [270, 8.8, -1.5, 1.5, 5.65, 0]], wins: [...[0, 180].flatMap(a => [[a, 12.6, 3, 6.1, 1.15, 6], [a, 12.6, -6, -3, 1.15, 6], [a, 12.5, 2.7, 6.4, 8.95, 12.8], [a, 12.5, -6.3, -2.7, 8.95, 12.8]]), ...[90, 270].flatMap(a => [[a, 8.65, 8.7, 11.9, 1.15, 6.1], [a, 8.65, -11.9, -8.7, 1.15, 6.1], [a, 8.65, -1.8, 1.8, 8.95, 12.8], [a, 8.65, 8.6, 12, 8.95, 12.8], [a, 8.65, -12, -8.6, 8.95, 12.8]])], st: [{ f: [[0, -5.5, 4.2, 1]], up: 1 }] },
+    34: { k: 'gym', rooms: [{ w: sq(4, 3.6, 4.4, 4.8), y: [G, 8] }, { w: sq(3.7, 3.3, 4.2, 4.5), y: [8.4, 14.4] }], doors: [[90, 3.95, -1.6, 2, 4.95, 1]], wins: [[0, 4.1, -4.75, -.85, 1.15, 6], [0, 4.1, -.45, 3.45, 1.15, 6], [0, 3.95, -4.35, -2.45, 9.45, 12.45], [0, 3.95, 1.2, 3.2, 9.45, 12.45], [90, 3.55, 2.2, 4, 9.45, 12.45], [90, 3.55, -3.6, -1.7, 9.45, 12.45], [180, 4.35, 2.5, 4.4, 9.45, 12.45], [180, 4.35, -3.2, -1.2, 9.45, 12.45], [270, 4.7, -4.1, -2.1, 9.45, 12.45], [270, 4.7, 1.6, 3.6, 9.45, 12.45]], st: [{ f: [[180, -2.6, 2.9], [270, -2.5, 2.3]], up: 1 }] },
+    36: { k: 'gym', rooms: [{ w: sq(5.8, 11, 6.6, 11), y: [G, 11] }], doors: [[0, 7.1, -2.95, 2.95, 8.25, 1]], wins: [[180, 6.9, -9, -5, 1.15, 3.6], [180, 6.9, -2, 2, 1.15, 3.6], [180, 6.9, 5, 9, 1.15, 3.6], [90, 11.3, -3, 3, 1.15, 3.6], [270, 11.3, -3, 3, 1.15, 3.6]] },
+    37: { k: 'home', rooms: [{ w: sq(3, 5.2, 7.4, 5.2), y: [G, 6.1] }, { w: sq(3, 5.2, 7.4, 5.2), y: [6.42, 10.7] }, { w: sq(7.9, 2.3, -3.6, 2.3), y: [G, 4.2], n: 1 }], doors: [[270, 5.55, -3.1, -1.25, 3.4, 0], [0, 8.2, -2, 2, 3.7, 2]], pass: [[0, 3.3, -1.2, 1.2, 2.8]],
+      wins: [[90, 5.35, -1.7, .6, 1.15, 5.2], [90, 5.35, 3.7, 6.1, 1.15, 5.2], [270, 5.35, .1, 1.8, 1.15, 5.2], [270, 5.35, -6.1, -3.7, 1.15, 5.2], [90, 5.35, -2, .9, 7.55, 10.3], [90, 5.35, 3.5, 6.4, 7.55, 10.3], [270, 5.35, -.9, 2, 7.55, 10.3], [270, 5.35, -6.4, -3.5, 7.55, 10.3]], st: [{ f: [[180, -4.6, 3.7]], up: 1 }] },
+    38: small, 39: { of: 38, turn: 180 }, 40: big, 41: { of: 40, turn: 180 },
+    43: { k: 'shop', rooms: [{ w: sq(3.95, 6.45, 6.5, 6.5), y: [G, 7.4] }], doors: [[90, 7.05, -.8, 3.4, 5.5, 1]], wins: [[0, 4.35, -6.35, -2.6, 1.15, 6.2], [0, 4.35, 2.8, 6.35, 1.15, 6.2], [180, 6.9, -4, -1, 1.15, 3.4], [270, 6.9, -4, -1, 1.15, 3.4]] },
+    44: { k: 'shop', rooms: [{ w: sq(14.3, 7.3, 14.3, 7.9), y: [.54, 10] }, { w: sq(14.3, 7.3, 14.3, 7.8), y: [10.35, 17.4] }], doors: [[90, 7.9, -2.8, 2.8, 8.45, 1]], wins: [[90, 7.55, -13, -6.3, 1.6, 8.7], [90, 7.55, 6.3, 13, 1.6, 8.7], [90, 7.55, 6.7, 12.6, 11.45, 16.9], [90, 7.55, -12.6, -6.7, 11.45, 16.9], [90, 8.1, -4.1, 4.1, 11.7, 17.3]], st: [{ f: [[270, -7, 5.4]], up: 1 }] },
+    45: { k: 'cafe', rooms: [{ w: sq(5.95, 4.8, 5.5, 6.65), y: [G, 7.4] }], doors: [[90, 5.05, 1.1, 4.5, 5.55, 0]], wins: [[90, 5, -5.6, -.95, 1.15, 7.2], [180, 5.7, -4.4, .25, 1.15, 7.2], [0, 6.25, -4, -1, 1.15, 3.4], [270, 6.95, -1, 2, 1.15, 3.4]] },
+    46: { k: 'office', rooms: [{ w: sq(6.75, 6.6, 6.75, 6.6), y: [G, 4] }, { w: sq(6.75, 6.6, 6.75, 6.6), y: [4.3, 9.7] }], doors: [[0, 7.1, -1.5, 1.5, 3.5, 1], [180, 7.1, -1.5, 1.5, 3.5, 1]], wins: [...[0, 180].flatMap(a => [[a, 7.1, -3.9, -1.9, 1.15, 3.5], [a, 7.1, 1.9, 3.9, 1.15, 3.5], [a, 7.1, -3.9, -.2, 5.35, 9], [a, 7.1, .2, 3.9, 5.35, 9]]), ...[90, 270].flatMap(a => [[a, 7, -6.1, -2.3, 5.35, 7.4], [a, 7, -1.9, 1.9, 5.35, 7.4], [a, 7, 2.3, 6.1, 5.35, 7.4], [a, 7.15, 2.2, 4.6, 1.15, 3.4]])], st: [{ f: [[90, -6, -.7]], up: 1 }] },
+    47: { k: 'shop', rooms: [{ w: [...sq(6.65, 5.95, 5.95, 6.65), [135, 5.3]], y: [G, 7.9] }, { w: [...sq(6.55, 5.85, 5.85, 6.55), [135, 5.2]], y: [8.34, 15.3] }], doors: [[135, 5.6, -1.9, 1.9, 6.1, 1]], wins: [[90, 6.15, -5.1, -.1, 1.15, 6.4], [180, 6.15, .3, 5, 1.15, 6.4], [90, 6.05, -5.1, -.2, 9.4, 14.1], [180, 6.05, .3, 4.9, 9.4, 14.1], [270, 6.95, -4, -1, 1.15, 3.6]], st: [{ f: [[0, -6, 4.5]], up: 1 }] },
+  };
+  // a building that is another one turned round (and a little smaller)
+  const turned = (R, t, s) => { const w = ([a, d, ...r]) => [(a + t) % 360, d * s, ...r], op = ([a, d, u0, u1, ...y]) => [(a + t) % 360, d * s, u0 * s, u1 * s, ...y]; return { k: R.k, rooms: R.rooms.map(r => ({ ...r, w: r.w.map(w) })), doors: R.doors.map(op), wins: R.wins.map(op), pass: (R.pass || []).map(op), st: (R.st || []).map(q => ({ ...q, f: q.f.map(f => [(f[0] + t) % 360, f[1] * s, f[2] * s, ...(f.length > 3 ? [f[3] * s] : [])]) })) }; };
+  // the tallest towers are bigger copies of no. 46: their lobby gets ordinary doors and ceilings all the same
+  const blown = (R, s) => ({ k: R.k, rooms: R.rooms.map((r, i) => ({ ...r, w: r.w.map(([a, d]) => [a, d * s]), y: i ? [5, 5.4 * s - .2] : [G, 4.7] })).slice(0, 1).map(r => ({ ...r, y: [G, 4.9] })), doors: R.doors.map(d => [d[0], d[1] * s, d[2], d[3], d[4], d[5]]), wins: [0, 180].flatMap(a => [[-3.9 * s, -2.3], [2.3, 3.9 * s]].map(([u, v]) => [a, 7.1 * s, u, v, 1.75, 4.4])).concat([90, 270].flatMap(a => [-8, 0, 8].map(u => [a, 7.15 * s, u - 1.7, u + 1.7, 1.15, 3.6]))), pass: [], st: [] });
+  const plan = (part, s = 1) => { let R = HOUSES[part]; if (!R) return null; if (R.of) R = turned(HOUSES[R.of], R.turn, R.s || 1); return Math.abs(s - 1) < .01 ? R : part === 46 ? blown(R, s) : null; };
+
+  // ---------- making one kind of building ----------
+  // the colours: places in the City Pack's own little picture, so that a whole building stays one model
+  const ink = (c, r) => [(c * 4 + 2) / 64, (r * 4 + 3) / 64], INK = { white: ink(7, 2), pale: ink(12, 2), cream: ink(10, 3), sand: ink(3, 2), stone: ink(8, 2), grey: ink(5, 2), dark: ink(6, 2), black: ink(14, 3), wood: ink(15, 5), oak: ink(10, 5), tan: ink(8, 6), amber: ink(4, 5), blue: ink(8, 10), sky: ink(4, 10), navy: ink(9, 10), red: ink(1, 12), wine: ink(3, 12), green: ink(7, 7), leaf: ink(5, 7), teal: ink(2, 8), yellow: ink(2, 5), purple: ink(15, 12), orange: ink(8, 5), rose: ink(4, 12) };
+  const LOOK = { home: { wall: 'cream', floor: 'oak', up: 'sand' }, flat: { wall: 'white', floor: 'stone', up: 'oak' }, shop: { wall: 'cream', floor: 'sand', up: 'tan' }, cafe: { wall: 'cream', floor: 'oak', up: 'oak' }, office: { wall: 'white', floor: 'stone', up: 'navy' }, gym: { wall: 'pale', floor: 'amber', up: 'grey' }, tools: { wall: 'stone', floor: 'grey', up: 'grey' } };
+  const frame = a => ({ n: [Math.sin(a * D2), Math.cos(a * D2)], u: [Math.cos(a * D2), -Math.sin(a * D2)] });
+  const pt = (F, u, y, d) => [F.u[0] * u + F.n[0] * d, y, F.u[1] * u + F.n[1] * d];
+  const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // six planes round a box that lies along a wall: u0..u1, y0..y1, d0..d1
+  const cage = (F, u0, u1, y0, y1, d0, d1) => [[F.u[0], 0, F.u[1], u1], [-F.u[0], 0, -F.u[1], -u0], [F.n[0], 0, F.n[1], d1], [-F.n[0], 0, -F.n[1], -d0], [0, 1, 0, y1], [0, -1, 0, -y0]];
+  function make(R, src, seed) {   // src: { p, n, t }: the building's own corners, normals and picture places, three corners a triangle
+    const P = [], N = [], T = [], hard = [], rails = [], split = gcaDoors.split, look = LOOK[R.k] || LOOK.shop, rnd = seeded(seed * 977 + 5), rooms = R.rooms, keep = rooms.map(() => []), strips = [], climbs = [];
+    const tri = (a, b, c, n, ink) => { for (const q of [a, b, c]) { P.push(...q); N.push(...n); T.push(...INK[ink]); } }, block = (a, b, c) => hard.push(...a, ...b, ...c);
+    const quad = (a, b, c, d, ink, solid) => { const x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...n) || 1; n[0] /= l; n[1] /= l; n[2] /= l; tri(a, b, c, n, ink); tri(a, c, d, n, ink); if (solid) { block(a, b, c); block(a, c, d); } };
+    const box = (F, u0, u1, y0, y1, d0, d1, ink, solid, floor) => { const q = (u, y, d) => pt(F, u, y, d), A = q(u0, y0, d0), B = q(u1, y0, d0), C = q(u1, y1, d0), D = q(u0, y1, d0), E = q(u0, y0, d1), H = q(u1, y0, d1), I = q(u1, y1, d1), J = q(u0, y1, d1);
+      quad(E, H, I, J, ink, solid); quad(B, A, D, C, ink, solid); quad(A, E, J, D, ink, solid); quad(H, B, C, I, ink, solid); quad(J, I, C, D, ink, solid); if (floor) quad(A, B, H, E, ink, solid); };
+    // the rooms as shapes: corners in the order of their walls
+    for (const r of rooms) { r.pts = [[-99, -99], [99, -99], [99, 99], [-99, 99]]; r.cut = r.w.map(([a, d]) => { const F = frame(a); return [F.n[0], 0, F.n[1], d]; });
+      for (const [x, , z, d] of r.cut) { const out = []; r.pts.forEach((p, i) => { const q = r.pts[(i + 1) % r.pts.length], s = p[0] * x + p[1] * z - d, t = q[0] * x + q[1] * z - d; if (s <= 1e-6) out.push(p); if (s < -1e-6 && t > 1e-6 || s > 1e-6 && t < -1e-6) { const k = s / (s - t); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); } }); r.pts = out; } }
+    const inside = (r, x, z, m = 0) => r.cut.every(([a, , b, d]) => x * a + z * b < d - m);
+    // the stairs: where they are, and the hole they come up through
+    const flights = [], holes = [];
+    for (const S of R.st || []) { const y0 = rooms[0].y[0], y1 = rooms[S.up].y[0], n = S.f.length; let y = y0;
+      S.f.forEach(([a, u0, u1, out], i) => { const F = frame(a), d1 = out ?? rooms[0].w.find(w => w[0] === a)[1], f = { F, a, u0, u1, d0: d1 - WIDE, d1, y0: y, y1: y + (y1 - y0) / n, alone: out !== undefined }; f.k = (f.y1 - f.y0) / (u1 - u0); flights.push(f); strips.push([F, u0 - 1.1, u1 + 1.3, f.d0 - .25, d1 + (f.alone ? .25 : .1), f.y0, f.y1]); if (!i) strips.push([F, u0 - 1.2, u0 + 1.3, f.d0 - 1.5, d1]); y = f.y1;
+        if (i === n - 1) { const c = rooms[0].y[1], h = { F, u0: Math.max(u0 - .1, u0 + (c - 2.45 - f.y0) / f.k), u1, d0: f.d0, d1: f.alone ? d1 : Math.max(d1, rooms[S.up].w.find(w => w[0] === a)[1]), y0: c, y1, up: S.up, alone: f.alone }; holes.push(h); } });
+      if (n > 1) { const f = flights[flights.length - 2], g = flights[flights.length - 1], Y = f.y1, e = g.d1; box(f.F, f.u1, e, Y - .25, Y, f.d0, f.d1, 'pale', true, true); } }
+    // the way up, for the bots: points from before the first step to past the last
+    for (const S of R.st || []) { const L = flights.splice(0), one = L[0], last = L[L.length - 1], m = f => (f.d0 + f.d1) / 2, pts = [pt(one.F, one.u0 - .65, one.y0, m(one))]; if (!inside(rooms[0], pts[0][0], pts[0][2], .33)) pts[0] = pt(one.F, one.u0 + .1, one.y0, one.d0 - .5); flights.push(...L); L.forEach((f, i) => { pts.push(pt(f.F, f.u0 + .3, f.y0 + .3 * f.k, m(f)), pt(f.F, (f.u0 + f.u1) / 2, (f.y0 + f.y1) / 2, m(f)), pt(f.F, f.u1 - .1, f.y1, m(f))); if (L[i + 1]) pts.push(pt(f.F, (f.u1 + L[i + 1].d1) / 2, f.y1, m(f))); }); pts.push(pt(last.F, last.u1 + .75, last.y1, m(last))); climbs.push(pts); }
+    const gaps = holes.map(h => cage(h.F, h.u0, h.u1, h.y0 - .06, h.y1 + .06, h.d0, h.d1));
+    // the holes in the walls
+    const opens = [...R.doors.map(([a, d, u0, u1, y1, k], i) => ({ t: 'door', i, a, d, u0, u1, y0: k === 2 || rooms[0].y[0] < .5 ? .02 : rooms[0].y[0] - .02, y1, k, b0: -.95, b1: .5 })), ...R.wins.map(([a, d, u0, u1, y0, y1], i) => ({ t: 'win', i, a, d, u0, u1, y0, y1, b0: -.9, b1: .32 })), ...(R.pass || []).map(([a, d, u0, u1, y1, y0 = G], i) => ({ t: 'pass', i, a, d, u0, u1, y0, y1, b0: -.7, b1: .7 }))];
+    for (const o of opens) { o.F = frame(o.a); o.P = cage(o.F, o.u0, o.u1, o.y0, o.y1, o.d + o.b0, o.d + o.b1); o.c = pt(o.F, (o.u0 + o.u1) / 2, o.y0, o.d); o.r = Math.hypot((o.u1 - o.u0) / 2, 1) + .1; }
+    // ---- the shell: cut, and emptied
+    const leaves = R.doors.map(([, , , , , k]) => k === 1 ? [[], []] : [[]]), body = { p: [], n: [], t: [] }, c3 = (a, i, k) => a[i * 3 + k], put = (to, poly, i) => { for (let j = 1; j < poly.length - 1; j++) for (const v of [poly[0], poly[j], poly[j + 1]]) { to.p.push(v[0], v[1], v[2]); const m = [v[3], v[4], v[5]]; for (let k = 0; k < 3; k++) to.n.push(m[0] * c3(src.n, i, k) + m[1] * c3(src.n, i + 1, k) + m[2] * c3(src.n, i + 2, k)); for (let k = 0; k < 2; k++) to.t.push(m[0] * src.t[i * 2 + k] + m[1] * src.t[i * 2 + 2 + k] + m[2] * src.t[i * 2 + 4 + k]); } };
+    const vols = rooms.map(r => [...r.cut.map(([a, , b, d]) => [a, 0, b, d + .004]), [0, 1, 0, r.y[1] + .03], [0, -1, 0, -r.y[0] + .03]]), touch = (P, q) => P.every(([a, b, c, d]) => q.some(v => a * v[0] + b * v[1] + c * v[2] < d - 1e-4));
+    for (let i = 0; i < src.p.length / 3; i += 3) { let list = [[0, 1, 2].map(k => [c3(src.p, i + k, 0), c3(src.p, i + k, 1), c3(src.p, i + k, 2), +(k === 0), +(k === 1), +(k === 2)])];
+      for (const o of opens) { const next = []; for (const poly of list) { if (!touch(o.P, poly)) { next.push(poly); continue; } const S = split(poly, o.P); if (!S.inn) { next.push(poly); continue; } next.push(...S.out);
+          if (o.t === 'door') { const F = o.F, near = S.inn.every(v => { const d = v[0] * F.n[0] + v[2] * F.n[1] - o.d; return d > -.3 && d < .4; }); if (near) { const L = leaves[o.i]; if (L.length > 1) { const m = (o.u0 + o.u1) / 2, h = split(S.inn, [[F.u[0], 0, F.u[1], m]]); if (h.inn) L[0].push([h.inn, i]); for (const q of h.out) L[1].push([q, i]); } else L[0].push([S.inn, i]); } } } list = next; if (!list.length) break; }
+      for (const V of [...vols, ...gaps]) { if (!list.length) break; const next = []; for (const poly of list) { if (!touch(V, poly)) { next.push(poly); continue; } const S = split(poly, V); if (S.inn) next.push(...S.out); else next.push(poly); } list = next; }
+      for (const poly of list) put(body, poly, i); }
+    // what is solid of it: not the letters of a sign or the knobs on a frame
+    for (let i = 0; i < body.p.length; i += 9) { const q = body.p, e = (a, b) => Math.hypot(q[i + a] - q[i + b], q[i + a + 1] - q[i + b + 1], q[i + a + 2] - q[i + b + 2]); if (Math.max(e(0, 3), e(3, 6), e(6, 0)) < .34) continue; for (let k = 0; k < 9; k++) hard.push(q[i + k]); }
+    // ---- walls, floors and ceilings
+    const upstairs = i => holes.some(h => h.up === i);
+    rooms.forEach((r, ri) => { const [y0, y1] = r.y, up = upstairs(ri), ink = r.n ? 'stone' : look.wall;
+      for (const [a, d] of r.w) { const F = frame(a), us = r.pts.filter(p => Math.abs(p[0] * F.n[0] + p[1] * F.n[1] - d) < .01).map(p => p[0] * F.u[0] + p[1] * F.u[1]); if (us.length < 2) continue; const U0 = Math.min(...us), U1 = Math.max(...us); if (U1 - U0 < .05) continue;
+        const H = []; for (const o of opens) { if (o.y1 < y0 + .2 || o.y0 > y1 - .2) continue; const same = o.a === a && d <= o.d + .3 && o.d - d < 1.7, back = o.t === 'pass' && (o.a + 180) % 360 === a && Math.abs(d + o.d) < 1.2; if (!same && !back) continue; const [u0, u1] = back ? [-o.u1, -o.u0] : [o.u0, o.u1]; if (u1 < U0 || u0 > U1) continue; H.push([Math.max(U0, u0), Math.min(U1, u1), Math.max(y0, o.y0), Math.min(y1, o.y1), o, back]); }
+        const cuts = [...new Set(H.flatMap(h => [h[0], h[1]]))].sort((p, q) => p - q), ys = [...new Set([y0, y1, ...H.flatMap(h => [h[2], h[3]])])].sort((p, q) => p - q); for (let j = 0; j + 1 < ys.length; j++) { const m = (ys[j] + ys[j + 1]) / 2, row = H.filter(h => h[2] < m && h[3] > m).sort((p, q) => p[0] - q[0]); let u = U0; for (const h of [...row, [U1]]) { if (h[0] > u + .01) { const at = [u, ...cuts.filter(c => c > u + .01 && c < h[0] - .01), h[0]]; for (let c = 1; c < at.length; c++) quad(pt(F, at[c], ys[j], d), pt(F, at[c - 1], ys[j], d), pt(F, at[c - 1], ys[j + 1], d), pt(F, at[c], ys[j + 1], d), ink, true); } u = Math.max(u, h[1] ?? u); } }
+        for (const [u0, u1, a0, a1, o, back] of H) { const e = back ? -o.d : o.d + (o.t === 'pass' ? 0 : .05), lo = o.t === 'win' ? a0 : y0, q = (u, y, v) => pt(F, u, y, v), c = o.t === 'pass' ? ink : 'white';   // the sides of the hole
+          quad(q(u0, lo, d), q(u0, lo, e), q(u0, a1, e), q(u0, a1, d), c, true); quad(q(u1, lo, e), q(u1, lo, d), q(u1, a1, d), q(u1, a1, e), c, true); quad(q(u0, a1, d), q(u0, a1, e), q(u1, a1, e), q(u1, a1, d), c); quad(q(u0, lo, e), q(u0, lo, d), q(u1, lo, d), q(u1, lo, e), o.t === 'win' ? 'white' : 'dark', true);
+          if (o.t === 'door') quad(q(u0, .01, e), q(u1, .01, e), q(u1, lo, e), q(u0, lo, e), 'dark'); keep[ri].push([F, u0 - .5, u1 + .5, d - (o.t === 'win' ? 0 : 2.3), d + .1, o.t === 'win' ? o.y0 : -1]); } }
+      const flat = (y, ink, hs, turn) => { let L = [r.pts.map(p => [p[0], y, p[1], 0, 0, 0])]; for (const h of hs) { const next = []; for (const q of L) { const S = split(q, cage(h.F, h.u0, h.u1, y - 1, y + 1, h.d0, h.d1)); if (S.inn) next.push(...S.out); else next.push(q); } L = next; } for (const q of L) for (let j = 1; j < q.length - 1; j++) { const a = q[0].slice(0, 3), b = q[j].slice(0, 3), c = q[j + 1].slice(0, 3), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0; if (up === turn > 0) tri(a, b, c, [0, turn, 0], ink); else tri(a, c, b, [0, turn, 0], ink); block(a, b, c); } };
+      flat(y0, r.n ? 'grey' : up ? look.up : look.floor, holes.filter(h => h.up === ri), 1); flat(y1, 'pale', ri === 0 ? holes : [], -1); });
+    for (const h of holes) { const q = (u, y, d) => pt(h.F, u, y, d), { u0, u1, d0, d1, y0, y1 } = h; quad(q(u0, y0, d0), q(u1, y0, d0), q(u1, y1, d0), q(u0, y1, d0), 'white', true); quad(q(u0, y0, d1), q(u0, y0, d0), q(u0, y1, d0), q(u0, y1, d1), 'white', true); quad(q(u1, y0, d0), q(u1, y0, d1), q(u1, y1, d1), q(u1, y1, d0), 'white', true); if (h.alone) quad(q(u1, y0, d1), q(u0, y0, d1), q(u0, y1, d1), q(u1, y1, d1), 'white', true); }
+    // ---- stairs and railings. rails: they stop feet, not bullets
+    const rail = (F, u0, u1, d, y0, y1) => { const a = pt(F, u0, y0, d), b = pt(F, u1, y1, d), up = p => [p[0], p[1] + RAIL, p[2]]; rails.push(...a, ...b, ...up(b), ...a, ...up(b), ...up(a)); };
+    const bar = (F, a, b, r, ink) => {   // a, b: [u, y, d]
+      const q = (e, i, j) => pt(F, e[0] + (Math.abs(a[0] - b[0]) < .01 && Math.abs(a[2] - b[2]) < .01 ? r * i : 0) + (Math.abs(a[0] - b[0]) < .01 && Math.abs(a[2] - b[2]) > .01 ? r * i : 0), e[1] + (Math.abs(a[1] - b[1]) > .01 && Math.abs(a[0] - b[0]) < .01 ? 0 : r * j), e[2] + (Math.abs(a[2] - b[2]) > .01 ? 0 : r * (Math.abs(a[0] - b[0]) < .01 ? j : i))), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let k = 0; k < 4; k++) { const [i, j] = C[k], [m, n] = C[(k + 1) % 4]; quad(q(a, i, j), q(a, m, n), q(b, m, n), q(b, i, j), ink); } };
+    const fence = (F, u0, u1, d, y0, y1) => { rail(F, u0, u1, d, y0, y1); bar(F, [u0, y0 + RAIL, d], [u1, y1 + RAIL, d], .035, 'oak'); const n = Math.max(1, Math.round((u1 - u0) / 1.1)); for (let k = 0; k <= n; k++) { const u = u0 + (u1 - u0) * k / n, y = y0 + (y1 - y0) * k / n; bar(F, [u, y, d], [u, y + RAIL, d], .022, 'white'); } };
+    for (const f of flights) { const { F, u0, u1, d0, d1, y0, y1 } = f, n = Math.round((y1 - y0) / .3), du = (u1 - u0) / n, dy = (y1 - y0) / n, q = (u, y, d) => pt(F, u, y, d);
+      for (let k = 0; k < n; k++) { const u = u0 + du * k, y = y0 + dy * k; quad(q(u, y, d1), q(u, y, d0), q(u, y + dy, d0), q(u, y + dy, d1), 'white'); quad(q(u, y + dy, d0), q(u + du, y + dy, d0), q(u + du, y + dy, d1), q(u, y + dy, d1), 'oak'); }
+      const lo = Math.max(0, .0), A = q(u0, y0 - lo, d0), B = q(u1, y1 - .34, d0), C = q(u1, y1, d0), D = q(u0, y0 + dy, d0), e = u0 + .34 / f.k; for (const d of [d0, d1]) { quad(q(u0, y0, d), q(e, y0, d), q(u1, y1 - .34, d), q(u1, y1 - .34, d), 'pale', true); quad(q(u0, y0, d), q(u1, y1 - .34, d), q(u1, y1, d), q(u0, y0 + dy, d), 'pale', true); } quad(q(e, y0, d1), q(u1, y1 - .34, d1), q(u1, y1 - .34, d0), q(e, y0, d0), 'pale', true);
+      { const a = q(u0 - .12, y0, d0), b = q(u1, y1, d0), c = q(u1, y1, d1), d = q(u0 - .12, y0, d1); block(a, b, c); block(a, c, d); }
+      const from = u0 + 1 / f.k * .9; for (const [d, on] of [[d0 + .05, true], [d1 - .05, f.alone]]) if (on) fence(F, from, u1, d, y0 + .9, y1); }
+    if (flights.length > 1) { const f = flights[flights.length - 2], g = flights[flights.length - 1]; fence(f.F, f.u1, g.d0, f.d0 + .05, f.y1, f.y1); }
+    for (const h of holes) { const { F, u0, u1, d0, d1, y1 } = h; fence(F, u0, u1, d0 - .04, y1, y1); if (h.alone) fence(F, u0, u1, d1 + .04, y1, y1); rail({ n: F.u, u: F.n }, d0 - .04, d1 + (h.alone ? .04 : 0), u0 - .04, y1, y1); bar(F, [u0 - .04, y1 + RAIL, d0], [u0 - .04, y1 + RAIL, d1], .035, 'oak'); keep[h.up].push([F, u0 - .6, u1 + 1.9, d0 - .5, d1 + (h.alone ? .5 : 0), -1]); }
+    for (const s of strips) keep[0].push([s[0], s[1], s[2], s[3], s[4], -1]);
+    // ---- frames round the windows
+    for (const o of opens) if (o.t === 'win') { const e = .07; for (const [u0, u1, y0, y1, w] of [[o.u0 - .1, o.u1 + .1, o.y0 - .1, o.y0 + .03, .16], [o.u0 - .1, o.u1 + .1, o.y1 - .04, o.y1 + .09, .1], [o.u0 - .1, o.u0 + .04, o.y0, o.y1, .1], [o.u1 - .04, o.u1 + .1, o.y0, o.y1, .1]]) box(o.F, u0, u1, y0, y1, o.d - .1, o.d + w, 'white'); }
+    // ---- things in the rooms
+    const full = rooms.map(() => []), hit = (ri, F, u0, u1, d0, d1, top) => { const c = [[u0, d0], [u1, d0], [u1, d1], [u0, d1]].map(([u, d]) => pt(F, u, 0, d)); if (!c.every(p => inside(rooms[ri], p[0], p[2], -.02))) return true; const r0 = c.reduce((m, p) => [Math.min(m[0], p[0]), Math.max(m[1], p[0]), Math.min(m[2], p[2]), Math.max(m[3], p[2])], [99, -99, 99, -99]);
+      return [...keep[ri], ...full[ri]].some(([G, a, b, e, f, sill]) => { if (sill > 0 && top < sill + .05) return false; const q = [[a, e], [b, e], [b, f], [a, f]].map(([u, d]) => pt(G, u, 0, d)); return Math.min(...q.map(p => p[0])) < r0[1] && Math.max(...q.map(p => p[0])) > r0[0] && Math.min(...q.map(p => p[2])) < r0[3] && Math.max(...q.map(p => p[2])) > r0[2]; }); };
+    const pick = L => L[Math.floor(rnd() * L.length)], THINGS = {
+      shelf: [2.2, .5, 2.1, (b, w, c) => { b(-w / 2, w / 2, 0, 2.1, .42, .5, 'wood'); for (const s of [-1, 1]) b(s * w / 2 - (s > 0 ? .06 : 0), s * w / 2 + (s < 0 ? .06 : 0), 0, 2.1, 0, .5, 'wood'); for (const y of [.1, .75, 1.4, 2.04]) b(-w / 2, w / 2, y, y + .06, 0, .46, 'oak'); for (const y of [.16, .81, 1.46]) for (let k = 0; k < 4; k++) { const x = -w / 2 + .14 + k * .5; b(x, x + .3 + rnd() * .12, y, y + .25 + rnd() * .2, .1, .4, pick(['red', 'blue', 'yellow', 'leaf', 'orange', 'white', 'purple'])); } }],
+      counter: [2.6, .75, 1.05, b => { b(-1.3, 1.3, 0, .98, .1, .75, 'navy'); b(-1.36, 1.36, .98, 1.05, 0, .75, 'white'); b(.5, .95, 1.05, 1.34, .2, .5, 'dark'); }],
+      sofa: [2.2, .95, .85, b => { const c = pick(['blue', 'wine', 'green', 'orange']); b(-1.1, 1.1, .08, .46, 0, .95, c); b(-1.1, 1.1, .46, .9, .68, .95, c); for (const s of [-1, 1]) b(s > 0 ? .88 : -1.1, s > 0 ? 1.1 : -.88, .46, .66, 0, .7, c); }],
+      bed: [1.7, 2.2, .7, b => { b(-.85, .85, .1, .38, 0, 2.2, 'wood'); b(-.82, .82, .38, .62, .05, 2.1, 'white'); b(-.84, .84, .5, .66, .02, 1.4, pick(['blue', 'rose', 'green', 'purple'])); b(-.85, .85, .1, 1.15, 2.1, 2.2, 'wood'); }],
+      desk: [1.8, .8, .78, b => { b(-.9, .9, .72, .78, 0, .8, 'oak'); for (const s of [-1, 1]) b(s > 0 ? .82 : -.9, s > 0 ? .9 : -.82, 0, .72, .05, .75, 'dark'); b(-.3, .3, .86, 1.22, .5, .55, 'black'); b(-.05, .05, .78, .88, .48, .56, 'dark'); }],
+      drawers: [1.3, .55, 1, b => { b(-.65, .65, 0, 1, .02, .55, 'oak'); for (const y of [.08, .38, .68]) b(-.58, .58, y, y + .24, 0, .03, 'tan'); }],
+      crate: [1.1, 1.1, 1.1, b => { b(-.55, .55, 0, 1.1, 0, 1.1, 'tan'); b(-.58, .58, .98, 1.13, -.03, 1.13, 'wood'); }],
+      crates: [2.2, 1, 2, b => { b(-1.1, -.1, 0, 1, 0, 1, 'tan'); b(.05, 1.05, 0, 1, 0, 1, 'amber'); b(-.6, .4, 1, 1.95, .05, .95, 'oak'); }],
+      locker: [1.8, .55, 2, b => { b(-.9, .9, 0, 2, .02, .55, 'blue'); for (const x of [-.86, -.27, .32]) b(x, x + .54, .08, 1.92, 0, .03, 'sky'); }],
+      bench: [1.9, .6, .5, b => { b(-.95, .95, .4, .5, 0, .6, 'red'); for (const x of [-.7, .6]) b(x, x + .1, 0, .4, .1, .5, 'dark'); }],
+      plant: [.6, .6, 1.3, b => { b(-.22, .22, 0, .45, .08, .52, 'orange'); b(-.3, .3, .45, 1.1, 0, .6, 'leaf'); b(-.18, .18, 1.1, 1.4, .12, .48, 'green'); }],
+      table: [1.9, 1.1, .78, b => { b(-.95, .95, .7, .78, 0, 1.1, 'oak'); for (const s of [-1, 1]) for (const t of [.06, .96]) b(s > 0 ? .8 : -.88, s > 0 ? .88 : -.8, 0, .7, t, t + .08, 'wood'); }],
+    }, WHAT = { home: [['sofa', 'drawers', 'shelf', 'plant', 'table'], ['bed', 'drawers', 'shelf', 'desk', 'plant']], flat: [['sofa', 'shelf', 'drawers', 'plant', 'counter'], ['bed', 'desk', 'drawers', 'shelf', 'sofa']], shop: [['shelf', 'shelf', 'counter', 'shelf', 'plant', 'crate'], ['crates', 'shelf', 'crate', 'desk']], cafe: [['counter', 'table', 'plant', 'table', 'shelf'], ['table', 'sofa', 'plant', 'table']], office: [['counter', 'sofa', 'plant', 'locker', 'desk'], ['desk', 'desk', 'locker', 'shelf', 'plant']], gym: [['bench', 'locker', 'bench', 'crate', 'plant'], ['bench', 'locker', 'bench', 'plant']], tools: [['crates', 'shelf', 'crate', 'counter', 'shelf'], ['crates', 'shelf']] };
+    const place = (ri, name, F, u, d) => { const [w, deep, h, draw] = THINGS[name], y = rooms[ri].y[0]; if (hit(ri, F, u - w / 2 - .05, u + w / 2 + .05, d - deep, d, h)) return false; draw((u0, u1, y0, y1, d0, d1, ink) => box(F, u + u0, u + u1, y + y0, y + y1, d - deep + d0, d - deep + d1, ink), w); { const n0 = P.length; box(F, u - w / 2, u + w / 2, y, y + h, d - deep, d, 'white', true); P.length = n0; N.length = n0; T.length = n0 / 3 * 2; } full[ri].push([F, u - w / 2, u + w / 2, d - deep, d, -1]); return true; };
+    rooms.forEach((r, ri) => { const L = WHAT[R.k][upstairs(ri) ? 1 : 0], area = r.pts.reduce((s, p, i) => { const q = r.pts[(i + 1) % r.pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2, want = r.n ? 1 : Math.min(9, Math.round(Math.abs(area) / 17)); let n = 0;
+      for (let k = 0; k < 70 && n < want; k++) { const [a, d] = pick(r.w), F = frame(a), name = r.n ? pick(['crate', 'shelf']) : L[(n + k) % L.length], us = r.pts.map(p => p[0] * F.u[0] + p[1] * F.u[1]), u = Math.min(...us) + rnd() * (Math.max(...us) - Math.min(...us)); if (place(ri, name, F, u, d - .03)) n++; }
+      if (!r.n) for (let k = 0, m = 0; k < 24 && m < Math.floor(Math.abs(area) / 75); k++) { const a = pick(r.w)[0], F = frame(a), us = r.pts.map(p => p[0]), vs = r.pts.map(p => p[1]), x = Math.min(...us) + rnd() * (Math.max(...us) - Math.min(...us)), z = Math.min(...vs) + rnd() * (Math.max(...vs) - Math.min(...vs)); if (inside(r, x, z, 2.2) && place(ri, pick(R.k === 'shop' || R.k === 'tools' ? ['crates', 'crate', 'shelf'] : ['table', 'crate']), F, x * F.u[0] + z * F.u[1], x * F.n[0] + z * F.n[1])) m++; }
+      for (const [x, z] of [[0, 0], [3.4, 0], [-3.4, 0], [0, 5.5], [0, -5.5], [0, 10.5], [0, -10.5]]) { const F = frame(0), q = pt(F, x, 0, z); if (!inside(r, x, z, .8) || holes.some(h => r === rooms[0] && Math.abs(q[0] * h.F.u[0] + q[2] * h.F.u[1] - (h.u0 + h.u1) / 2) < (h.u1 - h.u0) / 2 + .7 && Math.abs(q[0] * h.F.n[0] + q[2] * h.F.n[1] - (h.d0 + h.d1) / 2) < WIDE / 2 + .7)) continue; box(F, x - .55, x + .55, r.y[1] - .09, r.y[1], z - .22, z + .22, 'white', false, true); } });
+    // places to put a gun down, or to stand
+    const spots = []; rooms.forEach((r, ri) => { const xs = r.pts.map(p => p[0]), zs = r.pts.map(p => p[1]), F = frame(0), can = []; for (let x = Math.min(...xs) + .9; x < Math.max(...xs) - .8; x += .7) for (let z = Math.min(...zs) + .9; z < Math.max(...zs) - .8; z += .7) if (inside(r, x, z, .8) && !hit(ri, F, x - .55, x + .55, z - .55, z + .55, 9)) can.push([x, r.y[0], z, ri]);
+      for (let k = 0, m = r.n ? 1 : Math.min(8, 3 + Math.round(can.length / 30)); k < m && can.length; k++) { let best = null, bd = -1; for (let i = 0; i < 24; i++) { const c = pick(can), d = spots.filter(s => s[3] === ri).reduce((m, s) => Math.min(m, Math.hypot(s[0] - c[0], s[2] - c[2])), 9) + rnd() * .5; if (d > bd) { bd = d; best = c; } } if (bd < 1.6) break; spots.push(best); } });
+    // one model, its picture places and all
+    // (long pieces in squares of 2.5 m: the planet bends a model at its corners only, and a long one would sink into the ground)
+    const fine = { p: [], n: [], t: [] }, half = (q, k, v) => { const lo = [], hi = []; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], s = a[k] - v, t = b[k] - v; if (s <= 0) lo.push(a); if (s >= 0) hi.push(a); if (s < 0 && t > 0 || s > 0 && t < 0) { const f = s / (s - t), m = a.map((x, j) => x + (b[j] - x) * f); m[k] = v; lo.push(m); hi.push(m); } } return [lo, hi]; };
+    for (const A of [body, { p: P, n: N, t: T }]) for (let i = 0; i < A.p.length / 3; i += 3) { let L = [[0, 1, 2].map(k => [A.p[(i + k) * 3], A.p[(i + k) * 3 + 1], A.p[(i + k) * 3 + 2], A.n[(i + k) * 3], A.n[(i + k) * 3 + 1], A.n[(i + k) * 3 + 2], A.t[(i + k) * 2], A.t[(i + k) * 2 + 1]])];
+      for (const k of [0, 2]) { const v = L.flatMap(q => q.map(p => p[k])), lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 1.3) continue; for (let c = Math.ceil(lo / 2.5 + .01) * 2.5; c < hi - .02; c += 2.5) L = L.flatMap(q => half(q, k, c).filter(h => h.length > 2)); }
+      for (const q of L) for (let j = 1; j < q.length - 1; j++) for (const c of [q[0], q[j], q[j + 1]]) { fine.p.push(c[0], c[1], c[2]); fine.n.push(c[3], c[4], c[5]); fine.t.push(c[6], c[7]); } }
+    const n = fine.p.length, pos = new Float32Array(fine.p), nor = new Float32Array(fine.n), uv = new Float32Array(fine.t);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeBoundingSphere(); geo.computeBoundingBox();
+    // the leaves of the doors, each from its own hinge
+    const doors = R.doors.map(([a, d, u0, u1, top, k], i) => { const F = frame(a), y0 = opens[i].y0, w = u1 - u0, c = pt(F, (u0 + u1) / 2, y0, d), parts = leaves[i].map((L, j) => { const side = k === 1 && j ? -1 : 1, hinge = k === 2 ? pt(F, (u0 + u1) / 2, top, d) : pt(F, side > 0 ? u0 : u1, y0, d), to = { p: [], n: [], t: [] }; for (const [poly, t] of L) put(to, poly, t);
+        // something behind the drawing: a board as thick as a door
+        { const n0 = P.length, t0 = T.length, a = k === 1 ? (j ? (u0 + u1) / 2 + .01 : u0 + .01) : u0 + .01, b = k === 1 ? (j ? u1 - .01 : (u0 + u1) / 2 - .01) : u1 - .01; box(F, a, b, y0 + .03, top - .01, d - .16, d - .07, k === 2 ? 'stone' : k === 1 ? 'grey' : 'wood', false, true); if (k !== 2) box(F, side > 0 ? b - .22 : a + .1, side > 0 ? b - .1 : a + .22, 1.05, 1.17, d - .24, d - .16, 'amber'); to.p.push(...P.splice(n0)); to.n.push(...N.splice(n0)); to.t.push(...T.splice(t0)); }
+        const g = new THREE.BufferGeometry(), p = new Float32Array(to.p); for (let q = 0; q < p.length; q += 3) { p[q] -= hinge[0]; p[q + 1] -= hinge[1]; p[q + 2] -= hinge[2]; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(to.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(to.t, 2)); return { geo: g, hinge, side }; });
+      return { c, F, w, h: top - y0, kind: k, parts, sill: rooms[0].y[0] - y0 }; });
+    const wins = R.wins.map(([a, d, u0, u1, y0, y1]) => ({ c: pt(frame(a), (u0 + u1) / 2, y0, d), F: frame(a), w: u1 - u0, h: y1 - y0 }));
+    const reach = Math.max(...rooms.flatMap(r => r.pts.map(p => Math.hypot(...p)))); return { geo, doors, wins, spots, climbs, hard: new Float32Array(hard), rails: new Float32Array(rails), rooms: rooms.map(r => ({ y: r.y, pts: r.pts })), reach, tris: n / 9 };
+  }
+
+  // ---------- on the planet ----------
+  const made = new Map(); let B = null;   // B: what stands on the planet now
+  const key = (part, s) => part + '@' + s.toFixed(2);
+  /** the kinds wanted ([[part, scale]]), each made once. Resolves to Map(key -> kind), material in .mat */
+  async function kinds(LIB, want) {
+    const need = want.filter(([p, s]) => !made.has(key(p, s)) && plan(p, s)); if (need.length) {
+      const h = new THREE.Group(), parts = [...new Set(need.map(n => n[0]))], list = parts.map(part => ({ lib: LIB, part, name: '', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], collision: 'none', visible: true }));
+      // one at a time, so that each can be told from the others
+      for (const o of list) { const e = new THREE.Group(); h.add(e); await attachLibraryObjects({ rook: { meta: { plain: true, libraryObjects: [o], libraryAssets: [] } }, boxes: [], addBox() {} }, e); e.updateMatrixWorld(true); const src = { p: [], n: [], t: [] }, m = new THREE.Matrix4(), q = new THREE.Matrix3(), v = new V3(); let mat = null;
+        e.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) { o.getMatrixAt(0, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld); q.getNormalMatrix(m); mat = mat || o.material; const A = o.geometry.attributes, I = o.geometry.index, c = I ? I.count : A.position.count; for (let i = 0; i < c; i++) { const k = I ? I.getX(i) : i; v.fromBufferAttribute(A.position, k).applyMatrix4(m); src.p.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, k).applyMatrix3(q).normalize(); src.n.push(v.x, v.y, v.z); src.t.push(A.uv.getX(k), A.uv.getY(k)); } });
+        for (const [p, s] of need) if (p === o.part) { const big = { p: s === 1 ? src.p : src.p.map(x => x * s), n: src.n, t: src.t }, k = make(plan(p, s), big, p * 10 + Math.round(s * 7)); k.mat = mat; made.set(key(p, s), k); } }
+    }
+    return made;
+  }
+  // where things are, by squares of CELL metres on the wrapped ground
+  const wrap = (v, o) => o + gcaBend.d(v - o), cellOf = (x, z) => B ? Math.floor((wrap(x, B.X) - B.X + 800) / CELL) * 1000 + Math.floor((wrap(z, B.Z) - B.Z + 800) / CELL) : 0;
+  const into = (map, x, z, r, o) => { const s = new Set(); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) s.add(cellOf(x + u * r, z + v * r)); for (const k of s) { let L = map.get(k); if (!L) map.set(k, L = []); L.push(o); } };
+  const NONE = [];
+  /** stand(list): the buildings [{ kind, x, y, z, yaw }] in world metres. Returns the meshes' parent for doors and glass, and [triangles, numbers] to walk into */
+  function stand(g, at, list) {
+    B = { X: at.x, Z: at.z, L: [], homes: new Map(), doors: new Map(), wins: new Map(), leaves: [], camX: 1e9, camZ: 1e9 }; const doors = [], wins = [];
+    for (const h of list) { const c = Math.round(Math.cos(h.yaw) * 1e9) / 1e9, s = Math.round(Math.sin(h.yaw) * 1e9) / 1e9, K = h.kind, put = p => [h.x + p[0] * c + p[2] * s, h.y + p[1], h.z - p[0] * s + p[2] * c], dir = (u) => [u[0] * c + u[1] * s, -u[0] * s + u[1] * c], H = { ...h, c, s, put, reach: K.reach, r: Math.max(K.geo.boundingBox.max.x, K.geo.boundingBox.max.z), spots: K.spots.map(p => [...put(p), p[3]]) }; B.L.push(H); into(B.homes, h.x, h.z, 14, H);
+      for (const d of K.doors) { const p = put(d.c), u = dir(d.F.u), e = { i: doors.length, x: p[0], y: p[1], z: p[2], c: u[0], s: u[1], w: d.w, h: d.h, t: .34, kind: d.kind, open: false, k: 0, dir: 1, auto: false, idle: 0, sill: d.sill, parts: [], yaw: h.yaw, leaf: d.parts.map(q => ({ q, at: put(q.hinge) })) }; doors.push(e); into(B.doors, p[0], p[2], 5, e); }
+      for (const w of K.wins) { const p = put(w.c), u = dir(w.F.u); const e = { i: wins.length, x: p[0], y: p[1], z: p[2], c: u[0], s: u[1], w: w.w, h: w.h, t: .3, shut: 0, open: false, deep: 0, rise: 0, broken: false, hole: true, parts: [], sill: 0 }; wins.push(e); into(B.wins, p[0], p[2], w.w / 2 + 1, e); } }
+    // the leaves: every door of one kind in one go
+    const by = new Map(); for (const d of doors) for (const l of d.leaf) { let m = by.get(l.q); if (!m) by.set(l.q, m = []); m.push({ d, at: l.at, side: l.q.side }); }
+    const mat = list.length ? list[0].kind.mat : undefined; for (const [q, L] of by) { const im = new THREE.InstancedMesh(q.geo, mat, L.length); im.name = 'gdoor'; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.userData.gcaCity = true; g.add(im); L.forEach((l, i) => l.d.parts.push({ im, i, at: l.at, side: l.side, d: l.d })); B.leaves.push(im); }
+    const P1 = new THREE.PlaneGeometry(1, 1); P1.translate(0, .5, 0); const glass = new THREE.MeshStandardMaterial({ color: 0x6fb2f2, transparent: true, opacity: .3, roughness: .08, metalness: 0, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.3 });
+    const J = []; let sd = 9; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, n = 9; for (const [x0, y0, x1, y1, ix, iy] of [[-.5, 0, .5, 0, 0, 1], [-.5, 1, .5, 1, 0, -1], [-.5, 0, -.5, 1, 1, 0], [.5, 0, .5, 1, -1, 0]]) for (let k = 0; k < n; k++) { if (R() < .25) continue; const p = k / n, q = (k + 1) / n, m = p + (q - p) * R(), l = .02 + R() * R() * .1; J.push(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p, 0, x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, 0, x0 + (x1 - x0) * m + ix * l, y0 + (y1 - y0) * m + iy * l, 0); }
+    const JG = new THREE.BufferGeometry(); JG.setAttribute('position', new THREE.Float32BufferAttribute(J, 3)); JG.computeVertexNormals();
+    B.glass = new THREE.InstancedMesh(P1, glass, Math.max(1, wins.length)); B.jags = new THREE.InstancedMesh(JG, new THREE.MeshBasicMaterial({ color: 0xe4f5fd, transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide }), Math.max(1, wins.length)); B.glass.name = 'gpane'; B.jags.name = 'gjag'; for (const m of [B.glass, B.jags]) { m.frustumCulled = false; m.renderOrder = 3; m.raycast = () => {}; g.add(m); } B.W = wins; B.D = doors;
+    for (const w of wins) { w.pane = { set visible(v) { glaze(w); }, get visible() { return !w.broken; } }; w.jag = { set visible(v) {}, get visible() { return w.broken; } }; }
+    return { doors, wins };
+  }
+  const M1 = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), UP = new V3(0, 1, 0), S1 = new V3(), P2 = new V3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), nx = x => B.camX > 1e8 ? x : gcaBend.near(x, B.camX), nz = z => B.camZ > 1e8 ? z : gcaBend.near(z, B.camZ);
+  function glaze(w) { if (!B) return; M1.compose(P2.set(nx(w.x), w.y, nz(w.z)), Q1.setFromAxisAngle(UP, Math.atan2(-w.s, w.c)), S1.set(w.w, w.h, 1)); B.glass.setMatrixAt(w.i, w.broken ? ZERO : M1); B.jags.setMatrixAt(w.i, w.broken ? M1 : ZERO); B.glass.instanceMatrix.needsUpdate = B.jags.instanceMatrix.needsUpdate = true; }
+  /** a door's leaves, as far open as it is */
+  function swing(d) { for (const p of d.parts) { const a = d.kind === 2 ? 0 : d.k * 1.75 * p.side * d.dir; M1.compose(P2.set(nx(p.at[0]), p.at[1], nz(p.at[2])), Q1.setFromAxisAngle(UP, d.yaw + a), S1.set(1, d.kind === 2 ? 1 - d.k * .9 : 1, 1)); p.im.setMatrixAt(p.i, M1); p.im.instanceMatrix.needsUpdate = true; } }
+  // what you walk into: [triangles (9 numbers each), number per triangle]
+  function walls(list, first) {   // first: the number of the first pane. Doors are 1, 2, ...
+    let n = 0; for (const h of B.L) n += h.kind.hard.length + h.kind.rails.length; n += B.D.reduce((s, d) => s + (d.sill > .01 ? 72 : 54), 0) + B.W.length * 18; const T = new Float32Array(n), D = new Uint16Array(n / 9); let w = 0; const rail = first + B.W.length;
+    for (const h of B.L) for (const [A, num] of [[h.kind.hard, 0], [h.kind.rails, rail]]) { if (num) D.fill(num, w / 9, (w + A.length) / 9); const { c, s, x, y, z } = h; for (let i = 0; i < A.length; i += 3) { T[w++] = x + A[i] * c + A[i + 2] * s; T[w++] = y + A[i + 1]; T[w++] = z - A[i] * s + A[i + 2] * c; } }
+    const quad = (o, num, u0, u1, y0, y1, v) => { const p = (u, y) => [o.x + o.c * u - o.s * v, o.y + y, o.z + o.s * u + o.c * v], a = p(u0, y0), b = p(u1, y0), c = p(u1, y1), d = p(u0, y1); D[w / 9] = num; T.set([...a, ...b, ...c], w); w += 9; D[w / 9] = num; T.set([...a, ...c, ...d], w); w += 9; };
+    for (const d of B.D) { quad(d, d.i + 1, -d.w / 2, d.w / 2, 0, d.h, .03); quad(d, d.i + 1, -d.w / 2, d.w / 2, 0, d.h, -.16); quad(d, d.i + 1, -d.w / 2, d.w / 2, 0, d.h, -.06); if (d.sill > .01) { const p = (u, v, y) => [d.x + d.c * u - d.s * v, d.y + y, d.z + d.s * u + d.c * v], a = p(-d.w / 2, .75, 0), b = p(d.w / 2, .75, 0), c = p(d.w / 2, .05, d.sill), e = p(-d.w / 2, .05, d.sill); T.set([...a, ...b, ...c], w); w += 9; T.set([...a, ...c, ...e], w); w += 9; } }
+    for (const o of B.W) quad(o, first + o.i, -o.w / 2, o.w / 2, 0, o.h, 0);
+    return { T: T.subarray(0, w), D: D.subarray(0, w / 9) };
+  }
+  // before every frame: everything stands at the copy of its place nearest to you
+  function tick() { if (!B) return; const C = camera.position; if (Math.abs(C.x - B.camX) < 30 && Math.abs(C.z - B.camZ) < 30) return; B.camX = C.x; B.camZ = C.z; for (const d of B.D) swing(d); for (const w of B.W) glaze(w); }
+  function drop() { if (!B) return; for (const m of [...B.leaves, B.glass, B.jags]) m.dispose(); B.glass.material.dispose(); B = null; }
+
+  // ---------- who is inside ----------
+  const local = (h, x, z) => { const u = gcaBend.d(x - h.x), v = gcaBend.d(z - h.z); return [u * h.c - v * h.s, u * h.s + v * h.c]; };
+  const inRoom = (r, x, z, m = 0) => r.pts.every((p, i) => { const q = r.pts[(i + 1) % r.pts.length], a = q[0] - p[0], b = q[1] - p[1]; return (a * (z - p[1]) - b * (x - p[0])) / (Math.hypot(a, b) || 1) > -m; });
+  /** the building (x, z) is in or beside (m metres at most), or null */
+  function at(x, z, m = 1.5) { if (!B) return null; for (const h of B.homes.get(cellOf(x, z)) || NONE) { const [a, b] = local(h, x, z); if (h.kind.rooms.some(r => inRoom(r, a, b, m))) return h; } return null; }
+  const near = (x, z, r) => !!at(x, z, r > 9 ? 1 : 1.5);
+  const spotOf = (h, s) => ({ x: s[0], y: s[1], z: s[2], room: true });
+  // a room to walk into now and then, in a building not far off
+  function visit(b, rad = 55) { if (!B) return null; const L = B.L.filter(h => { const d = Math.hypot(gcaBend.d(h.x - b.x), gcaBend.d(h.z - b.z)); return d < rad && h.spots.length; }); if (!L.length) return null; const h = L[Math.floor(Math.random() * L.length)], s = h.spots[Math.floor(Math.random() * h.spots.length)], p = spotOf(h, s); p.x = gcaBend.near(p.x, b.x); p.z = gcaBend.near(p.z, b.z); return p; }
+  // in a fight beside a building: in, or to another floor, sooner when somebody it is after is in there
+  function errand(b, el, foes) { if (!B) return null; let h = at(b.x, b.z, 7); if (!h) return null; const there = foes.some(f => at(f.x, f.z, .5) === h); if (Math.random() > el * (there ? .25 : .05)) return null; const L = h.spots.filter(s => Math.abs(s[1] - b.fy) > 1 || there || !at(b.x, b.z, 0)); if (!L.length) return null; const p = spotOf(h, L[Math.floor(Math.random() * L.length)]); p.x = gcaBend.near(p.x, b.x); p.z = gcaBend.near(p.z, b.z); return p; }
+  /** the stairs as one step for a bot, whichever way its squares fall */
+  function ways(q, CELL, foot, can) {
+    const res = NONE.slice(); if (!B) return res; const x = q.i * CELL, z = q.j * CELL;
+    for (const h of B.homes.get(cellOf(x, z)) || NONE) { if (!h.kind.climbs.length) continue; const ox = gcaBend.near(h.x, x) - h.x, oz = gcaBend.near(h.z, z) - h.z; if (Math.abs(h.x + ox - x) > 17 || Math.abs(h.z + oz - z) > 17) continue; const oi = Math.round(ox / CELL), oj = Math.round(oz / CELL), P = p => ({ x: p[0] + ox, y: p[1], z: p[2] + oz });
+      if (!h.ups) h.ups = h.kind.climbs.map(C => { const pts = C.map(h.put), len = pts.reduce((s, p, i) => i ? s + Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) : 0, 0); const ends = [pts[0], pts[pts.length - 1]].map(p => { const py = foot(p[0], p[2], p[1]); if (py === null) return null; let b = null, bd = 9;
+          for (let i = Math.round(p[0] / CELL) - 2; i <= Math.round(p[0] / CELL) + 2; i++) for (let j = Math.round(p[2] / CELL) - 2; j <= Math.round(p[2] / CELL) + 2; j++) { const X = i * CELL, Z = j * CELL, k = Math.hypot(X - p[0], Z - p[2]); if (k > 2.6 || k >= bd) continue; let y = py, ok = true; for (let t = 1, n = Math.ceil(k / .3); t <= n && ok; t++) { const f = foot(p[0] + (X - p[0]) * t / n, p[2] + (Z - p[2]) * t / n, y); if (f === null || Math.abs(f - y) > .35) ok = false; else y = f; } if (ok && Math.abs(y - p[1]) < .3) { bd = k; b = { i, j, y, k }; } }
+          return b; }); return { pts, len, ends }; });
+      for (const { pts, len, ends: [a, b] } of h.ups) { if (!a || !b) continue; const to = (e, via, g) => res.push({ i: e.i + oi, j: e.j + oj, y: e.y, g: (g + e.k + 1) / CELL, via });
+        if (a.i + oi === q.i && a.j + oj === q.j && Math.abs(a.y - q.y) < 1) to(b, pts.map(P), a.k + len); else if (b.i + oi === q.i && b.j + oj === q.j && Math.abs(b.y - q.y) < 1) to(a, pts.map(P).reverse(), b.k + len);
+        else if (q.y > pts[0][1] + .2 && q.y < pts[pts.length - 1][1] - .2) for (let i = 1; i < pts.length; i++) { const u = pts[i - 1], v = pts[i], dx = v[0] - u[0], dz = v[2] - u[2], l = dx * dx + dz * dz, k = Math.max(0, Math.min(1, ((x - ox - u[0]) * dx + (z - oz - u[2]) * dz) / (l || 1))), cx = u[0] + dx * k, cz = u[2] + dz * k, cy = u[1] + (v[1] - u[1]) * k; if (Math.hypot(x - ox - cx, z - oz - cz) > 1.3 || Math.abs(cy - q.y) > .9) continue;   // already on them
+          to(b, [[cx, cy, cz], ...pts.slice(i)].map(P), len / 2); to(a, [[cx, cy, cz], ...pts.slice(0, i).reverse()].map(P), len / 2); break; } } }
+    return res;
+  }
+  const doorsAt = (x, z) => B ? B.doors.get(cellOf(x, z)) || NONE : NONE, winsAt = (x, z) => B ? B.wins.get(cellOf(x, z)) || NONE : NONE;
+  const take = () => { const b = B; B = null; return b; }, give = b => { B = b; };   // a planet that is made while the last map is still there
+  return { take, give, HOUSES, plan, made, kinds, key, stand, walls, tick, drop, swing, at, near, visit, errand, ways, doorsAt, winsAt, get on() { return !!B; }, get B() { return B; } };
+})();
+window.gcaRooms = gcaRooms;
 // ===================== v1.0.180: Zombies: the map =====================
 // (owner: "there needs to be a mode like nazi zombies on cod with zombies that come in after you and you have to baracade off the areas")
 // Rosewood Theater, built here in code instead of coming from a file, because its walls change while you play: windows you board up,
@@ -69974,7 +70239,7 @@ const gcaArena = (() => {
   }
   async function planet(id) {   // v1.0.287: far up, so that the sea and the islands are inside the ball, out of sight
     const at = { x: GCA_MAP_AT.x, y: (world.waterLevel || 0) + 600, z: GCA_MAP_AT.z }, map = await gcaPlanet.build(at); if (S.want !== id) return false;
-    drop(); S.X = at.x; S.Y = at.y; S.Z = at.z; S.low = at.y - 9; S.solid = map.solid; S.spots = map.spots; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; gcaPlanet.start(map, at.x, at.y, at.z); try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
+    drop(); S.X = at.x; S.Y = at.y; S.Z = at.z; S.low = at.y - 9; S.solid = map.solid; gcaRooms.give(map.inn); gcaDoors.adopt(map.inn.D); gcaDoors.ready(S.solid); gcaWindows.adopt(map.inn.W, map.g); gcaWindows.ready(S.solid, map.inn.D.length + 1); S.spots = map.spots; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; gcaPlanet.start(map, at.x, at.y, at.z); try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
   }
   async function load(id) {
     if (GCA_COURTS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && court(id); }
@@ -69996,12 +70261,15 @@ const gcaArena = (() => {
   }
   // get a map ready ('' = none: back to the city). Resolves to true when it is standing there, false when something else was asked for meanwhile.
   function use(id) { S.want = id; if (!id) { drop(); return Promise.resolve(true); } if (S.id === id) return Promise.resolve(true); if (S.busy && S.busy.id === id) return S.busy.p; const p = load(id).finally(() => { if (S.busy && S.busy.p === p) S.busy = null; }); S.busy = { id, p }; return p; }
+  function roomSpot(cx, cz, rad) {   // v1.0.291: a place in one of the buildings within rad of (cx, cz), or null
+    const N = S.spots.length; for (let k = 0; k < 60; k++) { const s = S.spots[Math.floor(Math.random() * N)]; if (s[3]) continue; const p = spot(s); if (Math.hypot(p.x - cx, p.z - cz) <= rad) return p; } return null;
+  }
   function landSpot(cx, cz, rad) {   // somewhere to stand within rad of (cx, cz), under open sky unless the map is indoors
     const inn = gcaMapInfo(S.id).indoor, N = S.spots.length; let near = null, nd = 1e9;
     for (let k = 0, i = Math.floor(Math.random() * N); k < N; k++, i = (i + 1) % N) { const s = S.spots[i]; if (!inn && !s[3]) continue; const p = spot(s), d = Math.hypot(p.x - cx, p.z - cz); if (d <= rad) return p; if (d < nd) { nd = d; near = p; } }
     return near;
   }
-  return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && gcaMapInfo(S.id).indoor); }, get zed() { return S.zed || null; }, get S() { return S; } };
+  return { use, drop, landSpot, roomSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && gcaMapInfo(S.id).indoor); }, get zed() { return S.zed || null; }, get S() { return S; } };
 })();
 window.gcaArena = gcaArena;
 // ===================== v1.0.289: blades of grass you can mow (gcaGrass) =====================
@@ -71490,17 +71758,18 @@ const gcaBR = (() => {
     gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load ' + gcaMapInfo(id).n + '. Check your internet and try again.'); });
   }
   function makeLoot(C, Z) {
-    const out = [], add = (kind, id, r) => { const p = landSpot(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
+    const spotFor = (x, z, r, t) => gcaRooms.on && Math.random() < .6 && gcaArena.roomSpot(x, z, r) || landSpot(x, z, r, t);   // v1.0.291: on Planet more than half of it lies in the buildings
+    const out = [], add = (kind, id, r) => { const p = spotFor(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
     if (isBrCfg(C)) { const f = ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1, some = (n, kind, id) => { for (let i = 0; i < Math.round(n * f); i++) add(kind, id === 'x' ? '' : id || pick(BR_GUNS), Z.r * .95); }; some(64, 'gun'); some(14, 'gun', 'bat'); some(6, 'gun', 'taser'); some(10, 'gun', 'grapple'); some(4, 'gun', 'shrinkray'); some(26, 'armor', 'x'); some(26, 'med', 'x'); for (const k of gcaNades.KINDS) some(9, 'nade', k); for (let i = 0; i < Math.round(34 * f); i++) add('part', gcaFit.LOOSE[i % gcaFit.LOOSE.length], Z.r * .95); }
     if (!isBrCfg(C) && C.shield) {   // v1.0.157 (owner: "Shields should work like fornite where you have to find something on the map to recharge your shield"): spread out, more of them on a bigger map with more players
       const n = Math.max(4, Math.min(14, Math.round(Math.min(Z.r, 110) / 11 + C.size / 4))), put = [];
-      for (let i = 0; i < n; i++) { let best = null, bd = -1; for (let k = 0; k < 3; k++) { const p = landSpot(Z.x, Z.z, Z.r * .85, 25), d = put.length ? Math.min(...put.map(o => Math.hypot(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 3)) : 1e3; if (d > bd) { bd = d; best = p; } } put.push(best); out.push(['armor', '', +best.x.toFixed(1), +best.y.toFixed(2), +best.z.toFixed(1)]); } }
+      for (let i = 0; i < n; i++) { let best = null, bd = -1; for (let k = 0; k < 3; k++) { const p = spotFor(Z.x, Z.z, Z.r * .85, 25), d = put.length ? Math.min(...put.map(o => Math.hypot(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 3)) : 1e3; if (d > bd) { bd = d; best = p; } } put.push(best); out.push(['armor', '', +best.x.toFixed(1), +best.y.toFixed(2), +best.z.toFixed(1)]); } }
     if (!isBrCfg(C) && C.pick) { const n = Math.round(Math.min(Z.r, 110) / 8); for (let i = 0; i < n; i++) add('gun', PICK_GUNS[i % PICK_GUNS.length], Z.r * .8); for (let i = 0; i < 2; i++) add('gun', 'bat', Z.r * .8); for (let i = 0; i < (n > 8 ? 2 : 1); i++) add('gun', 'taser', Z.r * .8); for (let i = 0; i < 6; i++) add('nade', gcaNades.KINDS[i % 3], Z.r * .8); const P = [...gcaFit.LOOSE]; for (let i = 0; i < n * .6; i++) add('part', P.splice(Math.floor(Math.random() * P.length), 1)[0], Z.r * .8); }   // v1.0.210: the parts
     if (C.pow) add('pow', pick(POW), Z.r * (isBrCfg(C) ? .9 : .75));   // v1.0.195: a single one, and it doesn't come back
     if (C.mode === 'boss') { for (let i = 0; i < 6; i++) add('med', '', Z.r * .8); for (let i = 0; i < 6; i++) add('nade', gcaNades.KINDS[i % 3], Z.r * .8); for (let i = 0; i < 3; i++) add('gun', 'launcher', Z.r * .7); }   // v1.0.159
     // v1.0.170: weapon crates: one row each, ['crate', what is in it, x, y, z, 0, yaw]; begin() unpacks it for everybody in the same order
     if (isBrCfg(C) || C.pick) { const br = isBrCfg(C), n = br ? Math.max(8, Math.round(40 * (ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1))) : Math.max(3, Math.min(9, Math.round(Z.r / 13))), put = [], T = br ? CRATE_BR : CRATE_GUNS;
-      for (let i = 0; i < n; i++) { const p = gcaCrate.spot(() => landSpot(Z.x, Z.z, Z.r * (br ? .95 : .85), 8), put, br ? 22 : 12); if (!p) continue; put.push(p); out.push(['crate', [gcaCrate.draw(T), 'ammo', ...(Math.random() < .45 ? [pick(gcaNades.KINDS)] : []), ...(Math.random() < .5 ? [gcaRunes.draw()] : [])].join(), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), 0, +p.yaw.toFixed(2)]); } }
+      for (let i = 0; i < n; i++) { const p = gcaCrate.spot(() => spotFor(Z.x, Z.z, Z.r * (br ? .95 : .85), 8), put, br ? 22 : 12); if (!p) continue; put.push(p); out.push(['crate', [gcaCrate.draw(T), 'ammo', ...(Math.random() < .45 ? [pick(gcaNades.KINDS)] : []), ...(Math.random() < .5 ? [gcaRunes.draw()] : [])].join(), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), 0, +p.yaw.toFixed(2)]); } }
     return out;
   }
   // ---------- weapon crates (v1.0.170) ----------
@@ -72481,7 +72750,7 @@ const gcaBR = (() => {
     if (!carry && seen && !club && b.hideT <= 0 && (hp < .5 - b.who.nerve * .3 && b.hurtT < 3 || b.rl > .8 && d > 7 && Math.random() < .5)) { b.hideT = rnd(2, 4); const c = findCover(b, seen); if (c) { b.hide = { ...c, t: S.t }; to(b.hide); return; } }
     // v1.0.278: into a house and up its stairs, whatever goes on outside
     if (b.room && (carry || S.t > b.room.t || Math.hypot(b.room.x - b.x, b.room.z - b.z) < 1.3 && !wrongFloor(b.room, b.fy) || b.stuck > 1.5)) b.room = null;
-    if (!b.room && !carry && gcaStairs.list.length) { b.room = gcaStairs.errand(b, el, [...S.ents.values()].filter(o => foe(b, o) && !o.dead && !o.drop && o.x != null), foot); if (b.room) b.room.t = S.t + 9; }
+    if (!b.room && !carry && (gcaStairs.list.length || gcaRooms.on)) { b.room = gcaStairs.errand(b, el, [...S.ents.values()].filter(o => foe(b, o) && !o.dead && !o.drop && o.x != null), foot); if (b.room) b.room.t = S.t + 9; }
     if (b.room) { b.dash = null; b.still = false; b.want = 'sprint'; to(b.room); return; }
     if (!carry && q && seen && gcaShrink.any && gcaShrink.small(q) && !gcaShrink.small(b) && d < 16 && Math.abs(q.y - b.y) < 1.6) { const l = Math.hypot(q.x - b.x, q.z - b.z) || 1; b.dash = null; b.still = false; b.want = 'sprint'; to({ x: q.x + (q.x - b.x) / l * 1.1, z: q.z + (q.z - b.z) / l * 1.1, y: q.y }); return; }   // v1.0.272: squish them
     if (!carry && q && seen) {   // the fight: keep your distance for this gun, never stand still for long
@@ -72508,7 +72777,7 @@ const gcaBR = (() => {
     if (!carry && S.loot.length && !(b.goal && b.goal.room && b.gun !== 'glock') && (b.gun === 'glock' || b.sh < maxShield() * .5 && !b.cells || Math.random() < .3)) { let L = null, bd = L0 ? 35 : isBr() ? 60 : b.sh < maxShield() * .5 ? 45 : 28; for (const l of S.loot) if ((!(l.off > 0) || l.kind === 'crate' && !l.open) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
     if (b.idle > 0) { b.idle -= el; b.goal = null; return; }
     if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 && !wrongFloor(b.goal, b.fy) || b.stuck > 1.5) {
-      b.stuck = 0; let g = carry || L0 || Math.random() > .22 ? null : gcaStairs.room(foot);   // v1.0.278: now and then through a house, up or down its stairs
+      b.stuck = 0; let g = carry || L0 || Math.random() > .22 ? null : gcaRooms.on ? gcaRooms.visit(b) : gcaStairs.room(foot);   // v1.0.278: now and then through a house, up or down its stairs
       if (g); else if (L0) g = landSpot(L0.x, L0.z, 14, 8); else if (!carry && Math.random() < .55) { let n = null, nd = 1e9; for (const o of S.ents.values()) if (foe(b, o) && !o.dead && !o.drop && o.x != null) { const k = Math.hypot(o.x - b.x, o.z - b.z) * rnd(.6, 1.5); if (k < nd) { nd = k; n = o; } } if (n) g = landSpot(n.x, n.z, 20, 8); }
       if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z, ...gcaStairs.floorOf(g) }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
     b.want = b.calm ? 'jog' : 'sprint';
