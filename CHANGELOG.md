@@ -1,3 +1,16 @@
+## 2027-01-01 18:18 ET · Claude · GCA V1 v1.0.294: Versus in God Mode, 2 to 4 teams
+CM: "the "god mode" should have a verses game where the city is half blue people and half red people. (up to 4 teams, will split city between each team evenly)"
+- **New option on God Mode, Game:** Together (as before) or Versus with 2, 3 or 4 teams: blue, red, green, yellow.
+- **The town is split evenly:** halves, thirds or quarters of the same area, with white lines between them. People, roofs, buildings and streets of each part are in the team's color. 600 people, the same number for every team.
+- **How you win:** wipe out the other teams' people. The last team with people left wins. With a time limit, whoever has the most left wins, and the same number is a draw. Each team's people are counted at the top. The last 12 of a team are marked on screen. They don't come back.
+- You can't hurt your own people, and giants can't hurt each other. You start on your own side. Breaking your own buildings gives no points.
+- **Bot giants** fill the teams (can be turned off, four skill levels): they wade through buildings after crowds and fire rockets. Somebody who joins late takes a bot's place on the team with the fewest players.
+- Together is unchanged. Playing online with strangers uses Together, because those matches use the standard rules.
+- How: `gcaDoll` keeps a ledger for whoever does the damage (`my`, or a bot's `e.dl`), the host keeps the counts in `S.team`, and every screen grows or shrinks its own crowd to them. The Versus parts of `gcaBR` are `isGv`, `gvHud`, `gvTake`, `gvCheck`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless on the real GPU: bot matches with 2, 3 and 4 teams (3 teams to its end), three connected players with one joining late on a phone-sized screen (same counts on all three, same winner), walking and shooting with keys and mouse, own people stay safe, time limit, draw, a team wiped out of four, options and match at computer and phone size, Together alone, with two players and joining late, and Team Deathmatch, Capture the Flag, Griffball and Mowed Down still start. Seen once in a Together test with two players: an `isReady` error inside three.js, which the game survived. It did not come back in later runs and I did not find its cause. Not tested: a real phone or controller, real people playing, a whole match won by hand, the sounds by ear.
+- Built on v1.0.293. Rollback revision: `f029708` (v1.0.293) or `fb95a06` (v1.0.292). Branch `claude/gca-god-versus`.
+
 ## 2027-01-01 18:30 ET · Claude · GCA V1 v1.0.293: new lobby and new mode pictures
 CM: "also clean up the lobby / login screen area and the game selection pictures. Theyre all out of date"
 - **Lobby:** you (and your party) stand on the crosswalk at Monument Circle in the real Glitch City. The toy-block skyline, palms and yellow podium are gone. Locker uses the same street. The street also shows while the game is still loading, instead of plain blue, and behind the loading cover.
