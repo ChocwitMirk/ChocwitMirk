@@ -1,3 +1,16 @@
+## 2027-01-01 13:00 ET · Claude · GCA V1 v1.0.292: God Mode, you are a giant in a tiny town
+CM: "there needs to be a game mode called "god mode" where is a little city with peple all wakling around but the city is like doll house sized, you can destory the buildings and people etc by shooting the map or catching things on fire etc but instead of you just being invincible youre actually huge and the map is basically your dollhouse"
+- **New mode, God Mode**, on its own map, Tiny Town: 353 buildings about a twelfth of the normal size, 720 people walking the sidewalks (240 on phones), cars in the streets, helicopters, planes and boats. You are about as tall as the office towers and nothing can hurt you.
+- **Everything breaks.** Buildings are made of blocks with rooms inside. Knock out a floor and what is above it topples over and breaks what it lands on. Gas stations blow up.
+- **Every way to do it:** walk or sprint through buildings, step on people and cars, land on a roof, punch, bat, hammer, sword, 14 guns, grenades, stickies and molotovs. Ammo never runs out and reloads are quicker. Fire climbs through a building and can jump to the next one.
+- People run from you. Destroyed % and people are counted at the top. The match ends when the town is flat (92% of the blocks) or at a time limit if you set one. Day, sunset, night and so on can be picked.
+- Up to 4 players online take the same town apart together. Nobody can hurt anybody. No bots.
+- The camera looks through buildings that get between it and you.
+- How: new module `gcaDoll`. People and cars are each player's own; what is broken and burning is shared. Nothing in other modes changed.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/god.webp`, `games/gca-v1/assets/maps/doll.webp`, `CHANGELOG.md`.
+- Checked headless on the real GPU: every gun and melee weapon in the mode, molotov and flamethrower, running through buildings, jumping onto a tower, towers falling, day and night, phone size, home screen, flattening the town (with test blasts), the end card and Play again, two players connected (same town, fire, scores and end), joining late, going on to Team Deathmatch and back, Mowed Down and Griffball still start. About 50 to 60 frames a second, no page errors. Not tested: a real phone or controller, a whole town flattened by hand, the sounds by ear, playing with real people.
+- Rollback revision: `1cb074c`. Branch `claude/gca-god-mode`.
+
 ## 2027-01-01 12:19 ET · Claude · GCA V1 v1.0.291: go inside the buildings of Planet
 CM: "can you also make most doors in the buildings openable and make the buildings something you can actually go inside of to get guns etc and shoot out from the windows", "Just the planet for now because the free roam city is so big"
 - **Buildings you can enter.** All 1,499 buildings that stand on the ground of Planet have real doors (2,643, garage doors too), rooms with furniture, and glass in the windows. Most have a second floor with stairs. Towers open on the lower one or two floors; the floors above stay shut.
