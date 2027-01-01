@@ -1,3 +1,16 @@
+## 2027-01-01 12:19 ET · Claude · GCA V1 v1.0.291: go inside the buildings of Planet
+CM: "can you also make most doors in the buildings openable and make the buildings something you can actually go inside of to get guns etc and shoot out from the windows", "Just the planet for now because the free roam city is so big"
+- **Buildings you can enter.** All 1,499 buildings that stand on the ground of Planet have real doors (2,643, garage doors too), rooms with furniture, and glass in the windows. Most have a second floor with stairs. Towers open on the lower one or two floors; the floors above stay shut.
+- **Shooting out.** Windows are low enough to shoot from. The glass breaks, for everybody in the match, and comes back with the next one. A shut door stops a shot.
+- **Loot inside.** Weapons, armor, med kits, parts and crates on Planet lie in the buildings a little more than half of the time.
+- **Bots** open the doors, take the stairs, look for loot in the rooms and go in after you.
+- Only Planet changed. The free roam city and the other maps are as they were.
+- How: new module `gcaRooms`. Every kind of building is cut open and furnished once when the map loads and drawn many times, so there are no new files to download. Doors and panes are still `gcaDoors` and `gcaWindows`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless on the real GPU: every kind of door opened with E and walked through, every kind of staircase up and down, shots through windows from both floors by day and night, buildings beside the map's join, bots finding their way to the rooms, Team Deathmatch, Battle Royale, Capture the Flag, Oddball and Slayer with bots, both planet races, phone size, two players connected (same doors and broken glass), Nuketown's and Big House's doors. About 57 to 60 frames a second, loading about half a second longer, no page errors. Not tested: a real phone or controller, a match played to its end, playing with real people.
+- Known: the first time some cars appear the game can stop for up to 2 seconds while it looks for their tail lamps. That was there before.
+- Rollback revision: `c31fcc6`. Branch `claude/gca-v1.0.291-interiors`.
+
 ## 2027-01-01 10:45 ET · Claude · GCA V1 v1.0.290: the planet is a city almost all the way round, and no more endless reload clicks
 - **Planet:** the country between the towns is gone. One city in square blocks goes round the whole planet: Planet Town as it was, skyscrapers at Far Side on the opposite side, and neighbourhoods of houses, shops, small parks and lots with a ramp between them. Two wild parks with hills and woods are left (about 5 % of the ground). Every street goes all the way round. The two far wide roads are straight now.
 - Matches are still played in Planet Town, whose blocks are unchanged. Battle Royale starts with the same 420 m ring, now over streets. Both planet races use the same roads.
